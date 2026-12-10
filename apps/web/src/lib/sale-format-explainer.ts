@@ -32,7 +32,7 @@ export type SaleFormatExplainerViewModel = {
   title: string;
   tagline: string;
   description: string;
-  steps: Array<{ title: string; description: string }>;
+  steps: Array<{ title: string; description: string; continues?: true }>;
   footnotes: string[];
   iconName: SaleFormatIcon;
 };
@@ -57,7 +57,7 @@ const ATG_EXPLAINER: Omit<SaleFormatExplainerViewModel, "mode"> = {
   title: `${SALE_FORMAT_WORDS.online.title} on ${SALE_PLATFORM_WORDS.atg.name}`,
   tagline: ATG_FORMAT_HELP.tagline,
   description: ATG_FORMAT_HELP.description,
-  steps: ATG_FORMAT_HELP.steps.map((step) => ({ ...step })),
+  steps: ATG_FORMAT_HELP.steps.map((step) => ({ ...step, continues: true as const })),
   footnotes: [],
   iconName: SALE_FORMAT_WORDS.online.icon,
 };

@@ -1,7 +1,6 @@
 "use client";
 
 import { LOT_TEXT_LINK } from "@/components/lot-page/lot-text-link";
-import { ATG_HOW_IT_WORKS_LABEL } from "@/lib/catalog/atg-public-copy";
 import type { SaleFormatExplainerContext } from "@/lib/sale-format-explainer";
 import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/popover";
 import { Button } from "@auction/ui/lax/button";
@@ -15,7 +14,10 @@ import dynamic from "next/dynamic";
 const ExplainerPanel = dynamic(
   () =>
     import("@/components/marketing/sale-type-explainer").then((m) => m.SaleFormatExplainerPanel),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => <p className="m-0 text-lax-13 leading-5 text-lax-muted">Loading</p>,
+  },
 );
 
 /** A sale run on the partner platform is an online sale; the platform picks the popover's text. */
@@ -24,8 +26,8 @@ const ATG_EXPLAINER_CONTEXT: SaleFormatExplainerContext = {
   platform: "atg",
 };
 
-/** "How bidding on ATG works": the same text as the sale page's format popover, opened from the panel. */
-export function AtgHowItWorks() {
+/** The link under the panel ("How bidding on ATG works", worded by the server) that opens the explainer. */
+export function AtgHowItWorks({ label }: { label: string }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -37,7 +39,7 @@ export function AtgHowItWorks() {
             LOT_TEXT_LINK,
           )}
         >
-          {ATG_HOW_IT_WORKS_LABEL}
+          {label}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="z-50 w-[min(360px,calc(100vw-2rem))] p-4 shadow-xl">

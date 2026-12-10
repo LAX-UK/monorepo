@@ -19,7 +19,7 @@ export type LotRailCardVM = {
    * A lot run on ATG: where it is bid on or its ATG result. Such a card shows this line in place
    * of any price, and has no Bid, Watch or closing clock: those are on ATG.
    */
-  atgLine?: { label: string; value: string };
+  atgLine?: { label: string; value: string; outbound?: true };
   /**
    * The lot's sale, so the browser can read its live state (CO-7). The card carries no bid state
    * (price, label, status, close, result): the rail is built from cached reads, and the browser
@@ -48,7 +48,7 @@ export type LotRelatedRailVM = {
 
 function atgLineOf(
   lot: Lot,
-): { atgLine: { label: string; value: string } } | Record<string, never> {
+): { atgLine: { label: string; value: string; outbound?: true } } | Record<string, never> {
   const line = atgLotLine(lot);
   return line ? { atgLine: line } : {};
 }

@@ -13,6 +13,7 @@ import { atgHammerText } from "@/lib/catalog/atg-lot-line";
 import type { AtgPanelLot } from "@/lib/catalog/atg-lot-result";
 import {
   ATG_ESTIMATE_LABEL,
+  ATG_HOW_IT_WORKS_LABEL,
   ATG_STARTING_BID_LABEL,
   type AtgPanelCopy,
   atgNeutralLotCopy,
@@ -80,11 +81,11 @@ function PanelAction({ copy, href }: { copy: AtgPanelCopy; href: string }) {
 
 /** How bidding works and the same sale on the-saleroom: the quiet links under the main button. */
 function PanelLinks({ copy, extras }: { copy: AtgPanelCopy; extras: PanelExtras }) {
-  const howItWorks = copy.note !== null;
+  const howItWorks = copy.explainer;
   if (!howItWorks && !extras.saleroomUrl) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      {howItWorks ? <AtgHowItWorks /> : null}
+      {howItWorks ? <AtgHowItWorks label={ATG_HOW_IT_WORKS_LABEL} /> : null}
       {extras.saleroomUrl ? <PanelSaleroomLink href={extras.saleroomUrl} /> : null}
     </div>
   );

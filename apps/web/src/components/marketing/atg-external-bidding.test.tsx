@@ -128,7 +128,7 @@ describe("AtgExternalBiddingPanel, where it goes", () => {
     render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
     expect(
       screen.getByText(
-        "You'll go to auctions.lax.bid, our ATG bidding site. Sign in with your LAX account; no new account needed.",
+        "You'll go to auctions.lax.bid, our ATG bidding site. Sign in with your lax account; no new account needed.",
       ),
     ).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "Bid on ATG" });

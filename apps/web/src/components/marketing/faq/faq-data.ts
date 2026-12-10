@@ -14,7 +14,16 @@ import {
   getOnsiteNoWebBiddingNote,
   getOnsiteParticipationSummary,
 } from "@/lib/sale-type-presentation";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
+import { SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 import type { ReactNode } from "react";
+
+const PARTNER = SALE_PLATFORM_WORDS.atg;
+const BID = LAX_PRODUCT_NAMES.bid;
+const ACCOUNT = LAX_PRODUCT_NAMES.account;
+
+/** Answer for sales that take their bids on the partner platform; same sign-in note as the sale panel. */
+const BIDDING_ON_PARTNER_BODY = `Some ${BID} sales take their bids on ${PARTNER.firstMention}. These sales carry a "${PARTNER.marker} \u2197" label. When you choose to bid, you go to ${PARTNER.host}, our ${PARTNER.name} bidding site, and sign in with your ${ACCOUNT}. You don't need a new account. You register for the sale and place your bids there. Its terms and charges are shown on the sale page. After the sale closes, the results appear here on ${BID}. All other sales take their bids here on ${BID}, so they carry no label.`;
 
 export type FaqItem = {
   /** Stable id used for accordion `value`, anchor links, and JSON-LD `@id`. */
@@ -53,6 +62,11 @@ export const faqGroups: FaqGroup[] = [
         id: "how-bidding-works",
         title: "How does bidding work?",
         body: `${getOnlineBiddingSummary()} ${getOnsiteParticipationSummary()} ${getOnsiteNoWebBiddingNote()}`,
+      },
+      {
+        id: "bidding-on-atg",
+        title: `Why do some sales say "${PARTNER.marker}"?`,
+        body: BIDDING_ON_PARTNER_BODY,
       },
       {
         id: "lot-closing-extensions",

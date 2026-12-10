@@ -53,6 +53,13 @@ describe("the sale panel's words, by phase", () => {
   const sale = { startTime, endTime, atgLotCount: 151, atgSoldLotCount: 120 };
   const copy = (phase: AtgSalePhase) => atgPanelCopy(phase, sale, now);
 
+  it("offers the how-it-works link only while bidding is still to come or on", () => {
+    expect(copy("before").explainer).toBe(true);
+    expect(copy("live").explainer).toBe(true);
+    expect(copy("finished").explainer).toBe(false);
+    expect(copy("ended").explainer).toBe(false);
+  });
+
   it("builds every button from the registry's name and short forms", () => {
     expect(copy("before").button).toBe(ATG.register);
     expect(copy("live").button).toBe(ATG.bid);

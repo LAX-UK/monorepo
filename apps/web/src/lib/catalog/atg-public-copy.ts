@@ -1,6 +1,7 @@
 import type { AtgLotResult } from "@/lib/catalog/atg-lot-result";
 import { formatAtgDay, formatAtgMoment } from "@/lib/catalog/atg-moment";
 
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { AtgSalePhase } from "@auction/domain";
 import { SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 
@@ -92,6 +93,8 @@ export type AtgPanelCopy = {
   text: string;
   /** Under the main button: the site it goes to and how to sign in. Null when no button leaves. */
   note: string | null;
+  /** Whether the "How bidding on ATG works" link is offered: only while bidding is still to come or on. */
+  explainer: boolean;
   /** The link's words; null when there is nothing more to do on the partner's site. */
   button: string | null;
   /** Accessible name of the panel. */
@@ -115,14 +118,11 @@ export const ATG_FORMAT_HELP = {
   steps: [
     {
       title: "Sign in",
-      description: `Sign in at ${PARTNER.host} with your LAX account. No new account needed.`,
+      description: `at ${PARTNER.host} with your ${LAX_PRODUCT_NAMES.account}. No new account needed.`,
     },
+    { title: "Register for this sale", description: "there." },
     {
-      title: "Register for this sale",
-      description: "Register for this sale there.",
-    },
-    {
-      title: "Bid there",
+      title: "Bid there.",
       description: `Current bids, closing times and extensions follow ${PARTNER.name}'s rules and are shown on its site. Results appear here after the sale.`,
     },
   ],
@@ -146,8 +146,9 @@ function goingNote(signIn: string): string {
   return `${PARTNER.address} ${signIn}`;
 }
 
-const SIGN_IN_NO_NEW_ACCOUNT = "Sign in with your LAX account; no new account needed.";
-const SIGN_IN_LAX_ACCOUNT = "Sign in with your LAX account.";
+const ACCOUNT = LAX_PRODUCT_NAMES.account;
+const SIGN_IN_NO_NEW_ACCOUNT = `Sign in with your ${ACCOUNT}; no new account needed.`;
+const SIGN_IN_LAX_ACCOUNT = `Sign in with your ${ACCOUNT}.`;
 
 function soldLotsLine(sale: AtgSaleFacts): string | null {
   const { atgSoldLotCount: sold, atgLotCount: total } = sale;
@@ -162,7 +163,8 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
         label: PARTNER.on,
         title: `Bidding opens ${formatAtgMoment(sale.startTime, now)}`,
         detail: null,
-        text: `This sale's bidding runs on ${PARTNER.firstMention}. Sign in at ${PARTNER.host} with your LAX account and register before it opens.`,
+        text: `This sale's bidding runs on ${PARTNER.firstMention}. Sign in at ${PARTNER.host} with your ${ACCOUNT} and register before it opens.`,
+        explainer: true,
         note: goingNote("No new account needed."),
         button: PARTNER.register,
         ariaLabel: BIDDING_ARIA,
@@ -174,6 +176,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
         title: `Lots close one by one from ${formatAtgMoment(sale.endTime, now)}`,
         detail: null,
         text: `This sale's bidding runs on ${PARTNER.firstMention}. Bids, closing times and results are on its site.`,
+        explainer: true,
         note: goingNote(SIGN_IN_NO_NEW_ACCOUNT),
         button: PARTNER.bid,
         ariaLabel: BIDDING_ARIA,
@@ -185,6 +188,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
         title: "Lots are closing one by one",
         detail: null,
         text: `A late bid can extend a lot by a few minutes. Follow the closing live on ${PARTNER.name}.`,
+        explainer: true,
         note: goingNote(SIGN_IN_LAX_ACCOUNT),
         button: `Watch the closing on ${PARTNER.name}`,
         ariaLabel: BIDDING_ARIA,
@@ -196,6 +200,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
         title: "Results to follow",
         detail: null,
         text: `Results appear here shortly. You can see them now on ${PARTNER.name}.`,
+        explainer: false,
         note: null,
         button: `See results on ${PARTNER.name}`,
         ariaLabel: RESULTS_ARIA,
@@ -207,6 +212,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
         title: formatAtgDay(sale.endTime, now),
         detail: soldLotsLine(sale),
         text: "Hammer prices are shown on each lot.",
+        explainer: false,
         note: null,
         button: `See results on ${PARTNER.name}`,
         ariaLabel: RESULTS_ARIA,
@@ -224,6 +230,7 @@ function lotResultCopy(
   phase: AtgSalePhase | null,
 ): AtgPanelCopy | null {
   const seeResult = {
+    explainer: false,
     note: null,
     button: `See the result on ${PARTNER.name}`,
     ariaLabel: RESULTS_ARIA,
@@ -253,6 +260,7 @@ function lotResultCopy(
         text: hammerText
           ? `${PARTNER.sold} on ${formatAtgDay(closedAt, now)}. Buyer's premium and charges were added to this price.`
           : `This lot sold on ${PARTNER.name}.`,
+        explainer: false,
         note: null,
         button: null,
         ariaLabel: RESULTS_ARIA,
@@ -281,7 +289,8 @@ export function atgNeutralLotCopy(lot: AtgLotCopyInput, now: Date): AtgPanelCopy
     label: PARTNER.on,
     title: PARTNER.marker,
     detail: null,
-    text: `Bids, closing times and results for this lot are on ${PARTNER.name}.`,
+    text: `Bids, closing times and results for this lot are on ${PARTNER.firstMention}.`,
+    explainer: true,
     note: goingNote(SIGN_IN_NO_NEW_ACCOUNT),
     button: `View this lot on ${PARTNER.name}`,
     ariaLabel: BIDDING_ARIA,
@@ -303,7 +312,8 @@ function lotPanelCopy(
       label: PARTNER.on,
       title: null,
       detail: null,
-      text: `Bidding opens ${formatAtgMoment(sale.startTime, now)} on ${PARTNER.name}. Register for this sale there to bid.`,
+      text: `Bidding opens ${formatAtgMoment(sale.startTime, now)} on ${PARTNER.firstMention}. Register for this sale there to bid.`,
+      explainer: true,
       note: goingNote(SIGN_IN_NO_NEW_ACCOUNT),
       button: PARTNER.register,
       ariaLabel: BIDDING_ARIA,
@@ -316,6 +326,7 @@ function lotPanelCopy(
       title: null,
       detail: null,
       text: `This lot is closing now. A late bid can extend it by a few minutes. The current bid and exact closing time are on ${PARTNER.name}.`,
+      explainer: true,
       note: goingNote(SIGN_IN_LAX_ACCOUNT),
       button: `Watch the closing on ${PARTNER.name}`,
       ariaLabel: BIDDING_ARIA,
@@ -327,6 +338,7 @@ function lotPanelCopy(
     title: null,
     detail: null,
     text: `Lots close from ${formatAtgMoment(sale.endTime, now)}. The current bid and exact closing time are on ${PARTNER.firstMention}.`,
+    explainer: true,
     note: goingNote(SIGN_IN_LAX_ACCOUNT),
     button: PARTNER.bid,
     ariaLabel: BIDDING_ARIA,

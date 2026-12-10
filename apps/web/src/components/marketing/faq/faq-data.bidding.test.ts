@@ -69,4 +69,14 @@ describe("faq buyer's premium copy", () => {
     );
     expect(formatPremiumPercent(second?.rate ?? "")).toBe(SITE_BUYERS_PREMIUM_ABOVE_THRESHOLD);
   });
+
+  it("explains the partner bidding label right after how bidding works", () => {
+    const ids = faqItems.map((entry) => entry.id);
+    expect(ids.indexOf("bidding-on-atg")).toBe(ids.indexOf("how-bidding-works") + 1);
+    const item = findFaq("bidding-on-atg");
+    expect(item.title).toBe('Why do some sales say "Bidding on ATG"?');
+    expect(item.body).toBe(
+      'Some lax bid sales take their bids on ATG, our partner auction platform. These sales carry a "Bidding on ATG \u2197" label. When you choose to bid, you go to auctions.lax.bid, our ATG bidding site, and sign in with your lax account. You don\'t need a new account. You register for the sale and place your bids there. Its terms and charges are shown on the sale page. After the sale closes, the results appear here on lax bid. All other sales take their bids here on lax bid, so they carry no label.',
+    );
+  });
 });

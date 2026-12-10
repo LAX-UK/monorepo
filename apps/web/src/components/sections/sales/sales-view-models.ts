@@ -49,8 +49,11 @@ export type SaleCalendarCardVM = {
 };
 
 /** The pill field of a sale list row, only when the sale has one. */
-function statePillOf(row: SaleListRow): { statePill: AtgSalePill } | Record<string, never> {
-  const statePill = atgSalePill(row.sale);
+function statePillOf(
+  row: SaleListRow,
+  now: Date = new Date(),
+): { statePill: AtgSalePill } | Record<string, never> {
+  const statePill = atgSalePill(row.sale, now);
   return statePill ? { statePill } : {};
 }
 
@@ -58,8 +61,9 @@ function statePillOf(row: SaleListRow): { statePill: AtgSalePill } | Record<stri
 function partnerFactsOf(
   row: SaleListRow,
 ): { statePill?: AtgSalePill; platformMarker?: string } | Record<string, never> {
-  const platformMarker = atgPhaseMarker(atgSalePhase(row.sale));
-  return { ...statePillOf(row), ...(platformMarker ? { platformMarker } : {}) };
+  const now = new Date();
+  const platformMarker = atgPhaseMarker(atgSalePhase(row.sale, now));
+  return { ...statePillOf(row, now), ...(platformMarker ? { platformMarker } : {}) };
 }
 
 function mapDeliveryToAuctionTypeLabel(mode: Sale["deliveryMode"]): string {

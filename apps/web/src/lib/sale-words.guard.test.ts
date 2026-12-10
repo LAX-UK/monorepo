@@ -70,7 +70,7 @@ const STAFF_CODE = /[\\/]admin[\\/]/;
 const NOT_A_SALE_SURFACE = [
   /[\\/]lib[\\/]atg[\\/]/,
   /[\\/]lib[\\/]actions[\\/]admin-/,
-  /[\\/]lib[\\/]data[\\/]http[\\/]/,
+  /[\\/]lib[\\/]data[\\/]http[\\/](?:atg\.server|admin-)/,
   // The privacy notice names Auction Technology Group (ATG) as a processor; it is legal text, not a
   // sale surface, and is worded as the notice requires.
   /[\\/]app[\\/]\(marketing\)[\\/]privacy[\\/]/,

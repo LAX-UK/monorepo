@@ -29,6 +29,7 @@ describe("HomeAlsoLiveRow", () => {
       },
     },
     roomLine: null,
+    pill: null,
     bidding: { kind: "web", registerHref: "/sales/winter#register-to-bid" },
   };
   const renderRow = (over: Partial<AlsoLiveRow> = {}, canParticipate = true, signedIn = false) =>
@@ -147,7 +148,9 @@ describe("HomeAlsoLiveRow", () => {
   });
 
   it("sends a sale run on ATG to ATG, in the same tab with the arrow, instead of Register to bid", () => {
-    renderRow({ bidding: { kind: "atg", href: "https://auctions.example/s" } });
+    renderRow({
+      bidding: { kind: "atg", href: "https://auctions.example/s", label: "Bid on ATG" },
+    });
     expect(screen.queryByRole("link", { name: /Register to bid/ })).toBeNull();
     const link = screen.getByRole("link", { name: /Bid on ATG/ });
     expect(link).toHaveAttribute("href", "https://auctions.example/s");
@@ -155,6 +158,12 @@ describe("HomeAlsoLiveRow", () => {
     expect(link.textContent).toContain("for Winter Evening Sale");
     expect(link.textContent).not.toContain("new tab");
     expect(link.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("shows the sale's own ATG pill in place of a hand-typed one", () => {
+    renderRow({ pill: { label: "Closing now", dot: true } });
+    expect(screen.getByText("Closing now")).toBeInTheDocument();
+    expect(screen.queryByText("Live on ATG")).toBeNull();
   });
 
   it("offers View lots alone for an in-room sale and for staff", () => {

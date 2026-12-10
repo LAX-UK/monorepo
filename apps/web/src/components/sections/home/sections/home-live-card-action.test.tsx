@@ -67,7 +67,7 @@ describe("HomeLiveCardAction", () => {
     render(
       <HomeLiveCardAction
         {...props}
-        bidding={{ kind: "atg", href: "https://auctions.example/s" }}
+        bidding={{ kind: "atg", href: "https://auctions.example/s", label: "Bid on ATG" }}
         signedIn
       />,
     );

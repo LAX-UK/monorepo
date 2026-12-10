@@ -8,7 +8,11 @@ import {
 } from "./live-card-action";
 
 const web: LiveCardBidding = { kind: "web", registerHref: "/sales/s#register-to-bid" };
-const atg: LiveCardBidding = { kind: "atg", href: "https://auctions.example/s" };
+const atg: LiveCardBidding = {
+  kind: "atg",
+  href: "https://auctions.example/s",
+  label: "Bid on ATG",
+};
 const room: LiveCardBidding = { kind: "in-room" };
 
 const register: LiveCardAction = {

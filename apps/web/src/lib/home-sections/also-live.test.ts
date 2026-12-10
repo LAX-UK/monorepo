@@ -133,7 +133,7 @@ describe("buildAlsoLive", () => {
   it("holds no lots: a row is the sale alone", () => {
     const vm = build(live(2));
     expect(Object.keys(vm?.rows[0] ?? {}).sort()).toEqual(
-      ["bidding", "close", "href", "id", "meta", "picture", "roomLine", "title"].sort(),
+      ["bidding", "close", "href", "id", "meta", "picture", "pill", "roomLine", "title"].sort(),
     );
   });
 
@@ -172,7 +172,33 @@ describe("buildAlsoLive", () => {
       liveSale("b", 3 * DAY, { sale: { sellingPlatform: "atg" } }),
     ]);
     expect(vm?.rows[0]?.bidding).toEqual({ kind: "in-room" });
-    expect(vm?.rows[1]?.bidding.kind).toBe("atg");
+    expect(vm?.rows[1]?.bidding).toEqual({
+      kind: "atg",
+      href: expect.any(String),
+      label: "Bid on ATG",
+    });
+  });
+
+  it("gives a sale run on ATG the pill for where it stands, and every other sale none", () => {
+    const atg = { sale: { sellingPlatform: "atg" as const } };
+    const vm = build([liveSale("lead", DAY), liveSale("a", 2 * DAY, atg)]);
+    expect(vm?.rows[0]?.pill).toBeNull();
+    expect(vm?.rows[1]?.pill).toEqual({ label: "Live on ATG", dot: true });
+
+    const closing = build([liveSale("lead", DAY), liveSale("a", -60_000, atg)]);
+    expect(closing?.rows.find((r) => r.id === "a")?.pill).toEqual({
+      label: "Closing now",
+      dot: true,
+    });
+
+    const closed = build([
+      liveSale("lead", DAY),
+      liveSale("a", -60_000, { sale: { sellingPlatform: "atg", atgBiddingClosed: true } }),
+    ]);
+    expect(closed?.rows.find((r) => r.id === "a")?.pill).toEqual({
+      label: "Bidding closed",
+      dot: false,
+    });
   });
 
   it("draws rows only for sales that loaded, and still links to the live sale it could not draw", () => {
