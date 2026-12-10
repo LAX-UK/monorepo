@@ -1,0 +1,134 @@
+name: tmp-home-shots
+on:
+  pull_request:
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      CI: "true"
+      NODE_OPTIONS: --max-old-space-size=6144
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      REDIS_URL: redis://127.0.0.1:6379
+      BETTER_AUTH_SECRET: ci-auth-secret-at-least-sixteen-characters
+      AUTH_DEK_KEY: "0707070707070707070707070707070707070707070707070707070707070707"
+      CHECK_IN_TOKEN_SECRET: ci-api-token-secret-at-least-sixteen-characters
+      IDENTITY_MACHINE_CLIENT_ID: api-service
+      IDENTITY_MACHINE_CLIENT_SECRET: ci-identity-machine-secret-at-least-32
+      API_PUBLIC_URL: http://localhost:3001
+      OIDC_ISSUER_URL: http://localhost:3003
+      OIDC_INTERNAL_BASE_URL: http://localhost:3003
+      OIDC_CLIENT_SECRET_LAX_BID_WEB: ci-bid-web-client-secret-at-least-32
+      BID_BFF_SESSION_ENCRYPTION_KEY: "0808080808080808080808080808080808080808080808080808080808080808"
+      AUTH_APP_DB_PASSWORD: postgres
+      API_APP_DB_PASSWORD: postgres
+      SHOP_APP_DB_PASSWORD: postgres
+      WORKER_APP_DB_PASSWORD: postgres
+      WEB_ORIGIN: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_AUTH_URL: http://localhost:3003
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      LAX_BID_PUBLIC_URL: http://localhost:3000
+      ALLOW_HTTP_COOKIES: "true"
+      REQUIRE_EMAIL_VERIFICATION: "false"
+      APP_ENV: development
+      STRICT_BID_ELIGIBILITY_ENABLED: "false"
+      KYC_ONBOARDING_ENABLED: "false"
+      FULL_BUYER_ONBOARDING_ENABLED: "false"
+      MARKETING_PROMPTS_ENABLED: "false"
+      PLAYWRIGHT_BASE_URL: http://localhost:3000
+      # A CI-only value, not a secret: the web app's purge route reads it, and the gate calls the
+      # route after each state change so the page shows the new state at once.
+      WEB_REVALIDATE_SECRET: ci-home-lighthouse-revalidate-secret
+      # Freezes the planned states. With "worker" the API starts neither the lot-lifecycle consumer
+      # nor its in-process sweep (apps/api/src/index.ts), and this job starts no worker, so nothing
+      # re-derives sale status from the seeded lots while a state is measured.
+      LIFECYCLE_EXECUTION_OWNER: worker
+      # The fixture pictures' throwaway certificate (fixture-server.mjs), trusted by the web app's
+      # image route and by run.mjs only.
+      FIXTURE_CERT_DIR: /tmp/home-lighthouse-fixtures
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install pinned Chromium
+        run: pnpm --filter @auction/web exec playwright install chromium --with-deps
+      - name: Migrate and seed
+        run: |
+          pnpm --filter @auction/db... build
+          pnpm --filter @auction/db db:migrate
+          pnpm --filter @auction/db db:seed:local
+          DATABASE_URL_OWNER="$DATABASE_URL" pnpm --filter @auction/db db:roles
+          DATABASE_URL_AUTH="$DATABASE_URL" \
+            OIDC_CLIENT_IDS=lax-bid-web \
+            OIDC_CLIENT_SECRET_LAX_BID_WEB="$OIDC_CLIENT_SECRET_LAX_BID_WEB" \
+            pnpm --filter @auction/db db:configure-oidc-clients
+      - name: Point seeded pictures at the local fixtures
+        run: node scripts/ci/home-lighthouse/use-fixture-images.mjs
+      - name: Serve the fixture pictures on test.lax.bid, locally
+        run: |
+          mkdir -p "$FIXTURE_CERT_DIR" /tmp/lighthouse-logs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=test.lax.bid" \
+            -addext "subjectAltName=DNS:test.lax.bid" \
+            -keyout "$FIXTURE_CERT_DIR/key.pem" -out "$FIXTURE_CERT_DIR/cert.pem"
+          echo "127.0.0.1 test.lax.bid" | sudo tee -a /etc/hosts
+          node scripts/ci/home-lighthouse/fixture-server.mjs "$FIXTURE_CERT_DIR/key.pem" "$FIXTURE_CERT_DIR/cert.pem" \
+            > /tmp/lighthouse-logs/fixtures.log 2>&1 &
+          npx --yes wait-on@8.0.5 tcp:127.0.0.1:8443 --timeout 30000
+          curl --fail --silent --show-error --cacert "$FIXTURE_CERT_DIR/cert.pem" -o /dev/null \
+            https://test.lax.bid:8443/demo/home-lighthouse/fixture-a.jpg
+      - name: Build Bid
+        run: >-
+          pnpm turbo run build --concurrency=2
+          --filter=@auction/api
+          --filter=@auction/auth-app
+          --filter=@auction/web
+      - name: Start stack
+        run: |
+          PORT=3001 pnpm --filter @auction/api start > /tmp/lighthouse-logs/api.log 2>&1 &
+          PORT=3003 pnpm --filter @auction/auth-app start > /tmp/lighthouse-logs/auth.log 2>&1 &
+          PORT=3000 NODE_EXTRA_CA_CERTS="$FIXTURE_CERT_DIR/cert.pem" node scripts/ci/start-e2e-web.mjs > /tmp/lighthouse-logs/web.log 2>&1 &
+          npx --yes wait-on@8.0.5 http://localhost:3000 http://localhost:3001/health/live http://localhost:3003/health/live --timeout 120000
+      - name: Screenshots
+        run: |
+          NODE_EXTRA_CA_CERTS="$FIXTURE_CERT_DIR/cert.pem" node scripts/ci/home-shots/home-quiet-states.mjs
+      - name: Upload
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-quiet-states
+          path: |
+            /tmp/home-quiet-states
+            /tmp/lighthouse-logs
+          retention-days: 3
