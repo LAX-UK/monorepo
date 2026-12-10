@@ -1,4 +1,4 @@
-import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
+import { type LAX_PRODUCT_NAMES, splitProductNames } from "@auction/branding/product-names";
 import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { Fragment } from "react";
 
@@ -7,49 +7,53 @@ type NamedProduct = keyof typeof LAX_PRODUCT_NAMES;
 /** Where each product's home page is. A product with no address in this environment is left out. */
 export type ProductCopyHrefs = Readonly<Partial<Record<NamedProduct, string>>>;
 
-const PRODUCTS = Object.keys(LAX_PRODUCT_NAMES) as NamedProduct[];
-const PRODUCT_OF = new Map<string, NamedProduct>(
-  PRODUCTS.map((product) => [LAX_PRODUCT_NAMES[product], product]),
-);
-const NAME_PATTERN = new RegExp(
-  `\\b(${PRODUCTS.map((product) => LAX_PRODUCT_NAMES[product]).join("|")})\\b`,
-  "g",
-);
-
 /**
- * Running copy that names other LAX products. The first mention of each product that has a home
- * page becomes a plain underlined link in the sentence's own size, weight and colour; repeats stay
- * text. The product the page belongs to (`own`) is never linked, and text that already sits inside
- * a link or button (`interactive`) stays plain, so a link never nests in another control.
+ * Running copy that names LAX products. Every full name is marked (`data-product`) and never
+ * breaks across lines. The first mention of each product that has a home page becomes a plain
+ * underlined link in the sentence's own size, weight and colour; repeats stay text. The product
+ * the page belongs to (`own`) is never linked, and text that already sits inside a link or button
+ * (`interactive`) stays plain, so a link never nests in another control.
  */
 export function ProductCopy({
   text,
   own,
-  hrefs,
+  hrefs = {},
   interactive = false,
 }: {
   text: string;
   /** The product whose site shows this copy; its own name is not a destination. */
   own: NamedProduct;
-  hrefs: ProductCopyHrefs;
+  hrefs?: ProductCopyHrefs;
   interactive?: boolean;
 }) {
-  const parts = text.split(NAME_PATTERN);
-  if (interactive || parts.length === 1) return <>{text}</>;
+  const segments = splitProductNames(text);
+  if (segments.every((segment) => segment.kind === "text")) return <>{text}</>;
   const linked = new Set<NamedProduct>();
   return (
     <>
-      {parts.map((part, index) => {
-        // The split keeps names at odd indexes, so the index is a stable key here.
+      {segments.map((segment, index) => {
+        // Segments are positional and never reorder, so the index is a stable key here.
         const key = `${index}`;
-        const product = index % 2 === 1 ? PRODUCT_OF.get(part) : undefined;
+        if (segment.kind === "text") return <Fragment key={key}>{segment.text}</Fragment>;
+        const { product } = segment;
         const href =
-          product && product !== own && !linked.has(product) ? hrefs[product] : undefined;
-        if (!product || !href) return <Fragment key={key}>{part}</Fragment>;
+          !interactive && product !== own && !linked.has(product) ? hrefs[product] : undefined;
+        if (!href) {
+          return (
+            <span key={key} data-product={product} className="whitespace-nowrap">
+              {segment.text}
+            </span>
+          );
+        }
         linked.add(product);
         return (
-          <InlineTextLink key={key} href={href} data-product={product}>
-            {part}
+          <InlineTextLink
+            key={key}
+            href={href}
+            data-product={product}
+            className="whitespace-nowrap"
+          >
+            {segment.text}
           </InlineTextLink>
         );
       })}

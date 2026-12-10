@@ -25,8 +25,8 @@ describe("Art structured data", () => {
   });
 
   it("names the gallery as the family does and keeps its former name for searches", () => {
-    const [organization, gallery] = artSiteJsonLd(SITE);
-    for (const entry of [organization, gallery]) {
+    const [organization, gallery, website] = artSiteJsonLd(SITE);
+    for (const entry of [organization, gallery, website]) {
       expect(entry).toMatchObject({ name: "lax art" });
       expect(entry?.alternateName).toContain("lax.art");
     }

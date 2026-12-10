@@ -1,7 +1,7 @@
 /** Single source of truth for LAX Bid's marketing / SEO branding (SRP). */
 
 import { LEGAL_ENTITIES } from "./legal-entity.js";
-import { LAX_PRODUCT_NAMES } from "./product-names.js";
+import { LAX_PRODUCT_FORMER_NAMES, LAX_PRODUCT_NAMES } from "./product-names.js";
 
 export const SITE_NAME = LAX_PRODUCT_NAMES.bid;
 export const SITE_SHORT_NAME = LAX_PRODUCT_NAMES.bid;
@@ -17,7 +17,10 @@ export const SITE_SEO_NAME = `${SITE_NAME} by ${SITE_COMPANY_NAME}`;
  * How Bid was written before the family named itself in lower case. Search engines keep matching
  * people who search the old way when these sit in schema.org `alternateName`.
  */
-const SITE_FORMER_NAMES = ["LAX Bid", "lax.bid", `LAX Bid by ${SITE_COMPANY_NAME}`] as const;
+const SITE_FORMER_NAMES = [
+  ...LAX_PRODUCT_FORMER_NAMES.bid,
+  `LAX Bid by ${SITE_COMPANY_NAME}`,
+] as const;
 export const SITE_ALTERNATE_NAMES = [
   "LAX",
   SITE_COMPANY_NAME,

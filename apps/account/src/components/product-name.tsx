@@ -1,7 +1,8 @@
 import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
+import { ProductCopy } from "@auction/marketing-ui/product-copy/product-copy";
 import { cn } from "@auction/ui";
 import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 /** The lax products Account names. */
 export type NamedProduct = keyof typeof LAX_PRODUCT_NAMES;
@@ -50,12 +51,6 @@ const PRODUCTS = Object.keys(LAX_PRODUCT_NAMES) as NamedProduct[];
 const PRODUCT_OF = new Map<string, NamedProduct>(
   PRODUCTS.map((product) => [LAX_PRODUCT_NAMES[product], product]),
 );
-// A name followed by " admin" ("lax shop admin", "lax bid admin") is a different thing, not a mention
-// of the product, so it is left as plain text.
-const NAME_PATTERN = new RegExp(
-  `\\b(${PRODUCTS.map((product) => LAX_PRODUCT_NAMES[product].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b(?! admin\\b)`,
-  "g",
-);
 
 /** Which product a full name such as "lax bid" belongs to, if any. */
 export function productOfName(name: string): NamedProduct | null {
@@ -84,34 +79,14 @@ export function linkFirstMentions(hrefs: ProductHrefs | undefined): ProductLinki
  * first mention of each product in the block is a `ProductLink` instead.
  */
 export function ProductText({ text, ...linking }: { text: string } & ProductLinking) {
-  const parts = text.split(NAME_PATTERN);
-  if (parts.length === 1) return <>{text}</>;
-  const linked = new Set<NamedProduct>();
+  if (linking.link !== "first") return <ProductCopy text={text} own="account" />;
   return (
-    <>
-      {parts.map((part, index) => {
-        const product = index % 2 === 1 ? PRODUCT_OF.get(part) : undefined;
-        // The split keeps names at odd indexes, so the index is a stable key here.
-        const key = `${index}`;
-        if (!product) return <Fragment key={key}>{part}</Fragment>;
-        const href =
-          linking.link === "first" &&
-          !linking.interactive &&
-          product !== "account" &&
-          !linked.has(product)
-            ? linking.hrefs[product]
-            : null;
-        if (!href) {
-          return (
-            <ProductName key={key} product={product}>
-              {part}
-            </ProductName>
-          );
-        }
-        linked.add(product);
-        return <ProductLink key={key} product={product} href={href} />;
-      })}
-    </>
+    <ProductCopy
+      text={text}
+      own="account"
+      hrefs={linking.hrefs}
+      interactive={linking.interactive ?? false}
+    />
   );
 }
 

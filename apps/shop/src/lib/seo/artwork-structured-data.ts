@@ -1,5 +1,6 @@
 import {
   type JsonLd,
+  LAX_PRODUCT_FORMER_NAMES,
   LAX_PRODUCT_NAMES,
   breadcrumbJsonLd,
   legalEntityFor,
@@ -10,7 +11,7 @@ import { FULFILMENT_SURCHARGE_PENCE } from "@auction/shop-domain";
 const SCHEMA = "https://schema.org";
 const SHOP_NAME = LAX_PRODUCT_NAMES.shop;
 /** How the shop was written before the family named itself in lower case; kept so searches for it still match. */
-const SHOP_FORMER_NAMES = ["LAX Shop"] as const;
+const SHOP_FORMER_NAMES = LAX_PRODUCT_FORMER_NAMES.shop;
 /** The company that sells Shop editions. */
 const SELLER_LEGAL_NAME = legalEntityFor("shop").name;
 

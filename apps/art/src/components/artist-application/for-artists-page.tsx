@@ -154,7 +154,8 @@ export function ForArtistsPage({
       >
         <SectionHeading id="for-artists-apply">{content.apply.heading}</SectionHeading>
         <p className="m-0 max-w-[52ch] text-base leading-relaxed text-on-surface-variant sm:text-lg">
-          <ProductCopy text={content.apply.body} own="art" hrefs={productHrefs} />
+          {/* The points above already link each product once; repeating the link here adds noise. */}
+          <ProductCopy text={content.apply.body} own="art" />
         </p>
         <ApplyButton />
       </section>
