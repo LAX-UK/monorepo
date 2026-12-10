@@ -1,6 +1,6 @@
 import type { AtgPanelLot } from "@/lib/catalog/atg-lot-result";
 import { parseSale } from "@/lib/data/http/parse";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
@@ -148,6 +148,13 @@ describe("AtgExternalBiddingPanel, where it goes", () => {
   it("offers How bidding on ATG works while bidding is still to come or under way", () => {
     render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
     expect(screen.getByRole("button", { name: "How bidding on ATG works" })).toBeInTheDocument();
+  });
+
+  it("opens the ATG help text from How bidding on ATG works", async () => {
+    render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
+    fireEvent.click(screen.getByRole("button", { name: "How bidding on ATG works" }));
+    expect(await screen.findByText(/Auction Technology Group/)).toBeInTheDocument();
+    expect(screen.getByText("Online auction on ATG")).toBeInTheDocument();
   });
 
   it("has no address line, and no explainer, once only the result is left", () => {
