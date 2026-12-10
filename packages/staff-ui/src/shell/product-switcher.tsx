@@ -10,14 +10,13 @@ import {
   StaffMenuTrigger,
 } from "../primitives/menu.js";
 import { LaxMark } from "./lax-mark.js";
-import { staffProductMarkName } from "./staff-products.js";
 import type { StaffProduct } from "./types.js";
 
 /** Where the mark and name appear: each has its own mark height and name size. */
 const MARK_SIZES = {
-  sidebar: { mark: 18, name: "text-staff-sm" },
-  rail: { mark: 14, name: null },
-  bar: { mark: 15, name: "text-staff-sm" },
+  sidebar: { mark: 18, name: "text-staff-sm", reveal: true },
+  rail: { mark: 14, name: null, reveal: false },
+  bar: { mark: 15, name: "text-staff-sm", reveal: false },
 } as const;
 
 export type ProductMarkSize = keyof typeof MARK_SIZES;
@@ -36,20 +35,22 @@ export function ProductMark({
   size?: ProductMarkSize;
   className?: string | undefined;
 }) {
-  const { mark, name } = MARK_SIZES[size];
+  const { mark, name, reveal } = MARK_SIZES[size];
+  // The sidebar's words fade in when the nav widens; the phone bar's never do.
+  const revealAttr = reveal ? { "data-staff-nav-reveal": "" } : {};
   return (
     <span className={cn("flex min-w-0 items-center gap-2.5", className)}>
       <span className="sr-only">{product.name}</span>
       <LaxMark height={mark} />
       {name ? (
         <>
-          <span aria-hidden data-staff-nav-reveal="" className="h-4 w-px shrink-0 bg-staff-line" />
+          <span aria-hidden {...revealAttr} className="h-4 w-px shrink-0 bg-staff-line" />
           <span
             aria-hidden
-            data-staff-nav-reveal=""
+            {...revealAttr}
             className={cn("min-w-0 truncate font-staff-display font-semibold text-staff-fg", name)}
           >
-            {staffProductMarkName(product.id)}
+            {product.markName}
           </span>
         </>
       ) : null}

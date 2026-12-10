@@ -10,6 +10,7 @@ const ASPECT = LAX_MARK.width / LAX_MARK.height;
 export function LaxMark({ height, className }: { height: number; className?: string }) {
   return (
     <svg
+      data-testid="lax-mark"
       aria-hidden="true"
       focusable="false"
       viewBox={LAX_MARK.viewBox}

@@ -80,7 +80,13 @@ const { StaffShell } = await import("./staff-shell.js");
 const { STAFF_NAV_COOKIE } = await import("./nav-cookie.js");
 const { PlainLink } = await import("@auction/ui/lax");
 
-const product = { id: "lax-admin" as const, name: "LAX Admin", description: "Shop", href: "/" };
+const product = {
+  id: "lax-admin" as const,
+  name: "LAX Admin",
+  markName: "Admin",
+  description: "Shop",
+  href: "/",
+};
 
 function renderShell(
   pathname = "/orders/123",
@@ -207,7 +213,7 @@ describe("StaffShell", () => {
     const names = Array.from(column.querySelectorAll("[data-staff-nav-reveal]")).map(
       (el) => el.textContent,
     );
-    expect(names).toEqual(expect.arrayContaining(["admin", "Shop", "Overview", "Orders", "3"]));
+    expect(names).toEqual(expect.arrayContaining(["Admin", "Shop", "Overview", "Orders", "3"]));
   });
 
   it("opens search with ⌘K and Ctrl+K and goes to a page from it", async () => {

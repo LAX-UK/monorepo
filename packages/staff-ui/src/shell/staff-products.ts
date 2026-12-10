@@ -5,29 +5,17 @@ export type StaffProductId = StaffProduct["id"];
 /** Order the tools appear in the switcher, whichever tool the person is in. */
 export const STAFF_PRODUCT_IDS: readonly StaffProductId[] = ["bid-admin", "lax-admin"];
 
-/**
- * How each tool's name is written beside the LAX mark: lowercase and plain, since the mark already
- * says LAX. The one place to change when the product names are settled. The accessible names stay
- * the catalogue's `name`.
- */
-const MARK_NAMES: Record<StaffProductId, string> = {
-  "bid-admin": "bid admin",
-  "lax-admin": "admin",
-};
-
-export function staffProductMarkName(id: StaffProductId): string {
-  return MARK_NAMES[id];
-}
-
 const CATALOGUE: Record<StaffProductId, Omit<StaffProduct, "href">> = {
   "bid-admin": {
     id: "bid-admin",
     name: "Bid admin",
+    markName: "Bid admin",
     description: "LAX Bid: sales, lots, bidders and payments",
   },
   "lax-admin": {
     id: "lax-admin",
     name: "LAX Admin",
+    markName: "Admin",
     description: "lax.art and LAX Shop: catalogue, orders, editorial",
   },
 };
