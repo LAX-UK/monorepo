@@ -8,8 +8,8 @@ import { HomeSaleRow } from "./home-sale-row";
 
 /**
  * The date line: the start in the one date style, then (within a week) how long to go. The
- * suffix is muted; from 768px it follows a dot on the date's line, and below that it takes its
- * own line without the dot.
+ * suffix is muted. From 1280px it follows a dot on the date's line; below that (two rows to a
+ * line leave little room) it takes its own line, without the dot.
  */
 function ComingUpWhen({ row }: { row: HomeComingUpRow }) {
   const { time } = row;
@@ -17,8 +17,8 @@ function ComingUpWhen({ row }: { row: HomeComingUpRow }) {
     <p className="m-0 font-body text-lax-13 font-medium leading-5 text-on-surface">
       <time dateTime={row.startsAt}>{row.when}</time>
       {time ? (
-        <span className="block text-on-surface-variant md:inline">
-          <span aria-hidden className="hidden md:inline">
+        <span className="block text-on-surface-variant xl:inline">
+          <span aria-hidden className="hidden xl:inline">
             {" · "}
           </span>
           <CoverTimeLine text={time.text} tick={time.tick} />

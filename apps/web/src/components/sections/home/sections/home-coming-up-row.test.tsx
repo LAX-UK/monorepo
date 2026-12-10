@@ -57,7 +57,7 @@ describe("HomeComingUpRowItem", () => {
     expect(container.querySelector("p")?.contains(time)).toBe(true);
     const dot = container.querySelector("p [aria-hidden]");
     expect(dot?.textContent).toBe(" · ");
-    expect(dot).toHaveClass("hidden", "md:inline");
+    expect(dot).toHaveClass("hidden", "xl:inline");
   });
 
   it("draws the sale's picture in the row", () => {
