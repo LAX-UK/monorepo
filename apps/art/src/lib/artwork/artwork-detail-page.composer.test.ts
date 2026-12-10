@@ -262,10 +262,10 @@ describe("composeArtworkDetailPage", () => {
   });
 });
 
-describe("Editions available in LAX Shop", () => {
+describe("Editions available in lax shop", () => {
   const SHOP_LINK = {
     id: "shop" as const,
-    label: "LAX Shop",
+    label: "lax shop",
     href: "https://shop.thelax.art/",
     current: false,
     external: true,
@@ -348,8 +348,8 @@ describe("composeArtworkDetailMetadata", () => {
     services.catalogue.getArtwork.mockResolvedValue(artworkDetail({ description: null }));
     await expect(composeArtworkDetailMetadata(services.catalogue, "warm-basket")).resolves.toEqual({
       kind: "ok",
-      title: "Warm Basket | lax.art",
-      description: "Warm Basket by Flora Powers at lax.art.",
+      title: "Warm Basket · lax art",
+      description: "Warm Basket by Flora Powers at lax art.",
       canonicalPath: "/artworks/warm-basket",
       imageUrl: "/warm-basket.webp",
     });
@@ -359,14 +359,14 @@ describe("composeArtworkDetailMetadata", () => {
     const services = fakeArtServices();
     services.catalogue.getArtwork.mockResolvedValue(
       artworkDetail({
-        seoTitle: "Warm Basket by Flora Powers | lax.art",
+        seoTitle: "Warm Basket by Flora Powers · lax art",
         seoDescription: "Original still life by Flora Powers.",
       }),
     );
     await expect(
       composeArtworkDetailMetadata(services.catalogue, "warm-basket"),
     ).resolves.toMatchObject({
-      title: "Warm Basket by Flora Powers | lax.art",
+      title: "Warm Basket by Flora Powers · lax art",
       description: "Original still life by Flora Powers.",
     });
   });

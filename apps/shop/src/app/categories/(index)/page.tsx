@@ -4,11 +4,12 @@ import { CategoryCard } from "@/components/home/cards/category-card";
 import { buildCatalogueCategoryCards } from "@/lib/catalogue/catalogue-category-card.vm";
 import { isOriginalWorksCategory } from "@/lib/original-works-redirect";
 import { fetchPublicCategories } from "@/lib/shop-api.server";
+import { shopPageTitle } from "@/lib/shop-page-title";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Categories | LAX Shop",
-  description: "Explore the LAX Shop catalogue by category.",
+  title: shopPageTitle("Categories"),
+  description: "Explore the lax shop catalogue by category.",
   alternates: { canonical: "/categories" },
 };
 
@@ -19,7 +20,7 @@ export default async function CategoriesIndexPage() {
   const cards = buildCatalogueCategoryCards(items);
 
   return (
-    <ShopCatalogueHub title="Categories" description="Explore the LAX Shop catalogue by category.">
+    <ShopCatalogueHub title="Categories" description="Explore the lax shop catalogue by category.">
       {items.length === 0 ? (
         <ShopCatalogueEmpty
           title="No categories yet"

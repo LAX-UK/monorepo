@@ -7,7 +7,7 @@ import Link from "next/link";
  */
 export function HomeTrustStrip({ trust }: { trust: HomeTrustVm }) {
   return (
-    <section className="shop-home-trust" aria-label="Buying from LAX Shop">
+    <section className="shop-home-trust" aria-label="Buying from lax shop">
       <ul className="shop-home-trust__list">
         {trust.columns.map((column) => (
           <li key={column.id} className="shop-home-trust__item">

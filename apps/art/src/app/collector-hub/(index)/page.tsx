@@ -5,13 +5,14 @@ import { ArtGalleryTeamBand } from "@/components/gallery-team/art-gallery-team-b
 import { artServices } from "@/lib/art-services.server";
 import { composeCollectorHubPage } from "@/lib/editorial/editorial-pages.composer";
 import { buildArtGalleryTeam } from "@/lib/gallery-team/art-gallery-team.vm";
+import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { MarketingCardReveal, MarketingPageTitle, MarketingReveal } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Collecting | lax.art",
+  title: artPageTitle("Collecting"),
   description: "Advisory, collection care and ways to work with the London Art Exchange team.",
   alternates: { canonical: "/collector-hub" },
 };

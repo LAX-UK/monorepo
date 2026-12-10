@@ -83,7 +83,7 @@ describe("buildHomeStoryCards", () => {
   it("hides a story with no cover until it gets one", () => {
     const stories = [story("welcome", { coverUrl: null }), story("with-cover")];
     const placements = [
-      placement(0, { refSlug: "welcome", headline: "Welcome to lax.art" }),
+      placement(0, { refSlug: "welcome", headline: "Welcome to lax art" }),
       placement(1, { refSlug: "with-cover" }),
     ];
     const cards = buildHomeStoryCards({ placements, stories });

@@ -16,8 +16,8 @@ import { permanentRedirect } from "next/navigation";
 const WHO_WE_ARE_ID = "who-we-are";
 
 /**
- * A lax.art legal page on the reading layout every LAX product shares. The text comes from the
- * CMS; "Who we are" names lax.art's operator from `@auction/branding`.
+ * A lax art legal page on the reading layout every LAX product shares. The text comes from the
+ * CMS; "Who we are" names lax art's operator from `@auction/branding`.
  */
 export function ArtLegalPageView({
   result,

@@ -13,7 +13,7 @@ export type CatalogueArtistCardVm = {
   /** Nationality and years, else discipline; null hides the line. The works count has its own line. */
   caption: string | null;
   href: string;
-  /** "3 works" on lax.art; null when unknown or none. */
+  /** "3 works" on lax art; null when unknown or none. */
   worksLabel: string | null;
   /** Seeds the Follow button; guests always start unfollowed. */
   following: boolean;

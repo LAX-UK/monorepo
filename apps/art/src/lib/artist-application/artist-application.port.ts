@@ -25,7 +25,7 @@ export type ArtistApplicationImageUpload = {
   contentType: string;
 };
 
-/** The signed-in artist's application, through the lax.art identity BFF. */
+/** The signed-in artist's application, through the lax art identity BFF. */
 export interface ArtistApplicationGateway {
   readState(): Promise<ArtistApplicationResult<MyArtistApplicationState>>;
   /** Starts a draft, or returns the open one. */

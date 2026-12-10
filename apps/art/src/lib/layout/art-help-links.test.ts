@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ART_HELP_LINKS, buildArtTopBarHelpLinks } from "./art-help-links.js";
 
-describe("lax.art help links", () => {
+describe("lax art help links", () => {
   it("lists Visit us, Enquire and Help in that order", () => {
     expect(ART_HELP_LINKS.map((link) => [link.label, link.href])).toEqual([
       ["Visit us", "/visit"],

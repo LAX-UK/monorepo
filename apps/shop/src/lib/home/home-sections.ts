@@ -21,7 +21,7 @@ export type HomeSectionId =
  * The surface each section asks for, in page order: the first screen, the trust strip, the new
  * editions, the artists and the ways in stand on the plain page (the paper is only the mat around
  * each work); the gallery team panel is always tinted. The product doors come before the gallery
- * team band, as on lax.art. The release alerts band comes between the ways in and the doors, on the
+ * team band, as on lax art. The release alerts band comes between the ways in and the doors, on the
  * paper tone unless the band sequence gives it to a neighbour.
  */
 const HOME_SECTION_SURFACE: Record<HomeSectionId, ShopSectionSurfaceRule<HomeSectionId>> = {

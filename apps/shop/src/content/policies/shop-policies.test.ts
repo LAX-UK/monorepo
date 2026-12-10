@@ -19,7 +19,7 @@ function pageText(slug: ShopSourcedPolicySlug): string {
 }
 
 describe("Shop policy pages", () => {
-  it("publish London Art Exchange Ltd's policies from the source lax.art shares", () => {
+  it("publish London Art Exchange Ltd's policies from the source lax art shares", () => {
     for (const slug of slugs) {
       const source = LAX_ART_POLICIES[SHOP_POLICY_SOURCES[slug]];
       expect(SHOP_POLICY_DOCUMENTS[slug], slug).toBe(source.document);
@@ -42,7 +42,7 @@ describe("Shop policy pages", () => {
     }
   });
 
-  it("name the company that runs LAX Shop", () => {
+  it("name the company that runs lax shop", () => {
     const terms = pageText("terms");
     expect(terms).toContain("London Art Exchange Ltd");
     expect(terms).toContain("company number 12874213");
@@ -61,7 +61,7 @@ describe("Shop policy pages", () => {
       "Phone: +44 800 208 4800",
       "156 New Cavendish St, London W1W 6YW",
       "[Your orders](/account/orders)",
-      "[LAX Account](https://account.example/account)",
+      "[lax account](https://account.example/account)",
       "[Shipping and delivery](/delivery)",
       "[Returns and cancellation](/returns)",
       "[Terms](/terms)",
@@ -134,7 +134,7 @@ describe("the help page's delivery outside the UK entry", () => {
     expect(text).toContain("[shipping and logistics](https://bid.example/shipping)");
   });
 
-  it("leaves the terms link out when lax.bid is not configured", () => {
+  it("leaves the terms link out when lax bid is not configured", () => {
     const text = shopPolicyTexts(build(null)).join("\n");
     expect(text).not.toContain("/shipping");
   });

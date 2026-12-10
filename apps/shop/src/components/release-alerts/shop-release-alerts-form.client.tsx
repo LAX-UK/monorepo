@@ -43,7 +43,7 @@ function problemFor(result: Extract<ReleaseAlertSubscribeResult, { ok: false }>)
 }
 
 /**
- * Asks for an email each time LAX Shop releases a new edition. A visitor types an address and
+ * Asks for an email each time lax shop releases a new edition. A visitor types an address and
  * confirms it from an email; a signed-in shopper uses the account's address with one button and
  * can stop from here. Each change is announced in a polite status region, and focus moves only
  * when a submitted address needs correcting.

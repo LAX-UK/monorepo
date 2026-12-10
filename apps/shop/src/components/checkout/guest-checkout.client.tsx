@@ -46,7 +46,7 @@ function signInHref(email?: string): string {
 
 /**
  * Checkout without an account: the email comes first. A new email goes on to delivery and
- * payment as a guest; an email that already has a LAX account signs in instead, keeping the
+ * payment as a guest; an email that already has a lax account signs in instead, keeping the
  * basket. Nothing here asks for a password.
  */
 export function GuestCheckout({
@@ -275,7 +275,7 @@ function GuestEmailStep({
         </div>
 
         <p id={privacyId} className="shop-guest-email__privacy">
-          We use your email for this order and, if you ask, for news from LAX Shop. Read our{" "}
+          We use your email for this order and, if you ask, for news from lax shop. Read our{" "}
           <Link href={SHOP_POLICY_PATHS.privacy} className="shop-inline-link shop-focus-ring">
             privacy notice
           </Link>
@@ -318,7 +318,7 @@ function KnownAccount({ email, onUseAnother }: { email: string; onUseAnother: ()
         Sign in to continue
       </h2>
       <p className="shop-guest-known__text">
-        You already have a LAX account with <strong>{email}</strong>. Sign in to continue; your
+        You already have a lax account with <strong>{email}</strong>. Sign in to continue; your
         basket is saved.
       </p>
       <div className="shop-guest-email__actions">

@@ -20,7 +20,7 @@ export type HomeSectionKey = "editions" | "artists";
 
 /** The release in the first screen and a row of four below it. */
 export const HOME_NEW_EDITIONS_LIMIT = 5;
-/** The placed prints the release is chosen from; LAX Admin reads the same limit. */
+/** The placed prints the release is chosen from; lax admin reads the same limit. */
 const FEATURED_LIMIT = HOME_RELEASE_CANDIDATE_LIMIT;
 /** More than a tile shows, so two distinct works can be picked when some share a picture. */
 const COVERS_PER_COLLECTION = 8;

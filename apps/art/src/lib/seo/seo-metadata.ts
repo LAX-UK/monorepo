@@ -1,11 +1,17 @@
+import { productPageTitle } from "@auction/branding";
+
 export type SeoOverrides = { seoTitle?: string | null; seoDescription?: string | null };
 
-const BRAND_SUFFIX = " | lax.art";
 export const META_DESCRIPTION_MAX_LENGTH = 160;
+
+/** A tab title: the page name, then the product, written as every LAX product writes it. */
+export function artPageTitle(page: string): string {
+  return productPageTitle("art", page);
+}
 
 /** Overrides are used verbatim: imported legacy titles already carry their branding. */
 export function seoMetadataTitle(overrides: SeoOverrides, fallbackTitle: string): string {
-  return overrides.seoTitle?.trim() || `${fallbackTitle}${BRAND_SUFFIX}`;
+  return overrides.seoTitle?.trim() || artPageTitle(fallbackTitle);
 }
 
 export function seoMetadataDescription(

@@ -157,7 +157,7 @@ export type ArtAccountOverviewVm = {
   enquiries: ArtAccountListState<ArtEnquiryItemVm>;
   /** True when the overview shows only some of the enquiries. */
   moreEnquiries: boolean;
-  /** Favourites, Following, Payouts for payees, and LAX Account, as rows. */
+  /** Favourites, Following, Payouts for payees, and lax account, as rows. */
   destinations: ArtAccountDestinationVm[];
   promos: readonly ArtAccountPromoVm[];
 };
@@ -169,7 +169,7 @@ function countOf<T>(result: ShopPortalFetchResult<T[]>): number | undefined {
 
 /**
  * The collector's desk: what needs a reply first (enquiries), then saved works and followed
- * artists. Profile, addresses, security, the collection and money are LAX Account pages, so the
+ * artists. Profile, addresses, security, the collection and money are lax account pages, so the
  * overview links there instead of repeating them; Payouts appear only for payees.
  */
 export function composeArtAccountOverviewPage(

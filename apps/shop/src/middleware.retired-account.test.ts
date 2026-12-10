@@ -17,7 +17,7 @@ describe("shop middleware retired account pages", () => {
     ["/account/payouts", "http://localhost:3040/account/selling/payouts"],
     ["/account/artworks", "http://localhost:3040/account/selling/artworks"],
     ["/account/artist-sales", "http://localhost:3040/account/selling/artworks"],
-  ])("answers %s with a permanent redirect to LAX Account", async (path, destination) => {
+  ])("answers %s with a permanent redirect to lax account", async (path, destination) => {
     const response = await middleware(new NextRequest(`http://localhost:3020${path}`));
     expect(response.status).toBe(308);
     expect(response.headers.get("location")).toBe(destination);

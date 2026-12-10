@@ -65,7 +65,7 @@ function PriceInput({
 
 /**
  * Drawer facets (Figma 541:6507). Every choice edits the draft; the drawer's Apply commits it.
- * Multi-select where shop-api accepts several values (artist, medium), radio otherwise. lax.art
+ * Multi-select where shop-api accepts several values (artist, medium), radio otherwise. lax art
  * lists originals only, so Figma's Department and Rarity sections have nothing to choose between.
  */
 export function ArtworkCatalogueFilterBody({

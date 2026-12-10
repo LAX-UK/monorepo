@@ -51,9 +51,9 @@ export const GUEST_LINK_PROBLEM_COPY: Record<
       "Order links work for 30 days. Enter your email and order reference and we will send you a new one.",
   },
   claimed: {
-    title: "This order is in your LAX account",
+    title: "This order is in your lax account",
     description:
-      "You created a LAX account with this email, so the order moved there. Sign in to see it with the rest of your orders.",
+      "You created a lax account with this email, so the order moved there. Sign in to see it with the rest of your orders.",
   },
   invalid: {
     title: "We could not open this order",

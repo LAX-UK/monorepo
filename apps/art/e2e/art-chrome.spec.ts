@@ -2,10 +2,10 @@ import { artE2eEnabled, artE2eSkipReason, firstArtworkHref } from "./helpers/art
 import { expect, testWithoutSignOut as test } from "./helpers/test";
 
 /**
- * The shared header chrome on lax.art: the bottom tab bar is a phone-only dock, and the phone
+ * The shared header chrome on lax art: the bottom tab bar is a phone-only dock, and the phone
  * menu keeps keyboard focus inside itself. Signed out, so no sign-in is made.
  */
-test.describe("lax.art shared chrome @smoke", () => {
+test.describe("lax art shared chrome @smoke", () => {
   test.skip(!artE2eEnabled, artE2eSkipReason);
 
   test("bottom tab bar is present at 375px and hidden at 1440px", async ({ page }, testInfo) => {

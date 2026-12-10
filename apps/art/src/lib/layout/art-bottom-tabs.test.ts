@@ -27,7 +27,7 @@ function currentKeys(pathname: string, options: { signedOut?: boolean } = {}): s
     .map((tab) => tab.key);
 }
 
-describe("lax.art bottom tabs", () => {
+describe("lax art bottom tabs", () => {
   it("has the five tabs in order", () => {
     expect(tabs("/").map((tab) => [tab.key, tab.label])).toEqual([
       ["home", "Home"],

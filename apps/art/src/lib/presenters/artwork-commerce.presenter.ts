@@ -8,13 +8,13 @@ export type ArtworkCommerceFacts = Pick<
 
 export type ArtworkMetaFacts = Pick<PublicArtworkSummary, "yearCreated" | "medium" | "dimensions">;
 
-/** Sold originals and fully claimed edition runs are both “Sold” on lax.art. */
+/** Sold originals and fully claimed edition runs are both “Sold” on lax art. */
 export function isArtworkSold(artwork: ArtworkCommerceFacts): boolean {
   if (artwork.saleState === "sold") return true;
   return artwork.eligibleForEditionAllocation && artwork.availability.state === "sold_out";
 }
 
-/** lax.art sales are enquiry-led: every unsold work accepts an enquiry. */
+/** lax art sales are enquiry-led: every unsold work accepts an enquiry. */
 export function isArtworkEnquiryAvailable(artwork: ArtworkCommerceFacts): boolean {
   return !isArtworkSold(artwork);
 }

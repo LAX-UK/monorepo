@@ -232,7 +232,7 @@ describe("ArtworkEditionFacts", () => {
     expect(open.parentElement?.textContent).toBe("Unsigned, open edition · Sold out");
   });
 
-  it("links the original on lax.art, and leaves the link out without a source original", () => {
+  it("links the original on lax art, and leaves the link out without a source original", () => {
     const withOriginal = vmFor(detail()).facts;
     if (!withOriginal) throw new Error("expected facts");
     const { unmount } = render(<ArtworkEditionFacts facts={withOriginal} />);
@@ -298,7 +298,7 @@ describe("ArtworkArtistSummary", () => {
     expect(screen.getByRole("link", { name: /Editions by Emmett King/ })).toBeTruthy();
   });
 
-  it("hides the lax.art profile when lax.art is not linked, and lets a long name take two lines", () => {
+  it("hides the lax art profile when lax art is not linked, and lets a long name take two lines", () => {
     const vm = vmFor(
       detail(null, { artistName: "Maximilian Alexander Featherstonehaugh-Cholmondeley" }),
       { artBaseUrl: null },

@@ -47,7 +47,7 @@ describe("collections", () => {
     expect(chooseCollectionCategories(null, 3)).toEqual([]);
   });
 
-  it("leaves out the original works category, which redirects to lax.art", () => {
+  it("leaves out the original works category, which redirects to lax art", () => {
     const withOriginals = [
       { slug: "originals", label: "Original works", count: 12 },
       ...categories,

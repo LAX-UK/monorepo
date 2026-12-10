@@ -58,7 +58,7 @@ export type HomeSoloArtistVm = {
   /** "4 editions in the Shop". */
   countLabel: string | null;
   editionsLink: { label: string; href: string };
-  /** The artist's profile on lax.art; null when lax.art is not linked. */
+  /** The artist's profile on lax art; null when lax art is not linked. */
   profileHref: string | null;
 };
 
@@ -67,7 +67,7 @@ export type HomeArtistsVm = {
   cards: CatalogueArtistCardVm[];
   /** "All 12 artists" beside the title of a row or rail; null for a feature or a pair. */
   viewAll: { label: string; href: string } | null;
-  /** lax.art's artist directory, where the full stories are; null when lax.art is not linked. */
+  /** lax art's artist directory, where the full stories are; null when lax art is not linked. */
   laxArtHref: string | null;
   solo: HomeSoloArtistVm | null;
 };

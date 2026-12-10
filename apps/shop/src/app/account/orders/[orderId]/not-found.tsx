@@ -14,7 +14,7 @@ export default function AccountOrderNotFound() {
         icon="ticket"
         title="We could not find this order"
         titleAs="h2"
-        description="It may belong to another LAX account. Check that you are signed in with the email you used at checkout."
+        description="It may belong to another lax account. Check that you are signed in with the email you used at checkout."
         actions={
           <ShopStatusStateLink href={SHOP_ORDERS_HREF} priority="primary">
             Back to your orders

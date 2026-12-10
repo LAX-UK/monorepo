@@ -24,7 +24,7 @@ const CARD: CatalogueArtworkCardVm = {
 };
 
 /**
- * The lax.art artwork card on fixture data, for the browser test and the screenshots. Development
+ * The lax art artwork card on fixture data, for the browser test and the screenshots. Development
  * and test runs only: a production build answers 404 unless started with `CARD_FIXTURE_REVIEW=1`.
  */
 export default function WorkCardFixturePage() {

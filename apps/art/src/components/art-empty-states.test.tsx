@@ -70,7 +70,7 @@ describe("ArtStatusState is the shared EmptyState", () => {
   });
 });
 
-describe("lax.art empty states", () => {
+describe("lax art empty states", () => {
   it("account list empty keeps its copy and action", () => {
     const out = html(
       <ArtAccountListStateView

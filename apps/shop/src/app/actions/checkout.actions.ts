@@ -14,7 +14,7 @@ export async function startCheckout(input: {
   fulfilment: ShopFulfilmentOption;
   deliveryAddress?: ShopDeliveryAddressInput;
   deliveryPhone?: string;
-  /** Add the new delivery address to the shopper's LAX Account address book. */
+  /** Add the new delivery address to the shopper's lax account address book. */
   saveAddress?: boolean;
 }): Promise<{ kind: "redirect"; checkoutUrl: string } | { kind: "error"; message: string }> {
   if (input.fulfilment === "international_quotation") {

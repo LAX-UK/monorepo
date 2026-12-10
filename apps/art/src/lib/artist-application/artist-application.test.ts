@@ -239,7 +239,7 @@ describe("uploads", () => {
     ).toMatchObject({ ok: false, message: expect.stringContaining("10 MB") });
   });
 
-  it("accepts uploads from lax.art only", () => {
+  it("accepts uploads from lax art only", () => {
     const headers = (origin: string | null) => ({ get: () => origin });
     expect(isSameOriginRequest(headers("https://www.thelax.art"), "www.thelax.art")).toBe(true);
     expect(isSameOriginRequest(headers("https://evil.example"), "www.thelax.art")).toBe(false);

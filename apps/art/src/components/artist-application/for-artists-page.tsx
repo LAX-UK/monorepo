@@ -6,6 +6,10 @@ import {
 } from "@/lib/artist-application/for-artists.content";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { MarketingPageTitle, MarketingReveal, MarketingSplitFeature } from "@auction/marketing-ui";
+import {
+  ProductCopy,
+  type ProductCopyHrefs,
+} from "@auction/marketing-ui/product-copy/product-copy";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
 import Link from "next/link";
@@ -39,7 +43,14 @@ function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
  * works and how long it takes, then one action, "Apply to join". The page alternates plain
  * sections with one tinted feature, so no two bands meet.
  */
-export function ForArtistsPage({ teamBand }: { teamBand?: ReactNode }) {
+export function ForArtistsPage({
+  teamBand,
+  productHrefs = {},
+}: {
+  teamBand?: ReactNode;
+  /** Where other products live, so the first mention of each in the copy is a link. */
+  productHrefs?: ProductCopyHrefs;
+}) {
   return (
     <div className="flex flex-col gap-16 pb-16 md:gap-24 md:pb-24">
       <div className={MARKETING_PAGE_SHELL}>
@@ -76,7 +87,7 @@ export function ForArtistsPage({ teamBand }: { teamBand?: ReactNode }) {
                   {point.title}
                 </h3>
                 <p className="m-0 max-w-[60ch] text-base leading-relaxed text-on-surface-variant">
-                  {point.body}
+                  <ProductCopy text={point.body} own="art" hrefs={productHrefs} />
                 </p>
               </li>
             ))}
@@ -143,7 +154,7 @@ export function ForArtistsPage({ teamBand }: { teamBand?: ReactNode }) {
       >
         <SectionHeading id="for-artists-apply">{content.apply.heading}</SectionHeading>
         <p className="m-0 max-w-[52ch] text-base leading-relaxed text-on-surface-variant sm:text-lg">
-          {content.apply.body}
+          <ProductCopy text={content.apply.body} own="art" hrefs={productHrefs} />
         </p>
         <ApplyButton />
       </section>

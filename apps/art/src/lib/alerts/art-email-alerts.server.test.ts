@@ -16,7 +16,7 @@ function respond(status: number, body: unknown = {}) {
   return fetchMock;
 }
 
-describe("lax.art email alert links", () => {
+describe("lax art email alert links", () => {
   it("reads the preview with the token alone", async () => {
     const fetchMock = respond(200, { maskedEmail: "c•••@example.com", active: true });
     expect(await previewAlertStop(TOKEN)).toEqual({

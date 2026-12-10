@@ -1,13 +1,14 @@
 import { ArtGalleryTeamBand } from "@/components/gallery-team/art-gallery-team-band";
 import { artServices } from "@/lib/art-services.server";
 import { buildArtGalleryTeam } from "@/lib/gallery-team/art-gallery-team.vm";
+import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { GALLERY_CONTACT, MARKETING_PAGE_SHELL } from "@auction/branding";
 import { MarketingPageTitle } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Contact | lax.art",
+  title: artPageTitle("Contact"),
   description: `Contact the London Art Exchange gallery team: private enquiries, viewings and advice, by phone, email or at ${GALLERY_CONTACT.address}.`,
   alternates: { canonical: "/contact" },
 };

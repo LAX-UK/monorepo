@@ -52,20 +52,20 @@ export function loadShopCrossProductFooterLinks(): LaxProductLinkVm[] {
   return buildCrossProductFooterLinks(resolved.config);
 }
 
-/** The LAX top bar's links on Shop: the products, then LAX Account. */
+/** The LAX top bar's links on Shop: the products, then lax account. */
 export function loadShopFamilyLinks(): LaxFamilyLinkVm[] {
   const resolved = resolveProductDirectoryConfig(shopDirectoryInput());
   if (!resolved.ok) return [];
   return buildLaxFamilyLinksFromDirectory(resolved.config, laxAccountUrl());
 }
 
-/** The lax.art base URL, or null when it is not configured for this environment. */
+/** The lax art base URL, or null when it is not configured for this environment. */
 export function loadShopArtBaseUrl(): URL | null {
   const art = loadShopCrossProductFooterLinks().find((link) => link.id === "art");
   return art ? new URL(art.href) : null;
 }
 
-/** The lax.bid base URL, or null when it is not configured for this environment. */
+/** The lax bid base URL, or null when it is not configured for this environment. */
 export function loadShopBidBaseUrl(): URL | null {
   const bid = loadShopCrossProductFooterLinks().find((link) => link.id === "bid");
   return bid ? new URL(bid.href) : null;

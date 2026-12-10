@@ -23,7 +23,7 @@ export type ArtArtistCardProps = {
 };
 
 /**
- * Artist card: the shared LAX artist card with lax.art's outline Follow. Shared by the
+ * Artist card: the shared LAX artist card with lax art's outline Follow. Shared by the
  * directory, the home and Art hub rails and exhibition pages.
  */
 export function ArtArtistCard({ card, favoriteAuth, nameAs = "h3" }: ArtArtistCardProps) {

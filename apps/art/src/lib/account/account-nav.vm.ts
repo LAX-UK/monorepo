@@ -54,7 +54,7 @@ type ArtAccountDestinationDefinition = {
   id: ArtAccountDestinationId;
   title: string;
   subtitle: string;
-  /** A lax.art page, or a LAX Account page for what lax.art does not keep. */
+  /** A lax art page, or a lax account page for what lax art does not keep. */
   to:
     | { kind: "art"; href: ArtAccountNavHref }
     | { kind: "lax-account"; page: LaxAccountDestination };
@@ -63,9 +63,9 @@ type ArtAccountDestinationDefinition = {
 };
 
 /**
- * The account overview's rows, in order. lax.art keeps favourites, follows and enquiries (the
- * enquiries lead the page above these rows). Payouts are a seller tool in LAX Account, offered
- * only to payees; everything else about the person lives in LAX Account. A new row is a new
+ * The account overview's rows, in order. lax art keeps favourites, follows and enquiries (the
+ * enquiries lead the page above these rows). Payouts are a seller tool in lax account, offered
+ * only to payees; everything else about the person lives in lax account. A new row is a new
  * entry here, never a condition in a page.
  */
 const ART_ACCOUNT_DESTINATIONS: readonly ArtAccountDestinationDefinition[] = [
@@ -84,13 +84,13 @@ const ART_ACCOUNT_DESTINATIONS: readonly ArtAccountDestinationDefinition[] = [
   {
     id: "payouts",
     title: "Payouts",
-    subtitle: "Sales and payouts, in LAX Account",
+    subtitle: "Sales and payouts, in lax account",
     to: { kind: "lax-account", page: "sellingPayouts" },
     requires: "receivesPayouts",
   },
   {
     id: "lax-account",
-    title: "Manage your details in LAX Account",
+    title: "Manage your details in lax account",
     subtitle: "Name, email, phone, addresses, security and your collection",
     to: { kind: "lax-account", page: "home" },
   },

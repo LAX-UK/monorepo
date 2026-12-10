@@ -122,7 +122,7 @@ export type ArtworkDetailVm = {
   specialistContact: ArtworkSpecialistContactVm;
   /** Null hides the artist block (the artist read failed or returned nothing). */
   artist: ArtworkArtistVm | null;
-  /** LAX Shop editions made from this original; empty hides "Editions available in LAX Shop". */
+  /** lax shop editions made from this original; empty hides "Editions available in lax shop". */
   shopEditions: ShopEditionLinkVm[];
   saved: boolean;
   favoriteAuth: ArtFavoriteAuth;
@@ -279,7 +279,7 @@ export async function composeArtworkDetailPage(
 }
 
 /**
- * Editions of an original on LAX Shop. Optional, like the artist block: a failed read, or a Shop
+ * Editions of an original on lax shop. Optional, like the artist block: a failed read, or a Shop
  * URL that is not configured, leaves the section out instead of failing the page.
  */
 async function loadShopEditions(
@@ -367,7 +367,7 @@ export async function composeArtworkDetailMetadata(
       title: seoMetadataTitle(artwork, artwork.title),
       description:
         seoMetadataDescription(artwork, artwork.description) ??
-        `${artwork.title} by ${artwork.artistName} at lax.art.`,
+        `${artwork.title} by ${artwork.artistName} at lax art.`,
       canonicalPath: artworkHref(artwork.slug),
       imageUrl: artwork.imageUrl,
     };

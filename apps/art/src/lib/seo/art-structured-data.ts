@@ -98,7 +98,12 @@ function artworkOffer(artwork: PublicArtworkDetail, url: string): JsonLd | undef
     price: (artwork.printPricePence / 100).toFixed(2),
     priceCurrency: "GBP",
     availability: `${SCHEMA}/${soldOut ? "SoldOut" : "InStock"}`,
-    seller: { "@type": "Organization", name: ART_SITE_NAME, legalName: legalEntityFor("art").name },
+    seller: {
+      "@type": "Organization",
+      name: ART_SITE_NAME,
+      alternateName: [...ART_FORMER_NAMES],
+      legalName: legalEntityFor("art").name,
+    },
   };
 }
 
@@ -165,6 +170,7 @@ export function storyJsonLd(story: ArtEditorialStoryDetail, siteUrl: URL): JsonL
   const publisher = {
     "@type": "Organization",
     name: ART_SITE_NAME,
+    alternateName: [...ART_FORMER_NAMES],
     logo: { "@type": "ImageObject", url: absolute(siteUrl, "/brand/lax-logo.svg") },
   };
   return [

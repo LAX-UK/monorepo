@@ -38,7 +38,7 @@ afterEach(() => {
 describe("Shop catalogue images", () => {
   it.each([
     ["Shop seed", SHOP_SEED, SHOP_SEED],
-    ["lax.art artist portrait copy", ART_SEED, ART_SEED],
+    ["lax art artist portrait copy", ART_SEED, ART_SEED],
     ["uploaded image", CDN, CDN],
   ])("keeps the %s as it is in client images", (_name, src, expected) => {
     render(

@@ -21,9 +21,9 @@ const SIGNED_IN: AccountChromeState = {
   logoutHref: "/logout",
 };
 const FAMILY: LaxFamilyLinkVm[] = [
-  { id: "art", label: "lax.art", href: "https://lax.art", current: true },
-  { id: "shop", label: "lax.shop", href: "https://shop.example.test", current: false },
-  { id: "account", label: "LAX Account", href: "https://account.lax", current: false },
+  { id: "art", label: "lax art", href: "https://lax.art", current: true },
+  { id: "shop", label: "lax shop", href: "https://shop.example.test", current: false },
+  { id: "account", label: "lax account", href: "https://account.lax", current: false },
 ] as LaxFamilyLinkVm[];
 
 function render(account: AccountChromeState, replyDot = false): string {

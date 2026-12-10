@@ -9,7 +9,7 @@ export type ArtCacheRevalidator = {
 const nextCache: ArtCacheRevalidator = { revalidateTag, revalidatePath };
 
 /**
- * The one place lax.art drops cached content after a write: each data tag, and for a page tag the
+ * The one place lax art drops cached content after a write: each data tag, and for a page tag the
  * prerendered page itself, which Next renders again on its next request. The page is named by its
  * route (`type: "page"`), which holds however the request reached it (middleware rewrites `/`).
  */

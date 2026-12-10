@@ -6,12 +6,12 @@ const resolve = (path: string, artBase: URL | null = art) =>
   resolveOriginalWorksRedirect(new URL(path, "https://shop.example.test"), artBase)?.toString();
 
 describe("resolveOriginalWorksRedirect", () => {
-  it("sends the originals category to the lax.art originals listing", () => {
+  it("sends the originals category to the lax art originals listing", () => {
     expect(resolve("/categories/originals")).toBe("https://art.example.test/artworks");
     expect(resolve("/categories/originals/")).toBe("https://art.example.test/artworks");
   });
 
-  it("sends the originals type filter to the lax.art originals listing", () => {
+  it("sends the originals type filter to the lax art originals listing", () => {
     expect(resolve("/artworks?type=original")).toBe("https://art.example.test/artworks");
     expect(resolve("/artworks?type=original&sort=titleAsc")).toBe(
       "https://art.example.test/artworks",
@@ -25,7 +25,7 @@ describe("resolveOriginalWorksRedirect", () => {
     expect(resolve("/artworks/some-print")).toBeUndefined();
   });
 
-  it("does nothing when lax.art is not configured", () => {
+  it("does nothing when lax art is not configured", () => {
     expect(resolve("/categories/originals", null)).toBeUndefined();
   });
 });

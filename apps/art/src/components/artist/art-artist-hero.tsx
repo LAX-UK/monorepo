@@ -17,7 +17,7 @@ const ON_MEDIA_CONTROL =
 
 /**
  * Figma artist hero (`439:6125`) on the shared artist hero's band variant: discipline, name,
- * nationality and life span, outline Follow and Share, and "Editions in LAX Shop" when the
+ * nationality and life span, outline Follow and Share, and "Editions in lax shop" when the
  * Shop has editions. Full-bleed over the hero image when there is one, plain otherwise.
  */
 export function ArtArtistHero({ vm, pageUrl }: { vm: ArtistPageVm; pageUrl: string }) {

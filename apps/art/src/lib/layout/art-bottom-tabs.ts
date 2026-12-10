@@ -22,7 +22,7 @@ function under(pathname: string, prefix: string): boolean {
 }
 
 /**
- * The five lax.art tabs. Artworks is current on the catalogue and on the medium landings
+ * The five lax art tabs. Artworks is current on the catalogue and on the medium landings
  * (paintings, sculptures). Favourites lives under /account, so Account steps aside there and the
  * two are never current together. Search is an action: it opens the search sheet and is never
  * current (its results page, /search, leaves every tab unmarked).

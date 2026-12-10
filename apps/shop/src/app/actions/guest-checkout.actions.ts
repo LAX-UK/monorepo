@@ -27,7 +27,7 @@ async function postToCommerce(path: string, body: unknown) {
   return { status: response.status, body: await response.json().catch(() => ({})) };
 }
 
-/** The email step: continue as a guest, or sign in because the email has a LAX account. */
+/** The email step: continue as a guest, or sign in because the email has a lax account. */
 export async function checkGuestEmail(input: {
   email: string;
   marketingConsent: boolean;

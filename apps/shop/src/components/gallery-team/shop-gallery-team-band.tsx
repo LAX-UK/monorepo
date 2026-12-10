@@ -5,7 +5,7 @@ import { MarketingGalleryTeamBand } from "@auction/marketing-ui";
 
 /**
  * The shared gallery team band on Shop: the same photograph, reply note and four details as
- * lax.art, with one outline action into help and contact.
+ * lax art, with one outline action into help and contact.
  */
 export function ShopGalleryTeamBand({ team }: { team: GalleryTeamVm }) {
   return (

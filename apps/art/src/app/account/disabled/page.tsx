@@ -14,11 +14,11 @@ export default function ArtDisabledAccountPage() {
         layout="page"
         titleAs="h1"
         title="Access restricted"
-        description="This LAX account is disabled. You can still browse lax.art while signed out. Contact support if you believe this is a mistake."
+        description="This lax account is disabled. You can still browse lax art while signed out. Contact support if you believe this is a mistake."
         actions={
           <>
             <ArtStatusStateLink
-              href={`mailto:${SITE_SUPPORT_EMAIL}?subject=${encodeURIComponent("Disabled LAX account")}`}
+              href={`mailto:${SITE_SUPPORT_EMAIL}?subject=${encodeURIComponent("Disabled lax account")}`}
               priority="primary"
             >
               Contact support

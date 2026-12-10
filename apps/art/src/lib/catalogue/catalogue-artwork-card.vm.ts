@@ -77,7 +77,7 @@ export function toSavedArtworkCardVm(item: PortalSavedArtwork): CatalogueArtwork
   };
 }
 
-/** lax.art lists only works sold through the art channel. */
+/** lax art lists only works sold through the art channel. */
 export function buildSavedArtworkCards(
   items: readonly PortalSavedArtwork[],
 ): CatalogueArtworkCardVm[] {

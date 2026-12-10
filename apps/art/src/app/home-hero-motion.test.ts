@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The lax.art home hero is visible at start (docs/design/motion.md, MO15 and Q3): the server HTML
+ * The lax art home hero is visible at start (docs/design/motion.md, MO15 and Q3): the server HTML
  * and the first paint show the panel and its headline. The editorial entrance stays, but only
  * settles the panel into place; it never starts it hidden.
  */
@@ -25,7 +25,7 @@ function declaration(name: string): string {
   return match[1];
 }
 
-describe("lax.art home hero at start", () => {
+describe("lax art home hero at start", () => {
   it("the panel entrance moves it into place without ever hiding it", () => {
     const body = keyframes("art-hero-panel-in");
     expect(body).not.toMatch(/opacity|visibility|clip-path/);
@@ -35,7 +35,7 @@ describe("lax.art home hero at start", () => {
     ]);
   });
 
-  it("the panel entrance is timed from tokens, with lax.art's editorial reveal timing", () => {
+  it("the panel entrance is timed from tokens, with lax art's editorial reveal timing", () => {
     const value = declaration("--animate-art-hero-panel-in");
     expect(value).toContain("var(--art-hero-panel-duration)");
     expect(declaration("--art-hero-panel-duration")).toContain("var(--motion-duration-xl)");

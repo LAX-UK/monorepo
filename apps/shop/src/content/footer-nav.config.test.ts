@@ -4,7 +4,7 @@ import { buildShopLegalMenu } from "./footer-nav.config";
 const ALL = ["terms", "delivery", "returns", "help", "privacy", "cookies"] as const;
 
 describe("buildShopLegalMenu", () => {
-  it("lists every policy: Shop's own pages, and the rest on lax.art", () => {
+  it("lists every policy: Shop's own pages, and the rest on lax art", () => {
     const menu = buildShopLegalMenu({
       current: "delivery",
       linkable: ALL,
@@ -27,7 +27,7 @@ describe("buildShopLegalMenu", () => {
     expect(menu.filter((link) => link.current).map((link) => link.href)).toEqual(["/delivery"]);
   });
 
-  it("keeps to Shop's own pages when lax.art's address is unknown", () => {
+  it("keeps to Shop's own pages when lax art's address is unknown", () => {
     const menu = buildShopLegalMenu({ current: null, linkable: ["terms"], artBaseUrl: null });
     expect(menu.map((link) => link.href)).toEqual(["/terms"]);
   });

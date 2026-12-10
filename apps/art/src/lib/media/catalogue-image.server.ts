@@ -10,7 +10,7 @@ export function loadArtCatalogueImageOrigins(): CatalogueImageOrigins {
   };
 }
 
-/** For server-rendered images: seed paths stay relative on lax.art and rebase elsewhere. */
+/** For server-rendered images: seed paths stay relative on lax art and rebase elsewhere. */
 export function artCatalogueImageSrcResolver() {
   return mediaSrcResolverFrom(createCatalogueImageResolver("art", loadArtCatalogueImageOrigins()));
 }

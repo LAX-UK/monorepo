@@ -3,7 +3,7 @@ import { MarketingArrowUpRightIcon } from "@auction/marketing-ui";
 import { Button } from "@auction/ui/components/button";
 
 /**
- * "How to sell": lax.art does not take consignments, so the page offers the two ways to sell in
+ * "How to sell": lax art does not take consignments, so the page offers the two ways to sell in
  * LAX, side by side from `sm`, each a bordered panel with one action into the product that
  * handles it. The first route is the primary action.
  */

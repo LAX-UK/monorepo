@@ -17,7 +17,7 @@ import { NOINDEX_ROBOTS } from "@/lib/seo/shop-indexing";
 import { toShopFooterAccountState } from "@/lib/shop-footer-account-state";
 import { shopIdentityUrl } from "@/lib/shop-identity.server";
 import { loadShopViewerState } from "@/lib/shop-viewer-state.server";
-import { laxFaviconMetadataIcons } from "@auction/branding";
+import { LAX_PRODUCT_NAMES, laxFaviconMetadataIcons } from "@auction/branding";
 import { EssentialCookiesDialog, MarketingBottomBarSpace } from "@auction/marketing-ui";
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { LAX_THEME_COOKIE, parseLaxTheme } from "@auction/marketing-ui/theme/lax-theme";
@@ -46,19 +46,19 @@ import "./elements.css";
 export const generateMetadata = (): Metadata => ({
   metadataBase: loadShopStorefrontBaseUrl(),
   ...(isShopIndexingAllowed() ? {} : { robots: NOINDEX_ROBOTS }),
-  title: "LAX Shop",
+  title: LAX_PRODUCT_NAMES.shop,
   description: "London Art Exchange — collect contemporary art editions.",
   icons: laxFaviconMetadataIcons(),
   openGraph: {
     type: "website",
-    title: "LAX Shop",
+    title: LAX_PRODUCT_NAMES.shop,
     description: "London Art Exchange — collect contemporary art editions.",
     url: "/",
-    siteName: "LAX Shop",
+    siteName: LAX_PRODUCT_NAMES.shop,
   },
   twitter: {
     card: "summary_large_image",
-    title: "LAX Shop",
+    title: LAX_PRODUCT_NAMES.shop,
     description: "London Art Exchange — collect contemporary art editions.",
   },
 });
@@ -111,7 +111,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             />
             <MarketingBottomBarSpace />
             <EssentialCookiesDialog
-              productName="LAX Shop"
+              productName={LAX_PRODUCT_NAMES.shop}
               cookieDocument={
                 linkablePolicies.includes("cookies")
                   ? { href: SHOP_POLICY_PATHS.cookies, product: "shop" }

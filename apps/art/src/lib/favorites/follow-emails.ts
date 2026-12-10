@@ -39,7 +39,7 @@ export function readFollowEmailsStopped(body: unknown): boolean {
 export type TurnOnFollowEmailsOutcome = { ok: true } | { ok: false; message: string };
 
 const REFUSALS: Record<string, string> = {
-  unverified: "Verify your email address in LAX Account to get these emails.",
+  unverified: "Verify your email address in lax account to get these emails.",
   blocked: "Emails to this address were stopped. Contact us to switch them back on.",
 };
 

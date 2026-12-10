@@ -6,6 +6,7 @@ import {
   loadShopStorefrontBaseUrl,
 } from "@/lib/ecosystem/product-directory.server";
 import { fetchPublicArtistBySlug, fetchPublicArtworks } from "@/lib/shop-api.server";
+import { shopPageTitle } from "@/lib/shop-page-title";
 import { FOCUS_RING } from "@auction/branding";
 import {
   type MarketingArtistCrossLink,
@@ -34,20 +35,20 @@ export async function generateMetadata({ params }: ArtistDetailPageProps): Promi
     const artist = await fetchPublicArtistBySlug(slug);
     if (!artist) {
       return {
-        title: "Artist not found | LAX Shop",
+        title: shopPageTitle("Artist not found"),
         robots: { index: false, follow: false },
       };
     }
     const description =
-      artist.bio ?? `Discover artworks by ${artist.name} in the LAX Shop catalogue.`;
+      artist.bio ?? `Discover artworks by ${artist.name} in the lax shop catalogue.`;
     return {
-      title: `Editions by ${artist.name} | LAX Shop`,
+      title: shopPageTitle(`Editions by ${artist.name}`),
       description,
       alternates: { canonical: `/artists/${encodeURIComponent(slug)}` },
     };
   } catch {
     return {
-      title: "Artist | LAX Shop",
+      title: shopPageTitle("Artist"),
       robots: { index: false, follow: false },
     };
   }
@@ -59,8 +60,8 @@ function artistOnArtHref(slug: string): string | null {
 }
 
 /**
- * "Editions by {artist}": the artist's Shop editions with links to the full profile on lax.art
- * and to their lots on LAX Bid. An artist with no editions here goes to lax.art instead.
+ * "Editions by {artist}": the artist's Shop editions with links to the full profile on lax art
+ * and to their lots on lax bid. An artist with no editions here goes to lax art instead.
  */
 export default async function ArtistDetailPage({ params, searchParams }: ArtistDetailPageProps) {
   const { slug } = await params;
@@ -86,7 +87,7 @@ export default async function ArtistDetailPage({ params, searchParams }: ArtistD
       ? [
           {
             id: "art",
-            label: "About the artist on lax.art",
+            label: "About the artist on lax art",
             description: "Biography, original works and exhibitions",
             href: artHref,
           },

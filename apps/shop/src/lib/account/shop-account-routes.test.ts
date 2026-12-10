@@ -15,7 +15,7 @@ const signedIn: ShopViewerState = {
 };
 
 describe("retiredShopAccountPageDestination", () => {
-  it("sends collection and documents to the LAX Account portfolio", () => {
+  it("sends collection and documents to the lax account portfolio", () => {
     expect(retiredShopAccountPageDestination("collection", null)).toBe(
       "http://localhost:3040/account/portfolio",
     );
@@ -24,13 +24,13 @@ describe("retiredShopAccountPageDestination", () => {
     );
   });
 
-  it("sends editions to the portfolio filtered to LAX Shop", () => {
+  it("sends editions to the portfolio filtered to lax shop", () => {
     expect(retiredShopAccountPageDestination("editions", null)).toBe(
       "http://localhost:3040/account/portfolio?product=shop",
     );
   });
 
-  it("sends enquiries to lax.art, or back to orders when lax.art is not configured", () => {
+  it("sends enquiries to lax art, or back to orders when lax art is not configured", () => {
     expect(retiredShopAccountPageDestination("enquiries", "https://lax.art/")).toBe(
       "https://lax.art/account/enquiries",
     );
@@ -101,7 +101,7 @@ describe("resolveRetiredShopAccountRedirect", () => {
     );
   });
 
-  it("sends the seller tools to LAX Account's Selling area", () => {
+  it("sends the seller tools to lax account's Selling area", () => {
     const cases: Array<[string, string]> = [
       ["/account/sale-limits", "/account/selling/editions"],
       ["/account/sales", "/account/selling/sales"],

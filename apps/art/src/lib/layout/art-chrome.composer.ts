@@ -13,7 +13,7 @@ import type { LaxArtPolicySlug } from "@auction/marketing-ui";
 
 export type ArtChromeVm = {
   productLinks: LaxProductLinkVm[];
-  /** The LAX top bar: the products, then LAX Account. */
+  /** The LAX top bar: the products, then lax account. */
   familyLinks: LaxFamilyLinkVm[];
   crossProductLinks: LaxProductLinkVm[];
   headerNav: ArtHeaderNavData | null;

@@ -13,6 +13,7 @@ import {
   composeArtHubPage,
 } from "@/lib/editorial/art-hub-page.composer";
 import { ART_HUB_COLLECTING, ART_HUB_HERO } from "@/lib/editorial/art-hub.vm";
+import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import {
   MarketingAudioPlayer,
@@ -27,7 +28,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Art Hub | lax.art",
+  title: artPageTitle("Art Hub"),
   description:
     "Stories, conversations and films from the artists, exhibitions and people behind the London Art Exchange.",
   alternates: { canonical: "/art-hub" },

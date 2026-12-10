@@ -17,7 +17,7 @@ export type ArtProfileBannerVm = {
 };
 
 /**
- * "You're almost ready" prompt (Figma 930:14088). LAX Account counts three gaps (name, verified
+ * "You're almost ready" prompt (Figma 930:14088). lax account counts three gaps (name, verified
  * email, phone; see `profileGaps` in apps/account). An unverified email comes first because it
  * blocks sign-in recovery and has its own hosted page; any other gaps are completed in LAX
  * Account, with Figma's generic wording when more than one remains.
@@ -66,7 +66,7 @@ export function buildProfileIncompleteBanner(input: {
 
 export type ArtAccountPromoVm = { title: string; description: string; href: string; label: string };
 
-/** Figma promo cards (867:16367); destinations are existing lax.art pages. */
+/** Figma promo cards (867:16367); destinations are existing lax art pages. */
 export const ART_ACCOUNT_PROMOS: readonly ArtAccountPromoVm[] = [
   {
     title: "How to buy",
@@ -76,7 +76,7 @@ export const ART_ACCOUNT_PROMOS: readonly ArtAccountPromoVm[] = [
   },
   {
     title: "How to sell",
-    description: "Collectors sell through LAX Bid. Artists join through the artist portal.",
+    description: "Collectors sell through lax bid. Artists join through the artist portal.",
     href: "/how-to-sell",
     label: "Learn more",
   },

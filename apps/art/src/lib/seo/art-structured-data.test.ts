@@ -92,7 +92,11 @@ describe("Art structured data", () => {
       price: "450.00",
       priceCurrency: "GBP",
       availability: "https://schema.org/SoldOut",
-      seller: { name: "lax art", legalName: "London Art Exchange Ltd" },
+      seller: {
+        name: "lax art",
+        alternateName: ["lax.art"],
+        legalName: "London Art Exchange Ltd",
+      },
     });
   });
 
@@ -118,6 +122,7 @@ describe("Art structured data", () => {
       description: "Spring opening.",
       image: ["https://cdn.test/cover.jpg"],
       url: "https://www.thelax.art/stories/news",
+      publisher: { name: "lax art", alternateName: ["lax.art"] },
     });
   });
 

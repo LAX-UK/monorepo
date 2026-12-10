@@ -8,7 +8,7 @@ import {
 } from "./helpers/art-e2e";
 import { expect, test } from "./helpers/test";
 
-test.describe("lax.art journeys", () => {
+test.describe("lax art journeys", () => {
   test.beforeEach(() => {
     test.skip(!artE2eEnabled, artE2eSkipReason);
   });
@@ -25,7 +25,7 @@ test.describe("lax.art journeys", () => {
         .click();
     const drawer = page.getByRole("dialog", { name: "Filters" });
     await openFilters();
-    // lax.art lists originals only: no Department or Rarity choice to make.
+    // lax art lists originals only: no Department or Rarity choice to make.
     await expect(drawer.getByRole("button", { name: "Department" })).toHaveCount(0);
     await expect(drawer.getByRole("button", { name: "Rarity" })).toHaveCount(0);
     await drawer.getByRole("radio", { name: "Title (A–Z)", exact: true }).check();
@@ -208,7 +208,7 @@ test.describe("lax.art journeys", () => {
     await expect(reloaded).toHaveAttribute("aria-pressed", String(initiallySaved));
   });
 
-  test("collection and payouts live in LAX Account, not on lax.art", async ({ request }) => {
+  test("collection and payouts live in lax account, not on lax art", async ({ request }) => {
     for (const path of ["/account/collection", "/account/payouts"]) {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status(), path).toBe(308);
@@ -228,7 +228,7 @@ test.describe("lax.art journeys", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Your enquiries" })).toBeVisible();
     const rows = page.getByTestId("art-account-destinations");
     await expect(
-      rows.getByRole("link", { name: /Manage your details in LAX Account/ }),
+      rows.getByRole("link", { name: /Manage your details in lax account/ }),
     ).toBeVisible();
     await expect(rows.getByRole("link", { name: /Payouts/ })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Your collection", exact: true })).toHaveCount(0);

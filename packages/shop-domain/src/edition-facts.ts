@@ -402,9 +402,9 @@ function paperDelivery(arrives: CertificateArrival): string {
 }
 
 function certificateDelivery(certificate: Extract<Certificate, { kind: "included" }>): string {
-  if (certificate.form === "digital") return "in your LAX Account";
+  if (certificate.form === "digital") return "in your lax account";
   const paper = paperDelivery(certificate.arrives);
-  return certificate.form === "both" ? `${paper}, with a digital copy in your LAX Account` : paper;
+  return certificate.form === "both" ? `${paper}, with a digital copy in your lax account` : paper;
 }
 
 function stampRow(stamp: Stamp | undefined): string | null {

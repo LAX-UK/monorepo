@@ -19,7 +19,7 @@ export type ShopPageSections<Id extends string> = {
 
 /**
  * One page's rhythm, from its sections in order (the `rules` table's key order) and which of
- * them have something to show. The alternation itself is the family rule lax.art uses.
+ * them have something to show. The alternation itself is the family rule lax art uses.
  */
 export function resolveShopPageSections<Id extends string>(
   rules: Readonly<Record<Id, ShopSectionSurfaceRule<Id>>>,

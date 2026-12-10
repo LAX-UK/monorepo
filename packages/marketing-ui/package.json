@@ -397,6 +397,10 @@
       "types": "./dist/motion/theme-view-transition.d.ts",
       "default": "./dist/motion/theme-view-transition.js"
     },
+    "./product-copy/product-copy": {
+      "types": "./dist/product-copy/product-copy.d.ts",
+      "default": "./dist/product-copy/product-copy.js"
+    },
     "./split-filter-sheet": {
       "types": "./dist/split-filter-sheet.d.ts",
       "default": "./dist/split-filter-sheet.js"

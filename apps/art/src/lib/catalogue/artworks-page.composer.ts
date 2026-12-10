@@ -26,6 +26,7 @@ import {
 import type { ArtFavoriteAuth } from "@/lib/favorites/favorite-auth";
 import { loadViewerFavoriteContext } from "@/lib/favorites/viewer-favorites";
 import type { ArtCataloguePort, ArtFavoritesReadPort, ArtViewerPort } from "@/lib/ports";
+import { artPageTitle } from "@/lib/seo/seo-metadata";
 import type { PublicArtworkObjectTypeFacet } from "@auction/shop-contracts";
 
 export const ARTWORKS_PAGE_SIZE = 24;
@@ -49,7 +50,7 @@ export type ArtworksPageVm = {
   resultCount: number;
   categories: FilterOption[];
   artists: FilterOption[];
-  /** Media with works on lax.art; every medium when the facet read fails. */
+  /** Media with works on lax art; every medium when the facet read fails. */
   mediumOptions: ArtworkFilterOption[];
   /** Availability choices, counted; the plain list when the counts did not load. */
   saleStateOptions: ArtworkFilterOption[];
@@ -77,7 +78,7 @@ export function composeArtworksPageMetadata(
       canonical: landing.path,
     };
   }
-  return { title: `${artworkCataloguePageTitle(state)} | lax.art`, canonical: "/artworks" };
+  return { title: artPageTitle(artworkCataloguePageTitle(state)), canonical: "/artworks" };
 }
 
 export async function composeArtworksPage(

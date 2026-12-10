@@ -3,7 +3,7 @@ import { MarketingArrowUpRightIcon, MarketingViewAllChevron } from "@auction/mar
 import { ListRow } from "@auction/ui/components/list-row";
 
 /**
- * The overview's rows: lax.art pages with a chevron, LAX Account pages with an outward arrow and
+ * The overview's rows: lax art pages with a chevron, lax account pages with an outward arrow and
  * a screen-reader note that they open another LAX product.
  */
 export function ArtAccountDestinationList({
@@ -23,7 +23,7 @@ export function ArtAccountDestinationList({
             title={
               <>
                 {destination.title}
-                {destination.external ? <span className="sr-only"> (LAX Account)</span> : null}
+                {destination.external ? <span className="sr-only"> (lax account)</span> : null}
               </>
             }
             subtitle={destination.subtitle}
