@@ -1,4 +1,5 @@
 import type { HomeComingUp, HomeComingUpRow } from "@/lib/home-sections/types";
+import { saleFormatHomeLine } from "@auction/domain/sale-words";
 
 /** One Coming up state on fixture data. */
 export type ComingUpScenario = { id: string; label: string; comingUp: HomeComingUp };
@@ -34,7 +35,7 @@ function sale(n: number, over: Partial<HomeComingUpRow> = {}): HomeComingUpRow {
     title: TITLES[n - 1] ?? "Sale",
     when,
     startsAt,
-    meta: "Online and in the room · 6 lots",
+    meta: `${saleFormatHomeLine("hybrid")} · 6 lots`,
     picture: COVER,
     time: null,
     consign: null,
