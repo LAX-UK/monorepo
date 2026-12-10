@@ -77,7 +77,7 @@ export function toBidBetweenSeasonsSlide(vm: BidBetweenSeasonsVM, now: Date): Co
     ...(lot && media.length > 0
       ? {
           credit: {
-            text: ["Recently sold", lot.title, lot.priceLine].filter(Boolean).join(" · "),
+            text: [lot.title, lot.priceLine].filter(Boolean).join(" · "),
             href: lot.href,
           },
         }

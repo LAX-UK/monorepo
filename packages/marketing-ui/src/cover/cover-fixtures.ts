@@ -135,7 +135,7 @@ const BETWEEN: CoverSlide = {
   alert: ALERT,
   link: { label: "Sell with LAX", href: "#sell" },
   credit: {
-    text: "Recently sold · Red Kite (detail) · £1,875, Autumn Works on Paper",
+    text: "Red Kite (detail) · £1,875, Autumn Works on Paper",
     href: "#lot",
   },
   media: [photo("longfield", "dark", 0.47, { zoom: 1.3 })],
