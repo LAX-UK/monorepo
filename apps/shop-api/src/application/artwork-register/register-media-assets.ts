@@ -31,7 +31,7 @@ export type RegisterMediaAssetsDeps = {
 
 /**
  * Gives every picture the Zoho sync stored a media record (size and a blurred placeholder), the
- * way an uploaded artwork image has, so lax.art shows it the same way. A picture whose file is not
+ * way an uploaded artwork image has, so lax art shows it the same way. A picture whose file is not
  * in storage yet, or cannot be read, is skipped and tried again on the next pass.
  */
 export async function registerMissingMediaAssets(deps: RegisterMediaAssetsDeps): Promise<number> {

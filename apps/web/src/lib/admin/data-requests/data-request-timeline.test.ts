@@ -9,7 +9,7 @@ describe("dataRequestTimeline", () => {
       "Deadline alert sent (tier 1)",
       "lax bid collected",
       "lax account collected",
-      "Requested in LAX Account",
+      "Requested in lax account",
     ]);
     expect(events[1]?.detail).toBe("12 categories · 1,032 records");
     expect(events[3]?.detail).toBe("Safari on iPhone");

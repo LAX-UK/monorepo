@@ -25,7 +25,7 @@ export const CHECK_ATG_STARTED = "Checking ATG. The state updates in a minute or
 
 /**
  * The actions only a sale that ATG owns has, for a row's `…` menu and the sale page. Opening the
- * sale's page on LAX Auctions is for everyone who can see the sale; every other action needs the
+ * sale's page on lax auctions is for everyone who can see the sale; every other action needs the
  * capability the ATG routes check, so the kit leaves it out for people who may not take it.
  * Closing asks first, as the ATG tab does; checking ATG is only a request to look again.
  */
@@ -68,7 +68,7 @@ export function useSaleAtgActions() {
         const url = atg.publicUrl;
         actions.push({
           id: "atg-public",
-          label: "Open on LAX Auctions",
+          label: "Open on lax auctions",
           icon: ExternalLink,
           ...(sale.icons ? {} : { iconEnd: true }),
           onSelect: () => window.open(url, "_blank", "noopener,noreferrer"),

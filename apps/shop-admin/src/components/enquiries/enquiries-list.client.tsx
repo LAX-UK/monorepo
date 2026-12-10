@@ -196,7 +196,7 @@ export function EnquiriesList({
     <>
       <ListPage<AdminEnquiryListItem>
         title="Enquiries"
-        description="Messages from lax.art and questions about artworks. Pick one up, keep notes, and close it when it is dealt with."
+        description="Messages from lax art and questions about artworks. Pick one up, keep notes, and close it when it is dealt with."
         Link={list.Link}
         listKey="lax-admin.enquiries"
         views={list.views}
@@ -273,14 +273,14 @@ export function EnquiriesList({
             ? {
                 illustration: "plinth",
                 title: "No enquiries waiting",
-                description: "New messages from lax.art and artwork pages appear here.",
+                description: "New messages from lax art and artwork pages appear here.",
               }
             : state.view === "all"
               ? {
                   illustration: "plinth",
                   title: "No enquiries yet",
                   description:
-                    "Messages from the lax.art contact forms and artwork enquiries appear here.",
+                    "Messages from the lax art contact forms and artwork enquiries appear here.",
                 }
               : {
                   illustration: "plinth",

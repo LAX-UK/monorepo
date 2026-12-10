@@ -279,7 +279,7 @@ describe("DataRequestView: close", () => {
     fireEvent.click(within(dialog).getByRole("radio", { name: "Copy sent" }));
     expect(within(dialog).getByText("The copy was ready on 3 Oct, 14:05")).toBeInTheDocument();
     expect(
-      within(dialog).getByText(/A secure download in LAX Account, downloaded 2 times/),
+      within(dialog).getByText(/A secure download in lax account, downloaded 2 times/),
     ).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("radio", { name: "We hold nothing about them" }));
     expect(within(dialog).queryByText(/The copy was ready on/)).not.toBeInTheDocument();

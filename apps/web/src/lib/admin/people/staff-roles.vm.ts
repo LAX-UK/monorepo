@@ -19,12 +19,12 @@ const DAY_MS = 86_400_000;
 
 /**
  * One admin's roles as the staff record shows and checks them: the role rules it applies (one
- * engine, its own table) and each role's name and job. Bid admin and LAX Admin each have one, so
+ * engine, its own table) and each role's name and job. Bid admin and lax admin each have one, so
  * the roles section, the add-role dialog and the access review are written once.
  */
 export type StaffRoleProduct<R extends string> = {
   readonly product: LaxStaffAccessProduct;
-  /** "Bid admin", "LAX Admin". */
+  /** "Bid admin", "lax admin". */
   readonly toolLabel: string;
   readonly rules: StaffRoleRules<R>;
 };
@@ -37,11 +37,11 @@ export const BID_ROLE_PRODUCT: StaffRoleProduct<UserStaffRole> = {
 
 export const LAX_ADMIN_ROLE_PRODUCT: StaffRoleProduct<LaxShopStaffRole> = {
   product: "shop",
-  toolLabel: "LAX Admin",
+  toolLabel: "lax admin",
   rules: LAX_ADMIN_ROLE_RULES,
 };
 
-/** A held role as the screens get it: its period, and whether LAX Admin has applied it yet. */
+/** A held role as the screens get it: its period, and whether lax admin has applied it yet. */
 export type StaffRoleHeld<R extends string> = {
   readonly id: string;
   readonly role: R;
@@ -90,9 +90,9 @@ export type StaffRoleChipView<R extends string = UserStaffRole> = {
   id: string;
   role: R;
   label: string;
-  /** "Since Sat 3 Oct · Until Mon 30 Nov", or what LAX Admin has still to apply. */
+  /** "Since Sat 3 Oct · Until Mon 30 Nov", or what lax admin has still to apply. */
   meta: string;
-  /** Ends within {@link STAFF_ROLE_ENDING_SOON_DAYS} days, or waits for LAX Admin. */
+  /** Ends within {@link STAFF_ROLE_ENDING_SOON_DAYS} days, or waits for lax admin. */
   endingSoon: boolean;
   /** A change asked for that the admin has not applied yet; it cannot be changed again until then. */
   pending: "assign" | "remove" | null;

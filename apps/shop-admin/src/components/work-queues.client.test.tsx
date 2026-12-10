@@ -13,7 +13,7 @@ import type * as React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
- * The LAX Admin work queues that have no test file of their own for the list (fulfilment, stock
+ * The lax admin work queues that have no test file of their own for the list (fulfilment, stock
  * holds, original sales and third-party sales): each opens its panel with the record in the URL,
  * steps with J and K, closes on Back and Esc with focus back on the row, and keeps its actions
  * behind the role that may take them and a confirmation.

@@ -122,7 +122,7 @@ export function HelpCategoryDialog({
       title={category ? `Edit “${category.title}”` : "New category"}
       description={
         category
-          ? "Changing the slug changes the address of its filtered list on lax.art."
+          ? "Changing the slug changes the address of its filtered list on lax art."
           : "Saved as a draft until you publish it."
       }
       footer={

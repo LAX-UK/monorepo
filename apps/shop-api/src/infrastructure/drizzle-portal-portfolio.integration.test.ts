@@ -20,7 +20,7 @@ import { createDrizzlePortalPortfolioRepository } from "./drizzle-portal-portfol
 const ownerUrl = process.env.MIGRATION_TEST_DATABASE_URL;
 
 /**
- * Shop and lax.art facts for one person: the editions they own (and what they paid), their
+ * Shop and lax art facts for one person: the editions they own (and what they paid), their
  * originals, unpaid orders, sales, orders and refunds. Another person's records, a price paid
  * by a previous owner and abandoned checkouts must never leak in. Rolled back, so it leaves
  * no rows behind.

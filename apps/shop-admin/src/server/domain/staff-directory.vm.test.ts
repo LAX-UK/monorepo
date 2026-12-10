@@ -23,7 +23,7 @@ describe("a staff member", () => {
   });
 });
 
-describe("LAX Admin roles", () => {
+describe("lax admin roles", () => {
   it("each say in plain words what they allow, including Editor and Read-only", () => {
     for (const option of STAFF_ROLE_OPTIONS) {
       expect(option.label).not.toMatch(/_/);

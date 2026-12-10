@@ -16,11 +16,11 @@ const enabled = process.env.PLAYWRIGHT_E2E === "1";
 const authBaseUrl = process.env.AUTH_BASE_URL ?? "https://test-auth.lax.bid";
 
 /**
- * LAX Admin's record panel (`DetailPanel`, the kit `Sheet`) opening from a list row
+ * lax admin's record panel (`DetailPanel`, the kit `Sheet`) opening from a list row
  * (docs/design/motion.md, step 7, MO14). On staff pages it is a fade on the panel tokens with no
  * slide; under reduced motion it is instant. The motion check is shared with Bid admin.
  */
-test.describe("record panel motion on LAX Admin @optin", () => {
+test.describe("record panel motion on lax admin @optin", () => {
   test.setTimeout(120_000);
   test.skip(!enabled, "Set PLAYWRIGHT_E2E=1 against deployed shop-admin");
 

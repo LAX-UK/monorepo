@@ -156,22 +156,22 @@ describe("FromZohoRecord Price in Zoho", () => {
   });
 });
 
-describe("FromZohoRecord offer on lax.art", () => {
+describe("FromZohoRecord offer on lax art", () => {
   beforeEach(() => assess.mockReset());
 
-  it("puts Where it is first and offers the artwork on lax.art from the header and the section", () => {
+  it("puts Where it is first and offers the artwork on lax art from the header and the section", () => {
     show(detail());
     const where = screen.getByRole("region", { name: "Where it is" });
     // The badge and the line under it.
     expect(within(where).getAllByText("Not offered")).toHaveLength(2);
     expect(within(where).getByText(/Only one place at a time/)).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Offer on lax.art…" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Offer on lax art…" })).toHaveLength(2);
   });
 
   it("opens the dialog, which checks the record first", async () => {
     assess.mockResolvedValue({ ok: false, kind: "failed", message: "Could not check." });
     show(detail());
-    fireEvent.click(screen.getAllByRole("button", { name: "Offer on lax.art…" })[0] as HTMLElement);
+    fireEvent.click(screen.getAllByRole("button", { name: "Offer on lax art…" })[0] as HTMLElement);
     expect(assess).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111");
     expect(await screen.findByText("Could not check this artwork")).toBeInTheDocument();
   });
@@ -188,19 +188,19 @@ describe("FromZohoRecord offer on lax.art", () => {
         ],
       }),
     );
-    for (const button of screen.getAllByRole("button", { name: "Offer on lax.art…" })) {
+    for (const button of screen.getAllByRole("button", { name: "Offer on lax art…" })) {
       expect(button).toHaveAttribute("aria-disabled", "true");
     }
-    expect(screen.getByText("This artwork can't go on lax.art yet")).toBeInTheDocument();
+    expect(screen.getByText("This artwork can't go on lax art yet")).toBeInTheDocument();
     expect(screen.getByText(/shows this artwork as reserved/)).toBeInTheDocument();
   });
 
-  it("opens the lax.art listing once there is one, instead of offering again", () => {
+  it("opens the lax art listing once there is one, instead of offering again", () => {
     show(
       detail({
         whereItIs: {
           key: "draft_lax_art",
-          chip: { label: "Draft on lax.art", tone: "info", marker: "hollow" },
+          chip: { label: "Draft on lax art", tone: "info", marker: "hollow" },
           from: null,
           since: null,
           bidLot: null,
@@ -214,8 +214,8 @@ describe("FromZohoRecord offer on lax.art", () => {
         offerBlockers: [],
       }),
     );
-    expect(screen.queryByRole("button", { name: "Offer on lax.art…" })).not.toBeInTheDocument();
-    for (const link of screen.getAllByRole("link", { name: "Open on lax.art" })) {
+    expect(screen.queryByRole("button", { name: "Offer on lax art…" })).not.toBeInTheDocument();
+    for (const link of screen.getAllByRole("link", { name: "Open on lax art" })) {
       expect(link).toHaveAttribute("href", "/artworks/22222222-2222-4222-8222-222222222222");
     }
     expect(screen.getByText(/· created /)).toBeInTheDocument();
@@ -223,7 +223,7 @@ describe("FromZohoRecord offer on lax.art", () => {
     expect(screen.queryByText("Recent moves")).not.toBeInTheDocument();
   });
 
-  it("draws no offer for a print, and says prints are sold in runs on LAX Shop", () => {
+  it("draws no offer for a print, and says prints are sold in runs on lax shop", () => {
     show(
       detail({
         kind: "print",
@@ -232,7 +232,7 @@ describe("FromZohoRecord offer on lax.art", () => {
     );
     expect(screen.queryByRole("button", { name: /Offer on lax.art/ })).not.toBeInTheDocument();
     expect(screen.getByText("Prints are sold in runs")).toBeInTheDocument();
-    expect(screen.getByText(/on LAX Shop/)).toBeInTheDocument();
+    expect(screen.getByText(/on lax shop/)).toBeInTheDocument();
   });
 
   it("leaves the action out for someone who cannot catalogue, and says the page is view only", () => {
@@ -245,7 +245,7 @@ describe("FromZohoRecord offer on lax.art", () => {
 
 const DRAFT_LOT = {
   key: "draft_bid_lot",
-  chip: { label: "Draft lot in LAX Bid", tone: "info", marker: "hollow" },
+  chip: { label: "Draft lot in lax bid", tone: "info", marker: "hollow" },
   from: null,
   since: null,
   bidLot: { lotId: "44444444-4444-4444-8444-444444444444", saleTitle: "Winter sale" },
@@ -285,10 +285,10 @@ describe("FromZohoRecord offer at auction", () => {
   it("says a draft lot is where it is, names the sale, and makes the lot the next step", () => {
     show(detail({ whereItIs: DRAFT_LOT }), EDITOR, "https://bid.example/admin");
     const where = screen.getByRole("region", { name: "Where it is" });
-    expect(within(where).getAllByText("Draft lot in LAX Bid")).toHaveLength(2);
+    expect(within(where).getAllByText("Draft lot in lax bid")).toHaveLength(2);
     expect(within(where).getByText(/Winter sale/)).toBeInTheDocument();
     // In the header, as the primary action, and in the section.
-    const links = screen.getAllByRole("link", { name: /Open lot in LAX Bid/ });
+    const links = screen.getAllByRole("link", { name: /Open lot in lax bid/ });
     expect(links).toHaveLength(2);
     for (const link of links) {
       expect(link).toHaveAttribute(
@@ -301,16 +301,16 @@ describe("FromZohoRecord offer at auction", () => {
 
   it("shows no lot link to a person who cannot open Bid admin", () => {
     show(detail({ whereItIs: DRAFT_LOT }), EDITOR, null);
-    expect(screen.queryByRole("link", { name: /Open lot in LAX Bid/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Open lot in lax bid/ })).not.toBeInTheDocument();
   });
 
   it("shows the lot link to a read-only person who can open Bid admin", () => {
     show(detail({ whereItIs: DRAFT_LOT }), READ_ONLY, "https://bid.example/admin");
-    expect(screen.getAllByRole("link", { name: /Open lot in LAX Bid/ }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Offer on lax.art…" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /Open lot in lax bid/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Offer on lax art…" })).not.toBeInTheDocument();
   });
 
-  it("keeps the lax.art listing as the next step once there is one", () => {
+  it("keeps the lax art listing as the next step once there is one", () => {
     show(
       detail({
         whereItIs: DRAFT_LOT,
@@ -324,7 +324,7 @@ describe("FromZohoRecord offer at auction", () => {
       EDITOR,
       "https://bid.example/admin",
     );
-    expect(screen.getAllByRole("link", { name: "Open on lax.art" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Open on lax art" }).length).toBeGreaterThan(0);
   });
 });
 

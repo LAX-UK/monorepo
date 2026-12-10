@@ -42,13 +42,13 @@ export type ArtworkFormValues = {
   medium: string;
   dimensions: string;
   description: string;
-  /** Chosen at creation only: prints for LAX Shop (a run), or an original for lax.art. */
+  /** Chosen at creation only: prints for lax shop (a run), or an original for lax art. */
   editionRun: "editions" | "original";
   /** What is in the price field, exactly as typed; pence is derived from it. */
   priceText: string;
   saleState: AdminArtworkSaleState;
   salesChannel: AdminArtworkChannel;
-  /** For an edition: the original on lax.art it was made from, and its title for the picker. */
+  /** For an edition: the original on lax art it was made from, and its title for the picker. */
   sourceOriginalId: string | null;
   sourceOriginalTitle: string | null;
   images: ArtworkFormImage[];
@@ -323,7 +323,7 @@ export function buildArtworkCreateBody(
   };
 }
 
-/** A new artwork's kind: prints sell on LAX Shop and originals on lax.art, unless staff change it. */
+/** A new artwork's kind: prints sell on lax shop and originals on lax art, unless staff change it. */
 export function withArtworkKind(
   values: ArtworkFormValues,
   editionRun: ArtworkFormValues["editionRun"],

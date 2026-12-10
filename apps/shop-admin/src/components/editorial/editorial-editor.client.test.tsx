@@ -238,7 +238,7 @@ describe("exhibition editor publishing and leaving", () => {
     renderEditor();
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     const dialog = await screen.findByRole("dialog", { name: "Publish “Summer show”?" });
-    expect(dialog).toHaveTextContent("lax.test/exhibitions/summer-show goes live on lax.art");
+    expect(dialog).toHaveTextContent("lax.test/exhibitions/summer-show goes live on lax art");
     expect(setEditorialPublication).not.toHaveBeenCalled();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Publish exhibition" }));
@@ -247,7 +247,7 @@ describe("exhibition editor publishing and leaving", () => {
     expect(screen.getByText("Published")).toBeInTheDocument();
   });
 
-  it("states what unpublishing changes on lax.art", async () => {
+  it("states what unpublishing changes on lax art", async () => {
     render(
       <ExhibitionEditor
         detail={{ ...detail, status: "published" }}
@@ -342,11 +342,11 @@ describe("story editor cover rule", () => {
     id: "5b1c2d3e-0000-4000-8000-000000000002",
     slug: "welcome",
     status: "draft",
-    label: "Welcome to lax.art",
+    label: "Welcome to lax art",
     updatedAt: OPENED,
     kind: "article",
     category: null,
-    title: "Welcome to lax.art",
+    title: "Welcome to lax art",
     standfirst: null,
     coverMediaKey: null,
     videoUrl: null,
@@ -388,7 +388,7 @@ describe("story editor cover rule", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     expect(
-      await screen.findByRole("dialog", { name: "Publish “Welcome to lax.art”?" }),
+      await screen.findByRole("dialog", { name: "Publish “Welcome to lax art”?" }),
     ).toBeInTheDocument();
   });
 

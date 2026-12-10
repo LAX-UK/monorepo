@@ -12,7 +12,7 @@ const enabled = process.env.PLAYWRIGHT_E2E === "1";
 const authBaseUrl = process.env.AUTH_BASE_URL ?? "https://test-auth.lax.bid";
 
 // The motion check is shared with Bid admin (apps/web/e2e/helpers); the staff shell is the same.
-test.describe("overlay motion on LAX Admin @optin", () => {
+test.describe("overlay motion on lax admin @optin", () => {
   test.setTimeout(120_000);
   test.skip(!enabled, "Set PLAYWRIGHT_E2E=1 against deployed shop-admin");
 

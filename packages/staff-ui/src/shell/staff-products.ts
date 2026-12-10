@@ -10,13 +10,13 @@ const CATALOGUE: Record<StaffProductId, Omit<StaffProduct, "href">> = {
     id: "bid-admin",
     name: "Bid admin",
     markName: "Bid admin",
-    description: "LAX Bid: sales, lots, bidders and payments",
+    description: "lax bid: sales, lots, bidders and payments",
   },
   "lax-admin": {
     id: "lax-admin",
-    name: "LAX Admin",
+    name: "lax admin",
     markName: "Admin",
-    description: "lax.art and LAX Shop: catalogue, orders, editorial",
+    description: "lax art and lax shop: catalogue, orders, editorial",
   },
 };
 

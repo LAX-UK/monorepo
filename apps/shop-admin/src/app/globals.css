@@ -11,9 +11,9 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Colours: LAX Admin keeps no palette of its own. The shared @auction/ui colour names
+/* Colours: lax admin keeps no palette of its own. The shared @auction/ui colour names
    (`--color-surface`, `--color-outline`…) come from the staff colour bridge in
-   @auction/staff-ui/theme.css, which aliases the LAX system layer, so LAX Admin and Bid admin draw
+   @auction/staff-ui/theme.css, which aliases the LAX system layer, so lax admin and Bid admin draw
    the same control the same way (TCM-7). The whole app is staff UI (`data-staff-ui` on <body>),
    so the bridge reaches every page, the sign-in page and the root error pages included. */
 @theme {

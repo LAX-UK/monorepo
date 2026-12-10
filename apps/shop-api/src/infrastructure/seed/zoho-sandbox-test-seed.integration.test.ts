@@ -103,7 +103,7 @@ describe.skipIf(!hasShopIntegrationDb)("seed:zoho-sandbox-test (Postgres)", () =
     expect(again.artists).toEqual(first.artists);
     expect(again.locations).toEqual(first.locations);
 
-    // "Offer on lax.art" finds an artist for each sandbox code.
+    // "Offer on lax art" finds an artist for each sandbox code.
     const directory = createDrizzleLaxArtArtistDirectory(db);
     for (const [code, name] of [
       ["AR", "Ada Rowe (test)"],
@@ -135,7 +135,7 @@ describe.skipIf(!hasShopIntegrationDb)("seed:zoho-sandbox-test (Postgres)", () =
     expect(again.awaitingSync).toContain("LAX-ORI-CM-PC-26-0003");
 
     // The test consignor has one current agreement, written once, so "Offer at auction" and
-    // "Offer on lax.art" are allowed for a seeded original without the checkbox.
+    // "Offer on lax art" are allowed for a seeded original without the checkbox.
     const agreements = await consignors.listAgreements(ZOHO_SANDBOX_TEST_CONSIGNOR.partyId);
     expect(agreements.filter((row) => row.status === "current")).toHaveLength(1);
     expect(again.agreementId).toBe(first.agreementId);

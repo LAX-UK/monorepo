@@ -240,7 +240,7 @@ describe("consignor cover for a move", () => {
     ).toEqual({ kind: "covered", partyId: PARTY, agreement: mine });
   });
 
-  it("blocks LAX Bid when not covered, and never blocks lax.art in the first release", () => {
+  it("blocks lax bid when not covered, and never blocks lax art in the first release", () => {
     const notCovered = { kind: "not_covered", partyId: PARTY } as const;
     expect(checkMoveAgreement({ cover: notCovered, place: "lax_bid", day })).toEqual({
       outcome: "blocked",

@@ -108,13 +108,13 @@ describe("SettlementFollowUpNotice", () => {
         lock: {
           reason: "in_bid_sale",
           message: "It is in a Bid sale.",
-          link: { label: "Open lot in LAX Bid", target: "bid_lot", href: "/admin/lots/lot-1" },
+          link: { label: "Open lot in lax bid", target: "bid_lot", href: "/admin/lots/lot-1" },
         },
       }),
     );
     expect(screen.getByRole("alert")).toHaveTextContent("It may have been sold twice");
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Open lot in LAX Bid" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open lot in lax bid" })).toHaveAttribute(
       "href",
       "/admin/lots/lot-1",
     );

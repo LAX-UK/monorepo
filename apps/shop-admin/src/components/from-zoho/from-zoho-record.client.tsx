@@ -68,7 +68,7 @@ async function copy(text: string, what: string) {
 
 /**
  * One artwork that came in from Zoho. Where it is comes first, because it is what staff come to
- * act on: they offer the artwork on lax.art from here, which makes a draft and opens it. The
+ * act on: they offer the artwork on lax art from here, which makes a draft and opens it. The
  * catalogue details are read-only, because Zoho owns them: "Open in Zoho" opens the Product.
  * Conflicts sit before everything else, since they are the one thing that needs a person; decided
  * ones stay below, and the rail holds the history.
@@ -124,7 +124,7 @@ export function FromZohoRecord({
   const offerButton = (variant: "primary" | "secondary") =>
     availability.kind === "offer" ? (
       <StaffButton variant={variant} icon={<Globe aria-hidden />} onClick={offerOnLaxArt.start}>
-        Offer on lax.art…
+        Offer on lax art…
       </StaffButton>
     ) : availability.kind === "blocked" ? (
       <StaffButton
@@ -132,13 +132,13 @@ export function FromZohoRecord({
         icon={<Globe aria-hidden />}
         disabledReason={availability.reason}
       >
-        Offer on lax.art…
+        Offer on lax art…
       </StaffButton>
     ) : null;
   const openButton = (variant: "primary" | "secondary") =>
     availability.kind === "open" ? (
       <StaffButton variant={variant} icon={<MoveRight aria-hidden />} asChild>
-        <Link href={availability.href}>Open on lax.art</Link>
+        <Link href={availability.href}>Open on lax art</Link>
       </StaffButton>
     ) : null;
 
@@ -146,12 +146,12 @@ export function FromZohoRecord({
     lotHref ? (
       <StaffButton variant={variant} icon={<ExternalLink aria-hidden />} asChild>
         <a href={lotHref} target="_blank" rel="noopener noreferrer">
-          Open lot in LAX Bid
+          Open lot in lax bid
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
       </StaffButton>
     ) : null;
-  // A lot in LAX Bid is where staff go next, the way a lax.art listing is.
+  // A lot in lax bid is where staff go next, the way a lax art listing is.
   const lotIsPrimary = lotHref !== null && availability.kind !== "open";
 
   const auctionActions: OverflowAction[] =
@@ -232,7 +232,7 @@ export function FromZohoRecord({
             <div className="flex flex-col gap-3">
               <GallerySaleNotice detail={detail} />
               {heldByZoho && availability.kind === "blocked" ? (
-                <Notice tone="warning" title="This artwork can't go on lax.art yet">
+                <Notice tone="warning" title="This artwork can't go on lax art yet">
                   {availability.reason}
                 </Notice>
               ) : null}

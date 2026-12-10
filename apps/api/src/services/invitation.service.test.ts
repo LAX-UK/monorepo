@@ -199,7 +199,7 @@ describe("InvitationService.create", () => {
     };
     expect(call.vars.grants.map((g) => `${g.platform}:${g.role}`)).toEqual([
       "Bid:Specialist",
-      "LAX Admin:Broker",
+      "lax admin:Broker",
     ]);
     expect(call.vars.actionUrl).toMatch(
       /^https:\/\/web\.test\/register\?invite=[^&]+&next=%2Finvitations%2Fwelcome%3Fplatforms%3Dbid%2Cshop$/,
@@ -263,7 +263,7 @@ describe("InvitationService.create", () => {
     );
   });
 
-  it("invites to several LAX Admin roles, and refuses a forbidden pair", async () => {
+  it("invites to several lax admin roles, and refuses a forbidden pair", async () => {
     const ok = await deps.svc.create({
       actorUserId: "actor-1",
       email: "editor@example.com",

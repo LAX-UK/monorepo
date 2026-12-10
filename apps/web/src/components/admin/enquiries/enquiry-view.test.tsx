@@ -241,7 +241,7 @@ describe("EnquiryView: other states", () => {
     expect(screen.getByText("A Modern British landscape for a hallway.")).toBeInTheDocument();
     expect(screen.getByText("£10,000 to £50,000")).toBeInTheDocument();
     expect(screen.getByText("Within 3 months")).toBeInTheDocument();
-    expect(screen.getByText("LAX account")).toBeInTheDocument();
+    expect(screen.getByText("lax account")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mark in progress" })).toBeNull();
   });
 

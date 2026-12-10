@@ -34,7 +34,7 @@ const taken = {
   available: false,
   lock: {
     reason: "live_on_lax_art",
-    message: "This artwork is live on lax.art. Take it off lax.art first.",
+    message: "This artwork is live on lax art. Take it off lax art first.",
     link: null,
   },
 } as const;
@@ -126,7 +126,7 @@ describe("ConvertEnquiryDialog", () => {
     fireEvent.click(within(dialog).getByRole("combobox", { name: "Artwork from the register" }));
     const option = await screen.findByRole("option", { name: /Tide Study III/ });
     expect(option).toHaveAttribute("aria-disabled", "true");
-    expect(within(option).getByText(/live on lax\.art/)).toBeInTheDocument();
+    expect(within(option).getByText(/live on lax art/)).toBeInTheDocument();
   });
 
   it("explains a print's stock code once, without the footer repeating it", async () => {
@@ -141,7 +141,7 @@ describe("ConvertEnquiryDialog", () => {
       target: { value: "LAX-PRT-HC-24-0042-A" },
     });
     expect(await screen.findByText("LAX-PRT-HC-24-0042-A is a print")).toBeInTheDocument();
-    expect(screen.getAllByText(/Prints are sold in runs on LAX Shop/)).toHaveLength(1);
+    expect(screen.getAllByText(/Prints are sold in runs on lax shop/)).toHaveLength(1);
   });
 
   it("asks a buy enquiry for the work and the artwork together: summary and inline", async () => {
@@ -223,7 +223,7 @@ describe("ConvertEnquiryDialog", () => {
   it("keeps the artwork the register refused, says why, and asks for another", async () => {
     convert.mockResolvedValue({
       ok: false,
-      error: "This artwork is live on lax.art. Take it off lax.art first.",
+      error: "This artwork is live on lax art. Take it off lax art first.",
       errorCode: "artwork_unavailable",
     });
     renderDialog(false);
@@ -234,7 +234,7 @@ describe("ConvertEnquiryDialog", () => {
     expect(
       await within(dialog).findByText("That artwork can't be held for this deal"),
     ).toBeVisible();
-    expect(within(dialog).getByText(/live on lax\.art/)).toBeVisible();
+    expect(within(dialog).getByText(/live on lax art/)).toBeVisible();
     expect(within(dialog).getByText("Choose an artwork that can be held.")).toBeVisible();
     expect(within(dialog).getByRole("region", { name: "Chosen artwork" })).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
@@ -243,12 +243,12 @@ describe("ConvertEnquiryDialog", () => {
   it("shows the link in the lock's refusal when it has an address, and no link when it has none", async () => {
     const lock = (href: string | null) => ({
       reason: "live_on_lax_art",
-      message: "This artwork is live on lax.art. Take it off lax.art first.",
-      link: { label: "Open on lax.art", target: "lax_art_listing", href },
+      message: "This artwork is live on lax art. Take it off lax art first.",
+      link: { label: "Open on lax art", target: "lax_art_listing", href },
     });
     convert.mockResolvedValueOnce({
       ok: false,
-      error: "This artwork is live on lax.art. Take it off lax.art first.",
+      error: "This artwork is live on lax art. Take it off lax art first.",
       errorCode: "artwork_unavailable",
       meta: { lock: lock("https://admin.lax.test/from-zoho/reg-1") },
     });
@@ -257,21 +257,21 @@ describe("ConvertEnquiryDialog", () => {
     fireEvent.click(within(dialog).getByRole("radio", { name: "From the register" }));
     await pickTide(dialog);
     submit(dialog);
-    const link = await within(dialog).findByRole("link", { name: /Open on lax\.art/ });
+    const link = await within(dialog).findByRole("link", { name: /Open on lax art/ });
     expect(link).toHaveAttribute("href", "https://admin.lax.test/from-zoho/reg-1");
     expect(link).toHaveAttribute("target", "_blank");
 
     convert.mockResolvedValueOnce({
       ok: false,
-      error: "This artwork is live on lax.art. Take it off lax.art first.",
+      error: "This artwork is live on lax art. Take it off lax art first.",
       errorCode: "artwork_unavailable",
       meta: { lock: lock(null) },
     });
     submit(dialog);
     await waitFor(() =>
-      expect(within(dialog).queryByRole("link", { name: /Open on lax\.art/ })).toBeNull(),
+      expect(within(dialog).queryByRole("link", { name: /Open on lax art/ })).toBeNull(),
     );
-    expect(within(dialog).getByText(/live on lax\.art/)).toBeVisible();
+    expect(within(dialog).getByText(/live on lax art/)).toBeVisible();
   });
 
   it("shows a missing choice the API reports beside the Artwork field", async () => {
@@ -295,14 +295,14 @@ describe("ConvertEnquiryDialog", () => {
     convert.mockResolvedValue({
       ok: false,
       error:
-        "The sender has no LAX account yet. Invite them to create one, then convert the enquiry.",
+        "The sender has no lax account yet. Invite them to create one, then convert the enquiry.",
       errorCode: "account_required",
     });
     renderDialog(false);
     const dialog = await screen.findByRole("dialog");
     submit(dialog);
     expect(
-      await within(dialog).findByText(/The sender has no LAX account yet/),
+      await within(dialog).findByText(/The sender has no lax account yet/),
     ).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
   });

@@ -49,10 +49,10 @@ afterAll(async () => {
 });
 
 if (hasShopIntegrationDb) {
-  describeAlertStoreContract("Postgres (LAX Shop)", "shop", createStores, {
+  describeAlertStoreContract("Postgres (lax shop)", "shop", createStores, {
     topic: "shop.releases",
   });
-  describeAlertStoreContract("Postgres (lax.art)", "art", createStores, {
+  describeAlertStoreContract("Postgres (lax art)", "art", createStores, {
     topic: "art.followed_artists",
   });
 } else {
@@ -64,7 +64,7 @@ const NOW = new Date("2026-11-04T08:00:00.000Z");
 const consent = { consentText: "We'll email you.", consentSource: "shop_home" };
 
 describe.skipIf(!hasShopIntegrationDb)("Shop alert adapters (integration)", () => {
-  it("keeps a person's LAX Shop row and lax.art row apart", async () => {
+  it("keeps a person's lax shop row and lax art row apart", async () => {
     const { subscribers } = await createStores();
     const shop = await subscribers.savePending({
       product: "shop",

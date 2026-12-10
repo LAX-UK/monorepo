@@ -65,7 +65,7 @@ function orderRow(page: Page, orderId: string) {
 }
 
 for (const theme of themes) {
-  test.describe(`LAX Admin Orders list, Zoho column, ${theme} @a11y`, () => {
+  test.describe(`lax admin Orders list, Zoho column, ${theme} @a11y`, () => {
     // Not serial: each check sets the column itself, so one failing does not skip or break the
     // others (a failure restarts the worker, and `beforeAll` signs in again).
     test.setTimeout(180_000);

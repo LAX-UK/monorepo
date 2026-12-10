@@ -153,7 +153,7 @@ type Addition =
 const ADDED_KEY = { artist: "artists", collection: "collections", maker: "makers" } as const;
 
 /**
- * LAX's code registries in LAX Admin (design zoho-catalogue-master 10.2). Anyone who can open From
+ * LAX's code registries in lax admin (design zoho-catalogue-master 10.2). Anyone who can open From
  * Zoho reads them; an Administrator adds an entry, with a recent sign-in. Entries are append-only:
  * there is no rename, move or remove, because stock codes are, or may be, issued under them. Each
  * add runs in one unit of work with its idempotency record and its audit row; the shared rules

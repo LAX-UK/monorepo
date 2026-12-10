@@ -119,8 +119,8 @@ describe("a row's menu for a sale ATG owns", () => {
     render(<Menu sale={row()} roles={["sales_manager"]} canManageSales />);
     expect(labels()).toEqual([
       "Open lots",
-      "View on lax.bid",
-      "Open on LAX Auctions",
+      "View on lax bid",
+      "Open on lax auctions",
       "Open ATG sync",
       "Check ATG now",
       "Edit sale",
@@ -138,7 +138,7 @@ describe("a row's menu for a sale ATG owns", () => {
 
   it("shows read-only staff only the pages and the public link, and nothing disabled", () => {
     render(<Menu sale={row()} roles={["read_only"]} canManageSales={false} />);
-    expect(labels()).toEqual(["Open lots", "View on lax.bid", "Open on LAX Auctions"]);
+    expect(labels()).toEqual(["Open lots", "View on lax bid", "Open on lax auctions"]);
   });
 
   it("leaves out the public link until staff have entered it", () => {
@@ -153,7 +153,7 @@ describe("a row's menu for a sale ATG owns", () => {
         canManageSales={false}
       />,
     );
-    expect(labels()).toEqual(["Open lots", "View on lax.bid"]);
+    expect(labels()).toEqual(["Open lots", "View on lax bid"]);
   });
 
   it("offers Close on ATG only when the sale is ready to be closed", () => {

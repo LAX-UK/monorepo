@@ -235,7 +235,7 @@ describe("planGallerySale", () => {
     });
   });
 
-  it("records the sale and names the lax.art listing to take off sale", () => {
+  it("records the sale and names the lax art listing to take off sale", () => {
     expect(planGallerySale(original("Sold", "lax_art", shop))).toEqual({
       action: "record",
       from: "lax_art",

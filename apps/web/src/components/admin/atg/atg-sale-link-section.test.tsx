@@ -65,7 +65,7 @@ describe("AtgSaleLinkSection", () => {
   it("says why an address was refused, next to the field, and keeps what was typed", async () => {
     adminAtgSaleLinkAction.mockResolvedValue({
       ok: false,
-      error: "The address must be a page on the LAX Auctions site.",
+      error: "The address must be a page on the lax auctions site.",
     });
     show(null);
     fireEvent.change(screen.getByLabelText(/^Address/), {
@@ -73,7 +73,7 @@ describe("AtgSaleLinkSection", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Save link" }));
     expect(
-      await screen.findByText("The address must be a page on the LAX Auctions site."),
+      await screen.findByText("The address must be a page on the lax auctions site."),
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/^Address/)).toHaveValue("https://x.example/a");
     expect(refresh).not.toHaveBeenCalled();
@@ -86,12 +86,12 @@ describe("AtgSaleLinkSection", () => {
     expect(screen.queryByRole("button", { name: "Clear link" })).not.toBeInTheDocument();
   });
 
-  describe("on a sale lax.bid runs, or a cancelled one", () => {
+  describe("on a sale lax bid runs, or a cancelled one", () => {
     it("locks the field, shows the saved link as a link and says why", () => {
       show(PAGE, true, { sellingPlatform: "lax" });
       expect(screen.queryByLabelText(/^Address/)).not.toBeInTheDocument();
       expect(screen.getByRole("link", { name: PAGE })).toHaveAttribute("href", PAGE);
-      expect(screen.getByText(/bid on lax\.bid/)).toBeInTheDocument();
+      expect(screen.getByText(/bid on lax bid/)).toBeInTheDocument();
     });
 
     it("offers no Clear when no link is saved", () => {

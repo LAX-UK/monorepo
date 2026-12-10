@@ -233,7 +233,7 @@ describe("release alert routes", () => {
     await app.close();
   });
 
-  it("serves the same links for lax.art under the shared address, with signed tokens", async () => {
+  it("serves the same links for lax art under the shared address, with signed tokens", async () => {
     const signed = `${"e".repeat(60)}.${"f".repeat(43)}`;
     const unsubscribe = vi.fn<ShopAlertHandlers["unsubscribe"]>(async () => true);
     const confirm = vi.fn<ShopAlertHandlers["confirm"]>(async () => "confirmed");

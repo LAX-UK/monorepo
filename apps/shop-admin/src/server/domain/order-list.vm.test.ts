@@ -284,8 +284,8 @@ describe("order labels", () => {
     expect(
       orderBuyerSecondary({ buyerName: null, buyerEmail: "ada@example.com", buyerIsGuest: true }),
     ).toBe("Guest");
-    expect(orderBuyerAccountLabel({ buyerIsGuest: true })).toBe("Guest checkout, no LAX account");
-    expect(orderBuyerAccountLabel({})).toBe("LAX Account");
+    expect(orderBuyerAccountLabel({ buyerIsGuest: true })).toBe("Guest checkout, no lax account");
+    expect(orderBuyerAccountLabel({})).toBe("lax account");
   });
 });
 

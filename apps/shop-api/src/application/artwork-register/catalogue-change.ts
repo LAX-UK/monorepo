@@ -15,9 +15,9 @@ import {
 export const LOT_IMAGE_LIMIT = 20;
 
 export const PUBLISHED_NOTE =
-  "This listing is live on lax.art, so it is not changed from Zoho automatically. Edit the listing if it should match.";
+  "This listing is live on lax art, so it is not changed from Zoho automatically. Edit the listing if it should match.";
 export const IN_SALE_NOTE =
-  "This lot is in a sale that is live or coming up, so it is not changed from Zoho. Edit the lot in LAX Bid if it should match.";
+  "This lot is in a sale that is live or coming up, so it is not changed from Zoho. Edit the lot in lax bid if it should match.";
 
 const clean = (value: string | null | undefined) => {
   const trimmed = (value ?? "").trim();
@@ -46,7 +46,7 @@ export type LaxArtCopyState = {
 };
 
 /**
- * Where a lax.art listing no longer matches Zoho, with what an update would do. Reuses the plan
+ * Where a lax art listing no longer matches Zoho, with what an update would do. Reuses the plan
  * linking makes, so the differences read exactly as they do when a listing is linked. A listing
  * that matches has no change (null). Only a draft can update, and not while its artist needs
  * fixing first; a published listing is shown, never changed.

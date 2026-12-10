@@ -37,7 +37,7 @@ export type CustomLimitedRun = {
   type: "custom_limited";
   size: number;
   allocation: RunAllocation;
-  /** Whether the run is linked to an original on lax.art, which buyer prints depend on. */
+  /** Whether the run is linked to an original on lax art, which buyer prints depend on. */
   linkedToOriginal: boolean;
 };
 export type OpenRun = { type: "open"; ratio: OpenRatio };
@@ -195,7 +195,7 @@ function assertValidCustomRun(spec: CustomLimitedRun): void {
   }
   if (allocation.buyer > 0 && !spec.linkedToOriginal) {
     throw new ShopDomainError(
-      "Buyer prints need an original on lax.art. Link the original or set buyers to 0",
+      "Buyer prints need an original on lax art. Link the original or set buyers to 0",
     );
   }
   if (allocation.artist + allocation.lax < 1) {
@@ -452,7 +452,7 @@ export function planCollectorTransfer(
   return plan;
 }
 
-/** What LAX Admin says about a print made from the collector's part of an open run. */
+/** What lax admin says about a print made from the collector's part of an open run. */
 export type CollectorHoldState = "held_for_collector" | "transferred_to_collector" | "kept_by_lax";
 
 export const COLLECTOR_HOLD_LABELS: Record<CollectorHoldState, string> = {

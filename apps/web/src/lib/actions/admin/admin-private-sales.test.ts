@@ -209,7 +209,7 @@ describe("convertEnquiryAction", () => {
       await convertEnquiryAction("E-1042", { notInRegister: { reason: "sellers_own_work" } }),
     ).toMatchObject({
       ok: false,
-      error: expect.stringContaining("no LAX account yet"),
+      error: expect.stringContaining("no lax account yet"),
     });
   });
 });
@@ -270,8 +270,8 @@ describe("setDealArtworkAction", () => {
     const lock = {
       reason: "in_bid_sale",
       message:
-        "This artwork is in a LAX Bid sale (Winter Modern, lot 14). Withdraw the lot there first.",
-      link: { label: "Open lot in LAX Bid", target: "bid_lot", href: "/admin/lots/lot-14" },
+        "This artwork is in a lax bid sale (Winter Modern, lot 14). Withdraw the lot there first.",
+      link: { label: "Open lot in lax bid", target: "bid_lot", href: "/admin/lots/lot-14" },
     };
     fetchMock.mockResolvedValue(
       json({ error: "artwork_unavailable", message: lock.message, lock }, 409),

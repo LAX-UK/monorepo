@@ -22,16 +22,16 @@ export type OfferOnLaxArtDeps = {
   artists: LaxArtArtistDirectory;
   listings: LaxArtListingReader;
   drafts: LaxArtDraftWriter;
-  /** The consignor agreement for lax.art: shown, recorded, never blocking in the first release. */
+  /** The consignor agreement for lax art: shown, recorded, never blocking in the first release. */
   agreements: Pick<MoveAgreementService, "read">;
 };
 
 /**
- * "Offer on lax.art" for the From Zoho record. The assessment reads the record and says what the
- * dialog shows and why it may be blocked. The offer makes the lax.art draft from the record: Zoho
- * decides what the artwork is, staff decide which lax.art artist it belongs to and how it is sold.
+ * "Offer on lax art" for the From Zoho record. The assessment reads the record and says what the
+ * dialog shows and why it may be blocked. The offer makes the lax art draft from the record: Zoho
+ * decides what the artwork is, staff decide which lax art artist it belongs to and how it is sold.
  * Nothing is public until staff publish the draft, where the one-place-at-a-time lock applies.
- * The consignor's agreement for lax.art is shown and kept in history, and does not block.
+ * The consignor's agreement for lax art is shown and kept in history, and does not block.
  */
 export class OfferOnLaxArtService {
   constructor(private readonly deps: OfferOnLaxArtDeps) {}

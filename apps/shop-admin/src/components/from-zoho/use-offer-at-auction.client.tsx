@@ -6,7 +6,7 @@ import { useStaffAccess } from "@auction/staff-ui";
 import { type ReactNode, useCallback, useState } from "react";
 
 /**
- * Offering a record at auction can take a live lax.art listing down (`catalogue.write`), and the
+ * Offering a record at auction can take a live lax art listing down (`catalogue.write`), and the
  * people who decide on the register (`artwork_register.review`) put its artworks on sale. shop-api
  * checks both; this leaves the action out for anyone without them.
  */

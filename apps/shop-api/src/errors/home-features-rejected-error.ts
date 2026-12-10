@@ -9,7 +9,7 @@ const SUMMARY: Record<HomeFeatureIssue["reason"], string> = {
   over_limit: "is past the list's limit",
 };
 
-/** A featured list refused as a whole; names each row at fault so LAX Admin can mark it. */
+/** A featured list refused as a whole; names each row at fault so lax admin can mark it. */
 export class HomeFeaturesRejectedError extends ShopApiError {
   readonly issues: readonly HomeFeatureIssue[];
 

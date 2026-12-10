@@ -1,7 +1,7 @@
 /*
  * LAX staff design system tokens.
  *
- * One file, imported by LAX Admin (apps/shop-admin) and Bid admin (apps/web), so both staff tools
+ * One file, imported by lax admin (apps/shop-admin) and Bid admin (apps/web), so both staff tools
  * draw from the same scales. The values come from the LAX system token layer
  * (@auction/branding/lax-system.css), which the client workspace reads too. The app imports it,
  * and the LAX primitives' names (@auction/ui/lax-theme.css), before this file. This file names
@@ -13,7 +13,7 @@
  *
  * Rules (see packages/staff-ui/README.md):
  *   - Components use these tokens only; no raw hex, no ad-hoc sizes.
- *   - Neutral by default. A product accent (navy for Bid, none yet for LAX Admin) marks identity
+ *   - Neutral by default. A product accent (navy for Bid, none yet for lax admin) marks identity
  *     only: the product mark and the active-nav indicator. Buttons, links, focus and selection
  *     stay neutral in both products (LAX colour rule, docs/DESIGN_SYSTEM.md).
  *   - Status colours are shared and never change per product.
@@ -147,7 +147,7 @@
 
 /* Product identity: the active-nav bar only (the shell mark is the plain LAX mark, not tinted).
    Bid's navy in light mode, and its dark-surface value (PRODUCT_ACCENTS_ON_DARK.bid, #a5b7e9) in
-   dark mode, from the brand primitives the app imports. LAX Admin has no accent: it stays ink. The shell sets
+   dark mode, from the brand primitives the app imports. lax admin has no accent: it stays ink. The shell sets
    data-staff-product on itself and on every layer it portals (useStaffLayer). */
 [data-staff-product="bid"] {
   --color-staff-accent: light-dark(var(--brand-midnight), var(--brand-midnight-on-dark));
@@ -156,14 +156,14 @@
 /* The staff colour bridge (TCM-7). The shared @auction/ui controls (Select, Popover, Input,
    Notice, dialogs) read the product colour names (`--color-surface`, `--color-outline`…). Inside
    staff UI those names alias the LAX system layer, so the same control draws the same colours in
-   Bid admin and LAX Admin, in light and dark, instead of Bid's public palette in one and a
+   Bid admin and lax admin, in light and dark, instead of Bid's public palette in one and a
    hand-kept copy in the other.
    - `@theme reference` registers the names for Tailwind without emitting values: an app that
-     has no colours of its own under these names (LAX Admin) still gets the utilities, and each
+     has no colours of its own under these names (lax admin) still gets the utilities, and each
      one falls back to its LAX value. An app that defines them for its public pages (Bid) keeps
      its own values there.
-   - `[data-staff-ui]` (the shell, every portalled kit layer, and LAX Admin's whole page) sets the
-     same aliases, so they win over a public palette wherever staff work. In LAX Admin that is
+   - `[data-staff-ui]` (the shell, every portalled kit layer, and lax admin's whole page) sets the
+     same aliases, so they win over a public palette wherever staff work. In lax admin that is
      the whole page (`<body data-staff-ui>`). In Bid admin it is only what sits under a
      `[data-staff-ui]` node: the shell and every kit layer that spreads the staff layer props.
      A layer an app portals to `<body>` itself (a bare @auction/ui Select, Popover or Dropdown

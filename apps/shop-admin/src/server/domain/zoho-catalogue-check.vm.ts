@@ -55,7 +55,7 @@ export const CATALOGUE_HOLD_REASON_LABEL: Record<HoldReason, string> = {
   companion_main_run_mismatch: "Main run is not the original's main run",
   original_has_several_main_runs: "The original already has a main run",
   run_deleted_with_sales: "Deleted in Zoho, but it has sales in LAX",
-  lax_shop_refused: "LAX Shop's rules refused the change",
+  lax_shop_refused: "lax shop's rules refused the change",
   stock_code_part_locked: "Artist or collection changed after the stock code was issued",
   stock_code_typed: "Stock code typed in Zoho (LAX issues it)",
   identity_code_conflict: "Stock code changed in Zoho (LAX keeps its own)",
@@ -143,7 +143,7 @@ export function catalogueRunNotices(
       id: "flags_out_of_order",
       tone: "danger",
       title: "Flags out of order: nothing was applied",
-      detail: `LAX Shop refused ${records} because it still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax) while the sync from Zoho is live. Set PRINT_CATALOGUE_MASTER=zoho on shop-api (cut-over step 3), or put the sync back to dry run. Each check reads these records again until then.`,
+      detail: `lax shop refused ${records} because it still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax) while the sync from Zoho is live. Set PRINT_CATALOGUE_MASTER=zoho on shop-api (cut-over step 3), or put the sync back to dry run. Each check reads these records again until then.`,
     });
   }
   if (run.fullPassPending) {

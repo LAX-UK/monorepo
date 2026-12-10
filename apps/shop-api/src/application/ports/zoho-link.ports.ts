@@ -3,18 +3,18 @@ import type { LinkListingFacts } from "../artwork-register/zoho-link-differences
 import type { MatchListing } from "../artwork-register/zoho-link-matcher.js";
 
 /**
- * What "Link lax.art" needs from Shop and the register. Reading is separate from writing so the
+ * What "Link lax art" needs from Shop and the register. Reading is separate from writing so the
  * report can only ever read.
  */
 
-/** A lax.art original that is not linked to a register record. */
+/** A lax art original that is not linked to a register record. */
 export type UnlinkedListing = MatchListing &
   LinkListingFacts & {
     slug: string;
     published: boolean;
   };
 
-/** A lax.art original that was linked from the report, with who linked it and when. */
+/** A lax art original that was linked from the report, with who linked it and when. */
 export type LinkedListing = {
   artworkId: string;
   slug: string;
@@ -34,16 +34,16 @@ export type LinkedListing = {
 export interface ZohoLinkListingReader {
   /** What has been linked from the report and is still linked, newest first. */
   listLinked(): Promise<LinkedListing[]>;
-  /** Every original on lax.art (draft or live, not archived) that has no Zoho Product id. */
+  /** Every original on lax art (draft or live, not archived) that has no Zoho Product id. */
   listUnlinked(): Promise<UnlinkedListing[]>;
   countUnlinked(): Promise<number>;
   findUnlinked(artworkId: string): Promise<UnlinkedListing | null>;
 }
 
-/** A register original, with the lax.art artwork already linked to it, if any. */
+/** A register original, with the lax art artwork already linked to it, if any. */
 export type LinkableRecord = {
   entry: ArtworkRegisterEntry;
-  /** The title of the lax.art artwork linked to this record; null when none is. */
+  /** The title of the lax art artwork linked to this record; null when none is. */
   linkedTo: string | null;
 };
 
@@ -80,7 +80,7 @@ export type UnlinkCommand = { artworkId: string; reason: string; actorSubjectId:
 export interface ZohoLinkWriter {
   /**
    * Links the artwork to the record in one transaction, with the offer lock: Zoho's values replace
-   * lax.art's, a live listing of a record that is not offered becomes On lax.art, and the history
+   * lax art's, a live listing of a record that is not offered becomes On lax art, and the history
    * records who linked it. Repeating it returns the same result with `linked: false`.
    * Throws `ZohoLinkRefusedError`.
    */

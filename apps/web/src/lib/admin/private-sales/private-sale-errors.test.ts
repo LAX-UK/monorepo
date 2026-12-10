@@ -7,9 +7,9 @@ describe("dealErrorMessage for an artwork the register will not hold", () => {
       dealErrorMessage(
         "artwork_unavailable",
         409,
-        "This artwork is live on lax.art. Take it off first.",
+        "This artwork is live on lax art. Take it off first.",
       ),
-    ).toBe("This artwork is live on lax.art. Take it off first.");
+    ).toBe("This artwork is live on lax art. Take it off first.");
   });
 
   it("falls back to wording that covers reserved and sold", () => {

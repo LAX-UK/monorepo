@@ -59,7 +59,7 @@ export function validateOfferOnLaxArtForm(
   zohoArtistName: string,
 ): Partial<Record<OfferOnLaxArtField, string>> {
   const errors: Partial<Record<OfferOnLaxArtField, string>> = {};
-  if (!form.artistId) errors.artistId = `Choose the lax.art artist for ${zohoArtistName}.`;
+  if (!form.artistId) errors.artistId = `Choose the lax art artist for ${zohoArtistName}.`;
   const slug = form.slug.trim();
   if (!slug) errors.slug = "Enter a web address.";
   else if (slug.length > CATALOGUE_SLUG_MAX_LENGTH || !SLUG_PATTERN.test(slug)) {

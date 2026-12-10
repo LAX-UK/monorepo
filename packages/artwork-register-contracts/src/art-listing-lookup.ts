@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * LAX Shop: what lax.art holds for a set of originals, by the Zoho Product id each listing carries.
+ * lax shop: what lax art holds for a set of originals, by the Zoho Product id each listing carries.
  * The worker asks when it tells Zoho where an artwork is, so the place and the link come from the
  * listing itself. Served under `INVENTORY_INTERNAL_PREFIX` with the inventory machine credential.
  */
@@ -21,13 +21,13 @@ export const artListingFactsSchema = z.object({
   slug: z.string(),
   /** Published and not archived: buyers can see it. */
   published: z.boolean(),
-  /** When it went on lax.art; null while it is a draft. */
+  /** When it went on lax art; null while it is a draft. */
   publishedAt: z.string().nullable(),
   archived: z.boolean(),
 });
 export type ArtListingFacts = z.infer<typeof artListingFactsSchema>;
 
-/** One entry per id that has a lax.art listing; ids without one are left out. */
+/** One entry per id that has a lax art listing; ids without one are left out. */
 export const artListingLookupAnswerSchema = z.object({
   listings: z.array(artListingFactsSchema),
 });

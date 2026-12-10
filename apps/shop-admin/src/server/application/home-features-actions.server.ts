@@ -12,7 +12,7 @@ import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 import { fetchAdminJson } from "./load-admin-data";
 
 /*
- * LAX Admin's calls for Featured on home: search what can be added to a list, and save a list.
+ * lax admin's calls for Featured on home: search what can be added to a list, and save a list.
  * shop-api applies every rule again.
  */
 

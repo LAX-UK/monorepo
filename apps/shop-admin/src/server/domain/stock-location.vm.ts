@@ -7,7 +7,7 @@ import {
 import type { TimelineEvent } from "@auction/staff-ui";
 
 /*
- * Stock location in LAX Admin (docs/design/stock-location.md): the list of places an original can
+ * Stock location in lax admin (docs/design/stock-location.md): the list of places an original can
  * physically be, and where each artwork is and has been. The rules for names and notes live in
  * `artwork-register-contracts` and run in shop-api, which names each field at fault (`issues`);
  * the forms show those beside their fields rather than repeating the rules.

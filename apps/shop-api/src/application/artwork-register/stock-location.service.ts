@@ -130,7 +130,7 @@ const TEXT_REFUSALS = {
 } as const satisfies Record<string, Record<TextRefusal, string>>;
 
 /**
- * The parsed values, or a 400 naming every field at fault (`issues`), so LAX Admin shows each
+ * The parsed values, or a 400 naming every field at fault (`issues`), so lax admin shows each
  * message beside its field. These are the shared rules; the screens do not repeat them.
  */
 function fieldsOrRefuse<K extends string, V extends Record<K, unknown>>(
@@ -184,7 +184,7 @@ const auditView = (location: StockLocation) => ({
 });
 
 /**
- * Stock location in LAX Admin. Every write runs in one unit of work with its idempotency record
+ * Stock location in lax admin. Every write runs in one unit of work with its idempotency record
  * and its audit row, and the store's own transaction nests inside it, so a list change or a move
  * never commits without its audit row, and an audit row never outlives a rolled-back change.
  */

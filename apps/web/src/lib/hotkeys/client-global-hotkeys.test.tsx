@@ -79,7 +79,7 @@ describe("ClientGlobalHotkeys", () => {
       "Close a panel or dialog",
     ]);
     expect(
-      within(dialog).getByText(/The same keys as LAX Admin and Bid admin/),
+      within(dialog).getByText(/The same keys as lax admin and Bid admin/),
     ).toBeInTheDocument();
   });
 });

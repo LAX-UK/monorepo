@@ -1,5 +1,5 @@
 /**
- * Where an artwork is offered. One place at a time: an artwork is on lax.art, in a Bid sale, in a
+ * Where an artwork is offered. One place at a time: an artwork is on lax art, in a Bid sale, in a
  * private sale, or off the market. A move from one place to another goes through `withdrawn`, so
  * the old offer is closed before the new one opens and the piece cannot be bought twice.
  */

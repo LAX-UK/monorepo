@@ -36,7 +36,7 @@ const letters = (n: number) =>
   Array.from({ length: n }, () => LETTERS[randomInt(LETTERS.length)]).join("");
 
 /**
- * Runs as `shop_app`, the role shop-api uses, so the grants show LAX Admin may add to the
+ * Runs as `shop_app`, the role shop-api uses, so the grants show lax admin may add to the
  * registries (with the audit and idempotency rows), and that it may never rename or remove one.
  */
 describe.skipIf(!hasShopIntegrationDb)("code registry service (Postgres)", () => {

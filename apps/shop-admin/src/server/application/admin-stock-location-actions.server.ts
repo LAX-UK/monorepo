@@ -9,7 +9,7 @@ import type { AdminMutationResult } from "./admin-mutation-result";
 import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 
 /*
- * LAX Admin's calls for stock location: keep the list of locations (Administrators, with a recent
+ * lax admin's calls for stock location: keep the list of locations (Administrators, with a recent
  * sign-in) and move artworks. `artwork_location.move` is held by Catalogue editors and
  * Administrators, who also open the From Zoho record and list where Move sits. shop-api checks the
  * capability, the sign-in and every rule again.

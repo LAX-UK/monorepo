@@ -151,7 +151,7 @@ export function buildAdminNavGroups(input: AdminSessionNavInput): AdminNavGroup[
         {
           href: "/editorial/home",
           icon: "placements" as const,
-          label: "lax.art home",
+          label: "lax art home",
           capability: "editorial.read",
         },
         {
@@ -264,7 +264,7 @@ export function buildAdminNavGroups(input: AdminSessionNavInput): AdminNavGroup[
         ...(clientListScope(caps) !== "none"
           ? [{ href: "/clients", icon: "clients" as const, label: "Clients" }]
           : []),
-        // People without a LAX account who checked out as a guest or enquired.
+        // People without a lax account who checked out as a guest or enquired.
         {
           href: "/leads",
           icon: "leads" as const,

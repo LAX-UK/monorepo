@@ -13,7 +13,7 @@ import {
 import { useRouter } from "next/navigation";
 
 const COPY_WORDS: Record<AdminCatalogueCopy, { name: string; now: string }> = {
-  lax_art: { name: "lax.art listing", now: "lax.art now" },
+  lax_art: { name: "lax art listing", now: "lax art now" },
   bid_lot: { name: "Bid lot", now: "Bid lot now" },
 };
 
@@ -23,7 +23,7 @@ export function useCanUpdateFromZoho(): boolean {
   return access.can("catalogue.write") && access.can("artwork_register.review");
 }
 
-/** LAX Admin's catalogue change in the kit's terms. */
+/** lax admin's catalogue change in the kit's terms. */
 export function toCatalogueChange(change: AdminCatalogueChange): CatalogueChange {
   const words = COPY_WORDS[change.copy];
   return {
@@ -39,7 +39,7 @@ export function toCatalogueChange(change: AdminCatalogueChange): CatalogueChange
 
 /**
  * The copies of one artwork that differ from Zoho (the kit's `CatalogueChanges`), updated through
- * LAX Admin's API. Renders nothing when they all match.
+ * lax admin's API. Renders nothing when they all match.
  */
 export function CatalogueChanges({
   registerId,

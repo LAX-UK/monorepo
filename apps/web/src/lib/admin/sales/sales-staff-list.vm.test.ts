@@ -101,7 +101,7 @@ describe("sales staff list view model", () => {
     expect(sale?.when).toMatchObject({ phoneLabel: "First lot ends", endsNote: "First lot ends" });
   });
 
-  it("disables lax.bid actions only when ATG owns the sale", () => {
+  it("disables lax bid actions only when ATG owns the sale", () => {
     const linked: SaleStaffStateFacts = {
       status: "draft",
       startTime: row.startTimeIso,

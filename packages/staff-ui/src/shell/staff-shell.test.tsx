@@ -82,7 +82,7 @@ const { PlainLink } = await import("@auction/ui/lax");
 
 const product = {
   id: "lax-admin" as const,
-  name: "LAX Admin",
+  name: "lax admin",
   markName: "Admin",
   description: "Shop",
   href: "/",
@@ -254,7 +254,7 @@ describe("StaffShell", () => {
   it("opens the nav drawer from the menu button on small screens", () => {
     renderShell();
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
-    expect(screen.getByTestId("sheet")).toHaveTextContent("LAX Admin navigation");
+    expect(screen.getByTestId("sheet")).toHaveTextContent("lax admin navigation");
   });
 
   it("carries Bid's product into the phone drawer, so its active-nav bar is navy there too", () => {
@@ -270,7 +270,7 @@ describe("StaffShell", () => {
     );
   });
 
-  it("marks LAX Admin's drawer as LAX Admin, which has no accent", () => {
+  it("marks lax admin's drawer as lax admin, which has no accent", () => {
     renderShell();
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
     expect(screen.getByTestId("drawer")).toHaveAttribute("data-staff-product", "lax-admin");

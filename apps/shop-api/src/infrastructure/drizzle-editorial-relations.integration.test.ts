@@ -52,7 +52,7 @@ describe.skipIf(!hasShopIntegrationDb)("editorial relations", () => {
     const exhibition = await repository().getExhibitionBySlug("showcase-new-originals");
 
     expect(exhibition?.venue).toEqual({ slug: "lax-marylebone", name: "LAX Marylebone" });
-    // lax.art lists originals only: a work seeded as an edition is left out of the rail.
+    // lax art lists originals only: a work seeded as an edition is left out of the rail.
     expect(exhibition?.artworks.map((work) => work.slug).slice(0, 3)).toEqual([
       "quiet-orchard",
       "tidal-forms",

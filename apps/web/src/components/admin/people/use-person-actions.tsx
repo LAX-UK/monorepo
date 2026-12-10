@@ -41,7 +41,7 @@ export type PersonActionTarget = {
   twoFactorEnabled: boolean;
   /** Every staff role they hold now. */
   staffRoles: readonly UserStaffRole[];
-  /** Holds a LAX Admin role now: staff even when `role` is client. */
+  /** Holds a lax admin role now: staff even when `role` is client. */
   holdsLaxAdminRole: boolean;
   /** Their address and identity check, for the actions that need them (an email change). */
   email?: string;

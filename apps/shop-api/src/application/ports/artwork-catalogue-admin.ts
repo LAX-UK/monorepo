@@ -39,7 +39,7 @@ export interface AdminArtworkReader {
 }
 
 /**
- * True when the committed change alters what lax.art serves, so its cached catalogue should be
+ * True when the committed change alters what lax art serves, so its cached catalogue should be
  * refreshed. Not part of any HTTP response.
  */
 export type ArtRefresh = { refreshesArt: boolean };

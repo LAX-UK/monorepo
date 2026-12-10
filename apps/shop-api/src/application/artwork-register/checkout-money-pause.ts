@@ -8,13 +8,13 @@ import { ShopApiError } from "../../errors/shop-api-error.js";
 
 export type CheckoutMoneyPause = {
   pause: MoneyPauseReader;
-  /** The Zoho Products behind these lax.art artworks; an artwork with none is not governed. */
+  /** The Zoho Products behind these lax art artworks; an artwork with none is not governed. */
   zohoProductIdsFor(artworkIds: readonly string[]): Promise<readonly string[]>;
 };
 
 /**
  * Refuses to start checkout for a basket holding an artwork Zoho says is Sold or Reserved while
- * it is still on lax.art, until staff decide. The buyer is told, calmly, it can no longer be
+ * it is still on lax art, until staff decide. The buyer is told, calmly, it can no longer be
  * bought online; why is for staff, who have the item in their Needs attention list.
  */
 export async function assertCheckoutNotPaused(

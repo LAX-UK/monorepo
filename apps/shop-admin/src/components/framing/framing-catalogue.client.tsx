@@ -88,7 +88,7 @@ function OfferedToggle({
 }
 
 /**
- * The framing catalogue: the options LAX Shop can offer, each with its details, lead time, price
+ * The framing catalogue: the options lax shop can offer, each with its details, lead time, price
  * for every size band, status and the editions using it. Staff with catalogue edit rights add,
  * edit, pause and offer options; everyone else sees the same list with nothing to change.
  */
@@ -215,7 +215,7 @@ export function FramingCatalogue({
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Framing"
-        description="The framing options LAX Shop offers. Each edition chooses which of these to offer. Prices include VAT."
+        description="The framing options lax shop offers. Each edition chooses which of these to offer. Prices include VAT."
         {...(!canEdit && viewOnlyRole ? { status: <ViewOnlyBadge role={viewOnlyRole} /> } : {})}
         {...(canEdit
           ? {
@@ -261,7 +261,7 @@ export function FramingCatalogue({
           <EmptyState
             illustration="plinth"
             title="No framing options yet"
-            description="Add the framing LAX Shop offers: frame, mount, glazing, a price for each size and a lead time. Editions then choose which to offer."
+            description="Add the framing lax shop offers: frame, mount, glazing, a price for each size and a lead time. Editions then choose which to offer."
             {...(canEdit
               ? {
                   action: (

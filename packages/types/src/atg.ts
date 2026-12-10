@@ -162,7 +162,7 @@ export function atgReadinessBlockers(view: {
 }): string[] {
   const blockers: string[] = [];
   if (view.sellingPlatform === "lax") {
-    blockers.push("This sale is published on lax.bid. Unpublish it there first.");
+    blockers.push("This sale is published on lax bid. Unpublish it there first.");
   }
   if (view.saleCancelled) {
     blockers.push("This sale is cancelled in LAX.");
@@ -226,7 +226,7 @@ export type AtgSaleOwnershipSnapshot = {
   /** Lots sent to ATG, and how many of them ATG has reported ended. */
   atgLotCount: number;
   atgEndedLotCount: number;
-  /** The sale's page on LAX Auctions, entered by staff; null when none is set. */
+  /** The sale's page on lax auctions, entered by staff; null when none is set. */
   atgWhiteLabelUrl?: string | null;
   /** The sale's page on the-saleroom, added by staff; null when none. */
   atgSaleroomUrl?: string | null;
@@ -357,7 +357,7 @@ export type AtgSaleSyncView = {
   lastError: string | null;
   settings: AtgSaleSettings;
   settingsUpdatedAt: string | null;
-  /** The sale's page on LAX Auctions, entered by staff; null when none is set. */
+  /** The sale's page on lax auctions, entered by staff; null when none is set. */
   whiteLabelUrl: string | null;
   /** The sale's page on the-saleroom, added by staff; null when none. */
   saleroomUrl: string | null;
@@ -484,7 +484,7 @@ export type AtgSellingBadge = {
 
 /** What "On ATG" means, on the sale header and on the Sales list. */
 export const ATG_RUNS_ON_HINT =
-  "Bidding happens on LAX Auctions (auctions.lax.bid), run by ATG. Publish, cancel and delete are done on ATG.";
+  "Bidding happens on lax auctions (auctions.lax.bid), run by ATG. Publish, cancel and delete are done on ATG.";
 
 /**
  * Header badge for a sale. Null when the status badge already says it all (unlinked draft,
@@ -496,8 +496,8 @@ export function atgSaleSellingBadge(summary: AtgSaleSellingSummary): AtgSellingB
   if (sellingPlatform === "lax") {
     return {
       platform: "lax",
-      label: "lax.bid",
-      description: "Bidding happens on lax.bid. ATG push and publish are disabled for this sale.",
+      label: "lax bid",
+      description: "Bidding happens on lax bid. ATG push and publish are disabled for this sale.",
     };
   }
   if (sellingPlatform === "atg") {
@@ -510,7 +510,7 @@ export function atgSaleSellingBadge(summary: AtgSaleSellingSummary): AtgSellingB
       platform: "atg",
       label: "ATG · Closed",
       description:
-        "The ATG auction closed with nothing sold. The sale is free to publish on lax.bid.",
+        "The ATG auction closed with nothing sold. The sale is free to publish on lax bid.",
     };
   }
   const approved = approvedAt != null || remoteStatus === "approved";
@@ -534,14 +534,14 @@ export function atgLotStateLabel(lot: NonNullable<AtgLotSellingSummary["lot"]>):
   return null;
 }
 
-/** Header badge for a lot: its ATG state when linked, or lax.bid when its sale sells there. */
+/** Header badge for a lot: its ATG state when linked, or lax bid when its sale sells there. */
 export function atgLotSellingBadge(summary: AtgLotSellingSummary): AtgSellingBadge | null {
   const salePlatform = summary.sale?.sellingPlatform;
   if (salePlatform === "lax") {
     return {
       platform: "lax",
-      label: "lax.bid",
-      description: "This lot sells on lax.bid with the rest of its sale.",
+      label: "lax bid",
+      description: "This lot sells on lax bid with the rest of its sale.",
     };
   }
   if (salePlatform === "cancelled") return null;

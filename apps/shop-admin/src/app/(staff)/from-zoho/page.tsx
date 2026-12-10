@@ -52,7 +52,7 @@ export default async function FromZohoPage({
   const apiQuery = new URLSearchParams(zohoQueueApiQuery(query)).toString();
   const suffix = apiQuery ? `?${apiQuery}` : "";
 
-  // How many lax.art originals are not linked to Zoho yet: the Link lax.art tab shows while any are.
+  // How many lax art originals are not linked to Zoho yet: the Link lax art tab shows while any are.
   // A failed count leaves the tab out rather than failing the page.
   const unlinkedResult = await fetchAdminJson<AdminZohoLinkCount>(
     "artwork-register/zoho-link/count",

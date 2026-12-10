@@ -18,7 +18,7 @@ import type { AdminMutationResult } from "./admin-mutation-result";
 import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 
 /*
- * LAX Admin's calls for runs of prints: change a draft's run, save, confirm or correct its
+ * lax admin's calls for runs of prints: change a draft's run, save, confirm or correct its
  * edition facts, add open edition stock, create proof and companion listings, and create prints of
  * an original. Each forwards to shop-api, which applies the rules again.
  */

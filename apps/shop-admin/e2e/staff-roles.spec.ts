@@ -17,7 +17,7 @@ import {
 import { expectReleaseAlertsWithoutArtworks } from "./support/release-alert-fixtures.js";
 
 /**
- * The six LAX Admin sign-ins the demo top-up creates (packages/db/src/seed/demo/demo-topup-ids.ts),
+ * The six lax admin sign-ins the demo top-up creates (packages/db/src/seed/demo/demo-topup-ids.ts),
  * each granted one role with `staff:grant`. All share the demo password.
  */
 const ROLE_ACCOUNTS: ReadonlyArray<{ role: ShopStaffRole; email: string }> = [
@@ -38,11 +38,11 @@ const everyNavPath = new Set(
   ).map((item) => item.href),
 );
 
-test.describe("LAX Admin staff roles @roles", () => {
+test.describe("lax admin staff roles @roles", () => {
   test.setTimeout(120_000);
   test.skip(
     !e2eEnabled || !rolesEnabled,
-    "Set PLAYWRIGHT_E2E=1 and LAX_ADMIN_ROLES_E2E=1 against an environment with the demo top-up and its LAX Admin roles granted.",
+    "Set PLAYWRIGHT_E2E=1 and LAX_ADMIN_ROLES_E2E=1 against an environment with the demo top-up and its lax admin roles granted.",
   );
 
   for (const { role, email } of ROLE_ACCOUNTS) {

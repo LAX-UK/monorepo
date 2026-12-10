@@ -5,7 +5,7 @@ import type * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /*
- * Record lists in LAX Admin open the record's page: the title is a real link, the whole row
+ * Record lists in lax admin open the record's page: the title is a real link, the whole row
  * follows it, and the browser's new-tab gestures open the page (staff design standard TBL-8).
  * Every record's URL carries the list it came from (`?list=`), so its pager and the way back
  * keep the same view, search, filters and sort.

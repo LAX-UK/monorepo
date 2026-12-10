@@ -48,22 +48,22 @@ export default async function EditorialLandingPage() {
   links.push({
     id: "home-placements",
     href: "/editorial/home",
-    label: "lax.art home",
-    description: "The hero, what is on and the stories the lax.art home features, slot by slot.",
+    label: "lax art home",
+    description: "The hero, what is on and the stories the lax art home features, slot by slot.",
   });
   links.push({
     id: "featured-on-home",
     href: "/editorial/featured",
     label: "Featured on home",
     description:
-      "The prints, artists and categories the LAX Shop home features. The artists also lead on lax.art.",
+      "The prints, artists and categories the lax shop home features. The artists also lead on lax art.",
   });
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Editorial"
-        description="The content shown on lax.art. Everything starts as a draft and goes live when you publish it."
+        description="The content shown on lax art. Everything starts as a draft and goes live when you publish it."
       />
       <LinkList
         Link={NextLink}

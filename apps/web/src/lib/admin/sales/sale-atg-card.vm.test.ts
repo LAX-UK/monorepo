@@ -264,7 +264,7 @@ describe("the ATG card", () => {
       expect(model?.atg).toBeNull();
     });
 
-    it("has no page on LAX Auctions to open until the auction is published", () => {
+    it("has no page on lax auctions to open until the auction is published", () => {
       expect(linked({})?.publicUrl).toBeNull();
     });
 

@@ -68,7 +68,7 @@ type Edition = AdminArtistDetail["editions"][number];
 type Sale = AdminArtistDetail["sales"][number];
 
 export const ARTIST_SALE_CHANNEL_LABELS: Record<string, string> = {
-  shop_order: "LAX Shop order",
+  shop_order: "lax shop order",
   third_party: "Third-party sale",
 };
 
@@ -385,7 +385,7 @@ export function ArtistRecordPage({
             {canLinkSignIn ? (
               <Section
                 title="Sign-in"
-                description="Link the account the artist signs in with, so they can manage their profile and sales in LAX Account."
+                description="Link the account the artist signs in with, so they can manage their profile and sales in lax account."
               >
                 <form
                   noValidate
@@ -399,7 +399,7 @@ export function ArtistRecordPage({
                   <Field
                     id={EMAIL_FIELD_ID}
                     label="Email address"
-                    description="The address on their LAX account."
+                    description="The address on their lax account."
                     error={emailFieldError}
                   >
                     <TextInput
@@ -586,7 +586,7 @@ export function ArtistRecordPage({
           if (!unlinkAction.pending) setConfirmingUnlink(open);
         }}
         title={`Unlink ${artist.displayName}'s sign-in?`}
-        description="The account they sign in with stops managing this artist in LAX Account. Their profile, works and sales stay as they are, and you can link a sign-in again by email."
+        description="The account they sign in with stops managing this artist in lax account. Their profile, works and sales stay as they are, and you can link a sign-in again by email."
         confirmLabel="Unlink sign-in"
         tone="danger"
         loading={unlinkAction.pending}

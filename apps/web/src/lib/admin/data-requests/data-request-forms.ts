@@ -62,7 +62,7 @@ export type LogRequestField =
   | "notes";
 
 export const LOG_REQUEST_MESSAGES = {
-  person: 'Choose the person\'s LAX account, or switch to "No account".',
+  person: 'Choose the person\'s lax account, or switch to "No account".',
   contactName: "Enter the person's name.",
   contactDetail: "Enter an email address or postal address for the person.",
   receivedMissing: "Enter the date the request reached us.",

@@ -21,7 +21,7 @@ const NOW = "2026-11-10T02:40:00.000Z";
 const DAYS_LATER = "2026-11-12T02:30:00.000Z";
 
 describe("failed jobs link", () => {
-  it("points into LAX Bid admin, and is absent when Bid cannot say where that is", () => {
+  it("points into Bid admin, and is absent when Bid cannot say where that is", () => {
     expect(failedJobsHref("https://bid.example/")).toBe("https://bid.example/admin/failed-jobs");
     expect(failedJobsHref(null)).toBeNull();
   });

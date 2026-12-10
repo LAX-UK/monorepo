@@ -83,7 +83,7 @@ type Props = {
   overviewAttentionCount?: number;
   /** The state badge from the one staff rule, as the Sales list shows it; the stored status when absent. */
   stateStatus?: StatusPresentation | null;
-  /** Where the sale sells (lax.bid or ATG), from the shared ownership rule. */
+  /** Where the sale sells (lax bid or ATG), from the shared ownership rule. */
   selling?: AtgSaleSellingSummary | null;
   /** What the ATG actions depend on while ATG owns the sale, for every role that can see it. */
   atg?: SaleAtgActionFacts | null;
@@ -215,7 +215,7 @@ export function SaleDetailShell({
   const overflow: OverflowAction[] = [
     {
       id: "view",
-      label: atg ? "View on lax.bid" : "View on site",
+      label: atg ? "View on lax bid" : "View on site",
       icon: ExternalLink,
       onSelect: () => window.open(publicHref, "_blank", "noopener"),
     },

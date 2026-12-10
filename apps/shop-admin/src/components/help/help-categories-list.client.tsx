@@ -49,7 +49,7 @@ const subjectOf = (row: HelpCategoryListRow): HelpSubject => ({
 /**
  * Help centre categories on the staff list template: a view for all, published and draft
  * categories with counts and a search by title. A category has no page: a row opens its edit
- * dialog, as Framing does, so the list is never left. The order is the one lax.art shows; Move up
+ * dialog, as Framing does, so the list is never left. The order is the one lax art shows; Move up
  * and Move down change it while the whole list is in view.
  */
 export function HelpCategoriesList({
@@ -59,7 +59,7 @@ export function HelpCategoriesList({
   loadFailed = false,
 }: {
   state: WorkListState;
-  /** The categories of the current view and search, in lax.art order. */
+  /** The categories of the current view and search, in lax art order. */
   rows: HelpCategoryListRow[];
   /** Categories per status under the search, for the view tabs. */
   counts: Record<string, number>;
@@ -194,7 +194,7 @@ export function HelpCategoriesList({
       <ListPage<HelpCategoryListRow>
         title="Help centre categories"
         editRequires="editorial.write"
-        description="Questions are grouped by category on lax.art, in this order. Only published categories appear."
+        description="Questions are grouped by category on lax art, in this order. Only published categories appear."
         Link={list.Link}
         listKey="lax-admin.help-categories"
         primaryAction={newCategory}

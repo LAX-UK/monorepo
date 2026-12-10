@@ -176,9 +176,9 @@ export async function searchArtistOptions(query: string): Promise<ArtistOption[]
 export type OriginalArtworkOption = { id: string; label: string; description?: string };
 
 /**
- * Originals matching `query` for the source-original picker: works on lax.art with no edition
+ * Originals matching `query` for the source-original picker: works on lax art with no edition
  * run, by title or artist, newest first. Drafts are offered so an edition and its original can be
- * prepared together; lax.art only links once both are live.
+ * prepared together; lax art only links once both are live.
  */
 export async function searchOriginalArtworkOptions(
   query: string,

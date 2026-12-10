@@ -2,7 +2,7 @@ import { type StatusPresentation, humanizeStatus } from "@auction/staff-ui";
 import { ORDER_STATUS_LABELS, orderStatusTone } from "./order-list.vm";
 
 /*
- * Every LAX Admin status on the kit's five tones, in one table, so a payout, a hold or a
+ * Every lax admin status on the kit's five tones, in one table, so a payout, a hold or a
  * production task reads the same wherever it appears: list, record panel, record page and
  * confirm. A status nobody has mapped yet still renders, as its name in sentence case in the
  * neutral tone, never as the raw value.

@@ -53,7 +53,7 @@ describe("readMoveAgreement", () => {
     expect(reading.agreement?.id).toBe("v1");
   });
 
-  it("says not started when the only agreement for the place starts later, and blocks LAX Bid", () => {
+  it("says not started when the only agreement for the place starts later, and blocks lax bid", () => {
     const reading = read([
       agreement({ id: "late", startsOn: "2027-01-10" }),
       agreement({ id: "later", startsOn: "2027-02-01" }),
@@ -102,7 +102,7 @@ describe("readMoveAgreement", () => {
     expect(reading.check).toEqual({ outcome: "blocked", reason: "not_covered" });
   });
 
-  it("never blocks lax.art in the first release", () => {
+  it("never blocks lax art in the first release", () => {
     expect(read([], "lax_art").check).toEqual({ outcome: "allowed" });
     expect(read([agreement({ endsOn: "2026-01-01" })], "lax_art").state).toBe("expired");
   });

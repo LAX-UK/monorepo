@@ -1697,6 +1697,9 @@ importers:
       '@auction/accounting-domain':
         specifier: workspace:*
         version: link:../accounting-domain
+      '@auction/branding':
+        specifier: workspace:*
+        version: link:../branding
       '@auction/datetime':
         specifier: workspace:*
         version: link:../datetime

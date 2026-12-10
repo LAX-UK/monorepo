@@ -87,7 +87,7 @@ async function buildApp(role: ShopStaffRole, overrides: Record<string, unknown> 
 const headers = { authorization: `Bearer ${ADMIN_TOKEN}` };
 const base = "/admin/v1/artwork-register/zoho-link";
 
-describe("Link lax.art report contract", () => {
+describe("Link lax art report contract", () => {
   it("carries a record linked elsewhere, the before and after fields, and what has been linked", async () => {
     const record = {
       registerId: REGISTER_ID,
@@ -165,7 +165,7 @@ describe("Link lax.art report contract", () => {
   });
 });
 
-describe("Link lax.art capabilities", () => {
+describe("Link lax art capabilities", () => {
   for (const role of ALL_ROLES) {
     const sees = CAN_SEE.includes(role);
     it(`${sees ? "lets" : "stops"} ${role} see the report and search`, async () => {
@@ -222,7 +222,7 @@ describe("Link lax.art capabilities", () => {
   }
 });
 
-describe("Link lax.art routes", () => {
+describe("Link lax art routes", () => {
   it("hands the staff member to the use case", async () => {
     const { app, zohoLink } = await buildApp("catalogue_editor");
     await app.inject({ method: "POST", url: `${base}/link`, headers, payload: linkBody });
@@ -231,7 +231,7 @@ describe("Link lax.art routes", () => {
   });
 
   it("answers a refused link with 409 and the register's words", async () => {
-    const message = "This artwork is in a LAX Bid sale. Withdraw the lot there first.";
+    const message = "This artwork is in a lax bid sale. Withdraw the lot there first.";
     const { app } = await buildApp("catalogue_editor", {
       link: vi.fn(async () => ({ ...outcome, status: "refused", message, nowOnLaxArt: false })),
     });
@@ -249,7 +249,7 @@ describe("Link lax.art routes", () => {
   it("answers an unlink the use case refuses with 409", async () => {
     const { app } = await buildApp("shop_admin", {
       unlink: vi.fn(async () => {
-        throw new ShopApiError("shop.conflict", "This artwork is in a LAX Bid sale.", 409);
+        throw new ShopApiError("shop.conflict", "This artwork is in a lax bid sale.", 409);
       }),
     });
     const response = await app.inject({

@@ -83,7 +83,7 @@ describe("validateOfferOnLaxArtForm", () => {
 
   it("names the Zoho artist when none is chosen", () => {
     expect(validateOfferOnLaxArtForm({ ...ready, artistId: null }, "Ada Rowe")).toEqual({
-      artistId: "Choose the lax.art artist for Ada Rowe.",
+      artistId: "Choose the lax art artist for Ada Rowe.",
     });
   });
 
@@ -106,7 +106,7 @@ describe("validateOfferOnLaxArtForm", () => {
   it("lists errors in page order for the summary", () => {
     const errors = validateOfferOnLaxArtForm({ ...ready, artistId: null, slug: "" }, "Ada Rowe");
     expect(offerOnLaxArtErrorSummary(errors)).toEqual([
-      { fieldId: "offer-lax-art-artistId", message: "Choose the lax.art artist for Ada Rowe." },
+      { fieldId: "offer-lax-art-artistId", message: "Choose the lax art artist for Ada Rowe." },
       { fieldId: "offer-lax-art-slug", message: "Enter a web address." },
     ]);
   });

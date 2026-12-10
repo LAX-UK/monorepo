@@ -215,7 +215,7 @@ export function EnquiriesList(props: EnquiriesListProps) {
     <>
       <ListPage<EnquiryListItem>
         title="Enquiries"
-        description="Every enquiry from lax.bid. Each gets a reply within two business days."
+        description="Every enquiry from lax bid. Each gets a reply within two business days."
         Link={ListLink}
         listKey="bid-admin.enquiries"
         access="full"

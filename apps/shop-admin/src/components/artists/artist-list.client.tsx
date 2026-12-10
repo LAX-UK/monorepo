@@ -33,7 +33,7 @@ const presentArtistStatus = presentStatus("artist");
 const statusOf = (row: AdminArtistListItem) => (row.archived ? "archived" : "active");
 
 /**
- * Artists on lax.art and LAX Shop on the staff list template: active by default, archived and all
+ * Artists on lax art and lax shop on the staff list template: active by default, archived and all
  * a view away with counts, search by name or web address, A to Z on the server. A row opens the
  * artist's page, which holds their sign-in, search listing, works, editions and sales.
  */
@@ -162,7 +162,7 @@ export function ArtistList({
       <ListPage<AdminArtistListItem>
         title="Artists"
         access={canWrite ? "full" : "read-only"}
-        description="Artists on lax.art and LAX Shop. Open one to link their sign-in, edit their search listing, see their works or archive them."
+        description="Artists on lax art and lax shop. Open one to link their sign-in, edit their search listing, see their works or archive them."
         primaryAction={newArtist}
         Link={list.Link}
         listKey="lax-admin.artists"

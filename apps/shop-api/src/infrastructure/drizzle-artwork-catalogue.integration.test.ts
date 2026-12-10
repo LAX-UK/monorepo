@@ -622,7 +622,7 @@ describe.skipIf(!ownerUrl || !shopUrl)("drizzle artwork catalogue", () => {
     expect(await repository.getPublicArtworkBySlug(slugs.archived)).toBeNull();
   });
 
-  it("lists originals only on lax.art and editions only in Shop", async () => {
+  it("lists originals only on lax art and editions only in Shop", async () => {
     const db = createDbFromPool(shopPool);
     const ownerDb = createDbFromPool(ownerPool);
     const writer = createPublishedArtworkImportWriter(db);

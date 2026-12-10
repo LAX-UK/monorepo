@@ -112,7 +112,7 @@ describe("the Consignor section", () => {
       `/clients/${PARTY}#agreements`,
     );
     expect(screen.getByText("In force")).toBeInTheDocument();
-    expect(screen.getByText("LAX Bid and lax.art")).toBeInTheDocument();
+    expect(screen.getByText("lax bid and lax art")).toBeInTheDocument();
     expect(screen.getByText(/to .*2 Mar 2027/)).toBeInTheDocument();
     expect(screen.getByText(/by Sam Staff/)).toBeInTheDocument();
     expect(screen.getByText("Set to Ivo Marren")).toBeInTheDocument();

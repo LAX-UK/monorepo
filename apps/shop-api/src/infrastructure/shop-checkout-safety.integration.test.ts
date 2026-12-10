@@ -556,7 +556,7 @@ describe.skipIf(!hasShopIntegrationDb)(
       ]);
       const heldDetail = await reader.getOrderDetail(created.orderId);
       expect(heldDetail.heldOutOfSweep).toBe(true);
-      // An online checkout is a LAX Shop order: the admin offers no gallery refund for it.
+      // An online checkout is a lax shop order: the admin offers no gallery refund for it.
       expect(heldDetail.salesChannel).toBe("shop");
 
       const retry = createRetryCheckoutCleanupHandler({

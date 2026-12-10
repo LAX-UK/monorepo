@@ -3,7 +3,7 @@
 import { HotkeyHelpDialog } from "@/lib/hotkeys/hotkey-help-dialog";
 
 export const CLIENT_SHORTCUTS_NOTE =
-  "The same keys as LAX Admin and Bid admin. Shortcuts are optional; every action also has a button.";
+  "The same keys as lax admin and Bid admin. Shortcuts are optional; every action also has a button.";
 
 /** The client workspace's `?` list: the shared dialog with the client note. */
 export function ClientHotkeyHelpDialog({

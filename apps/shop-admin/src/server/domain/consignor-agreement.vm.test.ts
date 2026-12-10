@@ -14,9 +14,9 @@ const TODAY = "2026-11-17";
 
 describe("how an agreement reads", () => {
   it("names the places in a fixed order, as a sentence", () => {
-    expect(placesSentence(["lax_art", "lax_bid"])).toBe("LAX Bid and lax.art");
+    expect(placesSentence(["lax_art", "lax_bid"])).toBe("lax bid and lax art");
     expect(placesSentence(["private_sale", "lax_bid", "lax_art"])).toBe(
-      "LAX Bid, lax.art and private sale",
+      "lax bid, lax art and private sale",
     );
     expect(placesSentence(["private_sale"])).toBe("Private sale");
   });

@@ -53,7 +53,7 @@ const WRITE_ERRORS = {
 const LIST_WRITE_ERRORS = { ...WRITE_ERRORS, 409: AdminStockLocationConflictSchema } as const;
 
 /**
- * Stock location in LAX Admin (docs/design/stock-location.md).
+ * Stock location in lax admin (docs/design/stock-location.md).
  *
  * - Reading the list, and where an artwork is and has been: `artwork_location.read`. It comes with
  *   the From Zoho register and with moving.
@@ -62,7 +62,7 @@ const LIST_WRITE_ERRORS = { ...WRITE_ERRORS, 409: AdminStockLocationConflictSche
  * - Keeping the list (add, rename, retire, restore): `artwork_location.manage`, Administrator only,
  *   with a recent sign-in (`SHOP_ADMIN_STEP_UP_PATHS` lists `/admin/v1/artwork-locations`).
  *
- * Every write takes an `Idempotency-Key`, and writes its LAX Admin audit row in the same
+ * Every write takes an `Idempotency-Key`, and writes its lax admin audit row in the same
  * transaction as the change. Nothing here writes to Zoho.
  */
 export async function registerAdminStockLocationRoutes(

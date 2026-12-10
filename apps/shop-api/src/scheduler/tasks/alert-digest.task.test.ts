@@ -25,7 +25,7 @@ describe("digest window", () => {
 describe("digest task", () => {
   const runs = () => [{ run: vi.fn(async () => undefined as never) }, { run: vi.fn() }];
 
-  it("runs LAX Shop's and lax.art's digests in the window when sending is on", async () => {
+  it("runs lax shop's and lax art's digests in the window when sending is on", async () => {
     const r = runs();
     await createAlertDigestTask({ mode: "on", runs: r }).run(at("2026-11-04T08:10:00Z"));
     expect(r[0]?.run).toHaveBeenCalledWith("on");

@@ -4,7 +4,7 @@ import type { AdminMutationResult } from "./admin-mutation-result";
 import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 
 /*
- * LAX Admin's calls for Delivery quotes: send a price and carrier, or say the gallery cannot
+ * lax admin's calls for Delivery quotes: send a price and carrier, or say the gallery cannot
  * deliver there. shop-api applies every rule again, emails the buyer and writes the audit trail.
  */
 

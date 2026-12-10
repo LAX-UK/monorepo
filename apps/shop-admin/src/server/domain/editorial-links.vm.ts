@@ -5,7 +5,7 @@ import type {
   EditorialStoryLinkList,
 } from "@auction/shop-contracts";
 
-/** The most items any public rail on lax.art shows; longer lists are still stored in full. */
+/** The most items any public rail on lax art shows; longer lists are still stored in full. */
 export const PUBLIC_RAIL_LIMIT = 24;
 
 export type EditorialLinkParent = "exhibitions" | "stories";
@@ -64,7 +64,7 @@ export const EXHIBITION_LINK_SECTIONS: readonly LinkSectionSpec[] = [
     list: "stories",
     candidateKind: "story",
     heading: "Related stories",
-    description: "Stories that appear alongside this exhibition. lax.art orders them by date.",
+    description: "Stories that appear alongside this exhibition. lax art orders them by date.",
     noun: "stories",
     singular: "story",
     saveLabel: "Save related stories",
@@ -97,7 +97,7 @@ export const STORY_LINK_SECTIONS: readonly LinkSectionSpec[] = [
     list: "exhibitions",
     candidateKind: "exhibition",
     heading: "Exhibitions",
-    description: "Exhibitions this story relates to. lax.art orders them by date.",
+    description: "Exhibitions this story relates to. lax art orders them by date.",
     noun: "exhibitions",
     singular: "exhibition",
     saveLabel: "Save exhibitions",
@@ -212,8 +212,8 @@ export function linkListIds(state: LinksState, list: EditorialLinkList): string[
 export function publicRailNote(spec: LinkSectionSpec, count: number): string | null {
   if (count <= PUBLIC_RAIL_LIMIT) return null;
   return spec.ordered
-    ? `Only the first ${PUBLIC_RAIL_LIMIT} appear on lax.art.`
-    : `Only ${PUBLIC_RAIL_LIMIT} of these appear on lax.art.`;
+    ? `Only the first ${PUBLIC_RAIL_LIMIT} appear on lax art.`
+    : `Only ${PUBLIC_RAIL_LIMIT} of these appear on lax art.`;
 }
 
 /** Names the rejected records from the list being saved; ids it cannot name are counted. */

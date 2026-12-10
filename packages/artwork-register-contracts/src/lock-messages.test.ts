@@ -13,14 +13,14 @@ describe("lockMessage", () => {
   it.each([
     [
       "live_on_lax_art",
-      "This artwork is live on lax.art. Take it off lax.art first, or use Offer at auction to move it.",
-      "Open on lax.art",
+      "This artwork is live on lax art. Take it off lax art first, or use Offer at auction to move it.",
+      "Open on lax art",
       "lax_art_listing",
     ],
     [
       "in_bid_sale",
-      "This artwork is in a LAX Bid sale. Withdraw the lot there first.",
-      "Open lot in LAX Bid",
+      "This artwork is in a lax bid sale. Withdraw the lot there first.",
+      "Open lot in lax bid",
       "bid_lot",
     ],
     [
@@ -66,7 +66,7 @@ describe("lockMessage", () => {
   it("gives a print no link", () => {
     expect(lockMessage("print")).toEqual({
       reason: "print",
-      message: "Prints are sold in runs on LAX Shop, not on lax.art or at auction.",
+      message: "Prints are sold in runs on lax shop, not on lax art or at auction.",
       link: null,
     });
   });
@@ -81,7 +81,7 @@ describe("lockMessage", () => {
   it("names the sale and lot when it knows them, and only what it knows", () => {
     const named = (d: Parameters<typeof lockMessage>[1]) => lockMessage("in_bid_sale", d).message;
     expect(named({ saleName: "Winter Modern and Contemporary", lotNumber: "14" })).toBe(
-      "This artwork is in a LAX Bid sale (Winter Modern and Contemporary, lot 14). Withdraw the lot there first.",
+      "This artwork is in a lax bid sale (Winter Modern and Contemporary, lot 14). Withdraw the lot there first.",
     );
     expect(named({ saleName: " Winter ", lotNumber: null })).toContain("(Winter)");
     expect(named({ lotNumber: 7 })).toContain("(lot 7)");

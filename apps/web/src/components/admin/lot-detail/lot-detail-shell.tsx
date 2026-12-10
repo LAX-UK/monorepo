@@ -65,9 +65,9 @@ type Props = {
   /** A held seller payout on a sold lot, and the agreement this person may record for it. */
   heldPayout?: { notice: HeldPayoutNotice; record: RecordAgreementContext | null } | null;
   publishReadiness?: CatalogReadinessResult | null;
-  /** Where the lot sells: its ATG state, or lax.bid with the rest of its sale. */
+  /** Where the lot sells: its ATG state, or lax bid with the rest of its sale. */
   selling?: AtgLotSellingSummary | null;
-  /** Whether the lot can hand its artwork back to lax.art; null when it has no register link. */
+  /** Whether the lot can hand its artwork back to lax art; null when it has no register link. */
   laxArtReturn?: LaxArtReturnView | null;
   /** The lot's re-offer story, for the header after a buyer default and the ATG note. */
   reoffers?: LotReofferBundle | null;

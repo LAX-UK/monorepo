@@ -15,7 +15,7 @@ export const EDITORIAL_ENTITIES: Record<EditorialEntityKind, EditorialEntityCopy
     kind: "exhibitions",
     singular: "exhibition",
     title: "Exhibitions",
-    description: "Exhibitions, films and events shown on lax.art.",
+    description: "Exhibitions, films and events shown on lax art.",
     newLabel: "New exhibition",
     empty: {
       title: "No exhibitions yet",
@@ -26,7 +26,7 @@ export const EDITORIAL_ENTITIES: Record<EditorialEntityKind, EditorialEntityCopy
     kind: "stories",
     singular: "story",
     title: "Stories",
-    description: "Articles, films, podcast episodes, press and guides for lax.art.",
+    description: "Articles, films, podcast episodes, press and guides for lax art.",
     newLabel: "New story",
     empty: {
       title: "No stories yet",
@@ -48,7 +48,7 @@ export const EDITORIAL_ENTITIES: Record<EditorialEntityKind, EditorialEntityCopy
     kind: "pages",
     singular: "page",
     title: "Pages",
-    description: "Fixed pages such as how to buy, each with its own address on lax.art.",
+    description: "Fixed pages such as how to buy, each with its own address on lax art.",
     newLabel: "New page",
     empty: {
       title: "No pages yet",

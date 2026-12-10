@@ -14,15 +14,15 @@ export const CONSIGNMENT_PLACES: readonly ConsignmentPlaceContract[] = [
 ];
 
 export const PLACE_LABELS: Record<ConsignmentPlaceContract, string> = {
-  lax_bid: "LAX Bid",
-  lax_art: "lax.art",
+  lax_bid: "lax bid",
+  lax_art: "lax art",
   private_sale: "Private sale",
 };
 
-/** "LAX Bid, lax.art and private sale". */
+/** "lax bid, lax art and private sale". */
 export function placesSentence(places: readonly ConsignmentPlaceContract[]): string {
   const words = CONSIGNMENT_PLACES.filter((place) => places.includes(place)).map((place, index) =>
-    // "LAX Bid" and "lax.art" are names; "private sale" is lower case mid-sentence.
+    // "lax bid" and "lax art" are names; "private sale" is lower case mid-sentence.
     index > 0 && place === "private_sale" ? "private sale" : PLACE_LABELS[place],
   );
   if (words.length <= 1) return words[0] ?? "";

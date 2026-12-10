@@ -310,7 +310,7 @@ export function staffAtgLotStatus(lot: {
 }
 
 /**
- * Where a sale or lot sells, beside its status: lax.bid in the neutral tone, ATG in info, and a
+ * Where a sale or lot sells, beside its status: lax bid in the neutral tone, ATG in info, and a
  * lot whose ATG sync failed in danger. The label comes from the shared ownership helpers.
  */
 export function staffSellingPlatformStatus(

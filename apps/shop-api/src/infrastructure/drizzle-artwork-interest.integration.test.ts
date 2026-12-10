@@ -148,7 +148,7 @@ describe.skipIf(!ownerUrl || !shopUrl)("drizzle artwork interest repository", ()
     ).resolves.toEqual({ status: "not_subscribable" });
   });
 
-  it("stores enquiry message and phone, lists them, and links the ops alert to lax.art", async () => {
+  it("stores enquiry message and phone, lists them, and links the ops alert to lax art", async () => {
     const db = createDbFromPool(shopPool);
     const suffix = Date.now();
     const slug = `integration-enquiry-art-${suffix}`;

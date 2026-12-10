@@ -15,7 +15,7 @@ test.describe("two-factor auth pages @journey", () => {
     await expect(hostedTwoFactor).toBeVisible({ timeout: 30_000 });
   });
 
-  test("the old Bid two-factor settings address permanently moves to LAX Account", async ({
+  test("the old Bid two-factor settings address permanently moves to lax account", async ({
     request,
   }) => {
     test.skip(!enabled, skipReason);

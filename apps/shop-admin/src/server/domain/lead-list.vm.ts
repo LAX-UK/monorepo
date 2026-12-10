@@ -149,7 +149,7 @@ const STATUS_TONE: Record<GuestLeadStatus, LeadBadgeTone> = {
   enquired: "info",
 };
 
-/** A lead's status badge; one who opened a LAX account reads "Joined LAX". */
+/** A lead's status badge; one who opened a lax account reads "Joined LAX". */
 export function presentLeadStatus(lead: Pick<AdminLeadSummary, "status" | "joinedAt">): {
   label: string;
   tone: LeadBadgeTone;
@@ -299,7 +299,7 @@ export function buildLeadTimeline(lead: AdminLeadDetail): TimelineEvent[] {
   if (lead.joinedAt) {
     events.push({
       id: "joined",
-      title: "Opened a LAX account with this email",
+      title: "Opened a lax account with this email",
       detail: "Their orders and enquiries moved to the account.",
       at: lead.joinedAt,
       tone: "info",

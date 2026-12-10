@@ -8,7 +8,7 @@ import ts from "typescript";
  * its own, with the real LAX motion tokens: no app or server is needed. The helpers never start a
  * transition under reduced motion, so the CSS backstop is only reachable here, where the test
  * starts one directly and reads what the browser animates. The theme toggle cases run the shared
- * `revealThemeFromToggle` that LAX Bid, LAX Shop and lax.art all call, against each app's own
+ * `revealThemeFromToggle` that lax bid, lax shop and lax art all call, against each app's own
  * motion aliases.
  *
  * Run: `pnpm --filter @auction/web exec playwright test e2e/view-transition-css.spec.ts`
@@ -20,9 +20,9 @@ const read = (file: string) => readFileSync(path.join(repoRoot, file), "utf8");
 
 /** Every product that imports `marketing-header.css` and switches theme with the shared wipe. */
 const APP_STYLES = {
-  "LAX Bid": "apps/web/src/app/globals.css",
-  "LAX Shop": "apps/shop/src/app/base.css",
-  "lax.art": "apps/art/src/app/base.css",
+  "lax bid": "apps/web/src/app/globals.css",
+  "lax shop": "apps/shop/src/app/base.css",
+  "lax art": "apps/art/src/app/base.css",
 } as const;
 type App = keyof typeof APP_STYLES;
 
@@ -43,7 +43,7 @@ const cssFor = (app: App) =>
     appMotionAliases(app),
     read("packages/marketing-ui/src/marketing-header.css"),
   ].join("\n");
-const css = cssFor("LAX Bid");
+const css = cssFor("lax bid");
 
 /** The shared theme switch every product's toggle calls, as plain browser JS. */
 function themeHelperScript(): string {
@@ -110,7 +110,7 @@ type ToggleOutcome = Outcome & {
   from: string;
 };
 
-/** Presses a toggle wired to the shared helper, as the Bid, Shop and lax.art toggles are. */
+/** Presses a toggle wired to the shared helper, as the Bid, Shop and lax art toggles are. */
 async function pressThemeToggle(page: Page, app: App): Promise<ToggleOutcome> {
   await page.setContent(
     `<!doctype html><html><head><style>${cssFor(app)}</style></head><body>

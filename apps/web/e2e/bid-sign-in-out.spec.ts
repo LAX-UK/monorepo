@@ -9,7 +9,7 @@ import {
 import { test } from "./helpers/test";
 
 /**
- * Plan I-04 and I-07: sign in to LAX Bid through the hosted page, hold a host-only session, and
+ * Plan I-04 and I-07: sign in to lax bid through the hosted page, hold a host-only session, and
  * sign out through Bid's own sign-out. Signing out is a POST from Bid's own origin only: a plain
  * GET and a request from another origin leave the person signed in.
  *

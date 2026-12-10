@@ -27,7 +27,7 @@ describe("sentCopyOf", () => {
       ),
     ).toEqual({
       on: expect.stringContaining("4 Oct"),
-      how: "A secure download in LAX Account",
+      how: "A secure download in lax account",
       downloads: 2,
       until: expect.stringContaining("10 Nov"),
     });

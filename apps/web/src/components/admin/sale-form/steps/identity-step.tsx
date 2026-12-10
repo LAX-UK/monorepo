@@ -108,7 +108,7 @@ export function SaleIdentityStep({
 
       <FormSection
         title="Homepage hero"
-        description="How the sale appears at the top of the lax.bid homepage when it is featured."
+        description="How the sale appears at the top of the lax bid homepage when it is featured."
       >
         <StaffRadioField
           {...f}

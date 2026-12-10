@@ -127,7 +127,7 @@ export function ClientsList({
       title="Clients"
       description={
         assignedOnly
-          ? "The collectors and galleries assigned to you, with their Shop and lax.art activity."
+          ? "The collectors and galleries assigned to you, with their Shop and lax art activity."
           : "Collectors and galleries, with their editions, orders, sale limits and payouts."
       }
       Link={list.Link}

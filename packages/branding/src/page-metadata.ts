@@ -14,12 +14,12 @@ import { LAX_PRODUCT_NAMES } from "./product-names.js";
 /** The document language of every LAX page. The copy is UK English. */
 export const LAX_LANG = "en-GB" as const;
 
-/** A product with a browser tab of its own: the four client products and LAX Admin. */
+/** A product with a browser tab of its own: the four client products and lax admin. */
 export type LaxTitledProduct = LaxBrandProduct | "admin";
 
 const TITLED_PRODUCT_NAMES: Readonly<Record<LaxTitledProduct, string>> = {
   ...LAX_PRODUCT_NAMES,
-  admin: "LAX Admin",
+  admin: "lax admin",
 };
 
 /** The product name a tab title ends with. */

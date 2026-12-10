@@ -8,7 +8,7 @@ import type { ShopTransactionEffects } from "./shop-unit-of-work.js";
 /** A client who can consign works: any party except LAX itself. */
 export type ConsignorParty = { partyId: string; displayName: string };
 
-/** What LAX Admin reads about a consignor's agreements, outside any write. */
+/** What lax admin reads about a consignor's agreements, outside any write. */
 export type ConsignorAgreementReads = {
   /** The client, or null when there is no such client (or the party is LAX itself). */
   consignorParty(partyId: string): Promise<ConsignorParty | null>;
@@ -21,7 +21,7 @@ export type ConsignorAgreementReads = {
 
 /**
  * The agreement store bound to one unit of work, so the new version, the old one marked replaced,
- * the LAX Admin audit row and the idempotency record commit together or not at all.
+ * the lax admin audit row and the idempotency record commit together or not at all.
  */
 export type ConsignorAgreementWrites = {
   addAgreement(input: {

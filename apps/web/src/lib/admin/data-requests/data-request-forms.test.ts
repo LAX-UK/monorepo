@@ -28,7 +28,7 @@ describe("log a manual request", () => {
       TODAY,
     );
     expect(errors).toEqual({
-      person: 'Choose the person\'s LAX account, or switch to "No account".',
+      person: 'Choose the person\'s lax account, or switch to "No account".',
       receivedOn: "Received date can't be in the future.",
       notes: 'Add a note for "Other".',
     });

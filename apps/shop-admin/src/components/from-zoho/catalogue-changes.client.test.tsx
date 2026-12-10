@@ -54,14 +54,14 @@ const published: AdminCatalogueChange = {
   ...draft,
   state: "published",
   canUpdate: false,
-  note: "This listing is live on lax.art, so it is not changed from Zoho automatically. Edit the listing if it should match.",
+  note: "This listing is live on lax art, so it is not changed from Zoho automatically. Edit the listing if it should match.",
 };
 const inSale: AdminCatalogueChange = {
   ...draft,
   copy: "bid_lot",
   state: "in_sale",
   canUpdate: false,
-  note: "This lot is in a sale that is live or coming up, so it is not changed from Zoho. Edit the lot in LAX Bid if it should match.",
+  note: "This lot is in a sale that is live or coming up, so it is not changed from Zoho. Edit the lot in lax bid if it should match.",
 };
 
 function show(changes: AdminCatalogueChange[], capabilities: string[] = EDITOR) {
@@ -88,10 +88,10 @@ describe("CatalogueChanges", () => {
   it("shows what differs, the copy's value beside Zoho's, for a draft listing", () => {
     show([draft]);
     expect(
-      screen.getByText("Zoho changed since it was listed: lax.art listing"),
+      screen.getByText("Zoho changed since it was listed: lax art listing"),
     ).toBeInTheDocument();
-    const table = screen.getByRole("table", { name: "What differs on the lax.art listing" });
-    expect(within(table).getByText("lax.art now")).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: "What differs on the lax art listing" });
+    expect(within(table).getByText("lax art now")).toBeInTheDocument();
     expect(within(table).getByText("Zoho now")).toBeInTheDocument();
     expect(within(table).getByText("Tidal margin V")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Update from Zoho" })).toBeInTheDocument();
@@ -103,18 +103,18 @@ describe("CatalogueChanges", () => {
     fireEvent.click(screen.getByRole("button", { name: "Update from Zoho" }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(update).toHaveBeenCalledWith({ registerId: REGISTER_ID, copy: "lax_art" });
-    expect(toastSuccess).toHaveBeenCalledWith("lax.art listing updated from Zoho");
+    expect(toastSuccess).toHaveBeenCalledWith("lax art listing updated from Zoho");
   });
 
   it("keeps the difference on screen and says why when the update fails", async () => {
     update.mockResolvedValue({
       ok: false,
       kind: "conflict",
-      message: "This listing is live on lax.art, so it is not changed from Zoho automatically.",
+      message: "This listing is live on lax art, so it is not changed from Zoho automatically.",
     });
     show([draft]);
     fireEvent.click(screen.getByRole("button", { name: "Update from Zoho" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/live on lax\.art/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/live on lax art/);
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
@@ -123,7 +123,7 @@ describe("CatalogueChanges", () => {
     show([published]);
     expect(screen.getByText(/keeps what it had until staff decide/)).toBeInTheDocument();
     expect(
-      screen.getByText(/is live on lax\.art, so it is not changed from Zoho automatically/),
+      screen.getByText(/is live on lax art, so it is not changed from Zoho automatically/),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Update from Zoho/ })).not.toBeInTheDocument();
   });
@@ -139,7 +139,7 @@ describe("CatalogueChanges", () => {
   it("shows the difference to people who cannot change anything, without the button", () => {
     show([draft], READ_ONLY);
     expect(
-      screen.getByRole("table", { name: "What differs on the lax.art listing" }),
+      screen.getByRole("table", { name: "What differs on the lax art listing" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Update from Zoho/ })).not.toBeInTheDocument();
   });

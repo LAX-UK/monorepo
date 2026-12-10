@@ -48,7 +48,7 @@ function model(
           },
           {
             product: "shop",
-            label: "LAX Admin",
+            label: "lax admin",
             roles: [
               {
                 id: "lax-1",
@@ -93,13 +93,13 @@ describe("StaffAccessReviewList", () => {
   it("shows each admin's roles under its name", () => {
     renderAs(["administrator"], "/admin/staff/ada");
     expect(screen.getAllByRole("list", { name: "Bid admin roles" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("list", { name: "LAX Admin roles" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("list", { name: "lax admin roles" }).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Editor").length).toBeGreaterThan(0);
   });
 
   it("shows the admin filter as a chip that can be removed", () => {
     renderAs(["administrator"], "/admin/staff/ada", "shop");
-    expect(screen.getByText("Admin: LAX Admin")).toBeInTheDocument();
+    expect(screen.getByText("Admin: lax admin")).toBeInTheDocument();
   });
 
   it("offers the export and record links to role managers", () => {

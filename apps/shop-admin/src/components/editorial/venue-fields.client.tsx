@@ -16,7 +16,7 @@ export function VenueFields({ form, onChange, disabled, errors }: EntityFieldsPr
     onChange({ ...form, [key]: value });
   return (
     <>
-      <FieldSection title="Details" description="The venue's name, address on lax.art and picture.">
+      <FieldSection title="Details" description="The venue's name, address on lax art and picture.">
         <EditorialTextField
           name="name"
           label="Name"
@@ -153,7 +153,7 @@ export function VenueFields({ form, onChange, disabled, errors }: EntityFieldsPr
 
       <FieldSection
         title="Opening hours"
-        description="Days with the same hours are shown as one line on lax.art."
+        description="Days with the same hours are shown as one line on lax art."
       >
         <OpeningHoursEditor
           value={form.openingHours}

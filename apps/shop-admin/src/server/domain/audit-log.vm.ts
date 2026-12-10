@@ -3,7 +3,7 @@ import { formatStaffDateTime, formatStaffMoney, humanizeStatus } from "@auction/
 import { staffRoleLabel } from "./staff-role-label.vm";
 
 /*
- * How an audit event reads in LAX Admin: what happened in words, who did it (a person by name,
+ * How an audit event reads in lax admin: what happened in words, who did it (a person by name,
  * or the platform), which record it touched with a link when that record has a page, and what
  * the event recorded, as labelled facts. No event code, record kind or id is shown raw; ids are
  * copyable facts in the event's panel.
@@ -47,8 +47,8 @@ const ACTION_LABELS: Record<string, string> = {
   create_artist: "Artist created",
   archive_artist: "Artist archived",
   restore_artist: "Artist restored",
-  link_artist_identity: "Artist linked to a LAX account",
-  unlink_artist_identity: "Artist unlinked from their LAX account",
+  link_artist_identity: "Artist linked to a lax account",
+  unlink_artist_identity: "Artist unlinked from their lax account",
   create_artwork: "Artwork created",
   update_artwork: "Artwork updated",
   publish_artwork: "Artwork published",
@@ -152,7 +152,7 @@ const EDITORIAL_PATHS: Record<string, string> = {
   editorial_venue: "venues",
 };
 
-/** The record's page or list panel in LAX Admin, when it has one. */
+/** The record's page or list panel in lax admin, when it has one. */
 export function auditRecordHref(targetType: string, targetId: string): string | null {
   const id = encodeURIComponent(targetId);
   switch (targetType) {
@@ -274,7 +274,7 @@ function factValue(key: string, value: unknown): AuditFact | null {
   if (key === "role") return { label, value: staffRoleLabel(value) };
   if (UUID.test(value) || key.endsWith("Id")) {
     const idLabel = key.endsWith("SubjectId")
-      ? "LAX account ID"
+      ? "lax account ID"
       : label.endsWith("ID")
         ? label
         : `${label} ID`;

@@ -68,7 +68,7 @@ function navCommands(groups: readonly StaffNavGroup[]): StaffCommand[] {
 }
 
 /**
- * The frame every staff page renders in, for both LAX Admin and Bid admin: a slim grouped nav on
+ * The frame every staff page renders in, for both lax admin and Bid admin: a slim grouped nav on
  * the left (240px, collapsible to a 56px rail, a drawer below 1024px), a 52px top bar with ⌘K
  * search and the account menu, and one `<main>` landmark with a skip link to it.
  */

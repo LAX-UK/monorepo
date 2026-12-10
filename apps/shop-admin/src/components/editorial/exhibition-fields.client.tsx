@@ -47,7 +47,7 @@ export function ExhibitionFields({
     onChange({ ...form, [key]: value });
   return (
     <>
-      <FieldSection title="Details" description="What it is and how it reads on lax.art.">
+      <FieldSection title="Details" description="What it is and how it reads on lax art.">
         <SlugField
           value={form.slug}
           error={errors.slug}
@@ -97,7 +97,7 @@ export function ExhibitionFields({
         />
         <EditorialCheckbox
           name="featured"
-          label="Featured on lax.art"
+          label="Featured on lax art"
           checked={form.featured}
           disabled={disabled}
           onChange={(value) => set("featured", value)}

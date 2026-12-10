@@ -195,7 +195,7 @@ describe("editorialListPage", () => {
 });
 
 describe("editorialPublicPath", () => {
-  it("maps each entity to its lax.art address; pages have none of their own", () => {
+  it("maps each entity to its lax art address; pages have none of their own", () => {
     expect(editorialPublicPath("exhibitions", "x")).toBe("/exhibitions/x");
     expect(editorialPublicPath("stories", "x")).toBe("/stories/x");
     expect(editorialPublicPath("venues", "x")).toBe("/visit/x");

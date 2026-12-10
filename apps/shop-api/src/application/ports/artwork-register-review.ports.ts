@@ -108,7 +108,7 @@ export type RegisterOverviewSort = AdminRegisterAllSort;
 
 export type RegisterOverviewRow = {
   entry: ArtworkRegisterEntry;
-  /** A lax.art listing made from the record that buyers cannot see yet. */
+  /** A lax art listing made from the record that buyers cannot see yet. */
   hasLaxArtDraft: boolean;
   /** Where the artwork physically is: its latest move; null when none is recorded. */
   location: LocationRef | null;
@@ -117,7 +117,7 @@ export type RegisterOverviewRow = {
 };
 
 /**
- * Every record, whatever its state, with what the register alone cannot say: whether a lax.art
+ * Every record, whatever its state, with what the register alone cannot say: whether a lax art
  * draft exists. The register belongs to neither product; the draft is Shop's, so Shop reads both.
  */
 export interface ArtworkRegisterOverview {
@@ -221,7 +221,7 @@ export type ZohoCatalogueRunSummary = {
     code: string;
   }[];
   oldestHoldAt: Date | null;
-  /** Live: records LAX Shop refused because `PRINT_CATALOGUE_MASTER` is still `lax`; absent when none. */
+  /** Live: records lax shop refused because `PRINT_CATALOGUE_MASTER` is still `lax`; absent when none. */
   flagsOutOfOrder?: number;
   /**
    * Live: the allow-list's full pass waits after full passes that failed or stopped in a row, so
@@ -230,7 +230,7 @@ export type ZohoCatalogueRunSummary = {
   fullPassPending?: { failures: number; retryAt: Date };
 };
 
-/** The catalogue-master sync's passes (dry run), as LAX Admin's Last check reads them. */
+/** The catalogue-master sync's passes (dry run), as lax admin's Last check reads them. */
 export interface CatalogueRunReader {
   latestRun(kind: "incremental" | "nightly"): Promise<ZohoCatalogueRunSummary | null>;
 }

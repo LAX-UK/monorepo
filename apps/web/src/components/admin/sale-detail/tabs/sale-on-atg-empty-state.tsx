@@ -4,8 +4,8 @@ import { EmptyState } from "@auction/staff-ui";
 export function SaleOnAtgEmptyState() {
   return (
     <EmptyState
-      title="Registrations are on LAX Auctions"
-      description="Bidders register and bid on LAX Auctions, so this sale has nothing here."
+      title="Registrations are on lax auctions"
+      description="Bidders register and bid on lax auctions, so this sale has nothing here."
     />
   );
 }

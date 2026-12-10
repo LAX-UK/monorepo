@@ -10,13 +10,13 @@ describe("staff access presenter", () => {
       ]),
     ).toEqual([
       { product: "bid", label: "Bid · Administrator" },
-      { product: "shop", label: "LAX Admin · Broker" },
+      { product: "shop", label: "lax admin · Broker" },
     ]);
   });
 
   it("falls back to a readable role name when the catalogue does not know it", () => {
     expect(staffPlatformBadges([{ product: "shop", role: "legacy_role" }])).toEqual([
-      { product: "shop", label: "LAX Admin · legacy role" },
+      { product: "shop", label: "lax admin · legacy role" },
     ]);
   });
 

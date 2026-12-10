@@ -262,7 +262,7 @@ describe("mayModerateStaffAccounts", () => {
 describe("accountCountsAsStaff", () => {
   const base = { role: "client", staffRoles: [], holdsLaxAdminRole: false };
 
-  it("counts a staff role, a Bid staff role or a LAX Admin role", () => {
+  it("counts a staff role, a Bid staff role or a lax admin role", () => {
     expect(accountCountsAsStaff({ ...base, role: "staff" })).toBe(true);
     expect(accountCountsAsStaff({ ...base, staffRoles: ["finance"] })).toBe(true);
     expect(accountCountsAsStaff({ ...base, holdsLaxAdminRole: true })).toBe(true);

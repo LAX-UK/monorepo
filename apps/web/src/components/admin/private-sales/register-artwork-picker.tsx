@@ -9,7 +9,7 @@ import { type EnquirySuggestion, toArtworkOption } from "./artwork-option";
 export type SearchRegisterArtworks = (query: string) => Promise<DealArtworkSearchResult>;
 
 const PRINT_STOCK_CODE = /-PRT-/i;
-const PRINT_NOTE = "Only originals can be sold privately. Prints are sold in runs on LAX Shop.";
+const PRINT_NOTE = "Only originals can be sold privately. Prints are sold in runs on lax shop.";
 
 /** Nothing matched: say what was searched, or why a print's code finds nothing. */
 function noMatch(query: string) {
@@ -66,7 +66,7 @@ export function RegisterArtworkPicker({
   const [query, setQuery] = useState("");
   const footer = PRINT_STOCK_CODE.test(query)
     ? undefined
-    : "Originals only. Prints are sold in runs on LAX Shop.";
+    : "Originals only. Prints are sold in runs on lax shop.";
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new key asks the register again
   const find = useCallback(

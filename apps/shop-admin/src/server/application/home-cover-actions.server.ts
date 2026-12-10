@@ -11,7 +11,7 @@ import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 import { fetchAdminJson } from "./load-admin-data";
 
 /*
- * LAX Admin's calls for the Shop home's cover image: search the Shop's pictures, save the choice
+ * lax admin's calls for the Shop home's cover image: search the Shop's pictures, save the choice
  * and remove it. shop-api applies every rule again.
  */
 

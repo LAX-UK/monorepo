@@ -133,7 +133,7 @@ describe("Order page, the Zoho badge", () => {
     ["a Bid read-only staff member", "read_only", true],
     ["Bid finance, who opens Failed jobs for Xero and Books only", "finance", false],
     ["a Bid specialist, who opens Bid admin but not Failed jobs", "specialist", false],
-    ["LAX Admin staff with no Bid role", "shopOnly", false],
+    ["lax admin staff with no Bid role", "shopOnly", false],
   ] as const)("for %s, the link is drawn: %s", async (_who, role, linked) => {
     respond({ status: "ok", data: mirror("failed") });
     toolsFor.mockResolvedValue(BID_ANSWER[role]);

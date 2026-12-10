@@ -23,9 +23,9 @@ type Props = {
   canManage: boolean;
 };
 
-const TITLE = "LAX Auctions sale link";
+const TITLE = "lax auctions sale link";
 const DESCRIPTION =
-  "The sale's page on LAX Auctions. The Bid and Register buttons on lax.bid open it, and the White Label home while it is empty.";
+  "The sale's page on lax auctions. The Bid and Register buttons on lax bid open it, and the White Label home while it is empty.";
 const HINT =
   "Copy it from the address bar on the White Label, for example https://auctions.lax.bid/auctions/9846/laxc10004.";
 
@@ -61,7 +61,7 @@ function SavedAddress({ url }: { url: string | null }) {
 }
 
 /**
- * The link cannot be set (a sale lax.bid runs, or a cancelled one), but an old link can still be
+ * The link cannot be set (a sale lax bid runs, or a cancelled one), but an old link can still be
  * read and cleared.
  */
 function LockedLink({
@@ -96,9 +96,9 @@ function LockedLink({
 }
 
 /**
- * Staff enter the sale's page on LAX Auctions, because ATG's API gives no address for it. It can
- * be set in every state a LAX Auctions sale has, since it matters most once the auction is live;
- * on a sale lax.bid runs, or a cancelled one, it can only be read or cleared.
+ * Staff enter the sale's page on lax auctions, because ATG's API gives no address for it. It can
+ * be set in every state a lax auctions sale has, since it matters most once the auction is live;
+ * on a sale lax bid runs, or a cancelled one, it can only be read or cleared.
  */
 export function AtgSaleLinkSection({ saleId, view, canManage }: Props) {
   const whiteLabelUrl = view.whiteLabelUrl;

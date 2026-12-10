@@ -60,7 +60,7 @@ function build(
     records?: ArtworkRegisterEntry[];
     writer?: Partial<ZohoLinkWriter>;
     block?: boolean;
-    /** Record id to the title of the lax.art artwork already linked to it. */
+    /** Record id to the title of the lax art artwork already linked to it. */
     linkedTo?: Record<string, string>;
     linked?: LinkedListing[];
     names?: Record<string, string>;
@@ -168,7 +168,7 @@ describe("ZohoLinkService.report", () => {
     expect(setBlock).not.toHaveBeenCalled();
   });
 
-  it("shows where Zoho and lax.art disagree, with lax.art's old value", async () => {
+  it("shows where Zoho and lax art disagree, with lax art's old value", async () => {
     const { service } = build({
       listings: [
         listing({ title: "Tidal Margin 4", year: 2023, stockCode: "LAX-ORI-AR-TM-26-0004" }),
@@ -194,9 +194,9 @@ describe("ZohoLinkService.report", () => {
     expect(report.matched).toEqual([]);
     const [row] = report.needsChoice;
     expect(row?.candidates[0]?.refusal).toBe(
-      "This artwork is in a LAX Bid sale. Withdraw the lot there first.",
+      "This artwork is in a lax bid sale. Withdraw the lot there first.",
     );
-    expect(row?.candidates[0]?.record.whereItIs).toBe("In a LAX Bid sale");
+    expect(row?.candidates[0]?.record.whereItIs).toBe("In a lax bid sale");
   });
 
   it("shows a record already linked to another listing, says which, and cannot be chosen", async () => {
@@ -387,7 +387,7 @@ describe("ZohoLinkService.preview and search", () => {
 describe("ZohoLinkService.link", () => {
   const body = { artworkId: ART_1, registerId: REG_1 };
 
-  it("links and reports that the listing is now on lax.art", async () => {
+  it("links and reports that the listing is now on lax art", async () => {
     const { service, writer } = build({
       writer: {
         link: vi.fn(async () => ({ linked: true, nowOnLaxArt: true, replaced: ["title"] })),
@@ -414,7 +414,7 @@ describe("ZohoLinkService.link", () => {
   });
 
   it("returns the register's words when the artwork is held elsewhere", async () => {
-    const message = "This artwork is in a LAX Bid sale. Withdraw the lot there first.";
+    const message = "This artwork is in a lax bid sale. Withdraw the lot there first.";
     const { service } = build({
       writer: {
         link: vi.fn(async () => {
@@ -565,13 +565,13 @@ describe("ZohoLinkService.unlink", () => {
     const { service } = build({
       writer: {
         unlink: vi.fn(async () => {
-          throw new ZohoLinkRefusedError("This artwork is in a LAX Bid sale.");
+          throw new ZohoLinkRefusedError("This artwork is in a lax bid sale.");
         }),
       },
     });
     await expect(
       service.unlink({ artworkId: ART_1, reason: "Mistake" }, "admin-1"),
-    ).rejects.toMatchObject({ statusCode: 409, message: "This artwork is in a LAX Bid sale." });
+    ).rejects.toMatchObject({ statusCode: 409, message: "This artwork is in a lax bid sale." });
   });
 
   it("does nothing the second time", async () => {

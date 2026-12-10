@@ -93,13 +93,13 @@ const EMPTY: Record<ZohoLinkView, { title: string; description: string }> = {
 };
 
 const DONE = {
-  title: "Every lax.art original is linked to Zoho",
+  title: "Every lax art original is linked to Zoho",
   description:
-    "The one-place lock and moves now cover every original on lax.art. This tab is hidden until a new original needs linking.",
+    "The one-place lock and moves now cover every original on lax art. This tab is hidden until a new original needs linking.",
 };
 
 /**
- * One-off: every lax.art original that is not linked to a register record, matched to Zoho, on the
+ * One-off: every lax art original that is not linked to a register record, matched to Zoho, on the
  * staff list template. A control picks Matched, Needs a choice, No match or Linked. Nothing is
  * linked on its own: staff select Matched rows and confirm them together, or review any row one at
  * a time, after seeing what Zoho's details will change. "Check again" matches again after Zoho is
@@ -220,11 +220,11 @@ export function LinkLaxArtReport({
 
   const stats = (
     <StatGrid
-      label="Link lax.art"
+      label="Link lax art"
       period={
         <>
           Checked {formatStaffDateTime(report.checkedAt)}. Nothing is linked until you confirm.
-          Where lax.art and Zoho disagree, Zoho's value replaces lax.art's; web addresses never
+          Where lax art and Zoho disagree, Zoho's value replaces lax art's; web addresses never
           change.
         </>
       }
@@ -317,7 +317,7 @@ export function LinkLaxArtReport({
     {
       kind: "radio" as const,
       id: "on",
-      label: "On lax.art",
+      label: "On lax art",
       anyLabel: "Live or draft",
       options: LINK_ON_FILTER_OPTIONS,
       value: query.on ?? "",
@@ -340,7 +340,7 @@ export function LinkLaxArtReport({
       ? [
           {
             id: "on",
-            label: query.on === "live" ? "Live on lax.art" : "Draft on lax.art",
+            label: query.on === "live" ? "Live on lax art" : "Draft on lax art",
             onRemove: () => go({ on: null }),
           },
         ]
@@ -573,5 +573,5 @@ export function LinkLaxArtReport({
 }
 
 function listingSubtitle(listing: AdminZohoLinkRow["listing"]): string {
-  return `${listing.title} · ${listing.artistName} · ${listing.published ? "Live on lax.art" : "Draft on lax.art"}`;
+  return `${listing.title} · ${listing.artistName} · ${listing.published ? "Live on lax art" : "Draft on lax art"}`;
 }

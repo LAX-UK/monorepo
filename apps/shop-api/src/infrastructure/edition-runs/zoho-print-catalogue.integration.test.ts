@@ -22,9 +22,9 @@ const ACTOR = "zoho-print-catalogue-it-staff";
 const key = () => `idem-${integrationSuffix("zpc")}`;
 
 /**
- * Zoho's print catalogue applied to LAX Shop (PR 3b) against real Postgres as `shop_app`: a draft
+ * Zoho's print catalogue applied to lax shop (PR 3b) against real Postgres as `shop_app`: a draft
  * made for a new main run and a companion, idempotent applies, a change while nothing is offered,
- * LAX Shop's refusal once prints are offered (nothing written), the dry run that rolls back, and
+ * lax shop's refusal once prints are offered (nothing written), the dry run that rolls back, and
  * the reason kept in the listing's history.
  */
 describe.skipIf(!hasShopIntegrationDb)("Zoho print catalogue apply", { timeout: 60_000 }, () => {
@@ -65,7 +65,7 @@ describe.skipIf(!hasShopIntegrationDb)("Zoho print catalogue apply", { timeout: 
     };
   }
 
-  /** A lax.art original linked to a Zoho Product, as the inbound artwork sync leaves it. */
+  /** A lax art original linked to a Zoho Product, as the inbound artwork sync leaves it. */
   async function original() {
     const { writer, artists } = setup();
     const { artistId } = await artists.createArtist({
@@ -313,7 +313,7 @@ describe.skipIf(!hasShopIntegrationDb)("Zoho print catalogue apply", { timeout: 
     expect(wrong.refusal?.code).toBe("listing_mismatch");
   });
 
-  it("refuses a main run whose original has no lax.art listing", async () => {
+  it("refuses a main run whose original has no lax art listing", async () => {
     const { catalogue } = setup();
     const none = await catalogue.apply(request("4600000000000000999"));
     expect(none.refusal?.code).toBe("original_listing_missing");

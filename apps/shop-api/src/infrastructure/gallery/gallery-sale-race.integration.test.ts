@@ -18,7 +18,7 @@ import { createDrizzleShopUnitOfWork } from "../drizzle-shop-transaction-effects
 import { createGallerySaleCommands } from "./gallery-sale-commands.js";
 
 /**
- * Review findings 6 and 10, through the commands LAX Admin's routes call (one shop transaction per
+ * Review findings 6 and 10, through the commands lax admin's routes call (one shop transaction per
  * command, behind the admin idempotency key), not the bare writer: the artwork's advisory xact
  * lock and the `FOR UPDATE SKIP LOCKED` pick only hold inside that transaction. Fixture data only.
  */

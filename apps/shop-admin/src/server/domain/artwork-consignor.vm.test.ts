@@ -77,7 +77,7 @@ describe("the Consignor field", () => {
       kind: "agreement",
       agreement: { id: "now" },
       badge: { label: "In force", tone: "success" },
-      places: "LAX Bid and lax.art",
+      places: "lax bid and lax art",
       others: 1,
     });
   });

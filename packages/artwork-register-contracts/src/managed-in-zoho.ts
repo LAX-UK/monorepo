@@ -21,7 +21,7 @@ export type ManagedInZohoRefusal = {
 
 /**
  * The refusal for a change to a LAX record, or null when every field may be changed in LAX. A
- * record not linked to Zoho keeps every field editable. For a LAX Shop prints listing, "linked"
+ * record not linked to Zoho keeps every field editable. For a lax shop prints listing, "linked"
  * means the run is Zoho-linked and Zoho is the print catalogue master.
  */
 export function managedInZohoRefusal(

@@ -91,7 +91,7 @@ const CHANNEL_OPTIONS = ALL_CHANNELS.map((value) => ({ value, label: CHANNEL_LAB
 
 /**
  * Logs a request that came by email, post or phone, or a full copy that needs a person. The
- * person is a LAX account found by full email address, or a name and contact for someone with
+ * person is a lax account found by full email address, or a name and contact for someone with
  * no account. The due date is shown as the ICO month rule works it out, before anything is
  * saved. Fields are checked on submit, with an error summary and no lost input.
  */
@@ -267,7 +267,7 @@ export function LogDataRequestDialog({ open, onOpenChange, today, api = SERVER_A
               disabled={submitting}
               onValueChange={(next) => set("personMode", next)}
               options={[
-                { value: "account", label: "LAX account" },
+                { value: "account", label: "lax account" },
                 { value: "contact", label: "No account or account deleted" },
               ]}
             />
@@ -278,7 +278,7 @@ export function LogDataRequestDialog({ open, onOpenChange, today, api = SERVER_A
                   <span className="flex min-w-0 flex-1 flex-col text-staff-sm">
                     <span className="font-medium text-staff-fg">{draft.account.name}</span>
                     <span className="text-staff-muted">
-                      {email || "LAX account"} · {draft.account.statusLabel}
+                      {email || "lax account"} · {draft.account.statusLabel}
                     </span>
                   </span>
                   <StaffButton
@@ -299,7 +299,7 @@ export function LogDataRequestDialog({ open, onOpenChange, today, api = SERVER_A
                   error={
                     errors.person ??
                     (lookup.state === "none"
-                      ? 'No LAX account has that email address. Check it, or switch to "No account".'
+                      ? 'No lax account has that email address. Check it, or switch to "No account".'
                       : lookup.state === "failed"
                         ? "The account search didn't answer. Try again in a moment."
                         : null)

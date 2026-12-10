@@ -64,7 +64,7 @@ type Props = {
   legalEntitiesForActions?: UserDetailOrganisation[];
   organisationsDenied?: boolean;
   showContextRail?: boolean;
-  /** Holds a LAX Admin role now, which makes the account staff even when its role is client. */
+  /** Holds a lax admin role now, which makes the account staff even when its role is client. */
   holdsLaxAdminRole?: boolean;
 };
 

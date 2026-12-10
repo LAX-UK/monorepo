@@ -31,7 +31,7 @@ function run(overrides: Partial<PrintCatalogueSource> = {}): PrintCatalogueSourc
   };
 }
 
-describe("printCatalogueFieldsOf: Zoho's run in LAX Shop's terms", () => {
+describe("printCatalogueFieldsOf: Zoho's run in lax shop's terms", () => {
   it("maps a numbered run: plan, one size and paper, frames in Zoho's order, price and proofs", () => {
     expect(printCatalogueFieldsOf(run(), "fallback")).toEqual({
       role: "main",

@@ -64,9 +64,9 @@ describe("SoldAttentionReviewService.list", () => {
       title: "Zoho says Sold, but this artwork is still for sale",
       body:
         "Blue Door (LAX-ORI-PH-GAC-26-0001) was marked Sold in Zoho on 3 November 2026. " +
-        "It is still on lax.art. New payments and acceptances are paused until you decide.",
+        "It is still on lax art. New payments and acceptances are paused until you decide.",
       actions: [
-        { kind: "unpublish_lax_art", label: "Unpublish from lax.art" },
+        { kind: "unpublish_lax_art", label: "Unpublish from lax art" },
         { kind: "open_in_zoho", label: "Open in Zoho" },
         { kind: "not_sold", label: "It is not sold" },
       ],
@@ -80,7 +80,7 @@ describe("SoldAttentionReviewService.list", () => {
     const { items } = await service.list();
     expect(lots.numbersFor).toHaveBeenCalledWith(["lot-9"]);
     expect(items[0]?.title).toBe("Zoho says Reserved, but this artwork is still for sale");
-    expect(items[0]?.body).toContain("It is still in a LAX Bid sale, lot 12.");
+    expect(items[0]?.body).toContain("It is still in a lax bid sale, lot 12.");
     expect(items[0]?.actions[0]?.label).toBe("Withdraw the lot");
   });
 
@@ -147,7 +147,7 @@ describe("SoldAttentionReviewService once the sale is recorded in the gallery", 
     expect(items[0]).toMatchObject({
       title: "Sold in the gallery: check for an open checkout or invoice",
       actions: [
-        { kind: "open_lax_art", label: "Open the lax.art artwork" },
+        { kind: "open_lax_art", label: "Open the lax art artwork" },
         { kind: "open_in_zoho", label: "Open in Zoho" },
         { kind: "dealt_with", label: "Dealt with" },
       ],

@@ -24,7 +24,7 @@ import { newRunCommand } from "./edition-run-input.js";
 import type { EditionRunTx } from "./edition-run.ports.js";
 
 /**
- * Who masters the print catalogue fields of LAX Shop's prints listings (`PRINT_CATALOGUE_MASTER`,
+ * Who masters the print catalogue fields of lax shop's prints listings (`PRINT_CATALOGUE_MASTER`,
  * design zoho-catalogue-master 4.3 step 3). `lax` (default): Shop Admin edits them, as today.
  * `zoho`: they are Zoho's; Shop Admin refuses an edit with `409 managed_in_zoho`, and only the
  * Zoho apply (and its revert's copy-back) changes them.
@@ -80,7 +80,7 @@ export type ZohoPrintListingColumns = Pick<
 
 /** The prints listing columns the Zoho apply reads and writes, bound to one shop transaction. */
 export interface ZohoPrintListingStore {
-  /** The original's lax.art listing, by its Zoho Product id. */
+  /** The original's lax art listing, by its Zoho Product id. */
   findOriginalListing(originalZohoId: string): Promise<{ artworkId: string } | null>;
   /** Locks and reads a prints listing; null when it is not one (or does not exist). */
   lockListing(artworkId: string): Promise<ZohoPrintListing | null>;
@@ -116,7 +116,7 @@ class DryRun extends Error {
   }
 }
 
-/** Zoho's edition in LAX Shop's run terms. A 24 split 10 / 10 / 4 keeps a LAX standard run. */
+/** Zoho's edition in lax shop's run terms. A 24 split 10 / 10 / 4 keeps a LAX standard run. */
 export function mainRunFromZoho(
   edition: PrintCatalogueFields["edition"],
   current: MainRunSpec | null,
@@ -169,10 +169,10 @@ function newRunInput(fields: PrintCatalogueFields) {
 }
 
 /**
- * Makes a run's LAX Shop prints listing match Zoho's catalogue fields (design 2.2, PR 3b), in one
+ * Makes a run's lax shop prints listing match Zoho's catalogue fields (design 2.2, PR 3b), in one
  * shop transaction. A run with no listing gets a draft made the way Shop Admin makes one (from the
  * original, or as a companion of its main run). An existing listing's run changes through the same
- * `changeRun` as "Replace run", so LAX Shop's rules decide (a numbered plan is fixed once prints
+ * `changeRun` as "Replace run", so lax shop's rules decide (a numbered plan is fixed once prints
  * are offered); a refusal writes nothing and is answered, never thrown. Every change is kept in the
  * listing's history with the Zoho record and the reason. Applying the same values twice writes
  * nothing the second time.
@@ -196,7 +196,7 @@ export function createZohoPrintCatalogueService(deps: {
         throw new Refusal(
           refused(
             "original_listing_missing",
-            "The original has no lax.art listing to make the prints from yet.",
+            "The original has no lax art listing to make the prints from yet.",
           ),
         );
       }
@@ -213,7 +213,7 @@ export function createZohoPrintCatalogueService(deps: {
       const mainArtwork = mainId ? await tx.runs.prints.lockArtwork(mainId) : null;
       if (!main || !mainArtwork) {
         throw new Refusal(
-          refused("main_listing_missing", "The main run has no listing in LAX Shop yet."),
+          refused("main_listing_missing", "The main run has no listing in lax shop yet."),
         );
       }
       const listing = await tx.runs.listings.copyFromMainRun({
@@ -354,7 +354,7 @@ export function createZohoPrintCatalogueService(deps: {
             ? await update(tx, request, request.listingArtworkId)
             : request.createIfMissing
               ? await create(tx, request)
-              : refused("listing_missing", "LAX Shop has no listing for this run.");
+              : refused("listing_missing", "lax shop has no listing for this run.");
           // A dry run answers what would change and rolls every write back.
           if (request.dryRun) throw new DryRun(answer);
           return answer;

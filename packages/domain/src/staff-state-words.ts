@@ -1,3 +1,4 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { LotStatus } from "@auction/types";
 import type { StaffLotPhase } from "./lot-staff-state.js";
 import type { StaffSaleOverlay, StaffSalePhase, StaffSaleState } from "./sale-staff-state.js";
@@ -33,7 +34,7 @@ export function staffSaleStateLabel(state: Pick<StaffSaleState, "phase" | "overl
 
 /** Where a sale runs, as staff name it. */
 export const STAFF_SALE_RUNS_ON_LABEL: Record<StaffSaleState["runsOn"], string> = {
-  lax: "lax.bid",
+  lax: LAX_PRODUCT_NAMES.bid,
   atg: "ATG",
 };
 

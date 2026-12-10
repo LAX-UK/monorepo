@@ -1,6 +1,6 @@
 import type { ShopStaffRole } from "@auction/shop-domain";
 
-/** A staff member who may use LAX Admin now, with every role in force. */
+/** A staff member who may use lax admin now, with every role in force. */
 export type ActiveShopStaffMember = {
   identitySubjectId: string;
   /** The roles in force, in role order; never empty. Capabilities are their union. */
@@ -8,7 +8,7 @@ export type ActiveShopStaffMember = {
 };
 
 export interface ShopStaffMemberReader {
-  /** Null when the person holds no LAX Admin role in force (or their access was removed). */
+  /** Null when the person holds no lax admin role in force (or their access was removed). */
   findActiveByIdentitySubject(subject: string): Promise<ActiveShopStaffMember | null>;
   /** Returns true only if the broker is assigned to the client party. */
   brokerCanAccessClientParty(brokerSubjectId: string, clientPartyId: string): Promise<boolean>;

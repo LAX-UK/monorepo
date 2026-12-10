@@ -11,7 +11,7 @@ import {
 } from "./support/page-session.js";
 
 /*
- * LAX's code registries in LAX Admin (docs/design/zoho-catalogue-master.md 10.2, PR 4) against the
+ * LAX's code registries in lax admin (docs/design/zoho-catalogue-master.md 10.2, PR 4) against the
  * running stack: an Administrator adds a maker code, a taken code is refused beside the field, and
  * no row can be renamed or removed; the three registries pass axe in both themes and fit a 375px
  * phone. Entries are append-only, so each run adds a fresh code.
@@ -33,7 +33,7 @@ async function openCodes(page: Page, kind?: "collections" | "makers") {
   await expect(page.getByRole("link", { name: "Codes" })).toHaveAttribute("aria-current", "page");
 }
 
-test.describe("LAX Admin code registries @a11y", () => {
+test.describe("lax admin code registries @a11y", () => {
   test.setTimeout(120_000);
   test.skip(
     !e2eEnabled || !account,

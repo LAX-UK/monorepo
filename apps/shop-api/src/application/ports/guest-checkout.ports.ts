@@ -1,7 +1,7 @@
 import type { OrderRecord } from "./commerce.ports.js";
 
 /**
- * Whether an email already belongs to a LAX account. Identity answers yes or no and nothing
+ * Whether an email already belongs to a lax account. Identity answers yes or no and nothing
  * else; the adapter throws when Identity cannot be reached, so callers fail closed.
  */
 export interface LaxAccountDirectory {
@@ -56,7 +56,7 @@ export interface GuestOrderLinks {
 }
 
 /**
- * Moves a guest's orders and the enquiries they sent as a guest to the LAX account that verified
+ * Moves a guest's orders and the enquiries they sent as a guest to the lax account that verified
  * the same email. Idempotent: a second call for the same email claims nothing more.
  */
 export interface GuestOrderClaimer {

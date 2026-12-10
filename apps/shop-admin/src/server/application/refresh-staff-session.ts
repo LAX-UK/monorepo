@@ -6,7 +6,7 @@ import type { StaffSessionRenewal } from "../ports/staff-session-renewal";
 
 const REFRESH_SKEW_MS = 60_000;
 /**
- * LAX Admin signs in against the same Identity issuer as LAX Bid and LAX Account, which may leave
+ * lax admin signs in against the same Identity issuer as lax bid and lax account, which may leave
  * `refresh_token` out of a refresh response; the previous one is then kept. ("shop" would reject
  * such a response: it is for the Shop identity service, which always sends both.)
  */

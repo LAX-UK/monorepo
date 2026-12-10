@@ -321,7 +321,7 @@ export function orderBuyerName(order: {
 
 /**
  * Shown under the name: the email, unless it already is the name, and "Guest" when the order
- * came through guest checkout rather than a LAX account.
+ * came through guest checkout rather than a lax account.
  */
 export function orderBuyerSecondary(order: {
   buyerName: string | null;
@@ -335,7 +335,7 @@ export function orderBuyerSecondary(order: {
 
 /** How the buyer checked out, for the order's customer details. */
 export function orderBuyerAccountLabel(order: { buyerIsGuest?: boolean }): string {
-  return order.buyerIsGuest ? "Guest checkout, no LAX account" : "LAX Account";
+  return order.buyerIsGuest ? "Guest checkout, no lax account" : "lax account";
 }
 
 /** The period line over the orders summary. */

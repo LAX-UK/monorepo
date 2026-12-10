@@ -11,9 +11,9 @@ export type ReopenOutcome =
   | { ok: false; status: 404 | 409; refusal: MoveRefusal };
 
 /**
- * LAX Shop's half of "Return to lax.art". LAX Bid asks for the artwork's listing to come back as a
+ * lax shop's half of "Return to lax art". lax bid asks for the artwork's listing to come back as a
  * draft: an archived listing is restored, one that is already a draft is left as it is. Nothing
- * goes live here; staff publish it from LAX Admin, which is what records it as offered on lax.art.
+ * goes live here; staff publish it from lax admin, which is what records it as offered on lax art.
  * Asking twice is safe.
  */
 export class ReopenArtListingService {
@@ -36,7 +36,7 @@ export class ReopenArtListingService {
       return refuse(
         409,
         "no_listing",
-        "There is no lax.art record for this artwork yet. Create it from the Zoho record in LAX Admin first.",
+        "There is no lax art record for this artwork yet. Create it from the Zoho record in lax admin first.",
       );
     }
     if (!original.archived) {

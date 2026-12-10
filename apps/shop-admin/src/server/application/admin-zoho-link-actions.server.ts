@@ -38,7 +38,7 @@ async function read<T>(path: string, failed: string): Promise<AdminMutationResul
   }
 }
 
-/** Matches every unlinked lax.art original again ("Check again"). Reads only. */
+/** Matches every unlinked lax art original again ("Check again"). Reads only. */
 export async function getZohoLinkReport(): Promise<AdminMutationResult<AdminZohoLinkReport>> {
   return read(`${BASE}/report`, "Could not check again. Try again in a moment.");
 }
