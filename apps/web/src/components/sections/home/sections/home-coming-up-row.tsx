@@ -1,3 +1,4 @@
+import { saleFollowNames } from "@/components/sections/saleroom/sale-follow-names";
 import type { HomeComingUpRow } from "@/lib/home-sections/types";
 import { CardLinkRaised } from "@auction/marketing-ui/card-link";
 import { CoverTimeLine } from "@auction/marketing-ui/cover/cover-time-line";
@@ -56,7 +57,7 @@ export function HomeComingUpRowItem({
           <CardLinkRaised className="-ml-2 md:-ml-2.5">
             <HomeSaleRemind
               saleId={row.id}
-              saleTitle={row.title}
+              names={saleFollowNames("Remind me", row.title)}
               saleHref={row.href}
               signedIn={signedIn}
             />

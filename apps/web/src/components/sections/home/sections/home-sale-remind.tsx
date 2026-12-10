@@ -1,10 +1,11 @@
 "use client";
 
+import type { SaleFollowNames } from "@/components/sections/saleroom/sale-follow-names";
 import { SaleroomFollowToggle } from "@/components/sections/saleroom/saleroom-follow-toggle";
 import { fetchSaleFollowing } from "@/lib/data/http/sale-follow.client";
 import { useEffect, useState } from "react";
 
-type Props = { saleId: string; saleTitle: string; saleHref: string; signedIn: boolean };
+type Props = { saleId: string; names: SaleFollowNames; saleHref: string; signedIn: boolean };
 
 /**
  * "Remind me" on a coming-up sale: the sale page's own follow control, quiet (ghost, small) so
@@ -12,7 +13,7 @@ type Props = { saleId: string; saleTitle: string; saleHref: string; signedIn: bo
  * whether this person already follows is read in the browser; signed out, the control leads to
  * sign in and back.
  */
-export function HomeSaleRemind({ saleId, saleTitle, saleHref, signedIn }: Props) {
+export function HomeSaleRemind({ saleId, names, saleHref, signedIn }: Props) {
   const [following, setFollowing] = useState<boolean | null>(signedIn ? null : false);
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export function HomeSaleRemind({ saleId, saleTitle, saleHref, signedIn }: Props)
       label="Remind me"
       variant="ghost"
       size="sm"
-      saleTitle={saleTitle}
+      names={names}
     />
   );
 }

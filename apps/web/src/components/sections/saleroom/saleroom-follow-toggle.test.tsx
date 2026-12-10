@@ -1,3 +1,4 @@
+import { saleFollowNames } from "@/components/sections/saleroom/sale-follow-names";
 import { SaleroomFollowToggle } from "@/components/sections/saleroom/saleroom-follow-toggle";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -87,7 +88,7 @@ describe("SaleroomFollowToggle", () => {
       saleId: "sale-1",
       loginNextPath: "/sales/x",
       label: "Remind me",
-      saleTitle: "Winter Evening Sale",
+      names: saleFollowNames("Remind me", "Winter Evening Sale"),
     };
     const visitor = render(
       <SaleroomFollowToggle {...props} initialFollowing={false} isAuthenticated={false} />,

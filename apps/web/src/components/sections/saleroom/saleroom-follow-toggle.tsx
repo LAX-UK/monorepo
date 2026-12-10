@@ -1,5 +1,6 @@
 "use client";
 
+import type { SaleFollowNames } from "@/components/sections/saleroom/sale-follow-names";
 import { buildHostedLoginStartHref } from "@/lib/auth/hosted-login-start-href";
 import { toggleSaleFollow } from "@/lib/data/http/sale-follow.client";
 import { Button, type ButtonProps } from "@auction/ui/lax/button";
@@ -18,11 +19,8 @@ type Props = {
   /** The button's look: secondary unless a list asks for something quieter. */
   variant?: ButtonProps["variant"];
   size?: ButtonProps["size"];
-  /**
-   * The sale's name, for a control that sits among other sales' ("Remind me about {sale}",
-   * "Following {sale}"). Left out, the visible words are the name.
-   */
-  saleTitle?: string;
+  /** Accessible names for a control among other sales' (see `saleFollowNames`). */
+  names?: SaleFollowNames;
 };
 
 /**
@@ -35,9 +33,9 @@ export function SaleroomFollowToggle({
   isAuthenticated,
   loginNextPath,
   label = "Follow sale",
-  variant = "secondary",
+  variant,
   size,
-  saleTitle,
+  names,
 }: Props) {
   const [following, setFollowing] = useState(initialFollowing);
   // The page is rendered signed out and learns who is looking afterwards (`/api/sales/:id/me`).
@@ -57,13 +55,6 @@ export function SaleroomFollowToggle({
     }
   }, [busy, following, saleId]);
 
-  // The accessible name: the visible words, then the sale they are about.
-  const name = saleTitle
-    ? following
-      ? `Following ${saleTitle}`
-      : `${label} about ${saleTitle}`
-    : undefined;
-
   if (!isAuthenticated) {
     return (
       <ButtonLink
@@ -71,7 +62,7 @@ export function SaleroomFollowToggle({
         size={size}
         href={buildHostedLoginStartHref({ next: loginNextPath })}
         icon={<Bell aria-hidden />}
-        aria-label={name}
+        aria-label={names?.off}
       >
         {label}
       </ButtonLink>
@@ -84,7 +75,7 @@ export function SaleroomFollowToggle({
       size={size}
       loading={busy}
       aria-pressed={following}
-      aria-label={name}
+      aria-label={following ? names?.on : names?.off}
       icon={following ? <BellRing aria-hidden /> : <Bell aria-hidden />}
       onClick={() => void toggle()}
     >

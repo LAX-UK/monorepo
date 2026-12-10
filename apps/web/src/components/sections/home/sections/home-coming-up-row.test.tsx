@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const remindClicked = vi.fn();
 
 vi.mock("./home-sale-remind", () => ({
-  HomeSaleRemind: ({ signedIn, saleTitle }: { signedIn: boolean; saleTitle: string }) => (
+  HomeSaleRemind: ({ signedIn, names }: { signedIn: boolean; names: { off: string } }) => (
     <button type="button" onClick={remindClicked}>
-      {signedIn ? "Remind me (signed in)" : "Remind me"} · {saleTitle}
+      {signedIn ? "Remind me (signed in)" : "Remind me"} · {names.off}
     </button>
   ),
 }));
@@ -83,7 +83,7 @@ describe("HomeComingUpRowItem", () => {
     remindClicked.mockClear();
     render(<HomeComingUpRowItem row={row} signedIn />);
     const remind = screen.getByRole("button", {
-      name: "Remind me (signed in) · Design, Watches & Clocks",
+      name: "Remind me (signed in) · Remind me about Design, Watches & Clocks",
     });
     expect(remind.parentElement).toHaveClass("relative", "z-10");
     expect(remind.closest("a")).toBeNull();
