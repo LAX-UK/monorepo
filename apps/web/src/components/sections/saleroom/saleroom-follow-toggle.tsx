@@ -54,14 +54,14 @@ export function SaleroomFollowToggle({
     }
   }
 
+  const shared = { variant, size, "aria-label": following ? names?.on : names?.off };
+
   if (!isAuthenticated) {
     return (
       <ButtonLink
-        variant={variant}
-        size={size}
+        {...shared}
         href={buildHostedLoginStartHref({ next: loginNextPath })}
         icon={<Bell aria-hidden />}
-        aria-label={names?.off}
       >
         {label}
       </ButtonLink>
@@ -70,11 +70,9 @@ export function SaleroomFollowToggle({
 
   return (
     <Button
-      variant={variant}
-      size={size}
+      {...shared}
       loading={busy}
       aria-pressed={following}
-      aria-label={following ? names?.on : names?.off}
       icon={following ? <BellRing aria-hidden /> : <Bell aria-hidden />}
       onClick={() => void toggle()}
     >
