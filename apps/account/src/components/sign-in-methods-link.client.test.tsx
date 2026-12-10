@@ -50,7 +50,7 @@ const linkedGoogle: SignInMethodRowVm = {
   blockedReason: null,
   confirm: {
     title: "Remove Google sign-in?",
-    body: "You'll no longer be able to sign in to LAX with Google.",
+    body: "You'll no longer be able to sign in to lax with Google.",
     confirmLabel: "Remove Google",
   },
 };

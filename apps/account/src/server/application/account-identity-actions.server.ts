@@ -423,7 +423,7 @@ export type ConfirmEmailChangeActionResult =
 /**
  * Confirms one inbox of an email change. The emailed link is the proof, so unlike the other
  * actions this works without a session: people open these links on a phone or in a mail app's
- * browser where they are not signed in to LAX.
+ * browser where they are not signed in to lax.
  */
 export async function confirmEmailChangeAction(
   emailToken: string,

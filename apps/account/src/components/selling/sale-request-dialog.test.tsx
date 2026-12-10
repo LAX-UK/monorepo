@@ -84,7 +84,7 @@ describe("SaleRequestDialog", () => {
     requestSaleChangeAction.mockResolvedValue({ status: "ok", message: "Request sent." });
     open(3);
     fireEvent.click(screen.getByRole("button", { name: "One more" }));
-    fireEvent.change(screen.getByLabelText(/Note for LAX/), {
+    fireEvent.change(screen.getByLabelText(/Note for lax/), {
       target: { value: "  For the autumn fair  " },
     });
     await act(async () => {
@@ -99,7 +99,7 @@ describe("SaleRequestDialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("keeps the dialog open with the reason when LAX refuses", async () => {
+  it("keeps the dialog open with the reason when lax refuses", async () => {
     requestSaleChangeAction.mockResolvedValue({
       status: "error",
       message: "You already have a request waiting for this artwork.",

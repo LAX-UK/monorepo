@@ -1,8 +1,9 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding";
 import type { LaxStaffPlatformsClaim } from "@auction/identity-contracts";
 import type { LaxAccountConfig } from "../config";
 
 /**
- * Settings that Bid's API still owns. LAX Account only reads products through the read-only
+ * Settings that Bid's API still owns. lax account only reads products through the read-only
  * portfolio scope and never writes to them, so it links to Bid's screens instead of editing this
  * data itself. Name and sessions are not here: the issuer owns them and Account edits them
  * directly.
@@ -13,7 +14,7 @@ export type BidSettingsLinksVm = {
 
 /**
  * Account sign-in runs on lax.bid (auth.lax.bid, account.lax.bid), so Bid's published support
- * and policy pages are the ones that cover the LAX account.
+ * and policy pages are the ones that cover the lax account.
  */
 export type SupportLinksVm = {
   helpCentre: string;
@@ -97,14 +98,14 @@ export function buildPayoutLaunchLinks(
   const links: PayoutLaunchLinkVm[] = [];
   if (config.bidPublicUrl) {
     links.push({
-      label: "LAX Bid payouts",
+      label: `${LAX_PRODUCT_NAMES.bid} payouts`,
       href: new URL("/selling/payout-setup", config.bidPublicUrl).toString(),
     });
   }
   const artPayouts = config.laxArtPublicUrl ?? config.shopPublicUrl;
   if (artPayouts) {
     links.push({
-      label: "lax.art payouts",
+      label: `${LAX_PRODUCT_NAMES.art} payouts`,
       href: new URL("/account/payouts", artPayouts).toString(),
     });
   }
@@ -118,10 +119,10 @@ export function buildStaffPlatformLinks(
 ): StaffPlatformLinkVm[] {
   const targets = {
     bid: {
-      label: "LAX Bid admin",
+      label: `${LAX_PRODUCT_NAMES.bid} admin`,
       href: config.bidPublicUrl ? `${config.bidPublicUrl}/admin` : null,
     },
-    shop: { label: "LAX Shop Admin", href: config.shopAdminUrl ?? null },
+    shop: { label: "lax shop admin", href: config.shopAdminUrl ?? null },
   };
   return platforms.flatMap((product) => {
     const { label, href } = targets[product];

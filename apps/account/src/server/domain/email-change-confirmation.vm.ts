@@ -17,7 +17,7 @@ export function buildEmailChangeConfirmationVm(
   if (result.completed) {
     return {
       heading: "Your email address has changed",
-      body: "Both addresses are confirmed. For your security we've signed you out of LAX everywhere. Sign in again with your new email address.",
+      body: "Both addresses are confirmed. For your security we've signed you out of lax everywhere. Sign in again with your new email address.",
       signInAgain: true,
     };
   }

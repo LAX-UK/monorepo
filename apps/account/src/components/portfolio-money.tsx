@@ -45,11 +45,11 @@ import { EmptyState } from "@auction/ui/lax/empty-state";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { Fragment } from "react";
 import { FilterToolbar } from "./filter-toolbar.client";
-import { ProductName } from "./product-name";
+import { type ProductHrefs, ProductLink, ProductName } from "./product-name";
 
 const BUSINESS_NAMES: Record<LaxBusinessKey, string> = {
-  lax_bid: "LAX Bid",
-  lax_art: "lax.art",
+  lax_bid: "lax bid",
+  lax_art: "lax art",
 };
 
 export const MONEY_SEPARATION_NOTE =
@@ -83,14 +83,27 @@ function EntryProduct({ entry }: { entry: LaxMoneyEntryV1 }) {
   return <ProductName product={product}>{PRODUCT_LABELS[product]}</ProductName>;
 }
 
-/** The products joined with a dot: "LAX Shop · lax.art". */
-function ProductList({ products }: { products: readonly LaxProductId[] }) {
+/**
+ * The products joined with a dot: "lax shop · lax art". Each name goes to its product when this
+ * environment has a home page for it (PN13); otherwise it is plain text.
+ */
+function ProductList({
+  products,
+  hrefs,
+}: {
+  products: readonly LaxProductId[];
+  hrefs: ProductHrefs;
+}) {
   return (
     <>
       {products.map((product, index) => (
         <Fragment key={product}>
           {index > 0 ? " · " : null}
-          <ProductName product={product}>{PRODUCT_LABELS[product]}</ProductName>
+          {hrefs[product] ? (
+            <ProductLink product={product} href={hrefs[product]} />
+          ) : (
+            <ProductName product={product}>{PRODUCT_LABELS[product]}</ProductName>
+          )}
         </Fragment>
       ))}
     </>
@@ -106,7 +119,7 @@ function EntryStatus({ entry }: { entry: LaxMoneyEntryV1 }) {
   );
 }
 
-function SummaryCards({ cards }: { cards: MoneySummaryCardVm[] }) {
+function SummaryCards({ cards, hrefs }: { cards: MoneySummaryCardVm[]; hrefs: ProductHrefs }) {
   return (
     <section aria-label="Totals by business" className="grid gap-4 md:grid-cols-2">
       {cards.map((card) => (
@@ -120,7 +133,7 @@ function SummaryCards({ cards }: { cards: MoneySummaryCardVm[] }) {
               {card.legalName}
             </h2>
             <p className="text-sm text-on-surface-variant">
-              <ProductList products={card.products} />
+              <ProductList products={card.products} hrefs={hrefs} />
             </p>
           </div>
           <dl className="flex flex-col divide-y divide-border-hairline">
@@ -171,7 +184,7 @@ function Ledger({ ledger }: { ledger: LaxMoneyEntryV1[] }) {
       <div className="hidden md:block">
         <Table>
           <TableCaption className="sr-only">
-            Every money entry from all your LAX products, newest first.
+            Every money entry from all your lax products, newest first.
           </TableCaption>
           <TableHeader>
             <TableRow>
@@ -272,12 +285,15 @@ export function PortfolioMoney({
   filter,
   action,
   totalCount,
+  productHrefs,
 }: {
   page: MoneyPageVm;
   filter: MoneyFilter;
   action: string;
   /** How many entries exist before any filter, so the count can say "3 of 12". */
   totalCount: number;
+  /** Where each offered product lives, so the product line on a business card can link. */
+  productHrefs: ProductHrefs;
 }) {
   const { money } = page;
   return (
@@ -305,7 +321,7 @@ export function PortfolioMoney({
         />
       ) : (
         <>
-          <SummaryCards cards={page.summary} />
+          <SummaryCards cards={page.summary} hrefs={productHrefs} />
           <Ledger ledger={money.ledger} />
         </>
       )}

@@ -4,7 +4,7 @@ import { discardReplacedSession } from "./discard-replaced-session";
 afterEach(() => vi.restoreAllMocks());
 
 describe("discardReplacedSession", () => {
-  it("removes the replaced session from LAX Account's own store", async () => {
+  it("removes the replaced session from lax account's own store", async () => {
     const sessions = { delete: vi.fn(async () => undefined) };
     await discardReplacedSession({ replacedSessionId: "old", newSessionId: "new", sessions });
     expect(sessions.delete).toHaveBeenCalledWith("old");

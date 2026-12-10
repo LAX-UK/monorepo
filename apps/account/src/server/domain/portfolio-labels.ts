@@ -1,3 +1,4 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding";
 import type {
   LaxCostLineKind,
   LaxDocumentKind,
@@ -10,9 +11,9 @@ import type {
 
 /** The product names a person knows, as they appear on a badge or in a sentence. */
 export const PRODUCT_LABELS: Readonly<Record<LaxProductId, string>> = {
-  bid: "LAX Bid",
-  shop: "LAX Shop",
-  art: "lax.art",
+  bid: LAX_PRODUCT_NAMES.bid,
+  shop: LAX_PRODUCT_NAMES.shop,
+  art: LAX_PRODUCT_NAMES.art,
 };
 
 export const STATUS_LABELS: Readonly<Record<LaxPortfolioItemStatus, string>> = {

@@ -15,14 +15,15 @@ import { buildSourceNotices } from "@/server/domain/portfolio-composition";
 import { buildPortfolioPage } from "@/server/domain/portfolio-page.vm";
 import { type PortfolioSearchParams, parseHoldingsQuery } from "@/server/domain/portfolio-query";
 import { PORTFOLIO_ROUTES } from "@/server/domain/portfolio-routes";
+import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Portfolio · LAX Account" };
+export const metadata: Metadata = { title: productPageTitle("account", "Portfolio") };
 
-/** Your works from every LAX product. Read-only: each action opens the product that owns it. */
+/** Your works from every lax product. Read-only: each action opens the product that owns it. */
 export default async function PortfolioPage({
   searchParams,
 }: {
@@ -49,7 +50,7 @@ export default async function PortfolioPage({
     <AccountShell width="wide">
       <AccountPageHeader
         title="Portfolio"
-        description="The works you own, are selling or are paying for across LAX."
+        description="The works you own, are selling or are paying for across lax."
       />
       <PortfolioNotices notices={notices} retryHref={PORTFOLIO_ROUTES.overview} />
       {page.emptyState ? (
@@ -82,7 +83,7 @@ export default async function PortfolioPage({
           />
           <p className="text-sm">
             <a href={PORTFOLIO_ROUTES.money} className="underline">
-              See your money across LAX
+              See your money across lax
             </a>
           </p>
         </>

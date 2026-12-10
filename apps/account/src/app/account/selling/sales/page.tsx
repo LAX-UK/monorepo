@@ -10,12 +10,13 @@ import { loadSalesSection } from "@/server/application/load-selling-sections";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
 import { type SalesPeriod, parseSalesPeriod } from "@/server/domain/selling/selling-sales.vm";
 import type { SessionHandle } from "@/server/ports/portfolio-gateway";
+import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Sales · LAX Account" };
+export const metadata: Metadata = { title: productPageTitle("account", "Sales") };
 
 async function SalesSection({ handle, period }: { handle: SessionHandle; period: SalesPeriod }) {
   const loaded = await loadSalesSection(handle, period);
@@ -27,7 +28,7 @@ async function SalesSection({ handle, period }: { handle: SessionHandle; period:
   return <SellingSales page={loaded.view} />;
 }
 
-/** The sales statement: each edition sold, the LAX fees, what the person is paid, and when. */
+/** The sales statement: each edition sold, the lax fees, what the person is paid, and when. */
 export default async function SellingSalesPage({
   searchParams,
 }: {
@@ -42,7 +43,7 @@ export default async function SellingSalesPage({
         ready={opened.ready}
         tool="sales"
         title="Sales"
-        description="Each edition you sold, the LAX fees, what you're paid and when."
+        description="Each edition you sold, the lax fees, what you're paid and when."
       />
       <Suspense
         key={period}

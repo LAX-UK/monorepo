@@ -8,7 +8,7 @@ import {
 } from "@auction/marketing-ui";
 import { useEffect, useState } from "react";
 
-/** Light and dark switch, as in the other LAX headers. Starts from the class the theme script set. */
+/** Light and dark switch, as in the other lax headers. Starts from the class the theme script set. */
 export function AccountThemeToggle() {
   const [dark, setDark] = useState(false);
 

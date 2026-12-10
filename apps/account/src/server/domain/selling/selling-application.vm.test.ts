@@ -36,7 +36,7 @@ function state(
 }
 
 describe("Selling: application", () => {
-  it("shows a sent application with its journey and a way to see it on lax.art", () => {
+  it("shows a sent application with its journey and a way to see it on lax art", () => {
     const vm = buildSellingApplication(state({}), ART);
     expect(vm).toMatchObject({
       kind: "application",
@@ -44,7 +44,7 @@ describe("Selling: application", () => {
       status: { label: "Submitted", tone: "info" },
       sentOn: "Wed 28 Oct 2026",
       action: {
-        label: "See it on lax.art",
+        label: "See it on lax art",
         href: `${ART}/for-artists/apply`,
         emphasis: "secondary",
       },
@@ -93,7 +93,7 @@ describe("Selling: application", () => {
     });
   });
 
-  it("offers no link when lax.art's address is not configured", () => {
+  it("offers no link when lax art's address is not configured", () => {
     expect(
       buildSellingApplication(state({ status: "draft", submittedAt: null }), undefined),
     ).toMatchObject({

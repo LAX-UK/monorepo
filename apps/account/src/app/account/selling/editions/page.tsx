@@ -9,12 +9,15 @@ import {
 import { loadEditionsSection } from "@/server/application/load-selling-sections";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
 import type { SessionHandle } from "@/server/ports/portfolio-gateway";
+import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Editions you can sell on LAX Shop · LAX Account" };
+export const metadata: Metadata = {
+  title: productPageTitle("account", "Editions you can sell on lax shop"),
+};
 
 async function EditionsSection({ handle }: { handle: SessionHandle }) {
   const loaded = await loadEditionsSection(handle);
@@ -39,7 +42,7 @@ export default async function SellingEditionsPage() {
         ready={opened.ready}
         tool="editions"
         title={<EditionsPageTitle />}
-        description="How many editions of each artwork LAX has approved you to sell, and how many are available now."
+        description="How many editions of each artwork lax has approved you to sell, and how many are available now."
       />
       <Suspense
         fallback={

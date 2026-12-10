@@ -6,18 +6,22 @@ import { loadDataExport } from "@/server/application/load-data-export";
 import { getLaxAccountContainer } from "@/server/container";
 import { buildAccountLinks } from "@/server/domain/account-links";
 import { buildPrivacyGroups } from "@/server/domain/account-privacy.vm";
+import { buildOfferedProductHrefs } from "@/server/domain/account-products.vm";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
 import {
   DEFAULT_DATA_EXPORT_SUBTITLE,
   buildDataExportRowSubtitle,
 } from "@/server/domain/data-export.vm";
 import { productNamesSentence } from "@/server/domain/offered-products";
+import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Notifications and privacy · LAX Account" };
+export const metadata: Metadata = {
+  title: productPageTitle("account", "Notifications and privacy"),
+};
 
 /** Notifications and privacy (Figma 956:14309). */
 export default async function PrivacyPage() {
@@ -38,15 +42,17 @@ export default async function PrivacyPage() {
     subtitle,
   );
   if (groups.length === 0) notFound();
+  const productHrefs = buildOfferedProductHrefs(config, offered.products);
 
   return (
     <AccountShell>
       <AccountPageHeader
         title="Privacy"
         description="Email alerts, your data and the policies that cover your account."
+        productHrefs={productHrefs}
       />
       {groups.map((group) => (
-        <SettingsGroup key={group.id} group={group} />
+        <SettingsGroup key={group.id} group={group} productHrefs={productHrefs} />
       ))}
     </AccountShell>
   );

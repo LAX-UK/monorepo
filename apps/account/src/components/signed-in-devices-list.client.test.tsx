@@ -16,7 +16,7 @@ afterEach(cleanup);
 
 const CONFIRM = {
   title: "Sign out?",
-  body: "That device will be signed out of LAX Account and LAX Bid.",
+  body: "That device will be signed out of lax account and lax bid.",
   confirmLabel: "Sign out",
   loadingLabel: "Signing out…",
 };
@@ -32,7 +32,7 @@ const row = (id: string, isCurrent = false): SessionRowVm => ({
   deviceLabel: `Chrome on macOS ${id}`,
   deviceKind: "laptop",
   activity: "Last active 2 hours ago · United Kingdom",
-  signedIn: "Signed in Mon 9 Nov · LAX Bid",
+  signedIn: "Signed in Mon 9 Nov · lax bid",
   isCurrent,
   signOutConfirm: CONFIRM,
 });

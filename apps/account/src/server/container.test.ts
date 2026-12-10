@@ -21,7 +21,7 @@ describe("the Account container", () => {
     expect(container.offered).toEqual({ products: ["bid"], sources: ["bid"] });
   });
 
-  it("offers Shop and lax.art together when the setting names them", () => {
+  it("offers Shop and lax art together when the setting names them", () => {
     const container = createLaxAccountContainer(
       loadLaxAccountConfig(env({ LAX_ACCOUNT_OFFERED_PRODUCTS: "bid,shop,art" })),
     );

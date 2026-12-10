@@ -2,7 +2,7 @@ import type { SettingsGroupVm } from "@/server/domain/account-settings.vm";
 import { MarketingCarouselPreviousIcon, MarketingViewAllChevron } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import type { ReactNode } from "react";
-import { withProductNames } from "./product-name";
+import { type ProductHrefs, linkFirstMentions, withProductNames } from "./product-name";
 
 /**
  * The shared look of an Account page, so every page keeps one rhythm (an 8px scale):
@@ -84,12 +84,15 @@ export function AccountPageHeader({
   description,
   backHref,
   backLabel,
+  productHrefs,
 }: {
   /** Plain text, or text that names a product with `ProductName`. */
   title: ReactNode;
   description?: string;
   backHref?: string;
   backLabel?: string;
+  /** Where each product lives; with it, the first mention of a product in the description links. */
+  productHrefs?: ProductHrefs;
 }) {
   return (
     <header className="flex flex-col gap-2">
@@ -99,7 +102,7 @@ export function AccountPageHeader({
       </h1>
       {description ? (
         <p className="max-w-prose text-base leading-7 text-on-surface-variant">
-          {withProductNames(description)}
+          {withProductNames(description, linkFirstMentions(productHrefs))}
         </p>
       ) : null}
     </header>
@@ -204,7 +207,14 @@ export function ListCardRow({
   );
 }
 
-export function SettingsGroup({ group }: { group: SettingsGroupVm }) {
+export function SettingsGroup({
+  group,
+  productHrefs,
+}: {
+  group: SettingsGroupVm;
+  /** Where each product lives; with it, the first mention of a product in the footer links. */
+  productHrefs?: ProductHrefs;
+}) {
   return (
     <AccountSection id={`group-${group.id}`} title={group.label}>
       <ListCard>
@@ -218,7 +228,9 @@ export function SettingsGroup({ group }: { group: SettingsGroupVm }) {
         ))}
       </ListCard>
       {group.footer ? (
-        <p className="text-xs text-on-surface-variant">{withProductNames(group.footer)}</p>
+        <p className="text-xs text-on-surface-variant">
+          {withProductNames(group.footer, linkFirstMentions(productHrefs))}
+        </p>
       ) : null}
     </AccountSection>
   );

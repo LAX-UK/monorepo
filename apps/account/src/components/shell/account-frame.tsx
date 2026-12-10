@@ -42,7 +42,7 @@ export type PageWidth = "narrow" | "wide";
 
 /** Widest the header and page may grow on a large screen. */
 const CONTAINER_MAX = "max-w-[1440px]";
-/** The page gutters every LAX product uses: 16px, then 24px from 768px and 40px from 1024px. */
+/** The page gutters every lax product uses: 16px, then 24px from 768px and 40px from 1024px. */
 const GUTTER = MARKETING_PAGE_GUTTER_X;
 const CONTAINER = `mx-auto w-full ${CONTAINER_MAX} ${GUTTER}`;
 
@@ -50,7 +50,7 @@ export type AccountFrameProps = {
   /** The signed-in person; null on pages a signed-out visitor can reach. */
   viewer: AccountViewer | null;
   nav: AccountNavItemVm[];
-  /** The LAX top bar: the products, then LAX Account (current). */
+  /** The lax top bar: the products, then lax account (current). */
   products: LaxFamilyLinkVm[];
   support: SupportLinksVm | null;
   /** The way back to the product the visitor came from; null when none is known. */
@@ -62,7 +62,7 @@ export type AccountFrameProps = {
 };
 
 /**
- * The shell every page after sign-in wears, in the pattern of the other LAX products: the LAX top
+ * The shell every page after sign-in wears, in the pattern of the other lax products: the lax top
  * bar, a compact lockup, a theme toggle and the avatar menu across the top, and the menu down the
  * left on desktop (a sheet opened from the header or the tab bar's More on a phone).
  */
@@ -129,7 +129,7 @@ export function AccountFrame({
         logo={
           <a
             href="/"
-            aria-label="LAX Account home"
+            aria-label="lax account home"
             className={`inline-flex rounded-sm ${FOCUS_RING}`}
           >
             <LaxLockup kind="account" className="block text-logo-ink h-9 w-auto" />
@@ -141,18 +141,18 @@ export function AccountFrame({
       {/* The one place content reserves the docked tab bar's height (--lax-bottom-bar-space). */}
       <MarketingBottomBarSpace />
       {showMenu ? <AccountBottomTabBar items={nav} /> : null}
-      <EssentialCookiesDialog productName="LAX Account" />
+      <EssentialCookiesDialog productName="lax account" />
     </div>
   );
 }
 
-/** Who provides LAX Account, in the words every page of it uses. */
+/** Who provides lax account, in the words every page of it uses. */
 function accountCopyright(): string {
-  return `© ${siteCopyrightYear()} LAX. ${legalOperatorSentence("account")}`;
+  return `© ${siteCopyrightYear()} lax. ${legalOperatorSentence("account")}`;
 }
 
 /**
- * The compact footer for the sign-in panel, which has no room for the full one: who provides LAX
+ * The compact footer for the sign-in panel, which has no room for the full one: who provides lax
  * Account, then privacy and help (Bid publishes the policies that cover it).
  */
 export function AccountFooter({ support }: { support: SupportLinksVm | null }) {

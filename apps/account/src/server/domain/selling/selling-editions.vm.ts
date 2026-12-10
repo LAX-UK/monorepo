@@ -21,7 +21,7 @@ export const SALE_REQUEST_NOTE_MAX = 500;
 /**
  * Shop's counts for one artwork, in the words a seller uses. Shop counts the editions listed for
  * sale and not yet taken (`authorisedCount`) apart from the ones sold or reserved
- * (`committedCount`), so what LAX approved is the two together and what can sell now is the
+ * (`committedCount`), so what lax approved is the two together and what can sell now is the
  * listed ones: approved minus sold or reserved.
  */
 export function editionCounts(
@@ -55,7 +55,7 @@ export type EditionRowVm = {
   availableNow: number;
   lastApprovedOn: string | null;
   /**
-   * The small line under the title: when LAX last approved, or "Not approved yet" only when
+   * The small line under the title: when lax last approved, or "Not approved yet" only when
    * nothing is approved. Null when editions are approved but Shop gave no date, so the row never
    * contradicts its own count.
    */
@@ -81,7 +81,7 @@ export type RequestHistoryVm = {
   /** "Asked for 5 available · sent 12 Oct 2026 · answered 14 Oct 2026". */
   detail: string;
   note: string | null;
-  /** Why LAX declined the request, in their words; null otherwise. */
+  /** Why lax declined the request, in their words; null otherwise. */
   declineReason: string | null;
 };
 
@@ -92,7 +92,7 @@ export type EditionsPageVm = {
     availableNow: number;
     soldOrReserved: number;
     artworks: number;
-    /** Requests LAX has not answered yet. */
+    /** Requests lax has not answered yet. */
     pendingRequests: number;
   };
 };

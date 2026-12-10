@@ -44,7 +44,7 @@ describe("Account root layout", () => {
 
   it("describes Account without naming products, so it needs no runtime configuration", () => {
     expect(metadata.description).toBe(
-      "One LAX Account for every LAX product. Manage your details, password and two-step verification.",
+      "One lax account for every lax product. Manage your details, password and two-step verification.",
     );
   });
 

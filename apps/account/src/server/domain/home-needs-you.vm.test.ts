@@ -27,9 +27,9 @@ describe("buildNeedsYou", () => {
       "Track shipping for Harbor Print",
     ]);
     expect(result[0]).toMatchObject({
-      meta: "LAX Bid · £2,375.00",
+      meta: "lax bid · £2,375.00",
       href: "https://lax.bid/purchases/checkout/1",
-      action: { label: "Pay in LAX Bid", shortLabel: "Pay", onPhone: true, primary: true },
+      action: { label: "Pay in lax bid", shortLabel: "Pay", onPhone: true, primary: true },
     });
     expect(result[1]?.action).toMatchObject({ label: "Track", onPhone: false, primary: false });
   });
@@ -47,7 +47,7 @@ describe("buildNeedsYou", () => {
     );
     expect(result[0]).toMatchObject({
       title: "Send the rest of the transfer for Red Field",
-      meta: "LAX Bid · £5,701.00 still to send",
+      meta: "lax bid · £5,701.00 still to send",
       action: null,
     });
   });
@@ -87,8 +87,8 @@ describe("buildNeedsYou", () => {
     ).lines;
     expect(line).toMatchObject({
       title: "Pay for Green Line",
-      meta: "LAX Bid · £2,375.00 · payment on hold",
-      action: { label: "Verify in LAX Bid", shortLabel: "Verify" },
+      meta: "lax bid · £2,375.00 · payment on hold",
+      action: { label: "Verify in lax bid", shortLabel: "Verify" },
     });
   });
 

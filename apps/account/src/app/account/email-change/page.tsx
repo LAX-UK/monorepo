@@ -1,13 +1,14 @@
 import { AccountShell } from "@/components/account-shell";
 import { EmailChangeConfirm } from "@/components/email-change-confirm.client";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
+import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
 /** The link carries a signed token: keep it out of search results and Referer headers. */
 export const metadata: Metadata = {
-  title: "Confirm your email change · LAX Account",
+  title: productPageTitle("account", "Confirm your email change"),
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

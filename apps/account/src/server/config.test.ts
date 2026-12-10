@@ -18,7 +18,7 @@ describe("parseOfferedProducts", () => {
     expect(parseOfferedProducts("art, bid ,shop")).toEqual(["bid", "shop", "art"]);
   });
 
-  it("refuses unknown products and a list without LAX Bid", () => {
+  it("refuses unknown products and a list without lax bid", () => {
     expect(() => parseOfferedProducts("bid,watches")).toThrow(/unknown products: watches/);
     expect(() => parseOfferedProducts("shop,art")).toThrow(/must include bid/);
   });

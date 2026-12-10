@@ -40,7 +40,7 @@ describe("buildAccountOverview", () => {
   it("falls back to the session ACR and a neutral display name", () => {
     const vm = buildAccountOverview({ phone_number_verified: true }, OIDC_ACR_SILVER);
     expect(vm.signedInWithAuthenticator).toBe(true);
-    expect(vm.displayName).toBe("Your LAX Account");
+    expect(vm.displayName).toBe("Your lax account");
     expect(vm.phoneVerified).toBe(false);
   });
 });
@@ -107,7 +107,7 @@ describe("signInNotice", () => {
     expect(signInNotice("account_suspended")).toEqual({
       tone: "error",
       title: "This account is suspended",
-      message: "You can't sign in to LAX Account while it is suspended.",
+      message: "You can't sign in to lax account while it is suspended.",
       canRetry: false,
       offerContact: true,
     });
@@ -140,6 +140,6 @@ describe("staff platforms", () => {
         "bid",
         "shop",
       ]),
-    ).toEqual([{ product: "bid", label: "LAX Bid admin", href: "https://lax.bid/admin" }]);
+    ).toEqual([{ product: "bid", label: "lax bid admin", href: "https://lax.bid/admin" }]);
   });
 });

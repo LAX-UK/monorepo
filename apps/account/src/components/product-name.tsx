@@ -2,7 +2,7 @@ import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { Fragment, type ReactNode } from "react";
 
-/** The LAX products Account names. */
+/** The lax products Account names. */
 export type NamedProduct = keyof typeof LAX_PRODUCT_NAMES;
 
 /**
@@ -68,6 +68,11 @@ export type ProductLinking =
    * the names stay plain.
    */
   | { link: "first"; hrefs: ProductHrefs; interactive?: boolean };
+
+/** Link the first mention of each product that has a home page; plain names when there are none. */
+export function linkFirstMentions(hrefs: ProductHrefs | undefined): ProductLinking {
+  return hrefs ? { link: "first", hrefs } : {};
+}
 
 /**
  * Plain copy with every full product name ("lax bid", "lax shop", "lax art", "lax account") set

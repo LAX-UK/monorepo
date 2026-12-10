@@ -101,7 +101,7 @@ describe("AccountFrame signed in", () => {
 
   it("draws one phone tab bar: Home, Portfolio, Money and More, hidden from 768px", () => {
     expect(html.split('data-testid="account-bottom-tab-bar"')).toHaveLength(2);
-    expect(html).toContain('aria-label="LAX Account shortcuts"');
+    expect(html).toContain('aria-label="lax account shortcuts"');
     expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>.*?More<\/span>/);
     expect(html).toContain("md:hidden");
     expect(html).toContain('data-testid="bottom-bar-space"');
@@ -145,8 +145,8 @@ describe("AccountFrame signed in", () => {
   it("wears the shared footer: the lockup, the other products, help, legal and who provides it", () => {
     expect(html).toContain("Page body");
     const footer = html.slice(html.indexOf('aria-labelledby="marketing-footer-heading"'));
-    expect(footer).toContain('aria-label="LAX Account home"');
-    for (const heading of ["LAX products", "Help", "Legal"]) expect(footer).toContain(heading);
+    expect(footer).toContain('aria-label="lax account home"');
+    for (const heading of ["lax products", "Help", "Legal"]) expect(footer).toContain(heading);
     expect(footer).toContain('href="https://lax.bid/privacy"');
     expect(footer).toContain('href="https://lax.bid/faq"');
     expect(footer).toContain('href="https://lax.bid/terms"');

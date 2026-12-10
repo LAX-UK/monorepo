@@ -8,7 +8,7 @@ export function HomeNewPerson({
   offeredNames,
 }: {
   products: AccountProductVm[];
-  /** The products offered in this environment, as a phrase: "LAX Bid and LAX Shop". */
+  /** The products offered in this environment, as a phrase: "lax bid and lax shop". */
   offeredNames: string;
 }) {
   return (

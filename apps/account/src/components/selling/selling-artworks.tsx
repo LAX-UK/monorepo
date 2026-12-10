@@ -34,7 +34,7 @@ export function ArtistArtworksList({ artworks }: { artworks: ArtistArtworkVm[] }
           className={EMPTY_STATE}
           headingLevel="h3"
           title="No artworks listed yet"
-          description="When LAX lists one of your works, it appears here."
+          description="When lax lists one of your works, it appears here."
         />
       ) : (
         <ListCard>
@@ -57,7 +57,7 @@ export function ArtistSalesList({ sales }: { sales: ArtistSaleVm[] }) {
     <AccountSection
       id="artist-sales"
       title="Sales of your work"
-      description="Including resales by collectors. What you were paid shows where LAX paid you."
+      description="Including resales by collectors. What you were paid shows where lax paid you."
     >
       {sales.length === 0 ? (
         <EmptyState
@@ -65,7 +65,7 @@ export function ArtistSalesList({ sales }: { sales: ArtistSaleVm[] }) {
           className={EMPTY_STATE}
           headingLevel="h3"
           title="No sales recorded yet"
-          description="Each time one of your works sells through LAX, or a sale is recorded, it appears here."
+          description="Each time one of your works sells through lax, or a sale is recorded, it appears here."
         />
       ) : (
         <>
@@ -84,7 +84,7 @@ export function ArtistSalesList({ sales }: { sales: ArtistSaleVm[] }) {
                     Sale price
                   </TableHead>
                   <TableHead scope="col" className={cn(EDGE, "h-11 text-right")}>
-                    LAX fees
+                    lax fees
                   </TableHead>
                   <TableHead scope="col" className={cn(EDGE, "h-11 text-right")}>
                     Net to you

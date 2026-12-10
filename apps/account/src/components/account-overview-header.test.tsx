@@ -13,7 +13,7 @@ describe("AccountOverviewHeader", () => {
     expect(html).toContain("Welcome, Ada");
     expect(html).toContain("ada@example.com");
     expect(html).not.toContain(">AL<");
-    expect(html).not.toContain("One LAX Account");
+    expect(html).not.toContain("One lax account");
   });
 
   it("does not repeat the email when it is already the display name", () => {
@@ -31,7 +31,7 @@ describe("AccountOverviewHeader", () => {
   it("greets without a name or email", () => {
     const html = renderToStaticMarkup(
       <AccountOverviewHeader
-        overview={{ displayName: "Your LAX Account", name: null, email: null }}
+        overview={{ displayName: "Your lax account", name: null, email: null }}
       />,
     );
     expect(html).toContain(">Welcome<");

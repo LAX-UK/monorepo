@@ -13,8 +13,8 @@ const fields: FilterFieldVm[] = [
     label: "Product",
     value: "bid",
     options: [
-      { value: "bid", label: "LAX Bid" },
-      { value: "shop", label: "LAX Shop" },
+      { value: "bid", label: "lax bid" },
+      { value: "shop", label: "lax shop" },
     ],
   },
   { name: "artist", label: "Artist", value: "", options: [] },
@@ -39,15 +39,15 @@ describe("FilterPanelFields", () => {
     const labels = within(group)
       .getAllByRole("button")
       .map((button) => button.textContent);
-    expect(labels).toEqual(["Any", "LAX Bid", "LAX Shop"]);
+    expect(labels).toEqual(["Any", "lax bid", "lax shop"]);
   });
 
   it("marks the current option as pressed", () => {
     render(<FilterPanelFields fields={fields} onChoose={() => {}} />);
-    expect(screen.getByRole("button", { name: "LAX Bid" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("button", { name: "lax bid" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
-    expect(screen.getByRole("button", { name: "LAX Shop" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("button", { name: "lax shop" }).getAttribute("aria-pressed")).toBe(
       "false",
     );
   });
@@ -60,7 +60,7 @@ describe("FilterPanelFields", () => {
   it("chooses a value, and clears the filter when Any is chosen", () => {
     const onChoose = vi.fn();
     render(<FilterPanelFields fields={fields} onChoose={onChoose} />);
-    fireEvent.click(screen.getByRole("button", { name: "LAX Shop" }));
+    fireEvent.click(screen.getByRole("button", { name: "lax shop" }));
     expect(onChoose).toHaveBeenLastCalledWith("product", "shop");
     fireEvent.click(within(screen.getByRole("group", { name: "Product" })).getByText("Any"));
     expect(onChoose).toHaveBeenLastCalledWith("product", "");
@@ -69,7 +69,7 @@ describe("FilterPanelFields", () => {
 
 describe("appliedFilters", () => {
   it("names each applied filter by its group", () => {
-    expect(appliedFilters(fields)).toEqual([{ id: "product", label: "Product: LAX Bid" }]);
+    expect(appliedFilters(fields)).toEqual([{ id: "product", label: "Product: lax bid" }]);
   });
 
   it("prefixes a filter whose option is unclear on its own", () => {
@@ -98,13 +98,13 @@ describe("FilterToolbar", () => {
     expect(screen.getByRole("search")).toBeTruthy();
     expect(screen.getByRole("searchbox", { name: "Search works" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Filter/ }).textContent).toContain("1");
-    expect(screen.getByRole("button", { name: "Remove filter Product: LAX Bid" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove filter Product: lax bid" })).toBeTruthy();
     expect(screen.getByText("Showing 3 of 12 works")).toBeTruthy();
   });
 
   it("removes a filter through the URL query", () => {
     render(<FilterToolbar {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Remove filter Product: LAX Bid" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove filter Product: lax bid" }));
     expect(router.push).toHaveBeenCalledWith("/account/portfolio", { scroll: false });
   });
 
@@ -113,7 +113,7 @@ describe("FilterToolbar", () => {
     fireEvent.click(screen.getByRole("button", { name: /Filter/ }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("button", { name: "Show 3 results" })).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "LAX Shop" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "lax shop" }));
     expect(router.push).toHaveBeenCalledWith("/account/portfolio?product=shop", {
       scroll: false,
     });

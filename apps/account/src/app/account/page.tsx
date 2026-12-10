@@ -20,15 +20,16 @@ import { buildSecurityCheckup } from "@/server/domain/account-security-checkup.v
 import { readAccountSecurityFacts } from "@/server/domain/account-security-facts";
 import { ACCOUNT_ROUTES, buildLaunchGroups } from "@/server/domain/account-settings.vm";
 import { profileGaps } from "@/server/domain/profile-completeness";
+import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Home · LAX Account" };
+export const metadata: Metadata = { title: productPageTitle("account", "Home") };
 
-/** LAX Account Home: a greeting, what needs you, the collection, the products, the Security Checkup and any launch links. */
+/** lax account Home: a greeting, what needs you, the collection, the products, the Security Checkup and any launch links. */
 export default async function AccountOverviewPage() {
   const session = await loadAccountSession({
     withLiveSecurity: true,

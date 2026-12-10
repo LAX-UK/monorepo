@@ -8,12 +8,13 @@ import { getLaxAccountContainer } from "@/server/container";
 import { buildSourceNotices } from "@/server/domain/portfolio-composition";
 import { PORTFOLIO_ROUTES } from "@/server/domain/portfolio-routes";
 import { buildWorkDetail, findWork } from "@/server/domain/portfolio-work-detail.vm";
+import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Work · LAX Account" };
+export const metadata: Metadata = { title: productPageTitle("account", "Work") };
 
 /** Next may or may not have decoded the segment already, so a malformed escape falls back to the raw text. */
 function tryDecode(segment: string): string {

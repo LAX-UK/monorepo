@@ -50,7 +50,7 @@ const ok = (
   }) as const;
 
 const rowsOf = (result: ReturnType<typeof ok>) => {
-  const vm = buildSignInMethodsSection(result, "LAX Account, LAX Bid, LAX Shop and lax.art");
+  const vm = buildSignInMethodsSection(result, "lax account, lax bid, lax shop and lax art");
   if (vm.status !== "list") throw new Error("expected list");
   return vm;
 };
@@ -184,7 +184,7 @@ describe("buildSignInMethodsSection", () => {
     expect(
       buildSignInMethodsSection(
         { status: "reauth_required" },
-        "LAX Account, LAX Bid, LAX Shop and lax.art",
+        "lax account, lax bid, lax shop and lax art",
       ),
     ).toEqual({
       status: "reauth_required",
@@ -192,12 +192,12 @@ describe("buildSignInMethodsSection", () => {
     expect(
       buildSignInMethodsSection(
         { status: "unavailable" },
-        "LAX Account, LAX Bid, LAX Shop and lax.art",
+        "lax account, lax bid, lax shop and lax art",
       ),
     ).toEqual({
       status: "unavailable",
     });
-    expect(buildSignInMethodsSection(null, "LAX Account, LAX Bid, LAX Shop and lax.art")).toEqual({
+    expect(buildSignInMethodsSection(null, "lax account, lax bid, lax shop and lax art")).toEqual({
       status: "unavailable",
     });
   });
@@ -267,9 +267,9 @@ describe("buildSignInMethodFlash", () => {
       "Nothing changed. Choose Link Google again to start over.",
     );
     const elsewhere = buildSignInMethodFlash("already_linked_elsewhere", "google", nothing);
-    expect(elsewhere?.title).toBe("That Google account is already linked to another LAX Account");
+    expect(elsewhere?.title).toBe("That Google account is already linked to another lax account");
     expect(elsewhere?.body).toBe(
-      "Each Google account can sign in to one LAX Account. Sign in to the other account and remove Google there, or link a different Google account.",
+      "Each Google account can sign in to one lax account. Sign in to the other account and remove Google there, or link a different Google account.",
     );
   });
 
@@ -308,7 +308,7 @@ describe("buildRemoveConfirm", () => {
     const withPassword = buildRemoveConfirm(
       "google",
       "your password",
-      "LAX Account, LAX Bid, LAX Shop and lax.art",
+      "lax account, lax bid, lax shop and lax art",
     );
     expect(withPassword.title).toBe("Remove Google sign-in?");
     expect(withPassword.confirmLabel).toBe("Remove Google");
@@ -319,14 +319,14 @@ describe("buildRemoveConfirm", () => {
       buildRemoveConfirm(
         "google",
         "your password, your passkeys or Apple",
-        "LAX Account, LAX Bid, LAX Shop and lax.art",
+        "lax account, lax bid, lax shop and lax art",
       ).body,
     ).toContain("sign in with your password, your passkeys or Apple");
   });
 
   it("falls back to the email and password when nothing is named", () => {
     expect(
-      buildRemoveConfirm("google", null, "LAX Account, LAX Bid, LAX Shop and lax.art").body,
+      buildRemoveConfirm("google", null, "lax account, lax bid, lax shop and lax art").body,
     ).toContain("email and password");
   });
 });
@@ -371,7 +371,7 @@ describe("passkey rows", () => {
   } as const;
   const on = { available: { passkey: true } };
   const build = (result: ReturnType<typeof ok>) => {
-    const vm = buildSignInMethodsSection(result, "LAX Account, LAX Bid, LAX Shop and lax.art", NOW);
+    const vm = buildSignInMethodsSection(result, "lax account, lax bid, lax shop and lax art", NOW);
     if (vm.status !== "list") throw new Error("expected list");
     return vm;
   };

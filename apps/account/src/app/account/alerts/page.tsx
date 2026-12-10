@@ -7,15 +7,16 @@ import { getLaxAccountContainer } from "@/server/container";
 import { buildAlertsPage } from "@/server/domain/account-alerts.vm";
 import { buildAccountLinks } from "@/server/domain/account-links";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
+import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Email alerts · LAX Account" };
+export const metadata: Metadata = { title: productPageTitle("account", "Email alerts") };
 
 /**
- * Every product's alert emails in one place: LAX Bid, LAX Shop and lax.art. Each product answers
+ * Every product's alert emails in one place: lax bid, lax shop and lax art. Each product answers
  * for itself, so one being down never hides the others.
  */
 export default async function AlertsPage() {

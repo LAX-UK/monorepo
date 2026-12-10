@@ -3,11 +3,12 @@ import { SellingPageHeader, openSellingPage } from "@/components/selling/selling
 import { SellingLoadError } from "@/components/selling/selling-parts";
 import { salesStatementCsvHref } from "@/server/domain/selling/selling-routes";
 import { parseSalesPeriod } from "@/server/domain/selling/selling-sales.vm";
+import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Statement unavailable · LAX Account" };
+export const metadata: Metadata = { title: productPageTitle("account", "Statement unavailable") };
 
 /**
  * Where a sales statement download that failed lands: inside Selling, with its header and tabs,
@@ -27,7 +28,7 @@ export default async function SalesStatementUnavailablePage({
         ready={opened.ready}
         tool="sales"
         title="Sales"
-        description="Each edition you sold, the LAX fees, what you're paid and when."
+        description="Each edition you sold, the lax fees, what you're paid and when."
       />
       <SellingLoadError
         title="We couldn't prepare your sales statement"
