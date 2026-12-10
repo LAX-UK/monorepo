@@ -307,6 +307,48 @@ The forced entries share the one `shell-routes` chunk: each extra start-up file 
 webpack's initial request limit, and a separate chunk per entry left the sales list over its
 ratchet.
 
+## Shared chunks from 10 KB
+
+Webpack makes a shared chunk only when the modules several start-up chunks of one page share add up
+to the split threshold, 20 000 bytes in Next. Below it the module is copied into every chunk that
+needs it. Home shipped 93 modules more than once (19.8 KB), most of them small kit, formatter and
+analytics modules. `lowerSharedChunkSize` (`src/lib/build/shared-chunk-size.ts`, called from the
+browser build in `next.config.ts`) sets the threshold to 10 000. The forced `shell-routes` entries
+stay as they are.
+
+Only where modules are grouped changes: a build of `main` and a build with the setting contain the
+same 5 104 modules. Sizes on the CI runner (Sentry on, gzip, start-up set), `main` then this change:
+
+| Route | Before | After | Duplicates before | Duplicates after |
+| --- | --- | --- | --- | --- |
+| Home | 408.3 | 399.6 | 93 (19.8) | 49 (9.3) |
+| Sales list | 451.1 | 444.8 | 72 (19.6) | 44 (10.8) |
+| Sale page | 499.7 | 489.1 | 126 (30.5) | 87 (20.5) |
+| Lot page | 477.4 | 465.6 | 119 (25.2) | 69 (12.0) |
+| About | 351.5 | 349.7 | 37 (7.4) | 17 (2.2) |
+| Terms (content page) | 348.5 | 346.4 | 35 (6.5) | 15 (1.3) |
+
+Thresholds tried on the same tree (Home, sales list, sale page, lot page, about): 15 000 gave 405.7,
+450.2, 495.6, 472.2, 350.7; 12 000 gave 402.6, 449.4, 493.6, 467.8, 350.7; 8 000 gave 402.1, 446.4,
+494.5, 470.6, 352.9; 7 000 gave 399.5, 445.9, 499.1, 470.9, 353.8; 5 000 gave 400.1, 446.1, 497.3,
+472.6, 354.6. A lower threshold splits more, and each extra start-up file compresses on its own, so
+small pages grow again; 10 000 was the lowest for every tracked route except Home, where 7 000 was
+0.1 KB lower and every other route was larger.
+
+**The trade.** 31 of the 117 routes in `apps/web` got larger, 86 smaller. Every public Bid page
+shrank; the routes that grew are signed-in and task pages, plus the two error pages, because their
+own chunks lost modules they used to carry a private copy of and now fetch a shared chunk instead.
+The largest growers, in KB gzip: organisations +3.05, team +2.32, client home +2.09, onboarding
+organisation steps +1.5 to +1.8, verify identity +1.5, checkout and pay about +1.3 to +1.4,
+`_not-found` and account suspended about +1.3. All of them are far under their group budgets (the
+largest account page is still 544 KB against 620; the account group's largest route moved +0.4).
+Public pages lose 1.8 to 11.8 KB each, which is where first-time visitors land, so the trade is
+accepted: a little more for a few signed-in pages, noticeably less for the public ones. The checkout
+group's largest route fell 2.9 KB and the listing group's 5.6 KB.
+
+Only the Home ratchet was recorded from this change (399.7 KB); the other tracked routes are now
+below their ratchets and can be lowered with `--write-baseline`.
+
 ## Enforcement
 
 `enforce` is set per group. A route over budget in a group with `"enforce": true` is an error line
