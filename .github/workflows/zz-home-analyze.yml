@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        min_size: ["", "10000", "5000"]
+        min_size: ["15000", "12000", "8000", "7000"]
     env:
       NODE_OPTIONS: --max-old-space-size=6144
       NEXT_PUBLIC_SENTRY_DSN_WEB: https://budget@sentry.invalid/1
