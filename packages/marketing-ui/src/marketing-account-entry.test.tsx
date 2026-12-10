@@ -155,8 +155,8 @@ describe("MarketingAccountEntry shared menu", () => {
       { href: "/account/favourites", label: "Favourites" },
     ],
     productLinks: [
-      { id: "art", href: "https://lax.art", label: "lax.art", current: true },
-      { id: "shop", href: "https://shop.example", label: "LAX Shop" },
+      { id: "art", href: "https://lax.art", label: "lax art", current: true },
+      { id: "shop", href: "https://shop.example", label: "lax shop" },
     ],
     laxAccountHref: "https://account.example/account",
     logoutHref: "/api/auth/logout",
@@ -167,19 +167,19 @@ describe("MarketingAccountEntry shared menu", () => {
     open(screen.getByRole("button", { name: "Account menu, Ana Silva" }));
   }
 
-  it("shows who is signed in, the product's pages, other products, LAX Account, then Sign out", () => {
+  it("shows who is signed in, the product's pages, other products, lax account, then Sign out", () => {
     openMenu();
     expect(screen.getByText("Ana Silva")).toBeInTheDocument();
     expect(screen.getByText("ana@example.com")).toBeInTheDocument();
     expect(screen.getByText("LAX products")).toBeInTheDocument();
     const names = screen.getAllByRole("menuitem").map((item) => item.textContent);
-    expect(names).toEqual(["Enquiries", "Favourites", "LAX Shop", "LAX Account", "Sign out"]);
+    expect(names).toEqual(["Enquiries", "Favourites", "lax shop", "lax account", "Sign out"]);
   });
 
   it("links LAX Account with the same label in every product", () => {
     openMenu();
-    expect(LAX_ACCOUNT_MENU_LABEL).toBe("LAX Account");
-    expect(screen.getByRole("menuitem", { name: "LAX Account" })).toHaveAttribute(
+    expect(LAX_ACCOUNT_MENU_LABEL).toBe("lax account");
+    expect(screen.getByRole("menuitem", { name: "lax account" })).toHaveAttribute(
       "href",
       "https://account.example/account",
     );
@@ -195,7 +195,7 @@ describe("MarketingAccountEntry shared menu", () => {
     );
     open(screen.getByRole("button", { name: "Account menu, Ana Silva" }));
     const names = screen.getAllByRole("menuitem").map((item) => item.textContent);
-    expect(names).toEqual(["LAX Account", "Sign out"]);
+    expect(names).toEqual(["lax account", "Sign out"]);
     expect(screen.queryByText("LAX products")).toBeNull();
   });
 

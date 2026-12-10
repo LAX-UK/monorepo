@@ -141,9 +141,9 @@ describe("PostmarkEmailSender From by product", () => {
 
   it("sends each product's mail from its own name and address", async () => {
     await sendAs("bid");
-    expect(sendEmail.mock.calls.at(-1)?.[0].From).toBe("LAX Bid <alerts@mail.lax.bid>");
+    expect(sendEmail.mock.calls.at(-1)?.[0].From).toBe("lax bid <alerts@mail.lax.bid>");
     await sendAs("shop");
-    expect(sendEmail.mock.calls.at(-1)?.[0].From).toBe("LAX Shop <alerts@mail.lax.art>");
+    expect(sendEmail.mock.calls.at(-1)?.[0].From).toBe("lax shop <alerts@mail.lax.art>");
   });
 
   it("uses the stream the email asked for", async () => {

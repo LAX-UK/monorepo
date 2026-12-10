@@ -9,7 +9,7 @@
 
 import type { LaxBrandProduct } from "./brand-identity.js";
 import { LAX_FAVICON_PUBLIC_BASE_PATH } from "./favicons.js";
-import { LAX_PRODUCT_NAMES } from "./legal-entity.js";
+import { LAX_PRODUCT_NAMES } from "./product-names.js";
 
 /** The document language of every LAX page. The copy is UK English. */
 export const LAX_LANG = "en-GB" as const;
@@ -27,7 +27,7 @@ export function laxTitledProductName(product: LaxTitledProduct): string {
   return TITLED_PRODUCT_NAMES[product];
 }
 
-/** Between the page name and the product name in a tab title: "Basket · LAX Shop". */
+/** Between the page name and the product name in a tab title: "Basket · lax shop". */
 export const LAX_TITLE_SEPARATOR = " · " as const;
 
 /**
@@ -49,7 +49,9 @@ export function productTitleTemplate(
 export function productPageTitle(product: LaxTitledProduct, page: string): string {
   const name = laxTitledProductName(product);
   const suffix = `${LAX_TITLE_SEPARATOR}${name}`;
-  if (page === name || page.endsWith(suffix)) return page;
+  // Compared without case, so a page name that still spells the product another way is not given a second one.
+  const given = page.toLowerCase();
+  if (given === name.toLowerCase() || given.endsWith(suffix.toLowerCase())) return page;
   return `${page}${suffix}`;
 }
 

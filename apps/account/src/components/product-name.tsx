@@ -1,104 +1,104 @@
-import { cn } from "@auction/ui";
+import { LAX_PRODUCT_NAMES, type LaxBrandProduct } from "@auction/branding";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { Fragment, type ReactNode } from "react";
 
 /** The LAX products Account names. */
-export type NamedProduct = "bid" | "shop" | "art" | "account";
+export type NamedProduct = LaxBrandProduct;
 
 /**
- * Each product's name colour, from the accent of its lockup (LAX colour rule in
- * docs/DESIGN_SYSTEM.md): Bid's navy, Shop's aubergine, Account's teal, and lax.art in ink until it chooses
- * an accent. The tokens switch to their dark-surface values in dark mode.
+ * Where each product's home page is, for the products this environment offers and has a URL for.
+ * A product that is missing (Account itself, or a product not offered here) is never linked.
  */
-const NAME_COLOUR: Readonly<Record<NamedProduct, string>> = {
-  bid: "text-product-bid",
-  shop: "text-product-shop",
-  art: "text-product-art",
-  account: "text-product-account",
-};
+export type ProductHrefs = Readonly<Partial<Record<NamedProduct, string>>>;
 
 /**
- * A product's name in that product's colour. Use it wherever the interface names a product in
- * text; buttons, links and other controls keep Account's own neutral and teal styling. The
- * weight is medium so the colour is not the only thing that sets the name apart; pass
- * `weight="inherit"` inside a heading.
+ * A product's name in text: plain, in the surrounding colour and weight. The element only marks
+ * the name in the markup (`data-product`) so styling and analytics can find it. It is never a
+ * link on its own; `ProductLink` is the one that goes somewhere.
  */
 export function ProductName({
   product,
   children,
-  weight = "medium",
   className,
 }: {
   product: NamedProduct;
   children: ReactNode;
-  weight?: "medium" | "inherit";
   className?: string;
 }) {
   return (
-    <span
-      data-product={product}
-      className={cn(NAME_COLOUR[product], weight === "medium" && "font-medium", className)}
-    >
+    <span data-product={product} className={className}>
       {children}
     </span>
   );
 }
 
-/** Full product names as they appear in Account's copy, longest first so "LAX Shop" wins. */
-const NAMES: ReadonlyArray<readonly [string, NamedProduct]> = [
-  ["LAX Account", "account"],
-  ["LAX Bid", "bid"],
-  ["LAX Shop", "shop"],
-  ["lax.art", "art"],
-];
+/**
+ * A product's name as a link to its home page, set inside a sentence: underlined, in the
+ * sentence's size, weight and colour. Same tab, because the family shares one sign-in. The
+ * accessible name is the product name.
+ */
+export function ProductLink({ product, href }: { product: NamedProduct; href: string }) {
+  return (
+    <InlineTextLink href={href} data-product={product}>
+      {LAX_PRODUCT_NAMES[product]}
+    </InlineTextLink>
+  );
+}
 
+const PRODUCTS = Object.keys(LAX_PRODUCT_NAMES) as NamedProduct[];
+const PRODUCT_OF = new Map<string, NamedProduct>(
+  PRODUCTS.map((product) => [LAX_PRODUCT_NAMES[product], product]),
+);
 const NAME_PATTERN = new RegExp(
-  `(${NAMES.map(([name]) => name.replace(/[.]/g, "\\.")).join("|")})`,
+  `\\b(${PRODUCTS.map((product) => LAX_PRODUCT_NAMES[product].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
   "g",
 );
-const PRODUCT_OF = new Map<string, NamedProduct>(NAMES);
 
-/** Which product a full name such as "LAX Bid" or "lax.art" belongs to, if any. */
+/** Which product a full name such as "lax bid" belongs to, if any. */
 export function productOfName(name: string): NamedProduct | null {
   return PRODUCT_OF.get(name) ?? null;
 }
 
+/** How a block of copy links the products it names. */
+export type ProductLinking =
+  | { link?: undefined }
+  /** The first mention of each product that has a home page becomes a link; repeats stay plain. */
+  | { link: "first"; hrefs: ProductHrefs };
+
 /**
- * Plain copy with every full product name ("LAX Bid", "LAX Shop", "lax.art"…) set as a
- * `ProductName`. Bare words such as "Bid" are left alone, because they are also ordinary words
- * ("Bid on auctions"); name those with `ProductName` directly.
+ * Plain copy with every full product name ("lax bid", "lax shop", "lax art", "lax account") set
+ * as a `ProductName`. Bare words such as "Bid" are left alone, because they are also ordinary
+ * words ("Bid on auctions"); name those with `ProductName` directly. With `link: "first"` the
+ * first mention of each product in the block is a `ProductLink` instead.
  */
-export function ProductText({
-  text,
-  weight = "medium",
-}: {
-  text: string;
-  /** "inherit" inside a heading or an already-bold line. */
-  weight?: "medium" | "inherit";
-}) {
+export function ProductText({ text, ...linking }: { text: string } & ProductLinking) {
   const parts = text.split(NAME_PATTERN);
   if (parts.length === 1) return <>{text}</>;
+  const linked = new Set<NamedProduct>();
   return (
     <>
       {parts.map((part, index) => {
         const product = index % 2 === 1 ? PRODUCT_OF.get(part) : undefined;
         // The split keeps names at odd indexes, so the index is a stable key here.
         const key = `${index}`;
-        return product ? (
-          <ProductName key={key} product={product} weight={weight}>
-            {part}
-          </ProductName>
-        ) : (
-          <Fragment key={key}>{part}</Fragment>
-        );
+        if (!product) return <Fragment key={key}>{part}</Fragment>;
+        const href =
+          linking.link === "first" && !linked.has(product) ? linking.hrefs[product] : null;
+        if (!href) {
+          return (
+            <ProductName key={key} product={product}>
+              {part}
+            </ProductName>
+          );
+        }
+        linked.add(product);
+        return <ProductLink key={key} product={product} href={href} />;
       })}
     </>
   );
 }
 
 /** `ProductText` for a string; anything else (already composed) passes through unchanged. */
-export function withProductNames(
-  content: ReactNode,
-  weight: "medium" | "inherit" = "medium",
-): ReactNode {
-  return typeof content === "string" ? <ProductText text={content} weight={weight} /> : content;
+export function withProductNames(content: ReactNode, linking: ProductLinking = {}): ReactNode {
+  return typeof content === "string" ? <ProductText text={content} {...linking} /> : content;
 }

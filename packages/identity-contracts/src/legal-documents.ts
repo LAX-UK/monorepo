@@ -19,10 +19,10 @@ export const LEGAL_ENTITY_NAMES: Readonly<Record<LegalEntityId, string>> = {
 
 /** How each product is written, as @auction/branding writes it (checked in apps/web). */
 export const LEGAL_DOCUMENT_PRODUCT_NAMES: Readonly<Record<LegalDocumentProduct, string>> = {
-  account: "LAX Account",
-  bid: "LAX Bid",
-  shop: "LAX Shop",
-  art: "lax.art",
+  account: "lax account",
+  bid: "lax bid",
+  shop: "lax shop",
+  art: "lax art",
 };
 
 export type LegalDocumentKind = "terms" | "privacy";

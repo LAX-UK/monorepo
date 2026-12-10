@@ -9,21 +9,21 @@ const textOf = (html: string) => html.replace(/<[^>]+>/g, "");
 describe("contextLine", () => {
   it.each([
     [null, null, ""],
-    ["lax-bid-web", null, "to bid at LAX Bid"],
-    ["lax-bid-web", "sell", "to send your work to LAX Bid specialists"],
+    ["lax-bid-web", null, "to bid at lax bid"],
+    ["lax-bid-web", "sell", "to send your work to lax bid specialists"],
     ["lax-bid-web", "auctions", "to bid on LAX Auctions"],
-    ["lax-shop-web", null, "to buy at LAX Shop"],
-    ["lax-shop-web", "sell", "to buy at LAX Shop"],
-    ["lax-art-web", null, "to enquire and follow artists on lax.art"],
+    ["lax-shop-web", null, "to buy at lax shop"],
+    ["lax-shop-web", "sell", "to buy at lax shop"],
+    ["lax-art-web", null, "to enquire and follow artists on lax art"],
     ["lax-account-web", null, ""],
     ["lax-shop-admin", null, ""],
   ] as const)("from %s with context %s reads %j", (clientId, context, text) => {
     expect(textOf(contextLine(selectHostedBrand(clientId).chip, context))).toBe(text);
   });
 
-  it("sets the product in its own colour", () => {
+  it("sets the product name in plain text, marked only by its product", () => {
     expect(contextLine(selectHostedBrand("lax-bid-web").chip, null)).toContain(
-      '<span class="product-name product-name--bid">LAX Bid</span>',
+      '<span data-product="bid">lax bid</span>',
     );
   });
 });

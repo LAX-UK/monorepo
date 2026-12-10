@@ -1,44 +1,134 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { ProductName, ProductText, productOfName } from "./product-name";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  ProductLink,
+  ProductName,
+  ProductText,
+  productOfName,
+  withProductNames,
+} from "./product-name";
+
+const HREFS = {
+  bid: "https://lax.bid",
+  shop: "https://shop.lax.art",
+  art: "https://lax.art",
+} as const;
+
+afterEach(cleanup);
 
 describe("ProductName", () => {
-  it("sets a product's name in that product's colour token", () => {
-    const html = renderToStaticMarkup(<ProductName product="bid">LAX Bid</ProductName>);
-    expect(html).toContain('data-product="bid"');
-    expect(html).toContain("text-product-bid");
-    expect(html).toContain("font-medium");
+  it("marks a product's name and adds no colour or weight", () => {
+    const html = renderToStaticMarkup(<ProductName product="bid">lax bid</ProductName>);
+    expect(html).toBe('<span data-product="bid">lax bid</span>');
   });
 
-  it("keeps a heading's weight when asked to", () => {
+  it("keeps a caller's class", () => {
     const html = renderToStaticMarkup(
-      <ProductName product="art" weight="inherit">
-        lax.art
+      <ProductName product="art" className="text-sm">
+        lax art
       </ProductName>,
     );
-    expect(html).not.toContain("font-medium");
+    expect(html).toBe('<span data-product="art" class="text-sm">lax art</span>');
   });
 });
 
 describe("ProductText", () => {
-  it("colours every full product name in a sentence and leaves the rest as text", () => {
+  it("marks every full product name in a sentence and leaves the rest as text", () => {
     const html = renderToStaticMarkup(
-      <ProductText text="Shared with LAX Bid, LAX Shop and lax.art." />,
+      <ProductText text="Shared with lax bid, lax shop and lax art." />,
     );
     expect(html).toBe(
-      'Shared with <span data-product="bid" class="text-product-bid font-medium">LAX Bid</span>, ' +
-        '<span data-product="shop" class="text-product-shop font-medium">LAX Shop</span> and ' +
-        '<span data-product="art" class="text-product-art font-medium">lax.art</span>.',
+      'Shared with <span data-product="bid">lax bid</span>, ' +
+        '<span data-product="shop">lax shop</span> and <span data-product="art">lax art</span>.',
     );
   });
 
-  it("leaves bare words alone, because 'Bid' is also a verb", () => {
+  it("leaves bare words, other cases and longer words alone", () => {
     expect(renderToStaticMarkup(<ProductText text="Bid on auctions" />)).toBe("Bid on auctions");
+    expect(renderToStaticMarkup(<ProductText text="LAX Bid and lax artists" />)).toBe(
+      "LAX Bid and lax artists",
+    );
   });
 
   it("knows which product a full name belongs to", () => {
-    expect(productOfName("LAX Account")).toBe("account");
-    expect(productOfName("lax.art")).toBe("art");
+    expect(productOfName("lax account")).toBe("account");
+    expect(productOfName("lax art")).toBe("art");
     expect(productOfName("Bid")).toBeNull();
+    expect(productOfName("LAX Bid")).toBeNull();
+  });
+});
+
+describe("ProductText with link: first", () => {
+  it("links the first mention of each product and leaves repeats plain", () => {
+    render(
+      <p>
+        <ProductText
+          text="lax bid, lax shop and lax art; then lax bid and lax art again."
+          link="first"
+          hrefs={HREFS}
+        />
+      </p>,
+    );
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["lax bid", "https://lax.bid"],
+      ["lax shop", "https://shop.lax.art"],
+      ["lax art", "https://lax.art"],
+    ]);
+    expect(document.querySelectorAll("span[data-product]")).toHaveLength(2);
+  });
+
+  it("gives plain text for a product with no URL", () => {
+    render(<ProductText text="lax shop and lax bid" link="first" hrefs={{ bid: HREFS.bid }} />);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["lax bid"]);
+    expect(document.querySelector('span[data-product="shop"]')?.textContent).toBe("lax shop");
+  });
+
+  it("never links a product's own name on its own site", () => {
+    // Account has no entry in the offered products, so its own name is plain.
+    render(<ProductText text="Sign in to lax account" link="first" hrefs={HREFS} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(document.querySelector('span[data-product="account"]')?.textContent).toBe("lax account");
+  });
+
+  it("links nothing unless asked to", () => {
+    render(<ProductText text="lax bid and lax shop" />);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("renders no link inside another link or a button", () => {
+    const { container } = render(
+      <div>
+        <p>
+          {withProductNames("lax bid, lax shop, lax art and lax account", {
+            link: "first",
+            hrefs: HREFS,
+          })}
+        </p>
+      </div>,
+    );
+    expect(container.querySelectorAll("a a, button a, a button").length).toBe(0);
+    for (const link of container.querySelectorAll("a")) {
+      expect(link.children.length).toBe(0);
+    }
+  });
+
+  it("passes composed content through unchanged", () => {
+    const node = <b>composed</b>;
+    expect(withProductNames(node, { link: "first", hrefs: HREFS })).toBe(node);
+  });
+});
+
+describe("ProductLink", () => {
+  it("is named after the product, goes to its home page in the same tab and keeps the sentence's type", () => {
+    render(<ProductLink product="shop" href="https://shop.lax.art" />);
+    const link = screen.getByRole("link", { name: "lax shop" });
+    expect(link.getAttribute("href")).toBe("https://shop.lax.art");
+    expect(link.hasAttribute("target")).toBe(false);
+    expect(link.className).toContain("underline");
+    expect(link.className).toContain("lax-focus");
+    expect(link.className).not.toMatch(/font-medium|text-lax-ui|inline-flex/);
   });
 });

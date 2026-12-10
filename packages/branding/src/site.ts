@@ -1,9 +1,10 @@
 /** Single source of truth for LAX Bid's marketing / SEO branding (SRP). */
 
 import { LEGAL_ENTITIES } from "./legal-entity.js";
+import { LAX_PRODUCT_NAMES } from "./product-names.js";
 
-export const SITE_NAME = "LAX Bid";
-export const SITE_SHORT_NAME = "LAX Bid";
+export const SITE_NAME = LAX_PRODUCT_NAMES.bid;
+export const SITE_SHORT_NAME = LAX_PRODUCT_NAMES.bid;
 /** The company behind LAX Bid, as named in Bid's copy and descriptions. */
 export const SITE_COMPANY_NAME = LEGAL_ENTITIES["london-auction-xchange"].tradingName;
 /**
@@ -12,7 +13,17 @@ export const SITE_COMPANY_NAME = LEGAL_ENTITIES["london-auction-xchange"].tradin
  */
 export const SITE_HOUSE_NAME = "London Art Exchange";
 export const SITE_SEO_NAME = `${SITE_NAME} by ${SITE_COMPANY_NAME}`;
-export const SITE_ALTERNATE_NAMES = ["LAX", SITE_COMPANY_NAME, SITE_SEO_NAME] as const;
+/**
+ * How Bid was written before the family named itself in lower case. Search engines keep matching
+ * people who search the old way when these sit in schema.org `alternateName`.
+ */
+const SITE_FORMER_NAMES = ["LAX Bid", "lax.bid", `LAX Bid by ${SITE_COMPANY_NAME}`] as const;
+export const SITE_ALTERNATE_NAMES = [
+  "LAX",
+  SITE_COMPANY_NAME,
+  SITE_SEO_NAME,
+  ...SITE_FORMER_NAMES,
+] as const;
 export const SITE_TAGLINE = `The dedicated auction platform of ${SITE_COMPANY_NAME} for fine art, rare collectibles, and culturally significant assets.`;
 export const SITE_TWITTER_HANDLE = "@lax_bid";
 export const SITE_CONTACT_EMAIL = "info@lax.bid";

@@ -62,7 +62,7 @@ async function axeViolations(page: Document) {
   };
 }
 
-describe("LAX Shop global error", () => {
+describe("lax shop global error", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setThemeCookie(null);
@@ -72,13 +72,13 @@ describe("LAX Shop global error", () => {
     setThemeCookie(null);
   });
 
-  it("is the shared crash page for LAX Shop, in British English with the app's fonts", () => {
+  it("is the shared crash page for lax shop, in British English with the app's fonts", () => {
     const { page, body } = loadPage();
     expect(page.documentElement.getAttribute("lang")).toBe("en-GB");
     expect(page.documentElement.className).toContain("font-m font-o");
     expect(page.body.hasAttribute("data-lax-global-error")).toBe(true);
     expect(body.getByRole("heading", { level: 1 }).textContent).toBe("Something went wrong");
-    expect(page.body.textContent).toContain("We couldn’t load LAX Shop.");
+    expect(page.body.textContent).toContain("We couldn’t load lax shop.");
   });
 
   it("keeps a plain main landmark, a retry and a way home", () => {
@@ -86,7 +86,7 @@ describe("LAX Shop global error", () => {
     const main = body.getByRole("main");
     expect(main.getAttribute("role")).toBeNull();
     expect(within(main).getByRole("button", { name: "Try again" })).toBeTruthy();
-    const home = within(main).getByRole("link", { name: "Go to the LAX Shop home page" });
+    const home = within(main).getByRole("link", { name: "Go to the lax shop home page" });
     expect(home.getAttribute("href")).toBe("/");
   });
 

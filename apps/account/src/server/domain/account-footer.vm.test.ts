@@ -25,8 +25,8 @@ describe("buildAccountFooterColumns", () => {
     const columns = buildAccountFooterColumns(products, support);
     expect(columns.map((column) => column.id)).toEqual(["lax-products", "help", "legal"]);
     const labels = columns[0]?.links.map((link) => link.label);
-    expect(labels).toEqual(expect.arrayContaining(["lax.bid", "LAX Shop", "lax.art"]));
-    expect(labels).not.toContain("LAX Account");
+    expect(labels).toEqual(expect.arrayContaining(["lax bid", "lax shop", "lax art"]));
+    expect(labels).not.toContain("lax account");
     expect(columns[2]?.links).toEqual([
       { label: "Legal and policies", href: "https://lax.bid/legal" },
       { label: "Terms", href: "https://lax.bid/terms" },

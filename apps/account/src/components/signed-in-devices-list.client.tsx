@@ -71,7 +71,7 @@ function DeviceRow({
         </p>
         <p className="mt-0.5 text-xs text-on-surface-variant">{row.activity}</p>
         <p className="text-xs text-on-surface-variant">
-          <ProductText text={row.signedIn} weight="inherit" />
+          <ProductText text={row.signedIn} />
         </p>
       </div>
       {onSignOut ? (

@@ -85,18 +85,10 @@ describe("hosted auth accents", () => {
       accent: t.accent,
       accentOnDark: t.accentOnDark,
       ctaOnDark: t.ctaOnDark,
-      productBid: t.productBid,
-      productBidOnDark: t.productBidOnDark,
-      productShop: t.productShop,
-      productShopOnDark: t.productShopOnDark,
     }).toEqual({
       accent: PRODUCT_ACCENTS.account,
       accentOnDark: PRODUCT_ACCENTS_ON_DARK.account,
       ctaOnDark: ACCOUNT_CTA_ON_DARK,
-      productBid: PRODUCT_ACCENTS.bid,
-      productBidOnDark: PRODUCT_ACCENTS_ON_DARK.bid,
-      productShop: PRODUCT_ACCENTS.shop,
-      productShopOnDark: PRODUCT_ACCENTS_ON_DARK.shop,
     });
   });
 });

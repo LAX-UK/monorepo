@@ -1,4 +1,4 @@
-import { LAX_FAMILY_NAMES, LAX_FAMILY_ORDER } from "@auction/branding";
+import { LAX_FAMILY_ORDER, LAX_PRODUCT_NAMES } from "@auction/branding";
 import type { ProductDirectoryConfig } from "./product-directory.js";
 
 /**
@@ -22,12 +22,12 @@ export type LaxFamilyLinksInput = {
   hrefs: Readonly<Partial<Record<LaxFamilyMemberId, string | undefined>>>;
 };
 
-/** The top bar's links, named as the family writes them ("lax.art", "LAX Shop", ...). */
+/** The top bar's links, named as the family writes them ("lax art", "lax shop", ...). */
 export function buildLaxFamilyLinks(input: LaxFamilyLinksInput): LaxFamilyLinkVm[] {
   return LAX_FAMILY_IDS.flatMap((id) => {
     const href = input.hrefs[id]?.trim();
     if (!href) return [];
-    return [{ id, label: LAX_FAMILY_NAMES[id], href, current: id === input.current }];
+    return [{ id, label: LAX_PRODUCT_NAMES[id], href, current: id === input.current }];
   });
 }
 

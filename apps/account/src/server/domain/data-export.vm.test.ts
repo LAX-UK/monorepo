@@ -171,9 +171,9 @@ describe("buildDataExportPageVm", () => {
     });
     if (vm.kind !== "preparing") throw new Error("expected preparing");
     expect(vm.products.map((p) => [p.name, p.state, p.label])).toEqual([
-      ["LAX Account", "done", "Done"],
-      ["LAX Bid", "collecting", "Collecting"],
-      ["LAX Shop and lax.art", "waiting", "Waiting"],
+      ["lax account", "done", "Done"],
+      ["lax bid", "collecting", "Collecting"],
+      ["lax shop and lax art", "waiting", "Waiting"],
     ]);
   });
 

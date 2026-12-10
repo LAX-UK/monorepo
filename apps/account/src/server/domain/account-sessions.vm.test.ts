@@ -68,7 +68,7 @@ describe("buildSessionsVm", () => {
       deviceKind: "laptop",
       isCurrent: true,
       activity: "Active now · United Kingdom",
-      signedIn: "Signed in Fri 23 Oct · LAX Account, LAX Bid",
+      signedIn: "Signed in Fri 23 Oct · lax account, lax bid",
     });
     expect(vm.others).toMatchObject([
       {
@@ -77,7 +77,7 @@ describe("buildSessionsVm", () => {
         deviceKind: "phone",
         isCurrent: false,
         activity: "Last active 2 hours ago · France",
-        signedIn: "Signed in Tue 20 Oct · LAX Shop, lax.art",
+        signedIn: "Signed in Tue 20 Oct · lax shop, lax art",
       },
     ]);
   });
@@ -114,7 +114,7 @@ describe("buildSessionsVm", () => {
       [session({ id: "x", products: ["lax-art-web", "lax-shop-admin", "lax-bid-web"] })],
       NOW,
     ).others[0];
-    expect(row?.signedIn).toBe("Signed in Fri 23 Oct · LAX Bid, lax.art");
+    expect(row?.signedIn).toBe("Signed in Fri 23 Oct · lax bid, lax art");
   });
 
   it("shows the year once a date is not in the current year", () => {

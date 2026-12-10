@@ -291,7 +291,7 @@ function fontPreloadTags(): string {
 
 export function buildHostedAuthHtml(page: HostedAuthPage): string {
   const asset = `?v=${HOSTED_AUTH_ASSET_VERSION}`;
-  const documentTitle = page.title.includes(HOSTED_COPY.accountName)
+  const documentTitle = page.title.toLowerCase().includes(HOSTED_COPY.accountName)
     ? page.title
     : `${page.title} · ${HOSTED_COPY.accountName}`;
   const productBack = page.productBack

@@ -15,10 +15,7 @@ import { WithdrawRequestButton } from "./withdraw-request-button.client";
 export function EditionsPageTitle() {
   return (
     <>
-      Editions you can sell on{" "}
-      <ProductName product="shop" weight="inherit">
-        LAX Shop
-      </ProductName>
+      Editions you can sell on <ProductName product="shop">LAX Shop</ProductName>
     </>
   );
 }

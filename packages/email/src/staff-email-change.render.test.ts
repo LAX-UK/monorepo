@@ -40,7 +40,7 @@ describe("staff-assisted email change emails", () => {
       expect(body).toContain("support@lax.bid");
     }
     expect(rendered.html).toContain("lax-account-lockup");
-    expect(rendered.html).toContain('alt="LAX Account"');
+    expect(rendered.html).toContain('alt="lax account"');
   });
 
   it("sends the new address one link, as LAX Account, and says how long it works", async () => {

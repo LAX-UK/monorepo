@@ -16,9 +16,9 @@ describe("fromForProduct", () => {
       shop: "alerts@mail.lax.art",
       art: "alerts@mail.lax.art",
     };
-    expect(fromForProduct("bid", map, fallback)).toBe("LAX Bid <alerts@mail.lax.bid>");
-    expect(fromForProduct("shop", map, fallback)).toBe("LAX Shop <alerts@mail.lax.art>");
-    expect(fromForProduct("art", map, fallback)).toBe("lax.art <alerts@mail.lax.art>");
+    expect(fromForProduct("bid", map, fallback)).toBe("lax bid <alerts@mail.lax.bid>");
+    expect(fromForProduct("shop", map, fallback)).toBe("lax shop <alerts@mail.lax.art>");
+    expect(fromForProduct("art", map, fallback)).toBe("lax art <alerts@mail.lax.art>");
   });
 
   it("uses a full From as written", () => {

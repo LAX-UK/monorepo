@@ -26,6 +26,10 @@
       "types": "./dist/lax/text-link.d.ts",
       "default": "./dist/lax/text-link.js"
     },
+    "./lax/inline-text-link": {
+      "types": "./dist/lax/inline-text-link.d.ts",
+      "default": "./dist/lax/inline-text-link.js"
+    },
     "./lax/helpers": {
       "types": "./dist/lax/helpers.d.ts",
       "default": "./dist/lax/helpers.js"

@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { LAX_PRODUCT_NAMES } from "../src/legal-entity.js";
 import {
   LAX_LANG,
   LAX_PAGE_THEME_COLORS,
@@ -12,6 +11,7 @@ import {
   productPageTitle,
   productTitleTemplate,
 } from "../src/page-metadata.js";
+import { LAX_PRODUCT_NAMES } from "../src/product-names.js";
 
 const css = readFileSync(
   fileURLToPath(new URL("../public/lax-system.css", import.meta.url)),
@@ -26,10 +26,10 @@ describe("LAX_LANG", () => {
 
 describe("productTitleTemplate", () => {
   it.each([
-    ["bid", "%s · LAX Bid", "LAX Bid"],
-    ["shop", "%s · LAX Shop", "LAX Shop"],
-    ["art", "%s · lax.art", "lax.art"],
-    ["account", "%s · LAX Account", "LAX Account"],
+    ["bid", "%s · lax bid", "lax bid"],
+    ["shop", "%s · lax shop", "lax shop"],
+    ["art", "%s · lax art", "lax art"],
+    ["account", "%s · lax account", "lax account"],
     ["admin", "%s · LAX Admin", "LAX Admin"],
   ] as const)("%s reads “Page · Product”", (product, template, fallback) => {
     expect(productTitleTemplate(product)).toEqual({ default: fallback, template });
@@ -38,7 +38,7 @@ describe("productTitleTemplate", () => {
   it("keeps a product's own fallback title", () => {
     expect(productTitleTemplate("bid", { fallback: "LAX Bid by London Auction Xchange" })).toEqual({
       default: "LAX Bid by London Auction Xchange",
-      template: "%s · LAX Bid",
+      template: "%s · lax bid",
     });
   });
 
@@ -51,9 +51,10 @@ describe("productTitleTemplate", () => {
 
 describe("productPageTitle", () => {
   it("adds the product once", () => {
-    expect(productPageTitle("account", "Sign in")).toBe("Sign in · LAX Account");
+    expect(productPageTitle("account", "Sign in")).toBe("Sign in · lax account");
+    expect(productPageTitle("account", "Sign in · lax account")).toBe("Sign in · lax account");
     expect(productPageTitle("account", "Sign in · LAX Account")).toBe("Sign in · LAX Account");
-    expect(productPageTitle("shop", "LAX Shop")).toBe("LAX Shop");
+    expect(productPageTitle("shop", "lax shop")).toBe("lax shop");
   });
 });
 
@@ -90,8 +91,8 @@ describe("laxWebManifest", () => {
   it("installs under the product name, in UK English, with no orientation lock", () => {
     const manifest = laxWebManifest("shop", { description: "Prints and editions." });
     expect(manifest).toMatchObject({
-      name: "LAX Shop",
-      short_name: "LAX Shop",
+      name: "lax shop",
+      short_name: "lax shop",
       description: "Prints and editions.",
       start_url: "/",
       display: "standalone",

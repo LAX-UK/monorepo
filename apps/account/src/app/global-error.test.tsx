@@ -40,18 +40,18 @@ describe("Account global error", () => {
     expect(captureException).toHaveBeenCalledWith(error);
   });
 
-  it("names LAX Account in British English, with the app's fonts on <html>", () => {
+  it("names lax account in British English, with the app's fonts on <html>", () => {
     renderPage();
     expect(document.documentElement.getAttribute("lang")).toBe("en-GB");
     expect(document.documentElement.className).toContain("font-m font-o");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Something went wrong");
-    expect(screen.getByText(/We couldn’t load LAX Account\./)).toBeTruthy();
+    expect(screen.getByText(/We couldn’t load lax account\./)).toBeTruthy();
   });
 
   it("keeps a plain main landmark and offers a way home", () => {
     renderPage();
     expect(screen.getByRole("main").getAttribute("role")).toBeNull();
-    const home = screen.getByRole("link", { name: "Go to the LAX Account home page" });
+    const home = screen.getByRole("link", { name: "Go to the lax account home page" });
     expect(home.getAttribute("href")).toBe("/");
   });
 

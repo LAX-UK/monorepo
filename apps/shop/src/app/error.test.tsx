@@ -20,7 +20,7 @@ describe("Shop error page", () => {
     render(<ShopRootError error={new Error("boom")} reset={() => {}} />);
     expect(screen.getByRole("heading", { level: 1, name: "Something went wrong" })).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "Go to the LAX Shop home page" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Go to the lax shop home page" }).getAttribute("href"),
     ).toBe("/");
     expect(document.body.textContent).not.toContain("Return home");
   });

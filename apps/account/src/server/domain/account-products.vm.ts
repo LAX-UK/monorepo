@@ -1,3 +1,4 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding";
 import type { LaxProductId } from "@auction/lax-ecosystem";
 import type { LaxAccountConfig } from "../config";
 
@@ -28,12 +29,22 @@ export function buildAccountProducts(
   config: Pick<LaxAccountConfig, "bidPublicUrl" | "shopPublicUrl" | "laxArtPublicUrl">,
   offered: readonly LaxProductId[],
 ): AccountProductVm[] {
-  const candidates: Array<[AccountProductId, string, string, string | undefined]> = [
-    ["art", "lax.art", "Discover original art.", config.laxArtPublicUrl],
-    ["shop", "LAX Shop", "Browse signed and limited editions.", config.shopPublicUrl],
-    ["bid", "LAX Bid", "Find your next lot.", config.bidPublicUrl],
+  const candidates: Array<[AccountProductId, string, string | undefined]> = [
+    ["art", "Discover original art.", config.laxArtPublicUrl],
+    ["shop", "Browse signed and limited editions.", config.shopPublicUrl],
+    ["bid", "Find your next lot.", config.bidPublicUrl],
   ];
-  return candidates.flatMap(([id, name, invitation, href]) =>
-    href && offered.includes(id) ? [{ id, name, invitation, href }] : [],
+  return candidates.flatMap(([id, invitation, href]) =>
+    href && offered.includes(id) ? [{ id, name: LAX_PRODUCT_NAMES[id], invitation, href }] : [],
   );
+}
+
+/**
+ * Each offered product's home page by id, for copy that links a product's name. Built from the
+ * same list as the cards, so a name is never linked where a card would not be shown.
+ */
+export function buildProductHrefs(
+  products: readonly AccountProductVm[],
+): Partial<Record<AccountProductId, string>> {
+  return Object.fromEntries(products.map((product) => [product.id, product.href]));
 }

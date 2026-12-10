@@ -131,7 +131,7 @@ describe("alert emails", () => {
     expect(rendered.text).toContain("https://lax.bid/settings#alerts");
     expect(rendered.text).toContain("Stop these emails");
     expect(rendered.text).toContain(
-      "You get this because you asked LAX Bid for alerts about new sales. At most one email a day.",
+      "You get this because you asked lax bid for alerts about new sales. At most one email a day.",
     );
     expect(rendered.text).not.toContain("artists you follow");
     // The only group is the whole email, so its heading would repeat the title.
@@ -220,7 +220,7 @@ describe("alert emails", () => {
     expect(rendered.subject).toBe("New sale: Modern British and Irish Art, and 2 lots for you");
     expect(rendered.html).toContain("New sale: Modern British and Irish Art");
     expect(rendered.text).toContain(
-      "You get this because you asked LAX Bid for alerts about new sales, artists you follow and saved searches. At most one email a day.",
+      "You get this because you asked lax bid for alerts about new sales, artists you follow and saved searches. At most one email a day.",
     );
     for (const heading of ["New sales", "Artists you follow", "Your saved searches"]) {
       expect(rendered.html).toContain(`>${heading}<`);

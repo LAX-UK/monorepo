@@ -49,3 +49,15 @@ export const textLinkClass = [
   "lax-focus aria-disabled:pointer-events-none aria-disabled:text-lax-disabled-fg",
   "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
 ].join(" ");
+
+/**
+ * A link set inside a sentence: the same 1px underline at a 4px offset, heavier on hover, and the
+ * same focus ring as `textLinkClass`, but it takes the sentence's size, weight and colour and
+ * wraps as plain inline text. `textLinkClass` is 14px, medium and `inline-flex`, which would
+ * change the size of the word it wraps and stop it breaking across lines.
+ */
+export const textLinkInlineClass = [
+  "rounded-lax-badge align-baseline text-inherit",
+  "underline decoration-1 underline-offset-4 hover:decoration-2",
+  "lax-focus aria-disabled:pointer-events-none aria-disabled:text-lax-disabled-fg",
+].join(" ");

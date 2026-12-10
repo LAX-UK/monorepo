@@ -20,10 +20,10 @@ describe("loadArtFamilyLinks", () => {
     vi.stubEnv("NODE_ENV", "production");
     const links = loadArtFamilyLinks();
     expect(links.map((link) => link.label)).toEqual([
-      "lax.art",
-      "LAX Shop",
-      "lax.bid",
-      "LAX Account",
+      "lax art",
+      "lax shop",
+      "lax bid",
+      "lax account",
     ]);
     expect(links.at(-1)?.href).toBe("https://account.lax.bid/account");
     expect(links.find((link) => link.current)?.id).toBe("art");

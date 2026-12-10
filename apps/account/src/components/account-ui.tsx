@@ -174,9 +174,7 @@ export function ListCardRow({
   const body = (
     <>
       <span className="min-w-0 flex-1 basis-28">
-        <span className="block text-sm font-medium text-on-surface">
-          {withProductNames(title, "inherit")}
-        </span>
+        <span className="block text-sm font-medium text-on-surface">{withProductNames(title)}</span>
         {subtitle ? (
           <span className="mt-0.5 block text-xs text-on-surface-variant">
             {withProductNames(subtitle)}

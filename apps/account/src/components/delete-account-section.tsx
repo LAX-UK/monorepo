@@ -98,7 +98,7 @@ export function DeleteAccountSection({ vm, pagePath }: DeleteAccountSectionProps
           {vm.groups.map((group) => (
             <div key={group.product} className="flex flex-col gap-3">
               <h3 className="text-sm font-medium text-on-surface-variant">
-                {withProductNames(group.label, "inherit")}
+                {withProductNames(group.label)}
               </h3>
               <ListCard>
                 {group.blockers.map((blocker) => (
