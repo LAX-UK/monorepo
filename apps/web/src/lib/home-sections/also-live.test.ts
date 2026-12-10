@@ -186,20 +186,28 @@ describe("buildAlsoLive", () => {
       status: "draft" as const,
     };
     const atg = { sale: owned };
-    const vm = build([liveSale("lead", DAY), liveSale("a", 2 * DAY, atg)]);
-    expect(vm?.rows[0]?.pill).toBeNull();
-    expect(vm?.rows[1]?.pill).toEqual({ label: "Live on ATG", dot: true });
+    // The cover lead is drawn above the rows, so name it: the rows are the other sales.
+    const lead = ["lead"];
+    const vm = build(
+      [liveSale("lead", DAY), liveSale("plain", 2 * DAY), liveSale("a", 3 * DAY, atg)],
+      lead,
+    );
+    expect(vm?.rows.find((r) => r.id === "plain")?.pill).toBeNull();
+    expect(vm?.rows.find((r) => r.id === "a")?.pill).toEqual({ label: "Live on ATG", dot: true });
 
-    const closing = build([liveSale("lead", DAY), liveSale("a", -60_000, atg)]);
+    const closing = build([liveSale("lead", DAY), liveSale("a", -60_000, atg)], lead);
     expect(closing?.rows.find((r) => r.id === "a")?.pill).toEqual({
       label: "Closing now",
       dot: true,
     });
 
-    const closed = build([
-      liveSale("lead", DAY),
-      liveSale("a", -60_000, { sale: { ...owned, atgBiddingClosed: true } }),
-    ]);
+    const closed = build(
+      [
+        liveSale("lead", DAY),
+        liveSale("a", -60_000, { sale: { ...owned, atgBiddingClosed: true } }),
+      ],
+      lead,
+    );
     expect(closed?.rows.find((r) => r.id === "a")?.pill).toEqual({
       label: "Bidding closed",
       dot: false,
