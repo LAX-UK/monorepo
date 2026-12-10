@@ -11,7 +11,7 @@ vi.mock("@/server/application/account-identity-actions.server", () => ({
 
 const CONFIRM = {
   title: "Sign out?",
-  body: "That device will be signed out of LAX Account and LAX Bid.",
+  body: "That device will be signed out of lax account and lax bid.",
   confirmLabel: "Sign out",
   loadingLabel: "Signing out…",
 };
@@ -21,7 +21,7 @@ const current = {
   deviceLabel: "Chrome on macOS",
   deviceKind: "laptop" as const,
   activity: "Active now · United Kingdom",
-  signedIn: "Signed in Mon 9 Nov · LAX Account, LAX Bid",
+  signedIn: "Signed in Mon 9 Nov · lax account, lax bid",
   isCurrent: true,
   signOutConfirm: CONFIRM,
 };
@@ -30,7 +30,7 @@ const phone = {
   deviceLabel: "Safari on iPhone",
   deviceKind: "phone" as const,
   activity: "Last active 2 hours ago · United Kingdom",
-  signedIn: "Signed in Sun 1 Nov · LAX Shop, lax.art",
+  signedIn: "Signed in Sun 1 Nov · lax shop, lax art",
   isCurrent: false,
   signOutConfirm: CONFIRM,
 };

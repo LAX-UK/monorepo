@@ -35,7 +35,7 @@ const render = (addresses: AccountAddress[]) =>
       addresses={addresses}
       defaultRecipient="Ada"
       returnTo="/account/profile"
-      products="LAX Bid"
+      products="lax bid"
     />,
   );
 

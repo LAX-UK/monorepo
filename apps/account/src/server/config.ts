@@ -46,10 +46,10 @@ function assertOfferedProductsHaveApis(
   apis: { bidApiUrl: string | undefined; shopApiUrl: string | undefined },
 ): void {
   if (products.includes("bid") && !apis.bidApiUrl) {
-    throw new Error("LAX Bid is offered but has no API URL (LAX_BID_API_URL)");
+    throw new Error("lax bid is offered but has no API URL (LAX_BID_API_URL)");
   }
   if ((products.includes("shop") || products.includes("art")) && !apis.shopApiUrl) {
-    throw new Error("LAX Shop or lax.art is offered but has no API URL (LAX_SHOP_API_URL)");
+    throw new Error("lax shop or lax art is offered but has no API URL (LAX_SHOP_API_URL)");
   }
 }
 
@@ -72,7 +72,7 @@ const configSchema = z.object({
   shopApiUrl: z.string().url().optional(),
   /** Origins product images may be shown from; anything else is dropped. */
   mediaOrigins: z.array(z.string()),
-  /** The products live in this environment, in display order. LAX Bid is always one of them. */
+  /** The products live in this environment, in display order. lax bid is always one of them. */
   offeredProducts: z.array(z.enum(OFFERED_PRODUCT_IDS)).min(1),
 });
 
@@ -118,7 +118,7 @@ export function loadLaxAccountConfig(source: NodeJS.ProcessEnv = process.env): L
   });
   if (!parsed.success) {
     console.error(parsed.error.flatten());
-    throw new Error("Invalid LAX Account environment");
+    throw new Error("Invalid lax account environment");
   }
   return parsed.data;
 }

@@ -31,7 +31,7 @@ type AddressBookProps = {
   addresses: AccountAddress[];
   /** Pre-fills the recipient of a new address. */
   defaultRecipient: string;
-  /** The products that offer saved addresses here, as a phrase: "LAX Bid and LAX Shop". */
+  /** The products that offer saved addresses here, as a phrase: "lax bid and lax shop". */
   products: string;
   /** Where to come back to after a fresh sign-in, which changing an address may require. */
   returnTo: string;
@@ -254,7 +254,7 @@ export function AddressBook({ addresses, defaultRecipient, returnTo, products }:
           title: deleting ? `Delete ${deleting.label}?` : "Delete address?",
           body: (
             <>
-              This removes the address from your LAX account. Orders and invoices that already used
+              This removes the address from your lax account. Orders and invoices that already used
               it keep their own copy.
               {deleting?.isDefaultShipping || deleting?.isDefaultBilling
                 ? " Your oldest remaining address becomes the default instead."

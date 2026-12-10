@@ -10,7 +10,7 @@ export const ALERT_TOPIC_IDS = [
 ] as const;
 export type AlertTopicId = (typeof ALERT_TOPIC_IDS)[number];
 
-/** The products that hold alerts. LAX Shop and lax.art share Shop's API. */
+/** The products that hold alerts. lax shop and lax art share Shop's API. */
 export type AlertSourceId = "bid" | "shop";
 
 export type TopicState = { topic: AlertTopicId; emailOn: boolean };

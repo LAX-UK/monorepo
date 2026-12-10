@@ -30,7 +30,7 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Password and security · LAX Account" };
+export const metadata: Metadata = { title: "Password and security" };
 
 type SecurityPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

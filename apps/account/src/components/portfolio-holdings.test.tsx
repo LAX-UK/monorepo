@@ -62,8 +62,8 @@ describe("PortfolioHoldings", () => {
 
   it("shows product badges, status, each cost in its own currency and a document summary", () => {
     const html = render(works);
-    expect(html).toContain("LAX Bid");
-    expect(html).toContain("LAX Shop");
+    expect(html).toContain("lax bid");
+    expect(html).toContain("lax shop");
     expect(html).toContain("Awaiting payment");
     expect(html).toContain("£1,000.00");
     expect(html).toContain("€250.00");

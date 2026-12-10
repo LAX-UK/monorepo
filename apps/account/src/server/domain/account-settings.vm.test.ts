@@ -3,7 +3,7 @@ import { buildAccountLinks } from "./account-links";
 import { buildPrivacyGroups } from "./account-privacy.vm";
 
 const groupsFor = (links: Parameters<typeof buildPrivacyGroups>[0], subtitle?: string) =>
-  buildPrivacyGroups(links, "LAX Bid, LAX Shop and lax.art", subtitle);
+  buildPrivacyGroups(links, "lax bid, lax shop and lax art", subtitle);
 import {
   ACCOUNT_ROUTES,
   accountInitials,
@@ -70,12 +70,12 @@ describe("buildLaunchGroups", () => {
   it("adds payout and staff launch groups only when they have rows", () => {
     expect(buildLaunchGroups({ payoutLinks: [], staffPlatforms: [] })).toEqual([]);
     const groups = buildLaunchGroups({
-      payoutLinks: [{ label: "lax.art payouts", href: "https://lax.art/account/payouts" }],
-      staffPlatforms: [{ product: "bid", label: "LAX Bid admin", href: "https://lax.bid/admin" }],
+      payoutLinks: [{ label: "lax art payouts", href: "https://lax.art/account/payouts" }],
+      staffPlatforms: [{ product: "bid", label: "lax bid admin", href: "https://lax.bid/admin" }],
     });
     expect(groups.map((g) => g.id)).toEqual(["payouts", "lax-access"]);
     expect(groups[1]?.rows[0]).toEqual({
-      title: "LAX Bid admin",
+      title: "lax bid admin",
       subtitle: "Staff access",
       href: "https://lax.bid/admin",
     });
@@ -117,7 +117,7 @@ describe("buildPrivacyGroups", () => {
       href: "/account/privacy/download",
     });
     expect(groupsFor(withBid)[1]?.rows[0]?.subtitle).toBe(
-      "A copy of the information LAX holds about you",
+      "A copy of the information lax holds about you",
     );
   });
 
@@ -132,14 +132,14 @@ describe("buildPrivacyGroups", () => {
 
   it("tells people what deletion checks and that they can cancel", () => {
     const footer = groupsFor(withoutBid)[1]?.footer ?? "";
-    expect(footer).toMatch(/We check your LAX products first/);
+    expect(footer).toMatch(/We check your lax products first/);
     expect(footer).toMatch(/cancel for 30 days/);
   });
 });
 
 describe("privacy copy follows the offered products", () => {
   it("names only the offered products in the alerts row", () => {
-    const groups = buildPrivacyGroups(withBid, "LAX Bid");
-    expect(groups[0]?.rows[0]?.subtitle).toBe("Alerts from LAX Bid");
+    const groups = buildPrivacyGroups(withBid, "lax bid");
+    expect(groups[0]?.rows[0]?.subtitle).toBe("Alerts from lax bid");
   });
 });

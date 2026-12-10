@@ -1,3 +1,4 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import {
   LAX_STAFF_PLATFORMS_CLAIM,
   type LaxStaffPlatformsClaim,
@@ -18,7 +19,7 @@ export type AccountOverviewVm = {
    * session used an authenticator; bronze does not prove one is absent.
    */
   signedInWithAuthenticator: boolean;
-  /** LAX platforms where this person has staff access, as of this sign-in. */
+  /** lax platforms where this person has staff access, as of this sign-in. */
   staffPlatforms: LaxStaffPlatformsClaim;
 };
 
@@ -35,7 +36,7 @@ export function buildAccountOverview(
   const phone = text(claims.phone_number);
   const acr = text(claims.acr) ?? sessionAcr;
   return {
-    displayName: name ?? email ?? "Your LAX Account",
+    displayName: name ?? email ?? `Your ${LAX_PRODUCT_NAMES.account}`,
     name,
     email,
     emailVerified: claims.email_verified === true,

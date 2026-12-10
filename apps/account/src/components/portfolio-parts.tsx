@@ -4,7 +4,7 @@ import type { CurrencyTotal, LaxPortfolioItemStatus, LaxProductId } from "@aucti
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { ProductName } from "./product-name";
 
-/** Which LAX product a work or entry belongs to. The name keeps its own capitalisation. */
+/** Which lax product a work or entry belongs to. The name keeps its own capitalisation. */
 export function ProductBadge({ product }: { product: LaxProductId }) {
   // Plain coloured text, not a pill, so the product never reads as another status badge.
   return (

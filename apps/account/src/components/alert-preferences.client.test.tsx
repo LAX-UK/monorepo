@@ -11,14 +11,14 @@ const { AlertPreferences } = await import("./alert-preferences.client");
 const sections: AlertSectionVm[] = [
   {
     id: "bid",
-    label: "LAX Bid",
+    label: "lax bid",
     state: "ready",
-    unavailableMessage: "We couldn't load LAX Bid alerts. Try again.",
+    unavailableMessage: "We couldn't load lax bid alerts. Try again.",
     rows: [
       {
         topic: "bid.new_sales",
         title: "New sales",
-        description: "When LAX Bid announces a sale",
+        description: "When lax bid announces a sale",
         emailOn: true,
       },
       {
@@ -30,15 +30,15 @@ const sections: AlertSectionVm[] = [
     ],
     note: {
       text: "App alerts, quiet hours, artists and searches are in",
-      link: { href: "https://bid.test/settings/notifications", label: "LAX Bid settings" },
+      link: { href: "https://bid.test/settings/notifications", label: "lax bid settings" },
       end: ".",
     },
   },
   {
     id: "shop",
-    label: "LAX Shop",
+    label: "lax shop",
     state: "unavailable",
-    unavailableMessage: "We couldn't load LAX Shop alerts. Try again.",
+    unavailableMessage: "We couldn't load lax shop alerts. Try again.",
     rows: [],
     note: null,
   },
@@ -60,11 +60,11 @@ describe("alert preferences", () => {
     renderIt();
     expect(on("New sales")).toBe("true");
     expect(on("Artists you follow")).toBe("false");
-    expect(document.body.textContent).toContain("load LAX Shop alerts. Try again.");
+    expect(document.body.textContent).toContain("load lax shop alerts. Try again.");
     expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe(
       "/account/alerts",
     );
-    expect(screen.getByRole("link", { name: "LAX Bid settings" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "lax bid settings" }).getAttribute("href")).toBe(
       "https://bid.test/settings/notifications",
     );
   });

@@ -1,14 +1,15 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { LaxResourceId } from "@auction/identity-contracts";
 import type { LaxProductId } from "@auction/lax-ecosystem";
 
 /**
- * The product APIs that answer for a person's works and money. LAX Shop and lax.art share one
+ * The product APIs that answer for a person's works and money. lax shop and lax art share one
  * API, so one source covers both and its rows say which product they belong to.
  */
 export const PORTFOLIO_SOURCES = ["bid", "shop"] as const;
 export type PortfolioSourceId = (typeof PORTFOLIO_SOURCES)[number];
 
-/** LAX Shop and lax.art share one API, so one source covers both products. */
+/** lax shop and lax art share one API, so one source covers both products. */
 const SOURCE_PRODUCTS: Readonly<Record<PortfolioSourceId, readonly LaxProductId[]>> = {
   bid: ["bid"],
   shop: ["shop", "art"],
@@ -38,13 +39,13 @@ export const PORTFOLIO_SOURCE_DESCRIPTORS: Readonly<
   Record<PortfolioSourceId, PortfolioSourceDescriptor>
 > = {
   bid: {
-    label: "LAX Bid",
+    label: LAX_PRODUCT_NAMES.bid,
     resource: "lax-bid-api",
     portfolioPath: "/users/me/lax-portfolio",
     moneyPath: "/users/me/lax-money",
   },
   shop: {
-    label: "LAX Shop and lax.art",
+    label: `${LAX_PRODUCT_NAMES.shop} and ${LAX_PRODUCT_NAMES.art}`,
     resource: "lax-shop-api",
     portfolioPath: "/v1/me/lax-portfolio",
     moneyPath: "/v1/me/lax-money",

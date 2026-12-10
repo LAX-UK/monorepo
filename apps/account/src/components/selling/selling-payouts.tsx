@@ -5,7 +5,7 @@ import { cn } from "@auction/ui";
 import { EmptyState } from "@auction/ui/lax/empty-state";
 import { MONEY, SellingStatus, formatPence } from "./selling-parts";
 
-/** Each payout LAX has made or owes, newest first, with what was taken off. */
+/** Each payout lax has made or owes, newest first, with what was taken off. */
 export function SellingPayoutsList({ list }: { list: PayoutsListVm }) {
   return (
     <AccountSection
@@ -23,7 +23,7 @@ export function SellingPayoutsList({ list }: { list: PayoutsListVm }) {
           className={EMPTY_STATE}
           headingLevel="h3"
           title="No payouts yet"
-          description="After an edition sells and its refund period ends, LAX pays you and the payout appears here."
+          description="After an edition sells and its refund period ends, lax pays you and the payout appears here."
         />
       ) : (
         <ListCard>
@@ -40,7 +40,7 @@ export function SellingPayoutsList({ list }: { list: PayoutsListVm }) {
                     className="self-start"
                   />
                   <span className="text-xs text-on-surface-variant">
-                    Sale price {formatPence(row.grossPence)} · LAX fees {formatPence(row.feesPence)}
+                    Sale price {formatPence(row.grossPence)} · lax fees {formatPence(row.feesPence)}
                   </span>
                 </div>
                 <span
@@ -54,7 +54,7 @@ export function SellingPayoutsList({ list }: { list: PayoutsListVm }) {
         </ListCard>
       )}
       <p className="text-sm text-on-surface-variant">
-        Payouts also appear with your other LAX payments in{" "}
+        Payouts also appear with your other lax payments in{" "}
         <a
           href={PORTFOLIO_ROUTES.money}
           className="underline underline-offset-4 hover:text-on-surface"

@@ -21,7 +21,7 @@ afterEach(cleanup);
 describe("ProductName", () => {
   it("marks a product's name and adds no colour or weight", () => {
     const html = renderToStaticMarkup(<ProductName product="bid">lax bid</ProductName>);
-    expect(html).toBe('<span data-product="bid">lax bid</span>');
+    expect(html).toBe('<span data-product="bid" class="whitespace-nowrap">lax bid</span>');
   });
 
   it("keeps a caller's class", () => {
@@ -30,7 +30,7 @@ describe("ProductName", () => {
         lax art
       </ProductName>,
     );
-    expect(html).toBe('<span data-product="art" class="text-sm">lax art</span>');
+    expect(html).toBe('<span data-product="art" class="whitespace-nowrap text-sm">lax art</span>');
   });
 });
 
@@ -40,9 +40,15 @@ describe("ProductText", () => {
       <ProductText text="Shared with lax bid, lax shop and lax art." />,
     );
     expect(html).toBe(
-      'Shared with <span data-product="bid">lax bid</span>, ' +
-        '<span data-product="shop">lax shop</span> and <span data-product="art">lax art</span>.',
+      'Shared with <span data-product="bid" class="whitespace-nowrap">lax bid</span>, ' +
+        '<span data-product="shop" class="whitespace-nowrap">lax shop</span> and <span data-product="art" class="whitespace-nowrap">lax art</span>.',
     );
+  });
+
+  it('leaves the admin tools alone: "lax shop admin" is not a mention of lax shop', () => {
+    expect(
+      renderToStaticMarkup(<ProductText text="Ask a lax shop admin or a lax bid admin." />),
+    ).toBe("Ask a lax shop admin or a lax bid admin.");
   });
 
   it("leaves bare words, other cases and longer words alone", () => {

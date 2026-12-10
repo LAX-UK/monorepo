@@ -20,7 +20,7 @@ export function SignedInDevicesSection({
     <AccountSection
       id="signed-in-devices"
       title="Where you're signed in"
-      description="Each browser or device signed in to your LAX Account. Sign out any you don't recognise, then change your password."
+      description="Each browser or device signed in to your lax account. Sign out any you don't recognise, then change your password."
     >
       {section.status === "list" ? (
         <SignedInDevicesList sessions={section.sessions} returnTo={pagePath} />

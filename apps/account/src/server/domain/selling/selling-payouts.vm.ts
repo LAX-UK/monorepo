@@ -21,7 +21,7 @@ export type PayoutAccountVm = {
 };
 
 /**
- * The bank account LAX pays sales into, as one status card. Setup runs in Stripe's own forms
+ * The bank account lax pays sales into, as one status card. Setup runs in Stripe's own forms
  * inside the page; when Stripe is not configured for this environment nothing can be opened.
  */
 export function buildPayoutAccount(read: PayoutAccountRead): PayoutAccountVm {
@@ -49,7 +49,7 @@ function describeStage(status: PortalPayeeConnectStatus): Omit<PayoutAccountVm, 
       tone: "neutral",
       title: "Set up payouts",
       description:
-        "Add your details and bank account once to be paid for sales on LAX Shop and lax.art. It takes about five minutes.",
+        "Add your details and bank account once to be paid for sales on lax shop and lax art. It takes about five minutes.",
       action: { label: "Set up payouts", surface: "onboarding" },
     };
   }
@@ -61,7 +61,7 @@ function describeStage(status: PortalPayeeConnectStatus): Omit<PayoutAccountVm, 
       title: "Finish setting up payouts",
       description: status.disabledReason
         ? "Payouts are paused until a few details are updated."
-        : "A few details are still needed before LAX can pay you.",
+        : "A few details are still needed before lax can pay you.",
       action: { label: "Continue setup", surface: "onboarding" },
     };
   }
@@ -70,7 +70,7 @@ function describeStage(status: PortalPayeeConnectStatus): Omit<PayoutAccountVm, 
     statusLabel: "Ready",
     tone: "success",
     title: "Payouts are set up",
-    description: "LAX pays each sale into this bank account once its refund period has ended.",
+    description: "lax pays each sale into this bank account once its refund period has ended.",
     action: { label: "Manage bank details", surface: "management" },
   };
 }

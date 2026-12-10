@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/format-date";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { PortalArtistArtworks, PortalArtistSales } from "../../ports/selling-gateway";
 
 const SALE_STATE_LABELS: Record<string, { label: string; tone: "success" | "neutral" }> = {
@@ -8,8 +9,8 @@ const SALE_STATE_LABELS: Record<string, { label: string; tone: "success" | "neut
 };
 
 const ARTIST_SALE_CHANNELS: Record<string, string> = {
-  shop_order: "LAX Shop",
-  third_party: "Sold outside LAX",
+  shop_order: LAX_PRODUCT_NAMES.shop,
+  third_party: "Sold outside lax",
 };
 
 export type ArtistArtworkVm = {
@@ -39,7 +40,7 @@ export type ArtistPageVm = {
 
 /**
  * The artist's own works and every recorded sale of them, whoever sold it. Fees and net are
- * known only where LAX paid the artist, so the rest are left blank rather than guessed.
+ * known only where lax paid the artist, so the rest are left blank rather than guessed.
  */
 export function buildArtistPage(
   artworks: PortalArtistArtworks | null,
@@ -57,7 +58,7 @@ export function buildArtistPage(
       title: sale.artworkTitle,
       edition: sale.editionNumber != null ? `Edition ${sale.editionNumber}` : null,
       soldOn: sale.occurredAt ? formatDate(sale.occurredAt) : null,
-      channel: ARTIST_SALE_CHANNELS[sale.channel] ?? "LAX",
+      channel: ARTIST_SALE_CHANNELS[sale.channel] ?? "lax",
       salePricePence: sale.grossPence,
       feesPence: sale.feesPence,
       netPence: sale.netPence,

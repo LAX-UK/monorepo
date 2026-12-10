@@ -145,7 +145,7 @@ export function DeleteAccountSection({ vm, pagePath }: DeleteAccountSectionProps
         <section aria-labelledby="deletion-heading" className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <h2 id="deletion-heading" className={SECTION_TITLE}>
-              Delete your LAX account
+              Delete your lax account
             </h2>
             <p className="text-sm text-on-surface-variant">
               Nothing is in the way of deleting your account. Here's what happens next.

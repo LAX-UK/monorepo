@@ -10,7 +10,7 @@ const galleryUrl = typeof signInGallery === "string" ? signInGallery : signInGal
 const galleryStyle = { "--sign-in-gallery": `url("${galleryUrl}")` } as CSSProperties;
 
 /**
- * The signed-out frame LAX Account shares with the issuer's sign-in pages: the panel on the left
+ * The signed-out frame lax account shares with the issuer's sign-in pages: the panel on the left
  * (lockup and theme toggle, the content, then who provides the account), and a gallery painting
  * on the right from `lg`. Phones and tablets get the panel alone, so a form is the first thing
  * on screen and the keyboard never pushes it below a picture; the painting is a background set
