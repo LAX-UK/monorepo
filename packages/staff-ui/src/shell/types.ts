@@ -30,6 +30,8 @@ export type StaffNavGroup = {
 export type StaffProduct = {
   id: "lax-admin" | "bid-admin";
   name: string;
+  /** The name set beside the LAX mark, which already says LAX ("Admin" for LAX Admin). */
+  markName: string;
   /** What it manages, under the name in the switcher. */
   description: string;
   href: string;

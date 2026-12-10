@@ -2355,6 +2355,9 @@ importers:
 
   packages/staff-ui:
     dependencies:
+      '@auction/branding':
+        specifier: workspace:*
+        version: link:../branding
       '@auction/datetime':
         specifier: workspace:*
         version: link:../datetime

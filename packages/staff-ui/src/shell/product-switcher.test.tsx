@@ -31,7 +31,7 @@ vi.mock("@auction/ui/components/tooltip", () => ({
   TooltipContent: () => null,
 }));
 
-const { ProductSwitcher } = await import("./product-switcher.js");
+const { ProductMark, ProductSwitcher } = await import("./product-switcher.js");
 const { buildStaffProducts } = await import("./staff-products.js");
 
 const hrefs = { "bid-admin": "https://bid.example.test/admin", "lax-admin": "/" };
@@ -65,5 +65,80 @@ describe("ProductSwitcher with the tools a person can open", () => {
       "aria-current",
       "page",
     );
+  });
+});
+
+function productFor(id: "bid-admin" | "lax-admin") {
+  const products = buildStaffProducts({ current: id, accessible: [], hrefs });
+  const product = products[0];
+  if (!product) throw new Error("product missing");
+  return product;
+}
+
+describe("ProductMark in the switcher", () => {
+  it("sets Bid admin's name beside the LAX mark at 18px, in plain ink", () => {
+    const bid = productFor("bid-admin");
+    render(<ProductSwitcher current={bid} products={[bid]} />);
+
+    const name = screen.getByText("Bid admin", { selector: "[aria-hidden]" });
+    expect(name).toHaveClass("text-staff-fg");
+    expect(name.className).not.toMatch(/accent/);
+    expect(screen.getByTestId("lax-mark")).toHaveAttribute("height", "18");
+  });
+
+  it("names LAX Admin 'Admin' visibly, because the mark already says LAX, and keeps the full accessible name", () => {
+    const lax = productFor("lax-admin");
+    render(<ProductSwitcher current={lax} products={[lax]} />);
+
+    expect(screen.getByText("Admin", { selector: "[aria-hidden]" })).toBeInTheDocument();
+    expect(screen.getByText("LAX Admin")).toHaveClass("sr-only");
+  });
+
+  it("draws the strokes in the text colour, so dark mode needs no colour of its own", () => {
+    const bid = productFor("bid-admin");
+    render(<ProductSwitcher current={bid} products={[bid]} />);
+
+    const mark = screen.getByTestId("lax-mark");
+    expect(mark).toHaveClass("text-staff-fg");
+    expect(mark.querySelector("g")).toHaveAttribute("fill", "currentColor");
+  });
+
+  it("names the switcher trigger by the tool's full name", () => {
+    const products = buildStaffProducts({
+      current: "bid-admin",
+      accessible: ["lax-admin"],
+      hrefs,
+    });
+    const bid = products[0];
+    if (!bid) throw new Error("product missing");
+    render(<ProductSwitcher current={bid} products={products} />);
+
+    expect(screen.getByLabelText("Bid admin. Switch staff tool")).toBeInTheDocument();
+  });
+
+  it("shows the mark alone, 14px tall, when the rail is collapsed", () => {
+    const bid = productFor("bid-admin");
+    render(<ProductSwitcher current={bid} products={[bid]} collapsed />);
+
+    expect(screen.queryByText("Bid admin", { selector: "[aria-hidden]" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("lax-mark")).toHaveAttribute("height", "14");
+  });
+});
+
+describe("ProductMark sizes", () => {
+  it("is 15px tall on the phone bar and does not take part in the nav's fade-in", () => {
+    const bid = productFor("bid-admin");
+    const { container } = render(<ProductMark product={bid} size="bar" />);
+
+    expect(screen.getByTestId("lax-mark")).toHaveAttribute("height", "15");
+    expect(screen.getByText("Bid admin", { selector: "[aria-hidden]" })).toBeInTheDocument();
+    expect(container.querySelector("[data-staff-nav-reveal]")).toBeNull();
+  });
+
+  it("marks the sidebar's hairline and name for the fade-in", () => {
+    const bid = productFor("bid-admin");
+    const { container } = render(<ProductMark product={bid} />);
+
+    expect(container.querySelectorAll("[data-staff-nav-reveal]")).toHaveLength(2);
   });
 });

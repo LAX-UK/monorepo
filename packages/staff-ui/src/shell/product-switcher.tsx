@@ -2,7 +2,6 @@
 
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "../lib/cn.js";
-import { staffProductAccent } from "../lib/staff-layer.js";
 import {
   StaffMenu,
   StaffMenuContent,
@@ -10,20 +9,51 @@ import {
   StaffMenuLabel,
   StaffMenuTrigger,
 } from "../primitives/menu.js";
+import { LaxMark } from "./lax-mark.js";
 import type { StaffProduct } from "./types.js";
 
-/** The product's monogram tile: the accent fills it, so identity reads at a glance. */
-export function ProductMark({ product, className }: { product: StaffProduct; className?: string }) {
+/** Where the mark and name appear: each has its own mark height and name size. */
+const MARK_SIZES = {
+  sidebar: { mark: 18, name: "text-staff-sm", reveal: true },
+  rail: { mark: 14, name: null, reveal: false },
+  bar: { mark: 15, name: "text-staff-sm", reveal: false },
+} as const;
+
+export type ProductMarkSize = keyof typeof MARK_SIZES;
+
+/**
+ * The tool's identity: the plain LAX mark, a hairline, then the tool's name in plain ink. The
+ * collapsed rail shows the mark alone. Its accessible name is the tool's full name ("Bid admin"),
+ * whatever the visible words are.
+ */
+export function ProductMark({
+  product,
+  size = "sidebar",
+  className,
+}: {
+  product: StaffProduct;
+  size?: ProductMarkSize;
+  className?: string | undefined;
+}) {
+  const { mark, name, reveal } = MARK_SIZES[size];
+  // The sidebar's words fade in when the nav widens; the phone bar's never do.
+  const revealAttr = reveal ? { "data-staff-nav-reveal": "" } : {};
   return (
-    <span
-      aria-hidden
-      data-staff-product={staffProductAccent(product.id)}
-      className={cn(
-        "flex size-6 shrink-0 items-center justify-center rounded-staff-xs bg-staff-accent font-staff-display text-staff-2xs font-bold text-staff-on-ink",
-        className,
-      )}
-    >
-      {product.id === "bid-admin" ? "B" : "L"}
+    <span className={cn("flex min-w-0 items-center gap-2.5", className)}>
+      <span className="sr-only">{product.name}</span>
+      <LaxMark height={mark} />
+      {name ? (
+        <>
+          <span aria-hidden {...revealAttr} className="h-4 w-px shrink-0 bg-staff-line" />
+          <span
+            aria-hidden
+            {...revealAttr}
+            className={cn("min-w-0 truncate font-staff-display font-semibold text-staff-fg", name)}
+          >
+            {product.markName}
+          </span>
+        </>
+      ) : null}
     </span>
   );
 }
@@ -43,17 +73,11 @@ export function ProductSwitcher({
   collapsed?: boolean;
 }) {
   const label = (
-    <>
-      <ProductMark product={current} />
-      {collapsed ? null : (
-        <span
-          data-staff-nav-reveal=""
-          className="min-w-0 flex-1 truncate text-left font-staff-display text-staff-sm font-semibold text-staff-fg"
-        >
-          {current.name}
-        </span>
-      )}
-    </>
+    <ProductMark
+      product={current}
+      size={collapsed ? "rail" : "sidebar"}
+      className={collapsed ? undefined : "flex-1"}
+    />
   );
   if (products.length <= 1) {
     return (
@@ -93,9 +117,8 @@ export function ProductSwitcher({
           return (
             <StaffMenuItem key={product.id} asChild className="items-start py-2">
               <a href={product.href} {...(active ? { "aria-current": "page" as const } : {})}>
-                <ProductMark product={product} className="mt-0.5" />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-medium text-staff-fg">{product.name}</span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <ProductMark product={product} />
                   <span className="text-staff-xs text-staff-muted">{product.description}</span>
                 </span>
                 {active ? <Check aria-hidden className="mt-0.5 text-staff-fg" /> : null}
