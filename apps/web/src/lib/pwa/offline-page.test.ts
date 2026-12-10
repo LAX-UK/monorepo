@@ -43,11 +43,11 @@ describe("the offline page", () => {
   it("is a British English page with one main, the title, the sentence and Try again", () => {
     const doc = parse(renderOfflinePage());
     expect(doc.documentElement.getAttribute("lang")).toBe("en-GB");
-    expect(doc.title).toBe("You’re offline · LAX Bid");
+    expect(doc.title).toBe("You’re offline · lax bid");
     expect(doc.querySelectorAll("main")).toHaveLength(1);
     expect(doc.querySelector("main h1")?.textContent).toBe(OFFLINE_PAGE_COPY.title);
     expect(doc.querySelector("main p")?.textContent).toBe(
-      "LAX Bid needs a connection to show this page. Check yours, then try again.",
+      "lax bid needs a connection to show this page. Check yours, then try again.",
     );
     // An empty href is the address the page stands in for, so Try again reloads it without script.
     const retry = doc.querySelector("main a");
