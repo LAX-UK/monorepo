@@ -6,7 +6,7 @@ import { toggleSaleFollow } from "@/lib/data/http/sale-follow.client";
 import { Button, type ButtonProps } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Bell, BellRing } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 type Props = {
   saleId: string;
@@ -25,7 +25,8 @@ type Props = {
 
 /**
  * Follow a sale to hear when it opens or closes. The bell is plain while a reminder is off and
- * rings once it is on; a visitor's reminder is never on, so a visitor sees the plain bell.
+ * rings once it is on; a visitor's reminder is never on, so a visitor sees the plain bell. It
+ * starts from `initialFollowing`: a page that learns the answer later remounts it with a `key`.
  */
 export function SaleroomFollowToggle({
   saleId,
@@ -38,10 +39,6 @@ export function SaleroomFollowToggle({
   names,
 }: Props) {
   const [following, setFollowing] = useState(initialFollowing);
-  // The page is rendered signed out and learns who is looking afterwards (`/api/sales/:id/me`).
-  useEffect(() => {
-    setFollowing(initialFollowing);
-  }, [initialFollowing]);
   const [busy, setBusy] = useState(false);
 
   // The button ignores presses while it is busy, so a repeat press never reaches here.
