@@ -541,7 +541,7 @@ describe("the LAX listing check", () => {
   it("counts the writes that stopped, in the singular and the plural", () => {
     expect(failedDeliveriesNote(0)).toBeNull();
     expect(failedDeliveriesNote(1)).toBe(
-      "1 update to Zoho stopped after its retries. It is waiting in Failed jobs in lax bid admin.",
+      "1 update to Zoho stopped after its retries. It is waiting in Failed jobs in Bid admin.",
     );
     expect(failedDeliveriesNote(3)).toContain("3 updates to Zoho stopped after their retries.");
   });

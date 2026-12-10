@@ -126,7 +126,7 @@ describe("Sync health tab", () => {
   it("draws no Failed jobs link when Bid admin is not reachable for this person", () => {
     view(HEALTHY, null);
     expect(screen.queryByRole("link", { name: /Failed for good/ })).toBeNull();
-    expect(screen.getByText("Waiting in Failed jobs in lax bid admin")).toBeTruthy();
+    expect(screen.getByText("Waiting in Failed jobs in Bid admin")).toBeTruthy();
   });
 
   it("says a failing token is why nothing syncs, as an alert", () => {

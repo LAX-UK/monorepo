@@ -481,7 +481,7 @@ export function failedDeliveriesNote(count: number): string | null {
   if (count === 0) return null;
   const updates = count === 1 ? "1 update to Zoho" : `${count} updates to Zoho`;
   const they = count === 1 ? "It is" : "They are";
-  return `${updates} stopped after ${count === 1 ? "its" : "their"} retries. ${they} waiting in Failed jobs in lax bid admin.`;
+  return `${updates} stopped after ${count === 1 ? "its" : "their"} retries. ${they} waiting in Failed jobs in Bid admin.`;
 }
 
 // ---------------------------------------------------------------------------------------------

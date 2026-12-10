@@ -325,7 +325,7 @@ export function createShopApiApp(options: CreateShopApiAppOptions) {
   void app.register(swagger, {
     openapi: {
       info: {
-        title: "LAX Shop API",
+        title: "lax shop API",
         version: "1.0.0",
       },
       servers: [{ url: options.deps.env.SHOP_API_PUBLIC_BASE_URL }],
