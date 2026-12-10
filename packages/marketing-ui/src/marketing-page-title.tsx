@@ -25,11 +25,11 @@ type MarketingPageTitleContent = {
   title: string;
   /** Where the page sits (e.g. Home / Sell). A slot: the page composes its own trail. */
   breadcrumb?: ReactNode;
-  eyebrow?: string | null;
-  subtitle?: string | null;
-  chip?: MarketingPageTitleChip | null;
+  eyebrow?: string | null | undefined;
+  subtitle?: string | null | undefined;
+  chip?: MarketingPageTitleChip | null | undefined;
   /** Byline or facts, one line each (e.g. "Exhibition · 18 Aug – 27 Aug 2026"). */
-  meta?: readonly string[];
+  meta?: readonly string[] | undefined;
   /**
    * Controls under the text (e.g. a Follow button or links). On a picture they inherit the
    * band's colour; give kit buttons `TITLE_ACTION_CLASS` so they read on every look.
@@ -39,8 +39,8 @@ type MarketingPageTitleContent = {
    * `compact` trims the plain band's air for short pages (a title and at most one line); the
    * picture looks keep their height.
    */
-  density?: "standard" | "compact";
-  className?: string;
+  density?: "standard" | "compact" | undefined;
+  className?: string | undefined;
 };
 
 type TitleImageSource = {
