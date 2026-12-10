@@ -217,7 +217,7 @@ describe("format by platform", () => {
     expect(vm.steps.map((step) => step.title)).toEqual([
       "Sign in",
       "Register for this sale",
-      "Bid there",
+      "Bid there.",
     ]);
   });
 
