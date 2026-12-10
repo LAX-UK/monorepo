@@ -4,6 +4,7 @@ import type { AlsoLiveRow } from "@/lib/home-sections/also-live";
 import { liveCardMayOfferAction } from "@/lib/home-sections/live-card-action";
 import { CardLinkCue, CardLinkRaised } from "@auction/marketing-ui/card-link";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { cn } from "@auction/ui/lib/utils";
 import { HomeLiveCardAction } from "./home-live-card-action";
 import { HomeLiveCloseLine } from "./home-live-close-line";
 import { HomeSaleRow } from "./home-sale-row";
@@ -37,7 +38,7 @@ export function HomeAlsoLiveRow({ row, signedIn, canParticipate }: Props) {
         <>
           <p className={LINE}>{row.meta}</p>
           {close || roomLine ? (
-            <p className={`${LINE} flex min-w-0`}>
+            <p className={cn(LINE, "flex min-w-0")}>
               {close ? (
                 <HomeLiveCloseLine close={close} wrap />
               ) : (

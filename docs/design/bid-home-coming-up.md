@@ -1,6 +1,6 @@
 # Bid home: Coming up
 
-Status: proposed, awaiting approval (CU1–CU12, Q1–Q4).
+Status: approved 10 Dec 2026 (CU1–CU12, Q1–Q4 as recommended).
 
 Coming up on the Bid home page lists the next sales. Today it is a divider list with a large date column, four small letterboxed thumbnails and a "+N" tile, and a large Remind me button at the far right of every row. This proposal turns each sale into the compact sale row that "Also live" already uses: the sale's cover picture, one date line, the title, how the sale is held, and a quiet Remind me inside the row.
 

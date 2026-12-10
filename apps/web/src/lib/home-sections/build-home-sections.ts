@@ -171,13 +171,17 @@ const comingUp: Builder<"comingUp"> = (source) =>
   });
 
 /**
- * The lots the lots section and the Coming up strips show: the Departments tiles must not repeat
- * their pictures.
+ * The lots the page has placed (the lots sections, the Coming up strips, the Also live pictures):
+ * the Departments tiles must not repeat their pictures.
  */
 function shownLotIds(source: HomeSectionsSource): ReadonlySet<string> {
   const rows = source.state.sections.includes("comingUp") ? (comingUp(source)?.rows ?? []) : [];
   const stripIds = rows.flatMap((row) => row.strip?.lots.map((lot) => lot.id) ?? []);
-  return new Set([...stripIds, ...source.placed.rail.map((lot) => lot.id)]);
+  return new Set([
+    ...stripIds,
+    ...source.placed.rail.map((lot) => lot.id),
+    ...(source.claimedLotIds ?? []),
+  ]);
 }
 
 const departments: Builder<"departments"> = (source) => {

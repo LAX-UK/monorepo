@@ -16,7 +16,7 @@ describe("HomeAlsoLiveRow", () => {
     href: "/sales/winter",
     title: "Winter Evening Sale",
     meta: "Online and in the room · 12 lots",
-    picture: { kind: "cover", src: "/c.jpg", focal: { x: 0.25, y: 0.75 } },
+    picture: { kind: "cover", src: "/c.jpg", focal: { x: 0.25, y: 0.75 }, aspect: 1.5 },
     close: {
       text: "Closes in 2 days",
       icon: "clock" as const,
@@ -74,6 +74,22 @@ describe("HomeAlsoLiveRow", () => {
     expect(img).not.toHaveClass("object-contain");
     expect(img.style.objectPosition).toBe("25% 75%");
     expect(container.querySelector(".lax-card-media")).toHaveClass("aspect-[4/5]");
+  });
+
+  it("asks for a cover as wide as the frame is tall times its shape", () => {
+    const { container } = renderRow();
+    const img = container.querySelector("img") as HTMLImageElement;
+    expect(img.getAttribute("sizes")).toBe(
+      "(min-width: 1024px) max(120px, calc(150px * 1.5)), (min-width: 768px) max(96px, calc(120px * 1.5)), max(76px, calc(95px * 1.5))",
+    );
+  });
+
+  it("keeps the frame width for a lead lot, which is shown whole", () => {
+    const { container } = renderRow({ picture: { kind: "lot", src: "/l.jpg", lotId: "l1" } });
+    const img = container.querySelector("img") as HTMLImageElement;
+    expect(img.getAttribute("sizes")).toBe(
+      "(min-width: 1024px) 120px, (min-width: 768px) 96px, 76px",
+    );
   });
 
   it("shows a lead lot whole on the mat", () => {

@@ -5,7 +5,7 @@ import { deliveryLine } from "@/lib/home-sections/coming-up";
 import { homeInRoomLine } from "@/lib/home-sections/in-room-line";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import type { LiveCardBidding } from "@/lib/home-sections/live-card-action";
-import { type SalePicture, pickSalePicture } from "@/lib/home-sections/sale-picture";
+import { type SalePicture, pickSalePicture, saleRowCover } from "@/lib/home-sections/sale-picture";
 import type { HomeLink } from "@/lib/home-sections/types";
 import { formatSaleLotsLabel } from "@/lib/sale-list-row";
 import { salePath } from "@/lib/seo/url";
@@ -78,6 +78,14 @@ export function alsoLiveShows(
   return otherLiveSaleIds(state, loaded, coverSaleIds).length > 0;
 }
 
+/** What the rest of the page has already placed, which the section must not repeat. */
+export type AlsoLiveScope = {
+  /** The sales the cover shows; they are not rows. */
+  coverSaleIds: readonly string[];
+  /** Lots already placed on the page; a row's lead-lot picture is never one of them. */
+  claimed: ReadonlySet<string>;
+};
+
 /**
  * The "Also live" section for two or more live sales: a compact row for each live sale the cover
  * does not show, soonest close first, at most two. The rows hold no lots (the lots section carries
@@ -89,8 +97,7 @@ export function buildAlsoLive(
   state: LiveState,
   loaded: readonly HangSale[],
   now: Date,
-  coverSaleIds: readonly string[],
-  claimed: ReadonlySet<string> = new Set(),
+  { coverSaleIds, claimed }: AlsoLiveScope,
 ): AlsoLiveVM | null {
   const others = otherLiveSaleIds(state, loaded, coverSaleIds);
   if (others.length === 0) return null;
@@ -99,7 +106,6 @@ export function buildAlsoLive(
     const entry = byId.get(id);
     if (!entry) return [];
     const sale = atgDisplaySale(entry.sale, now);
-    const cover = sale.coverSlotAssets?.default;
     const typeLabel = deliveryLine(sale);
     const bidding = biddingOf(sale);
     const inRoomOnly = bidding.kind === "in-room";
@@ -111,7 +117,7 @@ export function buildAlsoLive(
         meta:
           entry.lotCount > 0 ? `${typeLabel} · ${formatSaleLotsLabel(entry.lotCount)}` : typeLabel,
         picture: pickSalePicture({
-          cover: cover ? { src: cover.src, alt: cover.alt, focal: cover.focal } : null,
+          cover: saleRowCover(sale),
           lots: entry.lots,
           featuredLotIds: sale.featuredLotIds,
           claimed,

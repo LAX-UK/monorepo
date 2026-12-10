@@ -2,7 +2,7 @@ import { hangLot } from "@/lib/hang/hang-fixtures";
 import { describe, expect, it } from "vitest";
 import { lotIdsOf, pickSalePicture } from "./sale-picture";
 
-const cover = { src: "/cover.jpg", alt: "", focal: { x: 0.3, y: 0.6 } };
+const cover = { src: "/cover.jpg", alt: "", focal: { x: 0.3, y: 0.6 }, aspect: 1.6 };
 const lots = [
   hangLot({ id: "l1", lotNumber: 1, images: ["/l1.jpg"] }),
   hangLot({ id: "l2", lotNumber: 2, images: ["/l2.jpg"] }),
@@ -16,6 +16,7 @@ describe("pickSalePicture", () => {
       kind: "cover",
       src: "/cover.jpg",
       focal: { x: 0.3, y: 0.6 },
+      aspect: 1.6,
     });
   });
 
@@ -46,7 +47,7 @@ describe("lotIdsOf", () => {
     expect(
       lotIdsOf([
         { kind: "lot", src: "/a.jpg", lotId: "a" },
-        { kind: "cover", src: "/c.jpg", focal: { x: 0.5, y: 0.5 } },
+        { kind: "cover", src: "/c.jpg", focal: { x: 0.5, y: 0.5 }, aspect: 1 },
         { kind: "none" },
       ]),
     ).toEqual(["a"]);

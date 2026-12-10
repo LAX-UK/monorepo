@@ -1,7 +1,7 @@
 import { hangLotPhoto } from "@/lib/hang/hang-lot";
 import type { HomeCardImage } from "@/lib/home-sections/types";
 import { pickCoverLeadLot } from "@/lib/marketing-cover/cover-lead-lot";
-import type { Lot } from "@auction/types";
+import type { Lot, Sale } from "@auction/types";
 
 /**
  * The picture a sale row shows, by the one rule for sale pictures: the sale's cover, else the
@@ -9,7 +9,7 @@ import type { Lot } from "@auction/types";
  */
 export type SalePicture =
   /** Staff's cover: it fills the frame and keeps its focal point in view. */
-  | { kind: "cover"; src: string; focal: HomeCardImage["focal"] }
+  | { kind: "cover"; src: string; focal: HomeCardImage["focal"]; aspect: number }
   /** A lot's photograph: shown whole on the mat, as a lot card shows a work. */
   | { kind: "lot"; src: string; lotId: string }
   | { kind: "none" };
@@ -24,6 +24,21 @@ type SalePictureSource = {
   claimed: ReadonlySet<string>;
 };
 
+/**
+ * The cover a compact row draws: the portrait-ish phone slot when staff set one (the row's frame
+ * is 4:5), else the default slot. `null` when the sale has no cover.
+ */
+export function saleRowCover(sale: Pick<Sale, "coverSlotAssets">): HomeCardImage | null {
+  const asset = sale.coverSlotAssets?.phone ?? sale.coverSlotAssets?.default;
+  if (!asset) return null;
+  return {
+    src: asset.src,
+    alt: asset.alt,
+    focal: asset.focal,
+    aspect: asset.width / asset.height,
+  };
+}
+
 /** The cover, else the lead lot among the lots the page left free, else none. */
 export function pickSalePicture({
   cover,
@@ -31,7 +46,7 @@ export function pickSalePicture({
   featuredLotIds = [],
   claimed,
 }: SalePictureSource): SalePicture {
-  if (cover) return { kind: "cover", src: cover.src, focal: cover.focal };
+  if (cover) return { kind: "cover", src: cover.src, focal: cover.focal, aspect: cover.aspect };
   const lead = pickCoverLeadLot(
     lots.filter((lot) => !claimed.has(lot.id)),
     featuredLotIds,

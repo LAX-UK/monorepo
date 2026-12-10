@@ -62,9 +62,13 @@ const ids = (sales: HangSale[]) =>
     .map((s) => s.sale)
     .sort((a, b) => a.endTime.getTime() - b.endTime.getTime())
     .map((s) => s.id);
+const scope = (coverSaleIds: string[]) => ({ coverSaleIds, claimed: new Set<string>() });
 /** The soonest-closing sale leads the cover, as the home state picks it. */
 const build = (sales: HangSale[], cover: string[] = [ids(sales)[0] ?? ""]) =>
-  buildAlsoLive({ liveSaleIds: ids(sales) }, sales, NOW, cover);
+  buildAlsoLive({ liveSaleIds: ids(sales) }, sales, NOW, {
+    coverSaleIds: cover,
+    claimed: new Set(),
+  });
 const live = (n: number) =>
   Array.from({ length: n }, (_, i) => liveSale(`s${i + 1}`, (i + 1) * DAY));
 
@@ -174,14 +178,14 @@ describe("buildAlsoLive", () => {
   it("draws rows only for sales that loaded, and still links to the live sale it could not draw", () => {
     const sales = live(4);
     const loaded = sales.filter((entry) => entry.sale.id !== "s2");
-    const vm = buildAlsoLive({ liveSaleIds: ids(sales) }, loaded, NOW, ["s1"]);
+    const vm = buildAlsoLive({ liveSaleIds: ids(sales) }, loaded, NOW, scope(["s1"]));
     expect(vm?.rows.map((r) => r.id)).toEqual(["s3", "s4"]);
     expect(vm?.allLive?.label).toBe("All live sales (4)");
   });
 
   it("links to all live sales when only the first few were read", () => {
     const sales = live(3);
-    const vm = buildAlsoLive({ liveSaleIds: ["s1", "s2", "s3", "s4"] }, sales, NOW, ["s1"]);
+    const vm = buildAlsoLive({ liveSaleIds: ["s1", "s2", "s3", "s4"] }, sales, NOW, scope(["s1"]));
     expect(vm?.rows.map((r) => r.id)).toEqual(["s2", "s3"]);
     expect(vm?.allLive?.label).toBe("All live sales (4)");
   });
@@ -192,6 +196,35 @@ describe("buildAlsoLive", () => {
       kind: "cover",
       src: "/c-s2.jpg",
       focal: { x: 0.5, y: 0.5 },
+      aspect: 1.5,
+    });
+  });
+
+  it("prefers the phone cover, which suits the 4:5 frame, over the default", () => {
+    const phone = {
+      src: "/phone.jpg",
+      width: 800,
+      height: 1000,
+      focal: { x: 0.4, y: 0.4 },
+      zoom: 1,
+      alt: "",
+      side: "left" as const,
+      analysisStatus: "ready" as const,
+      colours: null,
+      scrim: {},
+    };
+    const withPhone = liveSale("b", 2 * DAY);
+    const slots = withPhone.sale.coverSlotAssets;
+    withPhone.sale = {
+      ...withPhone.sale,
+      coverSlotAssets: { ...slots, phone },
+    };
+    const vm = build([liveSale("a", DAY), withPhone]);
+    expect(vm?.rows[0]?.picture).toEqual({
+      kind: "cover",
+      src: "/phone.jpg",
+      focal: { x: 0.4, y: 0.4 },
+      aspect: 0.8,
     });
   });
 
@@ -205,16 +238,19 @@ describe("buildAlsoLive", () => {
   it("never takes a lead lot the page has already placed", () => {
     const sales = [liveSale("a", DAY), liveSale("b", 2 * DAY, { cover: false })];
     const state = { liveSaleIds: ids(sales) };
-    const first = buildAlsoLive(state, sales, NOW, ["a"])?.rows[0]?.picture;
+    const first = buildAlsoLive(state, sales, NOW, scope(["a"]))?.rows[0]?.picture;
     if (first?.kind !== "lot") throw new Error("expected a lead lot");
     const claimed = new Set([first.lotId]);
-    const second = buildAlsoLive(state, sales, NOW, ["a"], claimed)?.rows[0]?.picture;
+    const second = buildAlsoLive(state, sales, NOW, { coverSaleIds: ["a"], claimed })?.rows[0]
+      ?.picture;
     expect(second?.kind).toBe("lot");
     expect(second?.kind === "lot" ? second.lotId : first.lotId).not.toBe(first.lotId);
   });
 
   it("is absent when the other live sale did not load", () => {
-    expect(buildAlsoLive({ liveSaleIds: ["a", "b"] }, [liveSale("a", DAY)], NOW, ["a"])).toBeNull();
+    expect(
+      buildAlsoLive({ liveSaleIds: ["a", "b"] }, [liveSale("a", DAY)], NOW, scope(["a"])),
+    ).toBeNull();
   });
 });
 
@@ -222,7 +258,7 @@ describe("every live sale on the cover", () => {
   it("draws no Also live, so the hang is drawn", () => {
     const sales = live(2);
     const state = { liveSaleIds: ["s1", "s2"] };
-    expect(buildAlsoLive(state, sales, NOW, ["s1", "s2"])).toBeNull();
+    expect(buildAlsoLive(state, sales, NOW, scope(["s1", "s2"]))).toBeNull();
     expect(alsoLiveShows(state, sales, ["s1", "s2"])).toBe(false);
   });
 });
@@ -252,7 +288,7 @@ describe("alsoLiveShows", () => {
     ]) {
       const state = { liveSaleIds: liveIds };
       expect(alsoLiveShows(state, sales, ["s1"])).toBe(
-        buildAlsoLive(state, sales, NOW, ["s1"]) !== null,
+        buildAlsoLive(state, sales, NOW, scope(["s1"])) !== null,
       );
     }
   });

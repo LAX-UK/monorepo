@@ -194,7 +194,10 @@ export async function buildHomeComposition(now: Date): Promise<HomeComposition> 
   const hang = buildHomeHang(hangPlan, allocated.hang, now);
   const placedLotIds = claimedLotIds(allocated, cover.lots);
   // Read after the lots sections, so a row's lead-lot picture is never a lot already shown.
-  const alsoLive = buildAlsoLive(homeState, loaded, now, coverIds, placedLotIds);
+  const alsoLive = buildAlsoLive(homeState, loaded, now, {
+    coverSaleIds: coverIds,
+    claimed: placedLotIds,
+  });
 
   const artistNames = await cachedResolveArtistNames([
     ...allocated.rail.map((lot) => lot.artistId),
