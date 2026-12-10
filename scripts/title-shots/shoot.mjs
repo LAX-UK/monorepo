@@ -1,0 +1,82 @@
+// Temporary review screenshots. Usage: node shoot.mjs <art|bid> <baseUrl> <outDir> <app dir>
+import { mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const [mode, base, out, appDir] = process.argv.slice(2);
+const require = createRequire(path.resolve(appDir, "package.json"));
+const { chromium } = require("@playwright/test");
+mkdirSync(out, { recursive: true });
+
+const VIEWPORTS = { 1440: { width: 1440, height: 900 }, 375: { width: 375, height: 812 } };
+const SCHEMES = ["light", "dark"];
+
+// Bid's display tokens before this change, injected unlayered so they win over the shared ones.
+const OLD_BID_TOKENS =
+  ":root{--text-display-lg:clamp(2.25rem,4vw + 1rem,3.75rem);--text-display-md:clamp(1.75rem,2vw + 1rem,2.5rem);--text-title-section:2.5rem}";
+
+const browser = await chromium.launch();
+
+async function shoot(name, url, { vp, scheme, full = false, css, clip }) {
+  const ctx = await browser.newContext({
+    viewport: VIEWPORTS[vp],
+    colorScheme: scheme,
+    reducedMotion: "reduce",
+  });
+  const page = await ctx.newPage();
+  await page.addInitScript((s) => {
+    try {
+      localStorage.setItem("theme", s);
+      localStorage.setItem("lax-theme", s);
+    } catch {}
+  }, scheme);
+  await page.goto(`${base}${url}`, { waitUntil: "load" });
+  if (scheme === "dark") {
+    await page.evaluate(() => {
+      document.documentElement.classList.add("dark");
+      document.documentElement.style.colorScheme = "dark";
+    });
+  }
+  if (css) await page.addStyleTag({ content: css });
+  await page.waitForTimeout(1500);
+  await page.screenshot({
+    path: path.join(out, `${name}-${vp}-${scheme}.png`),
+    fullPage: full,
+    ...(clip ? { clip } : {}),
+  });
+  await ctx.close();
+}
+
+if (mode === "art") {
+  for (const vp of Object.keys(VIEWPORTS)) {
+    for (const scheme of SCHEMES) {
+      await shoot("paintings-old", "/dev/title-compare?which=old", { vp, scheme });
+      await shoot("paintings-new", "/dev/title-compare?which=new", { vp, scheme });
+      await shoot("looks", "/dev/title-compare?which=looks", { vp, scheme, full: true });
+    }
+  }
+} else {
+  const pages = {
+    home: "/",
+    sales: "/sales",
+    results: "/results",
+    artists: "/artists",
+    buy: "/buy",
+    sell: "/sell",
+  };
+  for (const vp of Object.keys(VIEWPORTS)) {
+    for (const scheme of SCHEMES) {
+      await shoot("looks", "/title-looks-demo", { vp, scheme, full: true });
+    }
+    for (const [name, url] of Object.entries(pages)) {
+      await shoot(`bid-${name}-after`, url, { vp, scheme: "light", full: true });
+      await shoot(`bid-${name}-before`, url, {
+        vp,
+        scheme: "light",
+        full: true,
+        css: OLD_BID_TOKENS,
+      });
+    }
+  }
+}
+await browser.close();
