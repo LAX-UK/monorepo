@@ -34,7 +34,12 @@ function loadWorker({
   };
   const caches = {
     open: vi.fn(async () => cache),
-    keys: vi.fn(async () => ["lax-bid-offline-v0", "lax-bid-offline-v1", "other-cache"]),
+    keys: vi.fn(async () => [
+      "lax-bid-offline-v0",
+      "lax-bid-offline-v1",
+      "lax-bid-offline-v2",
+      "other-cache",
+    ]),
     delete: vi.fn(async () => true),
   };
   const enable = vi.fn(async () => undefined);
@@ -145,8 +150,9 @@ describe("Bid service worker offline fallback", () => {
     const waits: Promise<unknown>[] = [];
     listeners.get("activate")?.({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
     await Promise.all(waits);
-    expect(caches.delete).toHaveBeenCalledTimes(1);
+    expect(caches.delete).toHaveBeenCalledTimes(2);
     expect(caches.delete).toHaveBeenCalledWith("lax-bid-offline-v0");
+    expect(caches.delete).toHaveBeenCalledWith("lax-bid-offline-v1");
     expect(enable).toHaveBeenCalled();
   });
 

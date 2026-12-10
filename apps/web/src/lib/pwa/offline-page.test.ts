@@ -60,6 +60,7 @@ describe("the offline page", () => {
     const svg = parse(renderOfflinePage()).querySelector("svg");
     expect(svg?.getAttribute("aria-hidden")).toBe("true");
     expect(svg?.getAttribute("viewBox")).toBe(BID_MARK.viewBox);
+    expect(svg?.getAttribute("width")).toBe("60");
     expect(svg?.querySelectorAll("path")).toHaveLength(BID_MARK.ink.length + BID_MARK.mist.length);
   });
 
