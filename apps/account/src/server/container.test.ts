@@ -21,7 +21,20 @@ describe("the Account container", () => {
     expect(container.offered).toEqual({ products: ["bid"], sources: ["bid"] });
   });
 
-  it("offers Shop and lax.art together when the setting names them", () => {
+  it("resolves the links to the offered products with them, once", () => {
+    const container = createLaxAccountContainer(
+      loadLaxAccountConfig(
+        env({
+          LAX_ACCOUNT_OFFERED_PRODUCTS: "bid",
+          LAX_BID_PUBLIC_URL: "https://bid.example.test",
+          LAX_SHOP_PUBLIC_URL: "https://shop.example.test",
+        }),
+      ),
+    );
+    expect(container.productHrefs).toEqual({ bid: "https://bid.example.test" });
+  });
+
+  it("offers Shop and lax art together when the setting names them", () => {
     const container = createLaxAccountContainer(
       loadLaxAccountConfig(env({ LAX_ACCOUNT_OFFERED_PRODUCTS: "bid,shop,art" })),
     );

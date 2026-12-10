@@ -243,7 +243,7 @@ describe("the selling band and the results band", () => {
   });
 });
 
-describe("buildHomeSections: Coming up strips", () => {
+describe("buildHomeSections: Coming up pictures", () => {
   const live = hangSale({ id: "live", status: "active" });
   const next = hangSale({
     id: "next",
@@ -261,7 +261,7 @@ describe("buildHomeSections: Coming up strips", () => {
       }),
     );
 
-  it("draws a card's strip from the lots read for it, leaving out lots the page placed", () => {
+  it("draws a row's picture from the lots read for it, leaving out lots the page placed", () => {
     const railLots = lotsOf("live", 4);
     const input = source({
       sales: [live, next],
@@ -270,65 +270,23 @@ describe("buildHomeSections: Coming up strips", () => {
       claimedLotIds: new Set(["next0"]),
       comingUpLots: new Map([["next", lotsOf("next", 5)]]),
     });
-    const strip = buildHomeSections(input).comingUp?.rows[0]?.strip;
-    expect(strip?.lots.map((lot) => lot.id)).toEqual(["next1", "next2", "next3", "next4"]);
+    expect(buildHomeSections(input).comingUp?.rows[0]?.picture).toMatchObject({
+      kind: "lot",
+      lotId: "next1",
+    });
   });
 
-  it("shows no strip when the page placed so many lots that fewer than four remain", () => {
+  it("draws the placeholder when the page placed every lot read for the sale", () => {
     const input = source({
       sales: [live, next],
-      claimedLotIds: new Set(["next0", "next1"]),
+      claimedLotIds: new Set(["next0", "next1", "next2", "next3", "next4"]),
       comingUpLots: new Map([["next", lotsOf("next", 5)]]),
     });
-    expect(buildHomeSections(input).comingUp?.rows[0]?.strip).toBeNull();
-  });
-
-  it("caps a strip by the lots' departments, read from the page's categories", () => {
-    const category = (slug: string) => ({
-      id: `id-${slug}`,
-      name: slug,
-      slug,
-      description: null,
-      archived: false,
-      sortOrder: 0,
-      parentId: null,
-      heroImageKey: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-    const lot = (n: number, categoryIds: string[], low: string) =>
-      hangLot({
-        id: `next${n}`,
-        saleId: "next",
-        lotNumber: n,
-        status: "scheduled",
-        categoryId: categoryIds[0] as string,
-        categoryIds,
-        marketingDetails: { estimate: { low, high: "99999", currency: "GBP" } },
-      });
-    // Three paintings whose first category is a style, then lower-ranked lots of other departments.
-    // A calendar row shows four pictures: the third painting must not be one of them.
-    const lots = [
-      lot(1, ["id-impressionism", "id-paintings"], "9000"),
-      lot(2, ["id-old-masters", "id-paintings"], "8000"),
-      lot(3, ["id-modern", "id-paintings"], "7000"),
-      lot(4, ["id-watches-clocks"], "100"),
-      lot(5, ["id-motor-cars"], "50"),
-      lot(6, ["id-jewellery"], "10"),
-    ];
-    const input = source({
-      sales: [live, next],
-      comingUpLots: new Map([["next", lots]]),
-      categories: ["paintings", "watches-clocks", "motor-cars", "jewellery", "impressionism"].map(
-        category,
-      ),
-    });
-    const strip = buildHomeSections(input).comingUp?.rows[0]?.strip;
-    expect(strip?.lots.map((l) => l.id)).toEqual(["next1", "next2", "next4", "next5"]);
+    expect(buildHomeSections(input).comingUp?.rows[0]?.picture).toEqual({ kind: "none" });
   });
 });
 
-describe("buildHomeSections: Departments and the Coming up strips", () => {
+describe("buildHomeSections: Departments and the Coming up pictures", () => {
   const next = hangSale({
     id: "next",
     status: "scheduled",
@@ -358,18 +316,23 @@ describe("buildHomeSections: Departments and the Coming up strips", () => {
       ...over,
     });
 
-  it("does not repeat a strip's lot as a department's picture", () => {
-    const strip = [lot(1, "id-paintings"), lot(2, "id-drawings"), lot(3, "id-prints"), lot(4, "x")];
+  it("does not repeat a Coming up picture's lot as a department's picture", () => {
+    const rowLots = [
+      lot(1, "id-paintings"),
+      lot(2, "id-drawings"),
+      lot(3, "id-prints"),
+      lot(4, "x"),
+    ];
     // The sale's lots were read for the page, so the departments can see them: the paintings tile
-    // has no staff picture, and its only lot is on the strip a few hundred pixels above.
+    // has no staff picture, and its only lot is the picture of the row above.
     const spare = lot(9, "id-paintings", {
       images: ["/img/spare.jpg"],
       endTime: new Date("2020-01-01T00:00:00.000Z"),
     });
     const input = source({
       sales: [hangSale({ id: "live", status: "active" }), next],
-      lotsBySale: new Map([["next", [...strip, spare]]]),
-      comingUpLots: new Map([["next", strip]]),
+      lotsBySale: new Map([["next", [...rowLots, spare]]]),
+      comingUpLots: new Map([["next", rowLots]]),
       categories: [
         cat("paintings", null),
         cat("drawings", "staff/drawings.jpg"),
@@ -378,7 +341,10 @@ describe("buildHomeSections: Departments and the Coming up strips", () => {
       ],
     });
     const sections = buildHomeSections(input);
-    expect(sections.comingUp?.rows[0]?.strip?.lots.map((l) => l.src)).toContain("/img/next1.jpg");
+    expect(sections.comingUp?.rows[0]?.picture).toMatchObject({
+      kind: "lot",
+      src: "/img/next1.jpg",
+    });
     const paintings = sections.departments?.find((d) => d.name === "Paintings");
     expect(paintings?.imageUrl).toBe("/img/spare.jpg");
   });

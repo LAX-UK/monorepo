@@ -78,9 +78,9 @@ describe("CollectionCard", () => {
     expect(text).toContain("Total due");
     expect(text).toContain("£2,375.00");
     expect(text).toContain("Paid so far");
-    expect(text).toContain("LAX Shop, 1 work");
-    expect(text).toContain("LAX Bid, 1 work");
-    expect(text).toContain("lax.art, 0 works");
+    expect(text).toContain("lax shop, 1 work");
+    expect(text).toContain("lax bid, 1 work");
+    expect(text).toContain("lax art, 0 works");
   });
 
   it("links to Portfolio from Home and has no link on Portfolio itself", () => {
@@ -175,15 +175,15 @@ describe("HomeNewPerson", () => {
     const html = renderToStaticMarkup(
       <HomeNewPerson
         products={[
-          { id: "art", name: "lax.art", invitation: "", href: "https://lax.art" },
-          { id: "shop", name: "LAX Shop", invitation: "", href: "https://shop.lax.bid" },
-          { id: "bid", name: "LAX Bid", invitation: "", href: "https://lax.bid" },
+          { id: "art", name: "lax art", invitation: "", href: "https://lax.art" },
+          { id: "shop", name: "lax shop", invitation: "", href: "https://shop.lax.bid" },
+          { id: "bid", name: "lax bid", invitation: "", href: "https://lax.bid" },
         ]}
-        offeredNames="LAX Bid, LAX Shop and lax.art"
+        offeredNames="lax bid, lax shop and lax art"
       />,
     );
     const text = textOf(html);
     expect(text).toContain("Start your collection");
-    for (const name of ["lax.art", "LAX Shop", "LAX Bid"]) expect(text).toContain(`Open ${name}`);
+    for (const name of ["lax art", "lax shop", "lax bid"]) expect(text).toContain(`Open ${name}`);
   });
 });

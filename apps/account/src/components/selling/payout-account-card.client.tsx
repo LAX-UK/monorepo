@@ -17,8 +17,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
 /**
- * The bank account LAX pays sales into, as a status card. The button opens Stripe's own setup
- * or management forms inside the card; Stripe holds the bank details, never LAX Account.
+ * The bank account lax pays sales into, as a status card. The button opens Stripe's own setup
+ * or management forms inside the card; Stripe holds the bank details, never lax account.
  */
 export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
   const router = useRouter();

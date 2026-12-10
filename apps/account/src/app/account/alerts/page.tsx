@@ -12,10 +12,10 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Email alerts · LAX Account" };
+export const metadata: Metadata = { title: "Email alerts" };
 
 /**
- * Every product's alert emails in one place: LAX Bid, LAX Shop and lax.art. Each product answers
+ * Every product's alert emails in one place: lax bid, lax shop and lax art. Each product answers
  * for itself, so one being down never hides the others.
  */
 export default async function AlertsPage() {
@@ -26,7 +26,7 @@ export default async function AlertsPage() {
   const reads = await loadAlertPreferences();
   if (!reads) redirect(`/api/auth/login?returnTo=${ACCOUNT_ROUTES.alerts}`);
 
-  const { config, offered } = getLaxAccountContainer();
+  const { config, offered, productHrefs } = getLaxAccountContainer();
   const links = buildAccountLinks(config, { email: session.overview.email });
   const page = buildAlertsPage({
     reads,
@@ -42,7 +42,7 @@ export default async function AlertsPage() {
 
   return (
     <AccountShell>
-      <AlertsContent page={page} />
+      <AlertsContent page={page} productHrefs={productHrefs} />
     </AccountShell>
   );
 }

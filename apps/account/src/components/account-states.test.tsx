@@ -102,12 +102,12 @@ describe("SellingNoAccessState", () => {
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("No application yet");
     expect(container.textContent).not.toMatch(/access/i);
     expect(container.querySelector("[data-empty-state='easel']")).not.toBeNull();
-    expect(screen.getByRole("link", { name: "Apply on lax.art" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Apply on lax art" }).getAttribute("href")).toBe(
       "https://lax.art/for-artists/apply",
     );
   });
 
-  it("leaves out the apply link when lax.art is not configured", () => {
+  it("leaves out the apply link when lax art is not configured", () => {
     render(<SellingNoAccessState tool="application" />);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("No application yet");
     expect(screen.queryByRole("link")).toBeNull();
@@ -135,13 +135,13 @@ describe("openSellingPage", () => {
     );
   });
 
-  it("shows someone with no application the page's own empty state, linking to lax.art", async () => {
+  it("shows someone with no application the page's own empty state, linking to lax art", async () => {
     loadSellingPage.mockResolvedValue({ status: "forbidden" });
     const opened = await openSellingPage("application");
     if (!("instead" in opened)) throw new Error("expected a state to show instead");
     render(opened.instead as React.ReactElement);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your artist application");
-    expect(screen.getByRole("link", { name: "Apply on lax.art" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Apply on lax art" }).getAttribute("href")).toBe(
       "https://lax.art/for-artists/apply",
     );
   });

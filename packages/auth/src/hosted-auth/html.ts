@@ -40,11 +40,11 @@ export type HostedAuthPage = {
   scriptSrc?: string;
   brand: HostedBrandProfile;
   config: HostedAuthPageConfig;
-  /** LAX Account's privacy and help links; left out where the product origins are unknown. */
+  /** lax account's privacy and help links; left out where the product origins are unknown. */
   footer?: HostedFooterLinks;
-  /** "to continue to LAX Bid" under the heading. Off for error pages, which go nowhere yet. */
+  /** "to continue to lax bid" under the heading. Off for error pages, which go nowhere yet. */
   showDestination?: boolean;
-  /** The line that says what the account is for ("to bid at LAX Bid"), in place of the destination line. */
+  /** The line that says what the account is for ("to bid at lax bid"), in place of the destination line. */
   contextLine?: string;
   productBack?: { href: string; label: string };
 };
@@ -127,7 +127,7 @@ function fieldHint(id: string, hint: string | undefined): { html: string; id: st
 }
 
 /**
- * A labelled text field in LAX Account's field style: the label above a 44px box with a 3:1 edge,
+ * A labelled text field in lax account's field style: the label above a 44px box with a 3:1 edge,
  * a hint under the label when there is one, and the error under the box.
  */
 export function floatingInput(input: FloatingInputOptions): string {
@@ -300,7 +300,7 @@ export function buildHostedAuthHtml(page: HostedAuthPage): string {
   const destination =
     page.contextLine ?? (page.showDestination === false ? "" : destinationLine(page.brand.chip));
   const lead = page.description ? escapeHostedHtml(page.description) : "";
-  // Every hosted page is the LAX Account, whichever product the person came from. The theme
+  // Every hosted page is the lax account, whichever product the person came from. The theme
   // script has no `defer`: it sets the theme class before the first paint.
   return `<!doctype html>
 <html lang="en-GB">

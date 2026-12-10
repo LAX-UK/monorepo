@@ -58,7 +58,7 @@ export function loadAtgSsoConfig(env: AtgSsoConfigEnv): AtgSsoConfig | null {
 }
 
 /**
- * LAX Auctions' own address, for the way back from LAX sign-in. The first allowed return host,
+ * lax auctions' own address, for the way back from lax sign-in. The first allowed return host,
  * and only while the sign-in is on, so a page never offers a way to a site that isn't connected.
  */
 export function auctionsOriginFromEnv(

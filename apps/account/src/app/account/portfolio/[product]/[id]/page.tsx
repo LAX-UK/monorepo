@@ -13,7 +13,7 @@ import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Work · LAX Account" };
+export const metadata: Metadata = { title: "Work" };
 
 /** Next may or may not have decoded the segment already, so a malformed escape falls back to the raw text. */
 function tryDecode(segment: string): string {

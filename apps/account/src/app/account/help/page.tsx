@@ -10,7 +10,7 @@ import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Help · LAX Account" };
+export const metadata: Metadata = { title: "Help" };
 
 export default async function HelpPage() {
   const session = await loadAccountSession();

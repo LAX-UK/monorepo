@@ -24,7 +24,7 @@ describe("buildHostedAuthPageConfig", () => {
     expect(config.restartUrl).toBe("http://localhost:3050/login");
   });
 
-  it("points LAX Account's contact link at the family contact page on Bid", () => {
+  it("points lax account's contact link at the family contact page on Bid", () => {
     const flow = parseHostedAuthFlow(new URLSearchParams("client_id=lax-account-web"));
     const config = buildHostedAuthPageConfig(flow, {
       ...EMPTY_HOSTED_AUTH_CAPABILITIES,
@@ -80,14 +80,14 @@ describe("resolveHostedProductBackLink", () => {
     expect(link(bid)).toEqual({ href: "http://localhost:3000", label: "Back to lax bid" });
   });
 
-  it("goes back to LAX Auctions when the person came from it", () => {
+  it("goes back to lax auctions when the person came from it", () => {
     expect(link(`${bid}&hosted_context=auctions`, "https://auctions.lax.bid/")).toEqual({
       href: "https://auctions.lax.bid",
-      label: "Back to LAX Auctions",
+      label: "Back to lax auctions",
     });
   });
 
-  it("offers no way back to LAX Auctions when it is not connected", () => {
+  it("offers no way back to lax auctions when it is not connected", () => {
     expect(link(`${bid}&hosted_context=auctions`)).toBeNull();
   });
 });

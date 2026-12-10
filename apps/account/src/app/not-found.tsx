@@ -4,7 +4,7 @@ import { ButtonLink } from "@auction/ui/lax";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
-export const metadata: Metadata = { title: "Page not found · LAX Account" };
+export const metadata: Metadata = { title: "Page not found" };
 
 export default async function NotFound() {
   // The shell reads the session and the configured product links, so this page renders per

@@ -5,8 +5,8 @@ vi.mock("@auction/marketing-ui", () => ({ MarketingNotFound: () => null }));
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 
 describe("account not-found", () => {
-  it("titles the tab", async () => {
+  it("names the page; the layout adds the product", async () => {
     const { metadata } = await import("./not-found");
-    expect(metadata.title).toBe("Page not found · LAX Account");
+    expect(metadata.title).toBe("Page not found");
   });
 });

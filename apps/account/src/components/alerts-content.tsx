@@ -1,16 +1,27 @@
 import { AccountPageHeader } from "@/components/account-ui";
 import { AlertPreferences } from "@/components/alert-preferences.client";
-import { withProductNames } from "@/components/product-name";
+import { type ProductHrefs, withProductNames } from "@/components/product-name";
 import { ALERTS_FOOTER, type AlertsPageVm } from "@/server/domain/account-alerts.vm";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
 import { legalOperatorSentence } from "@auction/branding";
 import { Notice, TextLink } from "@auction/ui/lax";
 
 /** The Email alerts page below the shell: header, the verify notice when needed, then the switches. */
-export function AlertsContent({ page }: { page: AlertsPageVm }) {
+export function AlertsContent({
+  page,
+  productHrefs,
+}: {
+  page: AlertsPageVm;
+  /** Where each offered product lives, so the lead can link the first mention of each. */
+  productHrefs: ProductHrefs;
+}) {
   return (
     <>
-      <AccountPageHeader title="Email alerts" description={page.description} />
+      <AccountPageHeader
+        title="Email alerts"
+        description={page.description}
+        productHrefs={productHrefs}
+      />
       {page.notice ? (
         <Notice
           tone="warning"

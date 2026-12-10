@@ -17,7 +17,7 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Money · LAX Account" };
+export const metadata: Metadata = { title: "Money" };
 
 /** Totals per business and currency, then every payment line in a ledger. Read-only. */
 export default async function PortfolioMoneyPage({
@@ -32,13 +32,15 @@ export default async function PortfolioMoneyPage({
 
   const filter = parseMoneyQuery(params);
   const page = buildMoneyPage(loaded.rows, filter, loaded.complete);
-  const { products } = getLaxAccountContainer().offered;
+  const { offered, productHrefs } = getLaxAccountContainer();
+  const { products } = offered;
 
   return (
     <AccountShell width="wide">
       <AccountPageHeader
         title="Money"
         description={`Payments, payouts and refunds ${acrossProducts(products)}.`}
+        productHrefs={productHrefs}
       />
       <PortfolioNotices
         notices={buildSourceNotices(loaded, "money")}
@@ -58,6 +60,7 @@ export default async function PortfolioMoneyPage({
           filter={filter}
           action={PORTFOLIO_ROUTES.money}
           totalCount={loaded.rows.length}
+          productHrefs={productHrefs}
         />
       )}
     </AccountShell>

@@ -26,7 +26,7 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Personal details · LAX Account" };
+export const metadata: Metadata = { title: "Personal details" };
 
 /** Personal details: the name form, then email, phone and the address book. */
 export default async function PersonalDetailsPage() {
@@ -40,7 +40,7 @@ export default async function PersonalDetailsPage() {
     return <AccountUnavailable retryHref={ACCOUNT_ROUTES.profile} />;
   if (session.status !== "ok") redirect(`/api/auth/login?returnTo=${ACCOUNT_ROUTES.profile}`);
   const { overview, liveContact, liveAddresses, liveTimeZone } = session;
-  const { config, offered } = getLaxAccountContainer();
+  const { config, offered, productHrefs } = getLaxAccountContainer();
   const productNames = productNamesSentence(offered.products);
   const contact = resolveProfileContact(overview, liveContact);
   const sections = buildProfileSections(
@@ -53,6 +53,7 @@ export default async function PersonalDetailsPage() {
       <AccountPageHeader
         title="Personal details"
         description={`The name, email, phone number and addresses you use ${acrossProducts(offered.products)}.`}
+        productHrefs={productHrefs}
       />
       <AccountSection id="about" title="About me">
         <PersonalNameForm

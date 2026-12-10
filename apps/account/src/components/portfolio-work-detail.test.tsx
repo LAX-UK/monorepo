@@ -58,7 +58,7 @@ describe("PortfolioWorkDetail", () => {
   it("names the seller business and the product", () => {
     const html = render();
     expect(html).toContain("LAX Bid Ltd");
-    expect(html).toContain("LAX Bid");
+    expect(html).toContain("lax bid");
   });
 
   it("shows present documents as links and expected ones with their note", () => {

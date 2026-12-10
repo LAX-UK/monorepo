@@ -479,7 +479,7 @@ describe("account identity actions", () => {
       identity.startEmailChange.mockResolvedValue({ status: "rejected", reason: "email_taken" });
       expect(await startEmailChangeAction("taken@example.com")).toEqual({
         status: "error",
-        message: "That email address is already used by another LAX account.",
+        message: "That email address is already used by another lax account.",
       });
     });
 
@@ -556,7 +556,7 @@ describe("account identity actions", () => {
 
     it.each([
       ["invalid_code", "That code isn't right"],
-      ["phone_taken", "already used by another LAX account"],
+      ["phone_taken", "already used by another lax account"],
       ["rate_limited", "Too many attempts"],
     ] as const)("explains the %s refusal", async (reason, text) => {
       identity.verifyPhone.mockResolvedValue({ status: "rejected", reason });

@@ -16,7 +16,7 @@ const page: SalesPageVm = {
       edition: "Edition 1",
       soldOn: "Fri 18 Sep 2026",
       soldAtIso: "2026-09-18T10:00:00.000Z",
-      channel: "LAX",
+      channel: "lax",
       salePricePence: 10_000,
       feesPence: 1_000,
       netPence: 9_000,

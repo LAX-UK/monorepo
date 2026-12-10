@@ -115,7 +115,7 @@ const LINK_ERROR_COPY: Readonly<Record<LinkErrorKind, ErrorCopy>> = {
   },
   already_linked: {
     title: "That account is already in use",
-    message: "It belongs to a different LAX account. Use another one, or sign in to that account.",
+    message: "It belongs to a different lax account. Use another one, or sign in to that account.",
   },
   cancelled: {
     title: "Nothing was changed",

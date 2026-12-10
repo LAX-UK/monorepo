@@ -7,7 +7,7 @@ import {
 } from "@auction/marketing-ui";
 
 /**
- * The columns of LAX Account's footer, in the order every LAX footer uses: the other products,
+ * The columns of lax account's footer, in the order every lax footer uses: the other products,
  * help, then the legal links. Account is not listed among the products, since the person is on it.
  * Help and legal links are left out where the policies' home is not configured.
  */
@@ -21,7 +21,7 @@ export function buildAccountFooterColumns(
     .filter((product) => !product.current)
     .map(({ label, href }) => ({ label, href }));
   if (otherProducts.length > 0) {
-    columns.push({ id: "lax-products", title: "LAX products", links: otherProducts });
+    columns.push({ id: "lax-products", title: "lax products", links: otherProducts });
   }
 
   if (support) {
@@ -33,7 +33,7 @@ export function buildAccountFooterColumns(
         { label: "Contact us", href: support.contact },
       ],
     });
-    // Account's policies are LAX Bid's documents. Account sets no optional cookies; the
+    // Account's policies are lax bid's documents. Account sets no optional cookies; the
     // settings link opens the shared dialog that says so.
     const legal = buildFooterLegalColumn("bid", {
       index: support.legalIndex,

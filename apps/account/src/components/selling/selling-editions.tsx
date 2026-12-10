@@ -11,11 +11,11 @@ import { SaleRequestDialog } from "./sale-request-dialog.client";
 import { SellingStat, SellingStats, SellingStatus } from "./selling-parts";
 import { WithdrawRequestButton } from "./withdraw-request-button.client";
 
-/** The page title, with LAX Shop in its colour since these are the editions sold there. */
+/** The page title, with lax shop in its colour since these are the editions sold there. */
 export function EditionsPageTitle() {
   return (
     <>
-      Editions you can sell on <ProductName product="shop">LAX Shop</ProductName>
+      Editions you can sell on <ProductName product="shop">lax shop</ProductName>
     </>
   );
 }
@@ -117,7 +117,7 @@ function HistoryRow({ row }: { row: RequestHistoryVm }) {
       </div>
       <p className="text-xs text-on-surface-variant">{row.detail}</p>
       {row.declineReason ? (
-        <p className="text-sm text-on-surface">Reason from LAX: {row.declineReason}</p>
+        <p className="text-sm text-on-surface">Reason from lax: {row.declineReason}</p>
       ) : null}
       {row.note ? <p className="text-xs text-on-surface-variant">Your note: {row.note}</p> : null}
     </li>
@@ -133,7 +133,7 @@ export function SellingEditions({ page }: { page: EditionsPageVm }) {
         className={EMPTY_STATE}
         headingLevel="h2"
         title="No editions to sell yet"
-        description="When LAX approves editions of an artwork for you to sell, they appear here with how many you can sell now."
+        description="When lax approves editions of an artwork for you to sell, they appear here with how many you can sell now."
       />
     );
   }
@@ -148,7 +148,7 @@ export function SellingEditions({ page }: { page: EditionsPageVm }) {
       <AccountSection
         id="editions"
         title="By artwork"
-        description="Ask for more, or fewer, from an artwork's row. LAX reviews each request."
+        description="Ask for more, or fewer, from an artwork's row. lax reviews each request."
       >
         <ListCard>
           {page.rows.map((row) => (

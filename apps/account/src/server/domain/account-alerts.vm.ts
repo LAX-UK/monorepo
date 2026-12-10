@@ -1,3 +1,4 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { LaxProductId } from "@auction/lax-ecosystem";
 import type {
   AlertPreferencesRead,
@@ -42,7 +43,7 @@ type TopicCopy = { title: string; description: string };
 
 /** Each topic's words on this page. One table, so a new topic is one more entry. */
 export const ALERT_TOPIC_COPY: Readonly<Record<AlertTopicId, TopicCopy>> = {
-  "bid.new_sales": { title: "New sales", description: "When LAX Bid announces a sale" },
+  "bid.new_sales": { title: "New sales", description: "When lax bid announces a sale" },
   "bid.artists": {
     title: "Artists you follow",
     description: "New lots by artists you follow",
@@ -51,10 +52,10 @@ export const ALERT_TOPIC_COPY: Readonly<Record<AlertTopicId, TopicCopy>> = {
     title: "Saved searches",
     description: "New lots that match a search you saved",
   },
-  "shop.releases": { title: "New editions", description: "When LAX Shop releases an edition" },
+  "shop.releases": { title: "New editions", description: "When lax shop releases an edition" },
   "art.followed_artists": {
     title: "Artists you follow",
-    description: "New works by artists you follow on lax.art",
+    description: "New works by artists you follow on lax art",
   },
 };
 
@@ -69,12 +70,12 @@ type SectionSpec = {
 export const ALERT_SECTIONS: readonly SectionSpec[] = [
   {
     id: "bid",
-    label: "LAX Bid",
+    label: LAX_PRODUCT_NAMES.bid,
     source: "bid",
     topics: ["bid.new_sales", "bid.artists", "bid.searches"],
   },
-  { id: "shop", label: "LAX Shop", source: "shop", topics: ["shop.releases"] },
-  { id: "art", label: "lax.art", source: "shop", topics: ["art.followed_artists"] },
+  { id: "shop", label: LAX_PRODUCT_NAMES.shop, source: "shop", topics: ["shop.releases"] },
+  { id: "art", label: LAX_PRODUCT_NAMES.art, source: "shop", topics: ["art.followed_artists"] },
 ];
 
 /** The address with most of the local part hidden, e.g. `r•••@example.com`. */
@@ -112,7 +113,7 @@ function noteFor(
   if (spec.id === "bid" && links.bidSettings) {
     return {
       text: "App alerts, quiet hours, artists and searches are in",
-      link: { href: links.bidSettings, label: "LAX Bid settings" },
+      link: { href: links.bidSettings, label: `${LAX_PRODUCT_NAMES.bid} settings` },
       end: ".",
     };
   }

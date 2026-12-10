@@ -8,11 +8,11 @@
  */
 export const HOSTED_AUTH_TOKENS = {
   obsidian: "#000000",
-  /** LAX Account teal: the accent of every hosted page (PRODUCT_ACCENTS.account in @auction/branding). */
+  /** lax account teal: the accent of every hosted page (PRODUCT_ACCENTS.account in @auction/branding). */
   accent: "#0f766e",
   accentOnDark: "#2dd4bf",
   /**
-   * The primary button on dark: a calmer teal than the bright accent, as on LAX Account
+   * The primary button on dark: a calmer teal than the bright accent, as on lax account
    * (`--color-cta-bg` in apps/account). Obsidian text on it is 8.4:1; it stands 7.4:1 off the page.
    */
   ctaOnDark: "#14b8a6",
@@ -21,8 +21,8 @@ export const HOSTED_AUTH_TOKENS = {
   /** Brand ink (`--brand-ink`): links, which stay neutral and underlined. */
   ink: "#191919",
   /**
-   * Text, muted text and status colours: the LAX system's role tokens (`--lax-fg`, `--lax-muted`,
-   * `--lax-danger`, `--lax-danger-fg`, `--lax-success-fg` in lax-system.css), as LAX Account
+   * Text, muted text and status colours: the lax system's role tokens (`--lax-fg`, `--lax-muted`,
+   * `--lax-danger`, `--lax-danger-fg`, `--lax-success-fg` in lax-system.css), as lax account
    * aliases them. `packages/branding/tests/hosted-auth-palette.test.ts` keeps them equal.
    */
   text: "#181a1a",
@@ -37,7 +37,7 @@ export const HOSTED_AUTH_TOKENS = {
   errorOnDark: "#f6a49c",
   successOnDark: "#86d59a",
   /**
-   * Form-control edges, LAX Account's `--color-control-border`: 3.45:1 on white and 3.6:1 on the
+   * Form-control edges, lax account's `--color-control-border`: 3.45:1 on white and 3.6:1 on the
    * dark surface, so fields and the divider clear WCAG 1.4.11.
    */
   inputBorder: "#8a8a8a",

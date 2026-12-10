@@ -18,7 +18,7 @@ const view = (query: string, emailFirst = true) =>
   hostedAuthViewFromSearch(query, { ...capabilities, emailFirst });
 
 describe("sign-up marker on the hosted pages", () => {
-  it("is on the sign-in (both layouts) and sign-up pages for the LAX Auctions context", () => {
+  it("is on the sign-in (both layouts) and sign-up pages for the lax auctions context", () => {
     const query = `${BID}&hosted_context=auctions`;
     expect(buildHostedLoginHtml(view(query, true))).toContain(MARKER);
     expect(buildHostedLoginHtml(view(query, false))).toContain(MARKER);

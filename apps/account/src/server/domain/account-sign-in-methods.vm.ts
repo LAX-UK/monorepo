@@ -89,7 +89,7 @@ function linkedAddress(method: AccountSignInMethodsResponse["social"][number]): 
 
 export function buildSignInMethodsSection(
   result: IdentityCallResult<AccountSignInMethodsResponse> | null,
-  /** Where removing a method signs other devices out of, e.g. "LAX Account and LAX Bid". */
+  /** Where removing a method signs other devices out of, e.g. "lax account and lax bid". */
   signedOutOf: string,
   now: Date = new Date(),
 ): SignInMethodsSectionVm {
@@ -213,7 +213,7 @@ export function buildRemoveConfirm(
     : "You'll sign in with your email and password.";
   return {
     title: `Remove ${label} sign-in?`,
-    body: `You'll no longer be able to sign in to LAX with ${label}. ${left} Every other device will be signed out of ${signedOutOf}, and we'll email you to confirm. If you signed in a while ago, we'll ask you to sign in again first.`,
+    body: `You'll no longer be able to sign in to lax with ${label}. ${left} Every other device will be signed out of ${signedOutOf}, and we'll email you to confirm. If you signed in a while ago, we'll ask you to sign in again first.`,
     confirmLabel: `Remove ${label}`,
   };
 }
@@ -280,11 +280,11 @@ const FLASH: Record<AccountSignInMethodReturn, (provider: FlashProvider) => Flas
     return {
       tone: "error",
       title: label
-        ? `That ${label} account is already linked to another LAX Account`
-        : "That account is already linked to another LAX Account",
+        ? `That ${label} account is already linked to another lax account`
+        : "That account is already linked to another lax account",
       body: label
-        ? `Each ${label} account can sign in to one LAX Account. Sign in to the other account and remove ${label} there, or link a different ${label} account.`
-        : "Each Google or Apple account can sign in to one LAX Account. Sign in to the other account and remove it there, or link a different one.",
+        ? `Each ${label} account can sign in to one lax account. Sign in to the other account and remove ${label} there, or link a different ${label} account.`
+        : "Each Google or Apple account can sign in to one lax account. Sign in to the other account and remove it there, or link a different one.",
     };
   },
   provider_unavailable: (provider) => ({

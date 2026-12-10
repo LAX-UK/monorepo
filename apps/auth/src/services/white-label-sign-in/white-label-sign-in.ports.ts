@@ -61,7 +61,7 @@ export interface WhiteLabelBidderReader {
 }
 
 /**
- * Tells Bid that a LAX Auctions token was issued. Fire and forget: `record` returns at once, never
+ * Tells Bid that a lax auctions token was issued. Fire and forget: `record` returns at once, never
  * throws and never delays the sign-in. An implementation handles its own failures and logging.
  */
 export interface WhiteLabelSignInRecorder {

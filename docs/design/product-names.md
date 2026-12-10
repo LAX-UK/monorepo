@@ -19,7 +19,7 @@ Today the family is written four different ways:
 
 This proposal replaces all of them with one rule, one source of truth in `@auction/branding`, one shared change that removes the colour, a copy sweep per app, and a lint guard so the old forms cannot come back.
 
-Where a product name is a real destination the person may want, it is a plain underlined link to that product (PN13). Examples are the Account page descriptions and the product line on each Money card. Names in headings, buttons, the family bar, legal text, emails and staff tools are never links.
+Where a product name is a real destination the person may want, it is a plain underlined link to that product (PN13). Examples are the Account page descriptions and the product line on each Money card. A product name never breaks across lines, in text or in a link (CSS only). Names in headings, buttons, the family bar, legal text, emails and staff tools are never links.
 
 ## What stays exactly as it is
 
@@ -513,7 +513,7 @@ The PRs are small and land in this order. Each updates its own tests and is chec
 | --- | --- | --- | --- |
 | 1 | **Shared names, plain colour** | `LAX_PRODUCT_NAMES` lower case; `LAX_FAMILY_NAMES` folded in; `ProductName`/`ProductText` plain; hosted `productName()` plain; `--color-product-*` name tokens removed; mirrors + drift tests; DESIGN_SYSTEM.md rule. The family bar, doors, footers, tab titles, manifest names, email sender names and alt text all change here through the table. This PR also updates about 180 test files that assert those strings. Small in code, medium in tests. **PN13 parts:** `textLinkInlineClass` in the kit, `ProductLink`, the `link: "first"` option and its tests; no call site uses it yet. | release cut (Q6) |
 | 2 | Hosted sign-in copy | `HOSTED_COPY` titles, context lines, one-account panel, errors, passkey and two-step copy | 1 |
-| 3 | LAX Account copy | 21 components and the `server/domain` view models; page titles; descriptions. **PN13:** turn on `link: "first"` for page descriptions, help and privacy pages, the Money business-card product lines and the Portfolio summary line. | 1, #1992 |
+| 3 | LAX Account copy | 21 components and the `server/domain` view models; page titles; descriptions. **PN13:** turn on `link: "first"` for the page descriptions that name a product and the Money business-card product lines. The Portfolio summary line no longer exists (the "Works by product" chart replaced it), and the Help and Privacy pages name no linkable product outside link rows, so nothing there is linked. | 1, #1992 |
 | 4 | LAX Bid client and public copy | marketing pages, client workspace, header/footer labels, accessible names, legal pages (product names only). **PN13:** links only where Bid copy names another product in running text (Shop or Art), never "lax bid" itself. | 1 |
 | 5 | LAX Shop and lax art copy | storefront and gallery copy, Art titles and separator, structured data `alternateName`. **PN13:** same rule as PR 4. | 1 |
 | 6 | Staff tools copy | Bid admin, LAX Admin, `artwork-register-contracts` labels except the Zoho-written ones, `types/atg.ts`, `staff-state-words.ts`, shop-api staff messages | 1, sale-formats naming PRs |

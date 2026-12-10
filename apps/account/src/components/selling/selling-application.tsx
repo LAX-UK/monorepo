@@ -61,7 +61,7 @@ export const APPLICATION_PAGE_DESCRIPTION =
 /**
  * The artist's application to join the gallery, as the Selling area shows it: the status badge
  * and reference, where it is, the gallery's question or reason, and the one next step. The form
- * itself lives on lax.art.
+ * itself lives on lax art.
  */
 export function SellingApplication({ view }: { view: SellingApplicationVm }) {
   if (view.kind === "none") {
@@ -71,12 +71,12 @@ export function SellingApplication({ view }: { view: SellingApplicationVm }) {
         className={EMPTY_STATE}
         headingLevel="h2"
         title="No application yet"
-        description="Artists apply to be represented by the gallery on lax.art. Your application shows here once you start it."
+        description="Artists apply to be represented by the gallery on lax art. Your application shows here once you start it."
         {...(view.applyHref
           ? {
               actions: (
                 <ButtonLink href={view.applyHref} variant="primary">
-                  Apply on lax.art
+                  Apply on lax art
                 </ButtonLink>
               ),
             }

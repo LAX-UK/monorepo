@@ -15,7 +15,7 @@ export type ProductSummariesVm = Readonly<Record<LaxProductId, ProductSummaryVm>
 
 const FAMILY_ORDER: readonly LaxProductId[] = ["art", "shop", "bid"];
 
-/** What a product calls what it sells: LAX Shop sells editions, the others sell works. */
+/** What a product calls what it sells: lax shop sells editions, the others sell works. */
 const NOUNS: Readonly<Record<LaxProductId, { one: string; many: string }>> = {
   art: { one: "work", many: "works" },
   shop: { one: "edition", many: "editions" },

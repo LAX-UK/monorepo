@@ -14,7 +14,7 @@ export type SessionRowVm = {
   isCurrent: boolean;
   /** "Active now · United Kingdom" or "Last active 2 hours ago · France" */
   activity: string;
-  /** "Signed in Mon 9 Nov · LAX Account, LAX Bid" */
+  /** "Signed in Mon 9 Nov · lax account, lax bid" */
   signedIn: string;
   /** What the sign-out dialog for this device says. */
   signOutConfirm: SignOutConfirmVm;
@@ -80,7 +80,7 @@ function toRow(session: AccountSession, now: Date, signedOutOf: string): Session
 }
 
 /**
- * `signedOutOf` is where a sign-out reaches, e.g. "LAX Account and LAX Bid" (see
+ * `signedOutOf` is where a sign-out reaches, e.g. "lax account and lax bid" (see
  * signedInProductNames), so the dialogs name only the products offered here.
  */
 export function buildSessionsVm(
@@ -125,7 +125,7 @@ export type SignOutConfirmVm = {
 
 export function buildSignOutDeviceConfirm(
   row: Pick<SessionRowVm, "deviceLabel">,
-  /** Where a sign-out reaches, e.g. "LAX Account and LAX Bid" (see signedInProductNames). */
+  /** Where a sign-out reaches, e.g. "lax account and lax bid" (see signedInProductNames). */
   signedOutOf: string,
 ): SignOutConfirmVm {
   return {

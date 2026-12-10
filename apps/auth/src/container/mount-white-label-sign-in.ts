@@ -36,7 +36,7 @@ export type WhiteLabelSignInMountOptions = {
 };
 
 /**
- * Composition root for LAX Auctions (white-label) sign-in. Nothing is mounted while
+ * Composition root for lax auctions (white-label) sign-in. Nothing is mounted while
  * `ATG_SSO_ENABLED` is off, so both routes answer 404.
  */
 export function mountWhiteLabelSignIn(app: Hono, options: WhiteLabelSignInMountOptions): void {

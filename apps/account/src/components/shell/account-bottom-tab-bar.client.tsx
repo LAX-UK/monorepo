@@ -17,7 +17,7 @@ function tabIcon(navId: AccountNavId | undefined): ReactNode {
 }
 
 /**
- * LAX Account's docked phone tab bar: Home, Portfolio, Money and More. More opens the same menu
+ * lax account's docked phone tab bar: Home, Portfolio, Money and More. More opens the same menu
  * sheet as the header button, so there is no second set of destinations. The bar hides itself
  * while the sheet or any dialog is open and while the keyboard is up, so only one bar shows.
  */
@@ -38,7 +38,7 @@ export function AccountBottomTabBar({ items }: { items: AccountNavItemVm[] }) {
       pathname={pathname}
       onMenu={openAccountMenu}
       accent="var(--color-product-accent)"
-      ariaLabel="LAX Account shortcuts"
+      ariaLabel="lax account shortcuts"
       data-testid="account-bottom-tab-bar"
     />
   );

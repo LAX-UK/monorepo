@@ -38,7 +38,7 @@ function session(overrides: Partial<AccountSession> & { id: string }): AccountSe
 }
 
 const sessionsVm = (sessions: Parameters<typeof buildSessionsVm>[0], now: Date) =>
-  buildSessionsVm(sessions, now, "LAX Account, LAX Bid, LAX Shop and lax.art");
+  buildSessionsVm(sessions, now, "lax account, lax bid, lax shop and lax art");
 
 describe("buildSessionsVm", () => {
   it("separates this device from the others and describes each", () => {
@@ -151,34 +151,34 @@ describe("sign-out confirmations", () => {
     expect(
       buildSignOutDeviceConfirm(
         { deviceLabel: "Safari on iPhone" },
-        "LAX Account, LAX Bid, LAX Shop and lax.art",
+        "lax account, lax bid, lax shop and lax art",
       ),
     ).toMatchObject({
       title: "Sign out Safari on iPhone?",
       confirmLabel: "Sign out",
     });
     expect(
-      buildSignOutDeviceConfirm({ deviceLabel: "x" }, "LAX Account, LAX Bid, LAX Shop and lax.art")
+      buildSignOutDeviceConfirm({ deviceLabel: "x" }, "lax account, lax bid, lax shop and lax art")
         .body,
     ).toContain("will need to sign in again");
   });
 
   it("name only the products offered here", () => {
-    expect(buildSignOutDeviceConfirm({ deviceLabel: "x" }, "LAX Account and LAX Bid").body).toBe(
-      "That device will be signed out of LAX Account and LAX Bid. Whoever is using it will need to sign in again.",
+    expect(buildSignOutDeviceConfirm({ deviceLabel: "x" }, "lax account and lax bid").body).toBe(
+      "That device will be signed out of lax account and lax bid. Whoever is using it will need to sign in again.",
     );
-    expect(buildSignOutOthersConfirm(2, "LAX Account and LAX Bid").body).toContain(
-      "signed out of LAX Account and LAX Bid. You'll stay",
+    expect(buildSignOutOthersConfirm(2, "lax account and lax bid").body).toContain(
+      "signed out of lax account and lax bid. You'll stay",
     );
   });
 
   it("say how many devices go and that this one stays", () => {
-    const one = buildSignOutOthersConfirm(1, "LAX Account, LAX Bid, LAX Shop and lax.art");
+    const one = buildSignOutOthersConfirm(1, "lax account, lax bid, lax shop and lax art");
     expect(one.body).toBe(
-      "1 other device will be signed out of LAX Account, LAX Bid, LAX Shop and lax.art. You'll stay signed in on this device.",
+      "1 other device will be signed out of lax account, lax bid, lax shop and lax art. You'll stay signed in on this device.",
     );
     expect(
-      buildSignOutOthersConfirm(3, "LAX Account, LAX Bid, LAX Shop and lax.art").body,
+      buildSignOutOthersConfirm(3, "lax account, lax bid, lax shop and lax art").body,
     ).toContain("3 other devices");
     expect(one.confirmLabel).toBe("Sign out everywhere else");
     expect(one.loadingLabel).toBe("Signing out…");
@@ -190,7 +190,7 @@ describe("buildDevicesSection", () => {
     const section = buildDevicesSection(
       { status: "ok", value: [session({ id: "a", isCurrent: true })] },
       NOW,
-      "LAX Account and LAX Bid",
+      "lax account and lax bid",
     );
     expect(section).toMatchObject({
       status: "list",
@@ -200,17 +200,17 @@ describe("buildDevicesSection", () => {
 
   it("asks to sign in again when the issuer no longer knows this sign-in", () => {
     expect(
-      buildDevicesSection({ status: "reauth_required" }, NOW, "LAX Account and LAX Bid"),
+      buildDevicesSection({ status: "reauth_required" }, NOW, "lax account and lax bid"),
     ).toEqual({
       status: "reauth_required",
     });
   });
 
   it("is unavailable, not empty, when the issuer could not answer or was not asked", () => {
-    expect(buildDevicesSection({ status: "unavailable" }, NOW, "LAX Account and LAX Bid")).toEqual({
+    expect(buildDevicesSection({ status: "unavailable" }, NOW, "lax account and lax bid")).toEqual({
       status: "unavailable",
     });
-    expect(buildDevicesSection(null, NOW, "LAX Account and LAX Bid")).toEqual({
+    expect(buildDevicesSection(null, NOW, "lax account and lax bid")).toEqual({
       status: "unavailable",
     });
   });
@@ -265,14 +265,14 @@ describe("sign-out confirmations in the sessions view", () => {
     const vm = buildSessionsVm(
       [session({ id: "a", isCurrent: true }), session({ id: "b" })],
       NOW,
-      "LAX Account and LAX Bid",
+      "lax account and lax bid",
     );
-    expect(vm.others[0]?.signOutConfirm.body).toContain("signed out of LAX Account and LAX Bid.");
-    expect(vm.signOutOthersConfirm?.body).toContain("signed out of LAX Account and LAX Bid.");
+    expect(vm.others[0]?.signOutConfirm.body).toContain("signed out of lax account and lax bid.");
+    expect(vm.signOutOthersConfirm?.body).toContain("signed out of lax account and lax bid.");
   });
 
   it("has no everywhere-else confirmation when there is no other device", () => {
-    const vm = buildSessionsVm([session({ id: "a", isCurrent: true })], NOW, "LAX Account");
+    const vm = buildSessionsVm([session({ id: "a", isCurrent: true })], NOW, "lax account");
     expect(vm.signOutOthersConfirm).toBeNull();
   });
 });
