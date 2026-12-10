@@ -5,6 +5,7 @@ import { resolveSentryOrg } from "@auction/observability";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
+import { lowerSharedChunkSize } from "./src/lib/build/shared-chunk-size";
 import { laxAccountOrigin } from "./src/lib/lax-account-url";
 import { LAX_MEDIA_HOSTS } from "./src/lib/media/bid-image-hosts";
 import {
@@ -146,10 +147,8 @@ const nextConfig: NextConfig = {
   webpack(config, { isServer, dev }) {
     // CI size-measurement builds only: settles webpack ties in a fixed order (see the plugin).
     addSizeBuildDeterminism(config, { isServer, dev });
-    if (!isServer && !dev && process.env.EXP_MIN_SIZE) {
-      config.optimization.splitChunks.minSize = Number(process.env.EXP_MIN_SIZE);
-    }
     if (!isServer && !dev) {
+      lowerSharedChunkSize(config);
       addShellRoutesChunk(config);
       addToShellRoutesChunk(config, "shellSession", SHELL_SESSION_MODULES);
       addToShellRoutesChunk(config, "routeError", ROUTE_ERROR_MODULES);
