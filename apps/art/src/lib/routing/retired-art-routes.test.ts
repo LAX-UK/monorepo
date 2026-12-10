@@ -11,18 +11,18 @@ const destinations: RetiredArtRouteDestinations = {
 };
 
 describe("resolveRetiredArtRoute", () => {
-  it("sends prints to the editions in LAX Shop", () => {
+  it("sends prints to the editions in lax shop", () => {
     expect(resolveRetiredArtRoute("/prints", destinations)).toBe("https://shop.test/artworks");
     expect(resolveRetiredArtRoute("/prints/", destinations)).toBe("https://shop.test/artworks");
   });
 
-  it("keeps prints on lax.art's catalogue when Shop is not configured", () => {
+  it("keeps prints on lax art's catalogue when Shop is not configured", () => {
     expect(resolveRetiredArtRoute("/prints", { ...destinations, shopBaseUrl: null })).toBe(
       "/artworks",
     );
   });
 
-  it("sends the collection and payouts to LAX Account", () => {
+  it("sends the collection and payouts to lax account", () => {
     expect(resolveRetiredArtRoute("/account/collection", destinations)).toBe(
       "https://account.test/portfolio",
     );
@@ -47,7 +47,7 @@ describe("followRetiredArtRoute", () => {
     );
   });
 
-  it("leaves other lax.art locations and other origins alone", () => {
+  it("leaves other lax art locations and other origins alone", () => {
     expect(followRetiredArtRoute("https://lax.art/paintings", art, destinations)).toBe(
       "https://lax.art/paintings",
     );

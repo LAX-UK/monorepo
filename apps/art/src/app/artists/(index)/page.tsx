@@ -2,6 +2,7 @@ import { ArtStatusState, ArtStatusStateLink } from "@/components/art-status-stat
 import { ArtArtistGrid } from "@/components/catalogue/art-artist-grid";
 import { artServices } from "@/lib/art-services.server";
 import { composeArtistsPage } from "@/lib/catalogue/artists-page.composer";
+import { artPageTitle } from "@/lib/seo/seo-metadata";
 import {
   MarketingArtistDirectory,
   marketingArtistDirectoryHref,
@@ -22,8 +23,8 @@ export async function generateMetadata({ searchParams }: ArtistsPageProps): Prom
   const filtered = Boolean(query.q || query.show || query.sort || query.cursor);
   const letter = query.letter?.toUpperCase();
   return {
-    title: letter ? `Artists: ${letter} | lax.art` : "Artists | lax.art",
-    description: "Artists represented on lax.art.",
+    title: artPageTitle(letter ? `Artists: ${letter}` : "Artists"),
+    description: "Artists represented on lax art.",
     alternates: { canonical: query.letter ? `/artists?letter=${query.letter}` : "/artists" },
     ...(filtered ? { robots: { index: false, follow: true } } : {}),
   };
@@ -71,7 +72,7 @@ export default async function ArtistsIndexPage({ searchParams }: ArtistsPageProp
           <ArtStatusState
             variant="empty"
             title="No artists yet"
-            description="Artist profiles will appear here as works enter the lax.art catalogue."
+            description="Artist profiles will appear here as works enter the lax art catalogue."
             actions={<ArtStatusStateLink href="/artworks">Browse artworks</ArtStatusStateLink>}
           />
         )

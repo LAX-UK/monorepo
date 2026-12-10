@@ -1,3 +1,4 @@
+import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 
 export type CatalogActiveFilterChip = {
@@ -20,7 +21,7 @@ export const ARTWORK_OBJECT_TYPES = [
 ] as const;
 export type ArtworkObjectType = (typeof ARTWORK_OBJECT_TYPES)[number];
 
-/** Rarity as the artwork page describes it; lax.art lists unique works and unrecorded ones. */
+/** Rarity as the artwork page describes it; lax art lists unique works and unrecorded ones. */
 export type ArtworkRarity = "unique" | "limited_edition" | "open_edition";
 
 /**
@@ -65,16 +66,16 @@ export const ARTWORK_MEDIUM_LANDINGS = [
     path: "/paintings",
     objectType: "painting",
     title: "Paintings",
-    metaTitle: "Paintings for Sale | lax.art",
+    metaTitle: artPageTitle("Paintings for Sale"),
     metaDescription:
-      "Original paintings for sale from emerging and established artists, available to view at lax.art in London.",
+      "Original paintings for sale from emerging and established artists, available to view at lax art in London.",
   },
   {
     path: "/sculptures",
     objectType: "sculpture",
     title: "Sculptures",
-    metaTitle: "Sculptures for Sale | lax.art",
-    metaDescription: "Contemporary sculpture for sale from artists represented by lax.art, London.",
+    metaTitle: artPageTitle("Sculptures for Sale"),
+    metaDescription: "Contemporary sculpture for sale from artists represented by lax art, London.",
   },
 ] as const satisfies readonly ArtworkMediumLanding[];
 
@@ -94,7 +95,7 @@ export const ARTWORK_RARITY_LABELS: Record<ArtworkRarity, string> = {
 
 /**
  * Medium and artist are multi-select (any of, via shop-api comma lists); the URL keeps the
- * singular `objectType` / `artistSlug` names so existing links stay valid. lax.art lists originals
+ * singular `objectType` / `artistSlug` names so existing links stay valid. lax art lists originals
  * only, so the old `type` and `rarity` parameters are ignored.
  */
 export type ArtworkCatalogueUrlState = {

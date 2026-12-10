@@ -1,8 +1,8 @@
 export type ArtAccountLink = { href: string; label: string };
 
 /**
- * Signed-in destinations shared by the desktop account menu and the mobile drawer: lax.art's own
- * data only. The collection is a LAX Account page, reached from the account overview.
+ * Signed-in destinations shared by the desktop account menu and the mobile drawer: lax art's own
+ * data only. The collection is a lax account page, reached from the account overview.
  */
 export const ART_ACCOUNT_LINKS: readonly ArtAccountLink[] = [
   { href: "/account/enquiries", label: "Enquiries" },
@@ -10,8 +10,8 @@ export const ART_ACCOUNT_LINKS: readonly ArtAccountLink[] = [
 ];
 
 /**
- * lax.art's own pages in the shared account menu: the overview, then the account sections.
- * LAX Account and Sign out follow them.
+ * lax art's own pages in the shared account menu: the overview, then the account sections.
+ * lax account and Sign out follow them.
  */
 export function buildArtAccountMenuItems(accountHref: string): ArtAccountLink[] {
   return [{ href: accountHref, label: "My account" }, ...ART_ACCOUNT_LINKS];

@@ -198,7 +198,7 @@ function buildHero(input: HomePageComposerResult, context: HomePageContext): Hom
   };
 }
 
-/** lax.art first, then LAX Bid; a product without a link here is left out. */
+/** lax art first, then lax bid; a product without a link here is left out. */
 export function buildShopProductDoors(
   links: readonly LaxProductLinkVm[],
 ): MarketingProductDoorVm[] {

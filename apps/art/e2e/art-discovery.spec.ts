@@ -6,7 +6,7 @@ const editorialEnabled = process.env.ART_EDITORIAL_ENABLED === "true";
 /** From `art-originals-seed.ts`; carries every spec group, provenance and exhibition history. */
 const SEEDED_ORIGINAL_SLUG = "tidal-forms";
 
-test.describe("lax.art discovery", () => {
+test.describe("lax art discovery", () => {
   test.beforeEach(() => {
     test.skip(!artE2eEnabled, artE2eSkipReason);
   });

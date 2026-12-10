@@ -6,6 +6,7 @@ import type {
   EditorialPageVm,
 } from "@/lib/editorial/editorial-pages.composer";
 import { notFoundOrUnavailable } from "@/lib/seo/page-status";
+import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { MarketingPageTitle, type MarketingPageTitleChip } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
@@ -105,7 +106,7 @@ export function editorialPageMetadata(
   { notFoundWhenDisabled = false }: { notFoundWhenDisabled?: boolean } = {},
 ): Metadata {
   if (result.status === "disabled" && !notFoundWhenDisabled) {
-    return { title: `${fallbackTitle} | lax.art`, robots: { index: false, follow: false } };
+    return { title: artPageTitle(fallbackTitle), robots: { index: false, follow: false } };
   }
   if (result.status !== "ok") notFoundOrUnavailable(result.status, fallbackTitle);
   return {

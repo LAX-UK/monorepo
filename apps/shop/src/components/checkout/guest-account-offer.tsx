@@ -3,7 +3,7 @@ import { guestCreateAccountHref } from "@/lib/checkout/guest-order.vm";
 import { Button } from "@auction/ui/components/button";
 
 /**
- * After a guest order: a LAX account with the same email keeps every order in one place. The
+ * After a guest order: a lax account with the same email keeps every order in one place. The
  * order moves into the account once the email is confirmed there.
  */
 export function GuestAccountOffer({ email, headingId }: { email: string; headingId: string }) {
@@ -13,7 +13,7 @@ export function GuestAccountOffer({ email, headingId }: { email: string; heading
         Keep your orders in one place
       </h2>
       <p className="shop-order-panel__text">
-        Create a LAX account with <strong className="shop-guest-offer__email">{email}</strong>. Once
+        Create a lax account with <strong className="shop-guest-offer__email">{email}</strong>. Once
         you confirm the email, this order moves into your account with its progress and invoice.
       </p>
       <Button

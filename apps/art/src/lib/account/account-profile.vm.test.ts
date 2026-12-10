@@ -31,13 +31,13 @@ describe("buildProfileIncompleteBanner", () => {
     ).toMatchObject({ action: { label: "Verify email", href: "/verify" } });
   });
 
-  it("prompts for a phone number via LAX Account when only the phone is missing", () => {
+  it("prompts for a phone number via lax account when only the phone is missing", () => {
     expect(buildProfileIncompleteBanner({ ...complete, phone: " " })).toMatchObject({
       action: { label: "Add phone number", href: "https://account.test" },
     });
   });
 
-  it("prompts for a name via LAX Account when only the name is missing", () => {
+  it("prompts for a name via lax account when only the name is missing", () => {
     expect(buildProfileIncompleteBanner({ ...complete, name: "  " })).toMatchObject({
       action: { label: "Add your name", href: "https://account.test" },
     });

@@ -5,8 +5,8 @@ import {
 } from "@auction/lax-ecosystem/lax-account-origin";
 
 /**
- * An absolute LAX Account URL. lax.art keeps only favourites, follows and enquiries; profile,
- * addresses, security, the collection and money are LAX Account pages, so these links always
+ * An absolute lax account URL. lax art keeps only favourites, follows and enquiries; profile,
+ * addresses, security, the collection and money are lax account pages, so these links always
  * resolve: the Account dev server locally, the configured origin in a deployed build.
  */
 export function laxAccountUrl(destination: LaxAccountDestination = "home"): string {

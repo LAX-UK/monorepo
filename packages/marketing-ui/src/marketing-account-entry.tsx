@@ -1,6 +1,7 @@
 "use client";
 
 import { FOCUS_RING } from "@auction/branding";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import { cn } from "@auction/ui";
 import {
   DropdownMenu,
@@ -59,7 +60,7 @@ export type MarketingAccountEntryProps = {
   className?: string;
 };
 
-const DEFAULT_INTRO = "One LAX Account for lax.art, LAX Shop and LAX Bid";
+const DEFAULT_INTRO = `One ${LAX_PRODUCT_NAMES.account} for ${LAX_PRODUCT_NAMES.art}, ${LAX_PRODUCT_NAMES.shop} and ${LAX_PRODUCT_NAMES.bid}`;
 
 /**
  * The header's single account control. Signed out it is a person icon and "Account" that opens a

@@ -32,7 +32,7 @@ describe("account page composers", () => {
     });
   });
 
-  it("leads with enquiries and links profile things to LAX Account", async () => {
+  it("leads with enquiries and links profile things to lax account", async () => {
     const result = await composeArtAccountOverviewPage(fakeArtServices(SIGNED_IN_VIEWER));
     if (result.kind !== "ok") throw new Error("expected ok");
     expect(result.vm).toMatchObject({
@@ -52,7 +52,7 @@ describe("account page composers", () => {
     expect(result.vm.destinations.map((row) => [row.title, row.href])).toEqual([
       ["Favourites", "/account/favourites"],
       ["Following", "/account/favourites/follows"],
-      ["Manage your details in LAX Account", "https://account.example.test/home"],
+      ["Manage your details in lax account", "https://account.example.test/home"],
     ]);
     expect(result.vm.promos.map((promo) => promo.href)).toEqual([
       "/how-to-buy",
@@ -69,7 +69,7 @@ describe("account page composers", () => {
     expect(titles.join(" ")).not.toMatch(/collection$/i);
   });
 
-  it("shows Payouts, in LAX Account, to a payee", async () => {
+  it("shows Payouts, in lax account, to a payee", async () => {
     const services = fakeArtServices(SIGNED_IN_VIEWER);
     services.portal.loadSellerAccess.mockResolvedValue({
       status: "ok",
@@ -143,7 +143,7 @@ describe("account page composers", () => {
     expect(result.vm.banner).toMatchObject({ title: "You're almost ready" });
   });
 
-  it("sends a missing phone number to the LAX Account profile through the banner", async () => {
+  it("sends a missing phone number to the lax account profile through the banner", async () => {
     const result = await composeArtAccountOverviewPage(
       fakeArtServices({ ...SIGNED_IN_VIEWER, verifiedPhone: null }),
     );

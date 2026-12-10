@@ -1,8 +1,9 @@
 import { ArtStoriesIndex } from "@/components/editorial/art-stories-index";
+import { artPageTitle } from "@/lib/seo/seo-metadata";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Artist stories and films | lax.art",
+  title: artPageTitle("Artist stories and films"),
   description:
     "Conversations, studio visits and films with the artists shown at the London Art Exchange.",
   alternates: { canonical: "/stories/artists" },

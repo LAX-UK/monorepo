@@ -21,7 +21,7 @@ type ArtPhoneMenuProps = {
 };
 
 /**
- * lax.art's menu below 1024px: lockup and Close, the LAX top bar row, the main nav (flat links),
+ * lax art's menu below 1024px: lockup and Close, the LAX top bar row, the main nav (flat links),
  * help links and Theme last. Search and account live in the bars, not here.
  */
 export function ArtPhoneMenu({
@@ -42,7 +42,7 @@ export function ArtPhoneMenu({
         <Link
           href="/"
           className={cn("shrink-0 rounded-sm", FOCUS_RING)}
-          aria-label="lax.art home"
+          aria-label="lax art home"
           onClick={() => onOpenChange(false)}
         >
           <ArtLockup />

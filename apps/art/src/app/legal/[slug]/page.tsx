@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: LegalPageProps): Promise<Meta
 }
 
 /**
- * London Art Exchange Ltd's policies are published from code and shared with LAX Shop; any other
+ * London Art Exchange Ltd's policies are published from code and shared with lax shop; any other
  * legal page comes from the CMS.
  */
 export default async function LegalPage({ params }: LegalPageProps) {

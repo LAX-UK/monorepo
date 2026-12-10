@@ -19,6 +19,7 @@ import {
   type ArtHomeSectionId,
   composeArtHomePage,
 } from "@/lib/home/home-page.composer";
+import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { artGuestViewerState } from "@/lib/viewer/art-viewer-destinations.server";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import {
@@ -36,7 +37,7 @@ import type { ReactNode } from "react";
 
 /** Keeps the legacy www.thelax.art home page's ranking intent ("London art gallery", "art for sale"). */
 export const ART_HOME_METADATA: Metadata = {
-  title: "London Art Gallery | Original Art for Sale | lax.art",
+  title: artPageTitle("London Art Gallery · Original Art for Sale"),
   description:
     "London Art Exchange, the gallery at 156 New Cavendish Street, London: original paintings, prints and sculptures for sale, private viewings and art advisory.",
   alternates: { canonical: "/" },
@@ -205,7 +206,7 @@ function HomeSection({
 }
 
 /**
- * The lax.art home page. It reads nothing about the visitor (no cookies, headers or session), so it
+ * The lax art home page. It reads nothing about the visitor (no cookies, headers or session), so it
  * can be prerendered and its HTML shared; ArtPageViewerProvider seeds a signed-in visitor's hearts,
  * Follow buttons and enquiry details in the browser. Rendered by two routes: the prerendered one
  * every document request for `/` is served from, and the `(home)` route in-app navigation uses.

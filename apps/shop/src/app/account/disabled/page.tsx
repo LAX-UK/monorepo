@@ -19,14 +19,14 @@ export default function ShopDisabledAccountPage() {
         variant: "destructive",
         title: "Access restricted",
         description:
-          "This LAX account is disabled. Contact support if you believe this is a mistake.",
+          "This lax account is disabled. Contact support if you believe this is a mistake.",
       }}
     >
       <ShopAccountBodyText>
         You can still browse the storefront while signed out.
       </ShopAccountBodyText>
       <ShopAccountLinkButton
-        href={`mailto:${SITE_SUPPORT_EMAIL}?subject=${encodeURIComponent("Disabled LAX account")}`}
+        href={`mailto:${SITE_SUPPORT_EMAIL}?subject=${encodeURIComponent("Disabled lax account")}`}
         label="Contact support"
       />
       <ShopAccountLinkButton href="/" label="Return home" variant="outline" />

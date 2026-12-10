@@ -40,9 +40,9 @@ function interpret<T>(
 }
 
 /**
- * The application API through the lax.art identity BFF, as the signed-in visitor. Writes carry
+ * The application API through the lax art identity BFF, as the signed-in visitor. Writes carry
  * the commerce CSRF token. An image goes to storage from this server, not the browser, so the
- * upload needs no storage CORS rule for lax.art and the signed address never reaches the page.
+ * upload needs no storage CORS rule for lax art and the signed address never reaches the page.
  */
 export function createBffArtistApplicationGateway(deps: {
   read: Reader;

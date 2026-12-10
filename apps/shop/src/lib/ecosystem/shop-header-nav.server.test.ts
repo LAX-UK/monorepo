@@ -35,7 +35,7 @@ describe("composeShopHeaderNav", () => {
     });
   });
 
-  it("leaves out the original works category, which redirects to lax.art", async () => {
+  it("leaves out the original works category, which redirects to lax art", async () => {
     const listArtists = vi.fn().mockResolvedValue({ items: [artist("emmett-king", 2)] });
     const listCategories = vi.fn().mockResolvedValue({
       items: [

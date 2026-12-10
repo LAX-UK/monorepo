@@ -146,14 +146,14 @@ export type ArtworkFaqVm = {
 /**
  * The artwork page's questions (Figma `468:7996`, `905:21656`). Product-owned copy: there is no
  * help centre entity yet. Answers follow the gallery's decisions: originals only, sold by
- * conversation, selling through LAX Bid.
+ * conversation, selling through lax bid.
  */
 export const ARTWORK_FAQS: readonly ArtworkFaqVm[] = [
   {
     id: "private-sale",
     question: "What is a private sale?",
     answer:
-      "Every original at lax.art is sold directly by the gallery, by conversation rather than at a checkout. You ask about the work, we answer and, if you decide to buy, we send an invoice and arrange delivery.",
+      "Every original at lax art is sold directly by the gallery, by conversation rather than at a checkout. You ask about the work, we answer and, if you decide to buy, we send an invoice and arrange delivery.",
     link: { label: "How to buy", href: "/how-to-buy" },
   },
   {
@@ -180,7 +180,7 @@ export const ARTWORK_FAQS: readonly ArtworkFaqVm[] = [
     id: "selling",
     question: "How can I sell a work through LAX?",
     answer:
-      "The gallery does not take works on consignment. Collectors sell at auction with LAX Bid; artists can apply to be represented.",
+      "The gallery does not take works on consignment. Collectors sell at auction with lax bid; artists can apply to be represented.",
     link: { label: "How to sell", href: "/how-to-sell" },
   },
 ];

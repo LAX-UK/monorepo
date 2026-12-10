@@ -35,7 +35,7 @@ function accountColumn(state: ShopFooterAccountState): MarketingFooterColumn {
         ...column,
         links: [
           { label: "Your orders", href: SHOP_ORDERS_HREF },
-          { label: "LAX Account", href: laxAccountUrl() },
+          { label: "lax account", href: laxAccountUrl() },
         ],
       };
     case "disabled":
@@ -48,7 +48,7 @@ function accountColumn(state: ShopFooterAccountState): MarketingFooterColumn {
 /**
  * Shared LAX footer order: site navigation, account, LAX products, legal (Connect is appended by
  * the shell). The Shop column carries what a buyer needs while shopping (help, returns, delivery);
- * Legal is the shared short column, with lax.art's legal index for every other policy.
+ * Legal is the shared short column, with lax art's legal index for every other policy.
  */
 export function buildShopFooterVm(input: {
   crossProductLinks: readonly LaxProductLinkVm[];
@@ -85,7 +85,7 @@ export function buildShopFooterVm(input: {
   const legalHref = (slug: ShopPolicySlug) =>
     input.linkablePolicies.includes(slug) ? SHOP_POLICY_PATHS[slug] : undefined;
   const legal = buildFooterLegalColumn("shop", {
-    // The full list, including policies Shop does not publish itself, is lax.art's legal index.
+    // The full list, including policies Shop does not publish itself, is lax art's legal index.
     index: artLink ? new URL("/legal", artLink.href).toString() : undefined,
     terms: legalHref("terms"),
     privacy: legalHref("privacy"),

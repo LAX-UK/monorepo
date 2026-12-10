@@ -20,7 +20,7 @@ function refuse(status: number, message: string) {
  */
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request.headers, publicRequestHost(request.headers))) {
-    return refuse(403, "This upload did not come from lax.art.");
+    return refuse(403, "This upload did not come from lax art.");
   }
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");

@@ -406,7 +406,7 @@ describe("About this edition", () => {
     });
   });
 
-  it("links the original on lax.art only when there is a source original to link to", () => {
+  it("links the original on lax art only when there is a source original to link to", () => {
     const linked = page(
       detail({ edition: limited(), sourceOriginalSlug: "warm-basket-original" }),
     ).facts;
@@ -453,7 +453,7 @@ describe("About the work and the print", () => {
 });
 
 describe("About the artist", () => {
-  it("counts the artist's editions and links lax.art when it is configured", () => {
+  it("counts the artist's editions and links lax art when it is configured", () => {
     const vm = page(detail(), {
       artistEditionCount: 7,
       artistDetail: artist({ shortBio: " Paints. " }),
@@ -464,7 +464,7 @@ describe("About the artist", () => {
       bio: "Paints.",
       editionsLabel: "Editions by Emmett King (7)",
       laxArtHref: "https://www.thelax.art/artists/emmett-king",
-      laxArtLabel: "Profile on lax.art",
+      laxArtLabel: "Profile on lax art",
     });
     expect(page(detail(), { artBaseUrl: null }).artist.laxArtHref).toBeNull();
   });

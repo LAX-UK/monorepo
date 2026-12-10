@@ -126,7 +126,7 @@ export default async function ArtistApplyPage({ searchParams }: Props) {
           titleAs="h2"
           layout="page"
           title="Your account cannot apply right now"
-          description="Your LAX Account is disabled. Contact the gallery team and we will help."
+          description="Your lax account is disabled. Contact the gallery team and we will help."
           actions={<ArtStatusStateLink href="/contact">Contact us</ArtStatusStateLink>}
         />
       ) : null}

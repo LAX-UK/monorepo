@@ -22,7 +22,7 @@ function filesMatching(pattern: RegExp): string[] {
   return FILES.filter(({ text }) => pattern.test(text)).map(({ file }) => file);
 }
 
-describe("lax.art bottom clearance", () => {
+describe("lax art bottom clearance", () => {
   it("reserves --lax-bottom-bar-space once, in the root layout", () => {
     expect(filesMatching(/<MarketingBottomBarSpace\b/)).toEqual(["app/layout.tsx"]);
     // Nothing else reads the variable to pad itself; the shared classes do that.
@@ -47,7 +47,7 @@ describe("lax.art bottom clearance", () => {
   });
 });
 
-describe("lax.art footer surface", () => {
+describe("lax art footer surface", () => {
   const css = FILES.find(({ file }) => file === "app/base.css")?.text ?? "";
 
   const darkAt = css.indexOf("html.dark {");

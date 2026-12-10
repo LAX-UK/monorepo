@@ -15,7 +15,7 @@ afterEach(() => {
   captureException.mockClear();
 });
 
-describe("lax.art error page", () => {
+describe("lax art error page", () => {
   it("is the kit's error state with one h1 and a way home", () => {
     render(<ArtRouteError error={new Error("boom")} reset={() => {}} />);
     expect(screen.getByRole("heading", { level: 1, name: "Something went wrong" })).toBeTruthy();

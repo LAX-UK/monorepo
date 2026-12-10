@@ -69,7 +69,7 @@ export type ArtArtistListQuery = {
   letter?: string;
 };
 
-/** Public lax.art catalogue reads (shop-api, salesChannel=art): originals only, by shop-api's rule. */
+/** Public lax art catalogue reads (shop-api, salesChannel=art): originals only, by shop-api's rule. */
 export type ArtCataloguePort = {
   listArtworks(query: ArtArtworkListQuery): Promise<PublicArtworkList>;
   getArtwork(slug: string): Promise<PublicArtworkDetail | null>;
@@ -78,11 +78,11 @@ export type ArtCataloguePort = {
   listCategories(query?: { limit?: number }): Promise<PublicCategoryList>;
   /** Works behind each filter option, with the other filters applied (sort and paging are ignored). */
   countArtworkFacets(query: ArtArtworkListQuery): Promise<PublicArtworkFacetCounts>;
-  /** Medium tiles: object types with works on lax.art, each with a cover image. */
+  /** Medium tiles: object types with works on lax art, each with a cover image. */
   listArtworkObjectTypes(): Promise<PublicArtworkObjectTypeFacetList>;
-  /** LAX Shop editions made from the original with this slug. */
+  /** lax shop editions made from the original with this slug. */
   listShopEditionsOfOriginal(originalSlug: string, limit: number): Promise<PublicArtworkList>;
-  /** LAX Shop editions by the artist with this slug (the Shop and lax.art share artists). */
+  /** lax shop editions by the artist with this slug (the Shop and lax art share artists). */
   listShopEditionsByArtist(artistSlug: string, limit: number): Promise<PublicArtworkList>;
 };
 
@@ -108,7 +108,7 @@ export type ArtPortalReadPort = {
 };
 
 export type ArtAccountConfigPort = {
-  /** A LAX Account page: profile, collection and money live there, not on lax.art. */
+  /** A lax account page: profile, collection and money live there, not on lax art. */
   laxAccountUrl(page: LaxAccountDestination): string;
   verifyEmailHref(): string;
 };

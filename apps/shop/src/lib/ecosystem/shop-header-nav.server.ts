@@ -28,7 +28,7 @@ async function loadFeaturedArtists(sources: HeaderNavSources): Promise<PublicArt
     limit: SHOP_HEADER_NAV_ARTIST_LIMIT,
     placement: "featured_artists",
   });
-  // The placement is curated in LAX Admin and may be empty; fall back to artists by name.
+  // The placement is curated in lax admin and may be empty; fall back to artists by name.
   return curated.items.length > 0
     ? curated
     : sources.listArtists({ limit: SHOP_HEADER_NAV_ARTIST_LIMIT, sort: "nameAsc" });

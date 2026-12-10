@@ -11,8 +11,8 @@ export default function ArtPreviewNotFound() {
         layout="page"
         titleAs="h1"
         title="This preview link has expired or is wrong"
-        description="Preview links last 15 minutes. Ask for a new one from LAX Admin."
-        actions={<ArtStatusStateLink href="/">Go to lax.art</ArtStatusStateLink>}
+        description="Preview links last 15 minutes. Ask for a new one from lax admin."
+        actions={<ArtStatusStateLink href="/">Go to lax art</ArtStatusStateLink>}
       />
     </div>
   );

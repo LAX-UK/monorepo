@@ -12,7 +12,7 @@ async function expectNoBlockingViolations(page: import("@playwright/test").Page)
   expect(axe.violations.filter((v) => BLOCKING_IMPACTS.includes(v.impact ?? ""))).toEqual([]);
 }
 
-test.describe("lax.art accessibility @a11y", () => {
+test.describe("lax art accessibility @a11y", () => {
   test.beforeEach(() => {
     test.skip(!artE2eEnabled, artE2eSkipReason);
   });

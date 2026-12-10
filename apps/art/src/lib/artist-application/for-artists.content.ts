@@ -30,7 +30,7 @@ export const FOR_ARTISTS_CONTENT = {
       {
         id: "originals",
         title: "Your originals, shown with care",
-        body: "We show and place your original works at the gallery and on lax.art, with a specialist behind every conversation with a collector.",
+        body: "We show and place your original works at the gallery and on lax art, with a specialist behind every conversation with a collector.",
       },
       {
         id: "exhibitions",
@@ -40,12 +40,12 @@ export const FOR_ARTISTS_CONTENT = {
       {
         id: "editions",
         title: "Editions, when they suit the work",
-        body: "Where it fits, selected works become limited editions in LAX Shop, made and released with you.",
+        body: "Where it fits, selected works become limited editions in lax shop, made and released with you.",
       },
       {
         id: "portal",
         title: "Your own artist portal",
-        body: "Your works, sales and payouts in one place, in the same LAX Account you apply with.",
+        body: "Your works, sales and payouts in one place, in the same lax account you apply with.",
       },
     ] satisfies ForArtistsPoint[],
   },
@@ -80,7 +80,7 @@ export const FOR_ARTISTS_CONTENT = {
   },
   apply: {
     heading: "Ready to apply?",
-    body: "You apply with your LAX Account, so you can save your answers and come back to them.",
+    body: "You apply with your lax account, so you can save your answers and come back to them.",
     action: "Apply to join",
   },
 } as const;

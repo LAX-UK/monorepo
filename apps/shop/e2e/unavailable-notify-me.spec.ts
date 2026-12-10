@@ -26,6 +26,6 @@ test.describe("unavailable artwork interest @e2e", () => {
     await expect(page).toHaveURL(/\/artworks\/reed-study/, { timeout: 60_000 });
 
     await expect(page.getByRole("button", { name: "Notify me" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Create a LAX account" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Create a lax account" })).toHaveCount(0);
   });
 });

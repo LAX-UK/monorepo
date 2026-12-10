@@ -1,7 +1,7 @@
 /**
- * Where LAX Account lives, from one build-time setting: `NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN`.
+ * Where lax account lives, from one build-time setting: `NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN`.
  *
- * LAX Account owns profile, addresses, payment methods, security, the collection, documents,
+ * lax account owns profile, addresses, payment methods, security, the collection, documents,
  * money and the seller tools for every LAX product. Shop keeps only "Your orders" and links here for everything else,
  * so the link must always resolve:
  * - in local development and tests it goes to the Account dev server (`localhost:3040`);
@@ -22,7 +22,7 @@ export {
   resolveLaxAccountOrigin,
 } from "@auction/lax-ecosystem/lax-account-origin";
 
-/** An absolute LAX Account URL for a path such as `/account/portfolio`. */
+/** An absolute lax account URL for a path such as `/account/portfolio`. */
 export function laxAccountUrl(path: string = LAX_ACCOUNT_PATHS.home): string {
   // Written out in full so Next inlines the value into client bundles.
   const origin = resolveLaxAccountOrigin(

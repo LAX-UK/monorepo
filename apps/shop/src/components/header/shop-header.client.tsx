@@ -56,7 +56,7 @@ export const SHOP_HELP_LINKS = [
 
 type ShopHeaderClientProps = {
   account: AccountChromeState;
-  /** The LAX top bar: the products, then LAX Account. */
+  /** The LAX top bar: the products, then lax account. */
   familyLinks?: LaxFamilyLinkVm[];
   basketCount: number;
   /** An order needs the person, so the Account tab and entry show a dot. */
@@ -103,7 +103,7 @@ export function ShopHeaderClient({
     <Link
       href="/"
       className={cn("shrink-0 rounded-sm", FOCUS_RING)}
-      aria-label="LAX Shop home"
+      aria-label="lax shop home"
       {...(onClick ? { onClick } : {})}
     >
       <LaxLogo kind="shop" className="shop-header__logo shop-header__logo--compact" />

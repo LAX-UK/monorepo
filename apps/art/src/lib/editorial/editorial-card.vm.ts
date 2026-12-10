@@ -75,7 +75,7 @@ export function buildPlacementCards(
     }));
 }
 
-/** Exhibition dates are calendar days, read in London like every lax.art date. */
+/** Exhibition dates are calendar days, read in London like every lax art date. */
 const dayMonthYear = (date: Date) => formatDate(date, LONDON_TIME_ZONE);
 
 function parseIsoDate(value: string | null): Date | null {

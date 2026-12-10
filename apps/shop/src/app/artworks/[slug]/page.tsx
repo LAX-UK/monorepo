@@ -37,6 +37,7 @@ import {
 } from "@/lib/shop-api.server";
 import { fetchArtworkInterestStatus } from "@/lib/shop-artwork-interest.server";
 import { fetchShopBasket } from "@/lib/shop-commerce.server";
+import { shopPageTitle } from "@/lib/shop-page-title";
 import { isShopFramingEnabled } from "@/lib/shop-runtime-flags";
 import { shopStorefrontLoginHref } from "@/lib/shop-viewer-state";
 import { loadShopViewerState } from "@/lib/shop-viewer-state.server";
@@ -72,12 +73,12 @@ export async function generateMetadata({ params }: ArtworkPageProps): Promise<Me
   try {
     const artwork = await fetchPublicArtworkBySlug(slug);
     if (!artwork) {
-      return { title: "Artwork not found | LAX Shop", robots: { index: false, follow: false } };
+      return { title: shopPageTitle("Artwork not found"), robots: { index: false, follow: false } };
     }
     const description =
-      artwork.description ?? `${artwork.title} by ${artwork.artistName} at LAX Shop.`;
+      artwork.description ?? `${artwork.title} by ${artwork.artistName} at lax shop.`;
     return {
-      title: `${artwork.title} | LAX Shop`,
+      title: shopPageTitle(artwork.title),
       description,
       alternates: { canonical: `/artworks/${encodeURIComponent(slug)}` },
       openGraph: {
@@ -88,7 +89,7 @@ export async function generateMetadata({ params }: ArtworkPageProps): Promise<Me
       },
     };
   } catch {
-    return { title: "Artwork | LAX Shop", robots: { index: false, follow: false } };
+    return { title: shopPageTitle("Artwork"), robots: { index: false, follow: false } };
   }
 }
 

@@ -5,6 +5,7 @@ import {
   GALLERY_CONTACT,
   GALLERY_OPENING_HOURS,
   type JsonLd,
+  LAX_PRODUCT_FORMER_NAMES,
   LAX_PRODUCT_NAMES,
   breadcrumbJsonLd,
   legalEntityFor,
@@ -22,8 +23,8 @@ import {
 } from "@auction/shop-contracts";
 
 export const ART_SITE_NAME = LAX_PRODUCT_NAMES.art;
-/** How the gallery was written before the family named itself in lower case; kept so searches for it still match. */
-const ART_FORMER_NAMES = ["lax.art"] as const;
+/** How the gallery was written before the family named itself in lower case; searches for it still match. */
+const ART_FORMER_NAMES = LAX_PRODUCT_FORMER_NAMES.art;
 const ART_SITE_DESCRIPTION =
   "London Art Exchange gallery: original paintings, prints and sculpture from emerging and established artists.";
 const SCHEMA = "https://schema.org";
@@ -82,6 +83,7 @@ export function artSiteJsonLd(siteUrl: URL): JsonLd[] {
     }),
     websiteJsonLd({
       name: ART_SITE_NAME,
+      alternateName: ART_FORMER_NAMES,
       url,
       description: ART_SITE_DESCRIPTION,
       searchUrlTemplate: `${url}/artworks?q={search_term_string}`,
@@ -98,7 +100,12 @@ function artworkOffer(artwork: PublicArtworkDetail, url: string): JsonLd | undef
     price: (artwork.printPricePence / 100).toFixed(2),
     priceCurrency: "GBP",
     availability: `${SCHEMA}/${soldOut ? "SoldOut" : "InStock"}`,
-    seller: { "@type": "Organization", name: ART_SITE_NAME, legalName: legalEntityFor("art").name },
+    seller: {
+      "@type": "Organization",
+      name: ART_SITE_NAME,
+      alternateName: [...ART_FORMER_NAMES],
+      legalName: legalEntityFor("art").name,
+    },
   };
 }
 
@@ -165,6 +172,7 @@ export function storyJsonLd(story: ArtEditorialStoryDetail, siteUrl: URL): JsonL
   const publisher = {
     "@type": "Organization",
     name: ART_SITE_NAME,
+    alternateName: [...ART_FORMER_NAMES],
     logo: { "@type": "ImageObject", url: absolute(siteUrl, "/brand/lax-logo.svg") },
   };
   return [

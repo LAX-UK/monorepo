@@ -90,7 +90,7 @@ describe("artist Follow with emails", () => {
   it("keeps emails off and says why when they cannot be turned on", async () => {
     turnOnFollowEmailsAction.mockResolvedValue({
       ok: false,
-      message: "Verify your email address in LAX Account to get these emails.",
+      message: "Verify your email address in lax account to get these emails.",
     });
     await render({ following: true, emailsOn: false });
     await click(caption()?.querySelector("button") ?? null);
@@ -107,7 +107,7 @@ describe("artist Follow with emails", () => {
     );
     expect(caption()?.querySelector("button")).toBeNull();
     const link = caption()?.querySelector("a");
-    expect(link?.textContent).toBe("Turn alerts back on in LAX Account");
+    expect(link?.textContent).toBe("Turn alerts back on in lax account");
     expect(link?.getAttribute("href")).toBe("https://account.test/account/alerts");
     expect(turnOnFollowEmailsAction).not.toHaveBeenCalled();
   });

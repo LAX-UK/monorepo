@@ -4,7 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 const TEXT = { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" };
 
 /**
- * The stop link in every lax.art email.
+ * The stop link in every lax art email.
  *
  * - GET (a person clicking): goes to the stop page. Nothing changes on GET, because mail
  *   scanners open links before people do.

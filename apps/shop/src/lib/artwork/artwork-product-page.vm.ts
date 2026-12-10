@@ -50,7 +50,7 @@ export type ArtworkFactsVm = {
   statement: string | null;
   /** Other runs of the same image, named beside this limited edition. */
   alsoAvailable: Array<{ slug: string; href: string; label: string; trailing: string | null }>;
-  /** "See the original at lax.art"; only while the linked original is live there. */
+  /** "See the original at lax art"; only while the linked original is live there. */
   originalOnArtHref: string | null;
 };
 
@@ -59,7 +59,7 @@ export type ArtworkAboutVm = {
   rows: ArtworkSpecItem[];
 };
 
-/** "About the artist", as on lax.art: portrait, name, a short bio and two ways on. */
+/** "About the artist", as on lax art: portrait, name, a short bio and two ways on. */
 export type ArtworkArtistVm = {
   name: string;
   /** Shop's "Editions by…" page. */
@@ -67,7 +67,7 @@ export type ArtworkArtistVm = {
   portraitUrl: string | null;
   bio: string | null;
   editionsLabel: string;
-  /** Null when lax.art is not configured here; the profile action is then hidden. */
+  /** Null when lax art is not configured here; the profile action is then hidden. */
   laxArtHref: string | null;
   laxArtLabel: string;
 };

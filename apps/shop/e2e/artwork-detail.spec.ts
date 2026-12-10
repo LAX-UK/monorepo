@@ -12,7 +12,7 @@ test.describe("Shop artwork detail @a11y", () => {
     expect(response?.ok()).toBeTruthy();
     await expect(page.getByRole("heading", { level: 1, name: "Vessel Study" })).toBeVisible();
     await expect(page.getByRole("img", { name: "Vessel Study by Flora Powers" })).toBeVisible();
-    await expect(page).toHaveTitle("Vessel Study | LAX Shop");
+    await expect(page).toHaveTitle("Vessel Study · lax shop");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       /\/artworks\/vessel-study$/,

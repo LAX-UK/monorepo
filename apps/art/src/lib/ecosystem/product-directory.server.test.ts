@@ -29,7 +29,7 @@ describe("loadArtFamilyLinks", () => {
     expect(links.find((link) => link.current)?.id).toBe("art");
   });
 
-  it("links to the configured LAX Account origin", () => {
+  it("links to the configured lax account origin", () => {
     vi.stubEnv("NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN", "https://account.test.lax/");
     expect(loadArtFamilyLinks().at(-1)?.href).toBe("https://account.test.lax/account");
   });

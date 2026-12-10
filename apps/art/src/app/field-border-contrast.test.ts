@@ -30,7 +30,7 @@ function contrast(a: string, b: string): number {
   return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
 }
 
-describe("lax.art field edge (WCAG 1.4.11)", () => {
+describe("lax art field edge (WCAG 1.4.11)", () => {
   it.each([
     ["light", lightRules],
     ["dark", darkRules],

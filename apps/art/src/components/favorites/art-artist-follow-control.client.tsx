@@ -19,7 +19,7 @@ export type ArtArtistFollowControlProps = {
   /** The person stopped all alerts; known on page load, so the line is right before any press. */
   initialStopped?: boolean;
   auth: ArtFavoriteAuth;
-  /** LAX Account's Email alerts page, where these emails are managed. */
+  /** lax account's Email alerts page, where these emails are managed. */
   manageHref: string;
   className?: string;
 };
@@ -27,7 +27,7 @@ export type ArtArtistFollowControlProps = {
 /**
  * The Follow button with what following means for email: while you follow, a line says emails
  * arrive and where to manage them, or that they are off with a way to turn them on. Stopping
- * the emails never needs an unfollow; Manage opens LAX Account, where each product's alerts live.
+ * the emails never needs an unfollow; Manage opens lax account, where each product's alerts live.
  */
 export function ArtArtistFollowControl({
   slug,
@@ -108,7 +108,7 @@ export function ArtArtistFollowControl({
             <>
               You stopped all alerts, so we won&apos;t email you about this artist.{" "}
               <a href={manageHref} className={link}>
-                Turn alerts back on in LAX Account
+                Turn alerts back on in lax account
               </a>
             </>
           ) : (

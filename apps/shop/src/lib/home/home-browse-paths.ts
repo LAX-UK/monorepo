@@ -84,7 +84,7 @@ export function choosePriceBand(
   );
 }
 
-/** Categories big enough to be a collection, largest first; never the one that redirects to lax.art. */
+/** Categories big enough to be a collection, largest first; never the one that redirects to lax art. */
 export function chooseCollectionCategories(
   facets: PublicArtworkFacetCounts | null,
   limit: number,

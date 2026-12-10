@@ -14,7 +14,7 @@ const VIEWPORTS = [
 
 const DOCUMENT_HEADERS = { accept: "text/html", "sec-fetch-dest": "document" };
 
-test.describe("lax.art home without JavaScript @smoke", () => {
+test.describe("lax art home without JavaScript @smoke", () => {
   test.skip(!artE2eEnabled, artE2eSkipReason);
   test.use({ javaScriptEnabled: false });
 
@@ -53,7 +53,7 @@ test.describe("lax.art home without JavaScript @smoke", () => {
   }
 });
 
-test.describe("lax.art prerendered home @smoke", () => {
+test.describe("lax art prerendered home @smoke", () => {
   test.skip(!artE2eEnabled, artE2eSkipReason);
 
   test("a direct visit to the prerendered copy goes to the home page", async ({ request }) => {
@@ -69,7 +69,7 @@ test.describe("lax.art prerendered home @smoke", () => {
     const secret = process.env.ART_E2E_REVALIDATE_SECRET;
     test.skip(
       !secret,
-      "Set ART_E2E_REVALIDATE_SECRET to the ART_REVALIDATE_SECRET lax.art runs with.",
+      "Set ART_E2E_REVALIDATE_SECRET to the ART_REVALIDATE_SECRET lax art runs with.",
     );
     const cacheState = async () =>
       (await request.get("/", { headers: DOCUMENT_HEADERS })).headers()["x-nextjs-cache"];

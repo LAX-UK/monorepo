@@ -22,7 +22,7 @@ describe("buildArtFooterVm", () => {
       crossProductLinks: [
         {
           id: "bid",
-          label: "LAX Bid",
+          label: "lax bid",
           href: "https://bid.example/",
           current: false,
           external: true,

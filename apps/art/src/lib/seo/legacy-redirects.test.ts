@@ -95,7 +95,7 @@ describe("committed legacy redirect map", () => {
     }
   });
 
-  it("sends every policy's address on the previous site to its lax.art page", () => {
+  it("sends every policy's address on the previous site to its lax art page", () => {
     for (const policy of Object.values(LAX_ART_POLICIES)) {
       expect(legacyRedirects[policy.legacyPath], policy.legacyPath).toBe(policy.artPath);
     }

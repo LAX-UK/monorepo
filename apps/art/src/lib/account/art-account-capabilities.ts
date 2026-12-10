@@ -5,7 +5,7 @@ import type { ShopPortalFetchResult } from "@auction/shop-portal/portal";
 export type ArtCapabilityProbe = "yes" | "no" | "unknown";
 
 /**
- * What a signed-in person can do on lax.art beyond collecting. Every collector has Enquiries,
+ * What a signed-in person can do on lax art beyond collecting. Every collector has Enquiries,
  * Favourites and Following; anything else is listed here and shown only on a definite "yes", so
  * a plain buyer never sees seller tools and an outage never invents them.
  */

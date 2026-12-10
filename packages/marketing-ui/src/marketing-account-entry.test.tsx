@@ -56,7 +56,7 @@ describe("MarketingAccountEntry signed out", () => {
     render(<MarketingAccountEntry viewer={null} {...SIGNED_OUT} />);
     open(screen.getByRole("button", { name: "Account menu" }));
     expect(
-      screen.getByText("One LAX Account for lax.art, LAX Shop and LAX Bid"),
+      screen.getByText("One lax account for lax art, lax shop and lax bid"),
     ).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Sign in" })).toHaveAttribute("href", "/login");
     expect(screen.getByRole("menuitem", { name: "Create account" })).toHaveAttribute(

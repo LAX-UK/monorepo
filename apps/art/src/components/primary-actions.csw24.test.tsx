@@ -47,7 +47,7 @@ async function render(node: ReactNode) {
 
 const byTestId = (id: string) => host.querySelector(`[data-testid="${id}"]`) as HTMLElement;
 
-describe("lax.art primaries are one look (CSW-24)", () => {
+describe("lax art primaries are one look (CSW-24)", () => {
   beforeEach(() => {
     host = document.createElement("div");
     document.body.append(host);
@@ -86,13 +86,13 @@ describe("lax.art primaries are one look (CSW-24)", () => {
             id: "collector",
             title: "Sell a work you own",
             description: "Consign it to a LAX auction.",
-            action: { label: "Sell with LAX", href: "/sell", productName: "LAX Bid" },
+            action: { label: "Sell with LAX", href: "/sell", productName: "lax bid" },
           },
           {
             id: "artist",
             title: "Sell your own work",
             description: "Apply to join the gallery.",
-            action: { label: "Apply", href: "/for-artists", productName: "lax.art" },
+            action: { label: "Apply", href: "/for-artists", productName: "lax art" },
           },
         ]}
       />,

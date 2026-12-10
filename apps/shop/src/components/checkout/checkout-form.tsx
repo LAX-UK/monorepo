@@ -49,11 +49,11 @@ type Props = {
   deliveryOptions: readonly CheckoutDeliveryOptionVm[];
   savedAddresses: readonly SavedDeliveryAddress[];
   customerEmail?: string;
-  /** The verified phone on the LAX Account, used when a saved address has none. */
+  /** The verified phone on the lax account, used when a saved address has none. */
   defaultDeliveryPhone?: string;
   /** False on production while the terms or returns page is still a draft, so nothing links to a 404. */
   showTermsNotice: boolean;
-  /** LAX Account's address book, for "Manage addresses"; null when it cannot be linked. */
+  /** lax account's address book, for "Manage addresses"; null when it cannot be linked. */
   manageAddressesHref: string | null;
   /** Checkout without an account, after the email step. */
   guest?: GuestCheckoutBuyer;
@@ -66,13 +66,13 @@ export type GuestCheckoutBuyer = {
   email: string;
   marketingConsent: boolean;
   onChangeEmail: () => void;
-  /** The server found a LAX account for the email after all. */
+  /** The server found a lax account for the email after all. */
   onSignInRequired: () => void;
 };
 
 const FORM_ID = "checkout-form";
 
-/** Who it is for and where, as one line under the address's name in LAX Account. */
+/** Who it is for and where, as one line under the address's name in lax account. */
 function addressLines(address: SavedDeliveryAddress): string {
   return [address.recipientName, address.line1, address.line2, address.city, address.postcode]
     .filter(Boolean)
@@ -396,7 +396,7 @@ export function CheckoutForm({
                   className="shop-inline-link shop-focus-ring"
                 >
                   Manage addresses
-                  <span className="sr-only"> in LAX Account (opens in a new tab)</span>
+                  <span className="sr-only"> in lax account (opens in a new tab)</span>
                 </a>
               ) : null}
             </div>
@@ -416,7 +416,7 @@ export function CheckoutForm({
                   </p>
                 ) : null}
                 <RadioCardGroup
-                  legend="Saved addresses from your LAX Account"
+                  legend="Saved addresses from your lax account"
                   value={details.address}
                   onValueChange={chooseAddress}
                   options={savedAddressOptions(savedAddresses, busy)}
@@ -489,7 +489,7 @@ export function CheckoutForm({
                       onCheckedChange={(checked) => update({ saveAddress: checked === true })}
                     />
                     <span>
-                      Save this address to your LAX Account
+                      Save this address to your lax account
                       <span className="shop-checkout__save-hint">
                         Choose it next time instead of typing it again.
                       </span>

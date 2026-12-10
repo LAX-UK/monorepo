@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 const heightVar = (px: number) => ({ "--lockup-h": `${px}px` }) as CSSProperties;
 
 /**
- * lax.art's lockup. From 768px it is the wordmark at the shared desktop height (40px). Below
+ * lax art's lockup. From 768px it is the wordmark at the shared desktop height (40px). Below
  * that it is the LAX mark at the shared phone height (28px) followed by the ".ART" tag (the tag is dropped below 400px). Both take
  * the header tone (white over a hero, ink otherwise) from the surrounding header.
  */

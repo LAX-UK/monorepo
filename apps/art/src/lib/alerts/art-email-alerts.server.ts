@@ -14,7 +14,7 @@ export type AlertStopPreviewResult =
 
 export type AlertStopResult = { status: "ok" } | { status: "invalid" } | { status: "failed" };
 
-/** What a stop link in a lax.art email would stop, read with the token alone (no sign-in). */
+/** What a stop link in a lax art email would stop, read with the token alone (no sign-in). */
 export async function previewAlertStop(token: string): Promise<AlertStopPreviewResult> {
   if (!isReleaseAlertToken(token)) return { status: "invalid" };
   try {
@@ -34,7 +34,7 @@ export async function previewAlertStop(token: string): Promise<AlertStopPreviewR
   }
 }
 
-/** Stops the emails the token's address gets from lax.art. Safe to repeat. */
+/** Stops the emails the token's address gets from lax art. Safe to repeat. */
 export async function stopAlerts(token: string): Promise<AlertStopResult> {
   if (!isReleaseAlertToken(token)) return { status: "invalid" };
   try {
