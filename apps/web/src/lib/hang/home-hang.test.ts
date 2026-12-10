@@ -38,8 +38,8 @@ const SOLD = { status: "ended" as const, winnerId: "u1" };
 describe("hangKind", () => {
   it.each([
     ["live", "inSale"],
-    ["justEnded", "recentlySold"],
-    ["recentResults", "recentlySold"],
+    ["justEnded", "soldInSale"],
+    ["recentResults", "soldInSale"],
     ["betweenSeasons", "recentlySold"],
   ] as const)("titles the %s state as %s", (s, kind) => {
     expect(hangKind(s)).toBe(kind);
@@ -128,8 +128,8 @@ describe("recently sold", () => {
       const plan = planHomeHang(state({ state: name, leadSaleId: "sep" }), [entry]);
       const hang = buildHomeHang(plan, plan?.candidates ?? [], NOW);
       expect(hang).toMatchObject({
-        kind: "recentlySold",
-        title: "Recently sold",
+        kind: "soldInSale",
+        title: "Sold in this sale",
         scaleNote: false,
         seeAll: { label: "See the results" },
       });
@@ -151,6 +151,7 @@ describe("recently sold", () => {
       [sep, oct],
     );
     const hang = buildHomeHang(plan, plan?.candidates ?? [], NOW);
+    expect(hang).toMatchObject({ kind: "recentlySold", title: "Recently sold" });
     expect(hang?.summary).toBe("From the last two sales · prices include buyer’s premium");
     expect(hang?.seeAll).toMatchObject({ href: "/archive", label: "All results" });
     const eyebrows = hang?.works.map((w) => w.label.eyebrow);

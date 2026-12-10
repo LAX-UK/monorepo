@@ -127,6 +127,7 @@ const ALERT = { action: "#notify", fieldLabel: "Your email address" } as const;
 
 const BETWEEN: CoverSlide = {
   id: "between",
+  textFirstOnPhone: true,
   time: "Between sales",
   title: "The winter season is in preparation",
   fact: "New sales are announced here first. Consign by Fri 4 Dec for February.",
@@ -134,7 +135,7 @@ const BETWEEN: CoverSlide = {
   alert: ALERT,
   link: { label: "Sell with LAX", href: "#sell" },
   credit: {
-    text: "Recently sold · Red Kite (detail) · £1,875, Autumn Works on Paper",
+    text: "Red Kite (detail) · £1,875, Autumn Works on Paper",
     href: "#lot",
   },
   media: [photo("longfield", "dark", 0.47, { zoom: 1.3 })],

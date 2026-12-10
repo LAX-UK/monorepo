@@ -99,6 +99,18 @@ describe("just ended (72h)", () => {
 });
 
 describe("section order", () => {
+  it("puts notable results after the sale's top lots when recent results lead", () => {
+    expect(HOME_SECTION_ORDER.recentResults).toEqual([
+      "forYou",
+      "topLotsOfSale",
+      "notableResults",
+      "selling",
+      "departments",
+      "artists",
+      "alerts",
+    ]);
+  });
+
   it("puts departments after coming up in the upcoming state", () => {
     expect(HOME_SECTION_ORDER.upcoming).toEqual([
       "highlights",

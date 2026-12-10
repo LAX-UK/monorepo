@@ -109,9 +109,12 @@ export async function buildHomeComposition(now: Date): Promise<HomeComposition> 
   const sellingSaleId = homeState.sections.includes("selling")
     ? homeState.resultsBandSaleIds[0]
     : undefined;
-  // The notable results rank the year's sold lots, so every sale in the results band is read.
+  // The notable results rank the year's sold lots across the results band. When the cover's own
+  // sale leads (recent results), its lots are already the hang and the top lots, so it is left out.
   const notableSaleIds = homeState.sections.includes("notableResults")
-    ? homeState.resultsBandSaleIds
+    ? homeState.resultsBandSaleIds.filter(
+        (id) => homeState.state !== "recentResults" || id !== homeState.leadSaleId,
+      )
     : [];
   // Read alongside the lots: the departments' categories also name each notable lot's department.
   const extrasRead = getHomeExtras(homeState.sections);

@@ -196,7 +196,8 @@ describe("home cover by state", () => {
     const [slide] = cover.slides;
     expect(slide?.alert?.action).toBe("/api/alerts/notify");
     expect(slide?.seasons?.map((r) => r.label)).toEqual(["Consign by", "February"]);
-    expect(slide?.credit?.text).toContain("Recently sold");
+    expect(slide?.credit?.text).toBeTruthy();
+    expect(slide?.credit?.text).not.toContain("Recently sold");
     expect(cover.lots.map((l) => l.id)).toEqual(["sold"]);
     expect(cover.leadSale).toBeNull();
   });
