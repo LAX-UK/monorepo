@@ -24,8 +24,6 @@ export type TitleLookStyles = {
   actions: string;
 };
 
-const FAILED = "[data-title-picture-failed]";
-
 const PLAIN_TITLE =
   "max-w-[800px] text-balance font-headline text-[length:var(--text-display-lg)] font-semibold leading-[1.2] text-on-surface";
 
@@ -46,18 +44,22 @@ export const TITLE_LOOKS: Record<TitleLookName, TitleLookStyles> = {
     actions: "flex flex-wrap gap-3",
   },
   photo: {
-    root: `relative isolate flex items-center overflow-hidden bg-[var(--title-picture-bg,var(--color-brand-obsidian,#000))] text-[color:var(--color-hero-foreground,#fff)] min-h-[20rem] md:min-h-[31.25rem] has-[${FAILED}]:min-h-[240px] has-[${FAILED}]:bg-transparent has-[${FAILED}]:text-on-surface lg:has-[${FAILED}]:min-h-[300px]`,
-    content: `${MARKETING_PAGE_SHELL} flex flex-col items-center gap-4 py-16 text-center group-has-[${FAILED}]/title:gap-6 group-has-[${FAILED}]/title:py-8`,
-    breadcrumb: `font-body text-xs leading-5 group-has-[${FAILED}]/title:text-on-surface-variant`,
-    eyebrow: `max-w-[570px] font-label text-sm leading-5 group-has-[${FAILED}]/title:text-on-surface-variant`,
-    title: `max-w-[800px] text-balance font-headline text-[length:var(--text-title-section)] font-medium leading-tight group-has-[${FAILED}]/title:text-[length:var(--text-display-lg)] group-has-[${FAILED}]/title:font-semibold group-has-[${FAILED}]/title:leading-[1.2]`,
-    subtitle: `max-w-xl font-body text-sm leading-6 md:text-base group-has-[${FAILED}]/title:max-w-[600px] group-has-[${FAILED}]/title:text-base sm:group-has-[${FAILED}]/title:text-xl sm:group-has-[${FAILED}]/title:leading-7`,
+    root: "relative isolate flex items-center overflow-hidden bg-[var(--title-picture-bg,var(--color-brand-obsidian,#000))] text-[color:var(--color-hero-foreground,#fff)] min-h-[20rem] md:min-h-[31.25rem] has-[[data-title-picture-failed]]:min-h-[240px] has-[[data-title-picture-failed]]:bg-transparent has-[[data-title-picture-failed]]:text-on-surface lg:has-[[data-title-picture-failed]]:min-h-[300px]",
+    content: `${MARKETING_PAGE_SHELL} flex flex-col items-center gap-4 py-16 text-center group-has-[[data-title-picture-failed]]/title:gap-6 group-has-[[data-title-picture-failed]]/title:py-8`,
+    breadcrumb:
+      "font-body text-xs leading-5 group-has-[[data-title-picture-failed]]/title:text-on-surface-variant",
+    eyebrow:
+      "max-w-[570px] font-label text-sm leading-5 group-has-[[data-title-picture-failed]]/title:text-on-surface-variant",
+    title:
+      "max-w-[800px] text-balance font-headline text-[length:var(--text-title-section)] font-medium leading-tight group-has-[[data-title-picture-failed]]/title:text-[length:var(--text-display-lg)] group-has-[[data-title-picture-failed]]/title:font-semibold group-has-[[data-title-picture-failed]]/title:leading-[1.2]",
+    subtitle:
+      "max-w-xl font-body text-sm leading-6 md:text-base group-has-[[data-title-picture-failed]]/title:max-w-[600px] group-has-[[data-title-picture-failed]]/title:text-base sm:group-has-[[data-title-picture-failed]]/title:text-xl sm:group-has-[[data-title-picture-failed]]/title:leading-7",
     meta: "flex max-w-[600px] flex-col gap-1 font-body text-sm leading-6 sm:text-base",
     actions: "flex flex-wrap justify-center gap-3 pt-2",
   },
   object: {
-    root: `relative isolate overflow-hidden bg-[var(--lax-paper,#f6f4ee)] py-8 text-on-surface md:py-14 has-[${FAILED}]:bg-transparent`,
-    content: `${MARKETING_PAGE_SHELL} grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,440px)] md:gap-14 group-has-[${FAILED}]/title:md:grid-cols-1 group-has-[${FAILED}]/title:text-center`,
+    root: "relative isolate overflow-hidden bg-[var(--lax-paper,#f6f4ee)] py-8 text-on-surface md:py-14 has-[[data-title-picture-failed]]:bg-transparent",
+    content: `${MARKETING_PAGE_SHELL} grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,440px)] md:gap-14 group-has-[[data-title-picture-failed]]/title:md:grid-cols-1 group-has-[[data-title-picture-failed]]/title:text-center`,
     breadcrumb: "font-body text-xs leading-5 text-on-surface-variant",
     eyebrow: "max-w-[570px] font-label text-sm leading-5 text-on-surface-variant",
     title: `${PLAIN_TITLE} leading-[1.15]`,
@@ -76,7 +78,8 @@ export const TITLE_ALIGN = {
 export type TitleAlign = keyof typeof TITLE_ALIGN;
 
 /** Pulls a hero up under the fixed header; dropped with the picture, so the plain title is not. */
-export const UNDER_HEADER = `-mt-[calc(var(--header-height)+env(safe-area-inset-top,0px))] pt-[calc(var(--header-height)+env(safe-area-inset-top,0px)+2rem)] has-[${FAILED}]:mt-0 has-[${FAILED}]:pt-0`;
+export const UNDER_HEADER =
+  "-mt-[calc(var(--header-height)+env(safe-area-inset-top,0px))] pt-[calc(var(--header-height)+env(safe-area-inset-top,0px)+2rem)] has-[[data-title-picture-failed]]:mt-0 has-[[data-title-picture-failed]]:pt-0";
 
 /** The picture frames: the photo fills the band, the object sits whole on the mat. */
 export const PHOTO_FRAME = "absolute inset-0 -z-10";

@@ -4,9 +4,10 @@
  * white and the other is outlined in white; on a plain title or an object cover they keep the
  * kit's own colours. When the photo cannot load the band turns plain and the kit's colours return.
  */
-const ON_PHOTO = "group-has-[[data-title-picture=cover]]/title";
 
 export const TITLE_ACTION_CLASS = {
-  primary: `${ON_PHOTO}:border-transparent ${ON_PHOTO}:bg-white ${ON_PHOTO}:text-[#191919] ${ON_PHOTO}:hover:bg-[#ececec] ${ON_PHOTO}:active:bg-[#dddddd]`,
-  outline: `${ON_PHOTO}:border-white/70 ${ON_PHOTO}:bg-transparent ${ON_PHOTO}:text-white ${ON_PHOTO}:hover:bg-white/15`,
+  primary:
+    "group-has-[[data-title-picture=cover]]/title:border-transparent group-has-[[data-title-picture=cover]]/title:bg-white group-has-[[data-title-picture=cover]]/title:text-[#191919] group-has-[[data-title-picture=cover]]/title:hover:bg-[#ececec] group-has-[[data-title-picture=cover]]/title:active:bg-[#dddddd]",
+  outline:
+    "group-has-[[data-title-picture=cover]]/title:border-white/70 group-has-[[data-title-picture=cover]]/title:bg-transparent group-has-[[data-title-picture=cover]]/title:text-white group-has-[[data-title-picture=cover]]/title:hover:bg-white/15",
 } as const;
