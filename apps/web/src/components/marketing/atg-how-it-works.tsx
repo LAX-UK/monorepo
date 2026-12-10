@@ -35,7 +35,7 @@ export function AtgHowItWorks({ label }: { label: string }) {
           type="button"
           variant="ghost"
           className={cn(
-            "h-auto min-h-0 w-fit p-0 hover:bg-transparent active:bg-transparent",
+            "h-auto min-h-0 w-fit p-0 in-data-[lax-density=client]:px-0 hover:bg-transparent active:bg-transparent",
             LOT_TEXT_LINK,
           )}
         >
