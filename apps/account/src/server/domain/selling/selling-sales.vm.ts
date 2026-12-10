@@ -1,5 +1,5 @@
 import { formatDate } from "@/lib/format-date";
-import { LAX_PRODUCT_NAMES } from "@auction/branding";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { PortalPayout, PortalSaleStatement } from "@auction/shop-contracts";
 import { type PayoutStatusVm, describePayoutStatus } from "./selling-payout-status";
 

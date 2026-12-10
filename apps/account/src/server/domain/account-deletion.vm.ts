@@ -1,5 +1,5 @@
 import { formatDate } from "@/lib/format-date";
-import { LAX_PRODUCT_NAMES } from "@auction/branding";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import {
   ACCOUNT_DELETION_CONFIRMATION_PHRASE,
   ACCOUNT_DELETION_GRACE_DAYS,

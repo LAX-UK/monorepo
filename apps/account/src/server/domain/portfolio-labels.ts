@@ -1,4 +1,4 @@
-import { LAX_PRODUCT_NAMES } from "@auction/branding";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type {
   LaxCostLineKind,
   LaxDocumentKind,

@@ -6,6 +6,7 @@ import { loadAlertPreferences } from "@/server/application/load-alert-preference
 import { getLaxAccountContainer } from "@/server/container";
 import { buildAlertsPage } from "@/server/domain/account-alerts.vm";
 import { buildAccountLinks } from "@/server/domain/account-links";
+import { buildOfferedProductHrefs } from "@/server/domain/account-products.vm";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
 import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
@@ -43,7 +44,10 @@ export default async function AlertsPage() {
 
   return (
     <AccountShell>
-      <AlertsContent page={page} />
+      <AlertsContent
+        page={page}
+        productHrefs={buildOfferedProductHrefs(config, offered.products)}
+      />
     </AccountShell>
   );
 }

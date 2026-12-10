@@ -81,7 +81,7 @@ export function buildLaunchGroups(input: {
     {
       id: "lax-access",
       label: "Your lax access",
-      footer: "Your role on each tool is managed by a lax admin.",
+      footer: "Your role on each tool is managed by an administrator at lax.",
       rows: input.staffPlatforms.map((platform) => ({
         title: platform.label,
         subtitle: "Staff access",

@@ -6,7 +6,6 @@ import { loadDataExport } from "@/server/application/load-data-export";
 import { getLaxAccountContainer } from "@/server/container";
 import { buildAccountLinks } from "@/server/domain/account-links";
 import { buildPrivacyGroups } from "@/server/domain/account-privacy.vm";
-import { buildOfferedProductHrefs } from "@/server/domain/account-products.vm";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
 import {
   DEFAULT_DATA_EXPORT_SUBTITLE,
@@ -42,17 +41,15 @@ export default async function PrivacyPage() {
     subtitle,
   );
   if (groups.length === 0) notFound();
-  const productHrefs = buildOfferedProductHrefs(config, offered.products);
 
   return (
     <AccountShell>
       <AccountPageHeader
         title="Privacy"
         description="Email alerts, your data and the policies that cover your account."
-        productHrefs={productHrefs}
       />
       {groups.map((group) => (
-        <SettingsGroup key={group.id} group={group} productHrefs={productHrefs} />
+        <SettingsGroup key={group.id} group={group} />
       ))}
     </AccountShell>
   );

@@ -207,14 +207,7 @@ export function ListCardRow({
   );
 }
 
-export function SettingsGroup({
-  group,
-  productHrefs,
-}: {
-  group: SettingsGroupVm;
-  /** Where each product lives; with it, the first mention of a product in the footer links. */
-  productHrefs?: ProductHrefs;
-}) {
+export function SettingsGroup({ group }: { group: SettingsGroupVm }) {
   return (
     <AccountSection id={`group-${group.id}`} title={group.label}>
       <ListCard>
@@ -228,9 +221,7 @@ export function SettingsGroup({
         ))}
       </ListCard>
       {group.footer ? (
-        <p className="text-xs text-on-surface-variant">
-          {withProductNames(group.footer, linkFirstMentions(productHrefs))}
-        </p>
+        <p className="text-xs text-on-surface-variant">{withProductNames(group.footer)}</p>
       ) : null}
     </AccountSection>
   );

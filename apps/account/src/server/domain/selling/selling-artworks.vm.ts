@@ -1,5 +1,5 @@
 import { formatDate } from "@/lib/format-date";
-import { LAX_PRODUCT_NAMES } from "@auction/branding";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { PortalArtistArtworks, PortalArtistSales } from "../../ports/selling-gateway";
 
 const SALE_STATE_LABELS: Record<string, { label: string; tone: "success" | "neutral" }> = {
