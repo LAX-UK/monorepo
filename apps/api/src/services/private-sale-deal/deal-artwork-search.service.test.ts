@@ -122,9 +122,9 @@ describe("DealArtworkSearchService availability", () => {
     expect(byId.get(onLaxArt.id)?.lock).toEqual({
       reason: "live_on_lax_art",
       message:
-        "This artwork is live on lax.art. Take it off lax.art first, or use Offer at auction to move it.",
+        "This artwork is live on lax art. Take it off lax art first, or use Offer at auction to move it.",
       link: {
-        label: "Open on lax.art",
+        label: "Open on lax art",
         target: "lax_art_listing",
         href: "https://link.test/lax_art_listing",
       },
@@ -163,7 +163,7 @@ describe("DealArtworkSearchService availability", () => {
     expect(option?.lock).toMatchObject({
       reason: "in_bid_sale",
       message:
-        "This artwork is in a LAX Bid sale (Winter Prints, lot 12). Withdraw the lot there first.",
+        "This artwork is in a lax bid sale (Winter Prints, lot 12). Withdraw the lot there first.",
       link: { target: "bid_lot" },
     });
     expect(option?.whereItIs).toMatchObject({ key: "bid_sale" });
