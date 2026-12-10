@@ -25,7 +25,6 @@ import type { AdminSalesListSummary } from "@/lib/data/http/admin-sales-summary.
 import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
 import { salePath } from "@/lib/seo/url";
 import { type AtgAttentionKind, parseMoneyToMinorUnits } from "@auction/domain";
-import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
 import {
   type AttentionStripItem,
   type MetricCellItem,
@@ -155,8 +154,8 @@ export function salesViews(lenses: readonly CatalogSegmentItem[]): StaffDataView
 }
 
 export const SALE_DELIVERY_FILTERS = [
-  { value: "online", label: SALE_FORMAT_WORDS.online.staff },
-  { value: "onsite", label: SALE_FORMAT_WORDS.onsite.staff },
+  { value: "online", label: deliveryModeShortLabel("online") },
+  { value: "onsite", label: deliveryModeShortLabel("onsite") },
 ] as const;
 
 /**

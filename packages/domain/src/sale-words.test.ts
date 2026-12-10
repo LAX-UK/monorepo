@@ -1,11 +1,6 @@
 import { saleDeliveryModes } from "@auction/types";
 import { describe, expect, it } from "vitest";
-import {
-  SALE_BIDDING_PLATFORMS,
-  SALE_FORMAT_WORDS,
-  isPartnerBiddingPlatform,
-  saleFormatHomeLine,
-} from "./sale-words.js";
+import { SALE_FORMAT_WORDS, isPartnerBiddingPlatform, saleFormatHomeLine } from "./sale-words.js";
 
 describe("SALE_FORMAT_WORDS", () => {
   it("has an entry with every role filled for each delivery mode", () => {
@@ -45,10 +40,6 @@ describe("saleFormatHomeLine", () => {
 });
 
 describe("bidding platforms", () => {
-  it("lists LAX's own bidding and the partner platform", () => {
-    expect(SALE_BIDDING_PLATFORMS).toEqual(["lax", "atg"]);
-  });
-
   it("treats only the partner platform as a partner", () => {
     expect(isPartnerBiddingPlatform("atg")).toBe(true);
     expect(isPartnerBiddingPlatform("lax")).toBe(false);

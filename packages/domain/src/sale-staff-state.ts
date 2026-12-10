@@ -5,6 +5,7 @@ import type {
   SaleStatus,
 } from "@auction/types";
 import { type AtgSalePhase, atgSalePhaseOf } from "./atg-sale-phase.js";
+import type { SaleBiddingPlatform } from "./sale-bidding-platform.js";
 
 /** Up to this age since the last ATG check, the state is fresh. */
 export const ATG_FRESH_MAX_AGE_MS = 10 * 60_000;
@@ -99,7 +100,7 @@ export type SaleStaffRead = {
 };
 
 export type StaffSaleState = {
-  runsOn: "lax" | "atg";
+  runsOn: SaleBiddingPlatform;
   phase: StaffSalePhase;
   bucket: StaffSaleBucket;
   /** A display overlay: it never changes the phase or the bucket. */

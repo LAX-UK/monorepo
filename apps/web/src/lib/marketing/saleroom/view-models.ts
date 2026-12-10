@@ -33,7 +33,7 @@ export type SaleHeroVM = {
   itemsLabel: string;
   /** Lots in the sale, withdrawn included. */
   lotCount: number;
-  /** The sale's format in words, from the shared format table. */
+  /** The sale's format in words: "Online", "In-person" or "Hybrid". */
   formatLabel: string;
   /** Where it happens; null for an online sale, whose format says so. */
   placeLabel: string | null;

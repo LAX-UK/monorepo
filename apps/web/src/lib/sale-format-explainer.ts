@@ -5,7 +5,12 @@ import {
   getOnlineCloseStepDescription,
   getSaleTypePresentation,
 } from "@/lib/sale-type-presentation";
-import { type SaleBiddingPlatform, isPartnerBiddingPlatform } from "@auction/domain/sale-words";
+import {
+  SALE_FORMAT_WORDS,
+  type SaleBiddingPlatform,
+  type SaleFormatIcon,
+  isPartnerBiddingPlatform,
+} from "@auction/domain/sale-words";
 import type { Sale, SaleDeliveryMode } from "@auction/types";
 import { isSaleroomDeliveryMode, isSaleroomGatedForOnlineBids } from "@auction/validators";
 
@@ -25,7 +30,7 @@ export type SaleFormatExplainerViewModel = {
   description: string;
   steps: Array<{ title: string; description: string }>;
   footnotes: string[];
-  iconName: "Laptop" | "MapPin";
+  iconName: SaleFormatIcon;
 };
 
 const HYBRID_GATED_DESCRIPTION =
@@ -45,12 +50,12 @@ const STREAM_UNAVAILABLE =
 
 /** A sale run on the partner platform: the format stays online, the wording comes from the ATG copy. */
 const ATG_EXPLAINER: Omit<SaleFormatExplainerViewModel, "mode"> = {
-  title: "Online auction",
+  title: SALE_FORMAT_WORDS.online.title,
   tagline: ATG_FORMAT_HELP.tagline,
   description: ATG_FORMAT_HELP.description,
   steps: ATG_FORMAT_HELP.steps.map((step) => ({ ...step })),
   footnotes: [],
-  iconName: "Laptop",
+  iconName: SALE_FORMAT_WORDS.online.icon,
 };
 
 function hasStreamUrl(streamUrl: string | null | undefined): boolean {

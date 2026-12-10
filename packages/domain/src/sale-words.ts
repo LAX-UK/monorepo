@@ -9,7 +9,6 @@ export {
   type SaleFormatWords,
 } from "./sale-format-words.js";
 export {
-  SALE_BIDDING_PLATFORMS,
   isPartnerBiddingPlatform,
   type SaleBiddingPlatform,
 } from "./sale-bidding-platform.js";

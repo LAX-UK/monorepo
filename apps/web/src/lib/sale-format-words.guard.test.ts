@@ -1,45 +1,77 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
 import { describe, expect, it } from "vitest";
 
-const SRC = path.resolve(__dirname, "..");
+const REPO = path.resolve(__dirname, "../../../..");
+
+/** Where a format could be worded: every app and package source tree. */
+function sourceRoots(): string[] {
+  const packages = readdirSync(path.join(REPO, "packages")).map((name) =>
+    path.join(REPO, "packages", name, "src"),
+  );
+  return [path.join(REPO, "apps/web/src"), path.join(REPO, "apps/event/src"), ...packages].filter(
+    (dir) => existsSync(dir),
+  );
+}
 
 /**
- * The words that name a sale's format. They are written in `SALE_FORMAT_WORDS` and nowhere else,
- * so renaming a format is a change to one table.
+ * Single words and short phrases that name many things besides a sale's format (a bid channel, a
+ * place, a lot's state), so they are not tied to the table.
  */
-const FORMAT_WORDS = [
-  "In-person",
-  "Online, timed",
-  "Online and in the room",
-  "online and in the room",
-  "In the room and online",
-  "Hybrid, in the room and online",
-  "Live in the saleroom",
-  "Online (interactive bidding)",
-  "Onsite (read-only marketing)",
-  "Hybrid (in-room + live online bidding)",
-];
+const GENERIC_WORDS = new Set(
+  ["Online", "Onsite", "Hybrid", "In the room"].flatMap((word) => [word, word.toLowerCase()]),
+);
 
-/** Dev preview pages and fixtures sample the words; they are not a surface of their own. */
-const EXEMPT = [/\/app\/dev\//, /\.fixture\.tsx?$/];
+/** Every wording in the table that is specific to a format. */
+const NEEDLES = [
+  ...new Set(
+    Object.values(SALE_FORMAT_WORDS).flatMap((words) =>
+      Object.entries(words)
+        .filter(([role]) => role !== "icon")
+        .map(([, value]) => value),
+    ),
+  ),
+].filter((word) => !GENERIC_WORDS.has(word));
+
+/** Sample data for previews and fixtures is not a surface of its own. */
+const EXEMPT = [/[-.]fixtures?\.tsx?$/];
+
+const TABLE_FILE = path.join("packages", "domain", "src", "sale-format-words.ts");
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
+    if (name === "node_modules" || name === "dist") return [];
     const full = path.join(dir, name);
     if (statSync(full).isDirectory()) return sourceFiles(full);
     return /\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [full] : [];
   });
 }
 
+function withoutComments(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** The word opens a string or template literal, or is the whole text of a JSX element. */
+function writesWord(code: string, word: string): boolean {
+  const w = escapeRegExp(word);
+  return new RegExp(`["'\`]${w}|>\\s*${w}\\s*<`).test(code);
+}
+
 describe("sale format words", () => {
-  it("are written only in the shared registry", () => {
-    const offenders = sourceFiles(SRC)
+  it("are written only in the shared table", () => {
+    const offenders = sourceRoots()
+      .flatMap(sourceFiles)
+      .filter((file) => !file.endsWith(TABLE_FILE))
       .filter((file) => !EXEMPT.some((pattern) => pattern.test(file)))
       .flatMap((file) => {
-        const text = readFileSync(file, "utf8");
-        return FORMAT_WORDS.filter((word) => text.includes(`"${word}"`)).map(
-          (word) => `${path.relative(SRC, file)}: "${word}"`,
+        const code = withoutComments(readFileSync(file, "utf8"));
+        return NEEDLES.filter((word) => writesWord(code, word)).map(
+          (word) => `${path.relative(REPO, file)}: ${word}`,
         );
       });
     expect(offenders).toEqual([]);

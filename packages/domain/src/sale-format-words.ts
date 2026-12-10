@@ -14,6 +14,8 @@ export type SaleFormatWords = {
   icon: SaleFormatIcon;
   /** The home cover's format line. */
   cover: string;
+  /** The home rows' format line; a room sale adds its place after it. */
+  home: string;
   /** Mid-sentence on the results page: "in the room". */
   results: string;
   /** Staff lists and the staff sale pills. */
@@ -30,6 +32,7 @@ export const SALE_FORMAT_WORDS: Readonly<Record<SaleDeliveryMode, SaleFormatWord
     title: "Online auction",
     icon: "Laptop",
     cover: "Online, timed",
+    home: "Online",
     results: "online",
     staff: "Online",
     staffOption: "Online, timed",
@@ -40,6 +43,7 @@ export const SALE_FORMAT_WORDS: Readonly<Record<SaleDeliveryMode, SaleFormatWord
     title: "In-person auction",
     icon: "MapPin",
     cover: "In the room",
+    home: "In the room",
     results: "in the room",
     staff: "Onsite",
     staffOption: "Live in the saleroom",
@@ -50,6 +54,7 @@ export const SALE_FORMAT_WORDS: Readonly<Record<SaleDeliveryMode, SaleFormatWord
     title: "Hybrid auction",
     icon: "Laptop",
     cover: "In the room and online",
+    home: "Online and in the room",
     results: "online and in the room",
     staff: "Hybrid",
     staffOption: "Hybrid, in the room and online",
@@ -59,8 +64,7 @@ export const SALE_FORMAT_WORDS: Readonly<Record<SaleDeliveryMode, SaleFormatWord
 
 /** The home rows' format line: "Online", "Online and in the room", "In the room, London". */
 export function saleFormatHomeLine(mode: SaleDeliveryMode, place?: string | null): string {
-  if (mode === "online") return SALE_FORMAT_WORDS.online.label;
-  if (mode === "hybrid") return "Online and in the room";
+  const line = SALE_FORMAT_WORDS[mode].home;
   const where = place?.trim();
-  return where ? `In the room, ${where}` : "In the room";
+  return mode === "onsite" && where ? `${line}, ${where}` : line;
 }

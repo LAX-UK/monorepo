@@ -116,6 +116,7 @@ export function SalesFilterGroupContents({
         </>
       );
     case "location":
+      // "Online" here is a place (sales with no venue), not a sale format.
       return (
         <>
           {(
