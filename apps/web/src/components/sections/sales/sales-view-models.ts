@@ -1,6 +1,6 @@
 import type { SaleCardCommon } from "@/components/sections/sales/card/types";
-import { atgDisplaySale, atgSalePill } from "@/lib/catalog/atg-catalog-display";
-import type { AtgSalePill } from "@/lib/catalog/atg-public-copy";
+import { atgDisplaySale, atgSalePhase, atgSalePill } from "@/lib/catalog/atg-catalog-display";
+import { type AtgSalePill, atgPhaseMarker } from "@/lib/catalog/atg-public-copy";
 import { formatMoney } from "@/lib/format-currency";
 import { lotWasSold } from "@/lib/lot/lot-outcome";
 import { type SaleListRow, formatSaleLotsLabel } from "@/lib/sale-list-row";
@@ -44,12 +44,22 @@ export type SaleCalendarCardVM = {
   deliveryMode: Sale["deliveryMode"];
   /** An ATG-run sale whose lots are closing or closed: its pill, in place of "Live". */
   statePill?: AtgSalePill;
+  /** An ATG-run sale whose pill does not name the platform: the "Bidding on ATG" chip's words. */
+  platformMarker?: string;
 };
 
 /** The pill field of a sale list row, only when the sale has one. */
 function statePillOf(row: SaleListRow): { statePill: AtgSalePill } | Record<string, never> {
   const statePill = atgSalePill(row.sale);
   return statePill ? { statePill } : {};
+}
+
+/** What a sale run on the partner platform adds to its card: the state pill and the marker chip. */
+function partnerFactsOf(
+  row: SaleListRow,
+): { statePill?: AtgSalePill; platformMarker?: string } | Record<string, never> {
+  const platformMarker = atgPhaseMarker(atgSalePhase(row.sale));
+  return { ...statePillOf(row), ...(platformMarker ? { platformMarker } : {}) };
 }
 
 function mapDeliveryToAuctionTypeLabel(mode: Sale["deliveryMode"]): string {
@@ -109,7 +119,7 @@ export function mapSaleToCalendarCardVM(row: SaleListRow): SaleCalendarCardVM {
     ...(countdownEndIso ? { countdownEndIso } : {}),
     ...(categoryLabel ? { categoryLabel } : {}),
     ...(resultsSummary ? { resultsSummary } : {}),
-    ...statePillOf(row),
+    ...partnerFactsOf(row),
   };
 }
 
@@ -170,6 +180,7 @@ export function mapSaleToFeaturedAuctionCardVM(row: SaleListRow): FeaturedAuctio
     ...(base.endTimeIso ? { endTimeIso: base.endTimeIso } : {}),
     ...(base.countdownEndIso ? { countdownEndIso: base.countdownEndIso } : {}),
     ...(base.statePill ? { statePill: base.statePill } : {}),
+    ...(base.platformMarker ? { platformMarker: base.platformMarker } : {}),
   };
 }
 
@@ -265,6 +276,6 @@ export function mapSaleToAuctionRowVM(
     deliveryMode: sale.deliveryMode,
     ...(endTimeIso ? { endTimeIso } : {}),
     ...(countdownEndIso ? { countdownEndIso } : {}),
-    ...statePillOf(row),
+    ...partnerFactsOf(row),
   };
 }

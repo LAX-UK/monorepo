@@ -1,6 +1,7 @@
 "use client";
 
 import { timerText } from "@/components/lot-timer/format";
+import { OutboundMark } from "@/components/marketing/outbound-mark";
 import type { LotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import { useCountdownTick } from "@/lib/time/use-clock";
 import { cn } from "@auction/ui/lib/utils";
@@ -65,11 +66,16 @@ export function LotCardLine({ model, className }: { model: LotCardLineModel; cla
     >
       <div className="flex min-w-0 flex-col gap-0.5 @[18rem]:flex-row @[18rem]:items-baseline @[18rem]:justify-between @[18rem]:gap-3">
         {model.external ? (
-          // A lot run on LAX Auctions: the words are longer than a card is wide, so the label
-          // sits above the value instead of both being cut short.
+          // A lot run on the partner platform: the words are longer than a card is wide, so the
+          // label sits above the value instead of both being cut short.
           <p className="m-0 min-w-0">
             <span className="block">{model.label}</span>
-            {model.value ? <b className="block font-semibold tabular-nums">{model.value}</b> : null}
+            {model.value ? (
+              <b className="block font-semibold tabular-nums">
+                {model.value}
+                {model.outbound ? <OutboundMark className="ml-1 inline align-text-bottom" /> : null}
+              </b>
+            ) : null}
           </p>
         ) : (
           <p className="m-0 min-w-0 truncate">

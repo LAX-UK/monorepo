@@ -483,6 +483,10 @@
       "types": "./dist/lax/filter-chip.d.ts",
       "default": "./dist/lax/filter-chip.js"
     },
+    "./lax/marker-chip": {
+      "types": "./dist/lax/marker-chip.d.ts",
+      "default": "./dist/lax/marker-chip.js"
+    },
     "./lax/count-badge": {
       "types": "./dist/lax/count-badge.d.ts",
       "default": "./dist/lax/count-badge.js"

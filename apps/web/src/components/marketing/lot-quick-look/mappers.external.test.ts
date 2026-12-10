@@ -18,14 +18,14 @@ describe("quick look of a lot run on ATG", () => {
       saleId: "s",
       sellerId: "u",
       deliveryMode: "online",
-      atgLine: { label: "Bidding", value: "On LAX Auctions" },
+      atgLine: { label: "Bidding", value: "On ATG" },
     } as LotRailCardVM;
     const vm = lotQuickLookFromRailCard(rail, { status: "active" } as never);
     expect(vm).toMatchObject({
       external: true,
       status: "ended",
       currentBidLabel: "Bidding",
-      currentBidValue: "On LAX Auctions",
+      currentBidValue: "On ATG",
     });
     expect(vm.endTime).toBeUndefined();
   });

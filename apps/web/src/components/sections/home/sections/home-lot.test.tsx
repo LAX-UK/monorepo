@@ -35,7 +35,7 @@ describe("HomeLot watch heart", () => {
     expect(screen.getByTestId("watch-heart")).toBeInTheDocument();
   });
 
-  it("hides the heart on a lot run on LAX Auctions, whatever the card says", () => {
+  it("hides the heart on a lot run on ATG, whatever the card says", () => {
     const line = { ...card().line, external: true as const };
     render(<HomeLot lot={card({ watchable: true, line })} watch={watch} />);
     expect(screen.queryByTestId("watch-heart")).not.toBeInTheDocument();

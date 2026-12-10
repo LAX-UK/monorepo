@@ -1,7 +1,7 @@
 import { LOT_TEXT_LINK } from "@/components/lot-page/lot-text-link";
+import { OutboundMark } from "@/components/marketing/outbound-mark";
 import type { AtgChargesNote } from "@/lib/catalog/atg-charges-note";
 import { ATG_SALEROOM_LINK_LABEL } from "@/lib/catalog/atg-public-copy";
-import { ExternalLinkIcon } from "lucide-react";
 import Link from "next/link";
 
 const TEXT_LINK = LOT_TEXT_LINK;
@@ -23,32 +23,30 @@ export function PanelChargesNote({ note }: { note: AtgChargesNote }) {
   );
 }
 
-/** The same sale on the-saleroom, opened in this tab. Only drawn when staff have added its address. */
-export function PanelSaleroomLink({ href }: { href: string }) {
-  return (
-    <a href={href} className={`w-fit ${TEXT_LINK}`}>
-      {ATG_SALEROOM_LINK_LABEL}
-    </a>
-  );
+/** Where the main button goes and how to sign in, small under it. */
+export function PanelGoingNote({ text }: { text: string }) {
+  return <p className={MUTED_TEXT}>{text}</p>;
 }
 
-/** A link to LAX Auctions that is not the panel's main action: text, in a new tab. */
-export function PanelExternalTextLink({
+/**
+ * A link out to a partner's site that is not the panel's main action: text with the outbound
+ * arrow, opened in this tab like every other link to a partner (the main button, the home card).
+ */
+export function PanelPartnerLink({
   href,
   label,
   context,
 }: { href: string; label: string; context?: string }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`inline-flex w-fit items-center gap-1.5 ${TEXT_LINK}`}
-    >
+    <a href={href} className={`inline-flex w-fit items-center gap-1.5 ${TEXT_LINK}`}>
       {label}
       {context ? <span className="sr-only">{context}</span> : null}
-      <ExternalLinkIcon className="size-3.5" aria-hidden />
-      <span className="sr-only"> (opens in a new tab)</span>
+      <OutboundMark />
     </a>
   );
+}
+
+/** The same sale on the-saleroom. Only drawn when staff have added its address. */
+export function PanelSaleroomLink({ href }: { href: string }) {
+  return <PanelPartnerLink href={href} label={ATG_SALEROOM_LINK_LABEL} />;
 }

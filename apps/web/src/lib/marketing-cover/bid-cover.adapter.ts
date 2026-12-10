@@ -64,7 +64,7 @@ export type BidCoverSaleVM = {
   /** A sale set to video: the film behind "Play film". Never started before it is pressed. */
   film?: CoverFilm | null;
   /**
-   * Run on ATG: bidding and registration happen on LAX Auctions, so the cover offers no "Register
+   * Run on ATG: bidding and registration happen on ATG, so the cover offers no "Register
    * to bid", shows no live indicator and credits its lot with no LAX price.
    */
   external?: true;

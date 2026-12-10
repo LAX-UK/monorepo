@@ -60,7 +60,7 @@ export function SalesAuctionRow({ vm, index = 0 }: Props) {
                   start={vm.start}
                 />
                 <SaleCardTitle href={vm.href} title={vm.title} />
-                <SaleCardMeta itemsLabel={vm.itemsLabel} />
+                <SaleCardMeta itemsLabel={vm.itemsLabel} platformMarker={vm.platformMarker} />
               </div>
               <SaleCardActions actions={actions} />
             </div>

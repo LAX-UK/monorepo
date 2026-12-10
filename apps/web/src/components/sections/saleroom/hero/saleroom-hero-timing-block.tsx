@@ -30,7 +30,7 @@ function PreviewLine({ iso, zone }: { iso: string; zone: string }) {
 }
 
 export function SaleroomHeroTimingBlock({ hero }: Props) {
-  // A sale run on ATG shows no LAX clock: when it opens and closes is on LAX Auctions.
+  // A sale run on ATG shows no LAX clock: when it opens and closes is on ATG.
   if (hero.external) return null;
   const countdownEnd = resolveHeroCountdownEnd(hero);
   const hasRelativeLines = hero.previewOpensIso != null || countdownEnd != null;

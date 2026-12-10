@@ -64,7 +64,7 @@ export type LotTemplateInput = {
   media?: LotMediaTreatment;
   /**
    * A lot run on ATG: LAX shows none of its charges (premium, storage) until the page can state
-   * them with ATG's own surcharge, so they never disagree with what LAX Auctions charges.
+   * them with ATG's own surcharge, so they never disagree with what ATG charges.
    */
   chargesHidden?: boolean;
   /**

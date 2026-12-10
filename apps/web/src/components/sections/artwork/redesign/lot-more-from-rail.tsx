@@ -143,7 +143,7 @@ export function LotMoreFromRail({
                       <OwnerBadge owned={Boolean(currentUserId && c.sellerId === currentUserId)} />
                     }
                     save={
-                      // A lot run on ATG is watched on LAX Auctions, not here.
+                      // A lot run on ATG is watched on ATG, not here.
                       c.atgLine ? null : (
                         <MarketingWatchlistHeart
                           lotId={c.id}

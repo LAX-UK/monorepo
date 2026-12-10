@@ -1,5 +1,6 @@
 import { SaleCloseLineView } from "@/components/marketing/sale-close-line-view";
 import { SaleLifecycleBadge } from "@/components/marketing/sale-lifecycle-badge";
+import { ATG_SALE_PILL } from "@/lib/catalog/atg-public-copy";
 import type { AlsoLiveRow } from "@/lib/home-sections/also-live";
 import { liveCardMayOfferAction } from "@/lib/home-sections/live-card-action";
 import { CardLinkCue, CardLinkRaised } from "@auction/marketing-ui/card-link";
@@ -33,7 +34,14 @@ export function HomeAlsoLiveRow({ row, signedIn, canParticipate }: Props) {
       href={row.href}
       title={row.title}
       picture={row.picture}
-      when={<SaleLifecycleBadge status="active" className="mb-1 self-start" />}
+      when={
+        <SaleLifecycleBadge
+          status="active"
+          // A sale run on the partner platform says so in its pill, so no chip repeats it.
+          {...(row.bidding.kind === "atg" ? { pill: ATG_SALE_PILL.live } : {})}
+          className="mb-1 self-start"
+        />
+      }
       meta={
         <>
           <p className={LINE}>{row.meta}</p>

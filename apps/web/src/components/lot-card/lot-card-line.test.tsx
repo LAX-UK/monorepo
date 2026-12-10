@@ -13,17 +13,32 @@ const model = (over: object) =>
   }) as never;
 
 describe("LotCardLine", () => {
-  it("stacks the label above the value for a lot run on LAX Auctions, without truncating", () => {
+  it("stacks the label above the value for a lot run on ATG, without truncating", () => {
     render(
-      <LotCardLine
-        model={model({ label: "On LAX Auctions", value: "Opens Sun 29 Nov", external: true })}
-      />,
+      <LotCardLine model={model({ label: "On ATG", value: "Opens Sun 29 Nov", external: true })} />,
     );
-    const label = screen.getByText("On LAX Auctions");
+    const label = screen.getByText("On ATG");
     const value = screen.getByText("Opens Sun 29 Nov");
     expect(label).toHaveClass("block");
     expect(value).toHaveClass("block");
     expect(label.parentElement).not.toHaveClass("truncate");
+  });
+
+  it("marks an open lot's value with the outbound arrow, decorative", () => {
+    const { container } = render(
+      <LotCardLine
+        model={model({ label: "Bidding", value: "On ATG", external: true, outbound: true })}
+      />,
+    );
+    expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText("On ATG")).toHaveClass("block");
+  });
+
+  it("leaves the arrow off a value that is only a date", () => {
+    const { container } = render(
+      <LotCardLine model={model({ label: "On ATG", value: "Opens Sun 29 Nov", external: true })} />,
+    );
+    expect(container.querySelector("svg")).toBeNull();
   });
 
   it("keeps a lot LAX runs on one truncating line", () => {

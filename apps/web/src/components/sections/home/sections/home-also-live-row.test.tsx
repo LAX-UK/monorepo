@@ -146,22 +146,24 @@ describe("HomeAlsoLiveRow", () => {
     expect(screen.getByRole("heading", { level: 3 })).toHaveClass("line-clamp-2");
   });
 
-  it("sends a sale run on ATG to LAX Auctions, in a new tab, instead of Register to bid", () => {
+  it("sends a sale run on ATG to ATG, in the same tab with the arrow, instead of Register to bid", () => {
     renderRow({ bidding: { kind: "atg", href: "https://auctions.example/s" } });
     expect(screen.queryByRole("link", { name: /Register to bid/ })).toBeNull();
-    const link = screen.getByRole("link", { name: /Bid on LAX Auctions/ });
+    const link = screen.getByRole("link", { name: /Bid on ATG/ });
     expect(link).toHaveAttribute("href", "https://auctions.example/s");
-    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).not.toHaveAttribute("target");
     expect(link.textContent).toContain("for Winter Evening Sale");
+    expect(link.textContent).not.toContain("new tab");
+    expect(link.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("offers View lots alone for an in-room sale and for staff", () => {
     const room = renderRow({ bidding: { kind: "in-room" } });
-    expect(screen.queryByRole("link", { name: /Register to bid|Bid on LAX/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Register to bid|Bid on ATG/ })).toBeNull();
     expect(room.container.textContent).toContain("View lots");
     room.unmount();
     const staff = renderRow({}, false, true);
-    expect(screen.queryByRole("link", { name: /Register to bid|Bid on LAX/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Register to bid|Bid on ATG/ })).toBeNull();
     expect(staff.container.textContent).toContain("View lots");
   });
 

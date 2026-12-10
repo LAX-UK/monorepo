@@ -17,7 +17,7 @@ export type LotRailCardVM = {
   estimateLine: string | null;
   /**
    * A lot run on ATG: where it is bid on or its ATG result. Such a card shows this line in place
-   * of any price, and has no Bid, Watch or closing clock: those are on LAX Auctions.
+   * of any price, and has no Bid, Watch or closing clock: those are on ATG.
    */
   atgLine?: { label: string; value: string };
   /**

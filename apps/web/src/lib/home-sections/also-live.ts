@@ -48,7 +48,7 @@ type LiveState = Pick<HomeStateResult, "liveSaleIds">;
 
 const LIVE_SALES_HREF = "/sales?tab=live";
 
-/** Where a live sale takes its bids: LAX Auctions, the room alone, or the sale page's registration. */
+/** Where a live sale takes its bids: ATG, the room alone, or the sale page's registration. */
 function biddingOf(sale: Sale): LiveCardBidding {
   if (sale.sellingPlatform === "atg") return { kind: "atg", href: atgBidHref(sale) };
   if (sale.deliveryMode === "onsite") return { kind: "in-room" };

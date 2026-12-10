@@ -2,8 +2,10 @@ import {
   atgCatalogState,
   atgDisplaySale,
   atgHeroFacts,
+  atgSalePhase,
   atgSalePill,
 } from "@/lib/catalog/atg-catalog-display";
+import { atgPhaseMarker } from "@/lib/catalog/atg-public-copy";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import type { SaleLotsPage, SaleShell } from "@/lib/data/http/sales.server";
 import { type SaleHangVM, buildSaleHang } from "@/lib/hang/sale-hang";
@@ -235,10 +237,11 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
       ? { registeredBidderCount }
       : {}),
   });
-  // Lots of an ATG sale close one by one on LAX Auctions, so once they have started closing the
+  // Lots of an ATG sale close one by one on ATG, so once they have started closing the
   // page shows no "Closes in" clock of its own.
   const atgHero = atgHeroFacts(bundle.sale);
   const atgPill = atgSalePill(bundle.sale, now);
+  const atgMarker = atgPhaseMarker(atgSalePhase(bundle.sale, now));
   const heroVM = atgHero
     ? {
         ...heroBase,
@@ -249,6 +252,7 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
         deliveryMode: "online" as const,
         external: atgHero,
         ...(atgPill ? { statePill: atgPill } : {}),
+        ...(atgMarker ? { platformMarker: atgMarker } : {}),
       }
     : heroBase;
   const dayGalleryVM = mapSaleToDayGalleryVM(bundle.sale);

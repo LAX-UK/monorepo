@@ -338,7 +338,7 @@ describe("mapLotToCardVM", () => {
       { ...baseLot, atgSaleState: "live", atgClosed: false },
       { viewerUserId: null, now },
     );
-    expect(vm.currentBidLabel).toBe("On LAX Auctions");
+    expect(vm.currentBidLabel).toBe("On ATG");
     expect(vm.currentBidValue).toMatch(/^Opens /);
   });
 
@@ -348,7 +348,7 @@ describe("mapLotToCardVM", () => {
       { viewerUserId: null, now: new Date("2026-06-02T12:00:00Z") },
     );
     expect(vm.currentBidLabel).toBe("Bidding");
-    expect(vm.currentBidValue).toBe("On LAX Auctions");
+    expect(vm.currentBidValue).toBe("On ATG");
     expect(vm.closingLabel).toBeNull();
     expect(vm.closingShort).toBeNull();
     expect(vm.cardLine).toMatchObject({ time: "none", startsAt: null, endsAt: null });

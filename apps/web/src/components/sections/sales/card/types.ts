@@ -15,6 +15,8 @@ export type SaleCardCommon = {
   endTimeIso?: string;
   /** An ATG-run sale whose lots are closing or closed: its pill, in place of "Live". */
   statePill?: AtgSalePill;
+  /** An ATG-run sale whose pill does not name the platform: the "Bidding on ATG" chip's words. */
+  platformMarker?: string;
 };
 
 /** OCP: extend actions without changing `SaleCardActions` layout. */

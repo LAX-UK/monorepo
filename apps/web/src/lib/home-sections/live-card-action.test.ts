@@ -18,7 +18,7 @@ const register: LiveCardAction = {
 };
 const bidOnAtg: LiveCardAction = {
   kind: "link",
-  label: "Bid on LAX Auctions",
+  label: "Bid on ATG",
   href: "https://auctions.example/s",
   external: true,
 };

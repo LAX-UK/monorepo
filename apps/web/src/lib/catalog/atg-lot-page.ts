@@ -7,7 +7,7 @@ import {
   atgLotResult,
   atgLotResultIn,
 } from "@/lib/catalog/atg-lot-result";
-import type { AtgSalePhase } from "@/lib/catalog/atg-public-copy";
+import { ATG_ON_LABEL, type AtgSalePhase } from "@/lib/catalog/atg-public-copy";
 import type { LotBadgeCopy } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 
@@ -32,7 +32,7 @@ function lotNaming(lot: AtgLotNaming): AtgLotNaming {
   };
 }
 
-const NEUTRAL_BADGE: LotBadgeCopy = { label: "On LAX Auctions", tone: "neutral", dot: false };
+const NEUTRAL_BADGE: LotBadgeCopy = { label: ATG_ON_LABEL, tone: "neutral", dot: false };
 
 /**
  * The same state for a lot that is run on ATG (its own tags say so) when its sale did not load.

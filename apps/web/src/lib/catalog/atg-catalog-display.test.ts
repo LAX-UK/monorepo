@@ -149,7 +149,7 @@ describe("atgLotBadge", () => {
       dot: false,
     });
     expect(atgLotBadge("live", open, opens, at)).toMatchObject({
-      label: "Live on LAX Auctions",
+      label: "Live on ATG",
       dot: true,
     });
     expect(atgLotBadge("closing", open, opens, at)).toMatchObject({
@@ -194,7 +194,7 @@ describe("atgSalePill", () => {
   });
 
   it("says Live, neutral with the dot, while lots are open", () => {
-    expect(atgSalePill(sale({}), now)).toEqual({ label: "Live on LAX Auctions", dot: true });
+    expect(atgSalePill(sale({}), now)).toEqual({ label: "Live on ATG", dot: true });
   });
 
   it("is null before the opening and after the close: the sale's own status reads right", () => {

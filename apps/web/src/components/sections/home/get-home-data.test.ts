@@ -361,7 +361,7 @@ describe("getHomeData lots section", () => {
     const { hang, section } = pageIds(data);
     expect(hang).toHaveLength(12);
     expect(section).toHaveLength(8);
-    // Bidding is on LAX Auctions: the cards carry no ticking clock.
+    // Bidding is on ATG: the cards carry no ticking clock.
     expect(
       data.sections.bidNow?.lots.every((lot) => lot.atgSaleState === "live" && !lot.watchable),
     ).toBe(true);

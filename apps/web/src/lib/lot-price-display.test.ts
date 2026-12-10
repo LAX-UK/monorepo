@@ -45,7 +45,7 @@ describe("lotPriceDisplay", () => {
 
   it("never shows a LAX price for a lot run on ATG", () => {
     const open = lotPriceDisplay({ ...base, status: "active", atgSaleState: "live" });
-    expect(open).toEqual({ label: "Bidding", value: "On LAX Auctions" });
+    expect(open).toEqual({ label: "Bidding", value: "On ATG", outbound: true });
     const sold = lotPriceDisplay({
       ...base,
       atgSaleState: "ended",

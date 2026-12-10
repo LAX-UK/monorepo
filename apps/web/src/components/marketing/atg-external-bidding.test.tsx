@@ -55,22 +55,22 @@ describe("AtgExternalBiddingPanel, sale", () => {
 
   it("before opening: says when bidding opens and offers registration", () => {
     render(<AtgExternalBiddingPanel sale={liveSale} now={beforeOpen} />);
-    expect(screen.getByText("On LAX Auctions")).toBeInTheDocument();
+    expect(screen.getByText("On ATG")).toBeInTheDocument();
     expect(screen.getByText("Bidding opens Sun 29 Nov, 18:00 GMT")).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: /Register on LAX Auctions/ });
+    const link = screen.getByRole("link", { name: /Register on ATG/ });
     expect(link).toHaveAttribute("href", "https://auctions.lax.bid/");
     expect(link).not.toHaveAttribute("target");
     expect(link).not.toHaveAttribute("rel");
     expect(link).not.toHaveTextContent("new tab");
   });
 
-  it("live: names the first close and sends bidders to LAX Auctions", () => {
+  it("live: names the first close and sends bidders to ATG", () => {
     render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
-    expect(screen.getByText("Live on LAX Auctions")).toBeInTheDocument();
+    expect(screen.getByText("Live on ATG")).toBeInTheDocument();
     expect(
       screen.getByText("Lots close one by one from Sun 13 Dec, 19:00 GMT"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Bid on ATG/ })).toBeInTheDocument();
   });
 
   it("closing: from the sale's end time while ATG still has lots open", () => {
@@ -79,12 +79,10 @@ describe("AtgExternalBiddingPanel, sale", () => {
     expect(screen.getByText("Lots are closing one by one")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "A late bid can extend a lot by a few minutes. Follow the closing live on LAX Auctions.",
+        "A late bid can extend a lot by a few minutes. Follow the closing live on ATG.",
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /Watch the closing on LAX Auctions/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Watch the closing on ATG/ })).toBeInTheDocument();
   });
 
   it("finished: bidding has closed and results are to follow, before staff close it", () => {
@@ -92,9 +90,9 @@ describe("AtgExternalBiddingPanel, sale", () => {
     expect(screen.getByText("Bidding has closed")).toBeInTheDocument();
     expect(screen.getByText("Results to follow")).toBeInTheDocument();
     expect(
-      screen.getByText("Results appear here shortly. You can see them now on LAX Auctions."),
+      screen.getByText("Results appear here shortly. You can see them now on ATG."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /See results on LAX Auctions/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /See results on ATG/ })).toBeInTheDocument();
   });
 
   it("ended: says the sale ended and how many lots sold, never 'to follow'", () => {
@@ -104,7 +102,7 @@ describe("AtgExternalBiddingPanel, sale", () => {
     expect(screen.getByText("112 of 151 lots sold")).toBeInTheDocument();
     expect(screen.getByText("Hammer prices are shown on each lot.")).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/to follow/i);
-    expect(screen.getByRole("link", { name: /See results on LAX Auctions/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /See results on ATG/ })).toBeInTheDocument();
   });
 
   it("ended: leaves the count out rather than guess when the API sent none", () => {
@@ -125,29 +123,57 @@ describe("AtgExternalBiddingPanel, sale", () => {
   });
 });
 
+describe("AtgExternalBiddingPanel, where it goes", () => {
+  it("says where the main button goes, with the arrow hidden from assistive technology", () => {
+    render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
+    expect(
+      screen.getByText(
+        "You'll go to auctions.lax.bid, our ATG bidding site. Sign in with your LAX account; no new account needed.",
+      ),
+    ).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Bid on ATG" });
+    expect(link.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("before opening: the address line makes no promise about approval", () => {
+    render(<AtgExternalBiddingPanel sale={liveSale} now={beforeOpen} />);
+    expect(
+      screen.getByText(
+        "You'll go to auctions.lax.bid, our ATG bidding site. No new account needed.",
+      ),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/approv/i);
+  });
+
+  it("offers How bidding on ATG works while bidding is still to come or under way", () => {
+    render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
+    expect(screen.getByRole("button", { name: "How bidding on ATG works" })).toBeInTheDocument();
+  });
+
+  it("has no address line, and no explainer, once only the result is left", () => {
+    render(<AtgExternalBiddingPanel sale={endedSale} now={afterEnd} />);
+    expect(screen.queryByText(/You'll go to/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /How bidding/ })).not.toBeInTheDocument();
+  });
+});
+
 describe("AtgExternalBiddingPanel, lot", () => {
   it.each([
     [
       "before opening",
       beforeOpen,
       liveSale,
-      /Bidding opens Sun 29 Nov, 18:00 GMT on LAX Auctions\./,
-      "Register on LAX Auctions",
+      /Bidding opens Sun 29 Nov, 18:00 GMT on ATG\./,
+      "Register on ATG",
     ],
     [
       "live",
       duringSale,
       liveSale,
-      /Lots close from Sun 13 Dec, 19:00 GMT\. The current bid and exact closing time are on LAX Auctions\./,
-      "Bid on LAX Auctions",
+      /Lots close from Sun 13 Dec, 19:00 GMT\. The current bid and exact closing time are on ATG, our partner auction platform\./,
+      "Bid on ATG",
     ],
-    [
-      "closing",
-      afterEnd,
-      liveSale,
-      /This lot is closing now\./,
-      "Watch the closing on LAX Auctions",
-    ],
+    ["closing", afterEnd, liveSale, /This lot is closing now\./, "Watch the closing on ATG"],
   ] as const)(
     "open lot, %s: shows the catalogue starting bid and estimate, never a bid",
     (_n, now, sale, text, button) => {
@@ -169,19 +195,15 @@ describe("AtgExternalBiddingPanel, lot", () => {
     expect(lead.className).toMatch(/text-lax-28/);
     const small = screen.getByText("Starting bid £4,500");
     expect(small.className).toMatch(/text-lax-13/);
-    expect(
-      screen.getByRole("link", { name: /See the result on LAX Auctions/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /See the result on ATG/ })).toBeInTheDocument();
   });
 
-  it("closed lot in an ended sale: no result to promise, the link to see it on LAX Auctions", () => {
+  it("closed lot in an ended sale: no result to promise, the link to see it on ATG", () => {
     render(<AtgExternalBiddingPanel sale={endedSale} lot={lot(closed)} now={afterEnd} />);
     expect(screen.getByText("Bidding has closed")).toBeInTheDocument();
-    expect(screen.getByText("The result is on LAX Auctions.")).toBeInTheDocument();
+    expect(screen.getByText("The result is on ATG.")).toBeInTheDocument();
     expect(screen.queryByText(/will appear here shortly/)).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /See the result on LAX Auctions/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /See the result on ATG/ })).toBeInTheDocument();
   });
 
   it("closed lot while the sale is closing or finished: the result is on its way", () => {
@@ -205,7 +227,7 @@ describe("AtgExternalBiddingPanel, lot", () => {
     expect(screen.getByText("Starting bid £4,500").className).toMatch(/text-lax-13/);
     expect(
       screen.getByText(
-        "Sold on LAX Auctions on Sun 13 Dec. Buyer's premium and charges were added to this price.",
+        "Sold on ATG on Sun 13 Dec. Buyer's premium and charges were added to this price.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
@@ -238,9 +260,9 @@ describe("AtgExternalBiddingPanel, lot", () => {
         now={afterEnd}
       />,
     );
-    expect(screen.getByText(/Sold on LAX Auctions on Mon 14 Dec\./)).toBeInTheDocument();
+    expect(screen.getByText(/Sold on ATG on Mon 14 Dec\./)).toBeInTheDocument();
     rerender(<AtgExternalBiddingPanel sale={endedSale} lot={lot(sold)} now={afterEnd} />);
-    expect(screen.getByText(/Sold on LAX Auctions on Sun 13 Dec\./)).toBeInTheDocument();
+    expect(screen.getByText(/Sold on ATG on Sun 13 Dec\./)).toBeInTheDocument();
   });
 
   it("sold lot with no hammer reported: says sold, shows no hammer", () => {
@@ -251,7 +273,7 @@ describe("AtgExternalBiddingPanel, lot", () => {
         now={afterEnd}
       />,
     );
-    expect(screen.getByText("This lot sold on LAX Auctions.")).toBeInTheDocument();
+    expect(screen.getByText("This lot sold on ATG.")).toBeInTheDocument();
     expect(screen.queryByText("Hammer price")).not.toBeInTheDocument();
   });
 
@@ -263,21 +285,21 @@ describe("AtgExternalBiddingPanel, lot", () => {
     ["ended", endedSale, afterEnd, undefined],
     ["lot sold", endedSale, afterEnd, lot(sold)],
     ["lot closed", liveSale, afterEnd, lot(closed)],
-  ] as const)("never says ATG to visitors (%s)", (_n, sale, now, atgLot) => {
+  ] as const)("never uses the retired LAX Auctions name (%s)", (_n, sale, now, atgLot) => {
     const { container } = render(
       <AtgExternalBiddingPanel sale={sale} now={now} {...(atgLot ? { lot: atgLot } : {})} />,
     );
-    expect(container.textContent).not.toMatch(/\bATG\b/);
-    expect(container.innerHTML).not.toMatch(/aria-label="[^"]*ATG/);
+    expect(container.textContent).not.toMatch(/LAX Auctions/);
+    expect(container.innerHTML).not.toMatch(/aria-label="[^"]*LAX Auctions/);
   });
 });
 
 describe("AtgExternalBiddingPanel, sale not loaded", () => {
   it("shows the neutral ATG panel for an open lot, never LAX bidding", () => {
     render(<AtgExternalBiddingPanel lot={lot(open)} now={duringSale} />);
-    expect(screen.getByRole("region", { name: "Bidding on LAX Auctions" })).toBeInTheDocument();
-    expect(screen.getByText("Bidding on LAX Auctions")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /View this lot on LAX Auctions/ })).toHaveAttribute(
+    expect(screen.getByRole("region", { name: "Bidding on ATG" })).toBeInTheDocument();
+    expect(screen.getByText("Bidding on ATG")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /View this lot on ATG/ })).toHaveAttribute(
       "href",
       "https://auctions.lax.bid/",
     );
@@ -304,7 +326,7 @@ describe("AtgExternalBiddingPanel link", () => {
   it("links to the configured White Label URL", () => {
     vi.stubEnv("ATG_WHITE_LABEL_BASE_URL", "https://bid.example.com/catalogue");
     render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
-    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Bid on ATG/ })).toHaveAttribute(
       "href",
       "https://bid.example.com/catalogue",
     );
@@ -313,7 +335,7 @@ describe("AtgExternalBiddingPanel link", () => {
   it("falls back to the default URL when the configured one is invalid", () => {
     vi.stubEnv("ATG_WHITE_LABEL_BASE_URL", "not a url");
     render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
-    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Bid on ATG/ })).toHaveAttribute(
       "href",
       "https://auctions.lax.bid/",
     );
@@ -381,7 +403,7 @@ describe("AtgExternalBiddingPanel the-saleroom link", () => {
     const link = screen.getByRole("link", { name: "Also on the-saleroom" });
     expect(link).toHaveAttribute("href", SALEROOM);
     expect(link).not.toHaveAttribute("target");
-    const main = screen.getByRole("link", { name: /Bid on LAX Auctions/ });
+    const main = screen.getByRole("link", { name: /Bid on ATG/ });
     expect(main.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     unmount();
     render(<AtgExternalBiddingPanel sale={sale} lot={lot(open)} now={duringSale} />);
@@ -391,7 +413,7 @@ describe("AtgExternalBiddingPanel the-saleroom link", () => {
     );
   });
 
-  it("shows wherever the main LAX Auctions link shows: ended and unsold panels too", () => {
+  it("shows wherever the main ATG link shows: ended and unsold panels too", () => {
     const sale = { ...endedSale, atgSaleroomUrl: SALEROOM };
     const { rerender } = render(<AtgExternalBiddingPanel sale={sale} now={afterEnd} />);
     expect(screen.getByRole("link", { name: "Also on the-saleroom" })).toBeInTheDocument();
@@ -423,7 +445,7 @@ describe("AtgExternalBiddingPanel unsold lot", () => {
       "href",
       "/sell/private-sales?path=buy&about=Lot+12%3A+Blue+Horizon",
     );
-    const result = screen.getByRole("link", { name: /See the result on LAX Auctions/ });
+    const result = screen.getByRole("link", { name: /See the result on ATG/ });
     expect(result).toHaveAttribute("href", "https://auctions.lax.bid/");
     expect(result.className).not.toMatch(/bg-lax-ink|border/);
   });
@@ -462,7 +484,7 @@ describe("AtgExternalBiddingPanel charges from a parsed sale", () => {
     });
     expect(sale.atgBuyerPremiumRate).toBeUndefined();
     render(<AtgExternalBiddingPanel sale={sale} now={duringSale} />);
-    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Bid on ATG/ })).toBeInTheDocument();
     expect(screen.queryByText(/Charges:/)).not.toBeInTheDocument();
   });
 });
@@ -474,17 +496,14 @@ describe("AtgExternalBiddingPanel, links", () => {
     vi.unstubAllEnvs();
   });
 
-  it("sale panel: opens the sale's own page on LAX Auctions when staff have set it", () => {
+  it("sale panel: opens the sale's own page on ATG when staff have set it", () => {
     render(
       <AtgExternalBiddingPanel
         sale={{ ...liveSale, atgWhiteLabelUrl: salePage }}
         now={duringSale}
       />,
     );
-    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
-      "href",
-      salePage,
-    );
+    expect(screen.getByRole("link", { name: /Bid on ATG/ })).toHaveAttribute("href", salePage);
   });
 
   it("lot panel: opens the lot's sale page, not the White Label home", () => {
@@ -495,10 +514,7 @@ describe("AtgExternalBiddingPanel, links", () => {
         now={duringSale}
       />,
     );
-    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
-      "href",
-      salePage,
-    );
+    expect(screen.getByRole("link", { name: /Bid on ATG/ })).toHaveAttribute("href", salePage);
   });
 
   it("ignores a saved address that is not on the White Label host", () => {
@@ -508,7 +524,7 @@ describe("AtgExternalBiddingPanel, links", () => {
         now={duringSale}
       />,
     );
-    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Bid on ATG/ })).toHaveAttribute(
       "href",
       "https://auctions.lax.bid/",
     );
@@ -523,14 +539,14 @@ describe("AtgExternalBiddingPanel, links", () => {
         now={duringSale}
       />,
     );
-    const href = screen.getByRole("link", { name: /Bid on LAX Auctions/ }).getAttribute("href");
+    const href = screen.getByRole("link", { name: /Bid on ATG/ }).getAttribute("href");
     expect(href).toContain("https://auth.lax.bid/account/authorise/?");
     expect(new URL(href ?? "").searchParams.get("returnUrl")).toBe("/auctions/9846/laxc10004");
   });
 });
 
 describe("AtgExternalBiddingPanel both links", () => {
-  it("sends the main button to the sale's LAX Auctions page and adds the-saleroom beneath", () => {
+  it("sends the main button to the sale's ATG page and adds the-saleroom beneath", () => {
     const page = "https://auctions.lax.bid/auctions/9846/laxc10004";
     const saleroom = "https://www.the-saleroom.com/en-gb/auction-catalogues/lax/catalogue-1";
     render(
@@ -539,7 +555,7 @@ describe("AtgExternalBiddingPanel both links", () => {
         now={duringSale}
       />,
     );
-    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute("href", page);
+    expect(screen.getByRole("link", { name: /Bid on ATG/ })).toHaveAttribute("href", page);
     expect(screen.getByRole("link", { name: "Also on the-saleroom" })).toHaveAttribute(
       "href",
       saleroom,
@@ -565,7 +581,7 @@ describe("AtgExternalBiddingPanel, one card", () => {
 
   it("sale panel uses the kit label and title steps", () => {
     render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
-    expect(screen.getByText("Live on LAX Auctions").className).toMatch(/text-lax-13/);
-    expect(screen.getByText("Live on LAX Auctions").className).toMatch(/text-lax-muted/);
+    expect(screen.getByText("Live on ATG").className).toMatch(/text-lax-13/);
+    expect(screen.getByText("Live on ATG").className).toMatch(/text-lax-muted/);
   });
 });

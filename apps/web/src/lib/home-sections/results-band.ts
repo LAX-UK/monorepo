@@ -10,12 +10,13 @@ import {
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { lotPath } from "@/lib/seo/url";
 import { type SaleResultTopLot, minorUnitsToMoneyString } from "@auction/domain";
+import { SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 
 /** The home band shows the latest sale only; the rest are a click away on Results. */
 export const HOME_RESULTS_ROWS_MAX = 1;
 
 /** The one note under an ATG sale's strip: LAX holds no price for those lots. */
-export const ATG_SOLD_NOTE = "Sold at LAX Auctions";
+export const ATG_SOLD_NOTE = SALE_PLATFORM_WORDS.atg.sold;
 
 const LABEL_TITLE_MAX = 24;
 
@@ -40,7 +41,11 @@ function tileOf(lot: SaleResultTopLot, topLotId: string | undefined, atg: boolea
       : null;
   const hasNumber = lot.lotNumber != null;
   const number = hasNumber ? `Lot ${lot.lotNumber}` : "";
-  const sale = atg ? "sold at LAX Auctions" : price ? `sold for ${price}` : "sold";
+  const sale = atg
+    ? `sold on ${SALE_PLATFORM_WORDS.atg.name}`
+    : price
+      ? `sold for ${price}`
+      : "sold";
   const label = lot.lotId === topLotId ? "Top lot" : hasNumber ? number : truncated(lot.title);
   return {
     lotId: lot.lotId,

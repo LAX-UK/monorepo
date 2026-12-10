@@ -63,7 +63,7 @@ describe("HomeLiveCardAction", () => {
     expect(fetchCoverViewer).not.toHaveBeenCalled();
   });
 
-  it("sends a sale run on ATG to LAX Auctions, with no registration read", () => {
+  it("sends a sale run on ATG to ATG, with no registration read", () => {
     render(
       <HomeLiveCardAction
         {...props}
@@ -71,7 +71,7 @@ describe("HomeLiveCardAction", () => {
         signedIn
       />,
     );
-    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Bid on ATG/ })).toHaveAttribute(
       "href",
       "https://auctions.example/s",
     );

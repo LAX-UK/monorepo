@@ -7,6 +7,7 @@ import {
 } from "@/lib/sale-type-presentation";
 import {
   SALE_FORMAT_WORDS,
+  SALE_PLATFORM_WORDS,
   type SaleBiddingPlatform,
   type SaleFormatIcon,
   isPartnerBiddingPlatform,
@@ -53,7 +54,7 @@ const STREAM_UNAVAILABLE =
 
 /** A sale run on the partner platform: the format stays online, the wording comes from the ATG copy. */
 const ATG_EXPLAINER: Omit<SaleFormatExplainerViewModel, "mode"> = {
-  title: SALE_FORMAT_WORDS.online.title,
+  title: `${SALE_FORMAT_WORDS.online.title} on ${SALE_PLATFORM_WORDS.atg.name}`,
   tagline: ATG_FORMAT_HELP.tagline,
   description: ATG_FORMAT_HELP.description,
   steps: ATG_FORMAT_HELP.steps.map((step) => ({ ...step })),

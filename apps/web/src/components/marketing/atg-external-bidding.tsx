@@ -1,8 +1,11 @@
+import { AtgHowItWorks } from "@/components/marketing/atg-how-it-works";
 import {
   PanelChargesNote,
-  PanelExternalTextLink,
+  PanelGoingNote,
+  PanelPartnerLink,
   PanelSaleroomLink,
 } from "@/components/marketing/atg-panel-extras";
+import { OutboundMark } from "@/components/marketing/outbound-mark";
 import { atgBidHref } from "@/lib/catalog/atg-bid-link";
 import { atgSalePhase } from "@/lib/catalog/atg-catalog-display";
 import { type AtgChargesNote, atgChargesNote } from "@/lib/catalog/atg-charges-note";
@@ -40,7 +43,7 @@ type SaleFields = Pick<
 /** What sits around the main button: the charges, and the other places to go. */
 type PanelExtras = {
   charges: AtgChargesNote | null;
-  /** The main button's address: the sale's page on LAX Auctions, or its home when none is set. */
+  /** The main button's address: the sale's page on the partner's site, or its home when none is set. */
   bidHref: string;
   saleroomUrl: string | null;
   /** Where "Make an enquiry" goes; set only for a lot that did not sell. */
@@ -70,18 +73,30 @@ function PanelAction({ copy, href }: { copy: AtgPanelCopy; href: string }) {
       href={href}
     >
       {copy.button}
+      <OutboundMark />
     </ButtonLink>
   );
 }
 
+/** How bidding works and the same sale on the-saleroom: the quiet links under the main button. */
+function PanelLinks({ copy, extras }: { copy: AtgPanelCopy; extras: PanelExtras }) {
+  const howItWorks = copy.note !== null;
+  if (!howItWorks && !extras.saleroomUrl) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {howItWorks ? <AtgHowItWorks /> : null}
+      {extras.saleroomUrl ? <PanelSaleroomLink href={extras.saleroomUrl} /> : null}
+    </div>
+  );
+}
+
 /**
- * The panel's actions. Normally one button to LAX Auctions, then "Also on the-saleroom" when staff
- * added that address. A lot that did not sell leads with the private enquiry (outlined), and the
- * result on LAX Auctions drops to a text link.
+ * The panel's actions. Normally one button to the partner's site, the line saying where it goes,
+ * then the quiet links. A lot that did not sell leads with the private enquiry (outlined), and the
+ * result on the partner's site drops to a text link.
  */
 function PanelActions({ copy, extras }: { copy: AtgPanelCopy; extras: PanelExtras }) {
   if (!copy.button && !copy.enquiryButton) return null;
-  const saleroom = extras.saleroomUrl ? <PanelSaleroomLink href={extras.saleroomUrl} /> : null;
   if (copy.enquiryButton && extras.enquiryHref) {
     return (
       <div className="flex flex-col items-start gap-3">
@@ -93,16 +108,19 @@ function PanelActions({ copy, extras }: { copy: AtgPanelCopy; extras: PanelExtra
         >
           {copy.enquiryButton}
         </ButtonLink>
-        {copy.button ? <PanelExternalTextLink href={extras.bidHref} label={copy.button} /> : null}
-        {saleroom}
+        {copy.button ? <PanelPartnerLink href={extras.bidHref} label={copy.button} /> : null}
+        <PanelLinks copy={copy} extras={extras} />
       </div>
     );
   }
   if (!copy.button) return null;
   return (
     <div className="flex flex-col items-start gap-3">
-      <PanelAction copy={copy} href={extras.bidHref} />
-      {saleroom}
+      <div className="flex w-full flex-col items-start gap-2">
+        <PanelAction copy={copy} href={extras.bidHref} />
+        {copy.note ? <PanelGoingNote text={copy.note} /> : null}
+      </div>
+      <PanelLinks copy={copy} extras={extras} />
     </div>
   );
 }
@@ -211,7 +229,7 @@ function LotPanel({
   );
 }
 
-/** Read-only lax.bid catalogue: bidding and registration happen on LAX Auctions. */
+/** Read-only lax.bid catalogue: bidding and registration happen on the partner's site. */
 export function AtgExternalBiddingPanel({ sale, lot, now = new Date() }: Props) {
   if (!sale) {
     return lot ? (

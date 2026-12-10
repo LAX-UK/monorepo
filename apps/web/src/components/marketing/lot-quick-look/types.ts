@@ -60,7 +60,7 @@ export type LotQuickLookVM = {
   resultPending?: true;
   /** A lot of an in-room-only sale: never offered a web Bid. */
   inRoom?: true;
-  /** A lot run on ATG: no Bid and no Watch here; those are on LAX Auctions. */
+  /** A lot run on ATG: no Bid and no Watch here; those are on ATG. */
   external?: true;
 };
 

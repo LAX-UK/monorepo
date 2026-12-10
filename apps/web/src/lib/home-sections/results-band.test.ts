@@ -107,7 +107,7 @@ describe("buildResultsBand", () => {
     expect(tiles.map((t) => t.label)).toEqual(["Lot 1", "Lot 2", "Lot 3"]);
     for (const t of tiles) {
       expect(t.price).toBeNull();
-      expect(t.name).toContain("sold at LAX Auctions");
+      expect(t.name).toContain("sold on ATG");
     }
     expect(r?.strip?.note).toBe(ATG_SOLD_NOTE);
   });

@@ -78,7 +78,7 @@ type Props = {
   primaryAction?: SalePrimaryViewerAction | null;
   /** An ATG-run sale whose lots are closing or closed: its pill, in place of "Live sale". */
   statePill?: AtgSalePill | undefined;
-  /** A sale run on ATG: no LAX clock and no live count here; those are on LAX Auctions. */
+  /** A sale run on ATG: no LAX clock and no live count here; those are on ATG. */
   external?: boolean;
 };
 
