@@ -1,4 +1,3 @@
-import { BID_MARK } from "@auction/branding/bid-mark";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -42,14 +41,6 @@ describe("Bid global error", () => {
     expect(document.body.hasAttribute("data-lax-global-error")).toBe(true);
     expect(document.querySelector("h1")?.textContent).toBe("Something went wrong");
     expect(document.body.textContent).toContain("We couldn’t load lax bid.");
-  });
-
-  it("draws Bid's own mark, 28px tall at its own proportions", () => {
-    loadPage();
-    const mark = document.querySelector("svg[data-ge-mark]");
-    expect(mark?.getAttribute("viewBox")).toBe(BID_MARK.viewBox);
-    expect(mark?.getAttribute("height")).toBe("28");
-    expect(mark?.getAttribute("width")).toBe("60");
   });
 
   it("keeps a plain main landmark, a retry and a way home instead of 'Back to gallery'", () => {

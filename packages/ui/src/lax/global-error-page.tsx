@@ -16,11 +16,6 @@ import { ERROR_STATE_COPY, errorPageDescription, homePageLinkLabel } from "./err
 import { GLOBAL_ERROR_PAGE_COLORS } from "./global-error-page-colors.js";
 
 export type GlobalErrorPageProps = {
-  /**
-   * The mark drawn at the top. Defaults to the plain LAX mark; Bid passes `BID_MARK` (the A holds
-   * the gavel). Passed in, not chosen here, so the other products never ship Bid's outline.
-   */
-  mark?: GlobalErrorPageMark;
   /** The product that failed. It names the sentence and the way home ("Go to the LAX Bid home page"). */
   product: LaxBrandProduct;
   /**
@@ -141,18 +136,6 @@ const secondaryStyle: React.CSSProperties = {
   color: color("fg", LIGHT.fg),
 };
 
-/** A mark's geometry, as `LAX_MARK` and `BID_MARK` in `@auction/branding` give it. */
-export type GlobalErrorPageMark = {
-  readonly viewBox: string;
-  readonly width: number;
-  readonly height: number;
-  readonly ink: readonly string[];
-  readonly mist: readonly string[];
-};
-
-/** The mark's drawn height on this page, in pixels; the width follows its own proportions. */
-const MARK_HEIGHT = 28;
-
 /**
  * The crash page every client product shows when its root layout fails (`app/global-error.tsx`).
  * That page replaces the root layout, so none of the app's stylesheets, fonts or theme reach it:
@@ -165,7 +148,6 @@ const MARK_HEIGHT = 28;
  */
 export function GlobalErrorPage({
   product,
-  mark = LAX_MARK,
   reset,
   homeHref = "/",
   description,
@@ -185,20 +167,20 @@ export function GlobalErrorPage({
         <main id="main-content" style={{ maxWidth: "36rem", margin: "0 auto" }}>
           <svg
             data-ge-mark=""
-            viewBox={mark.viewBox}
-            width={Math.round((MARK_HEIGHT * mark.width) / mark.height)}
-            height={MARK_HEIGHT}
+            viewBox={LAX_MARK.viewBox}
+            width={58}
+            height={28}
             aria-hidden="true"
             focusable="false"
             style={{ display: "block", marginBottom: "2.5rem" }}
           >
             <g fill={color("mark-ink", LAX_MARK_INK.light)}>
-              {mark.ink.map((d) => (
+              {LAX_MARK.ink.map((d) => (
                 <path key={d} d={d} />
               ))}
             </g>
             <g fill={color("mark-mist", LAX_MARK_MIST)}>
-              {mark.mist.map((d) => (
+              {LAX_MARK.mist.map((d) => (
                 <path key={d} d={d} />
               ))}
             </g>

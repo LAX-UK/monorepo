@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { BID_MARK, LAX_PRODUCT_NAMES, type LaxBrandProduct, laxLockup } from "@auction/branding";
+import { LAX_PRODUCT_NAMES, type LaxBrandProduct, laxLockup } from "@auction/branding";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -81,17 +81,8 @@ describe("GlobalErrorPage", () => {
     expect(document.documentElement).toHaveClass("font-montserrat", "font-outfit");
   });
 
-  it("draws the mark it is given (Bid passes its own), hidden from assistive tech", () => {
-    renderPage(<GlobalErrorPage product="bid" mark={BID_MARK} reset={vi.fn()} />);
-    const mark = document.querySelector("svg[data-ge-mark]");
-    expect(mark).toHaveAttribute("aria-hidden", "true");
-    expect(mark).toHaveAttribute("viewBox", BID_MARK.viewBox);
-    const drawn = [...(mark?.querySelectorAll("path") ?? [])].map((p) => p.getAttribute("d"));
-    expect(drawn).toEqual([...BID_MARK.ink, ...BID_MARK.mist]);
-  });
-
-  it("draws the plain LAX mark by default", () => {
-    renderPage(<GlobalErrorPage product="shop" reset={vi.fn()} />);
+  it("draws the plain LAX mark from @auction/branding, hidden from assistive tech", () => {
+    renderPage(<GlobalErrorPage product="bid" reset={vi.fn()} />);
     const mark = document.querySelector("svg[data-ge-mark]");
     expect(mark).toHaveAttribute("aria-hidden", "true");
     const mark0 = laxLockup("mark");
