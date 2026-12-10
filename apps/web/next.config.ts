@@ -5,6 +5,7 @@ import { resolveSentryOrg } from "@auction/observability";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
+import { lowerSharedChunkSize } from "./src/lib/build/shared-chunk-size";
 import { laxAccountOrigin } from "./src/lib/lax-account-url";
 import { LAX_MEDIA_HOSTS } from "./src/lib/media/bid-image-hosts";
 import {
@@ -147,6 +148,7 @@ const nextConfig: NextConfig = {
     // CI size-measurement builds only: settles webpack ties in a fixed order (see the plugin).
     addSizeBuildDeterminism(config, { isServer, dev });
     if (!isServer && !dev) {
+      lowerSharedChunkSize(config);
       addShellRoutesChunk(config);
       addToShellRoutesChunk(config, "shellSession", SHELL_SESSION_MODULES);
       addToShellRoutesChunk(config, "routeError", ROUTE_ERROR_MODULES);
@@ -165,7 +167,7 @@ const nextConfig: NextConfig = {
 
 /**
  * The route map and marketing chrome helpers are imported by the root layout, so every page
- * already loads them. Below webpack's 20 KB split threshold they were otherwise copied into the
+ * already loads them. Below the split threshold (`SHARED_CHUNK_MIN_SIZE`) they were otherwise copied into the
  * root layout and again into several shared chunks a page loads alongside it (account pages
  * carried three copies of `client-routes.ts`). One forced chunk ships them once.
  */
@@ -190,8 +192,8 @@ function addShellRoutesChunk(config: { optimization?: { splitChunks?: unknown } 
 /**
  * The session, consent, theme and bottom-bar modules the root layout and every group layout share
  * (auth session provider, consent context, theme cookie, the bottom tab bar and its button). They
- * sat in one shared chunk only while some page also used all of them: just over webpack's 20 KB
- * split threshold. When the lot page stopped reading the session in the browser (CO-7: the page is
+ * sat in one shared chunk only while some page also used all of them: just over the split
+ * threshold (`SHARED_CHUNK_MIN_SIZE`, then 20 KB). When the lot page stopped reading the session in the browser (CO-7: the page is
  * cached, the viewer comes from `/api/lots/:id/me`), that chunk fell apart and the modules were
  * copied into the root layout and again into the group layouts' chunk, about 6 KB more on every
  * public page. The forced shell chunk ships them once, whatever the pages use.
@@ -225,7 +227,7 @@ const ROUTE_ERROR_MODULES = [
  * The kit primitives the root layout renders on every page: the LAX button and its variants, both
  * tooltips, the density context, the shared LAX class strings and `cn`. The account frame and the
  * account error boundaries render them too, and they shared one chunk with those only while the
- * rest of that chunk kept it over the 20 KB split threshold. When the overlay motion took dead
+ * rest of that chunk kept it over the split threshold (`SHARED_CHUNK_MIN_SIZE`, then 20 KB). When the overlay motion took dead
  * animation classes out of the kit, the chunks regrouped and these modules were copied into the
  * account frame and each error boundary again (3 to 9 KB more on account pages). The forced shell
  * chunk ships them once.
