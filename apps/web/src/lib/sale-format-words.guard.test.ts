@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import { SALE_FORMAT_STAFF_WORDS } from "@auction/domain/sale-staff-words";
 import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
 import { describe, expect, it } from "vitest";
 
@@ -23,13 +24,14 @@ const GENERIC_WORDS = new Set(
   ["Online", "Onsite", "Hybrid", "In the room"].flatMap((word) => [word, word.toLowerCase()]),
 );
 
-/** Every wording in the table that is specific to a format. */
+/** Every wording in the two tables that is specific to a format. */
 const NEEDLES = [
   ...new Set(
-    Object.values(SALE_FORMAT_WORDS).flatMap((words) =>
-      Object.entries(words)
-        .filter(([role]) => role !== "icon")
-        .map(([, value]) => value),
+    [...Object.values(SALE_FORMAT_WORDS), ...Object.values(SALE_FORMAT_STAFF_WORDS)].flatMap(
+      (words) =>
+        Object.entries(words)
+          .filter(([role]) => role !== "icon")
+          .map(([, value]) => value),
     ),
   ),
 ].filter((word) => !GENERIC_WORDS.has(word));
@@ -37,7 +39,9 @@ const NEEDLES = [
 /** Sample data for previews and fixtures is not a surface of its own. */
 const EXEMPT = [/[-.]fixtures?\.tsx?$/];
 
-const TABLE_FILE = path.join("packages", "domain", "src", "sale-format-words.ts");
+const TABLE_FILES = ["sale-format-words.ts", "sale-format-staff-words.ts"].map((name) =>
+  path.join("packages", "domain", "src", name),
+);
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -66,7 +70,7 @@ describe("sale format words", () => {
   it("are written only in the shared table", () => {
     const offenders = sourceRoots()
       .flatMap(sourceFiles)
-      .filter((file) => !file.endsWith(TABLE_FILE))
+      .filter((file) => !TABLE_FILES.some((table) => file.endsWith(table)))
       .filter((file) => !EXEMPT.some((pattern) => pattern.test(file)))
       .flatMap((file) => {
         const code = withoutComments(readFileSync(file, "utf8"));

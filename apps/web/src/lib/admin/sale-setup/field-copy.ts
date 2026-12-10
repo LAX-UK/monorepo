@@ -1,4 +1,4 @@
-import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
+import { SALE_FORMAT_STAFF_WORDS } from "@auction/domain/sale-staff-words";
 import type { SaleDeliveryMode } from "@auction/types";
 import type { SaleSetupStepId } from "./sale-setup-step-ids";
 
@@ -86,7 +86,7 @@ export function deliveryModeExplanation(mode: SaleDeliveryMode): string {
 }
 
 export function deliveryModeLabel(mode: SaleDeliveryMode): string {
-  return SALE_FORMAT_WORDS[mode].staffSetup;
+  return SALE_FORMAT_STAFF_WORDS[mode].staffSetup;
 }
 
 export function saleSavedMessage(nextStep: SaleSetupStepId): string {

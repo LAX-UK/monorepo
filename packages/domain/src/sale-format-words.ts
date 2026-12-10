@@ -3,7 +3,8 @@ import type { SaleDeliveryMode } from "@auction/types";
 export type SaleFormatIcon = "Laptop" | "MapPin";
 
 /**
- * Every wording of a sale's format, by where it is read. One entry per format, so a format is
+ * Every public wording of a sale's format, by where it is read (staff wordings are in
+ * `sale-format-staff-words`, so public pages do not carry them). One entry per format, so a format is
  * renamed in one place; a surface asks for the role it shows and never writes the word itself.
  */
 export type SaleFormatWords = {
@@ -18,12 +19,6 @@ export type SaleFormatWords = {
   home: string;
   /** Mid-sentence on the results page: "in the room". */
   results: string;
-  /** Staff lists and the staff sale pills. */
-  staff: string;
-  /** Staff sale form: the format option. */
-  staffOption: string;
-  /** Staff sale setup: the format with how bidding works. */
-  staffSetup: string;
 };
 
 export const SALE_FORMAT_WORDS: Readonly<Record<SaleDeliveryMode, SaleFormatWords>> = {
@@ -34,9 +29,6 @@ export const SALE_FORMAT_WORDS: Readonly<Record<SaleDeliveryMode, SaleFormatWord
     cover: "Online, timed",
     home: "Online",
     results: "online",
-    staff: "Online",
-    staffOption: "Online, timed",
-    staffSetup: "Online (interactive bidding)",
   },
   onsite: {
     label: "In-person",
@@ -45,9 +37,6 @@ export const SALE_FORMAT_WORDS: Readonly<Record<SaleDeliveryMode, SaleFormatWord
     cover: "In the room",
     home: "In the room",
     results: "in the room",
-    staff: "Onsite",
-    staffOption: "Live in the saleroom",
-    staffSetup: "Onsite (read-only marketing)",
   },
   hybrid: {
     label: "Hybrid",
@@ -56,9 +45,6 @@ export const SALE_FORMAT_WORDS: Readonly<Record<SaleDeliveryMode, SaleFormatWord
     cover: "In the room and online",
     home: "Online and in the room",
     results: "online and in the room",
-    staff: "Hybrid",
-    staffOption: "Hybrid, in the room and online",
-    staffSetup: "Hybrid (in-room + live online bidding)",
   },
 };
 

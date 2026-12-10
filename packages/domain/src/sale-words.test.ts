@@ -1,5 +1,6 @@
 import { saleDeliveryModes } from "@auction/types";
 import { describe, expect, it } from "vitest";
+import { SALE_FORMAT_STAFF_WORDS } from "./sale-staff-words.js";
 import { SALE_FORMAT_WORDS, isPartnerBiddingPlatform, saleFormatHomeLine } from "./sale-words.js";
 
 describe("SALE_FORMAT_WORDS", () => {
@@ -44,5 +45,15 @@ describe("bidding platforms", () => {
     expect(isPartnerBiddingPlatform("atg")).toBe(true);
     expect(isPartnerBiddingPlatform("lax")).toBe(false);
     expect(isPartnerBiddingPlatform(undefined)).toBe(false);
+  });
+});
+
+describe("SALE_FORMAT_STAFF_WORDS", () => {
+  it("has every role filled and distinct for each delivery mode", () => {
+    for (const role of ["staff", "staffOption", "staffSetup"] as const) {
+      const words = saleDeliveryModes.map((mode) => SALE_FORMAT_STAFF_WORDS[mode][role]);
+      expect(new Set(words).size, role).toBe(saleDeliveryModes.length);
+      for (const word of words) expect(word).toBeTruthy();
+    }
   });
 });
