@@ -132,7 +132,7 @@ With two or more live sales the cover leads with one, and "Also live" lists the 
   - **Layout:** a row card shows 4 thumbnails, plus a "+N" tile when the sale has more lots (N = lot count − 4). A feature card shows 5 from 768px.
   - **Thumbnails:** 1:1 boxes on the mat, picture whole (the one-frame look at thumbnail size), 6px gap, under the meta line.
   - **Images:** `alt=""` (they are part of the card link), lazy loaded, with `sizes="(min-width:1024px) 7vw, (min-width:640px) 12vw, 22vw"`.
-- **H7 — Notable results** (between seasons only, right after the cover). Built as a shared component.
+- **H7 — Notable results** (recent results and between seasons; right after the cover between seasons, after the sale's top lots in recent results). Built as a shared component.
   - **Data:** sold lots with published results from the last 365 days (`resultsBandDays`), by hammer price, at most 2 per department, 8 lots.
   - **When it shows:** only with 4 or more lots. 4–7 lots show one row of 4; 8 lots show two rows.
   - **Cards:** standard lot cards.
@@ -191,7 +191,7 @@ With two or more live sales the cover leads with one, and "Also live" lists the 
 | live | bidNow · forYou · comingUp (+strip) · recentResults · departments · selling · alerts |
 | justEnded | highlights · forYou · comingUp (+strip) · departments · artists · selling · alerts |
 | upcoming | highlights · forYou · comingUp (+strip) · **departments** · recentResults · selling · alerts |
-| recentResults | forYou · topLotsOfSale · selling · departments · artists · alerts |
+| recentResults | forYou · topLotsOfSale · **notableResults** · selling · departments · artists · alerts |
 | betweenSeasons | forYou · **notableResults** · recentResults · selling · departments · artists · fromLaxAndPress |
 
 The order is `HOME_SECTION_ORDER` in `@auction/domain`. The lots section (bidNow or highlights) is

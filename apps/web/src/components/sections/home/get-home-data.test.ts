@@ -176,6 +176,53 @@ describe("getHomeData between seasons", () => {
   });
 });
 
+describe("getHomeData recent results", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T12:00:00.000Z"));
+    categories = DEPARTMENTS.map((d) => category(d.slug));
+    const rows = [
+      endedSale("autumn", "2026-11-20T18:00:00.000Z", 40, 40),
+      endedSale("summer", "2026-07-20T18:00:00.000Z", 20, 30),
+    ];
+    const lots: Record<string, Lot[]> = {
+      autumn: [
+        ...department("autumn", "paintings", 14, 40000),
+        ...department("autumn", "sculpture", 14, 30000),
+      ],
+      summer: [
+        ...department("summer", "drawings", 10, 90000),
+        ...department("summer", "photography", 10, 8000),
+      ],
+    };
+    fetchHomeSales.mockReset().mockImplementation(async (q) => (q.status === "ended" ? rows : []));
+    fetchHomeLots.mockReset().mockImplementation(async (q) => lots[q.saleId ?? ""] ?? []);
+    coverLots = lots.autumn?.slice(0, 1) ?? [];
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("shows the year's notable results after the sale's top lots, repeating no lot", async () => {
+    const data = await getHomeData();
+    expect(data.homeState.state).toBe("recentResults");
+    const { sections } = data.homeState;
+    expect(sections.indexOf("notableResults")).toBe(sections.indexOf("topLotsOfSale") + 1);
+    const notable = data.sections.notableResults?.lots.map((lot) => lot.id) ?? [];
+    expect(notable.length).toBeGreaterThanOrEqual(4);
+    const elsewhere = [
+      ...(data.hang?.works.map((work) => work.lotId) ?? []),
+      ...(data.sections.topLotsOfSale?.lots.map((lot) => lot.id) ?? []),
+      ...coverLots.map((lot) => lot.id),
+    ];
+    expect(elsewhere.length).toBeGreaterThan(0);
+    expect(notable.filter((id) => elsewhere.includes(id))).toEqual([]);
+  });
+
+  it("calls the hang under the cover's own sale Sold in this sale", async () => {
+    const data = await getHomeData();
+    expect(data.hang?.title).toBe("Sold in this sale");
+  });
+});
+
 const liveRow = (id: string, closes: string, lotCount: number, over: Partial<Sale> = {}) =>
   saleListRow(
     hangSale({
@@ -511,7 +558,7 @@ describe("getHomeData lots section", () => {
     coverLots = sold.slice(0, 1);
     const data = await getHomeData();
     expect(data.homeState.state).toBe("justEnded");
-    expect(data.hang?.kind).toBe("recentlySold");
+    expect(data.hang?.kind).toBe("soldInSale");
     const { section } = pageIds(data);
     expect(section).toHaveLength(8);
     expect(data.sections.highlights?.lots.every((lot) => /^[xy]-/.test(lot.id))).toBe(true);

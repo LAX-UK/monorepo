@@ -66,6 +66,7 @@ export function toBidBetweenSeasonsSlide(vm: BidBetweenSeasonsVM, now: Date): Co
   const lot = vm.lot;
   return {
     id: "between-seasons",
+    textFirstOnPhone: true,
     time: "Between sales",
     title: vm.title,
     fact: vm.fact,

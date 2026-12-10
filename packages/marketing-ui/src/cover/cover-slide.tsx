@@ -201,6 +201,9 @@ export function CoverSlideView({
   group,
 }: CoverSlideViewProps) {
   const ground = groundFor(media);
+  // Text before the picture on a phone: the picture then starts below the type, not under the header.
+  const textFirst = slide.textFirstOnPhone === true && ground.mode !== "type";
+  const pictureUnderHeader = underHeader && !textFirst;
   const side: CoverSide = ground.mode === "type" ? "left" : ground.media.side;
   const onImage = ground.mode === "type" ? null : ground.tone;
   const swap = ground.mode === "plate" && ground.swap;
@@ -230,45 +233,8 @@ export function CoverSlideView({
     )
   ) : null;
 
-  return (
-    <div
-      data-cover-mode={ground.mode}
-      {...(swap ? { "data-cover-swap": "" } : {})}
-      data-cover-side={side}
-      {...(underHeader ? { "data-cover-under-header": "" } : {})}
-      className={cn(
-        "relative isolate md:overflow-hidden",
-        underHeader
-          ? "-mt-[var(--header-height)] md:h-[calc(640px+var(--header-height))] min-[1600px]:h-[calc(720px+var(--header-height))]"
-          : "md:h-[640px] min-[1600px]:h-[720px]",
-        ground.mode === "type" && "md:bg-surface-container-low",
-        // A type-only slide has no picture to carry the header's height on a phone.
-        underHeader && ground.mode === "type" && "max-md:pt-[var(--header-height)]",
-      )}
-      style={vars}
-      {...(group
-        ? { role: "group", "aria-roledescription": "slide", "aria-label": group.label }
-        : {})}
-    >
-      {underHeader ? (
-        // The header's type is light over any picture, so a band holds 60% black for the full
-        // height of the header (white type reaches 5.7:1 even over a white photograph), then fades
-        // out. It is part of the layout for every slide, so a plate or plain slide gets it too.
-        <div
-          aria-hidden
-          data-cover-header-scrim=""
-          className="pointer-events-none absolute inset-x-0 top-0 z-[1]"
-          style={HEADER_BAND_STYLE}
-        />
-      ) : null}
-      {playing && slide.film ? (
-        <CoverFilmPlayer
-          film={slide.film}
-          tone={onImage}
-          swap={swap}
-          onClose={() => setPlaying(false)}
-        />
-      ) : null}
+  const picture = (
+    <>
       {ground.mode === "type" ? (
         <div
           aria-hidden
@@ -281,7 +247,7 @@ export function CoverSlideView({
         <div
           className={cn(
             "relative overflow-hidden bg-surface-container md:absolute md:inset-0 md:h-auto",
-            underHeader ? "h-[calc(340px+var(--header-height))]" : "h-[340px]",
+            pictureUnderHeader ? "h-[calc(340px+var(--header-height))]" : "h-[340px]",
           )}
           data-cover-media=""
         >
@@ -312,7 +278,7 @@ export function CoverSlideView({
                 BADGE_BASE,
                 PHONE_IMAGE_BADGE,
                 "absolute left-4 md:hidden",
-                underHeader ? "top-[calc(var(--header-height)+1rem)]" : "top-4",
+                pictureUnderHeader ? "top-[calc(var(--header-height)+1rem)]" : "top-4",
               )}
             >
               {slide.badgeLive ? <LiveDot /> : null}
@@ -337,100 +303,157 @@ export function CoverSlideView({
           {creditNode}
         </p>
       ) : null}
+    </>
+  );
 
-      <div
+  const textBlock = (
+    <div
+      className={cn(
+        "relative flex flex-col px-4 pb-8 pt-5",
+        "md:absolute md:bottom-14 md:w-[640px] md:max-w-[calc(100%-5rem)] md:p-0",
+        // The plate fills the far half, so the type stays in the near half and never meets it.
+        ground.mode === "plate" && PLATE_TEXT_CAP,
+        textLeft ? "md:left-10" : "md:right-10",
+        // Ahead of the picture in the markup, so it must stay above it where both are absolute.
+        textFirst && "md:z-[2]",
+      )}
+    >
+      {slide.badge || slide.time ? (
+        <p className="mb-4 flex items-center gap-3 font-body text-[13px] leading-5 text-on-surface-variant md:text-sm md:text-[color:var(--cover-eyebrow)]">
+          {slide.badge ? (
+            <Badge label={slide.badge} live={slide.badgeLive === true} ground={ground} />
+          ) : null}
+          {slide.time ? <CoverTimeLine text={slide.time} tick={slide.timeTick} /> : null}
+        </p>
+      ) : null}
+      <h1
         className={cn(
-          "relative flex flex-col px-4 pb-8 pt-5",
-          "md:absolute md:bottom-14 md:w-[640px] md:max-w-[calc(100%-5rem)] md:p-0",
-          // The plate fills the far half, so the type stays in the near half and never meets it.
-          ground.mode === "plate" && PLATE_TEXT_CAP,
-          textLeft ? "md:left-10" : "md:right-10",
+          "font-headline font-medium text-balance text-on-surface",
+          onImage && "md:text-[color:var(--cover-title)]",
+          coverTitleClass(slide.title),
+          // A plate leaves the type only the near half; below 1024px that is too narrow for
+          // the largest steps, so the title takes the smallest desktop step.
+          ground.mode === "plate" && PLATE_NARROW_TITLE,
         )}
       >
-        {slide.badge || slide.time ? (
-          <p className="mb-4 flex items-center gap-3 font-body text-[13px] leading-5 text-on-surface-variant md:text-sm md:text-[color:var(--cover-eyebrow)]">
-            {slide.badge ? (
-              <Badge label={slide.badge} live={slide.badgeLive === true} ground={ground} />
-            ) : null}
-            {slide.time ? <CoverTimeLine text={slide.time} tick={slide.timeTick} /> : null}
-          </p>
-        ) : null}
-        <h1
-          className={cn(
-            "font-headline font-medium text-balance text-on-surface",
-            onImage && "md:text-[color:var(--cover-title)]",
-            coverTitleClass(slide.title),
-            // A plate leaves the type only the near half; below 1024px that is too narrow for
-            // the largest steps, so the title takes the smallest desktop step.
-            ground.mode === "plate" && PLATE_NARROW_TITLE,
-          )}
-        >
-          {slide.title}
-        </h1>
-        {slide.fact ? (
-          <p className="mt-3 font-body text-[15px] leading-[22px] text-on-surface-variant md:max-w-[560px] md:text-[17px] md:leading-[26px] md:text-[color:var(--cover-sub)]">
-            {slide.fact}
-          </p>
-        ) : null}
-        {ground.mode === "type" && slide.seasons ? <CoverSeasons rows={slide.seasons} /> : null}
-        {slide.status ? (
-          <p className="mt-3 flex items-center gap-2 font-body text-sm leading-5 text-on-surface-variant md:text-[color:var(--cover-sub)]">
-            <StatusIcon icon={slide.status.icon} />
-            {slide.status.text}
-          </p>
-        ) : null}
-        <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
-          {slide.alert ? (
-            <CoverAlertField
-              alert={slide.alert}
-              submitLabel={slide.primary.label}
-              tone={onImage}
-              swap={swap}
-            />
-          ) : (
-            <ButtonLink
-              href={slide.primary.href}
-              {...(Link ? { Link } : {})}
-              variant="primary"
-              size="md"
-              className={cn(
-                "max-md:h-lax-control-lg max-md:w-full",
-                onImage && [onImageButton(onImage, swap), onImageFocus(onImage, swap)],
-              )}
-            >
-              {slide.primary.label}
-            </ButtonLink>
-          )}
-          {slide.link ? (
-            <TextLink
-              href={slide.link.href}
-              {...(Link ? { Link } : {})}
-              className={cn(
-                "max-md:min-h-11 max-md:justify-center",
-                onImage && ["md:text-[color:var(--cover-link)]", onImageFocus(onImage, swap)],
-              )}
-            >
-              {slide.link.label}
-            </TextLink>
-          ) : null}
-          {slide.film && !playing ? (
-            <CoverFilmButton tone={onImage} swap={swap} onPlay={() => setPlaying(true)} />
-          ) : null}
-        </div>
-        {pager ? (
-          <CoverPager
-            index={pager.index}
-            count={pager.count}
+        {slide.title}
+      </h1>
+      {slide.fact ? (
+        <p className="mt-3 font-body text-[15px] leading-[22px] text-on-surface-variant md:max-w-[560px] md:text-[17px] md:leading-[26px] md:text-[color:var(--cover-sub)]">
+          {slide.fact}
+        </p>
+      ) : null}
+      {ground.mode === "type" && slide.seasons ? <CoverSeasons rows={slide.seasons} /> : null}
+      {slide.status ? (
+        <p className="mt-3 flex items-center gap-2 font-body text-sm leading-5 text-on-surface-variant md:text-[color:var(--cover-sub)]">
+          <StatusIcon icon={slide.status.icon} />
+          {slide.status.text}
+        </p>
+      ) : null}
+      <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
+        {slide.alert ? (
+          <CoverAlertField
+            alert={slide.alert}
+            submitLabel={slide.primary.label}
             tone={onImage}
             swap={swap}
-            onStep={pager.onStep}
-            className={cn(
-              "mt-4 md:absolute md:bottom-[-40px] md:mt-0",
-              textLeft ? "md:left-0" : "md:right-0",
-            )}
           />
+        ) : (
+          <ButtonLink
+            href={slide.primary.href}
+            {...(Link ? { Link } : {})}
+            variant="primary"
+            size="md"
+            className={cn(
+              "max-md:h-lax-control-lg max-md:w-full",
+              onImage && [onImageButton(onImage, swap), onImageFocus(onImage, swap)],
+            )}
+          >
+            {slide.primary.label}
+          </ButtonLink>
+        )}
+        {slide.link ? (
+          <TextLink
+            href={slide.link.href}
+            {...(Link ? { Link } : {})}
+            className={cn(
+              "max-md:min-h-11 max-md:justify-center",
+              onImage && ["md:text-[color:var(--cover-link)]", onImageFocus(onImage, swap)],
+            )}
+          >
+            {slide.link.label}
+          </TextLink>
+        ) : null}
+        {slide.film && !playing ? (
+          <CoverFilmButton tone={onImage} swap={swap} onPlay={() => setPlaying(true)} />
         ) : null}
       </div>
+      {pager ? (
+        <CoverPager
+          index={pager.index}
+          count={pager.count}
+          tone={onImage}
+          swap={swap}
+          onStep={pager.onStep}
+          className={cn(
+            "mt-4 md:absolute md:bottom-[-40px] md:mt-0",
+            textLeft ? "md:left-0" : "md:right-0",
+          )}
+        />
+      ) : null}
+    </div>
+  );
+
+  return (
+    <div
+      data-cover-mode={ground.mode}
+      {...(swap ? { "data-cover-swap": "" } : {})}
+      data-cover-side={side}
+      {...(underHeader ? { "data-cover-under-header": "" } : {})}
+      className={cn(
+        "relative isolate md:overflow-hidden",
+        underHeader
+          ? "-mt-[var(--header-height)] md:h-[calc(640px+var(--header-height))] min-[1600px]:h-[calc(720px+var(--header-height))]"
+          : "md:h-[640px] min-[1600px]:h-[720px]",
+        ground.mode === "type" && "md:bg-surface-container-low",
+        // A type-only slide has no picture to carry the header's height on a phone.
+        underHeader && (ground.mode === "type" || textFirst) && "max-md:pt-[var(--header-height)]",
+      )}
+      style={vars}
+      {...(group
+        ? { role: "group", "aria-roledescription": "slide", "aria-label": group.label }
+        : {})}
+    >
+      {underHeader ? (
+        // The header's type is light over any picture, so a band holds 60% black for the full
+        // height of the header (white type reaches 5.7:1 even over a white photograph), then fades
+        // out. It is part of the layout for every slide, so a plate or plain slide gets it too.
+        <div
+          aria-hidden
+          data-cover-header-scrim=""
+          className="pointer-events-none absolute inset-x-0 top-0 z-[1]"
+          style={HEADER_BAND_STYLE}
+        />
+      ) : null}
+      {playing && slide.film ? (
+        <CoverFilmPlayer
+          film={slide.film}
+          tone={onImage}
+          swap={swap}
+          onClose={() => setPlaying(false)}
+        />
+      ) : null}
+      {textFirst ? (
+        <>
+          {textBlock}
+          {picture}
+        </>
+      ) : (
+        <>
+          {picture}
+          {textBlock}
+        </>
+      )}
     </div>
   );
 }

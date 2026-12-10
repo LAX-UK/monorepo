@@ -276,6 +276,35 @@ describe("between seasons", () => {
   });
 });
 
+describe("phone order", () => {
+  const precedes = (a: Element | null, b: Element | null) =>
+    Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  function ordered(textFirstOnPhone: boolean) {
+    const base = fixture(BID_COVER_FIXTURES, "between").slides[0];
+    if (!base) throw new Error("fixture");
+    const slide = textFirstOnPhone ? { ...base, textFirstOnPhone } : base;
+    const { container } = render(<MarketingCover label="Featured sales" slides={[slide]} />);
+    return {
+      heading: screen.getByRole("heading", { level: 1 }),
+      email: screen.getByRole("textbox", { name: "Your email address" }),
+      sell: screen.getByRole("link", { name: "Sell with LAX" }),
+      media: container.querySelector("[data-cover-media]"),
+    };
+  }
+
+  it("puts the type ahead of the picture in the markup when the slide asks for it", () => {
+    const { heading, email, sell, media } = ordered(true);
+    expect(media).not.toBeNull();
+    for (const node of [heading, email, sell]) expect(precedes(node, media)).toBe(true);
+  });
+
+  it("keeps the picture first otherwise", () => {
+    const { heading, media } = ordered(false);
+    expect(precedes(media, heading)).toBe(true);
+  });
+});
+
 /** A clock that follows the test's fake time, in place of the tab's real one. */
 function useFakeTimeClock() {
   replaceDefaultClockStore(
