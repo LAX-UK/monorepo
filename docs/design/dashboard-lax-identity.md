@@ -116,6 +116,7 @@ Each move names the element, the file, before and after, the products it reaches
 
 ![Collapsed rail: today and with the mark, light and dark (2x)](assets/dashboard-lax-identity/collapsed-rail.png)
 
+- **Correction after review:** Bid admin wears Bid's own mark (the A holds the auction gavel, `@auction/branding/bid-mark`), alone, with no ".BID" and no tagline, at the same sizes; LAX Admin keeps the plain mark.
 - **Products:** Bid admin and LAX Admin.
 - **Risk:** low to medium. It touches the header of every staff page.
   - `staff-ui` gains a dependency on `@auction/branding`, but only on `lockup/lax-mark.ts`, which exists for pages that draw only the mark and ships no lockup table.

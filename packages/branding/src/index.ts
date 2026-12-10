@@ -16,6 +16,7 @@ export * from "./lax-system.js";
 export * from "./lax-logo-path.js";
 export * from "./lockup/lockup.js";
 export * from "./lockup/lax-mark.js";
+export * from "./lockup/bid-mark.js";
 export * from "./lockup/lockup-heights.js";
 export * from "./kyc-notice-copy.js";
 export * from "./sale-cancelled-copy.js";

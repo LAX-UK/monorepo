@@ -9,7 +9,7 @@ import {
   StaffMenuLabel,
   StaffMenuTrigger,
 } from "../primitives/menu.js";
-import { LaxMark } from "./lax-mark.js";
+import { StaffMark } from "./staff-mark.js";
 import type { StaffProduct } from "./types.js";
 
 /** Where the mark and name appear: each has its own mark height and name size. */
@@ -22,7 +22,7 @@ const MARK_SIZES = {
 export type ProductMarkSize = keyof typeof MARK_SIZES;
 
 /**
- * The tool's identity: the plain LAX mark, a hairline, then the tool's name in plain ink. The
+ * The tool's identity: its own mark (Bid's for Bid admin, the plain LAX mark for lax admin), a hairline, then the tool's name in plain ink. The
  * collapsed rail shows the mark alone. Its accessible name is the tool's full name ("Bid admin"),
  * whatever the visible words are.
  */
@@ -41,7 +41,7 @@ export function ProductMark({
   return (
     <span className={cn("flex min-w-0 items-center gap-2.5", className)}>
       <span className="sr-only">{product.name}</span>
-      <LaxMark height={mark} />
+      <StaffMark mark={product.mark} height={mark} />
       {name ? (
         <>
           <span aria-hidden {...revealAttr} className="h-4 w-px shrink-0 bg-staff-line" />
