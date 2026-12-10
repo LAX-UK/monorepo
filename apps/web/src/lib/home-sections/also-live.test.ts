@@ -133,7 +133,7 @@ describe("buildAlsoLive", () => {
   it("holds no lots: a row is the sale alone", () => {
     const vm = build(live(2));
     expect(Object.keys(vm?.rows[0] ?? {}).sort()).toEqual(
-      ["bidding", "close", "href", "id", "meta", "picture", "roomLine", "title"].sort(),
+      ["bidding", "close", "href", "id", "meta", "picture", "pill", "roomLine", "title"].sort(),
     );
   });
 
@@ -172,7 +172,46 @@ describe("buildAlsoLive", () => {
       liveSale("b", 3 * DAY, { sale: { sellingPlatform: "atg" } }),
     ]);
     expect(vm?.rows[0]?.bidding).toEqual({ kind: "in-room" });
-    expect(vm?.rows[1]?.bidding.kind).toBe("atg");
+    expect(vm?.rows[1]?.bidding).toEqual({
+      kind: "atg",
+      href: expect.any(String),
+      label: "Bid on ATG",
+    });
+  });
+
+  it("gives a sale run on ATG the pill for where it stands, and every other sale none", () => {
+    const owned = {
+      sellingPlatform: "atg" as const,
+      atgDistribution: "public_marketplace" as const,
+      status: "draft" as const,
+    };
+    const atg = { sale: owned };
+    // The cover lead is drawn above the rows, so name it: the rows are the other sales.
+    const lead = ["lead"];
+    const vm = build(
+      [liveSale("lead", DAY), liveSale("plain", 2 * DAY), liveSale("a", 3 * DAY, atg)],
+      lead,
+    );
+    expect(vm?.rows.find((r) => r.id === "plain")?.pill).toBeNull();
+    expect(vm?.rows.find((r) => r.id === "a")?.pill).toEqual({ label: "Live on ATG", dot: true });
+
+    const closing = build([liveSale("lead", DAY), liveSale("a", -60_000, atg)], lead);
+    expect(closing?.rows.find((r) => r.id === "a")?.pill).toEqual({
+      label: "Closing now",
+      dot: true,
+    });
+
+    const closed = build(
+      [
+        liveSale("lead", DAY),
+        liveSale("a", -60_000, { sale: { ...owned, atgBiddingClosed: true } }),
+      ],
+      lead,
+    );
+    expect(closed?.rows.find((r) => r.id === "a")?.pill).toEqual({
+      label: "Bidding closed",
+      dot: false,
+    });
   });
 
   it("draws rows only for sales that loaded, and still links to the live sale it could not draw", () => {

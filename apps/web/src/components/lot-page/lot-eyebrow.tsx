@@ -2,6 +2,7 @@
 
 import { useLotPageViewContext } from "@/components/lot-page/lot-page-view-context";
 import type { LotBadgeCopy } from "@auction/domain";
+import { MarkerChip } from "@auction/ui/lax/marker-chip";
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 
@@ -12,10 +13,13 @@ import { StatusBadge } from "@auction/ui/lax/status-badge";
 export function LotEyebrow({
   lotNumber,
   badgeOverride,
+  platformMarker,
 }: {
   lotNumber: number | null;
   /** A lot LAX does not run (on ATG) states its own badge; the live read has nothing to add. */
   badgeOverride?: LotBadgeCopy;
+  /** Where the lot is bid on, when the badge does not say so: the "Bidding on ATG" chip. */
+  platformMarker?: string;
 }) {
   const { live, view } = useLotPageViewContext();
   const badge = badgeOverride ?? view.badge;
@@ -33,6 +37,7 @@ export function LotEyebrow({
           {badge.label}
         </StatusBadge>
       )}
+      {platformMarker ? <MarkerChip outbound>{platformMarker}</MarkerChip> : null}
     </div>
   );
 }

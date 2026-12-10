@@ -29,7 +29,7 @@ describe("homeLotCard", () => {
   it("hides watch on a lot run on ATG, and gives it its line, not a LAX price", () => {
     const card = homeLotCard(lot({ atgSaleState: "live", atgClosed: false }), null, {}, now);
     expect(card.watchable).toBe(false);
-    expect(card.line).toMatchObject({ label: "Bidding", value: "On LAX Auctions", external: true });
+    expect(card.line).toMatchObject({ label: "Bidding", value: "On ATG", external: true });
   });
 
   it("never ticks a clock on a lot run on ATG", () => {
@@ -61,6 +61,6 @@ describe("homeLotCard", () => {
       now,
     );
     expect(card.inRoomLine).toBeUndefined();
-    expect(card.line).toMatchObject({ value: "On LAX Auctions", external: true });
+    expect(card.line).toMatchObject({ value: "On ATG", external: true });
   });
 });

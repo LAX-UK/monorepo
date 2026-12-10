@@ -1,4 +1,8 @@
 import {
+  BIDDING_ON_PARTNER_BODY,
+  BiddingOnPartnerAnswer,
+} from "@/components/marketing/faq/bidding-on-partner-answer";
+import {
   SITE_BUYERS_PREMIUM_ABOVE_THRESHOLD,
   SITE_BUYERS_PREMIUM_STANDARD,
   SITE_BUYERS_PREMIUM_THRESHOLD,
@@ -14,7 +18,11 @@ import {
   getOnsiteNoWebBiddingNote,
   getOnsiteParticipationSummary,
 } from "@/lib/sale-type-presentation";
+import { SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 import type { ReactNode } from "react";
+import { createElement } from "react";
+
+const PARTNER = SALE_PLATFORM_WORDS.atg;
 
 export type FaqItem = {
   /** Stable id used for accordion `value`, anchor links, and JSON-LD `@id`. */
@@ -53,6 +61,12 @@ export const faqGroups: FaqGroup[] = [
         id: "how-bidding-works",
         title: "How does bidding work?",
         body: `${getOnlineBiddingSummary()} ${getOnsiteParticipationSummary()} ${getOnsiteNoWebBiddingNote()}`,
+      },
+      {
+        id: "bidding-on-atg",
+        title: `Why do some sales say "${PARTNER.marker}"?`,
+        body: BIDDING_ON_PARTNER_BODY,
+        bodyNode: createElement(BiddingOnPartnerAnswer),
       },
       {
         id: "lot-closing-extensions",

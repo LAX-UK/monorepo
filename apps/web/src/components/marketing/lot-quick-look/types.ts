@@ -46,6 +46,8 @@ export type LotQuickLookVM = {
   estimateValue?: string;
   currentBidLabel?: string;
   currentBidValue?: string;
+  /** The bid line names the partner's site ("On ATG"), so it carries the outbound arrow. */
+  currentBidOutbound?: true;
   medium?: string | null;
   images?: string[];
   dimensions?: string | null;
@@ -60,7 +62,7 @@ export type LotQuickLookVM = {
   resultPending?: true;
   /** A lot of an in-room-only sale: never offered a web Bid. */
   inRoom?: true;
-  /** A lot run on ATG: no Bid and no Watch here; those are on LAX Auctions. */
+  /** A lot run on ATG: no Bid and no Watch here; those are on ATG. */
   external?: true;
 };
 

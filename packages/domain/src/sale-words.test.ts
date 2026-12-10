@@ -104,7 +104,9 @@ describe("SALE_PLATFORM_WORDS", () => {
     expect(atg.live).toBe("Live on ATG");
     expect(atg.bid).toBe("Bid on ATG");
     expect(atg.firstMention).toBe("ATG, our partner auction platform");
-    expect(atg.address).toContain("auctions.lax.bid");
+    expect(atg.company).toBe("Auction Technology Group");
+    expect(atg.host).toBe("auctions.lax.bid");
+    expect(atg.address).toBe("You'll go to auctions.lax.bid, our ATG bidding site.");
   });
 
   it("leaves LAX's own bidding unlabelled", () => {

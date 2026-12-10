@@ -92,7 +92,7 @@ export async function buildHomeComposition(now: Date): Promise<HomeComposition> 
   }
 
   // A sale run on ATG is a LAX draft: read as upcoming, live or ended, so the home state and cover
-  // lead with it like any other sale (bidding itself stays on LAX Auctions).
+  // lead with it like any other sale (bidding itself stays on ATG).
   const rows = [...salesRows, ...endedRows].map((row) => ({
     ...row,
     sale: atgDisplaySale(row.sale, now),

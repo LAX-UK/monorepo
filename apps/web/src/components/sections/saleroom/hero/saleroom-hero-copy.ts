@@ -34,7 +34,7 @@ export function resolveSaleroomHeroLiveTrailing(
     return `· ${lotNum} on the block · ${hero.itemsLabel}`;
   }
 
-  // An ATG-run sale keeps its count of lots in every phase; the lots close on LAX Auctions.
+  // An ATG-run sale keeps its count of lots in every phase; the lots close on ATG.
   if (hero.external) return hero.external.lotsLabel ?? "";
 
   if (hero.isLive && typeof hero.liveLotsCount === "number" && hero.liveLotsCount > 0) {

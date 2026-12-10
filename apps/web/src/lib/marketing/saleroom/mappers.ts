@@ -230,7 +230,7 @@ export function mapLotToCardVM(
     : { label: "Result", value: cardLine.label };
   // Server-rendered relative phrase used as a non-ticking secondary line.
   // Important: scheduled lots count down to start (opens-in), active lots to end (closes-in).
-  // An ATG-run lot has no LAX clock: its real closing time is on LAX Auctions.
+  // An ATG-run lot has no LAX clock: its real closing time is on ATG.
   const isAtg = isAtgRunLot(lot);
   const closingShort = isAtg
     ? null

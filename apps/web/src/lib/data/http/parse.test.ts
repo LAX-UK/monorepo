@@ -60,7 +60,7 @@ describe("ATG fields", () => {
     expect(bad).not.toHaveProperty("atgHammerPrice");
   });
 
-  it("keeps the sale's page on LAX Auctions when there is one", () => {
+  it("keeps the sale's page on ATG when there is one", () => {
     const link = "https://auctions.lax.bid/auctions/9846/laxc10004";
     expect(parseSale({ ...saleRow, atgWhiteLabelUrl: link })).toMatchObject({
       atgWhiteLabelUrl: link,

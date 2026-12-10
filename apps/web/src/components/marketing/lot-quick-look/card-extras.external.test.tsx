@@ -38,7 +38,7 @@ describe("watch hearts on lot cards", () => {
       viewerIsWatching: false,
       cardLine: {
         label: "Bidding",
-        value: "On LAX Auctions",
+        value: "On ATG",
         time: "none",
         startsAt: null,
         endsAt: null,

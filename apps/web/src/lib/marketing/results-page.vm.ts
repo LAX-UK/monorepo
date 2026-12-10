@@ -48,7 +48,7 @@ export type ResultsStripTile = {
 /** The optional price strip of a row. Empty `tiles`: the row is text only. */
 export type ResultsStripVM = {
   tiles: ResultsStripTile[];
-  /** One note under the strip for a sale run on ATG ("Sold at LAX Auctions"); null otherwise. */
+  /** One note under the strip for a sale run on ATG ("Sold on ATG"); null otherwise. */
   note: string | null;
 };
 

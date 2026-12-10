@@ -33,7 +33,14 @@ export function HomeAlsoLiveRow({ row, signedIn, canParticipate }: Props) {
       href={row.href}
       title={row.title}
       picture={row.picture}
-      when={<SaleLifecycleBadge status="active" className="mb-1 self-start" />}
+      when={
+        <SaleLifecycleBadge
+          status="active"
+          // A sale run on the partner platform says where it stands in its own pill.
+          {...(row.pill ? { pill: row.pill } : {})}
+          className="mb-1 self-start"
+        />
+      }
       meta={
         <>
           <p className={LINE}>{row.meta}</p>

@@ -24,8 +24,10 @@ export type SaleHeroVM = {
   isLive: boolean;
   /** An ATG-run sale whose lots are open, closing or closed: its pill, in place of the status. */
   statePill?: AtgSalePill;
+  /** A sale run on ATG whose pill does not name the platform: the "Bidding on ATG" chip's words. */
+  platformMarker?: string;
   /**
-   * A sale run on ATG: bids, clocks and live counts are on LAX Auctions, so the hero shows no
+   * A sale run on ATG: bids, clocks and live counts are on the partner's site, so the hero shows no
    * "Opens in", "Closes in" or live count, only how many lots the sale has.
    */
   external?: { lotsLabel: string | null };

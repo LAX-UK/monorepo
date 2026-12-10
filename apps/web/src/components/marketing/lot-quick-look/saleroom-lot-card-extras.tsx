@@ -12,7 +12,7 @@ export function saleroomLotCardExtras(
 ): LotCardExtras {
   const quickLook = saleroomLotQuickLook(lot, isAuthenticated, bid);
   return {
-    // Watching a lot run on ATG does nothing here: its clock and bids are on LAX Auctions.
+    // Watching a lot run on ATG does nothing here: its clock and bids are on ATG.
     save: lot.cardLine.external ? null : (
       <MarketingWatchlistHeart
         lotId={lot.id}

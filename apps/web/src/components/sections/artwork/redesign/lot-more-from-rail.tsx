@@ -7,6 +7,7 @@ import {
   lotQuickLookFromRailCard,
   lotQuickLookRailDeck,
 } from "@/components/marketing/lot-quick-look/mappers";
+import { OutboundMark } from "@/components/marketing/outbound-mark";
 import { OwnerBadge } from "@/components/marketing/owner-badge";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import type {
@@ -143,7 +144,7 @@ export function LotMoreFromRail({
                       <OwnerBadge owned={Boolean(currentUserId && c.sellerId === currentUserId)} />
                     }
                     save={
-                      // A lot run on ATG is watched on LAX Auctions, not here.
+                      // A lot run on ATG is watched on ATG, not here.
                       c.atgLine ? null : (
                         <MarketingWatchlistHeart
                           lotId={c.id}
@@ -173,7 +174,10 @@ export function LotMoreFromRail({
                       <p className="m-0 text-xs text-on-surface-variant">
                         {c.artistName ? `${c.artistName} \u00B7 ` : null}
                         {c.atgLine ? (
-                          <span className="text-on-surface">{c.atgLine.value}</span>
+                          <span className="text-on-surface">
+                            {c.atgLine.value}
+                            {c.atgLine.outbound ? <OutboundMark className="ml-0.5 inline" /> : null}
+                          </span>
                         ) : cardLive ? (
                           <span className="text-on-surface">
                             {cardLive.resultPending ? "Ended" : cardLive.currentBidValue}
@@ -243,7 +247,10 @@ export function LotMoreFromRail({
                     {c.atgLine ? (
                       <div>
                         <p className="text-xs text-on-surface-variant">{c.atgLine.label}</p>
-                        <p className="text-sm font-semibold text-on-surface">{c.atgLine.value}</p>
+                        <p className="text-sm font-semibold text-on-surface">
+                          {c.atgLine.value}
+                          {c.atgLine.outbound ? <OutboundMark className="ml-1 inline" /> : null}
+                        </p>
                       </div>
                     ) : cardLive ? (
                       <div>

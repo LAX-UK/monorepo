@@ -36,16 +36,25 @@ const NEEDLES = [
   ),
 ].filter((word) => !GENERIC_WORDS.has(word));
 
+/**
+ * The platform's name, its company and its address are facts a sentence is built from, so they may
+ * appear inside longer text; every other role is a whole wording that only the table writes.
+ */
+const PLATFORM_FACT_ROLES = new Set(["name", "company", "host"]);
+
 /** Every wording in the platform table. */
 const PLATFORM_NEEDLES = [
   ...new Set(
     Object.values(SALE_PLATFORM_WORDS).flatMap((words) =>
       Object.entries(words)
-        .filter(([role]) => role !== "name")
+        .filter(([role]) => !PLATFORM_FACT_ROLES.has(role))
         .map(([, value]) => value),
     ),
   ),
 ];
+
+/** The platform's own names, as whole words: a page never types one, it builds from the table. */
+const PLATFORM_NAMES = [...new Set(Object.values(SALE_PLATFORM_WORDS).map((words) => words.name))];
 
 /**
  * The platform vocabulary is for the public pages in the web app. Staff screens and the services
@@ -53,6 +62,19 @@ const PLATFORM_NEEDLES = [
  */
 const WEB_SOURCE = path.join(REPO, "apps/web/src");
 const STAFF_CODE = /[\\/]admin[\\/]/;
+
+/**
+ * Code outside `/admin/` that is still staff-only or never shown: the sync's own screens and
+ * actions, the server readers that word their failures for logs, and the legal text.
+ */
+const NOT_A_SALE_SURFACE = [
+  /[\\/]lib[\\/]atg[\\/]/,
+  /[\\/]lib[\\/]actions[\\/]admin-/,
+  /[\\/]lib[\\/]data[\\/]http[\\/](?:atg\.server|admin-)/,
+  // The privacy notice names Auction Technology Group (ATG) as a processor; it is legal text, not a
+  // sale surface, and is worded as the notice requires.
+  /[\\/]app[\\/]\(marketing\)[\\/]privacy[\\/]/,
+];
 
 /** Sample data for previews and fixtures is not a surface of its own. */
 const EXEMPT = [/[-.]fixtures?\.tsx?$/];
@@ -115,5 +137,37 @@ describe("sale platform words (public pages)", () => {
       (file) => file.startsWith(WEB_SOURCE) && !STAFF_CODE.test(file),
     );
     expect(offendersIn(publicFiles, PLATFORM_NEEDLES)).toEqual([]);
+  });
+});
+
+/** The platform names written as whole words in the code; identifiers such as `ATG_BID_LABEL` are not. */
+function platformNamesIn(code: string): string[] {
+  return PLATFORM_NAMES.filter((name) => new RegExp(`\\b${escapeRegExp(name)}\\b`).test(code));
+}
+
+describe("partner platform names (public pages)", () => {
+  const publicFiles = () =>
+    surfaceFiles().filter(
+      (file) =>
+        file.startsWith(WEB_SOURCE) &&
+        !STAFF_CODE.test(file) &&
+        !NOT_A_SALE_SURFACE.some((pattern) => pattern.test(file)),
+    );
+
+  it("are never typed by hand: every public phrase is built from the table's name", () => {
+    const offenders = publicFiles().flatMap((file) =>
+      platformNamesIn(withoutComments(readFileSync(file, "utf8"))).map(
+        (name) => `${path.relative(REPO, file)}: ${name}`,
+      ),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("finds a hand-typed phrase, and leaves identifiers and comments alone", () => {
+    const [name = ""] = PLATFORM_NAMES;
+    expect(platformNamesIn(`const text = "Watch the closing on ${name}";`)).toEqual([name]);
+    expect(platformNamesIn(`<p>See results on ${name}</p>`)).toEqual([name]);
+    expect(platformNamesIn(`const label = ${name}_BID_LABEL;`)).toEqual([]);
+    expect(platformNamesIn(withoutComments(`// Bid on ${name}\nconst a = 1;`))).toEqual([]);
   });
 });

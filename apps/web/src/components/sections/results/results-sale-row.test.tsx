@@ -114,7 +114,7 @@ describe("ResultsSaleRow price strip (opt-in)", () => {
       label: "Lot 2",
       imageUrl: "/2.jpg",
       price: null,
-      name: "Lot 2, Two, sold at LAX Auctions",
+      name: "Lot 2, Two, sold on ATG",
     },
   ];
   const withStrip = (strip: ResultsStripVM): ResultsRowVM => ({ ...base, strip });
@@ -133,7 +133,7 @@ describe("ResultsSaleRow price strip (opt-in)", () => {
   it("with a strip: one row link, each tile its own named link with the label inside", () => {
     const { container } = render(
       <ul>
-        <ResultsSaleRow row={withStrip({ tiles, note: "Sold at LAX Auctions" })} />
+        <ResultsSaleRow row={withStrip({ tiles, note: "Sold on ATG" })} />
       </ul>,
     );
     expect(screen.queryByTestId("cover")).toBeNull();
@@ -150,7 +150,7 @@ describe("ResultsSaleRow price strip (opt-in)", () => {
     expect(within(top).getByText("£8,750")).toBeInTheDocument();
     expect(container.querySelectorAll("[data-results-strip] > li")).toHaveLength(2);
     // One note under the strip, not a caption on every tile.
-    expect(screen.getAllByText("Sold at LAX Auctions")).toHaveLength(1);
+    expect(screen.getAllByText("Sold on ATG")).toHaveLength(1);
     expect(screen.queryByRole("button")).toBeNull();
   });
 

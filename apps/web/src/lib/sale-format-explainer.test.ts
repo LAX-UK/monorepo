@@ -1,4 +1,4 @@
-import { LAX_AUCTIONS } from "@/lib/catalog/atg-public-copy";
+import { SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 import { describe, expect, it } from "vitest";
 import {
   type SaleFormatExplainerContext,
@@ -204,12 +204,26 @@ describe("format by platform", () => {
   it.each(modes)("ATG overrides the %s format with the partner text", (deliveryMode) => {
     const vm = resolveSaleFormatExplainer({ deliveryMode, platform: "atg" });
     expect(vm.mode).toBe("online");
-    expect(vm.description).toContain(LAX_AUCTIONS);
+    expect(vm.title).toBe(`Online auction on ${SALE_PLATFORM_WORDS.atg.name}`);
+  });
+
+  it("ATG text introduces the partner, its company and the site, as the design words it", () => {
+    const { name, company, host, firstMention } = SALE_PLATFORM_WORDS.atg;
+    const vm = resolveSaleFormatExplainer({ deliveryMode: "online", platform: "atg" });
+    expect(vm.tagline).toBe(`Listed here; bidding runs on ${firstMention}.`);
+    expect(vm.description).toBe(
+      `${name} is ${company}, the company behind the-saleroom. It runs the bidding for this sale on ${host}.`,
+    );
+    expect(vm.steps.map((step) => step.title)).toEqual([
+      "Sign in",
+      "Register for this sale",
+      "Bid there.",
+    ]);
   });
 
   it("ATG text says results are shown here after the sale", () => {
     const vm = resolveSaleFormatExplainer({ deliveryMode: "online", platform: "atg" });
-    expect(vm.description).toMatch(/results after the sale/);
+    expect(vm.steps.at(-1)?.description).toMatch(/Results appear here after the sale\./);
   });
 
   it("ATG text carries none of the LAX own-rules phrases", () => {
@@ -223,17 +237,9 @@ describe("format by platform", () => {
     for (const phrase of LAX_OWN_RULES) expect(text).not.toMatch(phrase);
   });
 
-  it("ATG text names the platform only through the shared constant", () => {
+  it("ATG text promises nothing about approval, payment or collection", () => {
     const vm = resolveSaleFormatExplainer({ deliveryMode: "online", platform: "atg" });
-    const text = [
-      vm.title,
-      vm.tagline,
-      vm.description,
-      ...vm.steps.flatMap((s) => [s.title, s.description]),
-      ...vm.footnotes,
-    ].join(" ");
-    expect(text.replaceAll(LAX_AUCTIONS, "")).not.toMatch(
-      /\bATG\b|the-saleroom|auctions\.lax\.bid/i,
-    );
+    const text = [vm.description, ...vm.steps.map((s) => s.description)].join(" ");
+    expect(text).not.toMatch(/approv|pay|collect|invoice/i);
   });
 });

@@ -428,24 +428,36 @@ describe("sale hero of a sale run on ATG", () => {
   const open = new Date("2026-01-12T12:00:00Z");
 
   it.each([
-    ["before opening", early, {}, undefined],
-    ["open", open, {}, { label: "Live on LAX Auctions", dot: true }],
-    ["closing", new Date("2026-01-15T12:00:00Z"), {}, { label: "Closing now", dot: true }],
+    ["before opening", early, {}, undefined, "Bidding on ATG"],
+    ["open", open, {}, { label: "Live on ATG", dot: true }, undefined],
+    [
+      "closing",
+      new Date("2026-01-15T12:00:00Z"),
+      {},
+      { label: "Closing now", dot: true },
+      "Bidding on ATG",
+    ],
     [
       "finished",
       new Date("2026-01-15T12:00:00Z"),
       { atgBiddingClosed: true },
       { label: "Bidding closed", dot: false },
+      "Bidding on ATG",
     ],
-  ])("%s: no LAX clock, the count of lots, and the right pill", (_phase, now, extra, pill) => {
-    const hero = build({ sale: { ...atgSale, ...extra }, now }).heroVM;
-    expect(hero.endTime).toBeNull();
-    expect(hero.external).toEqual({ lotsLabel: "· 151 lots" });
-    expect(hero.statePill).toEqual(pill);
-  });
+  ])(
+    "%s: no LAX clock, the count of lots, the right pill and a chip only where the pill is silent",
+    (_phase, now, extra, pill, marker) => {
+      const hero = build({ sale: { ...atgSale, ...extra }, now }).heroVM;
+      expect(hero.endTime).toBeNull();
+      expect(hero.external).toEqual({ lotsLabel: "· 151 lots" });
+      expect(hero.statePill).toEqual(pill);
+      expect(hero.platformMarker).toBe(marker);
+    },
+  );
 
   it("is not external for a sale LAX runs", () => {
     expect(build({}).heroVM.external).toBeUndefined();
+    expect(build({}).heroVM.platformMarker).toBeUndefined();
   });
 
   it("has no overview unless the sale has something to say", () => {

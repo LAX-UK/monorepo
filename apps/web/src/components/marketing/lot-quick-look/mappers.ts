@@ -40,6 +40,7 @@ export function lotQuickLookFromRailCard(
       ? {
           currentBidLabel: card.atgLine.label,
           currentBidValue: card.atgLine.value,
+          ...(card.atgLine.outbound ? { currentBidOutbound: true as const } : {}),
           external: true as const,
         }
       : live
@@ -109,6 +110,7 @@ export function lotQuickLookFromSaleLotCard(lot: SaleLotCardVM): LotQuickLookVM 
     ...(pending
       ? {}
       : { currentBidLabel: lot.currentBidLabel, currentBidValue: lot.currentBidValue }),
+    ...(lot.cardLine.outbound ? { currentBidOutbound: true as const } : {}),
     ...(lot.cardLine.external ? { external: true as const } : {}),
   };
 }

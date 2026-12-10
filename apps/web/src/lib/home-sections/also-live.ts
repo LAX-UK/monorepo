@@ -1,5 +1,6 @@
 import { atgBidHref } from "@/lib/catalog/atg-bid-link";
-import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
+import { atgDisplaySale, atgSalePill } from "@/lib/catalog/atg-catalog-display";
+import { ATG_BID_LABEL, type AtgSalePill } from "@/lib/catalog/atg-public-copy";
 import type { HangSale } from "@/lib/hang/home-hang";
 import { deliveryLine } from "@/lib/home-sections/coming-up";
 import { homeInRoomLine } from "@/lib/home-sections/in-room-line";
@@ -35,6 +36,8 @@ export type AlsoLiveRow = {
   roomLine: string | null;
   /** How the sale takes bids: what the row's second action can be. */
   bidding: LiveCardBidding;
+  /** A sale run on ATG says where it stands in its own pill ("Live on ATG", "Closing now"); else null. */
+  pill: AtgSalePill | null;
 };
 
 export type AlsoLiveVM = {
@@ -48,9 +51,11 @@ type LiveState = Pick<HomeStateResult, "liveSaleIds">;
 
 const LIVE_SALES_HREF = "/sales?tab=live";
 
-/** Where a live sale takes its bids: LAX Auctions, the room alone, or the sale page's registration. */
+/** Where a live sale takes its bids: ATG, the room alone, or the sale page's registration. */
 function biddingOf(sale: Sale): LiveCardBidding {
-  if (sale.sellingPlatform === "atg") return { kind: "atg", href: atgBidHref(sale) };
+  if (sale.sellingPlatform === "atg") {
+    return { kind: "atg", href: atgBidHref(sale), label: ATG_BID_LABEL };
+  }
   if (sale.deliveryMode === "onsite") return { kind: "in-room" };
   return { kind: "web", registerHref: `${salePath(sale)}#register-to-bid` };
 }
@@ -132,6 +137,7 @@ export function buildAlsoLive(
             })
           : null,
         bidding,
+        pill: atgSalePill(entry.sale, now),
       },
     ];
   });

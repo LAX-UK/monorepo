@@ -1,10 +1,9 @@
-import { ATG_BID_LABEL } from "@/lib/catalog/atg-public-copy";
 import type { BidCoverViewer } from "@/lib/marketing-cover/bid-cover.adapter";
 
 /** How a live sale takes bids, which decides what its card can offer besides "View lots". */
 export type LiveCardBidding =
-  /** Run on ATG: bidding and registration happen on LAX Auctions. */
-  | { kind: "atg"; href: string }
+  /** Run on ATG: bidding and registration happen on ATG. */
+  | { kind: "atg"; href: string; label: string }
   /** In the room only: no web bid or registration from the home page. */
   | { kind: "in-room" }
   /** Online or hybrid on LAX: registration starts on the sale page. */
@@ -24,7 +23,7 @@ export const LIVE_CARD_REGISTERED_LABEL = "You’re registered";
 
 /**
  * The one decision table for a live card's second action, or `null` for "View lots" alone. Staff
- * get no bidding actions; a sale run on ATG sends everyone else to LAX Auctions; an in-room sale
+ * get no bidding actions; a sale run on ATG sends everyone else to ATG; an in-room sale
  * takes no web registration; a declined registration is not offered another try from here.
  * Otherwise the action follows the viewer's registration, as the cover does.
  */
@@ -34,7 +33,7 @@ export function liveCardAction(
 ): LiveCardAction | null {
   if (viewer === "staff") return null;
   if (bidding.kind === "atg")
-    return { kind: "link", label: ATG_BID_LABEL, href: bidding.href, external: true };
+    return { kind: "link", label: bidding.label, href: bidding.href, external: true };
   if (bidding.kind === "in-room") return null;
   switch (viewer) {
     case "declined":

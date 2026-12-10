@@ -1,5 +1,6 @@
 "use client";
 
+import { OutboundMark } from "@/components/marketing/outbound-mark";
 import {
   type LiveCardBidding,
   type LiveCardViewer,
@@ -21,9 +22,9 @@ type Props = {
 
 /**
  * The second action of a live card, by `liveCardAction`: "Register to bid", the bidder's own
- * status, a link to LAX Auctions, or nothing. The page is cached for everyone, so the signed-in
- * buyer's registration is read in the browser; until it is known (and for a visitor) the
- * visitor's action shows.
+ * status, a link to the partner platform, or nothing. The page is cached for everyone, so the
+ * signed-in buyer's registration is read in the browser; until it is known (and for a visitor)
+ * the visitor's action shows.
  */
 export function HomeLiveCardAction({ saleId, title, bidding, signedIn, canParticipate }: Props) {
   const staff = signedIn && !canParticipate;
@@ -48,11 +49,13 @@ export function HomeLiveCardAction({ saleId, title, bidding, signedIn, canPartic
   return (
     <TextLink
       href={action.href}
-      {...(action.external ? { external: true } : { Link })}
+      // A partner's site opens in this tab, like every link to one: a plain anchor with the arrow.
+      {...(action.external ? {} : { Link })}
       className="inline-flex w-fit items-center gap-1.5"
     >
       {action.label}
       <span className="sr-only"> for {title}</span>
+      {action.external ? <OutboundMark /> : null}
     </TextLink>
   );
 }
