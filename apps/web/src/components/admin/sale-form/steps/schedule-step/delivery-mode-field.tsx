@@ -1,5 +1,5 @@
 import { StaffCheckboxField, StaffRadioField } from "@/components/admin/forms/staff-form-fields";
-import { deliveryModeExplanation } from "@/lib/admin/sale-setup/field-copy";
+import { deliveryModeExplanation, deliveryModePublicHint } from "@/lib/admin/sale-setup/field-copy";
 import type { AdminSaleFormValues } from "@/lib/forms/schemas/admin-sale-form";
 import { SALE_FORMAT_STAFF_WORDS } from "@auction/domain/sale-staff-words";
 import type { SaleDeliveryMode } from "@auction/types";
@@ -22,6 +22,7 @@ export function DeliveryModeField({ form, isDraft, deliveryMode }: Props) {
         {...f}
         name="deliveryMode"
         label="Format"
+        description={deliveryModePublicHint(deliveryMode)}
         options={saleDeliveryModes.map((mode) => ({
           value: mode,
           label: SALE_FORMAT_STAFF_WORDS[mode].staffOption,

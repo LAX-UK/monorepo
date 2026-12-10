@@ -243,7 +243,7 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
     ? {
         ...heroBase,
         endTime: null,
-        // A sale run on ATG is an online timed sale whatever its LAX record says: never "In-person".
+        // A sale run on ATG is an online timed sale whatever its LAX record says: never "In the room".
         formatLabel: SALE_FORMAT_WORDS.online.label,
         placeLabel: null,
         deliveryMode: "online" as const,

@@ -15,7 +15,7 @@ describe("HomeAlsoLiveRow", () => {
     id: "s1",
     href: "/sales/winter",
     title: "Winter Evening Sale",
-    meta: "Online and in the room · 12 lots",
+    meta: "In the room and online · 12 lots",
     picture: { kind: "cover", src: "/c.jpg", focal: { x: 0.25, y: 0.75 }, aspect: 1.5 },
     close: {
       text: "Closes in 2 days",
@@ -55,7 +55,7 @@ describe("HomeAlsoLiveRow", () => {
 
   it("shows how the sale is held with its lot count, the close line and the Live badge", () => {
     renderRow();
-    expect(screen.getByText("Online and in the room · 12 lots")).toBeTruthy();
+    expect(screen.getByText("In the room and online · 12 lots")).toBeTruthy();
     expect(screen.getByText("Closes in 2 days")).toBeTruthy();
     expect(screen.getByText("Live")).toBeTruthy();
   });

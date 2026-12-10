@@ -25,7 +25,7 @@ const row: HomeComingUpRow = {
   picture: { kind: "none" },
   time: null,
   title: "Design, Watches & Clocks",
-  meta: "Online and in the room · 6 lots",
+  meta: "In the room and online · 6 lots",
   consign: null,
 };
 
@@ -34,7 +34,7 @@ describe("HomeComingUpRowItem", () => {
     render(<HomeComingUpRowItem row={row} signedIn={false} />);
     const date = screen.getByText("Thu 24 Dec, 10:00 GMT");
     const title = screen.getByRole("heading", { level: 3 });
-    const meta = screen.getByText("Online and in the room · 6 lots");
+    const meta = screen.getByText("In the room and online · 6 lots");
     expect(title.textContent).toBe("Design, Watches & Clocks");
     expect(date.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(title.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

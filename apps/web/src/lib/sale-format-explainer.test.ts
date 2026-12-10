@@ -124,9 +124,11 @@ describe("resolveSaleFormatExplainer", () => {
 
 describe("saleFormatExplainerAriaLabel", () => {
   it("returns mode-specific label", () => {
-    expect(saleFormatExplainerAriaLabel("online")).toBe("About this online auction format");
-    expect(saleFormatExplainerAriaLabel("onsite")).toBe("About this in-person auction format");
-    expect(saleFormatExplainerAriaLabel("hybrid")).toBe("About this hybrid auction format");
+    expect(saleFormatExplainerAriaLabel("online")).toBe("About this sale format: Online");
+    expect(saleFormatExplainerAriaLabel("onsite")).toBe("About this sale format: In the room");
+    expect(saleFormatExplainerAriaLabel("hybrid")).toBe(
+      "About this sale format: In the room and online",
+    );
   });
 });
 

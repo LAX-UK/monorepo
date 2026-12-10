@@ -1,4 +1,5 @@
 import { SALE_FORMAT_STAFF_WORDS } from "@auction/domain/sale-staff-words";
+import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
 import type { SaleDeliveryMode } from "@auction/types";
 import type { SaleSetupStepId } from "./sale-setup-step-ids";
 
@@ -83,6 +84,11 @@ export function deliveryModeExplanation(mode: SaleDeliveryMode): string {
     return "Bidders can bid online and in the saleroom. All lots share this sale’s opening and closing times.";
   }
   return "Live event at a venue. All lots share this sale’s opening and closing times.";
+}
+
+/** Under the format field: the wording bidders see for the chosen format. */
+export function deliveryModePublicHint(mode: SaleDeliveryMode): string {
+  return `Bidders see this sale as “${SALE_FORMAT_WORDS[mode].label}”.`;
 }
 
 export function deliveryModeLabel(mode: SaleDeliveryMode): string {

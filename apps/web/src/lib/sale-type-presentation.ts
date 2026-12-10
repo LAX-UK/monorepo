@@ -181,7 +181,7 @@ export function getSaleTypePresentation(
   return PRESENTATION_STRATEGY[mode] ?? PRESENTATION_STRATEGY.onsite;
 }
 
-/** Canonical delivery-mode label (Online / In-person). */
+/** Canonical delivery-mode label (Online / In the room / In the room and online). */
 export function getSaleDeliveryModeLabel(mode: SaleDeliveryMode): string {
   return getSaleTypePresentation(mode).label;
 }

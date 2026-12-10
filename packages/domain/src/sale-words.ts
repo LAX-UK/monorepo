@@ -12,3 +12,9 @@ export {
   isPartnerBiddingPlatform,
   type SaleBiddingPlatform,
 } from "./sale-bidding-platform.js";
+export {
+  SALE_PLATFORM_WORDS,
+  salePlatformWords,
+  type PartnerBiddingPlatform,
+  type SalePlatformWords,
+} from "./sale-platform-words.js";

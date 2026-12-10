@@ -40,7 +40,7 @@ test.describe("Coming up row link @optin", () => {
 
   const TARGETS: { name: string; point: (page: Page) => Promise<{ x: number; y: number }> }[] = [
     { name: "the date", point: (p) => pointOf(p, `${ROW} >> text=Wed 16 Dec, 18:00 GMT`) },
-    { name: "the meta text", point: (p) => pointOf(p, `${ROW} >> text=Online and in the room`) },
+    { name: "the meta text", point: (p) => pointOf(p, `${ROW} >> text=In the room and online`) },
     { name: "the row padding", point: (p) => pointOf(p, ROW, 6) },
     { name: "the title", point: (p) => pointOf(p, `${ROW} >> a`) },
   ];

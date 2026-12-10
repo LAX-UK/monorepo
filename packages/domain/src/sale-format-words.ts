@@ -31,24 +31,24 @@ export const SALE_FORMAT_WORDS: Readonly<Record<SaleDeliveryMode, SaleFormatWord
     results: "online",
   },
   onsite: {
-    label: "In-person",
-    title: "In-person auction",
+    label: "In the room",
+    title: "Auction in the room",
     icon: "MapPin",
     cover: "In the room",
     home: "In the room",
     results: "in the room",
   },
   hybrid: {
-    label: "Hybrid",
-    title: "Hybrid auction",
-    icon: "Laptop",
+    label: "In the room and online",
+    title: "Auction in the room and online",
+    icon: "MapPin",
     cover: "In the room and online",
-    home: "Online and in the room",
-    results: "online and in the room",
+    home: "In the room and online",
+    results: "in the room and online",
   },
 };
 
-/** The home rows' format line: "Online", "Online and in the room", "In the room, London". */
+/** The home rows' format line: "Online", "In the room and online", "In the room, London". */
 export function saleFormatHomeLine(mode: SaleDeliveryMode, place?: string | null): string {
   const line = SALE_FORMAT_WORDS[mode].home;
   const where = place?.trim();

@@ -151,8 +151,7 @@ export function resolveSaleFormatExplainer(
 
 /** Accessible label for the format help trigger. */
 export function saleFormatExplainerAriaLabel(mode: SaleDeliveryMode): string {
-  const label = getSaleTypePresentation(mode).label.toLowerCase();
-  return `About this ${label} auction format`;
+  return `About this sale format: ${getSaleTypePresentation(mode).label}`;
 }
 
 /** Build explainer context from a sale record. A sale run on the partner platform reads as online. */
