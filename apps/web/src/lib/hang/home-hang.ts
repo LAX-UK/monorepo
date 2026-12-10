@@ -19,8 +19,11 @@ export type HomeHangWork = {
 };
 
 export type HomeHangVM = {
-  /** "In this sale" while a sale is live; "Recently sold" otherwise. */
-  kind: "inSale" | "recentlySold";
+  /**
+   * "In this sale" while a sale is live; "Sold in this sale" once the cover's own sale has ended;
+   * "Recently sold" between seasons, when the row is not the cover's sale.
+   */
+  kind: "inSale" | "soldInSale" | "recentlySold";
   title: string;
   /** Text before the scale note: "8 lots", or "September Modern British · 4 lots sold". */
   summary: string;
@@ -53,9 +56,18 @@ export function hangSaleIds(state: HomeHangState): string[] {
   return state.leadSaleId ? [state.leadSaleId] : [];
 }
 
-/** "In this sale" while a sale is live; "Recently sold" once results are in. */
-export function hangKind(state: HomeHangState["state"]): HomeHangVM["kind"] {
-  return state === "live" ? "inSale" : "recentlySold";
+/** What each home state hangs. Between seasons the cover is not the sale the row comes from. */
+const HANG_KIND_BY_STATE: Readonly<
+  Record<Exclude<HomeHangState["state"], "upcoming">, HomeHangVM["kind"]>
+> = {
+  live: "inSale",
+  justEnded: "soldInSale",
+  recentResults: "soldInSale",
+  betweenSeasons: "recentlySold",
+};
+
+export function hangKind(state: Exclude<HomeHangState["state"], "upcoming">): HomeHangVM["kind"] {
+  return HANG_KIND_BY_STATE[state];
 }
 
 /** What can hang, in hanging order, before the page gives each lot to one place. */
@@ -144,7 +156,7 @@ function inThisSaleCopy(entry: HangSale, shown: number) {
   };
 }
 
-function recentlySoldCopy(plan: HangPlan) {
+function soldCopy(plan: HangPlan) {
   const first = plan.sales[0];
   if (!first || plan.mixed) {
     return {
@@ -155,7 +167,7 @@ function recentlySoldCopy(plan: HangPlan) {
     };
   }
   return {
-    title: "Recently sold",
+    title: plan.kind === "soldInSale" ? "Sold in this sale" : "Recently sold",
     summary: `${first.sale.title} · ${lotsLabel(soldLots(first).length)} sold · prices include buyer’s premium`,
     scaleNote: false,
     seeAll: { href: salePath(first.sale), label: "See the results" },
@@ -164,8 +176,8 @@ function recentlySoldCopy(plan: HangPlan) {
 
 /**
  * The hang section for the lots the page gave it. The title follows the home state: "In this
- * sale" while live, "Recently sold" otherwise. `null` when fewer than two works
- * with photographs remain.
+ * sale" while live, "Sold in this sale" once it has ended, "Recently sold" between seasons.
+ * `null` when fewer than two works with photographs remain.
  */
 export function buildHomeHang(
   plan: HangPlan | null,
@@ -193,7 +205,6 @@ export function buildHomeHang(
     .filter((w): w is HomeHangWork => w !== null);
   if (works.length < 2) return null;
 
-  const copy =
-    plan.kind === "inSale" ? inThisSaleCopy(first, works.length) : recentlySoldCopy(plan);
+  const copy = plan.kind === "inSale" ? inThisSaleCopy(first, works.length) : soldCopy(plan);
   return { kind: plan.kind, ...copy, works };
 }

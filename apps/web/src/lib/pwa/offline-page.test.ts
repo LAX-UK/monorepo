@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { LAX_MARK } from "@auction/branding";
+import { BID_MARK } from "@auction/branding";
 import { GLOBAL_ERROR_PAGE_COLORS } from "@auction/ui/lax/global-error-page-colors";
 import { describe, expect, it } from "vitest";
 import {
@@ -56,11 +56,12 @@ describe("the offline page", () => {
     expect(doc.querySelector("script")).toBeNull();
   });
 
-  it("draws the plain LAX mark, hidden from assistive tech", () => {
+  it("draws Bid's own mark, hidden from assistive tech", () => {
     const svg = parse(renderOfflinePage()).querySelector("svg");
     expect(svg?.getAttribute("aria-hidden")).toBe("true");
-    expect(svg?.getAttribute("viewBox")).toBe(LAX_MARK.viewBox);
-    expect(svg?.querySelectorAll("path")).toHaveLength(LAX_MARK.ink.length + LAX_MARK.mist.length);
+    expect(svg?.getAttribute("viewBox")).toBe(BID_MARK.viewBox);
+    expect(svg?.getAttribute("width")).toBe("60");
+    expect(svg?.querySelectorAll("path")).toHaveLength(BID_MARK.ink.length + BID_MARK.mist.length);
   });
 
   it("carries Montserrat and Outfit inline, the same files the app self-hosts", () => {

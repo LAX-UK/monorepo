@@ -165,6 +165,7 @@ export {
 } from "./marketing-attention-strip.js";
 export { LaxFamilyMenuLinks, type LaxFamilyMenuLinksProps } from "./lax-family-menu-links.js";
 export { LaxLockup, type LaxLockupProps } from "./lax-lockup.js";
+export { LaxMark, type LaxMarkKind, type LaxMarkProps } from "./lax-mark.js";
 export { LaxLogo, type LaxLogoProps } from "./lax-logo.js";
 export { MarketingHero, type MarketingHeroProps } from "./marketing-hero.js";
 export { MarketingViewAllLink } from "./marketing-view-all-link.js";

@@ -1,3 +1,5 @@
+import { BID_MARK } from "@auction/branding/bid-mark";
+import { LAX_MARK } from "@auction/branding/lax-mark";
 import { render, screen, within } from "@testing-library/react";
 import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -76,14 +78,28 @@ function productFor(id: "bid-admin" | "lax-admin") {
 }
 
 describe("ProductMark in the switcher", () => {
-  it("sets Bid admin's name beside the LAX mark at 18px, in plain ink", () => {
+  it("sets Bid admin's name beside its mark at 18px, in plain ink", () => {
     const bid = productFor("bid-admin");
     render(<ProductSwitcher current={bid} products={[bid]} />);
 
     const name = screen.getByText("Bid admin", { selector: "[aria-hidden]" });
     expect(name).toHaveClass("text-staff-fg");
     expect(name.className).not.toMatch(/accent/);
-    expect(screen.getByTestId("lax-mark")).toHaveAttribute("height", "18");
+    expect(screen.getByTestId("staff-mark")).toHaveAttribute("height", "18");
+  });
+
+  it("draws Bid's own mark for Bid admin and the plain LAX mark for lax admin", () => {
+    const bid = productFor("bid-admin");
+    const { unmount } = render(<ProductMark product={bid} />);
+    const bidMark = screen.getByTestId("staff-mark");
+    expect(bidMark).toHaveAttribute("data-mark", "bid");
+    expect(bidMark).toHaveAttribute("viewBox", BID_MARK.viewBox);
+    unmount();
+
+    render(<ProductMark product={productFor("lax-admin")} />);
+    const laxMark = screen.getByTestId("staff-mark");
+    expect(laxMark).toHaveAttribute("data-mark", "lax");
+    expect(laxMark).toHaveAttribute("viewBox", LAX_MARK.viewBox);
   });
 
   it("names lax admin 'Admin' visibly, because the mark already says LAX, and keeps the full accessible name", () => {
@@ -98,7 +114,7 @@ describe("ProductMark in the switcher", () => {
     const bid = productFor("bid-admin");
     render(<ProductSwitcher current={bid} products={[bid]} />);
 
-    const mark = screen.getByTestId("lax-mark");
+    const mark = screen.getByTestId("staff-mark");
     expect(mark).toHaveClass("text-staff-fg");
     expect(mark.querySelector("g")).toHaveAttribute("fill", "currentColor");
   });
@@ -121,7 +137,7 @@ describe("ProductMark in the switcher", () => {
     render(<ProductSwitcher current={bid} products={[bid]} collapsed />);
 
     expect(screen.queryByText("Bid admin", { selector: "[aria-hidden]" })).not.toBeInTheDocument();
-    expect(screen.getByTestId("lax-mark")).toHaveAttribute("height", "14");
+    expect(screen.getByTestId("staff-mark")).toHaveAttribute("height", "14");
   });
 });
 
@@ -130,7 +146,7 @@ describe("ProductMark sizes", () => {
     const bid = productFor("bid-admin");
     const { container } = render(<ProductMark product={bid} size="bar" />);
 
-    expect(screen.getByTestId("lax-mark")).toHaveAttribute("height", "15");
+    expect(screen.getByTestId("staff-mark")).toHaveAttribute("height", "15");
     expect(screen.getByText("Bid admin", { selector: "[aria-hidden]" })).toBeInTheDocument();
     expect(container.querySelector("[data-staff-nav-reveal]")).toBeNull();
   });

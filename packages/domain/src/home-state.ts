@@ -59,7 +59,15 @@ export const HOME_SECTION_ORDER: Readonly<Record<HomeState, readonly HomeSection
     "selling",
     "alerts",
   ],
-  recentResults: ["forYou", "topLotsOfSale", "selling", "departments", "artists", "alerts"],
+  recentResults: [
+    "forYou",
+    "topLotsOfSale",
+    "notableResults",
+    "selling",
+    "departments",
+    "artists",
+    "alerts",
+  ],
   betweenSeasons: [
     "forYou",
     "notableResults",

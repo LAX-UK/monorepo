@@ -1,6 +1,7 @@
 import { BidHeroSignal } from "@/components/layout/bid-hero-signal";
 import { SiteHeader } from "@/components/layout/site-header";
 import type { BidAttention } from "@/hooks/use-bid-attention";
+import { BID_MARK } from "@auction/branding/bid-mark";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
@@ -110,13 +111,15 @@ beforeEach(() => {
 });
 
 describe("SiteHeader", () => {
-  it("uses the Bid lockup: bare mark below 400px, mark and .BID tag from 400px (28px), the full lockup from 1024px (40px)", () => {
+  it("uses the Bid lockup: Bid's bare mark below 400px, mark and .BID tag from 400px (28px), the full lockup from 1024px (40px)", () => {
     render(<SiteHeader familyLinks={FAMILY} />);
-    const lockups = screen.getAllByRole("img", { hidden: true, name: /LAX Bid|^LAX$/ });
+    const lockups = screen.getAllByRole("img", { hidden: true, name: "LAX Bid" });
     expect(lockups).toHaveLength(3);
     const [mark, phone, desktop] = lockups;
     expect(mark?.getAttribute("class")).toContain("h-7");
     expect(mark?.getAttribute("class")).toContain("min-[400px]:hidden");
+    // Bid's own mark (the A holds the gavel), not the plain LAX mark.
+    expect(mark?.getAttribute("viewBox")).toBe(BID_MARK.viewBox);
     expect(phone?.getAttribute("class")).toContain("h-7");
     expect(phone?.getAttribute("class")).toContain("hidden");
     expect(phone?.getAttribute("class")).toContain("min-[400px]:block");

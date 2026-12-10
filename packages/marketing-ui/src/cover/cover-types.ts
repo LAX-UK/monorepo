@@ -113,6 +113,12 @@ export type CoverSlide = {
   /** A sale set to video: the cover stays as its poster and the film plays only when pressed. */
   film?: CoverFilm;
   credit?: CoverCredit;
+  /**
+   * Below 768px the type comes before the picture, in the markup as well as on screen, so the
+   * reading and tab order match what is seen. Wider screens look the same; the markup order
+   * applies at every width.
+   */
+  textFirstOnPhone?: boolean;
   media: readonly CoverMedia[];
 };
 

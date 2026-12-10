@@ -56,6 +56,7 @@ describe("toBidBetweenSeasonsSlide", () => {
     expect(slide.alert).toEqual({ action: "/api/alerts", fieldLabel: "Your email address" });
     expect(slide.primary.label).toBe("Notify me");
     expect(slide.badge).toBeUndefined();
+    expect(slide.textFirstOnPhone).toBe(true);
     expect(slide.seasons).toHaveLength(2);
     expect(slide.media).toEqual([]);
   });
