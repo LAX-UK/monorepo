@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { SALE_FORMAT_STAFF_WORDS } from "@auction/domain/sale-staff-words";
-import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
+import { SALE_FORMAT_WORDS, SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 import { describe, expect, it } from "vitest";
 
 const REPO = path.resolve(__dirname, "../../../..");
@@ -36,12 +36,32 @@ const NEEDLES = [
   ),
 ].filter((word) => !GENERIC_WORDS.has(word));
 
+/** Every wording in the platform table. */
+const PLATFORM_NEEDLES = [
+  ...new Set(
+    Object.values(SALE_PLATFORM_WORDS).flatMap((words) =>
+      Object.entries(words)
+        .filter(([role]) => role !== "name")
+        .map(([, value]) => value),
+    ),
+  ),
+];
+
+/**
+ * The platform vocabulary is for the public pages in the web app. Staff screens and the services
+ * that sync with the platform word it their own way.
+ */
+const WEB_SOURCE = path.join(REPO, "apps/web/src");
+const STAFF_CODE = /[\\/]admin[\\/]/;
+
 /** Sample data for previews and fixtures is not a surface of its own. */
 const EXEMPT = [/[-.]fixtures?\.tsx?$/];
 
-const TABLE_FILES = ["sale-format-words.ts", "sale-format-staff-words.ts"].map((name) =>
-  path.join("packages", "domain", "src", name),
-);
+const TABLE_FILES = [
+  "sale-format-words.ts",
+  "sale-format-staff-words.ts",
+  "sale-platform-words.ts",
+].map((name) => path.join("packages", "domain", "src", name));
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -66,18 +86,34 @@ function writesWord(code: string, word: string): boolean {
   return new RegExp(`["'\`]${w}|>\\s*${w}\\s*<`).test(code);
 }
 
-describe("sale format words", () => {
+/** Files that could word a sale, the shared tables and sample data left out. */
+function surfaceFiles(): string[] {
+  return sourceRoots()
+    .flatMap(sourceFiles)
+    .filter((file) => !TABLE_FILES.some((table) => file.endsWith(table)))
+    .filter((file) => !EXEMPT.some((pattern) => pattern.test(file)));
+}
+
+function offendersIn(files: string[], needles: string[]): string[] {
+  return files.flatMap((file) => {
+    const code = withoutComments(readFileSync(file, "utf8"));
+    return needles
+      .filter((word) => writesWord(code, word))
+      .map((word) => `${path.relative(REPO, file)}: ${word}`);
+  });
+}
+
+describe("sale format words (public and staff)", () => {
   it("are written only in the shared table", () => {
-    const offenders = sourceRoots()
-      .flatMap(sourceFiles)
-      .filter((file) => !TABLE_FILES.some((table) => file.endsWith(table)))
-      .filter((file) => !EXEMPT.some((pattern) => pattern.test(file)))
-      .flatMap((file) => {
-        const code = withoutComments(readFileSync(file, "utf8"));
-        return NEEDLES.filter((word) => writesWord(code, word)).map(
-          (word) => `${path.relative(REPO, file)}: ${word}`,
-        );
-      });
-    expect(offenders).toEqual([]);
+    expect(offendersIn(surfaceFiles(), NEEDLES)).toEqual([]);
+  });
+});
+
+describe("sale platform words (public pages)", () => {
+  it("are written only in the shared table, on the public pages", () => {
+    const publicFiles = surfaceFiles().filter(
+      (file) => file.startsWith(WEB_SOURCE) && !STAFF_CODE.test(file),
+    );
+    expect(offendersIn(publicFiles, PLATFORM_NEEDLES)).toEqual([]);
   });
 });

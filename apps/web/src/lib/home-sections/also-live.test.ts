@@ -127,7 +127,7 @@ describe("buildAlsoLive", () => {
       liveSale("a", DAY),
       liveSale("b", 2 * DAY, { lots: 5, sale: { deliveryMode: "hybrid" } }),
     ]);
-    expect(vm?.rows[0]?.meta).toBe("Online and in the room · 5 lots");
+    expect(vm?.rows[0]?.meta).toBe("In the room and online · 5 lots");
   });
 
   it("holds no lots: a row is the sale alone", () => {

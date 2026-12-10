@@ -174,7 +174,7 @@ describe("mapSaleToOverviewVM", () => {
     expect(vm.status).toBe("scheduled");
     expect(vm.categoryLabel).toBe("Contemporary");
     expect(vm.buyerPremiumLabel).toBe("25% on the hammer");
-    expect(vm.formatLabel).toBe("In-person");
+    expect(vm.formatLabel).toBe("In the room");
     expect(vm.showSalePageStream).toBe(true);
     expect(vm.streamPresentation?.sectionHeading).toBe("Live stream");
     expect(vm.tags).toEqual([]);
@@ -384,7 +384,7 @@ describe("mapSaleToRelatedVM", () => {
       "Online auction",
     );
     expect(mapSaleToRelatedVM({ ...baseSale, deliveryMode: "onsite" }, 10).kindLabel).toBe(
-      "In-person auction",
+      "Auction in the room",
     );
   });
 

@@ -76,11 +76,11 @@ export const BUY_JOURNEY_STEPS: readonly MarketingProcessStep[] = [
         <Link href="/sales" className={MARKETING_PROSE_LINK}>
           online and hybrid sales
         </Link>{" "}
-        through the website. In-person onsite sales are bid by paddle in the room; absentee or
-        telephone participation for those sales is requested through the website and executed by our
-        saleroom team. Review the lot page carefully before bidding, including estimates, condition
-        notes, sale timing, and any location or collection details. For format differences and
-        common bidding questions, visit our{" "}
+        through the website. Sales in the room are bid by paddle in the room; absentee or telephone
+        participation for those sales is requested through the website and executed by our saleroom
+        team. Review the lot page carefully before bidding, including estimates, condition notes,
+        sale timing, and any location or collection details. For format differences and common
+        bidding questions, visit our{" "}
         <Link href="/faq" className={MARKETING_PROSE_LINK}>
           FAQ
         </Link>

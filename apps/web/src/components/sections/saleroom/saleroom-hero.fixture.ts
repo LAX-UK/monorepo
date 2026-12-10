@@ -13,7 +13,7 @@ export const saleroomHeroFixture: SaleHeroVM = {
   shareUrl: "https://example.com/sales/modern-british-art/sale-1",
   itemsLabel: "120 lots",
   lotCount: 120,
-  formatLabel: "Hybrid",
+  formatLabel: "In the room and online",
   placeLabel: "London",
   dateLine: "12–14 June 2026",
   timeZone: "Europe/London",

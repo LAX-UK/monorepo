@@ -10,6 +10,7 @@ import {
   type SaleBiddingPlatform,
   type SaleFormatIcon,
   isPartnerBiddingPlatform,
+  saleFormatOneLine,
 } from "@auction/domain/sale-words";
 import type { Sale, SaleDeliveryMode } from "@auction/types";
 import { isSaleroomDeliveryMode, isSaleroomGatedForOnlineBids } from "@auction/validators";
@@ -18,6 +19,8 @@ export type SaleFormatExplainerContext = {
   deliveryMode: SaleDeliveryMode;
   /** Omitted means LAX's own bidding. */
   platform?: SaleBiddingPlatform;
+  /** Where a room sale is held, for its one line. */
+  venue?: string | null | undefined;
   saleEndTime?: Date | string | null;
   streamUrl?: string | null;
   allowOnlineBidsBeforeGoLive?: boolean;
@@ -141,7 +144,7 @@ export function resolveSaleFormatExplainer(
   return {
     mode: base.key,
     title: base.title,
-    tagline: base.tagline,
+    tagline: saleFormatOneLine(ctx.deliveryMode, ctx.venue),
     description: resolvedDescription,
     steps,
     footnotes,
@@ -151,8 +154,7 @@ export function resolveSaleFormatExplainer(
 
 /** Accessible label for the format help trigger. */
 export function saleFormatExplainerAriaLabel(mode: SaleDeliveryMode): string {
-  const label = getSaleTypePresentation(mode).label.toLowerCase();
-  return `About this ${label} auction format`;
+  return `About this sale format: ${getSaleTypePresentation(mode).label}`;
 }
 
 /** Build explainer context from a sale record. A sale run on the partner platform reads as online. */
@@ -167,12 +169,14 @@ export function saleFormatExplainerContextFromSale(
     | "sellingPlatform"
     | "atgAuctionState"
     | "atgDistribution"
-  >,
+  > &
+    Partial<Pick<Sale, "locationCity">>,
 ): SaleFormatExplainerContext {
   const publicSale = atgPublicSale(sale);
   return {
     deliveryMode: publicSale.deliveryMode,
     platform: isAtgReadOnlyCatalogSale(publicSale) ? "atg" : "lax",
+    venue: publicSale.locationCity,
     saleEndTime: publicSale.endTime,
     streamUrl: publicSale.streamUrl,
     allowOnlineBidsBeforeGoLive: publicSale.allowOnlineBidsBeforeGoLive,

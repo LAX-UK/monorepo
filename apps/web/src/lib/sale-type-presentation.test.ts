@@ -22,8 +22,8 @@ describe("sale-type-presentation helper", () => {
   it("resolves correct metadata for raw 'onsite' string", () => {
     const pres = getSaleTypePresentation("onsite");
     expect(pres.key).toBe("onsite");
-    expect(pres.label).toBe("In-person");
-    expect(pres.title).toBe("In-person auction");
+    expect(pres.label).toBe("In the room");
+    expect(pres.title).toBe("Auction in the room");
     expect(pres.iconName).toBe("MapPin");
     expect(pres.howToTakePart).toHaveLength(4);
   });
@@ -43,11 +43,11 @@ describe("sale-type-presentation helper", () => {
   it("gracefully falls back to onsite on undefined or null input", () => {
     const presNull = getSaleTypePresentation(null);
     expect(presNull.key).toBe("onsite");
-    expect(presNull.label).toBe("In-person");
+    expect(presNull.label).toBe("In the room");
 
     const presUndefined = getSaleTypePresentation(undefined);
     expect(presUndefined.key).toBe("onsite");
-    expect(presUndefined.label).toBe("In-person");
+    expect(presUndefined.label).toBe("In the room");
   });
 
   it("uses accurate anti-sniping copy for online format", () => {
@@ -91,7 +91,7 @@ describe("sale-type-presentation helper", () => {
 
   it("getSaleDeliveryModeLabel matches presentation labels", () => {
     expect(getSaleDeliveryModeLabel("online")).toBe("Online");
-    expect(getSaleDeliveryModeLabel("onsite")).toBe("In-person");
+    expect(getSaleDeliveryModeLabel("onsite")).toBe("In the room");
   });
 
   it("calendar and location labels stay in sync for online sales", () => {

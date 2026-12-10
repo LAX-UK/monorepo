@@ -1,0 +1,54 @@
+import type { SaleBiddingPlatform } from "./sale-bidding-platform.js";
+
+/** A platform other than LAX's own bidding. */
+export type PartnerBiddingPlatform = Exclude<SaleBiddingPlatform, "lax">;
+
+/**
+ * How a page names the platform a sale is bid on. LAX's own bidding is the default and carries no
+ * label, so only partner platforms have words; a surface asks for the role it shows and never writes
+ * the platform's name itself.
+ */
+export type SalePlatformWords = {
+  /** The bare name, for sentences the short forms below do not cover. */
+  name: string;
+  /** The neutral outlined chip that says where the sale is bid on; the arrow is an icon the chip adds. */
+  marker: string;
+  /** The first time a page mentions the platform, so a reader learns what it is. */
+  firstMention: string;
+  /** State pill while the sale is live. */
+  live: string;
+  /** Button that goes to the platform to place a bid. */
+  bid: string;
+  /** Button that goes to the platform to register for the sale. */
+  register: string;
+  /** Lot card and pick lines: where the lot is bid on. */
+  on: string;
+  /** Results band for a lot that sold there. */
+  sold: string;
+  /** The line under the button, naming the site the bidder goes to. */
+  address: string;
+};
+
+/** The partner platform's name: every wording below is built from it, so it is typed once. */
+const ATG_NAME = "ATG";
+
+export const SALE_PLATFORM_WORDS: Readonly<Record<PartnerBiddingPlatform, SalePlatformWords>> = {
+  atg: {
+    name: ATG_NAME,
+    marker: `Bidding on ${ATG_NAME}`,
+    firstMention: `${ATG_NAME}, our partner auction platform`,
+    live: `Live on ${ATG_NAME}`,
+    bid: `Bid on ${ATG_NAME}`,
+    register: `Register on ${ATG_NAME}`,
+    on: `On ${ATG_NAME}`,
+    sold: `Sold on ${ATG_NAME}`,
+    address: `You'll go to auctions.lax.bid, our ${ATG_NAME} bidding site.`,
+  },
+};
+
+/** The words for a sale's platform, or null for LAX's own bidding, which is unlabelled. */
+export function salePlatformWords(
+  platform: SaleBiddingPlatform | undefined,
+): SalePlatformWords | null {
+  return platform && platform !== "lax" ? SALE_PLATFORM_WORDS[platform] : null;
+}

@@ -20,7 +20,7 @@ type Props = {
 };
 
 /**
- * A sale's format and place on one line: "Online", "In-person · Cheltenham". The format names a
+ * A sale's format and place on one line: "Online", "In the room · Cheltenham". The format names a
  * kind of sale, so it is plain text, not a second badge beside the status.
  */
 export function SaleFormatLine({

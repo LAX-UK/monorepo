@@ -370,7 +370,7 @@ describe("sale hero", () => {
     const online = build({ sale: { deliveryMode: "online" } }).heroVM;
     expect([online.formatLabel, online.placeLabel]).toEqual(["Online", null]);
     const onsite = build({ sale: { deliveryMode: "onsite", locationCity: "Cheltenham" } }).heroVM;
-    expect([onsite.formatLabel, onsite.placeLabel]).toEqual(["In-person", "Cheltenham"]);
+    expect([onsite.formatLabel, onsite.placeLabel]).toEqual(["In the room", "Cheltenham"]);
     expect(onsite.dateLine).not.toContain("Cheltenham");
   });
 });

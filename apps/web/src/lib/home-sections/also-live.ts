@@ -19,7 +19,7 @@ export type AlsoLiveRow = {
   id: string;
   href: string;
   title: string;
-  /** "Online · 12 lots", "Online and in the room · 40 lots". */
+  /** "Online · 12 lots", "In the room and online · 40 lots". */
   meta: string;
   /** The sale's cover, else its lead lot, else none (the row then draws the placeholder). */
   picture: SalePicture;

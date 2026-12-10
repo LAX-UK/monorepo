@@ -1,5 +1,5 @@
 import { StaffCheckboxField, StaffRadioField } from "@/components/admin/forms/staff-form-fields";
-import { deliveryModeExplanation } from "@/lib/admin/sale-setup/field-copy";
+import { deliveryModeExplanation, deliveryModePublicHint } from "@/lib/admin/sale-setup/field-copy";
 import type { AdminSaleFormValues } from "@/lib/forms/schemas/admin-sale-form";
 import { SALE_FORMAT_STAFF_WORDS } from "@auction/domain/sale-staff-words";
 import type { SaleDeliveryMode } from "@auction/types";
@@ -11,10 +11,12 @@ type Props = {
   form: UseFormReturn<AdminSaleFormValues>;
   isDraft: boolean;
   deliveryMode: AdminSaleFormValues["deliveryMode"];
+  /** The sale is linked to ATG, so the public pages show it as online. */
+  runsOnAtg?: boolean;
 };
 
 /** How the sale runs, each format with what it means for bidders and lot times. */
-export function DeliveryModeField({ form, isDraft, deliveryMode }: Props) {
+export function DeliveryModeField({ form, isDraft, deliveryMode, runsOnAtg = false }: Props) {
   const f = { control: form.control, formId: SALE_FORM_ID, disabled: !isDraft } as const;
   return (
     <>
@@ -22,6 +24,7 @@ export function DeliveryModeField({ form, isDraft, deliveryMode }: Props) {
         {...f}
         name="deliveryMode"
         label="Format"
+        description={deliveryModePublicHint(deliveryMode, runsOnAtg)}
         options={saleDeliveryModes.map((mode) => ({
           value: mode,
           label: SALE_FORMAT_STAFF_WORDS[mode].staffOption,

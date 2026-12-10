@@ -21,7 +21,7 @@ describe("buildComingUp", () => {
       when: "Tue 10 Nov, 18:00 GMT",
       startsAt: "2026-11-10T18:00:00.000Z",
       title: "Winter evening sale",
-      meta: "In the room, London · 6 lots",
+      meta: "In the room · London · 6 lots",
       consign: null,
     });
   });

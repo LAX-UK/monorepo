@@ -1,7 +1,14 @@
 import { saleDeliveryModes } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import { SALE_FORMAT_STAFF_WORDS } from "./sale-staff-words.js";
-import { SALE_FORMAT_WORDS, isPartnerBiddingPlatform, saleFormatHomeLine } from "./sale-words.js";
+import {
+  SALE_FORMAT_WORDS,
+  SALE_PLATFORM_WORDS,
+  isPartnerBiddingPlatform,
+  saleFormatHomeLine,
+  saleFormatOneLine,
+  salePlatformWords,
+} from "./sale-words.js";
 
 describe("SALE_FORMAT_WORDS", () => {
   it("has an entry with every role filled for each delivery mode", () => {
@@ -30,13 +37,80 @@ describe("saleFormatHomeLine", () => {
   });
 
   it("names a room sale with its place when it has one", () => {
-    expect(saleFormatHomeLine("onsite", " London ")).toBe("In the room, London");
+    expect(saleFormatHomeLine("onsite", " London ")).toBe("In the room · London");
     expect(saleFormatHomeLine("onsite", "  ")).toBe("In the room");
     expect(saleFormatHomeLine("onsite", null)).toBe("In the room");
   });
 
-  it("names a hybrid sale as online and in the room", () => {
-    expect(saleFormatHomeLine("hybrid", "London")).toBe("Online and in the room");
+  it("names a hybrid sale as in the room and online", () => {
+    expect(saleFormatHomeLine("hybrid", "London")).toBe("In the room and online");
+  });
+});
+
+describe("format vocabulary", () => {
+  it("words each format once, the same on the label and the home rows", () => {
+    expect(SALE_FORMAT_WORDS.online.label).toBe("Online");
+    expect(SALE_FORMAT_WORDS.onsite.label).toBe("In the room");
+    expect(SALE_FORMAT_WORDS.hybrid.label).toBe("In the room and online");
+    for (const mode of saleDeliveryModes) {
+      expect(SALE_FORMAT_WORDS[mode].home, mode).toBe(SALE_FORMAT_WORDS[mode].label);
+    }
+  });
+
+  it("shows a map pin for every format that has a room", () => {
+    expect(SALE_FORMAT_WORDS.online.icon).toBe("Laptop");
+    expect(SALE_FORMAT_WORDS.onsite.icon).toBe("MapPin");
+    expect(SALE_FORMAT_WORDS.hybrid.icon).toBe("MapPin");
+  });
+});
+
+describe("saleFormatOneLine", () => {
+  it("says an online sale is timed", () => {
+    expect(saleFormatOneLine("online", "London")).toBe("Timed. Each lot closes at its own time.");
+  });
+
+  it("names the venue of a room sale", () => {
+    expect(saleFormatOneLine("onsite", " London ")).toBe(
+      "Live with an auctioneer in London. Bid in person, by telephone or with an absentee bid.",
+    );
+    expect(saleFormatOneLine("hybrid", "London")).toBe(
+      "Live with an auctioneer in London. Bid in the room, or live online as each lot is offered.",
+    );
+  });
+
+  it("reads without the place when a room sale has no venue", () => {
+    for (const venue of [undefined, null, "  "]) {
+      expect(saleFormatOneLine("onsite", venue)).toBe(
+        "Live with an auctioneer. Bid in person, by telephone or with an absentee bid.",
+      );
+    }
+    for (const mode of saleDeliveryModes) {
+      expect(saleFormatOneLine(mode)).not.toContain("{venue}");
+    }
+  });
+});
+
+describe("SALE_PLATFORM_WORDS", () => {
+  it("has every role filled for the partner platform", () => {
+    for (const [role, words] of Object.entries(SALE_PLATFORM_WORDS.atg)) {
+      expect(words, role).toBeTruthy();
+    }
+  });
+
+  it("names ATG in text and sends the bidder to the partner site", () => {
+    const atg = SALE_PLATFORM_WORDS.atg;
+    expect(atg.name).toBe("ATG");
+    expect(atg.marker).toBe("Bidding on ATG");
+    expect(atg.live).toBe("Live on ATG");
+    expect(atg.bid).toBe("Bid on ATG");
+    expect(atg.firstMention).toBe("ATG, our partner auction platform");
+    expect(atg.address).toContain("auctions.lax.bid");
+  });
+
+  it("leaves LAX's own bidding unlabelled", () => {
+    expect(salePlatformWords("lax")).toBeNull();
+    expect(salePlatformWords(undefined)).toBeNull();
+    expect(salePlatformWords("atg")).toBe(SALE_PLATFORM_WORDS.atg);
   });
 });
 

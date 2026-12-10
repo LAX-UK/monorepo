@@ -67,7 +67,7 @@ export const faqGroups: FaqGroup[] = [
       {
         id: "advance-bids",
         title: "Can I place bids in advance?",
-        body: "Online timed sales support confidential maximum bids when auto-bid is enabled for a lot — the platform bids the minimum increment needed to keep you leading up to your limit. In-person saleroom sales do not accept web bids; submit an absentee bid request or telephone bidding request before your lot opens instead.",
+        body: "Online timed sales support confidential maximum bids when auto-bid is enabled for a lot — the platform bids the minimum increment needed to keep you leading up to your limit. Sales in the room do not accept web bids; submit an absentee bid request or telephone bidding request before your lot opens instead.",
       },
       {
         id: "binding-bids",

@@ -63,7 +63,7 @@ describe("SalesFilterSidebar", () => {
 
   it("disables an option that would give no sales", () => {
     renderRail();
-    expect(screen.getByRole("checkbox", { name: "In-person, 0" })).toHaveAttribute(
+    expect(screen.getByRole("checkbox", { name: "In the room, 0" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
@@ -96,7 +96,7 @@ describe("SalesFilterSidebar", () => {
       ["November, 3", href({ month: 11 })],
       ["2026, 4", href({ year: 2026 })],
     ]);
-    // Only options with no sales are left without an address: In-person, Ceramics, 11 months.
+    // Only options with no sales are left without an address: In the room, Ceramics, 11 months.
     expect(doc.querySelectorAll('[role="checkbox"][aria-disabled="true"]')).toHaveLength(13);
     expect(doc.querySelectorAll('span[role="checkbox"]')).toHaveLength(13);
     // Sort is a link per choice too, not a button.
@@ -137,6 +137,6 @@ describe("SalesFilterSidebar", () => {
         showResultCount={false}
       />,
     );
-    expect(screen.getByRole("checkbox", { name: "In-person" })).toHaveAttribute("href");
+    expect(screen.getByRole("checkbox", { name: "In the room" })).toHaveAttribute("href");
   });
 });
