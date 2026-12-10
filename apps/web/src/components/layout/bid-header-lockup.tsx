@@ -1,8 +1,8 @@
 import { FOCUS_RING } from "@/lib/marketing/chrome";
 import { LaxLockup } from "@auction/marketing-ui/lax-lockup";
+import { LaxMark } from "@auction/marketing-ui/lax-mark";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
-import { BidMark } from "./bid-mark";
 
 /**
  * LAX Bid's header lockup. Below 400px it is Bid's mark alone (the A holds the gavel), 28px; from
@@ -26,7 +26,7 @@ export function BidHeaderLockup({ onNavigate }: { onNavigate?: () => void }) {
     >
       {/* h-7 is LOCKUP_HEIGHTS.phoneMark (28px) and h-10 is LOCKUP_HEIGHTS.desktopBid (40px). */}
       {/* Below 400px Bid's bare mark leaves room for the attention chip; the tag returns from 400px. */}
-      <BidMark className="block h-7 w-auto min-[400px]:hidden" />
+      <LaxMark mark="bid" className="block h-7 w-auto min-[400px]:hidden" />
       <LaxLockup kind="bid-compact" className="hidden h-7 w-auto min-[400px]:block lg:hidden" />
       <LaxLockup kind="bid" className="hidden h-10 w-auto lg:block" />
     </Link>

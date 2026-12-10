@@ -169,6 +169,10 @@
       "types": "./dist/lax-lockup.d.ts",
       "default": "./dist/lax-lockup.js"
     },
+    "./lax-mark": {
+      "types": "./dist/lax-mark.d.ts",
+      "default": "./dist/lax-mark.js"
+    },
     "./legal/legal-document": {
       "types": "./dist/legal/legal-document.d.ts",
       "default": "./dist/legal/legal-document.js"
