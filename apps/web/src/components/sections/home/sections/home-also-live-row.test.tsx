@@ -16,7 +16,7 @@ describe("HomeAlsoLiveRow", () => {
     href: "/sales/winter",
     title: "Winter Evening Sale",
     meta: "Online and in the room · 12 lots",
-    image: { src: "/c.jpg", alt: "", focal: { x: 0.25, y: 0.75 } },
+    picture: { kind: "cover", src: "/c.jpg", focal: { x: 0.25, y: 0.75 } },
     close: {
       text: "Closes in 2 days",
       icon: "clock" as const,
@@ -67,16 +67,25 @@ describe("HomeAlsoLiveRow", () => {
     expect(screen.queryByText(/£/)).toBeNull();
   });
 
-  it("shows the cover whole on a 4:5 mat, never cropped", () => {
+  it("fills the 4:5 frame with the cover at its focal point", () => {
     const { container } = renderRow();
     const img = container.querySelector("img") as HTMLImageElement;
-    expect(img).toHaveClass("object-contain", "p-2");
+    expect(img).toHaveClass("object-cover");
+    expect(img).not.toHaveClass("object-contain");
+    expect(img.style.objectPosition).toBe("25% 75%");
     expect(container.querySelector(".lax-card-media")).toHaveClass("aspect-[4/5]");
+  });
+
+  it("shows a lead lot whole on the mat", () => {
+    const { container } = renderRow({ picture: { kind: "lot", src: "/l.jpg", lotId: "l1" } });
+    const img = container.querySelector("img") as HTMLImageElement;
+    expect(img).toHaveClass("object-contain", "p-2");
+    expect(img.style.objectPosition).toBe("");
   });
 
   it("lets a long close line wrap, so a date is never cut", () => {
     const { container } = renderRow();
-    expect(container.querySelector("[data-also-live-row] span.truncate")).toBeNull();
+    expect(container.querySelector("[data-sale-row] span.truncate")).toBeNull();
   });
 
   it("says what an in-room-only sale says on its lot cards, with no clock", () => {
@@ -93,19 +102,27 @@ describe("HomeAlsoLiveRow", () => {
     expect(staff.container.querySelector("[data-testid='also-live-action']")).toBeNull();
   });
 
-  it("is the text alone with no cover", () => {
-    const { container } = renderRow({ image: null });
+  it("draws the labelled hatch when the sale has no picture", () => {
+    const { container } = renderRow({ picture: { kind: "none" } });
     expect(container.querySelectorAll("img")).toHaveLength(0);
-    expect(container.querySelector(".lax-card-media")).toBeNull();
+    expect(container.querySelector(".lax-card-media")).toHaveClass("aspect-[4/5]");
+    expect(screen.getByText("Auction cover")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Winter Evening Sale" })).toBeTruthy();
   });
 
-  it("leaves nothing but the plain picture area when the cover fails to load", () => {
+  it("shows the hatch, without its label, when the cover fails to load", () => {
     const { container } = renderRow();
     const media = container.querySelector(".lax-card-media") as HTMLElement;
     fireEvent.error(media.querySelector("img") as HTMLImageElement); // resized files refused
     fireEvent.error(media.querySelector("img") as HTMLImageElement); // original refused too
     expect(media.querySelector("img")).toBeNull();
+    expect(media.querySelector("svg")).not.toBeNull();
+    expect(screen.queryByText("Auction cover")).toBeNull();
+  });
+
+  it("keeps the one link free of nested controls", () => {
+    const { container } = renderRow();
+    expect(container.querySelectorAll("article a a, article a button")).toHaveLength(0);
   });
 
   it("clamps a long title to two lines", () => {

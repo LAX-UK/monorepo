@@ -15,7 +15,7 @@ const row = (id: string) => ({
   href: `/sales/${id}`,
   title: `Sale ${id}`,
   meta: "Online · 8 lots",
-  image: null,
+  picture: { kind: "none" as const },
   close: null,
   roomLine: null,
   bidding: { kind: "web" as const, registerHref: `/sales/${id}#register-to-bid` },
@@ -31,7 +31,7 @@ describe("HomeAlsoLiveSection", () => {
       <HomeAlsoLiveSection alsoLive={vm(2)} signedIn={false} canParticipate />,
     );
     expect(screen.getByRole("heading", { level: 2, name: "Also live" })).toBeTruthy();
-    expect(container.querySelectorAll("[data-also-live-row]")).toHaveLength(2);
+    expect(container.querySelectorAll("[data-sale-row]")).toHaveLength(2);
     const list = container.querySelector("ul");
     expect(list?.className).toContain("grid-cols-1");
     expect(list?.className).toContain("md:grid-cols-2");
@@ -42,7 +42,7 @@ describe("HomeAlsoLiveSection", () => {
     const { container } = render(
       <HomeAlsoLiveSection alsoLive={vm(1)} signedIn={false} canParticipate />,
     );
-    expect(container.querySelectorAll("[data-also-live-row]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-sale-row]")).toHaveLength(1);
   });
 
   it("links the heading to all live sales when there are more than the rows", () => {

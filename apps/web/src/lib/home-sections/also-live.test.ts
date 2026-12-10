@@ -129,7 +129,7 @@ describe("buildAlsoLive", () => {
   it("holds no lots: a row is the sale alone", () => {
     const vm = build(live(2));
     expect(Object.keys(vm?.rows[0] ?? {}).sort()).toEqual(
-      ["bidding", "close", "href", "id", "image", "meta", "roomLine", "title"].sort(),
+      ["bidding", "close", "href", "id", "meta", "picture", "roomLine", "title"].sort(),
     );
   });
 
@@ -186,11 +186,31 @@ describe("buildAlsoLive", () => {
     expect(vm?.allLive?.label).toBe("All live sales (4)");
   });
 
-  it("stands a sale with no cover without a picture", () => {
+  it("shows the cover when staff set one", () => {
+    const vm = build(live(2));
+    expect(vm?.rows[0]?.picture).toEqual({
+      kind: "cover",
+      src: "/c-s2.jpg",
+      focal: { x: 0.5, y: 0.5 },
+    });
+  });
+
+  it("falls back to the lead lot, then to none", () => {
     const vm = build([liveSale("a", DAY), liveSale("b", 2 * DAY, { cover: false })]);
-    expect(vm?.rows[0]?.image).toBeNull();
-    const withCover = build(live(2));
-    expect(withCover?.rows[0]?.image?.src).toBe("/c-s2.jpg");
+    expect(vm?.rows[0]?.picture.kind).toBe("lot");
+    const bare = build([liveSale("a", DAY), liveSale("b", 2 * DAY, { cover: false, photos: 0 })]);
+    expect(bare?.rows[0]?.picture).toEqual({ kind: "none" });
+  });
+
+  it("never takes a lead lot the page has already placed", () => {
+    const sales = [liveSale("a", DAY), liveSale("b", 2 * DAY, { cover: false })];
+    const state = { liveSaleIds: ids(sales) };
+    const first = buildAlsoLive(state, sales, NOW, ["a"])?.rows[0]?.picture;
+    if (first?.kind !== "lot") throw new Error("expected a lead lot");
+    const claimed = new Set([first.lotId]);
+    const second = buildAlsoLive(state, sales, NOW, ["a"], claimed)?.rows[0]?.picture;
+    expect(second?.kind).toBe("lot");
+    expect(second?.kind === "lot" ? second.lotId : first.lotId).not.toBe(first.lotId);
   });
 
   it("is absent when the other live sale did not load", () => {
