@@ -68,6 +68,8 @@ async function setPhase(name) {
       p.remote === "closed" ? new Date(now + p.end) : null,
     ],
   );
+  // Lots of an ATG-run sale are drafts on lax bid; that is what tags them as run on ATG.
+  await client.query("update lot set status = 'draft' where sale_id = $1", [atgId]);
   await client.query("delete from atg_lot_link where sale_id = $1", [atgId]);
   let i = 0;
   for (const lot of lots) {
