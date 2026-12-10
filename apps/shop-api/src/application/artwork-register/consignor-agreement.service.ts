@@ -68,7 +68,7 @@ export function presentAgreement(agreement: ConsignorAgreement): AdminConsignorA
 const ISSUE_MESSAGES: Record<AgreementField, Record<string, string>> = {
   places: {
     required: "Choose at least one place.",
-    unknown_place: "Choose from LAX Bid, lax.art and private sale.",
+    unknown_place: "Choose from lax bid, lax art and private sale.",
   },
   startsOn: { invalid_date: "Enter the day the agreement starts." },
   endsOn: {
@@ -141,7 +141,7 @@ function downloadName(agreement: ConsignorAgreement): string {
 }
 
 /**
- * Consignor agreements on a client's page in LAX Admin (ZI-5, decision pack 17 November 2026,
+ * Consignor agreements on a client's page in lax admin (ZI-5, decision pack 17 November 2026,
  * section 1, option B). An agreement is added, replaced by a new version (never edited in place)
  * or retired. Every write runs in one unit of work with its idempotency record and its audit row,
  * and the store's own transaction nests inside it, so a change never commits without its audit

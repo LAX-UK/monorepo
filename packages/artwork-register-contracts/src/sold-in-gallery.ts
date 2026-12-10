@@ -127,7 +127,7 @@ export type GallerySalePlan =
   | {
       action: "record";
       from: "held" | "withdrawn" | "lax_art";
-      /** The lax.art listing to take off sale, when the artwork was on lax.art. */
+      /** The lax art listing to take off sale, when the artwork was on lax art. */
       laxArtListingId: string | null;
     }
   /** Zoho says Sold while a Bid lot or private sale holds the artwork: staff withdraw it first. */
@@ -162,7 +162,7 @@ export function planGallerySale(entry: {
 /** Why Reopen is refused, beyond the reason checks in `reopenSold`. */
 export type ReopenGallerySaleRefusal =
   | ReopenRefusal
-  /** Sold through LAX (lax.art, a Bid lot or a private sale): money moved, so it is not undone here. */
+  /** Sold through LAX (lax art, a Bid lot or a private sale): money moved, so it is not undone here. */
   | "not_a_gallery_sale"
   /** Zoho still says Sold, and Zoho wins: the Status is changed in Zoho first. */
   | "zoho_still_sold";

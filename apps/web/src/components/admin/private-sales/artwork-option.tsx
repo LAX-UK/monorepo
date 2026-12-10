@@ -23,7 +23,7 @@ export function draftWarning(
     return `A draft lot${sale ? ` in ${sale}` : ""} is linked. It can't be published while a deal holds the artwork.`;
   }
   if (artwork.whereItIs.key === "draft_lax_art") {
-    return "A lax.art draft is linked. It can't be published while a deal holds the artwork.";
+    return "A lax art draft is linked. It can't be published while a deal holds the artwork.";
   }
   return null;
 }

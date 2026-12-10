@@ -125,9 +125,9 @@ describe("SaleDetailShell state badge", () => {
 describe("SaleDetailShell selling badge", () => {
   it.each([
     ["draft", {}, null],
-    ["scheduled", {}, "lax.bid"],
-    ["active", {}, "lax.bid"],
-    ["ended", {}, "lax.bid"],
+    ["scheduled", {}, "lax bid"],
+    ["active", {}, "lax bid"],
+    ["ended", {}, "lax bid"],
     ["draft", { remoteStatus: "created" }, "ATG · Draft"],
     [
       "draft",
@@ -154,7 +154,7 @@ describe("SaleDetailShell selling badge", () => {
     expect(link).toHaveAccessibleDescription(/Publish, cancel and delete are done on ATG/);
   });
 
-  it("does not link a lax.bid badge, but keeps it focusable for its explanation", () => {
+  it("does not link a lax bid badge, but keeps it focusable for its explanation", () => {
     renderShell("scheduled", selling("scheduled"));
     expect(within(badge() as HTMLElement).queryByRole("link")).toBeNull();
     expect(badge()?.querySelector("[tabindex='0']")).toHaveAccessibleDescription(

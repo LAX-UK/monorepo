@@ -29,6 +29,6 @@ describe("staff state words", () => {
       ...Object.values(STAFF_LOT_PHASE_LABEL),
     ];
     for (const word of words) expect(word).toMatch(/^[A-Z][a-z]+( [a-zA-Z]+)*$/);
-    expect(STAFF_SALE_RUNS_ON_LABEL).toEqual({ lax: "lax.bid", atg: "ATG" });
+    expect(STAFF_SALE_RUNS_ON_LABEL).toEqual({ lax: "lax bid", atg: "ATG" });
   });
 });

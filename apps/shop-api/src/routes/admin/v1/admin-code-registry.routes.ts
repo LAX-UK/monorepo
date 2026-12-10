@@ -30,7 +30,7 @@ const WRITE_ERRORS = {
 } as const;
 
 /**
- * LAX's code registries in LAX Admin (design zoho-catalogue-master 10.2).
+ * LAX's code registries in lax admin (design zoho-catalogue-master 10.2).
  *
  * - Reading: `artwork_register.read`, with From Zoho.
  * - Adding an artist, collection or maker code: `artwork_code_registry.manage`, Administrator

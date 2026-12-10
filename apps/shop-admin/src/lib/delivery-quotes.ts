@@ -12,7 +12,7 @@ import {
 import { formatPenceAsPounds, formatStaffNumber } from "@auction/staff-ui";
 
 /*
- * LAX Admin › Orders › Delivery quotes, in words. The rules are the domain's, run as staff type and
+ * lax admin › Orders › Delivery quotes, in words. The rules are the domain's, run as staff type and
  * again by shop-api on save; this file only says them in plain sentences.
  */
 

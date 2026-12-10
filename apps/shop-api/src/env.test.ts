@@ -29,7 +29,7 @@ describe("loadShopApiEnv LAX_ART_PUBLIC_URL", () => {
   });
 
   it("rejects a non-URL value", () => {
-    expect(() => loadShopApiEnv(productionNodeBase({ LAX_ART_PUBLIC_URL: "lax.art" }))).toThrow();
+    expect(() => loadShopApiEnv(productionNodeBase({ LAX_ART_PUBLIC_URL: "lax art" }))).toThrow();
   });
 });
 
@@ -98,7 +98,7 @@ describe("loadShopApiEnv delivery outside the UK", () => {
   });
 });
 
-describe("loadShopApiEnv lax.art revalidation", () => {
+describe("loadShopApiEnv lax art revalidation", () => {
   const secret = "r".repeat(32);
 
   it("is optional as a pair", () => {

@@ -25,7 +25,7 @@ export type SavedHomeCover = NonNullable<AdminHomeCover["cover"]>;
 export const HOME_COVER_COPY = {
   title: "Cover image",
   description:
-    "The picture that leads the LAX Shop home. Without one, the home leads with the newest release. Saved changes go live at once.",
+    "The picture that leads the lax shop home. Without one, the home leads with the newest release. Saved changes go live at once.",
   emptyReadOnly: "No cover image is set. The home leads with the newest release.",
   altLabel: "Alt text",
   altHint: "Describes the picture for people who cannot see it.",

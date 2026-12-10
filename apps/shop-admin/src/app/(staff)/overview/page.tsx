@@ -69,7 +69,7 @@ export default async function OverviewPage() {
         <DashboardEyebrow date={now} />
         <PageHeader
           title={overviewTitle(identity)}
-          description="What needs attention across lax.art and LAX Shop."
+          description="What needs attention across lax art and lax shop."
         />
       </div>
       {tiles.length > 0 ? (

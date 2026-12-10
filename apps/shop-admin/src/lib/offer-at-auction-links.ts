@@ -1,6 +1,6 @@
 import type { AdminAuctionOfferAssessment } from "@auction/shop-contracts";
 
-/** The addresses a LAX Admin screen can open. A missing one means the person cannot open it. */
+/** The addresses a lax admin screen can open. A missing one means the person cannot open it. */
 export type OfferAtAuctionLinks = {
   /** Where Bid admin lives, only for a person who can open it. */
   bidAdminUrl: string | null;

@@ -228,7 +228,7 @@ describe.skipIf(!hasShopIntegrationDb)("Shop originals invoiced in Books (shop_a
       invoiceIssuer: "books",
       stripePaymentLinkId: `plink_${saleId}`,
       stripeInvoiceId: null,
-      // Books' invoice goes to whom staff confirmed, not to the buyer's LAX account.
+      // Books' invoice goes to whom staff confirmed, not to the buyer's lax account.
       invoiceRecipientEmail: "buyer@example.test",
       invoiceRecipientName: "Ada Buyer",
     });

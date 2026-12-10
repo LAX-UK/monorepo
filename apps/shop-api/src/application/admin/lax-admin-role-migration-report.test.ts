@@ -16,7 +16,7 @@ const input = {
   invitations: [{ email: "new@lax.bid", roles: ["catalogue_editor", "editor"] }],
 };
 
-describe("LAX Admin role migration report", () => {
+describe("lax admin role migration report", () => {
   it("lists every person's role now and after, and confirms nobody loses access", () => {
     const report = formatLaxAdminRoleMigrationReport(input);
     expect(report).toContain("Environment: TEST (lax-test-postgres).");

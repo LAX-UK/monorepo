@@ -53,7 +53,7 @@ type Deps = Pick<
 >;
 
 /**
- * Consignor agreements on a client's page in LAX Admin (ZI-5, decision pack 17 November 2026,
+ * Consignor agreements on a client's page in lax admin (ZI-5, decision pack 17 November 2026,
  * section 1, option B).
  *
  * - Reading: `consignor_agreement.read`, which comes with reading clients. A broker reads the
@@ -64,7 +64,7 @@ type Deps = Pick<
  * - Uploading the signed file: `consignor_agreement.manage`. The upload alone changes nothing; the
  *   add or replace that names it needs the recent sign-in.
  *
- * Every write takes an `Idempotency-Key` and writes its LAX Admin audit row in the same
+ * Every write takes an `Idempotency-Key` and writes its lax admin audit row in the same
  * transaction as the change.
  */
 export async function registerAdminConsignorAgreementRoutes(app: FastifyInstance, deps: Deps) {

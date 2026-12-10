@@ -16,24 +16,24 @@ function artCache() {
 describe("linked listing sync task", () => {
   beforeEach(() => sync.mockReset());
 
-  it("leaves lax.art alone when nothing moved", async () => {
+  it("leaves lax art alone when nothing moved", async () => {
     sync.mockResolvedValue({ details: 0, images: 0 });
     const cache = artCache();
     await createLinkedListingSyncTask({} as never, cache, vi.fn()).run(NOW);
     expect(cache.invalidateCatalogue).not.toHaveBeenCalled();
   });
 
-  it("tells lax.art to refresh its artworks when a listing took Zoho's values", async () => {
+  it("tells lax art to refresh its artworks when a listing took Zoho's values", async () => {
     sync.mockResolvedValue({ details: 1, images: 0 });
     const cache = artCache();
     await createLinkedListingSyncTask({} as never, cache, vi.fn()).run(NOW);
     expect(cache.invalidateCatalogue).toHaveBeenCalledWith("artworks");
   });
 
-  it("does not fail the pass when lax.art cannot be told", async () => {
+  it("does not fail the pass when lax art cannot be told", async () => {
     sync.mockResolvedValue({ details: 0, images: 2 });
     const cache = artCache();
-    const failure = new Error("lax.art unreachable");
+    const failure = new Error("lax art unreachable");
     cache.invalidateCatalogue.mockRejectedValue(failure);
     const onError = vi.fn();
     await expect(createLinkedListingSyncTask({} as never, cache, onError).run(NOW)).resolves.toBe(
@@ -42,7 +42,7 @@ describe("linked listing sync task", () => {
     expect(onError).toHaveBeenCalledWith(failure);
   });
 
-  it("registers new pictures before listings take them, and refreshes lax.art for them", async () => {
+  it("registers new pictures before listings take them, and refreshes lax art for them", async () => {
     const order: string[] = [];
     sync.mockImplementation(async () => {
       order.push("sync");

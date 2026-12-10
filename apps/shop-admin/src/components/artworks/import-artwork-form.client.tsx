@@ -129,7 +129,7 @@ export function ImportArtworkForm() {
         <EditorialTextField
           name="slug"
           label="Slug"
-          description="The artwork's address on lax.art."
+          description="The artwork's address on lax art."
           value={slug}
           error={errors.slug}
           spellCheck={false}
@@ -185,7 +185,7 @@ export function ImportArtworkForm() {
         />
       </FieldSection>
 
-      <FieldSection title="Image" description="The primary image shown on lax.art.">
+      <FieldSection title="Image" description="The primary image shown on lax art.">
         <EditorialImageField
           name="primaryImage"
           label="Primary image"

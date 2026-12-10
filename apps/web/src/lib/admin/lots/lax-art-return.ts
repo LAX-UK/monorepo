@@ -1,5 +1,5 @@
 /**
- * Whether a lot can hand its artwork back to lax.art, as LAX Bid's API reports it. A lot with no
+ * Whether a lot can hand its artwork back to lax art, as lax bid's API reports it. A lot with no
  * link to the artwork register has nothing to move, so the action is not offered at all.
  */
 export type LaxArtReturnView =
@@ -25,7 +25,7 @@ export type LaxArtReturnOutcome = {
   hint?: string | undefined;
 };
 
-/** The toast for a finished return: a lax.art draft, or the register alone when it was never listed. */
+/** The toast for a finished return: a lax art draft, or the register alone when it was never listed. */
 export function laxArtReturnSuccessMessage(
   title: string,
   outcome: LaxArtReturnOutcome | null,
@@ -33,10 +33,10 @@ export function laxArtReturnSuccessMessage(
   if (outcome && !outcome.laxArtListing) {
     return `${title} is back in the LAX register`;
   }
-  return `${title} is back on lax.art as a draft`;
+  return `${title} is back on lax art as a draft`;
 }
 
-/** The line under the toast: the API's hint, only when there was no lax.art listing. */
+/** The line under the toast: the API's hint, only when there was no lax art listing. */
 export function laxArtReturnSuccessHint(outcome: LaxArtReturnOutcome | null): string {
   return outcome && !outcome.laxArtListing ? (outcome.hint ?? "") : "";
 }

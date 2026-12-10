@@ -2,7 +2,7 @@ import type { AdminClientDetail } from "@auction/shop-contracts";
 import { formatStaffMoney } from "@auction/staff-ui";
 
 /*
- * A client's record page in LAX Admin: their Shop and lax.art activity only. Their bidding lives
+ * A client's record page in lax admin: their Shop and lax art activity only. Their bidding lives
  * in Bid admin, so the page links there (by the email on their LAX login) rather than copying it.
  */
 

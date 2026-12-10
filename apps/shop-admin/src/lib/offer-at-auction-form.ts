@@ -16,7 +16,7 @@ export const emptyOfferAtAuctionForm = (): OfferAtAuctionForm => ({
   consignorAgreed: false,
 });
 
-/** Pounds as typed ("250", "1,250.5") to the two-decimal text LAX Bid takes, or null when invalid. */
+/** Pounds as typed ("250", "1,250.5") to the two-decimal text lax bid takes, or null when invalid. */
 export function startingPriceText(priceText: string): string | null {
   const cleaned = priceText.replace(/[£,\s]/g, "");
   if (!/^\d{1,9}(\.\d{1,2})?$/.test(cleaned)) return null;

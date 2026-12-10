@@ -39,7 +39,7 @@ describe("useStaffLayer", () => {
 });
 
 describe("staffProductAccent", () => {
-  it("gives Bid admin the Bid accent and LAX Admin its own (none)", () => {
+  it("gives Bid admin the Bid accent and lax admin its own (none)", () => {
     expect(staffProductAccent("bid-admin")).toBe("bid");
     expect(staffProductAccent("lax-admin")).toBe("lax-admin");
   });

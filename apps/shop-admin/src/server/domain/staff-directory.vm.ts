@@ -5,12 +5,12 @@ import { staffRoleLabel } from "./staff-role-label.vm";
 
 export type StaffMemberRow = AdminStaffMemberList["items"][number];
 
-/** Every LAX Admin role, in the order the role filter lists them. */
+/** Every lax admin role, in the order the role filter lists them. */
 export const STAFF_ROLES = SHOP_STAFF_ROLES;
 
 export type StaffRoleValue = ShopStaffRole;
 
-/** What each role lets someone see and do in LAX Admin, in plain words. */
+/** What each role lets someone see and do in lax admin, in plain words. */
 const ROLE_ALLOWS: Record<ShopStaffRole, string> = {
   shop_admin: "Everything, including settings, edition corrections and the audit log.",
   account_manager: "Their own clients, with those clients' sales and sale limits.",

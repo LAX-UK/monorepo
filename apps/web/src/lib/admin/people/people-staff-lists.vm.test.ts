@@ -38,7 +38,7 @@ describe("people list rows", () => {
     expect(row?.persona).toBe("Not set");
   });
 
-  it("carries the staff roles and the LAX Admin flag onto client rows", () => {
+  it("carries the staff roles and the lax admin flag onto client rows", () => {
     const [row] = toClientsStaffRows(
       [user({ staffRoles: ["finance"], holdsLaxAdminRole: true })],
       "",

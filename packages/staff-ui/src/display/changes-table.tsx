@@ -27,7 +27,7 @@ export function ChangesTable({
   className,
 }: {
   rows: readonly ChangesRow[];
-  /** The heading of the "now" column: "lax.art now". */
+  /** The heading of the "now" column: "lax art now". */
   beforeHeading: string;
   /** The heading of the "after" column: "From Zoho, after linking". */
   afterHeading: string;

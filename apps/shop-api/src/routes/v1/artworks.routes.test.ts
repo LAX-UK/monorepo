@@ -257,7 +257,7 @@ describe("artworks routes", () => {
     await app.close();
   });
 
-  it("keeps serving originals to the lax.art channel", async () => {
+  it("keeps serving originals to the lax art channel", async () => {
     const deps = createCatalogueDeps();
     const listPublicArtworks = vi.fn(deps.catalogue.listPublicArtworks);
     deps.catalogue.listPublicArtworks = listPublicArtworks;

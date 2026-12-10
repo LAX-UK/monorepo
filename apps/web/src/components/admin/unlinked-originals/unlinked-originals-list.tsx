@@ -6,8 +6,8 @@ import Link from "next/link";
 const COUNT = new Intl.NumberFormat("en-GB");
 
 const PRODUCT_LABEL: Record<UnlinkedOriginal["product"], string> = {
-  bid: "LAX Bid",
-  lax_art: "lax.art",
+  bid: "lax bid",
+  lax_art: "lax art",
 };
 
 const rowClass =
@@ -35,7 +35,7 @@ function Row({ item }: { item: UnlinkedOriginal }) {
       </span>
     </>
   );
-  // A lot opens its page here; a lax.art artwork is linked in LAX Admin, which this app cannot open.
+  // A lot opens its page here; a lax art artwork is linked in lax admin, which this app cannot open.
   return opens ? (
     <Link
       href={`/admin/lots/${encodeURIComponent(item.id)}`}
@@ -49,7 +49,7 @@ function Row({ item }: { item: UnlinkedOriginal }) {
 }
 
 /**
- * Every original that is live without a Zoho record, on LAX Bid and on lax.art, so staff can link
+ * Every original that is live without a Zoho record, on lax bid and on lax art, so staff can link
  * them before turning both switches on. Reading only: nothing here changes a lot or an artwork.
  */
 export function UnlinkedOriginalsList({
@@ -64,13 +64,13 @@ export function UnlinkedOriginalsList({
   return (
     <Section
       title="Live originals with no Zoho record"
-      description="Link each one before turning on the switches in LAX Bid and LAX Admin. A lot is replaced by offering the artwork at auction from its Zoho record in LAX Admin; a lax.art artwork is linked from From Zoho in LAX Admin."
+      description="Link each one before turning on the switches in lax bid and lax admin. A lot is replaced by offering the artwork at auction from its Zoho record in lax admin; a lax art artwork is linked from From Zoho in lax admin."
     >
       <div className="flex flex-col gap-4">
         <KeyValueList
           items={[
-            { label: "On LAX Bid", value: COUNT.format(counts.bid), numeric: true },
-            { label: "On lax.art", value: COUNT.format(counts.laxArt), numeric: true },
+            { label: "On lax bid", value: COUNT.format(counts.bid), numeric: true },
+            { label: "On lax art", value: COUNT.format(counts.laxArt), numeric: true },
           ]}
         />
         {total === 0 ? (

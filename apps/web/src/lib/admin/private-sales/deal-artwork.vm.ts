@@ -23,7 +23,7 @@ export function unlinkedLine(deal: Pick<DealRecord, "artworkUnlinkedReason">): A
     return {
       chip: NOT_IN_REGISTER,
       lead: "The seller's own work",
-      note: "The gallery doesn't hold it, so nothing in Zoho or on lax.art can sell it. No hold is needed.",
+      note: "The gallery doesn't hold it, so nothing in Zoho or on lax art can sell it. No hold is needed.",
     };
   }
   return {

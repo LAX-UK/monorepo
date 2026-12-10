@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
   "Home page",
-  "Choices for the LAX Bid home page that belong to no sale.",
+  "Choices for the lax bid home page that belong to no sale.",
 );
 
 export default async function AdminHomePageSettingsPage() {
@@ -20,7 +20,7 @@ export default async function AdminHomePageSettingsPage() {
   return (
     <FormPage
       title="Home page"
-      description="Choices for the LAX Bid home page that belong to no sale. Covers, featured lots and pins are set on each sale."
+      description="Choices for the lax bid home page that belong to no sale. Covers, featured lots and pins are set on each sale."
     >
       {loadError ? (
         <Notice tone="warning" title="The setting could not load">

@@ -89,15 +89,15 @@ describe("checkOfferable", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.error.message).toBe(
-        "This artwork is live on lax.art. Take it off lax.art first, or use Offer at auction to move it.",
+        "This artwork is live on lax art. Take it off lax art first, or use Offer at auction to move it.",
       );
       expect(result.error.lock.link).toEqual({
-        label: "Open on lax.art",
+        label: "Open on lax art",
         target: "lax_art_listing",
       });
     }
     expect(offerRefusalMessage("offered_elsewhere", "bid_sale")).toBe(
-      "This artwork is in a LAX Bid sale. Withdraw the lot there first.",
+      "This artwork is in a lax bid sale. Withdraw the lot there first.",
     );
     expect(
       offerRefusalMessage("offered_elsewhere", "bid_sale", {
@@ -105,7 +105,7 @@ describe("checkOfferable", () => {
         lotNumber: 14,
       }),
     ).toBe(
-      "This artwork is in a LAX Bid sale (Winter Modern and Contemporary, lot 14). Withdraw the lot there first.",
+      "This artwork is in a lax bid sale (Winter Modern and Contemporary, lot 14). Withdraw the lot there first.",
     );
     expect(offerRefusalMessage("offered_elsewhere", "private_sale")).toBe(
       "This artwork is in a private sale. Withdraw it there first.",

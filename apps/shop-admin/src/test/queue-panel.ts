@@ -17,7 +17,7 @@ function positionOf(panel: HTMLElement): HTMLElement {
 }
 
 /**
- * A work queue's panel, as every LAX Admin queue keeps it (staff design standard, PRD-7): a row
+ * A work queue's panel, as every lax admin queue keeps it (staff design standard, PRD-7): a row
  * opens the panel with the record in the URL and a history entry, the panel shows its place,
  * J steps on and K back without closing or adding entries, Esc closes it by stepping back over
  * its entry and puts focus on the row of the record last shown, and Back closes it.

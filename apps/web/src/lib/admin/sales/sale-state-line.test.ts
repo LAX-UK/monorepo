@@ -217,7 +217,7 @@ describe("sale state line", () => {
     expect(text(approved.line.notes)).toEqual(["not published"]);
     const unsold = linked({ atgRemoteStatus: "closed" });
     expect(text(unsold.line.facts)).toContain("ATG auction ended, nothing sold");
-    expect(text(unsold.line.notes)).toEqual(["can be sold on lax.bid"]);
+    expect(text(unsold.line.notes)).toEqual(["can be sold on lax bid"]);
     expect(unsold.badge).toBe("Draft");
   });
 

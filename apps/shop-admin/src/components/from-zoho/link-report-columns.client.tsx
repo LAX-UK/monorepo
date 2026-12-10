@@ -20,7 +20,7 @@ import Link from "next/link";
 
 type Listing = AdminZohoLinkRow["listing"] | AdminZohoLinkedRow["listing"];
 
-/** The lax.art listing: its picture, title (opens the artwork) and "Artist · Live on lax.art". */
+/** The lax art listing: its picture, title (opens the artwork) and "Artist · Live on lax art". */
 function ListingCell({ listing }: { listing: Listing }) {
   const resolve = useStaffCatalogueImage();
   return (
@@ -28,7 +28,7 @@ function ListingCell({ listing }: { listing: Listing }) {
       href={`/artworks/${listing.artworkId}`}
       Link={Link}
       thumbnail={{ src: resolve(listing.imageUrl) }}
-      secondary={`${listing.artistName} · ${listing.published ? "Live on lax.art" : "Draft on lax.art"}`}
+      secondary={`${listing.artistName} · ${listing.published ? "Live on lax art" : "Draft on lax art"}`}
     >
       {listing.title}
     </PrimaryCell>
@@ -37,7 +37,7 @@ function ListingCell({ listing }: { listing: Listing }) {
 
 const LISTING = {
   id: "listing",
-  header: "lax.art listing",
+  header: "lax art listing",
   mobile: "title",
   cell: (row: { listing: Listing }) => <ListingCell listing={row.listing} />,
 } as const;

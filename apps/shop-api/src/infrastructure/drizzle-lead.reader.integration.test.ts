@@ -10,7 +10,7 @@ import {
 } from "../test-support/shop-integration-setup.js";
 import { createDrizzleLeadReader } from "./drizzle-lead.reader.js";
 
-describe.skipIf(!hasShopIntegrationDb)("guest leads for LAX Admin", () => {
+describe.skipIf(!hasShopIntegrationDb)("guest leads for lax admin", () => {
   let ownerPool: pg.Pool;
   let shopPool: pg.Pool;
 

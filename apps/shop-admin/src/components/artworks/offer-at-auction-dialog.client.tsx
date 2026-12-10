@@ -57,7 +57,7 @@ export type OfferAtAuctionLoaded =
   | { phase: "loading" }
   /** The check or the sale list could not be read; "Try again" loads them again. */
   | { phase: "unavailable"; message: string }
-  /** LAX Bid's address and credential are not set on this environment. */
+  /** lax bid's address and credential are not set on this environment. */
   | { phase: "not_connected" }
   | { phase: "blocked"; assessment: AdminAuctionOfferAssessment }
   | {
@@ -91,9 +91,9 @@ export type OfferAtAuctionViewProps = {
 
 const DESCRIPTION: Record<AuctionOfferTarget["kind"], (title: string) => string> = {
   artwork: (title) =>
-    `Move ${title} from lax.art to a LAX Bid sale. It starts as a draft lot with the same title, images and details.`,
+    `Move ${title} from lax art to a lax bid sale. It starts as a draft lot with the same title, images and details.`,
   register: (title) =>
-    `Offer ${title} in a LAX Bid sale. It starts as a draft lot with Zoho's title, images and details.`,
+    `Offer ${title} in a lax bid sale. It starts as a draft lot with Zoho's title, images and details.`,
 };
 
 /** A reason in words, with the link that goes with it when this person can follow it. */
@@ -164,7 +164,7 @@ export function OfferAtAuctionDialogView({
       {doneLotUrl ? (
         <StaffButton variant="secondary" icon={<ExternalLink aria-hidden />} asChild>
           <a href={doneLotUrl} target="_blank" rel="noopener noreferrer">
-            Open lot in LAX Bid
+            Open lot in lax bid
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         </StaffButton>
@@ -216,8 +216,8 @@ export function OfferAtAuctionDialogView({
           }
         >
           {done.withdrawnFromLaxArt
-            ? "The artwork is off lax.art. Finish the lot in LAX Bid and publish it there to put it on sale."
-            : "Finish the lot in LAX Bid and publish it there to put it on sale."}
+            ? "The artwork is off lax art. Finish the lot in lax bid and publish it there to put it on sale."
+            : "Finish the lot in lax bid and publish it there to put it on sale."}
         </Notice>
       ) : loaded.phase === "loading" ? (
         // biome-ignore lint/a11y/useSemanticElements: a loading placeholder, not a form output
@@ -233,7 +233,7 @@ export function OfferAtAuctionDialogView({
       ) : loaded.phase === "not_connected" ? (
         <Notice
           tone="info"
-          title="LAX Bid isn't connected to LAX Admin yet, so artworks can't be offered at auction from here."
+          title="lax bid isn't connected to lax admin yet, so artworks can't be offered at auction from here."
         />
       ) : loaded.phase === "blocked" ? (
         <Notice tone="warning" title="This artwork can't be offered at auction yet">
@@ -248,8 +248,8 @@ export function OfferAtAuctionDialogView({
           </ul>
         </Notice>
       ) : ready && ready.sales.length === 0 ? (
-        <Notice tone="info" title="No LAX Bid sale is open for new lots">
-          Create a sale in LAX Bid first, then come back.
+        <Notice tone="info" title="No lax bid sale is open for new lots">
+          Create a sale in lax bid first, then come back.
         </Notice>
       ) : ready ? (
         <form
@@ -268,13 +268,13 @@ export function OfferAtAuctionDialogView({
           />
           {formError ? <Notice tone="danger" alert title={formError} /> : null}
           {ready.assessment.onLaxArt ? (
-            <Notice tone="info" title="This takes the artwork off lax.art">
-              The lax.art listing is withdrawn once the draft lot exists. Publishing the lot in LAX
+            <Notice tone="info" title="This takes the artwork off lax art">
+              The lax art listing is withdrawn once the draft lot exists. Publishing the lot in LAX
               Bid puts it on sale there.
             </Notice>
           ) : null}
           {ready.assessment.laxArtDraft ? (
-            <Notice tone="info" title="The lax.art draft stays a draft" />
+            <Notice tone="info" title="The lax art draft stays a draft" />
           ) : null}
           {ready.assessment.draftLot ? (
             <Notice tone="info" title="This artwork already has a draft lot">
@@ -296,8 +296,8 @@ export function OfferAtAuctionDialogView({
             label="Starting price"
             description={
               zohoPrice.label
-                ? `In pounds. Zoho's price is ${zohoPrice.label}. Staff can change the starting price in LAX Bid before the lot is published.`
-                : "In pounds. Staff can change it in LAX Bid before the lot is published."
+                ? `In pounds. Zoho's price is ${zohoPrice.label}. Staff can change the starting price in lax bid before the lot is published.`
+                : "In pounds. Staff can change it in lax bid before the lot is published."
             }
             error={errors.price}
             id={OFFER_AT_AUCTION_FIELD_IDS.price}
@@ -355,12 +355,12 @@ export function OfferAtAuctionDialogView({
 }
 
 /**
- * "Offer at auction": makes a draft lot in a LAX Bid sale that has not started, from an original's
- * lax.art page or from its From Zoho record. It checks the original may move (and says why not),
+ * "Offer at auction": makes a draft lot in a lax bid sale that has not started, from an original's
+ * lax art page or from its From Zoho record. It checks the original may move (and says why not),
  * lets staff choose the sale and starting price, and reads the consignor's agreement: covered, the
  * move goes ahead; not covered, it waits for an agreement. While a work with no consignor set falls
  * back to the old checkbox, the consignor's agreement is ticked and recorded against the person
- * who confirmed it. Staff finish and publish the lot in LAX Bid.
+ * who confirmed it. Staff finish and publish the lot in lax bid.
  * If the artwork changed while the dialog was open, the refusal is checked again and the dialog
  * shows the new reason.
  */
@@ -412,7 +412,7 @@ export function OfferAtAuctionDialog({
     if (!sales || !sales.ok) {
       setLoaded({
         phase: "unavailable",
-        message: sales ? adminMutationErrorMessage(sales) : "Could not load LAX Bid sales.",
+        message: sales ? adminMutationErrorMessage(sales) : "Could not load lax bid sales.",
       });
       return;
     }

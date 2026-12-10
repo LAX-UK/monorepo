@@ -88,7 +88,7 @@ export type EditorialEditorConfig<F, D extends EditorialDetailBase> = {
   publishErrors?: (form: F) => FieldErrors;
   /** Names the item in confirmations, e.g. its title. */
   nameOf: (form: F) => string;
-  /** Where the item lives on lax.art ("lax.art/exhibitions/summer-show"), when it has an address. */
+  /** Where the item lives on lax art ("lax.art/exhibitions/summer-show"), when it has an address. */
   publicAddress?: (form: F) => string | null;
   /** Lets a form record that it now matches what is stored (for example the saved story kind). */
   afterSave?: (form: F) => F;
@@ -346,8 +346,8 @@ export function EditorialEditor<F, D extends EditorialDetailBase>({
     setSavedAt(result.data.version);
     toast.success(
       publish
-        ? `Published “${name}” on lax.art`
-        : `Unpublished “${name}”. It no longer shows on lax.art`,
+        ? `Published “${name}” on lax art`
+        : `Unpublished “${name}”. It no longer shows on lax art`,
     );
   }
 

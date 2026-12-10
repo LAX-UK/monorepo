@@ -105,7 +105,7 @@ describe("usePersonActions", () => {
       expect(mayModerateTarget(true, { ...ada, holdsLaxAdminRole: true })).toBe(true);
     });
 
-    it("keeps staff, by role, staff roles or LAX Admin role, from everyone else", () => {
+    it("keeps staff, by role, staff roles or lax admin role, from everyone else", () => {
       expect(mayModerateTarget(false, { ...ada, role: "staff" })).toBe(false);
       expect(mayModerateTarget(false, { ...ada, staffRoles: ["finance"] })).toBe(false);
       expect(mayModerateTarget(false, { ...ada, holdsLaxAdminRole: true })).toBe(false);
@@ -133,7 +133,7 @@ describe("usePersonActions", () => {
       expect(labels()).not.toContain("Unsuspend account");
     });
 
-    it("hides suspend on someone who holds only LAX Admin roles from a non-administrator", () => {
+    it("hides suspend on someone who holds only lax admin roles from a non-administrator", () => {
       const laxAdminOnly: PersonActionTarget = { ...ada, holdsLaxAdminRole: true };
       render(<Harness target={laxAdminOnly} access={{ ...FULL, canModerateStaff: false }} />);
       expect(labels()).not.toContain("Suspend account");
@@ -225,7 +225,7 @@ describe("usePersonActions", () => {
       );
       expect(screen.getByRole("button", { name: "Cancel email change" })).toHaveAttribute(
         "title",
-        "Change your own address from LAX Account",
+        "Change your own address from lax account",
       );
       unmount();
       render(<Harness target={{ ...withEmail, role: "staff" }} access={asSupport} />);

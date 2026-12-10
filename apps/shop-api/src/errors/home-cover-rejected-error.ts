@@ -9,7 +9,7 @@ const SUMMARY: Record<AdminHomeCoverIssue["reason"], string> = {
   alt_missing: "The picture needs alt text",
 };
 
-/** A cover refused as a whole; names each field at fault so LAX Admin can mark it. */
+/** A cover refused as a whole; names each field at fault so lax admin can mark it. */
 export class HomeCoverRejectedError extends ShopApiError {
   readonly issues: readonly AdminHomeCoverIssue[];
 

@@ -5,7 +5,7 @@ import { useStaffAccess } from "@auction/staff-ui";
 import { type ReactNode, useCallback, useState } from "react";
 
 /**
- * Offering an artwork on lax.art makes a lax.art artwork (`catalogue.write`) from a record in the
+ * Offering an artwork on lax art makes a lax art artwork (`catalogue.write`) from a record in the
  * register, and the people who decide on the register (`artwork_register.review`) put its
  * artworks on sale. shop-api checks both; this leaves the action out for anyone without them.
  */
@@ -15,7 +15,7 @@ export function useCanOfferOnLaxArt(): boolean {
 }
 
 /**
- * The "Offer on lax.art…" dialog for one record, opened from wherever the action sits (the record
+ * The "Offer on lax art…" dialog for one record, opened from wherever the action sits (the record
  * page, a queue row). Render `dialog` once; call `start` to open it.
  */
 export function useOfferOnLaxArt(input: { registerId: string; title: string }): {

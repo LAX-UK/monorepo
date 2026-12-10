@@ -372,7 +372,7 @@ export function OrderList({
     <>
       <ListPage<OrderRow>
         title="Orders"
-        description="Every Shop, lax.art and gallery order, newest first. Open one to refund, update fulfilment or send it to production."
+        description="Every Shop, lax art and gallery order, newest first. Open one to refund, update fulfilment or send it to production."
         {...(summary
           ? {
               metrics: {

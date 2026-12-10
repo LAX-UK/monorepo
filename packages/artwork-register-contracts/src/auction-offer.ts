@@ -6,11 +6,11 @@ import type { OfferState } from "./offer-state.js";
 import { isReservedInZoho, isSoldInZoho } from "./sold-in-gallery.js";
 
 /**
- * What lax.art holds about the artwork when a lax.art listing is linked to its register record. A
- * record with no listing passes `null`: offering it at auction then never touches lax.art.
+ * What lax art holds about the artwork when a lax art listing is linked to its register record. A
+ * record with no listing passes `null`: offering it at auction then never touches lax art.
  */
 export type AuctionOfferListing = {
-  /** Published and not archived: buyers can see it on lax.art now. */
+  /** Published and not archived: buyers can see it on lax art now. */
   live: boolean;
   /** The listing is marked sold in the Shop catalogue. */
   markedSold: boolean;
@@ -26,7 +26,7 @@ const PLACE_REASON: Partial<Record<OfferState, LockReason>> = {
 /**
  * Why an original cannot be offered at auction now, most important first, each in the words and
  * with the link of the lock. Empty means it can go. An original that is held, withdrawn or live on
- * lax.art through a linked listing may be offered (the listing is taken down as part of the move);
+ * lax art through a linked listing may be offered (the listing is taken down as part of the move);
  * anything else is refused. Zoho's Reserved is listed beside the place that holds the artwork,
  * because staff need both to act. Prints are sold in runs and never take this path. A Bid item
  * (kind object) is offered like an original, once its restricted material is None or cleared.
@@ -50,7 +50,7 @@ export function auctionOfferBlockers(
 
   const place = PLACE_REASON[state];
   if (place) add(lockMessage(place));
-  // Live on lax.art with no linked listing to take down: staff must act on lax.art first.
+  // Live on lax art with no linked listing to take down: staff must act on lax art first.
   if (state === "lax_art" && !listing?.live) add(lockMessage("live_on_lax_art"));
 
   if (isReservedInZoho(entry.catalogueStatus)) add(lockMessage("reserved_in_zoho"));

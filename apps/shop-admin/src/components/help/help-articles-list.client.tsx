@@ -47,7 +47,7 @@ const subjectOf = (row: HelpArticleListRow): HelpSubject => ({
 /**
  * Help centre questions on the staff list template: a view for all, published and draft
  * questions with counts, a search of questions and answers, a category filter by name and a
- * row that opens the question's editor. The order is the one lax.art shows, so there
+ * row that opens the question's editor. The order is the one lax art shows, so there
  * is no sort; Move up and Move down appear when the list is one whole category. The list is
  * unpaged: the API returns every question up to a fixed limit.
  */
@@ -59,7 +59,7 @@ export function HelpArticlesList({
   loadFailed = false,
 }: {
   state: HelpArticlesState;
-  /** The questions of the current view, in lax.art order. */
+  /** The questions of the current view, in lax art order. */
   rows: HelpArticleListRow[];
   /** Questions per status under the search and category, for the view tabs. */
   counts: Record<string, number>;
@@ -218,7 +218,7 @@ export function HelpArticlesList({
     <>
       <ListPage<HelpArticleListRow>
         title="Help centre"
-        description="Questions and answers shown on lax.art, in the order readers see them."
+        description="Questions and answers shown on lax art, in the order readers see them."
         editRequires="editorial.write"
         Link={list.Link}
         listKey="lax-admin.help-articles"

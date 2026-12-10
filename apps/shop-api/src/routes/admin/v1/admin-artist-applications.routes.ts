@@ -47,7 +47,7 @@ function staffCommand(request: FastifyRequest, expectedVersion: number) {
 }
 
 /**
- * The applications queue and its record in LAX Admin. Every route needs
+ * The applications queue and its record in lax admin. Every route needs
  * `artist_application.review` (admins and catalogue editors); every change is audited by the
  * review service.
  */

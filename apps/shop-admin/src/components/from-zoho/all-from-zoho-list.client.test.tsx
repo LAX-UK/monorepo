@@ -61,7 +61,7 @@ const EDITOR = ["artwork_register.read", "artwork_register.review", "catalogue.w
 
 const CHIPS = {
   not_offered: { label: "Not offered", tone: "neutral", marker: "hollow" },
-  draft_lax_art: { label: "Draft on lax.art", tone: "info", marker: "hollow" },
+  draft_lax_art: { label: "Draft on lax art", tone: "info", marker: "hollow" },
   sold: { label: "Sold", tone: "neutral", marker: "check" },
 } as const;
 
@@ -90,7 +90,7 @@ function item(
 
 const PLACES = [
   { value: "not_offered", label: "Not offered", count: 1 },
-  { value: "draft_lax_art", label: "Draft on lax.art", count: 1 },
+  { value: "draft_lax_art", label: "Draft on lax art", count: 1 },
   { value: "sold", label: "Sold", count: 1 },
 ] as const;
 
@@ -191,7 +191,7 @@ describe("AllFromZohoList", () => {
       "page",
     );
     expect(rowOf("Work 1").getByText("Not offered")).toBeInTheDocument();
-    expect(rowOf("Work 2").getByText("Draft on lax.art")).toBeInTheDocument();
+    expect(rowOf("Work 2").getByText("Draft on lax art")).toBeInTheDocument();
     expect(rowOf("Work 3").getByText("Sold")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Where it is" })).toBeInTheDocument();
   });
@@ -202,13 +202,13 @@ describe("AllFromZohoList", () => {
     );
     const free = rowOf("Work 1");
     expect(free.getByRole("menuitem", { name: "Open" })).toBeInTheDocument();
-    expect(free.getByRole("menuitem", { name: "Offer on lax.art…" })).toBeInTheDocument();
+    expect(free.getByRole("menuitem", { name: "Offer on lax art…" })).toBeInTheDocument();
     expect(free.getByRole("menuitem", { name: "Open in Zoho" })).toBeInTheDocument();
     expect(free.getByRole("menuitem", { name: "Copy stock code" })).toBeInTheDocument();
     for (const title of ["Work 2", "Work 3"]) {
       const row = rowOf(title);
       expect(row.getByRole("menuitem", { name: "Open" })).toBeInTheDocument();
-      expect(row.queryByRole("menuitem", { name: "Offer on lax.art…" })).toBeNull();
+      expect(row.queryByRole("menuitem", { name: "Offer on lax art…" })).toBeNull();
       expect(row.queryByRole("menuitem", { name: "Offer at auction…" })).toBeNull();
     }
   });

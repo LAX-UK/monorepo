@@ -369,7 +369,7 @@ describe("artwork editor", () => {
       ).toBeInTheDocument();
       expect(
         within(summary).getByRole("link", {
-          name: "Buyer prints need an original on lax.art. Link the original or set buyers to 0",
+          name: "Buyer prints need an original on lax art. Link the original or set buyers to 0",
         }),
       ).toBeInTheDocument();
       expect(
@@ -877,7 +877,7 @@ describe("artwork editor", () => {
   });
 });
 
-describe("a lax.art original made from a Zoho record", () => {
+describe("a lax art original made from a Zoho record", () => {
   const linked: AdminArtworkDetail = {
     ...detail,
     run: null,
@@ -898,7 +898,7 @@ describe("a lax.art original made from a Zoho record", () => {
       zohoStatus: "Available",
       whereItIs: {
         key: "draft_lax_art",
-        chip: { label: "Draft on lax.art", tone: "info", marker: "hollow" },
+        chip: { label: "Draft on lax art", tone: "info", marker: "hollow" },
         from: null,
         since: null,
         bidLot: null,
@@ -932,7 +932,7 @@ describe("a lax.art original made from a Zoho record", () => {
   it("shows where it is in the rail, with the record behind it", () => {
     renderEditor({ detail: linked });
     const rail = screen.getByRole("complementary", { name: "Where it is" });
-    expect(within(rail).getAllByText("Draft on lax.art").length).toBeGreaterThan(0);
+    expect(within(rail).getAllByText("Draft on lax art").length).toBeGreaterThan(0);
     expect(within(rail).getByText("LAX-ORI-AR-TM-26-0004")).toBeInTheDocument();
     expect(within(rail).getByRole("link", { name: "From Zoho record" })).toHaveAttribute(
       "href",
@@ -1006,7 +1006,7 @@ describe("a lax.art original made from a Zoho record", () => {
   });
 });
 
-describe("an original on lax.art that is not linked to Zoho", () => {
+describe("an original on lax art that is not linked to Zoho", () => {
   const original: AdminArtworkDetail = {
     ...detail,
     run: null,
@@ -1045,7 +1045,7 @@ describe("an original on lax.art that is not linked to Zoho", () => {
     expect(screen.getByText("Not linked to Zoho")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Link to Zoho record…" }));
     expect(
-      await screen.findByText("Harbour at Dusk · Ada Artist · Draft on lax.art"),
+      await screen.findByText("Harbour at Dusk · Ada Artist · Draft on lax art"),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Search Zoho records")).toBeInTheDocument();
   });
@@ -1065,14 +1065,14 @@ describe("an original on lax.art that is not linked to Zoho", () => {
   it("shows the Where it is panel for a draft, saying the lock does not cover it", async () => {
     await withAccess(["catalogue.write", "artwork_register.review"], {});
     const panel = screen.getByRole("region", { name: "Where it is" });
-    expect(within(panel).getByText("Draft on lax.art", { selector: "strong" })).toBeInTheDocument();
+    expect(within(panel).getByText("Draft on lax art", { selector: "strong" })).toBeInTheDocument();
     expect(
       within(panel).getByText("Not linked to Zoho, so the one-place lock doesn't cover it."),
     ).toBeInTheDocument();
     expect(within(panel).queryByRole("button", { name: /Link to Zoho record/ })).toBeNull();
   });
 
-  it("shows a live original as On lax.art since it was published", async () => {
+  it("shows a live original as On lax art since it was published", async () => {
     const { StaffAccessProvider } = await import("@auction/staff-ui");
     const { laxStaffAccess } = await import("@/server/domain/lax-staff-access");
     render(
@@ -1085,8 +1085,8 @@ describe("an original on lax.art that is not linked to Zoho", () => {
       </StaffAccessProvider>,
     );
     const panel = screen.getByRole("region", { name: "Where it is" });
-    expect(within(panel).getByText("On lax.art")).toBeInTheDocument();
-    expect(panel).toHaveTextContent("Live on lax.art since");
+    expect(within(panel).getByText("On lax art")).toBeInTheDocument();
+    expect(panel).toHaveTextContent("Live on lax art since");
   });
 
   it("says it too to someone who can only view, with no way to link", async () => {
@@ -1114,7 +1114,7 @@ describe("New artwork > Original", () => {
     fireEvent.click(document.getElementById("artwork-kind-original") as HTMLElement);
     expect(screen.getByText("Originals come from Zoho")).toBeInTheDocument();
     expect(
-      screen.getByText("Find it in From Zoho and choose Offer on lax.art."),
+      screen.getByText("Find it in From Zoho and choose Offer on lax art."),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open From Zoho" })).toHaveAttribute(
       "href",

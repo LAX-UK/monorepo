@@ -25,15 +25,15 @@ const ERRORS = {
   409: ShopApiErrorBodySchema,
 } as const;
 
-/** What making the lax.art draft needs (`POST .../lax-art-offer`). */
+/** What making the lax art draft needs (`POST .../lax-art-offer`). */
 const LAX_ART_MOVE = [
   "catalogue.write",
   "artwork_register.review",
 ] as const satisfies readonly ShopStaffCapability[];
 
 /**
- * "Offer on lax.art" for a From Zoho record. Checking needs `artwork_register.read`. Making the
- * draft needs both `catalogue.write` (it creates a lax.art artwork) and `artwork_register.review`
+ * "Offer on lax art" for a From Zoho record. Checking needs `artwork_register.read`. Making the
+ * draft needs both `catalogue.write` (it creates a lax art artwork) and `artwork_register.review`
  * (the people who decide on the register are the ones who put its artworks on sale).
  */
 export async function registerAdminOfferOnLaxArtRoutes(

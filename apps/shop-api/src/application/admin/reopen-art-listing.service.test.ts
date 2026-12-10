@@ -43,7 +43,7 @@ describe("ReopenArtListingService", () => {
     expect(restoreListing).not.toHaveBeenCalled();
   });
 
-  it("says so when lax.art has no record of the artwork, or only an edition", async () => {
+  it("says so when lax art has no record of the artwork, or only an edition", async () => {
     expect(await setup(null).service.reopen(request)).toMatchObject({
       ok: false,
       status: 409,

@@ -172,10 +172,10 @@ describe("a Reserved gallery sale (review finding 7)", () => {
 describe("galleryPriceDescription (review finding 8)", () => {
   it("names the listing price, and warns when the amount typed differs from it", () => {
     expect(galleryPriceDescription(undefined, null)).toBe(
-      "In pounds, VAT included, as on LAX Shop.",
+      "In pounds, VAT included, as on lax shop.",
     );
     expect(galleryPriceDescription(45_000, 45_000)).toBe(
-      "In pounds, VAT included, as on LAX Shop. Listing price £450.00.",
+      "In pounds, VAT included, as on lax shop. Listing price £450.00.",
     );
     expect(galleryPriceDescription(45_000, 4_500)).toBe(
       "Differs from the listing price of £450.00. Check it: the invoice and VAT follow this amount.",

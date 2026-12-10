@@ -108,7 +108,7 @@ describe("account email alert routes", () => {
     await app.close();
   });
 
-  it("accepts LAX Account's narrow alert scopes, each for its own method only", async () => {
+  it("accepts lax account's narrow alert scopes, each for its own method only", async () => {
     const { app } = await buildApp();
     verified.scope = "lax.alerts.read";
     const read = await app.inject({

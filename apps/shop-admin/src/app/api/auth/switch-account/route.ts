@@ -9,7 +9,7 @@ import {
 } from "../../../../lib/session-cookie";
 import { getShopAdminContainer } from "../../../../server/container";
 
-/** Clears local staff session and starts a fresh IdP login (switch LAX account). */
+/** Clears local staff session and starts a fresh IdP login (switch lax account). */
 export async function POST(request: Request): Promise<Response> {
   const container = getShopAdminContainer();
   if (request.headers.get("origin") !== container.config.publicOrigin) {

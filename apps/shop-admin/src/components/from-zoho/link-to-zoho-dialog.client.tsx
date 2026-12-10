@@ -124,9 +124,9 @@ function RecordOption({
 export type LinkToZohoViewProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** "Harbour at dusk · Ben Ilsley · Live on lax.art". */
+  /** "Harbour at dusk · Ben Ilsley · Live on lax art". */
   subtitle: string;
-  /** Whether the lax.art listing is live; says what linking does with its place. */
+  /** Whether the lax art listing is live; says what linking does with its place. */
   published: boolean | null;
   query: string;
   onQueryChange: (query: string) => void;
@@ -143,7 +143,7 @@ export type LinkToZohoViewProps = {
 };
 
 /**
- * Link one lax.art artwork to its Zoho record: the records worth choosing from (the report's
+ * Link one lax art artwork to its Zoho record: the records worth choosing from (the report's
  * suggestions, or what a search finds), a record already linked to another listing shown and
  * unavailable, and what the chosen record would change before anything is linked.
  */

@@ -1,7 +1,7 @@
 import type { StaffTheme } from "./types.js";
 
 /**
- * Theme for a staff app that has no theme system of its own (LAX Admin). The server reads the
+ * Theme for a staff app that has no theme system of its own (lax admin). The server reads the
  * cookie and renders `<html>` with the right class, so the first paint is already in the chosen
  * scheme. "system" follows the operating system through `color-scheme` (see theme.css).
  */

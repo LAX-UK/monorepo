@@ -51,8 +51,8 @@ const SEARCH_LIMIT = 20;
 
 const WHERE_IT_IS: Record<string, string> = {
   held: "Not offered",
-  lax_art: "On lax.art",
-  bid_sale: "In a LAX Bid sale",
+  lax_art: "On lax art",
+  bid_sale: "In a lax bid sale",
   private_sale: "In a private sale",
   sold: "Sold",
   withdrawn: "Withdrawn",
@@ -104,7 +104,7 @@ function presentListing(listing: UnlinkedListing, imageUrl: ImageUrl): AdminZoho
 }
 
 /**
- * The "Link lax.art" report and the links it leads to. Matching is read-only and never links;
+ * The "Link lax art" report and the links it leads to. Matching is read-only and never links;
  * linking happens only when staff confirm, and the register's lock decides whether it may.
  */
 export class ZohoLinkService {

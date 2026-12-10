@@ -2,7 +2,7 @@ import type { StatusBadgeTone } from "@auction/ui/lax";
 
 /**
  * The tone each shared state takes in both staff tools, so one state never shows two colours
- * (CRF-7). Payment, refund and publishing states mean the same thing in Bid admin and LAX Admin,
+ * (CRF-7). Payment, refund and publishing states mean the same thing in Bid admin and lax admin,
  * so their tones live here and each app's status map reads them; labels stay with the app.
  *
  * - Something done well is `success`; waiting on someone is `warning`; a failure is `danger`.

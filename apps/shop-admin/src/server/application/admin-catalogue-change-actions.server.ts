@@ -8,7 +8,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COPIES: readonly AdminCatalogueCopy[] = ["lax_art", "bid_lot"];
 
 /**
- * "Update from Zoho" for a draft lax.art listing or a draft Bid lot. shop-api decides whether the
+ * "Update from Zoho" for a draft lax art listing or a draft Bid lot. shop-api decides whether the
  * copy may change (a published listing and a lot in a live or upcoming sale never do) and answers
  * with a reason when it may not. Repeating it is harmless.
  */

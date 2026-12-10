@@ -16,7 +16,7 @@ import type {
 import { requireShopStaffCapability } from "../../../plugins/shop-admin-auth.js";
 
 /**
- * The release alert list in LAX Admin: how many people are on it, and what each published release
+ * The release alert list in lax admin: how many people are on it, and what each published release
  * sent. Reading either needs `lead.read`, like leads. Both are counts; no subscriber is named.
  */
 export async function registerAdminReleaseAlertRoutes(

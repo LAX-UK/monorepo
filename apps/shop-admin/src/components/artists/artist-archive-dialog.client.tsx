@@ -16,13 +16,13 @@ export type ArtistArchiveTarget = {
 
 function archiveDescription(target: ArtistArchiveTarget): string {
   if (target.archived) {
-    return "They return to the artist directories on LAX Shop and lax.art, and their artworks can be published again.";
+    return "They return to the artist directories on lax shop and lax art, and their artworks can be published again.";
   }
   const live = target.liveArtworkCount ?? 0;
   if (live > 0) {
     return `${live === 1 ? "One of their artworks is" : `${live} of their artworks are`} live. Unpublish or archive ${live === 1 ? "it" : "them"} first; archiving is refused until then.`;
   }
-  return "They leave the artist directories on LAX Shop and lax.art. Their artworks, editions and sales stay on record, and you can restore them later. An artist with live artworks cannot be archived.";
+  return "They leave the artist directories on lax shop and lax art. Their artworks, editions and sales stay on record, and you can restore them later. An artist with live artworks cannot be archived.";
 }
 
 /**

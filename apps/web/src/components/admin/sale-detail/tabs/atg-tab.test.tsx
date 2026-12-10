@@ -200,7 +200,7 @@ describe("SaleAtgTab", () => {
   it("keeps a refused action in the dialog instead of toasting it", async () => {
     adminAtgSaleActionResultAction.mockResolvedValue({
       ok: false,
-      error: "This sale is published on lax.bid.",
+      error: "This sale is published on lax bid.",
     });
     renderWithViewer(
       <SaleAtgTab
@@ -215,7 +215,7 @@ describe("SaleAtgTab", () => {
 
     await runAction("Push to ATG", "Push to ATG");
 
-    expect(await screen.findByText("This sale is published on lax.bid.")).toBeInTheDocument();
+    expect(await screen.findByText("This sale is published on lax bid.")).toBeInTheDocument();
     expect(screen.getByText("That did not go through")).toBeInTheDocument();
   });
 
@@ -238,7 +238,7 @@ describe("SaleAtgTab", () => {
     );
   });
 
-  it("disables ATG actions when lax.bid owns the sale", () => {
+  it("disables ATG actions when lax bid owns the sale", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
@@ -249,7 +249,7 @@ describe("SaleAtgTab", () => {
         canManage
       />,
     );
-    expect(screen.getByText("Published on lax.bid")).toBeInTheDocument();
+    expect(screen.getByText("Published on lax bid")).toBeInTheDocument();
     expectBlocked("Push to ATG");
     expectBlocked("Publish on ATG");
   });

@@ -423,7 +423,7 @@ describe("useLotActions", () => {
     expect(action).toHaveAttribute("title", "Sold on ATG: follow the ATG settlement runbook");
   });
 
-  describe("return to lax.art", () => {
+  describe("return to lax art", () => {
     const linked = {
       title: "Blue Interior",
       stockCode: "LAX-ORI-PH-GAC-26-0001",
@@ -433,7 +433,7 @@ describe("useLotActions", () => {
 
     it("is offered only for a lot linked to the artwork register", () => {
       render(<Harness target={{ ...lot, status: "ended" }} />);
-      expect(screen.queryByRole("button", { name: "Return to lax.art…" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Return to lax art…" })).not.toBeInTheDocument();
     });
 
     it("is left out for a role that cannot manage the auction", () => {
@@ -443,7 +443,7 @@ describe("useLotActions", () => {
           access={{ canManageCatalog: true, canManageAuction: false, canDecideWithdrawals: false }}
         />,
       );
-      expect(screen.queryByRole("button", { name: "Return to lax.art…" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Return to lax art…" })).not.toBeInTheDocument();
     });
 
     it("is disabled with the reason when the lot cannot go back", () => {
@@ -460,7 +460,7 @@ describe("useLotActions", () => {
           }}
         />,
       );
-      const button = screen.getByRole("button", { name: "Return to lax.art…" });
+      const button = screen.getByRole("button", { name: "Return to lax art…" });
       expect(button).toBeDisabled();
       expect(button).toHaveAttribute("title", "This lot is still in a sale.");
     });
@@ -468,37 +468,37 @@ describe("useLotActions", () => {
     it("asks first, then reopens the listing and says so", async () => {
       returnToLaxArtAction.mockResolvedValue({ ok: true, data: { laxArtListing: true } });
       render(<Harness target={{ ...lot, status: "ended", laxArtReturn: linked }} />);
-      fireEvent.click(screen.getByRole("button", { name: "Return to lax.art…" }));
-      expect(screen.getByText(/nothing goes live until you publish it in LAX Admin/)).toBeVisible();
-      fireEvent.click(screen.getByRole("button", { name: "Return to lax.art" }));
+      fireEvent.click(screen.getByRole("button", { name: "Return to lax art…" }));
+      expect(screen.getByText(/nothing goes live until you publish it in lax admin/)).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Return to lax art" }));
       await waitFor(() => expect(returnToLaxArtAction).toHaveBeenCalledWith("lot_1"));
       await waitFor(() =>
-        expect(notifySuccess).toHaveBeenCalledWith("Blue Interior is back on lax.art as a draft"),
+        expect(notifySuccess).toHaveBeenCalledWith("Blue Interior is back on lax art as a draft"),
       );
     });
 
     it("does not promise a reopened listing in the confirm text", () => {
       render(<Harness target={{ ...lot, status: "ended", laxArtReturn: linked }} />);
-      fireEvent.click(screen.getByRole("button", { name: "Return to lax.art…" }));
+      fireEvent.click(screen.getByRole("button", { name: "Return to lax art…" }));
       expect(
         screen.getByText(/If it was never listed there, only the LAX register is updated/),
       ).toBeVisible();
     });
 
-    it("says the artwork was never listed, with the hint, when there is no lax.art listing", async () => {
+    it("says the artwork was never listed, with the hint, when there is no lax art listing", async () => {
       returnToLaxArtAction.mockResolvedValue({
         ok: true,
-        data: { laxArtListing: false, hint: "Create it from the Zoho record in LAX Admin first." },
+        data: { laxArtListing: false, hint: "Create it from the Zoho record in lax admin first." },
       });
       render(<Harness target={{ ...lot, status: "ended", laxArtReturn: linked }} />);
-      fireEvent.click(screen.getByRole("button", { name: "Return to lax.art…" }));
-      fireEvent.click(screen.getByRole("button", { name: "Return to lax.art" }));
+      fireEvent.click(screen.getByRole("button", { name: "Return to lax art…" }));
+      fireEvent.click(screen.getByRole("button", { name: "Return to lax art" }));
       await waitFor(() =>
         expect(notifySuccess).toHaveBeenCalledWith("Blue Interior is back in the LAX register"),
       );
       expect(notifySuccess).not.toHaveBeenCalledWith(expect.stringContaining('draft"'));
       expect(notifySuccessDescription).toHaveBeenCalledWith(
-        "Create it from the Zoho record in LAX Admin first.",
+        "Create it from the Zoho record in lax admin first.",
       );
     });
 
@@ -508,8 +508,8 @@ describe("useLotActions", () => {
         error: "The other product could not be reached (network). Try again in a moment.",
       });
       render(<Harness target={{ ...lot, status: "ended", laxArtReturn: linked }} />);
-      fireEvent.click(screen.getByRole("button", { name: "Return to lax.art…" }));
-      fireEvent.click(screen.getByRole("button", { name: "Return to lax.art" }));
+      fireEvent.click(screen.getByRole("button", { name: "Return to lax art…" }));
+      fireEvent.click(screen.getByRole("button", { name: "Return to lax art" }));
       expect(await screen.findByText(/Try again in a moment/)).toBeInTheDocument();
       expect(notifySuccess).not.toHaveBeenCalled();
     });

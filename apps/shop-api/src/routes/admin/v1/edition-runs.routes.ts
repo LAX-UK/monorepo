@@ -76,7 +76,7 @@ function artworkId(request: FastifyRequest): string {
 }
 
 /**
- * Runs of prints in LAX Admin: change a draft's run, record and confirm its edition facts,
+ * Runs of prints in lax admin: change a draft's run, record and confirm its edition facts,
  * correct them after a sale (shop admins), add open edition stock, and create proof and
  * companion listings. Thin: each route checks access and hands one command to its use case.
  */

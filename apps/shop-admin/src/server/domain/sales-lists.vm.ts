@@ -16,7 +16,7 @@ import { type LaxStatusDomain, staffStatusLabel } from "./staff-status";
 import { type WorkListView, defineWorkList, statusViews } from "./work-list.vm";
 
 /*
- * The sales and operations lists in LAX Admin: each one's views, filters, sorts and the param
+ * The sales and operations lists in lax admin: each one's views, filters, sorts and the param
  * that opens a record in its panel. The first sort key of each is the API's default.
  */
 

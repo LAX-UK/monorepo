@@ -11,7 +11,7 @@ import {
 } from "./zoho-register.vm";
 
 /*
- * The Link lax.art report as a list: which part of the report is shown, the filters and order in
+ * The Link lax art report as a list: which part of the report is shown, the filters and order in
  * the URL, and the page of rows. The report is read whole (a few hundred rows at most), so this
  * narrows and pages it in memory; the URL stays the state, as on every other list.
  */
@@ -42,7 +42,7 @@ export const LINK_RULE_FILTER_OPTIONS: ReadonlyArray<{ value: ZohoLinkRule; labe
 ];
 
 export const LINK_ON_FILTER_OPTIONS = [
-  { value: "live", label: "Live on lax.art" },
+  { value: "live", label: "Live on lax art" },
   { value: "draft", label: "Draft" },
 ] as const;
 

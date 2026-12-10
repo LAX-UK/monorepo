@@ -1,6 +1,6 @@
 import { SHOP_STAFF_ROLES, type ShopStaffRole } from "@auction/shop-domain";
 
-/** LAX Admin's role names as staff read them; the same names Bid admin uses for these roles. */
+/** lax admin's role names as staff read them; the same names Bid admin uses for these roles. */
 const ROLE_LABELS: Record<ShopStaffRole, string> = {
   shop_admin: "Administrator",
   account_manager: "Account manager",

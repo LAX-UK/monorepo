@@ -9,7 +9,7 @@ import { EmptyState, KeyValueList, Section } from "@auction/staff-ui";
 import type { StaffRoles } from "@auction/types";
 
 /**
- * What a person's roles let them do in LAX Bid, added together and grouped by area, from the
+ * What a person's roles let them do in lax bid, added together and grouped by area, from the
  * current policy matrix.
  */
 export function AdminUserCapabilitiesPanel({ staffRoles }: { staffRoles: StaffRoles }) {

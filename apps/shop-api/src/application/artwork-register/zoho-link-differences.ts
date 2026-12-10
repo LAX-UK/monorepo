@@ -5,7 +5,7 @@ import type {
   AdminZohoLinkField,
 } from "@auction/shop-contracts";
 
-/** The facts of the lax.art original that a link can change. */
+/** The facts of the lax art original that a link can change. */
 export type LinkListingFacts = {
   title: string;
   artistId: string;
@@ -19,7 +19,7 @@ export type LinkListingFacts = {
   imageKeys: readonly string[];
 };
 
-/** The lax.art artist that carries the register record's Zoho artist code, if any. */
+/** The lax art artist that carries the register record's Zoho artist code, if any. */
 export type ArtistForCode = { artistId: string; displayName: string; archived: boolean } | null;
 
 /** What linking writes to the listing. Only fields that differ are present. The web address never is. */
@@ -30,7 +30,7 @@ export type LinkUpdate = {
   yearCreated?: number | null;
   /** Zoho's images, replacing the listing's. */
   images?: string[];
-  /** The artist moves to the lax.art artist that carries Zoho's artist code. */
+  /** The artist moves to the lax art artist that carries Zoho's artist code. */
   artistId?: string;
   /** The listing's own artist has no Zoho code yet and takes Zoho's. */
   claimArtistCode?: string;
@@ -86,8 +86,8 @@ function comparisonOf(
 }
 
 /**
- * What linking this lax.art original to this register record would change. Zoho is master: where
- * the two disagree, Zoho's value replaces lax.art's, including a value Zoho leaves empty (the
+ * What linking this lax art original to this register record would change. Zoho is master: where
+ * the two disagree, Zoho's value replaces lax art's, including a value Zoho leaves empty (the
  * nightly sync of linked listings does the same, so the link does not promise more than it keeps).
  * The artist follows Zoho's artist code. Pure: the same inputs give the same plan.
  */
@@ -133,12 +133,12 @@ export function planLink(
         update.artistId = artistForCode.artistId;
       }
     } else if (artistForCode?.archived) {
-      artistRefusal = `The lax.art artist for Zoho artist code ${entry.artist.code} (${artistForCode.displayName}) is archived. Restore the artist first.`;
+      artistRefusal = `The lax art artist for Zoho artist code ${entry.artist.code} (${artistForCode.displayName}) is archived. Restore the artist first.`;
     } else if (listingCode === null && sameName(listing.artistName, entry.artist.name)) {
       // The same person, whose artist record just has not been given Zoho's code yet.
       update.claimArtistCode = entry.artist.code;
     } else {
-      artistRefusal = `No lax.art artist has Zoho artist code ${entry.artist.code} (${entry.artist.name}), and this artwork's artist is ${listing.artistName}. Add the code to the right artist first.`;
+      artistRefusal = `No lax art artist has Zoho artist code ${entry.artist.code} (${entry.artist.name}), and this artwork's artist is ${listing.artistName}. Add the code to the right artist first.`;
     }
   }
 

@@ -1,6 +1,6 @@
 /**
  * The one-off migration that makes Zoho the print catalogue master (design
- * zoho-catalogue-master, sections 4.1 to 4.3). It matches each LAX Shop print run (main or
+ * zoho-catalogue-master, sections 4.1 to 4.3). It matches each lax shop print run (main or
  * companion listing) with its `Print_Products` record, puts it in one class, and works out the
  * Zoho writes `--apply` makes for it. Pure: the worker reads LAX and Zoho, and writes.
  *
@@ -87,7 +87,7 @@ export type MigrationBlock = (typeof MIGRATION_BLOCKS)[number];
  */
 export const MIGRATION_BLOCK_ACTIONS: Readonly<Record<MigrationBlock, string>> = {
   several_main_runs:
-    "Keep one main run on the original in LAX Admin; make the others companions or end them",
+    "Keep one main run on the original in lax admin; make the others companions or end them",
   original_not_in_register: "Add the original to the artwork register",
   stock_code_unusable: "Correct the original's stock code in the artwork register",
   edition_not_recorded: "Record the run's edition (numbered plan or open ratio) on the LAX listing",
@@ -124,7 +124,7 @@ export type ZohoWrite = Record<string, ZohoWriteValue>;
 
 /** What LAX holds for a run, in Zoho's terms: codes, counts and pence. */
 export type MigrationLaxRun = {
-  /** The run's LAX Shop listing (`shop_artwork.id`). */
+  /** The run's lax shop listing (`shop_artwork.id`). */
   artworkId: string;
   title: string;
   role: RunRole;

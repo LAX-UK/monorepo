@@ -224,7 +224,7 @@ describe.skipIf(!hasShopIntegrationDb)("guest checkout persistence", () => {
     await db
       .insert(shopGeneralEnquiry)
       .values({ topic: "art_advisory", message: "My flat is in Hackney.", contactEmail: email });
-    // Email-only alert sign-ups for the same address (Shop and lax.art),.
+    // Email-only alert sign-ups for the same address (Shop and lax art),.
     await db.insert(shopAlertSubscriber).values(
       (["shop", "art"] as const).map((product) => ({
         product,

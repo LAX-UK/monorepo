@@ -275,7 +275,7 @@ export function ArtistApplicationRecord({
                     ),
                     ...(detail.applicant.email ? { copyValue: detail.applicant.email } : {}),
                   },
-                  { label: "Account", value: "LAX Account member" },
+                  { label: "Account", value: "lax account member" },
                 ]}
               />
             </Section>

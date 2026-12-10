@@ -110,8 +110,8 @@ describe("HomeFeatureList", () => {
     );
     const list = "Featured artists";
     const first = within(statusOf(list, "Artist 1"));
-    expect(first.getByText("On lax.art")).toBeInTheDocument();
-    expect(first.getByText("On LAX Shop")).toBeInTheDocument();
+    expect(first.getByText("On lax art")).toBeInTheDocument();
+    expect(first.getByText("On lax shop")).toBeInTheDocument();
     expect(
       within(statusOf(list, "Artist 2")).getByText("Not on Shop: no editions on sale"),
     ).toBeInTheDocument();

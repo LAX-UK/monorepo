@@ -15,7 +15,7 @@ const artwork = (id: string, kind: AlertArtwork["kind"], title: string): AlertAr
   published: true,
 });
 
-/** The engine as shop-api wires it, in memory: one person on both LAX Shop and lax.art. */
+/** The engine as shop-api wires it, in memory: one person on both lax shop and lax art. */
 async function setup() {
   const h = createEngineHarness(new Date("2026-11-04T07:00:00Z"));
   h.accounts.set("sub-1", { email: "collector@example.com", verified: true });
@@ -62,7 +62,7 @@ async function setup() {
   return h;
 }
 
-describe("daily digests for LAX Shop and lax.art", () => {
+describe("daily digests for lax shop and lax art", () => {
   it("sends each product its own digest, one a day, and none before 08:00 London", async () => {
     const h = await setup();
     await h.digestRun("shop").run("on");

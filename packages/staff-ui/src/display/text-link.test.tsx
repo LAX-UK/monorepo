@@ -13,10 +13,10 @@ describe("TextLink", () => {
   it("opens another site in a new tab and says so", () => {
     render(
       <TextLink href="https://lax.art/artworks/night-garden" external>
-        View on lax.art
+        View on lax art
       </TextLink>,
     );
-    const link = screen.getByRole("link", { name: "View on lax.art (opens in a new tab)" });
+    const link = screen.getByRole("link", { name: "View on lax art (opens in a new tab)" });
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(link.querySelector("svg")).not.toBeNull();

@@ -20,7 +20,7 @@ export function SellingPlatformBadge({
   syncError = false,
 }: {
   badge: AtgSellingBadge;
-  /** The sale's ATG tab, for staff who may open it. lax.bid badges never link. */
+  /** The sale's ATG tab, for staff who may open it. lax bid badges never link. */
   atgHref?: string | null;
   syncError?: boolean;
 }) {

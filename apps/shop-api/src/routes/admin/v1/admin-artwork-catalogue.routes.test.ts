@@ -822,12 +822,12 @@ describe("the freeze on creating print runs while Zoho is the print catalogue ma
   });
 });
 
-describe("lax.art refresh after catalogue writes", () => {
+describe("lax art refresh after catalogue writes", () => {
   function invalidator(fails = false) {
     return {
       invalidateEditorial: vi.fn(async () => {}),
       invalidateCatalogue: vi.fn(async () => {
-        if (fails) throw new Error("lax.art unreachable");
+        if (fails) throw new Error("lax art unreachable");
       }),
     };
   }
@@ -836,7 +836,7 @@ describe("lax.art refresh after catalogue writes", () => {
     ["publish", "POST", `/admin/v1/artworks/${ARTWORK}/publish`],
     ["unpublish", "POST", `/admin/v1/artworks/${ARTWORK}/unpublish`],
     ["archive", "POST", `/admin/v1/artworks/${ARTWORK}/archive`],
-  ] as const)("refreshes artworks after a %s that changed lax.art", async (_name, method, url) => {
+  ] as const)("refreshes artworks after a %s that changed lax art", async (_name, method, url) => {
     const artCache = invalidator();
     const setVisibility = vi.fn(async () => ({
       version: VERSION,
@@ -851,7 +851,7 @@ describe("lax.art refresh after catalogue writes", () => {
     await app.close();
   });
 
-  it("refreshes after an update and a bulk change that touched lax.art", async () => {
+  it("refreshes after an update and a bulk change that touched lax art", async () => {
     const artCache = invalidator();
     const app = await buildApp("shop_admin", {
       artCache,
@@ -889,7 +889,7 @@ describe("lax.art refresh after catalogue writes", () => {
     await app.close();
   });
 
-  it("leaves lax.art alone when nothing it serves changed", async () => {
+  it("leaves lax art alone when nothing it serves changed", async () => {
     const artCache = invalidator();
     const app = await buildApp("shop_admin", { artCache });
     await app.inject({ ...writes[0], headers });
@@ -910,7 +910,7 @@ describe("lax.art refresh after catalogue writes", () => {
     await app.close();
   });
 
-  it("keeps the staff response when lax.art cannot be reached", async () => {
+  it("keeps the staff response when lax art cannot be reached", async () => {
     const artCache = invalidator(true);
     const setVisibility = vi.fn(async () => ({
       version: VERSION,

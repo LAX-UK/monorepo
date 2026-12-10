@@ -31,7 +31,7 @@ export type SetArtworkConsignorResult =
   | { ok: false; reason: "stale"; current: ConsignorLink | null };
 
 /**
- * The consignor store bound to one unit of work, so the new link, the LAX Admin audit row and
+ * The consignor store bound to one unit of work, so the new link, the lax admin audit row and
  * the idempotency record commit together or not at all.
  */
 export type ArtworkConsignorWrites = {

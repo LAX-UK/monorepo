@@ -81,11 +81,11 @@ export type ArtworkRegisterReviewDeps = {
   staffNames: StaffNameReader;
   /** Artworks Zoho says are sold that are still for sale; they wait in the same queue as conflicts. */
   soldAttention?: { countOpen(): Promise<number> };
-  /** The lax.art listing made from a record, for "Where it is". */
+  /** The lax art listing made from a record, for "Where it is". */
   listings: LaxArtListingReader;
-  /** Where the lax.art listing or Bid lot made from a record no longer matches Zoho. */
+  /** Where the lax art listing or Bid lot made from a record no longer matches Zoho. */
   catalogueChanges: { changesFor(entry: ArtworkRegisterEntry): Promise<AdminCatalogueChange[]> };
-  /** Whether the record can be offered at auction, and the draft lot LAX Bid already holds. */
+  /** Whether the record can be offered at auction, and the draft lot lax bid already holds. */
   auction: { assessRegister(registerId: string): Promise<AdminAuctionOfferAssessment> };
   now?: () => Date;
 };
@@ -149,9 +149,9 @@ function consignorChoices(
 }
 
 /**
- * Where a record is, as far as the list can tell: the register's offer and a lax.art draft. A
+ * Where a record is, as far as the list can tell: the register's offer and a lax art draft. A
  * withdrawn offer keeps reading Withdrawn here; the record page ages it back to Not offered. A
- * draft lot in LAX Bid is not visible from Shop, so the record page is where it shows.
+ * draft lot in lax bid is not visible from Shop, so the record page is where it shows.
  */
 function placeOf({
   entry,
@@ -201,7 +201,7 @@ export function presentConflict(
 }
 
 /**
- * The From Zoho queue for LAX Admin: artworks that came in from Zoho and are not offered yet,
+ * The From Zoho queue for lax admin: artworks that came in from Zoho and are not offered yet,
  * conflicts waiting for a decision, the latest nightly check, one artwork's record, and deciding
  * a conflict. Everything goes through the register's ports.
  */

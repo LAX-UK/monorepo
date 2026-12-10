@@ -114,7 +114,7 @@ describe("createStripeShopCheckoutGateway", () => {
     // Staff find the order in Stripe by the reference the shopper quotes.
     expect(params.metadata).toMatchObject({ orderReference: "LAX-S-10482" });
     expect(params.payment_intent_data.metadata).toMatchObject({ orderReference: "LAX-S-10482" });
-    expect(params.payment_intent_data.description).toBe("LAX Shop order LAX-S-10482");
+    expect(params.payment_intent_data.description).toBe("lax shop order LAX-S-10482");
   });
 
   it("gives Stripe a session that ends at least 30 minutes from now when the hold is longer", async () => {

@@ -81,7 +81,7 @@ describe("run form", () => {
   it("asks for a linked original when there are buyer prints", () => {
     const values = custom("24", "6", "14", "4");
     expect(validateRunForm(values, unlinked).original).toBe(
-      "Buyer prints need an original on lax.art. Link the original or set buyers to 0",
+      "Buyer prints need an original on lax art. Link the original or set buyers to 0",
     );
     expect(validateRunForm(values, { linkedToOriginal: true })).toEqual({});
     expect(previewSpec(values, { linkedToOriginal: true })).toMatchObject({

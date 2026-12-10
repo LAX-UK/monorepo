@@ -12,7 +12,7 @@ import type { PageForm } from "@/lib/editorial-entity-forms";
 export function PageFields({ form, onChange, disabled, errors }: EntityFieldsProps<PageForm>) {
   return (
     <>
-      <FieldSection title="Details" description="The page's title and its address on lax.art.">
+      <FieldSection title="Details" description="The page's title and its address on lax art.">
         <EditorialTextField
           name="title"
           label="Title"

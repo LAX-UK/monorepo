@@ -40,7 +40,7 @@ describe("assessSoldWhileLive", () => {
     expect(assessSoldWhileLive(entry("reserved", "private_sale"))).toBeNull();
   });
 
-  it("still counts Reserved on lax.art and in a bid sale", () => {
+  it("still counts Reserved on lax art and in a bid sale", () => {
     expect(assessSoldWhileLive(entry("Reserved", "bid_sale"))).toEqual({
       status: "Reserved",
       place: "bid_sale",
@@ -63,15 +63,15 @@ describe("assessSoldWhileLive", () => {
 describe("soldWhileLiveCopy", () => {
   const base = { title: "Blue Door", stockCode: "LAX-ORI-AB-001", markedOn: "3 November 2026" };
 
-  it("says Sold on lax.art with the way out for lax.art", () => {
+  it("says Sold on lax art with the way out for lax art", () => {
     expect(soldWhileLiveCopy({ ...base, status: "Sold", place: "lax_art" })).toEqual({
       tone: "danger",
       title: "Zoho says Sold, but this artwork is still for sale",
       body:
         "Blue Door (LAX-ORI-AB-001) was marked Sold in Zoho on 3 November 2026. " +
-        "It is still on lax.art. New payments and acceptances are paused until you decide.",
+        "It is still on lax art. New payments and acceptances are paused until you decide.",
       actions: [
-        { kind: "unpublish_lax_art", label: "Unpublish from lax.art" },
+        { kind: "unpublish_lax_art", label: "Unpublish from lax art" },
         { kind: "open_in_zoho", label: "Open in Zoho" },
         { kind: "not_sold", label: "It is not sold" },
       ],
@@ -87,19 +87,19 @@ describe("soldWhileLiveCopy", () => {
     });
     expect(copy.title).toBe("Zoho says Reserved, but this artwork is still for sale");
     expect(copy.body).toContain("was marked Reserved in Zoho");
-    expect(copy.body).toContain("It is still in a LAX Bid sale, lot 12.");
+    expect(copy.body).toContain("It is still in a lax bid sale, lot 12.");
     expect(copy.actions[0]).toEqual({ kind: "withdraw_lot", label: "Withdraw the lot" });
   });
 
   it("names the lot a re-offer is for and offers to withdraw the offer", () => {
     const copy = soldWhileLiveCopy({ ...base, status: "Sold", place: "bid_reoffer", lotNumber: 4 });
-    expect(copy.body).toContain("It is still offered to the next bidder for LAX Bid lot 4.");
+    expect(copy.body).toContain("It is still offered to the next bidder for lax bid lot 4.");
     expect(copy.actions[0]?.label).toBe("Withdraw the offer");
   });
 
   it("still reads when the lot number is not known", () => {
     expect(soldWhileLiveCopy({ ...base, status: "Sold", place: "bid_sale" }).body).toContain(
-      "in a LAX Bid sale.",
+      "in a lax bid sale.",
     );
   });
 });
@@ -226,7 +226,7 @@ describe("once the sale is recorded in the gallery", () => {
       soldInGallery: true,
     });
     expect(copy.title).toBe("Sold in the gallery: check for an open checkout or invoice");
-    expect(copy.body).toContain("while it was on lax.art");
+    expect(copy.body).toContain("while it was on lax art");
     expect(copy.body).toContain("held, not cancelled");
     expect(copy.actions.map((a) => a.kind)).toEqual(["open_lax_art", "open_in_zoho", "dealt_with"]);
   });

@@ -17,7 +17,7 @@ export const offerRefSchema = z.object({
 });
 
 /**
- * One record per physical artwork, keyed to its Zoho CRM Product and its stock code. lax.art
+ * One record per physical artwork, keyed to its Zoho CRM Product and its stock code. lax art
  * listings, Bid lots and prints point at this record; it belongs to neither product.
  */
 export const artworkRegisterEntrySchema = z.object({

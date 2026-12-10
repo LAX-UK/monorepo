@@ -54,7 +54,7 @@ describe("HomeFeaturesService.replace", () => {
     ]);
   });
 
-  it("asks lax.art to refresh only for the artists it shares", async () => {
+  it("asks lax art to refresh only for the artists it shares", async () => {
     const { service, add } = createInMemoryHomeFeatures();
     add({ kind: "category", id: "c" });
     const result = await service.replace({ ...actor, slot: "featured_categories", ids: ["c"] });

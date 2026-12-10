@@ -3,14 +3,14 @@ import type { ShopTransactionEffects } from "./shop-unit-of-work.js";
 
 type Dated<T> = T & { addedAt: Date };
 
-/** The registries as LAX Admin lists them, with when each entry was added. */
+/** The registries as lax admin lists them, with when each entry was added. */
 export type DatedCodeRegistry = {
   artists: Dated<CodeRegistry["artists"][number]>[];
   collections: Dated<CodeRegistry["collections"][number]>[];
   makers: Dated<CodeRegistry["makers"][number]>[];
 };
 
-/** What LAX Admin reads about the registries, outside any write. */
+/** What lax admin reads about the registries, outside any write. */
 export type CodeRegistryReads = {
   registry(): Promise<DatedCodeRegistry>;
   /** Every artist the register knows from Zoho, with its name (`registerArtistName`'s rule). */

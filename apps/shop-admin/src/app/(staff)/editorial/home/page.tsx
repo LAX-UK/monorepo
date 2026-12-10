@@ -10,7 +10,7 @@ import { redirect } from "next/navigation";
 
 type RowList = { items: EditorialAdminRow[] };
 
-export const metadata = { title: "lax.art home" };
+export const metadata = { title: "lax art home" };
 
 export default async function HomePlacementsPage() {
   const [pages, venues, exhibitions, stories, placements] = await Promise.all([
@@ -34,7 +34,7 @@ export default async function HomePlacementsPage() {
       : results.some((result) => result.status === "not_found")
         ? "not_found"
         : "failed";
-    return <AdminFailedPage title="lax.art home" status={status} />;
+    return <AdminFailedPage title="lax art home" status={status} />;
   }
 
   return (
@@ -43,12 +43,12 @@ export default async function HomePlacementsPage() {
         breadcrumbs={
           <AdminBreadcrumbs
             list={{ label: "Editorial", href: "/editorial" }}
-            current="lax.art home"
+            current="lax art home"
           />
         }
-        title="lax.art home"
+        title="lax art home"
         status={<ViewOnlyMarker editRequires="editorial.write" />}
-        description="What lax.art features on its home and hub pages, slot by slot. Each slot is saved on its own and replaces everything in it; rows show in the order listed."
+        description="What lax art features on its home and hub pages, slot by slot. Each slot is saved on its own and replaces everything in it; rows show in the order listed."
       />
       <EditorialPlacementsTab
         placements={placements.data.items}

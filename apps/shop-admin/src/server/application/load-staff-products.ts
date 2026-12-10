@@ -40,8 +40,8 @@ export function staffProductsFor(answer: StaffToolsAnswer): StaffProduct[] {
 }
 
 /**
- * The staff tools offered in LAX Admin's product switcher: LAX Admin itself, plus Bid admin when
- * the Bid API says this person can open it. Without an answer, only LAX Admin is listed (the
+ * The staff tools offered in lax admin's product switcher: lax admin itself, plus Bid admin when
+ * the Bid API says this person can open it. Without an answer, only lax admin is listed (the
  * switcher then shows a plain heading), so a Bid outage never offers a door that may be shut.
  */
 export async function loadStaffProducts(): Promise<StaffProduct[]> {

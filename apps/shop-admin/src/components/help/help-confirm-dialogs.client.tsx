@@ -23,15 +23,15 @@ const noun = (kind: HelpSubject["kind"]) => (kind === "question" ? "question" : 
 function publicationCopy(subject: HelpSubject, publish: boolean): string {
   if (subject.kind === "question") {
     return publish
-      ? "The question and its answer appear in the Help centre on lax.art straight away, while its category is published."
-      : "The question stops showing in the Help centre on lax.art. You can publish it again later.";
+      ? "The question and its answer appear in the Help centre on lax art straight away, while its category is published."
+      : "The question stops showing in the Help centre on lax art. You can publish it again later.";
   }
   return publish
-    ? "The category and its published questions appear in the Help centre on lax.art straight away."
-    : "The category and all of its questions stop showing in the Help centre on lax.art. You can publish it again later.";
+    ? "The category and its published questions appear in the Help centre on lax art straight away."
+    : "The category and all of its questions stop showing in the Help centre on lax art. You can publish it again later.";
 }
 
-/** Publish or unpublish a question or a category, saying what changes on lax.art. */
+/** Publish or unpublish a question or a category, saying what changes on lax art. */
 export function HelpPublicationDialog({
   subject,
   publish,
@@ -68,7 +68,7 @@ export function HelpPublicationDialog({
                     published: publish,
                     idempotencyKey: action.idempotencyKey,
                   }),
-            publish ? `Published “${subject.title}” on lax.art` : `Unpublished “${subject.title}”`,
+            publish ? `Published “${subject.title}” on lax art` : `Unpublished “${subject.title}”`,
             `${publish ? "publish" : "unpublish"} this ${label}`,
           );
           if (ok) onClose();
@@ -103,8 +103,8 @@ export function HelpDeleteDialog({
         title={`Delete “${subject.title}”?`}
         description={
           subject.kind === "question"
-            ? "The question and its answer are removed from lax.art and cannot be restored. Unpublish it instead if you may want it back."
-            : "The category is removed and cannot be restored. It has no questions, so nothing else changes on lax.art."
+            ? "The question and its answer are removed from lax art and cannot be restored. Unpublish it instead if you may want it back."
+            : "The category is removed and cannot be restored. It has no questions, so nothing else changes on lax art."
         }
         confirmLabel={`Delete ${label}`}
         tone="danger"
@@ -132,7 +132,7 @@ export function HelpDeleteDialog({
 }
 
 /**
- * Moves one row a place up or down in the order lax.art shows. The whole new order is sent. A
+ * Moves one row a place up or down in the order lax art shows. The whole new order is sent. A
  * move has no dialog to hold a refusal, so `error` is a danger notice for the list's `notice`
  * slot, kept until the next move; one that needs a recent sign-in opens "Confirm it's you".
  */

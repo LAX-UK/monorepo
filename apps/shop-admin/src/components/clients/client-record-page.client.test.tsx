@@ -117,7 +117,7 @@ describe("a client's page", () => {
     expect(screen.getByRole("button", { name: "Grant sale authority" })).toBeInTheDocument();
   });
 
-  it("lists their Shop and lax.art records as sections, with View all for orders", () => {
+  it("lists their Shop and lax art records as sections, with View all for orders", () => {
     render(<ClientRecordPage detail={detail} canGrant={false} bidPublicUrl={undefined} />);
     expect(screen.getByRole("link", { name: "View all 14" })).toHaveAttribute(
       "href",

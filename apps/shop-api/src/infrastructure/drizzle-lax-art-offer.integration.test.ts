@@ -37,7 +37,7 @@ const NOW = new Date("2026-11-05T09:00:00.000Z");
 const key = () => `idem-${integrationSuffix("o")}`;
 const resolveMediaUrl = (value: string | null | undefined) => (value ? `/${value}` : null);
 
-describe.skipIf(!hasShopIntegrationDb)("offer on lax.art (Postgres)", () => {
+describe.skipIf(!hasShopIntegrationDb)("offer on lax art (Postgres)", () => {
   let shopPool: pg.Pool;
   let ownerPool: pg.Pool;
 
@@ -166,7 +166,7 @@ describe.skipIf(!hasShopIntegrationDb)("offer on lax.art (Postgres)", () => {
     expect((await register.findById(entry.id))?.offer.state).toBe("held");
   });
 
-  it("reads the consignor's agreement for lax.art, does not block, and keeps it in history", async () => {
+  it("reads the consignor's agreement for lax art, does not block, and keeps it in history", async () => {
     const { service, db, register } = setup();
     const entry = await record();
     const partyId = randomUUID();
@@ -338,7 +338,7 @@ describe.skipIf(!hasShopIntegrationDb)("offer on lax.art (Postgres)", () => {
     });
     const assessment = await service.assess(print.id);
     expect(assessment.eligible).toBe(false);
-    expect(assessment.blockers[0]?.message).toContain("Prints are sold in runs on LAX Shop");
+    expect(assessment.blockers[0]?.message).toContain("Prints are sold in runs on lax shop");
   });
 
   it("will not move a Zoho artist code from one artist to another", async () => {
@@ -360,7 +360,7 @@ describe.skipIf(!hasShopIntegrationDb)("offer on lax.art (Postgres)", () => {
         actorSubjectId: ACTOR,
         idempotencyKey: key(),
       }),
-    ).rejects.toThrow("belongs to another lax.art artist");
+    ).rejects.toThrow("belongs to another lax art artist");
   });
 
   it("shows a taken web address as a conflict on the web address", async () => {

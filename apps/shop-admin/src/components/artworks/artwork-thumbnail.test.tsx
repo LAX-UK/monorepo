@@ -26,7 +26,7 @@ describe("ArtworkThumbnail", () => {
     );
   });
 
-  it("loads a lax.art seed image from the lax.art storefront", () => {
+  it("loads a lax art seed image from the lax art storefront", () => {
     expect(thumbnailSrc("/art/seed/artist-juno.webp")).toBe(
       "https://test-art.lax.bid/art/seed/artist-juno.webp",
     );

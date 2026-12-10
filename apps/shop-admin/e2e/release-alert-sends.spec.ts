@@ -93,16 +93,16 @@ async function useTheme(session: StaffSession, theme: StaffTheme) {
 
 /*
  * One administrator session for both themes: every sign-in counts against the identity service's
- * per-address limit, which the other LAX Admin checks in the same run share.
+ * per-address limit, which the other lax admin checks in the same run share.
  */
-test.describe("LAX Admin release alerts @a11y", () => {
+test.describe("lax admin release alerts @a11y", () => {
   test.describe.configure({ mode: "serial" });
   test.setTimeout(180_000);
 
   let session: StaffSession | undefined;
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    releaseAlertPrerequisite(e2eEnabled, "Set PLAYWRIGHT_E2E=1 against a running LAX Admin stack");
+    releaseAlertPrerequisite(e2eEnabled, "Set PLAYWRIGHT_E2E=1 against a running lax admin stack");
     releaseAlertPrerequisite(
       account !== null && Boolean(baseURL),
       "administrator credentials are missing",

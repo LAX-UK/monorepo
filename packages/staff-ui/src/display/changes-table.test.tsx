@@ -18,7 +18,7 @@ function renderTable() {
   return render(
     <ChangesTable
       label="What linking changes"
-      beforeHeading="lax.art now"
+      beforeHeading="lax art now"
       afterHeading="From Zoho, after linking"
       rows={rows}
     />,
@@ -29,7 +29,7 @@ describe("ChangesTable", () => {
   it("names the two columns and every field", () => {
     renderTable();
     const table = screen.getByRole("table", { name: "What linking changes" });
-    expect(within(table).getByRole("columnheader", { name: "lax.art now" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "lax art now" })).toBeInTheDocument();
     expect(
       within(table).getByRole("columnheader", { name: "From Zoho, after linking" }),
     ).toBeInTheDocument();

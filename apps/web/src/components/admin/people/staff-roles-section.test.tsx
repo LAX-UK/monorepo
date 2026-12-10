@@ -226,25 +226,25 @@ describe("LaxAdminRolesSection", () => {
     for (const fn of [refresh, laxAssignAction, laxRemoveAction, notifySuccess]) fn.mockReset();
   });
 
-  it("says when someone holds no LAX Admin role", () => {
+  it("says when someone holds no lax admin role", () => {
     renderLax(laxOverview([]));
     expect(
-      screen.getByText("No LAX Admin roles. Grace Hopper cannot sign in to LAX Admin."),
+      screen.getByText("No lax admin roles. Grace Hopper cannot sign in to lax admin."),
     ).toBeVisible();
   });
 
-  it("shows several roles, with a change LAX Admin has not applied yet as waiting", () => {
+  it("shows several roles, with a change lax admin has not applied yet as waiting", () => {
     renderLax(laxOverview([{ role: "catalogue_editor" }, { role: "editor", pending: "assign" }]));
-    const roles = screen.getByRole("list", { name: "Grace Hopper's LAX Admin roles" });
+    const roles = screen.getByRole("list", { name: "Grace Hopper's lax admin roles" });
     expect(within(roles).getByText("Catalogue editor")).toBeInTheDocument();
-    expect(within(roles).getByText("Waiting for LAX Admin to add it")).toBeVisible();
+    expect(within(roles).getByText("Waiting for lax admin to add it")).toBeVisible();
     expect(screen.getByRole("button", { name: "Remove the Editor role" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
   });
 
-  it("explains a LAX Admin forbidden combination as soon as the role is chosen", async () => {
+  it("explains a lax admin forbidden combination as soon as the role is chosen", async () => {
     renderLax(laxOverview([{ role: "broker" }]));
     fireEvent.click(screen.getByRole("button", { name: "Add role" }));
     chooseRole("Finance");
@@ -256,7 +256,7 @@ describe("LaxAdminRolesSection", () => {
     expect(laxAssignAction).not.toHaveBeenCalled();
   });
 
-  it("asks LAX Admin for the role and says it is waiting", async () => {
+  it("asks lax admin for the role and says it is waiting", async () => {
     laxAssignAction.mockResolvedValue({ ok: true });
     renderLax(laxOverview([{ role: "catalogue_editor" }]));
     fireEvent.click(screen.getByRole("button", { name: "Add role" }));
@@ -271,23 +271,23 @@ describe("LaxAdminRolesSection", () => {
       }),
     );
     expect(notifySuccess).toHaveBeenCalledWith("Editor role requested for Grace Hopper", {
-      description: "It shows as waiting until LAX Admin applies it, usually within a minute.",
+      description: "It shows as waiting until lax admin applies it, usually within a minute.",
     });
   });
 
-  it("keeps the last LAX Admin Administrator, and shows read-only viewers no controls", () => {
+  it("keeps the last lax admin Administrator, and shows read-only viewers no controls", () => {
     renderLax(laxOverview([{ role: "shop_admin" }], 0));
     expect(screen.getByRole("button", { name: "Remove the Administrator role" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
-    expect(screen.getByText(/is the only LAX Admin administrator/)).toBeInTheDocument();
+    expect(screen.getByText(/is the only lax admin administrator/)).toBeInTheDocument();
   });
 
   it("says the change is waiting, not that they are the only administrator, when another exists", () => {
     renderLax(laxOverview([{ role: "shop_admin", pending: "remove" }]), manager);
-    expect(screen.getByText("Waiting for LAX Admin to remove it")).toBeVisible();
-    expect(screen.queryByText(/only LAX Admin administrator/)).toBeNull();
+    expect(screen.getByText("Waiting for lax admin to remove it")).toBeVisible();
+    expect(screen.queryByText(/only lax admin administrator/)).toBeNull();
     expect(screen.getByRole("button", { name: "Remove the Administrator role" })).toHaveAttribute(
       "aria-disabled",
       "true",

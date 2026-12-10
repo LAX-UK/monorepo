@@ -40,13 +40,13 @@ const listing = (patch: Partial<LinkListingFacts> = {}): LinkListingFacts => ({
 const ada: ArtistForCode = { artistId: "artist-1", displayName: "Ada Rowe", archived: false };
 
 describe("planLink", () => {
-  it("changes nothing when lax.art and Zoho agree", () => {
+  it("changes nothing when lax art and Zoho agree", () => {
     const plan = planLink(listing(), entry(), ada);
     expect(plan).toMatchObject({ differences: [], update: {}, artistRefusal: null, replaced: [] });
     expect(plan.comparison.every((row) => !row.changes)).toBe(true);
   });
 
-  it("replaces each differing value with Zoho's and shows lax.art's beside it", () => {
+  it("replaces each differing value with Zoho's and shows lax art's beside it", () => {
     const plan = planLink(
       listing({ title: "Tidal Margin 4", medium: "Oil", dimensions: "80 x 100", year: 2023 }),
       entry(),
@@ -119,7 +119,7 @@ describe("planLink", () => {
 
   it("refuses when no artist carries the code and the names do not agree", () => {
     const plan = planLink(listing({ artistCode: null, artistName: "Bob Day" }), entry(), null);
-    expect(plan.artistRefusal).toMatch(/No lax\.art artist has Zoho artist code AR/);
+    expect(plan.artistRefusal).toMatch(/No lax art artist has Zoho artist code AR/);
   });
 
   it("refuses when the artist that carries the code is archived", () => {

@@ -62,7 +62,7 @@ async function buildApp(
   return app;
 }
 
-describe("lax.art cache invalidation on editorial writes", () => {
+describe("lax art cache invalidation on editorial writes", () => {
   it("notifies after a publish has been committed", async () => {
     const order: string[] = [];
     const invalidator = {
@@ -111,7 +111,7 @@ describe("lax.art cache invalidation on editorial writes", () => {
     const invalidator = {
       invalidateCatalogue: vi.fn(async () => {}),
       invalidateEditorial: vi.fn(async () => {
-        throw new Error("lax.art unreachable");
+        throw new Error("lax art unreachable");
       }),
     };
     const app = await buildApp(invalidator, { setPagePublication: async () => {} });

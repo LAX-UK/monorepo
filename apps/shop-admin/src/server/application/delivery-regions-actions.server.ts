@@ -6,7 +6,7 @@ import type { AdminMutationResult } from "./admin-mutation-result";
 import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 
 /*
- * LAX Admin's calls for Delivery regions: save one region, and save the countries not delivered
+ * lax admin's calls for Delivery regions: save one region, and save the countries not delivered
  * to. shop-api applies every rule again and returns the regions as saved.
  */
 

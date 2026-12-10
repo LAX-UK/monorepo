@@ -1,7 +1,7 @@
 import type { ShopRefundSource } from "@auction/shop-domain";
 
 /**
- * Staff words for machine values that reach LAX Admin screens. Each map covers every value of its
+ * Staff words for machine values that reach lax admin screens. Each map covers every value of its
  * set (the test fails on any value without a label), so a code such as `stripe_dashboard` is never
  * shown as it is stored.
  */

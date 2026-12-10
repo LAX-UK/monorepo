@@ -6,7 +6,7 @@ import { ConfirmActionDialog, Notice, toast } from "@auction/staff-ui";
 import { useState } from "react";
 
 /**
- * Removing the link between a lax.art original and its Zoho record. Administrators only, and the
+ * Removing the link between a lax art original and its Zoho record. Administrators only, and the
  * reason is required: it is kept in the register's history with who removed the link. It is
  * refused while the artwork is in a Bid sale, and the refusal is shown here in the register's words.
  */

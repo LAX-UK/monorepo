@@ -62,7 +62,7 @@ const SURFACES = [
 
 for (const surface of SURFACES) {
   for (const theme of themes) {
-    test.describe(`LAX Admin ${surface.name}, Zoho badge, ${theme} @a11y`, () => {
+    test.describe(`lax admin ${surface.name}, Zoho badge, ${theme} @a11y`, () => {
       test.describe.configure({ mode: "serial" });
       test.setTimeout(180_000);
       test.skip(

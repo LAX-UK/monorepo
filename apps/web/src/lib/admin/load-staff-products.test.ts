@@ -15,7 +15,7 @@ describe("loadStaffProducts", () => {
     vi.clearAllMocks();
   });
 
-  it("offers LAX Admin when the Bid API says the person holds a Shop role", async () => {
+  it("offers lax admin when the Bid API says the person holds a Shop role", async () => {
     getServerMyStaffTools.mockResolvedValue(["bid-admin", "lax-admin"]);
 
     const products = await loadStaffProducts();
@@ -24,19 +24,19 @@ describe("loadStaffProducts", () => {
     expect(products[1]?.href).toBe("https://admin.shop.example.test");
   });
 
-  it("hides LAX Admin from Bid-only staff", async () => {
+  it("hides lax admin from Bid-only staff", async () => {
     getServerMyStaffTools.mockResolvedValue(["bid-admin"]);
 
     expect(ids(await loadStaffProducts())).toEqual(["bid-admin"]);
   });
 
-  it("hides LAX Admin when the answer is unavailable", async () => {
+  it("hides lax admin when the answer is unavailable", async () => {
     getServerMyStaffTools.mockResolvedValue([]);
 
     expect(ids(await loadStaffProducts())).toEqual(["bid-admin"]);
   });
 
-  it("hides LAX Admin when its address is not configured", async () => {
+  it("hides lax admin when its address is not configured", async () => {
     vi.stubEnv("LAX_SHOP_ADMIN_URL", "");
     vi.stubEnv("SHOP_ADMIN_URL", "");
     getServerMyStaffTools.mockResolvedValue(["bid-admin", "lax-admin"]);

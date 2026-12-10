@@ -53,7 +53,7 @@ export function useRegisterRowActions({
           ? [
               {
                 id: "offer-on-lax-art",
-                label: "Offer on lax.art…",
+                label: "Offer on lax art…",
                 icon: Globe,
                 onSelect: () => setOffering(row),
               },

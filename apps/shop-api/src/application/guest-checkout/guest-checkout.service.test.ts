@@ -74,7 +74,7 @@ describe("guest checkout email step", () => {
     );
   });
 
-  it("asks someone with a LAX account to sign in and records nothing", async () => {
+  it("asks someone with a lax account to sign in and records nothing", async () => {
     const { service, guests } = setup({ hasAccount: true });
     const result = await service.checkEmail({
       email: "ada@example.com",
@@ -147,7 +147,7 @@ describe("guest checkout order", () => {
     expect(result.kind).toBe("created");
   });
 
-  it("never creates an order for an email that has a LAX account", async () => {
+  it("never creates an order for an email that has a lax account", async () => {
     const { service, checkout } = setup({ hasAccount: true });
     expect(await service.placeOrder(order)).toEqual({ kind: "sign_in_required" });
     expect(checkout.createCheckoutOrder).not.toHaveBeenCalled();

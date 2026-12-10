@@ -24,7 +24,7 @@ async function checkPage(page: Page, path: string): Promise<void> {
 }
 
 for (const theme of themes) {
-  test.describe(`LAX Admin accessibility, ${theme} @a11y`, () => {
+  test.describe(`lax admin accessibility, ${theme} @a11y`, () => {
     test.describe.configure({ mode: "serial" });
     test.setTimeout(120_000);
     test.skip(

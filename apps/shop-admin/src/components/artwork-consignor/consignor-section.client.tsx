@@ -34,7 +34,7 @@ export type ConsignorSectionState =
   | { kind: "failed" };
 
 const TITLE = "Consignor";
-/** The anchor a "Set consignor" link elsewhere in LAX Admin opens the record at. */
+/** The anchor a "Set consignor" link elsewhere in lax admin opens the record at. */
 const ANCHOR = "consignor";
 const DESCRIPTION = "Who consigned this work to LAX. Changes are kept in its history.";
 

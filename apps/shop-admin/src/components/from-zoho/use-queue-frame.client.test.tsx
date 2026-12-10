@@ -16,9 +16,9 @@ function Frame({ unlinked }: { unlinked?: number }) {
 }
 
 describe("the From Zoho tabs", () => {
-  it("shows Link lax.art with how many are not linked while any are", () => {
+  it("shows Link lax art with how many are not linked while any are", () => {
     render(<Frame unlinked={12} />);
-    expect(screen.getByRole("link", { name: /Link lax\.art/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Link lax art/ })).toHaveAttribute(
       "href",
       "/from-zoho?tab=link",
     );
@@ -35,14 +35,14 @@ describe("the From Zoho tabs", () => {
     );
   });
 
-  it("hides Link lax.art once every original is linked", () => {
+  it("hides Link lax art once every original is linked", () => {
     render(<Frame unlinked={0} />);
-    expect(screen.queryByRole("link", { name: /Link lax\.art/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Link lax art/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Last check/ })).toBeInTheDocument();
   });
 
   it("hides it when the count is not known", () => {
     render(<Frame />);
-    expect(screen.queryByRole("link", { name: /Link lax\.art/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Link lax art/ })).toBeNull();
   });
 });

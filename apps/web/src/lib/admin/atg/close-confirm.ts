@@ -2,7 +2,7 @@ import { type AtgSaleSyncView, isAtgLotEnded } from "@auction/types";
 
 /** What closing an ATG auction does, as the confirm says it wherever it is asked. */
 export const ATG_CLOSE_CONFIRM_BODY =
-  "Closes the auction on ATG. This cannot be undone from LAX. Results keep updating for 7 days afterwards. If no lots sold, this sale becomes free to publish on lax.bid.";
+  "Closes the auction on ATG. This cannot be undone from LAX. Results keep updating for 7 days afterwards. If no lots sold, this sale becomes free to publish on lax bid.";
 
 /** The close confirm names how many lots are still open, so nobody closes by surprise. */
 export function closeConfirmBody(body: string, view: Pick<AtgSaleSyncView, "lots">): string {

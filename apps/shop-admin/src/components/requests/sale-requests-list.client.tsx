@@ -131,7 +131,7 @@ export function SaleRequestsList({
     <>
       <ListPage<SaleRequestRow>
         title="Sale limit requests"
-        description="Owners asking to sell more editions than they are authorised for. Approve or decline each request; the owner sees the answer in LAX Account."
+        description="Owners asking to sell more editions than they are authorised for. Approve or decline each request; the owner sees the answer in lax account."
         Link={list.Link}
         listKey="lax-admin.sale-requests"
         views={list.views}
@@ -155,7 +155,7 @@ export function SaleRequestsList({
                 illustration: "ledger",
                 title: "No requests waiting",
                 description:
-                  "Owners ask for a higher sale limit from LAX Account. New requests appear here for review.",
+                  "Owners ask for a higher sale limit from lax account. New requests appear here for review.",
               }
             : {
                 illustration: "ledger",

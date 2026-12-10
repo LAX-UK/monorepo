@@ -59,7 +59,7 @@ function app(configured = true, printCatalogueMaster: "lax" | "zoho" = "zoho") {
   return { ask, apply, master };
 }
 
-describe("internal inventory route: Zoho's print catalogue on a LAX Shop listing", () => {
+describe("internal inventory route: Zoho's print catalogue on a lax shop listing", () => {
   it("is closed until the credential is configured, and refuses a wrong one, changing nothing", async () => {
     const closed = app(false);
     expect((await closed.ask(BODY)).statusCode).toBe(503);
@@ -77,7 +77,7 @@ describe("internal inventory route: Zoho's print catalogue on a LAX Shop listing
     expect(apply).not.toHaveBeenCalled();
   });
 
-  it("answers what LAX Shop did, uncached", async () => {
+  it("answers what lax shop did, uncached", async () => {
     const { ask, apply } = app();
     const response = await ask(BODY);
     expect(response.statusCode).toBe(200);
@@ -86,7 +86,7 @@ describe("internal inventory route: Zoho's print catalogue on a LAX Shop listing
     expect(apply).toHaveBeenCalledWith(BODY);
   });
 
-  describe("while LAX Shop still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax)", () => {
+  describe("while lax shop still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax)", () => {
     it("refuses a live zoho_master apply with 409 and changes nothing (R1)", async () => {
       const { ask, apply } = app(true, "lax");
       const response = await ask(BODY);

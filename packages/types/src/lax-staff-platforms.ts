@@ -3,7 +3,7 @@ import type { FailedJobSource } from "./failed-job-sources.js";
 import { type UserStaffRole, normalizeUserStaffRole, userStaffRoles } from "./user.js";
 
 /**
- * LAX Admin's staff roles, in the order screens list them. `shop_admin` is the Administrator.
+ * lax admin's staff roles, in the order screens list them. `shop_admin` is the Administrator.
  * Mirrors `shop_staff_role`; shop-api pins the two lists together in a parity test.
  */
 export const laxShopStaffRoles = [
@@ -67,7 +67,7 @@ const BID_ROLE_OPTIONS: Record<UserStaffRole, Omit<LaxStaffRoleOption, "value">>
 const SHOP_ROLE_OPTIONS: Record<LaxShopStaffRole, Omit<LaxStaffRoleOption, "value">> = {
   shop_admin: {
     label: "Administrator",
-    summary: "Runs LAX Admin: full access, including settings and edition corrections.",
+    summary: "Runs lax admin: full access, including settings and edition corrections.",
   },
   account_manager: {
     label: "Account manager",
@@ -97,7 +97,7 @@ export const LAX_STAFF_PLATFORMS: readonly LaxStaffPlatform[] = [
   },
   {
     product: "shop",
-    label: "LAX Admin",
+    label: "lax admin",
     description: "Shop and gallery: editions, originals, orders, artists and editorial.",
     roles: laxShopStaffRoles.map((value) => ({ value, ...SHOP_ROLE_OPTIONS[value] })),
     multipleRoles: true,
@@ -184,7 +184,7 @@ export type StaffToolsAccess = {
 
 /**
  * Maps the roles a person holds on each platform to the staff tools they can open. Bid admin
- * needs a Bid staff role; LAX Admin needs a Shop staff role. A role a platform no longer knows
+ * needs a Bid staff role; lax admin needs a Shop staff role. A role a platform no longer knows
  * opens nothing, so a stale directory row cannot offer a tool that would refuse the person.
  */
 export function staffToolsFromGrants(grants: readonly LaxStaffGrant[]): StaffToolId[] {

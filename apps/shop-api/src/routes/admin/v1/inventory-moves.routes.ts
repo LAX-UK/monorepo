@@ -29,7 +29,7 @@ const ERRORS = {
   502: ShopApiErrorBodySchema,
 } as const;
 
-/** What offering a lax.art original at auction needs (`POST /artworks/:id/offer-at-auction`). */
+/** What offering a lax art original at auction needs (`POST /artworks/:id/offer-at-auction`). */
 const ARTWORK_MOVE = ["catalogue.write"] as const satisfies readonly ShopStaffCapability[];
 /** What offering a From Zoho record at auction needs (`POST .../offer-at-auction`). */
 const REGISTER_MOVE = [
@@ -38,9 +38,9 @@ const REGISTER_MOVE = [
 ] as const satisfies readonly ShopStaffCapability[];
 
 /**
- * Moving an original to a LAX Bid sale, from its lax.art page (`catalogue.*`) or from its record
+ * Moving an original to a lax bid sale, from its lax art page (`catalogue.*`) or from its record
  * in the artwork register. Checking a record needs `artwork_register.read`. Offering it needs both
- * `catalogue.write` (a live lax.art listing is taken down) and `artwork_register.review` (the
+ * `catalogue.write` (a live lax art listing is taken down) and `artwork_register.review` (the
  * people who decide on the register are the ones who put its artworks on sale).
  */
 export async function registerAdminInventoryMoveRoutes(
@@ -173,7 +173,7 @@ async function forViewer(
   };
 }
 
-/** A listing taken off lax.art changes what buyers see, so the public catalogue is refreshed. */
+/** A listing taken off lax art changes what buyers see, so the public catalogue is refreshed. */
 function invalidateIfTakenDown(
   deps: AdminRoutesDeps,
   request: FastifyRequest,
@@ -181,6 +181,6 @@ function invalidateIfTakenDown(
 ) {
   if (!withdrawnFromLaxArt) return;
   deps.artCache.invalidateCatalogue("artworks").catch((error: unknown) => {
-    request.log.warn({ err: error }, "lax.art catalogue cache invalidation failed");
+    request.log.warn({ err: error }, "lax art catalogue cache invalidation failed");
   });
 }

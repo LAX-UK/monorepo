@@ -23,7 +23,7 @@ type Props = {
 };
 
 const DESCRIPTION =
-  "The sale's page on the-saleroom. Visitors see it as “Also on the-saleroom” under the LAX Auctions button on the sale and its lots. ATG does not send it, so add it here. It can change at any time.";
+  "The sale's page on the-saleroom. Visitors see it as “Also on the-saleroom” under the lax auctions button on the sale and its lots. ATG does not send it, so add it here. It can change at any time.";
 
 /** The address as typed, or why it is not one; a blank box means no link. */
 function checkAddress(text: string): { ok: true } | { ok: false; error: string } {

@@ -20,7 +20,7 @@ import { checkSaleAmount } from "./sales-records.vm";
 
 /*
  * Sold by LAX in the gallery (design: docs/design/zoho-catalogue-master.md, 2.3): the words and
- * the form rules of a gallery print sale in LAX Admin. The payment rules are shop-domain's, the
+ * the form rules of a gallery print sale in lax admin. The payment rules are shop-domain's, the
  * same ones shop-api applies, so the form never accepts what the API would refuse.
  */
 
@@ -50,8 +50,8 @@ export function galleryReferenceLabel(method: AdminGalleryPaymentMethod | null):
 
 /** Where an order was made, as staff say it. */
 export const ORDER_CHANNEL_LABELS: Record<AdminOrderChannel, string> = {
-  shop: "LAX Shop",
-  art: "lax.art",
+  shop: "lax shop",
+  art: "lax art",
   gallery: "Gallery",
 };
 
@@ -97,7 +97,7 @@ function paymentProblemMessage(
 
 /**
  * The payment fields alone: used by the sale form and by "Record full payment". The rule is
- * shop-domain's `checkGalleryPayment`, the one shop-api applies; only the words are LAX Admin's.
+ * shop-domain's `checkGalleryPayment`, the one shop-api applies; only the words are lax admin's.
  */
 export function checkGalleryPaymentFields(input: {
   paymentMethod: AdminGalleryPaymentMethod | null;
@@ -122,7 +122,7 @@ export function galleryPriceDescription(
   listingPence: number | null | undefined,
   amountPence: number | null,
 ): string {
-  const base = "In pounds, VAT included, as on LAX Shop.";
+  const base = "In pounds, VAT included, as on lax shop.";
   if (typeof listingPence !== "number") return base;
   const listing = formatStaffMoney(listingPence);
   if (amountPence !== null && amountPence !== listingPence) {

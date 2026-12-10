@@ -1,6 +1,6 @@
 /**
  * New money stops while Zoho says an artwork is Sold or Reserved and LAX still has it for sale.
- * One guard covers every path that takes money or accepts an offer: lax.art checkout, and the
+ * One guard covers every path that takes money or accepts an offer: lax art checkout, and the
  * re-offer Send and Accept steps. Live bidding mid-sale is not touched.
  */
 
@@ -39,7 +39,7 @@ export class ArtworkMoneyPausedError extends Error {
  * Throws `ArtworkMoneyPausedError` when new money for this artwork is paused. An artwork with no
  * register link is not governed, as with the offer lock.
  *
- * Wired: lax.art checkout (create, replay, resume), the payment-completed processor, which routes
+ * Wired: lax art checkout (create, replay, resume), the payment-completed processor, which routes
  * a payment taken while paused to finance instead of fulfilling it, and the re-offer Send
  * ("reoffer_send") and Accept ("reoffer_accept") steps in the api, through `RegisterMoneyPauseGuard`.
  * Both re-offer services must keep making that call; `money-pause.reoffer-contract.test.ts` checks it.

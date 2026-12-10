@@ -305,7 +305,7 @@ export function planRegistryBackfill(
  * The registry codes are checked against: the stored registry together with what the backfill
  * would add to it from the register's stock codes now (`planRegistryBackfill`). Before the backfill
  * has stored anything, `stored` is empty and this is the registry derived from the register. The
- * catalogue sync and LAX Admin both check against this, so a code already printed on issued stock
+ * catalogue sync and lax admin both check against this, so a code already printed on issued stock
  * codes is never given to anything else.
  */
 export function effectiveCodeRegistry(

@@ -12,8 +12,8 @@ import {
 
 /**
  * Zoho is the print catalogue master (design zoho-catalogue-master, PR 3b). The worker reads a
- * `Print_Products` run, decides it can be applied (no hold, 3.1), and asks LAX Shop to make its
- * prints listing match over the inventory machine route. LAX Shop owns the change: it reuses its
+ * `Print_Products` run, decides it can be applied (no hold, 3.1), and asks lax shop to make its
+ * prints listing match over the inventory machine route. lax shop owns the change: it reuses its
  * own run rules (a run nothing has been offered from is planned again; an open run's new ratio
  * starts a new period), records it in the listing's history, and refuses what its rules refuse.
  * The worker turns a refusal into a hold (`lax_shop_refused`), never an overwrite.
@@ -27,7 +27,7 @@ export const PRINT_CATALOGUE_APPLY_SUBROUTE = "/zoho-print-catalogue";
 export const PRINT_CATALOGUE_APPLY_REASONS = ["zoho_master", "reverted_from_zoho_master"] as const;
 export type PrintCatalogueApplyReason = (typeof PRINT_CATALOGUE_APPLY_REASONS)[number];
 
-/** The actor LAX Shop records for a change made from Zoho. */
+/** The actor lax shop records for a change made from Zoho. */
 export const PRINT_CATALOGUE_ACTOR = "system:zoho-catalogue-master";
 
 const count = z.number().int().min(0).max(100_000);
@@ -45,7 +45,7 @@ export const printCatalogueEditionSchema = z.discriminatedUnion("type", [
 ]);
 export type PrintCatalogueEdition = z.infer<typeof printCatalogueEditionSchema>;
 
-/** The Zoho-owned fields of a run, in LAX Shop's terms (design 1.7, `shop_artwork` prints). */
+/** The Zoho-owned fields of a run, in lax shop's terms (design 1.7, `shop_artwork` prints). */
 export const printCatalogueFieldsSchema = z.object({
   title: z.string().trim().min(1).max(500),
   edition: printCatalogueEditionSchema,
@@ -64,10 +64,10 @@ export const printCatalogueApplyRequestSchema = z.object({
   role: z.enum(["main", "companion"]),
   /**
    * The run's listing when LAX has one (found by the worker's reader); null to create it. A main
-   * run is created from the original's lax.art listing, a companion from its main run's listing.
+   * run is created from the original's lax art listing, a companion from its main run's listing.
    */
   listingArtworkId: z.string().uuid().nullable(),
-  /** The lax.art listing of the original (`shop_artwork.zoho_product_id` = the Product id). */
+  /** The lax art listing of the original (`shop_artwork.zoho_product_id` = the Product id). */
   originalZohoId: z.string().min(1).max(32),
   /** A companion's main-run listing; null for a main run. */
   mainListingArtworkId: z.string().uuid().nullable(),
@@ -76,7 +76,7 @@ export const printCatalogueApplyRequestSchema = z.object({
   /** False on the revert's copy-back: it changes existing listings and never makes one. */
   createIfMissing: z.boolean(),
   /**
-   * True to answer what would change and write nothing: LAX Shop runs the change in its
+   * True to answer what would change and write nothing: lax shop runs the change in its
    * transaction and rolls it back (the copy-back's dry run).
    */
   dryRun: z.boolean().optional(),
@@ -90,21 +90,21 @@ export const PRINT_CATALOGUE_APPLY_OUTCOMES = [
   "applied",
   /** The listing already matched: nothing was written. */
   "unchanged",
-  /** LAX Shop's rules refused the change; nothing was written. */
+  /** lax shop's rules refused the change; nothing was written. */
   "refused",
 ] as const;
 export type PrintCatalogueApplyOutcome = (typeof PRINT_CATALOGUE_APPLY_OUTCOMES)[number];
 
 export const PRINT_CATALOGUE_REFUSALS = [
-  /** Prints have been offered, so the numbered plan or the edition type is fixed in LAX Shop. */
+  /** Prints have been offered, so the numbered plan or the edition type is fixed in lax shop. */
   "run_fixed_after_offer",
-  /** The original has no lax.art listing to make the prints listing from. */
+  /** The original has no lax art listing to make the prints listing from. */
   "original_listing_missing",
-  /** A companion's main run has no listing in LAX Shop yet. */
+  /** A companion's main run has no listing in lax shop yet. */
   "main_listing_missing",
   /** The listing named is not this run's (another original, or not a prints listing). */
   "listing_mismatch",
-  /** LAX Shop's run rules refused the values (for example an allocation that does not add up). */
+  /** lax shop's run rules refused the values (for example an allocation that does not add up). */
   "run_invalid",
   /** Copy-back only: there is no listing to copy into. */
   "listing_missing",
@@ -130,7 +130,7 @@ export const PRINT_CATALOGUE_MASTERS = ["lax", "zoho"] as const;
 export type PrintCatalogueMaster = (typeof PRINT_CATALOGUE_MASTERS)[number];
 
 /**
- * LAX Shop's refusal of a live apply while it still masters the print catalogue
+ * lax shop's refusal of a live apply while it still masters the print catalogue
  * (`PRINT_CATALOGUE_MASTER=lax`). shop-api sends it and the worker recognises it (flags out of
  * order), so both sides use this one constant.
  */
@@ -149,7 +149,7 @@ export type PrintCatalogueSource = PrintRunRecord & {
 };
 
 /**
- * The run's Zoho-owned fields in LAX Shop's terms, or null when they cannot be read (a hold
+ * The run's Zoho-owned fields in lax shop's terms, or null when they cannot be read (a hold
  * covers every such case first: unknown codes, a plan that does not add up, no role).
  */
 export function printCatalogueFieldsOf(

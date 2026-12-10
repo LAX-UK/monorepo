@@ -1,7 +1,7 @@
 # @auction/staff-ui
 
 The LAX staff design system: one set of tokens, one shell and one set of components for
-**LAX Admin** (`apps/shop-admin`) and **Bid admin** (`apps/web/src/app/admin`). Each tool keeps its
+**lax admin** (`apps/shop-admin`) and **Bid admin** (`apps/web/src/app/admin`). Each tool keeps its
 own pages and permissions; they look and behave the same.
 
 The rules both tools are audited against, and which of them the kit meets, are in the
@@ -75,7 +75,7 @@ Every colour is a `light-dark()` pair, so one declaration serves both themes; th
   Labels always name the state; colour is never the only cue. `danger` is red text, `danger-solid`
   the fill behind white text.
 - **Product accent**: identity only (product mark, active-nav bar). Navy for Bid admin (#091f5b in
-  light mode, its dark-surface value #a5b7e9 in dark mode); neutral ink for LAX Admin, which has no
+  light mode, its dark-surface value #a5b7e9 in dark mode); neutral ink for lax admin, which has no
   accent yet. Buttons, links, focus, selection and the file dropzone stay neutral in both products
   (LAX colour rule, `docs/DESIGN_SYSTEM.md`). `StaffShell` sets `data-staff-product` on itself, its
   phone drawer and, through `useStaffLayer`, every layer the kit portals (menus, dialogs, sheets,

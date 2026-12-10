@@ -41,7 +41,7 @@ describe("ProductSwitcher with the tools a person can open", () => {
     const products = buildStaffProducts({ current: "lax-admin", accessible: [], hrefs });
     render(<ProductSwitcher current={products[0] as never} products={products} />);
 
-    expect(screen.getByText("LAX Admin")).toBeInTheDocument();
+    expect(screen.getByText("lax admin")).toBeInTheDocument();
     expect(screen.queryByLabelText(/Switch staff tool/)).not.toBeInTheDocument();
     expect(screen.queryByText("Bid admin")).not.toBeInTheDocument();
   });
@@ -55,13 +55,13 @@ describe("ProductSwitcher with the tools a person can open", () => {
     const current = products.find((p) => p.id === "lax-admin");
     render(<ProductSwitcher current={current as never} products={products} />);
 
-    expect(screen.getByLabelText("LAX Admin. Switch staff tool")).toBeInTheDocument();
+    expect(screen.getByLabelText("lax admin. Switch staff tool")).toBeInTheDocument();
     const menu = screen.getByRole("list", { name: "Staff tools menu" });
     expect(within(menu).getByRole("link", { name: /Bid admin/ })).toHaveAttribute(
       "href",
       "https://bid.example.test/admin",
     );
-    expect(within(menu).getByRole("link", { name: /LAX Admin/ })).toHaveAttribute(
+    expect(within(menu).getByRole("link", { name: /lax admin/ })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -86,12 +86,12 @@ describe("ProductMark in the switcher", () => {
     expect(screen.getByTestId("lax-mark")).toHaveAttribute("height", "18");
   });
 
-  it("names LAX Admin 'Admin' visibly, because the mark already says LAX, and keeps the full accessible name", () => {
+  it("names lax admin 'Admin' visibly, because the mark already says LAX, and keeps the full accessible name", () => {
     const lax = productFor("lax-admin");
     render(<ProductSwitcher current={lax} products={[lax]} />);
 
     expect(screen.getByText("Admin", { selector: "[aria-hidden]" })).toBeInTheDocument();
-    expect(screen.getByText("LAX Admin")).toHaveClass("sr-only");
+    expect(screen.getByText("lax admin")).toHaveClass("sr-only");
   });
 
   it("draws the strokes in the text colour, so dark mode needs no colour of its own", () => {

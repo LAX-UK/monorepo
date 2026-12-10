@@ -16,14 +16,14 @@ export type SaleAtgActionFacts = {
   openLots: number;
   /** The sync runs in this environment, so a fresh check of ATG can be asked for. */
   checkable: boolean;
-  /** The sale's page on LAX Auctions, once staff have entered its link. */
+  /** The sale's page on lax auctions, once staff have entered its link. */
   publicUrl: string | null;
 };
 
 /**
  * The sale's setup is on ATG's side, so the page shows no setup checklist: ATG owns it, or holds a
  * draft that is on its way (not sent, waiting for approval, approved). An ATG auction that ended
- * with nothing sold is back to being a draft to finish for lax.bid, so its checklist shows.
+ * with nothing sold is back to being a draft to finish for lax bid, so its checklist shows.
  */
 export function saleSetupIsOnAtg(state: StaffSaleState): boolean {
   if (state.runsOn === "atg") return true;

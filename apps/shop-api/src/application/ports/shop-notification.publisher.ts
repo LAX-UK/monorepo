@@ -75,7 +75,7 @@ export type ShopNotificationPublisher = {
     },
   ): Promise<void>;
 
-  /** Staff alert for a lax.art general enquiry (contact, viewing, advisory, selling). */
+  /** Staff alert for a lax art general enquiry (contact, viewing, advisory, selling). */
   queueGeneralEnquiryAlert(
     tx: ShopNotificationTx,
     input: {

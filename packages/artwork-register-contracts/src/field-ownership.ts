@@ -53,7 +53,7 @@ export function ownerOf(field: RegisterField): FieldOwner {
 }
 
 /**
- * The register fields a lax.art listing or a Bid lot copies from Zoho. A change to one of these
+ * The register fields a lax art listing or a Bid lot copies from Zoho. A change to one of these
  * is announced (`artwork_register.catalogue_changed`) so staff can decide whether the copies follow.
  * The status and Zoho's price are shown beside LAX's own values but are not copied.
  */

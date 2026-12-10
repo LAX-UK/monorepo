@@ -38,7 +38,7 @@ export type HelpWriteOutcome<T> =
 
 export type HelpArticleUpdateOutcome = EditorialUpdateOutcome | { status: "unknown_category" };
 
-/** Help centre content: what lax.art reads, and what LAX Admin edits. */
+/** Help centre content: what lax art reads, and what lax admin edits. */
 export interface HelpRepository {
   /** Published categories with the count of their published questions, in display order. */
   listCategories(): Promise<HelpCategorySummary[]>;

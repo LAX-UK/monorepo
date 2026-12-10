@@ -10,7 +10,7 @@ import { type LockMessage, lockMessage } from "./lock-messages.js";
  * materials, category fields, condition summary, provenance and restricted material); LAX owns
  * the stock code (`LAX-OBJ-…`), where it is offered, the consignor and the lot's estimate.
  *
- * Everything here is pure: the worker reads Zoho and writes the register, LAX Admin and LAX Bid
+ * Everything here is pure: the worker reads Zoho and writes the register, lax admin and lax bid
  * read these rules.
  */
 
@@ -32,7 +32,7 @@ export type BidCategoryFieldType = "text" | "multiline" | "picklist" | "number";
 export type BidCategoryField = {
   /** Zoho API name. */
   api: string;
-  /** How the lot prefill and LAX Admin name it. */
+  /** How the lot prefill and lax admin name it. */
   label: string;
   type: BidCategoryFieldType;
   /** Written after a number in the lot prefill ("40 mm"). */
@@ -182,8 +182,8 @@ export function restrictedMaterialClearanceRefusal(
 /* ------------------------------------------------------------------------------------------ */
 
 /**
- * LAX Bid category slugs per item type and sub-type, held in LAX so Zoho picklist labels can be
- * reworded without breaking lot categories (section 5). A slug LAX Bid does not have leaves the lot
+ * lax bid category slugs per item type and sub-type, held in LAX so Zoho picklist labels can be
+ * reworded without breaking lot categories (section 5). A slug lax bid does not have leaves the lot
  * without a category for the specialist to choose.
  */
 export const BID_LOT_CATEGORY_MAP = {
@@ -286,7 +286,7 @@ function clip(text: string): string {
 export type ConsignorForZoho = { kind: "lax" } | { kind: "client"; partyId: string; name: string };
 
 /**
- * `LAX_Consignor`: the client's name and LAX client reference (their LAX Admin client id), or
+ * `LAX_Consignor`: the client's name and LAX client reference (their lax admin client id), or
  * LAX's own stock; null (empty in Zoho) while no consignor is set.
  */
 export function laxConsignorText(consignor: ConsignorForZoho | null): string | null {

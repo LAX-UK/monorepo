@@ -133,7 +133,7 @@ describe("admin read routes", () => {
     });
     expect(response.statusCode).toBe(200);
     expect(response.json().orderId).toBe(ORDER_ID);
-    // A gallery sale says so, so LAX Admin asks how the gallery refunded the buyer.
+    // A gallery sale says so, so lax admin asks how the gallery refunded the buyer.
     expect(response.json().salesChannel).toBe("gallery");
     await app.close();
   });

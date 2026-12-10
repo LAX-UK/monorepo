@@ -200,7 +200,7 @@ describe("atgReadinessBlockers", () => {
         ],
       }),
     ).toEqual([
-      "This sale is published on lax.bid. Unpublish it there first.",
+      "This sale is published on lax bid. Unpublish it there first.",
       "This sale is cancelled in LAX.",
       "“Garden study” needs a lot number.",
       "The last create may have reached ATG. Check Toolbox before pushing again.",
@@ -251,19 +251,19 @@ describe("selling badges", () => {
   const badgeRows: BadgeRow[] = [
     { name: "unlinked draft (free)", saleStatus: "draft", ...free, label: null },
     {
-      name: "scheduled on lax.bid",
+      name: "scheduled on lax bid",
       saleStatus: "scheduled",
       ...free,
-      label: "lax.bid",
+      label: "lax bid",
       platform: "lax",
     },
-    { name: "active on lax.bid", saleStatus: "active", ...free, label: "lax.bid", platform: "lax" },
-    { name: "ended on lax.bid", saleStatus: "ended", ...free, label: "lax.bid", platform: "lax" },
+    { name: "active on lax bid", saleStatus: "active", ...free, label: "lax bid", platform: "lax" },
+    { name: "ended on lax bid", saleStatus: "ended", ...free, label: "lax bid", platform: "lax" },
     {
-      name: "lax.bid wins over a stale ATG draft",
+      name: "lax bid wins over a stale ATG draft",
       saleStatus: "scheduled",
       ...linked("created"),
-      label: "lax.bid",
+      label: "lax bid",
       platform: "lax",
     },
     {
@@ -337,7 +337,7 @@ describe("selling badges", () => {
   const laxSale = toAtgSaleSellingSummary({ saleStatus: "active", ...free, atgApprovedAt: null });
   const linkedLot = { remoteStatus: null, lastError: null, sold: null, numberOfBids: null };
 
-  it("explains that lax.bid actions are disabled on ATG-owned sales", () => {
+  it("explains that lax bid actions are disabled on ATG-owned sales", () => {
     const live = atgSaleSellingBadge(atgSale);
     expect(live?.description).toContain("auctions.lax.bid");
     expect(live?.description).toContain("Publish, cancel and delete are done on ATG.");
@@ -358,7 +358,7 @@ describe("selling badges", () => {
     expect(badge).toMatchObject({ platform: "atg", label });
   });
 
-  it("shows sync errors, lax.bid lots, and nothing otherwise", () => {
+  it("shows sync errors, lax bid lots, and nothing otherwise", () => {
     expect(
       atgLotSellingBadge({
         saleId: "s1",
@@ -368,7 +368,7 @@ describe("selling badges", () => {
     ).toBe("On ATG · Sync error");
     expect(atgLotSellingBadge({ saleId: "s1", sale: laxSale, lot: null })).toMatchObject({
       platform: "lax",
-      label: "lax.bid",
+      label: "lax bid",
     });
     expect(atgLotSellingBadge({ saleId: null, sale: null, lot: null })).toBeNull();
     expect(atgLotSellingBadge({ saleId: "s1", sale: atgSale, lot: null })).toBeNull();

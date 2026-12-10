@@ -146,8 +146,8 @@ describe("adoptStoredLinks", () => {
 describe("publicRailNote", () => {
   it("stays quiet up to the limit and warns beyond it", () => {
     expect(publicRailNote(artworks, 24)).toBeNull();
-    expect(publicRailNote(artworks, 25)).toBe("Only the first 24 appear on lax.art.");
-    expect(publicRailNote(exhibitions, 25)).toBe("Only 24 of these appear on lax.art.");
+    expect(publicRailNote(artworks, 25)).toBe("Only the first 24 appear on lax art.");
+    expect(publicRailNote(exhibitions, 25)).toBe("Only 24 of these appear on lax art.");
   });
 });
 

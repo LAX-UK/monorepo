@@ -31,7 +31,7 @@ const ACTOR = "zoho-link-it-staff";
 const NOW = new Date("2026-11-05T09:00:00.000Z");
 const key = () => `idem-${integrationSuffix("l")}`;
 
-describe.skipIf(!hasShopIntegrationDb)("link lax.art originals to Zoho (Postgres)", () => {
+describe.skipIf(!hasShopIntegrationDb)("link lax art originals to Zoho (Postgres)", () => {
   let shopPool: pg.Pool;
   let ownerPool: pg.Pool;
 
@@ -95,7 +95,7 @@ describe.skipIf(!hasShopIntegrationDb)("link lax.art originals to Zoho (Postgres
     return created.entry;
   }
 
-  /** An original made before the register: on lax.art, with no Zoho Product id. */
+  /** An original made before the register: on lax art, with no Zoho Product id. */
   async function legacyListing(
     label: string,
     zohoArtistCode: string,
@@ -141,7 +141,7 @@ describe.skipIf(!hasShopIntegrationDb)("link lax.art originals to Zoho (Postgres
     expect((await listings.listUnlinked()).map((l) => l.artworkId)).not.toContain(listing.id);
   });
 
-  it("links a live listing: Zoho's values replace lax.art's, the web address stays, and the register says On lax.art", async () => {
+  it("links a live listing: Zoho's values replace lax art's, the web address stays, and the register says On lax art", async () => {
     const { writer, db, register } = setup();
     const entry = await record();
     const listing = await legacyListing("live", entry.artist.code);
@@ -231,7 +231,7 @@ describe.skipIf(!hasShopIntegrationDb)("link lax.art originals to Zoho (Postgres
     ).rejects.toThrow(ZohoLinkRefusedError);
     await expect(
       writer.link({ artworkId: listing.id, registerId: entry.id, actorSubjectId: ACTOR }),
-    ).rejects.toThrow(/LAX Bid sale/);
+    ).rejects.toThrow(/lax bid sale/);
     const [after] = await db.select().from(shopArtwork).where(eq(shopArtwork.id, listing.id));
     expect(after).toMatchObject({ zohoProductId: null, title: "Tidal Margin 4" });
   });
@@ -325,7 +325,7 @@ describe.skipIf(!hasShopIntegrationDb)("link lax.art originals to Zoho (Postgres
       });
       await expect(
         writer.unlink({ artworkId: listing.id, reason: "Mistake", actorSubjectId: ACTOR }),
-      ).rejects.toThrow(/LAX Bid sale/);
+      ).rejects.toThrow(/lax bid sale/);
       const [after] = await db.select().from(shopArtwork).where(eq(shopArtwork.id, listing.id));
       expect(after?.zohoProductId).toBe(entry.zohoProductId);
     });

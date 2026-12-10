@@ -19,7 +19,7 @@ import {
 import type { StaffStatusTone } from "@auction/staff-ui";
 
 /*
- * Featured on home in LAX Admin: what each list is called, what it drives, and each row's
+ * Featured on home in lax admin: what each list is called, what it drives, and each row's
  * status line. The rules come from `@auction/shop-domain`; this file only words them.
  */
 
@@ -52,7 +52,7 @@ export const HOME_FEATURE_SLOT_ORDER = [
 export const HOME_FEATURE_SLOT_COPY: Record<AdminHomeFeatureSlot, SlotCopy> = {
   featured_prints: {
     title: "Featured prints",
-    description: `The LAX Shop home leads with the first of these on sale with an image, from the first ${HOME_RELEASE_CANDIDATE_LIMIT}.`,
+    description: `The lax shop home leads with the first of these on sale with an image, from the first ${HOME_RELEASE_CANDIDATE_LIMIT}.`,
     noun: "print",
     plural: "prints",
     addLabel: "Add a print",
@@ -61,7 +61,7 @@ export const HOME_FEATURE_SLOT_COPY: Record<AdminHomeFeatureSlot, SlotCopy> = {
   featured_artists: {
     title: "Featured artists",
     description:
-      "Shown first in the artists on the LAX Shop and lax.art homes, in this order. Each home leaves out an artist it has nothing of.",
+      "Shown first in the artists on the lax shop and lax art homes, in this order. Each home leaves out an artist it has nothing of.",
     noun: "artist",
     plural: "artists",
     addLabel: "Add an artist",
@@ -69,7 +69,7 @@ export const HOME_FEATURE_SLOT_COPY: Record<AdminHomeFeatureSlot, SlotCopy> = {
   },
   featured_categories: {
     title: "Featured categories",
-    description: "The order of the categories in Browse by on the LAX Shop home.",
+    description: "The order of the categories in Browse by on the lax shop home.",
     noun: "category",
     plural: "categories",
     addLabel: "Add a category",
@@ -90,8 +90,8 @@ const PRINT_STATUS: Record<FeaturedPrintRole, HomeFeatureStatus> = {
 };
 
 const ARTIST_STATUS: Record<FeaturedArtistPresence, HomeFeatureStatus> = {
-  on_art: { tone: "info", label: "On lax.art" },
-  on_shop: { tone: "success", label: "On LAX Shop" },
+  on_art: { tone: "info", label: "On lax art" },
+  on_shop: { tone: "success", label: "On lax shop" },
   not_on_shop: { tone: "warning", label: "Not on Shop: no editions on sale" },
 };
 

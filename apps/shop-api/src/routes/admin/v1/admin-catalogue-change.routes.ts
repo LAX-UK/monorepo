@@ -22,7 +22,7 @@ const ERRORS = {
 } as const;
 
 /**
- * "Update from Zoho" on a draft lax.art listing or a draft Bid lot. It changes a copy of the
+ * "Update from Zoho" on a draft lax art listing or a draft Bid lot. It changes a copy of the
  * artwork, so it needs what the offer needs: `catalogue.write` and `artwork_register.review`. A
  * published listing, or a lot in a live or upcoming sale, answers 409 and is left as it is.
  * Repeating it is harmless: a draft that already matches changes nothing.

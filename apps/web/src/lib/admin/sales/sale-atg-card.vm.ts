@@ -37,7 +37,7 @@ export type SaleAtgCardModel = {
   rows: SaleAtgCardRow[];
   /** The sale's ATG facts for its actions; null for a draft that is linked but not on ATG yet. */
   atg: SaleAtgActionFacts | null;
-  /** The sale's page on LAX Auctions, once staff have entered its link. */
+  /** The sale's page on lax auctions, once staff have entered its link. */
   publicUrl: string | null;
   /** The ATG tab, for the actions and links that lead there. */
   atgTabHref: string;
@@ -171,7 +171,7 @@ const STEP_ROW: Record<StaffSaleAtgStep, { text: string; tone: SaleAtgCardTone }
   awaiting_approval: { text: "Draft on ATG, waiting for ATG approval", tone: "default" },
   approved: { text: "Approved on ATG, not published", tone: "default" },
   closed_unsold: {
-    text: "ATG auction ended, nothing sold. It can be sold on lax.bid.",
+    text: "ATG auction ended, nothing sold. It can be sold on lax bid.",
     tone: "default",
   },
 };
@@ -219,7 +219,7 @@ export function buildSaleAtgCard(input: {
       ...syncRows(state, facts, tab).filter((sync) => sync.tone === "danger"),
     ],
     atg: null,
-    // Not published yet, so there is no page on LAX Auctions to open.
+    // Not published yet, so there is no page on lax auctions to open.
     publicUrl: null,
     atgTabHref: tab,
   };

@@ -62,12 +62,12 @@ const entry = (over: Partial<ArtworkRegisterEntry> = {}): ArtworkRegisterEntry =
     ...over,
   }) as ArtworkRegisterEntry;
 
-/** A record with no lax.art listing: held, and nothing for the register path to take down. */
+/** A record with no lax art listing: held, and nothing for the register path to take down. */
 const heldEntry = (over: Partial<ArtworkRegisterEntry> = {}) =>
   entry({ offer: { state: "held", ref: null }, ...over });
 
 type Setup = {
-  /** The lax.art listing; null for a record with none. */
+  /** The lax art listing; null for a record with none. */
   original?: OriginalForMove | null;
   entry?: ArtworkRegisterEntry | null;
   sales?: Array<{ id: string; title: string; startsAt: string }>;
@@ -135,7 +135,7 @@ const messages = (assessment: { blockers: Array<{ message: string }> }) =>
   assessment.blockers.map((blocker) => blocker.message).join(" ");
 
 describe("OriginalMoveService.assess", () => {
-  it("says an original on lax.art can move, with its stock code", async () => {
+  it("says an original on lax art can move, with its stock code", async () => {
     expect(await setup().service.assess(ARTWORK_ID)).toEqual({
       registerId: REGISTER_ID,
       artworkId: ARTWORK_ID,
@@ -167,9 +167,9 @@ describe("OriginalMoveService.assess", () => {
     expect(result.eligible).toBe(false);
     expect(result.blockers).toHaveLength(2);
     expect(messages(result)).toMatch(/reserved/);
-    expect(messages(result)).toMatch(/in a LAX Bid sale/);
+    expect(messages(result)).toMatch(/in a lax bid sale/);
     expect(result.blockers[1]?.link).toEqual({
-      label: "Open lot in LAX Bid",
+      label: "Open lot in lax bid",
       target: "bid_lot",
     });
     expect(result.holdingLotId).toBe(LOT_ID);
@@ -194,7 +194,7 @@ describe("OriginalMoveService.assess", () => {
 });
 
 describe("OriginalMoveService.assessRegister", () => {
-  it("says a record with no lax.art listing can go straight to a draft lot", async () => {
+  it("says a record with no lax art listing can go straight to a draft lot", async () => {
     const result = await setup({ original: null, entry: heldEntry() }).service.assessRegister(
       REGISTER_ID,
     );
@@ -209,7 +209,7 @@ describe("OriginalMoveService.assessRegister", () => {
     });
   });
 
-  it("notes a lax.art draft, which stays a draft and does not block", async () => {
+  it("notes a lax art draft, which stays a draft and does not block", async () => {
     const result = await setup({
       original: original({ onLaxArt: false }),
       entry: heldEntry(),
@@ -223,7 +223,7 @@ describe("OriginalMoveService.assessRegister", () => {
       [{ catalogueStatus: "Reserved" }, /reserved/],
       [{ catalogueStatus: "Sold" }, /sold in the gallery/],
       [{ offer: { state: "sold", ref: { kind: "bid_lot", id: LOT_ID } } }, /has been sold/],
-      [{ offer: { state: "bid_sale", ref: { kind: "bid_lot", id: LOT_ID } } }, /LAX Bid sale/],
+      [{ offer: { state: "bid_sale", ref: { kind: "bid_lot", id: LOT_ID } } }, /lax bid sale/],
       [
         { offer: { state: "private_sale", ref: { kind: "private_sale", id: "p1" } } },
         /private sale/,
@@ -238,7 +238,7 @@ describe("OriginalMoveService.assessRegister", () => {
     }
   });
 
-  it("shows the draft lot LAX Bid already holds, and carries on when LAX Bid cannot answer", async () => {
+  it("shows the draft lot lax bid already holds, and carries on when lax bid cannot answer", async () => {
     const lot = { lotId: LOT_ID, saleId: SALE_ID, saleTitle: "Winter sale" };
     const withLot = await setup({
       original: null,
@@ -272,7 +272,7 @@ describe("OriginalMoveService.listSales", () => {
     });
   });
 
-  it("says so when LAX Bid is not set up here, instead of failing", async () => {
+  it("says so when lax bid is not set up here, instead of failing", async () => {
     const { service } = setup({
       listSales: async () => {
         throw new InventoryPeerRefusedError(
@@ -343,7 +343,7 @@ describe("OriginalMoveService.offerAtAuction", () => {
     });
   });
 
-  it("leaves an original that is not on lax.art alone", async () => {
+  it("leaves an original that is not on lax art alone", async () => {
     const { service, withdrawFromLaxArt } = setup({
       original: original({ onLaxArt: false }),
       entry: heldEntry(),
@@ -373,7 +373,7 @@ describe("OriginalMoveService.offerAtAuction", () => {
     expect(createDraftLot).not.toHaveBeenCalled();
   });
 
-  it("keeps the listing up when LAX Bid cannot be reached, so staff just try again", async () => {
+  it("keeps the listing up when lax bid cannot be reached, so staff just try again", async () => {
     const { service, withdrawFromLaxArt } = setup({
       createDraftLot: async () => {
         throw new InventoryPeerUnavailableError("network");
@@ -386,7 +386,7 @@ describe("OriginalMoveService.offerAtAuction", () => {
     expect(withdrawFromLaxArt).not.toHaveBeenCalled();
   });
 
-  it("passes on LAX Bid's reason when it refuses, and keeps the listing up", async () => {
+  it("passes on lax bid's reason when it refuses, and keeps the listing up", async () => {
     const { service, withdrawFromLaxArt } = setup({
       createDraftLot: async () => {
         throw new InventoryPeerRefusedError(
@@ -419,7 +419,7 @@ describe("OriginalMoveService.offerAtAuction", () => {
 describe("OriginalMoveService.offerRegisterAtAuction", () => {
   const fromZoho = () => setup({ original: null, entry: heldEntry() });
 
-  it("makes a draft lot from Zoho's details, with nothing on lax.art to take down", async () => {
+  it("makes a draft lot from Zoho's details, with nothing on lax art to take down", async () => {
     const { service, createDraftLot, withdrawFromLaxArt, recordMoveConfirmed } = fromZoho();
     expect(await service.offerRegisterAtAuction(registerCommand)).toEqual({
       lotId: LOT_ID,
@@ -459,7 +459,7 @@ describe("OriginalMoveService.offerRegisterAtAuction", () => {
     );
   });
 
-  it("takes a lax.art draft's description and provenance, and leaves the draft a draft", async () => {
+  it("takes a lax art draft's description and provenance, and leaves the draft a draft", async () => {
     const { service, createDraftLot, withdrawFromLaxArt } = setup({
       original: original({ onLaxArt: false }),
       entry: heldEntry(),
@@ -502,7 +502,7 @@ describe("OriginalMoveService.offerRegisterAtAuction", () => {
       [{ kind: "print" }, /Prints are sold in runs/],
       [{ catalogueStatus: "Reserved" }, /reserved/],
       [{ offer: { state: "sold", ref: { kind: "bid_lot", id: LOT_ID } } }, /has been sold/],
-      [{ offer: { state: "bid_sale", ref: { kind: "bid_lot", id: LOT_ID } } }, /LAX Bid sale/],
+      [{ offer: { state: "bid_sale", ref: { kind: "bid_lot", id: LOT_ID } } }, /lax bid sale/],
     ];
     for (const [over, expected] of cases) {
       const { service, createDraftLot, recordMoveConfirmed } = setup({
@@ -535,7 +535,7 @@ describe("OriginalMoveService.offerRegisterAtAuction", () => {
     });
   });
 
-  it("refuses a sale that is no longer offered, and LAX Bid being down keeps nothing half-done", async () => {
+  it("refuses a sale that is no longer offered, and lax bid being down keeps nothing half-done", async () => {
     const closed = setup({ original: null, entry: heldEntry(), sales: [] });
     await expect(closed.service.offerRegisterAtAuction(registerCommand)).rejects.toThrow(
       /no longer open/,
@@ -557,7 +557,7 @@ describe("OriginalMoveService.offerRegisterAtAuction", () => {
 describe("OriginalMoveService and the consignor agreement", () => {
   const client = { kind: "client", partyId: CONSIGNOR_PARTY_ID } as const;
 
-  it("shows the agreement in force for LAX Bid with the consignor's name", async () => {
+  it("shows the agreement in force for lax bid with the consignor's name", async () => {
     const assessment = await setup({
       consignor: client,
       agreements: [consignorAgreement({ lowestPricePence: 200_000 })],
@@ -621,7 +621,7 @@ describe("OriginalMoveService and the consignor agreement", () => {
       expect(assessment.consignorAgreement).toMatchObject({ state, outcome: "blocked" });
       await expect(
         service.offerRegisterAtAuction({ ...registerCommand, consignorAgreed: true }),
-      ).rejects.toThrow("No agreement covers LAX Bid for this work's consignor.");
+      ).rejects.toThrow("No agreement covers lax bid for this work's consignor.");
       expect(createDraftLot).not.toHaveBeenCalled();
       expect(recordMoveConfirmed).not.toHaveBeenCalled();
     },
@@ -706,7 +706,7 @@ describe("OriginalMoveService and the consignor agreement", () => {
         await offer;
         expect(createDraftLot).toHaveBeenCalledTimes(1);
       } else {
-        await expect(offer).rejects.toThrow("No agreement covers LAX Bid");
+        await expect(offer).rejects.toThrow("No agreement covers lax bid");
         expect(createDraftLot).not.toHaveBeenCalled();
       }
     },

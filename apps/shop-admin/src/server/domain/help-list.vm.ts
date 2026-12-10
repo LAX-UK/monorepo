@@ -5,7 +5,7 @@ import { type WorkListState, type WorkListView, defineWorkList } from "./work-li
 
 /*
  * The Help centre lists: questions and categories. Both are ordered by their manual position,
- * which is what lax.art shows, so neither has a sortable column; `position` is the one sort
+ * which is what lax art shows, so neither has a sortable column; `position` is the one sort
  * key and is never sent to the API.
  */
 

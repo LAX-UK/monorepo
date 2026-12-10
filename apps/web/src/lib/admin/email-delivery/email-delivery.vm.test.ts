@@ -97,7 +97,7 @@ describe("email delivery panel view model", () => {
     const row = build(view()).sends[0];
     expect(row?.status).toEqual({ label: "Not sent: blocked", tone: "warning" });
     expect(row?.necessity).toBe("Essential");
-    expect(row?.product).toBe("LAX Bid");
+    expect(row?.product).toBe("lax bid");
   });
 });
 

@@ -30,7 +30,7 @@ describe("productTitleTemplate", () => {
     ["shop", "%s · lax shop", "lax shop"],
     ["art", "%s · lax art", "lax art"],
     ["account", "%s · lax account", "lax account"],
-    ["admin", "%s · LAX Admin", "LAX Admin"],
+    ["admin", "%s · lax admin", "lax admin"],
   ] as const)("%s reads “Page · Product”", (product, template, fallback) => {
     expect(productTitleTemplate(product)).toEqual({ default: fallback, template });
   });
@@ -121,7 +121,7 @@ describe("laxWebManifest", () => {
     expect(laxWebManifest("bid")).not.toHaveProperty("description");
   });
 
-  it("names LAX Admin", () => {
-    expect(laxWebManifest("admin").name).toBe("LAX Admin");
+  it("names lax admin", () => {
+    expect(laxWebManifest("admin").name).toBe("lax admin");
   });
 });

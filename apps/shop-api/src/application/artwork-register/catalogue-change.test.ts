@@ -58,7 +58,7 @@ describe("laxArtCatalogueChange", () => {
     expect(laxArtCatalogueChange(copy(true), entry())).toBeNull();
   });
 
-  it("shows each difference as lax.art's value beside Zoho's", () => {
+  it("shows each difference as lax art's value beside Zoho's", () => {
     const result = laxArtCatalogueChange(copy(false, { title: "Old title", year: 2020 }), entry());
     const changed = result?.change.comparison.filter((row) => row.changes);
     expect(changed).toEqual([
@@ -98,7 +98,7 @@ describe("laxArtCatalogueChange", () => {
         entry({ title: "New title" }),
       ) ?? {};
     expect(change).toMatchObject({ state: "draft", canUpdate: false });
-    expect(change?.note).toContain("No lax.art artist has Zoho artist code AR");
+    expect(change?.note).toContain("No lax art artist has Zoho artist code AR");
   });
 });
 

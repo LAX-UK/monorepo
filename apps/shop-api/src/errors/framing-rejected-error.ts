@@ -13,7 +13,7 @@ const SUMMARY: Record<FramingIssueReason, string> = {
   placeholder_price: "still has a placeholder price, so it cannot be offered",
 };
 
-/** A framing option refused as a whole; names every field at fault so LAX Admin can mark each. */
+/** A framing option refused as a whole; names every field at fault so lax admin can mark each. */
 export class FramingRejectedError extends ShopApiError {
   readonly issues: readonly FramingIssue[];
 

@@ -13,12 +13,12 @@ const view = { blockPublishing: false, counts: { bid: 0, laxArt: 0 }, items: [] 
 describe("loadUnlinkedOriginalsPage", () => {
   beforeEach(() => fetchMock.mockReset());
 
-  it("shows the report when LAX Bid answers", async () => {
+  it("shows the report when lax bid answers", async () => {
     fetchMock.mockResolvedValue(Response.json({ data: view }));
     expect(await loadUnlinkedOriginalsPage()).toEqual({ view, loadError: null });
   });
 
-  it("says LAX Bid did not answer when the request fails or a gateway times out", async () => {
+  it("says lax bid did not answer when the request fails or a gateway times out", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
     expect(await loadUnlinkedOriginalsPage()).toEqual({
       view: null,
@@ -30,7 +30,7 @@ describe("loadUnlinkedOriginalsPage", () => {
     );
   });
 
-  it("uses the admin server-error wording when LAX Bid answers with an error", async () => {
+  it("uses the admin server-error wording when lax bid answers with an error", async () => {
     fetchMock.mockResolvedValueOnce(
       Response.json({ error: "Internal Server Error" }, { status: 500 }),
     );

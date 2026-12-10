@@ -249,8 +249,8 @@ describe("ConflictCard", () => {
 describe("CatalogueChanges", () => {
   const change = {
     key: "lax_art",
-    name: "lax.art listing",
-    nowHeading: "lax.art now",
+    name: "lax art listing",
+    nowHeading: "lax art now",
     draft: true,
     canUpdate: true,
     rows: [

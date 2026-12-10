@@ -38,7 +38,7 @@ describe.each(pages)("%s", (_name, Page) => {
     render(<Page error={error} reset={vi.fn()} />);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "LAX Admin could not load" }),
+      screen.getByRole("heading", { level: 1, name: "lax admin could not load" }),
     ).toBeTruthy();
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Sign in again" }).getAttribute("href")).toBe(

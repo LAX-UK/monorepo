@@ -17,7 +17,7 @@ import { createDrizzleProductionTaskRepository } from "./drizzle-production-task
 import { PRODUCTION_TASK_AUDIT_TARGET } from "./drizzle-production-task.repository.js";
 import { ZOHO_QC_ACTOR, createDrizzleQcReadyToPack } from "./drizzle-qc-ready-to-pack.js";
 
-/** As shop_app, the role LAX Shop runs as: the step is made with the grants it really has. */
+/** As shop_app, the role lax shop runs as: the step is made with the grants it really has. */
 describe.skipIf(!hasShopIntegrationDb)("Zoho quality check moves a print on", () => {
   let shopPool: pg.Pool;
   let ownerPool: pg.Pool;

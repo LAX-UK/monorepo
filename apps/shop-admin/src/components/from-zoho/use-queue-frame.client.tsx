@@ -30,8 +30,8 @@ function countOf(
 
 /**
  * What the tabs share: list navigation that keeps the URL as the state, and the tab strip with
- * the count of each queue (the last check has none). "Link lax.art" is a one-off: it shows only
- * while some lax.art original is not linked to its Zoho record, and counts those.
+ * the count of each queue (the last check has none). "Link lax art" is a one-off: it shows only
+ * while some lax art original is not linked to its Zoho record, and counts those.
  */
 export function useQueueFrame(
   query: ZohoQueueQuery,

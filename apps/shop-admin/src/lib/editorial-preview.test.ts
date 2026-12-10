@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildEditorialPreviewUrl } from "./editorial-preview";
 
 describe("buildEditorialPreviewUrl", () => {
-  it("joins the lax.art origin and token", () => {
+  it("joins the lax art origin and token", () => {
     expect(buildEditorialPreviewUrl("https://lax.art/", "abc.def")).toBe(
       "https://lax.art/preview/abc.def",
     );

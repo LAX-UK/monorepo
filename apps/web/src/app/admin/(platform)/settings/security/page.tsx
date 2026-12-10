@@ -16,7 +16,7 @@ export default async function AdminSecuritySettingsPage() {
   const { staffTwoFactor: view } = await loadAdminSecuritySettingsPage();
 
   return (
-    <FormPage title="Security" description="How LAX staff sign in, across Bid admin and LAX Admin.">
+    <FormPage title="Security" description="How LAX staff sign in, across Bid admin and lax admin.">
       {view ? (
         <StaffTwoFactorPolicy
           required={view.policy.required}

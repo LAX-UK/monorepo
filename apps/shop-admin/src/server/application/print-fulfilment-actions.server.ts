@@ -11,7 +11,7 @@ import type { AdminMutationResult } from "./admin-mutation-result";
 import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 
 /*
- * LAX Admin's calls for packing: confirm the print in hand against an order line, send another
+ * lax admin's calls for packing: confirm the print in hand against an order line, send another
  * print in its place, mark a certificate sent, record the artist's written authority and approve
  * a hors commerce proof for sale. Each forwards to shop-api, which applies the rules again.
  */

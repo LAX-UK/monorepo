@@ -69,7 +69,7 @@ export type AdminOrderListItem = {
   paidAt: string | null;
   /** The checkout sweep could not settle it and took it out of the sweep. */
   heldOutOfSweep: boolean;
-  /** Where the order was made: LAX Shop, lax.art or the gallery. */
+  /** Where the order was made: lax shop, lax art or the gallery. */
   salesChannel: "shop" | "art" | "gallery";
   /** A gallery sale's status and payment, for matching it to the terminal or bank statement. */
   gallerySale: {

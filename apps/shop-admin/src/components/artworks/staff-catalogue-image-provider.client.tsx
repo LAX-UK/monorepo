@@ -12,7 +12,7 @@ const StaffCatalogueImageContext = createContext<CatalogueImageResolver>(
 );
 
 /**
- * Seed images ship inside the storefronts, so LAX Admin loads each one from the storefront that
+ * Seed images ship inside the storefronts, so lax admin loads each one from the storefront that
  * serves it. Uploads and CDN images are absolute already and pass through.
  */
 export function StaffCatalogueImageProvider({

@@ -281,7 +281,7 @@ export function HelpArticleEditor({
     });
     setVersion(result.data.version);
     toast.success(
-      publish ? `Published “${record.question}” on lax.art` : `Unpublished “${record.question}”`,
+      publish ? `Published “${record.question}” on lax art` : `Unpublished “${record.question}”`,
     );
     router.refresh();
   }
@@ -440,7 +440,7 @@ export function HelpArticleEditor({
               </>
             }
           >
-            Anyone with the link can see this draft on lax.art until{" "}
+            Anyone with the link can see this draft on lax art until{" "}
             {formatStaffDateTime(preview.expiresAt)}.
           </Notice>
         ) : null}
@@ -523,7 +523,7 @@ export function HelpArticleEditor({
 
             <FormSection
               title="Answer"
-              description="The answer shown on lax.art, built from blocks."
+              description="The answer shown on lax art, built from blocks."
             >
               {errors.body ? (
                 <div id={FIELD_IDS.body} tabIndex={-1} className="staff-focus rounded-staff-md">
@@ -607,8 +607,8 @@ export function HelpArticleEditor({
           title={`${published ? "Unpublish" : "Publish"} “${record?.question ?? ""}”?`}
           description={
             published
-              ? "The question stops showing in the Help centre on lax.art. You can publish it again later."
-              : "The question and its answer appear in the Help centre on lax.art straight away, while its category is published."
+              ? "The question stops showing in the Help centre on lax art. You can publish it again later."
+              : "The question and its answer appear in the Help centre on lax art straight away, while its category is published."
           }
           confirmLabel={published ? "Unpublish question" : "Publish question"}
           loading={changingPublication}
