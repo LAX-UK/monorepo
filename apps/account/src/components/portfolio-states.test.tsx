@@ -17,9 +17,14 @@ const products = [
 describe("PortfolioEmptyState", () => {
   it("welcomes a new collector and links to each product", () => {
     const html = renderToStaticMarkup(
-      <PortfolioEmptyState kind="new_collector" products={products} payHref={null} />,
+      <PortfolioEmptyState
+        kind="new_collector"
+        products={products}
+        payHref={null}
+        offeredNames="LAX Bid and LAX Shop"
+      />,
     );
-    expect(textOf(html)).toContain("Works you buy on LAX Bid, LAX Shop or lax.art appear here");
+    expect(textOf(html)).toContain("Works you buy on LAX Bid and LAX Shop appear here");
     expect(html).toContain('href="https://lax.bid"');
     expect(html).toContain('href="https://shop.lax.art"');
   });
@@ -30,6 +35,7 @@ describe("PortfolioEmptyState", () => {
         kind="only_awaiting_payment"
         products={products}
         payHref="https://lax.bid/purchases/checkout/1"
+        offeredNames="LAX Bid"
       />,
     );
     expect(html).toContain("Pay now");
@@ -38,7 +44,12 @@ describe("PortfolioEmptyState", () => {
 
   it("tells a collector with no documents which are coming", () => {
     const html = renderToStaticMarkup(
-      <PortfolioEmptyState kind="no_documents" products={products} payHref={null} />,
+      <PortfolioEmptyState
+        kind="no_documents"
+        products={products}
+        payHref={null}
+        offeredNames="LAX Bid and LAX Shop"
+      />,
     );
     expect(html).toContain(NO_DOCUMENTS_NOTE);
   });

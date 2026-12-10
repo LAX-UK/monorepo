@@ -73,10 +73,8 @@ export function createShopSellingGateway(deps: {
     path: string,
     parse: (body: unknown) => T,
   ): Promise<SellingRead<T>> {
-    if (!deps.apiUrl) {
-      console.warn("account_selling_unconfigured", { path });
-      return { status: "unavailable" };
-    }
+    // No Shop API here means Shop is not offered: there is nothing to sell, not something broken.
+    if (!deps.apiUrl) return { status: "off" };
     try {
       return await withDeadline(readTimeoutMs, async (signal) => {
         const response = await call(handle, "lax.selling.read", path, { method: "GET" }, signal);

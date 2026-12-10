@@ -89,6 +89,8 @@ function linkedAddress(method: AccountSignInMethodsResponse["social"][number]): 
 
 export function buildSignInMethodsSection(
   result: IdentityCallResult<AccountSignInMethodsResponse> | null,
+  /** Where removing a method signs other devices out of, e.g. "LAX Account and LAX Bid". */
+  signedOutOf: string,
   now: Date = new Date(),
 ): SignInMethodsSectionVm {
   // Listing has no refusal the person can act on, so a refusal reads as "could not answer".
@@ -130,6 +132,7 @@ export function buildSignInMethodsSection(
                 .filter((method) => method.provider !== provider)
                 .map((method) => PROVIDER_LABEL[method.provider]),
             }),
+            signedOutOf,
           ),
         },
       ];
@@ -158,6 +161,7 @@ export function buildSignInMethodsSection(
           isLastMethod,
           onlyMethodReason: onlyMethod,
           now,
+          signedOutOf,
         }),
       ]
     : [];
@@ -201,6 +205,7 @@ export type RemoveConfirmVm = { title: string; body: string; confirmLabel: strin
 export function buildRemoveConfirm(
   provider: SocialSignInProvider,
   remaining: string | null,
+  signedOutOf: string,
 ): RemoveConfirmVm {
   const label = PROVIDER_LABEL[provider];
   const left = remaining
@@ -208,7 +213,7 @@ export function buildRemoveConfirm(
     : "You'll sign in with your email and password.";
   return {
     title: `Remove ${label} sign-in?`,
-    body: `You'll no longer be able to sign in to LAX with ${label}. ${left} Every other device will be signed out of LAX Account, LAX Bid, LAX Shop and lax.art, and we'll email you to confirm. If you signed in a while ago, we'll ask you to sign in again first.`,
+    body: `You'll no longer be able to sign in to LAX with ${label}. ${left} Every other device will be signed out of ${signedOutOf}, and we'll email you to confirm. If you signed in a while ago, we'll ask you to sign in again first.`,
     confirmLabel: `Remove ${label}`,
   };
 }

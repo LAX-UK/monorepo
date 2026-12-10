@@ -18,6 +18,8 @@ type PersonalNameFormProps = {
   /** The person's name now; null when they have not set one. */
   initialName: string | null;
   maxLength: number;
+  /** The products the name is shared with here, as a phrase: "LAX Bid and LAX Shop". */
+  products: string;
   /** Where to come back to after a fresh sign-in, which renaming may require. */
   returnTo: string;
 };
@@ -26,7 +28,12 @@ type PersonalNameFormProps = {
  * Editable name (Personal details). Saving needs a recent sign-in; when the issuer says it is
  * too old the person confirms it's them and the name is saved again.
  */
-export function PersonalNameForm({ initialName, maxLength, returnTo }: PersonalNameFormProps) {
+export function PersonalNameForm({
+  initialName,
+  maxLength,
+  returnTo,
+  products,
+}: PersonalNameFormProps) {
   const inputId = useId();
   const [value, setValue] = useState(initialName ?? "");
   const [state, setState] = useState<FormState>({ kind: "idle" });
@@ -70,9 +77,7 @@ export function PersonalNameForm({ initialName, maxLength, returnTo }: PersonalN
         <Field
           id={inputId}
           label="Name"
-          description={
-            <ProductText text="Your name is shared with LAX Bid, LAX Shop and lax.art." />
-          }
+          description={<ProductText text={`Your name is shared with ${products}.`} />}
           error={state.kind === "error" ? state.message : null}
           announce
         >

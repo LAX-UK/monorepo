@@ -11,6 +11,7 @@ import {
   DEFAULT_DATA_EXPORT_SUBTITLE,
   buildDataExportRowSubtitle,
 } from "@/server/domain/data-export.vm";
+import { productNamesSentence } from "@/server/domain/offered-products";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
@@ -30,7 +31,12 @@ export default async function PrivacyPage() {
     read.status === "ok"
       ? buildDataExportRowSubtitle(read.view, new Date())
       : DEFAULT_DATA_EXPORT_SUBTITLE;
-  const groups = buildPrivacyGroups(buildAccountLinks(getLaxAccountContainer().config), subtitle);
+  const { config, offered } = getLaxAccountContainer();
+  const groups = buildPrivacyGroups(
+    buildAccountLinks(config),
+    productNamesSentence(offered.products),
+    subtitle,
+  );
   if (groups.length === 0) notFound();
 
   return (

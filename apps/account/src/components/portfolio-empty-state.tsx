@@ -16,10 +16,13 @@ export function PortfolioEmptyState({
   kind,
   products,
   payHref,
+  offeredNames,
 }: {
   kind: EmptyStateKind;
   products: AccountProductVm[];
   payHref: string | null;
+  /** The products offered in this environment, as a phrase: "LAX Bid and LAX Shop". */
+  offeredNames: string;
 }) {
   if (kind === "new_collector") {
     return (
@@ -28,10 +31,7 @@ export function PortfolioEmptyState({
         className={EMPTY_STATE}
         headingLevel="h2"
         title={
-          <ProductText
-            text="Works you buy on LAX Bid, LAX Shop or lax.art appear here"
-            weight="inherit"
-          />
+          <ProductText text={`Works you buy on ${offeredNames} appear here`} weight="inherit" />
         }
         description="Once you have bought or consigned a work, you'll see it here with what you paid and its documents."
         actions={

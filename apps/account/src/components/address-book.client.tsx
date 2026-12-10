@@ -31,6 +31,8 @@ type AddressBookProps = {
   addresses: AccountAddress[];
   /** Pre-fills the recipient of a new address. */
   defaultRecipient: string;
+  /** The products that offer saved addresses here, as a phrase: "LAX Bid and LAX Shop". */
+  products: string;
   /** Where to come back to after a fresh sign-in, which changing an address may require. */
   returnTo: string;
 };
@@ -44,7 +46,7 @@ type Message = { kind: "error" | "success"; message: string };
  * edit carries the version the person saw, so a change made elsewhere is reported instead of
  * silently overwritten.
  */
-export function AddressBook({ addresses, defaultRecipient, returnTo }: AddressBookProps) {
+export function AddressBook({ addresses, defaultRecipient, returnTo, products }: AddressBookProps) {
   const router = useRouter();
   const [editing, setEditing] = useState<Editing>({ kind: "none" });
   const [deleting, setDeleting] = useState<AccountAddress | null>(null);
@@ -102,7 +104,9 @@ export function AddressBook({ addresses, defaultRecipient, returnTo }: AddressBo
 
       {addresses.length === 0 && editing.kind === "none" ? (
         <p className="text-sm text-on-surface-variant">
-          <ProductText text="You haven't saved an address yet. Saved addresses are offered at checkout in LAX Bid, LAX Shop and lax.art." />
+          <ProductText
+            text={`You haven't saved an address yet. Saved addresses are offered at checkout in ${products}.`}
+          />
         </p>
       ) : null}
 

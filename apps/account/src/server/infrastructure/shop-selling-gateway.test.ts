@@ -59,12 +59,12 @@ describe("createShopSellingGateway", () => {
     expect(await slow.gateway.readRequests(handle)).toEqual({ status: "unavailable" });
   });
 
-  it("is unavailable without a configured Shop API", async () => {
+  it("reads as off without a configured Shop API, since Shop is not offered", async () => {
     const gateway = createShopSellingGateway({
       apiUrl: undefined,
       tokens: { tokenFor: vi.fn() },
     });
-    expect(await gateway.readAccess(handle)).toEqual({ status: "unavailable" });
+    expect(await gateway.readAccess(handle)).toEqual({ status: "off" });
     expect(await gateway.withdrawRequest(handle, REQUEST_ID)).toEqual({ status: "unavailable" });
   });
 
