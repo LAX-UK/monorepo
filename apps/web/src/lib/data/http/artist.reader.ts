@@ -29,13 +29,19 @@ export type { PublicArtistBrowseParams, SitemapArtist };
 
 export { portraitForPublicArtist };
 
+type BrowseReadOptions = {
+  /** How long the read is cached and under which tag; the directory's own policy by default. */
+  policy?: ServerFetchPolicy;
+  /** Aborts the request, for callers that must not hold a connection open. */
+  signal?: AbortSignal;
+};
+
 /** Paginated public directory (`GET /artists/browse`) for marketing pages.
  * Returns `{ rows, total, facets }`; on failure returns an empty result with
- * an empty facet bag so pages never need to special-case nulls. `policy` sets how long the read is
- * cached and under which tag; the directory's own policy by default. */
+ * an empty facet bag so pages never need to special-case nulls. */
 export async function fetchPublicArtistBrowse(
   params: PublicArtistBrowseParams = {},
-  policy: ServerFetchPolicy = CATALOGUE_FETCH_POLICIES.artists,
+  { policy = CATALOGUE_FETCH_POLICIES.artists, signal }: BrowseReadOptions = {},
 ): Promise<PublicArtistDirectoryResult> {
   if (process.env.NEXT_PUBLIC_ENABLE_ARTISTS === "false") {
     return { rows: [], total: 0, facets: emptyFacets() };
@@ -61,6 +67,7 @@ export async function fetchPublicArtistBrowse(
     const res = await catalogueFetch(
       `${getServerApiBase()}/artists/browse?${sp.toString()}`,
       policy,
+      signal ? { signal } : undefined,
     );
     if (!res.ok) {
       return { rows: [], total: 0, facets: emptyFacets() };

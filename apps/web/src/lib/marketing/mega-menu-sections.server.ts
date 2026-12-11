@@ -27,9 +27,19 @@ function mergeArtistTeasersIntoSections(
   });
 }
 
+/**
+ * A hung API call must not hold a socket open, so each read is aborted after this long. It is
+ * far longer than the 1.2 s the header waits: the wait is a race that leaves the read running, so
+ * a slow read that does succeed still fills the five-minute cache for the next page.
+ */
+export const MENU_ARTIST_READ_ABORT_MS = 10_000;
+
 /** The directory read behind the menu, in the menu's cache window and under its tag. */
 const readMenuArtistDirectory: MenuArtistDirectory = (params) =>
-  fetchPublicArtistBrowse(params, CATALOGUE_FETCH_POLICIES.megaMenu);
+  fetchPublicArtistBrowse(params, {
+    policy: CATALOGUE_FETCH_POLICIES.megaMenu,
+    signal: AbortSignal.timeout(MENU_ARTIST_READ_ABORT_MS),
+  });
 
 /** The menu's artists, or none (the plain link list) while artists are off or the read fails. */
 async function loadMenuArtistsOrNone(): Promise<MenuArtistTile[]> {

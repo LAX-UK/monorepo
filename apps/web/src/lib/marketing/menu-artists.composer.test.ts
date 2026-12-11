@@ -40,7 +40,19 @@ describe("composeMenuArtists", () => {
     expect(await composeMenuArtists(async () => ({ rows: [] }))).toEqual([]);
   });
 
-  it("returns none when a read fails", async () => {
+  it("returns none when both reads come back empty, as the reader does on a failure", async () => {
+    const directory: MenuArtistDirectory = async () => ({ rows: [] });
+    expect(await composeMenuArtists(directory)).toEqual([]);
+  });
+
+  it("builds the row from the upcoming read alone when the featured read comes back empty", async () => {
+    const directory: MenuArtistDirectory = async (params) => ({
+      rows: params.featuredOnly ? [] : [withWork("u1"), withWork("u2")],
+    });
+    expect((await composeMenuArtists(directory)).map((t) => t.id)).toEqual(["u1", "u2"]);
+  });
+
+  it("returns none if a read throws anyway", async () => {
     const directory: MenuArtistDirectory = async () => {
       throw new Error("down");
     };

@@ -4,6 +4,7 @@ import {
   type MenuArtistTile,
   selectMenuArtists,
 } from "@/lib/marketing/menu-artists";
+import { resolveWithin } from "@auction/marketing-ui/resolve-within";
 import type { PublicArtistDirectoryRow } from "@auction/types";
 
 /**
@@ -34,6 +35,13 @@ export const UPCOMING_MENU_ARTISTS_QUERY: PublicArtistBrowseParams = {
   limit: MENU_ARTIST_TOP_UP_FETCH,
 };
 
+/**
+ * The directory reader answers an empty result on a failure and never throws, so a failed
+ * featured read looks like "no featured artists" and the row is built from the upcoming read
+ * alone. That topped-up menu is accepted: it is still a good menu, and it corrects itself when
+ * the cache window ends. Only when both reads come back empty does the menu fall back to the
+ * plain list.
+ */
 async function loadMenuArtists(directory: MenuArtistDirectory): Promise<MenuArtistTile[]> {
   const [featured, upcoming] = await Promise.all([
     directory(FEATURED_MENU_ARTISTS_QUERY),
@@ -46,19 +54,9 @@ async function loadMenuArtists(directory: MenuArtistDirectory): Promise<MenuArti
  * The tiles for the Artists menu: none (the plain link list) on any failure and after the
  * timeout, so a slow or broken catalogue never holds up or breaks the header.
  */
-export async function composeMenuArtists(
+export function composeMenuArtists(
   directory: MenuArtistDirectory,
   timeoutMs: number = MENU_ARTISTS_TIMEOUT_MS,
 ): Promise<MenuArtistTile[]> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<MenuArtistTile[]>((resolve) => {
-    timer = setTimeout(() => resolve([]), timeoutMs);
-  });
-  try {
-    return await Promise.race([loadMenuArtists(directory), timeout]);
-  } catch {
-    return [];
-  } finally {
-    clearTimeout(timer);
-  }
+  return resolveWithin<MenuArtistTile[]>(loadMenuArtists(directory), timeoutMs, []);
 }

@@ -47,7 +47,7 @@ describe("menuArtistSubline", () => {
         birthYear: "1956",
         deathYear: null,
       }),
-    ).toBe("Swiss, b. 1956");
+    ).toBe("Swiss · b. 1956");
   });
 
   it("gives a historical person's nationality and life span", () => {
@@ -58,7 +58,7 @@ describe("menuArtistSubline", () => {
         birthYear: "1902",
         deathYear: "1979",
       }),
-    ).toBe("Danish, 1902–1979");
+    ).toBe("Danish · 1902–1979");
   });
 
   it("gives an organisation its kind's label", () => {
@@ -75,10 +75,10 @@ describe("menuArtistSubline", () => {
     ).toBe("Marque");
   });
 
-  it("falls back to the kind's label for a person with no facts, but not for an artist", () => {
+  it("shows nothing for a person with no facts", () => {
     expect(
       menuArtistSubline({ kind: "maker", nationality: null, birthYear: null, deathYear: null }),
-    ).toBe("Maker");
+    ).toBeNull();
     expect(
       menuArtistSubline({ kind: "artist", nationality: null, birthYear: null, deathYear: null }),
     ).toBeNull();
@@ -110,7 +110,7 @@ describe("toMenuArtistTile", () => {
       id: "a1",
       name: "Jane Doe",
       picture: { source: "work", url: "https://img/w.jpg" },
-      subline: "British, b. 1971",
+      subline: "British · b. 1971",
     });
     expect(tile.href).toContain("a1");
   });
@@ -165,7 +165,7 @@ describe("selectMenuArtists", () => {
       [],
       (["artist", "maker", "brand", "marque"] as const).map((kind) => withWork(kind, { kind })),
     );
-    expect(tiles.map((t) => t.subline)).toEqual([null, "Maker", "Brand", "Marque"]);
+    expect(tiles.map((t) => t.subline)).toEqual([null, null, "Brand", "Marque"]);
   });
 
   it("returns nothing when there is nothing to show", () => {

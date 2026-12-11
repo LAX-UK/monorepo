@@ -1,5 +1,6 @@
 import { CATALOGUE_MEGA_MENU_TAG } from "@/lib/data/cache-tags";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CATALOGUE_FETCH_POLICIES } from "@/lib/data/http/catalogue-fetch";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { directoryRow } from "./menu-artists.fixtures";
 
 vi.mock("server-only", () => ({}));
@@ -24,16 +25,25 @@ describe("loadCachedMegaMenuSections", () => {
     vi.stubEnv("NEXT_PUBLIC_ENABLE_ARTISTS", "true");
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("reads the menu artists under the menu's cache tag, so a staff save can clear them", async () => {
     fetchPublicArtistBrowse.mockResolvedValue({ rows: [] });
     await loadCachedMegaMenuSections();
     expect(fetchPublicArtistBrowse).toHaveBeenCalledTimes(2);
-    for (const [, policy] of fetchPublicArtistBrowse.mock.calls) {
-      expect(policy).toEqual({
-        kind: "revalidate",
-        seconds: 300,
-        tags: [CATALOGUE_MEGA_MENU_TAG],
-      });
+    for (const [, options] of fetchPublicArtistBrowse.mock.calls) {
+      expect(options.policy).toBe(CATALOGUE_FETCH_POLICIES.megaMenu);
+    }
+    expect(CATALOGUE_FETCH_POLICIES.megaMenu).toMatchObject({ tags: [CATALOGUE_MEGA_MENU_TAG] });
+  });
+
+  it("aborts a hung read after a hard limit far longer than the header's wait", async () => {
+    fetchPublicArtistBrowse.mockResolvedValue({ rows: [] });
+    await loadCachedMegaMenuSections();
+    for (const [, options] of fetchPublicArtistBrowse.mock.calls) {
+      expect(options.signal).toBeInstanceOf(AbortSignal);
     }
   });
 
@@ -48,8 +58,8 @@ describe("loadCachedMegaMenuSections", () => {
     expect(artists?.items.map((i) => i.label)).toContain("Browse all artists");
   });
 
-  it("leaves the plain link list when the catalogue fails", async () => {
-    fetchPublicArtistBrowse.mockRejectedValue(new Error("down"));
+  it("leaves the plain link list when the catalogue has no artists to show", async () => {
+    fetchPublicArtistBrowse.mockResolvedValue({ rows: [] });
     const artists = (await loadCachedMegaMenuSections()).find((s) => s.id === "artists");
     expect(artists?.items[0]?.label).toBe("Browse all artists");
   });

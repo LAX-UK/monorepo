@@ -1,9 +1,9 @@
+import { portraitForPublicArtist } from "@/lib/data/http/artist.schema";
 import { artistProfileHref } from "@/lib/marketing/catalog-links";
-import { formatMarketingArtistLifespan } from "@auction/marketing-ui/marketing-artist-facts";
+import { marketingArtistFactsLine } from "@auction/marketing-ui/marketing-artist-facts";
 import {
-  type ArtistKind,
-  CREATOR_KIND_CONFIG,
   type PublicArtistDirectoryRow,
+  getCreatorKindConfig,
   isOrganisationKind,
 } from "@auction/types";
 
@@ -37,17 +37,12 @@ type SublineFields = Pick<
   "kind" | "nationality" | "birthYear" | "deathYear"
 >;
 
-function present(url: string | null | undefined): string | null {
-  const trimmed = url?.trim();
-  return trimmed ? trimmed : null;
-}
-
 /** Portrait, then hero picture, then a work picture, then none. */
 export function pickMenuArtistPicture(artist: PictureFields): MenuArtistPicture {
   const candidates = [
-    ["portrait", present(artist.portraitUrl)],
-    ["hero", present(artist.heroImageUrl)],
-    ["work", present(artist.workImageUrl)],
+    ["portrait", portraitForPublicArtist(artist.portraitUrl)],
+    ["hero", portraitForPublicArtist(artist.heroImageUrl)],
+    ["work", portraitForPublicArtist(artist.workImageUrl)],
   ] as const;
   for (const [source, url] of candidates) {
     if (url) return { source, url };
@@ -55,23 +50,18 @@ export function pickMenuArtistPicture(artist: PictureFields): MenuArtistPicture 
   return { source: "none", url: null };
 }
 
-function kindLabel(kind: ArtistKind | undefined): string | null {
-  return kind ? CREATOR_KIND_CONFIG[kind].label : null;
-}
-
 /**
- * People read "British, b. 1971" or "Danish, 1902–1979". Organisations (brands, marques,
- * manufacturers and the like) read as their kind. A person with neither nationality nor dates
- * falls back to the kind's label, except a plain artist, who needs none.
+ * People read as the directory card's facts, "British · b. 1971" or "Danish · 1902–1979", and
+ * nothing when none are known. Organisations (brands, marques, manufacturers and the like) read
+ * as their kind's label.
  */
 export function menuArtistSubline(artist: SublineFields): string | null {
-  if (isOrganisationKind(artist.kind)) return kindLabel(artist.kind);
-  const parts = [
-    artist.nationality?.trim(),
-    formatMarketingArtistLifespan(artist.birthYear, artist.deathYear),
-  ].filter((part): part is string => Boolean(part));
-  if (parts.length > 0) return parts.join(", ");
-  return artist.kind && artist.kind !== "artist" ? kindLabel(artist.kind) : null;
+  if (isOrganisationKind(artist.kind)) return getCreatorKindConfig(artist.kind).label;
+  return marketingArtistFactsLine({
+    nationality: artist.nationality,
+    birthYear: artist.birthYear,
+    deathYear: artist.deathYear,
+  });
 }
 
 export function toMenuArtistTile(row: PublicArtistDirectoryRow): MenuArtistTile {
