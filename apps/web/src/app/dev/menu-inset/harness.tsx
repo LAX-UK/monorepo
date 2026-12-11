@@ -31,10 +31,12 @@ export function MenuInsetHarness() {
     const params = new URLSearchParams(window.location.search);
     setDensity(params.get("density") === "client" ? "client" : "staff");
     setBefore(params.get("variant") === "before");
-    document.documentElement.setAttribute(
-      "data-lax-scheme",
-      params.get("scheme") === "dark" ? "dark" : "light",
-    );
+    const scheme = params.get("scheme") === "dark" ? "dark" : "light";
+    for (const el of [document.documentElement, document.body]) {
+      el.setAttribute("data-lax-scheme", scheme);
+      el.style.colorScheme = scheme;
+    }
+    document.documentElement.classList.toggle("dark", scheme === "dark");
     setReady(true);
   }, []);
   if (!ready) return null;
