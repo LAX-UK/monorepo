@@ -30,7 +30,7 @@ export type ShopMediaAssetRepository = {
     width: number;
     height: number;
     blurDataUrl: string;
-    dominantHex: string;
+    dominantHex: string | null;
     alt: string | null;
   }): Promise<void>;
   markRejected(key: string): Promise<void>;

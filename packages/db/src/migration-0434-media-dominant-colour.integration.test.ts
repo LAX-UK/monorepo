@@ -9,14 +9,14 @@ import {
 } from "./testing/temporary-database.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const rollback = readFileSync(join(__dirname, "../drizzle/0433_rollback.sql"), "utf8");
+const rollback = readFileSync(join(__dirname, "../drizzle/0434_rollback.sql"), "utf8");
 const journal = JSON.parse(
   readFileSync(join(__dirname, "../drizzle/meta/_journal.json"), "utf8"),
 ) as { entries: { tag: string; when: number }[] };
-const at = journal.entries.findIndex((e) => e.tag === "0433_media_dominant_colour");
-/** The journal times of the migration before 0433, and of 0433 itself. */
+const at = journal.entries.findIndex((e) => e.tag === "0434_media_dominant_colour");
+/** The journal times of the migration before 0434, and of 0434 itself. */
 const THROUGH_BEFORE = journal.entries[at - 1]?.when ?? 0;
-const WHEN_0433 = journal.entries[at]?.when ?? 0;
+const WHEN_0434 = journal.entries[at]?.when ?? 0;
 
 type Pool = import("pg").Pool;
 
@@ -42,7 +42,7 @@ async function columnCount(pool: Pool): Promise<number> {
   return rowCount ?? 0;
 }
 
-describe.skipIf(!migrationUrl)("migration 0433 media dominant colour", { timeout: 180_000 }, () => {
+describe.skipIf(!migrationUrl)("migration 0434 media dominant colour", { timeout: 180_000 }, () => {
   it("adds an empty column to both tables and keeps the rows that were there", async () => {
     await withTemporaryDatabase(async (pool) => {
       await runMigrationsPerTransactionThrough(pool, THROUGH_BEFORE);
@@ -54,7 +54,7 @@ describe.skipIf(!migrationUrl)("migration 0433 media dominant colour", { timeout
         `insert into shop_media_asset (key, kind, status, content_type, byte_size)
          values ('before-shop.jpg', 'artwork_image', 'active', 'image/jpeg', 10)`,
       );
-      await runMigrationsPerTransactionThrough(pool, WHEN_0433);
+      await runMigrationsPerTransactionThrough(pool, WHEN_0434);
 
       const bid = await pool.query("select dominant_hex from media_asset where key = 'before.jpg'");
       const shop = await pool.query(
@@ -68,7 +68,7 @@ describe.skipIf(!migrationUrl)("migration 0433 media dominant colour", { timeout
 
   it("accepts a lowercase #rrggbb or nothing, and refuses anything else, on both tables", async () => {
     await withTemporaryDatabase(async (pool) => {
-      await runMigrationsPerTransactionThrough(pool, WHEN_0433);
+      await runMigrationsPerTransactionThrough(pool, WHEN_0434);
       await insertMedia(pool, "ok.jpg", "#0a1b2c");
       await insertMedia(pool, "none.jpg", null);
       await insertShopMedia(pool, "ok-shop.jpg", "#ffffff");
@@ -87,7 +87,7 @@ describe.skipIf(!migrationUrl)("migration 0433 media dominant colour", { timeout
 
   it("rolls back, runs twice without error, and can be applied again", async () => {
     await withTemporaryDatabase(async (pool) => {
-      await runMigrationsPerTransactionThrough(pool, WHEN_0433);
+      await runMigrationsPerTransactionThrough(pool, WHEN_0434);
       await insertMedia(pool, "kept.jpg", "#123456");
 
       await pool.query(rollback);
@@ -96,12 +96,12 @@ describe.skipIf(!migrationUrl)("migration 0433 media dominant colour", { timeout
       expect(kept.rowCount).toBe(1);
       const ledger = await pool.query(
         "select 1 from drizzle.__drizzle_migrations where created_at = $1",
-        [WHEN_0433],
+        [WHEN_0434],
       );
       expect(ledger.rowCount).toBe(0);
 
       await pool.query(rollback);
-      await runMigrationsPerTransactionThrough(pool, WHEN_0433);
+      await runMigrationsPerTransactionThrough(pool, WHEN_0434);
       expect(await columnCount(pool)).toBe(2);
     });
   });

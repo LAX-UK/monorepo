@@ -60,4 +60,14 @@ describe("registerMissingMediaAssets", () => {
     expect(t.onSkipped).toHaveBeenCalledWith("bad.jpg", "failed");
     expect(t.store.insertActive).toHaveBeenCalledTimes(1);
   });
+
+  it("registers a picture whose main colour cannot be read, without a colour", async () => {
+    const t = setup(["a.jpg"], { "a.jpg": Buffer.from("x") });
+    t.probe.dominantHex.mockResolvedValueOnce(null as unknown as string);
+    expect(await registerMissingMediaAssets(t)).toBe(1);
+    expect(t.store.insertActive).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "a.jpg", dominantHex: null }),
+    );
+    expect(t.onSkipped).not.toHaveBeenCalled();
+  });
 });

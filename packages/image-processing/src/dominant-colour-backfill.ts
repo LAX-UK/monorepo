@@ -61,6 +61,7 @@ export async function backfillDominantColour(
     if (keys.length === 0) break;
     for (const key of keys) {
       visited += 1;
+      let colour: string;
       try {
         const bytes = await store.readPicture(key);
         if (!bytes || bytes.byteLength === 0) {
@@ -68,13 +69,15 @@ export async function backfillDominantColour(
           options.onSkipped?.(key, "not_found");
           continue;
         }
-        const stored = await store.setDominantHex(key, await readColour(bytes));
-        if (stored) filled += 1;
-        else alreadySet += 1;
+        colour = await readColour(bytes);
       } catch (error) {
         unreadable += 1;
         options.onSkipped?.(key, error instanceof Error ? error.message : "failed");
+        continue;
       }
+      // A write error is not the picture's fault: it stops the run instead of being skipped.
+      if (await store.setDominantHex(key, colour)) filled += 1;
+      else alreadySet += 1;
     }
     cursor = keys[keys.length - 1] ?? cursor;
   }

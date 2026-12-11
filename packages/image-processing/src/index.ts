@@ -8,7 +8,7 @@ export {
   NORMALIZED_MAX_EDGE_PX,
   createSharpImageNormalizer,
 } from "./sharp-image-normalizer.js";
-export { readDominantHex } from "./dominant-colour.js";
+export { readDominantHex, readDominantHexOrNull } from "./dominant-colour.js";
 export {
   DOMINANT_COLOUR_BATCH,
   backfillDominantColour,

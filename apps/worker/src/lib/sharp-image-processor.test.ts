@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SharpImageProcessor } from "./sharp-image-processor.js";
 
 /** Minimal 1×1 red PNG. */
@@ -25,5 +25,11 @@ describe("SharpImageProcessor", () => {
   it("reads the main colour as lowercase #rrggbb", async () => {
     // The fixture is half-transparent red, which reads over white as a light red.
     expect(await processor.dominantHex(TINY_PNG)).toBe("#ff8080");
+  });
+
+  it("gives no colour, and says why, for bytes it cannot read, instead of failing", async () => {
+    const onMiss = vi.fn();
+    expect(await new SharpImageProcessor(onMiss).dominantHex(Buffer.from("nope"))).toBeNull();
+    expect(onMiss).toHaveBeenCalledTimes(1);
   });
 });

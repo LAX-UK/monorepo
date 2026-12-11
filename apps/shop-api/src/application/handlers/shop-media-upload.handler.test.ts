@@ -83,4 +83,29 @@ describe("createShopMediaUploadHandlers", () => {
     });
     expect(storage.objects.has(presign.key)).toBe(false);
   });
+
+  it("activates an upload whose main colour cannot be read, without a colour", async () => {
+    const storage = createFakeObjectStorage();
+    const repository = createMemoryShopMediaAssetRepository();
+    const handlers = createShopMediaUploadHandlers({
+      storage,
+      repository,
+      imageProbe: { ...probe, dominantHex: async () => null },
+    });
+    const presign = await handlers.presign({
+      kind: "artwork_image",
+      contentType: "image/png",
+      byteSize: PNG_HEADER.byteLength,
+      subjectId: "staff-subject",
+    });
+    await storage.putObject(presign.key, PNG_HEADER, "image/png");
+
+    await handlers.confirm({ key: presign.key, alt: null });
+
+    expect(await repository.findByKey(presign.key)).toMatchObject({
+      status: "active",
+      dominantHex: null,
+    });
+    expect(storage.objects.has(presign.key)).toBe(true);
+  });
 });

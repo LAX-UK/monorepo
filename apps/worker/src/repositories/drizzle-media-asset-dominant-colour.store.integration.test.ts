@@ -2,25 +2,28 @@ import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { DrizzleMediaAssetDominantColourStore } from "./drizzle-media-asset-dominant-colour.store.js";
 import { DrizzleMediaAssetProcessorRepository } from "./drizzle-media-asset-processor.repository.js";
 
 const ownerUrl = process.env.MIGRATION_TEST_DATABASE_URL;
 
-describe.skipIf(!ownerUrl)("DrizzleMediaAssetProcessorRepository main colour", () => {
+describe.skipIf(!ownerUrl)("DrizzleMediaAssetDominantColourStore", () => {
   const tag = randomUUID().slice(0, 8);
   const stored = [`uploads/${tag}/a.jpg`, `uploads/${tag}/b.jpg`, `uploads/${tag}/c.jpg`];
   const external = `https://pictures.test/${tag}/ext.jpg`;
   const done = `uploads/${tag}/done.jpg`;
   let owner: pg.Pool;
-  let repository: DrizzleMediaAssetProcessorRepository;
+  let repository: DrizzleMediaAssetDominantColourStore;
+  let processor: DrizzleMediaAssetProcessorRepository;
 
   const mine = async (afterKey: string | null, limit = 1000) =>
-    (await repository.listMissingDominantHex(afterKey, limit)).filter((key) => key.includes(tag));
+    (await repository.listMissing(afterKey, limit)).filter((key) => key.includes(tag));
 
   beforeAll(async () => {
     if (!ownerUrl) throw new Error("MIGRATION_TEST_DATABASE_URL is required");
     owner = new pg.Pool({ connectionString: ownerUrl });
-    repository = new DrizzleMediaAssetProcessorRepository(createDb(ownerUrl));
+    repository = new DrizzleMediaAssetDominantColourStore(createDb(ownerUrl));
+    processor = new DrizzleMediaAssetProcessorRepository(createDb(ownerUrl));
     for (const key of [...stored, external]) {
       await owner.query(
         `insert into media_asset (key, width, height, blur_data_url) values ($1, 10, 10, 'data:image/webp;base64,AA')`,
@@ -54,18 +57,18 @@ describe.skipIf(!ownerUrl)("DrizzleMediaAssetProcessorRepository main colour", (
   });
 
   it("keeps the key order when the list is cut by the limit", async () => {
-    const page = await repository.listMissingDominantHex(`uploads/${tag}/`, 2);
+    const page = await repository.listMissing(`uploads/${tag}/`, 2);
     expect(page).toEqual([...page].sort());
     expect(page.length).toBeLessThanOrEqual(2);
   });
 
   it("counts pictures with no colour, split into stored and external", async () => {
-    const before = await repository.countMissingDominantHex();
+    const before = await repository.countMissing();
     await owner.query(
       `insert into media_asset (key, width, height, blur_data_url) values ($1, 1, 1, 'x'), ($2, 1, 1, 'x')`,
       [`uploads/${tag}/extra-stored.jpg`, `https://pictures.test/${tag}/extra-ext.jpg`],
     );
-    const after = await repository.countMissingDominantHex();
+    const after = await repository.countMissing();
     expect(after.stored - before.stored).toBe(1);
     expect(after.external - before.external).toBe(1);
   });
@@ -98,14 +101,14 @@ describe.skipIf(!ownerUrl)("DrizzleMediaAssetProcessorRepository main colour", (
 
   it("writes the colour with the size and preview when a picture is processed", async () => {
     const key = `uploads/${tag}/processed.jpg`;
-    await repository.upsertProcessed({
+    await processor.upsertProcessed({
       key,
       width: 5,
       height: 6,
       blurDataURL: "data:image/webp;base64,BB",
       dominantHex: "#0a0b0c",
     });
-    await repository.upsertProcessed({
+    await processor.upsertProcessed({
       key,
       width: 5,
       height: 6,
@@ -116,5 +119,17 @@ describe.skipIf(!ownerUrl)("DrizzleMediaAssetProcessorRepository main colour", (
       key,
     ]);
     expect(rows[0]).toEqual({ dominant_hex: "#0d0e0f" });
+  });
+
+  it("keeps an earlier colour when a picture is processed again without one", async () => {
+    const key = `uploads/${tag}/reprocessed.jpg`;
+    const base = { key, width: 5, height: 6, blurDataURL: "data:image/webp;base64,BB" };
+    await processor.upsertProcessed({ ...base, dominantHex: null });
+    const first = await owner.query("select dominant_hex from media_asset where key = $1", [key]);
+    expect(first.rows[0]).toEqual({ dominant_hex: null });
+    await processor.upsertProcessed({ ...base, dominantHex: "#0a0b0c" });
+    await processor.upsertProcessed({ ...base, dominantHex: null });
+    const kept = await owner.query("select dominant_hex from media_asset where key = $1", [key]);
+    expect(kept.rows[0]).toEqual({ dominant_hex: "#0a0b0c" });
   });
 });

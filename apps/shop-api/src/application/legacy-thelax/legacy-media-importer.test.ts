@@ -118,4 +118,23 @@ describe("createLegacyMediaImporter", () => {
       },
     ]);
   });
+
+  it("imports a picture whose main colour cannot be read, without a colour", async () => {
+    const storage = createFakeObjectStorage();
+    const assets = createMemoryShopMediaAssetRepository();
+    const importer = createLegacyMediaImporter({
+      fetcher: { fetch: async () => JPEG },
+      storage,
+      assets,
+      imageProbe: { ...probe, dominantHex: async () => null },
+      imageNormalizer: normalizer,
+      actor: "legacy-thelax-import",
+    });
+    const key = await importer.importImage(url, "artwork_image", null);
+    expect(key).not.toBeNull();
+    expect(await assets.findByKey(key as string)).toMatchObject({
+      status: "active",
+      dominantHex: null,
+    });
+  });
 });

@@ -27,6 +27,7 @@ export async function processImageJob(args: {
 
   const { width, height } = await args.processor.analyze(buffer);
   const blurDataURL = await args.processor.makeLqip(buffer);
+  // The colour is only a loading hint: a miss stores the picture without it.
   const dominantHex = await args.processor.dominantHex(buffer);
 
   await args.mediaAssetProcessorRepo.upsertProcessed({

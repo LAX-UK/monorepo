@@ -13,9 +13,6 @@ function repo() {
   const repository: IMediaAssetProcessorRepository = {
     upsertProcessed,
     listUnmeasuredExternalLotPictures: vi.fn(async () => []),
-    listMissingDominantHex: vi.fn(async () => []),
-    countMissingDominantHex: vi.fn(async () => ({ stored: 0, external: 0 })),
-    setDominantHex: vi.fn(async () => false),
   };
   return { repository, upsertProcessed };
 }
@@ -64,5 +61,28 @@ describe("processImageJob", () => {
       log,
     });
     expect(upsertProcessed).not.toHaveBeenCalled();
+  });
+
+  it("stores the picture without a colour when the colour cannot be read", async () => {
+    const bytes = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: "#336699" },
+    })
+      .png()
+      .toBuffer();
+    const { repository, upsertProcessed } = repo();
+    const processor = new SharpImageProcessor();
+    vi.spyOn(processor, "dominantHex").mockResolvedValue(null);
+
+    await processImageJob({
+      mediaAssetProcessorRepo: repository,
+      storage: storageHolding(bytes),
+      processor,
+      key: "uploads/work.png",
+      log,
+    });
+
+    expect(upsertProcessed).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "uploads/work.png", width: 8, dominantHex: null }),
+    );
   });
 });

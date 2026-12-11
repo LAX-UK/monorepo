@@ -1,6 +1,6 @@
 import sharp from "sharp";
-import { describe, expect, it } from "vitest";
-import { readDominantHex } from "./dominant-colour.js";
+import { describe, expect, it, vi } from "vitest";
+import { readDominantHex, readDominantHexOrNull } from "./dominant-colour.js";
 
 function solid(width: number, height: number, background: string, format: "png" | "jpeg" = "png") {
   const image = sharp({ create: { width, height, channels: 3, background } });
@@ -39,5 +39,17 @@ describe("readDominantHex", () => {
 
   it("refuses bytes that are not a picture", async () => {
     await expect(readDominantHex(Buffer.from("not an image"))).rejects.toThrow();
+  });
+
+  it("gives null and reports why when the colour cannot be read", async () => {
+    const onMiss = vi.fn();
+    expect(await readDominantHexOrNull(Buffer.from("not an image"), onMiss)).toBeNull();
+    expect(onMiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives the colour, and reports nothing, for a readable picture", async () => {
+    const onMiss = vi.fn();
+    expect(await readDominantHexOrNull(await solid(10, 10, "#102030"), onMiss)).toBe("#102030");
+    expect(onMiss).not.toHaveBeenCalled();
   });
 });

@@ -13,7 +13,7 @@ export type NewActiveMediaAsset = {
   width: number;
   height: number;
   blurDataUrl: string;
-  dominantHex: string;
+  dominantHex: string | null;
 };
 
 /** What the registrar needs from the database; Shop owns the media table, so it is written here. */

@@ -114,4 +114,17 @@ describe("backfillDominantColour", () => {
     const report = await backfillDominantColour(racing, async () => "#222222", { apply: true });
     expect(report).toMatchObject({ visited: 1, filled: 0, alreadySet: 1 });
   });
+
+  it("stops the run on a database error instead of skipping the picture", async () => {
+    const { store } = fakeStore({ "a.jpg": null, "b.jpg": null });
+    const failing: DominantColourBackfillStore = {
+      ...store,
+      setDominantHex: async () => {
+        throw new Error("connection lost");
+      },
+    };
+    await expect(
+      backfillDominantColour(failing, async () => "#222222", { apply: true }),
+    ).rejects.toThrow("connection lost");
+  });
 });

@@ -116,7 +116,7 @@ type Measured = {
   report: PictureReport;
   bytes?: Buffer;
   blurDataURL?: string;
-  dominantHex?: string;
+  dominantHex?: string | null;
 };
 
 async function measureExternal(
@@ -231,13 +231,13 @@ async function main() {
   let externalStored = 0;
   for (const entry of measured) {
     const { report, blurDataURL, dominantHex } = entry;
-    if (!blurDataURL || !dominantHex || report.width == null || report.height == null) continue;
+    if (!blurDataURL || report.width == null || report.height == null) continue;
     await mediaAssetProcessorRepo.upsertProcessed({
       key: entry.url,
       width: report.width,
       height: report.height,
       blurDataURL,
-      dominantHex,
+      dominantHex: dominantHex ?? null,
     });
     externalStored += 1;
   }

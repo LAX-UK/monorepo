@@ -144,8 +144,10 @@ const PROBES: Probes = {
         dominantHex: "#000000",
       }),
     listUnmeasuredExternalLotPictures: () => r.listUnmeasuredExternalLotPictures(1, []),
-    listMissingDominantHex: () => r.listMissingDominantHex(null, 1),
-    countMissingDominantHex: () => r.countMissingDominantHex(),
+  }),
+  mediaAssetDominantColourStore: (r) => ({
+    listMissing: () => r.listMissing(null, 1),
+    countMissing: () => r.countMissing(),
     setDominantHex: () => r.setDominantHex("probe", "#000000"),
   }),
   coverAnalysisJobRepo: (r) => ({

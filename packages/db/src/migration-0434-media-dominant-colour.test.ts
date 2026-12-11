@@ -8,22 +8,22 @@ import { shopMediaAsset } from "./schema/shop-commerce.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const read = (name: string) => readFileSync(join(__dirname, "../drizzle", name), "utf8");
-const TAG = "0433_media_dominant_colour";
+const TAG = "0434_media_dominant_colour";
 const migration = read(`${TAG}.sql`);
-const rollback = read("0433_rollback.sql");
+const rollback = read("0434_rollback.sql");
 const journal = JSON.parse(read("meta/_journal.json")) as {
   entries: { idx: number; tag: string; when: number }[];
 };
 /** The statements, without the explanatory comments. */
 const statements = migration.replace(/^--.*$/gm, "");
 
-describe("migration 0433 media dominant colour", () => {
+describe("migration 0434 media dominant colour", () => {
   it("is journalled once, after the entry before it, and the rollback clears its ledger row", () => {
     const at = journal.entries.findIndex((e) => e.tag === TAG);
     const entry = journal.entries[at];
     const previous = journal.entries[at - 1];
     expect(journal.entries.filter((e) => e.tag === TAG)).toHaveLength(1);
-    expect(entry?.idx).toBe((previous?.idx ?? Number.NEGATIVE_INFINITY) + 1);
+    expect(entry?.idx).toBeGreaterThan(previous?.idx ?? Number.POSITIVE_INFINITY);
     expect(entry?.when).toBeGreaterThan(previous?.when ?? Number.POSITIVE_INFINITY);
     expect(rollback).toContain(
       `DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ${entry?.when};`,

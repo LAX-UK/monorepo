@@ -18,12 +18,12 @@
  *
  * Pictures in Shop's media table are filled by the Shop API script of the same name.
  */
-import { createDb } from "@auction/db";
+import { closeDb, createDb } from "@auction/db";
 import { backfillDominantColour, readDominantHex } from "@auction/image-processing";
 import { loadWorkerEnv } from "../env.js";
 import { fetchExternalPicture } from "../lib/external-picture.js";
-import { createUploadStorage } from "../lib/upload-storage.js";
-import { DrizzleMediaAssetProcessorRepository } from "../repositories/drizzle-media-asset-processor.repository.js";
+import { type UploadStorage, createUploadStorage } from "../lib/upload-storage.js";
+import { DrizzleMediaAssetDominantColourStore } from "../repositories/drizzle-media-asset-dominant-colour.store.js";
 
 function parseArgs(argv: string[]) {
   const limitArg = argv.find((arg) => arg.startsWith("--limit="));
@@ -38,31 +38,37 @@ async function main() {
   const { apply, limit } = parseArgs(process.argv.slice(2));
   const env = loadWorkerEnv();
   const db = createDb(env.DATABASE_URL_WORKER ?? env.DATABASE_URL);
-  const storage = createUploadStorage(env);
-  const repo = new DrizzleMediaAssetProcessorRepository(db);
+  // A dry run reads no pictures, so it needs no storage settings.
+  const storage: Pick<UploadStorage, "headObject" | "getObjectBytes"> = apply
+    ? createUploadStorage(env)
+    : { headObject: async () => null, getObjectBytes: async () => null };
+  const store = new DrizzleMediaAssetDominantColourStore(db);
 
-  const report = await backfillDominantColour(
-    {
-      countMissing: () => repo.countMissingDominantHex(),
-      listMissing: (afterKey, size) => repo.listMissingDominantHex(afterKey, size),
-      setDominantHex: (key, hex) => repo.setDominantHex(key, hex),
-      readPicture: async (key) => {
-        if (key.startsWith("https://")) return fetchExternalPicture(key);
-        const head = await storage.headObject(key);
-        if (!head || head.byteSize <= 0) return null;
-        return storage.getObjectBytes(key, head.byteSize);
+  try {
+    const report = await backfillDominantColour(
+      {
+        countMissing: () => store.countMissing(),
+        listMissing: (afterKey, size) => store.listMissing(afterKey, size),
+        setDominantHex: (key, hex) => store.setDominantHex(key, hex),
+        readPicture: async (key) => {
+          if (key.startsWith("https://")) return fetchExternalPicture(key);
+          const head = await storage.headObject(key);
+          if (!head || head.byteSize <= 0) return null;
+          return storage.getObjectBytes(key, head.byteSize);
+        },
       },
-    },
-    readDominantHex,
-    {
-      apply,
-      ...(limit != null ? { limit } : {}),
-      onSkipped: (key, reason) => console.warn(JSON.stringify({ skipped: key, reason })),
-    },
-  );
-
-  console.log(JSON.stringify(report, null, 2));
-  if (!apply) console.log("Dry-run complete. Re-run with --apply to change anything.");
+      readDominantHex,
+      {
+        apply,
+        ...(limit != null ? { limit } : {}),
+        onSkipped: (key, reason) => console.warn(JSON.stringify({ skipped: key, reason })),
+      },
+    );
+    console.log(JSON.stringify(report, null, 2));
+    if (!apply) console.log("Dry-run complete. Re-run with --apply to change anything.");
+  } finally {
+    await closeDb(db);
+  }
 }
 
 main().catch((err) => {
