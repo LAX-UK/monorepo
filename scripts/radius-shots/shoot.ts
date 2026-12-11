@@ -51,8 +51,13 @@ export async function shootElement(
   for (const v of VARIANTS) {
     await openVariant(page, origin, urlPath, v);
     const target = page.locator(selector).first();
-    await target.scrollIntoViewIfNeeded({ timeout: 30_000 });
+    await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
     if (prepare) await prepare(page);
-    await target.screenshot({ path: path.join(OUT, `${name}-${v.id}.png`) });
+    const box = await target.boundingBox();
+    if (!box) throw new Error(`no box for ${selector}`);
+    await page.screenshot({
+      path: path.join(OUT, `${name}-${v.id}.png`),
+      clip: { x: box.x, y: box.y, width: box.width, height: box.height },
+    });
   }
 }
