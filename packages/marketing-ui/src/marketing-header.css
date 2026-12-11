@@ -131,6 +131,48 @@
   padding-bottom: 1.5rem;
 }
 
+/* A panel with server-drawn tiles beside its links (a section's `aside`): the links keep a fixed
+   column that widens with the shelf (1280px, 1440px), as the tile row does. Written here, not as
+   utilities, so the layout adds no bytes to the header's JavaScript. */
+/* The shelf-wide panels (columns, featured media, links with tiles): in the page gutter, up to the
+   container width. Written here, not as utilities, so it adds no bytes to the header's JavaScript. */
+.header-megamenu__shelf {
+  display: flex;
+  width: 100%;
+  max-width: var(--container-max, 90rem);
+  margin-inline: auto;
+}
+
+.header-megamenu__with-aside {
+  align-items: flex-start;
+  gap: 3rem;
+}
+
+.header-megamenu__browse {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex-shrink: 0;
+  gap: 1rem;
+  width: 12.5rem;
+}
+
+@media (min-width: 80rem) {
+  .header-megamenu__with-aside {
+    gap: 4rem;
+  }
+
+  .header-megamenu__browse {
+    width: 13.75rem;
+  }
+}
+
+@media (min-width: 90rem) {
+  .header-megamenu__browse {
+    width: 15rem;
+  }
+}
+
 .header-megamenu[data-open="false"] {
   background: transparent;
 }

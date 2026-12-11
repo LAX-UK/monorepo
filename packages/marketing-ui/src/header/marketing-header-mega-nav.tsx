@@ -60,18 +60,8 @@ export type MarketingMegaNavSection = {
 
 const MENU_LINK_SELECTOR = "a[data-megamenu-link]";
 
-/** The panel's menu links in reading order, without the ones CSS hides (they cannot take focus). */
-function visibleMenuLinks(panel: HTMLElement | null): HTMLAnchorElement[] {
-  return [...(panel?.querySelectorAll<HTMLAnchorElement>(MENU_LINK_SELECTOR) ?? [])].filter(
-    (link) => link.checkVisibility?.() ?? true,
-  );
-}
-
-function sectionPanelLinkCount(section: MarketingMegaNavSection): number {
-  return section.columns
-    ? section.columns.reduce((count, column) => count + column.items.length, 0)
-    : section.items.length;
-}
+const focusFirstLink = (panel: HTMLElement | null) =>
+  panel?.querySelector<HTMLAnchorElement>(MENU_LINK_SELECTOR)?.focus();
 
 const PANEL_LINK_CLASS = cn(
   "rounded-sm font-body text-sm font-medium text-brand-900 underline-offset-4 transition-colors hover:underline motion-reduce:transition-none dark:text-on-surface",
@@ -223,8 +213,8 @@ export function MarketingHeaderMegaNav<TSection extends MarketingMegaNavSection>
   useEffect(() => {
     if (openIndex === null || !focusFirstOnOpenRef.current) return;
     focusFirstOnOpenRef.current = false;
-    const first = visibleMenuLinks(panelRef.current)[0];
-    queueMicrotask(() => first?.focus());
+    const panel = panelRef.current;
+    queueMicrotask(() => focusFirstLink(panel));
   }, [openIndex]);
 
   const closeMenu = useCallback(() => {
@@ -241,9 +231,8 @@ export function MarketingHeaderMegaNav<TSection extends MarketingMegaNavSection>
   const onTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.key !== "ArrowDown") return;
     event.preventDefault();
-    const target = sections[index];
-    if (openIndex === index && target && sectionPanelLinkCount(target) > 0) {
-      visibleMenuLinks(panelRef.current)[0]?.focus();
+    if (openIndex === index) {
+      focusFirstLink(panelRef.current);
       return;
     }
     openFromKeyboard(index);
@@ -251,22 +240,21 @@ export function MarketingHeaderMegaNav<TSection extends MarketingMegaNavSection>
 
   const onPanelKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    const links = visibleMenuLinks(panelRef.current);
-    if (links.length === 0) return;
+    // Tiles that CSS hides cannot take focus, so they are not stops.
+    const links = [
+      ...(panelRef.current?.querySelectorAll<HTMLAnchorElement>(MENU_LINK_SELECTOR) ?? []),
+    ].filter((link) => link.checkVisibility?.() ?? true);
     const current = links.indexOf(document.activeElement as HTMLAnchorElement);
     if (current < 0) return;
     event.preventDefault();
-    const next =
-      event.key === "ArrowDown"
-        ? Math.min(current + 1, links.length - 1)
-        : Math.max(current - 1, 0);
-    links[next]?.focus();
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    links[Math.min(Math.max(current + step, 0), links.length - 1)]?.focus();
   };
 
   const section = openIndex !== null ? sections[openIndex] : null;
   // One handler for the whole panel: a link drawn on the server cannot carry its own.
   const onPanelClick = (event: ReactMouseEvent<HTMLElement>) => {
-    if (!(event.target instanceof Element) || !event.target.closest(MENU_LINK_SELECTOR)) return;
+    if (!(event.target as Element).closest(MENU_LINK_SELECTOR)) return;
     closeMenu();
     onPanelLinkClick?.();
   };
@@ -403,7 +391,7 @@ function MarketingMegaMenuPanelContent({
     return (
       <div
         className={cn(
-          "header-megamenu__panel-content mx-auto flex w-full max-w-[var(--container-max,90rem)] flex-col gap-6",
+          "header-megamenu__panel-content header-megamenu__shelf flex-col gap-6",
           MARKETING_PAGE_GUTTER_X,
         )}
       >
@@ -427,11 +415,11 @@ function MarketingMegaMenuPanelContent({
     return (
       <div
         className={cn(
-          "header-megamenu__panel-content mx-auto flex w-full max-w-[var(--container-max,90rem)] items-start gap-12 xl:gap-16",
+          "header-megamenu__panel-content header-megamenu__shelf header-megamenu__with-aside",
           MARKETING_PAGE_GUTTER_X,
         )}
       >
-        <div className="flex w-[200px] shrink-0 flex-col items-start gap-4 xl:w-[220px] min-[1440px]:w-[240px]">
+        <div className="header-megamenu__browse">
           <h3 className="font-label text-xs font-semibold text-on-surface-variant">Browse</h3>
           <MegaMenuLinkList items={section.items} />
           {viewAll}
@@ -445,7 +433,7 @@ function MarketingMegaMenuPanelContent({
     return (
       <div
         className={cn(
-          "header-megamenu__panel-content mx-auto flex w-full max-w-[var(--container-max,90rem)] items-start gap-16",
+          "header-megamenu__panel-content header-megamenu__shelf items-start gap-16",
           MARKETING_PAGE_GUTTER_X,
         )}
       >
