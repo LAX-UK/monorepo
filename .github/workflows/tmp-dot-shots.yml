@@ -1,0 +1,44 @@
+name: Temporary kit screenshots
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  shots:
+    if: startsWith(github.head_ref, 'tmp-dot-shots')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_AUTH_URL: http://localhost:3003
+      WEB_ORIGIN: http://localhost:3000
+      API_PUBLIC_URL: http://localhost:3001
+      OIDC_ISSUER_URL: http://localhost:3003
+      APP_ENV: development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter='@auction/web^...'
+      - run: pnpm --filter @auction/web exec playwright install chromium --with-deps
+      - name: Start web
+        run: |
+          (cd apps/web && npx next dev -p 3000 > /tmp/web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:3000/dev/kit && break; sleep 3; done
+          curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/dev/kit
+      - name: Screenshots
+        run: pnpm --filter @auction/web exec node tmp-dot-shots.mjs
+      - name: Server log
+        if: always()
+        run: tail -60 /tmp/web.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dot-shots
+          path: apps/web/shots
