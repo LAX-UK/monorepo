@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="400" height="320">
+<title>Illustrative painting (invented)</title>
+<rect width="400" height="320" fill="#e9e1cf"/>
+<rect x="0" y="190" width="400" height="130" fill="#5f7a6b"/>
+<circle cx="292" cy="96" r="46" fill="#d98c4a"/>
+<path d="M0 210c70-40 130-52 200-30s140 10 200-24v164H0z" fill="#3e5a52"/>
+<rect x="60" y="120" width="70" height="110" fill="#2c3e50" opacity=".85"/>
+</svg>

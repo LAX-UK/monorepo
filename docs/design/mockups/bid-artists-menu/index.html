@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lax bid Artists menu: review mockups</title>
+<!--
+  Illustrative only, for docs/design/bid-artists-menu.md. Every name and picture is invented.
+  Tokens: packages/branding/public/lax-system.css (linked) and the lax bid theme values from
+  apps/web/src/app/globals.css and apps/web/src/styles/tokens-dark.css (copied below, with their source names).
+  Fonts: Outfit and Montserrat from packages/branding/fonts.
+-->
+<link rel="stylesheet" href="../../../../packages/branding/public/brand-primitives.css">
+<link rel="stylesheet" href="../../../../packages/branding/public/lax-system.css">
+<style>
+@font-face{font-family:"Outfit";src:url("../../../../packages/branding/fonts/outfit-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"Montserrat";src:url("../../../../packages/branding/fonts/montserrat-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:block}
+:root{color-scheme:light}
+/* lax bid theme tokens (apps/web globals.css / tokens-dark.css), as light-dark pairs. */
+[data-lax-scheme]{
+  --color-surface:light-dark(#ffffff,#1a1c1c);
+  --color-nav-border:light-dark(#e6e8eb,#333534);
+  --color-nav-text:light-dark(#000000,#f2f1df);
+  --color-brand-900:light-dark(#000000,var(--lax-fg));
+  --color-on-surface:var(--lax-fg);
+  --color-on-surface-variant:var(--lax-muted);
+  --color-surface-container:light-dark(#eeeeee,#333534);
+  --color-surface-container-low:light-dark(#f3f3f3,#2d2f2e);
+  --placeholder-bg:light-dark(#eeeeee,#2d2f2e);      /* bg-surface-container dark:bg-surface-container-low */
+  --placeholder-line:light-dark(#d1d1d1,#525252);    /* text-brand-100 dark:text-brand-400 */
+  --work-mat:var(--color-surface-container-low);
+  --bid-accent:light-dark(#091f5b,#a5b7e9);
+  --chip:light-dark(#f3f3f2,#232525);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#ecebe7;color:#181a1a;font:15px/24px "Outfit",ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.doc{max-width:1120px;margin:0 auto;padding:40px 24px 8px}
+.doc h1{font:600 26px/34px "Montserrat",sans-serif;margin:0 0 8px}
+.doc p,.doc li{color:#45484a;max-width:820px}
+.doc code{font-size:13px;background:#fff;padding:1px 5px;border-radius:4px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.legend li{font-size:13px;background:#fff;border:1px solid #d8d7d2;border-radius:999px;padding:2px 10px}
+section.group{margin:48px 0 0}
+section.group>h2{font:600 18px/26px "Montserrat",sans-serif;max-width:1120px;margin:0 auto 4px;padding:0 24px}
+section.group>p{max-width:1120px;margin:0 auto 12px;padding:0 24px;color:#45484a}
+.shot{margin:20px 0 0}
+.shot>h3{font-size:13px;line-height:20px;font-weight:600;margin:0 auto 6px;max-width:1440px;padding:0 24px;color:#303333}
+.shot>h3 span{font-weight:400;color:#5b5e5e}
+.scroller{overflow-x:auto;padding:0 0 4px}
+.pair{display:flex;gap:24px;flex-wrap:wrap;padding:0 24px}
+.pair .shot>h3{padding:0}
+@media (max-width:440px){.pair{padding:0}.pair .shot>h3{padding:0 12px}}
+
+/* ---------- a frame: one screen at its real width ---------- */
+.frame{position:relative;margin:0 auto;background:var(--color-surface);color:var(--color-on-surface);overflow:hidden;
+  box-shadow:0 0 0 1px rgb(0 0 0 / .08),0 8px 24px rgb(0 0 0 / .08);font-family:"Outfit",sans-serif}
+.frame[data-lax-scheme="dark"]{color-scheme:dark}
+.frame[data-lax-scheme="light"]{color-scheme:light}
+.gut{padding-inline:40px}
+
+/* LAX top bar */
+.fam{height:36px;display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:16px;color:var(--color-on-surface-variant)}
+.fam .prods{display:flex;align-items:center;gap:20px}
+.fam .cur{color:var(--color-on-surface);font-weight:600;box-shadow:inset 0 -2px 0 var(--bid-accent);padding-bottom:3px}
+.fam .sep{width:1px;height:16px;background:var(--color-nav-border)}
+.fam .help{display:flex;gap:16px}
+
+/* main bar */
+.bar{height:72px;display:flex;align-items:center;justify-content:space-between}
+.bar .left{display:flex;align-items:center;gap:36px}
+.lockup{height:40px;display:block}
+.nav{display:flex;align-items:center;gap:36px}
+.trig{display:inline-flex;align-items:center;gap:4px;font:500 14px/21px "Outfit",sans-serif;color:var(--color-nav-text);border-bottom:2px solid transparent;padding-bottom:4px;white-space:nowrap}
+.trig.open{border-color:var(--color-brand-900);color:var(--color-brand-900)}
+.trig svg{width:16px;height:16px}
+.trig.open svg{transform:rotate(180deg)}
+.right{display:flex;align-items:center;gap:12px}
+.search{width:232px;height:40px;display:flex;align-items:center;gap:8px;padding:0 12px 0 14px;border-bottom:1px solid var(--color-nav-border);font-size:14px;color:var(--color-on-surface)}
+.search kbd{margin-left:auto;font:500 11px/16px "Outfit";border:1px solid var(--lax-line-strong);border-radius:4px;padding:0 4px;color:var(--color-on-surface-variant)}
+.icon{width:20px;height:20px;color:var(--color-on-surface)}
+.acct{display:flex;align-items:center;gap:6px;font:500 14px/20px "Outfit";color:var(--color-on-surface);margin-left:8px}
+
+/* the shelf */
+.shelf{border-top:1px solid var(--color-nav-border);border-bottom:1px solid var(--color-nav-border);background:var(--color-surface);padding:24px 0}
+.page-under{height:72px;background:linear-gradient(90deg,#2b2622,#4a3f35 40%,#2d2a27);position:relative}
+.page-under::after{content:"";position:absolute;inset:0;background:rgb(0 0 0 / .25)}
+
+/* today's list, under the trigger */
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;width:max-content}
+.list a{font:500 14px/20px "Outfit",sans-serif;color:var(--color-brand-900);text-decoration:none;border-radius:2px}
+.list a:hover{text-decoration:underline;text-underline-offset:4px}
+.view-all{font:600 14px/20px "Outfit",sans-serif;color:var(--color-brand-900);text-decoration:none}
+
+/* proposed panel */
+.panel{display:flex;align-items:flex-start}
+.colhead{margin:0 0 16px;font:600 12px/16px "Outfit",sans-serif;color:var(--color-on-surface-variant)}
+.browse{flex:0 0 auto}
+.feat{min-width:0}
+.feat .headrow{display:flex;align-items:baseline;gap:24px;margin:0 0 16px}
+.feat .headrow .colhead{margin:0}
+.feat .headrow .view-all{font-size:13px;line-height:16px}
+.tiles{list-style:none;margin:0;padding:0;display:flex;gap:24px}
+.tile{width:152px;position:relative}
+.pic{position:relative;width:152px;height:190px;overflow:hidden;background:var(--color-surface-container-low)}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .2s ease-out}
+.pic.mat{background:var(--work-mat)}
+.pic.mat img{inset:7%;width:86%;height:86%;object-fit:contain}
+.pic .hatch{position:absolute;inset:0;width:100%;height:100%;display:block;background:var(--placeholder-bg);color:var(--placeholder-line)}
+.pic .mono{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:500 36px/1 "Montserrat",sans-serif;letter-spacing:-.01em;color:var(--color-on-surface-variant)}
+.tile .name{display:block;margin:8px 0 0;font:500 14px/20px "Outfit",sans-serif;color:var(--color-on-surface);text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .name::after{content:"";position:absolute;inset:0}
+.tile .line{margin:2px 0 0;font:400 12px/16px "Outfit",sans-serif;color:var(--color-on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.hover .pic img{transform:scale(1.02)}
+.tile.hover .name{text-decoration:underline;text-underline-offset:4px}
+.tile.focus{outline:2px solid var(--lax-focus);outline-offset:4px;border-radius:2px}
+.list a.focus{outline:2px solid var(--lax-focus);outline-offset:2px}
+
+/* option A and lax art: names with one picture */
+.figure{width:224px;flex:0 0 auto;border-left:1px solid var(--color-nav-border);padding-left:24px;display:flex;flex-direction:column;align-items:center;gap:12px;margin:0}
+.figure .pic{width:200px;height:250px}
+.figure figcaption{font:400 14px/20px "Outfit";color:var(--color-on-surface)}
+
+/* phone drawer */
+.phone{width:375px;height:812px;position:relative;background:#2a2622;overflow:hidden}
+.phone .peek{position:absolute;inset:0;background:linear-gradient(180deg,#3d3630,#1f1c19)}
+.phone .scrim{position:absolute;inset:0;background:var(--lax-scrim)}
+.sheet{position:absolute;top:0;right:0;bottom:0;width:327px;background:var(--color-surface);color:var(--color-on-surface);padding:16px 24px 24px 24px;overflow:hidden}
+.sheet .top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--color-nav-border);padding-bottom:16px}
+.sheet .top img{height:30px}
+.sheet .close{width:44px;height:44px;border-radius:999px;border:1px solid var(--lax-line);background:var(--chip);display:grid;place-items:center}
+.sheet .prods{display:flex;align-items:center;gap:18px;padding:20px 0 16px;font-size:12px;color:var(--color-on-surface-variant)}
+.sheet .prods .cur{color:var(--color-on-surface);font-weight:600;box-shadow:inset 0 -2px 0 var(--bid-accent);padding-bottom:3px}
+.sheet .prods .sep{width:1px;height:22px;background:var(--color-nav-border)}
+.sec{display:flex;align-items:center;justify-content:space-between;min-height:48px;font:500 16px/24px "Outfit";border-bottom:1px solid var(--color-nav-border)}
+.sec svg{width:18px;height:18px}
+.sub{list-style:none;margin:4px 0 0;padding:0 0 8px 12px;border-left:1px solid var(--color-nav-border);border-bottom:1px solid var(--color-nav-border)}
+.sub li{min-height:36px;display:flex;align-items:center;font:400 15px/20px "Outfit";color:var(--color-on-surface)}
+.note{font-size:13px;line-height:20px;color:#5b5e5e;margin:8px auto 0;max-width:1440px;padding:0 24px}
+
+@media (prefers-reduced-motion:reduce){.pic img{transition:none}}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>lax bid Artists menu: pictures and names</h1>
+  <p>Review mockups for <code>docs/design/bid-artists-menu.md</code>. Each frame is drawn at its real width; scroll sideways on a small screen. All names and pictures are invented. The tiles show the realistic case on test today: one portrait, four works on the work mat, and one artist with neither, who gets the hatched placeholder with initials.</p>
+  <ul class="legend">
+    <li>1 Today vs proposed, 1440</li><li>2 Proposed at 1280 and 1024</li><li>3 States</li><li>4 Keyboard and hover</li><li>5 Alternative A and the lax art reference</li><li>6 Phone drawer, 375</li>
+  </ul>
+</div>
+
+<section class="group" id="g1">
+  <h2>1. Today and proposed, 1440</h2>
+  <p>Today the six names and the seven browse links run as one list under the trigger. Proposed: the browse links stay word for word on the left; the chosen artists sit on the right as picture tiles (AM1–AM3).</p>
+  <div data-frame="current" data-w="1440" data-theme="light" data-title="Today · 1440 · light"></div>
+  <div data-frame="proposed" data-w="1440" data-theme="light" data-title="Proposed · 1440 · light" data-n="6"></div>
+  <div data-frame="current" data-w="1440" data-theme="dark" data-title="Today · 1440 · dark"></div>
+  <div data-frame="proposed" data-w="1440" data-theme="dark" data-title="Proposed · 1440 · dark" data-n="6"></div>
+</section>
+
+<section class="group" id="g2">
+  <h2>2. Proposed at 1280 and 1024</h2>
+  <p>Tiles keep their 152 px size; the row shows 5 from 1280 px and 4 from 1024 px. The hidden ones are not fetched (AM3, AM11).</p>
+  <div data-frame="proposed" data-w="1280" data-theme="light" data-title="Proposed · 1280 · light" data-n="5"></div>
+  <div data-frame="proposed" data-w="1024" data-theme="light" data-title="Proposed · 1024 · light" data-n="4"></div>
+  <div data-frame="proposed" data-w="1024" data-theme="dark" data-title="Proposed · 1024 · dark" data-n="4"></div>
+</section>
+
+<section class="group" id="g3">
+  <h2>3. States</h2>
+  <p>Few to show: the tiles keep their size and sit left. None to show, an error or a slow catalogue: the panel is today's plain link list, with no empty message (AM12). A long name runs to two lines.</p>
+  <div data-frame="proposed" data-w="1440" data-theme="light" data-title="Two to show · 1440 · light" data-n="2" data-set="few"></div>
+  <div data-frame="none" data-w="1440" data-theme="light" data-title="None to show, error or timeout · 1440 · light"></div>
+  <div data-frame="proposed" data-w="1440" data-theme="dark" data-title="Long name and a picture that failed to load · 1440 · dark" data-n="6" data-set="long"></div>
+</section>
+
+<section class="group" id="g4">
+  <h2>4. Keyboard and hover</h2>
+  <p>Down and Up step through the browse links, “View all featured”, then the tiles. The ring goes round the whole tile. Hover zooms the picture slightly and underlines the name (AM13).</p>
+  <div data-frame="proposed" data-w="1440" data-theme="light" data-title="Keyboard focus on the third tile, pointer over the second · 1440 · light" data-n="6" data-focus="2" data-hover="1"></div>
+  <div data-frame="proposed" data-w="1440" data-theme="dark" data-title="Keyboard focus on the third tile · 1440 · dark" data-n="6" data-focus="2"></div>
+</section>
+
+<section class="group" id="g5">
+  <h2>5. Alternative A, and the lax art reference</h2>
+  <p>lax art's Artists menu is not a tile grid: it is a list of names with one picture that follows hover and focus (drawn here from the code, <code>MegaMenuFeaturedList</code>, Figma 521:7889). Alternative A brings that pattern to lax bid beside the browse links. It shows one picture at a time.</p>
+  <div data-frame="optionA" data-w="1440" data-theme="light" data-title="Alternative A on lax bid · 1440 · light"></div>
+  <div data-frame="art" data-w="1440" data-theme="light" data-title="lax art today, drawn from code · 1440 · light"></div>
+</section>
+
+<section class="group" id="g6">
+  <h2>6. Phone drawer, 375</h2>
+  <p>No pictures in the drawer. The Artists group keeps its shape; only the chosen names change (AM14).</p>
+  <div class="pair">
+    <div data-phone="current" data-theme="light" data-title="Today · 375 · light"></div>
+    <div data-phone="proposed" data-theme="light" data-title="Proposed · 375 · light"></div>
+    <div data-phone="current" data-theme="dark" data-title="Today · 375 · dark"></div>
+    <div data-phone="proposed" data-theme="dark" data-title="Proposed · 375 · dark"></div>
+  </div>
+</section>
+<div style="height:64px"></div>
+
+<script>
+const BROWSE = ["Browse all artists","Featured artists","Living artists","Historical and deceased","Brands","Marques","Start a submission"];
+const TODAY_NAMES = ["Mara Ellison","Aldous Fenn","Beatrix Holm","Carys Wendt","Dunmore Toys","Everard & Sons"];
+const TILES = [
+  {name:"Mara Ellison", line:"British, b. 1971", pic:"portrait"},
+  {name:"Teodor Vance", line:"Danish, 1902–1979", pic:"work", src:"painting"},
+  {name:"Hollis & Grey", line:"Watchmaker", pic:"work", src:"watch"},
+  {name:"Ines Calder", line:"Spanish, b. 1984", pic:"work", src:"vase"},
+  {name:"Marlowe Motor Works", line:"Marque", pic:"work", src:"car"},
+  {name:"Odile Brandt", line:"French, b. 1990", pic:"none"},
+];
+const FEW = [TILES[0], TILES[2]];
+const LONG = [TILES[0], TILES[1], {name:"Fenwick-Harrowgate Coachbuilders and Restorers", line:"Coachbuilder", pic:"work", src:"car"}, {name:"Ines Calder", line:"Spanish, b. 1984", pic:"broken"}, TILES[4], TILES[5]];
+const ART_NAMES = ["Mara Ellison","Teodor Vance","Ines Calder","Odile Brandt","Rafe Lindqvist","Suki Amara","Juno Hartley","Pia Rosen"];
+const CHEV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+const SEARCH = '<svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" style="width:16px;height:16px"><circle cx="9" cy="9" r="5.5"/><path d="M13 13l4 4"/></svg>';
+const MOON = '<svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5z"/></svg>';
+const USER = '<svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" style="width:18px;height:18px"><circle cx="10" cy="7" r="3.5"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5"/></svg>';
+const X = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" style="width:20px;height:20px"><path d="M5 5l10 10M15 5L5 15"/></svg>';
+let hatchId = 0;
+function hatch(mono){
+  const id = "h" + (hatchId++);
+  return `<svg class="hatch" aria-hidden="true"><defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="18" height="18" patternTransform="rotate(45)"><rect width="18" height="18" fill="transparent"/><rect width="1" height="18" fill="currentColor"/></pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>` + (mono ? `<span class="mono" aria-hidden="true">${mono}</span>` : "");
+}
+const initials = n => n.split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0,2).map(w => w[0].toUpperCase()).join("");
+function pic(t){
+  if (t.pic === "portrait") return `<div class="pic" aria-hidden="true"><img src="img/portrait.svg" alt=""></div>`;
+  if (t.pic === "work") return `<div class="pic mat" aria-hidden="true"><img src="img/${t.src}.svg" alt=""></div>`;
+  return `<div class="pic" aria-hidden="true">${hatch(initials(t.name))}</div>`;
+}
+function tile(t, i, opts){
+  const cls = ["tile"]; if (opts.focus === i) cls.push("focus"); if (opts.hover === i) cls.push("hover");
+  return `<li class="${cls.join(" ")}">${pic(t)}<a class="name" href="#">${t.name}</a><p class="line">${t.line}</p></li>`;
+}
+function header(product, open){
+  const lockup = product === "art" ? "lax-art" : "lax-bid";
+  const nav = product === "art"
+    ? [["Artists",1],["Artworks",1],["Exhibitions",1],["Art Hub",0],["Collecting",0]]
+    : [["Auctions",1],["Results",0],["Artists",1],["Sell",1]];
+  const trig = nav.map(([l, menu]) => `<span class="trig${l === open ? " open" : ""}" data-trig="${l}">${l}${menu ? CHEV : ""}</span>`).join("");
+  const help = product === "art" ? "<span>Visit</span><span>Contact</span><span>FAQ</span>" : "<span>About us</span><span>Contact us</span><span>FAQ</span>";
+  const cur = product === "art" ? "lax art" : "lax bid";
+  const prods = ["lax art","lax shop","lax bid"].map(p => `<span class="${p === cur ? "cur" : ""}">${p}</span>`).join("");
+  return `<div class="gut"><div class="fam"><div class="prods">${prods}<span class="sep"></span><span>lax account</span></div><div class="help">${help}</div></div>
+  <div class="bar"><div class="left"><img class="lockup" data-lockup="${lockup}" alt="${cur}"><nav class="nav" aria-label="Primary">${trig}</nav></div>
+  <div class="right"><div class="search">${SEARCH}<span>${product === "art" ? "Search artworks and artists" : "Search lots"}</span>${product === "art" ? "" : "<kbd>⌘K</kbd>"}</div>${MOON}<span class="acct">${USER}Account</span></div></div></div>`;
+}
+const linkList = (items, focusFirst) => `<ul class="list">${items.map((l, i) => `<li><a href="#"${focusFirst && i === 0 ? ' class="focus"' : ""}>${l}</a></li>`).join("")}</ul>`;
+function panel(kind, el){
+  const n = +el.dataset.n || 6;
+  const opts = {focus: el.dataset.focus != null ? +el.dataset.focus : -1, hover: el.dataset.hover != null ? +el.dataset.hover : -1};
+  const w = +el.dataset.w;
+  const gap = w >= 1280 ? 64 : 48, browseW = w >= 1440 ? 240 : w >= 1280 ? 220 : 200, tgap = w >= 1280 ? 24 : 16;
+  if (kind === "current") return `<div class="shelf"><div data-under="Artists">${linkList([...TODAY_NAMES, ...BROWSE])}</div></div>`;
+  if (kind === "none") return `<div class="shelf"><div data-under="Artists">${linkList(BROWSE)}</div></div>`;
+  if (kind === "proposed") {
+    const set = el.dataset.set === "few" ? FEW : el.dataset.set === "long" ? LONG : TILES;
+    const tiles = set.slice(0, n).map((t, i) => tile(t, i, opts)).join("");
+    return `<div class="shelf"><div class="gut panel" style="gap:${gap}px">
+      <div class="browse" style="width:${browseW}px"><h3 class="colhead">Browse</h3>${linkList(BROWSE)}</div>
+      <div class="feat"><div class="headrow"><h3 class="colhead" id="fh">Featured artists</h3><a class="view-all" href="#">View all featured</a></div>
+      <ul class="tiles" style="gap:${tgap}px" aria-labelledby="fh">${tiles}</ul></div></div></div>`;
+  }
+  if (kind === "optionA") {
+    return `<div class="shelf"><div class="gut panel" style="gap:64px">
+      <div class="browse" style="width:240px"><h3 class="colhead">Browse</h3>${linkList(BROWSE)}</div>
+      <div><h3 class="colhead">Featured artists</h3><ul class="list">${TILES.map((t, i) => `<li><a href="#"${i === 0 ? ' style="text-decoration:underline;text-underline-offset:4px"' : ""}>${t.name}</a></li>`).join("")}</ul><p style="margin:16px 0 0"><a class="view-all" href="#">View all featured</a></p></div>
+      <figure class="figure"><div class="pic"><img src="img/portrait.svg" alt=""></div><figcaption>Mara Ellison</figcaption></figure></div></div>`;
+  }
+  if (kind === "art") {
+    return `<div class="shelf"><div class="gut panel" style="gap:64px">
+      <div style="display:flex;flex-direction:column;gap:16px">${linkList(ART_NAMES)}<a class="view-all" href="#">View all artists</a></div>
+      <figure class="figure"><div class="pic"><img src="img/portrait.svg" alt=""></div><figcaption>Mara Ellison</figcaption></figure></div></div>`;
+  }
+}
+function buildFrame(el){
+  const theme = el.dataset.theme, w = +el.dataset.w, kind = el.dataset.frame;
+  const product = kind === "art" ? "art" : "bid";
+  const wrap = document.createElement("div");
+  wrap.className = "shot";
+  wrap.id = `${kind}${el.dataset.set ? "-" + el.dataset.set : ""}${el.dataset.focus ? "-focus" : ""}-${w}-${theme}`;
+  wrap.innerHTML = `<h3>${el.dataset.title}</h3><div class="scroller"><div class="frame" data-lax-scheme="${theme}" style="width:${w}px">${header(product, "Artists")}${panel(kind, el)}<div class="page-under"></div></div></div>`;
+  el.replaceWith(wrap);
+  return wrap;
+}
+function drawer(el){
+  const theme = el.dataset.theme, names = el.dataset.phone === "current" ? TODAY_NAMES : TILES.map(t => t.name);
+  const wrap = document.createElement("div");
+  wrap.className = "shot"; wrap.id = `drawer-${el.dataset.phone}-375-${theme}`;
+  const secs = (label, chevron) => `<div class="sec"><span>${label}</span>${chevron ? CHEV.replace('aria-hidden','style="width:18px;height:18px" aria-hidden') : ""}</div>`;
+  wrap.innerHTML = `<h3>${el.dataset.title}</h3><div class="frame phone" data-lax-scheme="${theme}"><div class="peek"></div><div class="scrim"></div>
+  <div class="sheet"><div class="top"><img data-lockup="lax-bid-compact" alt="lax bid"><span class="close" aria-label="Close menu">${X}</span></div>
+  <div class="prods"><span>lax art</span><span>lax shop</span><span class="cur">lax bid</span><span class="sep"></span><span>lax account</span></div>
+  ${secs("Auctions", 1)}${secs("Results", 0)}<div class="sec" style="border-bottom:0"><span>Artists</span><span style="transform:rotate(180deg);display:flex">${CHEV.replace('aria-hidden','style="width:18px;height:18px" aria-hidden')}</span></div>
+  <ul class="sub">${[...names, ...BROWSE].map(l => `<li>${l}</li>`).join("")}</ul>${secs("Sell", 1)}</div></div>`;
+  el.replaceWith(wrap);
+  return wrap;
+}
+document.querySelectorAll("[data-frame]").forEach(buildFrame);
+document.querySelectorAll("[data-phone]").forEach(drawer);
+// Lockups: the light or dark file by the frame's scheme.
+document.querySelectorAll("img[data-lockup]").forEach(img => {
+  const dark = img.closest("[data-lax-scheme]").dataset.laxScheme === "dark";
+  img.src = `../../../../packages/branding/public/lockups/${img.dataset.lockup}${dark ? "-dark" : ""}.svg`;
+});
+// Today's list and the empty state sit under the trigger, as computeMegaMenuContentShift places them.
+function placeUnder(){
+  document.querySelectorAll("[data-under]").forEach(box => {
+    const frame = box.closest(".frame");
+    const trig = frame.querySelector(`[data-trig="${box.dataset.under}"]`);
+    box.style.marginLeft = (trig.getBoundingClientRect().left - frame.getBoundingClientRect().left) + "px";
+  });
+}
+document.fonts.ready.then(() => Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })))).then(() => { placeUnder(); document.documentElement.dataset.ready = "true"; });
+</script>
+</body>
+</html>

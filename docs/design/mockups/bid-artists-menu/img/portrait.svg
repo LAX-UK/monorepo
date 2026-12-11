@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500">
+<title>Illustrative portrait (invented)</title>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9c3b6"/><stop offset="1" stop-color="#a39b8c"/></linearGradient></defs>
+<rect width="400" height="500" fill="url(#bg)"/>
+<path d="M60 500c8-92 64-150 140-150s132 58 140 150z" fill="#3f4448"/>
+<rect x="176" y="290" width="48" height="70" rx="18" fill="#b48d73"/>
+<ellipse cx="200" cy="225" rx="72" ry="90" fill="#c49b7f"/>
+<path d="M126 214c0-66 34-104 76-104 46 0 76 36 74 100-14-30-40-50-76-52-34 0-60 22-74 56z" fill="#2f2a27"/>
+</svg>
