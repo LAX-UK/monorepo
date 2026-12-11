@@ -23,6 +23,7 @@ These are static mockups for `docs/design/bid-artists-menu.md`. They are illustr
 | `proposed-1440-light.png`, `proposed-1440-dark.png` | Proposed: Browse links, then six tiles (portrait, four works on the mat, one hatched placeholder) |
 | `proposed-1280-light.png` | Proposed at 1280: five tiles |
 | `proposed-1024-light.png`, `proposed-1024-dark.png` | Proposed at 1024: four tiles |
+| `proposed-loading-1440-light.png` | First open: pictures still arriving (one already in; the artist with no picture shows initials at once) |
 | `proposed-few-1440-light.png` | Two to show |
 | `none-1440-light.png` | None to show, error or timeout: today's link list without names |
 | `proposed-long-1440-dark.png` | A long name over two lines, and a picture that failed to load |

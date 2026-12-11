@@ -138,6 +138,7 @@ section.group>p{max-width:1120px;margin:0 auto 12px;padding:0 24px;color:#45484a
 .sub li{min-height:36px;display:flex;align-items:center;font:400 15px/20px "Outfit";color:var(--color-on-surface)}
 .note{font-size:13px;line-height:20px;color:#5b5e5e;margin:8px auto 0;max-width:1440px;padding:0 24px}
 
+.pic .shimmer{position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,light-dark(rgb(255 255 255 / .55),rgb(255 255 255 / .08)) 50%,transparent 70%)}
 @media (prefers-reduced-motion:reduce){.pic img{transition:none}}
 </style>
 </head>
@@ -169,7 +170,8 @@ section.group>p{max-width:1120px;margin:0 auto 12px;padding:0 24px;color:#45484a
 
 <section class="group" id="g3">
   <h2>3. States</h2>
-  <p>Few to show: the tiles keep their size and sit left. None to show, an error or a slow catalogue: the panel is today's plain link list, with no empty message (AM12). A long name runs to two lines.</p>
+  <p>First open: names show at once; each frame shows the hatch with the loading shimmer until its picture fades in. Few to show: the tiles keep their size and sit left. None to show, an error or a slow catalogue: the panel is today's plain link list, with no empty message (AM12). A long name runs to two lines.</p>
+  <div data-frame="proposed" data-w="1440" data-theme="light" data-title="First open, pictures still arriving · 1440 · light" data-n="6" data-set="loading"></div>
   <div data-frame="proposed" data-w="1440" data-theme="light" data-title="Two to show · 1440 · light" data-n="2" data-set="few"></div>
   <div data-frame="none" data-w="1440" data-theme="light" data-title="None to show, error or timeout · 1440 · light"></div>
   <div data-frame="proposed" data-w="1440" data-theme="dark" data-title="Long name and a picture that failed to load · 1440 · dark" data-n="6" data-set="long"></div>
@@ -207,12 +209,13 @@ const TODAY_NAMES = ["Mara Ellison","Aldous Fenn","Beatrix Holm","Carys Wendt","
 const TILES = [
   {name:"Mara Ellison", line:"British, b. 1971", pic:"portrait"},
   {name:"Teodor Vance", line:"Danish, 1902–1979", pic:"work", src:"painting"},
-  {name:"Hollis & Grey", line:"Watchmaker", pic:"work", src:"watch"},
+  {name:"Hollis & Grey", line:"Brand", pic:"work", src:"watch"},
   {name:"Ines Calder", line:"Spanish, b. 1984", pic:"work", src:"vase"},
   {name:"Marlowe Motor Works", line:"Marque", pic:"work", src:"car"},
   {name:"Odile Brandt", line:"French, b. 1990", pic:"none"},
 ];
 const FEW = [TILES[0], TILES[2]];
+const LOADING = TILES.map((t, i) => i === 1 || t.pic === "none" ? t : {...t, pic:"loading"});
 const LONG = [TILES[0], TILES[1], {name:"Fenwick-Harrowgate Coachbuilders and Restorers", line:"Coachbuilder", pic:"work", src:"car"}, {name:"Ines Calder", line:"Spanish, b. 1984", pic:"broken"}, TILES[4], TILES[5]];
 const ART_NAMES = ["Mara Ellison","Teodor Vance","Ines Calder","Odile Brandt","Rafe Lindqvist","Suki Amara","Juno Hartley","Pia Rosen"];
 const CHEV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
@@ -228,6 +231,7 @@ function hatch(mono){
 const initials = n => n.split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0,2).map(w => w[0].toUpperCase()).join("");
 function pic(t){
   if (t.pic === "portrait") return `<div class="pic" aria-hidden="true"><img src="img/portrait.svg" alt=""></div>`;
+  if (t.pic === "loading") return `<div class="pic" aria-hidden="true">${hatch("")}<span class="shimmer"></span></div>`;
   if (t.pic === "work") return `<div class="pic mat" aria-hidden="true"><img src="img/${t.src}.svg" alt=""></div>`;
   return `<div class="pic" aria-hidden="true">${hatch(initials(t.name))}</div>`;
 }
@@ -257,7 +261,7 @@ function panel(kind, el){
   if (kind === "current") return `<div class="shelf"><div data-under="Artists">${linkList([...TODAY_NAMES, ...BROWSE])}</div></div>`;
   if (kind === "none") return `<div class="shelf"><div data-under="Artists">${linkList(BROWSE)}</div></div>`;
   if (kind === "proposed") {
-    const set = el.dataset.set === "few" ? FEW : el.dataset.set === "long" ? LONG : TILES;
+    const set = el.dataset.set === "few" ? FEW : el.dataset.set === "long" ? LONG : el.dataset.set === "loading" ? LOADING : TILES;
     const tiles = set.slice(0, n).map((t, i) => tile(t, i, opts)).join("");
     return `<div class="shelf"><div class="gut panel" style="gap:${gap}px">
       <div class="browse" style="width:${browseW}px"><h3 class="colhead">Browse</h3>${linkList(BROWSE)}</div>
