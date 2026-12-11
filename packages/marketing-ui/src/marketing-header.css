@@ -2,7 +2,8 @@
  * View transitions, timed by kind from the LAX motion tokens (docs/design/motion.md). A kind is
  * marked on `<html data-view-transition="...">` only while that transition runs: `theme` (the theme
  * toggle of LAX Bid, LAX Shop and lax.art, all through the shared `revealThemeFromToggle` in
- * ./motion/theme-view-transition.ts) and `admin` (the Bid admin router). A page change started by
+ * ./motion/theme-view-transition.ts), `viewer` (the artwork viewer opening, see
+ * ./artwork-viewer/viewer-morph.ts) and `admin` (the Bid admin router). A page change started by
  * Bid's page-change helper (apps/web/src/lib/view-transition-runtime.ts) is unmarked: that is the
  * public page change, the lot image morph. No rule here matches at rest. No path starts a
  * transition under reduced motion; the rules at the end are the CSS backstop.
@@ -40,6 +41,25 @@
   :root:not([data-view-transition])::view-transition-new(*) {
     animation-duration: var(--lax-motion-morph);
     animation-timing-function: var(--lax-ease-emphasize);
+  }
+
+  /* Artwork viewer opening: the page picture grows into the viewer's picture on the morph token
+     (the `(*)` selectors also time the cross-fade of the rest of the page). The viewer's picture
+     takes the name the page picture had, only while this marker is set, so the two never share it.
+     The kit dialog's own fade-in stands down; closing is the dialog's 140ms fade, with no marker. */
+  :root[data-view-transition="viewer"]::view-transition-group(*),
+  :root[data-view-transition="viewer"]::view-transition-old(*),
+  :root[data-view-transition="viewer"]::view-transition-new(*) {
+    animation-duration: var(--lax-motion-morph);
+    animation-timing-function: var(--lax-ease-emphasize);
+  }
+
+  :root[data-view-transition="viewer"] [data-viewer-stage-image] {
+    view-transition-name: lax-viewer-picture;
+  }
+
+  :root[data-view-transition="viewer"] [data-lax-motion="dialog"][data-placement="full"] {
+    animation: none;
   }
 
   /* Admin navigation: page cross-fade at the staff timing (out quicker than in). */
