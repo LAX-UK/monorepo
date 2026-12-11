@@ -2,6 +2,7 @@
 
 import { PageHeader } from "@auction/staff-ui";
 import type { LaxDensity } from "@auction/ui/lax/density-attributes";
+import { SheetArtistMenu } from "./sheet-artist-menu";
 import { SheetButtons } from "./sheet-buttons";
 import { SheetFigures, SheetNotices, SheetToasts } from "./sheet-feedback";
 import { SheetFields } from "./sheet-fields";
@@ -50,6 +51,7 @@ export function LaxComponentSheet({
         <SheetToggles />
         <SheetEmptyStates />
         <SheetWhereItIs />
+        <SheetArtistMenu />
         <SheetSourcedField />
       </div>
     </SheetDensitiesProvider>

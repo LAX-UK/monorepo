@@ -1,7 +1,7 @@
 import { cn } from "@auction/ui";
 import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 import type { ReactNode } from "react";
-import { marketingArtistInitials } from "./marketing-artist-card.js";
+import { marketingArtistInitials } from "./marketing-artist-initials.js";
 
 /**
  * The round frame for an artist's portrait on a row or summary. Without a portrait it draws the

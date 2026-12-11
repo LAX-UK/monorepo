@@ -154,6 +154,10 @@
       "types": "./dist/header/marketing-header-mega-nav.d.ts",
       "default": "./dist/header/marketing-header-mega-nav.js"
     },
+    "./header/marketing-mega-menu-artist-row": {
+      "types": "./dist/header/marketing-mega-menu-artist-row.d.ts",
+      "default": "./dist/header/marketing-mega-menu-artist-row.js"
+    },
     "./header/marketing-phone-menu": {
       "types": "./dist/header/marketing-phone-menu.d.ts",
       "default": "./dist/header/marketing-phone-menu.js"

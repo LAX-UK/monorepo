@@ -1,6 +1,6 @@
 import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 import type { ReactNode } from "react";
-import { MarketingArtistInitials, marketingArtistInitials } from "./marketing-artist-card.js";
+import { MarketingArtistInitials, marketingArtistInitials } from "./marketing-artist-initials.js";
 
 export type MarketingArtistPortraitFillProps = {
   name: string;
