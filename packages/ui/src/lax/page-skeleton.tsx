@@ -25,6 +25,11 @@ const CARDS = ["a", "b", "c", "d", "e", "f"] as const;
 const FIGURES = ["a", "b", "c", "d"] as const;
 const FIELDS = ["a", "b", "c"] as const;
 
+/** A panel, a card or a picture: a placeholder with the card radius. */
+function Panel({ className }: { className: string }) {
+  return <Skeleton className={cn("rounded-lax-card", className)} />;
+}
+
 /** A work's place: the still paper mat, with the pulsing shape of a print inside it. */
 function Mat({ className }: { className?: string }) {
   return (
@@ -32,7 +37,7 @@ function Mat({ className }: { className?: string }) {
       aria-hidden
       className={cn("block overflow-hidden rounded-lax-menu bg-lax-paper p-[12%]", className)}
     >
-      <Skeleton shape="block" className="size-full" />
+      <Panel className="size-full" />
     </span>
   );
 }
@@ -41,7 +46,7 @@ function Toolbar() {
   return (
     <div className="flex gap-3">
       {FIELDS.map((key) => (
-        <Skeleton key={key} shape="block" className="h-lax-control-md w-32" />
+        <Panel key={key} className="h-lax-control-md w-32" />
       ))}
     </div>
   );
@@ -76,8 +81,8 @@ const LAYOUT: Record<PageSkeletonVariant, (props: { toolbar: boolean }) => React
     <div className="space-y-4">
       <Title />
       {toolbar ? <Toolbar /> : null}
-      <Skeleton shape="block" className="h-12 w-full" />
-      <Skeleton shape="block" className="h-64 w-full" />
+      <Panel className="h-12 w-full" />
+      <Panel className="h-64 w-full" />
     </div>
   ),
   detail: () => (
@@ -89,8 +94,8 @@ const LAYOUT: Record<PageSkeletonVariant, (props: { toolbar: boolean }) => React
           <Skeleton className="h-3 w-28" />
           <Skeleton className="h-9 w-3/4" />
           <Skeleton className="h-4 w-full max-w-lg" />
-          <Skeleton shape="block" className="h-32 w-full" />
-          <Skeleton shape="block" className="h-32 w-full" />
+          <Panel className="h-32 w-full" />
+          <Panel className="h-32 w-full" />
         </div>
       </div>
     </div>
@@ -100,12 +105,12 @@ const LAYOUT: Record<PageSkeletonVariant, (props: { toolbar: boolean }) => React
       <div className="space-y-4 lg:col-span-7">
         <Skeleton className="h-8 w-56 max-w-full" />
         {FIELDS.map((key) => (
-          <Skeleton key={key} shape="block" className="h-24 w-full" />
+          <Panel key={key} className="h-24 w-full" />
         ))}
       </div>
       <div className="space-y-4 lg:col-span-5">
-        <Skeleton shape="block" className="h-40 w-full" />
-        <Skeleton shape="block" className="h-24 w-full" />
+        <Panel className="h-40 w-full" />
+        <Panel className="h-24 w-full" />
         <Skeleton className="h-lax-control-lg w-full rounded-lax-control" />
       </div>
     </div>
@@ -115,18 +120,18 @@ const LAYOUT: Record<PageSkeletonVariant, (props: { toolbar: boolean }) => React
       <Title />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {FIGURES.map((key) => (
-          <Skeleton key={key} shape="block" className="h-28" />
+          <Panel key={key} className="h-28" />
         ))}
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-8">
           <Skeleton className="h-6 w-40" />
-          <Skeleton shape="block" className="h-48 w-full" />
-          <Skeleton shape="block" className="h-48 w-full" />
+          <Panel className="h-48 w-full" />
+          <Panel className="h-48 w-full" />
         </div>
         <div className="space-y-4 lg:col-span-4">
-          <Skeleton shape="block" className="h-56 w-full" />
-          <Skeleton shape="block" className="h-56 w-full" />
+          <Panel className="h-56 w-full" />
+          <Panel className="h-56 w-full" />
         </div>
       </div>
     </div>

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useReportOnce } from "../lib/use-report-once.js";
 import { ButtonLink } from "./button-link.js";
 import { Button } from "./button.js";
-import { EmptyStateFrame } from "./empty-state-frame.js";
+import { EmptyState } from "./empty-state.js";
 import { ERROR_STATE_COPY, errorReferenceLine, homePageLinkLabel } from "./error-copy.js";
 
 type RouteError = Error & { digest?: string };
@@ -146,7 +146,7 @@ export function RouteErrorState({
           {announcement}
         </output>
       )}
-      <EmptyStateFrame
+      <EmptyState
         layout={isPage ? "page" : "inline"}
         illustration="askew"
         headingLevel={headingLevel}

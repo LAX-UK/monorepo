@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Notice } from "./index.js";
+import { Notice } from "./notice-dismissible.js";
 
 describe("Notice", () => {
   it("announces politely by default and immediately as an alert", () => {

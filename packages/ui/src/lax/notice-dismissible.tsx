@@ -37,10 +37,10 @@ export type NoticeProps = React.ComponentProps<typeof PlainNotice> & {
 };
 
 /**
- * The kit's notice with the option to dismiss it: everything `Notice` does (see
- * `@auction/ui/lax/notice`), plus `dismissible`. This is the `Notice` the `@auction/ui/lax`
- * barrel exports. The `@auction/ui/lax/notice` entry is the same notice without the close button
- * and without its code, for pages where every byte of start-up script counts (lax bid home).
+ * The kit's notice with the option to dismiss it: everything `Notice` does, plus `dismissible`.
+ * Import it from `@auction/ui/lax/notice-dismissible`. The `Notice` in `@auction/ui/lax/notice`
+ * and the barrel is the same notice without the close button and without its code, for pages
+ * where every byte of start-up script counts (lax bid home); use it unless the notice is dismissible.
  */
 export function Notice({
   dismissible = false,

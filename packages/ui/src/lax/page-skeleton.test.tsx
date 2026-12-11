@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { PageSkeleton, Skeleton } from "./index.js";
-import type { PageSkeletonVariant } from "./index.js";
+import { PageSkeleton } from "./page-skeleton.js";
+import type { PageSkeletonVariant } from "./page-skeleton.js";
+import { Skeleton } from "./skeleton.js";
 
 const VARIANTS: PageSkeletonVariant[] = ["grid", "table", "detail", "split", "dashboard"];
 
@@ -12,18 +13,6 @@ describe("Skeleton", () => {
     expect(bar).toHaveAttribute("aria-hidden", "true");
     expect(bar.className).toContain("lax-skeleton");
     expect(bar.className).toContain("lax-bar");
-  });
-
-  it("takes the card radius as a block, and a passed class still wins", () => {
-    const { container } = render(<Skeleton shape="block" className="h-10 rounded-full" />);
-    const block = container.firstElementChild as HTMLElement;
-    expect(block.className).toContain("rounded-full");
-    expect(block.className).not.toContain("rounded-lax-card");
-  });
-
-  it("passes native attributes through", () => {
-    const { container } = render(<Skeleton data-testid="bar" style={{ width: 12 }} />);
-    expect(container.querySelector("[data-testid='bar']")).not.toBeNull();
   });
 });
 
