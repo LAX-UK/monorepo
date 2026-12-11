@@ -2,7 +2,7 @@
 
 import { MediaImage } from "@/components/ui/media-image";
 import { spreadPages } from "@/lib/lot-page/lot-media-plan";
-import { FACE_CAPTIONS } from "@auction/marketing-ui/artwork-alt";
+import { FACE_CAPTIONS } from "@auction/marketing-ui/face-captions";
 import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import {

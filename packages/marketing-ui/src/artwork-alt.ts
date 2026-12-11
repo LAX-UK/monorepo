@@ -10,9 +10,6 @@
  * "Title, by Artist. Reverse."
  */
 
-/** The two faces of a piece that is shown as a pair (a coin or a medal), in picture order. */
-export const FACE_CAPTIONS = ["Obverse", "Reverse"] as const;
-
 export type ArtworkAltSubject = {
   title: string;
   /** From the artist registry; absent for a department that has no artist (a watch, a car). */

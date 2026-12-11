@@ -17,7 +17,6 @@ import {
   MarketingSpinnerIcon,
   MarketingTrashIcon,
 } from "@auction/marketing-ui";
-import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { MyArtistApplication } from "@auction/shop-contracts";
 import { ARTIST_APPLICATION_LIMITS, type ArtistApplicationWorkKind } from "@auction/shop-domain";
 import { FileUploadTrigger, RadioGroup, RadioGroupItem, cn } from "@auction/ui";
@@ -80,6 +79,7 @@ function WorkFields({
 }) {
   const n = index + 1;
   const name = work.title.trim() || `Work ${n}`;
+  const workImageAlt = work.title.trim() || `Image of work ${n}`;
   const kindField = `works.${index}.kind`;
   const kindError = errors[kindField];
   return (
@@ -89,10 +89,7 @@ function WorkFields({
     >
       <div className="flex flex-col gap-3">
         <div className="relative aspect-square overflow-hidden bg-surface-container-low">
-          <WorkPicture
-            src={work.imageUrl}
-            alt={artworkAlt({ title: work.title.trim() || `Image of work ${n}` })}
-          />
+          <WorkPicture src={work.imageUrl} alt={workImageAlt} />
         </div>
         <Button
           type="button"

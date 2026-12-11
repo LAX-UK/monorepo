@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FACE_CAPTIONS, artworkAlt, artworkImageAlts } from "./artwork-alt.js";
+import { artworkAlt, artworkImageAlts } from "./artwork-alt.js";
+import { FACE_CAPTIONS } from "./face-captions.js";
 
 const work = {
   title: "Evening sky over the Thames",

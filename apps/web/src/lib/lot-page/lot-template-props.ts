@@ -16,7 +16,7 @@ import {
   DEFAULT_LOT_MEDIA_TREATMENT,
   type LotMediaTreatment,
 } from "@auction/domain";
-import { FACE_CAPTIONS } from "@auction/marketing-ui/artwork-alt";
+import { FACE_CAPTIONS } from "@auction/marketing-ui/face-captions";
 import type { Lot, NamedGalleryImage, PublicLotView, Sale, WithSaleZone } from "@auction/types";
 import { toGalleryImages } from "@auction/types";
 
