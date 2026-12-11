@@ -24,6 +24,10 @@
       "types": "./dist/next-sentry-options.d.ts",
       "default": "./dist/next-sentry-options.js"
     },
+    "./next-package-imports": {
+      "types": "./dist/next-package-imports.d.ts",
+      "default": "./dist/next-package-imports.js"
+    },
     "./next-size-build": {
       "types": "./dist/next-size-build.d.ts",
       "default": "./dist/next-size-build.js"
