@@ -21,6 +21,24 @@ describe("secondary button", () => {
   });
 });
 
+describe("danger-secondary button", () => {
+  const classes = buttonVariants({ variant: "danger-secondary" }).split(" ");
+
+  it("is outlined in the danger tone, with no fill and no shadow", () => {
+    expect(classes).toContain("border-lax-danger");
+    expect(classes).toContain("text-lax-danger");
+    expect(classes).toContain("bg-transparent");
+    expect(classes).toContain("font-semibold!");
+    expect(classes.some((name) => name.includes("shadow"))).toBe(false);
+  });
+
+  it("is disabled with the same token pair as secondary, never with opacity", () => {
+    expect(classes).toContain("disabled:border-lax-line");
+    expect(classes).toContain("disabled:text-lax-disabled-fg");
+    expect(classes.some((name) => name.includes("opacity"))).toBe(false);
+  });
+});
+
 describe("link button", () => {
   it("is an underlined 14px text action with no box", () => {
     render(<Button variant="link">How bidding works</Button>);

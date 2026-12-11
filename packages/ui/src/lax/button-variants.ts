@@ -47,10 +47,9 @@ export const buttonVariants = cva(
           "disabled:bg-lax-line disabled:text-lax-disabled-fg aria-disabled:bg-lax-line aria-disabled:text-lax-disabled-fg aria-disabled:opacity-100",
         ],
         "danger-secondary": [
-          "border border-lax-line-strong bg-lax-surface text-lax-danger shadow-lax-xs",
+          "border border-lax-danger bg-transparent font-semibold! text-lax-danger",
           "hover:lax-overlay-hover active:lax-overlay-pressed",
-          "disabled:border-lax-line disabled:bg-lax-sunken disabled:text-lax-disabled-fg disabled:shadow-none",
-          "aria-disabled:border-lax-line aria-disabled:bg-lax-sunken aria-disabled:text-lax-disabled-fg aria-disabled:shadow-none",
+          "disabled:border-lax-line disabled:text-lax-disabled-fg aria-disabled:border-lax-line aria-disabled:text-lax-disabled-fg",
           "disabled:bg-none aria-disabled:bg-none",
         ],
         /** A text action: an underlined label with no box, 14px, 44px to touch on a coarse pointer. */
