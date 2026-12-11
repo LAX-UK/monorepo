@@ -31,11 +31,6 @@
       "count": 1
     },
     {
-      "file": "apps/web/src/styles/tokens-utilities.css",
-      "rule": "keyframes:box-shadow",
-      "count": 1
-    },
-    {
       "file": "packages/marketing-ui/src/marketing-list-toolbar.tsx",
       "rule": "transition:box-shadow",
       "count": 1
