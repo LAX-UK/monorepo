@@ -106,6 +106,7 @@ import { DrizzleMarketingAttributionPurgeRepository } from "../repositories/driz
 import { DrizzleMarketingClickIdPurgeRepository } from "../repositories/drizzle-marketing-click-id-purge.repository.js";
 import { DrizzleMarketingEventOutboxWorker } from "../repositories/drizzle-marketing-event-outbox.worker.js";
 import { DrizzleMediaAssetCleanupRepository } from "../repositories/drizzle-media-asset-cleanup.repository.js";
+import { DrizzleMediaAssetDominantColourStore } from "../repositories/drizzle-media-asset-dominant-colour.store.js";
 import { DrizzleMediaAssetProcessorRepository } from "../repositories/drizzle-media-asset-processor.repository.js";
 import { DrizzleNewsletterSignupSyncRepository } from "../repositories/drizzle-newsletter-signup-sync.repository.js";
 import { DrizzleNotificationFanoutReader } from "../repositories/drizzle-notification-fanout.reader.js";
@@ -149,6 +150,7 @@ export type WorkerRepositories = {
   salePastPlannedEndReader: ISalePastPlannedEndReader;
   complianceRecipientReader: IComplianceRecipientReader;
   mediaAssetProcessorRepo: IMediaAssetProcessorRepository;
+  mediaAssetDominantColourStore: DrizzleMediaAssetDominantColourStore;
   coverAnalysisJobRepo: ICoverAnalysisJobRepository;
   mediaAssetCleanupRepo: IMediaAssetCleanupRepository;
   qrCodeScanPersister: IQrCodeScanPersister;
@@ -218,6 +220,7 @@ export function createWorkerRepositories(
     salePastPlannedEndReader: new DrizzleSalePastPlannedEndReader(db),
     complianceRecipientReader: new DrizzleComplianceRecipientReader(db),
     mediaAssetProcessorRepo: new DrizzleMediaAssetProcessorRepository(db),
+    mediaAssetDominantColourStore: new DrizzleMediaAssetDominantColourStore(db),
     coverAnalysisJobRepo: new DrizzleCoverAnalysisJobRepository(db),
     mediaAssetCleanupRepo: new DrizzleMediaAssetCleanupRepository(db),
     qrCodeScanPersister: new DrizzleQrCodeScanPersister(db),

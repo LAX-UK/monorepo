@@ -136,8 +136,19 @@ const PROBES: Probes = {
   complianceRecipientReader: (r) => ({ listRecipients: () => r.listRecipients() }),
   mediaAssetProcessorRepo: (r) => ({
     upsertProcessed: () =>
-      r.upsertProcessed({ key: "probe", width: 1, height: 1, blurDataURL: "probe" }),
+      r.upsertProcessed({
+        key: "probe",
+        width: 1,
+        height: 1,
+        blurDataURL: "probe",
+        dominantHex: "#000000",
+      }),
     listUnmeasuredExternalLotPictures: () => r.listUnmeasuredExternalLotPictures(1, []),
+  }),
+  mediaAssetDominantColourStore: (r) => ({
+    listMissing: () => r.listMissing(null, 1),
+    countMissing: () => r.countMissing(),
+    setDominantHex: () => r.setDominantHex("probe", "#000000"),
   }),
   coverAnalysisJobRepo: (r) => ({
     listPending: () => r.listPending(1),

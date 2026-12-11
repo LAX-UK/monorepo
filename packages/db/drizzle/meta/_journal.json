@@ -2983,6 +2983,13 @@
       "when": 1815652800000,
       "tag": "0433_page_cover",
       "breakpoints": true
+    },
+    {
+      "idx": 426,
+      "version": "7",
+      "when": 1815739200000,
+      "tag": "0434_media_dominant_colour",
+      "breakpoints": true
     }
   ]
 }
