@@ -23,13 +23,13 @@ describe("Field", () => {
         <TextInput />
       </Field>,
     );
-    expect(container.firstElementChild).toHaveClass("before:bg-lax-danger", "before:-left-2.5");
+    expect(container.firstElementChild).toHaveClass("lax-field-invalid");
     rerender(
       <Field label="Email">
         <TextInput />
       </Field>,
     );
-    expect(container.firstElementChild).not.toHaveClass("before:bg-lax-danger");
+    expect(container.firstElementChild).not.toHaveClass("lax-field-invalid");
   });
 
   it("keeps a hidden label available to assistive technology", () => {

@@ -1,6 +1,3 @@
-"use client";
-
-import { useCallback } from "react";
 import { formShowsSummary } from "./form-errors-rule.js";
 
 export type FormErrors = {
@@ -22,9 +19,5 @@ const NONE: readonly never[] = [];
  */
 export function useFormErrors({ fieldCount }: { fieldCount: number }): FormErrors {
   const showSummary = formShowsSummary(fieldCount);
-  const summaryOf = useCallback(
-    <Item>(errors: readonly Item[]): readonly Item[] => (showSummary ? errors : NONE),
-    [showSummary],
-  );
-  return { showSummary, summaryOf };
+  return { showSummary, summaryOf: (errors) => (showSummary ? errors : NONE) };
 }

@@ -45,7 +45,7 @@ describe("FormErrorSummary", () => {
   it("gives each error link a 24px target, so stacked links are easy to hit", () => {
     render(<Form shown={errors} />);
     const link = screen.getByRole("link", { name: "Enter a price of at least £1.00." });
-    expect(link).toHaveClass("block", "leading-6");
+    expect(link).toHaveClass("lax-error-summary__link");
   });
 
   it("with a focus key, refocuses on each failed submit but not while fields are fixed", () => {
@@ -65,6 +65,6 @@ describe("FormErrorSummary", () => {
     render(<Form shown={errors} />);
     const list = screen.getByRole("list");
     expect(list).not.toHaveClass("list-none");
-    expect(list.className).toContain("list-['']");
+    expect(list).toHaveClass("lax-error-summary__list");
   });
 });

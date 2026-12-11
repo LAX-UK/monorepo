@@ -27,15 +27,6 @@ describe("useFormErrors", () => {
     expect(result.current.summaryOf(ERRORS)).toEqual(ERRORS);
   });
 
-  it("keeps summaryOf stable while the rule does not change", () => {
-    const { result, rerender } = renderHook(({ fieldCount }) => useFormErrors({ fieldCount }), {
-      initialProps: { fieldCount: 3 },
-    });
-    const first = result.current.summaryOf;
-    rerender({ fieldCount: 4 });
-    expect(result.current.summaryOf).toBe(first);
-  });
-
   it("renders no summary for one field and a focused one for two", () => {
     function Form({ fieldCount }: { fieldCount: number }) {
       const { summaryOf } = useFormErrors({ fieldCount });

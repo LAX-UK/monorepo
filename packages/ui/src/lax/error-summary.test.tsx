@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ErrorSummary, Field, TextInput } from "./index.js";
@@ -24,10 +25,12 @@ describe("ErrorSummary", () => {
   });
 
   it("draws each link as a block that wraps within its own box, so the underline stays inside the line", () => {
+    const css = readFileSync("src/lax/form-errors.css", "utf8");
+    expect(css).toMatch(/\.lax-error-summary__link \{[^}]*display: block;[^}]*max-width: 100%/);
+    expect(css).toMatch(/text-underline-offset: 0\.2em/);
     render(<ErrorSummary errors={ERRORS} />);
     const link = screen.getByRole("link", { name: "Enter your email address" });
-    expect(link).toHaveClass("block", "max-w-full", "underline-offset-[0.2em]");
-    expect(link).not.toHaveClass("inline-block");
+    expect(link).toHaveClass("lax-error-summary__link");
   });
 
   it("takes focus when it appears", () => {
@@ -42,11 +45,12 @@ describe("ErrorSummary", () => {
 
   it("is framed in the danger colour with a heavier left edge, links in the danger text colour", () => {
     render(<ErrorSummary errors={ERRORS} />);
-    expect(screen.getByRole("alert")).toHaveClass("border-lax-danger", "border-l-4");
-    expect(screen.getByRole("link", { name: "Enter your email address" })).toHaveClass(
-      "text-lax-danger-fg",
-      "underline",
+    expect(screen.getByRole("alert")).toHaveClass("lax-error-summary");
+    const css = readFileSync("src/lax/form-errors.css", "utf8");
+    expect(css).toMatch(
+      /\.lax-error-summary \{[^}]*border: 1px solid var\(--lax-danger\);[^}]*border-left-width: 4px/,
     );
+    expect(css).toMatch(/\.lax-error-summary__link \{[^}]*color: var\(--lax-danger-fg\)/);
   });
 
   it("takes focus once per failed submit, not each time the errors change", () => {

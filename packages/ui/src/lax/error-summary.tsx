@@ -72,26 +72,14 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
         tabIndex={-1}
         aria-labelledby={titleId}
         data-tone="danger"
-        className={cn(
-          // A red frame with a heavier left edge; the scroll margin clears a sticky header.
-          "lax-focus flex scroll-mt-40 gap-2.5 rounded-lax-card border border-l-4 border-lax-danger bg-lax-surface px-3 py-2.5 text-lax-ui text-lax-fg",
-          "in-data-[lax-density=client]:gap-3 in-data-[lax-density=client]:p-4",
-          className,
-        )}
+        className={cn("lax-focus lax-error-summary", className)}
       >
-        <CircleAlert
-          aria-hidden
-          className="mt-0.5 size-4 shrink-0 text-lax-danger in-data-[lax-density=client]:size-5"
-          strokeWidth={1.75}
-        />
+        <CircleAlert aria-hidden className="lax-error-summary__icon" strokeWidth={1.75} />
         <div className="min-w-0">
-          <p
-            id={titleId}
-            className="font-semibold in-data-[lax-density=client]:text-base in-data-[lax-density=client]:leading-6"
-          >
+          <p id={titleId} className="lax-error-summary__title">
             {title}
           </p>
-          <ul className="mt-1 flex list-[''] flex-col">
+          <ul className="lax-error-summary__list">
             {errors.map((error) => (
               <li key={error.fieldId}>
                 <a
@@ -99,7 +87,7 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
                   onClick={(event) => {
                     if (focusControl(error.fieldId)) event.preventDefault();
                   }}
-                  className="lax-focus block w-fit max-w-full min-h-6 rounded-lax-badge font-semibold leading-6 text-lax-danger-fg underline decoration-1 underline-offset-[0.2em] hover:decoration-2"
+                  className="lax-focus lax-error-summary__link"
                 >
                   {error.message}
                 </a>
