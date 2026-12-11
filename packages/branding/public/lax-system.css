@@ -142,7 +142,9 @@
   /* Stacking: one scale for every layer that sits over the page. Raised lifts a card or a badge
      over its neighbours, sticky holds in-page bars, chrome is the site header and the dock under
      it, overlay is dialogs, sheets and drawers with their scrim, floating is a menu or popover
-     opened from inside an overlay, and toast sits above everything. */
+     opened from inside an overlay, and toast is the layer for toasts. The toast hosts (sonner)
+     still use sonner's own default until they read this token. The impersonation banner (200) and
+     the skip link (100) sit outside the scale on purpose. */
   --lax-z-base: 0;
   --lax-z-raised: 10;
   --lax-z-sticky: 40;
@@ -279,7 +281,7 @@
   --lax-density-row: 64px;
 }
 
-@media (max-width: 47.99rem), (pointer: coarse) {
+@media (width < 48rem), (pointer: coarse) {
   [data-lax-density="client"] {
     --lax-density-control: var(--lax-control-lg);
   }
@@ -297,7 +299,7 @@
   --lax-field-text-line: var(--lax-text-14--line);
 }
 
-@media (max-width: 47.99rem), (pointer: coarse) {
+@media (width < 48rem), (pointer: coarse) {
   :root,
   [data-lax-density="client"] {
     --lax-field-text: var(--lax-text-16);
