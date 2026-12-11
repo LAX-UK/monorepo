@@ -74,7 +74,7 @@ export const buttonVariants = cva(
     },
     compoundVariants: [
       // The link is text-shaped: whatever the size, no fixed height or padding.
-      { variant: "link", class: "h-auto! px-0! in-data-[lax-density=client]:px-0!" },
+      { variant: "link", class: "h-auto! px-0!" },
     ],
     defaultVariants: { variant: "secondary", size: "md" },
   },
