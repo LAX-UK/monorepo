@@ -1,6 +1,6 @@
 "use client";
 
-import { Dialog } from "@auction/ui/lax";
+import { FullScreenDialog } from "@auction/ui/lax/full-screen-dialog";
 import { cn } from "@auction/ui/lib/utils";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFullscreen } from "./use-fullscreen.js";
@@ -166,12 +166,11 @@ export function ArtworkViewer({
   const { work } = captionLines(caption);
 
   return (
-    <Dialog
+    <FullScreenDialog
       open={open}
       onOpenChange={onOpenChange}
       title={viewerName(label)}
       description={work}
-      placement="full"
       initialFocusRef={focusRef}
       returnFocusFallback={() => returnFocusTo ?? focusableAround(morphFrom)}
     >
@@ -223,6 +222,6 @@ export function ArtworkViewer({
           {message}
         </output>
       </div>
-    </Dialog>
+    </FullScreenDialog>
   );
 }

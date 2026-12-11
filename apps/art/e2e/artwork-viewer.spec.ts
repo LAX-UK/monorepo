@@ -5,8 +5,9 @@ import { expect, test } from "./helpers/test";
 /**
  * The shared artwork viewer on its fixture page (`/dev/artwork-viewer`): the gestures that jsdom
  * cannot make (pinch, double-tap, swipe, pan to the edges), the pointer and keyboard paths, focus,
- * motion and accessibility. The page is a 404 in a production build unless it is started with
- * `CARD_FIXTURE_REVIEW=1`, which the Art browser gate sets.
+ * motion and accessibility. The page exists only in a build made with `LAX_FIXTURE_ROUTES=1`, and
+ * is a 404 in a production build unless it is started with `CARD_FIXTURE_REVIEW=1`; the Art
+ * browser gate sets both.
  *
  * Touch specs run in the phone project at 375 x 812; mouse and keyboard specs run in the desktop
  * project at 1440 x 900.
@@ -28,7 +29,7 @@ async function openViewer(page: Page, scenario = "fitted") {
   const response = await page.goto(`${PAGE}?scenario=${scenario}&open=1`);
   test.skip(
     response?.status() === 404 && process.env.CARD_FIXTURE_REVIEW !== "1",
-    "Serve apps/art with next dev, or a production build started with CARD_FIXTURE_REVIEW=1.",
+    "Serve apps/art with LAX_FIXTURE_ROUTES=1 (next dev, or a build started with CARD_FIXTURE_REVIEW=1).",
   );
   await expect(page.locator(DIALOG)).toBeVisible({ timeout: 30_000 });
   if (LOADS.has(scenario)) {

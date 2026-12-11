@@ -523,6 +523,10 @@
       "types": "./dist/lax/dialog.d.ts",
       "default": "./dist/lax/dialog.js"
     },
+    "./lax/full-screen-dialog": {
+      "types": "./dist/lax/full-screen-dialog.d.ts",
+      "default": "./dist/lax/full-screen-dialog.js"
+    },
     "./lax/drawer": {
       "types": "./dist/lax/drawer.d.ts",
       "default": "./dist/lax/drawer.js"

@@ -9,7 +9,7 @@ import { useLayerAttributes } from "./density.js";
 import { useReturnFocus } from "./return-focus.js";
 import { Scrim } from "./scrim.js";
 
-export type DialogPlacement = "center" | "side" | "full";
+export type DialogPlacement = "center" | "side";
 
 /** Centred dialog widths from 768px: 520px by default, 640 wide, 768 xl, 1024 2xl. */
 export type DialogSize = "default" | "wide" | "xl" | "2xl";
@@ -30,10 +30,7 @@ export type DialogProps = {
   footerLayout?: "row" | "stacked";
   /**
    * `center` is a dialog (520px, or 640px with `wide`); `side` is a sheet on the right (400px),
-   * for filters. On a phone both become a bottom sheet with a grab handle. `full` takes over the
-   * whole screen on the canvas colour, with no dimmer, handle, border or header: the children lay
-   * themselves out and bring their own Close (`DialogClose`), as the artwork viewer does. The
-   * title and description are read aloud only.
+   * for filters. On a phone both become a bottom sheet with a grab handle.
    */
   placement?: DialogPlacement;
   wide?: boolean;
@@ -66,7 +63,6 @@ const PLACEMENT: Record<DialogPlacement, string> = {
     "md:inset-y-0 md:right-0 md:left-auto md:top-0 md:max-h-none md:w-[400px] md:max-w-[calc(100%-2rem)] md:border-y-0 md:border-r-0",
     "md:rounded-none",
   ),
-  full: "inset-0 max-h-none rounded-none border-0 bg-lax-canvas shadow-none",
 };
 
 const WIDTH: Record<DialogSize, string> = {
@@ -100,14 +96,10 @@ export function Dialog({
 }: DialogProps) {
   const layer = useLayerAttributes();
   const returnFocus = useReturnFocus(open, returnFocusFallback);
-  const full = placement === "full";
-  // A full-screen dialog and a bleed dialog both leave the layout to the children.
-  const bare = bleed || full;
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        {/* Radix locks the page scroll through its overlay, so a full-screen dialog keeps one, clear. */}
-        <Scrim className={full ? "bg-transparent" : undefined} />
+        <Scrim />
         <DialogPrimitive.Content
           {...layer}
           data-lax-motion="dialog"
@@ -129,29 +121,25 @@ export function Dialog({
             placement === "center" && WIDTH[size ?? (wide ? "wide" : "default")],
           )}
         >
-          {full ? null : (
-            <div aria-hidden className="flex justify-center pt-2 md:hidden" data-grab-handle="">
-              <span className="h-1 w-9 rounded-full bg-lax-line-strong" />
-            </div>
-          )}
-          {bare ? (
+          <div aria-hidden className="flex justify-center pt-2 md:hidden" data-grab-handle="">
+            <span className="h-1 w-9 rounded-full bg-lax-line-strong" />
+          </div>
+          {bleed ? (
             <>
               <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
               <DialogPrimitive.Description className="sr-only">
                 {description ?? title}
               </DialogPrimitive.Description>
-              {full ? null : (
-                <DialogPrimitive.Close asChild>
-                  <Button
-                    variant="secondary"
-                    size="icon-md"
-                    aria-label="Close"
-                    className="absolute top-3 right-3 z-10 size-lax-control-lg rounded-full"
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </DialogPrimitive.Close>
-              )}
+              <DialogPrimitive.Close asChild>
+                <Button
+                  variant="secondary"
+                  size="icon-md"
+                  aria-label="Close"
+                  className="absolute top-3 right-3 z-10 size-lax-control-lg rounded-full"
+                >
+                  <X aria-hidden />
+                </Button>
+              </DialogPrimitive.Close>
             </>
           ) : (
             <div className="flex shrink-0 items-start gap-3 px-4 pt-1 pb-3 md:px-6 md:pt-5">
@@ -181,8 +169,7 @@ export function Dialog({
               </DialogPrimitive.Close>
             </div>
           )}
-          {children && full ? <div className="relative min-h-0 flex-1">{children}</div> : null}
-          {children && !full ? (
+          {children ? (
             // A scrolling body must be reachable from the keyboard (WCAG 2.1.1, axe scrollable-region-focusable).
             <div
               // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region has to take focus to scroll by keyboard.
