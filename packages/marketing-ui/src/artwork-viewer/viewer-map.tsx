@@ -75,6 +75,7 @@ export function ViewerMap({ src, fit, outlineRef }: ViewerMapProps) {
         className="relative overflow-hidden rounded-[calc(var(--radius-lax-control)-4px)]"
         style={{ width: fit.width * ratio, height: fit.height * ratio }}
       >
+        {/* alt: a small map of the picture shown above it, which already has its text */}
         <img src={src} alt="" className="size-full object-cover" draggable={false} />
         <div
           ref={outlineRef}

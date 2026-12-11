@@ -46,6 +46,7 @@ export function ViewerFixture({
               >
                 <img
                   src={picture}
+                  // alt: the button around it is named "View larger, picture N"
                   alt=""
                   width={240}
                   height={150}
