@@ -351,12 +351,12 @@
   --shell-gutter-lg: 3.5rem;
 
   /* Stacking — site chrome vs overlays vs toasts */
-  --z-site-chrome: 50;
-  --z-sticky: 40;
-  --z-overlay: 60;
+  --z-site-chrome: var(--lax-z-chrome);
+  --z-sticky: var(--lax-z-sticky);
+  --z-overlay: var(--lax-z-overlay);
   /** Portaled selects, popovers, and menus above sheets/dialogs (--z-overlay). */
-  --z-floating: 70;
-  --z-toast: 70;
+  --z-floating: var(--lax-z-floating);
+  --z-toast: var(--lax-z-toast);
 
   /* Fixed bottom chrome heights */
   --bottom-chrome-tab: var(--bottom-nav-height, 4rem);
@@ -403,7 +403,7 @@
   }
 
   /* The phone card clears the home indicator when no bar sits under it in the dock. */
-  @media (max-width: 767px) {
+  @media (width < 48rem) {
     [data-cookie-dock]:has([data-cookie-dock-slot]:empty) [data-cookie-banner] {
       margin-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
     }

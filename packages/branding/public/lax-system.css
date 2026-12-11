@@ -130,6 +130,27 @@
   --lax-text-28: 28px;
   --lax-text-28--line: 36px;
 
+  /* Breakpoints: one set of widths for every LAX product, named as Tailwind names them (sm, md, lg,
+     xl). A custom property cannot sit inside a media query, so these document the values; CSS
+     media queries write the same rem value, and Tailwind reads them from @auction/ui/lax-theme.css
+     (`--breakpoint-*`). A phone is below md. */
+  --lax-bp-sm: 40rem;
+  --lax-bp-md: 48rem;
+  --lax-bp-lg: 64rem;
+  --lax-bp-xl: 80rem;
+
+  /* Stacking: one scale for every layer that sits over the page. Raised lifts a card or a badge
+     over its neighbours, sticky holds in-page bars, chrome is the site header and the dock under
+     it, overlay is dialogs, sheets and drawers with their scrim, floating is a menu or popover
+     opened from inside an overlay, and toast sits above everything. */
+  --lax-z-base: 0;
+  --lax-z-raised: 10;
+  --lax-z-sticky: 40;
+  --lax-z-chrome: 50;
+  --lax-z-overlay: 60;
+  --lax-z-floating: 70;
+  --lax-z-toast: 80;
+
   /* Elevation. Level 0 is flat with a hairline. xs lifts secondary buttons and resting cards; md
      floats menus, popovers and toasts; lg holds dialogs, sheets and the command palette. */
   --lax-shadow-xs: 0 1px 1px light-dark(rgb(16 18 18 / 0.05), rgb(0 0 0 / 0.3));
