@@ -17,11 +17,11 @@ for (const scheme of ["light", "dark"]) {
     await page.waitForTimeout(1500);
     const name = `${scheme}-${vp}`;
     for (const id of ["status", "list-toolbar"]) {
-      const el = page.locator(`#${id}`).first();
+      const el = page.locator(`section[aria-labelledby="${id}-title"]`).first();
       await el.scrollIntoViewIfNeeded();
       await el.screenshot({ path: `${out}/${name}-${id}.png` });
     }
-    const section = page.locator("#list-toolbar").first();
+    const section = page.locator(`section[aria-labelledby="list-toolbar-title"]`).first();
     await section
       .getByRole("button", { name: /^Filter/ })
       .first()
