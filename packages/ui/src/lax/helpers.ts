@@ -28,12 +28,3 @@ export { fieldBox, readOnlyBox, tooltipClass } from "./styles.js";
 export { fitViewTabs } from "./tabs-fit.js";
 export { splitTokens } from "./token-split.js";
 export { TOAST_DURATION_MS, UNDO_TOAST_DURATION_MS } from "./toast-durations.js";
-export { createNotify, notifyOptions } from "./notify-core.js";
-export type {
-  Notify,
-  NotifyAction,
-  NotifyOptions,
-  NotifyPromiseMessages,
-  NotifyRunner,
-  ToastApi,
-} from "./notify-core.js";

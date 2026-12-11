@@ -61,19 +61,19 @@ describe("Notice dismissible", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("closes on click, hides itself and tells the caller once", () => {
+  it("closes on click, hides itself and tells the caller once", async () => {
     const onDismiss = vi.fn();
     render(<Notice dismissible onDismiss={onDismiss} title="Tip" />);
-    const close = screen.getByRole("button", { name: "Dismiss" });
+    const close = await screen.findByRole("button", { name: "Dismiss" });
     expect(close.className).toContain("size-lax-control-lg");
     fireEvent.click(close);
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("is a native button in the tab order, so Enter and Space close it", () => {
+  it("is a native button in the tab order, so Enter and Space close it", async () => {
     render(<Notice dismissible title="Tip" />);
-    const close = screen.getByRole("button", { name: "Dismiss" });
+    const close = await screen.findByRole("button", { name: "Dismiss" });
     expect(close.tagName).toBe("BUTTON");
     expect(close).toHaveAttribute("type", "button");
     close.focus();
@@ -81,7 +81,7 @@ describe("Notice dismissible", () => {
     expect(close.tabIndex).toBe(0);
   });
 
-  it("moves focus to the next control instead of dropping it on the page", () => {
+  it("moves focus to the next control instead of dropping it on the page", async () => {
     render(
       <>
         <button type="button">Before</button>
@@ -89,17 +89,18 @@ describe("Notice dismissible", () => {
         <button type="button">After</button>
       </>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
     expect(screen.getByRole("button", { name: "After" })).toHaveFocus();
   });
 
-  it("names the close button as asked", () => {
+  it("names the close button as asked", async () => {
     render(<Notice dismissible dismissLabel="Hide this tip" title="Tip" />);
-    expect(screen.getByRole("button", { name: "Hide this tip" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Hide this tip" })).toBeInTheDocument();
   });
 
-  it("keeps its announcement role", () => {
+  it("keeps its announcement role, and shows the notice at once while the button loads", async () => {
     render(<Notice dismissible alert tone="danger" title="Failed" />);
     expect(screen.getByRole("alert")).toHaveAccessibleName("Failed");
+    expect(await screen.findByRole("button", { name: "Dismiss" })).toBeInTheDocument();
   });
 });
