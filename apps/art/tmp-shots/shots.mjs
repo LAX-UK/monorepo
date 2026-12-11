@@ -1,6 +1,6 @@
 import { chromium } from "@playwright/test";
 
-const BASE = "http://localhost:3050/dev/artwork-viewer";
+const BASE = `${process.env.SHOT_ORIGIN ?? "http://localhost:3050"}/dev/artwork-viewer`;
 const out = process.argv[2] ?? "shots";
 const sizes = { 1440: { width: 1440, height: 900 }, 375: { width: 375, height: 812 } };
 const browser = await chromium.launch();
@@ -14,7 +14,7 @@ async function shoot(size, scheme, name, scenario, act) {
     deviceScaleFactor: 2,
   });
   const page = await ctx.newPage();
-  await page.goto(`${BASE}?scenario=${scenario}&open=1`);
+  await page.goto(`${BASE}?scenario=${scenario}&open=1`, { waitUntil: "commit" });
   await page.locator('[role="dialog"]').waitFor({ timeout: 30000 });
   await page.waitForTimeout(scenario === "loading" || scenario === "failed" ? 2500 : 1500);
   if (act) await act(page);

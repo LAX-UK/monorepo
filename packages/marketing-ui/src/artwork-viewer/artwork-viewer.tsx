@@ -35,7 +35,7 @@ export type ArtworkViewerProps = {
  * bottom (caption, the Zoom row, the strip), and one picture needs no strip.
  */
 const INSETS = {
-  many: "[--viewer-top:68px] [--viewer-bottom:204px] md:[--viewer-top:80px] md:[--viewer-bottom:132px]",
+  many: "[--viewer-top:68px] [--viewer-bottom:204px] md:[--viewer-top:80px] md:[--viewer-bottom:148px]",
   single:
     "[--viewer-top:68px] [--viewer-bottom:144px] md:[--viewer-top:80px] md:[--viewer-bottom:76px]",
 };
