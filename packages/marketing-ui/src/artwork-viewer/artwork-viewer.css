@@ -23,3 +23,11 @@
 [data-viewer-enter="previous"] {
   animation: viewer-enter-previous var(--lax-motion-enter) var(--lax-ease-out) both;
 }
+
+/* The full-screen dialog (the viewer) only fades: in on the enter token, out on the exit token.
+   Its opening can instead be a view transition (marked on the root), which then supplies the
+   motion. */
+[data-lax-motion="dialog"][data-placement="full"] {
+  --lax-anim-in: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out);
+  --lax-anim-out: lax-fade-out var(--lax-motion-exit) var(--lax-ease-in) forwards;
+}
