@@ -22,7 +22,7 @@ export function useMarketingFormErrors<Name extends string>(
   fieldIds: Readonly<Record<Name, string>>,
 ) {
   const entries = Object.entries(fieldIds) as [Name, string][];
-  const { showSummary, summaryOf } = useFormErrors({ fieldCount: entries.length });
+  const { showSummary } = useFormErrors({ fieldCount: entries.length });
   const single = !showSummary;
   const onlyId = entries[0]?.[1];
   const [messages, setMessages] = useState<FieldMessages<Name>>({});
@@ -56,7 +56,7 @@ export function useMarketingFormErrors<Name extends string>(
     const message = messages[name];
     if (message) found.push({ fieldId, message });
   }
-  const summary = summaryOf(found);
+  const summary = showSummary ? found : [];
 
   return { messages, summary, failedSubmits, fail, clear, announce };
 }

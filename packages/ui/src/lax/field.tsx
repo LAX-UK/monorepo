@@ -124,11 +124,7 @@ export function Field({
   return (
     <div
       {...(inRow ? { "data-lax-row-field": "" } : {})}
-      className={cn(
-        inRow ? "min-w-0" : "flex min-w-0 flex-col gap-1.5",
-        error && "lax-field-invalid",
-        className,
-      )}
+      className={cn(inRow ? "min-w-0" : "flex min-w-0 flex-col gap-1.5", "lax-field", className)}
     >
       <div
         {...slot("header")}

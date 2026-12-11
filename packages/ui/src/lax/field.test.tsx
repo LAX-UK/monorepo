@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Field, TextInput } from "./index.js";
@@ -17,19 +18,18 @@ describe("Field", () => {
     expect(message.className).toContain("in-data-[lax-density=client]:leading-5");
   });
 
-  it("marks an errored field with the danger bar in the gutter, and only then", () => {
-    const { container, rerender } = render(
+  it("carries the danger bar for an errored field, drawn from its invalid control", () => {
+    const { container } = render(
       <Field label="Email" error="Enter your email address">
         <TextInput />
       </Field>,
     );
-    expect(container.firstElementChild).toHaveClass("lax-field-invalid");
-    rerender(
-      <Field label="Email">
-        <TextInput />
-      </Field>,
+    expect(container.firstElementChild).toHaveClass("lax-field");
+    expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
+    const css = readFileSync("src/lax/form-errors.css", "utf8");
+    expect(css).toMatch(
+      /\.lax-field:has\([^)]*aria-invalid="true"[^)]*\)::before \{[^}]*var\(--lax-danger\)/,
     );
-    expect(container.firstElementChild).not.toHaveClass("lax-field-invalid");
   });
 
   it("keeps a hidden label available to assistive technology", () => {

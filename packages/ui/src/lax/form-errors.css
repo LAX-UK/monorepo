@@ -77,11 +77,12 @@
 
   /* The bar sits in the gutter, so an errored field never shifts the layout, and it marks the
      field without relying on colour alone. */
-  .lax-field-invalid {
+  .lax-field {
     position: relative;
   }
 
-  .lax-field-invalid::before {
+  /* The control is marked invalid by its Field, directly or inside the row's control slot. */
+  .lax-field:has(> [aria-invalid="true"], > * > [aria-invalid="true"])::before {
     content: "";
     position: absolute;
     inset-block: 0;
