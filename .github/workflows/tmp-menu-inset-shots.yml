@@ -1,0 +1,72 @@
+name: Temporary menu inset screenshots
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/tmp-menu-inset-shots.yml"
+      - "apps/web/src/app/dev/menu-inset/**"
+
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_AUTH_URL: http://localhost:3003
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      WEB_ORIGIN: http://localhost:3000
+      LAX_BID_PUBLIC_URL: http://localhost:3000
+      APP_ENV: development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @auction/web exec playwright install chromium --with-deps
+      - name: Build shared packages
+        run: pnpm turbo run build --filter=@auction/web^...
+      - name: Start web
+        run: |
+          pnpm --filter @auction/web exec next dev -p 3000 > "$RUNNER_TEMP/web.log" 2>&1 &
+          for i in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000/dev/menu-inset" || true)
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          echo "last status: $code"
+      - name: Capture
+        working-directory: apps/web
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          cat > "$RUNNER_TEMP/shoot.mjs" <<'JS'
+          import { createRequire } from "node:module";
+          const require = createRequire(process.cwd() + "/");
+          const { chromium } = require("@playwright/test");
+          const out = process.argv[2];
+          const browser = await chromium.launch();
+          for (const variant of ["before", "after"])
+            for (const density of ["client", "staff"])
+              for (const scheme of ["light", "dark"])
+                for (const [name, width, height] of [["1440", 1440, 500], ["375", 375, 500]]) {
+                  const page = await browser.newPage({ viewport: { width, height } });
+                  await page.goto(`http://localhost:3000/dev/menu-inset?variant=${variant}&density=${density}&scheme=${scheme}`);
+                  await page.waitForSelector('[role="menu"]', { timeout: 60000 });
+                  await page.waitForTimeout(500);
+                  await page.screenshot({ path: `${out}/${variant}-${density}-${scheme}-${name}.png` });
+                  await page.close();
+                }
+          await browser.close();
+          JS
+          cp "$RUNNER_TEMP/shoot.mjs" ./shoot.tmp.mjs
+          node ./shoot.tmp.mjs "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: menu-inset-shots
+          path: ${{ runner.temp }}/shots
+      - name: Web log
+        if: always()
+        run: tail -50 "$RUNNER_TEMP/web.log" || true
