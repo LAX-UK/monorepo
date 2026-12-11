@@ -290,6 +290,15 @@ describe("PageCoverForm", () => {
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 
+  it("does not look up the saved credit lot when shown as a read-only view", () => {
+    render(
+      <StaffReadOnly>
+        <PageCoverForm page={sellPage} saved={{ ...saved, creditLotId: LOT }} />
+      </StaffReadOnly>,
+    );
+    expect(actions.lookup).not.toHaveBeenCalled();
+  });
+
   it("Cancel goes back to the list without saving", () => {
     form({ saved });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));

@@ -28,7 +28,7 @@ import {
   TextInput,
 } from "@auction/staff-ui";
 import { PAGE_COVER_ALT_MAX_LENGTH, type PageCoverLook } from "@auction/types";
-import { useReadOnlyView } from "@auction/ui/lax";
+import { useReadOnlyView } from "@auction/ui/lax/field";
 import { Check } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 

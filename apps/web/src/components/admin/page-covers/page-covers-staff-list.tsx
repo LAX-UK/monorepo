@@ -70,7 +70,7 @@ export function PageCoversStaffList({ rows, loadError, canEdit }: Props) {
         header: "Status",
         width: "150px",
         hideBelow: "md",
-        mobile: "hidden",
+        mobile: "badge",
         truncate: false,
         cell: (row) => <StaffStatusBadge status={pageCoverStatus(row)} />,
       },

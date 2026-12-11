@@ -11,7 +11,7 @@ import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 import { PAGE_COVERS_ACCESS, PAGE_COVERS_READ_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import { FormPage } from "@auction/staff-ui";
-import { isPageCoverKey, userHasAccessTo } from "@auction/types";
+import { PAGE_COVER_KEYS, isPageCoverKey, userHasAccessTo } from "@auction/types";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -19,6 +19,16 @@ export const metadata: Metadata = metadataForPrivate(
   "Page picture",
   "Choose the cover picture of a content page.",
 );
+
+/**
+ * Only the pages that can have a cover exist as routes, so any other address is answered with a
+ * real 404 before the page streams behind its loading state (a status cannot change once sent).
+ */
+export const dynamicParams = false;
+
+export function generateStaticParams(): { page: string }[] {
+  return PAGE_COVER_KEYS.map((page) => ({ page }));
+}
 
 export default async function AdminPagePicturePage({
   params,

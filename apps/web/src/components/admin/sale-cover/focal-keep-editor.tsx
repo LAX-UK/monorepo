@@ -224,6 +224,7 @@ export function FocalKeepEditor({
           </p>
           <div className="flex items-center gap-2">
             <StaffButton
+              edits
               size="sm"
               variant="secondary"
               disabled={disabled}
@@ -234,6 +235,7 @@ export function FocalKeepEditor({
             </StaffButton>
             {keep ? (
               <StaffButton
+                edits
                 size="sm"
                 variant="ghost"
                 disabled={disabled}
