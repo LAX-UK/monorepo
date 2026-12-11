@@ -100,7 +100,8 @@ jobs:
       - name: Sign in the roles
         run: pnpm --filter @auction/web exec playwright test --project=setup-staff --project=setup-client
       - name: Take the screenshots
-        run: pnpm --filter @auction/web exec playwright test admin-zz-shots --project=staff-chromium
+        timeout-minutes: 25
+        run: pnpm --filter @auction/web exec playwright test admin-zz-shots --project=staff-chromium --retries=0
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -221,7 +222,8 @@ jobs:
           pnpm --filter @auction/account start > /tmp/account-e2e-logs/account.log 2>&1 &
           npx --yes wait-on http://localhost:3003/health/live http://localhost:3001/health/live http://localhost:3011/health/ready http://localhost:3040/health/live --timeout 120000
       - name: Take the screenshots
-        run: pnpm --filter @auction/account exec playwright test zz-shots --project=chromium-desktop
+        timeout-minutes: 25
+        run: pnpm --filter @auction/account exec playwright test zz-shots --project=chromium-desktop --retries=0
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -334,7 +336,8 @@ jobs:
           pnpm --filter @auction/art start > /tmp/art-e2e-logs/art.log 2>&1 &
           npx --yes wait-on http://localhost:3003/health/live http://localhost:3051/health/ready http://localhost:3011/health/ready http://localhost:3050/health/live --timeout 120000
       - name: Take the screenshots
-        run: pnpm --filter @auction/art exec playwright test zz-shots --project=chromium-desktop
+        timeout-minutes: 25
+        run: pnpm --filter @auction/art exec playwright test zz-shots --project=chromium-desktop --retries=0
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -420,6 +423,14 @@ jobs:
             pnpm --filter @auction/db db:configure-oidc-clients
       - name: Build
         run: pnpm turbo run build --filter=@auction/auth-app --filter=@auction/shop-api --filter=@auction/shop-admin
+      - name: Seed the Shop catalogue and an order
+        continue-on-error: true
+        env:
+          SHOP_ACCEPTANCE_PORTAL_SUBJECT_ID: 9de00000-0000-4000-8000-000000000001
+          SHOP_ACCEPTANCE_PORTAL_DISPLAY_NAME: Charlotte Hayes
+        run: |
+          pnpm --filter @auction/shop-api seed:catalogue
+          pnpm --filter @auction/shop-api seed:acceptance-portal
       - name: Start identity service
         run: |
           mkdir -p /tmp/e2e-logs
@@ -428,7 +439,8 @@ jobs:
       - name: Start LAX Admin
         run: scripts/ci/start-lax-admin-stack.sh
       - name: Take the screenshots
-        run: pnpm --filter @auction/shop-admin exec playwright test zz-shots
+        timeout-minutes: 25
+        run: pnpm --filter @auction/shop-admin exec playwright test zz-shots --retries=0
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

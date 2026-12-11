@@ -1,3 +1,4 @@
+import { ArtistApplicationForm } from "@/components/artist-application/artist-application-form.client";
 import { Button } from "@auction/ui/lax/button";
 
 export default function ShotsPage() {
@@ -9,10 +10,8 @@ export default function ShotsPage() {
           Change<span className="sr-only"> your details</span>
         </Button>
       </div>
-      <div className="flex justify-center">
-        <Button type="button" variant="link">
-          Save and finish later
-        </Button>
+      <div id="application">
+        <ArtistApplicationForm application={null} sentPath="/" />
       </div>
     </main>
   );
