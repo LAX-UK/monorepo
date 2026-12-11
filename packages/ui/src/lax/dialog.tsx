@@ -106,7 +106,8 @@ export function Dialog({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        {full ? null : <Scrim />}
+        {/* Radix locks the page scroll through its overlay, so a full-screen dialog keeps one, clear. */}
+        <Scrim className={full ? "bg-transparent" : undefined} />
         <DialogPrimitive.Content
           {...layer}
           data-lax-motion="dialog"

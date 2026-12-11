@@ -66,10 +66,14 @@ describe("ArtworkViewer name, focus and structure", () => {
     expect(stage).toHaveFocus();
   });
 
-  it("puts the picture on the page colour with no dimmer", () => {
+  it("puts the picture on the page colour, with nothing dimmed, and locks the page scroll", () => {
     render(<Harness />);
     expect(screen.getByRole("dialog").className).toContain("bg-lax-canvas");
-    expect(document.querySelector('[data-lax-motion="scrim"]')).toBeNull();
+    expect(document.querySelector('[data-lax-motion="scrim"]')?.className).not.toContain(
+      "bg-lax-scrim",
+    );
+    // The smooth-scroll engine pauses while the body carries this attribute.
+    expect(document.body).toHaveAttribute("data-scroll-locked");
   });
 
   it("shows the count, caption, arrows and a strip for several pictures", () => {

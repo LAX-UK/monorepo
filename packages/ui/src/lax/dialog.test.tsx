@@ -99,7 +99,13 @@ describe("Dialog", () => {
       for (const cls of ["rounded-lax-card", "bg-lax-raised", "inset-x-4", "md:max-w-"]) {
         expect(dialog.className).not.toContain(cls);
       }
-      expect(document.querySelector('[data-lax-motion="scrim"]')).toBeNull();
+      // Its overlay stays (Radix locks the page scroll through it) but dims nothing.
+      expect(document.querySelector('[data-lax-motion="scrim"]')?.className).toContain(
+        "bg-transparent",
+      );
+      expect(document.querySelector('[data-lax-motion="scrim"]')?.className).not.toContain(
+        "bg-lax-scrim",
+      );
       expect(document.querySelector("[data-grab-handle]")).toBeNull();
       expect(screen.getByRole("heading", { name: "Evening sky, images" })).toHaveClass("sr-only");
     });
@@ -118,13 +124,14 @@ describe("Dialog", () => {
       );
     });
 
-    it("closes on Escape", () => {
+    it("locks the page scroll, and closes on Escape", () => {
       const onOpenChange = vi.fn();
       render(
         <Dialog open onOpenChange={onOpenChange} title="Images" placement="full">
           <p>Stage</p>
         </Dialog>,
       );
+      expect(document.body).toHaveAttribute("data-scroll-locked");
       fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });

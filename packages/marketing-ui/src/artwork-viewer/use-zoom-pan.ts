@@ -131,6 +131,11 @@ export function useZoomPan(options: ZoomPanOptions): ZoomPanBinding {
   const lastPointerType = useRef("mouse");
   /** A drag ended on this press, so the click that follows it is not a click on the page. */
   const swallowClick = useRef(false);
+  /**
+   * Whether the press began on a picture, a state card or a control, read when it began: the
+   * stage holds the pointer from then on, so later events all name the stage as their target.
+   */
+  const pressedOnContent = useRef(false);
   const zoomedRef = useRef(false);
   const opts = useRef(options);
   opts.current = options;
@@ -288,6 +293,7 @@ export function useZoomPan(options: ZoomPanOptions): ZoomPanBinding {
     if (fromTarget(event, OWN_POINTER)) return;
     lastPointerType.current = event.pointerType;
     swallowClick.current = false;
+    pressedOnContent.current = fromTarget(event, NOT_EMPTY);
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
@@ -361,7 +367,7 @@ export function useZoomPan(options: ZoomPanOptions): ZoomPanBinding {
 
   const handleTap = (event: ReactPointerEvent<HTMLElement>) => {
     const tap: TapRecord = { x: event.clientX, y: event.clientY, at: performance.now() };
-    const onPicture = fromTarget(event, NOT_EMPTY);
+    const onPicture = pressedOnContent.current;
     if (isDoubleTap(lastTap.current, tap)) {
       lastTap.current = null;
       clearTapTimer();
@@ -428,13 +434,13 @@ export function useZoomPan(options: ZoomPanOptions): ZoomPanBinding {
     apply(isZoomed(view.current.scale) ? view.current : FIT_VIEW, true);
   };
 
-  const onClick = (event: ReactMouseEvent<HTMLElement>) => {
+  const onClick = () => {
     if (swallowClick.current) {
       swallowClick.current = false;
       return;
     }
     if (lastPointerType.current !== "mouse") return;
-    if (isZoomed(view.current.scale) || fromTarget(event, NOT_EMPTY)) return;
+    if (isZoomed(view.current.scale) || pressedOnContent.current) return;
     opts.current.onEmptyClick();
   };
 
