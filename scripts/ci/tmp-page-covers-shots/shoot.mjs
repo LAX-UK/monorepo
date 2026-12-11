@@ -106,18 +106,28 @@ async function run(browser, who, tag) {
         // empty: no picture chosen yet
         await open(page, `${BASE}/private_sales`);
         await shoot(page, `${tag}__edit-empty__${suffix}`);
-        // error: save with no picture, then with a credit lot that does not exist
-        const save = page.getByRole("button", { name: /^save picture$/i });
-        if (await save.isVisible().catch(() => false)) {
-          await save.click();
-          await page.waitForTimeout(800);
+        if (tag === "editor") {
+          await open(page, `${BASE}/private_sales`);
+          await page
+            .getByRole("radio", { name: /object cover/i })
+            .check({ timeout: 8000 })
+            .catch(() => {});
+          await page
+            .getByRole("button", { name: /^save picture$/i })
+            .click({ timeout: 8000 })
+            .catch(() => {});
+          await page.waitForTimeout(1000);
           await shoot(page, `${tag}__edit-error-no-picture__${suffix}`);
-        }
-        await open(page, `${BASE}/sell`);
-        const lot = page.getByLabel(/credit lot/i).first();
-        if (await lot.isVisible().catch(() => false)) {
-          await lot.fill("00000000-0000-4000-8000-00000000dead");
-          await page.getByRole("button", { name: /^save picture$/i }).click();
+          await open(page, `${BASE}/sell`);
+          await page
+            .getByLabel(/credit lot/i)
+            .first()
+            .fill("00000000-0000-4000-8000-00000000dead", { timeout: 8000 })
+            .catch(() => {});
+          await page
+            .getByRole("button", { name: /^save picture$/i })
+            .click({ timeout: 8000 })
+            .catch(() => {});
           await page.waitForTimeout(2500);
           await shoot(page, `${tag}__edit-error-credit-lot__${suffix}`);
         }
@@ -134,7 +144,6 @@ async function run(browser, who, tag) {
 const browser = await chromium.launch();
 try {
   await run(browser, "admin@lax.bid", "editor");
-  await run(browser, "staff-readonly@lax.bid", "readonly");
 } finally {
   await browser.close();
   writeFileSync(path.join(OUT, "log.txt"), `${log.join("\n")}\n`);
