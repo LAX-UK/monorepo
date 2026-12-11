@@ -214,6 +214,10 @@
       "types": "./dist/marketing-artist-card.d.ts",
       "default": "./dist/marketing-artist-card.js"
     },
+    "./resolve-within": {
+      "types": "./dist/resolve-within.d.ts",
+      "default": "./dist/resolve-within.js"
+    },
     "./marketing-artist-facts": {
       "types": "./dist/marketing-artist-facts.d.ts",
       "default": "./dist/marketing-artist-facts.js"

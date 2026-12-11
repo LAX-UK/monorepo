@@ -1,66 +1,50 @@
 import "server-only";
 
 import type { MegaMenuSection } from "@/components/layout/header-nav-config";
-import type { ArtistProfile } from "@/lib/data/contracts";
-import { portraitForPublicArtist } from "@/lib/data/http/artist.server";
-import { CATALOGUE_FETCH_POLICIES, catalogueFetch } from "@/lib/data/http/catalogue-fetch";
-import { getServerApiBase } from "@/lib/data/http/server-api-base";
+import { fetchPublicArtistBrowse } from "@/lib/data/http/artist.reader";
+import { CATALOGUE_FETCH_POLICIES } from "@/lib/data/http/catalogue-fetch";
 import { getMarketingMegaMenuSections } from "@/lib/marketing/mega-menu-catalog";
 import { rewriteMegaMenuForGuest } from "@/lib/marketing/mega-menu-href-rewrite";
+import type { MenuArtistTile } from "@/lib/marketing/menu-artists";
+import {
+  type MenuArtistDirectory,
+  composeMenuArtists,
+} from "@/lib/marketing/menu-artists.composer";
 import { applyNavActivity } from "@/lib/marketing/nav-activity";
 import { loadNavActivity } from "@/lib/marketing/nav-activity.server";
-import { artistPath } from "@/lib/seo/url";
 import { cache } from "react";
 
-async function fetchMenuArtists(): Promise<ArtistProfile[]> {
-  if (process.env.NEXT_PUBLIC_ENABLE_ARTISTS === "false") return [];
-  const res = await catalogueFetch(
-    `${getServerApiBase()}/artists/public?limit=6&offset=0`,
-    CATALOGUE_FETCH_POLICIES.megaMenu,
-  );
-  if (!res.ok) return [];
-  const body = (await res.json()) as {
-    data: {
-      id: string;
-      displayName: string;
-      portraitUrl?: string | null;
-      shortBio?: string | null;
-      nationality?: string | null;
-    }[];
-  };
-  return body.data.map((row) => ({
-    id: row.id,
-    name: row.displayName,
-    tagline: row.nationality?.trim() || "Catalogue artist",
-    bio: row.shortBio ?? "",
-    portraitUrl: portraitForPublicArtist(row.portraitUrl ?? null),
-    stats: [],
-  }));
-}
-
-/** Prepends API teaser rows to the Artists column without mutating the catalog. */
+/** Prepends the menu artists' names to the Artists column without mutating the catalog. */
 function mergeArtistTeasersIntoSections(
   sections: MegaMenuSection[],
-  artists: ArtistProfile[],
+  artists: readonly MenuArtistTile[],
 ): MegaMenuSection[] {
   if (artists.length === 0) return sections;
   return sections.map((section) => {
     if (section.id !== "artists") return section;
-    const teasers = artists.map((artist) => ({
-      href: artistPath(artist),
-      label: artist.name,
-    }));
+    const teasers = artists.map((artist) => ({ href: artist.href, label: artist.name }));
     return { ...section, items: [...teasers, ...section.items] };
   });
 }
 
-async function loadMenuArtistsOrNone(): Promise<ArtistProfile[]> {
+/**
+ * A hung API call must not hold a socket open, so each read is aborted after this long. It is
+ * far longer than the 1.2 s the header waits: the wait is a race that leaves the read running, so
+ * a slow read that does succeed still fills the five-minute cache for the next page.
+ */
+export const MENU_ARTIST_READ_ABORT_MS = 10_000;
+
+/** The directory read behind the menu, in the menu's cache window and under its tag. */
+const readMenuArtistDirectory: MenuArtistDirectory = (params) =>
+  fetchPublicArtistBrowse(params, {
+    policy: CATALOGUE_FETCH_POLICIES.megaMenu,
+    signal: AbortSignal.timeout(MENU_ARTIST_READ_ABORT_MS),
+  });
+
+/** The menu's artists, or none (the plain link list) while artists are off or the read fails. */
+async function loadMenuArtistsOrNone(): Promise<MenuArtistTile[]> {
   if (process.env.NEXT_PUBLIC_ENABLE_ARTISTS === "false") return [];
-  try {
-    return await fetchMenuArtists();
-  } catch {
-    return [];
-  }
+  return composeMenuArtists(readMenuArtistDirectory);
 }
 
 /**
