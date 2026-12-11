@@ -124,7 +124,14 @@ export function Field({
   return (
     <div
       {...(inRow ? { "data-lax-row-field": "" } : {})}
-      className={cn(inRow ? "min-w-0" : "flex min-w-0 flex-col gap-1.5", className)}
+      className={cn(
+        inRow ? "min-w-0" : "flex min-w-0 flex-col gap-1.5",
+        // The error bar sits in the gutter, so an errored field never shifts the layout, and it
+        // marks the field without relying on colour alone.
+        error &&
+          "relative before:absolute before:inset-y-0 before:-left-2.5 before:w-[3px] before:rounded-full before:bg-lax-danger",
+        className,
+      )}
     >
       <div
         {...slot("header")}

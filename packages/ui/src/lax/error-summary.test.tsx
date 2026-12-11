@@ -26,13 +26,27 @@ describe("ErrorSummary", () => {
   it("draws each link as a block that wraps within its own box, so the underline stays inside the line", () => {
     render(<ErrorSummary errors={ERRORS} />);
     const link = screen.getByRole("link", { name: "Enter your email address" });
-    expect(link).toHaveClass("block", "max-w-full", "underline-offset-2");
+    expect(link).toHaveClass("block", "max-w-full", "underline-offset-[0.2em]");
     expect(link).not.toHaveClass("inline-block");
   });
 
   it("takes focus when it appears", () => {
     render(<ErrorSummary errors={ERRORS} />);
     expect(screen.getByRole("alert")).toHaveFocus();
+  });
+
+  it("does not take focus before the first submit (key 0)", () => {
+    render(<ErrorSummary errors={ERRORS} focusKey={0} />);
+    expect(screen.getByRole("alert")).not.toHaveFocus();
+  });
+
+  it("is framed in the danger colour with a heavier left edge, links in the danger text colour", () => {
+    render(<ErrorSummary errors={ERRORS} />);
+    expect(screen.getByRole("alert")).toHaveClass("border-lax-danger", "border-l-4");
+    expect(screen.getByRole("link", { name: "Enter your email address" })).toHaveClass(
+      "text-lax-danger-fg",
+      "underline",
+    );
   });
 
   it("takes focus once per failed submit, not each time the errors change", () => {
