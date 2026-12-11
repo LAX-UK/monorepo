@@ -15,20 +15,23 @@ async function shoot(page, name) {
   // fade finish, so both sides are captured at rest.
   await page.evaluate(async () => {
     const step = Math.max(window.innerHeight - 100, 300);
-    for (let y = 0; y < document.body.scrollHeight; y += step) {
+    for (let y = 0, n = 0; y < document.body.scrollHeight && n < 30; y += step, n += 1) {
       window.scrollTo(0, y);
       await new Promise((r) => setTimeout(r, 250));
     }
     window.scrollTo(0, 0);
-    await Promise.all(
-      [...document.images].map((img) =>
-        img.complete
-          ? null
-          : new Promise((r) => {
+    const pending = [...document.images].filter((img) => !img.complete);
+    await Promise.race([
+      Promise.all(
+        pending.map(
+          (img) =>
+            new Promise((r) => {
               img.onload = img.onerror = r;
             }),
+        ),
       ),
-    );
+      new Promise((r) => setTimeout(r, 8000)),
+    ]);
   });
   await page.waitForTimeout(3000);
   await page.screenshot({ path: `${outDir}/${name}.png`, fullPage: false, animations: "disabled" });

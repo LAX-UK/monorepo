@@ -132,6 +132,7 @@ jobs:
           PORT=3000 node scripts/ci/start-e2e-web.mjs > /tmp/logs/web.log 2>&1 &
           npx --yes wait-on http://localhost:3000 http://localhost:3001/health/live http://localhost:3003/health/live --timeout 180000
       - name: Capture Bid
+        timeout-minutes: 12
         if: matrix.app == 'bid'
         run: |
           cp .tool/tmp-shots/capture.mjs apps/web/capture.mjs
@@ -161,6 +162,7 @@ jobs:
           pnpm --filter @auction/shop start > /tmp/logs/shop.log 2>&1 &
           npx --yes wait-on http://localhost:3003/health/live http://localhost:3010/health/ready http://localhost:3011/health/ready http://localhost:3020 --timeout 180000
       - name: Capture Shop
+        timeout-minutes: 12
         if: matrix.app == 'shop'
         run: |
           cp .tool/tmp-shots/capture.mjs apps/shop/capture.mjs
@@ -195,6 +197,7 @@ jobs:
           pnpm --filter @auction/art start > /tmp/logs/art.log 2>&1 &
           npx --yes wait-on http://localhost:3003/health/live http://localhost:3051/health/ready http://localhost:3011/health/ready http://localhost:3050/health/live --timeout 180000
       - name: Capture lax.art
+        timeout-minutes: 12
         if: matrix.app == 'art'
         run: |
           cp .tool/tmp-shots/capture.mjs apps/art/capture.mjs
