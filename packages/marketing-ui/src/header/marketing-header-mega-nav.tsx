@@ -6,6 +6,7 @@ import { Button } from "@auction/ui/components/button";
 import Link from "next/link";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -49,7 +50,22 @@ export type MarketingMegaNavSection = {
   linkHref?: string;
   /** Titled link columns shown instead of `items`. */
   columns?: readonly MarketingMegaNavColumn[];
+  /**
+   * Server-drawn content shown beside `items`, which then sit under a "Browse" heading (e.g. a
+   * row of picture tiles). Its links carry `data-megamenu-link`, so the panel's one click handler
+   * closes the menu for them and Up and Down step through them.
+   */
+  aside?: ReactNode;
 };
+
+const MENU_LINK_SELECTOR = "a[data-megamenu-link]";
+
+/** The panel's menu links in reading order, without the ones CSS hides (they cannot take focus). */
+function visibleMenuLinks(panel: HTMLElement | null): HTMLAnchorElement[] {
+  return [...(panel?.querySelectorAll<HTMLAnchorElement>(MENU_LINK_SELECTOR) ?? [])].filter(
+    (link) => link.checkVisibility?.() ?? true,
+  );
+}
 
 function sectionPanelLinkCount(section: MarketingMegaNavSection): number {
   return section.columns
@@ -207,7 +223,7 @@ export function MarketingHeaderMegaNav<TSection extends MarketingMegaNavSection>
   useEffect(() => {
     if (openIndex === null || !focusFirstOnOpenRef.current) return;
     focusFirstOnOpenRef.current = false;
-    const first = panelRef.current?.querySelector<HTMLAnchorElement>("a[data-megamenu-link]");
+    const first = visibleMenuLinks(panelRef.current)[0];
     queueMicrotask(() => first?.focus());
   }, [openIndex]);
 
@@ -227,7 +243,7 @@ export function MarketingHeaderMegaNav<TSection extends MarketingMegaNavSection>
     event.preventDefault();
     const target = sections[index];
     if (openIndex === index && target && sectionPanelLinkCount(target) > 0) {
-      panelRef.current?.querySelector<HTMLAnchorElement>("a[data-megamenu-link]")?.focus();
+      visibleMenuLinks(panelRef.current)[0]?.focus();
       return;
     }
     openFromKeyboard(index);
@@ -235,9 +251,7 @@ export function MarketingHeaderMegaNav<TSection extends MarketingMegaNavSection>
 
   const onPanelKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    const links = [
-      ...(panelRef.current?.querySelectorAll<HTMLAnchorElement>("a[data-megamenu-link]") ?? []),
-    ];
+    const links = visibleMenuLinks(panelRef.current);
     if (links.length === 0) return;
     const current = links.indexOf(document.activeElement as HTMLAnchorElement);
     if (current < 0) return;
@@ -250,7 +264,9 @@ export function MarketingHeaderMegaNav<TSection extends MarketingMegaNavSection>
   };
 
   const section = openIndex !== null ? sections[openIndex] : null;
-  const handlePanelLinkClick = () => {
+  // One handler for the whole panel: a link drawn on the server cannot carry its own.
+  const onPanelClick = (event: ReactMouseEvent<HTMLElement>) => {
+    if (!(event.target instanceof Element) || !event.target.closest(MENU_LINK_SELECTOR)) return;
     closeMenu();
     onPanelLinkClick?.();
   };
@@ -341,6 +357,7 @@ export function MarketingHeaderMegaNav<TSection extends MarketingMegaNavSection>
         aria-label={section?.label}
         className="header-megamenu absolute top-full z-40"
         onKeyDown={onPanelKeyDown}
+        onClick={onPanelClick}
       >
         <div ref={contentBlockRef} className="header-megamenu__inner">
           {section ? (
@@ -348,7 +365,6 @@ export function MarketingHeaderMegaNav<TSection extends MarketingMegaNavSection>
               key={section.id}
               section={section}
               leftPx={menuContentShiftPx}
-              onNavigate={handlePanelLinkClick}
             />
           ) : null}
         </div>
@@ -360,11 +376,9 @@ export function MarketingHeaderMegaNav<TSection extends MarketingMegaNavSection>
 function MarketingMegaMenuPanelContent({
   section,
   leftPx,
-  onNavigate,
 }: {
   section: MarketingMegaNavSection;
   leftPx: number;
-  onNavigate: () => void;
 }) {
   const viewAllHref = section.viewAllHref;
   const viewAllLabel =
@@ -378,7 +392,6 @@ function MarketingMegaMenuPanelContent({
           "w-fit rounded-sm font-label text-sm font-semibold text-brand-900 underline-offset-4 transition-colors hover:underline motion-reduce:transition-none dark:text-on-surface",
           FOCUS_RING,
         )}
-        onClick={onNavigate}
       >
         {viewAllLabel}
       </Link>
@@ -400,11 +413,30 @@ function MarketingMegaMenuPanelContent({
               <h3 className="font-label text-xs font-semibold text-on-surface-variant">
                 {column.title}
               </h3>
-              <MegaMenuLinkList items={column.items} onNavigate={onNavigate} />
+              <MegaMenuLinkList items={column.items} />
             </div>
           ))}
         </div>
         {viewAll}
+      </div>
+    );
+  }
+
+  // Browse links beside server-drawn tiles: the links keep a fixed column, the tiles take the rest.
+  if (section.aside) {
+    return (
+      <div
+        className={cn(
+          "header-megamenu__panel-content mx-auto flex w-full max-w-[var(--container-max,90rem)] items-start gap-12 xl:gap-16",
+          MARKETING_PAGE_GUTTER_X,
+        )}
+      >
+        <div className="flex w-[200px] shrink-0 flex-col items-start gap-4 xl:w-[220px] min-[1440px]:w-[240px]">
+          <h3 className="font-label text-xs font-semibold text-on-surface-variant">Browse</h3>
+          <MegaMenuLinkList items={section.items} />
+          {viewAll}
+        </div>
+        {section.aside}
       </div>
     );
   }
@@ -417,7 +449,7 @@ function MarketingMegaMenuPanelContent({
           MARKETING_PAGE_GUTTER_X,
         )}
       >
-        <MegaMenuFeaturedList section={section} onNavigate={onNavigate} viewAll={viewAll} />
+        <MegaMenuFeaturedList section={section} viewAll={viewAll} />
       </div>
     );
   }
@@ -428,7 +460,7 @@ function MarketingMegaMenuPanelContent({
       style={{ marginLeft: `${leftPx}px` }}
     >
       {section.items.length > 0 ? (
-        <MegaMenuLinkList items={section.items} onNavigate={onNavigate} />
+        <MegaMenuLinkList items={section.items} />
       ) : (
         <p className="font-body text-sm text-brand-400 dark:text-on-surface-variant">
           Nothing to show yet.
@@ -441,11 +473,9 @@ function MarketingMegaMenuPanelContent({
 
 function MegaMenuLinkList({
   items,
-  onNavigate,
   onItemActive,
 }: {
   items: readonly MarketingMegaNavItem[];
-  onNavigate: () => void;
   onItemActive?: (item: MarketingMegaNavItem) => void;
 }) {
   return (
@@ -456,7 +486,6 @@ function MegaMenuLinkList({
             href={row.href}
             data-megamenu-link
             className={PANEL_LINK_CLASS}
-            onClick={onNavigate}
             {...(onItemActive
               ? { onMouseEnter: () => onItemActive(row), onFocus: () => onItemActive(row) }
               : {})}
@@ -476,11 +505,9 @@ function MegaMenuLinkList({
  */
 function MegaMenuFeaturedList({
   section,
-  onNavigate,
   viewAll,
 }: {
   section: MarketingMegaNavSection;
-  onNavigate: () => void;
   viewAll: ReactNode;
 }) {
   const [activeHref, setActiveHref] = useState<string | null>(null);
@@ -492,11 +519,7 @@ function MegaMenuFeaturedList({
   return (
     <>
       <div className="flex flex-col items-start gap-4">
-        <MegaMenuLinkList
-          items={section.items}
-          onNavigate={onNavigate}
-          onItemActive={(item) => setActiveHref(item.href)}
-        />
+        <MegaMenuLinkList items={section.items} onItemActive={(item) => setActiveHref(item.href)} />
         {viewAll}
       </div>
       {media ? (

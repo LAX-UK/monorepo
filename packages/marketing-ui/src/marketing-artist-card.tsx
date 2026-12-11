@@ -39,10 +39,42 @@ export type MarketingArtistCardProps = {
    * save heart does on the lot card's "Lot N" line.
    */
   actionPlacement?: "stack" | "inline";
-  /** Smaller type and spacing for rails. */
-  density?: "default" | "compact";
+  /**
+   * `compact`: smaller type and spacing for rails. `menu`: the fixed 152px tile of a header menu,
+   * with the name as plain link text (no heading) and one muted line under it.
+   */
+  density?: MarketingArtistCardDensity;
+  /** Extra data attributes for the card's one link, e.g. a menu's `data-megamenu-link`. */
+  linkAttributes?: Record<`data-${string}`, string>;
   className?: string;
 };
+
+export type MarketingArtistCardDensity = "default" | "compact" | "menu";
+
+/** What each density changes: the card's width, the gap above the name, and the two text lines. */
+const DENSITY_CLASSES = {
+  default: {
+    card: "",
+    body: "pt-3 md:pt-4",
+    name: "font-headline text-base leading-6 md:text-lg md:leading-7",
+    facts: "text-sm leading-5",
+  },
+  compact: {
+    card: "",
+    body: "pt-2",
+    name: "font-headline text-sm leading-5",
+    facts: "text-sm leading-5",
+  },
+  menu: {
+    card: "w-[152px] shrink-0",
+    body: "pt-2",
+    name: "font-label text-sm leading-5",
+    facts: "text-xs leading-4",
+  },
+} as const satisfies Record<
+  MarketingArtistCardDensity,
+  { card: string; body: string; name: string; facts: string }
+>;
 
 export function marketingArtistInitials(name: string): string {
   return name
@@ -70,7 +102,7 @@ export function MarketingArtistInitials({ name }: { name: string }) {
 export function MarketingArtistCard({
   href,
   name,
-  nameAs: Name = "h2",
+  nameAs: HeadingName = "h2",
   portrait,
   work,
   withoutImage = "placeholder",
@@ -81,15 +113,18 @@ export function MarketingArtistCard({
   action,
   actionPlacement = "stack",
   density = "default",
+  linkAttributes,
   className,
 }: MarketingArtistCardProps) {
-  const compact = density === "compact";
+  const classes = DENSITY_CLASSES[density];
+  const Name = density === "menu" ? "div" : HeadingName;
   const textOnly = !portrait && !work && withoutImage === "text";
   return (
     <article
       className={cn(
         "lax-card group flex min-w-0 flex-col",
         CARD_LINK_CARD,
+        classes.card,
         textOnly ? "h-auto" : "h-full",
         textOnly && "rounded-xl border border-border-hairline p-4",
         className,
@@ -124,12 +159,7 @@ export function MarketingArtistCard({
           ) : null}
         </MarketingCardMedia>
       ) : null}
-      <div
-        className={cn(
-          "flex min-w-0 flex-1 flex-col",
-          textOnly ? "" : compact ? "pt-2" : "pt-3 md:pt-4",
-        )}
-      >
+      <div className={cn("flex min-w-0 flex-1 flex-col", !textOnly && classes.body)}>
         <div
           className={cn(
             "flex items-start justify-between",
@@ -137,16 +167,13 @@ export function MarketingArtistCard({
           )}
         >
           <div className="flex min-w-0 flex-col gap-0.5">
-            <Name
-              className={cn(
-                "line-clamp-2 font-headline font-medium text-on-surface",
-                compact ? "text-sm leading-5" : "text-base leading-6 md:text-lg md:leading-7",
-              )}
-            >
-              <CardLink href={href}>{name}</CardLink>
+            <Name className={cn("line-clamp-2 font-medium text-on-surface", classes.name)}>
+              <CardLink href={href} {...linkAttributes}>
+                {name}
+              </CardLink>
             </Name>
             {facts ? (
-              <p className="line-clamp-1 font-body text-sm leading-5 text-on-surface-variant">
+              <p className={cn("line-clamp-1 font-body text-on-surface-variant", classes.facts)}>
                 {facts}
               </p>
             ) : null}
