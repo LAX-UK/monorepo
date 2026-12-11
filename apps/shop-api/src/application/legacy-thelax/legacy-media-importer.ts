@@ -89,11 +89,15 @@ export function createLegacyMediaImporter(deps: LegacyMediaImporterDeps): Legacy
     }
     // Oversized files are scaled down rather than rejected; only undecodable bytes fail.
     let image: NormalizedImage;
-    let probed: { width: number; height: number; blurDataUrl: string };
+    let probed: { width: number; height: number; blurDataUrl: string; dominantHex: string };
     try {
       image = await deps.imageNormalizer.normalize(fetched, sniffed as ImageFormat);
       const dimensions = await deps.imageProbe.analyze(image.bytes);
-      probed = { ...dimensions, blurDataUrl: await deps.imageProbe.makeLqip(image.bytes) };
+      probed = {
+        ...dimensions,
+        blurDataUrl: await deps.imageProbe.makeLqip(image.bytes),
+        dominantHex: await deps.imageProbe.dominantHex(image.bytes),
+      };
     } catch {
       stats.failed.push(url.href);
       return null;

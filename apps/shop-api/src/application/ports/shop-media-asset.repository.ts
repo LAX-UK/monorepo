@@ -11,6 +11,8 @@ export type ShopMediaAssetRow = {
   width: number | null;
   height: number | null;
   blurDataUrl: string | null;
+  /** The picture's main colour as lowercase `#rrggbb`; null until it has been read. */
+  dominantHex?: string | null;
   alt: string | null;
   createdBySubjectId: string | null;
 };
@@ -28,6 +30,7 @@ export type ShopMediaAssetRepository = {
     width: number;
     height: number;
     blurDataUrl: string;
+    dominantHex: string;
     alt: string | null;
   }): Promise<void>;
   markRejected(key: string): Promise<void>;

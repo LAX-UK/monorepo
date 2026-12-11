@@ -22,6 +22,9 @@ describe("measureExternalPicturesJob", () => {
     const repo: IMediaAssetProcessorRepository = {
       upsertProcessed,
       listUnmeasuredExternalLotPictures,
+      listMissingDominantHex: vi.fn(async () => []),
+      countMissingDominantHex: vi.fn(async () => ({ stored: 0, external: 0 })),
+      setDominantHex: vi.fn(async () => false),
     };
     const failed = new Set<string>();
     const fetchImpl = vi.fn(async (url: string | URL | Request) =>
@@ -43,7 +46,13 @@ describe("measureExternalPicturesJob", () => {
 
     expect(result).toEqual({ measured: 1, failed: 1 });
     expect(upsertProcessed).toHaveBeenCalledWith(
-      expect.objectContaining({ key: "https://images.example.com/ok.png", width: 40, height: 30 }),
+      expect.objectContaining({
+        key: "https://images.example.com/ok.png",
+        width: 40,
+        height: 30,
+        blurDataURL: expect.stringMatching(/^data:image\/webp;base64,/),
+        dominantHex: "#336699",
+      }),
     );
     expect([...failed]).toEqual(["https://images.example.com/gone.png"]);
 

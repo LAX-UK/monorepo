@@ -11,6 +11,7 @@ const HTML = Buffer.from("<html>not an image</html>");
 const probe: ImageProbePort = {
   analyze: async () => ({ width: 800, height: 600 }),
   makeLqip: async () => "data:image/webp;base64,abc",
+  dominantHex: async () => "#336699",
 };
 
 const normalizer: ImageNormalizerPort = {

@@ -10,6 +10,7 @@ type Row = {
   width: number | null;
   height: number | null;
   blurDataUrl: string | null;
+  dominantHex?: string | null;
   alt: string | null;
   createdBySubjectId: string | null;
 };
@@ -39,6 +40,7 @@ export function createMemoryShopMediaAssetRepository(): ShopMediaAssetRepository
         width: row.width,
         height: row.height,
         blurDataUrl: row.blurDataUrl,
+        dominantHex: row.dominantHex,
         alt: row.alt,
       });
     },

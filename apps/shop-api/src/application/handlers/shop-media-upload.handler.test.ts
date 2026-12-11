@@ -11,6 +11,9 @@ const probe: ImageProbePort = {
   async makeLqip() {
     return "data:image/webp;base64,abc";
   },
+  async dominantHex() {
+    return "#336699";
+  },
 };
 
 const PNG_HEADER = Buffer.from([
@@ -36,7 +39,10 @@ describe("createShopMediaUploadHandlers", () => {
     expect(confirmed.publicUrl).toBe(`https://cdn.test/${presign.key}`);
     expect(confirmed.width).toBe(800);
     expect(confirmed.alt).toBe("Test alt");
-    expect(await repository.findByKey(presign.key)).toMatchObject({ status: "active" });
+    expect(await repository.findByKey(presign.key)).toMatchObject({
+      status: "active",
+      dominantHex: "#336699",
+    });
   });
 
   it("rejects and deletes an object whose bytes are not the declared image type", async () => {

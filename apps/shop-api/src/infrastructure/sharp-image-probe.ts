@@ -1,3 +1,4 @@
+import { readDominantHex } from "@auction/image-processing";
 import sharp from "sharp";
 import type { ImageProbePort } from "../application/ports/image-probe.port.js";
 
@@ -21,5 +22,6 @@ export function createSharpImageProbe(): ImageProbePort {
         .toBuffer();
       return `data:image/webp;base64,${lqip.toString("base64")}`;
     },
+    dominantHex: readDominantHex,
   };
 }

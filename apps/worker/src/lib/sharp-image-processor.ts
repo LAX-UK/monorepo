@@ -1,3 +1,4 @@
+import { readDominantHex } from "@auction/image-processing";
 import sharp from "sharp";
 import type { ImageDimensions, ImageProcessor } from "./image-processor.js";
 
@@ -21,5 +22,9 @@ export class SharpImageProcessor implements ImageProcessor {
       .webp({ quality: 20 })
       .toBuffer();
     return `data:image/webp;base64,${lqip.toString("base64")}`;
+  }
+
+  dominantHex(buffer: Buffer): Promise<string> {
+    return readDominantHex(buffer);
   }
 }

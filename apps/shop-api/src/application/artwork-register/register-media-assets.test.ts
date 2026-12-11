@@ -17,6 +17,7 @@ function setup(keys: string[], files: Record<string, Buffer | null>) {
   const probe = {
     analyze: vi.fn(async () => ({ width: 800, height: 600 })),
     makeLqip: vi.fn(async () => "data:image/webp;base64,AAAA"),
+    dominantHex: vi.fn(async () => "#a1b2c3"),
   };
   const onSkipped = vi.fn();
   return { store, storage, probe, onSkipped };
@@ -33,6 +34,7 @@ describe("registerMissingMediaAssets", () => {
       width: 800,
       height: 600,
       blurDataUrl: "data:image/webp;base64,AAAA",
+      dominantHex: "#a1b2c3",
     });
   });
 

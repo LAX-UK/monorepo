@@ -21,4 +21,9 @@ describe("SharpImageProcessor", () => {
     expect(blur.startsWith("data:image/webp;base64,")).toBe(true);
     expect(blur.length).toBeGreaterThan(30);
   });
+
+  it("reads the main colour as lowercase #rrggbb", async () => {
+    // The fixture is half-transparent red, which reads over white as a light red.
+    expect(await processor.dominantHex(TINY_PNG)).toBe("#ff8080");
+  });
 });

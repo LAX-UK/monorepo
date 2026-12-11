@@ -141,17 +141,19 @@ export function createShopMediaUploadHandlers(deps: {
       let width: number;
       let height: number;
       let blurDataUrl: string;
+      let dominantHex: string;
       try {
         const dimensions = await imageProbe.analyze(buffer);
         width = dimensions.width;
         height = dimensions.height;
         blurDataUrl = await imageProbe.makeLqip(buffer);
+        dominantHex = await imageProbe.dominantHex(buffer);
       } catch {
         return reject(key, "Image could not be processed");
       }
 
       const alt = input.alt?.trim() ? input.alt.trim().slice(0, 500) : null;
-      await repository.markActive({ key, width, height, blurDataUrl, alt });
+      await repository.markActive({ key, width, height, blurDataUrl, dominantHex, alt });
       return {
         key,
         publicUrl: storage.getPublicUrl(key),
