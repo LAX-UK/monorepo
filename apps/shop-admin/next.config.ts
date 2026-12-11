@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
     return config;
   },
   transpilePackages: ["@auction/ui", "@auction/staff-ui"],
+  experimental: {
+    optimizePackageImports: ["@auction/ui", "@auction/staff-ui"],
+  },
   async redirects() {
     // The inbox replaced the read-only list; keep bookmarks and emailed links working.
     return [{ source: "/general-enquiries", destination: "/enquiries", permanent: true }];

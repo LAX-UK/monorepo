@@ -20,9 +20,17 @@ const nextConfig: NextConfig = {
     return config;
   },
   transpilePackages: ["@auction/ui", "@auction/marketing-ui"],
-  // Account only needs a few icons from the marketing-ui barrel; without this the whole
-  // barrel (header, carousel, smooth scroll) lands in every page's client bundle.
-  experimental: { optimizePackageImports: ["@auction/marketing-ui"] },
+  // The shared UI barrels export many components and icons; without this, a page that
+  // imports one of them pulls the whole barrel (header, carousel, smooth scroll) into its
+  // client bundle.
+  experimental: {
+    optimizePackageImports: [
+      "@auction/ui",
+      "@auction/ui/lax",
+      "@auction/ui/time",
+      "@auction/marketing-ui",
+    ],
+  },
   async headers() {
     const base = {
       development: process.env.NODE_ENV === "development",
