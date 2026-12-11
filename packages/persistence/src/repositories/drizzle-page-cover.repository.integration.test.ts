@@ -122,7 +122,7 @@ describe.skipIf(!HAS_DB)("DrizzlePageCoverRepository (integration)", () => {
           tx.transaction(async (inner) => {
             await inner
               .update(pageCover)
-              .set({ phoneCropX: 0.2 })
+              .set({ phoneCropX: 0.2, phoneCropY: null })
               .where(eq(pageCover.pageKey, "about"));
           }),
         ).rejects.toThrow();
