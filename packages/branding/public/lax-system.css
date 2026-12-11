@@ -70,7 +70,7 @@
      on every surface a tinted dark background is laid over. */
   --lax-neutral-bg: light-dark(#f0f0ef, #282b2b);
   --lax-neutral-fg: light-dark(#454848, #c4c7c7);
-  --lax-neutral-dot: light-dark(#8d9090, #858888);
+  --lax-neutral-dot: light-dark(#888b8b, #858888);
   --lax-info-bg: light-dark(#edf2fd, rgb(91 141 239 / 0.16));
   --lax-info-fg: light-dark(#2550b4, #9dbcf7);
   --lax-info-dot: light-dark(#2f62cf, #6f9bf2);
@@ -84,7 +84,7 @@
   --lax-success-dot: light-dark(#2a9148, #4fbf6c);
   --lax-warning-bg: light-dark(#fdf3dc, rgb(232 166 48 / 0.16));
   --lax-warning-fg: light-dark(#7d4a00, #f2c46d);
-  --lax-warning-dot: light-dark(#d98e0b, #e8a630);
+  --lax-warning-dot: light-dark(#c17e0a, #e8a630);
   --lax-danger-bg: light-dark(#fcecea, rgb(240 82 70 / 0.16));
   --lax-danger-fg: light-dark(#a8261b, #f6a49c);
   --lax-danger-dot: light-dark(#d93a2b, #f0675b);

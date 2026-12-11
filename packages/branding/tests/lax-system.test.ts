@@ -280,6 +280,18 @@ describe("contrast in light and dark", () => {
       expect(contrast(token(fg, scheme), fill)).toBeGreaterThanOrEqual(LAX_MIN_CONTRAST.text);
     });
 
+    it.each(
+      (["neutral", "warning"] as const).flatMap((tone) =>
+        SURFACES.flatMap((surface) => SCHEMES.map((scheme) => [tone, surface, scheme] as const)),
+      ),
+    )("the %s dot keeps 3:1 on %s and on its tint (%s)", (tone, surface, scheme) => {
+      const dot = token(`${tone}-dot`, scheme);
+      const bare = token(surface, scheme);
+      const tint = over(token(`${tone}-bg`, scheme), bare);
+      expect(contrast(dot, bare)).toBeGreaterThanOrEqual(LAX_MIN_CONTRAST.nonText);
+      expect(contrast(dot, tint)).toBeGreaterThanOrEqual(LAX_MIN_CONTRAST.nonText);
+    });
+
     it.each(each(SURFACES))("danger as text reads at 4.5:1 on %s (%s)", (surface, scheme) => {
       expect(contrast(token("danger", scheme), token(surface, scheme))).toBeGreaterThanOrEqual(
         LAX_MIN_CONTRAST.text,

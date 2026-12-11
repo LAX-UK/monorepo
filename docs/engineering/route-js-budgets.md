@@ -354,7 +354,7 @@ below their ratchets and can be lowered with `--write-baseline`.
 `enforce` is set per group. A route over budget in a group with `"enforce": true` is an error line
 and fails the `Route JavaScript budgets` step in the build job. In any other group it is a GitHub
 warning annotation and the job passes. The Bid `public`, `listing`, `sale` and `lot` groups are
-enforced; the checkout and account groups, and the Shop and lax.art apps, warn until they are
+enforced; the checkout and account groups, and the Shop, lax.art and Account apps, warn until they are
 decided. A top-level `"enforce": true` makes every group fail; for one run, pass `--enforce` or set
 `BUDGET_ENFORCE=1`. Exit codes: 0 pass or warnings only, 1 over budget in an enforced group, 2 bad
 usage, bad config or a build without its Sentry DSN.

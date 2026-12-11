@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveSentryOrg } from "@auction/observability";
+import { optimizedPackageImports } from "@auction/observability/next-package-imports";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
@@ -20,16 +21,11 @@ const nextConfig: NextConfig = {
     return config;
   },
   transpilePackages: ["@auction/ui", "@auction/marketing-ui"],
-  // The shared UI barrels export many components and icons; without this, a page that
-  // imports one of them pulls the whole barrel (header, carousel, smooth scroll) into its
-  // client bundle.
+  // The shared UI barrels export many components and icons; the shared list (see
+  // `@auction/observability/next-package-imports`) keeps a page that imports one of them from
+  // pulling the whole barrel into its client bundle.
   experimental: {
-    optimizePackageImports: [
-      "@auction/ui",
-      "@auction/ui/lax",
-      "@auction/ui/time",
-      "@auction/marketing-ui",
-    ],
+    optimizePackageImports: optimizedPackageImports("account"),
   },
   async headers() {
     const base = {

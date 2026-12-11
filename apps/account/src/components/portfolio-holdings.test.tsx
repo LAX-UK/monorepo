@@ -128,7 +128,7 @@ describe("PortfolioHoldings", () => {
     expect(html).toContain('2<span class="sr-only"> applied</span>');
     expect(html).toContain('aria-label="Remove filter Status: Owned"');
     expect(html).toContain('aria-label="Remove filter Currency: GBP"');
-    expect(html).toContain("Clear all");
+    expect(html).toContain("Reset all");
     // The search text stays in the box.
     expect(html).toContain('value="green"');
   });
@@ -136,7 +136,7 @@ describe("PortfolioHoldings", () => {
   it("shows no chips or clear control when nothing is applied", () => {
     const html = render(works);
     expect(html).not.toContain("Applied filters");
-    expect(html).not.toContain("Clear all");
+    expect(html).not.toContain("Reset all");
   });
 
   it("reports no results when filters hide every work", () => {

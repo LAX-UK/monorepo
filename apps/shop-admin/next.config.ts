@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveSentryOrg } from "@auction/observability";
+import { optimizedPackageImports } from "@auction/observability/next-package-imports";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
@@ -19,7 +20,7 @@ const nextConfig: NextConfig = {
   },
   transpilePackages: ["@auction/ui", "@auction/staff-ui"],
   experimental: {
-    optimizePackageImports: ["@auction/ui", "@auction/staff-ui"],
+    optimizePackageImports: optimizedPackageImports("shop-admin"),
   },
   async redirects() {
     // The inbox replaced the read-only list; keep bookmarks and emailed links working.
