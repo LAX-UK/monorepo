@@ -10,7 +10,7 @@ export type MarketingPageTitleCredit = {
 const PLACEMENT = {
   /** Over the bottom corner of a photo band. */
   photo:
-    "absolute inset-x-4 bottom-4 text-center text-[color:var(--color-hero-foreground,#fff)] md:inset-x-auto md:right-10 md:bottom-[18px] md:text-right",
+    "absolute inset-x-4 bottom-4 text-center text-[color:var(--color-hero-foreground,#fff)]/85 md:inset-x-auto md:right-10 md:bottom-[18px] md:text-right",
   /** Under the object on its mat. */
   object: "text-center text-on-surface-variant md:text-right",
 } as const;
@@ -22,18 +22,19 @@ export function TitleCredit({
   credit: MarketingPageTitleCredit;
   placement: keyof typeof PLACEMENT;
 }) {
+  const Tag = placement === "object" ? "figcaption" : "p";
   return (
-    <p data-title-credit="" className={cn("font-body text-xs leading-5", PLACEMENT[placement])}>
+    <Tag data-title-credit="" className={cn("font-body text-xs leading-5", PLACEMENT[placement])}>
       {credit.href ? (
         <Link
           href={credit.href}
-          className="underline underline-offset-4 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+          className="underline underline-offset-[3px] hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
         >
           {credit.text}
         </Link>
       ) : (
         credit.text
       )}
-    </p>
+    </Tag>
   );
 }

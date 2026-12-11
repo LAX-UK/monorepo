@@ -1,6 +1,7 @@
+import { ImageSrcResolverProvider } from "@auction/ui/lib/image-src-context";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MarketingPageTitle } from "./marketing-page-title.js";
 
 vi.mock("next/image", () => ({
@@ -15,7 +16,45 @@ vi.mock("next/image", () => ({
   ),
 }));
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("MarketingPageTitle", () => {
+  describe("picture that cannot show", () => {
+    it("falls back when the picture is already broken before hydration", () => {
+      vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+      vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(0);
+      const { container } = render(
+        <MarketingPageTitle
+          variant="photo"
+          title="Paintings"
+          image={{ src: "https://cdn.example.com/a.jpg" }}
+          heroSignal={<i data-testid="signal" />}
+        />,
+      );
+      expect(container.querySelector("img")).toBeNull();
+      expect(screen.queryByTestId("signal")).toBeNull();
+      expect(container.querySelector("[data-title-picture-failed]")).not.toBeNull();
+    });
+
+    it("falls back when the host's address rules drop a non-empty address", () => {
+      const { container } = render(
+        <ImageSrcResolverProvider resolve={() => null}>
+          <MarketingPageTitle
+            variant="object"
+            title="Sculpture"
+            image={{ src: "https://cdn.example.com/a.jpg" }}
+            credit={{ text: "Lot 4" }}
+          />
+        </ImageSrcResolverProvider>,
+      );
+      expect(container.querySelector("img")).toBeNull();
+      expect(screen.queryByText("Lot 4")).toBeNull();
+      expect(container.querySelector("[data-title-picture-failed]")).not.toBeNull();
+    });
+  });
+
   it("renders a plain band with the h1, subtitle and a linked chip", () => {
     const { container } = render(
       <MarketingPageTitle
@@ -211,6 +250,15 @@ describe("MarketingPageTitle", () => {
       expect(screen.getByRole("heading", { level: 1, name: "Sculpture" })).toBeVisible();
     });
 
+    it("captions the object with its credit and hides the figure when the picture fails", () => {
+      const { container } = render(<MarketingPageTitle {...object} />);
+      const caption = container.querySelector("figure > figcaption[data-title-credit]");
+      expect(caption).not.toBeNull();
+      expect(container.querySelector("figure")?.className).toContain(
+        "group-has-[[data-title-picture-failed]]/title:hidden",
+      );
+    });
+
     it("puts the picture above the title on a phone", () => {
       const { container } = render(<MarketingPageTitle {...object} />);
       expect(container.querySelector("figure")?.className).toContain("order-first");
@@ -232,6 +280,19 @@ describe("MarketingPageTitle", () => {
   });
 
   describe("plain look", () => {
+    it("centres wrapped actions only when the title is centred", () => {
+      const actions = <a href="/x">Go</a>;
+      const centred = render(<MarketingPageTitle title="A" actions={actions} />);
+      expect(centred.container.querySelector("a")?.parentElement?.className).toContain(
+        "justify-center",
+      );
+      centred.unmount();
+      const start = render(<MarketingPageTitle title="A" align="start" actions={actions} />);
+      expect(start.container.querySelector("a")?.parentElement?.className).not.toContain(
+        "justify-center",
+      );
+    });
+
     it("shows a breadcrumb slot above the title in every look", () => {
       const crumb = <nav aria-label="Breadcrumb">Home / Sell</nav>;
       const { rerender } = render(<MarketingPageTitle title="Sell" breadcrumb={crumb} />);

@@ -1,6 +1,12 @@
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { cn } from "@auction/ui";
-import { PLAIN_DENSITY, TITLE_ALIGN, TITLE_LOOKS, type TitleAlign } from "./title-look.js";
+import {
+  PLAIN_ACTIONS_CENTER,
+  PLAIN_DENSITY,
+  TITLE_ALIGN,
+  TITLE_LOOKS,
+  type TitleAlign,
+} from "./title-look.js";
 import { TitleText, type TitleTextContent } from "./title-text.js";
 
 /**
@@ -20,6 +26,8 @@ export function PlainTitle({
   className?: string | undefined;
 }) {
   const styles = TITLE_LOOKS.plain;
+  const textStyles =
+    align === "center" ? { ...styles, actions: cn(styles.actions, PLAIN_ACTIONS_CENTER) } : styles;
   return (
     <header
       className={cn("group/title", styles.root, PLAIN_DENSITY[density], className)}
@@ -34,7 +42,7 @@ export function PlainTitle({
           align === "start" ? MARKETING_PAGE_SHELL : "mx-auto px-4",
         )}
       >
-        <TitleText content={content} styles={styles} chipOnMedia={false} />
+        <TitleText content={content} styles={textStyles} chipOnMedia={false} />
       </div>
     </header>
   );

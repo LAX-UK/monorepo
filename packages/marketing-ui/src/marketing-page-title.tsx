@@ -5,7 +5,9 @@ import { PlainTitle } from "./page-title/plain-title.js";
 import type { MarketingPageTitleChip } from "./page-title/title-chip.js";
 import { type MarketingPageTitleCredit, TitleCredit } from "./page-title/title-credit.js";
 import {
+  OBJECT_FIGURE,
   OBJECT_FRAME,
+  OBJECT_TEXT,
   PHOTO_FRAME,
   PHOTO_SCRIM,
   TITLE_LOOKS,
@@ -142,10 +144,10 @@ function ObjectTitle({
   return (
     <header className={cn("group/title", styles.root, className)} data-variant="object">
       <div className={styles.content}>
-        <div className="flex max-w-[560px] flex-col items-start gap-3.5 text-start group-has-[[data-title-picture-failed]]/title:max-w-none group-has-[[data-title-picture-failed]]/title:items-center group-has-[[data-title-picture-failed]]/title:text-center">
+        <div className={OBJECT_TEXT}>
           <TitleText content={content} styles={styles} chipOnMedia={false} />
         </div>
-        <figure className="order-first m-0 flex w-full flex-col gap-2.5 md:order-none md:justify-self-end">
+        <figure className={OBJECT_FIGURE}>
           <TitlePicture
             src={image.src}
             alt={image.alt ?? ""}
