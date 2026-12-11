@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS "page_cover" (
   CONSTRAINT "page_cover_focal_range" CHECK ("focal_x" BETWEEN 0 AND 1 AND "focal_y" BETWEEN 0 AND 1),
   CONSTRAINT "page_cover_phone_crop" CHECK (
     ("phone_crop_x" IS NULL AND "phone_crop_y" IS NULL AND "phone_crop_width" IS NULL AND "phone_crop_height" IS NULL)
-    OR ("phone_crop_x" >= 0 AND "phone_crop_y" >= 0
+    OR (num_nonnulls("phone_crop_x", "phone_crop_y", "phone_crop_width", "phone_crop_height") = 4
+      AND "phone_crop_x" >= 0 AND "phone_crop_y" >= 0
       AND "phone_crop_width" > 0 AND "phone_crop_height" > 0
       AND "phone_crop_x" + "phone_crop_width" <= 1
       AND "phone_crop_y" + "phone_crop_height" <= 1)

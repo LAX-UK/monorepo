@@ -51,7 +51,8 @@ export const pageCover = pgTable(
     check(
       "page_cover_phone_crop",
       sql`(${table.phoneCropX} IS NULL AND ${table.phoneCropY} IS NULL AND ${table.phoneCropWidth} IS NULL AND ${table.phoneCropHeight} IS NULL)
-        OR (${table.phoneCropX} >= 0 AND ${table.phoneCropY} >= 0
+        OR (num_nonnulls(${table.phoneCropX}, ${table.phoneCropY}, ${table.phoneCropWidth}, ${table.phoneCropHeight}) = 4
+          AND ${table.phoneCropX} >= 0 AND ${table.phoneCropY} >= 0
           AND ${table.phoneCropWidth} > 0 AND ${table.phoneCropHeight} > 0
           AND ${table.phoneCropX} + ${table.phoneCropWidth} <= 1
           AND ${table.phoneCropY} + ${table.phoneCropHeight} <= 1)`,
