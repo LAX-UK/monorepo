@@ -7,7 +7,7 @@ export type KpiTileTone =
   | "lot-orange"
   | "live-red"
   | "secondary"
-  | "accent-brand"
+  | "product-accent"
   | "info"
   | "success"
   | "accent-gold"

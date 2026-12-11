@@ -133,7 +133,7 @@ export function RegisterOutlineLink({ href, children }: { href: string; children
         overlayTone,
         cn(saleroomHeroActionSizing, "shrink-0 justify-center"),
       ),
-      "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-brand",
+      "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-accent",
     );
     if (useFullPageNav) {
       return (

@@ -244,7 +244,7 @@ export function CarouselDots({
           aria-label={`Slide ${i + 1} of ${scrollSnaps.length}`}
           className={cn(
             "h-2.5 w-2.5 min-w-0 rounded-full p-0 hover:bg-transparent motion-reduce:transition-none",
-            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-brand",
+            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-accent",
             dotClassName,
             i === selectedIndex ? activeClassName : inactiveClassName,
           )}

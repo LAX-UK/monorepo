@@ -1,14 +1,14 @@
-/* Gold border pulse (F3b) — emitted on a card when a new bid lands. Caller
+/* Accent border pulse (F3b) — emitted on a card when a new bid lands. Caller
    toggles a data attribute or class for one cycle and removes after. */
 @keyframes accent-pulse {
   0% {
-    box-shadow: 0 0 0 0 var(--color-accent-brand);
+    box-shadow: 0 0 0 0 var(--color-product-accent);
   }
   60% {
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent-brand) 0%, transparent);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-product-accent) 0%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent-brand) 0%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-product-accent) 0%, transparent);
   }
 }
 

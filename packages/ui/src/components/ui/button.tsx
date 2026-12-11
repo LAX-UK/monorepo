@@ -116,11 +116,11 @@ const buttonVariants = cva(
         link: cn("text-primary underline-offset-4 hover:underline", TEXT_STATES),
         /** Text link with underline-on-hover (legacy app tertiary). */
         tertiary: cn(
-          "h-auto min-h-0 rounded-none border-b border-primary/0 bg-transparent p-0 px-0 py-2 font-label text-label font-semibold text-primary shadow-none hover:border-primary focus-visible:ring-accent-brand",
+          "h-auto min-h-0 rounded-none border-b border-primary/0 bg-transparent p-0 px-0 py-2 font-label text-label font-semibold text-primary shadow-none hover:border-primary focus-visible:ring-product-accent",
           TEXT_STATES,
         ),
         ctaLink: cn(
-          "h-auto min-h-0 rounded-none bg-transparent p-0 font-label text-xs font-semibold text-primary shadow-none hover:underline focus-visible:ring-accent-brand",
+          "h-auto min-h-0 rounded-none bg-transparent p-0 font-label text-xs font-semibold text-primary shadow-none hover:underline focus-visible:ring-product-accent",
           TEXT_STATES,
         ),
         /** Underlined label-caps text action with a 44px tap target (card “Enquire”, inline actions). */
@@ -137,7 +137,7 @@ const buttonVariants = cva(
         ),
         /** Text “View all” with chevron slot — pair with `asChild` + Link */
         chevron: cn(
-          "h-auto min-h-[44px] rounded-none bg-transparent p-0 font-label text-base font-semibold text-brand-900 shadow-none hover:underline focus-visible:ring-accent-brand dark:text-on-surface",
+          "h-auto min-h-[44px] rounded-none bg-transparent p-0 font-label text-base font-semibold text-brand-900 shadow-none hover:underline focus-visible:ring-product-accent dark:text-on-surface",
           TEXT_STATES,
         ),
       },

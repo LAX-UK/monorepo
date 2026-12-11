@@ -2,6 +2,7 @@
 @import "@auction/branding/brand-primitives.css" layer(base);
 @import "@auction/branding/lax-system.css" layer(base);
 @import "@auction/ui/lax-theme.css";
+@import "@auction/branding/lax-radius.css";
 @import "../styles/tokens-dark.css" layer(base);
 @import "../styles/tokens-motion.css" layer(base);
 @import "@auction/marketing-ui/marketing-header.css";
@@ -48,7 +49,6 @@
   --color-accent-gold: #d4af37;
   /** Web accent: blue in light mode; the `.dark` root override maps brand accent to gold. */
   --color-accent-blue: #2b7fff;
-  --color-accent-brand: var(--color-accent-blue);
   --color-lot-orange: #e17100;
   --color-live-red: #e83030;
   --color-success: var(--lax-success-fg);
@@ -201,25 +201,8 @@
   --color-disabled-border: var(--lax-disabled-border);
   --color-hero-foreground: #ffffff;
 
-  /*
-   * One radius scale: 6px for controls (buttons, fields, menus, chips), 12px for cards and
-   * dialogs, full for pills and avatars. The size-named steps map onto it: xs, sm, md and bare
-   * `rounded` are controls, 2xl is a card.
-   * Still outside the scale, pending a decision because they shape established cards: lg and xl
-   * (8px: lot, sale and sell-journey cards) and shell-card (16px).
-   */
-  --radius-control: var(--lax-radius-control);
-  --radius-card: var(--lax-radius-card);
-  --radius-pill: var(--lax-radius-pill);
-  --radius: var(--radius-control);
-  --radius-xs: var(--radius-control);
-  --radius-sm: var(--radius-control);
-  --radius-md: var(--radius-control);
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.5rem;
-  --radius-2xl: var(--radius-card);
   /** Dashboard shell chrome (Figma Admin Dashboard) */
-  --radius-shell-card: 1rem;
+  --radius-shell-card: var(--radius-card);
   --color-shell-page-bg: var(--lax-page);
   --color-shell-sidebar: var(--lax-side);
   --color-shell-search-bg: #f5f5f5;
