@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Dialog } from "./dialog.js";
+import { Dialog, DialogClose } from "./dialog.js";
 
 describe("Dialog", () => {
   it("shows the title and a Close button in its header", () => {
@@ -83,5 +83,50 @@ describe("Dialog", () => {
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(opener).toHaveFocus());
+  });
+  describe('placement="full"', () => {
+    it("covers the screen on the canvas colour, with no dimmer, handle or header", () => {
+      render(
+        <Dialog open onOpenChange={() => {}} title="Evening sky, images" placement="full">
+          <p>Stage</p>
+        </Dialog>,
+      );
+      const dialog = screen.getByRole("dialog", { name: "Evening sky, images" });
+      expect(dialog).toHaveAttribute("data-placement", "full");
+      for (const cls of ["inset-0", "bg-lax-canvas", "rounded-none", "border-0", "max-h-none"]) {
+        expect(dialog.className).toContain(cls);
+      }
+      for (const cls of ["rounded-lax-card", "bg-lax-raised", "inset-x-4", "md:max-w-"]) {
+        expect(dialog.className).not.toContain(cls);
+      }
+      expect(document.querySelector('[data-lax-motion="scrim"]')).toBeNull();
+      expect(document.querySelector("[data-grab-handle]")).toBeNull();
+      expect(screen.getByRole("heading", { name: "Evening sky, images" })).toHaveClass("sr-only");
+    });
+
+    it("leaves Close to the children and keeps the body out of the tab order", () => {
+      render(
+        <Dialog open onOpenChange={() => {}} title="Images" placement="full">
+          <DialogClose asChild>
+            <button type="button">Leave</button>
+          </DialogClose>
+        </Dialog>,
+      );
+      expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Leave" }).parentElement).not.toHaveAttribute(
+        "tabindex",
+      );
+    });
+
+    it("closes on Escape", () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Dialog open onOpenChange={onOpenChange} title="Images" placement="full">
+          <p>Stage</p>
+        </Dialog>,
+      );
+      fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
   });
 });

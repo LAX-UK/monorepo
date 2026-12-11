@@ -29,6 +29,10 @@
       "types": "./dist/alerts/alert-link-page.d.ts",
       "default": "./dist/alerts/alert-link-page.js"
     },
+    "./artwork-viewer": {
+      "types": "./dist/artwork-viewer/index.d.ts",
+      "default": "./dist/artwork-viewer/index.js"
+    },
     "./bottom-bar/bottom-slot": {
       "types": "./dist/bottom-bar/bottom-slot.d.ts",
       "default": "./dist/bottom-bar/bottom-slot.js"

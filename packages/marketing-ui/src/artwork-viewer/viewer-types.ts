@@ -1,0 +1,57 @@
+/**
+ * The pictures the artwork viewer shows, and the caption under them. Plain data: the page builds
+ * the slides, the viewer draws each kind through its registry entry (`slide-registry.tsx`).
+ */
+
+/**
+ * The size of a work on a wall, in centimetres. The wall scene itself arrives with its own
+ * change; until then the slide draws a placeholder and only this shape is fixed.
+ */
+export type WallScale = {
+  heightCm: number;
+  widthCm: number;
+  /** True when the size includes a frame. */
+  framed?: boolean;
+};
+
+export type ImageSlide = {
+  kind: "image";
+  /** The picture the page already shows, fitted to the screen. */
+  src: string;
+  /** The original file; swapped in once the picture is zoomed past its fitted size. */
+  zoomSrc?: string;
+  /** Read to screen readers on every change. Empty only for a decorative picture. */
+  alt: string;
+  /** The picture's own pixels; lets the stage lay out before the file arrives. */
+  width?: number;
+  height?: number;
+  /** A tiny preview shown, blurred, while the picture loads. */
+  blurDataURL?: string;
+  /** The picture's main colour, shown while it loads when there is no preview. */
+  plate?: string;
+};
+
+export type VideoSlide = {
+  kind: "video";
+  src: string;
+  poster?: string;
+  caption?: string;
+};
+
+export type WallSlide = {
+  kind: "wall";
+  scale: WallScale;
+  imageSrc: string | null;
+};
+
+export type ViewerSlide = ImageSlide | VideoSlide | WallSlide;
+
+export type ViewerSlideKind = ViewerSlide["kind"];
+
+export type ViewerCaption = {
+  title: string;
+  artist?: string;
+  year?: string;
+  medium?: string;
+  size?: string;
+};
