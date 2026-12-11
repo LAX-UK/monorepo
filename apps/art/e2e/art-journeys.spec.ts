@@ -341,7 +341,7 @@ test.describe("lax art journeys", () => {
 
     await trigger.click();
     await expect(shelf.getByRole("link", { name: "zzqx-no-such-artwork-9271" })).toBeVisible();
-    await shelf.getByRole("button", { name: "Reset all" }).click();
+    await shelf.getByRole("button", { name: "Clear all" }).click();
     await expect(shelf.getByRole("heading", { name: "Recent searches" })).toHaveCount(0);
   });
 
