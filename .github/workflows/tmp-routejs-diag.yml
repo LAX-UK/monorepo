@@ -1,0 +1,56 @@
+name: tmp route js diagnosis
+on:
+  pull_request:
+    paths:
+      - "diag-tmp/**"
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      NEXT_PUBLIC_SENTRY_DSN_WEB: https://budget@sentry.invalid/1
+      NEXT_PUBLIC_SENTRY_DSN_SHOP: https://budget@sentry.invalid/2
+      NEXT_PUBLIC_SENTRY_DSN_ART: https://budget@sentry.invalid/3
+      NEXT_PUBLIC_SENTRY_DSN_ACCOUNT: https://budget@sentry.invalid/4
+      ROUTE_JS_SIZE_BUILD: "1"
+      NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build head
+        run: pnpm turbo run build --filter=@auction/web... --concurrency=2
+      - name: Save head
+        run: |
+          mkdir -p $RUNNER_TEMP/head
+          cp -r apps/web/.next/static apps/web/.next/app-build-manifest.json apps/web/.next/build-manifest.json $RUNNER_TEMP/head/
+          cp -r diag-tmp $RUNNER_TEMP/diag-tmp-copy
+          cp -r scripts $RUNNER_TEMP/scripts-copy
+      - name: Build base
+        run: |
+          git checkout -q --force --detach HEAD^1
+          git clean -ffdxq
+          pnpm install --frozen-lockfile
+          pnpm turbo run build --filter=@auction/web... --concurrency=2
+          mkdir -p $RUNNER_TEMP/base
+          cp -r apps/web/.next/static apps/web/.next/app-build-manifest.json apps/web/.next/build-manifest.json $RUNNER_TEMP/base/
+      - name: Diff
+        run: |
+          mkdir -p diag-tmp scripts
+          cp $RUNNER_TEMP/diag-tmp-copy/diff-chunks.mjs diag-tmp/
+          cp $RUNNER_TEMP/scripts-copy/route-js-startup-set.mjs scripts/
+          # the manifests name files under static/..., relative to the .next folder
+          node diag-tmp/diff-chunks.mjs $RUNNER_TEMP/base $RUNNER_TEMP/head \
+            "/(client)/selling/new/page" "/(client)/selling/consignments/[id]/page" "/(client)/purchases/collect/page" \
+            | tee $RUNNER_TEMP/diff.txt | cut -c1-900
+      - uses: actions/upload-artifact@v4
+        with:
+          name: routejs-diff
+          path: ${{ runner.temp }}/diff.txt
