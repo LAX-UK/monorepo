@@ -38,9 +38,11 @@ test.describe("header Artists menu @smoke", () => {
     const trigger = page.getByRole("button", { name: "Artists", exact: true });
     await trigger.focus();
     await page.keyboard.press("ArrowDown");
-    await expect(page.locator(".header-megamenu")).toBeVisible();
+    const panel = page.locator(".header-megamenu");
+    await expect(panel).toHaveAttribute("data-open", "true");
     await page.keyboard.press("Escape");
-    await expect(page.locator(".header-megamenu")).toBeHidden();
+    // The panel stays in the page, shut and inert, so its state is the attribute.
+    await expect(panel).toHaveAttribute("data-open", "false");
     await expect(trigger).toBeFocused();
   });
 });
