@@ -1,0 +1,135 @@
+<!-- @dsCard group="Actions" height=760 -->
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Button</title>
+<style>
+  html, body { margin: 0; }
+  body { background: var(--lax-page); color: var(--lax-fg); font-family: var(--font-lax); }
+  .pv-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--lax-line); background: var(--lax-surface); }
+  .pv-stage { padding: 24px; display: flex; flex-direction: column; gap: 24px; background: var(--lax-page); min-height: 100vh; box-sizing: border-box; }
+  .pv-stage[data-lax-density="staff"] { background: var(--lax-canvas); }
+  .pv-group h3 { margin: 0 0 12px; font: 600 13px/20px var(--font-lax); color: var(--lax-fg); }
+  .pv-row { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start; }
+  .pv-case { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .pv-cap { font: 400 12px/16px var(--font-lax); color: var(--lax-muted); }
+  .pv-matrix { border-collapse: separate; border-spacing: 12px 10px; margin: -10px -12px; }
+  .pv-matrix th { font: 400 12px/16px var(--font-lax); color: var(--lax-muted); text-align: left; white-space: nowrap; }
+  .pv-matrix-wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+  var R = window.React, h = R.createElement, L = window.LAX, I = L.icons;
+  var FORCE = [[":hover", "hover"], [":active", "active"], [":focus-visible", "focus"]];
+  /* Static states: every :hover, :active and :focus-visible rule of the kit also applies to an
+     element marked data-force="hover|active|focus", so a state can be shown without the pointer. */
+  function forceSelector(sel) {
+    var out = "", i = 0, stack = [];
+    while (i < sel.length) {
+      if (sel.startsWith(":has(", i)) { stack.push("has"); out += ":has("; i += 5; continue; }
+      var ch = sel[i];
+      if (ch === "\\") { out += sel.substr(i, 2); i += 2; continue; }
+      if (ch === "(") { stack.push("p"); out += ch; i++; continue; }
+      if (ch === ")") { stack.pop(); out += ch; i++; continue; }
+      var hit = null;
+      for (var k = 0; k < FORCE.length; k++) {
+        var p = FORCE[k][0];
+        if (sel.startsWith(p, i) && !/[a-z-]/.test(sel[i + p.length] || "")) { hit = FORCE[k]; break; }
+      }
+      if (hit) {
+        var a = '[data-force~="' + hit[1] + '"]';
+        out += stack.indexOf("has") >= 0 ? a : ":is(" + a + ", :has(" + a + "))";
+        i += hit[0].length;
+        continue;
+      }
+      out += ch; i++;
+    }
+    return out;
+  }
+  function walk(list, owner) {
+    for (var i = list.length - 1; i >= 0; i--) {
+      var r = list[i];
+      if (r.selectorText) {
+        var s = r.selectorText, n = forceSelector(s);
+        if (n !== s) { try { owner.insertRule(n + "{" + r.style.cssText + "}", i + 1); } catch (e) {} }
+      }
+      if (r.cssRules && r.cssRules.length) { try { walk(r.cssRules, r); } catch (e) {} }
+    }
+  }
+  for (var k = 0; k < document.styleSheets.length; k++) {
+    try { walk(document.styleSheets[k].cssRules, document.styleSheets[k]); } catch (e) {}
+  }
+
+  function S(cap) {
+    var kids = [].slice.call(arguments, 1);
+    return h("div", { className: "pv-case" }, h("div", { className: "pv-cap" }, cap), kids);
+  }
+  function G(title) {
+    var kids = [].slice.call(arguments, 1);
+    return h("section", { className: "pv-group" }, h("h3", null, title), h("div", { className: "pv-row" }, kids));
+  }
+  var noop = function () {};
+
+  function Preview() {
+    var t = R.useState(document.documentElement.getAttribute("data-theme") || "light");
+    var d = R.useState("client");
+    var theme = t[0], density = d[0];
+    R.useEffect(function () { document.documentElement.setAttribute("data-theme", theme); }, [theme]);
+    window.__laxPreview = { setTheme: t[1], setDensity: d[1] };
+    var bar = h(
+      "div",
+      { className: "pv-bar", "data-lax-ui": "", "data-lax-density": "staff" },
+      h(L.SegmentedControl, {
+        label: "Theme", size: "sm", value: theme, onValueChange: t[1],
+        options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }],
+      }),
+      h(L.SegmentedControl, {
+        label: "Density", size: "sm", value: density, onValueChange: d[1],
+        options: [{ value: "client", label: "Client" }, { value: "staff", label: "Staff" }],
+      })
+    );
+    return h(
+      L.TooltipProvider,
+      null,
+      bar,
+      h(
+        "div",
+        { "data-lax-ui": "", "data-lax-density": density, className: "pv-stage", key: density },
+        h(L.LaxDensityProvider, { density: density }, h(Demo, { density: density }))
+      )
+    );
+  }
+
+  function Demo(p) {
+      var variants = [["primary","Primary","Place bid"],["secondary","Secondary","Save draft"],["ghost","Ghost","Edit"],["danger","Danger","Delete"],["danger-secondary","Danger secondary","Withdraw lot"],["link","Link","View all"]];
+      var states = [["Default",{}],["Hover",{"data-force":"hover"}],["Focus visible",{"data-force":"focus"}],["Pressed",{"data-force":"active"}],["Disabled",{disabled:true}],["Disabled with reason",{disabledReason:"Bidding opens at 10:00"}],["Loading",{loading:true}]];
+      return h(R.Fragment, null,
+        h("div", {className:"pv-matrix-wrap"}, h("table", {className:"pv-matrix"},
+          h("thead", null, h("tr", null, h("th", null, "Variant"), states.map(function(s){ return h("th", {key:s[0]}, s[0]); }))),
+          h("tbody", null, variants.map(function(v){ return h("tr", {key:v[0]}, h("th", null, v[1]),
+            states.map(function(s){ return h("td", {key:s[0]}, h(L.Button, Object.assign({variant:v[0]}, s[1]), v[2])); })); })))),
+        G("Sizes",
+          S("Small, 32px", h(L.Button, {size:"sm", variant:"secondary"}, "Filter")),
+          S("Medium, 36px", h(L.Button, {size:"md", variant:"secondary"}, "Filter")),
+          S("Large, 44px", h(L.Button, {size:"lg", variant:"primary"}, "Confirm bid")),
+          S("Icon xs", h(L.Button, {size:"icon-xs", variant:"ghost", "aria-label":"Edit"}, h(I.Pencil))),
+          S("Icon sm", h(L.Button, {size:"icon-sm", variant:"ghost", "aria-label":"Settings"}, h(I.Settings))),
+          S("Icon md", h(L.Button, {size:"icon-md", variant:"secondary", "aria-label":"Download"}, h(I.Download))),
+          S("Icon lg", h(L.Button, {size:"icon-lg", variant:"secondary", "aria-label":"Alerts"}, h(I.Bell)))),
+        G("With a leading icon",
+          S("Primary", h(L.Button, {variant:"primary", icon:h(I.Plus)}, "New consignment")),
+          S("Secondary", h(L.Button, {variant:"secondary", icon:h(I.Download)}, "Export")),
+          S("Danger secondary", h(L.Button, {variant:"danger-secondary", icon:h(I.Trash2)}, "Remove"))));
+    }
+
+  ReactDOM.createRoot(document.getElementById("root")).render(h(Preview));
+})();
+
+</script>
+</body>
+</html>
