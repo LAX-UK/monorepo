@@ -119,6 +119,8 @@ async function newContext(
     baseURL: BASE,
     colorScheme: scheme,
     reducedMotion: "reduce",
+    // The staff app's style policy refuses the one style rule that stops animations.
+    bypassCSP: true,
     viewport,
     ...(storageState && !signedOut ? { storageState } : {}),
   });

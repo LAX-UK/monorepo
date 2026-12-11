@@ -86,6 +86,7 @@ jobs:
       - name: Install pinned Chromium
         run: pnpm --filter @auction/${{ matrix.app }} exec playwright install chromium --with-deps
       - name: Build both ways, seed once, shoot before, after, before
+        timeout-minutes: 40
         run: scripts/perf-shots/run-app.sh "${{ matrix.app }}" "$AFTER_SHA"
       - name: Upload screenshots and logs
         if: ${{ !cancelled() }}

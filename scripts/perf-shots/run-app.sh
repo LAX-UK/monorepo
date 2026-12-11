@@ -62,7 +62,7 @@ case "$APP" in
     export SHOP_PAYOUTS_ENABLED=false
     export CARD_FIXTURE_REVIEW=1
     export LAX_FIXTURE_ROUTES=1
-    export ART_REVALIDATE_SECRET=ci-art-revalidate-secret-at-least-32-characters
+    ART_REVALIDATE_SECRET=ci-art-revalidate-secret-at-least-32-characters
     BUILD_BACKENDS=(--filter=@auction/auth-app --filter=@auction/shop-identity --filter=@auction/shop-api)
     CLIENTS="lax-art-web"
     ;;
@@ -184,7 +184,7 @@ start_app() {
       wait_for http://127.0.0.1:3030/health/live
       ;;
     art)
-      pnpm --filter @auction/art start > "$LOGS/app-$1.log" 2>&1 &
+      ART_REVALIDATE_SECRET="$ART_REVALIDATE_SECRET" pnpm --filter @auction/art start > "$LOGS/app-$1.log" 2>&1 &
       wait_for http://localhost:3050/health/live
       ;;
     *)
