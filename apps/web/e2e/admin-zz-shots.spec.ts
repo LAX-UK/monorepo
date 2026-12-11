@@ -110,6 +110,16 @@ for (const vp of VIEWPORTS) {
             vp,
             scheme,
           );
+          await shootRegion(
+            page,
+            page
+              .getByText("Danger", { exact: true })
+              .first()
+              .locator("xpath=ancestor::*[.//button][1]"),
+            "kit-danger-secondary-states",
+            vp,
+            scheme,
+          );
           await shootRegion(page, page.locator("#atg"), "atg-trigger-rest", vp, scheme);
           await shootRegion(page, page.locator("#kv"), "keyvalue-long-links", vp, scheme);
         }
