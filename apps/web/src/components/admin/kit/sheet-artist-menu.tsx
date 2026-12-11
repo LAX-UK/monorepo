@@ -6,7 +6,6 @@ import {
 } from "@auction/marketing-ui/header/marketing-mega-menu-artist-row";
 import { MarketingArtistCard } from "@auction/marketing-ui/marketing-artist-card";
 import { MediaImage } from "@auction/marketing-ui/media/media-image";
-import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 import type { ReactNode } from "react";
 import { SheetSection } from "./sheet-frame";
 
@@ -105,7 +104,7 @@ export function SheetArtistMenu() {
           <Panel label="Row of two">
             <Row tiles={[PORTRAIT_TILE, PLACEHOLDER_TILE]} />
           </Panel>
-          <Panel label="Single tiles: portrait, work on the mat, placeholder, picture still loading">
+          <Panel label="Single tiles: portrait, work on the mat, placeholder">
             <div className="flex flex-wrap gap-6">
               <MarketingArtistCard
                 density="menu"
@@ -126,13 +125,6 @@ export function SheetArtistMenu() {
                 href="#placeholder"
                 name="Oskar Vance"
                 facts="Danish, 1902–1979"
-              />
-              <MarketingArtistCard
-                density="menu"
-                href="#loading"
-                name="Ines Calder"
-                facts="British, b. 1971"
-                portrait={<MediaPlaceholder fill loading monogram="IC" />}
               />
             </div>
           </Panel>
