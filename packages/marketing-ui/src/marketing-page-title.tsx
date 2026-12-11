@@ -32,7 +32,7 @@ export type MarketingPageTitleProps = MarketingPageTitleContent &
     | { variant?: "plain" }
     | {
         variant: "media";
-        image: { src: string; alt?: string };
+        image: { src: string; alt: string };
         /** Set when the band is the page's LCP element. */
         priority?: boolean;
       }
@@ -99,7 +99,7 @@ export function MarketingPageTitle(props: MarketingPageTitleProps) {
         <>
           <MediaImage
             src={media.image.src}
-            alt={media.image.alt ?? ""}
+            alt={media.image.alt}
             priority={media.priority}
             sizes="100vw"
             className="absolute inset-0 -z-20 size-full"

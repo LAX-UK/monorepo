@@ -283,6 +283,8 @@ export function LotQuickLookDialog() {
 
       <LotQuickLookLightbox
         title={vm.title}
+        artist={vm.artist}
+        medium={vm.medium}
         images={images}
         index={imageIndex}
         open={lightboxOpen}

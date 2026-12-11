@@ -1,4 +1,5 @@
-"use client";
+import { artworkAlt } from "@auction/domain/artwork-alt";
+("use client");
 
 import { AuditTimeline } from "@/components/admin/audit/audit-timeline";
 import { useLotDetailReadiness } from "@/components/admin/lot-detail/lot-detail-readiness-context";
@@ -146,7 +147,14 @@ export function LotOverviewTab({
         }
       >
         {auction.images[0] ? (
-          <RecordImage src={auction.images[0]} alt={imageAlts[0] ?? auction.title} />
+          <RecordImage
+            src={auction.images[0]}
+            alt={artworkAlt({
+              title: auction.title,
+              medium: auction.medium,
+              staffAlt: imageAlts[0],
+            })}
+          />
         ) : (
           <EmptyState
             size="compact"

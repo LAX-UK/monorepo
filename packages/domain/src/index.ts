@@ -14,6 +14,12 @@ export {
   type LotMediaTreatmentIndex,
 } from "./departments.js";
 export {
+  artworkAlt,
+  artworkImageAlts,
+  type ArtworkAltInput,
+  type ArtworkAltSubject,
+} from "./artwork-alt.js";
+export {
   lotNumberTakenInSale,
   nextLotNumberInSale,
 } from "./lot-number.js";

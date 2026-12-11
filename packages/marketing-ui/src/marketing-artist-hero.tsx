@@ -82,7 +82,7 @@ export function MarketingArtistHero({
     return backdrop ? (
       <MarketingPageTitle
         variant="media"
-        image={{ src: backdrop.src, ...(backdrop.alt ? { alt: backdrop.alt } : {}) }}
+        image={{ src: backdrop.src, alt: backdrop.alt ?? "" }}
         {...(backdrop.priority ? { priority: true } : {})}
         {...content}
       />

@@ -23,6 +23,7 @@ function AlertRow({ alert }: { alert: EditionAlert }) {
       <div className="shop-alerts__thumb">
         <ShopMediaImage
           src={alert.imageUrl}
+          // alt: the row's title link names the work
           alt=""
           label={SHOP_MEDIA_LABELS.artwork}
           sizes="64px"

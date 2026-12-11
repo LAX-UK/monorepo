@@ -52,6 +52,11 @@ export function InlineSpans({ spans }: { spans: readonly EditorialInlineSpan[] }
   });
 }
 
+/** Staff's alt text, else the caption beside the picture; with neither, the picture is decoration. */
+function editorialImageAlt(image: EditorialImageBlock): string {
+  return image.alt?.trim() || image.caption?.trim() || "";
+}
+
 function Figure({
   image,
   sizes,
@@ -71,7 +76,7 @@ function Figure({
       >
         <ArtMediaImage
           src={image.mediaKey}
-          alt={image.alt ?? ""}
+          alt={editorialImageAlt(image)}
           sizes={sizes}
           className="absolute inset-0 size-full"
           imgClassName="object-cover"

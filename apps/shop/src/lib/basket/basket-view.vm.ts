@@ -1,5 +1,6 @@
 import { FRAMING_COPY, framingLeadLabel, framingOptionSummary } from "@/content/framing-copy";
 import { checkoutDeliverySummaryRow } from "@/lib/checkout/checkout-delivery";
+import { artworkAlt } from "@auction/domain/artwork-alt";
 import type { BasketLine, ShopFulfilmentOption } from "@auction/shop-contracts";
 import { FULFILMENT_SURCHARGE_PENCE, SHOP_BASKET_LINE_QUANTITY_MAX } from "@auction/shop-domain";
 import { formatGbpPence } from "@auction/shop-portal/vm";
@@ -120,7 +121,7 @@ export function presentBasketLine(line: BasketLine): BasketLineVm {
         ? `Was ${formatGbpPence(line.previousUnitPricePence)}, now ${formatGbpPence(line.currentUnitPricePence)}.`
         : null,
     imageUrl: line.imageUrl,
-    imageAlt: artistName ? `${title} by ${artistName}` : title,
+    imageAlt: artworkAlt({ title, artist: artistName, year: line.editionYear }),
     unitPrice: formatGbpPence(line.unitPricePence),
     unitPricePence: line.unitPricePence,
     quantity: line.quantity,

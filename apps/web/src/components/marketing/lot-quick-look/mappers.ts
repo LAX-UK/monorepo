@@ -7,6 +7,7 @@ import { lotOutcomeFields } from "@/lib/lot/lot-outcome";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import type { LiveCardFields } from "@/lib/marketing/saleroom/card-live-state";
+import { artworkAlt } from "@auction/domain/artwork-alt";
 import type { CatalogLotVM, WithSaleZone } from "@auction/types";
 import { normalizeAuctionTime } from "@auction/validators";
 import { lotQuickLookPriceFacts } from "./quick-look-price-facts";
@@ -29,7 +30,8 @@ export function lotQuickLookFromRailCard(
     title: card.title,
     subtitle: card.artistName ?? "",
     imageUrl: card.imageUrl,
-    imageAlt: card.title,
+    imageAlt: card.imageAlt,
+    ...(card.artistName ? { artist: card.artistName } : {}),
     status: external ? "ended" : (live?.status ?? "scheduled"),
     ...(!external && !live ? { pending: true as const } : {}),
     ...(endTime && !external ? { endTime } : {}),
@@ -64,7 +66,7 @@ export function lotQuickLookFromLot(
     // Never invented: lots are not all art, so with no medium there is no subtitle.
     subtitle: lot.medium?.trim() ?? "",
     imageUrl: lot.images[0] ?? null,
-    imageAlt: lot.title,
+    imageAlt: artworkAlt({ title: lot.title, medium: lot.medium }),
     status: lot.status,
     ...(lot.startTime ? { startTime: lot.startTime } : {}),
     ...(lot.endTime ? { endTime: lot.endTime } : {}),

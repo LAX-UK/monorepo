@@ -20,6 +20,7 @@ export function HomeHangSection({ hang }: { hang: HomeHangVm }) {
         id: work.slug,
         href: work.href,
         imageSrc: work.imageSrc,
+        imageAlt: work.imageAlt,
         imageSrcSet: nextImageSrcSet(work.imageSrc, work.sourceWidthPx),
         aspect: work.aspect,
         longSideCm: work.longSideCm,

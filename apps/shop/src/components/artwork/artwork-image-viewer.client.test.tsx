@@ -17,6 +17,7 @@ vi.mock("next/image", () => ({
 }));
 
 const gallery: ArtworkGalleryVm = {
+  alt: "Warm Basket by Emmett King",
   images: [{ url: "/front.webp", alt: "Warm Basket by Emmett King" }],
   scale: null,
 };

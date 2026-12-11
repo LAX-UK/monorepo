@@ -19,6 +19,7 @@ export function PayLotsPanel({ lots }: { lots: readonly PayLotVm[] }) {
         {lots.map((lot) => (
           <li key={lot.lotId} className="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
             <RecordRowMedia className="size-[4.5rem] shrink-0">
+              {/* alt: the title link beside the picture names the lot */}
               <MediaImage src={lot.image} alt="" sizes="72px" />
             </RecordRowMedia>
             <div className="min-w-0 flex-1">

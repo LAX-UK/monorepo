@@ -11,6 +11,7 @@ function makeWorks(count: number, longSideCm: (i: number) => number | null = () 
       id: `w${i + 1}`,
       href: `/lot/w${i + 1}`,
       imageSrc: `/img/${i + 1}.jpg`,
+      imageAlt: `Work ${i + 1}`,
       aspect: 0.8,
       longSideCm: longSideCm(i),
       label: (
@@ -298,9 +299,10 @@ describe("MarketingHang", () => {
       expect(link).toHaveTextContent("£1,000");
     });
 
-    it("gives the pictures empty alt text, because the label names the work", () => {
+    it("gives each picture the alt text written with its work", () => {
       const { container } = render(<MarketingHang title="In this sale" works={makeWorks(2)} />);
-      for (const img of container.querySelectorAll("img")) expect(img).toHaveAttribute("alt", "");
+      const alts = [...container.querySelectorAll("img")].map((img) => img.getAttribute("alt"));
+      expect(alts).toEqual(["Work 1", "Work 2"]);
     });
   });
 

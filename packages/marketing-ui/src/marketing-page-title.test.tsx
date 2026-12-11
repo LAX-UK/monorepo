@@ -49,7 +49,7 @@ describe("MarketingPageTitle", () => {
         variant="media"
         title="Fragments of a Familiar World"
         eyebrow="Closed"
-        image={{ src: "https://cdn.example.com/cover.jpg" }}
+        image={{ src: "https://cdn.example.com/cover.jpg", alt: "" }}
         priority
         meta={["Exhibition · 18 Aug – 27 Aug 2026", " "]}
       />,

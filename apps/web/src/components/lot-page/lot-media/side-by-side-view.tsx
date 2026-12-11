@@ -66,7 +66,7 @@ export function SideBySideView({
               <div className={cn("relative w-full", faces ? "aspect-square" : "min-h-0 flex-1")}>
                 <MediaImage
                   src={image.src}
-                  alt={image.alt ?? (caption ? `${title}, ${caption.toLowerCase()}` : title)}
+                  alt={image.alt}
                   label={NO_IMAGE_LABEL}
                   sizes="(min-width: 1024px) 28vw, 50vw"
                   priority={position === 0}

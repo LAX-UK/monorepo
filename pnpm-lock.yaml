@@ -357,6 +357,9 @@ importers:
       '@auction/datetime':
         specifier: workspace:*
         version: link:../../packages/datetime
+      '@auction/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@auction/http-headers':
         specifier: workspace:*
         version: link:../../packages/http-headers
@@ -573,6 +576,9 @@ importers:
       '@auction/datetime':
         specifier: workspace:*
         version: link:../../packages/datetime
+      '@auction/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@auction/identity-rp':
         specifier: workspace:*
         version: link:../../packages/identity-rp

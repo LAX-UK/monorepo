@@ -122,6 +122,9 @@ jobs:
       - name: Brand name
         run: pnpm lint:brand-name
 
+      - name: Artwork alt text
+        run: pnpm lint:artwork-alt
+
       - name: Seller commission (one calculator)
         run: pnpm lint:seller-commission
 

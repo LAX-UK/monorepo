@@ -4,6 +4,7 @@ import {
   buildLotViewing,
   lotFactsLine,
 } from "@/lib/lot-page/lot-details";
+import { lotImageAlts } from "@/lib/lot-page/lot-image-alts";
 import type { LotViewerView } from "@/lib/lot-page/lot-viewer";
 import type { RoomContext } from "@/lib/lot-page/room-strip";
 import type { LotPageLot, LotPageViewSource } from "@/lib/lot-page/use-lot-page-view";
@@ -14,7 +15,7 @@ import {
   DEFAULT_LOT_MEDIA_TREATMENT,
   type LotMediaTreatment,
 } from "@auction/domain";
-import type { GalleryImage, Lot, PublicLotView, Sale, WithSaleZone } from "@auction/types";
+import type { Lot, NamedGalleryImage, PublicLotView, Sale, WithSaleZone } from "@auction/types";
 import { toGalleryImages } from "@auction/types";
 
 type SalePick =
@@ -28,7 +29,7 @@ export type LotTemplateData = {
     id: string;
     title: string;
     lotNumber: number | null;
-    images: GalleryImage[];
+    images: NamedGalleryImage[];
     path: string;
     shareUrl: string;
   };
@@ -138,8 +139,7 @@ export function toLotTemplateData(input: LotTemplateInput): LotTemplateData {
       lotNumber: auction.lotNumber,
       images: toGalleryImages(
         auction.images,
-        auction.marketingDetails.imageAlts,
-        auction.title,
+        lotImageAlts(auction, input.artist?.name),
         auction.imageAssets,
       ),
       path: input.lotPath,

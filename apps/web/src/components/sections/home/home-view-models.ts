@@ -1,6 +1,7 @@
 import { lotLabelFromLot } from "@/lib/lot-label";
 import { lotPriceDisplay } from "@/lib/lot-price-display";
 import { lotPath } from "@/lib/seo/url";
+import { artworkAlt } from "@auction/domain/artwork-alt";
 import type { Lot, LotCardTimingVM } from "@auction/types";
 import { toLotCardTimingVM } from "@auction/validators";
 
@@ -73,7 +74,7 @@ export function toLotCardVM(lot: Lot): LotCardVM {
     priceLabel: label,
     priceFormatted: value,
     imageUrl: lot.images[0] ?? null,
-    imageAlt: `${lot.title} — artwork by ${artistName}`,
+    imageAlt: artworkAlt({ title: lot.title, medium: lot.medium }),
     sellerId: lot.sellerId ?? lot.sellerLegalEntityId ?? "",
     winnerId: lot.winnerId,
     ...timing,

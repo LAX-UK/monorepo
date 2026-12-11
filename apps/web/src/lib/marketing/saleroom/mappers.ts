@@ -27,6 +27,7 @@ import {
   formatWhen,
 } from "@auction/datetime";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
+import { artworkAlt } from "@auction/domain/artwork-alt";
 import type { Lot, Sale, SaleDayMedia, WithSaleZone } from "@auction/types";
 import { toLotCardTimingVM, toSaleCardTimingVM, toSaleCountdownEndIso } from "@auction/validators";
 import {
@@ -246,7 +247,7 @@ export function mapLotToCardVM(
     lotLabel: lot.lotNumber != null ? `Lot ${lot.lotNumber}` : null,
     title: lot.title,
     imageUrl: lot.images[0] ?? null,
-    imageAlt: lot.title,
+    imageAlt: artworkAlt({ title: lot.title, medium: lot.medium }),
     displayStyle: lotMediaTreatment(lot, opts.treatments ?? {}).style,
     estimateValue: estimate,
     currentBidLabel: price.label,

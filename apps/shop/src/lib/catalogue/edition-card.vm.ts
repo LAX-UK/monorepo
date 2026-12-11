@@ -5,6 +5,7 @@ import {
   editionGroupSlug,
   groupEditionVersions,
 } from "@/lib/catalogue/edition-work-group";
+import { artworkAlt } from "@auction/domain/artwork-alt";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 
@@ -112,7 +113,12 @@ export function toWorkCardVm(group: EditionWorkGroup, now: Date): EditionCardVm 
     artistName: lead.artistName,
     artistHref: `/artists/${encodeURIComponent(lead.artistSlug)}`,
     imageUrl: lead.imageUrl,
-    imageAlt: `${lead.title} by ${lead.artistName}`,
+    imageAlt: artworkAlt({
+      title: lead.title,
+      artist: lead.artistName,
+      year: lead.yearCreated,
+      medium: lead.medium,
+    }),
     factsLine: editionFactsLine(lead),
     priceLabel: priceLabelFor(group),
     versionCount: group.versions.length,

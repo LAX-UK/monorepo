@@ -419,6 +419,7 @@ const homeLot: HomeLotCard = {
   id: "lot-4",
   href: "/lot/evening/lot-4",
   title: "Evening Light",
+  imageAlt: "Evening Light, by A. Painter.",
   artistName: "A. Painter",
   imageUrl: "https://example.com/4.jpg",
   displayStyle: "object",

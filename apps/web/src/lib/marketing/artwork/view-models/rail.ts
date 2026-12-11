@@ -3,6 +3,7 @@ import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { salePath } from "@/lib/seo/url";
+import { artworkAlt } from "@auction/domain/artwork-alt";
 import type { Lot, PublicLotView, Sale, WithSaleZone } from "@auction/types";
 import { resolveLotHref, sortSaleLotsForNav } from "./shared";
 
@@ -10,6 +11,8 @@ export type LotRailCardVM = {
   id: string;
   href: string;
   imageUrl: string | null;
+  /** What the picture shows, for the quick look that enlarges it. */
+  imageAlt: string;
   lotNumber: number | null;
   title: string;
   /** The lot's artist, or `null` when it is not known. The consignor is never shown here. */
@@ -68,6 +71,7 @@ function lotToRailCard(
     id: lot.id,
     href: resolveLotHref(lot, catalogLinkParams),
     imageUrl: lot.images[0] ?? null,
+    imageAlt: artworkAlt({ title: lot.title, artist: artistName, medium: lot.medium }),
     lotNumber: lot.lotNumber,
     title: lot.title,
     artistName,

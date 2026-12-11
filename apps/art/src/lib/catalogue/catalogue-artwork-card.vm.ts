@@ -3,6 +3,7 @@ import {
   isArtworkEnquiryAvailable,
   resolveArtworkPriceLabel,
 } from "@/lib/presenters/artwork-commerce.presenter";
+import { artworkAlt } from "@auction/domain/artwork-alt";
 import type { PortalSavedArtwork, PublicArtworkSummary } from "@auction/shop-contracts";
 
 export type CatalogueArtworkCardVm = {
@@ -44,7 +45,12 @@ export function toCatalogueArtworkCardVm(
     artistName: item.artistName,
     artistHref: artistHref(item.artistSlug),
     imageUrl: item.imageUrl,
-    imageAlt: `${item.title} by ${item.artistName}`,
+    imageAlt: artworkAlt({
+      title: item.title,
+      artist: item.artistName,
+      year: item.yearCreated,
+      medium: item.medium,
+    }),
     metaLine: formatArtworkMetaLine(item),
     priceLabel: resolveArtworkPriceLabel(item),
     href: artworkHref(item.slug),
@@ -68,7 +74,7 @@ export function toSavedArtworkCardVm(item: PortalSavedArtwork): CatalogueArtwork
     artistName: item.artistName,
     artistHref: artistHref(item.artistSlug),
     imageUrl: item.imageUrl,
-    imageAlt: `${item.artworkTitle} by ${item.artistName}`,
+    imageAlt: artworkAlt({ title: item.artworkTitle, artist: item.artistName }),
     metaLine: null,
     priceLabel: null,
     href: artworkHref(item.artworkSlug),

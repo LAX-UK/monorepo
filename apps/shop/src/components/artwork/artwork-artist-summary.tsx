@@ -29,6 +29,7 @@ export function ArtworkArtistSummary({ artist }: { artist: ArtworkArtistVm }) {
             avatar: (
               <ShopMediaImage
                 src={artist.portraitUrl}
+                // alt: portrait beside the artist's printed name
                 alt=""
                 monogram={marketingArtistInitials(artist.name)}
                 label={SHOP_MEDIA_LABELS.artistPortrait}

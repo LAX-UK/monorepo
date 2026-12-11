@@ -13,6 +13,8 @@ export type HomeLotCard = {
   title: string;
   artistName: string | null;
   imageUrl: string | null;
+  /** What the picture shows, for the quick look that enlarges it; the card itself is named by its title. */
+  imageAlt: string;
   /** How the lot's department shows its picture on a card. */
   displayStyle: DepartmentDisplayStyle;
   /** Whether a person can still follow the lot: it is live or coming up, not sold or ended. */

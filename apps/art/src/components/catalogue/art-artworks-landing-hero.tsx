@@ -22,6 +22,7 @@ export function ArtArtworksLandingHero({ hero }: { hero: ArtworksLandingHeroVm }
       <div aria-hidden className="absolute inset-0 -z-10">
         <ArtMediaImage
           src={hero.imageUrl}
+          // alt: mood picture behind the heading, hidden from assistive technology
           alt=""
           priority
           sizes="100vw"
