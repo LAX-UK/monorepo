@@ -109,9 +109,13 @@ export function ViewerChrome({
       className="pointer-events-none absolute inset-0 data-[hidden]:invisible"
     >
       <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4 md:p-6">
-        <span className="pt-3 text-lax-ui font-medium text-lax-muted">
-          {many ? countLabel(index, slides.length) : null}
-        </span>
+        {many ? (
+          <span className="inline-flex h-11 items-center rounded-full bg-[color-mix(in_srgb,var(--lax-canvas)_88%,transparent)] px-3 text-lax-ui font-medium text-lax-muted">
+            {countLabel(index, slides.length)}
+          </span>
+        ) : (
+          <span />
+        )}
         <div className="flex flex-row-reverse items-start gap-2">
           <DialogClose asChild>
             <Button

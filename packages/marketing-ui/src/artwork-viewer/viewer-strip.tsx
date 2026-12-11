@@ -95,12 +95,12 @@ export function ViewerStrip({ slides, index, onSelect }: ViewerStripProps) {
   };
 
   return (
-    <div data-viewer-strip="" className="max-w-full overflow-x-auto px-4 py-1 md:px-0">
+    <div data-viewer-strip="" className="flex w-full overflow-x-auto px-4 py-1 md:px-0">
       <ul
         ref={list}
         aria-label={VIEWER_COPY.stripLabel}
         onKeyDown={onKeyDown}
-        className="mx-auto flex w-max gap-2 p-1"
+        className="mx-auto flex gap-2 p-1"
       >
         {slides.map((slide, position) => (
           <Thumb
