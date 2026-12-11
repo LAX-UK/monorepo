@@ -4,6 +4,7 @@ import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
 import { Check, Minus } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/utils.js";
+import { CONTROL_BOX_CLASS } from "./control-box.js";
 
 export type CheckboxProps = React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>;
 
@@ -20,14 +21,10 @@ export const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      "peer group inline-grid size-4 shrink-0 place-items-center rounded-lax-badge border bg-lax-surface text-lax-on-ink",
-      "in-data-[lax-density=client]:size-5",
-      "border-lax-control-edge hover:border-lax-control-edge-hover",
-      "transition-[background-color,border-color]",
-      "lax-focus",
+      CONTROL_BOX_CLASS,
+      "rounded-lax-badge",
       "data-[state=checked]:border-lax-ink data-[state=checked]:bg-lax-ink hover:data-[state=checked]:border-lax-ink-hover hover:data-[state=checked]:bg-lax-ink-hover",
       "data-[state=indeterminate]:border-lax-ink data-[state=indeterminate]:bg-lax-ink hover:data-[state=indeterminate]:border-lax-ink-hover hover:data-[state=indeterminate]:bg-lax-ink-hover",
-      "disabled:cursor-not-allowed disabled:border-lax-line disabled:bg-lax-sunken disabled:text-lax-disabled-fg",
       "disabled:data-[state=checked]:border-lax-line disabled:data-[state=checked]:bg-lax-line",
       "disabled:data-[state=indeterminate]:border-lax-line disabled:data-[state=indeterminate]:bg-lax-line",
       className,

@@ -1,0 +1,124 @@
+"use client";
+
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
+import * as React from "react";
+import { cn } from "../lib/utils.js";
+import { Button } from "./button.js";
+import { Drawer, DrawerDescription, DrawerTitle } from "./drawer.js";
+
+/** 480px for a record's quick view, 640px for a form with fields side by side. */
+export type DrawerPanelSize = "md" | "lg";
+
+/** Full width on a phone; from 640px a fixed width. */
+const WIDTH: Record<DrawerPanelSize, string> = {
+  md: "w-full sm:w-[480px]",
+  lg: "w-full sm:w-[640px]",
+};
+
+export type DrawerPanelProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** The control that opens the panel; see `Drawer`. */
+  trigger?: React.ReactElement;
+  title: React.ReactNode;
+  /** A line under the title: who, how much, when. Read as the panel's description. */
+  description?: React.ReactNode;
+  /** Status badge(s) beside the title. */
+  status?: React.ReactNode;
+  /** Header actions beside Close. */
+  actions?: React.ReactNode;
+  /** The scrolling body. */
+  children: React.ReactNode;
+  /** Pinned to the bottom, with the primary action last. */
+  footer?: React.ReactNode;
+  size?: DrawerPanelSize;
+  /** The body's accessible name: it takes focus so a long panel scrolls by keyboard. */
+  bodyLabel?: string;
+  closeLabel?: string;
+};
+
+/**
+ * A side panel for a record beside its list: slides from the right at 480px (640px for `lg`),
+ * full width on a phone. A hairline header holds the title, status and actions with Close at the
+ * far end, the body scrolls between it and the footer, and focus starts on the title, as in a
+ * dialog, so no ring appears on a header button until the person presses Tab. It is a `Drawer`
+ * with the panel's layout, so it keeps the drawer's focus trap, Escape, scrim and return focus.
+ */
+export function DrawerPanel({
+  open,
+  onOpenChange,
+  trigger,
+  title,
+  description,
+  status,
+  actions,
+  children,
+  footer,
+  size = "md",
+  bodyLabel = "Panel content",
+  closeLabel = "Close panel",
+}: DrawerPanelProps) {
+  const titleRef = React.useRef<HTMLHeadingElement>(null);
+  return (
+    <Drawer
+      open={open}
+      onOpenChange={onOpenChange}
+      side="right"
+      {...(trigger ? { trigger } : {})}
+      showClose={false}
+      initialFocusRef={titleRef}
+      widthClassName={WIDTH[size]}
+      className="gap-0 overflow-hidden bg-lax-surface p-0"
+      header={
+        <header className="flex shrink-0 items-start gap-3 border-b border-lax-line px-5 py-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <DrawerTitle
+                ref={titleRef}
+                tabIndex={-1}
+                className="font-lax text-lax-16 font-semibold outline-none"
+              >
+                {title}
+              </DrawerTitle>
+              {status}
+            </div>
+            {description ? (
+              <DrawerDescription className="mt-1 text-lax-13">{description}</DrawerDescription>
+            ) : (
+              <DrawerDescription className="sr-only">Details</DrawerDescription>
+            )}
+          </div>
+          <div className="-mt-1 -mr-2 flex shrink-0 items-center gap-1">
+            {actions}
+            <DialogPrimitive.Close asChild>
+              <Button variant="ghost" size="icon-sm" aria-label={closeLabel}>
+                <X aria-hidden />
+              </Button>
+            </DialogPrimitive.Close>
+          </div>
+        </header>
+      }
+      footer={
+        footer ? (
+          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-lax-line bg-lax-surface px-5 pt-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))]">
+            {footer}
+          </footer>
+        ) : null
+      }
+    >
+      <section
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take focus to scroll by keyboard.
+        tabIndex={0}
+        aria-label={bodyLabel}
+        data-lenis-prevent
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5",
+          "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus",
+        )}
+      >
+        {children}
+      </section>
+    </Drawer>
+  );
+}

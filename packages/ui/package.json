@@ -479,6 +479,14 @@
       "types": "./dist/lax/checkbox.d.ts",
       "default": "./dist/lax/checkbox.js"
     },
+    "./lax/radio-group": {
+      "types": "./dist/lax/radio-group.d.ts",
+      "default": "./dist/lax/radio-group.js"
+    },
+    "./lax/drawer-panel": {
+      "types": "./dist/lax/drawer-panel.d.ts",
+      "default": "./dist/lax/drawer-panel.js"
+    },
     "./lax/filter-chip": {
       "types": "./dist/lax/filter-chip.d.ts",
       "default": "./dist/lax/filter-chip.js"

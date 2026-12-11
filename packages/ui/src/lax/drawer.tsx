@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/utils.js";
 import { useLayerAttributes } from "./density.js";
+import { openAutoFocusProps } from "./dialog-focus.js";
 import { useReturnFocus } from "./return-focus.js";
 import { Scrim } from "./scrim.js";
 
@@ -32,6 +33,8 @@ export type DrawerProps = {
   /** A Close button in the top-right corner, after the footer in focus order. */
   showClose?: boolean;
   closeLabel?: string;
+  /** Where focus lands on opening; by default the first focusable element. */
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
   /** The drawer's width, as a width class. */
   widthClassName?: string;
   /**
@@ -66,6 +69,7 @@ export function Drawer({
   footer,
   showClose = true,
   closeLabel = "Close",
+  initialFocusRef,
   widthClassName = "w-[min(85vw,22rem)]",
   className,
   overlayClassName,
@@ -82,6 +86,7 @@ export function Drawer({
           data-lax-motion="sheet"
           data-side={side}
           onCloseAutoFocus={returnFocus}
+          {...openAutoFocusProps(initialFocusRef)}
           className={cn(
             "fixed inset-y-0 z-[var(--z-overlay,60)] flex h-full flex-col gap-6 overflow-y-auto outline-none",
             "border-lax-line bg-lax-raised p-6 text-lax-fg shadow-lax-lg",

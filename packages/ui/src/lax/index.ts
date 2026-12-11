@@ -94,6 +94,13 @@ export { SelectMenu } from "./select-menu.js";
 export type { SelectMenuOption, SelectMenuProps } from "./select-menu.js";
 export { Checkbox } from "./checkbox.js";
 export type { CheckboxProps } from "./checkbox.js";
+export { Radio, RadioGroup, RadioOption } from "./radio-group.js";
+export type {
+  RadioGroupLayout,
+  RadioGroupProps,
+  RadioOptionProps,
+  RadioProps,
+} from "./radio-group.js";
 export { Switch } from "./switch.js";
 export type { SwitchProps } from "./switch.js";
 export { Notice } from "./notice.js";
@@ -131,9 +138,12 @@ export type {
   StatusPresentation,
 } from "../components/ui/status-badge.js";
 export { Dialog, DialogClose } from "./dialog.js";
-export type { DialogPlacement, DialogProps } from "./dialog.js";
+export type { ClientDialogSize, DialogPlacement, DialogProps, DialogSize } from "./dialog.js";
+export type { DenseDialogSize } from "./dialog-dense.js";
 export { Drawer, DrawerDescription, DrawerTitle } from "./drawer.js";
 export type { DrawerProps, DrawerSide } from "./drawer.js";
+export { DrawerPanel } from "./drawer-panel.js";
+export type { DrawerPanelProps, DrawerPanelSize } from "./drawer-panel.js";
 export { ConfirmDialog } from "./confirm-dialog.js";
 export type { ConfirmDialogProps, ConfirmDialogTone } from "./confirm-dialog.js";
 export { PresetCards } from "./preset-cards.js";
