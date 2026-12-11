@@ -1,3 +1,4 @@
+import "@auction/marketing-ui/artwork-viewer.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isViewerFixtureAvailable } from "./fixture-gate";

@@ -38,6 +38,10 @@ export type VideoSlide = {
   caption?: string;
 };
 
+/**
+ * The "See it on a wall" slide. Until the wall scene is built it draws a placeholder that says
+ * the view is on its way, so no product passes one yet; it is for the viewer's own tests.
+ */
 export type WallSlide = {
   kind: "wall";
   scale: WallScale;

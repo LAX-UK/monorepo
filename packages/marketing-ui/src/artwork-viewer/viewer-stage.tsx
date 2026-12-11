@@ -4,6 +4,7 @@ import { type MutableRefObject, type RefObject, useCallback, useEffect, useState
 import { slideDefinition } from "./slides/slide-registry.js";
 import type { SlideStatus } from "./slides/slide-types.js";
 import { type SwipeAction, type ZoomPanApi, useZoomPan } from "./use-zoom-pan.js";
+import { ViewerMap, useViewerMap } from "./viewer-map.js";
 import type { ViewerSlide } from "./viewer-types.js";
 import { type Size, fitWithin, maxScale } from "./zoom-math.js";
 
@@ -100,16 +101,24 @@ export function ViewerStage({
     definition.naturalSize(slide) ?? (reported?.index === index ? reported.size : null);
   const fit = natural ? fitWithin(boxSize, natural) : boxSize;
   const originalWidth = original?.index === index ? original.width : undefined;
-  const cap = maxScale(fit.width, originalWidth ?? natural?.width);
-  const ready = (status?.index === index ? status.value : "loading") === "ready";
+  // With a larger original to come, the slide's own size says nothing about the cap: 3x until the
+  // original reports its width.
+  const cap = maxScale(
+    fit.width,
+    originalWidth ?? (definition.hasLargerOriginal(slide) ? undefined : natural?.width),
+  );
+  const state = status?.index === index ? status.value : "loading";
+  const ready = state === "ready";
 
-  const capability: ZoomCapability = !definition.zoomable
-    ? "none"
-    : !ready
-      ? "waiting"
-      : cap <= 1.001
-        ? "full-size"
-        : "available";
+  // A picture that failed has nothing to zoom, so the control goes rather than staying dead.
+  const capability: ZoomCapability =
+    !definition.zoomable || state === "failed"
+      ? "none"
+      : !ready
+        ? "waiting"
+        : cap <= 1.001
+          ? "full-size"
+          : "available";
   useEffect(() => onCapabilityChange(capability), [capability, onCapabilityChange]);
 
   const handleZoomed = useCallback(
@@ -120,12 +129,16 @@ export function ViewerStage({
     [onZoomedChange],
   );
 
+  const map = useViewerMap(fit);
+  const mapSrc = zoomed ? definition.previewSrc(slide) : null;
+
   const engine = useZoomPan({
     zoomable: definition.zoomable && ready,
     fit,
     cap,
     resetKey: index,
     onZoomedChange: handleZoomed,
+    onViewChange: map.follow,
     onSwipe,
     onSingleTap,
     onEmptyClick,
@@ -157,7 +170,7 @@ export function ViewerStage({
       tabIndex={-1}
       data-viewer-stage=""
       data-zoomed={zoomed ? "" : undefined}
-      className="relative size-full touch-none select-none overflow-hidden outline-none"
+      className="relative size-full touch-none select-none overflow-hidden outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus"
       {...engine.handlers}
     >
       <div
@@ -183,6 +196,7 @@ export function ViewerStage({
           </div>
         </div>
       </div>
+      {mapSrc ? <ViewerMap src={mapSrc} fit={fit} outlineRef={map.outlineRef} /> : null}
     </section>
   );
 }

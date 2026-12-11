@@ -116,7 +116,7 @@ describe("ArtworkViewer name, focus and structure", () => {
       "Previous image",
       "Next image",
     ]);
-    expect(names.slice(5)).toEqual(["Image 1 of 3", "Image 2 of 3", "Image 3 of 3 · On a wall"]);
+    expect(names.slice(5)).toEqual(["Image 1 of 3", "Image 2 of 3", "Image 3 of 3, on a wall"]);
   });
 
   it("has no Close button of the dialog's own: one Close, last in the layout, first in tab order", () => {
@@ -302,7 +302,40 @@ describe("zoom button", () => {
   });
 });
 
+describe("full screen", () => {
+  const setSupport = (value: boolean | undefined) =>
+    Object.defineProperty(document, "fullscreenEnabled", { value, configurable: true });
+
+  it("is offered only where the browser allows it, and is a button on the top row", () => {
+    setSupport(true);
+    const { unmount } = render(<Harness />);
+    expect(screen.getByRole("button", { name: "Full screen" })).toBeInTheDocument();
+    unmount();
+    setSupport(undefined);
+    render(<Harness />);
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
+  });
+
+  it("asks the dialog to go full screen", () => {
+    setSupport(true);
+    const request = vi.fn(() => Promise.resolve());
+    render(<Harness />);
+    const dialog = screen.getByRole("dialog");
+    dialog.requestFullscreen = request;
+    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    expect(request).toHaveBeenCalledTimes(1);
+    setSupport(undefined);
+  });
+});
+
 describe("states", () => {
+  it("takes the Zoom button away when the picture could not load", () => {
+    render(<Harness slides={[image(1)]} />);
+    expect(screen.getAllByRole("button", { name: "Zoom in" }).length).toBeGreaterThan(0);
+    fireEvent.error(screen.getAllByRole("img")[0] as HTMLElement);
+    expect(screen.queryByRole("button", { name: "Zoom in" })).toBeNull();
+  });
+
   it("says so when the picture could not load, and tries again", () => {
     render(<Harness slides={[image(1)]} />);
     fireEvent.error(screen.getAllByRole("img")[0] as HTMLElement);

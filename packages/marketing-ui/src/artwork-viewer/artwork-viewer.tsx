@@ -3,6 +3,7 @@
 import { Dialog } from "@auction/ui/lax";
 import { cn } from "@auction/ui/lib/utils";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useFullscreen } from "./use-fullscreen.js";
 import type { SwipeAction, ZoomPanApi } from "./use-zoom-pan.js";
 import { ViewerChrome } from "./viewer-chrome.js";
 import {
@@ -14,6 +15,7 @@ import {
 } from "./viewer-copy.js";
 import { handleViewerKeyDown } from "./viewer-key-handler.js";
 import { loopIndex } from "./viewer-keymap.js";
+import { reportViewerMounted } from "./viewer-presence.js";
 import { type StageEnter, ViewerStage, type ZoomCapability } from "./viewer-stage.js";
 import type { ViewerCaption, ViewerSlide } from "./viewer-types.js";
 
@@ -24,8 +26,13 @@ export type ArtworkViewerProps = {
   caption: ViewerCaption;
   onIndexChange: (index: number) => void;
   onOpenChange: (open: boolean) => void;
-  /** The page picture the viewer grew from; focus returns to it if the opener has left the page. */
+  /** The page picture the viewer grew from; the opening transition starts at it. */
   morphFrom?: HTMLElement | null | undefined;
+  /**
+   * The control that opened the viewer. Focus returns to it if the browser has lost the element
+   * that had focus; without it, the button or link around `morphFrom` stands in.
+   */
+  returnFocusTo?: HTMLElement | null | undefined;
   /** The work's name, e.g. "Evening sky over the Thames"; the viewer is named "{label}, images". */
   label: string;
 };
@@ -39,6 +46,11 @@ const INSETS = {
   single:
     "[--viewer-top:68px] [--viewer-bottom:144px] md:[--viewer-top:80px] md:[--viewer-bottom:76px]",
 };
+
+/** The control around a page picture: the thing to focus, never the bare `<img>`. */
+function focusableAround(element: HTMLElement | null | undefined): HTMLElement | null {
+  return element?.closest<HTMLElement>("button, a[href], [tabindex]") ?? null;
+}
 
 /**
  * The artwork viewer: the work on the page colour, full screen, with its own zoom and swipe
@@ -54,6 +66,7 @@ export function ArtworkViewer({
   onIndexChange,
   onOpenChange,
   morphFrom,
+  returnFocusTo,
   label,
 }: ArtworkViewerProps) {
   const count = slides.length;
@@ -72,6 +85,9 @@ export function ArtworkViewer({
   const announced = useRef({ index: safeIndex });
   const shown = useRef(safeIndex);
   shown.current = safeIndex;
+
+  // Tells `open` (see `useArtworkViewer`) that there is a viewer to open.
+  useEffect(() => reportViewerMounted(), []);
 
   useEffect(() => {
     if (!open) return;
@@ -107,6 +123,10 @@ export function ArtworkViewer({
   );
 
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
+
+  const fullscreen = useFullscreen(
+    useCallback(() => focusRef.current?.closest<HTMLElement>('[role="dialog"]') ?? null, []),
+  );
 
   const handleZoomedChange = useCallback((next: boolean) => {
     setZoomed(next);
@@ -153,7 +173,7 @@ export function ArtworkViewer({
       description={work}
       placement="full"
       initialFocusRef={focusRef}
-      returnFocusFallback={() => morphFrom ?? null}
+      returnFocusFallback={() => returnFocusTo ?? focusableAround(morphFrom)}
     >
       <div
         data-viewer=""
@@ -192,6 +212,7 @@ export function ArtworkViewer({
           hasWall={wallIndex >= 0}
           onWall={slide.kind === "wall"}
           hidden={chromeHidden}
+          fullscreen={fullscreen.supported ? fullscreen : null}
           onZoomToggle={() => apiRef.current?.toggle()}
           onWallToggle={toggleWall}
           onPrevious={() => step(-1)}

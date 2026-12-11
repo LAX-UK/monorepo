@@ -48,9 +48,14 @@ describe("the artwork viewer's import boundary", () => {
     const manifest = JSON.parse(readFileSync(resolve(SRC, "..", "package.json"), "utf8")) as {
       exports: Record<string, unknown>;
     };
+    // The script entry is the subpath; the stylesheet beside it is a separate, script-free export.
     expect(Object.keys(manifest.exports).filter((key) => key.includes("artwork-viewer"))).toEqual([
+      "./artwork-viewer.css",
       "./artwork-viewer",
     ]);
+    expect(manifest.exports["./artwork-viewer.css"]).toBe(
+      "./src/artwork-viewer/artwork-viewer.css",
+    );
     expect(manifest.exports["./artwork-viewer"]).toEqual({
       types: "./dist/artwork-viewer/index.d.ts",
       default: "./dist/artwork-viewer/index.js",

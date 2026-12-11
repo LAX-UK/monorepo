@@ -85,6 +85,13 @@ async function stageBox(page: Page) {
   return box;
 }
 
+/** The visible box between the top and bottom chrome: a picture's edges reach it, no further. */
+async function pictureBox(page: Page) {
+  const box = await page.locator("[data-viewer-box]").boundingBox();
+  if (!box) throw new Error("the picture box has no box");
+  return box;
+}
+
 const centreOf = async (page: Page): Promise<Point> => {
   const box = await stageBox(page);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -229,14 +236,14 @@ test.describe("artwork viewer: touch @optin", () => {
     const centre = await centreOf(page);
     await doubleTap(page, centre);
     expect((await settled(page)).scale).toBeCloseTo(2.5, 1);
-    const stage = await stageBox(page);
+    const box = await pictureBox(page);
     const fingers = await Fingers.on(page);
 
     // A swipe pans; it never changes the picture.
     await fingers.drag([{ x: centre.x + 120, y: centre.y }], [{ x: centre.x - 120, y: centre.y }]);
     await expect(region(page)).toHaveAccessibleName("Image 1 of 4");
 
-    // Far past the edge: the picture's right edge stops at the stage's, with no overshoot.
+    // Far past the edge: each picture edge stops at the box's, with no overshoot and no gap.
     for (let i = 0; i < 3; i += 1) {
       await fingers.drag(
         [{ x: centre.x + 150, y: centre.y }],
@@ -244,8 +251,8 @@ test.describe("artwork viewer: touch @optin", () => {
       );
     }
     const left = await settled(page);
-    expect(left.right).toBeGreaterThanOrEqual(stage.x + stage.width - 0.6);
-    expect(left.right).toBeLessThanOrEqual(stage.x + stage.width + 0.6);
+    expect(left.right).toBeGreaterThanOrEqual(box.x + box.width - 0.6);
+    expect(left.right).toBeLessThanOrEqual(box.x + box.width + 0.6);
     for (let i = 0; i < 6; i += 1) {
       await fingers.drag(
         [{ x: centre.x - 150, y: centre.y }],
@@ -253,8 +260,28 @@ test.describe("artwork viewer: touch @optin", () => {
       );
     }
     const right = await settled(page);
-    expect(right.left).toBeLessThanOrEqual(stage.x + 0.6);
-    expect(right.left).toBeGreaterThanOrEqual(stage.x - 0.6);
+    expect(right.left).toBeLessThanOrEqual(box.x + 0.6);
+    expect(right.left).toBeGreaterThanOrEqual(box.x - 0.6);
+
+    // Up and down: the bottom edge can be brought to the box's bottom, and the top to its top.
+    for (let i = 0; i < 6; i += 1) {
+      await fingers.drag(
+        [{ x: centre.x, y: centre.y + 100 }],
+        [{ x: centre.x, y: centre.y - 100 }],
+      );
+    }
+    const bottom = await settled(page);
+    expect(bottom.bottom).toBeGreaterThanOrEqual(box.y + box.height - 0.6);
+    expect(bottom.bottom).toBeLessThanOrEqual(box.y + box.height + 0.6);
+    for (let i = 0; i < 8; i += 1) {
+      await fingers.drag(
+        [{ x: centre.x, y: centre.y - 100 }],
+        [{ x: centre.x, y: centre.y + 100 }],
+      );
+    }
+    const top = await settled(page);
+    expect(top.top).toBeLessThanOrEqual(box.y + 0.6);
+    expect(top.top).toBeGreaterThanOrEqual(box.y - 0.6);
   });
 
   test("a small picture zooms less than a large one", async ({ page }) => {
@@ -356,7 +383,8 @@ test.describe("artwork viewer: mouse and keyboard @optin", () => {
     await openViewer(page);
     await expect(region(page)).toBeFocused();
     const names: string[] = [];
-    for (let i = 0; i < 6; i += 1) {
+    const hasFullscreen = await page.evaluate(() => document.fullscreenEnabled);
+    for (let i = 0; i < (hasFullscreen ? 7 : 6); i += 1) {
       await page.keyboard.press("Tab");
       names.push(
         await page.evaluate(
@@ -371,6 +399,7 @@ test.describe("artwork viewer: mouse and keyboard @optin", () => {
       "Close",
       "Zoom in",
       "See it on a wall",
+      ...(hasFullscreen ? ["Full screen"] : []),
       "Previous image",
       "Next image",
       "Image 1 of 4",
@@ -548,6 +577,63 @@ test.describe("artwork viewer: mouse and keyboard @optin", () => {
     expect(previous?.x).toBeLessThan(100);
   });
 
+  test("none of the viewer's code is requested until a picture shows intent", async ({ page }) => {
+    const viewerScripts: string[] = [];
+    page.on("response", async (response) => {
+      if (response.request().resourceType() !== "script") return;
+      const body = await response.text().catch(() => "");
+      if (body.includes("data-viewer-stage")) viewerScripts.push(response.url());
+    });
+    const response = await page.goto(`${PAGE}?scenario=fitted`);
+    test.skip(response?.status() === 404, "Serve the page with the fixture gate open.");
+    const picture = page.getByTestId("page-picture-0");
+    await expect(picture).toBeVisible();
+    await page.waitForTimeout(1500);
+    expect(viewerScripts).toEqual([]);
+    await picture.hover();
+    await expect.poll(() => viewerScripts.length, { timeout: 30_000 }).toBeGreaterThan(0);
+  });
+
+  test("while zoomed, a small map outlines the part in view", async ({ page }) => {
+    await openViewer(page);
+    await zoomReady(page);
+    await expect(page.locator("[data-viewer-map]")).toHaveCount(0);
+    await page.keyboard.press("+");
+    const map = page.locator("[data-viewer-map]");
+    await expect(map).toBeVisible();
+    const outline = page.locator("[data-viewer-map-outline]");
+    const whole = await map.locator("img").boundingBox();
+    const part = await outline.boundingBox();
+    expect(whole && part).toBeTruthy();
+    if (!whole || !part) return;
+    expect(part.width).toBeLessThan(whole.width);
+    expect(part.x).toBeGreaterThanOrEqual(whole.x - 1);
+    await page.keyboard.press("0");
+    await expect(map).toHaveCount(0);
+  });
+
+  test("full screen is a button on the top row where the browser allows it", async ({ page }) => {
+    await openViewer(page);
+    test.skip(
+      !(await page.evaluate(() => document.fullscreenEnabled)),
+      "This browser does not allow full screen.",
+    );
+    await page.getByRole("button", { name: "Full screen" }).click();
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+    await expect(page.getByRole("button", { name: "Exit full screen" })).toBeVisible();
+    await page.getByRole("button", { name: "Exit full screen" }).click();
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+  });
+
+  test("the stage shows a focus ring when focus lands there by keyboard", async ({ page }) => {
+    await openViewer(page);
+    await page.keyboard.press("Tab");
+    await region(page).evaluate((el) => el.focus());
+    await expect(region(page)).toBeFocused();
+    const outline = await region(page).evaluate((el) => getComputedStyle(el).outlineStyle);
+    expect(outline).not.toBe("none");
+  });
+
   test("the stage is the page colour, fully opaque", async ({ page }) => {
     await openViewer(page);
     const [stage, canvas] = await page.evaluate(() => {
@@ -587,10 +673,20 @@ test.describe("artwork viewer: states and accessibility @optin", () => {
   });
 
   test("offline says so", async ({ page, context }) => {
+    const chunk = page.waitForResponse(
+      async (response) =>
+        response.request().resourceType() === "script" &&
+        (await response.text().catch(() => "")).includes("data-viewer-stage"),
+      { timeout: 60_000 },
+    );
     await page.goto(`${PAGE}?scenario=fitted`);
     const opener = page.getByTestId("page-picture-0");
-    await opener.hover();
-    // Wait for the page to be interactive and the viewer's chunk to arrive before the network goes.
+    // The viewer's chunk is fetched on intent: wait for it to arrive before the network goes.
+    await expect(async () => {
+      await page.mouse.move(0, 0);
+      await opener.hover();
+      await Promise.race([chunk, page.waitForTimeout(1500).then(() => Promise.reject())]);
+    }).toPass({ timeout: 60_000 });
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(500);
     await context.setOffline(true);

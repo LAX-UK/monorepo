@@ -12,7 +12,8 @@ export type Size = { width: number; height: number };
 
 /** The picture's place in the stage: where the layer rests, and its fitted size. */
 export type ViewerLayout = {
-  stage: Size;
+  /** The visible box between the top and bottom chrome, which the fitted picture is centred in. */
+  box: Size;
   /** The layer's resting centre, from the stage's centre (the picture box is not centred). */
   rest: Point;
   fit: Size;
@@ -70,15 +71,15 @@ export function maxScale(fitWidth: number, naturalWidth: number | undefined): nu
 }
 
 /**
- * The range the layer's centre may move over along one axis at some scale. A picture larger than
- * the stage may not leave a gap at its edges (no rubber band); a smaller one stays where it rests.
- * The range always includes the resting position, so the picture never jumps as it grows past the
- * stage's size.
+ * The range the layer's centre may move over along one axis at some scale. The layer rests at the
+ * box's centre, so a picture larger than the box can move until either of its edges meets the box
+ * edge (no rubber band, no gap), and a smaller one stays where it rests. Each axis is judged on its
+ * own: a picture narrower than the box but taller than it pans up and down only.
  */
-function axisRange(shown: number, stage: number, rest: number): [number, number] {
-  if (shown <= stage) return [0, 0];
-  const slack = (shown - stage) / 2;
-  return [Math.min(0, -slack - rest), Math.max(0, slack - rest)];
+function axisRange(shown: number, box: number): [number, number] {
+  if (shown <= box) return [0, 0];
+  const slack = (shown - box) / 2;
+  return [-slack, slack];
 }
 
 export function panBounds(
@@ -87,8 +88,8 @@ export function panBounds(
 ): { x: [number, number]; y: [number, number] } {
   const s = Math.max(1, scale);
   return {
-    x: axisRange(layout.fit.width * s, layout.stage.width, layout.rest.x),
-    y: axisRange(layout.fit.height * s, layout.stage.height, layout.rest.y),
+    x: axisRange(layout.fit.width * s, layout.box.width),
+    y: axisRange(layout.fit.height * s, layout.box.height),
   };
 }
 
@@ -149,4 +150,23 @@ export function toStagePoint(
     x: client.x - (stageRect.left + stageRect.width / 2),
     y: client.y - (stageRect.top + stageRect.height / 2),
   };
+}
+
+/** A rectangle as fractions of the whole picture, each from 0 to 1. */
+export type Fractions = { left: number; top: number; width: number; height: number };
+
+/**
+ * The part of the picture inside the box, as fractions of the picture: what a small map of the
+ * zoomed picture outlines. At fitted it is the whole picture.
+ */
+export function visibleFractions(view: ViewState, fit: Size, box: Size): Fractions {
+  const axis = (shown: number, boxLength: number, offset: number): [number, number] => {
+    if (shown <= 0) return [0, 1];
+    const length = Math.min(1, boxLength / shown);
+    const centre = 0.5 - offset / shown;
+    return [clamp(centre - length / 2, 0, 1 - length), length];
+  };
+  const [left, width] = axis(fit.width * view.scale, box.width, view.x);
+  const [top, height] = axis(fit.height * view.scale, box.height, view.y);
+  return { left, top, width, height };
 }

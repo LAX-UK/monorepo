@@ -16,12 +16,37 @@ import {
   stepScale,
   toStagePoint,
   toggleScale,
+  visibleFractions,
   zoomAt,
 } from "./zoom-math.js";
 
-/** A 1000x800 stage with a 600x400 picture resting at its centre. */
+describe("visibleFractions", () => {
+  const FIT = { width: 600, height: 400 };
+  const BOX = { width: 1000, height: 800 };
+
+  it("is the whole picture when it is fitted", () => {
+    expect(visibleFractions(FIT_VIEW, FIT, BOX)).toEqual({ left: 0, top: 0, width: 1, height: 1 });
+  });
+
+  it("is the middle of the picture when it is zoomed about the centre", () => {
+    // 3x is 1800 x 1200: the 1000 x 800 box shows 5/9 of the width and 2/3 of the height.
+    const view = visibleFractions({ scale: 3, x: 0, y: 0 }, FIT, BOX);
+    expect(view.width).toBeCloseTo(1000 / 1800);
+    expect(view.height).toBeCloseTo(800 / 1200);
+    expect(view.left).toBeCloseTo((1 - 1000 / 1800) / 2);
+    expect(view.top).toBeCloseTo((1 - 800 / 1200) / 2);
+  });
+
+  it("reaches the picture's far edges at the end of the pan", () => {
+    const view = visibleFractions({ scale: 3, x: -400, y: -200 }, FIT, BOX);
+    expect(view.left + view.width).toBeCloseTo(1);
+    expect(view.top + view.height).toBeCloseTo(1);
+  });
+});
+
+/** A 1000x800 picture box with a 600x400 picture resting at its centre. */
 const CENTRED: ViewerLayout = {
-  stage: { width: 1000, height: 800 },
+  box: { width: 1000, height: 800 },
   rest: { x: 0, y: 0 },
   fit: { width: 600, height: 400 },
 };
@@ -88,13 +113,13 @@ describe("maxScale", () => {
 });
 
 describe("panBounds and clampView", () => {
-  it("does not pan a picture that fits inside the stage", () => {
+  it("does not pan a picture that fits inside the box", () => {
     expect(panBounds(CENTRED, 1)).toEqual({ x: [0, 0], y: [0, 0] });
     expect(clampView(CENTRED, { scale: 1, x: 50, y: -30 })).toEqual({ scale: 1, x: 0, y: 0 });
   });
 
   it("stops the pan at the picture's edges", () => {
-    // 3x: 1800 x 1200 on a 1000 x 800 stage leaves 400 and 200 of slack on each side.
+    // 3x: 1800 x 1200 on a 1000 x 800 box leaves 400 and 200 of slack on each side.
     expect(panBounds(CENTRED, 3)).toEqual({ x: [-400, 400], y: [-200, 200] });
     expect(clampView(CENTRED, { scale: 3, x: 900, y: -900 })).toEqual({
       scale: 3,
@@ -103,16 +128,26 @@ describe("panBounds and clampView", () => {
     });
   });
 
-  it("keeps the resting position reachable while a picture only just passes the stage", () => {
-    const offset: ViewerLayout = {
-      ...CENTRED,
-      rest: { x: 0, y: -60 },
-      fit: { width: 600, height: 700 },
+  it("measures against the visible box, so every edge can reach the box edge", () => {
+    // The box is 1000 x 600 and sits lower than the stage's centre: the range does not depend on
+    // where it sits, only on how far the picture passes the box.
+    const lowBox: ViewerLayout = {
+      box: { width: 1000, height: 600 },
+      rest: { x: 0, y: 70 },
+      fit: { width: 800, height: 500 },
     };
-    // 1.2x makes the height 840: 20px of slack each side, with the picture resting 60px high.
-    const bounds = panBounds(offset, 1.2);
-    expect(bounds.y[0]).toBeLessThanOrEqual(0);
-    expect(bounds.y[1]).toBeGreaterThanOrEqual(0);
+    // 2x: 1600 x 1000 over a 1000 x 600 box leaves 300 and 200 of slack on each side.
+    expect(panBounds(lowBox, 2)).toEqual({ x: [-300, 300], y: [-200, 200] });
+  });
+
+  it("pans only along the axis the picture passes the box on", () => {
+    const narrow: ViewerLayout = {
+      box: { width: 1000, height: 600 },
+      rest: { x: 0, y: 0 },
+      fit: { width: 300, height: 500 },
+    };
+    // 1.5x: 450 wide still sits inside the box, 750 tall passes it by 75 each side.
+    expect(panBounds(narrow, 1.5)).toEqual({ x: [0, 0], y: [-75, 75] });
   });
 });
 

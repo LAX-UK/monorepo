@@ -56,6 +56,8 @@ export type ZoomPanOptions = {
   /** Changes with the picture on show; the view starts fitted again. */
   resetKey: string | number;
   onZoomedChange: (zoomed: boolean) => void;
+  /** Called with every change of the view, outside React, for a map that follows it. */
+  onViewChange?: (view: ViewState, box: Size) => void;
   onSwipe: (action: SwipeAction) => void;
   /** One tap that was not the first of a double-tap (touch and pen only). */
   onSingleTap: (tap: { onPicture: boolean }) => void;
@@ -147,7 +149,7 @@ export function useZoomPan(options: ZoomPanOptions): ZoomPanBinding {
     const s = stageEl.getBoundingClientRect();
     const b = boxEl.getBoundingClientRect();
     return {
-      stage: { width: s.width, height: s.height },
+      box: { width: b.width, height: b.height },
       rest: {
         x: b.left + b.width / 2 - (s.left + s.width / 2),
         y: b.top + b.height / 2 - (s.top + s.height / 2),
@@ -167,6 +169,10 @@ export function useZoomPan(options: ZoomPanOptions): ZoomPanBinding {
     if (zoomed !== zoomedRef.current) {
       zoomedRef.current = zoomed;
       opts.current.onZoomedChange(zoomed);
+    }
+    const boxEl = box.current;
+    if (boxEl && opts.current.onViewChange) {
+      opts.current.onViewChange(next, { width: boxEl.clientWidth, height: boxEl.clientHeight });
     }
   }, []);
 
@@ -210,8 +216,8 @@ export function useZoomPan(options: ZoomPanOptions): ZoomPanBinding {
           panBy(
             layout,
             view.current,
-            -x * ARROW_PAN_FRACTION * layout.stage.width,
-            -y * ARROW_PAN_FRACTION * layout.stage.height,
+            -x * ARROW_PAN_FRACTION * layout.box.width,
+            -y * ARROW_PAN_FRACTION * layout.box.height,
           ),
           true,
         );
@@ -228,6 +234,26 @@ export function useZoomPan(options: ZoomPanOptions): ZoomPanBinding {
     const layout = readLayout();
     apply(layout ? clampView(layout, view.current) : FIT_VIEW, false);
   }, [fitKey, apply, readLayout]);
+
+  // A cap that falls below the scale on show (the original turned out smaller than the allowance)
+  // brings the picture back to it, about the centre, rather than leaving it past its pixels.
+  useEffect(() => {
+    const layout = readLayout();
+    if (!layout || view.current.scale <= options.cap) return;
+    apply(
+      zoomAt(
+        layout,
+        view.current,
+        options.cap,
+        { x: layout.rest.x, y: layout.rest.y },
+        {
+          min: 1,
+          max: options.cap,
+        },
+      ),
+      true,
+    );
+  }, [options.cap, apply, readLayout]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new picture is a new key.
   useEffect(() => {
@@ -361,8 +387,14 @@ export function useZoomPan(options: ZoomPanOptions): ZoomPanBinding {
     if (view.current.scale < 1) apply(FIT_VIEW, true);
     else if (layout) apply(clampView(layout, view.current), false);
     const [remaining] = [...pointers.current.values()];
-    if (remaining) beginDrag({ x: remaining.x, y: remaining.y }, remaining.type, true);
-    else gesture.current = null;
+    // A finger left over after a pinch carries on panning a zoomed picture. When the pinch ended
+    // fitted (it sprang back from below fit, or came back to it), that finger does nothing more,
+    // so it cannot swipe to another picture by accident.
+    if (remaining && isZoomed(view.current.scale)) {
+      beginDrag({ x: remaining.x, y: remaining.y }, remaining.type, true);
+    } else {
+      gesture.current = null;
+    }
   };
 
   const handleTap = (event: ReactPointerEvent<HTMLElement>) => {

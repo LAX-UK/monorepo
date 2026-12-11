@@ -24,6 +24,13 @@ export type SlideDefinition<S extends ViewerSlide> = {
   zoomable: boolean;
   /** The picture's own shape when the slide already knows it. */
   naturalSize: (slide: S) => Size | null;
+  /**
+   * True when a larger file replaces the picture once zoomed. Its width is not known until it
+   * loads, so until then the slide's own size says nothing about how far it zooms.
+   */
+  hasLargerOriginal: (slide: S) => boolean;
+  /** The picture the zoom map shows, or null when the slide has none (it does not zoom). */
+  previewSrc: (slide: S) => string | null;
   Content: ComponentType<SlideContentProps<S>>;
   Thumb: ComponentType<SlideThumbProps<S>>;
 };

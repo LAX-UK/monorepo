@@ -4,33 +4,58 @@ import { useCallback, useMemo, useState } from "react";
 import type { ArtworkViewerProps } from "./artwork-viewer.js";
 import { preloadArtworkViewer } from "./preload.js";
 import { openWithMorph } from "./viewer-morph.js";
+import { whenViewerMounted } from "./viewer-presence.js";
 
-type ViewerState = { open: boolean; index: number; from: HTMLElement | null };
+type ViewerState = {
+  open: boolean;
+  index: number;
+  from: HTMLElement | null;
+  opener: HTMLElement | null;
+};
 
 export type ArtworkViewerBinding = {
-  /** Opens at picture `at`, growing from `from` (the page picture pressed) when it can. */
-  open: (at: number, from?: HTMLElement | null) => void;
+  /**
+   * Opens at picture `at`, growing from `from` (the page picture pressed) when it can. Focus
+   * returns to `returnFocusTo` on close, which is the page's own control (the button around the
+   * picture); left out, it is whatever had focus when this was called.
+   */
+  open: (at: number, from?: HTMLElement | null, returnFocusTo?: HTMLElement | null) => void;
   /** Spread onto the viewer, with the page's `slides`, `caption` and `label`. */
   viewerProps: Pick<
     ArtworkViewerProps,
-    "open" | "index" | "onIndexChange" | "onOpenChange" | "morphFrom"
+    "open" | "index" | "onIndexChange" | "onOpenChange" | "morphFrom" | "returnFocusTo"
   >;
 };
 
 /**
  * The page's side of the viewer: which picture is open, and the call that opens it. It holds
  * only state and the morph, so it is safe in a page's own code; the viewer itself stays in its
- * lazy chunk. `open` waits for that chunk (usually already there, from `preloadArtworkViewer`)
- * so the morph starts with the viewer ready to draw.
+ * lazy chunk. `open` loads that chunk if it is not already there (`preloadArtworkViewer` on hover,
+ * focus or touch does it ahead of time) and waits for the viewer to be on the page, so the morph
+ * starts with the viewer ready to draw.
  */
 export function useArtworkViewer(): ArtworkViewerBinding {
-  const [state, setState] = useState<ViewerState>({ open: false, index: 0, from: null });
+  const [state, setState] = useState<ViewerState>({
+    open: false,
+    index: 0,
+    from: null,
+    opener: null,
+  });
 
-  const open = useCallback((at: number, from?: HTMLElement | null) => {
-    void preloadArtworkViewer().then(() => {
-      openWithMorph(from, () => setState({ open: true, index: at, from: from ?? null }));
-    });
-  }, []);
+  const open = useCallback(
+    (at: number, from?: HTMLElement | null, returnFocusTo?: HTMLElement | null) => {
+      const active = document.activeElement;
+      const opener = returnFocusTo ?? (active instanceof HTMLElement ? active : null);
+      void preloadArtworkViewer()
+        .then(() => whenViewerMounted())
+        .then(() => {
+          openWithMorph(from, () =>
+            setState({ open: true, index: at, from: from ?? null, opener }),
+          );
+        });
+    },
+    [],
+  );
 
   const onIndexChange = useCallback(
     (index: number) => setState((prev) => ({ ...prev, index })),
@@ -48,6 +73,7 @@ export function useArtworkViewer(): ArtworkViewerBinding {
       onIndexChange,
       onOpenChange,
       morphFrom: state.from,
+      returnFocusTo: state.opener,
     }),
     [state, onIndexChange, onOpenChange],
   );

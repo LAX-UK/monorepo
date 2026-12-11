@@ -219,29 +219,3 @@ html.dark .lax-logo-ink {
 html.dark [data-header-tone="on-dark"] .lax-logo {
   color: var(--color-hero-foreground);
 }
-
-/*
- * Artwork viewer: the next or previous picture slides in from the side it came from. It runs on
- * the enter token, which is 0ms under reduced motion, so there it simply appears.
- */
-@keyframes viewer-enter-next {
-  from {
-    opacity: 0;
-    transform: translate3d(32px, 0, 0);
-  }
-}
-
-@keyframes viewer-enter-previous {
-  from {
-    opacity: 0;
-    transform: translate3d(-32px, 0, 0);
-  }
-}
-
-[data-viewer-enter="next"] {
-  animation: viewer-enter-next var(--lax-motion-enter) var(--lax-ease-out) both;
-}
-
-[data-viewer-enter="previous"] {
-  animation: viewer-enter-previous var(--lax-motion-enter) var(--lax-ease-out) both;
-}

@@ -2,7 +2,17 @@
 
 import { Button, DialogClose } from "@auction/ui/lax";
 import { cn } from "@auction/ui/lib/utils";
-import { ChevronLeft, ChevronRight, Frame, Minimize2, X, ZoomIn } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Frame,
+  Maximize,
+  Minimize,
+  Minimize2,
+  X,
+  ZoomIn,
+} from "lucide-react";
+import type { FullscreenBinding } from "./use-fullscreen.js";
 import { ViewerCaption } from "./viewer-caption.js";
 import { VIEWER_COPY, countLabel } from "./viewer-copy.js";
 import type { ZoomCapability } from "./viewer-stage.js";
@@ -20,6 +30,8 @@ export type ViewerChromeProps = {
   onWall: boolean;
   /** Phones hide the chrome with a tap while zoomed; it never hides by itself. */
   hidden: boolean;
+  /** Desktop only, and only where the browser allows it; null leaves the button out. */
+  fullscreen: FullscreenBinding | null;
   onZoomToggle: () => void;
   onWallToggle: () => void;
   onPrevious: () => void;
@@ -32,7 +44,7 @@ const ROUND = "rounded-full";
 type ActionsProps = Pick<
   ViewerChromeProps,
   "zoomed" | "zoomCapability" | "hasWall" | "onWall" | "onZoomToggle" | "onWallToggle"
-> & { className?: string };
+> & { className?: string; fullscreen?: FullscreenBinding | null };
 
 /**
  * Zoom and "See it on a wall", in tab order (Zoom, then the wall pill) and laid out the other way
@@ -47,6 +59,7 @@ function ViewerActions({
   onZoomToggle,
   onWallToggle,
   className,
+  fullscreen,
 }: ActionsProps) {
   const fullSize = zoomCapability === "full-size";
   return (
@@ -75,6 +88,17 @@ function ViewerActions({
           {onWall ? VIEWER_COPY.backToPicture : VIEWER_COPY.wall}
         </Button>
       ) : null}
+      {fullscreen ? (
+        <Button
+          variant="secondary"
+          size="icon-lg"
+          className={ROUND}
+          aria-label={fullscreen.active ? VIEWER_COPY.exitFullScreen : VIEWER_COPY.fullScreen}
+          onClick={fullscreen.toggle}
+        >
+          {fullscreen.active ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -93,6 +117,7 @@ export function ViewerChrome({
   hasWall,
   onWall,
   hidden,
+  fullscreen,
   onZoomToggle,
   onWallToggle,
   onPrevious,
@@ -127,7 +152,9 @@ export function ViewerChrome({
               <X aria-hidden />
             </Button>
           </DialogClose>
-          {hasActions ? <ViewerActions {...actions} className="max-md:hidden" /> : null}
+          {hasActions || fullscreen ? (
+            <ViewerActions {...actions} fullscreen={fullscreen} className="max-md:hidden" />
+          ) : null}
         </div>
       </div>
 

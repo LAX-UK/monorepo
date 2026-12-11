@@ -5,6 +5,8 @@ export const VIEWER_COPY = {
   close: "Close",
   zoomIn: "Zoom in",
   fitToScreen: "Fit to screen",
+  fullScreen: "Full screen",
+  exitFullScreen: "Exit full screen",
   previous: "Previous image",
   next: "Next image",
   wall: "See it on a wall",
@@ -34,7 +36,7 @@ export function imageOf(index: number, count: number): string {
 /** The strip's button name; a wall slide says what it is. */
 export function stripButtonName(slide: ViewerSlide, index: number, count: number): string {
   const base = imageOf(index, count);
-  return slide.kind === "wall" ? `${base} · On a wall` : base;
+  return slide.kind === "wall" ? `${base}, on a wall` : base;
 }
 
 function sentence(text: string): string {
