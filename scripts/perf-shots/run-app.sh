@@ -12,7 +12,17 @@ mkdir -p "$LOGS" "$ROOT/shots"
 BEFORE_SHA="$(git rev-parse HEAD)"
 CONFIG="apps/$APP/next.config.ts"
 
-kill_port() { lsof -ti "tcp:$1" 2>/dev/null | xargs -r kill 2>/dev/null || true; }
+# Process ids listening on a port (ss ships with the runner; lsof may not).
+port_pids() { ss -ltnpH "sport = :$1" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u; }
+# Stops whatever listens on the port and waits until it is really free; a server left behind would
+# answer the next run with the wrong build.
+kill_port() {
+  port_pids "$1" | xargs -r kill 2>/dev/null || true
+  for _ in $(seq 1 10); do [ -z "$(port_pids "$1")" ] && return 0; sleep 1; done
+  port_pids "$1" | xargs -r kill -9 2>/dev/null || true
+  for _ in $(seq 1 10); do [ -z "$(port_pids "$1")" ] && return 0; sleep 1; done
+  echo "::error::port $1 is still in use"; exit 1
+}
 wait_for() { npx --yes wait-on "$@" --timeout 180000; }
 
 # ---- per-app environment, taken from the repository's own browser gates ----
@@ -173,6 +183,8 @@ case "$APP" in
 esac
 
 start_app() {
+  [ -n "$(port_pids "$PORT_APP")" ] && { echo "::error::port $PORT_APP busy before start"; exit 1; }
+  echo "serving $1 with build id $(cat "apps/$APP/.next/BUILD_ID")"
   case "$APP" in
     shop-admin)
       SHOP_API_BASE_URL=http://localhost:3012 \
@@ -210,7 +222,8 @@ shoot() { # label side
   (cd "apps/$APP" && PERF_LABEL="$1" pnpm exec playwright test -c ../../scripts/perf-shots/playwright.config.ts) \
     2>&1 | tee "$LOGS/shoot-$1.log" || RC=1
   kill_port "$PORT_APP"
-  sleep 2
+  grep -q EADDRINUSE "$LOGS/app-$1.log" && { echo "::error::$1 hit a busy port"; RC=1; }
+  return 0
 }
 RC=0
 shoot before1 before
