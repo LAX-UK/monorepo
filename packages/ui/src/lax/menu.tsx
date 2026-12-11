@@ -56,13 +56,20 @@ export function MenuContent({
   );
 }
 
-const itemClass = [
+export const itemClass = [
   "min-h-lax-control-sm gap-2 rounded-lax-control px-2 py-1.5 font-lax text-lax-ui text-lax-fg",
   "in-data-[lax-density=client]:min-h-lax-control-md in-data-[lax-density=client]:gap-x-3 in-data-[lax-density=client]:px-3",
   "focus:bg-lax-hover data-[highlighted]:bg-lax-hover",
   "data-[disabled]:text-lax-disabled-fg data-[disabled]:opacity-100",
   "[&>svg]:size-4 [&>svg]:text-lax-muted",
 ].join(" ");
+
+/**
+ * Items with a check or dot keep a 32px start inset at both densities. The client density sets its
+ * own horizontal padding under a variant, which outranks a plain `pl-8`, so the inset is repeated
+ * under the same variant (and after it, so it wins over `px-3`).
+ */
+export const indicatorItemClass = "pl-8 in-data-[lax-density=client]:pl-8";
 
 export function MenuItem({
   className,
@@ -121,7 +128,7 @@ export function MenuCheckboxItem({
 }: React.ComponentPropsWithoutRef<typeof DropdownMenuCheckboxItem>) {
   return (
     <DropdownMenuCheckboxItem
-      className={cn(itemClass, "pl-8 [&>span>span>svg]:size-4", className)}
+      className={cn(itemClass, indicatorItemClass, "[&>span>span>svg]:size-4", className)}
       {...props}
     />
   );
@@ -138,7 +145,8 @@ export function MenuRadioItem({
     <DropdownMenuRadioItem
       className={cn(
         itemClass,
-        "pl-8 [&>span>span>svg]:size-2 [&>span>span>svg]:fill-current",
+        indicatorItemClass,
+        "[&>span>span>svg]:size-2 [&>span>span>svg]:fill-current",
         className,
       )}
       {...props}
