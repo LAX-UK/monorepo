@@ -17,7 +17,11 @@ export type EmptyStateProps = {
    * title already says it all ("No documents are listed for this work yet").
    */
   description?: React.ReactNode;
-  /** One action when the person has one: the primary first, then at most one more. */
+  /**
+   * Your own buttons: the primary first, then at most one more. For a state with one action, use
+   * `EmptyStateWithAction` (`@auction/ui/lax/empty-state-action`): the kit draws it, primary when the
+   * state is the page and secondary when the page's header already holds the primary action.
+   */
   actions?: React.ReactNode;
   /** A control that belongs to the state itself, such as a search field, between the sentence and the actions. */
   control?: React.ReactNode;

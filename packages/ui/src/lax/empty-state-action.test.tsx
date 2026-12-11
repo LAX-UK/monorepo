@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { EmptyState } from "./empty-state-action.js";
+import { EmptyStateWithAction as EmptyState } from "./empty-state-action.js";
 
 describe("EmptyState action", () => {
   const base = { illustration: "parcel", title: "Your basket is empty" } as const;

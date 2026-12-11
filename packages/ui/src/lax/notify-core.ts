@@ -44,12 +44,15 @@ export type NotifyRunner = {
 
 /**
  * The options Sonner is given for one toast. The kit durations apply: 5s, or 10s when the toast
- * carries a button, so there is time to reach it. A passed `duration` wins.
+ * carries a button, so there is time to reach it. A passed `duration` wins. A `persistent` toast
+ * (a failure) has no duration and always shows its close control: it stays until it is closed.
  */
-export function notifyOptions(opts: NotifyOptions | undefined) {
+export function notifyOptions(opts: NotifyOptions | undefined, { persistent = false } = {}) {
   const hasButton = opts?.action !== undefined || opts?.cancel !== undefined;
+  const timed = hasButton ? UNDO_TOAST_DURATION_MS : TOAST_DURATION_MS;
   return {
-    duration: opts?.duration ?? (hasButton ? UNDO_TOAST_DURATION_MS : TOAST_DURATION_MS),
+    duration: opts?.duration ?? (persistent ? Number.POSITIVE_INFINITY : timed),
+    ...(persistent ? { closeButton: true } : {}),
     ...(opts?.description !== undefined ? { description: opts.description } : {}),
     ...(opts?.id !== undefined ? { id: opts.id } : {}),
     ...(opts?.action !== undefined ? { action: opts.action } : {}),
@@ -66,7 +69,8 @@ export function notifyOptions(opts: NotifyOptions | undefined) {
  * toast. A toast with a button carries one: "Undo" for a reversible change, "Try again" for a
  * failure that can be retried.
  *
- * Nothing returns an id: the library may not be loaded yet. Pass `id` to refer to a toast later.
+ * A failure (`error`) stays until the person closes it, with or without a button; every other
+ * toast times out. Nothing returns an id: the library may not be loaded yet. Pass `id` to refer to a toast later.
  */
 export function createNotify({ run, runIfRaised }: NotifyRunner) {
   return {
@@ -91,7 +95,7 @@ export function createNotify({ run, runIfRaised }: NotifyRunner) {
 
     error(title: string, opts?: NotifyOptions): void {
       run((toast) => {
-        toast.error(title, notifyOptions(opts));
+        toast.error(title, notifyOptions(opts, { persistent: true }));
       });
     },
 
@@ -109,7 +113,7 @@ export function createNotify({ run, runIfRaised }: NotifyRunner) {
     },
 
     /** A long-running action. Resolve it with `success` or `error` using the same `id`. */
-    loading(title: string, opts?: NotifyOptions): void {
+    loading(title: string, opts?: Pick<NotifyOptions, "description" | "id">): void {
       run((toast) => {
         toast.loading(title, {
           ...(opts?.description !== undefined ? { description: opts.description } : {}),

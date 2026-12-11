@@ -96,7 +96,7 @@ export { Checkbox } from "./checkbox.js";
 export type { CheckboxProps } from "./checkbox.js";
 export { Switch } from "./switch.js";
 export type { SwitchProps } from "./switch.js";
-// A Notice with a close button is `Notice` from "@auction/ui/lax/notice-dismissible", for the same reason.
+// A notice with a close button is `DismissibleNotice` from "@auction/ui/lax/dismissible-notice", for the same reason.
 export { Notice } from "./notice.js";
 export type { NoticeTone } from "./notice.js";
 export { Toaster } from "./toaster.js";
@@ -172,7 +172,7 @@ export type { FileAttachmentProps } from "./file-attachment.js";
 export { FilePickerButton } from "./file-picker-button.js";
 export type { FilePickerButtonProps } from "./file-picker-button.js";
 export type { EmptyStateProps } from "./empty-state.js";
-// An empty state with the one-action rule is `EmptyState` from "@auction/ui/lax/empty-state-action".
+// An empty state with the one-action rule is `EmptyStateWithAction` from "@auction/ui/lax/empty-state-action".
 export type { EmptyStateAction, EmptyStateContext } from "./empty-state-action.js";
 export {
   FilterButton,

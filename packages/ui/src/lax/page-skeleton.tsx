@@ -140,8 +140,8 @@ const LAYOUT: Record<PageSkeletonVariant, (props: { toolbar: boolean }) => React
 
 /**
  * What a page looks like while it loads, at the size of what will replace it so nothing moves.
- * It is one busy status named by `label`; the placeholders inside are hidden from assistive
- * technology and pulse as `Skeleton` does.
+ * It is one busy status that reads `label`; the placeholders are hidden from assistive technology
+ * and pulse as `Skeleton` does.
  */
 export function PageSkeleton({
   variant = "grid",
@@ -150,13 +150,10 @@ export function PageSkeleton({
   className,
 }: PageSkeletonProps) {
   return (
-    <output
-      aria-busy="true"
-      aria-label={label}
-      data-variant={variant}
-      className={cn("block", className)}
-    >
-      {LAYOUT[variant]({ toolbar })}
-    </output>
+    // biome-ignore lint/a11y/useSemanticElements: <output> holds phrasing content only, and the layout is block content
+    <div role="status" aria-busy="true" data-variant={variant} className={className}>
+      <span className="sr-only">{label}</span>
+      <div aria-hidden>{LAYOUT[variant]({ toolbar })}</div>
+    </div>
   );
 }

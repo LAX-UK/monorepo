@@ -615,9 +615,9 @@
       "types": "./dist/lax/empty-state-action.d.ts",
       "default": "./dist/lax/empty-state-action.js"
     },
-    "./lax/notice-dismissible": {
-      "types": "./dist/lax/notice-dismissible.d.ts",
-      "default": "./dist/lax/notice-dismissible.js"
+    "./lax/dismissible-notice": {
+      "types": "./dist/lax/dismissible-notice.d.ts",
+      "default": "./dist/lax/dismissible-notice.js"
     },
     "./lax/notify": {
       "types": "./dist/lax/notify.d.ts",

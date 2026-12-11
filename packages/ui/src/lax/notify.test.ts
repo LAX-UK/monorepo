@@ -61,7 +61,8 @@ describe("createNotify", () => {
       duration: TOAST_DURATION_MS,
     });
     expect(toast.error).toHaveBeenCalledWith("Couldn't save the lot", {
-      duration: TOAST_DURATION_MS,
+      duration: Number.POSITIVE_INFINITY,
+      closeButton: true,
       description: "Check your connection",
     });
     expect(toast.info).toHaveBeenCalledWith("Bid placed on lot 4", {
@@ -70,13 +71,41 @@ describe("createNotify", () => {
     });
   });
 
-  it("forwards an action on every kind, so an Undo is never dropped", () => {
+  it("keeps a failure on screen until it is closed, with a close control", () => {
+    const { toast, notify } = harness();
+    notify.error("Couldn't save the lot");
+    expect(toast.error).toHaveBeenCalledWith("Couldn't save the lot", {
+      duration: Number.POSITIVE_INFINITY,
+      closeButton: true,
+    });
+  });
+
+  it("keeps a failure with a button on screen too, and forwards the button", () => {
     const { toast, notify } = harness();
     const onClick = vi.fn();
     notify.error("Couldn't archive the lot", { action: { label: "Try again", onClick } });
     expect(toast.error).toHaveBeenCalledWith("Couldn't archive the lot", {
-      duration: UNDO_TOAST_DURATION_MS,
+      duration: Number.POSITIVE_INFINITY,
+      closeButton: true,
       action: { label: "Try again", onClick },
+    });
+  });
+
+  it("lets a caller time a failure out, and never makes other kinds persistent", () => {
+    const { toast, notify } = harness();
+    notify.error("Couldn't save", { duration: 3000 });
+    expect(toast.error.mock.calls[0]?.[1].duration).toBe(3000);
+    notify.warning("Lot 12 closes soon");
+    expect(toast.warning.mock.calls[0]?.[1]).toEqual({ duration: TOAST_DURATION_MS });
+  });
+
+  it("forwards an action on a success, so an Undo is never dropped", () => {
+    const { toast, notify } = harness();
+    const onClick = vi.fn();
+    notify.success("Lot 4 archived", { action: { label: "Undo", onClick } });
+    expect(toast.success).toHaveBeenCalledWith("Lot 4 archived", {
+      duration: UNDO_TOAST_DURATION_MS,
+      action: { label: "Undo", onClick },
     });
   });
 

@@ -48,7 +48,7 @@ function ActionButton({
   );
 }
 
-export type EmptyStateProps = BaseProps & {
+export type EmptyStateWithActionProps = BaseProps & {
   /**
    * The state's one action. The kit draws it: primary when the state is the page, secondary when
    * the page already has a primary action (`context`). Use this for every state with one action.
@@ -59,14 +59,19 @@ export type EmptyStateProps = BaseProps & {
 };
 
 /**
- * The empty state with the one-action rule: everything `EmptyState` does (see
+ * `EmptyState` with the one-action rule: everything `EmptyState` does (see
  * `@auction/ui/lax/empty-state`), plus `action` drawn by the kit. Import it from
  * `@auction/ui/lax/empty-state-action`. `actions` (your own buttons) still works and is shown after
  * `action`. The `EmptyState` in `@auction/ui/lax/empty-state` and the barrel is the same layout
  * without the action code, for the route error state and pages where every byte of start-up
  * script counts (lax bid home).
  */
-export function EmptyState({ action, context = "page", actions, ...frame }: EmptyStateProps) {
+export function EmptyStateWithAction({
+  action,
+  context = "page",
+  actions,
+  ...frame
+}: EmptyStateWithActionProps) {
   return (
     <BaseEmptyState
       {...frame}

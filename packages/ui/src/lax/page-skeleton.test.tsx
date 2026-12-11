@@ -19,7 +19,8 @@ describe("Skeleton", () => {
 describe("PageSkeleton", () => {
   it.each(VARIANTS)("draws the %s page as one named busy status", (variant) => {
     const { container } = render(<PageSkeleton variant={variant} label="Loading artworks" />);
-    const status = screen.getByRole("status", { name: "Loading artworks" });
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Loading artworks");
     expect(status).toHaveAttribute("aria-busy", "true");
     expect(status).toHaveAttribute("data-variant", variant);
     const placeholders = container.querySelectorAll(".lax-skeleton");
@@ -31,7 +32,9 @@ describe("PageSkeleton", () => {
 
   it("is a grid and says only Loading by default", () => {
     render(<PageSkeleton />);
-    expect(screen.getByRole("status", { name: "Loading" })).toHaveAttribute("data-variant", "grid");
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent(/^Loading$/);
+    expect(status).toHaveAttribute("data-variant", "grid");
   });
 
   it("draws the toolbar only when asked", () => {
@@ -45,6 +48,16 @@ describe("PageSkeleton", () => {
   it("paints a grid card's picture on the paper mat", () => {
     const { container } = render(<PageSkeleton variant="grid" />);
     expect(container.querySelectorAll(".bg-lax-paper")).toHaveLength(6);
+  });
+
+  it("holds the layout in an aria-hidden sibling of the announced label", () => {
+    const { container } = render(<PageSkeleton label="Loading lots" />);
+    const status = screen.getByRole("status");
+    expect(status.querySelector("output")).toBeNull();
+    const [label, layout] = Array.from(status.children);
+    expect(label).toHaveClass("sr-only");
+    expect(layout).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelectorAll(".lax-skeleton").length).toBeGreaterThan(0);
   });
 
   it("takes a class for the host's width and spacing", () => {
