@@ -59,12 +59,13 @@ export function DenseDialog({
         <Scrim />
         <DialogPrimitive.Content
           {...layer}
+          data-lenis-prevent
           data-lax-motion="dialog"
           data-placement="center"
           onCloseAutoFocus={returnFocus}
           {...openAutoFocusProps(initialFocusRef)}
           className={cn(
-            "fixed top-1/2 left-1/2 z-[var(--z-overlay,60)] flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden",
+            "fixed top-1/2 left-1/2 z-[var(--z-overlay,60)] flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden",
             "rounded-lax-card border border-lax-line bg-lax-raised text-lax-fg shadow-lax-lg outline-none",
             DENSE_WIDTH[size],
           )}
@@ -82,13 +83,8 @@ export function DenseDialog({
             )}
           </div>
           {children ? (
-            <div
-              // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region has to take focus to scroll by keyboard.
-              tabIndex={0}
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus"
-            >
-              {children}
-            </div>
+            // Not a tab stop, as in the staff dialog: focus opens on the first field, not on the body.
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">{children}</div>
           ) : null}
           {footer ? (
             <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-lax-line bg-lax-sunken px-5 py-3 sm:flex-row sm:justify-end">

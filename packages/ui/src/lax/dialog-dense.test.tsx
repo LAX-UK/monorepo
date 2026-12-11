@@ -112,6 +112,15 @@ describe("Dialog dense sizes", () => {
     await waitFor(() => expect(opener).toHaveFocus());
   });
 
+  it("opens on the first field, not on the body, when no element is named", async () => {
+    render(
+      <Dialog open onOpenChange={() => {}} title="Why refund?" size="dense-md">
+        <input aria-label="Reason" />
+      </Dialog>,
+    );
+    await waitFor(() => expect(screen.getByLabelText("Reason")).toHaveFocus());
+  });
+
   it("marks its layer for the kit's motion and density", () => {
     render(<Dialog open onOpenChange={() => {}} title="Rename" size="dense-sm" />);
     const dialog = screen.getByRole("dialog");

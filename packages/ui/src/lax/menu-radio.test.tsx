@@ -78,6 +78,40 @@ describe("Menu radio items", () => {
     },
   );
 
+  it("keeps the dot in the start inset and the icon beside the label, at both densities", async () => {
+    for (const density of ["staff", "client"] as const) {
+      const { unmount } = render(
+        <div data-lax-density={density}>
+          <LaxDensityProvider density={density}>
+            <Menu defaultOpen>
+              <MenuTrigger>Account</MenuTrigger>
+              <MenuContent>
+                <MenuRadioGroup aria-label="Theme" value="dark">
+                  <MenuRadioItem value="light">
+                    <svg data-icon="light" aria-hidden />
+                    Light
+                  </MenuRadioItem>
+                  <MenuRadioItem value="dark">
+                    <svg data-icon="dark" aria-hidden />
+                    Dark
+                  </MenuRadioItem>
+                </MenuRadioGroup>
+              </MenuContent>
+            </Menu>
+          </LaxDensityProvider>
+        </div>,
+      );
+      const dark = await screen.findByRole("menuitemradio", { name: "Dark" });
+      // The icon is a direct child (sized and muted by the item); the dot is nested in the indicator.
+      expect(dark.querySelector(":scope > svg[data-icon]")).not.toBeNull();
+      expect(dark.querySelector(":scope > span > span > svg")).not.toBeNull();
+      const light = screen.getByRole("menuitemradio", { name: "Light" });
+      expect(light.querySelector(":scope > span > span > svg")).toBeNull();
+      expect(dark.className.split(/\s+/)).toContain("pl-8!");
+      unmount();
+    }
+  });
+
   it("is a labelled group, and the arrow keys walk the choices", async () => {
     render(<ThemeMenu />);
     openMenu();
