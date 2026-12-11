@@ -434,13 +434,14 @@ export function useZoomPan(options: ZoomPanOptions): ZoomPanBinding {
     apply(isZoomed(view.current.scale) ? view.current : FIT_VIEW, true);
   };
 
-  const onClick = () => {
+  const onClick = (event: ReactMouseEvent<HTMLElement>) => {
     if (swallowClick.current) {
       swallowClick.current = false;
       return;
     }
     if (lastPointerType.current !== "mouse") return;
-    if (isZoomed(view.current.scale) || pressedOnContent.current) return;
+    if (isZoomed(view.current.scale) || pressedOnContent.current || fromTarget(event, NOT_EMPTY))
+      return;
     opts.current.onEmptyClick();
   };
 
