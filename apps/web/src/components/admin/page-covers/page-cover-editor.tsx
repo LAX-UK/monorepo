@@ -12,6 +12,7 @@ import {
   lotIdFromEntry,
   validateDraft,
 } from "@/lib/admin/page-covers/page-cover-form";
+import { LOOK_NAME } from "@/lib/admin/page-covers/page-cover-pages";
 import type { CreditLotFound } from "@/lib/admin/page-covers/page-covers.actions";
 import { useCreditLotCheck } from "@/lib/admin/page-covers/use-credit-lot-check";
 import { PAGE_COVER_PHOTO_MIN_WIDTH, pageCoverPictureIssue } from "@auction/domain";
@@ -30,13 +31,14 @@ import {
 import { PAGE_COVER_ALT_MAX_LENGTH, type PageCoverLook } from "@auction/types";
 import { useReadOnlyView } from "@auction/ui/lax/field";
 import { Check } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type Dispatch, type ReactNode, type SetStateAction, useId, useState } from "react";
 
 type Props = {
   /** The page's name, for the picture's accessible name. */
   pageLabel: string;
   draft: PageCoverDraft;
-  onChange: (draft: PageCoverDraft) => void;
+  /** Like a state setter, so a change that lands after a wait builds on the draft as it is then. */
+  onChange: Dispatch<SetStateAction<PageCoverDraft>>;
   /** Errors the server gave back for fields the form could not check itself. */
   serverErrors: PageCoverErrors;
   /** Errors from the last attempt to save, shown inline and in the summary. */
@@ -47,15 +49,13 @@ type Props = {
   onSubmit: () => void;
 };
 
-const LOOKS: readonly { value: PageCoverLook; label: string; description: string }[] = [
+const LOOKS: readonly { value: PageCoverLook; description: string }[] = [
   {
     value: "photo",
-    label: "Photo cover",
     description: "The picture fills the band, cropped around its focal point.",
   },
   {
     value: "object",
-    label: "Object cover",
     description: "The whole picture beside the title, never cropped. Suits a single object.",
   },
 ];
@@ -103,9 +103,9 @@ export function PageCoverEditor({
   };
   const [measuring, setMeasuring] = useState(false);
 
-  // A read-only view only shows what is saved; it does not ask the server about the lot.
+  // A read-only view still names the lot the cover credits, so it never shows a bare ID.
   const readOnlyView = useReadOnlyView();
-  const creditLot = useCreditLotCheck(draft.creditLotId, !disabled && !readOnlyView);
+  const creditLot = useCreditLotCheck(draft.creditLotId, !disabled);
   const checked = attempted ? validateDraft(draft) : {};
   const summarised: PageCoverErrors = { ...serverErrors, ...checked };
   // A lot the check refuses is told on the field as soon as it is entered; the summary is for a save.
@@ -116,22 +116,38 @@ export function PageCoverEditor({
   const summary = (Object.keys(summarised) as PageCoverField[]).flatMap((field) =>
     summarised[field] ? [{ fieldId: fieldIds[field], message: summarised[field] as string }] : [],
   );
+  const creditLotStatus =
+    creditLot.state === "checking" ? (
+      <CreditLotStatus>Checking the lot…</CreditLotStatus>
+    ) : creditLot.state === "found" ? (
+      <CreditLotStatus found>{creditLotLabel(creditLot.lot)}</CreditLotStatus>
+    ) : null;
+  const creditLotNote =
+    readOnlyView && !creditLotStatus ? undefined : (
+      <>
+        {readOnlyView
+          ? null
+          : "If the picture is a sold lot, paste its ID or its admin address. The cover then credits the lot and what it sold for."}
+        {creditLotStatus}
+      </>
+    );
   const issue = draft.size ? pageCoverPictureIssue(draft.look, draft.size.width) : null;
 
   const choosePicture = async (key: string | null) => {
     if (!key) {
-      onChange({
-        ...draft,
+      onChange((current) => ({
+        ...current,
         imageKey: null,
         size: null,
         focal: { x: 0.5, y: 0.5 },
         phoneCrop: undefined,
-      });
+      }));
       return;
     }
     setMeasuring(true);
     try {
-      onChange(draftWithPicture(draft, key, await measurePicture(key)));
+      const size = await measurePicture(key);
+      onChange((current) => draftWithPicture(current, key, size));
     } finally {
       setMeasuring(false);
     }
@@ -199,9 +215,7 @@ export function PageCoverEditor({
       {readOnlyView ? (
         <div className="flex flex-col gap-1">
           <p className="text-staff-sm font-medium text-staff-fg">Look</p>
-          <p className="text-staff-sm text-staff-fg">
-            {LOOKS.find((look) => look.value === draft.look)?.label}
-          </p>
+          <p className="text-staff-sm text-staff-fg">{LOOK_NAME[draft.look]}</p>
         </div>
       ) : (
         <ChoiceFieldset legend="Look" disabled={disabled}>
@@ -214,7 +228,7 @@ export function PageCoverEditor({
               <ChoiceRow
                 key={look.value}
                 htmlFor={`${ids}-look-${look.value}`}
-                label={look.label}
+                label={LOOK_NAME[look.value]}
                 description={look.description}
                 disabled={disabled}
                 control={<StaffRadio id={`${ids}-look-${look.value}`} value={look.value} />}
@@ -241,8 +255,10 @@ export function PageCoverEditor({
           }
         >
           It is {issue.width}px wide, and a photo cover looks sharpest from{" "}
-          {PAGE_COVER_PHOTO_MIN_WIDTH}px. The object cover shows it whole instead, or you can choose
-          a wider picture.
+          {PAGE_COVER_PHOTO_MIN_WIDTH}px.
+          {readOnlyView
+            ? null
+            : " The object cover shows it whole instead, or you can choose a wider picture."}
         </Notice>
       ) : null}
 
@@ -250,18 +266,7 @@ export function PageCoverEditor({
         label="Credit lot"
         id={fieldIds.creditLot}
         optional
-        description={
-          <>
-            If the picture is a sold lot, paste its ID or its admin address. The cover then credits
-            the lot and what it sold for.
-            {creditLot.state === "checking" ? (
-              <CreditLotStatus>Checking the lot…</CreditLotStatus>
-            ) : null}
-            {creditLot.state === "found" ? (
-              <CreditLotStatus found>{creditLotLabel(creditLot.lot)}</CreditLotStatus>
-            ) : null}
-          </>
-        }
+        description={creditLotNote}
         error={errors.creditLot}
         disabled={disabled}
       >
@@ -280,7 +285,11 @@ export function PageCoverEditor({
         label="Picture description"
         id={fieldIds.alt}
         optional={!descriptionRequired(draft)}
-        description="Read aloud for people who cannot see the picture. An object cover with no credit lot needs one."
+        description={
+          readOnlyView
+            ? "Read aloud for people who cannot see the picture."
+            : "Read aloud for people who cannot see the picture. An object cover with no credit lot needs one."
+        }
         error={errors.alt}
         disabled={disabled}
       >

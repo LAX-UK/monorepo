@@ -106,3 +106,20 @@ describe("lookupCreditLotAction", () => {
     });
   });
 });
+
+describe("inputs that are not what the form sends", () => {
+  it("refuses a page that cannot have a picture without calling the API", async () => {
+    const wrongPage = "../../users" as never;
+    expect(await setPageCoverAction(wrongPage, body)).toMatchObject({ ok: false });
+    expect(await clearPageCoverAction(wrongPage)).toMatchObject({ ok: false });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("refuses a lot ID that is not one, on the credit lot field, without calling the API", async () => {
+    expect(await lookupCreditLotAction("../admin")).toMatchObject({
+      ok: false,
+      field: "creditLot",
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+});

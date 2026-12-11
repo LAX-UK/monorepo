@@ -1,9 +1,15 @@
 import { SELL_HERO_TITLE } from "@/lib/marketing/sell-landing";
 import { PAGE_COVER_FALLBACK, type PageCoverFallback } from "@auction/domain";
-import type { PageCoverKey } from "@auction/types";
+import type { PageCoverKey, PageCoverLook } from "@auction/types";
 import { PAGE_PICTURES_PATH } from "./page-pictures-path";
 
 export { PAGE_PICTURES_PATH };
+
+/** What staff call each look, wherever it is named: the list and the form. */
+export const LOOK_NAME: Record<PageCoverLook, string> = {
+  photo: "Photo cover",
+  object: "Object cover",
+};
 
 /** The screen's form for one page. */
 export function pageCoverFormPath(key: PageCoverKey): string {

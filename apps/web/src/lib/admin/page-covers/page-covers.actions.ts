@@ -3,9 +3,9 @@
 import { PAGE_COVERS_TAG } from "@/lib/data/cache-tags";
 import { authedServerFetch } from "@/lib/data/http/authed-fetch.server";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
-import type { PageCoverKey } from "@auction/types";
+import { type PageCoverKey, isPageCoverKey } from "@auction/types";
 import { revalidatePath, revalidateTag } from "next/cache";
-import type { PageCoverField, toRequestBody } from "./page-cover-form";
+import { type PageCoverField, isLotId, type toRequestBody } from "./page-cover-form";
 import { PAGE_PICTURES_PATH, publicPathOf } from "./page-cover-pages";
 
 export type PageCoverResult = { ok: true } | { ok: false; error: string; field?: PageCoverField };
@@ -25,6 +25,7 @@ export type CreditLotResult =
 type RequestBody = ReturnType<typeof toRequestBody>;
 
 const NOT_ALLOWED = "Only catalogue editors can change page pictures.";
+const UNKNOWN_PAGE = "That page does not have a picture to choose.";
 
 /** What staff are told for each reason the API gives, and the field it belongs to. */
 const FAILURES: Record<string, { field: PageCoverField; error: string }> = {
@@ -59,6 +60,7 @@ export async function setPageCoverAction(
   body: RequestBody,
 ): Promise<PageCoverResult> {
   return instrumentServerAction("setPageCoverAction", async () => {
+    if (!isPageCoverKey(page)) return { ok: false, error: UNKNOWN_PAGE };
     const res = await authedServerFetch(`/admin/page-covers/${page}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -79,6 +81,7 @@ export async function setPageCoverAction(
 /** Removes the page's chosen picture, so it shows its automatic cover again. */
 export async function clearPageCoverAction(page: PageCoverKey): Promise<PageCoverResult> {
   return instrumentServerAction("clearPageCoverAction", async () => {
+    if (!isPageCoverKey(page)) return { ok: false, error: UNKNOWN_PAGE };
     const res = await authedServerFetch(`/admin/page-covers/${page}`, { method: "DELETE" });
     if (res.status === 403) return { ok: false, error: NOT_ALLOWED };
     if (!res.ok) return { ok: false, error: "We couldn't remove the picture. Try again." };
@@ -90,6 +93,13 @@ export async function clearPageCoverAction(page: PageCoverKey): Promise<PageCove
 /** Checks a lot ID before saving, and gives back the lot's title so staff can see it is the right one. */
 export async function lookupCreditLotAction(lotId: string): Promise<CreditLotResult> {
   return instrumentServerAction("lookupCreditLotAction", async () => {
+    if (!isLotId(lotId)) {
+      return {
+        ok: false,
+        field: "creditLot",
+        error: "That is not a lot ID. Check it and try again.",
+      };
+    }
     const res = await authedServerFetch(`/admin/page-covers/credit-lots/${lotId}`);
     if (res.status === 403) return { ok: false, error: NOT_ALLOWED };
     if (!res.ok) {

@@ -1,14 +1,17 @@
 import { pageCoverPictureIssue } from "@auction/domain";
 import type { AdminPageCover, PageCoverKey } from "@auction/types";
-import { PAGE_COVER_PAGES, type PageCoverPage, pageCoverFormPath } from "./page-cover-pages";
+import {
+  LOOK_NAME,
+  PAGE_COVER_PAGES,
+  type PageCoverPage,
+  pageCoverFormPath,
+} from "./page-cover-pages";
 
 /** One row of the Page pictures list: a page and the picture staff chose for it, if any. */
 export type PageCoverRow = {
   page: PageCoverPage;
   pick: AdminPageCover | null;
 };
-
-export const LOOK_NAME = { photo: "Photo cover", object: "Object cover" } as const;
 
 /** Every content page in order, each with its chosen picture or none. */
 export function toPageCoverRows(

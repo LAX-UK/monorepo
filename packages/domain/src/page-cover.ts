@@ -58,7 +58,10 @@ export type ResolvedPageCover =
       focal: UnitPoint;
       crop: UnitRect | null;
       credit: CoverCredit | null;
-      /** What the picture shows, for people who cannot see it; null when the credit line names it. */
+      /**
+       * What the picture shows, for people who cannot see it. Null only where the visible credit
+       * names the work, or where a photo cover carries no description.
+       */
       alt: string | null;
     }
   | { look: "plain" };
@@ -113,6 +116,11 @@ function departmentPictureLook(slug: string): PageCoverLook {
   return department ? DEPARTMENT_PICTURE_LOOK[department.displayStyle] : "object";
 }
 
+/** What a department is called, for the words that describe its picture; an unknown one by its slug. */
+function departmentName(slug: string): string {
+  return departmentBySlug(slug)?.label ?? slug;
+}
+
 /** The latest sold lot, where the page's fallback allows one: a department, or a page that names it. */
 function automaticLot(input: ResolvePageCoverInput): CoverSoldLot | null {
   if (input.page.kind === "general" && PAGE_COVER_FALLBACK[input.page.page] !== "latest_sold_lot") {
@@ -145,25 +153,29 @@ export function resolvePageCover(
   }
 
   if (input.page.kind === "department" && input.departmentImageKey) {
+    const look = departmentPictureLook(input.page.slug);
     return {
-      look: departmentPictureLook(input.page.slug),
+      look,
       image: { key: input.departmentImageKey, width: null, height: null },
       focal: CENTRE,
       crop: null,
       credit: null,
-      alt: null,
+      // An object cover stands beside the title as a picture of its own, so it says what it shows.
+      alt: look === "object" ? departmentName(input.page.slug) : null,
     };
   }
 
   const lot = automaticLot(input);
   if (lot) {
+    const credit = creditFor(lot, format);
     return {
       look: "object",
       image: lot.image,
       focal: CENTRE,
       crop: null,
-      credit: creditFor(lot, format),
-      alt: lot.title,
+      credit,
+      // The credit line names the work in words; with no credit the picture names it itself.
+      alt: credit ? null : lot.title,
     };
   }
 

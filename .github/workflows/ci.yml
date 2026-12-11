@@ -997,6 +997,11 @@ jobs:
       - name: Unlinked originals report as api_app
         run: pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/artwork-register/register-integrity.integration.test.ts
 
+      # The Bid API writes page covers as api_app and reads lots and sales for the credit line;
+      # run the repository as that role, so a lost grant fails here and not in front of staff.
+      - name: Page covers as api_app
+        run: pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/drizzle-page-cover.repository.api-app.integration.test.ts
+
       # The invoice raise locks the lot (FOR UPDATE) before inserting; run it under both app roles
       # that raise invoices, so a lost grant fails here and not as `permission denied` at lot end.
       - name: Invoice raise lot lock as api_app

@@ -89,14 +89,19 @@ describe("resolvePageCover", () => {
     ["books-manuscripts", "object"],
     ["motor-cars", "object"],
   ])("shows the %s department picture as %s", (slug, look) => {
-    expect(resolvePageCover(department(slug), format)).toEqual({
+    expect(resolvePageCover(department(slug), format)).toMatchObject({
       look,
       image: { key: "categories/hero.jpg", width: null, height: null },
       focal: { x: 0.5, y: 0.5 },
       crop: null,
       credit: null,
-      alt: null,
     });
+  });
+
+  it("describes an object department picture by the department, and a photo by nothing", () => {
+    expect(resolvePageCover(department("sculpture"), format)).toMatchObject({ alt: "Sculpture" });
+    expect(resolvePageCover(department("antiques"), format)).toMatchObject({ alt: "antiques" });
+    expect(resolvePageCover(department("paintings"), format)).toMatchObject({ alt: null });
   });
 
   it("shows a department outside the fourteen as an object", () => {
@@ -119,8 +124,16 @@ describe("resolvePageCover", () => {
         text: "Lot 4A · Steel Watch · Sold for GBP 5400.00",
         href: "/lot/steel-watch/lot-9",
       },
-      alt: "Steel Watch",
+      alt: null,
     });
+  });
+
+  it("describes an automatic sold lot by its title when no credit can be written", () => {
+    const cover = resolvePageCover(
+      { ...base, latestSoldLot: { ...soldLot, soldPrice: null } },
+      format,
+    );
+    expect(cover).toMatchObject({ credit: null, alt: "Steel Watch" });
   });
 
   it("uses the sold lot for a wall department with no picture of its own", () => {

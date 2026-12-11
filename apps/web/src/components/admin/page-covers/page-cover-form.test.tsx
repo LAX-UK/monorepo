@@ -27,6 +27,7 @@ vi.mock("@/components/admin/form-dirty-guard", () => ({
 const upload = vi.hoisted(() => ({
   key: "pages/new.jpg",
   size: { width: 3000, height: 1500 } as { width: number; height: number } | null,
+  measure: null as (() => Promise<{ width: number; height: number }>) | null,
 }));
 vi.mock("@/components/admin/media/staff-single-image", () => ({
   StaffSingleImage: ({
@@ -40,7 +41,7 @@ vi.mock("@/components/admin/media/staff-single-image", () => ({
   ),
 }));
 vi.mock("@/components/admin/sale-cover/measure-picture", () => ({
-  measurePicture: async () => upload.size,
+  measurePicture: async () => (upload.measure ? upload.measure() : upload.size),
 }));
 vi.mock("@/components/admin/sale-cover/focal-keep-editor", () => ({
   FocalKeepEditor: ({ label }: { label: string }) => <div role="group" aria-label={label} />,
@@ -305,13 +306,34 @@ describe("PageCoverForm", () => {
     );
   });
 
-  it("does not look up the saved credit lot when shown as a read-only view", () => {
+  it("names the lot a read-only view credits, with no wording that asks for action", async () => {
     render(
       <StaffReadOnly>
-        <PageCoverForm page={sellPage} saved={{ ...saved, creditLotId: LOT }} />
+        <PageCoverForm
+          page={sellPage}
+          saved={{ ...saved, creditLotId: LOT, width: 1200, height: 600 }}
+        />
       </StaffReadOnly>,
     );
-    expect(actions.lookup).not.toHaveBeenCalled();
+    expect(await screen.findByText("Lot 12 · Untitled (Blue) · Winter sale")).toBeVisible();
+    expect(actions.lookup).toHaveBeenCalledWith(LOT);
+    expect(screen.queryByText(/paste its ID/)).toBeNull();
+    expect(screen.queryByText(/choose a wider picture/)).toBeNull();
+  });
+
+  it("keeps a change made while a picture is measured", async () => {
+    let finish: (size: { width: number; height: number }) => void = () => {};
+    upload.measure = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    form({ saved });
+    fireEvent.click(screen.getByRole("button", { name: "Upload cover picture" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Object cover/ }));
+    finish({ width: 3000, height: 1500 });
+    await screen.findByRole("group", { name: /cover picture/ });
+    expect(screen.getByRole("radio", { name: /Object cover/ })).toBeChecked();
+    upload.measure = null;
   });
 
   it("Cancel goes back to the list without saving", () => {

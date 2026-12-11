@@ -314,8 +314,11 @@ describe("page cover routes: checking a credit lot", () => {
     expect(((await unsold.json()) as { code: string }).code).toBe("lot_not_sold");
   });
 
-  it("is for staff who can change a picture, not for read-only staff", async () => {
+  it("names the lot for read-only staff too, and keeps it from staff who cannot see the screen", async () => {
     const { as } = setup();
-    expect((await as(readOnly).creditLot(LOT)).status).toBe(403);
+    expect((await as(readOnly).creditLot(LOT)).status).toBe(200);
+    for (const session of [salesManager, client]) {
+      expect((await as(session).creditLot(LOT)).status).toBe(403);
+    }
   });
 });

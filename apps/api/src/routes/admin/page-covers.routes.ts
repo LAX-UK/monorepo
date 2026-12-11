@@ -16,7 +16,8 @@ type PageCovers = Pick<PageCoverService, "list" | "set" | "clear" | "creditLot">
 
 /**
  * The cover pictures staff choose for the Sell, About and Private sales pages. Reading is open to
- * everyone who may see the screen; changing a picture needs the catalogue-editor right.
+ * everyone who may see the screen, including naming the lot a cover credits; changing a picture needs
+ * the catalogue-editor right.
  */
 export function attachAdminPageCoverRoutes(platform: AdminHono, covers: PageCovers): void {
   platform.get("/page-covers", requirePageCoversRead, async (c) => {
@@ -26,7 +27,7 @@ export function attachAdminPageCoverRoutes(platform: AdminHono, covers: PageCove
 
   platform.get(
     "/page-covers/credit-lots/:lotId",
-    requirePageCoversWrite,
+    requirePageCoversRead,
     zValidator("param", pageCoverCreditLotParamsSchema),
     async (c) => {
       const result = await covers.creditLot(c.req.valid("param").lotId);
