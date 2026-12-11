@@ -64,7 +64,7 @@ export function Notice({
 
   return (
     <div ref={root} className="relative">
-      <PlainNotice className={cn("min-h-lax-control-lg pe-14", className)} {...rest} />
+      <PlainNotice className={cn("min-h-lax-control-lg pe-14!", className)} {...rest} />
       <button
         type="button"
         aria-label={dismissLabel}
