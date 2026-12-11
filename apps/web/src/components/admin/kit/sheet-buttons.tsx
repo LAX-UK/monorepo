@@ -32,6 +32,7 @@ const VARIANT_STATES: ReadonlyArray<{
     hover: FORCED.overlayHover,
     pressed: FORCED.overlayPressed,
   },
+  { variant: "link", label: "Link", hover: "decoration-2", pressed: "decoration-2" },
 ];
 
 export function SheetButtons() {
@@ -39,7 +40,7 @@ export function SheetButtons() {
     <SheetSection
       id="buttons"
       title="Buttons"
-      description="One primary per view, a flat ink fill. Secondary carries a hairline, ghost sits in toolbars and rows, and the red fill is kept for the final destructive confirm. A disabled button says why on hover and focus."
+      description="One primary per view, a flat ink fill. Secondary carries an edge and no fill, ghost sits in toolbars and rows, link is a text action, and the red fill is kept for the final destructive confirm. A disabled button says why on hover and focus."
     >
       {() => (
         <>

@@ -696,6 +696,17 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
     });
   });
 
+  it("has no privilege on the page cover pictures, which only the Bid API reads and writes", async () => {
+    await withWorkerClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        ["page_cover"],
+        ["SELECT", "INSERT", "UPDATE", "DELETE"],
+      );
+      expectUniformTablePrivileges(rows, false);
+    });
+  });
+
   it("reads the Shop enquiry columns the CRM Lead needs, and no other column of those tables", async () => {
     await withWorkerClient(async (client) => {
       for (const [table, columns] of WORKER_SHOP_ENQUIRY_READ_COLUMNS) {

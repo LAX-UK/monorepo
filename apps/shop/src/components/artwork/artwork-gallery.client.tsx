@@ -90,7 +90,7 @@ export function ArtworkGallery({ title, gallery }: { title: string; gallery: Art
         <div className="shop-gallery__stage marketing-work-mat">
           <ShopMediaImage
             src={null}
-            alt={title}
+            alt={gallery.alt}
             label={SHOP_MEDIA_LABELS.artwork}
             className="absolute inset-0 size-full"
           />
@@ -143,7 +143,7 @@ export function ArtworkGallery({ title, gallery }: { title: string; gallery: Art
         ) : (
           <ShopMediaImage
             src={null}
-            alt={title}
+            alt={gallery.alt}
             label={SHOP_MEDIA_LABELS.artwork}
             className="absolute inset-0 size-full"
           />
@@ -213,6 +213,7 @@ export function ArtworkGallery({ title, gallery }: { title: string; gallery: Art
                   {image ? (
                     <ShopMediaImage
                       src={image.url}
+                      // alt: thumbnail inside a button already named by its view
                       alt=""
                       label={SHOP_MEDIA_LABELS.artwork}
                       sizes="4.5rem"
@@ -222,6 +223,7 @@ export function ArtworkGallery({ title, gallery }: { title: string; gallery: Art
                   ) : item.kind === "missing" ? (
                     <ShopMediaImage
                       src={null}
+                      // alt: stand-in for a view with no picture, inside a button named by its view
                       alt=""
                       label={SHOP_MEDIA_LABELS.artwork}
                       className="absolute inset-0 size-full"

@@ -24,7 +24,8 @@ function NextLotImage({ imageUrl, title }: { imageUrl: string | null; title: str
     <img
       ref={ref}
       src={imageUrl}
-      alt={title}
+      // alt: the next lot's title is printed beside the picture
+      alt=""
       className="h-full w-full object-cover"
       onError={onError}
     />

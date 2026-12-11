@@ -43,7 +43,6 @@ describe("catalogue artwork card view model", () => {
       artistName: "Artist",
       artistHref: "/artists/artist",
       imageUrl: "/work.webp",
-      imageAlt: "Work by Artist",
       metaLine: "2026 · Oil on linen · 40 × 50 cm",
       priceLabel: "Price on request",
       href: "/artworks/work",
@@ -74,7 +73,6 @@ describe("catalogue artwork card view model", () => {
     expect(cards).toHaveLength(1);
     expect(cards[0]).toMatchObject({
       href: "/artworks/saved-work",
-      imageAlt: "Saved Work by Flora Powers",
       priceLabel: null,
       metaLine: null,
       saved: true,

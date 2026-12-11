@@ -2,6 +2,7 @@
 @import "@auction/branding/brand-primitives.css" layer(base);
 @import "@auction/branding/lax-system.css" layer(base);
 @import "@auction/ui/lax-theme.css";
+@import "@auction/branding/lax-radius.css";
 /* Only the docked tab bar's space variable, not the rest of the marketing styles. */
 @import "@auction/marketing-ui/marketing-bottom-bar.css";
 
@@ -39,14 +40,13 @@
   --color-on-secondary-container: var(--color-on-surface);
   /* Teal on white is 5.47:1, so white button text clears WCAG AA.
      Do not set teal text on --color-surface-container-high: that pair is 4.47:1. */
-  --color-product-accent: #0f766e;
+  --color-product-accent: var(--brand-accent-account);
   --color-cta-bg: var(--color-product-accent);
   --color-cta-on: #ffffff;
   /* The shared primary button steps its fill on hover and press. Toward white would thin the
      white label's contrast, so Account's teal darkens instead, in both themes. */
   --color-cta-bg-hover: color-mix(in srgb, var(--color-cta-bg) 88%, black);
   --color-cta-bg-pressed: color-mix(in srgb, var(--color-cta-bg) 78%, black);
-  --color-accent-brand: var(--color-product-accent);
   /* Links stay neutral and underlined (they share the text colour), so colour is never the only cue. */
   --color-link: var(--brand-obsidian);
   --color-ring: var(--brand-obsidian);
@@ -96,12 +96,11 @@ html.dark {
   --color-primary-container: #383a39;
   --color-secondary-container: #333534;
   --color-on-secondary-container: #e8e7e7;
-  --color-product-accent: #2dd4bf;
+  --color-product-accent: var(--brand-accent-account-on-dark);
   /* The primary button is a calmer teal than the bright accent, which glares as a filled block
      on the dark page. Obsidian text on it is 8.4:1 and the button stands 7.4:1 off the page. */
-  --color-cta-bg: #14b8a6;
+  --color-cta-bg: var(--brand-accent-account-cta-on-dark);
   --color-cta-on: var(--brand-obsidian);
-  --color-accent-brand: var(--color-product-accent);
   --color-link: var(--brand-light-cream);
   --color-ring: var(--brand-light-cream);
   --color-control-border: var(--brand-field-edge-on-dark);

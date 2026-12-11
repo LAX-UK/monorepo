@@ -63,6 +63,7 @@ const rail: LotRelatedRailVM = {
       id: "lot-a",
       href: "/lot/test/lot-a",
       imageUrl: "https://example.com/a.jpg",
+      imageAlt: "Lot A",
       lotNumber: 2,
       title: "Related Lot A",
       artistName: "Artist One",

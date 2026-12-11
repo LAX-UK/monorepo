@@ -199,7 +199,7 @@ export function LotTimerPill({
           <Clock
             className={cn(
               "shrink-0",
-              figma ? "size-4 text-brand-100" : "size-3.5 text-accent-brand",
+              figma ? "size-4 text-brand-100" : "size-3.5 text-on-surface-variant",
             )}
             aria-hidden
           />

@@ -158,3 +158,4 @@ export * from "./subject-data-export.js";
 export * from "./private-sale-deal.js";
 export * from "./collection-booking.js";
 export * from "./collection-storage.js";
+export * from "./page-cover.js";

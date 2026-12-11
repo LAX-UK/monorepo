@@ -28,6 +28,7 @@ import { type HomeTrustVm, buildHomeTrust } from "@/lib/home/home-trust";
 import type { ShopPageSections } from "@/lib/layout/shop-page-sections";
 import type { LaxProductLinkVm } from "@auction/lax-ecosystem";
 import type { MarketingProductDoorVm } from "@auction/marketing-ui";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 
@@ -175,7 +176,12 @@ function buildHero(input: HomePageComposerResult, context: HomePageContext): Hom
       release: {
         href: editionHref(item.slug),
         imageUrl: context.imageSrc(item) ?? "",
-        imageAlt: `${item.title} by ${item.artistName}`,
+        imageAlt: artworkAlt({
+          title: item.title,
+          artist: item.artistName,
+          year: item.yearCreated,
+          medium: item.medium,
+        }),
         line: releaseLine(item),
       },
       browseRows,

@@ -15,6 +15,7 @@ const LOT: HomeLotCard = {
   // The card opens this same page with `?opened=lot`, so the browser test needs no lot page.
   href: "/dev/work-card?opened=lot",
   title: "Flow Field No. 7",
+  imageAlt: "Flow Field No. 7, by A. Painter.",
   artistName: "A. Painter",
   imageUrl: "/demo/flow-field-no-7.jpg",
   displayStyle: "wall",

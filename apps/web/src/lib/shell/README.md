@@ -7,10 +7,12 @@ Programmable app chrome for staff (`/admin`), finance, and client (`/dashboard`)
 | Layer | Path | Role |
 |-------|------|------|
 | Contract | [`contracts.ts`](contracts.ts) | `ShellConfig`, nav types — no React |
-| Builder | [`build-shell-config.ts`](build-shell-config.ts) | Role → nav + mobile tabs |
+| Client builder | [`build-client-shell-config.ts`](build-client-shell-config.ts) | The client menu, its sections and mobile tabs; imports no staff menu, so public and account pages do not carry it |
+| Staff builder | [`build-staff-shell-config.ts`](build-staff-shell-config.ts) | The grouped staff sidebar, bottom tabs and More sheet |
+| Shared assembly | [`shell-config-frame.ts`](shell-config-frame.ts) | Puts a builder's menu and the page's slots into a `ShellConfig` |
 | Organisation workspace | [`components/workspace/workspace-shell.tsx`](../../components/workspace/workspace-shell.tsx) | The 48px bar, the role-shaped sidebar, the content column, phone tabs and More, search |
 | Staff frame | [`components/shell/bid-staff-frame.tsx`](../../components/shell/bid-staff-frame.tsx) | The staff kit's `StaffShell` for Bid admin |
-| Module injection | `app/admin/layout.tsx`, `app/dashboard/layout.tsx` | Pass slots into `buildShellConfig` |
+| Module injection | `app/admin/layout.tsx`, `app/dashboard/layout.tsx` | Pass slots into `buildStaffShellConfig` or `buildClientShellConfig` |
 
 ## Header slot semantics
 

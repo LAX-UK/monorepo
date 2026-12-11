@@ -22,8 +22,6 @@ import { useHangScroll } from "./use-hang-scroll.js";
 export type MarketingHangWork = HangWorkInput & {
   href: string;
   imageSrc: string;
-  /** Alt text for the picture. Empty by default: the wall label already names the work. */
-  imageAlt?: string;
   /** Resized files to choose from, so the browser fetches one that fits the box. */
   imageSrcSet?: string | undefined;
   /**
@@ -302,7 +300,8 @@ export function MarketingHang({
                           srcSet={work.imageSrcSet}
                           sizes={work.imageSizes ?? workSizes(desktop, phone, i)}
                           onFallback={onImageFallback}
-                          alt={work.imageAlt ?? ""}
+                          // alt: inside the link whose wall label names the work
+                          alt=""
                           width={work.sourceWidthPx ?? undefined}
                           height={work.sourceHeightPx ?? undefined}
                           loading="lazy"

@@ -11,6 +11,7 @@ import {
 } from "@/lib/presenters/artwork-purchase.presenter";
 import { type ArtworkScaleVm, presentArtworkScale } from "@/lib/presenters/artwork-scale.presenter";
 import { artworkSizeText } from "@/lib/presenters/artwork-size.presenter";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type {
   PublicArtistDetail,
   PublicArtworkDetail,
@@ -36,6 +37,8 @@ import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 export type ArtworkGalleryImageVm = { url: string; alt: string };
 
 export type ArtworkGalleryVm = {
+  /** What the work looks like, for the stage when it has no picture yet. */
+  alt: string;
   images: ArtworkGalleryImageVm[];
   /** A to-scale drawing, offered after the photographs; null without a usable size. */
   scale: ArtworkScaleVm | null;
@@ -113,24 +116,42 @@ export type ArtworkProductPageVm = {
 /** Editions in the row; a fifth makes it "All N editions by…". */
 export const MORE_BY_ROW_LIMIT = 4;
 
-export function artworkImageAlt(artwork: Pick<PublicArtworkDetail, "title" | "artistName">) {
-  return `${artwork.title} by ${artwork.artistName}`;
+type AltSubject = Pick<PublicArtworkDetail, "title" | "artistName" | "yearCreated" | "medium">;
+
+function altSubject(artwork: AltSubject) {
+  return {
+    title: artwork.title,
+    artist: artwork.artistName,
+    year: artwork.yearCreated,
+    medium: artwork.medium,
+  };
+}
+
+/** The sentence for the work's first picture: title, artist, year and medium. */
+export function artworkImageAlt(artwork: AltSubject): string {
+  return artworkAlt(altSubject(artwork));
 }
 
 /** Every image the API returns, in order; the primary image alone for older records. */
 export function buildGalleryImages(artwork: PublicArtworkDetail): ArtworkGalleryImageVm[] {
-  const fallbackAlt = artworkImageAlt(artwork);
   const seen = new Set<string>();
-  const images: ArtworkGalleryImageVm[] = [];
+  const pictures: Array<{ url: string; staffAlt: string | null | undefined }> = [];
   for (const image of artwork.images ?? []) {
     if (!image.url || seen.has(image.url)) continue;
     seen.add(image.url);
-    images.push({ url: image.url, alt: image.alt?.trim() || fallbackAlt });
+    pictures.push({ url: image.url, staffAlt: image.alt });
   }
-  if (images.length === 0 && artwork.imageUrl) {
-    images.push({ url: artwork.imageUrl, alt: fallbackAlt });
+  if (pictures.length === 0 && artwork.imageUrl) {
+    pictures.push({ url: artwork.imageUrl, staffAlt: null });
   }
-  return images;
+  return pictures.map(({ url, staffAlt }, i) => ({
+    url,
+    alt: artworkAlt({
+      ...altSubject(artwork),
+      staffAlt,
+      position: { index: i + 1, count: pictures.length },
+    }),
+  }));
 }
 
 /** The run behind the page: the one the API sent, or the plain size older records carry. */
@@ -305,7 +326,11 @@ export function buildArtworkProductPage(input: {
     artistHref,
     eyebrow,
     metaLine: buildMetaLine(artwork),
-    gallery: { images: buildGalleryImages(artwork), scale: presentArtworkScale(artwork) },
+    gallery: {
+      alt: artworkImageAlt(artwork),
+      images: buildGalleryImages(artwork),
+      scale: presentArtworkScale(artwork),
+    },
     purchase: presentArtworkPurchase(artwork),
     basketLine,
     facts,

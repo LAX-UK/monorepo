@@ -71,7 +71,10 @@ export default async function ExhibitionDetailPage({ params }: ExhibitionPagePro
       {exhibition.coverUrl ? (
         <ArtMediaPageTitle
           variant="media"
-          image={{ src: exhibition.coverUrl }}
+          image={{
+            src: exhibition.coverUrl,
+            alt: "" /* alt: mood picture behind the exhibition title */,
+          }}
           priority
           {...title}
         />

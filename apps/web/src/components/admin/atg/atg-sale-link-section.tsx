@@ -6,6 +6,7 @@ import { notify } from "@/lib/ui/notify";
 import {
   Field,
   FormActions,
+  InlineTextLink,
   KeyValueList,
   Section,
   StaffButton,
@@ -54,9 +55,9 @@ function useSaleLinkSave(saleId: string) {
 function SavedAddress({ url }: { url: string | null }) {
   if (!url) return <span>Not set: buttons open the home page</span>;
   return (
-    <a href={url} className="break-all underline underline-offset-2">
+    <InlineTextLink href={url} className="break-all">
       {url}
-    </a>
+    </InlineTextLink>
   );
 }
 

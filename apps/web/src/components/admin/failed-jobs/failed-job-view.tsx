@@ -16,6 +16,7 @@ import {
   StaffDate,
   type StaffLinkComponent,
   StatusBadge,
+  TextLink,
   Timeline,
 } from "@auction/staff-ui";
 import { Copy, Lock, RotateCcw, Trash2, Undo2 } from "@auction/staff-ui/icons";
@@ -252,12 +253,9 @@ export function FailedJobView({
               items={job.payload.map((entry, index) => ({
                 label: entry.label,
                 value: recordHrefs[index] ? (
-                  <Link
-                    href={recordHrefs[index] as string}
-                    className="text-staff-fg underline decoration-staff-line-strong underline-offset-2 hover:decoration-staff-fg"
-                  >
+                  <TextLink href={recordHrefs[index] as string} Link={Link}>
                     {entry.value}
-                  </Link>
+                  </TextLink>
                 ) : entry.masked ? (
                   <span className="inline-flex items-center gap-1.5">
                     {entry.value}

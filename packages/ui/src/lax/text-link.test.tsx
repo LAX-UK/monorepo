@@ -46,4 +46,18 @@ describe("TextLink", () => {
     expect(link.className).toContain("text-lax-fg");
     expect(link.className).toContain("underline");
   });
+
+  it("wraps a long unbroken label inside its box instead of spilling out", () => {
+    const url = `https://example.test/${"a".repeat(60)}`;
+    render(
+      <div style={{ width: 240 }}>
+        <TextLink href={url}>{url}</TextLink>
+      </div>,
+    );
+    const label = screen.getByText(url);
+    expect(label.tagName).toBe("SPAN");
+    expect(label.className).toContain("min-w-0");
+    expect(label.className).toContain("[overflow-wrap:anywhere]");
+    expect(screen.getByRole("link").className).toContain("max-w-full");
+  });
 });

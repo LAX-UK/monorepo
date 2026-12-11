@@ -4,6 +4,8 @@ import {
   buildLotViewing,
   lotFactsLine,
 } from "@/lib/lot-page/lot-details";
+import { lotImageAlts } from "@/lib/lot-page/lot-image-alts";
+import { lotMediaPlan } from "@/lib/lot-page/lot-media-plan";
 import type { LotViewerView } from "@/lib/lot-page/lot-viewer";
 import type { RoomContext } from "@/lib/lot-page/room-strip";
 import type { LotPageLot, LotPageViewSource } from "@/lib/lot-page/use-lot-page-view";
@@ -14,7 +16,8 @@ import {
   DEFAULT_LOT_MEDIA_TREATMENT,
   type LotMediaTreatment,
 } from "@auction/domain";
-import type { GalleryImage, Lot, PublicLotView, Sale, WithSaleZone } from "@auction/types";
+import { FACE_CAPTIONS } from "@auction/marketing-ui/face-captions";
+import type { Lot, NamedGalleryImage, PublicLotView, Sale, WithSaleZone } from "@auction/types";
 import { toGalleryImages } from "@auction/types";
 
 type SalePick =
@@ -28,7 +31,7 @@ export type LotTemplateData = {
     id: string;
     title: string;
     lotNumber: number | null;
-    images: GalleryImage[];
+    images: NamedGalleryImage[];
     path: string;
     shareUrl: string;
   };
@@ -124,6 +127,10 @@ function detailsOf(input: LotTemplateInput): LotDetailsView {
 /** Maps the loaded lot page onto the template's inputs. Pure, so each mapping is a test. */
 export function toLotTemplateData(input: LotTemplateInput): LotTemplateData {
   const { auction } = input;
+  const media = input.media ?? DEFAULT_LOT_MEDIA_TREATMENT;
+  const faces =
+    lotMediaPlan(media.style, auction.images.length, { pairsTwoFaces: media.pairsTwoFaces })
+      .layout === "faces";
   return {
     source: {
       lot: pageLotOf(auction),
@@ -138,8 +145,7 @@ export function toLotTemplateData(input: LotTemplateInput): LotTemplateData {
       lotNumber: auction.lotNumber,
       images: toGalleryImages(
         auction.images,
-        auction.marketingDetails.imageAlts,
-        auction.title,
+        lotImageAlts(auction, input.artist?.name, faces ? FACE_CAPTIONS : undefined),
         auction.imageAssets,
       ),
       path: input.lotPath,
@@ -158,6 +164,6 @@ export function toLotTemplateData(input: LotTemplateInput): LotTemplateData {
       ? { href: salePath(input.parentSale), label: "Back to the sale" }
       : { href: "/search", label: "Search lots" },
     initialWatching: input.watching,
-    media: input.media ?? DEFAULT_LOT_MEDIA_TREATMENT,
+    media,
   };
 }

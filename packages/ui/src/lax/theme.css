@@ -23,6 +23,15 @@
 @import "./field-row.css";
 
 @theme {
+  /* Breakpoints: the same widths as Tailwind's own sm, md, lg and xl, pinned so every LAX product
+     reads one scale. They must stay literals: a media query cannot read a custom property. The
+     documented values are `--lax-bp-*` in @auction/branding/lax-system.css, and a test keeps the
+     two in step. */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+
   --font-lax: var(--font-outfit), var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
   --font-lax-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
 

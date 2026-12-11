@@ -19,6 +19,7 @@ vi.mock("next/image", () => ({
 vi.mock("@auction/ui/components/dialog", async () => (await import("@/test/radix-stubs")).dialog);
 
 const gallery: ArtworkGalleryVm = {
+  alt: "Warm Basket by Emmett King",
   images: [
     { url: "/front.webp", alt: "Warm Basket by Emmett King" },
     { url: "/detail.webp", alt: "Detail of the paper surface" },
@@ -63,7 +64,11 @@ describe("ArtworkGallery", () => {
     render(
       <ArtworkGallery
         title="Warm Basket"
-        gallery={{ images: [{ url: "/front.webp", alt: "Front" }], scale: null }}
+        gallery={{
+          alt: "Warm Basket",
+          images: [{ url: "/front.webp", alt: "Front" }],
+          scale: null,
+        }}
       />,
     );
     expect(screen.queryByRole("list", { name: "Choose an image" })).toBeNull();
@@ -75,7 +80,11 @@ describe("ArtworkGallery", () => {
     render(
       <ArtworkGallery
         title="Warm Basket"
-        gallery={{ images: [{ url: "/front.webp", alt: "Front" }], scale: gallery.scale }}
+        gallery={{
+          alt: "Warm Basket",
+          images: [{ url: "/front.webp", alt: "Front" }],
+          scale: gallery.scale,
+        }}
       />,
     );
     expect(screen.getByRole("button", { name: "Whole view" })).toBeTruthy();
@@ -85,7 +94,10 @@ describe("ArtworkGallery", () => {
 
   it("shows the hatch on the mat when there is no image and no size", () => {
     const { container } = render(
-      <ArtworkGallery title="Warm Basket" gallery={{ images: [], scale: null }} />,
+      <ArtworkGallery
+        title="Warm Basket"
+        gallery={{ alt: "Warm Basket", images: [], scale: null }}
+      />,
     );
     expect(container.querySelector(".marketing-work-mat")).not.toBeNull();
     expect(screen.queryByRole("list", { name: "Choose an image" })).toBeNull();
@@ -93,7 +105,12 @@ describe("ArtworkGallery", () => {
   });
 
   it("keeps the hatch as the whole view when there is no image but a size, with the scale beside it", () => {
-    render(<ArtworkGallery title="Warm Basket" gallery={{ images: [], scale: gallery.scale }} />);
+    render(
+      <ArtworkGallery
+        title="Warm Basket"
+        gallery={{ alt: "Warm Basket", images: [], scale: gallery.scale }}
+      />,
+    );
     expect(screen.getByRole("button", { name: "Whole view" }).getAttribute("aria-current")).toBe(
       "true",
     );

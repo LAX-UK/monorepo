@@ -238,6 +238,8 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "lot.withdrawal_requested",
   "email.block_lifted",
   "enquiry_routing.changed",
+  "page_cover.cleared",
+  "page_cover.set",
   "private_sale_deal.created",
   "private_sale_deal.stage_changed",
   "private_sale_deal.terms_changed",

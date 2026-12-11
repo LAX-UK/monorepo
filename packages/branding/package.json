@@ -27,6 +27,7 @@
     },
     "./brand-primitives.css": "./public/brand-primitives.css",
     "./lax-system.css": "./public/lax-system.css",
+    "./lax-radius.css": "./public/lax-radius.css",
     "./favicons/*": "./public/favicons/*",
     "./og-fonts/*": "./og-fonts/*",
     "./images/*": "./public/images/*",

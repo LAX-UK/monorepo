@@ -60,7 +60,7 @@ export function MarketingConnectivityBanner({
       data-testid={testId}
       ref={measureBanner}
       className={cn(
-        "fixed inset-x-0 top-[var(--connectivity-banner-top,calc(var(--header-offset,var(--header-height,0px))-var(--connectivity-banner-height,0px)))] z-[var(--z-banner,50)]",
+        "fixed inset-x-0 top-[var(--connectivity-banner-top,calc(var(--header-offset,var(--header-height,0px))-var(--connectivity-banner-height,0px)))] z-[var(--z-site-chrome,50)]",
         "border-b px-4 py-2 text-center font-body text-xs",
         tone === "error"
           ? "border-error/30 bg-error/95 text-on-error"

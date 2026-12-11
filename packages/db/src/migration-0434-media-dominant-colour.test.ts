@@ -23,7 +23,7 @@ describe("migration 0434 media dominant colour", () => {
     const entry = journal.entries[at];
     const previous = journal.entries[at - 1];
     expect(journal.entries.filter((e) => e.tag === TAG)).toHaveLength(1);
-    expect(entry?.idx).toBeGreaterThan(previous?.idx ?? Number.POSITIVE_INFINITY);
+    expect(entry?.idx).toBe((previous?.idx ?? Number.NEGATIVE_INFINITY) + 1);
     expect(entry?.when).toBeGreaterThan(previous?.when ?? Number.POSITIVE_INFINITY);
     expect(rollback).toContain(
       `DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ${entry?.when};`,

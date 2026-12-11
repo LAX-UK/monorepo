@@ -2978,6 +2978,13 @@
       "breakpoints": true
     },
     {
+      "idx": 425,
+      "version": "7",
+      "when": 1815652800000,
+      "tag": "0433_page_cover",
+      "breakpoints": true
+    },
+    {
       "idx": 426,
       "version": "7",
       "when": 1815739200000,

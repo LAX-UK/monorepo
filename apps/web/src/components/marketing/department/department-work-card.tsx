@@ -39,7 +39,8 @@ export function DepartmentWorkCard({ lot, displayStyle = "wall" }: Props) {
       media={
         <MediaImage
           src={lot.images[0]}
-          alt={lot.title}
+          // alt: inside a card whose title link names the lot
+          alt=""
           label="Lot artwork"
           sizes="(max-width: 768px) 50vw, 25vw"
         />

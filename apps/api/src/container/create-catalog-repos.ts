@@ -32,6 +32,7 @@ import type {
   IOnsiteEventRepository,
   IOnsiteEventRsvpRepository,
   IPaddleRepository,
+  IPageCoverRepository,
   IPlatformCatalogLegalEntityReader,
   IPublicLotResultReader,
   IQrCodeAnalyticsReader,
@@ -92,6 +93,7 @@ import {
   DrizzleOnsiteEventRepository,
   DrizzleOnsiteEventRsvpRepository,
   DrizzlePaddleRepository,
+  DrizzlePageCoverRepository,
   DrizzlePlatformCatalogLegalEntityReader,
   DrizzlePublicLotResultReader,
   DrizzleQrCodeAnalyticsReader,
@@ -188,6 +190,8 @@ export type CatalogRepositories = {
   saleCoverRepository: ISaleCoverRepository;
   /** Staff choices for the home page that belong to no sale. */
   bidHomeSettings: IBidHomeSettings;
+  /** The cover pictures staff chose for the Bid content pages. */
+  pageCoverRepository: IPageCoverRepository;
   qrCodeScanPersister: IQrCodeScanPersister;
   saleroomOnBlockReader: ISaleroomOnBlockReader;
   platformCatalogLegalEntityReader: IPlatformCatalogLegalEntityReader;
@@ -252,6 +256,7 @@ export function createCatalogRepositories(db: Database): CatalogRepositories {
   const coverAnalysisReader = new DrizzleCoverAnalysisReader(db);
   const saleCoverRepository = new DrizzleSaleCoverRepository(db);
   const bidHomeSettings = new DrizzleBidHomeSettings(db);
+  const pageCoverRepository = new DrizzlePageCoverRepository(db);
   const qrCodeScanPersister = new DrizzleQrCodeScanPersister(db);
   const saleroomOnBlockReader = new DrizzleSaleroomOnBlockReader(db);
   const platformCatalogLegalEntityReader = new DrizzlePlatformCatalogLegalEntityReader(db);
@@ -315,6 +320,7 @@ export function createCatalogRepositories(db: Database): CatalogRepositories {
     coverAnalysisReader,
     saleCoverRepository,
     bidHomeSettings,
+    pageCoverRepository,
     qrCodeScanPersister,
     saleroomOnBlockReader,
     platformCatalogLegalEntityReader,

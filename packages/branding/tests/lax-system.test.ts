@@ -143,7 +143,7 @@ describe("the LAX system scales match their documentation", () => {
 
   it("grows client controls to the touch height on phones and touch screens", () => {
     expect(css).toMatch(
-      /@media \(max-width: 47\.99rem\), \(pointer: coarse\) \{\s*\[data-lax-density="client"\] \{\s*--lax-density-control: var\(--lax-control-lg\);/,
+      /@media \(width < 48rem\), \(pointer: coarse\) \{\s*\[data-lax-density="client"\] \{\s*--lax-density-control: var\(--lax-control-lg\);/,
     );
     expect(LAX_DENSITY.client.controlOnTouch).toBe(LAX_CONTROL_HEIGHT.lg.px);
   });
@@ -152,7 +152,7 @@ describe("the LAX system scales match their documentation", () => {
 describe("every colour is one light and dark pair, declared once", () => {
   const colours = [...root].filter(
     ([name]) =>
-      !/radius|control-(sm|md|lg)|text|shadow|focus-(width|offset)|motion|ease/.test(name),
+      !/radius|control-(sm|md|lg)|text|shadow|focus-(width|offset)|motion|ease|-bp-|-z-/.test(name),
   );
 
   it("declares each colour as light-dark() or as an alias of another LAX token", () => {

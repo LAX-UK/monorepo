@@ -134,6 +134,7 @@ export function LotMoreFromRail({
                     media={
                       <AdaptiveFrameImage
                         src={c.imageUrl}
+                        // alt: inside a card whose title link names the lot
                         alt=""
                         objectFit="contain"
                         label="Lot artwork"
@@ -208,7 +209,7 @@ export function LotMoreFromRail({
                       <AdaptiveMediaFrameContainer className="absolute inset-0">
                         <AdaptiveFrameImage
                           src={c.imageUrl}
-                          alt=""
+                          alt={c.imageAlt}
                           objectFit="cover"
                           label="Lot artwork"
                           className="size-full"

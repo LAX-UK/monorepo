@@ -32,9 +32,6 @@ const SHARED: Readonly<Record<string, string>> = {
   "--color-disabled-border": "--lax-disabled-border",
   "--shadow-rest": "--lax-shadow-xs",
   "--shadow-hover": "--lax-shadow-md",
-  "--radius-control": "--lax-radius-control",
-  "--radius-card": "--lax-radius-card",
-  "--radius-pill": "--lax-radius-pill",
   "--color-shell-page-bg": "--lax-page",
   "--color-shell-sidebar": "--lax-side",
 };
