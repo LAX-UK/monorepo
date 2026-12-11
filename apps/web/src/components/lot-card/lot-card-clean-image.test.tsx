@@ -309,6 +309,7 @@ const catalogLot = {
   lotNumber: 9,
   slug: "harbour",
   images: ["https://example.com/9.jpg"],
+  imageAlts: ["Harbour at Dusk. Oil on board."],
   status: "active",
   startTime: null,
   endTime: null,
