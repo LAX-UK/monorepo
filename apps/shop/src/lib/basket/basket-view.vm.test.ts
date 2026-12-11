@@ -32,7 +32,7 @@ describe("presentBasketLine", () => {
       artistName: "Emmett King",
       artistHref: "/artists/emmett-king",
       detail: "Limited edition of 24 · Hand-signed",
-      imageAlt: "Warm Basket by Emmett King",
+      imageAlt: "Warm Basket, by Emmett King.",
       unitPrice: "£120.00",
       maxQuantity: 2,
       limitHint: "Limit 2 per order",
@@ -73,7 +73,7 @@ describe("presentBasketLine", () => {
     expect(vm.limitHint).toBeNull();
     expect(vm.artistName).toBeNull();
     expect(vm.detail).toBeNull();
-    expect(vm.imageAlt).toBe("Warm Basket");
+    expect(vm.imageAlt).toBe("Warm Basket.");
   });
 
   it("keeps the edition year out of the shared edition line", () => {

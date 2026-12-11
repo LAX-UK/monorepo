@@ -26,8 +26,8 @@ import {
 import { artworkJsonLd } from "@/lib/seo/art-structured-data";
 import { seoMetadataDescription, seoMetadataTitle } from "@/lib/seo/seo-metadata";
 import { GALLERY_CONTACT, type JsonLd } from "@auction/branding";
-import { artworkAlt } from "@auction/domain/artwork-alt";
 import { marketingArtistFactsLine, marketingRailHasEnough } from "@auction/marketing-ui";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type {
   PublicArtistDetail,
   PublicArtworkDetail,

@@ -1,6 +1,6 @@
 import { FRAMING_COPY, framingLeadLabel, framingOptionSummary } from "@/content/framing-copy";
 import { checkoutDeliverySummaryRow } from "@/lib/checkout/checkout-delivery";
-import { artworkAlt } from "@auction/domain/artwork-alt";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { BasketLine, ShopFulfilmentOption } from "@auction/shop-contracts";
 import { FULFILMENT_SURCHARGE_PENCE, SHOP_BASKET_LINE_QUANTITY_MAX } from "@auction/shop-domain";
 import { formatGbpPence } from "@auction/shop-portal/vm";

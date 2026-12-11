@@ -3,7 +3,7 @@ import {
   isArtworkEnquiryAvailable,
   resolveArtworkPriceLabel,
 } from "@/lib/presenters/artwork-commerce.presenter";
-import { artworkAlt } from "@auction/domain/artwork-alt";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { PortalSavedArtwork, PublicArtworkSummary } from "@auction/shop-contracts";
 
 export type CatalogueArtworkCardVm = {

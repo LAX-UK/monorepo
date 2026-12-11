@@ -1,6 +1,6 @@
 import type { ShopStatusPresentation } from "@/lib/presenters/shop-status-presentation";
 import { formatEditionAvailabilitySummary } from "@/lib/public-artwork-presenters";
-import { artworkAlt } from "@auction/domain/artwork-alt";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 

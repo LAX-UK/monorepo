@@ -6,7 +6,7 @@ Shop (`apps/shop`) is the LAX commerce storefront. It shares **Brand Identity v1
 
 | Allowed | Forbidden |
 |---------|-----------|
-| `@auction/branding`, `@auction/lax-ecosystem`, `@auction/marketing-ui`, `@auction/ui`, `@auction/shop-contracts`, `@auction/domain/artwork-alt` (the one pure alt-text helper, imported by its subpath only) | `apps/web/**`, `@auction/auth/server`, `@auction/shop-domain`, auction domain packages other than that helper |
+| `@auction/branding`, `@auction/lax-ecosystem`, `@auction/marketing-ui`, `@auction/ui`, `@auction/shop-contracts` | `apps/web/**`, `@auction/auth/server`, `@auction/shop-domain`, auction domain packages |
 
 Section layout stays **BEM-first**. Stable style concerns are split across `base.css`, `header.css`, `home.css`, `catalogue.css`, `account.css`, `state.css`, and `footer.css`. Section headers, card chrome, focus, hover, and scroll reveal compose **`@auction/marketing-ui`** primitives. Use `@auction/ui` only where shoppers type, confirm, recover from errors, or see the shared catalogue-derived state motif—see [Design system — Multi-product UI stack](../DESIGN_SYSTEM.md#multi-product-ui-stack).
 

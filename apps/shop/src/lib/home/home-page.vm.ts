@@ -26,9 +26,9 @@ import { homeReleaseEyebrow, isNewReleaseChoice, selectHomeRelease } from "@/lib
 import { type HomeSectionId, resolveHomeSections } from "@/lib/home/home-sections";
 import { type HomeTrustVm, buildHomeTrust } from "@/lib/home/home-trust";
 import type { ShopPageSections } from "@/lib/layout/shop-page-sections";
-import { artworkAlt } from "@auction/domain/artwork-alt";
 import type { LaxProductLinkVm } from "@auction/lax-ecosystem";
 import type { MarketingProductDoorVm } from "@auction/marketing-ui";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 

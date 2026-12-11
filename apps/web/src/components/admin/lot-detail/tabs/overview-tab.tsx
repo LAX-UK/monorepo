@@ -1,5 +1,6 @@
+"use client";
+
 import { artworkAlt } from "@auction/domain/artwork-alt";
-("use client");
 
 import { AuditTimeline } from "@/components/admin/audit/audit-timeline";
 import { useLotDetailReadiness } from "@/components/admin/lot-detail/lot-detail-readiness-context";

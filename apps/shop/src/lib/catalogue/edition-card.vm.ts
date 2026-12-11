@@ -5,7 +5,7 @@ import {
   editionGroupSlug,
   groupEditionVersions,
 } from "@/lib/catalogue/edition-work-group";
-import { artworkAlt } from "@auction/domain/artwork-alt";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 

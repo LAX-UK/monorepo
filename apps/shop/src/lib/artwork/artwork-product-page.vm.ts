@@ -11,7 +11,7 @@ import {
 } from "@/lib/presenters/artwork-purchase.presenter";
 import { type ArtworkScaleVm, presentArtworkScale } from "@/lib/presenters/artwork-scale.presenter";
 import { artworkSizeText } from "@/lib/presenters/artwork-size.presenter";
-import { artworkAlt } from "@auction/domain/artwork-alt";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type {
   PublicArtistDetail,
   PublicArtworkDetail,

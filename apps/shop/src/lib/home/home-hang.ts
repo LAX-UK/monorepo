@@ -1,7 +1,7 @@
 import { artworkCatalogueHref } from "@/lib/catalogue/artwork-catalogue-params";
 import { type EditionSizeCm, editionSizeCm, editionSizeLabel } from "@/lib/home/home-edition-size";
 import type { ShopImageFacts } from "@/lib/home/home-image-facts";
-import { artworkAlt } from "@auction/domain/artwork-alt";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 
