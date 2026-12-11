@@ -12,6 +12,8 @@ import { attachAdminPageCoverRoutes } from "./page-covers.routes.js";
 
 const LOT = "0b8f7a31-4c52-4f0e-9d63-1a7c2e5b9d40";
 const MISSING_LOT = "c4d2e6f8-3a1b-4c5d-8e7f-9a0b1c2d3e4f";
+const UNSOLD_LOT = "5e1a9c27-7d3b-4f6e-a2c8-0b4d6f8a1c3e";
+const ATG_LOT = "9a7c3e51-2b4d-4a6f-8c0e-1d3f5a7b9c2e";
 const USER = "user-1";
 
 type Session = { role: string; staffRoles: StaffRoles | undefined };
@@ -49,6 +51,8 @@ function picture(key: string, width: number, height: number) {
 function setup() {
   const covers = new InMemoryPageCoverRepository();
   covers.addLot(LOT);
+  covers.addLot(UNSOLD_LOT, { hasWinner: false });
+  covers.addLot(ATG_LOT, { status: "draft", hasWinner: false });
   const service = new PageCoverService({
     covers,
     events,
@@ -83,6 +87,7 @@ function setup() {
       list: () => call("GET", "/page-covers"),
       set: (page: string, body: unknown) => call("PUT", `/page-covers/${page}`, body),
       clear: (page: string) => call("DELETE", `/page-covers/${page}`),
+      creditLot: (lotId: string) => call("GET", `/page-covers/credit-lots/${lotId}`),
     };
   };
   const publicRead = () => app.request("http://test/page-covers");
@@ -173,6 +178,34 @@ describe("page cover routes: setting a picture", () => {
     expect(((await res.json()) as { code: string }).code).toBe("lot_not_found");
   });
 
+  it("refuses a credit lot that has not sold, or that runs on ATG", async () => {
+    const { as } = setup();
+    for (const creditLotId of [UNSOLD_LOT, ATG_LOT]) {
+      const res = await as(cataloguer).set("sell", { ...body, creditLotId });
+      expect(res.status).toBe(422);
+      expect(((await res.json()) as { code: string }).code).toBe("lot_not_sold");
+    }
+  });
+
+  it("checks the credit lot before the picture, so a wrong lot is named even while a picture processes", async () => {
+    const { as } = setup();
+    const res = await as(cataloguer).set("sell", {
+      ...body,
+      imageKey: "uploads/unknown.jpg",
+      creditLotId: MISSING_LOT,
+    });
+    expect(((await res.json()) as { code: string }).code).toBe("lot_not_found");
+  });
+
+  it("asks for a description of an object cover that credits no lot", async () => {
+    const { as } = setup();
+    const object = { imageKey: "uploads/sell.jpg", focal: { x: 0.5, y: 0.5 }, look: "object" };
+    expect((await as(cataloguer).set("private_sales", object)).status).toBe(400);
+    const res = await as(cataloguer).set("private_sales", { ...object, alt: "A blue bowl" });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { data: { alt: string } }).data.alt).toBe("A blue bowl");
+  });
+
   it("refuses a page that has no cover, a focal point outside the picture and a bad look", async () => {
     const { as } = setup();
     expect((await as(cataloguer).set("contact", body)).status).toBe(400);
@@ -186,10 +219,11 @@ describe("page cover routes: setting a picture", () => {
       imageKey: "uploads/sell.jpg",
       focal: { x: 0.5, y: 0.5 },
       look: "object",
+      alt: "A blue bowl",
     });
     expect(res.status).toBe(200);
     const { data } = (await res.json()) as { data: Record<string, unknown> };
-    expect(data).toMatchObject({ phoneCrop: null, creditLotId: null });
+    expect(data).toMatchObject({ phoneCrop: null, creditLotId: null, alt: "A blue bowl" });
   });
 });
 
@@ -249,7 +283,39 @@ describe("page cover routes: the public read", () => {
         phoneCrop: { x: 0.1, y: 0.1, width: 0.6, height: 0.7 },
         look: "photo",
         creditLotId: LOT,
+        alt: null,
       },
     ]);
+  });
+
+  it("lets the pages' readers cache the list briefly", async () => {
+    const { publicRead } = setup();
+    const res = await publicRead();
+    expect(res.headers.get("cache-control")).toBe("public, max-age=60, stale-while-revalidate=300");
+  });
+});
+
+describe("page cover routes: checking a credit lot", () => {
+  it("names a sold lot for the editor", async () => {
+    const { as } = setup();
+    const res = await as(cataloguer).creditLot(LOT);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      data: { id: LOT, title: "Untitled (Blue)", lotNumber: 12, saleName: "Winter sale" },
+    });
+  });
+
+  it("says why a lot cannot be credited", async () => {
+    const { as } = setup();
+    const missing = await as(cataloguer).creditLot(MISSING_LOT);
+    expect(missing.status).toBe(404);
+    const unsold = await as(cataloguer).creditLot(UNSOLD_LOT);
+    expect(unsold.status).toBe(422);
+    expect(((await unsold.json()) as { code: string }).code).toBe("lot_not_sold");
+  });
+
+  it("is for staff who can change a picture, not for read-only staff", async () => {
+    const { as } = setup();
+    expect((await as(readOnly).creditLot(LOT)).status).toBe(403);
   });
 });

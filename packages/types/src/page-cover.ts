@@ -18,6 +18,9 @@ export function isPageCoverKey(value: string): value is PageCoverKey {
 export const PAGE_COVER_LOOKS = ["photo", "object"] as const;
 export type PageCoverLook = (typeof PAGE_COVER_LOOKS)[number];
 
+/** The longest description of a cover picture the table keeps. */
+export const PAGE_COVER_ALT_MAX_LENGTH = 300;
+
 /** What the public reads and the staff screen hold for a page's chosen cover picture. */
 export type PageCoverPick = {
   pageKey: PageCoverKey;
@@ -32,6 +35,8 @@ export type PageCoverPick = {
   look: PageCoverLook;
   /** The sold lot the picture comes from, so the cover can credit it; null for any other picture. */
   creditLotId: string | null;
+  /** What the picture shows, for people who cannot see it; null when a credit line names the lot. */
+  alt: string | null;
 };
 
 /** A staff screen's row: the pick plus when and by whom it was last changed. */

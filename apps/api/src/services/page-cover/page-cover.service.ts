@@ -1,4 +1,9 @@
-import type { IPageCoverRepository, StoredPageCover } from "@auction/persistence/interfaces";
+import { isCreditableCoverLot } from "@auction/domain";
+import type {
+  IPageCoverRepository,
+  PageCoverCreditLot,
+  StoredPageCover,
+} from "@auction/persistence/interfaces";
 import type { AdminPageCover, PageCoverKey, PageCoverPick } from "@auction/types";
 import type { SetPageCoverBody } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
@@ -9,7 +14,15 @@ import { storedPictureSize } from "../stored-picture-size.js";
 export type PageCoverError = {
   status: 404 | 409 | 422;
   message: string;
-  code: "image_not_stored" | "image_processing" | "lot_not_found";
+  code: "image_not_stored" | "image_processing" | "lot_not_found" | "lot_not_sold";
+};
+
+/** A lot a cover may credit, as staff identify it. */
+export type CreditLotSummary = {
+  id: string;
+  title: string;
+  lotNumber: number | null;
+  saleName: string | null;
 };
 
 type Dependencies = {
@@ -53,18 +66,42 @@ export class PageCoverService {
     return (await this.deps.covers.findAll()).map(toPick);
   }
 
-  /** Sets a page's pick. The picture must be a processed upload and a credit lot must exist. */
+  /**
+   * The lot a cover may credit, for staff to check an entry before saving. A lot must exist and
+   * have been sold: an unsold, withdrawn or LAX Auctions lot has no price to credit.
+   */
+  async creditLot(lotId: string): Promise<Result<CreditLotSummary, PageCoverError>> {
+    const found: PageCoverCreditLot | null = await this.deps.covers.findCreditLot(lotId);
+    if (!found) {
+      return err({ status: 404, code: "lot_not_found", message: "That lot was not found." });
+    }
+    if (!isCreditableCoverLot(found)) {
+      return err({
+        status: 422,
+        code: "lot_not_sold",
+        message: "Only a lot that has sold on LAX Bid can be credited.",
+      });
+    }
+    const { id, title, lotNumber, saleName } = found;
+    return ok({ id, title, lotNumber, saleName });
+  }
+
+  /**
+   * Sets a page's pick. A credit lot must be a sold lot, and the picture a processed upload; the
+   * lot is checked first because staff enter it by hand and are likelier to get it wrong.
+   */
   async set(
     page: PageCoverKey,
     body: SetPageCoverBody,
     actorUserId: string,
   ): Promise<Result<AdminPageCover, PageCoverError>> {
+    if (body.creditLotId) {
+      const lot = await this.creditLot(body.creditLotId);
+      if (lot.isErr()) return err(lot.error);
+    }
+
     const size = await storedPictureSize(this.deps.media, body.imageKey);
     if (size.isErr()) return err(size.error);
-
-    if (body.creditLotId && !(await this.deps.covers.lotExists(body.creditLotId))) {
-      return err({ status: 404, code: "lot_not_found", message: "That lot was not found." });
-    }
 
     const pick: PageCoverPick = {
       pageKey: page,
@@ -75,6 +112,7 @@ export class PageCoverService {
       phoneCrop: body.phoneCrop,
       look: body.look,
       creditLotId: body.creditLotId,
+      alt: body.alt,
     };
     const stored = await this.deps.covers.upsert(pick, actorUserId, (tx) =>
       this.deps.events.withTx(tx).publish({

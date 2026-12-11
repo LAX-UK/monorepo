@@ -13,6 +13,7 @@ describe("setPageCoverBodySchema", () => {
       ...valid,
       phoneCrop: null,
       creditLotId: null,
+      alt: null,
     });
   });
 
@@ -22,7 +23,7 @@ describe("setPageCoverBodySchema", () => {
       phoneCrop: { x: 0.1, y: 0.2, width: 0.5, height: 0.6 },
       creditLotId: "6f1c1c34-6f1c-4c34-8f1c-6f1c1c346f1c",
     };
-    expect(setPageCoverBodySchema.parse(body)).toEqual(body);
+    expect(setPageCoverBodySchema.parse(body)).toEqual({ ...body, alt: null });
   });
 
   it("refuses a web address as the picture", () => {
@@ -48,6 +49,38 @@ describe("setPageCoverBodySchema", () => {
 
   it("refuses a credit lot that is not an id", () => {
     expect(setPageCoverBodySchema.safeParse({ ...valid, creditLotId: "lot 4" }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("setPageCoverBodySchema description", () => {
+  const object = { ...valid, look: "object" };
+
+  it("asks for a description of an object cover that credits no lot", () => {
+    const result = setPageCoverBodySchema.safeParse(object);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(["alt"]);
+    expect(setPageCoverBodySchema.safeParse({ ...object, alt: "   " }).success).toBe(false);
+  });
+
+  it("accepts an object cover with a description, trimmed", () => {
+    expect(setPageCoverBodySchema.parse({ ...object, alt: "  A blue bowl  " }).alt).toBe(
+      "A blue bowl",
+    );
+  });
+
+  it("accepts an object cover that credits a lot without a description", () => {
+    const body = { ...object, creditLotId: "6f1c1c34-6f1c-4c34-8f1c-6f1c1c346f1c" };
+    expect(setPageCoverBodySchema.safeParse(body).success).toBe(true);
+  });
+
+  it("does not need a description for a photo cover, and keeps one if given", () => {
+    expect(setPageCoverBodySchema.parse({ ...valid, alt: "Studio wall" }).alt).toBe("Studio wall");
+  });
+
+  it("refuses a description over 300 characters", () => {
+    expect(setPageCoverBodySchema.safeParse({ ...valid, alt: "a".repeat(301) }).success).toBe(
       false,
     );
   });

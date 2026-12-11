@@ -1,4 +1,8 @@
-import { pageCoverParamsSchema, setPageCoverBodySchema } from "@auction/validators";
+import {
+  pageCoverCreditLotParamsSchema,
+  pageCoverParamsSchema,
+  setPageCoverBodySchema,
+} from "@auction/validators";
 import { asHttpStatus } from "../../lib/http-status.js";
 import { zValidator } from "../../lib/z-validator.js";
 import {
@@ -8,7 +12,7 @@ import {
 import type { PageCoverService } from "../../services/page-cover/page-cover.service.js";
 import type { AdminHono } from "./_shared.js";
 
-type PageCovers = Pick<PageCoverService, "list" | "set" | "clear">;
+type PageCovers = Pick<PageCoverService, "list" | "set" | "clear" | "creditLot">;
 
 /**
  * The cover pictures staff choose for the Sell, About and Private sales pages. Reading is open to
@@ -19,6 +23,20 @@ export function attachAdminPageCoverRoutes(platform: AdminHono, covers: PageCove
     c.header("Cache-Control", "no-store");
     return c.json({ data: await covers.list() });
   });
+
+  platform.get(
+    "/page-covers/credit-lots/:lotId",
+    requirePageCoversWrite,
+    zValidator("param", pageCoverCreditLotParamsSchema),
+    async (c) => {
+      const result = await covers.creditLot(c.req.valid("param").lotId);
+      c.header("Cache-Control", "no-store");
+      return result.match(
+        (lot) => c.json({ data: lot }),
+        (error) => c.json({ error: error.message, code: error.code }, asHttpStatus(error.status)),
+      );
+    },
+  );
 
   platform.put(
     "/page-covers/:page",

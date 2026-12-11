@@ -1,6 +1,11 @@
 import type { AdminPageCover } from "@auction/types";
 import { describe, expect, it } from "vitest";
-import { pageCoverHref, pictureSummary, toPageCoverRows } from "./page-covers-list.vm";
+import {
+  pageCoverHref,
+  pageCoverStatus,
+  pictureSummary,
+  toPageCoverRows,
+} from "./page-covers-list.vm";
 
 const sell: AdminPageCover = {
   pageKey: "sell",
@@ -11,6 +16,7 @@ const sell: AdminPageCover = {
   phoneCrop: null,
   look: "object",
   creditLotId: null,
+  alt: null,
   updatedAt: "2026-12-11T10:00:00.000Z",
   updatedBy: "user-1",
 };
@@ -48,8 +54,27 @@ describe("pictureSummary", () => {
   it("says what a page without a picture shows", () => {
     const [, about] = toPageCoverRows({});
     expect(about && pictureSummary(about)).toEqual({
-      primary: "Automatic",
-      secondary: "Shows a plain title",
+      primary: "Shows a plain title",
+      secondary: null,
     });
+  });
+});
+
+describe("pageCoverStatus", () => {
+  it("is automatic without a picture", () => {
+    const [, about] = toPageCoverRows({});
+    expect(about && pageCoverStatus(about)).toEqual({ label: "Automatic", tone: "neutral" });
+  });
+
+  it("is chosen for a picture that suits its look", () => {
+    const [row] = toPageCoverRows({ sell: { ...sell, look: "photo" } });
+    expect(row && pageCoverStatus(row)).toEqual({ label: "Picture chosen", tone: "success" });
+  });
+
+  it("warns about a photo cover under 2000px wide, but not an object cover", () => {
+    const [photo] = toPageCoverRows({ sell: { ...sell, look: "photo", width: 1200 } });
+    expect(photo && pageCoverStatus(photo)).toEqual({ label: "Narrow picture", tone: "warning" });
+    const [object] = toPageCoverRows({ sell: { ...sell, look: "object", width: 1200 } });
+    expect(object && pageCoverStatus(object)).toEqual({ label: "Picture chosen", tone: "success" });
   });
 });

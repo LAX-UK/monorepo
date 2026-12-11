@@ -1,8 +1,12 @@
 import type { Database } from "@auction/db";
-import { lot, pageCover } from "@auction/db/schema";
+import { lot, pageCover, sale } from "@auction/db/schema";
 import { PAGE_COVER_KEYS, type PageCoverKey, type PageCoverPick } from "@auction/types";
 import { and, eq, isNull } from "drizzle-orm";
-import type { IPageCoverRepository, StoredPageCover } from "../interfaces/page-cover.repository.js";
+import type {
+  IPageCoverRepository,
+  PageCoverCreditLot,
+  StoredPageCover,
+} from "../interfaces/page-cover.repository.js";
 import type { DomainEventConnection } from "../lib/domain-event.types.js";
 
 type PageCoverRow = typeof pageCover.$inferSelect;
@@ -24,6 +28,7 @@ function toStored(row: PageCoverRow): StoredPageCover {
     phoneCrop: phoneCropOf(row),
     look: row.look,
     creditLotId: row.creditLotId,
+    alt: row.alt,
     updatedAt: row.updatedAt,
     updatedBy: row.updatedBy,
   };
@@ -43,6 +48,7 @@ function toValues(pick: PageCoverPick) {
     phoneCropHeight: pick.phoneCrop?.height ?? null,
     look: pick.look,
     creditLotId: pick.creditLotId,
+    alt: pick.alt,
   };
 }
 
@@ -93,12 +99,22 @@ export class DrizzlePageCoverRepository implements IPageCoverRepository {
     });
   }
 
-  async lotExists(lotId: string): Promise<boolean> {
+  async findCreditLot(lotId: string): Promise<PageCoverCreditLot | null> {
     const [row] = await this.db
-      .select({ id: lot.id })
+      .select({
+        id: lot.id,
+        title: lot.title,
+        lotNumber: lot.lotNumber,
+        saleName: sale.title,
+        status: lot.status,
+        winnerId: lot.winnerId,
+      })
       .from(lot)
+      .leftJoin(sale, eq(sale.id, lot.saleId))
       .where(and(eq(lot.id, lotId), isNull(lot.deletedAt)))
       .limit(1);
-    return row !== undefined;
+    if (!row) return null;
+    const { winnerId, ...rest } = row;
+    return { ...rest, hasWinner: winnerId !== null };
   }
 }

@@ -16,6 +16,7 @@ const pickSchema = z.object({
   phoneCrop: z.object({ x: unit, y: unit, width: unit, height: unit }).nullable(),
   look: z.enum(PAGE_COVER_LOOKS),
   creditLotId: z.string().nullable(),
+  alt: z.string().nullable(),
   updatedAt: z.string(),
   updatedBy: z.string().nullable(),
 });

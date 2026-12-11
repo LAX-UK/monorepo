@@ -1,13 +1,15 @@
 import { PageCoverForm } from "@/components/admin/page-covers/page-cover-form";
 import type { PageCoverPage } from "@/lib/admin/page-covers/page-cover-pages";
+import { StaffReadOnly } from "@auction/staff-ui";
 import type { AdminPageCover } from "@auction/types";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const actions = vi.hoisted(() => ({ set: vi.fn(), clear: vi.fn() }));
+const actions = vi.hoisted(() => ({ set: vi.fn(), clear: vi.fn(), lookup: vi.fn() }));
 vi.mock("@/lib/admin/page-covers/page-covers.actions", () => ({
   setPageCoverAction: (...args: unknown[]) => actions.set(...args),
   clearPageCoverAction: (...args: unknown[]) => actions.clear(...args),
+  lookupCreditLotAction: (...args: unknown[]) => actions.lookup(...args),
 }));
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
@@ -63,12 +65,13 @@ const saved: AdminPageCover = {
   phoneCrop: null,
   look: "photo",
   creditLotId: null,
+  alt: null,
   updatedAt: "2026-12-11T10:00:00.000Z",
   updatedBy: "user-1",
 };
 
 const form = (props: Partial<Parameters<typeof PageCoverForm>[0]> = {}) =>
-  render(<PageCoverForm page={sellPage} saved={null} canEdit {...props} />);
+  render(<PageCoverForm page={sellPage} saved={null} {...props} />);
 
 const chooseUpload = async () => {
   fireEvent.click(screen.getByRole("button", { name: "Upload cover picture" }));
@@ -82,6 +85,11 @@ describe("PageCoverForm", () => {
     actions.set.mockResolvedValue({ ok: true });
     actions.clear.mockReset();
     actions.clear.mockResolvedValue({ ok: true });
+    actions.lookup.mockReset();
+    actions.lookup.mockResolvedValue({
+      ok: true,
+      lot: { id: LOT, title: "Untitled (Blue)", lotNumber: 12, saleName: "Winter sale" },
+    });
     router.push.mockReset();
     notify.success.mockReset();
     upload.key = "pages/new.jpg";
@@ -101,6 +109,9 @@ describe("PageCoverForm", () => {
     await chooseUpload();
     expect(screen.getByTestId("guard").getAttribute("data-dirty")).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: /Object cover/ }));
+    fireEvent.change(screen.getByRole("textbox", { name: /Picture description/ }), {
+      target: { value: "A blue bowl" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save picture" }));
     await waitFor(() => expect(actions.set).toHaveBeenCalledTimes(1));
     expect(actions.set).toHaveBeenCalledWith("sell", {
@@ -109,6 +120,7 @@ describe("PageCoverForm", () => {
       phoneCrop: null,
       look: "object",
       creditLotId: null,
+      alt: "A blue bowl",
     });
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/admin/settings/page-pictures"));
     expect(notify.success).toHaveBeenCalledWith("Sell picture saved");
@@ -185,6 +197,65 @@ describe("PageCoverForm", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it("shows which lot an entered ID is, once the lot is found", async () => {
+    form({ saved });
+    fireEvent.change(screen.getByRole("textbox", { name: /Credit lot/ }), {
+      target: { value: `https://bid.example/admin/lots/${LOT}` },
+    });
+    expect(await screen.findByText("Lot 12 · Untitled (Blue) · Winter sale")).toBeVisible();
+    expect(actions.lookup).toHaveBeenCalledWith(LOT);
+    expect(screen.getByRole("textbox", { name: /Credit lot/ })).toHaveValue(LOT);
+  });
+
+  it("tells staff at once when the lot cannot be credited, without a save", async () => {
+    actions.lookup.mockResolvedValue({
+      ok: false,
+      field: "creditLot",
+      error: "Only a lot that has sold on LAX Bid can be credited. Choose a sold lot.",
+    });
+    form({ saved });
+    fireEvent.change(screen.getByRole("textbox", { name: /Credit lot/ }), {
+      target: { value: LOT },
+    });
+    expect(
+      await screen.findByText(
+        "Only a lot that has sold on LAX Bid can be credited. Choose a sold lot.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not check the lot until the ID is complete", () => {
+    form({ saved });
+    fireEvent.change(screen.getByRole("textbox", { name: /Credit lot/ }), {
+      target: { value: "6f1c1c34-6f1c" },
+    });
+    expect(actions.lookup).not.toHaveBeenCalled();
+  });
+
+  it("clears the credit lot and description when the picture changes", async () => {
+    form({ saved: { ...saved, look: "object", creditLotId: LOT, alt: "A blue bowl" } });
+    expect(screen.getByRole("textbox", { name: /Credit lot/ })).toHaveValue(LOT);
+    // The saved picture must be removed before another can be uploaded, as in the picture control.
+    fireEvent.click(screen.getByRole("button", { name: "Upload cover picture" }));
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: /Credit lot/ })).toHaveValue(""),
+    );
+    expect(screen.getByRole("textbox", { name: /Picture description/ })).toHaveValue("");
+  });
+
+  it("asks for a description of an object cover that credits no lot, and names the field", () => {
+    form({ saved: { ...saved, look: "object", alt: "A blue bowl" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Picture description/ }), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save picture" }));
+    expect(screen.getAllByText("Describe the picture, or credit the lot it shows.")).toHaveLength(
+      2,
+    );
+    expect(actions.set).not.toHaveBeenCalled();
+  });
+
   it("keeps a failure to save on the form", async () => {
     actions.set.mockResolvedValue({ ok: false, error: "We couldn't save the picture. Try again." });
     form();
@@ -208,12 +279,15 @@ describe("PageCoverForm", () => {
     expect(notify.success).toHaveBeenCalledWith("Sell picture removed");
   });
 
-  it("is read-only for staff who cannot edit: the picture shows and nothing can change", () => {
-    form({ saved, canEdit: false });
+  it("leaves out every button that edits when shown as a read-only view", () => {
+    render(
+      <StaffReadOnly>
+        <PageCoverForm page={sellPage} saved={saved} />
+      </StaffReadOnly>,
+    );
     expect(screen.queryByRole("button", { name: "Save picture" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Remove picture" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Upload cover picture" })).toBeDisabled();
-    expect(screen.getByText(/Only catalogue editors can choose/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 
   it("Cancel goes back to the list without saving", () => {

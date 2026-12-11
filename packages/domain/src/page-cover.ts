@@ -6,13 +6,27 @@ import {
   type UnitRect,
   lotPath,
 } from "@auction/types";
-import { type DepartmentDisplayStyle, departmentDisplayStyle } from "./departments.js";
+import { type DepartmentDisplayStyle, departmentBySlug } from "./departments.js";
 
 /** A picture narrower than this looks soft as a photo cover; staff are offered the object look. */
 export const PAGE_COVER_PHOTO_MIN_WIDTH = 2000;
 
 /** The middle of a picture, for a cover whose picture carries no focal point of its own. */
 const CENTRE: UnitPoint = { x: 0.5, y: 0.5 };
+
+/** What a general page shows when staff have chosen no picture. */
+export const PAGE_COVER_FALLBACKS = ["latest_sold_lot", "plain"] as const;
+export type PageCoverFallback = (typeof PAGE_COVER_FALLBACKS)[number];
+
+/**
+ * The one place that says what each staff-picked page shows without a pick. The resolver follows
+ * it, and the staff screen reads it to tell staff what a page shows now.
+ */
+export const PAGE_COVER_FALLBACK: Record<PageCoverKey, PageCoverFallback> = {
+  sell: "latest_sold_lot",
+  about: "plain",
+  private_sales: "plain",
+};
 
 /** What a page asks for: a general page staff pick for, or a department's own page. */
 export type CoverPage =
@@ -27,7 +41,7 @@ export type CoverCreditLot = {
   id: string;
   title: string;
   lotNumber: string | number;
-  /** The hammer price in major units ("1200.00"), or null when the lot has no sold price. */
+  /** What the buyer paid, in major units ("1200.00"), as the lot's wall label prints it; null when unknown. */
   soldPrice: string | null;
   currency: string;
 };
@@ -44,6 +58,8 @@ export type ResolvedPageCover =
       focal: UnitPoint;
       crop: UnitRect | null;
       credit: CoverCredit | null;
+      /** What the picture shows, for people who cannot see it; null when the credit line names it. */
+      alt: string | null;
     }
   | { look: "plain" };
 
@@ -72,12 +88,37 @@ const DEPARTMENT_PICTURE_LOOK: Record<DepartmentDisplayStyle, PageCoverLook> = {
   showcase: "object",
 };
 
+/**
+ * Whether a lot may be named in a cover's credit line: it ended with a winning bidder. A lot run
+ * on ATG stays a draft here, and a withdrawn or unsold lot has no winner, so none of them qualify.
+ */
+export function isCreditableCoverLot(lot: {
+  status: "draft" | "scheduled" | "active" | "ended" | "cancelled" | "voided";
+  hasWinner: boolean;
+}): boolean {
+  return lot.status === "ended" && lot.hasWinner;
+}
+
 function creditFor(lot: CoverCreditLot | null, format: CoverFormatters): CoverCredit | null {
   if (!lot || lot.soldPrice === null) return null;
   return {
     text: `Lot ${lot.lotNumber} · ${lot.title} · Sold for ${format.money(lot.soldPrice, lot.currency)}`,
     href: lotPath(lot),
   };
+}
+
+/** A department outside the fourteen has no known display style, so its picture is shown as an object. */
+function departmentPictureLook(slug: string): PageCoverLook {
+  const department = departmentBySlug(slug);
+  return department ? DEPARTMENT_PICTURE_LOOK[department.displayStyle] : "object";
+}
+
+/** The latest sold lot, where the page's fallback allows one: a department, or a page that names it. */
+function automaticLot(input: ResolvePageCoverInput): CoverSoldLot | null {
+  if (input.page.kind === "general" && PAGE_COVER_FALLBACK[input.page.page] !== "latest_sold_lot") {
+    return null;
+  }
+  return input.latestSoldLot;
 }
 
 /**
@@ -99,20 +140,22 @@ export function resolvePageCover(
       focal: staffPick.focal,
       crop: staffPick.phoneCrop,
       credit: creditFor(input.staffPickCreditLot, format),
+      alt: staffPick.alt,
     };
   }
 
   if (input.page.kind === "department" && input.departmentImageKey) {
     return {
-      look: DEPARTMENT_PICTURE_LOOK[departmentDisplayStyle(input.page.slug)],
+      look: departmentPictureLook(input.page.slug),
       image: { key: input.departmentImageKey, width: null, height: null },
       focal: CENTRE,
       crop: null,
       credit: null,
+      alt: null,
     };
   }
 
-  const lot = input.latestSoldLot;
+  const lot = automaticLot(input);
   if (lot) {
     return {
       look: "object",
@@ -120,6 +163,7 @@ export function resolvePageCover(
       focal: CENTRE,
       crop: null,
       credit: creditFor(lot, format),
+      alt: lot.title,
     };
   }
 

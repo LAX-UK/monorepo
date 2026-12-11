@@ -1909,7 +1909,10 @@ export {
   type SalePastPlannedEndPayload,
 } from "./sale-past-planned-end.js";
 export {
+  PAGE_COVER_FALLBACK,
+  PAGE_COVER_FALLBACKS,
   PAGE_COVER_PHOTO_MIN_WIDTH,
+  isCreditableCoverLot,
   pageCoverPictureIssue,
   resolvePageCover,
   type CoverCredit,
@@ -1918,6 +1921,7 @@ export {
   type CoverImage,
   type CoverPage,
   type CoverSoldLot,
+  type PageCoverFallback,
   type PageCoverPictureIssue,
   type ResolvePageCoverInput,
   type ResolvedPageCover,

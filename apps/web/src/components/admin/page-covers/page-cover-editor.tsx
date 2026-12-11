@@ -7,9 +7,13 @@ import {
   type PageCoverDraft,
   type PageCoverErrors,
   type PageCoverField,
+  descriptionRequired,
   draftWithPicture,
+  lotIdFromEntry,
   validateDraft,
 } from "@/lib/admin/page-covers/page-cover-form";
+import type { CreditLotFound } from "@/lib/admin/page-covers/page-covers.actions";
+import { useCreditLotCheck } from "@/lib/admin/page-covers/use-credit-lot-check";
 import { PAGE_COVER_PHOTO_MIN_WIDTH, pageCoverPictureIssue } from "@auction/domain";
 import {
   ChoiceFieldset,
@@ -20,10 +24,12 @@ import {
   StaffButton,
   StaffRadio,
   StaffRadioGroup,
+  TextArea,
   TextInput,
 } from "@auction/staff-ui";
-import type { PageCoverLook } from "@auction/types";
-import { useId, useState } from "react";
+import { PAGE_COVER_ALT_MAX_LENGTH, type PageCoverLook } from "@auction/types";
+import { Check } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
 
 type Props = {
   /** The page's name, for the picture's accessible name. */
@@ -53,6 +59,25 @@ const LOOKS: readonly { value: PageCoverLook; label: string; description: string
   },
 ];
 
+/** "Lot 12 · Untitled (Blue) · Winter sale": the lot as staff know it. */
+function creditLotLabel(lot: CreditLotFound): string {
+  return [lot.lotNumber === null ? "Lot" : `Lot ${lot.lotNumber}`, lot.title, lot.saleName]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** The result of checking the entered lot, under the field's guidance. */
+function CreditLotStatus({ found = false, children }: { found?: boolean; children: ReactNode }) {
+  return (
+    <output
+      className={`mt-1 flex items-center gap-1.5 ${found ? "font-medium text-staff-fg" : ""}`}
+    >
+      {found ? <Check aria-hidden className="size-3.5 shrink-0 text-staff-success-fg" /> : null}
+      {children}
+    </output>
+  );
+}
+
 /**
  * The form that chooses a page's cover: the picture, where its subject sits and what stays in
  * frame on a phone, the look, and the lot to credit. A picture under 2000px wide gets a warning
@@ -73,13 +98,20 @@ export function PageCoverEditor({
   const fieldIds: Record<PageCoverField, string> = {
     picture: `${ids}-picture`,
     creditLot: `${ids}-credit-lot`,
+    alt: `${ids}-alt`,
   };
   const [measuring, setMeasuring] = useState(false);
 
+  const creditLot = useCreditLotCheck(draft.creditLotId, !disabled);
   const checked = attempted ? validateDraft(draft) : {};
-  const errors: PageCoverErrors = { ...serverErrors, ...checked };
-  const summary = (Object.keys(errors) as PageCoverField[]).flatMap((field) =>
-    errors[field] ? [{ fieldId: fieldIds[field], message: errors[field] as string }] : [],
+  const summarised: PageCoverErrors = { ...serverErrors, ...checked };
+  // A lot the check refuses is told on the field as soon as it is entered; the summary is for a save.
+  const errors: PageCoverErrors = {
+    ...(creditLot.state === "refused" ? { creditLot: creditLot.error } : {}),
+    ...summarised,
+  };
+  const summary = (Object.keys(summarised) as PageCoverField[]).flatMap((field) =>
+    summarised[field] ? [{ fieldId: fieldIds[field], message: summarised[field] as string }] : [],
   );
   const issue = draft.size ? pageCoverPictureIssue(draft.look, draft.size.width) : null;
 
@@ -177,6 +209,7 @@ export function PageCoverEditor({
           title="This picture is narrow for a photo cover"
           actions={
             <StaffButton
+              edits
               size="sm"
               variant="secondary"
               disabled={disabled}
@@ -196,7 +229,18 @@ export function PageCoverEditor({
         label="Credit lot"
         id={fieldIds.creditLot}
         optional
-        description="If the picture is a sold lot, paste its ID from the lot's admin address. The cover then credits the lot and its price."
+        description={
+          <>
+            If the picture is a sold lot, paste its ID or its admin address. The cover then credits
+            the lot and what it sold for.
+            {creditLot.state === "checking" ? (
+              <CreditLotStatus>Checking the lot…</CreditLotStatus>
+            ) : null}
+            {creditLot.state === "found" ? (
+              <CreditLotStatus found>{creditLotLabel(creditLot.lot)}</CreditLotStatus>
+            ) : null}
+          </>
+        }
         error={errors.creditLot}
         disabled={disabled}
       >
@@ -204,8 +248,26 @@ export function PageCoverEditor({
           value={draft.creditLotId}
           autoComplete="off"
           spellCheck={false}
-          placeholder="For example 6f1c1c34-6f1c-4c34-8f1c-6f1c1c346f1c"
-          onChange={(event) => onChange({ ...draft, creditLotId: event.target.value })}
+          placeholder="Lot ID"
+          onChange={(event) =>
+            onChange({ ...draft, creditLotId: lotIdFromEntry(event.target.value) })
+          }
+        />
+      </Field>
+
+      <Field
+        label="Picture description"
+        id={fieldIds.alt}
+        optional={!descriptionRequired(draft)}
+        description="Read aloud for people who cannot see the picture. An object cover with no credit lot needs one."
+        error={errors.alt}
+        disabled={disabled}
+      >
+        <TextArea
+          value={draft.alt}
+          rows={2}
+          maxLength={PAGE_COVER_ALT_MAX_LENGTH}
+          onChange={(event) => onChange({ ...draft, alt: event.target.value })}
         />
       </Field>
     </form>

@@ -34,6 +34,8 @@ export const pageCover = pgTable(
     phoneCropWidth: doublePrecision("phone_crop_width"),
     phoneCropHeight: doublePrecision("phone_crop_height"),
     look: text("look", { enum: PAGE_COVER_LOOKS }).notNull(),
+    /** What the picture shows, for people who cannot see it. */
+    alt: text("alt"),
     /** The sold lot the picture comes from, so the cover credits it. */
     creditLotId: uuid("credit_lot_id").references(() => lot.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
@@ -42,6 +44,10 @@ export const pageCover = pgTable(
   (table) => [
     check("page_cover_page_key", sql`${table.pageKey} IN ('sell', 'about', 'private_sales')`),
     check("page_cover_look", sql`${table.look} IN ('photo', 'object')`),
+    check(
+      "page_cover_alt_length",
+      sql`${table.alt} IS NULL OR char_length(${table.alt}) BETWEEN 1 AND 300`,
+    ),
     check("page_cover_image_key_length", sql`char_length(${table.imageKey}) BETWEEN 1 AND 1024`),
     check("page_cover_size", sql`${table.imageWidth} > 0 AND ${table.imageHeight} > 0`),
     check(

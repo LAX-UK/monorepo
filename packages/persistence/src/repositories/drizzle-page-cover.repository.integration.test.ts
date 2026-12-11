@@ -17,6 +17,7 @@ const pick = (overrides: Partial<PageCoverPick> = {}): PageCoverPick => ({
   phoneCrop: { x: 0.1, y: 0.1, width: 0.6, height: 0.7 },
   look: "photo",
   creditLotId: null,
+  alt: null,
   ...overrides,
 });
 
@@ -106,10 +107,18 @@ describe.skipIf(!HAS_DB)("DrizzlePageCoverRepository (integration)", () => {
           (await covers.findAll()).filter((row) => row.pageKey === "private_sales"),
         ).toHaveLength(0);
 
-        // Lots: a live lot exists, a deleted or unknown one does not.
-        expect(await covers.lotExists(lotA)).toBe(true);
-        expect(await covers.lotExists(lotGone)).toBe(false);
-        expect(await covers.lotExists(randomUUID())).toBe(false);
+        // Credit lots: a live lot is described for staff (not yet sold, here); a deleted or
+        // unknown one is not found.
+        expect(await covers.findCreditLot(lotA)).toEqual({
+          id: lotA,
+          title: "Lot",
+          lotNumber: null,
+          saleName: null,
+          status: "draft",
+          hasWinner: false,
+        });
+        expect(await covers.findCreditLot(lotGone)).toBeNull();
+        expect(await covers.findCreditLot(randomUUID())).toBeNull();
 
         // A lot deleted for good leaves the picture and clears its credit.
         await covers.upsert(pick({ pageKey: "about", creditLotId: lotA }), userId);
@@ -117,7 +126,16 @@ describe.skipIf(!HAS_DB)("DrizzlePageCoverRepository (integration)", () => {
         const [after] = (await covers.findAll()).filter((row) => row.pageKey === "about");
         expect(after?.creditLotId).toBeNull();
 
-        // The table refuses a half-set phone crop and a focal point outside the picture.
+        // The table refuses a description over 300 characters, a half-set phone crop and a focal
+        // point outside the picture.
+        await expect(
+          tx.transaction(async (inner) => {
+            await inner
+              .update(pageCover)
+              .set({ alt: "a".repeat(301) })
+              .where(eq(pageCover.pageKey, "about"));
+          }),
+        ).rejects.toThrow();
         await expect(
           tx.transaction(async (inner) => {
             await inner

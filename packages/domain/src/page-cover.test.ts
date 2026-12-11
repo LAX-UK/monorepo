@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   type CoverCreditLot,
   type CoverSoldLot,
+  PAGE_COVER_FALLBACK,
   type ResolvePageCoverInput,
+  isCreditableCoverLot,
   pageCoverPictureIssue,
   resolvePageCover,
 } from "./page-cover.js";
@@ -19,6 +21,7 @@ const pick: PageCoverPick = {
   phoneCrop: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 },
   look: "photo",
   creditLotId: "lot-7",
+  alt: null,
 };
 
 const creditLot: CoverCreditLot = {
@@ -64,6 +67,7 @@ describe("resolvePageCover", () => {
       focal: { x: 0.3, y: 0.6 },
       crop: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 },
       credit: { text: "Lot 12 · Blue Bowl · Sold for GBP 1200.00", href: "/lot/blue-bowl/lot-7" },
+      alt: null,
     });
   });
 
@@ -91,11 +95,12 @@ describe("resolvePageCover", () => {
       focal: { x: 0.5, y: 0.5 },
       crop: null,
       credit: null,
+      alt: null,
     });
   });
 
-  it("shows a department outside the fourteen as a wall department", () => {
-    expect(resolvePageCover(department("antiques"), format)).toMatchObject({ look: "photo" });
+  it("shows a department outside the fourteen as an object", () => {
+    expect(resolvePageCover(department("antiques"), format)).toMatchObject({ look: "object" });
   });
 
   it("beats the latest sold lot with a department picture", () => {
@@ -114,6 +119,7 @@ describe("resolvePageCover", () => {
         text: "Lot 4A · Steel Watch · Sold for GBP 5400.00",
         href: "/lot/steel-watch/lot-9",
       },
+      alt: "Steel Watch",
     });
   });
 
@@ -152,6 +158,26 @@ describe("resolvePageCover", () => {
     ).toMatchObject({ credit: null });
   });
 
+  it("carries the staff pick's description of the picture", () => {
+    const cover = resolvePageCover(
+      { ...base, staffPick: { ...pick, look: "object", creditLotId: null, alt: "A blue bowl" } },
+      format,
+    );
+    expect(cover).toMatchObject({ alt: "A blue bowl" });
+  });
+
+  it("follows each page's fallback: only a page that names the latest sold lot shows it", () => {
+    expect(PAGE_COVER_FALLBACK).toEqual({
+      sell: "latest_sold_lot",
+      about: "plain",
+      private_sales: "plain",
+    });
+    const about = { ...base, page: { kind: "general", page: "about" } as const };
+    expect(resolvePageCover({ ...about, latestSoldLot: soldLot }, format)).toEqual({
+      look: "plain",
+    });
+  });
+
   it("gives a staff pick no credit when it names no lot", () => {
     expect(resolvePageCover({ ...base, staffPick: pick }, format)).toMatchObject({ credit: null });
   });
@@ -172,5 +198,22 @@ describe("pageCoverPictureIssue", () => {
 
   it("does not warn about the object look at any width", () => {
     expect(pageCoverPictureIssue("object", 600)).toBeNull();
+  });
+});
+
+describe("isCreditableCoverLot", () => {
+  it("accepts a lot that ended with a winner", () => {
+    expect(isCreditableCoverLot({ status: "ended", hasWinner: true })).toBe(true);
+  });
+
+  it.each(["draft", "scheduled", "active", "cancelled", "voided"] as const)(
+    "refuses a %s lot",
+    (status) => {
+      expect(isCreditableCoverLot({ status, hasWinner: true })).toBe(false);
+    },
+  );
+
+  it("refuses an ended lot nobody won", () => {
+    expect(isCreditableCoverLot({ status: "ended", hasWinner: false })).toBe(false);
   });
 });

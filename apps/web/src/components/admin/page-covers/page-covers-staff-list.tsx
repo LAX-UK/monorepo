@@ -4,6 +4,7 @@ import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-
 import {
   type PageCoverRow,
   pageCoverHref,
+  pageCoverStatus,
   pictureSummary,
 } from "@/lib/admin/page-covers/page-covers-list.vm";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
@@ -71,15 +72,7 @@ export function PageCoversStaffList({ rows, loadError, canEdit }: Props) {
         hideBelow: "md",
         mobile: "hidden",
         truncate: false,
-        cell: (row) => (
-          <StaffStatusBadge
-            status={
-              row.pick
-                ? { label: "Picture chosen", tone: "success" }
-                : { label: "Automatic", tone: "neutral" }
-            }
-          />
-        ),
+        cell: (row) => <StaffStatusBadge status={pageCoverStatus(row)} />,
       },
       {
         id: "updated",

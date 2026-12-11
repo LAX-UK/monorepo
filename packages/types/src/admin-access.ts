@@ -166,7 +166,9 @@ export const CATEGORIES_READ_ACCESS: CapabilityRequirement = readOrWrite(CATEGOR
 export const PAGE_COVERS_ACCESS: CapabilityRequirement = {
   anyOf: ["catalogue.write", "platform.admin.full"],
 };
-export const PAGE_COVERS_READ_ACCESS: CapabilityRequirement = readOrWrite(PAGE_COVERS_ACCESS);
+// Marked pure so a bundle that never reads it (the public site's shared navigation) drops it.
+export const PAGE_COVERS_READ_ACCESS: CapabilityRequirement =
+  /*#__PURE__*/ readOrWrite(PAGE_COVERS_ACCESS);
 
 export const VENUES_ACCESS: CapabilityRequirement = {
   anyOf: ["auction.manage", "catalogue.write", "platform.admin.full"],

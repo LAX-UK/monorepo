@@ -1,16 +1,29 @@
-import type { IPageCoverRepository, StoredPageCover } from "@auction/persistence/interfaces";
+import type {
+  IPageCoverRepository,
+  PageCoverCreditLot,
+  StoredPageCover,
+} from "@auction/persistence/interfaces";
 import type { DomainEventConnection } from "@auction/persistence/lib";
 import { PAGE_COVER_KEYS, type PageCoverKey, type PageCoverPick } from "@auction/types";
 
 /** A page-cover store that lives in memory, so rules are tested without a database. */
 export class InMemoryPageCoverRepository implements IPageCoverRepository {
   private readonly rows = new Map<PageCoverKey, StoredPageCover>();
-  private readonly lots = new Set<string>();
+  private readonly lots = new Map<string, PageCoverCreditLot>();
   /** The transaction handed to `inTransaction`; a test double that records nothing. */
   private readonly tx = {} as DomainEventConnection;
 
-  addLot(lotId: string): void {
-    this.lots.add(lotId);
+  /** A lot staff may credit; a sold lot unless the test says otherwise. */
+  addLot(lotId: string, overrides: Partial<PageCoverCreditLot> = {}): void {
+    this.lots.set(lotId, {
+      id: lotId,
+      title: "Untitled (Blue)",
+      lotNumber: 12,
+      saleName: "Winter sale",
+      status: "ended",
+      hasWinner: true,
+      ...overrides,
+    });
   }
 
   async findAll(): Promise<StoredPageCover[]> {
@@ -40,7 +53,7 @@ export class InMemoryPageCoverRepository implements IPageCoverRepository {
     return true;
   }
 
-  async lotExists(lotId: string): Promise<boolean> {
-    return this.lots.has(lotId);
+  async findCreditLot(lotId: string): Promise<PageCoverCreditLot | null> {
+    return this.lots.get(lotId) ?? null;
   }
 }

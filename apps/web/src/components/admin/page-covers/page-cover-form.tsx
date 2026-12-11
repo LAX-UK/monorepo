@@ -10,15 +10,14 @@ import {
   toRequestBody,
   validateDraft,
 } from "@/lib/admin/page-covers/page-cover-form";
-import type { PageCoverPage } from "@/lib/admin/page-covers/page-cover-pages";
-import { PAGE_PICTURES_PATH } from "@/lib/admin/page-covers/page-covers-list.vm";
+import { PAGE_PICTURES_PATH, type PageCoverPage } from "@/lib/admin/page-covers/page-cover-pages";
 import {
   clearPageCoverAction,
   setPageCoverAction,
 } from "@/lib/admin/page-covers/page-covers.actions";
 import { notify } from "@/lib/ui/notify";
 import { type PageTitleFit, pageTitleFit } from "@auction/domain";
-import { ConfirmActionDialog, Notice, StaffButton } from "@auction/staff-ui";
+import { ConfirmActionDialog, FormActions, Notice, StaffButton } from "@auction/staff-ui";
 import type { AdminPageCover } from "@auction/types";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
@@ -26,7 +25,6 @@ import { useId, useState, useTransition } from "react";
 type Props = {
   page: PageCoverPage;
   saved: AdminPageCover | null;
-  canEdit: boolean;
 };
 
 /** "3 lines on a desktop (the most is 2) and 4 on a phone (the most is 3)". */
@@ -40,11 +38,11 @@ function titleWarning(title: string, fit: PageTitleFit): string {
 }
 
 /**
- * Chooses, changes or removes one page's cover picture. Staff who cannot edit see what is chosen
- * and nothing to change. A failure stays on the form: the field it belongs to when it names one,
- * otherwise a notice above the form.
+ * Chooses, changes or removes one page's cover picture. The page around it shows the form as a
+ * read-only view to staff who cannot edit, which leaves out the buttons that edit. A failure stays
+ * on the form: the field it belongs to when it names one, otherwise a notice above the form.
  */
-export function PageCoverForm({ page, saved, canEdit }: Props) {
+export function PageCoverForm({ page, saved }: Props) {
   const router = useRouter();
   const formId = useId();
   const [draft, setDraft] = useState<PageCoverDraft>(() => draftFromSaved(saved));
@@ -117,32 +115,39 @@ export function PageCoverForm({ page, saved, canEdit }: Props) {
         serverErrors={serverErrors}
         attempted={attempted}
         failedSubmits={failedSubmits}
-        disabled={pending || !canEdit}
+        disabled={pending}
         formId={formId}
         onSubmit={save}
       />
 
-      {canEdit ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-staff-line-subtle pt-4">
-          <div className="flex items-center gap-2">
-            <StaffButton type="submit" form={formId} loading={pending} disabled={!changed}>
-              Save picture
-            </StaffButton>
-            <StaffButton variant="ghost" disabled={pending} onClick={backToList}>
-              Cancel
-            </StaffButton>
-          </div>
-          {saved ? (
-            <StaffButton variant="ghost" disabled={pending} onClick={() => setConfirmRemove(true)}>
+      <FormActions
+        start={
+          saved ? (
+            <StaffButton
+              edits
+              variant="ghost"
+              disabled={pending}
+              onClick={() => setConfirmRemove(true)}
+            >
               Remove picture
             </StaffButton>
-          ) : null}
-        </div>
-      ) : (
-        <p className="text-staff-sm text-staff-muted">
-          Only catalogue editors can choose a page's picture.
-        </p>
-      )}
+          ) : null
+        }
+      >
+        <StaffButton edits variant="ghost" disabled={pending} onClick={backToList}>
+          Cancel
+        </StaffButton>
+        <StaffButton
+          edits
+          variant="primary"
+          type="submit"
+          form={formId}
+          loading={pending}
+          disabled={!changed}
+        >
+          Save picture
+        </StaffButton>
+      </FormActions>
 
       <ConfirmActionDialog
         open={confirmRemove}

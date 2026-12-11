@@ -2,10 +2,13 @@ import type { AdminPageCover } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import {
   PAGE_COVER_ERROR_TEXT,
+  descriptionRequired,
   draftDiffers,
   draftFromSaved,
   draftWithPicture,
   emptyDraft,
+  isLotId,
+  lotIdFromEntry,
   toRequestBody,
   validateDraft,
 } from "./page-cover-form";
@@ -21,6 +24,7 @@ const saved: AdminPageCover = {
   phoneCrop: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 },
   look: "photo",
   creditLotId: LOT,
+  alt: null,
   updatedAt: "2026-12-11T10:00:00.000Z",
   updatedBy: "user-1",
 };
@@ -39,13 +43,14 @@ describe("draftFromSaved", () => {
       phoneCrop: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 },
       look: "photo",
       creditLotId: LOT,
+      alt: "",
     });
   });
 });
 
 describe("draftWithPicture", () => {
-  it("resets the framing, which belonged to the earlier picture, and keeps the look and credit", () => {
-    const next = draftWithPicture(draftFromSaved(saved), "uploads/new.jpg", {
+  it("resets the framing, credit lot and description, which belonged to the earlier picture, and keeps the look", () => {
+    const next = draftWithPicture({ ...draftFromSaved(saved), alt: "A bowl" }, "uploads/new.jpg", {
       width: 1800,
       height: 900,
     });
@@ -54,7 +59,8 @@ describe("draftWithPicture", () => {
       size: { width: 1800, height: 900 },
       focal: { x: 0.5, y: 0.5 },
       look: "photo",
-      creditLotId: LOT,
+      creditLotId: "",
+      alt: "",
     });
     expect(next.phoneCrop).toBeUndefined();
   });
@@ -83,6 +89,42 @@ describe("validateDraft", () => {
   });
 });
 
+describe("object cover description", () => {
+  const object = { ...emptyDraft(), imageKey: "uploads/a.jpg", look: "object" as const };
+
+  it("asks for one when no lot is credited", () => {
+    expect(descriptionRequired(object)).toBe(true);
+    expect(validateDraft(object)).toEqual({ alt: PAGE_COVER_ERROR_TEXT.alt });
+    expect(validateDraft({ ...object, alt: "  " })).toEqual({ alt: PAGE_COVER_ERROR_TEXT.alt });
+  });
+
+  it("does not ask when the credit line names the lot, or for a photo cover", () => {
+    expect(descriptionRequired({ ...object, creditLotId: LOT })).toBe(false);
+    expect(validateDraft({ ...object, creditLotId: LOT })).toEqual({});
+    expect(validateDraft({ ...object, look: "photo" })).toEqual({});
+  });
+
+  it("accepts a description", () => {
+    expect(validateDraft({ ...object, alt: "A blue bowl" })).toEqual({});
+  });
+});
+
+describe("lot id entry", () => {
+  it("finds the id in a pasted admin address", () => {
+    expect(lotIdFromEntry(`https://bid.example/admin/lots/${LOT.toUpperCase()}/edit`)).toBe(LOT);
+    expect(lotIdFromEntry(` ${LOT} `)).toBe(LOT);
+  });
+
+  it("keeps text with no id in it, trimmed, so the form can name the problem", () => {
+    expect(lotIdFromEntry("  lot 12 ")).toBe("lot 12");
+  });
+
+  it("knows a complete id", () => {
+    expect(isLotId(` ${LOT} `)).toBe(true);
+    expect(isLotId("6f1c1c34-6f1c")).toBe(false);
+  });
+});
+
 describe("toRequestBody", () => {
   it("sends the framing, the look and a trimmed credit lot", () => {
     expect(toRequestBody({ ...draftFromSaved(saved), creditLotId: ` ${LOT} ` })).toEqual({
@@ -91,6 +133,7 @@ describe("toRequestBody", () => {
       phoneCrop: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 },
       look: "photo",
       creditLotId: LOT,
+      alt: null,
     });
   });
 
@@ -98,6 +141,15 @@ describe("toRequestBody", () => {
     expect(toRequestBody({ ...emptyDraft(), imageKey: "uploads/a.jpg" })).toMatchObject({
       phoneCrop: null,
       creditLotId: null,
+      alt: null,
+    });
+  });
+
+  it("sends a trimmed description", () => {
+    expect(
+      toRequestBody({ ...emptyDraft(), imageKey: "uploads/a.jpg", alt: " A bowl " }),
+    ).toMatchObject({
+      alt: "A bowl",
     });
   });
 });
@@ -114,6 +166,7 @@ describe("draftDiffers", () => {
     expect(draftDiffers({ ...draft, focal: { x: 0.5, y: 0.6 } }, saved)).toBe(true);
     expect(draftDiffers({ ...draft, phoneCrop: undefined }, saved)).toBe(true);
     expect(draftDiffers({ ...draft, creditLotId: "" }, saved)).toBe(true);
+    expect(draftDiffers({ ...draft, alt: "A bowl" }, saved)).toBe(true);
     expect(draftDiffers({ ...draft, imageKey: "uploads/other.jpg" }, saved)).toBe(true);
   });
 

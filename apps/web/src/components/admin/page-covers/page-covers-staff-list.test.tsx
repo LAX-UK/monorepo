@@ -20,6 +20,7 @@ const sell: AdminPageCover = {
   phoneCrop: null,
   look: "photo",
   creditLotId: null,
+  alt: null,
   updatedAt: "2026-12-11T10:00:00.000Z",
   updatedBy: "user-1",
 };

@@ -1,5 +1,6 @@
 import { PageCoversStaffList } from "@/components/admin/page-covers/page-covers-staff-list";
 import { loadPageCoversPage } from "@/lib/admin/page-covers/load-page-covers-page";
+import { PAGE_PICTURES_PATH } from "@/lib/admin/page-covers/page-cover-pages";
 import { toPageCoverRows } from "@/lib/admin/page-covers/page-covers-list.vm";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 import { PAGE_COVERS_ACCESS, PAGE_COVERS_READ_ACCESS } from "@/lib/navigation/staff-nav-access";
@@ -13,10 +14,7 @@ export const metadata: Metadata = metadataForPrivate(
 );
 
 export default async function AdminPagePicturesPage() {
-  const user = await requireAdminCapability(
-    PAGE_COVERS_READ_ACCESS,
-    "/admin/settings/page-pictures",
-  );
+  const user = await requireAdminCapability(PAGE_COVERS_READ_ACCESS, PAGE_PICTURES_PATH);
   const { covers, loadError } = await loadPageCoversPage();
 
   return (
