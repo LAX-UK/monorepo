@@ -1,5 +1,5 @@
 import { type Page, test } from "@playwright/test";
-import { shootPage } from "../../../scripts/radius-shots/shoot";
+import { shootElement, shootPage } from "../../../scripts/radius-shots/shoot";
 import { roleAuthState } from "./helpers/auth-state";
 
 test.setTimeout(300_000);
@@ -24,6 +24,22 @@ test.describe("public", () => {
     const lot = await firstLotPath(page);
     if (!lot) throw new Error("no lot link found");
     await shootPage(page, origin, "bid-lot", lot);
+  });
+});
+
+test.describe("cards", () => {
+  test("lot card and sale card", async ({ page }) => {
+    await shootElement(page, origin, "bid-lot-card", "/", '[data-testid="lot-card"]');
+    await shootElement(page, origin, "bid-sale-card", "/sales", 'main a[href^="/sales/"]');
+  });
+
+  // Keyboard focus on a control drawn over a photo (the image-aware heart).
+  test("focused heart over an image", async ({ page }) => {
+    const overlay = 'button[data-overlay-tone][aria-label*="watch" i]';
+    await shootElement(page, origin, "bid-heart-focus", "/", `:has(> ${overlay})`, async (p) => {
+      await p.keyboard.press("Tab");
+      await p.locator(overlay).first().focus();
+    });
   });
 });
 
