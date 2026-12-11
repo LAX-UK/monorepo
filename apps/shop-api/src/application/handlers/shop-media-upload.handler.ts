@@ -150,8 +150,11 @@ export function createShopMediaUploadHandlers(deps: {
         return reject(key, "Image could not be processed");
       }
 
+      // The colour is only a loading hint: a miss stores the picture without it.
+      const dominantHex = await imageProbe.dominantHex(buffer);
+
       const alt = input.alt?.trim() ? input.alt.trim().slice(0, 500) : null;
-      await repository.markActive({ key, width, height, blurDataUrl, alt });
+      await repository.markActive({ key, width, height, blurDataUrl, dominantHex, alt });
       return {
         key,
         publicUrl: storage.getPublicUrl(key),

@@ -32,6 +32,7 @@ export class DrizzleMediaAssetReader implements IMediaAssetReader {
           width: mediaAsset.width,
           height: mediaAsset.height,
           blurDataURL: mediaAsset.blurDataURL,
+          dominantHex: mediaAsset.dominantHex,
         })
         .from(mediaAsset)
         .where(inArray(mediaAsset.key, normalized));

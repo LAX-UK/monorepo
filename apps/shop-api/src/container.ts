@@ -348,6 +348,10 @@ export type ShopApiContainer = {
 
 const withoutTrailingSlash = (url: string) => url.replace(/\/+$/, "");
 
+/** Where a picture's unreadable main colour is reported; the picture is stored without it. */
+const logColourMiss = (err: unknown) =>
+  console.warn("picture main colour could not be read; stored without it", { err });
+
 export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
   assertShopVatPolicyWhenPayoutsEnabled(env);
   const db: Database = createDb(env.DATABASE_URL_SHOP);
@@ -647,7 +651,10 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
       storage: shopMediaStorage?.storage ?? null,
       resolveMediaUrl,
     }),
-    measuring: { analyser: new SharpCoverImageAnalyser(), probe: createSharpImageProbe() },
+    measuring: {
+      analyser: new SharpCoverImageAnalyser(),
+      probe: createSharpImageProbe(logColourMiss),
+    },
     clock: { now: () => new Date() },
   });
   const framing = createFramingService({
@@ -734,7 +741,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
     ? createShopMediaUploadHandlers({
         storage: shopMediaStorage.storage,
         repository: shopMediaAssets,
-        imageProbe: createSharpImageProbe(),
+        imageProbe: createSharpImageProbe(logColourMiss),
       })
     : null;
   const artistApplications = createArtistApplicationServices({

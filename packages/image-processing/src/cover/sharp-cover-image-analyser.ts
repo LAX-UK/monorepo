@@ -7,6 +7,7 @@ import {
 import { COVER_TEXT_LINES, type CoverBreakpointName, type CoverZoneSample } from "@auction/types";
 import type { CoverTextLine, UnitRect } from "@auction/types";
 import sharp from "sharp";
+import { type RawPixels, toRawPixels } from "../raw-pixels.js";
 import type { CoverImageAnalyser, CoverMeasureRequest } from "./cover-image-analyser.js";
 import { extractPalette, sampleZone } from "./cover-pixels.js";
 
@@ -18,17 +19,9 @@ const PREVIEW_QUALITY = 45;
 /** Zones are measured at half the CSS size, which is plenty for a percentile. */
 const MEASURE_SCALE = 0.5;
 
-type Raw = { data: Buffer; width: number; height: number };
+type Raw = RawPixels;
 
-async function toRaw(pipeline: sharp.Sharp): Promise<Raw> {
-  const { data, info } = await pipeline
-    .flatten({ background: "#ffffff" })
-    .toColourspace("srgb")
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  return { data, width: info.width, height: info.height };
-}
+const toRaw = toRawPixels;
 
 function rawInput(raw: Raw) {
   return sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: 3 } });
