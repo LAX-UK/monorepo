@@ -28,6 +28,7 @@ import {
   TextInput,
 } from "@auction/staff-ui";
 import { PAGE_COVER_ALT_MAX_LENGTH, type PageCoverLook } from "@auction/types";
+import { useReadOnlyView } from "@auction/ui/lax";
 import { Check } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
@@ -102,7 +103,9 @@ export function PageCoverEditor({
   };
   const [measuring, setMeasuring] = useState(false);
 
-  const creditLot = useCreditLotCheck(draft.creditLotId, !disabled);
+  // A read-only view only shows what is saved; it does not ask the server about the lot.
+  const readOnlyView = useReadOnlyView();
+  const creditLot = useCreditLotCheck(draft.creditLotId, !disabled && !readOnlyView);
   const checked = attempted ? validateDraft(draft) : {};
   const summarised: PageCoverErrors = { ...serverErrors, ...checked };
   // A lot the check refuses is told on the field as soon as it is entered; the summary is for a save.
