@@ -1,0 +1,250 @@
+name: Temporary token screenshots
+
+# Temporary: builds Bid, Shop and lax.art before and after the shared token change, captures Home
+# (and a Bid lot page) at four widths, and diffs the two sides. Removed with its PR.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/tmp-token-shots.yml"
+      - "tmp-shots/**"
+
+permissions:
+  contents: read
+
+env:
+  BASE_SHA: fb951cbe344229459b98c27d3143e54168cd68bf
+
+jobs:
+  shoot:
+    name: ${{ matrix.side }} ${{ matrix.app }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [base, head]
+        app: [bid, shop, art]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      CI: "true"
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      REDIS_URL: redis://127.0.0.1:6379
+      BETTER_AUTH_SECRET: ci-auth-secret-at-least-sixteen-characters
+      AUTH_DEK_KEY: "0707070707070707070707070707070707070707070707070707070707070707"
+      CHECK_IN_TOKEN_SECRET: ci-api-token-secret-at-least-sixteen-characters
+      IDENTITY_MACHINE_CLIENT_ID: api-service
+      IDENTITY_MACHINE_CLIENT_SECRET: ci-identity-machine-secret-at-least-32
+      API_PUBLIC_URL: http://localhost:3001
+      OIDC_ISSUER_URL: http://localhost:3003
+      OIDC_INTERNAL_BASE_URL: http://localhost:3003
+      OIDC_CLIENT_SECRET_LAX_BID_WEB: ci-bid-web-client-secret-at-least-32
+      BID_BFF_SESSION_ENCRYPTION_KEY: "0808080808080808080808080808080808080808080808080808080808080808"
+      DATABASE_URL_SHOP: postgresql://shop_app:postgres@localhost:5432/auction_ci
+      SHOP_API_BASE_URL: http://localhost:3011
+      SHOP_API_PUBLIC_BASE_URL: http://localhost:3011
+      SHOP_API_BFF_TOKEN: ci-shop-api-bff-token-at-least-32-characters
+      LAX_BID_PUBLIC_URL: http://localhost:3000
+      LAX_SHOP_STOREFRONT_URL: http://localhost:3020
+      AUTH_APP_DB_PASSWORD: postgres
+      API_APP_DB_PASSWORD: postgres
+      SHOP_APP_DB_PASSWORD: postgres
+      WORKER_APP_DB_PASSWORD: postgres
+      WEB_ORIGIN: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_AUTH_URL: http://localhost:3003
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      ALLOW_HTTP_COOKIES: "true"
+      REQUIRE_EMAIL_VERIFICATION: "false"
+      APP_ENV: development
+      MARKETING_PROMPTS_ENABLED: "false"
+      ADMIN_KPI_TREND_ANCHOR: "2026-08-25T12:00:00.000Z"
+      SHOP_PORTAL_OWNERSHIP_ENABLED: "true"
+      SHOP_EDITORIAL_ENABLED: "true"
+      SHOP_EDITORIAL_PREVIEW_SECRET: ci-editorial-preview-secret-minimum-32-chars
+      ART_EDITORIAL_ENABLED: "true"
+      SHOP_PAYOUTS_ENABLED: "false"
+      ALERTS_SEND_MODE: "off"
+      PLAYWRIGHT_E2E: "1"
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'base' && env.BASE_SHA || github.event.pull_request.head.sha }}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: .tool
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm --filter @auction/web exec playwright install chromium --with-deps
+      - name: Migrate and seed
+        run: |
+          pnpm --filter @auction/db... build
+          pnpm --filter @auction/db db:migrate
+          pnpm --filter @auction/db db:seed:local
+          DATABASE_URL_OWNER="$DATABASE_URL" pnpm --filter @auction/db db:roles
+          DATABASE_URL_AUTH="$DATABASE_URL" \
+            OIDC_CLIENT_IDS=lax-bid-web,lax-shop-web,lax-art-web \
+            OIDC_CLIENT_SECRET_LAX_BID_WEB="$OIDC_CLIENT_SECRET_LAX_BID_WEB" \
+            OIDC_CLIENT_SECRET_LAX_SHOP_WEB=ci-shop-identity-client-secret-at-least-32 \
+            OIDC_CLIENT_SECRET_LAX_ART_WEB=ci-art-identity-client-secret-at-least-32 \
+            pnpm --filter @auction/db db:configure-oidc-clients
+
+      # ---------------- Bid ----------------
+      - name: Build Bid
+        if: matrix.app == 'bid'
+        run: >-
+          pnpm turbo run build --filter=@auction/api --filter=@auction/auth-app --filter=@auction/web
+      - name: Start Bid
+        if: matrix.app == 'bid'
+        run: |
+          mkdir -p /tmp/logs
+          PORT=3001 pnpm --filter @auction/api start > /tmp/logs/api.log 2>&1 &
+          PORT=3003 pnpm --filter @auction/auth-app start > /tmp/logs/auth.log 2>&1 &
+          PORT=3000 node scripts/ci/start-e2e-web.mjs > /tmp/logs/web.log 2>&1 &
+          npx --yes wait-on http://localhost:3000 http://localhost:3001/health/live http://localhost:3003/health/live --timeout 180000
+      - name: Capture Bid
+        if: matrix.app == 'bid'
+        run: |
+          cp .tool/tmp-shots/capture.mjs apps/web/capture.mjs
+          cd apps/web && node capture.mjs bid http://localhost:3000 "$GITHUB_WORKSPACE/shots"
+
+      # ---------------- Shop ----------------
+      - name: Build Shop
+        if: matrix.app == 'shop'
+        run: >-
+          pnpm turbo run build --filter=@auction/auth-app --filter=@auction/shop-identity
+          --filter=@auction/shop-api --filter=@auction/shop
+      - name: Start Shop
+        if: matrix.app == 'shop'
+        env:
+          OIDC_CLIENT_ID: lax-shop-web
+          OIDC_CLIENT_SECRET: ci-shop-identity-client-secret-at-least-32
+          OIDC_REDIRECT_URI: http://localhost:3010/auth/callback
+          OIDC_POST_LOGOUT_REDIRECT_URI: http://localhost:3020/signed-out
+          SHOP_STOREFRONT_URL: http://localhost:3020
+          SESSION_SECRET: ci-shop-identity-session-secret-at-least-32
+        run: |
+          mkdir -p /tmp/logs
+          pnpm --filter @auction/shop-api seed:catalogue
+          PORT=3003 pnpm --filter @auction/auth-app start > /tmp/logs/auth.log 2>&1 &
+          PORT=3010 pnpm --filter @auction/shop-identity start > /tmp/logs/shop-identity.log 2>&1 &
+          PORT=3011 pnpm --filter @auction/shop-api start > /tmp/logs/shop-api.log 2>&1 &
+          pnpm --filter @auction/shop start > /tmp/logs/shop.log 2>&1 &
+          npx --yes wait-on http://localhost:3003/health/live http://localhost:3010/health/ready http://localhost:3011/health/ready http://localhost:3020 --timeout 180000
+      - name: Capture Shop
+        if: matrix.app == 'shop'
+        run: |
+          cp .tool/tmp-shots/capture.mjs apps/shop/capture.mjs
+          cd apps/shop && node capture.mjs shop http://localhost:3020 "$GITHUB_WORKSPACE/shots"
+
+      # ---------------- lax.art ----------------
+      - name: Build lax.art
+        if: matrix.app == 'art'
+        run: >-
+          pnpm turbo run build --filter=@auction/auth-app --filter=@auction/shop-identity
+          --filter=@auction/shop-api --filter=@auction/art
+      - name: Start lax.art
+        if: matrix.app == 'art'
+        env:
+          OIDC_CLIENT_ID: lax-art-web
+          OIDC_CLIENT_SECRET: ci-art-identity-client-secret-at-least-32
+          OIDC_REDIRECT_URI: http://localhost:3051/auth/callback
+          OIDC_POST_LOGOUT_REDIRECT_URI: http://localhost:3050/
+          SHOP_STOREFRONT_URL: http://localhost:3050
+          SESSION_SECRET: ci-art-identity-session-secret-at-least-32
+          ART_IDENTITY_BASE_URL: http://localhost:3051
+          ART_IDENTITY_INTERNAL_BASE_URL: http://localhost:3051
+          LAX_ART_PUBLIC_URL: http://localhost:3050
+          LAX_ART_ORIGIN: http://localhost:3050
+        run: |
+          mkdir -p /tmp/logs
+          pnpm --filter @auction/shop-api seed:catalogue
+          pnpm --filter @auction/shop-api seed:editorial-showcase
+          PORT=3003 pnpm --filter @auction/auth-app start > /tmp/logs/auth.log 2>&1 &
+          PORT=3051 pnpm --filter @auction/shop-identity start > /tmp/logs/art-identity.log 2>&1 &
+          PORT=3011 pnpm --filter @auction/shop-api start > /tmp/logs/shop-api.log 2>&1 &
+          pnpm --filter @auction/art start > /tmp/logs/art.log 2>&1 &
+          npx --yes wait-on http://localhost:3003/health/live http://localhost:3051/health/ready http://localhost:3011/health/ready http://localhost:3050/health/live --timeout 180000
+      - name: Capture lax.art
+        if: matrix.app == 'art'
+        run: |
+          cp .tool/tmp-shots/capture.mjs apps/art/capture.mjs
+          cd apps/art && node capture.mjs art http://localhost:3050 "$GITHUB_WORKSPACE/shots"
+
+      - name: Upload shots
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.side }}-${{ matrix.app }}
+          path: shots
+          retention-days: 7
+      - name: Upload logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.side }}-${{ matrix.app }}
+          path: /tmp/logs
+          if-no-files-found: ignore
+          retention-days: 3
+
+  diff:
+    needs: shoot
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shots-*
+          path: in
+      - name: Compare
+        run: |
+          mkdir -p diff
+          : > report.md
+          echo "| app | image | result |" >> report.md
+          echo "|---|---|---|" >> report.md
+          for app in bid shop art; do
+            for f in in/shots-base-$app/*.png; do
+              n=$(basename "$f")
+              h="in/shots-head-$app/$n"
+              if [ ! -f "$h" ]; then echo "| $app | $n | missing on head |" >> report.md; continue; fi
+              if cmp -s "$f" "$h"; then echo "| $app | $n | identical |" >> report.md; continue; fi
+              px=$(compare -metric AE "$f" "$h" "diff/$app-$n" 2>&1 || true)
+              echo "| $app | $n | differs: $px pixels |" >> report.md
+            done
+          done
+          cat report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots-diff
+          path: |
+            diff
+            report.md
+          retention-days: 7
