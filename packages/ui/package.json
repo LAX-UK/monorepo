@@ -619,6 +619,26 @@
       "types": "./dist/lax/notice.d.ts",
       "default": "./dist/lax/notice.js"
     },
+    "./lax/empty-state-action": {
+      "types": "./dist/lax/empty-state-action.d.ts",
+      "default": "./dist/lax/empty-state-action.js"
+    },
+    "./lax/dismissible-notice": {
+      "types": "./dist/lax/dismissible-notice.d.ts",
+      "default": "./dist/lax/dismissible-notice.js"
+    },
+    "./lax/notify": {
+      "types": "./dist/lax/notify.d.ts",
+      "default": "./dist/lax/notify.js"
+    },
+    "./lax/notify-core": {
+      "types": "./dist/lax/notify-core.d.ts",
+      "default": "./dist/lax/notify-core.js"
+    },
+    "./lax/page-skeleton": {
+      "types": "./dist/lax/page-skeleton.d.ts",
+      "default": "./dist/lax/page-skeleton.js"
+    },
     "./lax/preset-cards": {
       "types": "./dist/lax/preset-cards.d.ts",
       "default": "./dist/lax/preset-cards.js"

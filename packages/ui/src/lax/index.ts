@@ -99,11 +99,24 @@ export { Checkbox } from "./checkbox.js";
 export type { CheckboxProps } from "./checkbox.js";
 export { Switch } from "./switch.js";
 export type { SwitchProps } from "./switch.js";
+// A notice with a close button is `DismissibleNotice` from "@auction/ui/lax/dismissible-notice", for the same reason.
 export { Notice } from "./notice.js";
 export type { NoticeTone } from "./notice.js";
 export { Toaster } from "./toaster.js";
 export { TOAST_DURATION_MS, UNDO_TOAST_DURATION_MS } from "./toast-durations.js";
+// `notify` and `createNotify` are imported from "@auction/ui/lax/notify" and "@auction/ui/lax/notify-core",
+// and `PageSkeleton` from "@auction/ui/lax/page-skeleton": the toast helper binds the toast library, and
+// neither belongs in the start-up script of a page that only imports this barrel for something else.
+export type {
+  Notify,
+  NotifyAction,
+  NotifyOptions,
+  NotifyPromiseMessages,
+  NotifyRunner,
+  ToastApi,
+} from "./notify-core.js";
 export { Skeleton } from "./skeleton.js";
+export type { PageSkeletonProps, PageSkeletonVariant } from "./page-skeleton.js";
 export { FactList } from "./fact-list.js";
 export type { Fact } from "./fact-list.js";
 // DashboardEyebrow is imported from "@auction/ui/lax/dashboard-eyebrow" only. Exporting it here would pull the
@@ -162,6 +175,8 @@ export type { FileAttachmentProps } from "./file-attachment.js";
 export { FilePickerButton } from "./file-picker-button.js";
 export type { FilePickerButtonProps } from "./file-picker-button.js";
 export type { EmptyStateProps } from "./empty-state.js";
+// An empty state with the one-action rule is `EmptyStateWithAction` from "@auction/ui/lax/empty-state-action".
+export type { EmptyStateAction, EmptyStateContext } from "./empty-state-action.js";
 export {
   FilterButton,
   FilterChips,

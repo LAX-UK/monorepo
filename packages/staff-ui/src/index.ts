@@ -404,6 +404,7 @@ export { StaffFormDialog } from "./panels/staff-form-dialog.js";
 export type { StaffFormDialogProps } from "./panels/staff-form-dialog.js";
 export { StaffToaster } from "./panels/toaster.js";
 export { toastUndo } from "./panels/feedback.js";
+export { notify } from "@auction/ui/lax/notify";
 export {
   STAFF_STEP_UP_FAILED,
   StepUpDialog,
