@@ -6,7 +6,7 @@ import type { ActingContext } from "@/lib/auth/capabilities";
 import type { SessionUser } from "@/lib/data/contracts";
 import type { AdminNavCounts } from "@/lib/data/http/admin-nav-counts.types";
 import type { DashboardDensity } from "@/lib/preferences/density";
-import { buildShellConfig } from "@/lib/shell/build-shell-config";
+import { buildStaffShellConfig } from "@/lib/shell/build-staff-shell-config";
 import type { StaffProduct } from "@auction/staff-ui";
 import { type ReactNode, useMemo } from "react";
 
@@ -42,7 +42,7 @@ export function FinanceShell({
 }: Props) {
   const config = useMemo(
     () =>
-      buildShellConfig({
+      buildStaffShellConfig({
         user,
         role: "finance",
         headerActionsSlot,

@@ -290,6 +290,21 @@ describe("PageCoverForm", () => {
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 
+  it("shows the picture, look and fields as values, with nothing to upload or choose", () => {
+    render(
+      <StaffReadOnly>
+        <PageCoverForm page={sellPage} saved={{ ...saved, look: "object", alt: "A painting" }} />
+      </StaffReadOnly>,
+    );
+    expect(screen.queryByRole("button", { name: "Upload cover picture" })).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getByText("Object cover")).toBeVisible();
+    expect(screen.queryByText(/Set the focal point on the subject/)).toBeNull();
+    expect(screen.getByRole("textbox", { name: /Picture description/ })).toHaveAttribute(
+      "readonly",
+    );
+  });
+
   it("does not look up the saved credit lot when shown as a read-only view", () => {
     render(
       <StaffReadOnly>

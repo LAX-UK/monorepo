@@ -150,30 +150,39 @@ export function PageCoverEditor({
     >
       <FormErrorSummary errors={summary} focusKey={failedSubmits} />
 
-      <Field
-        label="Picture"
-        description={`Upload a picture at least ${PAGE_COVER_PHOTO_MIN_WIDTH}px wide for a photo cover.`}
-        error={errors.picture}
-        disabled={disabled}
-      >
-        <div id={fieldIds.picture} tabIndex={-1} className="staff-focus rounded-staff-sm">
-          <StaffSingleImage
-            kind="sale_cover"
-            value={draft.imageKey}
-            onChange={(key) => void choosePicture(key)}
-            noun="cover picture"
-            disabled={disabled || measuring}
-          />
-        </div>
-      </Field>
+      {readOnlyView ? (
+        // The framing preview below already shows the picture; a view has nothing to upload.
+        draft.imageKey ? null : (
+          <p className="text-staff-sm text-staff-muted">No picture chosen.</p>
+        )
+      ) : (
+        <Field
+          label="Picture"
+          description={`Upload a picture at least ${PAGE_COVER_PHOTO_MIN_WIDTH}px wide for a photo cover.`}
+          error={errors.picture}
+          disabled={disabled}
+        >
+          <div id={fieldIds.picture} tabIndex={-1} className="staff-focus rounded-staff-sm">
+            <StaffSingleImage
+              kind="sale_cover"
+              value={draft.imageKey}
+              onChange={(key) => void choosePicture(key)}
+              noun="cover picture"
+              disabled={disabled || measuring}
+            />
+          </div>
+        </Field>
+      )}
 
       {draft.imageKey ? (
         <div className="flex flex-col gap-2">
           <p className="text-staff-sm font-medium text-staff-fg">Framing</p>
-          <p className="text-staff-sm text-staff-muted">
-            Set the focal point on the subject. The keep area is the part of the picture that stays
-            in frame on a phone.
-          </p>
+          {readOnlyView ? null : (
+            <p className="text-staff-sm text-staff-muted">
+              Set the focal point on the subject. The keep area is the part of the picture that
+              stays in frame on a phone.
+            </p>
+          )}
           <FocalKeepEditor
             pictureKey={draft.imageKey}
             size={draft.size}
@@ -182,29 +191,38 @@ export function PageCoverEditor({
             onFocalChange={(focal) => onChange({ ...draft, focal })}
             onKeepChange={(phoneCrop) => onChange({ ...draft, phoneCrop })}
             label={`${pageLabel} cover picture`}
-            disabled={disabled}
+            disabled={disabled || readOnlyView}
           />
         </div>
       ) : null}
 
-      <ChoiceFieldset legend="Look" disabled={disabled}>
-        <StaffRadioGroup
-          value={draft.look}
-          disabled={disabled}
-          onValueChange={(look) => onChange({ ...draft, look: look as PageCoverLook })}
-        >
-          {LOOKS.map((look) => (
-            <ChoiceRow
-              key={look.value}
-              htmlFor={`${ids}-look-${look.value}`}
-              label={look.label}
-              description={look.description}
-              disabled={disabled}
-              control={<StaffRadio id={`${ids}-look-${look.value}`} value={look.value} />}
-            />
-          ))}
-        </StaffRadioGroup>
-      </ChoiceFieldset>
+      {readOnlyView ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-staff-sm font-medium text-staff-fg">Look</p>
+          <p className="text-staff-sm text-staff-fg">
+            {LOOKS.find((look) => look.value === draft.look)?.label}
+          </p>
+        </div>
+      ) : (
+        <ChoiceFieldset legend="Look" disabled={disabled}>
+          <StaffRadioGroup
+            value={draft.look}
+            disabled={disabled}
+            onValueChange={(look) => onChange({ ...draft, look: look as PageCoverLook })}
+          >
+            {LOOKS.map((look) => (
+              <ChoiceRow
+                key={look.value}
+                htmlFor={`${ids}-look-${look.value}`}
+                label={look.label}
+                description={look.description}
+                disabled={disabled}
+                control={<StaffRadio id={`${ids}-look-${look.value}`} value={look.value} />}
+              />
+            ))}
+          </StaffRadioGroup>
+        </ChoiceFieldset>
+      )}
 
       {issue ? (
         <Notice
