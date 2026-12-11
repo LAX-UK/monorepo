@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Checkbox } from "./checkbox.js";
-import { CONTROL_BOX_CLASS } from "./control-box.js";
+import { CONTROL_BOX_CLASS } from "./checkbox.js";
 import { Field } from "./field.js";
 import { Radio, RadioGroup, RadioOption } from "./radio-group.js";
 

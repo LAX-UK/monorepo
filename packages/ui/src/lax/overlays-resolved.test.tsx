@@ -18,7 +18,7 @@ import { Radio, RadioGroup } from "./radio-group.js";
  * browser, so a changed class changes the result.
  */
 const KIT_FILES = [
-  "control-box.ts",
+  "checkbox.tsx",
   "checkbox.tsx",
   "radio-group.tsx",
   "dialog-dense.tsx",
