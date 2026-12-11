@@ -18,6 +18,9 @@ export const mediaAsset = pgTable(
       .defaultNow(),
   },
   (table) => [
-    check("media_asset_dominant_hex_check", sql`${table.dominantHex} ~ '^#[0-9a-f]{6}$'`),
+    check(
+      "media_asset_dominant_hex_check",
+      sql`${table.dominantHex} IS NULL OR ${table.dominantHex} ~ '^#[0-9a-f]{6}$'`,
+    ),
   ],
 );

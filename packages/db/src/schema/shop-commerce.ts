@@ -2194,7 +2194,10 @@ export const shopMediaAsset = pgTable(
   },
   (table) => [
     index("shop_media_asset_status_kind_idx").on(table.status, table.kind),
-    check("shop_media_asset_dominant_hex_check", sql`${table.dominantHex} ~ '^#[0-9a-f]{6}$'`),
+    check(
+      "shop_media_asset_dominant_hex_check",
+      sql`${table.dominantHex} IS NULL OR ${table.dominantHex} ~ '^#[0-9a-f]{6}$'`,
+    ),
   ],
 );
 

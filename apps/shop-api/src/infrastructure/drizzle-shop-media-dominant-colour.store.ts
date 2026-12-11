@@ -4,9 +4,6 @@ import type { DominantColourBackfillStore } from "@auction/image-processing";
 import type { ObjectStoragePort } from "@auction/object-storage";
 import { and, asc, count, eq, gt, isNull } from "drizzle-orm";
 
-/** Pictures uploaded to Shop are never larger than this; matches the artwork upload limit. */
-const MAX_PICTURE_BYTES = 10 * 1024 * 1024;
-
 const withoutColour = and(eq(shopMediaAsset.status, "active"), isNull(shopMediaAsset.dominantHex));
 
 /** The active Shop pictures that have no main colour yet, read back from Shop's media storage. */
@@ -33,7 +30,7 @@ export function createDrizzleShopMediaDominantColourStore(
     async readPicture(key) {
       const head = await storage.headObject(key);
       if (!head || head.byteSize <= 0) return null;
-      return storage.getObjectBytes(key, Math.min(head.byteSize, MAX_PICTURE_BYTES));
+      return storage.getObjectBytes(key, head.byteSize);
     },
     async setDominantHex(key, dominantHex) {
       const updated = await db

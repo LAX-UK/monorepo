@@ -25,7 +25,7 @@
     "seed:zoho-mirror-badge": "tsx src/scripts/seed-zoho-mirror-badge.ts",
     "seed:release-alert-sends": "tsx src/scripts/seed-release-alert-sends.ts",
     "seed:stock-location": "tsx src/scripts/seed-stock-location-e2e.ts",
-    "backfill:media-dominant-colour": "tsx --env-file=../../.env src/scripts/backfill-media-dominant-colour.ts",
+    "backfill:media-dominant-colour": "tsx src/scripts/backfill-media-dominant-colour.ts",
     "seed:gallery-sale": "tsx src/scripts/seed-gallery-sale-e2e.ts",
     "seed:zoho-sandbox-test": "tsx src/scripts/seed-zoho-sandbox-test.ts",
     "sale-authority": "tsx src/scripts/sale-authority.ts",

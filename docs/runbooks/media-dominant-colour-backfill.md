@@ -45,7 +45,9 @@ pnpm --filter @auction/worker backfill:dominant-colour -- --apply
 pnpm --filter @auction/shop-api backfill:media-dominant-colour -- --apply
 ```
 
-`--limit=N` visits at most N pictures, for a first small run.
+`--limit=N` visits at most N pictures, for a first small run. Each run starts again from the first
+picture with no colour, so a picture that cannot be read and sits at the head of the list is passed
+again by every limited run; a run without a limit passes it once.
 
 The apply report lists `visited`, `filled`, `alreadySet` (another writer set it first) and
 `unreadable`, and each unreadable picture is printed as it is passed.
