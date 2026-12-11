@@ -66,10 +66,9 @@ export const itemClass = [
 
 /**
  * Items with a check or dot keep a 32px start inset at both densities. The client density sets its
- * own horizontal padding under a variant, which outranks a plain `pl-8`, so the inset is repeated
- * under the same variant (and after it, so it wins over `px-3`).
+ * horizontal padding under a variant, which outranks a plain `pl-8`; the important flag wins.
  */
-export const indicatorItemClass = "pl-8 in-data-[lax-density=client]:pl-8";
+export const indicatorItemClass = "!pl-8";
 
 export function MenuItem({
   className,
