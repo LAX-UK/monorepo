@@ -1,5 +1,6 @@
 "use client";
 
+import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { ErrorSummary, type ErrorSummaryItem } from "@auction/ui/lax/error-summary";
 
 export type MarketingFormError = ErrorSummaryItem;
@@ -18,8 +19,13 @@ export type MarketingFormErrorSummaryProps = {
 
 /**
  * What to fix after a failed submit, at the top of a consumer form. This is the kit's one error
- * summary (`ErrorSummary` in `@auction/ui/lax`), kept under its marketing name for its callers.
+ * summary (`ErrorSummary` in `@auction/ui/lax`), kept under its marketing name for its callers. Consumer
+ * pages are not inside a client-density shell, so it sets the client density for itself.
  */
 export function MarketingFormErrorSummary(props: MarketingFormErrorSummaryProps) {
-  return <ErrorSummary {...props} />;
+  return (
+    <div className="contents" {...laxDensityAttributes("client")}>
+      <ErrorSummary {...props} />
+    </div>
+  );
 }

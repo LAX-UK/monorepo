@@ -85,7 +85,10 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
           strokeWidth={1.75}
         />
         <div className="min-w-0">
-          <p id={titleId} className="font-semibold">
+          <p
+            id={titleId}
+            className="font-semibold in-data-[lax-density=client]:text-base in-data-[lax-density=client]:leading-6"
+          >
             {title}
           </p>
           <ul className="mt-1 flex list-[''] flex-col">
