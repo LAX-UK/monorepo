@@ -1,0 +1,136 @@
+name: Perf screenshots (temporary)
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/perf-shots.yml"
+      - "scripts/perf-shots/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The commit of the pull request under test; only each app's next.config.ts is taken from it.
+  AFTER_SHA: 9b0593e633c41d6db9f7167985fcbd541c813c40
+
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [shop, art, account, shop-admin]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      CI: "true"
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      REDIS_URL: redis://127.0.0.1:6379
+      BETTER_AUTH_SECRET: ci-auth-secret-at-least-sixteen-characters
+      AUTH_DEK_KEY: "0707070707070707070707070707070707070707070707070707070707070707"
+      CHECK_IN_TOKEN_SECRET: ci-api-token-secret-at-least-sixteen-characters
+      IDENTITY_MACHINE_CLIENT_ID: api-service
+      IDENTITY_MACHINE_CLIENT_SECRET: ci-identity-machine-secret-at-least-32
+      DATABASE_URL_SHOP: postgresql://shop_app:postgres@localhost:5432/auction_ci
+      AUTH_APP_DB_PASSWORD: postgres
+      API_APP_DB_PASSWORD: postgres
+      SHOP_APP_DB_PASSWORD: postgres
+      WORKER_APP_DB_PASSWORD: postgres
+      PERF_ROOT: /tmp/perf
+      E2E_LOG_DIR: /tmp/perf/logs
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch the pull request under test and show what differs
+        run: |
+          git fetch origin perf/optimize-package-imports
+          test "$(git rev-parse FETCH_HEAD)" = "$AFTER_SHA" || { echo "::error::branch moved"; git rev-parse FETCH_HEAD; exit 1; }
+          git diff HEAD "$AFTER_SHA" -- 'apps/*/next.config.ts'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install pinned Chromium
+        run: pnpm --filter @auction/${{ matrix.app }} exec playwright install chromium --with-deps
+      - name: Build both ways, seed once, shoot before, after, before
+        run: scripts/perf-shots/run-app.sh "${{ matrix.app }}" "$AFTER_SHA"
+      - name: Upload screenshots and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-shots-${{ matrix.app }}
+          path: |
+            /tmp/perf/shots
+            /tmp/perf/logs
+            /tmp/perf/urls-*.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  compare:
+    needs: shots
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          path: in
+          pattern: perf-shots-*
+      - name: Install the image comparison tools outside the workspace
+        run: |
+          mkdir -p /tmp/difftools
+          cd /tmp/difftools
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund pixelmatch@5.3.0 pngjs@7.0.0
+      - name: Compare every image
+        id: compare
+        continue-on-error: true
+        run: node scripts/perf-shots/diff.mjs in out /tmp/difftools
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the comparison
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-shots-compare
+          path: |
+            out
+            in
+          retention-days: 7
