@@ -87,7 +87,6 @@ export function UserDetailContextRail({ legalEntities = [], organisationsDenied 
                 <TextLink
                   href={`/admin/legal-entities/${encodeURIComponent(entity.id)}`}
                   Link={Link}
-                  className="min-w-0 break-words"
                 >
                   {entity.displayName}
                 </TextLink>
