@@ -112,7 +112,7 @@ describe("FilterToolbar", () => {
     render(<FilterToolbar {...props} />);
     fireEvent.click(screen.getByRole("button", { name: /Filter/ }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: "Show 3 results" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Show results (3)" })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "lax shop" }));
     expect(router.push).toHaveBeenCalledWith("/account/portfolio?product=shop", {
       scroll: false,

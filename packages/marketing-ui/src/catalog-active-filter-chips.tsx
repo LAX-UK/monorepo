@@ -74,12 +74,12 @@ export function CatalogActiveFilterChips({
             onClick={() => onNavigate(clearHref)}
             className={clearClassName}
           >
-            Clear all
+            Reset all
           </Button>
         ) : (
           <Button type="button" variant="ghost" asChild className={clearClassName}>
             <Link href={clearHref} scroll={false}>
-              Clear all
+              Reset all
             </Link>
           </Button>
         )
