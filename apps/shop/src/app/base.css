@@ -38,7 +38,7 @@
      @auction/branding). It colours the .SHOP tag, the active-nav bar, links, focus rings and
      selected filter chips. Primary buttons stay ink and status colours never take it.
      10.9:1 on white, 9.4:1 on #eeeeee. */
-  --color-product-accent: #5a2a5c;
+  --color-product-accent: var(--brand-accent-shop);
   --color-secondary: var(--color-brand-ink);
   --color-on-secondary: #ffffff;
   --color-secondary-container: var(--color-surface-container-low);
@@ -301,7 +301,7 @@ html.dark {
   --color-cta-bg: var(--brand-paper);
   --color-cta-on: var(--color-brand-obsidian);
   /* Light aubergine on dark surfaces: 9.2:1 on #121414, 6.7:1 on #2d2f2e. */
-  --color-product-accent: #d6a8d4;
+  --color-product-accent: var(--brand-accent-shop-on-dark);
   --color-secondary: var(--color-brand-light-cream);
   --color-on-secondary: var(--color-brand-obsidian);
   --color-secondary-container: var(--color-surface-container);

@@ -39,7 +39,7 @@
   --color-on-secondary-container: var(--color-on-surface);
   /* Teal on white is 5.47:1, so white button text clears WCAG AA.
      Do not set teal text on --color-surface-container-high: that pair is 4.47:1. */
-  --color-product-accent: #0f766e;
+  --color-product-accent: var(--brand-accent-account);
   --color-cta-bg: var(--color-product-accent);
   --color-cta-on: #ffffff;
   /* The shared primary button steps its fill on hover and press. Toward white would thin the
@@ -96,10 +96,10 @@ html.dark {
   --color-primary-container: #383a39;
   --color-secondary-container: #333534;
   --color-on-secondary-container: #e8e7e7;
-  --color-product-accent: #2dd4bf;
+  --color-product-accent: var(--brand-accent-account-on-dark);
   /* The primary button is a calmer teal than the bright accent, which glares as a filled block
      on the dark page. Obsidian text on it is 8.4:1 and the button stands 7.4:1 off the page. */
-  --color-cta-bg: #14b8a6;
+  --color-cta-bg: var(--brand-accent-account-cta-on-dark);
   --color-cta-on: var(--brand-obsidian);
   --color-accent-brand: var(--color-product-accent);
   --color-link: var(--brand-light-cream);
