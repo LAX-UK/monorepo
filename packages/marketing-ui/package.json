@@ -369,6 +369,10 @@
       "types": "./dist/marketing-work-card.d.ts",
       "default": "./dist/marketing-work-card.js"
     },
+    "./page-title/title-action-class": {
+      "types": "./dist/page-title/title-action-class.d.ts",
+      "default": "./dist/page-title/title-action-class.js"
+    },
     "./media/media-image": {
       "types": "./dist/media/media-image.d.ts",
       "default": "./dist/media/media-image.js"

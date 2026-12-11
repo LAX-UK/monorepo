@@ -16,7 +16,7 @@ export function DisplayHeading({
 }: HTMLAttributes<HTMLHeadingElement> & {
   children: ReactNode;
   as?: "h1" | "h2" | "h3";
-  /** When set, uses `--text-display-*` / `--text-title-section` from `apps/web/src/app/globals.css`. Omit to size via `className` only (legacy). */
+  /** When set, uses `--text-display-*` / `--text-title-section` from `packages/branding/public/brand-primitives.css`. Omit to size via `className` only (legacy). */
   size?: "lg" | "md" | "sm" | "section";
 }) {
   return (

@@ -2,9 +2,9 @@ import { ArtPageHeader } from "@/components/art-page-header";
 import { ArtStatusState, ArtStatusStateLink } from "@/components/art-status-state";
 import { ArtArtworkGrid } from "@/components/catalogue/art-artwork-grid";
 import { ArtArtworkList } from "@/components/catalogue/art-artwork-list";
-import { ArtArtworksLandingHero } from "@/components/catalogue/art-artworks-landing-hero";
 import { ArtObjectTypeTiles } from "@/components/catalogue/art-object-type-tiles";
 import { ArtworkCatalogueBrowse } from "@/components/catalogue/artwork-catalogue-browse";
+import { ArtHeroSignal } from "@/components/header/art-hero-signal.client";
 import { artServices } from "@/lib/art-services.server";
 import {
   type ArtworkCatalogueSearchParams,
@@ -15,7 +15,7 @@ import { composeArtworksPage } from "@/lib/catalogue/artworks-page.composer";
 import { ART_ARTWORKS_VIEW_ROUTE_KEY } from "@/lib/catalogue/catalogue-view";
 import { resolveArtCatalogueView } from "@/lib/catalogue/catalogue-view.server";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
-import { MarketingCatalogView } from "@auction/marketing-ui";
+import { MarketingCatalogView, MarketingPageTitle } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
 import Link from "next/link";
@@ -42,7 +42,17 @@ export async function ArtArtworksCataloguePage({
 
   return (
     <>
-      {vm.landingHero ? <ArtArtworksLandingHero hero={vm.landingHero} /> : null}
+      {vm.landingHero ? (
+        <MarketingPageTitle
+          variant="photo"
+          title={vm.landingHero.title}
+          subtitle={vm.landingHero.description}
+          image={{ src: vm.landingHero.imageUrl }}
+          priority
+          underHeader
+          heroSignal={<ArtHeroSignal />}
+        />
+      ) : null}
       <div className={cn(MARKETING_PAGE_SHELL, "flex flex-col gap-8 py-6 lg:py-10")}>
         {vm.landingHero ? null : <ArtPageHeader title={vm.title} />}
 

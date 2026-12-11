@@ -576,6 +576,7 @@ export {
 export {
   MarketingPageTitle,
   type MarketingPageTitleChip,
+  type MarketingPageTitleCredit,
   type MarketingPageTitleProps,
 } from "./marketing-page-title.js";
 export {
