@@ -30,20 +30,20 @@ test.describe("public", () => {
 test.describe("cards", () => {
   test("lot card and sale card", async ({ page }) => {
     await shootElement(page, origin, "bid-lot-card", "/", '[data-testid="lot-card"]');
-    await shootElement(page, origin, "bid-sale-card", "/sales", 'main a[href^="/sales/"]');
+    await shootElement(page, origin, "bid-sale-card", "/sales", 'main a[href^="/sales/"]:visible');
   });
 
   // Keyboard focus on a control drawn over a photo, on the first lot page.
   test("focused control over an image", async ({ page }) => {
     const lot = await firstLotPath(page);
     if (!lot) throw new Error("no lot link found");
-    const overlay = "[data-overlay-tone]:is(button, a)";
+    const overlay = 'button:has-text("View larger")';
     await shootElement(
       page,
       origin,
       "bid-image-control-focus",
       lot,
-      "xpath=(//*[@data-overlay-tone and (self::button or self::a)])[1]/..",
+      'div:has(> button:has-text("View larger"))',
       async (p) => {
         await p.keyboard.press("Tab");
         await p.locator(overlay).first().focus();
