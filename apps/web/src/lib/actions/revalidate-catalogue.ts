@@ -19,3 +19,12 @@ export function revalidateCatalogueCache(): void {
   revalidateTag(CATALOGUE_MEGA_MENU_TAG);
   revalidateTag(CATALOGUE_PRESS_TAG);
 }
+
+/**
+ * Invalidate what shows a changed artist profile: the directory reads and the Artists menu (its
+ * featured choice and pictures), so a staff save shows on the next page load.
+ */
+export function revalidateArtistCatalogueCache(): void {
+  revalidateTag(CATALOGUE_ARTISTS_TAG);
+  revalidateTag(CATALOGUE_MEGA_MENU_TAG);
+}

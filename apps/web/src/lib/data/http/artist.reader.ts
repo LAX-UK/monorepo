@@ -20,6 +20,7 @@ import {
   readNullableListEnvelope,
 } from "@/lib/data/http/envelope";
 import { getServerApiBase, getServerHc } from "@/lib/data/http/hc-server";
+import type { ServerFetchPolicy } from "@/lib/data/http/server-fetch-policy";
 import { createMockArtistReader } from "@/lib/data/mock/artist";
 import type { PublicArtistDirectoryResult } from "@auction/types";
 import { cache } from "react";
@@ -30,9 +31,11 @@ export { portraitForPublicArtist };
 
 /** Paginated public directory (`GET /artists/browse`) for marketing pages.
  * Returns `{ rows, total, facets }`; on failure returns an empty result with
- * an empty facet bag so pages never need to special-case nulls. */
+ * an empty facet bag so pages never need to special-case nulls. `policy` sets how long the read is
+ * cached and under which tag; the directory's own policy by default. */
 export async function fetchPublicArtistBrowse(
   params: PublicArtistBrowseParams = {},
+  policy: ServerFetchPolicy = CATALOGUE_FETCH_POLICIES.artists,
 ): Promise<PublicArtistDirectoryResult> {
   if (process.env.NEXT_PUBLIC_ENABLE_ARTISTS === "false") {
     return { rows: [], total: 0, facets: emptyFacets() };
@@ -57,7 +60,7 @@ export async function fetchPublicArtistBrowse(
   try {
     const res = await catalogueFetch(
       `${getServerApiBase()}/artists/browse?${sp.toString()}`,
-      CATALOGUE_FETCH_POLICIES.artists,
+      policy,
     );
     if (!res.ok) {
       return { rows: [], total: 0, facets: emptyFacets() };
