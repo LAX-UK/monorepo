@@ -2,6 +2,7 @@ import { cn } from "@auction/ui";
 import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 import { Children, type ReactNode, isValidElement } from "react";
 import { CARD_LINK_CARD, CardLink, CardLinkRaised } from "./card-link.js";
+import { MarketingArtistInitials, marketingArtistInitials } from "./marketing-artist-initials.js";
 import { MarketingCardMedia } from "./marketing-card-media.js";
 import { MarketingCardReveal } from "./motion/index.js";
 
@@ -76,27 +77,7 @@ const DENSITY_CLASSES = {
   { card: string; body: string; name: string; facts: string }
 >;
 
-export function marketingArtistInitials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
-/** The artist's initials on the plain surface, for an artist with no portrait and no work image. */
-export function MarketingArtistInitials({ name }: { name: string }) {
-  return (
-    <span
-      className="absolute inset-0 flex items-center justify-center bg-surface-container-low font-headline text-4xl font-medium tracking-wide text-on-surface-variant"
-      data-testid="marketing-artist-initials"
-      aria-hidden
-    >
-      {marketingArtistInitials(name)}
-    </span>
-  );
-}
+export { MarketingArtistInitials, marketingArtistInitials };
 
 /** Artist directory card shared by LAX Bid, LAX Shop and lax.art. */
 export function MarketingArtistCard({
