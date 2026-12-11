@@ -1,0 +1,24 @@
+name: tmp error summary screenshots
+on:
+  pull_request:
+    paths:
+      - "apps/web/shots-tmp/**"
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec turbo run build --filter=@auction/ui... --filter=@auction/staff-ui... --filter=@auction/marketing-ui...
+      - run: pnpm --filter @auction/web exec playwright install chromium --with-deps
+      - run: node apps/web/shots-tmp/shots.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit3-shots
+          path: apps/web/shots-tmp/out/*.png
