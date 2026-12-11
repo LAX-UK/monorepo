@@ -1,38 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { buildShellConfig } from "./build-shell-config";
+import { buildClientShellConfig } from "./build-client-shell-config";
 import { isNavGroup } from "./contracts";
-import { navEntriesToFlatItems, navEntriesToGroups } from "./nav-adapters";
 
-const clientUser = { role: "client" as const, staffRoles: [] };
-const staffUser = { role: "staff" as const, staffRoles: ["administrator"] as const };
-
-describe("buildShellConfig", () => {
+describe("buildClientShellConfig", () => {
   it("builds flat nav for client role", () => {
-    const config = buildShellConfig({ user: clientUser, role: "client" });
+    const config = buildClientShellConfig();
     expect(config.role).toBe("client");
     expect(config.nav.every((e) => !isNavGroup(e))).toBe(true);
     expect(config.mobileNav.length).toBeGreaterThan(0);
   });
 
-  it("builds grouped nav for platform staff", () => {
-    const config = buildShellConfig({ user: staffUser, role: "platform" });
-    const groups = navEntriesToGroups(config.nav);
-    expect(groups.length).toBeGreaterThan(0);
-    expect(navEntriesToFlatItems(config.nav).length).toBeGreaterThan(groups.length);
-    expect(config.mobileNav.length).toBeGreaterThan(0);
-    expect(config.mobileNav.map((t) => t.id)).toEqual([
-      "home",
-      "sales",
-      "lots",
-      "submissions",
-      "more",
-    ]);
-  });
-
   it("maps shell slots onto config", () => {
-    const config = buildShellConfig({
-      user: clientUser,
-      role: "client",
+    const config = buildClientShellConfig({
       headerActionsSlot: <span>Actions</span>,
       headerExtraSlot: <span>Extra</span>,
       contextBanner: <span>Banner</span>,
@@ -45,9 +24,7 @@ describe("buildShellConfig", () => {
   });
 
   it("leaves Sold & payouts plain for someone who sells nothing", () => {
-    const config = buildShellConfig({
-      user: clientUser,
-      role: "client",
+    const config = buildClientShellConfig({
       sellerConnectNavBadge: { connectEnforced: true, connectReady: false },
     });
     const payouts = config.nav.find((item) => !isNavGroup(item) && item.id === "payouts");
@@ -55,9 +32,7 @@ describe("buildShellConfig", () => {
   });
 
   it("flags Sold & payouts when payout setup is required but unfinished", () => {
-    const config = buildShellConfig({
-      user: clientUser,
-      role: "client",
+    const config = buildClientShellConfig({
       clientNavScope: { context: { kind: "personal" }, hasSubmissions: true },
       sellerConnectNavBadge: { connectEnforced: true, connectReady: false },
     });
@@ -68,10 +43,7 @@ describe("buildShellConfig", () => {
   });
 
   it("splits client more sheet nav from bottom tabs", () => {
-    const config = buildShellConfig({
-      user: clientUser,
-      role: "client",
-    });
+    const config = buildClientShellConfig({});
     expect(config.mobileNav.map((t) => t.id)).toEqual([
       "bids",
       "purchases",

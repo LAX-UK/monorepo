@@ -55,6 +55,7 @@ import {
   attachAdminOpsDashboardRoutes,
 } from "./admin/ops-dashboard.routes.js";
 import { attachAdminAttentionRoutes, attachAdminOpsRoutes } from "./admin/ops.routes.js";
+import { attachAdminPageCoverRoutes } from "./admin/page-covers.routes.js";
 import {
   attachAdminPaymentsListRoutes,
   attachAdminPaymentsManualReviewRoutes,
@@ -129,6 +130,7 @@ export function createAdminRoutes(
   attachAdminConditionReportsRoutes(platform, container);
   attachAdminSaleRegistrationsRoutes(platform, container);
   attachAdminSaleCoverRoutes(platform, container.admin.saleCover);
+  attachAdminPageCoverRoutes(platform, container.admin.pageCovers);
   attachAdminSaleroomRoutes(platform, container, guards);
 
   // Hono merges a sub-app's handlers into the parent router, so `subApp.use("*", mw)`

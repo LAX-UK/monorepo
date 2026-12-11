@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import PlatformLoading from "./(platform)/loading";
 import HomePageLoading from "./(platform)/settings/home-page/loading";
+import PagePictureLoading from "./(platform)/settings/page-pictures/[page]/loading";
+import PagePicturesLoading from "./(platform)/settings/page-pictures/loading";
 import SecurityLoading from "./(platform)/settings/security/loading";
 import UnlinkedLoading from "./(platform)/settings/unlinked-originals/loading";
 import KitLoading from "./(shared)/kit/loading";
@@ -16,6 +18,8 @@ describe("Bid admin loading screens", () => {
 
   it.each([
     ["Home page", HomePageLoading],
+    ["Page pictures", PagePicturesLoading],
+    ["Page picture", PagePictureLoading],
     ["Security", SecurityLoading],
     ["Unlinked originals", UnlinkedLoading],
     ["LAX system components", KitLoading],

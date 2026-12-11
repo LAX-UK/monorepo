@@ -13,6 +13,7 @@ import type {
 import type {
   IBidHomeSettings,
   ICoverAnalysisReader,
+  IPageCoverRepository,
   ISaleCoverRepository,
 } from "@auction/persistence/interfaces";
 import type {
@@ -180,6 +181,7 @@ export type CreateAdminRouteServicesInput = {
   mediaAssetEnricher: MediaAssetEnricher;
   saleCoverRepository: ISaleCoverRepository;
   bidHomeSettings: IBidHomeSettings;
+  pageCoverRepository: IPageCoverRepository;
   coverAnalysisReader: ICoverAnalysisReader;
   amlService: AmlService;
   amlScreeningReader: IWatchlistScreeningReader;
@@ -314,6 +316,8 @@ export function createAdminRouteServices(
     mediaAssetEnricher: input.mediaAssetEnricher,
     saleCoverRepository: input.saleCoverRepository,
     bidHomeSettings: input.bidHomeSettings,
+    pageCoverRepository: input.pageCoverRepository,
+    domainEventSink: input.domainEventSink,
     coverAnalysisReader: input.coverAnalysisReader,
   });
 
