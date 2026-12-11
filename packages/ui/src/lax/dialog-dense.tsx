@@ -9,17 +9,13 @@ import { useReturnFocus } from "./return-focus.js";
 import { Scrim } from "./scrim.js";
 
 /** The dense widths: 440px for a confirmation, 560px for a form, 960px for looking at images. */
-export type DenseDialogSize = "dense-sm" | "dense-md" | "dense-lg";
+export type DenseDialogSize = "sm" | "md" | "lg";
 
 const DENSE_WIDTH: Record<DenseDialogSize, string> = {
-  "dense-sm": "max-w-[440px]",
-  "dense-md": "max-w-[560px]",
-  "dense-lg": "max-w-[960px]",
+  sm: "max-w-[440px]",
+  md: "max-w-[560px]",
+  lg: "max-w-[960px]",
 };
-
-export function isDenseDialogSize(size: string | undefined): size is DenseDialogSize {
-  return size !== undefined && size in DENSE_WIDTH;
-}
 
 export type DenseDialogProps = {
   open: boolean;
@@ -28,7 +24,8 @@ export type DenseDialogProps = {
   description?: React.ReactNode;
   children?: React.ReactNode;
   footer?: React.ReactNode;
-  size: DenseDialogSize;
+  /** Defaults to `sm`. */
+  size?: DenseDialogSize;
   initialFocusRef?: React.RefObject<HTMLElement | null> | undefined;
   returnFocusFallback?: (() => HTMLElement | null) | undefined;
 };
@@ -47,7 +44,7 @@ export function DenseDialog({
   description,
   children,
   footer,
-  size,
+  size = "sm",
   initialFocusRef,
   returnFocusFallback,
 }: DenseDialogProps) {

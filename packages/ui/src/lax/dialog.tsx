@@ -6,23 +6,13 @@ import type * as React from "react";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 import { useLayerAttributes } from "./density.js";
-import { DenseDialog, type DenseDialogSize, isDenseDialogSize } from "./dialog-dense.js";
-import { openAutoFocusProps } from "./dialog-focus.js";
 import { useReturnFocus } from "./return-focus.js";
 import { Scrim } from "./scrim.js";
 
 export type DialogPlacement = "center" | "side";
 
 /** Centred dialog widths from 768px: 520px by default, 640 wide, 768 xl, 1024 2xl. */
-export type ClientDialogSize = "default" | "wide" | "xl" | "2xl";
-
-/**
- * A width for the dialog. The client sizes are the workspace dialog; the `dense-` sizes (440, 560
- * and 960px) are the staff tools' dialog, with its own padding, type scale and footer. A dense
- * dialog is always centred, has no Close button, and ignores `placement`, `wide`, `bleed` and
- * `footerLayout`.
- */
-export type DialogSize = ClientDialogSize | DenseDialogSize;
+export type DialogSize = "default" | "wide" | "xl" | "2xl";
 
 export type DialogProps = {
   open: boolean;
@@ -75,7 +65,7 @@ const PLACEMENT: Record<DialogPlacement, string> = {
   ),
 };
 
-const WIDTH: Record<ClientDialogSize, string> = {
+const WIDTH: Record<DialogSize, string> = {
   default: "md:max-w-[520px]",
   wide: "md:max-w-[640px]",
   xl: "md:max-w-[768px]",
@@ -89,28 +79,7 @@ const WIDTH: Record<ClientDialogSize, string> = {
  * the safe area); from 768px it is a 12px-radius dialog, or a right-hand sheet for filters. Radix gives it the dialog role, a
  * focus trap, Escape to close and focus back on the control that opened it.
  */
-export function Dialog({ size, ...props }: DialogProps) {
-  if (isDenseDialogSize(size)) {
-    const { open, onOpenChange, title, description, children, footer } = props;
-    return (
-      <DenseDialog
-        open={open}
-        onOpenChange={onOpenChange}
-        title={title}
-        description={description}
-        footer={footer}
-        size={size}
-        initialFocusRef={props.initialFocusRef}
-        returnFocusFallback={props.returnFocusFallback}
-      >
-        {children}
-      </DenseDialog>
-    );
-  }
-  return <ClientDialog size={size} {...props} />;
-}
-
-function ClientDialog({
+export function Dialog({
   open,
   onOpenChange,
   title,
@@ -124,7 +93,7 @@ function ClientDialog({
   bleed = false,
   initialFocusRef,
   returnFocusFallback,
-}: Omit<DialogProps, "size"> & { size: ClientDialogSize | undefined }) {
+}: DialogProps) {
   const layer = useLayerAttributes();
   const returnFocus = useReturnFocus(open, returnFocusFallback);
   return (
@@ -136,7 +105,15 @@ function ClientDialog({
           data-lax-motion="dialog"
           onCloseAutoFocus={returnFocus}
           data-placement={placement}
-          {...openAutoFocusProps(initialFocusRef)}
+          {...(initialFocusRef
+            ? {
+                onOpenAutoFocus: (event: Event) => {
+                  if (!initialFocusRef.current) return;
+                  event.preventDefault();
+                  initialFocusRef.current.focus();
+                },
+              }
+            : {})}
           className={cn(
             "fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom,0px))] z-[var(--z-overlay,60)] flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden",
             "rounded-lax-card border border-lax-line bg-lax-raised text-lax-fg shadow-lax-lg outline-none",

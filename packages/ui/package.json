@@ -483,6 +483,10 @@
       "types": "./dist/lax/radio-group.d.ts",
       "default": "./dist/lax/radio-group.js"
     },
+    "./lax/dialog-dense": {
+      "types": "./dist/lax/dialog-dense.d.ts",
+      "default": "./dist/lax/dialog-dense.js"
+    },
     "./lax/drawer-panel": {
       "types": "./dist/lax/drawer-panel.d.ts",
       "default": "./dist/lax/drawer-panel.js"

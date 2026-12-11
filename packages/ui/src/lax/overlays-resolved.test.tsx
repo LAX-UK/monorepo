@@ -6,7 +6,7 @@ import { compileKitCss } from "../test/kit-css.js";
 import { launch, pageWith } from "../test/motion-browser.js";
 import { Checkbox } from "./checkbox.js";
 import { LaxDensityProvider } from "./density.js";
-import { Dialog } from "./dialog.js";
+import { DenseDialog } from "./dialog-dense.js";
 import { DrawerPanel } from "./drawer-panel.js";
 import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "./menu.js";
 import { Radio, RadioGroup } from "./radio-group.js";
@@ -175,9 +175,9 @@ describe("radio and checkbox share one box", () => {
 });
 
 describe("dense dialog", () => {
-  const dialog = (size: "dense-sm" | "dense-md" | "dense-lg") =>
+  const dialog = (size: "sm" | "md" | "lg") =>
     renderedBody(
-      <Dialog
+      <DenseDialog
         open
         onOpenChange={() => {}}
         title="Refund £20.00?"
@@ -186,7 +186,7 @@ describe("dense dialog", () => {
         footer={<button type="button">Confirm</button>}
       >
         <p>Body</p>
-      </Dialog>,
+      </DenseDialog>,
     );
 
   const measure = (page: Page) =>
@@ -212,11 +212,11 @@ describe("dense dialog", () => {
     });
 
   for (const [size, wide] of [
-    ["dense-sm", 440],
-    ["dense-md", 560],
-    ["dense-lg", 960],
+    ["sm", 440],
+    ["md", 560],
+    ["lg", 960],
   ] as const) {
-    it(`${size} is ${wide}px wide and centred at 1280px`, async () => {
+    it(`dense-${size} is ${wide}px wide and centred at 1280px`, async () => {
       const page = await open(dialog(size));
       const m = await measure(page);
       expect(m.width).toBe(wide);
@@ -229,7 +229,7 @@ describe("dense dialog", () => {
       await page.close();
     });
 
-    it(`${size} is the screen less a 16px margin each side at 375px, centred, never a bottom sheet`, async () => {
+    it(`dense-${size} is the screen less a 16px margin each side at 375px, centred, never a bottom sheet`, async () => {
       const page = await open(dialog(size), 375);
       const m = await measure(page);
       expect(m.width).toBe(343);
@@ -284,7 +284,7 @@ describe("side panel", () => {
     ["md", 480],
     ["lg", 640],
   ] as const) {
-    it(`${size} is ${wide}px from the right edge at 1280px, with its actions beside Close`, async () => {
+    it(`dense-${size} is ${wide}px from the right edge at 1280px, with its actions beside Close`, async () => {
       const page = await open(panel(size));
       const m = await measure(page);
       expect(m.width).toBe(wide);
@@ -296,7 +296,7 @@ describe("side panel", () => {
       await page.close();
     });
 
-    it(`${size} is full width at 375px, with its actions on their own row`, async () => {
+    it(`dense-${size} is full width at 375px, with its actions on their own row`, async () => {
       const page = await open(panel(size), 375);
       const m = await measure(page);
       expect(m.width).toBe(375);

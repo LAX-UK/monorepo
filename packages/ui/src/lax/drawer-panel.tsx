@@ -60,6 +60,12 @@ export function DrawerPanel({
   closeLabel = "Close panel",
 }: DrawerPanelProps) {
   const titleRef = React.useRef<HTMLHeadingElement>(null);
+  // The drawer focuses its first control (Close) on opening; once it has, move focus to the title.
+  React.useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => titleRef.current?.focus({ preventScroll: true }), 0);
+    return () => clearTimeout(timer);
+  }, [open]);
   return (
     <Drawer
       open={open}
@@ -67,7 +73,6 @@ export function DrawerPanel({
       side="right"
       {...(trigger ? { trigger } : {})}
       showClose={false}
-      initialFocusRef={titleRef}
       widthClassName={WIDTH[size]}
       className="gap-0 overflow-hidden bg-lax-surface p-0"
       header={

@@ -1,20 +1,20 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Dialog } from "./dialog.js";
+import { DenseDialog } from "./dialog-dense.js";
 
 const WIDTHS = [
-  ["dense-sm", "max-w-[440px]"],
-  ["dense-md", "max-w-[560px]"],
-  ["dense-lg", "max-w-[960px]"],
+  ["sm", "max-w-[440px]"],
+  ["md", "max-w-[560px]"],
+  ["lg", "max-w-[960px]"],
 ] as const;
 
 describe("Dialog dense sizes", () => {
   it.each(WIDTHS)("%s is %s wide, centred at every width", (size, width) => {
     render(
-      <Dialog open onOpenChange={() => {}} title="Refund £20.00" size={size}>
+      <DenseDialog open onOpenChange={() => {}} title="Refund £20.00" size={size}>
         <p>Body</p>
-      </Dialog>,
+      </DenseDialog>,
     );
     const dialog = screen.getByRole("dialog", { name: "Refund £20.00" });
     expect(dialog.className).toContain(width);
@@ -26,29 +26,18 @@ describe("Dialog dense sizes", () => {
     expect(dialog.querySelector("[data-grab-handle]")).toBeNull();
   });
 
-  it("keeps the client sizes as they are", () => {
-    render(
-      <Dialog open onOpenChange={() => {}} title="Quick look" size="xl">
-        <p>Body</p>
-      </Dialog>,
-    );
-    const dialog = screen.getByRole("dialog");
-    expect(dialog.className).toContain("md:max-w-[768px]");
-    expect(dialog.querySelector("[data-grab-handle]")).not.toBeNull();
-  });
-
   it("draws the staff header, body and footer: 20px padding, 16px title, sunken footer", () => {
     render(
-      <Dialog
+      <DenseDialog
         open
         onOpenChange={() => {}}
         title="Ban this bidder?"
         description="They will not be able to bid."
-        size="dense-sm"
+        size="sm"
         footer={<button type="button">Ban bidder</button>}
       >
         <p>Body</p>
-      </Dialog>,
+      </DenseDialog>,
     );
     const dialog = screen.getByRole("dialog", { name: "Ban this bidder?" });
     expect(dialog).toHaveAccessibleDescription("They will not be able to bid.");
@@ -67,9 +56,9 @@ describe("Dialog dense sizes", () => {
   it("has no Close button; Escape closes it", () => {
     const onOpenChange = vi.fn();
     render(
-      <Dialog open onOpenChange={onOpenChange} title="Rename" size="dense-md">
+      <DenseDialog open onOpenChange={onOpenChange} title="Rename" size="md">
         <p>Body</p>
-      </Dialog>,
+      </DenseDialog>,
     );
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
@@ -77,7 +66,7 @@ describe("Dialog dense sizes", () => {
   });
 
   it("reads the title as the description when there is none", () => {
-    render(<Dialog open onOpenChange={() => {}} title="Discard changes?" size="dense-sm" />);
+    render(<DenseDialog open onOpenChange={() => {}} title="Discard changes?" size="sm" />);
     expect(screen.getByRole("dialog")).toHaveAccessibleDescription("Discard changes?");
   });
 
@@ -90,15 +79,15 @@ describe("Dialog dense sizes", () => {
           <button type="button" onClick={() => setOpen(true)}>
             Open
           </button>
-          <Dialog
+          <DenseDialog
             open={open}
             onOpenChange={setOpen}
             title="Why refund?"
-            size="dense-md"
+            size="md"
             initialFocusRef={field}
           >
             <input aria-label="Reason" ref={field} />
-          </Dialog>
+          </DenseDialog>
         </>
       );
     }
@@ -114,15 +103,15 @@ describe("Dialog dense sizes", () => {
 
   it("opens on the first field, not on the body, when no element is named", async () => {
     render(
-      <Dialog open onOpenChange={() => {}} title="Why refund?" size="dense-md">
+      <DenseDialog open onOpenChange={() => {}} title="Why refund?" size="md">
         <input aria-label="Reason" />
-      </Dialog>,
+      </DenseDialog>,
     );
     await waitFor(() => expect(screen.getByLabelText("Reason")).toHaveFocus());
   });
 
   it("marks its layer for the kit's motion and density", () => {
-    render(<Dialog open onOpenChange={() => {}} title="Rename" size="dense-sm" />);
+    render(<DenseDialog open onOpenChange={() => {}} title="Rename" size="sm" />);
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveAttribute("data-lax-motion", "dialog");
     expect(dialog).toHaveAttribute("data-lax-ui");

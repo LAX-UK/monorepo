@@ -1,30 +1,31 @@
 "use client";
 
 import { Button } from "@auction/ui/lax/button";
-import { Dialog, DialogClose, type DialogSize } from "@auction/ui/lax/dialog";
+import { DialogClose } from "@auction/ui/lax/dialog";
+import { DenseDialog, type DenseDialogSize } from "@auction/ui/lax/dialog-dense";
 import { DrawerPanel, type DrawerPanelSize } from "@auction/ui/lax/drawer-panel";
 import { Field } from "@auction/ui/lax/field";
 import { TextArea } from "@auction/ui/lax/input";
 import { useState } from "react";
 import { SheetSection } from "./sheet-frame";
 
-type DenseSize = Extract<DialogSize, `dense-${string}`>;
+type DenseSize = DenseDialogSize;
 
 const DIALOGS: { size: DenseSize; label: string; title: string; description: string }[] = [
   {
-    size: "dense-sm",
+    size: "sm",
     label: "Dialog 440",
     title: "Refund £20.00 to Ada Lovelace?",
     description: "The refund goes back to the card used. It cannot be undone.",
   },
   {
-    size: "dense-md",
+    size: "md",
     label: "Dialog 560",
     title: "Change the buyer's premium",
     description: "Applies to lots that have not sold. Sold lots keep the rate they closed at.",
   },
   {
-    size: "dense-lg",
+    size: "lg",
     label: "Dialog 960",
     title: "Condition report",
     description: "Photographs and notes from the specialist.",
@@ -41,7 +42,7 @@ function DenseDialogs() {
   return (
     <>
       {DIALOGS.map((dialog) => (
-        <Dialog
+        <DenseDialog
           key={dialog.size}
           open={open === dialog.size}
           onOpenChange={(next) => setOpen(next ? dialog.size : null)}
@@ -60,7 +61,7 @@ function DenseDialogs() {
           <Field label="Reason" description="Kept in the audit log.">
             <TextArea placeholder="What changed and why" />
           </Field>
-        </Dialog>
+        </DenseDialog>
       ))}
       {DIALOGS.map((dialog) => (
         <Button key={dialog.size} onClick={() => setOpen(dialog.size)}>
