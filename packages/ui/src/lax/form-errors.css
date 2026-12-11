@@ -113,8 +113,8 @@
 
   /* A bar on the left edge ties the error to its field without relying on colour alone. It is
      the field's own border, inside its box, so it never overhangs a container that clips; the
-     field's content steps in beside it. */
-  .lax-field:has(> [aria-invalid="true"], > * > [aria-invalid="true"]) {
+     field's content steps in beside it. It follows the Field's error, not a control's state. */
+  .lax-field[data-invalid] {
     padding-left: 0.875rem;
     border-left: 3px solid var(--lax-danger);
   }

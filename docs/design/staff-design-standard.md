@@ -757,12 +757,13 @@ independent and heavy.**
 - **Kit:** `MET` (`Field error`, plus the `aria-invalid` border on the field box).
 - **Sources:** [govuk-error-message] [wcag-use-of-color]
 
-**FRM-4. Error summary on submit for any form with more than 3 fields.**
+**FRM-4. Error summary on submit for any form with two or more fields.**
 
 - **Rule:**
   - The summary sits at the top and **receives focus**.
   - It lists each error as a link to its field. The messages match the inline ones exactly.
   - Show it even when there is only one error.
+  - A form with a single field has no summary: its message sits under the field and the field takes focus.
 - **Why:** the GOV.UK pattern. Keyboard and screen-reader users land on the problem.
 - **Check:**
   - Submit a long form with two errors: focus moves to the summary.

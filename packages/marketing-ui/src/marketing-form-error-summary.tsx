@@ -23,6 +23,7 @@ export type MarketingFormErrorSummaryProps = {
  * pages are not inside a client-density shell, so it sets the client density for itself.
  */
 export function MarketingFormErrorSummary(props: MarketingFormErrorSummaryProps) {
+  if (props.errors.length === 0) return null;
   return (
     <div className="contents" {...laxDensityAttributes("client")}>
       <ErrorSummary {...props} />

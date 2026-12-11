@@ -7,6 +7,8 @@ import { FieldRow } from "./field-row.js";
 import { Field } from "./field.js";
 import { TextInput } from "./input.js";
 import { NativeSelect } from "./native-select.js";
+import { PasswordInput } from "./password-input.js";
+import { TokenInput } from "./token-input.js";
 
 /**
  * Fields in a row, laid out by Chromium from the real `field-row.css` and the real `Field`
@@ -38,7 +40,8 @@ const UTILITIES = `@layer components, utilities;
 }
 html { font-size: 16px; } body { font: 13px/20px sans-serif; }
 body { margin: 0; } p { margin: 0; }
-.small { font-size: 12px; line-height: 16px; }`;
+.small { font-size: 12px; line-height: 16px; }
+:root { --lax-danger: #b3261e; }`;
 const FORM_ERRORS_CSS = readFileSync(resolve(here, "form-errors.css"), "utf8");
 const CSS = `${UTILITIES}\n${FIELD_ROW_CSS}\n${FORM_ERRORS_CSS}`;
 
@@ -431,5 +434,52 @@ describe("fields in a row with other content", () => {
     } finally {
       await page.close();
     }
+  });
+});
+
+describe("the error bar follows the Field's error", () => {
+  const barOf = (page: Page, id: string) =>
+    page.evaluate((fieldId) => {
+      const field = document.querySelector(`[id="${fieldId}"]`)?.closest(".lax-field");
+      return field ? getComputedStyle(field).borderLeftWidth : null;
+    }, id);
+
+  it("shows on a password field, whose control sits several levels down", async () => {
+    const page = await open(
+      h(Field, { id: "pw", label: "Password", error: "Enter a password" }, h(PasswordInput)),
+      "client",
+      1280,
+    );
+    expect(await barOf(page, "pw")).toBe("3px");
+    await page.close();
+  });
+
+  it("shows on a Field inside a FieldRow, and only on the errored one", async () => {
+    const page = await open(
+      h(FieldRow, null, plainField("a", { error: "Choose a type" }), fieldWithHint("b")),
+      "staff",
+      1280,
+    );
+    expect(await barOf(page, "a")).toBe("3px");
+    expect(await barOf(page, "b")).toBe("0px");
+    await page.close();
+  });
+
+  it("does not show for a token input with a bad token and no Field error", async () => {
+    const page = await open(
+      h(
+        Field,
+        { id: "tokens", label: "Emails" },
+        h(TokenInput, {
+          value: ["nope"],
+          onValueChange: () => {},
+          validate: () => "Not an email address",
+        }),
+      ),
+      "client",
+      1280,
+    );
+    expect(await barOf(page, "tokens")).toBe("0px");
+    await page.close();
   });
 });

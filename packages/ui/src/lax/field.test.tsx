@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Field, TextInput } from "./index.js";
@@ -15,7 +16,7 @@ describe("Field", () => {
     expect(input).toHaveAccessibleDescription("Enter your email address");
     const message = screen.getByText("Enter your email address");
     expect(message).toHaveClass("lax-field-error");
-    const css = readFileSync("src/lax/form-errors.css", "utf8");
+    const css = readFileSync(resolve(import.meta.dirname, "form-errors.css"), "utf8");
     expect(css).toMatch(
       /\[data-lax-density="client"\] \.lax-field-error \{[^}]*font-size: var\(--lax-text-13\);[^}]*line-height: 1\.25rem/,
     );
@@ -29,9 +30,10 @@ describe("Field", () => {
     );
     expect(container.firstElementChild).toHaveClass("lax-field");
     expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
-    const css = readFileSync("src/lax/form-errors.css", "utf8");
+    const css = readFileSync(resolve(import.meta.dirname, "form-errors.css"), "utf8");
+    expect(container.firstElementChild).toHaveAttribute("data-invalid", "");
     expect(css).toMatch(
-      /\.lax-field:has\([^)]*aria-invalid="true"[^)]*\) \{[^}]*border-left: 3px solid var\(--lax-danger\)/,
+      /\.lax-field\[data-invalid\] \{[^}]*border-left: 3px solid var\(--lax-danger\)/,
     );
   });
 

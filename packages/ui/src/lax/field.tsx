@@ -122,7 +122,11 @@ export function Field({
   );
 
   return (
-    <div {...(inRow ? { "data-lax-row-field": "" } : {})} className={cn("lax-field", className)}>
+    <div
+      {...(inRow ? { "data-lax-row-field": "" } : {})}
+      {...(error ? { "data-invalid": "" } : {})}
+      className={cn("lax-field", className)}
+    >
       <div
         {...slot("header")}
         {...(inRow && labelHidden ? { "data-label-hidden": "" } : {})}
