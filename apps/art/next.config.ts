@@ -33,6 +33,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ["@auction/ui", "@auction/marketing-ui", "@auction/shop-portal"],
+  experimental: {
+    optimizePackageImports: ["@auction/ui", "@auction/ui/lax", "@auction/marketing-ui"],
+  },
   webpack(config, { isServer, dev }) {
     // CI size-measurement builds only: settles webpack ties in a fixed order (see the plugin).
     addSizeBuildDeterminism(config, { isServer, dev });

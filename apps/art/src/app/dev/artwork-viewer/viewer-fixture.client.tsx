@@ -44,9 +44,9 @@ export function ViewerFixture({
                 onTouchStart={() => void preloadArtworkViewer()}
                 onClick={(event) => open(position, event.currentTarget.querySelector("img"))}
               >
-                {/* alt: the button names the picture, so the thumbnail adds nothing */}
                 <img
                   src={picture}
+                  // alt: the button around it is named "View larger, picture N"
                   alt=""
                   width={240}
                   height={150}

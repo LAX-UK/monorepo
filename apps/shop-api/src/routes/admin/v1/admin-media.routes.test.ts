@@ -66,6 +66,7 @@ describe("admin media routes", () => {
       imageProbe: {
         analyze: async () => ({ width: 1, height: 1 }),
         makeLqip: async () => "data:image/webp;base64,x",
+        dominantHex: async () => "#000000",
       },
     });
 

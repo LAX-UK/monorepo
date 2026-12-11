@@ -13,6 +13,7 @@
     "alerts:seed": "tsx --env-file=../../.env src/scripts/seed-bid-alerts.ts",
     "backfill:media-assets": "tsx --env-file=../../.env src/scripts/backfill-media-assets.ts",
     "backfill:cover-data": "tsx --env-file=../../.env src/scripts/backfill-cover-data.ts",
+    "backfill:dominant-colour": "tsx --env-file=../../.env src/scripts/backfill-dominant-colour.ts",
     "backfill:payment-cleared-at": "tsx --env-file=../../.env src/scripts/backfill-payment-cleared-at.ts",
     "report:captured-payments-without-event": "tsx --env-file=../../.env src/scripts/report-captured-payments-without-event.ts",
     "backfill:crm-users": "tsx --env-file=../../.env src/scripts/backfill-crm-users.ts",

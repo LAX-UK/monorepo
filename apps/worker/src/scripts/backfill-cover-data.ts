@@ -111,7 +111,13 @@ async function externalPictures(db: Db, limit: number | undefined) {
   };
 }
 
-type Measured = { url: string; report: PictureReport; bytes?: Buffer; blurDataURL?: string };
+type Measured = {
+  url: string;
+  report: PictureReport;
+  bytes?: Buffer;
+  blurDataURL?: string;
+  dominantHex?: string | null;
+};
 
 async function measureExternal(
   role: PictureReport["role"],
@@ -130,6 +136,7 @@ async function measureExternal(
       url,
       bytes,
       blurDataURL: await processor.makeLqip(bytes),
+      dominantHex: await processor.dominantHex(bytes),
       report: { role, source: url, width, height, luminance, verdict },
     };
   } catch (error) {
@@ -223,13 +230,14 @@ async function main() {
   const mediaAssetProcessorRepo = new DrizzleMediaAssetProcessorRepository(db);
   let externalStored = 0;
   for (const entry of measured) {
-    const { report, blurDataURL } = entry;
+    const { report, blurDataURL, dominantHex } = entry;
     if (!blurDataURL || report.width == null || report.height == null) continue;
     await mediaAssetProcessorRepo.upsertProcessed({
       key: entry.url,
       width: report.width,
       height: report.height,
       blurDataURL,
+      dominantHex: dominantHex ?? null,
     });
     externalStored += 1;
   }

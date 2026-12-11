@@ -17,7 +17,7 @@ type Dependencies = {
 };
 
 /**
- * Stores the size and blur preview of lot photographs held as full https addresses (seeded or
+ * Stores the size, blur preview and main colour of lot photographs held as full https addresses (seeded or
  * imported rather than uploaded), under the address itself. Uploaded pictures are measured by the
  * process-image job; this closes the gap for pictures that never pass through an upload.
  */
@@ -33,7 +33,8 @@ export async function measureExternalPicturesJob(
       const bytes = await fetchExternalPicture(url, deps.fetching);
       const { width, height } = await deps.processor.analyze(bytes);
       const blurDataURL = await deps.processor.makeLqip(bytes);
-      await deps.repo.upsertProcessed({ key: url, width, height, blurDataURL });
+      const dominantHex = await deps.processor.dominantHex(bytes);
+      await deps.repo.upsertProcessed({ key: url, width, height, blurDataURL, dominantHex });
       measured += 1;
     } catch (error) {
       deps.failed.add(url);

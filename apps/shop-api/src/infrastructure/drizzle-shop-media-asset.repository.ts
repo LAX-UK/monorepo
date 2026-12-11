@@ -23,6 +23,7 @@ export function createDrizzleShopMediaAssetRepository(db: Database): ShopMediaAs
           width: row.width,
           height: row.height,
           blurDataUrl: row.blurDataUrl,
+          dominantHex: row.dominantHex,
           alt: row.alt,
           updatedAt: new Date(),
         })
@@ -51,6 +52,7 @@ export function createDrizzleShopMediaAssetRepository(db: Database): ShopMediaAs
         width: row.width,
         height: row.height,
         blurDataUrl: row.blurDataUrl,
+        dominantHex: row.dominantHex,
         alt: row.alt,
         createdBySubjectId: row.createdBySubjectId,
       };
