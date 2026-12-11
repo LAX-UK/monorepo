@@ -14,6 +14,7 @@ import {
   StaffButton,
   StaffDate,
   StatusBadge,
+  TextLink,
   useQueuePanel,
 } from "@auction/staff-ui";
 import { ExternalLink } from "lucide-react";
@@ -26,8 +27,6 @@ export const IDENTITY_CHECK_PARAM = "identityCheck";
 
 const VERIFF_STATION_BASE =
   process.env.NEXT_PUBLIC_VERIFF_STATION_URL ?? "https://station.veriff.com";
-
-const LINK = "underline underline-offset-2";
 
 function verificationHref(session: AdminKycSessionRow): string {
   return `${VERIFF_STATION_BASE}/verifications/${session.providerSessionId}`;
@@ -101,12 +100,12 @@ function detailItems(
     {
       label: "Watchlist screening",
       value: screening ? (
-        <Link
+        <TextLink
           href={`/admin/compliance/aml?screening=${encodeURIComponent(screening.id)}`}
-          className={LINK}
+          Link={Link}
         >
           {screeningLabel(screening)}
-        </Link>
+        </TextLink>
       ) : null,
     },
     {

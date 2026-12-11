@@ -2976,6 +2976,13 @@
       "when": 1815566400000,
       "tag": "0432_payout_send_state",
       "breakpoints": true
+    },
+    {
+      "idx": 425,
+      "version": "7",
+      "when": 1815652800000,
+      "tag": "0433_page_cover",
+      "breakpoints": true
     }
   ]
 }

@@ -1809,3 +1809,8 @@ export type {
   ISalePastPlannedEndReader,
   SalePastPlannedEndCandidate,
 } from "./sale-past-planned-end.reader.js";
+export type {
+  IPageCoverRepository,
+  PageCoverCreditLot,
+  StoredPageCover,
+} from "./page-cover.repository.js";

@@ -23,7 +23,7 @@ export const unitRectSchema = z
   );
 
 /** A storage key of a picture already uploaded to LAX storage; web addresses are not accepted. */
-const coverStorageKeySchema = z
+export const coverStorageKeySchema = z
   .string()
   .min(1)
   .max(1024)

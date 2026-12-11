@@ -72,7 +72,7 @@ describe("AdminClientArtistProfilesPanel", () => {
     panel();
     const button = screen.getByRole("button", { name: "Create artist profile" });
     expect(button.className).not.toMatch(/uppercase|bg-lax-ink /);
-    expect(button.className).toMatch(/border-lax-line-strong/);
+    expect(button.className).toMatch(/border-lax-control-edge/);
   });
 
   it("offers no create button to a role that cannot create artist profiles", () => {

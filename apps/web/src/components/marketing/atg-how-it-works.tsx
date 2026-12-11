@@ -1,10 +1,8 @@
 "use client";
 
-import { LOT_TEXT_LINK } from "@/components/lot-page/lot-text-link";
 import type { SaleFormatExplainerContext } from "@/lib/sale-format-explainer";
 import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/popover";
 import { Button } from "@auction/ui/lax/button";
-import { cn } from "@auction/ui/lib/utils";
 import dynamic from "next/dynamic";
 
 /**
@@ -31,16 +29,7 @@ export function AtgHowItWorks({ label }: { label: string }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          className={cn(
-            // A text link that opens a popover: no fill in any state (open, hover, pressed) and
-            // no press scale, so it reads as the link it is.
-            "h-auto min-h-0 w-fit p-0 in-data-[lax-density=client]:px-0 hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent active:animate-none!",
-            LOT_TEXT_LINK,
-          )}
-        >
+        <Button type="button" variant="link" className="w-fit">
           {label}
         </Button>
       </PopoverTrigger>
