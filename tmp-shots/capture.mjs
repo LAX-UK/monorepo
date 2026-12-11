@@ -11,7 +11,26 @@ const browser = await chromium.launch();
 async function shoot(page, name) {
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(1500);
+  // Walk the page so lazy images load, wait until every image has decoded, then let the image
+  // fade finish, so both sides are captured at rest.
+  await page.evaluate(async () => {
+    const step = Math.max(window.innerHeight - 100, 300);
+    for (let y = 0; y < document.body.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    window.scrollTo(0, 0);
+    await Promise.all(
+      [...document.images].map((img) =>
+        img.complete
+          ? null
+          : new Promise((r) => {
+              img.onload = img.onerror = r;
+            }),
+      ),
+    );
+  });
+  await page.waitForTimeout(3000);
   await page.screenshot({ path: `${outDir}/${name}.png`, fullPage: false, animations: "disabled" });
   await page.screenshot({
     path: `${outDir}/${name}-full.png`,
