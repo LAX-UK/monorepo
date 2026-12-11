@@ -27,7 +27,7 @@ import { STICKY_UNDER_HEADER_TOP as STICKY_TOP } from "@auction/branding";
 export const SALE_ANCHOR_BAR_HEIGHT = "2.75rem";
 
 /** Sticky anchor tab bar — sits below site header. */
-export const SALE_ANCHOR_STICKY_CLASS = `sticky ${STICKY_TOP} z-[var(--z-sticky,30)]`;
+export const SALE_ANCHOR_STICKY_CLASS = `sticky ${STICKY_TOP} z-[var(--z-sticky,40)]`;
 
 /** Catalogue toolbar offset — stacks below anchor tabs on sale detail pages (2.75rem, the bar above). */
 export const SALE_CATALOG_TOOLBAR_STICKY_TOP =
