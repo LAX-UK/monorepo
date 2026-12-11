@@ -158,7 +158,7 @@ export type AdminCatalogRouteServices = {
   catalog: IAdminCatalogApplicationService;
   /** Cover slots, featured lots, subtitle, home pins and the home selling band's still picture. */
   /** The cover pictures staff choose for the Sell, About and Private sales pages. */
-  pageCovers: Pick<PageCoverService, "list" | "set" | "clear" | "publicCovers">;
+  pageCovers: Pick<PageCoverService, "list" | "set" | "clear" | "creditLot" | "publicCovers">;
   saleCover: Pick<
     SaleCoverService,
     | "getView"
