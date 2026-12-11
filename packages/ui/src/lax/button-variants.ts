@@ -14,7 +14,7 @@ const DISABLED_FG = "disabled:text-lax-disabled-fg aria-disabled:text-lax-disabl
 
 /** The outlined look shared by `secondary` and `danger-secondary`; each adds its own edge colour. */
 const OUTLINED = [
-  "border bg-transparent font-semibold!",
+  "border font-semibold!",
   "hover:lax-overlay-hover active:lax-overlay-pressed",
   `disabled:border-lax-line aria-disabled:border-lax-line ${DISABLED_FG}`,
   "disabled:bg-none aria-disabled:bg-none",
@@ -45,7 +45,7 @@ export const buttonVariants = cva(
           "border-lax-control-edge text-lax-fg data-[state=open]:lax-overlay-pressed",
         ],
         ghost: [
-          "bg-transparent text-lax-fg",
+          "text-lax-fg",
           "hover:bg-lax-hover active:bg-lax-pressed data-[state=open]:bg-lax-pressed",
           `disabled:bg-transparent aria-disabled:bg-transparent ${DISABLED_FG}`,
         ],
@@ -57,7 +57,7 @@ export const buttonVariants = cva(
         "danger-secondary": [...OUTLINED, "border-lax-danger text-lax-danger"],
         /** A text action: an underlined label with no box, 14px, 44px to touch on a coarse pointer. */
         link: [
-          "rounded-lax-badge bg-transparent text-lax-14 text-lax-fg underline decoration-1 underline-offset-4",
+          "rounded-lax-badge text-lax-14 text-lax-fg underline decoration-1 underline-offset-4",
           "hover:decoration-2 active:animate-none!",
           `${DISABLED_FG} disabled:no-underline aria-disabled:no-underline`,
         ],

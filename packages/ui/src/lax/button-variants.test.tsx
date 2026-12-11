@@ -8,7 +8,7 @@ describe("secondary button", () => {
 
   it("has the field edge, no fill and no shadow", () => {
     expect(classes).toContain("border-lax-control-edge");
-    expect(classes).toContain("bg-transparent");
+    expect(classes.some((name) => /^bg-(?!none)/.test(name))).toBe(false);
     expect(classes).toContain("font-semibold!");
     expect(classes.some((name) => name.includes("shadow"))).toBe(false);
     expect(classes).not.toContain("bg-lax-surface");
@@ -27,7 +27,7 @@ describe("danger-secondary button", () => {
   it("is outlined in the danger tone, with no fill and no shadow", () => {
     expect(classes).toContain("border-lax-danger");
     expect(classes).toContain("text-lax-danger");
-    expect(classes).toContain("bg-transparent");
+    expect(classes.some((name) => /^bg-(?!none)/.test(name))).toBe(false);
     expect(classes).toContain("font-semibold!");
     expect(classes.some((name) => name.includes("shadow"))).toBe(false);
   });
@@ -43,7 +43,7 @@ describe("link button", () => {
   it("is an underlined 14px text action with no box", () => {
     render(<Button variant="link">How bidding works</Button>);
     const button = screen.getByRole("button", { name: "How bidding works" });
-    expect(button).toHaveClass("underline", "underline-offset-4", "text-lax-14", "bg-transparent");
+    expect(button).toHaveClass("underline", "underline-offset-4", "text-lax-14");
     expect(button).toHaveClass("h-auto!", "px-0!");
   });
 
