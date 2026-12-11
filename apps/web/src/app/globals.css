@@ -332,12 +332,9 @@
   /* Top inset for full-bleed pages; always clears the fixed header. */
   --section-pt: calc(var(--header-height) + 3rem);
   --section-pt-tight: calc(var(--header-height) + 1.5rem);
-  --text-display-lg: clamp(2.25rem, 4vw + 1rem, 3.75rem);
-  --text-display-md: clamp(1.75rem, 2vw + 1rem, 2.5rem);
   --text-display-sm: clamp(1.5rem, 1.4vw + 0.9rem, 1.875rem);
   --text-display-hero: clamp(2.5rem, 5vw + 1rem, 4.5rem);
   --text-display-kpi: 2.25rem;
-  --text-title-section: 2.5rem;
   --font-feature-tabular: "tnum" 1, "ss01" 1;
   --text-legal-h2: 1.125rem;
   /* Mobile-first shell */
