@@ -1,6 +1,11 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { type Page, test } from "@playwright/test";
+import {
+  administratorAccount,
+  closeStaffSession,
+  openStaffSession,
+} from "./support/page-session.js";
 
 const outDir = process.env.SHOTS_DIR ?? path.resolve("shots");
 mkdirSync(outDir, { recursive: true });
@@ -25,7 +30,7 @@ async function shoot(page: Page, name: string, vp: { w: number }, scheme: Scheme
 async function visit(page: Page, url: string): Promise<boolean> {
   try {
     const res = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
-    await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
+    await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
     return Boolean(res && res.status() < 400);
   } catch (error) {
     console.warn(`visit ${url} failed: ${error}`);
@@ -33,21 +38,12 @@ async function visit(page: Page, url: string): Promise<boolean> {
   }
 }
 
-import {
-  administratorAccount,
-  closeStaffSession,
-  openStaffSession,
-} from "./support/page-session.js";
-
-const authBase = process.env.AUTH_BASE_URL ?? "http://localhost:3003";
-void authBase;
-
-test("lax admin pages", async ({ browser, baseURL }) => {
-  test.setTimeout(900_000);
-  const account = administratorAccount();
-  if (!account || !baseURL) throw new Error("administrator credentials are required");
-  for (const vp of VIEWPORTS) {
-    for (const scheme of SCHEMES) {
+for (const vp of VIEWPORTS) {
+  for (const scheme of SCHEMES) {
+    test(`lax admin pages ${vp.w} ${scheme}`, async ({ browser, baseURL }) => {
+      test.setTimeout(240_000);
+      const account = administratorAccount();
+      if (!account || !baseURL) throw new Error("administrator credentials are required");
       const session = await openStaffSession({
         browser,
         baseURL,
@@ -56,18 +52,18 @@ test("lax admin pages", async ({ browser, baseURL }) => {
         viewport: { width: vp.w, height: vp.h },
       });
       const page = session.page;
-      const pages: Array<[string, string]> = [
+      for (const [url, name] of [
+        ["/orders", "lax-admin-orders"],
+        ["/artworks", "lax-admin-artworks"],
         ["/delivery-quotes", "lax-admin-delivery-quotes"],
         ["/production", "lax-admin-production"],
         ["/framing", "lax-admin-framing"],
         ["/leads", "lax-admin-leads"],
-        ["/orders", "lax-admin-orders"],
-      ];
-      for (const [url, name] of pages) {
-        if (!(await visit(page, url))) continue;
-        await shoot(page, name, vp, scheme);
+      ] as const) {
+        if (await visit(page, url)) await shoot(page, name, vp, scheme);
       }
       for (const [list, link, name] of [
+        ["/orders", 'main a[href^="/orders/"]', "lax-admin-order-detail"],
         ["/leads", 'main a[href^="/leads/"]', "lax-admin-lead-detail"],
         [
           "/artworks",
@@ -84,6 +80,6 @@ test("lax admin pages", async ({ browser, baseURL }) => {
         if (href && (await visit(page, href))) await shoot(page, name, vp, scheme);
       }
       await closeStaffSession(session);
-    }
+    });
   }
-});
+}

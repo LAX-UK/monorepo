@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { type Browser, type BrowserContext, type Page, test } from "@playwright/test";
+import { type Page, test } from "@playwright/test";
 
 const outDir = process.env.SHOTS_DIR ?? path.resolve("shots");
 mkdirSync(outDir, { recursive: true });
@@ -10,43 +10,16 @@ const VIEWPORTS = [
   { w: 375, h: 812 },
 ];
 const SCHEMES = ["light", "dark"] as const;
-type Scheme = (typeof SCHEMES)[number];
-
-async function context(
-  browser: Browser,
-  baseURL: string,
-  scheme: Scheme,
-  vp: { w: number; h: number },
-  storageState?: string,
-): Promise<BrowserContext> {
-  const ctx = await browser.newContext({
-    baseURL,
-    colorScheme: scheme,
-    reducedMotion: "reduce",
-    viewport: { width: vp.w, height: vp.h },
-    ...(storageState ? { storageState } : {}),
-  });
-  await ctx.addCookies([
-    { name: "lax_theme", value: scheme, url: baseURL },
-    { name: "lax_staff_theme", value: scheme, url: baseURL },
-  ]);
-  return ctx;
-}
 
 async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
 }
 
-async function shoot(page: Page, name: string, vp: { w: number }, scheme: Scheme) {
-  await settle(page);
-  await page.screenshot({ path: path.join(outDir, `${name}-${vp.w}-${scheme}.png`) });
-}
-
 async function visit(page: Page, url: string): Promise<boolean> {
   try {
     const res = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
-    await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
+    await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
     return Boolean(res && res.status() < 400);
   } catch (error) {
     console.warn(`visit ${url} failed: ${error}`);
@@ -54,30 +27,44 @@ async function visit(page: Page, url: string): Promise<boolean> {
   }
 }
 
-test("art pages", async ({ browser, baseURL }) => {
-  test.setTimeout(900_000);
-  for (const vp of VIEWPORTS) {
-    for (const scheme of SCHEMES) {
-      const ctx = await context(browser, baseURL as string, scheme, vp);
+for (const vp of VIEWPORTS) {
+  for (const scheme of SCHEMES) {
+    test(`art pages ${vp.w} ${scheme}`, async ({ browser, baseURL }) => {
+      test.setTimeout(240_000);
+      const ctx = await browser.newContext({
+        baseURL: baseURL as string,
+        colorScheme: scheme,
+        reducedMotion: "reduce",
+        viewport: { width: vp.w, height: vp.h },
+      });
+      await ctx.addCookies([{ name: "lax_theme", value: scheme, url: baseURL as string }]);
       const page = await ctx.newPage();
+      const tag = `${vp.w}-${scheme}`;
+      const shoot = async (name: string) => {
+        await settle(page);
+        await page.screenshot({ path: path.join(outDir, `${name}-${tag}.png`) });
+      };
       for (const [url, name] of [
         ["/artworks", "art-artworks"],
         ["/artworks?view=list", "art-artworks-list"],
-        ["/zz-shots", "art-text-actions"],
       ] as const) {
-        if (!(await visit(page, url))) continue;
-        await shoot(page, name, vp, scheme);
+        if (await visit(page, url)) await shoot(name);
       }
       if (await visit(page, "/zz-shots")) {
+        const application = page.locator("#application");
+        await settle(page);
+        await application.screenshot({
+          path: path.join(outDir, `art-application-form-${tag}.png`),
+        });
         const action = page.getByRole("button", { name: "Save and finish later" });
         await action.hover();
-        await shoot(page, "art-text-actions-hover", vp, scheme);
+        await shoot("art-application-save-hover");
         await action.focus();
         await page.keyboard.press("Shift+Tab");
         await page.keyboard.press("Tab");
-        await shoot(page, "art-text-actions-focus", vp, scheme);
+        await shoot("art-application-save-focus");
       }
       await ctx.close();
-    }
+    });
   }
-});
+}
