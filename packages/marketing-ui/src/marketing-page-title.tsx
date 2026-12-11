@@ -1,15 +1,13 @@
-import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { cn } from "@auction/ui";
 import type { CSSProperties, ReactNode } from "react";
-import { MediaImage } from "./media/media-image.js";
-import { type MarketingPageTitleChip, TitleChip } from "./page-title/title-chip.js";
+import { MediaTitle } from "./page-title/media-title.js";
+import { PlainTitle } from "./page-title/plain-title.js";
+import type { MarketingPageTitleChip } from "./page-title/title-chip.js";
 import { type MarketingPageTitleCredit, TitleCredit } from "./page-title/title-credit.js";
 import {
   OBJECT_FRAME,
   PHOTO_FRAME,
   PHOTO_SCRIM,
-  PLAIN_DENSITY,
-  TITLE_ALIGN,
   TITLE_LOOKS,
   type TitleAlign,
   UNDER_HEADER,
@@ -98,45 +96,6 @@ export type MarketingPageTitleProps = MarketingPageTitleContent &
       } & PictureLook)
   );
 
-/*
- * Figma "Page titel" (875:19061). Scrim and on-media text read CSS variables with fallbacks so
- * products without the tokens still get Figma's 60% black scrim and white type.
- */
-const MEDIA_SCRIM = "bg-[var(--color-scrim-page-title,rgb(0_0_0/0.6))]";
-const MEDIA_TEXT = "text-[color:var(--color-hero-foreground,#fff)]";
-
-function PlainTitle({
-  content,
-  density,
-  align = "center",
-  className,
-}: {
-  content: MarketingPageTitleContent;
-  density: "standard" | "compact";
-  align?: TitleAlign;
-  className?: string | undefined;
-}) {
-  const styles = TITLE_LOOKS.plain;
-  return (
-    <header
-      className={cn("group/title", styles.root, PLAIN_DENSITY[density], className)}
-      data-variant="plain"
-      data-density={density}
-      data-align={align}
-    >
-      <div
-        className={cn(
-          styles.content,
-          TITLE_ALIGN[align],
-          align === "start" ? MARKETING_PAGE_SHELL : "mx-auto px-4",
-        )}
-      >
-        <TitleText content={content} styles={styles} chipOnMedia={false} />
-      </div>
-    </header>
-  );
-}
-
 function PhotoTitle({
   props,
   content,
@@ -202,59 +161,6 @@ function ObjectTitle({
   );
 }
 
-/** The legacy media band (see the `media` variant). */
-function MediaTitle({
-  props,
-  content,
-}: {
-  props: Extract<MarketingPageTitleProps, { variant: "media" }>;
-  content: MarketingPageTitleContent;
-}) {
-  const { title, eyebrow, subtitle, chip, meta, actions } = content;
-  const lines = meta?.filter((line) => line.trim()) ?? [];
-  return (
-    <header
-      className={cn(
-        "relative isolate flex min-h-[400px] flex-col items-center justify-center gap-6 overflow-hidden px-4 py-8 text-center sm:gap-8 lg:min-h-[500px]",
-        MEDIA_TEXT,
-        props.className,
-      )}
-      data-variant="media"
-    >
-      <MediaImage
-        src={props.image.src}
-        alt={props.image.alt ?? ""}
-        priority={props.priority}
-        sizes="100vw"
-        className="absolute inset-0 -z-20 size-full"
-        imgClassName="object-cover"
-      />
-      <div aria-hidden className={cn("absolute inset-0 -z-10 backdrop-blur-[4px]", MEDIA_SCRIM)} />
-      {content.breadcrumb ? (
-        <div className="font-body text-xs leading-5">{content.breadcrumb}</div>
-      ) : null}
-      {eyebrow ? <p className="max-w-[570px] font-label text-sm leading-5">{eyebrow}</p> : null}
-      <h1 className="max-w-[800px] text-balance font-headline text-[length:var(--text-display-lg)] font-semibold leading-[1.2]">
-        {title}
-      </h1>
-      {subtitle ? (
-        <p className="max-w-[600px] font-body text-base leading-6 sm:text-xl sm:leading-7">
-          {subtitle}
-        </p>
-      ) : null}
-      {lines.length > 0 ? (
-        <div className="flex max-w-[600px] flex-col gap-1 font-body text-sm leading-6 sm:text-base">
-          {lines.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
-      ) : null}
-      {chip ? <TitleChip chip={chip} onMedia /> : null}
-      {actions}
-    </header>
-  );
-}
-
 /**
  * The one page title of the LAX family, in three looks: `plain` (centred, or `align="start"` for
  * data pages), `photo` and `object`. A server component: the only client part is the picture,
@@ -285,7 +191,14 @@ export function MarketingPageTitle(props: MarketingPageTitleProps) {
 
   switch (props.variant) {
     case "media":
-      return <MediaTitle props={props} content={content} />;
+      return (
+        <MediaTitle
+          image={props.image}
+          priority={props.priority}
+          content={content}
+          className={className}
+        />
+      );
     case "photo":
       return props.image.src.trim() ? (
         <PhotoTitle props={props} content={content} />

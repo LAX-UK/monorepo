@@ -1,6 +1,7 @@
 import { cn } from "@auction/ui";
 import type { ReactNode } from "react";
-import { MarketingPageTitle } from "./marketing-page-title.js";
+import { MediaTitle } from "./page-title/media-title.js";
+import { PlainTitle } from "./page-title/plain-title.js";
 
 export type MarketingArtistHeroProps = {
   name: string;
@@ -77,17 +78,16 @@ export function MarketingArtistHero({
             {crossLinks ? <div className="w-full max-w-sm text-left">{crossLinks}</div> : null}
           </div>
         ) : null,
-      ...(className ? { className } : {}),
     };
     return backdrop ? (
-      <MarketingPageTitle
-        variant="media"
+      <MediaTitle
         image={{ src: backdrop.src, ...(backdrop.alt ? { alt: backdrop.alt } : {}) }}
-        {...(backdrop.priority ? { priority: true } : {})}
-        {...content}
+        priority={backdrop.priority}
+        content={content}
+        className={className}
       />
     ) : (
-      <MarketingPageTitle {...content} />
+      <PlainTitle content={content} className={className} />
     );
   }
 
