@@ -1,0 +1,24 @@
+/*
+ * One corner scale for every LAX product, as a Tailwind theme block. Each app imports it after
+ * Tailwind and the LAX system layer, so the same `rounded-*` class draws the same corner in Bid,
+ * Shop, lax.art, LAX Account, the admins and the shared kits.
+ *
+ *   rounded-sm, rounded-md  -> the control radius (6px): buttons, fields, chips, menus
+ *   rounded-lg, -xl, -2xl   -> the card radius (12px): cards, panels, dialogs
+ *   rounded-full            -> pills and avatars, unchanged
+ *
+ * The values come from the radius roles in lax-system.css. An app does not set its own radius.
+ */
+@theme {
+  --radius-control: var(--lax-radius-control);
+  --radius-card: var(--lax-radius-card);
+  --radius-pill: var(--lax-radius-pill);
+
+  --radius: var(--radius-control);
+  --radius-xs: var(--radius-control);
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-card);
+}

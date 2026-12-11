@@ -2,6 +2,7 @@
 @import "@auction/branding/brand-primitives.css" layer(base);
 @import "@auction/branding/lax-system.css" layer(base);
 @import "@auction/ui/lax-theme.css";
+@import "@auction/branding/lax-radius.css";
 /* Only the docked tab bar's space variable, not the rest of the marketing styles. */
 @import "@auction/marketing-ui/marketing-bottom-bar.css";
 
@@ -46,7 +47,6 @@
      white label's contrast, so Account's teal darkens instead, in both themes. */
   --color-cta-bg-hover: color-mix(in srgb, var(--color-cta-bg) 88%, black);
   --color-cta-bg-pressed: color-mix(in srgb, var(--color-cta-bg) 78%, black);
-  --color-accent-brand: var(--color-product-accent);
   /* Links stay neutral and underlined (they share the text colour), so colour is never the only cue. */
   --color-link: var(--brand-obsidian);
   --color-ring: var(--brand-obsidian);
@@ -101,7 +101,6 @@ html.dark {
      on the dark page. Obsidian text on it is 8.4:1 and the button stands 7.4:1 off the page. */
   --color-cta-bg: var(--brand-accent-account-cta-on-dark);
   --color-cta-on: var(--brand-obsidian);
-  --color-accent-brand: var(--color-product-accent);
   --color-link: var(--brand-light-cream);
   --color-ring: var(--brand-light-cream);
   --color-control-border: var(--brand-field-edge-on-dark);

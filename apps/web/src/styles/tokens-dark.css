@@ -6,7 +6,6 @@ html {
 /* Dark theme: semantic tokens derived from Brand Identity v1.0 */
 html.dark {
   color-scheme: dark;
-  --color-accent-brand: var(--color-accent-gold);
   /* Marketing surfaces in dark */
   --color-page-bg: #121414;
   --color-surface-paper: var(--brand-paper-on-dark);

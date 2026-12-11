@@ -154,7 +154,7 @@ export function LaxLogo({
       </span>
       {!hideTagline ? (
         <span
-          className={`font-label font-semibold uppercase tracking-[0.28em] text-accent-brand ${subSize} mt-1`}
+          className={`font-label font-semibold uppercase tracking-[0.28em] text-on-surface ${subSize} mt-1`}
         >
           {legalEntityFor("bid").name}
         </span>

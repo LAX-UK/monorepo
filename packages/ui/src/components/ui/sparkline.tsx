@@ -10,7 +10,7 @@ export type SparklineProps = {
     | "lot-orange"
     | "live-red"
     | "secondary"
-    | "accent-brand"
+    | "product-accent"
     | "info"
     | "success"
     | "accent-gold"
@@ -25,7 +25,7 @@ const toneClass: Record<NonNullable<SparklineProps["tone"]>, string> = {
   "lot-orange": "text-lot-orange",
   "live-red": "text-live-red",
   secondary: "text-secondary",
-  "accent-brand": "text-accent-brand",
+  "product-accent": "text-product-accent",
   info: "text-info",
   success: "text-success",
   "accent-gold": "text-accent-gold",

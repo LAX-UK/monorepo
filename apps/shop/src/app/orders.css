@@ -749,7 +749,7 @@ a.shop-order-lines__title:hover {
   flex-shrink: 0;
   place-items: center;
   border: 1px solid var(--color-border-hairline);
-  border-radius: var(--radius-control, 0.5rem);
+  border-radius: var(--radius-control);
   color: var(--color-on-surface-variant);
 }
 
@@ -783,7 +783,7 @@ a.shop-order-lines__title:hover {
 .shop-invoice-card__warning {
   display: block;
   padding: var(--shop-space-2) var(--shop-space-3);
-  border-radius: var(--radius-control, 0.5rem);
+  border-radius: var(--radius-control);
   background: var(--color-warning-container);
   color: var(--color-warning-on-surface);
   font-size: var(--shop-text-sm);
@@ -796,7 +796,7 @@ a.shop-order-lines__title:hover {
   gap: var(--shop-space-3);
   margin-inline: calc(var(--shop-space-2) * -1);
   padding: var(--shop-space-2);
-  border-radius: var(--radius-control, 0.5rem);
+  border-radius: var(--radius-control);
   color: var(--color-on-surface);
   text-decoration: none;
 }

@@ -1,26 +1,3 @@
-/* Gold border pulse (F3b) — emitted on a card when a new bid lands. Caller
-   toggles a data attribute or class for one cycle and removes after. */
-@keyframes accent-pulse {
-  0% {
-    box-shadow: 0 0 0 0 var(--color-accent-brand);
-  }
-  60% {
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent-brand) 0%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent-brand) 0%, transparent);
-  }
-}
-
-.accent-pulse {
-  animation: accent-pulse var(--motion-duration-xl, 900ms) var(--motion-ease-decelerate);
-}
-
-/* Back-compat alias — same animation as `.accent-pulse`. */
-.gold-pulse {
-  animation: accent-pulse var(--motion-duration-xl, 900ms) var(--motion-ease-decelerate);
-}
-
 /* Outbid shake (F3b) — short horizontal nudge on a card when user is outbid. */
 @keyframes outbid-shake {
   0%,
@@ -72,8 +49,6 @@
   .wipe-in,
   .zoom-bg,
   .tick-in,
-  .accent-pulse,
-  .gold-pulse,
   .outbid-shake,
   .sold-stamp-in {
     animation: none;

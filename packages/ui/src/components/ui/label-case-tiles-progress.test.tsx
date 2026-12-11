@@ -10,13 +10,11 @@ import { DateTimePicker } from "./date-time-picker.js";
 import { KpiTile } from "./kpi-tile.js";
 import { LiveTicker } from "./live-ticker.js";
 import { ReviewSplitPane } from "./review-split-pane.js";
-import { StatTile } from "./stat-tile.js";
 import { UploadProgress } from "./upload-progress.js";
 import { WizardContextStrip } from "./wizard-context-strip.js";
 
 /** The tiles, progress and strip family: counts, tickers, bars and form strips. */
 const FAMILY: ReadonlyArray<[string, () => ReactElement]> = [
-  ["StatTile", () => <StatTile label="Lots sold" value="128" />],
   ["KpiTile with anomaly", () => <KpiTile label="Active lots" value="42" anomaly="Spike" />],
   ["LiveTicker", () => <LiveTicker label="Current bid" value="£12,500" />],
   [
