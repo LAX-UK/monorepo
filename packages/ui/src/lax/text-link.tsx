@@ -38,7 +38,7 @@ export function TextLink({
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       {...anchor}
     >
-      {children}
+      <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
       {external ? (
         <>
           <ExternalLinkIcon className="size-3.5 shrink-0" aria-hidden />

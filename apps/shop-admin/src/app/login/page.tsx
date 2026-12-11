@@ -2,7 +2,7 @@ import { loadAdminSession } from "@/lib/admin-data.server";
 import { safeReturnTo } from "@/lib/safe-return-to";
 import { shopAdminLoginErrorView } from "@/server/domain/login-error.vm";
 import { SITE_SUPPORT_EMAIL } from "@auction/branding";
-import { StaffButton, StaffButtonLink } from "@auction/staff-ui";
+import { InlineTextLink, StaffButton, StaffButtonLink } from "@auction/staff-ui";
 import { redirect } from "next/navigation";
 
 export default function ShopAdminLoginPage({
@@ -81,11 +81,8 @@ async function ShopAdminLoginContent({
             ) : null}
           </div>
           <p className="mt-6 border-t border-outline pt-4 text-xs leading-5 text-on-surface-variant">
-            Still stuck?{" "}
-            <a href={supportHref} className="font-medium text-link underline underline-offset-2">
-              Contact support
-            </a>{" "}
-            and quote reference <code className="font-mono">{view.code}</code>.
+            Still stuck? <InlineTextLink href={supportHref}>Contact support</InlineTextLink> and
+            quote reference <code className="font-mono">{view.code}</code>.
           </p>
         </section>
       </main>

@@ -3,7 +3,7 @@
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { startAdminImpersonationAfterLookup } from "@/lib/legal-entity/acting-context.actions";
 import { organisationRoleLabel } from "@/lib/presenters/organisation-role/organisation-role-presentation";
-import { EmptyState, Section, StaffButton } from "@auction/staff-ui";
+import { EmptyState, Section, StaffButton, TextLink } from "@auction/staff-ui";
 import type { LegalEntity, LegalEntityMemberRole } from "@auction/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -84,12 +84,12 @@ export function UserDetailContextRail({ legalEntities = [], organisationsDenied 
                 key={entity.id}
                 className="flex min-h-12 items-center justify-between gap-3 px-4 py-2"
               >
-                <Link
+                <TextLink
                   href={`/admin/legal-entities/${encodeURIComponent(entity.id)}`}
-                  className="staff-focus min-w-0 break-words rounded-staff-xs text-staff-sm font-medium text-staff-fg underline underline-offset-2"
+                  Link={Link}
                 >
                   {entity.displayName}
-                </Link>
+                </TextLink>
                 {entity.role ? (
                   <span className="shrink-0 text-staff-xs text-staff-muted">
                     {organisationRoleLabel(entity.role)}

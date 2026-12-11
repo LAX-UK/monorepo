@@ -4,7 +4,7 @@ import { FramingStepButton } from "@/components/orders/order-actions.client";
 import { framingDueLabel, presentFramingTaskStatus } from "@/server/domain/order-detail.vm";
 import { orderNumber } from "@/server/domain/order-list.vm";
 import type { AdminFramingDueItem } from "@auction/shop-contracts";
-import { Notice, Section, StatusBadge } from "@auction/staff-ui";
+import { InlineTextLink, Notice, Section, StatusBadge } from "@auction/staff-ui";
 import Link from "next/link";
 
 /** "Tide line, no. 7": the print a frame goes with. */
@@ -54,12 +54,9 @@ export function FramingDueList({
                 </p>
                 <p className="text-staff-xs text-staff-muted">
                   {printLabel(item)} ·{" "}
-                  <Link
-                    href={`/orders/${item.orderId}`}
-                    className="staff-focus rounded-staff-xs underline-offset-2 hover:underline"
-                  >
+                  <InlineTextLink href={`/orders/${item.orderId}`} Link={Link}>
                     Order {orderNumber(item.orderId, item.orderReference)}
-                  </Link>
+                  </InlineTextLink>
                 </p>
                 <p className="text-staff-xs text-staff-muted">{item.spec}</p>
               </div>

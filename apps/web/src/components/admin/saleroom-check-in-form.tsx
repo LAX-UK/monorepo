@@ -11,6 +11,7 @@ import {
   StaffButton,
   StaffMoney,
   TextInput,
+  TextLink,
   humanizeStatus,
 } from "@auction/staff-ui";
 import Link from "next/link";
@@ -71,12 +72,9 @@ export function SaleroomCheckInForm({
           alert
           title="This client cannot be checked in yet"
           actions={
-            <Link
-              href={`/admin/clients/${encodeURIComponent(candidate.userId)}`}
-              className="text-staff-sm font-medium underline underline-offset-2"
-            >
+            <TextLink href={`/admin/clients/${encodeURIComponent(candidate.userId)}`} Link={Link}>
               Open client
-            </Link>
+            </TextLink>
           }
         >
           {blockerMessages.join(" ")}

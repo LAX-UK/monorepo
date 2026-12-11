@@ -15,6 +15,7 @@ import {
 import {
   CellLink,
   type DataColumn,
+  InlineTextLink,
   StaffButton,
   StaffDate,
   type StaffLinkComponent,
@@ -120,9 +121,9 @@ export function AdminUserSofPanel({ cases }: { cases: AdminSourceOfFundsRow[] })
             footer: (
               <>
                 Showing {CASES_SHOWN} of {cases.length} cases.{" "}
-                <Link href={buildSofListHref("pending")} className="underline underline-offset-2">
+                <InlineTextLink href={buildSofListHref("pending")} Link={Link}>
                   Review cases
-                </Link>
+                </InlineTextLink>
               </>
             ),
           }

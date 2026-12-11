@@ -11,10 +11,9 @@ import {
   Section,
   StaffDate,
   StatusBadge,
+  TextLink,
 } from "@auction/staff-ui";
 import { formatPhoneDisplay } from "@auction/validators";
-
-const LINK = "underline underline-offset-2";
 
 function dateTime(value: string | null) {
   return value ? <StaffDate value={value} withTime className="text-staff-fg" /> : null;
@@ -47,9 +46,9 @@ export function AdminUserProfilePanel({ user }: { user: AdminUserDetailPayload }
           {
             label: "Profile photo",
             value: (
-              <a href={user.image} target="_blank" rel="noopener noreferrer" className={LINK}>
+              <TextLink href={user.image} external>
                 View photo
-              </a>
+              </TextLink>
             ),
           },
         ]
