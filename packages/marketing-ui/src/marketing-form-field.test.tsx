@@ -39,8 +39,8 @@ describe("MarketingFormErrorSummary", () => {
   ];
 
   it("renders nothing without errors", () => {
-    const { container } = render(<MarketingFormErrorSummary errors={[]} focusKey={1} />);
-    expect(container).toBeEmptyDOMElement();
+    render(<MarketingFormErrorSummary errors={[]} focusKey={1} />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("takes focus once per failed submit, not when errors change in between", () => {
@@ -69,6 +69,14 @@ describe("MarketingFormErrorSummary", () => {
       </>,
     );
     expect(screen.getByRole("alert")).toHaveFocus();
+  });
+
+  it("draws at client density, whatever shell it is in", () => {
+    render(<MarketingFormErrorSummary errors={errors} focusKey={1} />);
+    expect(screen.getByRole("alert").closest("[data-lax-density]")).toHaveAttribute(
+      "data-lax-density",
+      "client",
+    );
   });
 
   it("does not take focus before the first submit", () => {

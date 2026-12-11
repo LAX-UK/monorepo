@@ -1235,7 +1235,7 @@ a.shop-checkout-steps__link:hover .shop-checkout-steps__label {
 }
 
 /* Clear the sticky header when the error summary or a field is scrolled to. */
-.shop-checkout .marketing-form-error-summary,
+.shop-checkout .lax-error-summary,
 .shop-checkout label,
 .shop-checkout input,
 .shop-checkout__saved {

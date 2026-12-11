@@ -21,6 +21,7 @@
 @import "./hover-press.css";
 @import "./image-fade.css";
 @import "./field-row.css";
+@import "./form-errors.css";
 
 @theme {
   /* Breakpoints: the same widths as Tailwind's own sm, md, lg and xl, pinned so every LAX product
