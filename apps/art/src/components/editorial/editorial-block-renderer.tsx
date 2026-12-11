@@ -52,11 +52,6 @@ export function InlineSpans({ spans }: { spans: readonly EditorialInlineSpan[] }
   });
 }
 
-/** Staff's alt text, else the caption beside the picture; with neither, the picture is decoration. */
-function editorialImageAlt(image: EditorialImageBlock): string {
-  return image.alt?.trim() || image.caption?.trim() || "";
-}
-
 function Figure({
   image,
   sizes,
@@ -66,6 +61,9 @@ function Figure({
   sizes: string;
   aspect: "auto" | "square";
 }) {
+  // The figcaption beside the picture says what it shows, so without staff alt text the picture
+  // is left empty rather than read twice.
+  const alt = image.alt?.trim() ?? "";
   return (
     <figure className="flex flex-col gap-2">
       <div
@@ -76,7 +74,7 @@ function Figure({
       >
         <ArtMediaImage
           src={image.mediaKey}
-          alt={editorialImageAlt(image)}
+          alt={alt}
           sizes={sizes}
           className="absolute inset-0 size-full"
           imgClassName="object-cover"
@@ -169,6 +167,7 @@ const RENDERERS: {
               poster: (
                 <ArtMediaImage
                   src={block.posterMediaKey}
+                  // alt: the poster is a backdrop; the play link beside it carries the film's title
                   alt=""
                   sizes="(min-width: 64rem) 48rem, 100vw"
                   className="absolute inset-0 size-full"
@@ -207,6 +206,7 @@ const RENDERERS: {
               <div className="relative aspect-[4/3] overflow-hidden bg-surface-container">
                 <ArtMediaImage
                   src={item.mediaKey}
+                  // alt: inside a link whose text is the card title
                   alt=""
                   sizes="(min-width: 64rem) 30vw, (min-width: 40rem) 45vw, 100vw"
                   className="absolute inset-0 size-full"

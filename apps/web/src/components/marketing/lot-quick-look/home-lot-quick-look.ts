@@ -14,7 +14,6 @@ export function lotQuickLookFromHomeLot(card: HomeLotCard): LotQuickLookVM {
     subtitle: card.artistName ?? "",
     imageUrl: card.imageUrl,
     imageAlt: card.imageAlt,
-    ...(card.artistName ? { artist: card.artistName } : {}),
     status: card.status,
     ...(card.timeZone ? { timeZone: card.timeZone } : {}),
     lotLabel: card.lotLabel,

@@ -121,3 +121,39 @@ test("reads an alt expression that spans lines and holds braces", () => {
   ].join("\n");
   assert.deepEqual(findAltViolations(source), []);
 });
+
+test("fails a fallback written beside the helper call", () => {
+  const source = [
+    'alt={artworkAlt({ title }) ?? ""}',
+    "alt={artworkAlt({ title }) || title}",
+    "alt={staffAlt ? staffAlt : title}",
+    'alt={image ? artworkAlt({ title }) : ""}',
+    "alt={artworkAlt({ title: item ? a : b })}",
+    "alt={card?.imageAlt}",
+  ].join("\n");
+  assert.deepEqual(lines(findAltViolations(source)), [1, 2, 3, 4]);
+});
+
+test("reads files named .client.tsx and the page title and story renderer", () => {
+  for (const path of [
+    "apps/shop/src/components/catalogue/shop-edition-card.client.tsx",
+    "packages/marketing-ui/src/marketing-page-title.tsx",
+    "apps/art/src/components/editorial/editorial-block-renderer.tsx",
+  ]) {
+    assert.equal(isInScope(path), true, path);
+  }
+  assert.equal(isInScope("apps/web/src/components/gallery/engine/media-lightbox.tsx"), false);
+});
+
+test("reads alt keys of a picture object", () => {
+  const source = [
+    'const a = { src, alt: "" };',
+    'const b = { src, alt: image.alt ?? "" };',
+    "const c = { src, alt: title };",
+    'const d = { src, alt: "" /* alt: mood picture behind the title */ };',
+    "const e = { src, alt: image.alt };",
+    'const f = { key, alt: entry.alt ?? "" };',
+    "type G = { src: string; alt: string };",
+  ].join("\n");
+  assert.deepEqual(lines(findAltViolations(source)), [1, 2, 3]);
+});

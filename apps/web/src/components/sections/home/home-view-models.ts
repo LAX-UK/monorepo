@@ -1,7 +1,7 @@
 import { lotLabelFromLot } from "@/lib/lot-label";
 import { lotPriceDisplay } from "@/lib/lot-price-display";
 import { lotPath } from "@/lib/seo/url";
-import { artworkAlt } from "@auction/domain/artwork-alt";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { Lot, LotCardTimingVM } from "@auction/types";
 import { toLotCardTimingVM } from "@auction/validators";
 

@@ -30,8 +30,8 @@ export type LotQuickLookVM = {
   subtitle: string;
   imageUrl: string | null;
   imageAlt: string;
-  /** The lot's artist, when the card names one; the full-screen viewer words its pictures with it. */
-  artist?: string;
+  /** The alt text of each picture in `images`, for the full-screen viewer; one per picture. */
+  imageAlts?: string[];
   /** The lot's status; a placeholder while `pending`, so never stated then. */
   status: LotStatus;
   /**

@@ -81,7 +81,8 @@ export function MarketingArtistHero({
     };
     return backdrop ? (
       <MediaTitle
-        image={{ src: backdrop.src, ...(backdrop.alt ? { alt: backdrop.alt } : {}) }}
+        // The backdrop sits behind the name, so it is empty unless staff describe it.
+        image={{ src: backdrop.src, alt: backdrop.alt ?? "" }}
         priority={backdrop.priority}
         content={content}
         className={className}

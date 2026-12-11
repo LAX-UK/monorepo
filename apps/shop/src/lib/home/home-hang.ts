@@ -1,7 +1,6 @@
 import { artworkCatalogueHref } from "@/lib/catalogue/artwork-catalogue-params";
 import { type EditionSizeCm, editionSizeCm, editionSizeLabel } from "@/lib/home/home-edition-size";
 import type { ShopImageFacts } from "@/lib/home/home-image-facts";
-import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 
@@ -24,8 +23,6 @@ export type HomeHangWork = {
   slug: string;
   href: string;
   imageSrc: string;
-  /** What the print shows. */
-  imageAlt: string;
   /** The sheet's width over its height. */
   aspect: number;
   /** The long side of the sheet in centimetres; null when the catalogue gives no size. */
@@ -100,12 +97,6 @@ export function buildHomeHang(input: {
       slug: item.slug,
       href: `/artworks/${encodeURIComponent(item.slug)}`,
       imageSrc: src,
-      imageAlt: artworkAlt({
-        title: item.title,
-        artist: item.artistName,
-        year: item.yearCreated,
-        medium: item.medium,
-      }),
       aspect: sheet.aspect,
       longSideCm: size ? Math.max(size.heightCm, size.widthCm) : null,
       sourceWidthPx: facts.width,

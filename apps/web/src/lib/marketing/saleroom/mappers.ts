@@ -27,7 +27,7 @@ import {
   formatWhen,
 } from "@auction/datetime";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
-import { artworkAlt } from "@auction/domain/artwork-alt";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { Lot, Sale, SaleDayMedia, WithSaleZone } from "@auction/types";
 import { toLotCardTimingVM, toSaleCardTimingVM, toSaleCountdownEndIso } from "@auction/validators";
 import {

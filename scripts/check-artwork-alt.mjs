@@ -13,6 +13,13 @@
  * `?? ""`, `|| ""`, a fallback to the title, a template string and a bare title all fail.
  * Empty alt is right only for a duplicate of text next to it, a picture inside a named control
  * or link, a picture behind text, and a mood picture; a work's main picture is never empty.
+ *
+ * Object props are read too: `alt: ...` in a `{ src, alt }` literal follows the same rule.
+ *
+ * This is a nudge, not the guard. The guard is the type: a work's picture is a `NamedGalleryImage`
+ * whose `alt` is a required string that `toGalleryImages` is given already written, and the page
+ * title and media bands take a required `alt`. This lint reads text, so it cannot follow a value
+ * through a function; it catches the quick fixes (`?? ""`, `|| title`, a ternary, a bare title).
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -32,7 +39,13 @@ const SCOPE_DIR = /^(?:artworks?|lots?|lot-[a-z-]+|galler(?:y|ies)|viewers?|hang
  * pictures of a work, so they are not read.
  */
 const SCOPE_FILE =
-  /(?:^|-)(?:gallery(?!-team)|viewer)|(?:^|-)(?:artworks?|lots?|editions?|works?)(?:-[a-z]+)*?(?:-(?:cards?|lists?|rows?|grid|rail|views?|media|hero)|\.tsx$)/;
+  /(?:^|-)(?:gallery(?!-team)|viewer)|(?:^|-)(?:artworks?|lots?|editions?|works?)(?:-[a-z]+)*?(?:-(?:cards?|lists?|rows?|grid|rail|views?|media|hero)|(?:\.client)?\.tsx$)/;
+/** Files that draw a work's picture through another name: the page title bands and the Art story renderer. */
+const SCOPE_NAMED =
+  /^(?:marketing-page-title|media-title|editorial-block-renderer)(?:\.client)?\.tsx$/;
+
+/** The sale-day photo lightbox shows photographs of the room, not a work. */
+const NOT_A_WORK = /^media-lightbox\.tsx$/;
 
 const ALT_CALL = /\b(?:artworkAlt|artworkImageAlts)\(/;
 /** A plain read of a view model's field: `alt`, `card.imageAlt`, `image?.alt`. */
@@ -48,7 +61,8 @@ export function isInScope(relPath) {
   const parts = relPath.split("/");
   const file = parts[parts.length - 1] ?? "";
   const dirs = parts.slice(0, -1);
-  return dirs.some((dir) => SCOPE_DIR.test(dir)) || SCOPE_FILE.test(file);
+  if (NOT_A_WORK.test(file)) return false;
+  return dirs.some((dir) => SCOPE_DIR.test(dir)) || SCOPE_FILE.test(file) || SCOPE_NAMED.test(file);
 }
 
 /** The text of the `{ ... }` expression opening at `source[open]`, and the index after it. */
@@ -80,10 +94,33 @@ function hasReason(lines, altLine) {
   return lines.slice(from, altLine + 1).some((line) => REASON.test(line));
 }
 
+/** `expression` with everything inside (), [], {} and quotes blanked, so only its top level is left. */
+function topLevel(expression) {
+  let depth = 0;
+  let quote = null;
+  let out = "";
+  for (let i = 0; i < expression.length; i += 1) {
+    const ch = expression[i];
+    if (quote) {
+      if (ch === "\\") i += 1;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if (ch === "(" || ch === "[" || ch === "{") depth += 1;
+    else if (ch === ")" || ch === "]" || ch === "}") depth -= 1;
+    else if (depth === 0) out += ch;
+  }
+  return out;
+}
+
+/** A fallback beside the value: `?? x`, `|| x`, or `cond ? a : b`, outside any call. */
+const FALLBACK = /\?\?|\|\||\?(?!\.)[^?]*:/;
+
 function classify(expression) {
   if (EMPTY.test(expression)) return "empty";
+  if (FALLBACK.test(topLevel(expression))) return "fallback";
   if (ALT_CALL.test(expression)) return "ok";
-  if (/(?:\?\?|\|\|)/.test(expression)) return "fallback";
   if (VIEW_MODEL_ALT.test(expression)) return "ok";
   return "other";
 }
@@ -115,6 +152,74 @@ export function findAltViolations(source) {
     if (kind === "ok") continue;
     if (kind === "empty") {
       if (!hasReason(lines, line - 1)) found.push({ line, message: MESSAGES.unexplained });
+      continue;
+    }
+    found.push({ line, message: MESSAGES[kind] });
+  }
+  return [...found, ...objectPropViolations(source, lines)].sort((a, b) => a.line - b.line);
+}
+
+/** The value after `alt:` in an object literal, up to the `,`, `}`, `;` or line end that closes it. */
+function objectValue(source, from) {
+  let depth = 0;
+  let quote = null;
+  let end = from;
+  for (; end < source.length; end += 1) {
+    const ch = source[end];
+    if (quote) {
+      if (ch === "\\") end += 1;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if (ch === "(" || ch === "[" || ch === "{") depth += 1;
+    else if (ch === ")" || ch === "]" || ch === "}") {
+      if (depth === 0) break;
+      depth -= 1;
+    } else if (depth === 0 && (ch === "," || ch === ";" || ch === "\n")) break;
+    else if (depth === 0 && (source.startsWith("/*", end) || source.startsWith("//", end))) break;
+  }
+  return source.slice(from, end).trim();
+}
+
+/** A type written in place of a value (`alt: string`), which is a declaration, not a picture. */
+const TYPE_ONLY = /^(?:string|undefined|null|never|readonly)\b/;
+
+/** The `{ ... }` text around `index`, or "" when it is not inside one. */
+function enclosingObject(source, index) {
+  let depth = 0;
+  for (let i = index - 1; i >= 0; i -= 1) {
+    const ch = source[i];
+    if (ch === "}") depth += 1;
+    else if (ch === "{") {
+      if (depth === 0) return braceExpression(source, i).text;
+      depth -= 1;
+    }
+  }
+  return "";
+}
+
+/** An object that carries a picture: it has a `src` beside the `alt`. Staff entry rows and metadata do not. */
+const HAS_SRC = /(?<![\w$.])src\b/;
+
+function objectPropViolations(source, lines) {
+  const found = [];
+  const key = /(?<![\w$.?])alt:\s*/g;
+  for (let match = key.exec(source); match; match = key.exec(source)) {
+    const line = source.slice(0, match.index).split("\n").length;
+    const lineStart = source.lastIndexOf("\n", match.index - 1) + 1;
+    const before = source.slice(lineStart, match.index);
+    if (COMMENT_LINE.test(lines[line - 1] ?? "") || /\/\*|\/\//.test(before)) continue;
+    if (!HAS_SRC.test(enclosingObject(source, match.index))) continue;
+    const expression = objectValue(source, match.index + match[0].length);
+    if (expression === "" || TYPE_ONLY.test(expression)) continue;
+    const kind = classify(expression);
+    if (kind === "ok") continue;
+    if (kind === "empty") {
+      const near = lines.slice(Math.max(0, line - 2), line + 1);
+      if (!near.some((text) => REASON.test(text))) {
+        found.push({ line, message: MESSAGES.unexplained });
+      }
       continue;
     }
     found.push({ line, message: MESSAGES[kind] });

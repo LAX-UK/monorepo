@@ -5,7 +5,6 @@ import {
   editionGroupSlug,
   groupEditionVersions,
 } from "@/lib/catalogue/edition-work-group";
-import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 
@@ -28,7 +27,6 @@ export type EditionCardVm = {
   /** "Editions by {artist}" on Shop. */
   artistHref: string;
   imageUrl: string | null;
-  imageAlt: string;
   /** "Giclée print · Edition of 30 · Hand-signed": one line, from the lead version. */
   factsLine: string | null;
   /** "£340", or "From £95 · 3 versions"; null when sold out (the status takes its place) or unpriced. */
@@ -113,12 +111,6 @@ export function toWorkCardVm(group: EditionWorkGroup, now: Date): EditionCardVm 
     artistName: lead.artistName,
     artistHref: `/artists/${encodeURIComponent(lead.artistSlug)}`,
     imageUrl: lead.imageUrl,
-    imageAlt: artworkAlt({
-      title: lead.title,
-      artist: lead.artistName,
-      year: lead.yearCreated,
-      medium: lead.medium,
-    }),
     factsLine: editionFactsLine(lead),
     priceLabel: priceLabelFor(group),
     versionCount: group.versions.length,

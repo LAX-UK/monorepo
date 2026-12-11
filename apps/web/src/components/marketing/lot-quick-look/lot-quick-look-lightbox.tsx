@@ -2,15 +2,14 @@
 
 import { GalleryLightbox } from "@/components/gallery/engine/gallery-lightbox";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
-import { artworkImageAlts } from "@auction/domain/artwork-alt";
 import { toGalleryImages } from "@auction/types";
 
 type Props = {
-  title: string;
-  /** The artist, when the card names one. */
-  artist?: string | null | undefined;
-  medium?: string | null | undefined;
+  /** What the lot's first picture shows; names every picture that has no alt text of its own. */
+  imageAlt: string;
   images: string[];
+  /** The alt text of each picture, written on the server; one per picture. */
+  imageAlts?: string[] | undefined;
   index: number;
   open: boolean;
   onIndexChange: (index: number) => void;
@@ -19,10 +18,9 @@ type Props = {
 
 /** Full-screen image viewer for quick-look hero tap. */
 export function LotQuickLookLightbox({
-  title,
-  artist,
-  medium,
+  imageAlt,
   images,
+  imageAlts,
   index,
   open,
   onIndexChange,
@@ -31,7 +29,7 @@ export function LotQuickLookLightbox({
   const reduceMotion = useReducedMotion();
   const galleryImages = toGalleryImages(
     images,
-    artworkImageAlts({ title, artist, medium }, images.length),
+    images.map((_, i) => imageAlts?.[i] ?? imageAlt),
   );
   const animation = reduceMotion ? { fade: 0, swipe: 0 } : { fade: 250, swipe: 300 };
 

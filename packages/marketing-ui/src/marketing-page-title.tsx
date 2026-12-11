@@ -44,8 +44,8 @@ type MarketingPageTitleContent = {
 
 type TitleImageSource = {
   src: string;
-  /** Empty for a decorative photo; describe an object. */
-  alt?: string;
+  /** Required: empty only for a photo that is mood, behind a title; describe an object. */
+  alt: string;
 };
 
 type PictureLook = {
@@ -69,7 +69,7 @@ export type MarketingPageTitleProps = MarketingPageTitleContent &
      */
     | {
         variant: "media";
-        image: { src: string; alt?: string };
+        image: { src: string; alt: string };
         priority?: boolean;
       }
     /**
@@ -116,7 +116,7 @@ function PhotoTitle({
     >
       <TitlePicture
         src={image.src}
-        alt={image.alt ?? ""}
+        alt={image.alt}
         fit="cover"
         priority={priority}
         sizes="100vw"
@@ -150,7 +150,7 @@ function ObjectTitle({
         <figure className={OBJECT_FIGURE}>
           <TitlePicture
             src={image.src}
-            alt={image.alt ?? ""}
+            alt={image.alt}
             fit="contain"
             priority={priority}
             sizes="(min-width: 768px) 440px, 100vw"

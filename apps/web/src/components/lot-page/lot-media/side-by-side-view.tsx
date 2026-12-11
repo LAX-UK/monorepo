@@ -2,6 +2,7 @@
 
 import { MediaImage } from "@/components/ui/media-image";
 import { spreadPages } from "@/lib/lot-page/lot-media-plan";
+import { FACE_CAPTIONS } from "@auction/marketing-ui/artwork-alt";
 import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import {
@@ -21,8 +22,6 @@ type Props = LotMediaViewProps & {
    */
   mode: "faces" | "spread";
 };
-
-const FACE_CAPTIONS = ["Obverse", "Reverse"] as const;
 
 /**
  * Two pictures side by side on the studio ground, each opening to zoom: the two faces of a coin

@@ -21,7 +21,7 @@ export function MediaTitle({
   content,
   className,
 }: {
-  image: { src: string; alt?: string | undefined };
+  image: { src: string; alt: string };
   priority?: boolean | undefined;
   content: TitleTextContent;
   className?: string | undefined;
@@ -39,7 +39,7 @@ export function MediaTitle({
     >
       <MediaImage
         src={image.src}
-        alt={image.alt ?? ""}
+        alt={image.alt}
         priority={priority}
         sizes="100vw"
         className="absolute inset-0 -z-20 size-full"

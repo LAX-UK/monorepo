@@ -5,7 +5,6 @@ import { lotWasSold } from "@/lib/lot/lot-outcome";
 import { lotPath, salePath } from "@/lib/seo/url";
 import { LONDON_TIME_ZONE, formatDayMonth } from "@auction/datetime";
 import type { HomeStateResult } from "@auction/domain";
-import { artworkAlt } from "@auction/domain/artwork-alt";
 import { HANG_MAX_WORKS } from "@auction/marketing-ui/hang/hang-layout";
 import type { Lot, Sale } from "@auction/types";
 
@@ -16,8 +15,6 @@ export type HomeHangWork = {
   lotId: string;
   href: string;
   photo: HangLotPhoto;
-  /** What the work's picture shows. */
-  imageAlt: string;
   label: HangLabelModel;
 };
 
@@ -137,13 +134,7 @@ export function toWork(
     now,
     shownFramed: photo.shownFramed,
   });
-  return {
-    lotId: lot.id,
-    href: lotPath(lot),
-    photo,
-    imageAlt: artworkAlt({ title: lot.title, medium: lot.medium }),
-    label: { ...label, ...override },
-  };
+  return { lotId: lot.id, href: lotPath(lot), photo, label: { ...label, ...override } };
 }
 
 function saleOfLot(plan: HangPlan): Map<string, HangSale> {

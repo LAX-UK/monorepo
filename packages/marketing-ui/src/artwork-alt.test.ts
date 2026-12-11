@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { artworkAlt, artworkImageAlts } from "./artwork-alt.js";
+import { FACE_CAPTIONS, artworkAlt, artworkImageAlts } from "./artwork-alt.js";
 
 const work = {
   title: "Evening sky over the Thames",
@@ -94,7 +94,44 @@ describe("artworkAlt", () => {
   });
 });
 
+describe("artworkAlt, views and closing punctuation", () => {
+  it("names the view of a later picture in place of its number", () => {
+    expect(
+      artworkAlt({
+        title: "Gold sovereign",
+        artist: "B. Pistrucci",
+        view: "Reverse",
+        position: { index: 2, count: 2 },
+      }),
+    ).toBe("Gold sovereign, by B. Pistrucci. Reverse.");
+  });
+
+  it("adds the view after the details of the first picture", () => {
+    expect(
+      artworkAlt({
+        title: "Gold sovereign",
+        medium: "Gold",
+        view: "Obverse",
+        position: { index: 1, count: 2 },
+      }),
+    ).toBe("Gold sovereign. Gold. Obverse.");
+  });
+
+  it("does not add a full stop after a title ending in ?, ! or an ellipsis", () => {
+    expect(artworkAlt({ title: "Why?" })).toBe("Why?");
+    expect(artworkAlt({ title: "Look!", medium: "Oil" })).toBe("Look! Oil.");
+    expect(artworkAlt({ title: "And so on…" })).toBe("And so on…");
+  });
+});
+
 describe("artworkImageAlts", () => {
+  it("passes the views through by index", () => {
+    expect(artworkImageAlts({ title: "Sovereign" }, 2, undefined, FACE_CAPTIONS)).toEqual([
+      "Sovereign. Obverse.",
+      "Sovereign. Reverse.",
+    ]);
+  });
+
   it("builds one alt per picture, with staff alt text where it was written", () => {
     expect(artworkImageAlts(work, 3, [undefined, "Detail of the signature"])).toEqual([
       "Evening sky over the Thames, by Ada Moreau, 1998. Oil on canvas.",

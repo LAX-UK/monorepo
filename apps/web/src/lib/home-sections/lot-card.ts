@@ -8,7 +8,7 @@ import { lotOutcomeFields } from "@/lib/lot/lot-outcome";
 import { lotPath } from "@/lib/seo/url";
 import { LONDON_TIME_ZONE } from "@auction/datetime";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
-import { artworkAlt } from "@auction/domain/artwork-alt";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { Lot, Sale, WithSaleZone } from "@auction/types";
 
 export type ArtistNames = Readonly<Record<string, string>>;

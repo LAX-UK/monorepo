@@ -16,6 +16,7 @@ describe("watch hearts on lot cards", () => {
     id: "l1",
     title: "t",
     images: [],
+    imageAlts: [],
     status: "active",
     currentPrice: "1",
     startingPrice: "1",

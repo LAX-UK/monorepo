@@ -1,6 +1,5 @@
 import type { ShopStatusPresentation } from "@/lib/presenters/shop-status-presentation";
 import { formatEditionAvailabilitySummary } from "@/lib/public-artwork-presenters";
-import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 
@@ -10,7 +9,6 @@ export type CatalogueArtworkCardVm = {
   artistName: string;
   artistSlug: string;
   imageUrl: string | null;
-  imageAlt: string;
   dimensions: string | null;
   status: ShopStatusPresentation | null;
   /** "Limited edition of 24", or null when the size is not catalogued. */
@@ -61,12 +59,6 @@ export function toCatalogueArtworkCardVm(item: PublicArtworkSummary): CatalogueA
     artistName: item.artistName,
     artistSlug: item.artistSlug,
     imageUrl: item.imageUrl,
-    imageAlt: artworkAlt({
-      title: item.title,
-      artist: item.artistName,
-      year: item.yearCreated,
-      medium: item.medium,
-    }),
     dimensions: item.dimensions,
     status: resolveCatalogueArtworkCardBadge(item),
     editionLine: totalEditions > 0 ? `Limited edition of ${totalEditions}` : null,

@@ -10,7 +10,6 @@ export function toMarketingWork(work: HomeHangWork): MarketingHangWork {
     id: work.lotId,
     href: work.href,
     imageSrc: photo.imageSrc,
-    imageAlt: work.imageAlt,
     imageSrcSet: bidCardSrcSet(photo.imageSrc, photo.sourceWidthPx),
     aspect: photo.aspect,
     longSideCm: photo.longSideCm,

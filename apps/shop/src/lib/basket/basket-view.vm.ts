@@ -1,6 +1,5 @@
 import { FRAMING_COPY, framingLeadLabel, framingOptionSummary } from "@/content/framing-copy";
 import { checkoutDeliverySummaryRow } from "@/lib/checkout/checkout-delivery";
-import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { BasketLine, ShopFulfilmentOption } from "@auction/shop-contracts";
 import { FULFILMENT_SURCHARGE_PENCE, SHOP_BASKET_LINE_QUANTITY_MAX } from "@auction/shop-domain";
 import { formatGbpPence } from "@auction/shop-portal/vm";
@@ -42,7 +41,6 @@ export type BasketLineVm = {
   /** "Was £180, now £200." when the live price differs from the one the line holds; else null. */
   priceChangeText: string | null;
   imageUrl: string | null;
-  imageAlt: string;
   unitPrice: string;
   unitPricePence: number;
   quantity: number;
@@ -121,7 +119,6 @@ export function presentBasketLine(line: BasketLine): BasketLineVm {
         ? `Was ${formatGbpPence(line.previousUnitPricePence)}, now ${formatGbpPence(line.currentUnitPricePence)}.`
         : null,
     imageUrl: line.imageUrl,
-    imageAlt: artworkAlt({ title, artist: artistName, year: line.editionYear }),
     unitPrice: formatGbpPence(line.unitPricePence),
     unitPricePence: line.unitPricePence,
     quantity: line.quantity,

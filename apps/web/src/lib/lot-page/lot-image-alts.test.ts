@@ -30,4 +30,23 @@ describe("lotImageAlts", () => {
       ),
     ).toEqual(["Steel diver's wristwatch. Stainless steel, 40 mm."]);
   });
+
+  it("names the obverse and reverse of a coin, and keeps staff alt text", () => {
+    const coin = {
+      title: "Gold sovereign",
+      medium: "Gold",
+      images: ["/o.jpg", "/r.jpg"],
+      marketingDetails: { imageAlts: [undefined, undefined] },
+    };
+    expect(lotImageAlts(coin, null, ["Obverse", "Reverse"])).toEqual([
+      "Gold sovereign. Gold. Obverse.",
+      "Gold sovereign. Reverse.",
+    ]);
+    expect(
+      lotImageAlts({ ...coin, marketingDetails: { imageAlts: ["Head of the king"] } }, null, [
+        "Obverse",
+        "Reverse",
+      ])[0],
+    ).toBe("Head of the king");
+  });
 });

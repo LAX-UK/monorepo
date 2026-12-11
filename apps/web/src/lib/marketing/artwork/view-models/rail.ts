@@ -3,7 +3,7 @@ import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { salePath } from "@/lib/seo/url";
-import { artworkAlt } from "@auction/domain/artwork-alt";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { Lot, PublicLotView, Sale, WithSaleZone } from "@auction/types";
 import { resolveLotHref, sortSaleLotsForNav } from "./shared";
 

@@ -177,6 +177,7 @@ describe("subtitle", () => {
       startingPrice: "400.00",
       medium: null,
       images: [],
+      imageAlts: [],
       startTime: "2026-11-01T00:00:00.000Z",
       endTime: "2026-11-16T12:30:00.000Z",
       marketingDetails: {},
@@ -433,7 +434,13 @@ describe("back label", () => {
       canParticipate: true,
     };
     const searchCard = catalogLotCardExtras(
-      { id: "lot-1", title: "Blue Horizon", images: [], marketingDetails: {} } as never,
+      {
+        id: "lot-1",
+        title: "Blue Horizon",
+        images: [],
+        imageAlts: [],
+        marketingDetails: {},
+      } as never,
       viewer,
     ).quickLook as ReactElement<{ options: LotQuickLookOpenOptions }>;
     expect(quickLookBackLabel(searchCard.props.options)).toBe("Back to results");

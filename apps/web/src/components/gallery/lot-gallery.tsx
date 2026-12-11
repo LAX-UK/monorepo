@@ -7,7 +7,6 @@ import { GalleryHero } from "@/components/gallery/parts/gallery-hero";
 import { GalleryLightboxSlot } from "@/components/gallery/parts/gallery-lightbox-slot";
 import { GalleryHeroOverlays } from "@/components/gallery/parts/gallery-overlays";
 import { ViewAllSheet } from "@/components/gallery/parts/view-all-sheet";
-import { artworkImageAlts } from "@auction/domain/artwork-alt";
 import type { GalleryImage } from "@auction/types";
 import { toGalleryImages } from "@auction/types";
 import type { CarouselApi } from "@auction/ui/components/carousel";
@@ -24,7 +23,7 @@ type LotGalleryProps = {
 function LotGalleryRoot({ title, images, imageAssets, imageAlts }: LotGalleryProps) {
   const galleryImages = toGalleryImages(
     images,
-    artworkImageAlts({ title }, images.length, imageAlts),
+    images.map((_, i) => imageAlts?.[i]?.trim() || title),
     imageAssets,
   );
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();

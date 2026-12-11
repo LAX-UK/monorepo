@@ -13,4 +13,8 @@ describe("toGalleryImages", () => {
       { src: "/b.jpg", alt: "Second" },
     ]);
   });
+
+  it("refuses alt texts that do not line up with the pictures", () => {
+    expect(() => toGalleryImages(["/a.jpg", "/b.jpg"], ["Only one"])).toThrow(/2 pictures/);
+  });
 });

@@ -16,7 +16,6 @@ const CARD: CatalogueArtworkCardVm = {
   artistName: "Mara Quill",
   artistHref: "/dev/work-card?opened=artist",
   imageUrl: "/art/home/hero-gallery.webp",
-  imageAlt: "",
   metaLine: "2021 · Oil on linen · 90 × 120 cm",
   priceLabel: "£4,800",
   enquireHref: "/dev/work-card?opened=enquire",
