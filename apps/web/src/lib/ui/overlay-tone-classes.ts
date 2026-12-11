@@ -38,7 +38,7 @@ export function overlayIconButtonClasses(result: OverlayToneResult, extra?: stri
   return cn(
     overlayPillClasses(result),
     "inline-flex items-center justify-center rounded-full transition-colors motion-reduce:transition-none",
-    "hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-accent",
+    "hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2",
     extra,
   );
 }
@@ -48,7 +48,7 @@ export function overlayOutlineButtonClasses(result: OverlayToneResult, extra?: s
   return cn(
     "inline-flex items-center justify-center gap-2 rounded-[4px] border bg-transparent transition-opacity motion-reduce:transition-none",
     "border-[color:var(--overlay-border)] text-[color:var(--overlay-fg)]",
-    "hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-product-accent",
+    "hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2",
     result.kind === "frosted" && "backdrop-blur-sm bg-[color:var(--overlay-bg)]",
     extra,
   );

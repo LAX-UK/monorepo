@@ -31,7 +31,6 @@ export { LiveBadge } from "./components/ui/live-badge.js";
 export type { LiveBadgeProps } from "./components/ui/live-badge.js";
 export { PasswordInput } from "./components/ui/password-input.js";
 export { SectionHeader } from "./components/ui/section-header.js";
-export { StatTile } from "./components/ui/stat-tile.js";
 export {
   Dialog,
   DialogClose,

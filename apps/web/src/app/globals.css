@@ -450,6 +450,12 @@
   box-shadow: none !important;
 }
 
+/* Controls drawn over a photo take the ring from the image-aware tone, so it stays visible on
+   dark and light artwork alike. */
+[data-bid-site] [data-overlay-tone]:is(a, button, [role="button"]):focus-visible {
+  outline-color: var(--overlay-fg) !important;
+}
+
 /* Links in running text are ink and underlined, so they read as links without relying on colour.
    Navy stays on the lockup and the active navigation, never on a link. */
 [data-bid-site] {

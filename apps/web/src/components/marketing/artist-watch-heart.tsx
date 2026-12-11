@@ -129,7 +129,6 @@ export function ArtistWatchHeart({
                 "min-w-[var(--tap-target-min,44px)] shrink-0 [&_svg]:size-4",
               )
             : inlineShellClass,
-        useOverlayChrome ? FOCUS_RING : null,
         watching &&
           (quiet
             ? "text-product-accent hover:text-product-accent"
