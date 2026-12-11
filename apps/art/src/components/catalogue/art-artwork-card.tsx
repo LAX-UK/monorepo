@@ -4,7 +4,7 @@ import type { CatalogueArtworkCardVm } from "@/lib/catalogue/catalogue-artwork-c
 import type { ArtFavoriteAuth } from "@/lib/favorites/favorite-auth";
 import { ART_MEDIA_LABELS } from "@/lib/media/art-media-labels";
 import { MarketingWorkCard } from "@auction/marketing-ui";
-import { Button } from "@auction/ui/components/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 export type ArtArtworkCardProps = {
@@ -69,15 +69,9 @@ export function ArtArtworkCard({ card, favoriteAuth, priority = false }: ArtArtw
               <div className="hidden flex-col items-start gap-2 md:flex">
                 {card.priceLabel ? <p>{card.priceLabel}</p> : null}
                 {card.enquireHref ? (
-                  <Button
-                    variant="underline"
-                    className="text-sm font-medium normal-case tracking-normal"
-                    asChild
-                  >
-                    <Link href={card.enquireHref}>
-                      Enquire<span className="sr-only"> about {card.title}</span>
-                    </Link>
-                  </Button>
+                  <ButtonLink variant="link" href={card.enquireHref} Link={Link}>
+                    Enquire<span className="sr-only"> about {card.title}</span>
+                  </ButtonLink>
                 ) : null}
               </div>
             ),

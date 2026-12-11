@@ -45,6 +45,7 @@ import {
   StaffCheckbox,
   StaffDialog,
   TextInput,
+  TextLink,
   toast,
 } from "@auction/staff-ui";
 import { ExternalLink } from "@auction/staff-ui/icons";
@@ -104,14 +105,9 @@ function BlockerItem({ message, link }: { message: string; link: BlockerLink | n
       {link ? (
         <>
           {" "}
-          <a
-            href={link.href}
-            className="font-medium text-staff-fg underline underline-offset-2"
-            {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-          >
+          <TextLink href={link.href} external={Boolean(link.external)}>
             {link.label}
-            {link.external ? <span className="sr-only"> (opens in a new tab)</span> : null}
-          </a>
+          </TextLink>
         </>
       ) : null}
     </li>

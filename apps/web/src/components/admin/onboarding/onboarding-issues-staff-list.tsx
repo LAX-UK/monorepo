@@ -20,6 +20,7 @@ import type {
 import {
   type DataColumn,
   DataViews,
+  InlineTextLink,
   ListPage,
   Notice,
   PrimaryCell,
@@ -157,7 +158,6 @@ export function OnboardingIssuesStaffList(props: OnboardingIssuesStaffListProps)
   });
   const metrics = onboardingMetrics(props.lensSummary);
   const empty = onboardingEmptyCopy(tab, props.queueSummary.queueTotal);
-  const linkClass = "underline underline-offset-2 hover:text-staff-fg";
 
   return (
     <>
@@ -188,17 +188,17 @@ export function OnboardingIssuesStaffList(props: OnboardingIssuesStaffListProps)
           <>
             Entities, artists, KYC sessions, lead organisations and documents waiting on staff. See
             also{" "}
-            <Link href="/admin/legal-entities" className={linkClass}>
+            <InlineTextLink href="/admin/legal-entities" Link={Link}>
               legal entities
-            </Link>
+            </InlineTextLink>
             ,{" "}
-            <Link href="/admin/invitations" className={linkClass}>
+            <InlineTextLink href="/admin/invitations" Link={Link}>
               invitations
-            </Link>{" "}
+            </InlineTextLink>{" "}
             and{" "}
-            <Link href="/admin/clients" className={linkClass}>
+            <InlineTextLink href="/admin/clients" Link={Link}>
               clients
-            </Link>
+            </InlineTextLink>
             .
           </>
         }
