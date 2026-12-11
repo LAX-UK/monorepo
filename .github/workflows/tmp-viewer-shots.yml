@@ -1,0 +1,49 @@
+name: tmp viewer shots
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      CARD_FIXTURE_REVIEW: "1"
+      APP_ENV: development
+      LAX_ART_PUBLIC_URL: http://localhost:3050
+      LAX_ART_ORIGIN: http://localhost:3050
+      LAX_SHOP_STOREFRONT_URL: http://localhost:3020
+      LAX_BID_PUBLIC_URL: http://localhost:3000
+      SHOP_API_BASE_URL: http://localhost:3011
+      SHOP_API_PUBLIC_BASE_URL: http://localhost:3011
+      SHOP_API_BFF_TOKEN: ci-shop-api-bff-token-at-least-32-characters
+      ART_IDENTITY_BASE_URL: http://localhost:3051
+      ART_IDENTITY_INTERNAL_BASE_URL: http://localhost:3051
+      SESSION_SECRET: ci-art-identity-session-secret-at-least-32
+      ART_EDITORIAL_ENABLED: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @auction/art exec playwright install chromium --with-deps
+      - run: pnpm turbo run build --filter=@auction/art
+      - name: Start art
+        run: |
+          PORT=3050 pnpm --filter @auction/art start > /tmp/art.log 2>&1 &
+          npx --yes wait-on http://localhost:3050/health/live --timeout 120000
+      - name: Shoot
+        run: |
+          mkdir -p shots
+          cd apps/art && node tmp-shots/shots.mjs ../../shots
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: viewer-shots
+          path: |
+            shots
+            /tmp/art.log
+          retention-days: 3
