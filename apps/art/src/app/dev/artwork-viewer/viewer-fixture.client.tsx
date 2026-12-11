@@ -46,6 +46,7 @@ export function ViewerFixture({
               >
                 <img
                   src={picture}
+                  // alt: test thumbnail; the button that opens the viewer has the label
                   alt=""
                   width={240}
                   height={150}

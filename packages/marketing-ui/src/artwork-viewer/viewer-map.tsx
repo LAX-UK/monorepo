@@ -75,7 +75,13 @@ export function ViewerMap({ src, fit, outlineRef }: ViewerMapProps) {
         className="relative overflow-hidden rounded-[calc(var(--radius-lax-control)-4px)]"
         style={{ width: fit.width * ratio, height: fit.height * ratio }}
       >
-        <img src={src} alt="" className="size-full object-cover" draggable={false} />
+        <img
+          src={src}
+          // alt: zoom map is aria-hidden and repeats the picture on screen
+          alt=""
+          className="size-full object-cover"
+          draggable={false}
+        />
         <div
           ref={outlineRef}
           data-viewer-map-outline=""
