@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Checkbox } from "./checkbox.js";
-import { CONTROL_BOX_CLASS } from "./checkbox.js";
 import { Field } from "./field.js";
 import { Radio, RadioGroup, RadioOption } from "./radio-group.js";
 
@@ -106,7 +105,18 @@ describe("RadioGroup", () => {
     );
     const box = screen.getByRole("checkbox").className;
     const round = screen.getByRole("radio").className;
-    for (const token of CONTROL_BOX_CLASS.split(" ")) {
+    const shared = [
+      "size-4",
+      "in-data-[lax-density=client]:size-5",
+      "bg-lax-surface",
+      "border-lax-control-edge",
+      "hover:border-lax-control-edge-hover",
+      "lax-focus",
+      "disabled:border-lax-line",
+      "disabled:bg-lax-sunken",
+      "disabled:text-lax-disabled-fg",
+    ];
+    for (const token of shared) {
       expect(box.split(" ")).toContain(token);
       expect(round.split(" ")).toContain(token);
     }

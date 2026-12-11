@@ -3,8 +3,20 @@
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import * as React from "react";
 import { cn } from "../lib/utils.js";
-import { CONTROL_BOX_CLASS } from "./checkbox.js";
 import { useField } from "./field.js";
+
+/**
+ * The box a radio shares with `Checkbox`: size, edge, focus ring and disabled look. It is kept
+ * here, not imported from the checkbox module, so the checkbox stays untouched; a test holds the
+ * two in step.
+ */
+const RADIO_BOX_CLASS =
+  "peer group inline-grid size-4 shrink-0 place-items-center border bg-lax-surface text-lax-on-ink " +
+  "in-data-[lax-density=client]:size-5 " +
+  "border-lax-control-edge hover:border-lax-control-edge-hover " +
+  "transition-[background-color,border-color] " +
+  "lax-focus " +
+  "disabled:cursor-not-allowed disabled:border-lax-line disabled:bg-lax-sunken disabled:text-lax-disabled-fg";
 
 export type RadioGroupLayout = "vertical" | "horizontal";
 
@@ -87,7 +99,7 @@ export const Radio = React.forwardRef<
       ref={ref}
       {...(invalid ? { "aria-invalid": true } : {})}
       className={cn(
-        CONTROL_BOX_CLASS,
+        RADIO_BOX_CLASS,
         "rounded-full",
         "data-[state=checked]:border-lax-ink hover:data-[state=checked]:border-lax-ink-hover",
         "disabled:data-[state=checked]:border-lax-line",
