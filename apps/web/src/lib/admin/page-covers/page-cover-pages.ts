@@ -1,9 +1,9 @@
 import { SELL_HERO_TITLE } from "@/lib/marketing/sell-landing";
 import { PAGE_COVER_FALLBACK, type PageCoverFallback } from "@auction/domain";
 import type { PageCoverKey } from "@auction/types";
+import { PAGE_PICTURES_PATH } from "./page-pictures-path";
 
-/** Where the Page pictures screen lives in Bid admin. */
-export const PAGE_PICTURES_PATH = "/admin/settings/page-pictures";
+export { PAGE_PICTURES_PATH };
 
 /** The screen's form for one page. */
 export function pageCoverFormPath(key: PageCoverKey): string {

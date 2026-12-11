@@ -1,7 +1,7 @@
 import type { AppShellNavItem } from "@/components/layout/app-shell-nav-item";
 import { inboxNavCount } from "@/lib/admin/consignment-inbox/inbox-presenters";
 import { dataRequestsNavCount } from "@/lib/admin/data-requests/data-requests.vm";
-import { PAGE_PICTURES_PATH } from "@/lib/admin/page-covers/page-cover-pages";
+import { PAGE_PICTURES_PATH } from "@/lib/admin/page-covers/page-pictures-path";
 import { STAFF_ACCESS_REVIEW_PATH } from "@/lib/admin/people/staff-access-review.vm";
 import {
   type AdminNavCounts,

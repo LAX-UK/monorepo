@@ -1,6 +1,6 @@
 import { mapStaffNavGroupsToPaletteSections } from "@/components/layout/palette/palette-nav-mapper";
+import { staffNavGroups } from "@/components/layout/palette/staff-nav-port";
 import type { PaletteItem, PaletteSection } from "@/components/layout/palette/types";
-import { getStaffNavGroups } from "@/components/layout/staff-nav";
 import type { SessionUser } from "@/lib/data/contracts";
 import type { AdminNavCounts } from "@/lib/data/http/admin-nav-counts.types";
 import { VISITOR_ALERTS_HREF } from "@/lib/marketing/mega-menu-catalog";
@@ -221,7 +221,7 @@ function buildStaffAdminPaletteSections(
 ): PaletteSection[] {
   const role = sessionUser.role as UserRole;
   const staffRoles = sessionUser.staffRoles;
-  const groups = getStaffNavGroups(
+  const groups = staffNavGroups(
     role,
     pendingSubmissionCount,
     staffRoles,

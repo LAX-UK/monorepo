@@ -7,6 +7,7 @@ import { dataRequestsPaletteSource } from "@/components/layout/palette/sources/d
 import { lotsPaletteSource } from "@/components/layout/palette/sources/lots-source";
 import { paymentsPaletteSource } from "@/components/layout/palette/sources/payments-source";
 import { salesPaletteSource } from "@/components/layout/palette/sources/sales-source";
+import { provideStaffNavGroups } from "@/components/layout/palette/staff-nav-port";
 import type { PaletteSource } from "@/components/layout/palette/types";
 import { getStaffNavGroups } from "@/components/layout/staff-nav";
 import { StaffRouteRecentTracker } from "@/components/layout/staff-route-recent-tracker";
@@ -41,6 +42,10 @@ import { UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+
+// The search palette lists the staff menu from here, so the public pages that load the palette
+// do not also carry the menu.
+provideStaffNavGroups(getStaffNavGroups);
 
 const NextLink: StaffLinkComponent = Link;
 
