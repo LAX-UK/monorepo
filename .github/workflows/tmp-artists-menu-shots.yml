@@ -111,7 +111,7 @@ jobs:
         run: cd apps/web && node tmp-shots/shots.mjs ../../shots tiles
       - name: Hide every artist and restart the web app
         run: |
-          pkill -f "standalone/apps/web/server.js" || true
+          kill $(lsof -ti tcp:3000) || true; sleep 3; curl -s -o /dev/null -w "web after kill: %{http_code}\n" http://localhost:3000 || true
           PGPASSWORD=postgres psql -h localhost -U postgres auction_ci -c "UPDATE artist_profile SET featured = false, archived = true;"
           rm -rf apps/web/.next/standalone/apps/web/.next/cache apps/web/.next/cache
           PORT=3000 node scripts/ci/start-e2e-web.mjs > /tmp/e2e-logs/web2.log 2>&1 &
