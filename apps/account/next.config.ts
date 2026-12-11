@@ -22,7 +22,9 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@auction/ui", "@auction/marketing-ui"],
   // Account only needs a few icons from the marketing-ui barrel; without this the whole
   // barrel (header, carousel, smooth scroll) lands in every page's client bundle.
-  experimental: { optimizePackageImports: ["@auction/marketing-ui"] },
+  experimental: {
+    optimizePackageImports: ["@auction/ui", "@auction/ui/lax", "@auction/marketing-ui"],
+  },
   async headers() {
     const base = {
       development: process.env.NODE_ENV === "development",
