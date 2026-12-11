@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveSentryOrg } from "@auction/observability";
+import { optimizedPackageImports } from "@auction/observability/next-package-imports";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
@@ -34,7 +35,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@auction/ui", "@auction/marketing-ui", "@auction/shop-portal"],
   experimental: {
-    optimizePackageImports: ["@auction/ui", "@auction/ui/lax", "@auction/marketing-ui"],
+    optimizePackageImports: optimizedPackageImports("art"),
   },
   webpack(config, { isServer, dev }) {
     // CI size-measurement builds only: settles webpack ties in a fixed order (see the plugin).
