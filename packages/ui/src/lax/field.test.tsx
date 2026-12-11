@@ -14,8 +14,11 @@ describe("Field", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription("Enter your email address");
     const message = screen.getByText("Enter your email address");
-    expect(message.className).toContain("in-data-[lax-density=client]:text-lax-13");
-    expect(message.className).toContain("in-data-[lax-density=client]:leading-5");
+    expect(message).toHaveClass("lax-field-error");
+    const css = readFileSync("src/lax/form-errors.css", "utf8");
+    expect(css).toMatch(
+      /\[data-lax-density="client"\] \.lax-field-error \{[^}]*font-size: var\(--lax-text-13\);[^}]*line-height: 1\.25rem/,
+    );
   });
 
   it("carries the danger bar for an errored field, drawn from its invalid control", () => {

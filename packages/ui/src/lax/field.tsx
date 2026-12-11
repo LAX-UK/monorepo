@@ -122,10 +122,7 @@ export function Field({
   );
 
   return (
-    <div
-      {...(inRow ? { "data-lax-row-field": "" } : {})}
-      className={cn(inRow ? "min-w-0" : "flex min-w-0 flex-col gap-1.5", "lax-field", className)}
-    >
+    <div {...(inRow ? { "data-lax-row-field": "" } : {})} className={cn("lax-field", className)}>
       <div
         {...slot("header")}
         {...(inRow && labelHidden ? { "data-label-hidden": "" } : {})}
@@ -189,12 +186,9 @@ export function FieldError({
       {...(id ? { id } : {})}
       {...(announce ? { role: "alert" } : {})}
       {...(inRow ? { "data-lax-slot": "error" } : {})}
-      className="flex items-start gap-1.5 text-lax-12 font-medium text-lax-danger in-data-[lax-density=client]:text-lax-13 in-data-[lax-density=client]:leading-5"
+      className="lax-field-error"
     >
-      <CircleAlert
-        aria-hidden
-        className="mt-px size-3.5 shrink-0 in-data-[lax-density=client]:mt-[3px]"
-      />
+      <CircleAlert aria-hidden className="lax-field-error__icon" />
       {children}
     </p>
   );

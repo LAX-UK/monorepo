@@ -75,6 +75,42 @@
     line-height: 1.5rem;
   }
 
+  /* The field's own stack: label, hint, control, message. (In a FieldRow, the row's rules take
+     over the layout.) */
+  .lax-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+
+  /* The message under a control: an icon and the text, in the danger colour. */
+  .lax-field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+    color: var(--lax-danger);
+    font-size: var(--lax-text-12);
+    font-weight: 500;
+    line-height: var(--lax-text-12--line);
+  }
+
+  .lax-field-error__icon {
+    flex-shrink: 0;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin-top: 1px;
+  }
+
+  [data-lax-density="client"] .lax-field-error {
+    font-size: var(--lax-text-13);
+    line-height: 1.25rem;
+  }
+
+  [data-lax-density="client"] .lax-field-error__icon {
+    margin-top: 3px;
+  }
+
   /* A bar on the left edge ties the error to its field without relying on colour alone. It is
      the field's own border, inside its box, so it never overhangs a container that clips; the
      field's content steps in beside it. */

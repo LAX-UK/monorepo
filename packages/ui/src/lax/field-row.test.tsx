@@ -13,9 +13,7 @@ describe("FieldRow", () => {
     );
     expect(container.querySelector("[data-lax-row-field]")).toBeNull();
     expect(container.querySelector("[data-lax-slot]")).toBeNull();
-    expect((container.firstElementChild as HTMLElement).className).toBe(
-      "flex min-w-0 flex-col gap-1.5 lax-field",
-    );
+    expect((container.firstElementChild as HTMLElement).className).toBe("lax-field");
   });
 
   it("marks each part of a Field placed in a row, with the same ids and wiring", () => {

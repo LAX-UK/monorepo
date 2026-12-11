@@ -39,7 +39,8 @@ const UTILITIES = `@layer components, utilities;
 html { font-size: 16px; } body { font: 13px/20px sans-serif; }
 body { margin: 0; } p { margin: 0; }
 .small { font-size: 12px; line-height: 16px; }`;
-const CSS = `${UTILITIES}\n${FIELD_ROW_CSS}`;
+const FORM_ERRORS_CSS = readFileSync(resolve(here, "form-errors.css"), "utf8");
+const CSS = `${UTILITIES}\n${FIELD_ROW_CSS}\n${FORM_ERRORS_CSS}`;
 
 /** `createElement` with loose typing: the cases pass props as plain records. */
 const h = React.createElement as unknown as (
