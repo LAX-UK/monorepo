@@ -1,0 +1,241 @@
+name: Temporary accent screenshots
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/tmp-accent-shots.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [base, head]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      CI: "true"
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      REDIS_URL: redis://127.0.0.1:6379
+      BETTER_AUTH_SECRET: ci-auth-secret-at-least-sixteen-characters
+      AUTH_DEK_KEY: "0707070707070707070707070707070707070707070707070707070707070707"
+      CHECK_IN_TOKEN_SECRET: ci-api-token-secret-at-least-sixteen-characters
+      IDENTITY_MACHINE_CLIENT_ID: api-service
+      IDENTITY_MACHINE_CLIENT_SECRET: ci-identity-machine-secret-at-least-32
+      API_PUBLIC_URL: http://localhost:3001
+      OIDC_ISSUER_URL: http://localhost:3003
+      OIDC_INTERNAL_BASE_URL: http://localhost:3003
+      OIDC_CLIENT_SECRET_LAX_BID_WEB: ci-bid-web-client-secret-at-least-32
+      BID_BFF_SESSION_ENCRYPTION_KEY: "0808080808080808080808080808080808080808080808080808080808080808"
+      OIDC_CLIENT_SECRET_LAX_ACCOUNT_WEB: ci-account-web-client-secret-at-least-32
+      LAX_ACCOUNT_PUBLIC_ORIGIN: http://localhost:3040
+      LAX_ACCOUNT_SESSION_ENCRYPTION_KEY: ci-account-session-key-0123456789abcdef
+      LAX_BID_API_URL: http://localhost:3001
+      LAX_SHOP_API_URL: http://localhost:3011
+      LAX_BID_PUBLIC_URL: http://localhost:3000
+      LAX_SHOP_PUBLIC_URL: http://localhost:3020
+      LAX_ART_PUBLIC_URL: http://localhost:3050
+      LAX_SHOP_STOREFRONT_URL: http://localhost:3020
+      SHOP_STOREFRONT_URL: http://localhost:3020
+      OIDC_REDIRECT_URI: http://localhost:3010/auth/callback
+      OIDC_POST_LOGOUT_REDIRECT_URI: http://localhost:3020/signed-out
+      SESSION_SECRET: ci-shop-identity-session-secret-at-least-32
+      DATABASE_URL_SHOP: postgresql://shop_app:postgres@localhost:5432/auction_ci
+      SHOP_API_BASE_URL: http://localhost:3011
+      SHOP_API_PUBLIC_BASE_URL: http://localhost:3011
+      SHOP_API_INTERNAL_BASE_URL: http://localhost:3011
+      SHOP_API_BFF_TOKEN: ci-shop-api-bff-token-at-least-32-characters
+      AUTH_APP_DB_PASSWORD: postgres
+      API_APP_DB_PASSWORD: postgres
+      SHOP_APP_DB_PASSWORD: postgres
+      WORKER_APP_DB_PASSWORD: postgres
+      WEB_ORIGIN: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_AUTH_URL: http://localhost:3003
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      ALLOW_HTTP_COOKIES: "true"
+      REQUIRE_EMAIL_VERIFICATION: "false"
+      APP_ENV: development
+      MARKETING_PROMPTS_ENABLED: "false"
+      SHOP_PORTAL_OWNERSHIP_ENABLED: "true"
+      SHOP_PAYOUTS_ENABLED: "true"
+      SHOP_VAT_STANDARD_RATE_BP: "2000"
+      ADMIN_KPI_TREND_ANCHOR: "2026-08-25T12:00:00.000Z"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Keep the screenshot script outside the tree
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots-script"
+          cat > "$RUNNER_TEMP/shots-script/shots.mjs" <<'SCRIPT'
+          import { mkdirSync } from "node:fs";
+          import { chromium } from "@playwright/test";
+
+          const out = process.env.SHOTS_OUT;
+          mkdirSync(out, { recursive: true });
+          const api = "http://localhost:3001";
+
+          async function pickLot() {
+            const res = await fetch(`${api}/lots?limit=50`);
+            const rows = (await res.json()).data ?? [];
+            const lot = rows.find((l) => l.status === "active") ?? rows[0];
+            return lot ? `/lot/lot/${lot.id}` : null;
+          }
+
+          const lot = await pickLot();
+          const targets = [
+            { app: "bid", origin: "http://localhost:3000", pages: [["home", "/"], ["contact", "/contact"], ...(lot ? [["lot", lot]] : [])],
+              views: [["1440-dark", 1440, 900, "dark"], ["375-dark", 375, 812, "dark"]] },
+            { app: "shop", origin: "http://localhost:3020", pages: [["home", "/"], ["delivery", "/delivery"]],
+              views: [["1440-light", 1440, 900, "light"], ["1440-dark", 1440, 900, "dark"]] },
+            { app: "account", origin: "http://localhost:3040", pages: [["notice", "/?error=access_denied"]],
+              views: [["1440-light", 1440, 900, "light"], ["1440-dark", 1440, 900, "dark"]] },
+          ];
+
+          const browser = await chromium.launch();
+          for (const t of targets) {
+            for (const [view, w, h, scheme] of t.views) {
+              const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, reducedMotion: "reduce" });
+              await ctx.addCookies([{ name: "lax_theme", value: scheme, url: t.origin }]);
+              const page = await ctx.newPage();
+              for (const [name, path] of t.pages) {
+                try {
+                  const res = await page.goto(t.origin + path, { waitUntil: "load", timeout: 60000 });
+                  await page.waitForTimeout(2500);
+                  await page.screenshot({ path: `${out}/${t.app}-${name}-${view}.png`, fullPage: false });
+                  console.log(t.app, name, view, res?.status());
+                } catch (e) {
+                  console.log("FAILED", t.app, name, view, String(e).slice(0, 200));
+                }
+              }
+              await ctx.close();
+            }
+          }
+          await browser.close();
+          SCRIPT
+      - name: Check out the side being shot
+        run: |
+          if [ "${{ matrix.side }}" = "base" ]; then
+            git checkout --detach "$(git merge-base origin/main HEAD)"
+          fi
+          git log --oneline -1
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm --filter @auction/web exec playwright install chromium --with-deps
+      - name: Migrate and seed
+        run: |
+          pnpm --filter @auction/db... build
+          pnpm --filter @auction/db db:migrate
+          pnpm --filter @auction/db db:seed:local
+          pnpm --filter @auction/db db:seed:demo-full
+          DATABASE_URL_OWNER="$DATABASE_URL" pnpm --filter @auction/db db:roles
+          DATABASE_URL_AUTH="$DATABASE_URL" \
+            OIDC_CLIENT_IDS=lax-bid-web,lax-account-web \
+            OIDC_CLIENT_SECRET_LAX_BID_WEB="$OIDC_CLIENT_SECRET_LAX_BID_WEB" \
+            OIDC_CLIENT_SECRET_LAX_ACCOUNT_WEB="$OIDC_CLIENT_SECRET_LAX_ACCOUNT_WEB" \
+            pnpm --filter @auction/db db:configure-oidc-clients
+      - name: Build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: >-
+          pnpm turbo run build
+          --filter=@auction/api
+          --filter=@auction/auth-app
+          --filter=@auction/shop-api
+          --filter=@auction/web
+          --filter=@auction/shop
+          --filter=@auction/account
+      - name: Seed the catalogue
+        run: pnpm --filter @auction/shop-api seed:catalogue
+      - name: Start stack
+        run: |
+          mkdir -p /tmp/logs
+          PORT=3001 pnpm --filter @auction/api start > /tmp/logs/api.log 2>&1 &
+          PORT=3003 pnpm --filter @auction/auth-app start > /tmp/logs/auth.log 2>&1 &
+          PORT=3011 pnpm --filter @auction/shop-api start > /tmp/logs/shop-api.log 2>&1 &
+          OIDC_CLIENT_ID=lax-shop-web OIDC_CLIENT_SECRET=ci-shop-identity-client-secret-at-least-32 pnpm --filter @auction/shop start > /tmp/logs/shop.log 2>&1 &
+          OIDC_CLIENT_ID=lax-account-web pnpm --filter @auction/account start > /tmp/logs/account.log 2>&1 &
+          PORT=3000 node scripts/ci/start-e2e-web.mjs > /tmp/logs/web.log 2>&1 &
+          npx --yes wait-on http://localhost:3000 http://localhost:3001/health/live http://localhost:3003/health/live http://localhost:3011/health/ready http://localhost:3020 http://localhost:3040/health/live --timeout 180000
+      - name: Take screenshots
+        env:
+          SHOTS_OUT: ${{ runner.temp }}/shots
+        run: |
+          cp "$RUNNER_TEMP/shots-script/shots.mjs" apps/web/.tmp-shots.mjs
+          cd apps/web && node .tmp-shots.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: accent-shots-${{ matrix.side }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: accent-shots-logs-${{ matrix.side }}
+          path: /tmp/logs
+          if-no-files-found: ignore
+          retention-days: 7
+
+  compare:
+    needs: shots
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: accent-shots-base
+          path: base
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: accent-shots-head
+          path: head
+          merge-multiple: true
+      - name: Pixel comparison
+        run: |
+          pip install pillow >/dev/null
+          python3 - <<'PY'
+          import os
+          from PIL import Image, ImageChops
+          for f in sorted(os.listdir("base")):
+              a = Image.open(f"base/{f}").convert("RGB")
+              p = f"head/{f}"
+              if not os.path.exists(p):
+                  print("MISSING", f); continue
+              b = Image.open(p).convert("RGB")
+              if a.size != b.size:
+                  print("SIZE", f, a.size, b.size); continue
+              d = ImageChops.difference(a, b)
+              n = sum(1 for px in d.getdata() if px != (0, 0, 0))
+              print("IDENTICAL" if n == 0 else f"DIFF {n} px", f)
+          PY
