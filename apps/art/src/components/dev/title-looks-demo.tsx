@@ -21,7 +21,7 @@ const ACTIONS = (
     <ButtonLink href="/dev" Link={Link} id="focus-me" className={TITLE_ACTION_CLASS.primary}>
       Sell a work
     </ButtonLink>
-    <ButtonLink href="/dev" Link={Link} variant="outline" className={TITLE_ACTION_CLASS.outline}>
+    <ButtonLink href="/dev" Link={Link} variant="secondary" className={TITLE_ACTION_CLASS.outline}>
       Talk to a specialist
     </ButtonLink>
   </>
@@ -30,7 +30,7 @@ const ACTIONS = (
 const MANY = (
   <>
     {["Sell a work", "Talk to a specialist", "Book a valuation", "Visit the gallery"].map((t) => (
-      <ButtonLink key={t} href="/dev" Link={Link} variant="outline">
+      <ButtonLink key={t} href="/dev" Link={Link} variant="secondary">
         {t}
       </ButtonLink>
     ))}
