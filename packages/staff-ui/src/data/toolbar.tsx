@@ -228,7 +228,7 @@ export type ActiveFilter =
   | { id: string; label: string; onRemove: () => void }
   | { id: string; label: string; locked: true };
 
-/** Applied filters as removable chips, plus "Clear all" when more than one can be removed. */
+/** Applied filters as removable chips, plus "Reset all" when more than one can be removed. */
 export function ActiveFilterChips({
   filters,
   onClearAll,
@@ -273,7 +273,7 @@ export function ActiveFilterChips({
             onClick={onClearAll}
             className="h-control-xs px-2 text-staff-xs"
           >
-            Clear all
+            Reset all
           </StaffButton>
         </li>
       ) : null}

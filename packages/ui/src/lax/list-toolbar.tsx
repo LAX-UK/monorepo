@@ -135,8 +135,8 @@ export type AppliedFilter = {
 };
 
 /**
- * The applied filters as chips, each with its own remove button, then "Clear all". Removing a
- * chip moves focus to the next one, or to "Clear all" after the last, so a keyboard user is never
+ * The applied filters as chips, each with its own remove button, then "Reset all". Removing a
+ * chip moves focus to the next one, or to "Reset all" after the last, so a keyboard user is never
  * dropped at the top of the page.
  */
 export function FilterChips({
@@ -185,7 +185,7 @@ export function FilterChips({
         onClick={onClearAll}
         className="underline underline-offset-2"
       >
-        Clear all
+        Reset all
       </Button>
     </div>
   );
@@ -193,7 +193,7 @@ export function FilterChips({
 
 /**
  * The filters, in a sheet: on the right from 768px, from the bottom on a phone. The page owns
- * the fields; the sheet holds them and the two actions. "Show n results" applies and closes.
+ * the fields; the sheet holds them and the two actions. "Show results (n)" applies and closes.
  */
 export function FilterSheet({
   open,
@@ -220,13 +220,13 @@ export function FilterSheet({
       footer={
         <>
           <Button variant="ghost" onClick={onClear}>
-            Clear all
+            Reset all
           </Button>
           <DialogClose asChild>
             <Button variant="primary" onClick={onApply} icon={<Check aria-hidden />}>
               {resultCount === undefined
                 ? "Show results"
-                : `Show ${formatCount(resultCount)} ${resultCount === 1 ? "result" : "results"}`}
+                : `Show results (${formatCount(resultCount)})`}
             </Button>
           </DialogClose>
         </>

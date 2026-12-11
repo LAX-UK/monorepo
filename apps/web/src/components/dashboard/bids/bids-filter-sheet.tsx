@@ -12,7 +12,7 @@ const ANY = "any";
 
 /**
  * The Bids filters in the shared sheet: the sale, who placed the bid (on a shared list) and the
- * status within the view. Choices apply with "Show n results", which counts as they change.
+ * status within the view. Choices apply with "Show results (n)", which counts as they change.
  */
 export function BidsFilterSheet({
   open,

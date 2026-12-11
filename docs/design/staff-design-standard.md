@@ -319,7 +319,7 @@ table scrolls horizontally.**
   - **One "Display" button** at the end of the row holds how the list is shown: columns, rows
     (comfortable 44px or compact 36px), rows per page (25, 50, 100) and "Reset to default".
     There is no separate Columns button and no density icons.
-  - **Applied filters** show as removable chips, with "Clear all" when there are two or more.
+  - **Applied filters** show as removable chips, with "Reset all" when there are two or more.
   - Range filters (amount, date) use presets plus two fields.
   - Filter state lives in the URL.
 - **Why:** this is the Polaris IndexFilters pattern. A query builder only pays off for analysts,
