@@ -9,6 +9,17 @@ import { cva } from "class-variance-authority";
  * workspace every size grows to 44px on a phone. Icons are 16px in every size so they centre on
  * the same optical line as the label.
  */
+/** A disabled label: the grey token, set for both the native and the `aria-disabled` states. */
+const DISABLED_FG = "disabled:text-lax-disabled-fg aria-disabled:text-lax-disabled-fg";
+
+/** The outlined look shared by `secondary` and `danger-secondary`; each adds its own edge colour. */
+const OUTLINED = [
+  "border bg-transparent font-semibold!",
+  "hover:lax-overlay-hover active:lax-overlay-pressed",
+  `disabled:border-lax-line aria-disabled:border-lax-line ${DISABLED_FG}`,
+  "disabled:bg-none aria-disabled:bg-none",
+];
+
 export const buttonVariants = cva(
   [
     "relative inline-flex shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap",
@@ -27,36 +38,28 @@ export const buttonVariants = cva(
         primary: [
           "bg-lax-ink text-lax-on-ink",
           "hover:bg-lax-ink-hover active:bg-lax-ink-pressed",
-          "disabled:bg-lax-line disabled:text-lax-disabled-fg aria-disabled:bg-lax-line aria-disabled:text-lax-disabled-fg aria-disabled:opacity-100",
+          `disabled:bg-lax-line aria-disabled:bg-lax-line aria-disabled:opacity-100 ${DISABLED_FG}`,
         ],
         secondary: [
-          "border border-lax-control-edge bg-transparent font-semibold! text-lax-fg",
-          "hover:lax-overlay-hover active:lax-overlay-pressed",
-          "disabled:border-lax-line disabled:text-lax-disabled-fg aria-disabled:border-lax-line aria-disabled:text-lax-disabled-fg",
-          "disabled:bg-none aria-disabled:bg-none",
-          "data-[state=open]:lax-overlay-pressed",
+          ...OUTLINED,
+          "border-lax-control-edge text-lax-fg data-[state=open]:lax-overlay-pressed",
         ],
         ghost: [
           "bg-transparent text-lax-fg",
           "hover:bg-lax-hover active:bg-lax-pressed data-[state=open]:bg-lax-pressed",
-          "disabled:bg-transparent disabled:text-lax-disabled-fg aria-disabled:bg-transparent aria-disabled:text-lax-disabled-fg",
+          `disabled:bg-transparent aria-disabled:bg-transparent ${DISABLED_FG}`,
         ],
         danger: [
           "bg-lax-danger-solid text-lax-on-danger",
           "hover:bg-lax-danger-solid-hover active:bg-lax-danger-solid-pressed",
-          "disabled:bg-lax-line disabled:text-lax-disabled-fg aria-disabled:bg-lax-line aria-disabled:text-lax-disabled-fg aria-disabled:opacity-100",
+          `disabled:bg-lax-line aria-disabled:bg-lax-line aria-disabled:opacity-100 ${DISABLED_FG}`,
         ],
-        "danger-secondary": [
-          "border border-lax-danger bg-transparent font-semibold! text-lax-danger",
-          "hover:lax-overlay-hover active:lax-overlay-pressed",
-          "disabled:border-lax-line disabled:text-lax-disabled-fg aria-disabled:border-lax-line aria-disabled:text-lax-disabled-fg",
-          "disabled:bg-none aria-disabled:bg-none",
-        ],
+        "danger-secondary": [...OUTLINED, "border-lax-danger text-lax-danger"],
         /** A text action: an underlined label with no box, 14px, 44px to touch on a coarse pointer. */
         link: [
           "rounded-lax-badge bg-transparent text-lax-14 text-lax-fg underline decoration-1 underline-offset-4",
           "hover:decoration-2 active:animate-none!",
-          "disabled:text-lax-disabled-fg disabled:no-underline aria-disabled:text-lax-disabled-fg aria-disabled:no-underline",
+          `${DISABLED_FG} disabled:no-underline aria-disabled:no-underline`,
         ],
       },
       size: {
