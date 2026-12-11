@@ -118,10 +118,10 @@ describe("product page view model", () => {
       ),
     ).toEqual([
       { url: "/a.webp", alt: "Front" },
-      { url: "/b.webp", alt: "Warm Basket by Emmett King" },
+      { url: "/b.webp", alt: "Warm Basket, by Emmett King. Image 2 of 2." },
     ]);
     expect(buildGalleryImages(detail())).toEqual([
-      { url: "/warm-basket.webp", alt: "Warm Basket by Emmett King" },
+      { url: "/warm-basket.webp", alt: "Warm Basket, by Emmett King, 2025. Giclée print." },
     ]);
     expect(buildGalleryImages(detail({ imageUrl: null }))).toEqual([]);
   });

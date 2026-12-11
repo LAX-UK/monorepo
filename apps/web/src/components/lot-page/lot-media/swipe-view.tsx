@@ -76,7 +76,7 @@ export function SwipeView({
             >
               <MediaImage
                 src={image.src}
-                alt={image.alt ?? title}
+                alt={image.alt}
                 label={NO_IMAGE_LABEL}
                 sizes="(min-width: 1024px) 56vw, 100vw"
                 priority={i === 0}

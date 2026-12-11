@@ -8,6 +8,7 @@ import { lotOutcomeFields } from "@/lib/lot/lot-outcome";
 import { lotPath } from "@/lib/seo/url";
 import { LONDON_TIME_ZONE } from "@auction/datetime";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { Lot, Sale, WithSaleZone } from "@auction/types";
 
 export type ArtistNames = Readonly<Record<string, string>>;
@@ -28,11 +29,13 @@ export function homeLotCard(
   const line = lotCardLineModel(lot, now, { premiumSale: sale });
   // An open in-room lot has no clock. An ended one shows its result and an ATG one its ATG line.
   const roomLot = lot.inRoomOnly === true && lot.status !== "ended" && !isAtgRunLot(lot);
+  const artistName = (lot.artistId ? artistNames[lot.artistId] : undefined) ?? null;
   return {
     id: lot.id,
     href: lotPath(lot),
     title: lot.title,
-    artistName: (lot.artistId ? artistNames[lot.artistId] : undefined) ?? null,
+    artistName,
+    imageAlt: artworkAlt({ title: lot.title, artist: artistName, medium: lot.medium }),
     imageUrl: lot.images[0] ?? null,
     displayStyle: lotMediaTreatment(lot, treatments).style,
     // A lot run on ATG has no LAX watch: its bids, clock and alerts are on ATG.

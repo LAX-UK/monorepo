@@ -282,8 +282,9 @@ export function LotQuickLookDialog() {
       </div>
 
       <LotQuickLookLightbox
-        title={vm.title}
+        imageAlt={vm.imageAlt}
         images={images}
+        imageAlts={vm.imageAlts}
         index={imageIndex}
         open={lightboxOpen}
         onIndexChange={setImageIndex}

@@ -79,6 +79,7 @@ function WorkFields({
 }) {
   const n = index + 1;
   const name = work.title.trim() || `Work ${n}`;
+  const workImageAlt = work.title.trim() || `Image of work ${n}`;
   const kindField = `works.${index}.kind`;
   const kindError = errors[kindField];
   return (
@@ -88,10 +89,7 @@ function WorkFields({
     >
       <div className="flex flex-col gap-3">
         <div className="relative aspect-square overflow-hidden bg-surface-container-low">
-          <WorkPicture
-            src={work.imageUrl}
-            alt={work.title.trim() ? work.title : `Image of work ${n}`}
-          />
+          <WorkPicture src={work.imageUrl} alt={workImageAlt} />
         </div>
         <Button
           type="button"

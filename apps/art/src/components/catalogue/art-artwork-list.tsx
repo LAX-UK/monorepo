@@ -35,6 +35,7 @@ export function ArtArtworkList({
           image={
             <ArtMediaImage
               src={card.imageUrl}
+              // alt: the row's link label names the work
               alt=""
               label={ART_MEDIA_LABELS.artwork}
               aspect={[4, 3]}

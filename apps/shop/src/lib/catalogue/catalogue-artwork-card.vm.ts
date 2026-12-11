@@ -9,7 +9,6 @@ export type CatalogueArtworkCardVm = {
   artistName: string;
   artistSlug: string;
   imageUrl: string | null;
-  imageAlt: string;
   dimensions: string | null;
   status: ShopStatusPresentation | null;
   /** "Limited edition of 24", or null when the size is not catalogued. */
@@ -60,7 +59,6 @@ export function toCatalogueArtworkCardVm(item: PublicArtworkSummary): CatalogueA
     artistName: item.artistName,
     artistSlug: item.artistSlug,
     imageUrl: item.imageUrl,
-    imageAlt: `${item.title} by ${item.artistName}`,
     dimensions: item.dimensions,
     status: resolveCatalogueArtworkCardBadge(item),
     editionLine: totalEditions > 0 ? `Limited edition of ${totalEditions}` : null,

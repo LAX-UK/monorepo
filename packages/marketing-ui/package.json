@@ -225,6 +225,14 @@
       "types": "./dist/marketing-bottom-tab-bar.d.ts",
       "default": "./dist/marketing-bottom-tab-bar.js"
     },
+    "./artwork-alt": {
+      "types": "./dist/artwork-alt.d.ts",
+      "default": "./dist/artwork-alt.js"
+    },
+    "./face-captions": {
+      "types": "./dist/face-captions.d.ts",
+      "default": "./dist/face-captions.js"
+    },
     "./card-link": {
       "types": "./dist/card-link.d.ts",
       "default": "./dist/card-link.js"

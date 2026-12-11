@@ -16,7 +16,6 @@ const CARD: EditionCardVm = {
   artistName: "Elias Hart",
   artistHref: "/dev/work-card?opened=artist",
   imageUrl: "/shop/home/artwork-warm-basket.webp",
-  imageAlt: "",
   factsLine: "Giclée print · Edition of 30 · Hand-signed",
   priceLabel: "From £95 · 3 versions",
   versionCount: 3,

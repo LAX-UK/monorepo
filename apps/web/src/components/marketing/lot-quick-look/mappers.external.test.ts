@@ -50,6 +50,7 @@ describe("quick look of a lot run on ATG", () => {
       id: "l",
       title: "t",
       images: [],
+      imageAlts: [],
       status: "active",
       currentPrice: "1",
       startingPrice: "1",

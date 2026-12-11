@@ -2,6 +2,7 @@
 
 import { MediaImage } from "@/components/ui/media-image";
 import { spreadPages } from "@/lib/lot-page/lot-media-plan";
+import { FACE_CAPTIONS } from "@auction/marketing-ui/face-captions";
 import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import {
@@ -21,8 +22,6 @@ type Props = LotMediaViewProps & {
    */
   mode: "faces" | "spread";
 };
-
-const FACE_CAPTIONS = ["Obverse", "Reverse"] as const;
 
 /**
  * Two pictures side by side on the studio ground, each opening to zoom: the two faces of a coin
@@ -66,7 +65,7 @@ export function SideBySideView({
               <div className={cn("relative w-full", faces ? "aspect-square" : "min-h-0 flex-1")}>
                 <MediaImage
                   src={image.src}
-                  alt={image.alt ?? (caption ? `${title}, ${caption.toLowerCase()}` : title)}
+                  alt={image.alt}
                   label={NO_IMAGE_LABEL}
                   sizes="(min-width: 1024px) 28vw, 50vw"
                   priority={position === 0}

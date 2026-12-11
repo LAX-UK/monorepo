@@ -29,7 +29,7 @@ describe("MarketingPageTitle", () => {
         <MarketingPageTitle
           variant="photo"
           title="Paintings"
-          image={{ src: "https://cdn.example.com/a.jpg" }}
+          image={{ src: "https://cdn.example.com/a.jpg", alt: "" }}
           heroSignal={<i data-testid="signal" />}
         />,
       );
@@ -44,7 +44,7 @@ describe("MarketingPageTitle", () => {
           <MarketingPageTitle
             variant="object"
             title="Sculpture"
-            image={{ src: "https://cdn.example.com/a.jpg" }}
+            image={{ src: "https://cdn.example.com/a.jpg", alt: "" }}
             credit={{ text: "Lot 4" }}
           />
         </ImageSrcResolverProvider>,
@@ -88,7 +88,7 @@ describe("MarketingPageTitle", () => {
         variant="media"
         title="Fragments of a Familiar World"
         eyebrow="Closed"
-        image={{ src: "https://cdn.example.com/cover.jpg" }}
+        image={{ src: "https://cdn.example.com/cover.jpg", alt: "" }}
         priority
         meta={["Exhibition · 18 Aug – 27 Aug 2026", " "]}
       />,
@@ -129,7 +129,7 @@ describe("MarketingPageTitle", () => {
       variant: "photo" as const,
       title: "Paintings",
       subtitle: "Oil, acrylic and watercolour.",
-      image: { src: "https://cdn.example.com/paintings.jpg", color: "#3a3a3a" },
+      image: { src: "https://cdn.example.com/paintings.jpg", color: "#3a3a3a", alt: "" },
       priority: true,
     };
 
@@ -187,7 +187,7 @@ describe("MarketingPageTitle", () => {
       const { container } = render(
         <MarketingPageTitle
           {...photo}
-          image={{ src: "  " }}
+          image={{ src: "  ", alt: "" }}
           credit={{ text: "Lot 2" }}
           heroSignal={<i data-testid="signal" />}
         />,
@@ -273,7 +273,7 @@ describe("MarketingPageTitle", () => {
     });
 
     it("renders plain with no picture", () => {
-      const { container } = render(<MarketingPageTitle {...object} image={{ src: "" }} />);
+      const { container } = render(<MarketingPageTitle {...object} image={{ src: "", alt: "" }} />);
       expect(container.querySelector("header")).toHaveAttribute("data-variant", "plain");
       expect(container.querySelector("img")).toBeNull();
     });
@@ -302,7 +302,7 @@ describe("MarketingPageTitle", () => {
           variant="photo"
           title="Sell"
           breadcrumb={crumb}
-          image={{ src: "https://cdn.example.com/a.jpg" }}
+          image={{ src: "https://cdn.example.com/a.jpg", alt: "" }}
         />,
       );
       expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
@@ -311,7 +311,7 @@ describe("MarketingPageTitle", () => {
           variant="object"
           title="Sell"
           breadcrumb={crumb}
-          image={{ src: "https://cdn.example.com/a.jpg" }}
+          image={{ src: "https://cdn.example.com/a.jpg", alt: "" }}
         />,
       );
       expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();

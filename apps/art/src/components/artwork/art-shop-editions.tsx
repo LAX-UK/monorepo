@@ -32,6 +32,7 @@ export function ArtShopEditions({ editions }: { editions: readonly ShopEditionLi
               <span className="relative block size-16 shrink-0 overflow-hidden bg-surface-container">
                 <ArtMediaImage
                   src={edition.imageUrl}
+                  // alt: the link's own text names the edition
                   alt=""
                   monogram={marketingArtistInitials(edition.artistName)}
                   aspect={[1, 1]}

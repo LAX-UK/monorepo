@@ -47,7 +47,10 @@ export async function ArtArtworksCataloguePage({
           variant="photo"
           title={vm.landingHero.title}
           subtitle={vm.landingHero.description}
-          image={{ src: vm.landingHero.imageUrl }}
+          image={{
+            src: vm.landingHero.imageUrl,
+            alt: "" /* alt: mood picture behind the page title */,
+          }}
           priority
           underHeader
           heroSignal={<ArtHeroSignal />}

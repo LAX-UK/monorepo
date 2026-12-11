@@ -42,7 +42,8 @@ export function ShopEditionCard({
       media={
         <ShopMediaImage
           src={card.imageUrl}
-          alt={card.imageAlt}
+          // alt: inside a card whose title link names the work
+          alt=""
           label={SHOP_MEDIA_LABELS.artwork}
           sizes={sizes}
           priority={priority}

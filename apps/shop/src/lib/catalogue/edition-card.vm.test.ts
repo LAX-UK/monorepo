@@ -31,7 +31,6 @@ describe("edition card", () => {
       artistName: "Mara Ellison",
       artistHref: "/artists/mara-ellison",
       title: "Harbour light",
-      imageAlt: "Harbour light by Mara Ellison",
       factsLine: "Giclée print · Edition of 50",
       priceLabel: "£340",
       status: { kind: "new", label: "New" },

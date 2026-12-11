@@ -107,6 +107,7 @@ function FeaturedLotRow({ row, isCover }: { row: Row; isCover: boolean }) {
     <div className="flex min-w-0 items-center gap-3">
       <StaffPicture
         src={photo ? resolveMediaSrc(photo) : null}
+        // alt: decorative thumbnail; the lot's title is printed beside it
         alt=""
         decorative
         className="size-10 shrink-0 rounded-staff-xs bg-staff-sunken"

@@ -51,7 +51,8 @@ function BasketLineThumbnail({ vm }: { vm: BasketLineVm }) {
   const image = (
     <ShopMediaImage
       src={vm.imageUrl}
-      alt={vm.imageAlt}
+      // alt: the title link beside the picture names the item
+      alt=""
       sizes="(min-width: 40rem) 7rem, 5rem"
       className="absolute inset-0"
       imgClassName="object-contain"

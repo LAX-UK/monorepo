@@ -21,7 +21,11 @@ type LotGalleryProps = {
 };
 
 function LotGalleryRoot({ title, images, imageAssets, imageAlts }: LotGalleryProps) {
-  const galleryImages = toGalleryImages(images, imageAlts, title, imageAssets);
+  const galleryImages = toGalleryImages(
+    images,
+    images.map((_, i) => imageAlts?.[i]?.trim() || title),
+    imageAssets,
+  );
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const carousel = useGalleryCarouselApi(carouselApi);
 

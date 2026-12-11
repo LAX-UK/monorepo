@@ -27,6 +27,7 @@ import { artworkJsonLd } from "@/lib/seo/art-structured-data";
 import { seoMetadataDescription, seoMetadataTitle } from "@/lib/seo/seo-metadata";
 import { GALLERY_CONTACT, type JsonLd } from "@auction/branding";
 import { marketingArtistFactsLine, marketingRailHasEnough } from "@auction/marketing-ui";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type {
   PublicArtistDetail,
   PublicArtworkDetail,
@@ -331,17 +332,24 @@ async function loadRelatedArtworks(
 }
 
 function buildGalleryImages(artwork: PublicArtworkDetail): ArtworkGalleryImageVm[] {
-  const fromList = (artwork.images ?? [])
-    .filter((image) => image.url)
-    .map((image) => ({
-      url: image.url,
-      alt: image.alt ?? `${artwork.title} by ${artwork.artistName}`,
-    }));
-  if (fromList.length > 0) return fromList;
-  if (artwork.imageUrl) {
-    return [{ url: artwork.imageUrl, alt: `${artwork.title} by ${artwork.artistName}` }];
-  }
-  return [];
+  const listed = (artwork.images ?? []).filter((image) => image.url);
+  const pictures =
+    listed.length > 0
+      ? listed.map((image) => ({ url: image.url, staffAlt: image.alt }))
+      : artwork.imageUrl
+        ? [{ url: artwork.imageUrl, staffAlt: null }]
+        : [];
+  return pictures.map(({ url, staffAlt }, i) => ({
+    url,
+    alt: artworkAlt({
+      title: artwork.title,
+      artist: artwork.artistName,
+      year: artwork.yearCreated,
+      medium: artwork.medium,
+      staffAlt,
+      position: { index: i + 1, count: pictures.length },
+    }),
+  }));
 }
 
 export type ArtworkDetailMetadataVm =

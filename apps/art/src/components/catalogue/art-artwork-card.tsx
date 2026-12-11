@@ -28,7 +28,8 @@ export function ArtArtworkCard({ card, favoriteAuth, priority = false }: ArtArtw
       media={
         <ArtMediaImage
           src={card.imageUrl}
-          alt={card.imageAlt}
+          // alt: inside a card whose title link names the work
+          alt=""
           label={ART_MEDIA_LABELS.artwork}
           sizes="(min-width: 80rem) 22vw, (min-width: 48rem) 30vw, 50vw"
           priority={priority}

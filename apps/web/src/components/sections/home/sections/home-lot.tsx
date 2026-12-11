@@ -45,7 +45,15 @@ export function HomeLot({
       title={lot.title}
       lotLabel={lot.lotLabel}
       mediaStyle={lot.displayStyle}
-      media={<MediaImage src={lot.imageUrl} alt={lot.title} label="Lot artwork" sizes={sizes} />}
+      media={
+        <MediaImage
+          src={lot.imageUrl}
+          // alt: inside a card whose title link names the lot
+          alt=""
+          label="Lot artwork"
+          sizes={sizes}
+        />
+      }
       save={
         lot.watchable && !lot.line.external ? (
           <MarketingWatchlistHeart
