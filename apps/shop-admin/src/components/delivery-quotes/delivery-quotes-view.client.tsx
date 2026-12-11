@@ -11,6 +11,7 @@ import type {
   AdminDeliveryQuoteView,
 } from "@auction/shop-contracts";
 import {
+  CellLink,
   type DataColumn,
   ListPage,
   Notice,
@@ -76,12 +77,9 @@ export function DeliveryQuotesView({
       truncate: false,
       cell: (row) => (
         <span className="flex flex-col">
-          <Link
-            href={rowHref(row)}
-            className="font-medium text-staff-fg underline-offset-2 hover:underline"
-          >
+          <CellLink href={rowHref(row)} Link={Link}>
             {row.orderReference}
-          </Link>
+          </CellLink>
           <span className="whitespace-normal break-words text-staff-xs text-staff-muted">
             {row.items.join(", ")} ·{" "}
             <span className="tabular-nums">{quotePrice(row.beforeDeliveryPence)}</span>

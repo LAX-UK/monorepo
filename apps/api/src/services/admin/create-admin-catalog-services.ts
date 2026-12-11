@@ -5,12 +5,14 @@ import type {
   ICoverAnalysisReader,
   IDeliveryPaidWithInvoiceReader,
   ILotFulfilmentRepository,
+  IPageCoverRepository,
   ISaleCoverRepository,
 } from "@auction/persistence/interfaces";
 import type { PlatformCatalogLegalEntityIdProvider } from "../../lib/platform-catalog-legal-entity.js";
 import type { ArtistProfileService } from "../artist-profile.service.js";
 import type { BuyerDefaultService } from "../buyer-default/buyer-default.service.js";
 import type { CategoryService } from "../category.service.js";
+import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { AdminCatalogRouteServices } from "../interfaces/admin-routes/admin-catalog-routes.js";
 import type { IArtistRegistryService } from "../interfaces/artist-registry.js";
 import type { IConditionReportService } from "../interfaces/condition-report.js";
@@ -21,6 +23,7 @@ import type { LotLifecycleQueryService } from "../lot-lifecycle-query.service.js
 import type { LotTransitionOrchestrator } from "../lot-transition-orchestrator.js";
 import type { MediaAssetEnricher } from "../media-asset-enricher.js";
 import type { MediaUrlResolver } from "../media-url-resolver.js";
+import { PageCoverService } from "../page-cover/page-cover.service.js";
 import type { QrCodeAnalyticsService } from "../qr-code-analytics.service.js";
 import type { QrCodeService } from "../qr-code.service.js";
 import { SaleCoverService } from "../sale-cover/sale-cover.service.js";
@@ -57,6 +60,8 @@ export type CreateAdminCatalogServicesInput = {
   saleCoverRepository: ISaleCoverRepository;
   /** Staff choices for the home page that belong to no sale. */
   bidHomeSettings: IBidHomeSettings;
+  pageCoverRepository: IPageCoverRepository;
+  domainEventSink: IDomainEventSink;
   coverAnalysisReader: ICoverAnalysisReader;
 };
 
@@ -82,6 +87,11 @@ export function createAdminCatalogServices(
       homeSettings: input.bidHomeSettings,
       media: input.mediaAssetEnricher,
       analyses: input.coverAnalysisReader,
+    }),
+    pageCovers: new PageCoverService({
+      covers: input.pageCoverRepository,
+      media: input.mediaAssetEnricher,
+      events: input.domainEventSink,
     }),
     saleRegistrations: new AdminSaleRegistrationsApplicationService(input.saleRegistrationService),
     lotFulfilment: new AdminLotFulfilmentApplicationService(

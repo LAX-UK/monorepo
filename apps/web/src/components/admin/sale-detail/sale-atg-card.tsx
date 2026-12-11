@@ -9,6 +9,7 @@ import {
   StaffButton,
   type StaffLinkComponent,
   StaffStatusBadge,
+  TextLink,
 } from "@auction/staff-ui";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
@@ -20,12 +21,9 @@ function RowValue({ row, canManageAtg }: { row: SaleAtgCardRow; canManageAtg: bo
   // The ATG tab is for staff who manage ATG; for everyone else the same words are plain text.
   if (!row.href || !canManageAtg) return text;
   return (
-    <NextLink
-      href={row.href}
-      className="staff-focus rounded-staff-xs underline underline-offset-2 hover:no-underline"
-    >
+    <TextLink href={row.href} Link={NextLink}>
       {text}
-    </NextLink>
+    </TextLink>
   );
 }
 

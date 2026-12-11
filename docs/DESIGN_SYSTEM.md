@@ -96,7 +96,7 @@ Counts are files importing the primitive (excluding tests). Rows from the origin
 
 | Primitive | Shared package | Shop usage | Bid usage | Art usage | Notes / local duplicates |
 |-----------|----------------|------------|-----------|-----------|--------------------------|
-| Button | `@auction/ui/components/button` | 10 (account, auth entry) | 447 | 9 (incl. `underline` / `inline` variants for text links) | Shop storefront chrome still uses ~15 files of BEM-styled raw controls; Shop is not yet covered by the guardrails script |
+| Button | `@auction/ui/components/button` | 10 (account, auth entry) | 447 | 9 | Shop storefront chrome still uses ~15 files of BEM-styled raw controls; Shop is not yet covered by the guardrails script |
 | Input / Label | `@auction/ui` | — | 54 / 41 | 4 / 4 (filters, search, enquiry) | Shop forms use BEM inputs |
 | Textarea | `@auction/ui` | — | 39 | 1 (enquiry) | |
 | Select | `@auction/ui` | — | 27 | 1 (catalogue sort) | |

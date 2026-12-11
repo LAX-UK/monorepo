@@ -81,6 +81,7 @@ import { createOrganisationSellingRoutes } from "./routes/organisation-selling.j
 import { createOrganisationTeamRoutes } from "./routes/organisation-team.js";
 import { createOrganisationWorkspaceRoutes } from "./routes/organisation-workspace.js";
 import { createOrganizationRoutes } from "./routes/organizations.js";
+import { createPageCoverRoutes } from "./routes/page-covers.js";
 import { createPaymentRoutes } from "./routes/payments.js";
 import { createLegalEntityPayoutStatementRoutes } from "./routes/payout-statements.js";
 import { createAdminPayoutRoutes, createPayoutRoutes } from "./routes/payouts.js";
@@ -300,6 +301,7 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
     .route("/sales", createSaleRoutes(container, authenticator, requireAccountOnboarding))
     .route("/press", createPressRoutes(container, authenticator))
     .route("/home", createHomeRoutes({ cover: container.admin.saleCover }))
+    .route("/page-covers", createPageCoverRoutes({ covers: container.admin.pageCovers }))
     .route("/", createSaleroomDisplayRoutes(container))
     .route("/sales", createSaleDocumentRoutes(container, authenticator))
     .route("/bids", createBidRoutes(container, authenticator, requireAccountOnboarding))

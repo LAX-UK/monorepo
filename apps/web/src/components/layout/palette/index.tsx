@@ -7,27 +7,12 @@ import {
 } from "@/components/layout/command-palette-events";
 import { PaletteResults } from "@/components/layout/palette/palette-results";
 import { PaletteSearch } from "@/components/layout/palette/palette-search";
-import {
-  buildStaticPaletteSections,
-  defaultPaletteNavCounts,
-} from "@/components/layout/palette/palette-static-sections";
+import { buildStaticPaletteSections } from "@/components/layout/palette/palette-static-sections";
 import { buildVisiblePaletteSections } from "@/components/layout/palette/palette-visible-sections";
-import { artistsPaletteSource } from "@/components/layout/palette/sources/artists-source";
-import { clientsPaletteSource } from "@/components/layout/palette/sources/clients-source";
-import { conditionReportsPaletteSource } from "@/components/layout/palette/sources/condition-reports-source";
-import { invitationsPaletteSource } from "@/components/layout/palette/sources/invitations-source";
-import { lotFulfilmentPaletteSource } from "@/components/layout/palette/sources/lot-fulfilment-source";
-import { lotsPaletteSource } from "@/components/layout/palette/sources/lots-source";
-import { paymentsPaletteSource } from "@/components/layout/palette/sources/payments-source";
-import { payoutsPaletteSource } from "@/components/layout/palette/sources/payouts-source";
-import { salesPaletteSource } from "@/components/layout/palette/sources/sales-source";
-import { submissionsPaletteSource } from "@/components/layout/palette/sources/submissions-source";
-import type { PaletteItem } from "@/components/layout/palette/types";
+import type { PaletteItem, PaletteSource } from "@/components/layout/palette/types";
 import { useDebouncedPaletteSearch } from "@/components/layout/palette/use-debounced-palette-search";
 import type { SessionUser } from "@/lib/data/contracts";
-import type { AdminNavCounts } from "@/lib/data/http/admin-nav-counts.types";
 import { useNavActivity } from "@/lib/marketing/nav-activity-context";
-import type { ShellRole } from "@/lib/shell/contracts";
 import { Command, CommandDialog } from "@auction/ui/components/command";
 import { cn } from "@auction/ui/lib/utils";
 import { useRouter } from "next/navigation";
@@ -36,69 +21,25 @@ import { pushPaletteRecent } from "./palette-cookie-client";
 
 export type { PaletteItem, PaletteSection } from "@/components/layout/palette/types";
 
-const ADMIN_ASYNC_SOURCES = [
-  lotsPaletteSource,
-  salesPaletteSource,
-  clientsPaletteSource,
-  paymentsPaletteSource,
-  artistsPaletteSource,
-  invitationsPaletteSource,
-  submissionsPaletteSource,
-  conditionReportsPaletteSource,
-  lotFulfilmentPaletteSource,
-  payoutsPaletteSource,
-] as const;
-
-const EMPTY_ASYNC_SOURCES: readonly (typeof ADMIN_ASYNC_SOURCES)[number][] = [];
+const NO_ASYNC_SOURCES: readonly PaletteSource[] = [];
 
 type Props = {
-  variant: "marketing" | "dashboard" | "admin";
+  variant: "marketing" | "dashboard";
   sessionUser?: SessionUser | null;
-  shellRole?: ShellRole;
-  pendingSubmissionCount?: number;
-  pendingArtistCount?: number;
-  navCounts?: AdminNavCounts;
 };
 
-export function CommandPalette({
-  variant,
-  sessionUser = null,
-  shellRole = "platform",
-  pendingSubmissionCount = 0,
-  pendingArtistCount = 0,
-  navCounts = defaultPaletteNavCounts(),
-}: Props) {
+export function CommandPalette({ variant, sessionUser = null }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
-  const asyncSources = variant === "admin" ? ADMIN_ASYNC_SOURCES : EMPTY_ASYNC_SOURCES;
-  const { sections: asyncSections, loading } = useDebouncedPaletteSearch(asyncSources, query);
+  const { sections: asyncSections, loading } = useDebouncedPaletteSearch(NO_ASYNC_SOURCES, query);
 
   const navActivity = useNavActivity();
 
   const staticSections = useMemo(
-    () =>
-      buildStaticPaletteSections({
-        variant,
-        query,
-        sessionUser,
-        shellRole,
-        pendingSubmissionCount,
-        pendingArtistCount,
-        navCounts,
-        navActivity,
-      }),
-    [
-      variant,
-      query,
-      sessionUser,
-      shellRole,
-      pendingSubmissionCount,
-      pendingArtistCount,
-      navCounts,
-      navActivity,
-    ],
+    () => buildStaticPaletteSections({ variant, query, sessionUser, navActivity }),
+    [variant, query, sessionUser, navActivity],
   );
 
   const visibleSections = useMemo(
@@ -111,7 +52,7 @@ export function CommandPalette({
   const navigateTo = useCallback(
     (item: PaletteItem) => {
       pushPaletteRecent({
-        kind: inferPaletteKind(item.href),
+        kind: "route",
         id: item.id,
         href: item.href,
         label: item.label,
@@ -136,16 +77,13 @@ export function CommandPalette({
     if (!open) setQuery("");
   }, [open]);
 
-  const dialogWidth = variant === "admin" ? "max-w-xl" : "max-w-lg";
-  const listHeight = variant === "admin" ? "max-h-[min(60vh,28rem)]" : "max-h-[min(50vh,24rem)]";
-
   return (
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
       title="Search Bid"
       description="Search pages and records"
-      className={cn(dialogWidth)}
+      className={cn("max-w-lg")}
     >
       <Command shouldFilter={false} className="rounded-xl">
         <PaletteSearch value={query} onValueChange={setQuery} variant={variant} />
@@ -153,22 +91,10 @@ export function CommandPalette({
           sections={visibleSections}
           query={query}
           loading={loading}
-          listClassName={listHeight}
+          listClassName="max-h-[min(50vh,24rem)]"
           onNavigate={navigateTo}
         />
       </Command>
     </CommandDialog>
   );
-}
-
-function inferPaletteKind(
-  href: string,
-): import("@/components/layout/palette/recents-store").PaletteEntityKind {
-  if (href.includes("/admin/lots/")) return "lot";
-  if (href.includes("/admin/sales/")) return "sale";
-  if (href.includes("/admin/clients/")) return "client";
-  if (href.includes("/admin/artists/")) return "artist";
-  if (href.includes("/admin/payments")) return "payment";
-  if (href.includes("/admin/invitations/")) return "invitation";
-  return "route";
 }

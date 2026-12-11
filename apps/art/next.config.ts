@@ -18,7 +18,16 @@ const imageRemoteHosts = [
   ]),
 ];
 
+/**
+ * Test-fixture routes are files named `page.fixture.tsx` / `route.fixture.ts`. They are routes only
+ * when `LAX_FIXTURE_ROUTES=1` (the e2e and screenshot jobs set it), so a normal build ships none of
+ * their code and the route JavaScript budgets measure what visitors download.
+ */
+const pageExtensions = ["tsx", "ts", "jsx", "js"];
+if (process.env.LAX_FIXTURE_ROUTES === "1") pageExtensions.push("fixture.tsx", "fixture.ts");
+
 const nextConfig: NextConfig = {
+  pageExtensions,
   output: "standalone",
   outputFileTracingRoot: workspaceRoot,
   poweredByHeader: false,

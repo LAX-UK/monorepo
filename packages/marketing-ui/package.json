@@ -16,6 +16,7 @@
     "./marketing-ui.css": "./src/marketing-ui.css",
     "./marketing-bottom-bar.css": "./src/bottom-bar/marketing-bottom-bar.css",
     "./marketing-header.css": "./src/marketing-header.css",
+    "./artwork-viewer.css": "./src/artwork-viewer/artwork-viewer.css",
     "./marketing-sentence-case.css": "./src/marketing-sentence-case.css",
     "./account/index": {
       "types": "./dist/account/index.d.ts",
@@ -28,6 +29,10 @@
     "./alerts/alert-link-page": {
       "types": "./dist/alerts/alert-link-page.d.ts",
       "default": "./dist/alerts/alert-link-page.js"
+    },
+    "./artwork-viewer": {
+      "types": "./dist/artwork-viewer/index.d.ts",
+      "default": "./dist/artwork-viewer/index.js"
     },
     "./bottom-bar/bottom-slot": {
       "types": "./dist/bottom-bar/bottom-slot.d.ts",

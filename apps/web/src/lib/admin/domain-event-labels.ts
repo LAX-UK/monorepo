@@ -162,6 +162,9 @@ const LABELS: Record<string, string> = {
 
   "invoice.raised": "Invoice raised",
 
+  "page_cover.set": "Page picture set",
+  "page_cover.cleared": "Page picture removed",
+
   "payment.created": "Payment created",
   "payment.authorized": "Payment authorised",
   "payment.captured": "Payment captured",

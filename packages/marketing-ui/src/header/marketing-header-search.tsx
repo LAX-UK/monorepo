@@ -4,6 +4,7 @@ import { FOCUS_RING, MARKETING_PAGE_GUTTER_X } from "@auction/branding";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
 import { Input } from "@auction/ui/components/input";
+import { Button as LinkButton } from "@auction/ui/lax/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -771,9 +772,9 @@ export function MarketingHeaderSearch({
                         <h2 id={recentTitleId} className={SECTION_TITLE}>
                           Recent searches
                         </h2>
-                        <Button type="button" variant="underline" onClick={clearRecent}>
+                        <LinkButton type="button" variant="link" onClick={clearRecent}>
                           Clear all
-                        </Button>
+                        </LinkButton>
                       </div>
                       <ul className="flex flex-col">
                         {visibleRecent.map((item) => (

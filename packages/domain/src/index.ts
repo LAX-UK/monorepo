@@ -1908,3 +1908,28 @@ export {
   type SalePastPlannedEndFacts,
   type SalePastPlannedEndPayload,
 } from "./sale-past-planned-end.js";
+export {
+  PAGE_COVER_FALLBACK,
+  PAGE_COVER_FALLBACKS,
+  PAGE_COVER_PHOTO_MIN_WIDTH,
+  isCreditableCoverLot,
+  pageCoverPictureIssue,
+  resolvePageCover,
+  type CoverCredit,
+  type CoverCreditLot,
+  type CoverFormatters,
+  type CoverImage,
+  type CoverPage,
+  type CoverSoldLot,
+  type PageCoverFallback,
+  type PageCoverPictureIssue,
+  type ResolvePageCoverInput,
+  type ResolvedPageCover,
+} from "./page-cover.js";
+export {
+  PAGE_TITLE_FIT,
+  pageTitleFit,
+  titleLineCount,
+  type PageTitleFit,
+  type PageTitleSize,
+} from "./page-title-fit.js";

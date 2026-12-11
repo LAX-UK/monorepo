@@ -123,11 +123,6 @@ const buttonVariants = cva(
           "h-auto min-h-0 rounded-none bg-transparent p-0 font-label text-xs font-semibold text-primary shadow-none hover:underline focus-visible:ring-ring",
           TEXT_STATES,
         ),
-        /** Underlined label-caps text action with a 44px tap target (card “Enquire”, inline actions). */
-        underline: cn(
-          "rounded-none bg-transparent font-label text-xs font-semibold text-on-surface underline decoration-1 underline-offset-4 shadow-none hover:decoration-2",
-          TEXT_STATES,
-        ),
         /** The same primary action under its earlier marketing name. */
         cta: PRIMARY_BUTTON,
         /** “Join live” style — border + label caps */
@@ -172,7 +167,6 @@ function resolveSize(variant: ButtonProps["variant"], size: ButtonProps["size"])
     variant === "chevron"
   )
     return "link";
-  if (variant === "underline") return "inline";
   return size;
 }
 
