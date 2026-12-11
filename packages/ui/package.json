@@ -539,6 +539,10 @@
       "types": "./dist/lax/error-summary.d.ts",
       "default": "./dist/lax/error-summary.js"
     },
+    "./lax/form-errors-rule": {
+      "types": "./dist/lax/form-errors-rule.d.ts",
+      "default": "./dist/lax/form-errors-rule.js"
+    },
     "./lax/use-form-errors": {
       "types": "./dist/lax/use-form-errors.d.ts",
       "default": "./dist/lax/use-form-errors.js"

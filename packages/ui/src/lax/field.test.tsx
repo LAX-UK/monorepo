@@ -28,7 +28,7 @@ describe("Field", () => {
     expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
     const css = readFileSync("src/lax/form-errors.css", "utf8");
     expect(css).toMatch(
-      /\.lax-field:has\([^)]*aria-invalid="true"[^)]*\)::before \{[^}]*var\(--lax-danger\)/,
+      /\.lax-field:has\([^)]*aria-invalid="true"[^)]*\) \{[^}]*border-left: 3px solid var\(--lax-danger\)/,
     );
   });
 

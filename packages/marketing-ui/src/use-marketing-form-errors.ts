@@ -1,13 +1,13 @@
 "use client";
 
-import { useFormErrors } from "@auction/ui/lax/use-form-errors";
+import { formShowsSummary } from "@auction/ui/lax/form-errors-rule";
 import { useCallback, useEffect, useState } from "react";
 import type { MarketingFormError } from "./marketing-form-error-summary.js";
 
 type FieldMessages<Name extends string> = Partial<Record<Name, string>>;
 
 /**
- * The error state of a consumer form, and the one rule for showing it (`useFormErrors` in
+ * The error state of a consumer form, and the one rule for showing it (`formShowsSummary` in
  * `@auction/ui/lax` holds the rule):
  * - A form with one field shows its message under the field only. After a failed submit focus
  *   goes to the field, and the message is announced once: by the field's description when focus
@@ -22,7 +22,7 @@ export function useMarketingFormErrors<Name extends string>(
   fieldIds: Readonly<Record<Name, string>>,
 ) {
   const entries = Object.entries(fieldIds) as [Name, string][];
-  const { showSummary } = useFormErrors({ fieldCount: entries.length });
+  const showSummary = formShowsSummary(entries.length);
   const single = !showSummary;
   const onlyId = entries[0]?.[1];
   const [messages, setMessages] = useState<FieldMessages<Name>>({});
