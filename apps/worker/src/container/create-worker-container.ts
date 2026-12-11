@@ -241,7 +241,9 @@ export function createWorkerContainer(): WorkerContainer {
       "ClamAV is not configured: Source-of-Funds document uploads will NOT be malware-scanned",
     );
   }
-  const imageProcessor = new SharpImageProcessor();
+  const imageProcessor = new SharpImageProcessor((err) =>
+    log.warn({ err }, "picture main colour could not be read; stored without it"),
+  );
   const publicUploadBase =
     env.STORAGE_DRIVER === "s3" && env.S3_BUCKET && env.S3_REGION
       ? (env.S3_PUBLIC_BASE_URL ?? `https://${env.S3_BUCKET}.s3.${env.S3_REGION}.amazonaws.com`)

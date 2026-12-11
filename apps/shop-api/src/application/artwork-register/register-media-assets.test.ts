@@ -17,7 +17,7 @@ function setup(keys: string[], files: Record<string, Buffer | null>) {
   const probe = {
     analyze: vi.fn(async () => ({ width: 800, height: 600 })),
     makeLqip: vi.fn(async () => "data:image/webp;base64,AAAA"),
-    dominantHex: vi.fn(async () => "#a1b2c3"),
+    dominantHex: vi.fn(async (): Promise<string | null> => "#a1b2c3"),
   };
   const onSkipped = vi.fn();
   return { store, storage, probe, onSkipped };
@@ -63,7 +63,7 @@ describe("registerMissingMediaAssets", () => {
 
   it("registers a picture whose main colour cannot be read, without a colour", async () => {
     const t = setup(["a.jpg"], { "a.jpg": Buffer.from("x") });
-    t.probe.dominantHex.mockResolvedValueOnce(null as unknown as string);
+    t.probe.dominantHex.mockResolvedValueOnce(null);
     expect(await registerMissingMediaAssets(t)).toBe(1);
     expect(t.store.insertActive).toHaveBeenCalledWith(
       expect.objectContaining({ key: "a.jpg", dominantHex: null }),

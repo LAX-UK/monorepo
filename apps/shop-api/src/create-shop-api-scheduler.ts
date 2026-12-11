@@ -160,7 +160,9 @@ export function buildShopApiSchedulerTasks(input: {
             registerMissingMediaAssets({
               store: createDrizzleRegisterMediaAssetStore(input.db),
               storage: mediaStorage.storage,
-              probe: createSharpImageProbe(),
+              probe: createSharpImageProbe((err) =>
+                input.log.warn({ err }, "picture main colour could not be read; stored without it"),
+              ),
               onSkipped: (key, reason) =>
                 input.log.warn({ key, reason }, "Zoho picture not registered yet"),
             })
