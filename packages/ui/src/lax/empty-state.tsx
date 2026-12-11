@@ -1,6 +1,53 @@
 import type * as React from "react";
 import { LaxIllustration, type LaxIllustrationName } from "../components/ui/lax-illustration.js";
 import { cn } from "../lib/utils.js";
+import { ButtonLink } from "./button-link.js";
+import { Button } from "./button.js";
+
+/**
+ * The one action of an empty state, as a link (`href`) or a button (`onClick`). The kit draws it,
+ * so its emphasis follows `context` and cannot be chosen per call.
+ */
+export type EmptyStateAction = { label: string; icon?: React.ReactNode } & (
+  | { href: string; Link?: React.ElementType; onClick?: never }
+  | { onClick: () => void; href?: never; Link?: never }
+);
+
+/**
+ * `page`: the empty state is the page (a basket, orders, "No open bids"), so its action is the
+ * page's primary one. `section`: the page already has a primary action in its header, so this one
+ * is secondary.
+ */
+export type EmptyStateContext = "page" | "section";
+
+const ACTION_EMPHASIS = { page: "primary", section: "secondary" } as const;
+
+function ActionButton({
+  action,
+  context,
+}: {
+  action: EmptyStateAction;
+  context: EmptyStateContext;
+}) {
+  const variant = ACTION_EMPHASIS[context];
+  if (action.href !== undefined) {
+    return (
+      <ButtonLink
+        href={action.href}
+        variant={variant}
+        icon={action.icon}
+        {...(action.Link ? { Link: action.Link } : {})}
+      >
+        {action.label}
+      </ButtonLink>
+    );
+  }
+  return (
+    <Button variant={variant} icon={action.icon} onClick={action.onClick}>
+      {action.label}
+    </Button>
+  );
+}
 
 export type EmptyStateProps = {
   /**
@@ -17,7 +64,17 @@ export type EmptyStateProps = {
    * title already says it all ("No documents are listed for this work yet").
    */
   description?: React.ReactNode;
-  /** One action when the person has one: the primary first, then at most one more. */
+  /**
+   * The state's one action. The kit draws it: primary when the state is the page, secondary when
+   * the page already has a primary action (`context`). Use this for every state with one action.
+   */
+  action?: EmptyStateAction;
+  /** Where the state sits, which sets the emphasis of `action`. Page by default. */
+  context?: EmptyStateContext;
+  /**
+   * Your own buttons, for the states that need more than one action or a control the kit does not
+   * draw (the primary first, then at most one more). Shown after `action`.
+   */
   actions?: React.ReactNode;
   /** A control that belongs to the state itself, such as a search field, between the sentence and the actions. */
   control?: React.ReactNode;
@@ -61,6 +118,8 @@ export function EmptyState({
   illustration,
   title,
   description,
+  action,
+  context = "page",
   actions,
   control,
   whileYouWait,
@@ -137,7 +196,7 @@ export function EmptyState({
             </p>
           ) : null}
           {control ? <div className="mt-6 max-w-md">{control}</div> : null}
-          {actions ? (
+          {action || actions ? (
             <div
               className={cn(
                 // Actions share a narrow row but never shrink below their label (the 44px touch minimum would
@@ -146,6 +205,7 @@ export function EmptyState({
                 compact ? "mt-4" : control ? "mt-4" : "mt-6",
               )}
             >
+              {action ? <ActionButton action={action} context={context} /> : null}
               {actions}
             </div>
           ) : null}
