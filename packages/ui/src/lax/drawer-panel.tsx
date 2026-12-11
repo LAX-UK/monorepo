@@ -71,8 +71,8 @@ export function DrawerPanel({
       widthClassName={WIDTH[size]}
       className="gap-0 overflow-hidden bg-lax-surface p-0"
       header={
-        <header className="flex shrink-0 items-start gap-3 border-b border-lax-line px-5 py-4">
-          <div className="min-w-0 flex-1">
+        <header className="flex shrink-0 flex-wrap items-start gap-x-3 gap-y-2 border-b border-lax-line px-5 py-4">
+          <div className="order-1 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <DrawerTitle
                 ref={titleRef}
@@ -89,8 +89,14 @@ export function DrawerPanel({
               <DrawerDescription className="sr-only">Details</DrawerDescription>
             )}
           </div>
-          <div className="-mt-1 -mr-2 flex shrink-0 items-center gap-1">
-            {actions}
+          {/* On a phone the actions take their own row under the title, so the title keeps the
+              width; from 640px they sit beside Close. */}
+          {actions ? (
+            <div className="order-3 -ml-2 flex basis-full items-center gap-1 sm:order-2 sm:-mt-1 sm:ml-0 sm:basis-auto">
+              {actions}
+            </div>
+          ) : null}
+          <div className="order-2 -mt-1 -mr-2 flex shrink-0 items-center sm:order-3">
             <DialogPrimitive.Close asChild>
               <Button variant="ghost" size="icon-sm" aria-label={closeLabel}>
                 <X aria-hidden />

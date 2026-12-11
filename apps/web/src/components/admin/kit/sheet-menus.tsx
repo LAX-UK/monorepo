@@ -11,7 +11,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@auction/ui/lax/menu";
-import { ChevronDown, Eye, Mail, UserMinus, Users } from "lucide-react";
+import { ChevronDown, Eye, Mail, Monitor, Moon, Sun, UserMinus, Users } from "lucide-react";
 import { useState } from "react";
 import { SheetSection } from "./sheet-frame";
 
@@ -87,9 +87,18 @@ function OpenThemeMenu() {
         >
           <MenuLabel>Theme</MenuLabel>
           <MenuRadioGroup aria-label="Theme" value={theme} onValueChange={setTheme}>
-            <MenuRadioItem value="light">Light</MenuRadioItem>
-            <MenuRadioItem value="dark">Dark</MenuRadioItem>
-            <MenuRadioItem value="system">Match my device</MenuRadioItem>
+            <MenuRadioItem value="light">
+              <Sun aria-hidden />
+              Light
+            </MenuRadioItem>
+            <MenuRadioItem value="dark">
+              <Moon aria-hidden />
+              Dark
+            </MenuRadioItem>
+            <MenuRadioItem value="system">
+              <Monitor aria-hidden />
+              Match my device
+            </MenuRadioItem>
           </MenuRadioGroup>
         </MenuContent>
       </Menu>
@@ -102,7 +111,7 @@ export function SheetMenuChoices() {
     <SheetSection
       id="menu-choices"
       title="Menu choices"
-      description="Choose one inside a menu: the chosen item shows a dot in the 32px start inset, at both densities. Arrow keys move through the items, Enter or Space chooses and closes."
+      description="Choose one inside a menu: the chosen item shows a dot in the 32px start inset, at both densities, with or without an icon. Arrow keys move through the items, Enter or Space chooses and closes."
     >
       {() => <OpenThemeMenu />}
     </SheetSection>
