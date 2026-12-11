@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import base from "./playwright.config";
 
-const keep = new Set(["setup-staff", "setup-client"]);
+const keep = new Set(["setup-staff", "setup-client", "sign-out"]);
 export default defineConfig({
   ...base,
   retries: 0,
@@ -11,7 +11,7 @@ export default defineConfig({
     {
       name: "shots",
       testMatch: /zz-radius-shots\.spec\.ts/,
-      dependencies: [...keep],
+      dependencies: ["setup-staff", "setup-client"],
       use: { browserName: "chromium", deviceScaleFactor: 1 },
     },
   ],
