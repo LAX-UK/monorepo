@@ -2185,12 +2185,17 @@ export const shopMediaAsset = pgTable(
     width: integer("width"),
     height: integer("height"),
     blurDataUrl: text("blur_data_url"),
+    /** The picture's main colour as lowercase `#rrggbb`; empty until the picture has been read. */
+    dominantHex: text("dominant_hex"),
     alt: text("alt"),
     createdBySubjectId: text("created_by_subject_id"),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index("shop_media_asset_status_kind_idx").on(table.status, table.kind)],
+  (table) => [
+    index("shop_media_asset_status_kind_idx").on(table.status, table.kind),
+    check("shop_media_asset_dominant_hex_check", sql`${table.dominantHex} ~ '^#[0-9a-f]{6}$'`),
+  ],
 );
 
 /** A table view a LAX Admin staff member saved for a list. Owned by the person, never shared. */
