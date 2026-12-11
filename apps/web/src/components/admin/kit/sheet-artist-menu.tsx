@@ -15,8 +15,28 @@ function pictureSrc(background: string, shape: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
+/** As real callers draw it: no alt (the card's link names it) and the name for the placeholder. */
 function picture(name: string, background: string, shape: string): ReactNode {
-  return <MediaImage src={pictureSrc(background, shape)} alt={name} sizes="152px" />;
+  return (
+    <MediaImage src={pictureSrc(background, shape)} alt="" placeholderTitle={name} sizes="152px" />
+  );
+}
+
+/**
+ * A picture that never arrives, so the tile holds the loading shimmer still. The address is a
+ * reserved documentation one (RFC 5737) that nothing answers; the resolver rewrites it past the
+ * image service, which would refuse an unknown host.
+ */
+function loadingPicture(name: string): ReactNode {
+  return (
+    <MediaImage
+      src="never-arrives"
+      alt=""
+      placeholderTitle={name}
+      sizes="152px"
+      resolveSrc={() => "http://192.0.2.1/never-arrives.webp"}
+    />
+  );
 }
 
 const PORTRAIT_TILE: MarketingMegaMenuArtistTile = {
@@ -104,7 +124,7 @@ export function SheetArtistMenu() {
           <Panel label="Row of two">
             <Row tiles={[PORTRAIT_TILE, PLACEHOLDER_TILE]} />
           </Panel>
-          <Panel label="Single tiles: portrait, work on the mat, placeholder">
+          <Panel label="Single tiles: portrait, work on the mat, placeholder, picture still loading">
             <div className="flex flex-wrap gap-6">
               <MarketingArtistCard
                 density="menu"
@@ -125,6 +145,13 @@ export function SheetArtistMenu() {
                 href="#placeholder"
                 name="Oskar Vance"
                 facts="Danish, 1902–1979"
+              />
+              <MarketingArtistCard
+                density="menu"
+                href="#loading"
+                name="Ines Calder"
+                facts="British, b. 1971"
+                portrait={loadingPicture("Ines Calder")}
               />
             </div>
           </Panel>

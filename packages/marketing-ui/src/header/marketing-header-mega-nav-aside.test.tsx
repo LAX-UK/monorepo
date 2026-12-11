@@ -131,6 +131,36 @@ describe("MarketingHeaderMegaNav aside", () => {
     expect(last).toHaveFocus();
   });
 
+  it("moves focus to the first link when Down is pressed on a trigger that is already open", () => {
+    const { trigger, shelf } = openArtists();
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    expect(shelf.getByRole("link", { name: "Browse all artists" })).toHaveFocus();
+  });
+
+  it("leaves focus on the trigger when Down is pressed over a panel with no links", () => {
+    render(
+      <MarketingHeaderMegaNav
+        sections={[{ id: "empty", label: "Empty", items: [] }]}
+        isSectionActive={() => false}
+        resetKey="/"
+        logo={null}
+        trailing={null}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Empty" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    expect(trigger).toHaveFocus();
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    // Re-opening with the mouse must not jump into the panel: no stale "focus the first link".
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(trigger).toHaveFocus();
+  });
+
   it("closes on Escape and returns focus to the trigger from a tile", () => {
     const { trigger, shelf } = openArtists();
     shelf.getByRole("link", { name: "Artist one" }).focus();

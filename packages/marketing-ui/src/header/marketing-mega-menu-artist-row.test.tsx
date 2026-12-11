@@ -51,7 +51,7 @@ describe("MarketingMegaMenuArtistRow", () => {
     const items = renderRow(8);
     expect(items).toHaveLength(6);
     for (const item of items.slice(0, 4)) expect(item).not.toHaveClass("hidden");
-    expect(items[4]).toHaveClass("hidden", "min-[1280px]:block");
+    expect(items[4]).toHaveClass("hidden", "xl:block");
     expect(items[5]).toHaveClass("hidden", "min-[1440px]:block");
   });
 
@@ -62,5 +62,42 @@ describe("MarketingMegaMenuArtistRow", () => {
     const list = screen.getByRole("list");
     expect(list).toHaveClass("flex");
     expect(list).not.toHaveClass("justify-between", "justify-center");
+  });
+
+  it("draws nothing when there are no tiles", () => {
+    const { container } = render(
+      <MarketingMegaMenuArtistRow
+        heading="Featured artists"
+        viewAllHref="/artists/featured"
+        viewAllLabel="View all featured"
+        tiles={[]}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("gives each row its own heading id, and lets a passed id win", () => {
+    const row = (heading: string, headingId?: string) => (
+      <MarketingMegaMenuArtistRow
+        heading={heading}
+        viewAllHref="/artists/featured"
+        viewAllLabel="View all"
+        tiles={tiles(1)}
+        {...(headingId ? { headingId } : {})}
+      />
+    );
+    render(
+      <div>
+        {row("Row 0")}
+        {row("Row 1")}
+        {row("Row 2", "custom-id")}
+      </div>,
+    );
+    const ids = screen.getAllByRole("heading").map((heading) => heading.id);
+    expect(new Set(ids).size).toBe(3);
+    expect(ids[2]).toBe("custom-id");
+    for (const name of ["Row 0", "Row 1", "Row 2"]) {
+      expect(screen.getByRole("list", { name })).toBeInTheDocument();
+    }
   });
 });

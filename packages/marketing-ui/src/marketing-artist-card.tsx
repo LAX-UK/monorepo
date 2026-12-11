@@ -9,7 +9,10 @@ import { MarketingCardReveal } from "./motion/index.js";
 export type MarketingArtistCardProps = {
   href: string;
   name: string;
-  /** h2 on the directory, h3 or h4 inside titled sections. */
+  /**
+   * h2 on the directory, h3 or h4 inside titled sections. Ignored at `density="menu"`, where the
+   * name is plain link text.
+   */
   nameAs?: "h2" | "h3" | "h4";
   /** Portrait filling the frame (absolutely positioned, `object-cover`). Initials show without one. */
   portrait?: ReactNode;

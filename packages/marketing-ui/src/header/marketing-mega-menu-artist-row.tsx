@@ -1,7 +1,7 @@
 import { FOCUS_RING } from "@auction/branding";
 import { cn } from "@auction/ui";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { MarketingArtistCard } from "../marketing-artist-card.js";
 
 /** The most tiles the row draws; CSS hides the ones that do not fit the width. */
@@ -17,7 +17,7 @@ const TILE_VISIBILITY_CLASSES = [
   "",
   "",
   "",
-  "hidden min-[1280px]:block",
+  "hidden xl:block",
   "hidden min-[1440px]:block",
 ] as const;
 
@@ -39,26 +39,30 @@ export type MarketingMegaMenuArtistRowProps = {
   viewAllHref: string;
   viewAllLabel: string;
   tiles: readonly MarketingMegaMenuArtistTile[];
-  /** Ties the list to its heading; give each row on a page its own. */
+  /** Ties the list to its heading. Generated when left out, so rows on one page never share an id. */
   headingId?: string;
 };
 
 /**
  * The tile block of a header menu panel: a heading with a "view all" link beside it, then up to
  * six artist tiles. It has no client code, so a server component can draw it and hand it to the
- * header bar as the section's `aside`. Fewer tiles sit at the left at their normal size.
+ * header bar as the section's `aside`. Fewer tiles sit at the left at their normal size. With no
+ * tiles it draws nothing; leave the section's `aside` unset then, so the panel stays a plain list.
  */
 export function MarketingMegaMenuArtistRow({
   heading,
   viewAllHref,
   viewAllLabel,
   tiles,
-  headingId = "mega-menu-artist-row-heading",
+  headingId,
 }: MarketingMegaMenuArtistRowProps) {
+  const generatedId = useId();
+  if (tiles.length === 0) return null;
+  const labelId = headingId ?? generatedId;
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="mega-menu-artist-row">
       <div className="flex items-baseline gap-6">
-        <h3 id={headingId} className="font-label text-xs font-semibold text-on-surface-variant">
+        <h3 id={labelId} className="font-label text-xs font-semibold text-on-surface-variant">
           {heading}
         </h3>
         <Link
@@ -72,7 +76,7 @@ export function MarketingMegaMenuArtistRow({
           {viewAllLabel}
         </Link>
       </div>
-      <ul aria-labelledby={headingId} className="flex gap-4 xl:gap-6">
+      <ul aria-labelledby={labelId} className="flex gap-4 xl:gap-6">
         {tiles.slice(0, MEGA_MENU_ARTIST_ROW_MAX_TILES).map((tile, index) => (
           <li key={tile.id} className={cn("shrink-0", TILE_VISIBILITY_CLASSES[index])}>
             <MarketingArtistCard
