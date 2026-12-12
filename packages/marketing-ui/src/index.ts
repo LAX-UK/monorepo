@@ -451,9 +451,8 @@ export {
 export {
   MarketingArtistCard,
   type MarketingArtistCardProps,
-  MarketingArtistInitials,
-  marketingArtistInitials,
 } from "./marketing-artist-card.js";
+export { MarketingArtistInitials, marketingArtistInitials } from "./marketing-artist-initials.js";
 export {
   MarketingArtistGrid,
   type MarketingArtistGridProps,
