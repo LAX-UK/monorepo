@@ -1,8 +1,8 @@
 import { AccountShell } from "@/components/account-shell";
-import { CARD, CARD_PADDING } from "@/components/account-ui";
+import { PayoutAccountLoading, SellingListLoading } from "@/components/loading/selling-loadings";
 import { PayoutAccountCard } from "@/components/selling/payout-account-card.client";
 import { SellingPageHeader, openSellingPage } from "@/components/selling/selling-page";
-import { SellingListSkeleton, SellingLoadError } from "@/components/selling/selling-parts";
+import { SellingLoadError } from "@/components/selling/selling-parts";
 import { SellingPayoutsList } from "@/components/selling/selling-payouts";
 import {
   loadPayoutAccountSection,
@@ -11,7 +11,6 @@ import {
 import { getLaxAccountContainer } from "@/server/container";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
 import type { SessionHandle } from "@/server/ports/portfolio-gateway";
-import { Skeleton } from "@auction/ui/components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -42,22 +41,6 @@ async function PayoutsSection({ handle }: { handle: SessionHandle }) {
   return <SellingPayoutsList list={loaded.view} />;
 }
 
-function PayoutAccountSkeleton() {
-  return (
-    <output
-      aria-label="Checking your payout setup"
-      className={`${CARD} ${CARD_PADDING} flex flex-col gap-4`}
-    >
-      <div className="flex items-center justify-between gap-4">
-        <Skeleton className="h-6 w-48" />
-        <Skeleton className="h-6 w-24 rounded-full" />
-      </div>
-      <Skeleton className="h-4 w-3/4" />
-      <Skeleton className="h-11 w-36 rounded-md" />
-    </output>
-  );
-}
-
 /** The bank account lax pays into, and every payout made or due. */
 export default async function SellingPayoutsPage() {
   const opened = await openSellingPage("payouts");
@@ -73,10 +56,10 @@ export default async function SellingPayoutsPage() {
         description="Where lax pays you for sales on lax shop and lax art, and every payout made or due."
         productHrefs={productHrefs}
       />
-      <Suspense fallback={<PayoutAccountSkeleton />}>
+      <Suspense fallback={<PayoutAccountLoading />}>
         <PayoutAccountSection handle={handle} />
       </Suspense>
-      <Suspense fallback={<SellingListSkeleton label="Loading your payouts" />}>
+      <Suspense fallback={<SellingListLoading label="Loading your payouts" />}>
         <PayoutsSection handle={handle} />
       </Suspense>
     </AccountShell>

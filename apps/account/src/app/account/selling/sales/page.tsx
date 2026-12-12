@@ -1,10 +1,7 @@
 import { AccountShell } from "@/components/account-shell";
+import { SellingStatsListLoading } from "@/components/loading/selling-loadings";
 import { SellingPageHeader, openSellingPage } from "@/components/selling/selling-page";
-import {
-  SellingListSkeleton,
-  SellingLoadError,
-  SellingStatsSkeleton,
-} from "@/components/selling/selling-parts";
+import { SellingLoadError } from "@/components/selling/selling-parts";
 import { SellingSales } from "@/components/selling/selling-sales";
 import { loadSalesSection } from "@/server/application/load-selling-sections";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
@@ -46,12 +43,7 @@ export default async function SellingSalesPage({
       />
       <Suspense
         key={period}
-        fallback={
-          <div className="flex flex-col gap-8">
-            <SellingStatsSkeleton label="Loading your sales" />
-            <SellingListSkeleton rows={4} label="Loading your sales" />
-          </div>
-        }
+        fallback={<SellingStatsListLoading label="Loading your sales" rows={4} />}
       >
         <SalesSection handle={opened.ready.handle} period={period} />
       </Suspense>

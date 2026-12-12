@@ -2,12 +2,7 @@ import { buildAccountFooterColumns } from "@/server/domain/account-footer.vm";
 import type { SupportLinksVm } from "@/server/domain/account-links";
 import type { AccountNavItemVm } from "@/server/domain/account-nav.vm";
 import type { BackToProductVm } from "@/server/domain/origin-product";
-import {
-  FOCUS_RING,
-  MARKETING_PAGE_GUTTER_X,
-  legalOperatorSentence,
-  siteCopyrightYear,
-} from "@auction/branding";
+import { FOCUS_RING, legalOperatorSentence, siteCopyrightYear } from "@auction/branding";
 import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import {
@@ -27,25 +22,9 @@ import { AccountNav } from "./account-nav.client";
 import { AccountThemeToggle } from "./account-theme-toggle.client";
 import type { AccountViewer } from "./account-viewer";
 import { BackToProductLink } from "./back-to-product-link";
+import { ACCOUNT_CONTAINER, PAGE_WIDTH, type PageWidth } from "./page-layout";
 
-/**
- * The page widths, defined once. `narrow` is the column for forms and settings (Personal details,
- * Security, Privacy, Help, email change, delete account); `wide` is for pages that lay out cards or
- * tables side by side (Home, Portfolio, Money). `centred` is the single column used when there is
- * no menu (the error page and a signed-out 404).
- */
-export const PAGE_WIDTH = {
-  narrow: "max-w-3xl",
-  wide: "max-w-5xl",
-  centred: "mx-auto max-w-2xl",
-} as const;
-export type PageWidth = "narrow" | "wide";
-
-/** Widest the header and page may grow on a large screen. */
-const CONTAINER_MAX = "max-w-[1440px]";
-/** The page gutters every lax product uses: 16px, then 24px from 768px and 40px from 1024px. */
-const GUTTER = MARKETING_PAGE_GUTTER_X;
-const CONTAINER = `mx-auto w-full ${CONTAINER_MAX} ${GUTTER}`;
+export { PAGE_WIDTH, type PageWidth };
 
 export type AccountFrameProps = {
   /** The signed-in person; null on pages a signed-out visitor can reach. */
@@ -81,7 +60,7 @@ export function AccountFrame({
   return (
     <div className="flex min-h-screen flex-col bg-page-bg">
       <header className="border-b border-border-hairline bg-surface">
-        <div className={`${CONTAINER} flex flex-col`}>
+        <div className={`${ACCOUNT_CONTAINER} flex flex-col`}>
           <LaxFamilyBar links={products} />
           <div className="flex h-16 items-center gap-4 lg:h-[72px]">
             <a href="/" className="flex min-h-11 shrink-0 items-center rounded-sm">
@@ -106,11 +85,11 @@ export function AccountFrame({
         </div>
       </header>
       {backToProduct ? (
-        <nav aria-label="Back to product" className={`${CONTAINER} pt-4`}>
+        <nav aria-label="Back to product" className={`${ACCOUNT_CONTAINER} pt-4`}>
           <BackToProductLink product={backToProduct} />
         </nav>
       ) : null}
-      <div className={`${CONTAINER} flex flex-1 gap-10 lg:gap-14`}>
+      <div className={`${ACCOUNT_CONTAINER} flex flex-1 gap-10 lg:gap-14`}>
         {showMenu ? (
           <aside className="hidden w-60 shrink-0 py-8 lg:block">
             <AccountNav items={nav} className="sticky top-8" />

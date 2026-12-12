@@ -1,7 +1,8 @@
 import { AccountShell } from "@/components/account-shell";
+import { SellingListLoading } from "@/components/loading/selling-loadings";
 import { ArtistArtworksList, ArtistSalesList } from "@/components/selling/selling-artworks";
 import { SellingPageHeader, openSellingPage } from "@/components/selling/selling-page";
-import { SellingListSkeleton, SellingLoadError } from "@/components/selling/selling-parts";
+import { SellingLoadError } from "@/components/selling/selling-parts";
 import { loadArtistSection } from "@/server/application/load-selling-sections";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
 import type { SessionHandle } from "@/server/ports/portfolio-gateway";
@@ -42,14 +43,7 @@ export default async function SellingArtworksPage() {
         title="Your artworks"
         description="Your works listed on lax, and every recorded sale of them, including resales."
       />
-      <Suspense
-        fallback={
-          <div className="flex flex-col gap-8">
-            <SellingListSkeleton label="Loading your artworks" />
-            <SellingListSkeleton rows={2} label="Loading sales of your work" />
-          </div>
-        }
-      >
+      <Suspense fallback={<SellingListLoading label="Loading your artworks" rows={5} />}>
         <ArtistSection handle={opened.ready.handle} />
       </Suspense>
     </AccountShell>
