@@ -4,11 +4,8 @@ import { OrderSummaryTotals } from "@/components/basket/basket-summary";
 import { CheckoutTermsNotice } from "@/components/checkout/checkout-terms-notice";
 import { ShopMediaImage } from "@/components/media/shop-media-image";
 import { CHECKOUT_BAR_COPY } from "@/content/checkout-copy";
-import {
-  basketLineTotalPence,
-  presentBasketLine,
-  presentBasketViewSummary,
-} from "@/lib/basket/basket-view.vm";
+import { basketLineTotalPence, presentBasketLine } from "@/lib/basket/basket-view.vm";
+import { presentBasketViewSummary } from "@/lib/checkout/checkout-basket-summary";
 import { MarketingStickyActionBar } from "@auction/marketing-ui";
 import type { BasketView, ShopFulfilmentOption } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";

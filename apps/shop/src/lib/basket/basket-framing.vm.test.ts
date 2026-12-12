@@ -3,18 +3,14 @@ import {
   basketCheckoutBlockReasons,
   canProceedToCheckout,
 } from "@/lib/basket-checkout-eligibility";
+import { presentBasketViewSummary } from "@/lib/checkout/checkout-basket-summary";
 import {
   presentDeliveryLine,
   shiftDeliveryTimes,
 } from "@/lib/presenters/delivery-estimate.presenter";
 import type { BasketLine, BasketView } from "@auction/shop-contracts";
 import { describe, expect, it } from "vitest";
-import {
-  basketLineTotalPence,
-  presentBasketLine,
-  presentBasketSummary,
-  presentBasketViewSummary,
-} from "./basket-view.vm";
+import { basketLineTotalPence, presentBasketLine, presentBasketSummary } from "./basket-view.vm";
 
 const OAK = "00000000-0000-4000-8000-0000000000a1";
 
