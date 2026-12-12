@@ -7,7 +7,7 @@ import {
   DropdownMenuSeparator,
 } from "@auction/ui/components/dropdown-menu";
 import { Fragment, type ReactNode, isValidElement, useRef } from "react";
-import { ACCOUNT_MENU_ROW, AccountMenuLinkRow } from "./account-menu-link-row.js";
+import { ACCOUNT_MENU_ROW, AccountMenuLinkRow } from "../marketing-account-menu.js";
 import {
   type AccountMenuEntry,
   type AccountMenuInput,

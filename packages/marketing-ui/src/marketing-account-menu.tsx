@@ -1,26 +1,28 @@
 "use client";
 
+import { LAX_PRODUCT_NAMES } from "@auction/branding";
 import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@auction/ui/components/dropdown-menu";
+import Link from "next/link";
 import { useRef } from "react";
-import {
-  ACCOUNT_MENU_PRODUCTS_LABEL,
-  ACCOUNT_MENU_SIGN_OUT_LABEL,
-  LAX_ACCOUNT_MENU_LABEL,
-} from "./account-menu/account-menu-labels.js";
-import {
-  ACCOUNT_MENU_ROW,
-  AccountMenuLinkRow,
-  type AccountMenuProductLink,
-  type AccountMenuRowLink,
-} from "./account-menu/account-menu-link-row.js";
 
-export type MarketingAccountMenuLink = AccountMenuRowLink;
+export type MarketingAccountMenuLink = {
+  href: string;
+  label: string;
+  /** Another site (a full URL): drawn as a plain anchor rather than a client-side link. */
+  external?: boolean;
+};
 
-export type MarketingAccountMenuProductLink = AccountMenuProductLink;
+export type MarketingAccountMenuProductLink = {
+  id: string;
+  href: string;
+  label: string;
+  /** The product the person is on; it is left out of the list. */
+  current?: boolean;
+};
 
 /**
  * The signed-in account menu every product shares: who is signed in, the product's own pages,
@@ -39,12 +41,45 @@ export type MarketingAccountMenu = {
   onNavigate?: () => void;
 };
 
-export { LAX_ACCOUNT_MENU_LABEL };
+/** The label of the link to LAX Account, the same in every product's menu. */
+export const LAX_ACCOUNT_MENU_LABEL = LAX_PRODUCT_NAMES.account;
+
+/** The heading over the other LAX products. */
+export const ACCOUNT_MENU_PRODUCTS_LABEL = "LAX products";
+
+export const ACCOUNT_MENU_SIGN_OUT_LABEL = "Sign out";
+
+export const ACCOUNT_MENU_ROW =
+  "min-h-11 cursor-pointer font-label text-sm font-medium text-on-surface";
 
 /**
- * The rows inside `MarketingAccountEntry`'s dropdown for a signed-in person. Link rows and the
- * labels are shared with `AccountMenuPanel` (the slot-aware model); this stays the lean path.
+ * One link row: the one place an account menu draws a link, internal or external. `AccountMenuPanel`
+ * draws its rows with this too, so the two menus cannot drift.
  */
+export function AccountMenuLinkRow({
+  link,
+  onNavigate,
+}: {
+  link: MarketingAccountMenuLink;
+  onNavigate: (() => void) | undefined;
+}) {
+  const navigate = onNavigate ? { onClick: onNavigate } : {};
+  return (
+    <DropdownMenuItem asChild className={ACCOUNT_MENU_ROW}>
+      {link.external ? (
+        <a href={link.href} rel="noopener noreferrer" {...navigate}>
+          {link.label}
+        </a>
+      ) : (
+        <Link href={link.href} {...navigate}>
+          {link.label}
+        </Link>
+      )}
+    </DropdownMenuItem>
+  );
+}
+
+/** The rows inside `MarketingAccountEntry`'s dropdown for a signed-in person. */
 export function MarketingAccountMenuRows({
   displayName,
   email,
@@ -70,8 +105,8 @@ export function MarketingAccountMenuRows({
         ) : null}
       </div>
       <div className="py-1">
-        {items.map((link, index) => (
-          <AccountMenuLinkRow key={`${link.href}-${index}`} link={link} onNavigate={onNavigate} />
+        {items.map((link) => (
+          <AccountMenuLinkRow key={link.href} link={link} onNavigate={onNavigate} />
         ))}
         {otherProducts.length > 0 ? (
           <>

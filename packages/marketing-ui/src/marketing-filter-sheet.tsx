@@ -9,7 +9,7 @@ export type MarketingFilterSheetProps = Omit<SplitFilterSheetProps, "description
 
 /**
  * Bottom sheet on mobile, right drawer on `lg+` — shared marketing filter surface. The words
- * ("Filters", "Reset all", "Show results") are `SplitFilterSheet`'s defaults, from `FILTER_SHEET_COPY`.
+ * ("Filters", "Reset all", "Show results") are `SplitFilterSheet`'s defaults, from `filter-sheet-copy.ts`.
  */
 export function MarketingFilterSheet({
   description = "Refine catalogue results. Changes apply when you confirm.",
