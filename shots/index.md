@@ -86,3 +86,9 @@ file | URL | branch @ SHA
 
 **2085**: Signed in as collector@lax.bid. Phone validation-error shown (input 'abc'). Phone SUCCESS notice NOT captured: saving needs an SMS code (no SMS provider in the CI stack) and repeated send attempts hit the 'Too many attempts' limit; the stack does not complete a phone save. /account/security captured.
 
+2091-bidadmin-kit-ruled-steps-1440light.png | http://localhost:3000/admin/kit | feat/kit-step-pattern @ 48bbb090
+2091-bidadmin-kit-ruled-steps-1440dark.png | http://localhost:3000/admin/kit | feat/kit-step-pattern @ 48bbb090
+2091-bidadmin-kit-ruled-steps-375light.png | http://localhost:3000/admin/kit | feat/kit-step-pattern @ 48bbb090
+
+**2091**: Kit sheet 'Ruled steps' section sits at the page bottom, so the heading is not at the top of the viewport. A toast shown on the kit sheet is part of the sheet's own demo.
+
