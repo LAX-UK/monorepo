@@ -26,6 +26,7 @@ it("keeps the words each status had", () => {
   expect(presentArtworkSale("price_on_application")).toEqual({
     label: "Price on request",
     tone: "success",
+    shape: "dot",
   });
 });
 
