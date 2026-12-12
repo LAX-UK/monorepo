@@ -15,7 +15,7 @@ import {
   phoneEntryLabel,
 } from "@/server/domain/account-contact.vm";
 import { ACCOUNT_PHONE_CODE_LENGTH } from "@auction/identity-contracts/account";
-import { Button, Field, TextInput } from "@auction/ui/lax";
+import { Button, Field, Notice as StatusNotice, TextInput } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -127,27 +127,18 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
   }
 
   const fieldError = notice?.kind === "error" ? notice.message : null;
-  const message = (
-    <div id={messageId} aria-live="polite">
-      {notice ? (
-        <p
-          role={notice.kind === "error" ? "alert" : "status"}
-          className={notice.kind === "error" ? "text-sm text-error" : "text-sm text-success"}
-        >
-          {notice.message}
-        </p>
-      ) : null}
-    </div>
-  );
+  const message = notice ? (
+    <StatusNotice
+      id={messageId}
+      tone={notice.kind === "error" ? "danger" : "success"}
+      alert={notice.kind === "error"}
+      title={notice.message}
+    />
+  ) : null;
 
   /** The success line under a form; an error shows under its field instead. */
-  const success = (
-    <div aria-live="polite">
-      {notice?.kind === "success" ? (
-        <output className="block text-sm text-success">{notice.message}</output>
-      ) : null}
-    </div>
-  );
+  const success =
+    notice?.kind === "success" ? <StatusNotice tone="success" title={notice.message} /> : null;
 
   if (step.kind === "enter") {
     return (
@@ -310,9 +301,7 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
                   <>
                     <p>{REMOVE_PHONE_CONFIRM.body}</p>
                     {removalError ? (
-                      <p role="alert" className="mt-3 text-error">
-                        {removalError}
-                      </p>
+                      <StatusNotice tone="danger" alert className="mt-3" title={removalError} />
                     ) : null}
                   </>
                 ),

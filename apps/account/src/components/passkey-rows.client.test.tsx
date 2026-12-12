@@ -332,7 +332,7 @@ describe("Remove a passkey", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove passkey" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(refresh).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/only way you can sign in/).className).toContain("text-error");
+    expect(screen.getByRole("alert").textContent).toContain("only way you can sign in");
   });
 
   it("does the same when a rename finds the passkey already gone", async () => {

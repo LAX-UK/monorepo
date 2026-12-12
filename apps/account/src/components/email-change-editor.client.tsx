@@ -8,7 +8,7 @@ import {
   startEmailChangeAction,
 } from "@/server/application/account-identity-actions.server";
 import type { AccountActionResult } from "@/server/domain/account-action-result";
-import { Button, Field, TextInput } from "@auction/ui/lax";
+import { Button, Field, Notice as StatusNotice, TextInput } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -160,12 +160,11 @@ export function EmailChangeEditor({
         </div>
       )}
       {!editing && notice ? (
-        <p
-          role={notice.kind === "error" ? "alert" : "status"}
-          className={notice.kind === "error" ? "text-sm text-error" : "text-sm text-success"}
-        >
-          {notice.message}
-        </p>
+        <StatusNotice
+          tone={notice.kind === "error" ? "danger" : "success"}
+          alert={notice.kind === "error"}
+          title={notice.message}
+        />
       ) : null}
       <StepUpDialog stepUp={stepUp} />
     </div>

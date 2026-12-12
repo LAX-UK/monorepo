@@ -16,7 +16,7 @@ import {
 } from "@/server/domain/account-time-zone.vm";
 import { deviceTimeZone } from "@auction/datetime";
 import { Skeleton } from "@auction/ui";
-import { Button } from "@auction/ui/lax";
+import { Button, Notice } from "@auction/ui/lax";
 import {
   type SavedZone,
   ZoneChoiceFields,
@@ -103,9 +103,11 @@ export function TimeZoneSection({ initial, at, returnTo }: TimeZoneSectionProps)
 
   if (!preference) {
     return (
-      <p role="alert" className="text-sm text-error">
-        We couldn't load your time zone just now. Please refresh the page to try again.
-      </p>
+      <Notice
+        tone="danger"
+        alert
+        title="We couldn't load your time zone just now. Please refresh the page to try again."
+      />
     );
   }
 
@@ -197,9 +199,7 @@ function ZoneEditor({
         at={at}
       />
       {editor.failed ? (
-        <p role="alert" className="text-sm text-error">
-          We couldn’t save your time zone. Try again.
-        </p>
+        <Notice tone="danger" alert title="We couldn’t save your time zone. Try again." />
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button

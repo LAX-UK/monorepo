@@ -1,7 +1,7 @@
 "use client";
 
 import { cancelAccountDeletionAction } from "@/server/application/account-identity-actions.server";
-import { Button } from "@auction/ui/lax";
+import { Button, Notice } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -37,13 +37,7 @@ export function CancelDeletionButton() {
       >
         Cancel deletion
       </Button>
-      <div aria-live="polite">
-        {error ? (
-          <p role="alert" className="text-sm text-error">
-            {error}
-          </p>
-        ) : null}
-      </div>
+      {error ? <Notice tone="danger" alert title={error} /> : null}
     </div>
   );
 }

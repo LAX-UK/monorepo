@@ -154,11 +154,7 @@ export function BackupCodesPanel({ actionLabel, returnTo }: BackupCodesPanelProp
                 body: (
                   <>
                     <p>{REGENERATE_BACKUP_CODES_CONFIRM.body}</p>
-                    {error ? (
-                      <p role="alert" className="mt-3 text-error">
-                        {error}
-                      </p>
-                    ) : null}
+                    {error ? <Notice tone="danger" alert className="mt-3" title={error} /> : null}
                   </>
                 ),
                 confirmLabel: REGENERATE_BACKUP_CODES_CONFIRM.confirmLabel,

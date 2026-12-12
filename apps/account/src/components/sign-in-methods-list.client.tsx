@@ -12,8 +12,7 @@ import type {
   SocialRowVm,
 } from "@/server/domain/account-sign-in-methods.vm";
 import type { SignInMethodKind } from "@auction/identity-contracts/account";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/lax";
+import { Button, Notice } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { ListCard, ListCardRow } from "./account-ui";
@@ -142,9 +141,13 @@ function LinkRow({
         {busy ? row.busyLabel : row.actionLabel}
       </Button>
       {error ? (
-        <p id={errorId} role="alert" className="sm:order-last sm:basis-full text-xs text-error">
-          {error}
-        </p>
+        <Notice
+          id={errorId}
+          tone="danger"
+          alert
+          className="sm:order-last sm:basis-full"
+          title={error}
+        />
       ) : null}
     </li>
   );
@@ -316,15 +319,9 @@ export function SignInMethodsList({
         />
       </ListCard>
       {hint ? <p className="px-4 text-xs text-on-surface-variant">{hint}</p> : null}
-      <output
-        aria-live="polite"
-        className={cn(
-          "block px-4 text-sm empty:hidden",
-          notice?.ok === false ? "text-error" : "text-success",
-        )}
-      >
-        {notice?.message}
-      </output>
+      {notice ? (
+        <Notice tone={notice.ok ? "success" : "danger"} alert={!notice.ok} title={notice.message} />
+      ) : null}
       <StepUpDialog
         stepUp={stepUp}
         action={
@@ -340,11 +337,7 @@ export function SignInMethodsList({
                     <p>
                       <ProductText text={target.confirm.body} />
                     </p>
-                    {error ? (
-                      <p role="alert" className="mt-3 text-error">
-                        {error}
-                      </p>
-                    ) : null}
+                    {error ? <Notice tone="danger" alert className="mt-3" title={error} /> : null}
                   </>
                 ),
                 confirmLabel: target.confirm.confirmLabel,
