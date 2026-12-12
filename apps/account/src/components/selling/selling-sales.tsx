@@ -116,7 +116,11 @@ function SalesTable({ rows }: { rows: SaleRowVm[] }) {
                 {formatPence(row.netPence)}
               </TableCell>
               <TableCell className={CELL}>
-                <SellingStatus label={row.payout.label} tone={row.payout.tone} />
+                <SellingStatus
+                  label={row.payout.label}
+                  tone={row.payout.tone}
+                  {...(row.payout.shape ? { shape: row.payout.shape } : {})}
+                />
               </TableCell>
             </TableRow>
           ))}
@@ -151,7 +155,12 @@ function SalesList({ rows }: { rows: SaleRowVm[] }) {
             <dt>lax fees</dt>
             <dd className={MONEY}>{formatPence(row.feesPence)}</dd>
           </dl>
-          <SellingStatus label={row.payout.label} tone={row.payout.tone} className="self-start" />
+          <SellingStatus
+            label={row.payout.label}
+            tone={row.payout.tone}
+            {...(row.payout.shape ? { shape: row.payout.shape } : {})}
+            className="self-start"
+          />
         </li>
       ))}
     </ul>

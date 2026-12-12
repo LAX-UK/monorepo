@@ -113,7 +113,11 @@ function HistoryRow({ row }: { row: RequestHistoryVm }) {
     <li className="flex flex-col gap-1 px-4 py-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-sm font-medium text-on-surface">{row.title}</span>
-        <SellingStatus label={row.outcome} tone={row.tone} />
+        <SellingStatus
+          label={row.outcome}
+          tone={row.tone}
+          {...(row.shape ? { shape: row.shape } : {})}
+        />
       </div>
       <p className="text-xs text-on-surface-variant">{row.detail}</p>
       {row.declineReason ? (

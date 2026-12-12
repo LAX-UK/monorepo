@@ -256,7 +256,7 @@ describe("Shop commerce architecture SSOT", () => {
           assert.doesNotMatch(
             text,
             re,
-            `${rel} must use DotStatusPill tones, not hand-rolled Tailwind status colours`,
+            `${rel} must use the kit StatusBadge tones, not hand-rolled Tailwind status colours`,
           );
         }
       }
@@ -266,7 +266,7 @@ describe("Shop commerce architecture SSOT", () => {
       readFileSync(
         join(root, "apps/shop/src/lib/presenters/shop-status-presentation.ts"),
         "utf8",
-      ).includes("DotStatusPillTone"),
+      ).includes("StatusBadgeTone"),
     );
     assert.ok(
       readFileSync(

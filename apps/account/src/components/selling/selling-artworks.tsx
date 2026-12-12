@@ -42,7 +42,13 @@ export function ArtistArtworksList({ artworks }: { artworks: ArtistArtworkVm[] }
             <ListCardRow
               key={artwork.artworkId}
               title={artwork.title}
-              trailing={<SellingStatus label={artwork.state.label} tone={artwork.state.tone} />}
+              trailing={
+                <SellingStatus
+                  label={artwork.state.label}
+                  tone={artwork.state.tone}
+                  {...(artwork.state.shape ? { shape: artwork.state.shape } : {})}
+                />
+              }
             />
           ))}
         </ListCard>

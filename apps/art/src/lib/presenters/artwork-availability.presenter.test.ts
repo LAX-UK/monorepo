@@ -23,7 +23,7 @@ const artwork = (overrides: Partial<PublicArtworkDetail> = {}): PublicArtworkDet
 describe("presentArtworkAvailability", () => {
   it("presents an available edition with its size and allocation guidance", () => {
     expect(presentArtworkAvailability(artwork())).toEqual({
-      status: { label: "Available", tone: "success" },
+      status: { label: "Available", tone: "success", shape: "dot" },
       headline: "Limited edition of 24",
       detail: "Edition numbers are assigned when your purchase is confirmed.",
       isEdition: true,
@@ -36,7 +36,7 @@ describe("presentArtworkAvailability", () => {
         artwork({ availability: { totalEditions: 24, state: "sold_out" } }),
       ),
     ).toEqual({
-      status: { label: "Sold out", tone: "neutral" },
+      status: { label: "Sold out", tone: "neutral", shape: "check" },
       headline: "Limited edition of 24",
       detail: null,
       isEdition: true,
@@ -59,7 +59,7 @@ describe("presentArtworkAvailability", () => {
         }),
       ),
     ).toEqual({
-      status: { label: "Sold out", tone: "neutral" },
+      status: { label: "Sold out", tone: "neutral", shape: "check" },
       headline: "This work is no longer available",
       detail: null,
       isEdition: false,

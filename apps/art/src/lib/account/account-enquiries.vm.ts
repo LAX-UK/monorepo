@@ -1,8 +1,9 @@
 import { artworkHref } from "@/lib/catalogue/catalogue-artwork-card.vm";
 import type { GeneralEnquiryRow, PortalEnquiry } from "@auction/shop-contracts";
 import { formatShopDate } from "@auction/shop-portal/vm";
+import type { StatusBadgeTone } from "@auction/ui/lax/status-badge";
 
-export type ArtEnquiryTone = "pending" | "success" | "neutral";
+export type ArtEnquiryTone = Extract<StatusBadgeTone, "info" | "success" | "neutral">;
 
 export type ArtEnquiryItemVm = {
   id: string;
@@ -31,7 +32,7 @@ export function isEnquiryReplyWaiting(status: string): boolean {
 /** Statuses are free text in the contract; unknown ones keep their own words on a neutral pill. */
 export function mapEnquiryStatus(status: string): NonNullable<ArtEnquiryItemVm["status"]> {
   const key = status.trim().toLowerCase();
-  if (AWAITING.has(key)) return { label: "Awaiting reply", tone: "pending" };
+  if (AWAITING.has(key)) return { label: "Awaiting reply", tone: "info" };
   if (REPLIED.has(key)) return { label: "Replied", tone: "success" };
   const words = key.replaceAll("_", " ");
   return { label: words.charAt(0).toUpperCase() + words.slice(1), tone: "neutral" };
