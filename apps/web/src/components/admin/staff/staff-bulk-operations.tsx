@@ -72,7 +72,15 @@ export function StaffBulkOperations({
   const execute = ({ operation, reach }: BulkRequest, options?: BulkOperationRunOptions) => {
     const label = nounOf(reach.run.length);
     startTransition(async () => {
-      const result = await operation.run(reach.run, options);
+      let result: Awaited<ReturnType<BulkOperation["run"]>>;
+      try {
+        result = await operation.run(reach.run, options);
+      } catch {
+        // A thrown request (network drop, server error) must not end in silence.
+        notify.error(`${operation.label} failed for ${label}. Nothing was changed. Try again.`);
+        setPending(null);
+        return;
+      }
       // The confirm stays open under "Confirm it's you", so Cancel returns to it.
       if (!result.ok && stepUp.handle(result, `${operation.label.toLowerCase()} ${label}`)) return;
       const handled = handleBulkActionResult({

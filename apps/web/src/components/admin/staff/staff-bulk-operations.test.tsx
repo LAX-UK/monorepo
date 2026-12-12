@@ -1,4 +1,5 @@
 import type { BulkOperation } from "@/lib/admin/bulk-ops/types";
+import { notify } from "@/lib/ui/notify";
 import { StaffTooltipProvider } from "@auction/staff-ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,6 +41,20 @@ describe("StaffBulkOperations", () => {
     expect(dialog).toHaveTextContent("To publish 2 sales, sign in again.");
     // The confirm stays open underneath, so Cancel returns to it.
     expect(screen.getByText("Publish all?")).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("says so, and closes the confirm, when the request itself throws", async () => {
+    run.mockRejectedValue(new Error("network"));
+    renderOps({ id: "publish", label: "Publish", confirm: "Publish all?", run });
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Publish" }).at(-1) as HTMLElement);
+    await waitFor(() =>
+      expect(notify.error).toHaveBeenCalledWith(
+        "Publish failed for 2 sales. Nothing was changed. Try again.",
+      ),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(refresh).not.toHaveBeenCalled();
   });
 

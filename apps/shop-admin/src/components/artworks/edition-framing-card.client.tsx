@@ -31,6 +31,7 @@ import {
   StaffRadio,
   StaffRadioGroup,
   TextArea,
+  UnsavedChangesGuard,
   formatStaffMoney,
   toast,
 } from "@auction/staff-ui";
@@ -144,133 +145,140 @@ export function EditionFramingCard({
   ];
 
   return (
-    <form
-      noValidate
-      aria-label={`Framing for ${title}`}
-      className="flex flex-col gap-6 rounded-staff-lg border border-staff-line bg-staff-surface p-4 sm:p-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <FormSection title="Framing" description={sizeBandSentence(saved)}>
-        <FormErrorSummary errors={summary} focusKey={attempts} />
-        {formError ? <Notice tone="danger" alert title={formError} /> : null}
-        {readOnly ? (
-          <Notice tone="info" title="View only">
-            You can see how this edition is sold but not change it.
-          </Notice>
-        ) : null}
-        {sizeProblem && !byArtist ? (
-          <Notice
-            tone={sizeProblem === "unreadable" ? "warning" : "info"}
-            title={sizeProblem === "unreadable" ? "Sheet size not read" : "No size band yet"}
-          >
-            {sizeProblem === "unreadable"
-              ? UNREADABLE_SHEET_SIZE
-              : sizeProblem === "too_large"
-                ? "Framing is quoted for sheets larger than 80 × 100 cm, so no options can be offered."
-                : "Add the sheet size, for example 50 × 70 cm, on the Edition card to offer framing options."}
-          </Notice>
-        ) : null}
-
-        <fieldset className="flex flex-col gap-1" disabled={readOnly}>
-          <legend className="mb-1 text-staff-sm font-medium text-staff-fg">How it is sold</legend>
-          <StaffRadioGroup
-            id={id("modes")}
-            value={values.mode}
-            onValueChange={(mode) => change({ ...values, mode: mode as FramingMode })}
-            aria-label="How it is sold"
-          >
-            {FRAMING_MODE_CHOICES.map((choice) => (
-              <ChoiceRow
-                key={choice.value}
-                htmlFor={id(`mode-${choice.value}`)}
-                label={choice.label}
-                description={choice.description}
-                control={
-                  <StaffRadio
-                    id={id(`mode-${choice.value}`)}
-                    value={choice.value}
-                    disabled={readOnly}
-                  />
-                }
-              />
-            ))}
-          </StaffRadioGroup>
-        </fieldset>
-
-        {byArtist ? (
-          <Field
-            label="The artist's frame"
-            id={id("artist")}
-            description={`In a sentence, for example "Oak frame made by the artist". Up to ${FRAMED_BY_ARTIST_MAX_LENGTH} characters.`}
-            error={errors.framedByArtist}
-          >
-            <TextArea
-              rows={3}
-              maxLength={FRAMED_BY_ARTIST_MAX_LENGTH * 2}
-              value={values.framedByArtist}
-              disabled={readOnly}
-              onChange={(event) => change({ ...values, framedByArtist: event.target.value })}
-            />
-          </Field>
-        ) : (
-          <OptionsTable
-            options={saved.options}
-            values={values}
-            permissions={permissions}
-            readOnly={readOnly}
-            errors={errors}
-            idFor={(optionId) => id(`offer-${optionId}`)}
-            onOffer={(optionId, offered) => setOffer(optionId, { offered })}
-            onPrice={(optionId, pence) => setOffer(optionId, { overridePence: pence })}
-          />
-        )}
-
-        <div className="flex flex-col gap-1 rounded-staff-md border border-staff-line-subtle bg-staff-sunken p-3">
-          <p className="text-staff-sm font-medium text-staff-fg">Shoppers will see</p>
-          {preview.length > 0 ? (
-            <ul className="flex flex-col gap-0.5 text-staff-sm text-staff-muted">
-              {preview.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-staff-sm text-staff-muted">
-              No framing. The edition page looks as it does today.
-            </p>
-          )}
-          {saved.options.some(
-            (option) => values.offers[option.optionId]?.offered && !option.offerable,
-          ) ? (
-            <p className="text-staff-xs text-staff-muted">
-              Options that are paused in the catalogue, or waiting for prices, are not shown.
-            </p>
+    <>
+      <form
+        noValidate
+        aria-label={`Framing for ${title}`}
+        className="flex flex-col gap-6 rounded-staff-lg border border-staff-line bg-staff-surface p-4 sm:p-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        <FormSection title="Framing" description={sizeBandSentence(saved)}>
+          <FormErrorSummary errors={summary} focusKey={attempts} />
+          {formError ? <Notice tone="danger" alert title={formError} /> : null}
+          {readOnly ? (
+            <Notice tone="info" title="View only">
+              You can see how this edition is sold but not change it.
+            </Notice>
           ) : null}
-        </div>
-      </FormSection>
-      {readOnly ? null : (
-        <FormActions>
-          <StaffButton
-            type="button"
-            variant="secondary"
-            disabled={!dirty || saving}
-            onClick={() => {
-              setValues(baseline);
-              setErrors({});
-              setAttempts(0);
-              setFormError(null);
-            }}
-          >
-            Discard changes
-          </StaffButton>
-          <StaffButton type="submit" variant="primary" loading={saving} disabled={!dirty}>
-            {dirty ? "Save framing" : "Saved"}
-          </StaffButton>
-        </FormActions>
-      )}
-    </form>
+          {sizeProblem && !byArtist ? (
+            <Notice
+              tone={sizeProblem === "unreadable" ? "warning" : "info"}
+              title={sizeProblem === "unreadable" ? "Sheet size not read" : "No size band yet"}
+            >
+              {sizeProblem === "unreadable"
+                ? UNREADABLE_SHEET_SIZE
+                : sizeProblem === "too_large"
+                  ? "Framing is quoted for sheets larger than 80 × 100 cm, so no options can be offered."
+                  : "Add the sheet size, for example 50 × 70 cm, on the Edition card to offer framing options."}
+            </Notice>
+          ) : null}
+
+          <fieldset className="flex flex-col gap-1" disabled={readOnly}>
+            <legend className="mb-1 text-staff-sm font-medium text-staff-fg">How it is sold</legend>
+            <StaffRadioGroup
+              id={id("modes")}
+              value={values.mode}
+              onValueChange={(mode) => change({ ...values, mode: mode as FramingMode })}
+              aria-label="How it is sold"
+            >
+              {FRAMING_MODE_CHOICES.map((choice) => (
+                <ChoiceRow
+                  key={choice.value}
+                  htmlFor={id(`mode-${choice.value}`)}
+                  label={choice.label}
+                  description={choice.description}
+                  control={
+                    <StaffRadio
+                      id={id(`mode-${choice.value}`)}
+                      value={choice.value}
+                      disabled={readOnly}
+                    />
+                  }
+                />
+              ))}
+            </StaffRadioGroup>
+          </fieldset>
+
+          {byArtist ? (
+            <Field
+              label="The artist's frame"
+              id={id("artist")}
+              description={`In a sentence, for example "Oak frame made by the artist". Up to ${FRAMED_BY_ARTIST_MAX_LENGTH} characters.`}
+              error={errors.framedByArtist}
+            >
+              <TextArea
+                rows={3}
+                maxLength={FRAMED_BY_ARTIST_MAX_LENGTH * 2}
+                value={values.framedByArtist}
+                disabled={readOnly}
+                onChange={(event) => change({ ...values, framedByArtist: event.target.value })}
+              />
+            </Field>
+          ) : (
+            <OptionsTable
+              options={saved.options}
+              values={values}
+              permissions={permissions}
+              readOnly={readOnly}
+              errors={errors}
+              idFor={(optionId) => id(`offer-${optionId}`)}
+              onOffer={(optionId, offered) => setOffer(optionId, { offered })}
+              onPrice={(optionId, pence) => setOffer(optionId, { overridePence: pence })}
+            />
+          )}
+
+          <div className="flex flex-col gap-1 rounded-staff-md border border-staff-line-subtle bg-staff-sunken p-3">
+            <p className="text-staff-sm font-medium text-staff-fg">Shoppers will see</p>
+            {preview.length > 0 ? (
+              <ul className="flex flex-col gap-0.5 text-staff-sm text-staff-muted">
+                {preview.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-staff-sm text-staff-muted">
+                No framing. The edition page looks as it does today.
+              </p>
+            )}
+            {saved.options.some(
+              (option) => values.offers[option.optionId]?.offered && !option.offerable,
+            ) ? (
+              <p className="text-staff-xs text-staff-muted">
+                Options that are paused in the catalogue, or waiting for prices, are not shown.
+              </p>
+            ) : null}
+          </div>
+        </FormSection>
+        {readOnly ? null : (
+          <FormActions>
+            <StaffButton
+              type="button"
+              variant="secondary"
+              disabled={!dirty || saving}
+              onClick={() => {
+                setValues(baseline);
+                setErrors({});
+                setAttempts(0);
+                setFormError(null);
+              }}
+            >
+              Discard changes
+            </StaffButton>
+            <StaffButton type="submit" variant="primary" loading={saving} disabled={!dirty}>
+              {dirty ? "Save framing" : "Saved"}
+            </StaffButton>
+          </FormActions>
+        )}
+      </form>
+      <UnsavedChangesGuard
+        dirty={dirty && !readOnly}
+        label="framing"
+        navigate={(href) => router.push(href)}
+      />
+    </>
   );
 }
 
