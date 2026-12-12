@@ -1,3 +1,4 @@
+import type { CheckoutPriceChange } from "@/lib/checkout/checkout-price-recheck";
 import { commerceErrorMessage } from "@/lib/commerce-error-message";
 import { SHOP_API_ERROR_CODES } from "@auction/shop-contracts";
 
@@ -43,6 +44,7 @@ export function guestEmailStepResult(status: number, body: unknown): GuestEmailS
 
 export type GuestOrderStartResult =
   | { kind: "redirect"; checkoutUrl: string }
+  | { kind: "price_changed"; changes: CheckoutPriceChange[] }
   | { kind: "sign_in_required" }
   | { kind: "error"; message: string };
 
