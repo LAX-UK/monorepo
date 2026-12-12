@@ -4,7 +4,7 @@ import { Children, type ReactNode, isValidElement } from "react";
 import { CARD_LINK_CARD, CardLink, CardLinkRaised } from "./card-link.js";
 import { MarketingArtistInitials, marketingArtistInitials } from "./marketing-artist-initials.js";
 import { MarketingCardMedia } from "./marketing-card-media.js";
-import { MarketingCardReveal } from "./motion/index.js";
+import { MarketingCardReveal } from "./motion/reveal/marketing-reveal.js";
 
 export type MarketingArtistCardProps = {
   href: string;
