@@ -30,6 +30,7 @@ import {
   StaffButton,
   StaffCheckbox,
   StatusBadge,
+  UnsavedChangesGuard,
   formatStaffDate,
   toast,
 } from "@auction/staff-ui";
@@ -221,6 +222,11 @@ export function EditionFactsCard({
           }}
         />
       ) : null}
+      <UnsavedChangesGuard
+        dirty={dirty && !readOnly}
+        label="edition facts"
+        navigate={(href) => router.push(href)}
+      />
     </>
   );
 }
