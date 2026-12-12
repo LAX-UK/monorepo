@@ -69,7 +69,7 @@ vi.mock("@auction/ui/components/dropdown-menu", () => {
     DropdownMenuRadioItem: Pass,
   };
 });
-vi.mock("@auction/ui/components/radio-group", async () => {
+vi.mock("@auction/ui/lax/radio-group", async () => {
   const { createContext, useContext } = await import("react");
   const Group = createContext<{
     value?: string | undefined;
@@ -89,7 +89,7 @@ vi.mock("@auction/ui/components/radio-group", async () => {
         <div role="radiogroup">{children}</div>
       </Group.Provider>
     ),
-    RadioGroupItem: function RadioGroupItem({
+    Radio: function Radio({
       id,
       value,
       disabled,

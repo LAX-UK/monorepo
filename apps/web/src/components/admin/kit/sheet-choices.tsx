@@ -2,7 +2,8 @@
 
 import { Field } from "@auction/ui/lax/field";
 import { FieldRow } from "@auction/ui/lax/field-row";
-import { RadioGroup, RadioOption } from "@auction/ui/lax/radio-group";
+import { RadioGroup } from "@auction/ui/lax/radio-group";
+import { RadioOption } from "@auction/ui/lax/radio-option";
 import { SheetSection } from "./sheet-frame";
 
 const DELIVERY = [
