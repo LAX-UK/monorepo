@@ -4,40 +4,31 @@ import { cn } from "@auction/ui";
 import { Skeleton } from "@auction/ui/components/skeleton";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice } from "@auction/ui/lax/notice";
-export type SellingStatusTone = "success" | "info" | "warning" | "neutral" | "danger";
+import {
+  StatusBadge,
+  type StatusBadgeShape,
+  type StatusBadgeTone,
+} from "@auction/ui/lax/status-badge";
+/** Account never draws the pulsing live dot, so the `live` tone is not offered. */
+export type SellingStatusTone = Exclude<StatusBadgeTone, "live">;
 
-/**
- * Filled badges in Account's status colours. Text sits on the matching container in its
- * darkest readable colour, so every tone clears 4.5:1 in light and dark.
- */
-const STATUS_TONE: Record<SellingStatusTone, string> = {
-  success: "bg-success-container text-on-success-container",
-  info: "bg-info-container text-on-surface",
-  warning: "bg-warning-container text-on-surface",
-  neutral: "bg-surface-container-high text-on-surface-variant",
-  danger: "bg-error-container text-on-error-container",
-};
-
-/** A state in words, as a filled badge in one shape across the Selling pages. */
+/** A state in words, as the kit status badge in one shape across the Selling pages. */
 export function SellingStatus({
   label,
   tone,
+  shape,
   className,
 }: {
   label: string;
   tone: SellingStatusTone;
+  /** The cue; omitted, the kit draws the tone's default. */
+  shape?: StatusBadgeShape;
   className?: string;
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex w-fit shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs leading-5 font-medium whitespace-nowrap",
-        STATUS_TONE[tone],
-        className,
-      )}
-    >
+    <StatusBadge tone={tone} {...(shape ? { shape } : {})} {...(className ? { className } : {})}>
       {label}
-    </span>
+    </StatusBadge>
   );
 }
 
