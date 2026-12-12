@@ -1685,6 +1685,348 @@
       "title": "Artwork \u00b7 375 \u00b7 light \u00b7 sold",
       "page": "discover",
       "expand": "fill"
+    },
+    "For-artists-apply-work-empty.dc.html": {
+      "x": 0,
+      "y": 30400,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 step 2, no works yet",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-work.dc.html": {
+      "x": 1520,
+      "y": 30400,
+      "w": 1440,
+      "h": 2860,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 step 2, works added",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-statement.dc.html": {
+      "x": 3040,
+      "y": 30400,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 step 3, statement",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-agreement.dc.html": {
+      "x": 4560,
+      "y": 30400,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 step 4, agreement and send",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-errors-about.dc.html": {
+      "x": 0,
+      "y": 33380,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 step 1 errors",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-errors-work.dc.html": {
+      "x": 1520,
+      "y": 33380,
+      "w": 1440,
+      "h": 2860,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 step 2 errors",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-errors-statement.dc.html": {
+      "x": 3040,
+      "y": 33380,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 step 3 errors",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-errors-agreement.dc.html": {
+      "x": 4560,
+      "y": 33380,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 step 4 errors",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-uploads.dc.html": {
+      "x": 0,
+      "y": 36360,
+      "w": 1440,
+      "h": 2860,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 step 2, uploading and failed",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-work-limit.dc.html": {
+      "x": 1520,
+      "y": 36360,
+      "w": 1440,
+      "h": 7660,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 step 2, limit of 12 works reached",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-saved.dc.html": {
+      "x": 3040,
+      "y": 36360,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 saved for later",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-save-failed.dc.html": {
+      "x": 4560,
+      "y": 36360,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 save failed",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-resume.dc.html": {
+      "x": 0,
+      "y": 44140,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 resumed draft",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-more-info.dc.html": {
+      "x": 1520,
+      "y": 44140,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 gallery question",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-submitting.dc.html": {
+      "x": 3040,
+      "y": 44140,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 sending",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-blocked.dc.html": {
+      "x": 4560,
+      "y": 44140,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 send blocked by missing answers",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-send-failed.dc.html": {
+      "x": 0,
+      "y": 46160,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 send failed",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-session-ended.dc.html": {
+      "x": 1520,
+      "y": 46160,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 light \u00b7 session ended",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-work-empty-phone.dc.html": {
+      "x": 3040,
+      "y": 46160,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 step 2, no works yet",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-work-phone.dc.html": {
+      "x": 3495,
+      "y": 46160,
+      "w": 375,
+      "h": 4100,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 step 2, works added",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-statement-phone.dc.html": {
+      "x": 3950,
+      "y": 46160,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 step 3, statement",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-agreement-phone.dc.html": {
+      "x": 4405,
+      "y": 46160,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 step 4, agreement and send",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-errors-about-phone.dc.html": {
+      "x": 4860,
+      "y": 46160,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 step 1 errors",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-errors-work-phone.dc.html": {
+      "x": 5315,
+      "y": 46160,
+      "w": 375,
+      "h": 4100,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 step 2 errors",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-errors-statement-phone.dc.html": {
+      "x": 5770,
+      "y": 46160,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 step 3 errors",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-errors-agreement-phone.dc.html": {
+      "x": 0,
+      "y": 50380,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 step 4 errors",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-uploads-phone.dc.html": {
+      "x": 455,
+      "y": 50380,
+      "w": 375,
+      "h": 4100,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 step 2, uploading and failed",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-work-limit-phone.dc.html": {
+      "x": 910,
+      "y": 50380,
+      "w": 375,
+      "h": 13100,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 step 2, limit of 12 works reached",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-saved-phone.dc.html": {
+      "x": 1365,
+      "y": 50380,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 saved for later",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-save-failed-phone.dc.html": {
+      "x": 1820,
+      "y": 50380,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 save failed",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-resume-phone.dc.html": {
+      "x": 2275,
+      "y": 50380,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 resumed draft",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-more-info-phone.dc.html": {
+      "x": 2730,
+      "y": 50380,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 gallery question",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-submitting-phone.dc.html": {
+      "x": 3185,
+      "y": 50380,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 sending",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-blocked-phone.dc.html": {
+      "x": 3640,
+      "y": 50380,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 send blocked by missing answers",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-send-failed-phone.dc.html": {
+      "x": 4095,
+      "y": 50380,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 send failed",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-session-ended-phone.dc.html": {
+      "x": 4550,
+      "y": 50380,
+      "w": 375,
+      "h": 2300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 session ended",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-sign-in-phone.dc.html": {
+      "x": 5005,
+      "y": 50380,
+      "w": 375,
+      "h": 1300,
+      "title": "Apply to join \u00b7 375 \u00b7 light \u00b7 sign in",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-agreement-dark.dc.html": {
+      "x": 0,
+      "y": 63600,
+      "w": 1440,
+      "h": 1900,
+      "title": "Apply to join \u00b7 1440 \u00b7 dark \u00b7 step 4, agreement and send",
+      "page": "hubs",
+      "expand": "fill"
     }
   },
   "order": [
