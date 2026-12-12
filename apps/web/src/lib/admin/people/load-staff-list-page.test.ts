@@ -60,4 +60,13 @@ describe("loadAdminStaffListPage", () => {
     expect(result.rows).toEqual([]);
     expect(result.summary.total).toBe(0);
   });
+
+  it("reports a refused read as access denied, not as a failed load to retry", async () => {
+    getList.mockRejectedValue(new Error("forbidden"));
+
+    const result = await loadAdminStaffListPage({});
+
+    expect(result.denied).toBe(true);
+    expect(result.loadError).toBeNull();
+  });
 });

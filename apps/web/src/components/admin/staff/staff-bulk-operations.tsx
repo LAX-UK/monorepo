@@ -4,10 +4,11 @@ import { notifyOrphanDraftSales } from "@/lib/admin/bulk-ops/orphan-draft-sale-n
 import type { BulkOperation, BulkOperationRunOptions, BulkReach } from "@/lib/admin/bulk-ops/types";
 import { handleBulkActionResult } from "@/lib/admin/catalog-bulk-result-handler";
 import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { reportRouteError } from "@/lib/observability/use-report-route-error";
 import { notify } from "@/lib/ui/notify";
 import { ConfirmActionDialog, StaffButton, StaffTooltip } from "@auction/staff-ui";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
 /** How many skipped rows the confirm names before it says "and N more". */
 const SKIPPED_NAMES_SHOWN = 5;
@@ -64,6 +65,11 @@ export function StaffBulkOperations({
   const [busy, startTransition] = useTransition();
   const stepUp = useAdminStepUp();
   const [pending, setPending] = useState<BulkRequest | null>(null);
+  // Each operation's button, so focus can return to it when its confirm closes on a failure.
+  const buttons = useRef(new Map<string, HTMLElement>());
+  const returnFocusTo = (operationId: string) => {
+    requestAnimationFrame(() => buttons.current.get(operationId)?.focus({ preventScroll: true }));
+  };
   const selected = selectedIds.length;
   const nounOf = (count: number) => `${count} ${count === 1 ? noun.one : noun.other}`;
   const reachOf = (operation: BulkOperation): BulkReach =>
@@ -72,7 +78,20 @@ export function StaffBulkOperations({
   const execute = ({ operation, reach }: BulkRequest, options?: BulkOperationRunOptions) => {
     const label = nounOf(reach.run.length);
     startTransition(async () => {
-      const result = await operation.run(reach.run, options);
+      let result: Awaited<ReturnType<BulkOperation["run"]>>;
+      try {
+        result = await operation.run(reach.run, options);
+      } catch (error) {
+        // A thrown request (network drop, server error) must not end in silence. It may have
+        // applied some rows before it dropped, so refresh to show what is true, keep the
+        // selection, and do not claim that nothing changed.
+        reportRouteError(error instanceof Error ? error : new Error(String(error)));
+        notify.error("We could not confirm the result. Refresh and check before trying again.");
+        router.refresh();
+        setPending(null);
+        returnFocusTo(operation.id);
+        return;
+      }
       // The confirm stays open under "Confirm it's you", so Cancel returns to it.
       if (!result.ok && stepUp.handle(result, `${operation.label.toLowerCase()} ${label}`)) return;
       const handled = handleBulkActionResult({
@@ -88,6 +107,7 @@ export function StaffBulkOperations({
       if (handled.shouldClear) onClear();
       if (handled.shouldRefresh) router.refresh();
       setPending(null);
+      if (handled.variant !== "success") returnFocusTo(operation.id);
     });
   };
 
@@ -118,6 +138,10 @@ export function StaffBulkOperations({
         const button = (
           <StaffButton
             key={operation.id}
+            ref={(node: HTMLButtonElement | null) => {
+              if (node) buttons.current.set(operation.id, node);
+              else buttons.current.delete(operation.id);
+            }}
             size="sm"
             variant="ghost"
             loading={busy && op?.id === operation.id}

@@ -31,6 +31,7 @@ import {
   StaffRadio,
   StaffRadioGroup,
   TextArea,
+  UnsavedChangesGuard,
   formatStaffMoney,
   toast,
 } from "@auction/staff-ui";
@@ -270,6 +271,11 @@ export function EditionFramingCard({
           </StaffButton>
         </FormActions>
       )}
+      <UnsavedChangesGuard
+        dirty={dirty && !readOnly}
+        label="framing"
+        navigate={(href) => router.push(href)}
+      />
     </form>
   );
 }

@@ -252,3 +252,83 @@ describe("useUnsavedChanges with the browser Back button", () => {
     expect(result.current.pending).toBe(false);
   });
 });
+
+describe("nested and sibling guards", () => {
+  const sentinelOnTop = () =>
+    "__unsavedChangesGuard" in ((window.history.state as Record<string, unknown> | null) ?? {});
+
+  async function pressBack(): Promise<void> {
+    await act(async () => {
+      window.history.back();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+  }
+
+  async function drain(): Promise<void> {
+    while (sentinelOnTop()) await pressBack();
+  }
+
+  function Page({ editor, facts, framing }: { editor: boolean; facts: boolean; framing: boolean }) {
+    return (
+      <div>
+        <UnsavedChangesGuard dirty={editor} label="artwork" navigate={navigateSpy} />
+        <UnsavedChangesGuard dirty={facts} label="edition facts" />
+        <UnsavedChangesGuard dirty={framing} label="framing" />
+      </div>
+    );
+  }
+  const navigateSpy = vi.fn();
+
+  beforeEach(async () => {
+    cleanup();
+    await drain();
+    navigateSpy.mockClear();
+  });
+
+  afterEach(async () => {
+    cleanup();
+    await drain();
+  });
+
+  it("asks once on a link click and pushes a single history entry", async () => {
+    const pushState = vi.spyOn(window.history, "pushState");
+    render(<Page editor facts framing />);
+    expect(pushState).toHaveBeenCalledTimes(1);
+    fireEvent.click(link("/orders"));
+    expect(await screen.findAllByRole("dialog")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(navigateSpy).toHaveBeenCalledTimes(1));
+    expect(navigateSpy).toHaveBeenCalledWith("/orders");
+    pushState.mockRestore();
+  });
+
+  it("asks once on Back and leaves once when discarded", async () => {
+    render(<Page editor facts framing />);
+    await pressBack();
+    expect(await screen.findAllByRole("dialog")).toHaveLength(1);
+    const back = vi.spyOn(window.history, "back");
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(back).toHaveBeenCalledTimes(1);
+    back.mockRestore();
+  });
+
+  it("keeps protecting the page while one guard is still dirty, and lets go when all are clean", async () => {
+    const { rerender } = render(<Page editor facts framing />);
+    rerender(<Page editor={false} facts framing={false} />);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(sentinelOnTop()).toBe(true);
+    fireEvent.click(link("/orders"));
+    expect(await screen.findAllByRole("dialog")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    rerender(<Page editor={false} facts={false} framing={false} />);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(sentinelOnTop()).toBe(false);
+    expect(hasUnsavedChanges()).toBe(false);
+    expect(fireEvent.click(link("/orders"))).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
