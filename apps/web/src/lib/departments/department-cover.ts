@@ -1,5 +1,6 @@
-import { formatMoney } from "@/lib/format-currency";
-import { PLATFORM_DEFAULT_CURRENCY } from "@/lib/money/currency";
+import { lotSoldForWithPremium } from "@/lib/lot-card/lot-card-line";
+import { lotChargeCurrency } from "@/lib/money/currency";
+import { formatMoney } from "@/lib/ui/format";
 import {
   type CoverSoldLot,
   type ResolvedPageCover,
@@ -21,8 +22,8 @@ export function latestSoldCoverLot(lots: readonly Lot[]): CoverSoldLot | null {
       id: lot.id,
       title: lot.title,
       lotNumber: lot.lotNumber,
-      soldPrice: lot.checkoutPricing?.totalMajor ?? null,
-      currency: PLATFORM_DEFAULT_CURRENCY,
+      soldPrice: lotSoldForWithPremium(lot, null),
+      currency: lotChargeCurrency({}),
       image: { key, width: null, height: null },
     };
   }
@@ -39,14 +40,20 @@ export function departmentCover(input: {
   heroImageKey: string | null;
   soldLots: readonly Lot[];
 }): ResolvedPageCover {
-  return resolvePageCover(
-    {
-      page: { kind: "department", slug: input.slug },
-      staffPick: null,
-      staffPickCreditLot: null,
-      departmentImageKey: input.heroImageKey,
-      latestSoldLot: latestSoldCoverLot(input.soldLots),
-    },
-    { money: (amount, currency) => formatMoney(amount, currency) },
-  );
+  try {
+    return resolvePageCover(
+      {
+        page: { kind: "department", slug: input.slug },
+        staffPick: null,
+        staffPickCreditLot: null,
+        departmentImageKey: input.heroImageKey,
+        latestSoldLot: latestSoldCoverLot(input.soldLots),
+      },
+      { money: formatMoney },
+    );
+  } catch (err) {
+    // A page cover must never throw: log it and leave the title plain.
+    console.error("[departmentCover] Failed to build the cover:", err);
+    return { look: "plain" };
+  }
 }

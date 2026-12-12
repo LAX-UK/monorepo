@@ -1,5 +1,5 @@
 import type { Lot } from "@auction/types";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { departmentCover, latestSoldCoverLot } from "./department-cover";
 
 function lot(overrides: Partial<Lot>): Lot {
@@ -56,5 +56,27 @@ describe("departmentCover", () => {
     expect(departmentCover({ slug: "paintings", heroImageKey: null, soldLots: [] })).toEqual({
       look: "plain",
     });
+  });
+
+  it("is plain, and logs, when the cover cannot be built", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const broken = {
+      get length(): number {
+        throw new Error("boom");
+      },
+    } as unknown as Lot[];
+    expect(departmentCover({ slug: "paintings", heroImageKey: null, soldLots: broken })).toEqual({
+      look: "plain",
+    });
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining("departmentCover"),
+      expect.any(Error),
+    );
+    error.mockRestore();
+  });
+
+  it("credits the price the way /sell does: premium-inclusive total in the platform currency", () => {
+    const cover = departmentCover({ slug: "paintings", heroImageKey: null, soldLots: [lot({})] });
+    expect(cover.look === "plain" ? null : cover.credit?.text).toContain("£1,200");
   });
 });
