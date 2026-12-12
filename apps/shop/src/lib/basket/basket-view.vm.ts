@@ -77,12 +77,21 @@ function presentLineFraming(line: BasketLine): BasketLineFramingVm | null {
   };
 }
 
+/** The one line-total rule, as shop-api charges it: print and framing, for each one ordered. */
+function lineTotalPence(
+  unitPricePence: number,
+  framingUnitPence: number,
+  quantity: number,
+): number {
+  return (unitPricePence + framingUnitPence) * quantity;
+}
+
 /** What a line costs: the print and, while it can still be bought, its framing, for each one ordered. */
 export function basketLineTotalPence(
   vm: Pick<BasketLineVm, "unitPricePence" | "framing">,
   quantity: number,
 ): number {
-  return (vm.unitPricePence + (vm.framing?.unitPence ?? 0)) * quantity;
+  return lineTotalPence(vm.unitPricePence, vm.framing?.unitPence ?? 0, quantity);
 }
 
 export function basketLineMaxQuantity(line: BasketLine): number {
@@ -176,7 +185,8 @@ export function presentBasketSummary(
   const items = lines.reduce((total, line) => total + line.quantity, 0);
   // The sum of the line totals, as shop-api computes it.
   const subtotalPence = lines.reduce(
-    (total, line) => total + (line.unitPricePence + (line.framingUnitPence ?? 0)) * line.quantity,
+    (total, line) =>
+      total + lineTotalPence(line.unitPricePence, line.framingUnitPence ?? 0, line.quantity),
     0,
   );
   const delivery = checkoutDeliverySummaryRow(fulfilment);

@@ -105,7 +105,7 @@ describe("checkout summary with framing", () => {
   it("prices the line and the total with its framing, as the basket does", () => {
     const { getByRole, getByText, getAllByText } = show(framed);
     fireEvent.click(getByRole("button"));
-    expect(getByText("Natural oak frame")).toBeTruthy();
+    expect(getByText("Framing: Natural oak frame")).toBeTruthy();
     // The print (£120) and its frame (£195) on the line and in the subtotal.
     expect(getAllByText("£315.00").length).toBeGreaterThan(0);
     // Plus UK insured delivery.

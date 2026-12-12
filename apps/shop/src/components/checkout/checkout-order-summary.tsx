@@ -51,7 +51,7 @@ function CheckoutSummaryLines({ basket }: { basket: BasketView }) {
               ) : null}
               {vm.detail ? <p className="shop-checkout__summary-meta">{vm.detail}</p> : null}
               {vm.framing?.available ? (
-                <p className="shop-checkout__summary-meta">{vm.framing.name}</p>
+                <p className="shop-checkout__summary-meta">Framing: {vm.framing.name}</p>
               ) : null}
             </div>
             <p className="shop-checkout__summary-price">
