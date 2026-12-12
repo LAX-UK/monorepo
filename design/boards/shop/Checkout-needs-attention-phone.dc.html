@@ -34,7 +34,7 @@ class Component extends DCLogic {
     const btf = (label, v, extra) => h(L.Button, Object.assign({ variant: v || "secondary", size: "md", key: label, style: { width: "100%" } }, extra || {}), label);
     const hdr = (t) => h(L.DrawerTitle, {className: "font-lax-display text-lax-20"}, t);
     const views = (items, active, label) => ({ items: items.map(([id, l, count]) => ({ id, label: l, href: "#", count })), activeId: active, label: label || "Sections", Link: "a", overflow: "scroll" });
-    return { yes: true, noop, a_x: 1, a_resume: bt("Resume payment", "primary") };
+    return { yes: true, noop, a_x: 1, a_collect: act("Collect from our London gallery instead", "secondary"), countries: [{value: "", label: "Choose a country"}, {value: "DE", label: "Germany"}, {value: "FR", label: "France"}, {value: "US", label: "United States"}], v1: grp(act("Back to basket", "primary")) };
   }
 }
 </script>
