@@ -1,6 +1,8 @@
 import { BidHeroSignal } from "@/components/layout/bid-hero-signal";
+import type { MegaMenuSection } from "@/components/layout/header-nav-config";
 import { SiteHeader } from "@/components/layout/site-header";
 import type { BidAttention } from "@/hooks/use-bid-attention";
+import { getMarketingMegaMenuSections } from "@/lib/marketing/mega-menu-catalog";
 import { BID_MARK } from "@auction/branding/bid-mark";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
@@ -360,5 +362,29 @@ describe("SiteHeader first paint", () => {
   it("lets go of the mark once the page's scripts have run, so the header's own state governs", () => {
     render(<SiteHeader familyLinks={FAMILY} />);
     expect(screen.getByRole("banner")).not.toHaveAttribute("data-hero-pending");
+  });
+
+  it("hands the featured artists to the Artists section as its aside, and leaves the others plain", () => {
+    const tiles = [
+      {
+        id: "a1",
+        name: "Ines Calder",
+        href: "/artists/ines-calder",
+        picture: { source: "none" as const, url: null },
+        subline: "British · b. 1971",
+      },
+    ];
+    const element = SiteHeader({ nav: getMarketingMegaMenuSections(), menuArtists: tiles });
+    const nav = (element.props as { nav: MegaMenuSection[] }).nav;
+    for (const section of nav) {
+      if (section.id === "artists") expect(section.aside).toBeDefined();
+      else expect(section.aside).toBeUndefined();
+    }
+  });
+
+  it("leaves the Artists section as the plain list when there are no featured artists", () => {
+    const element = SiteHeader({ nav: getMarketingMegaMenuSections() });
+    const nav = (element.props as { nav: MegaMenuSection[] }).nav;
+    expect(nav.find((section) => section.id === "artists")?.aside).toBeUndefined();
   });
 });
