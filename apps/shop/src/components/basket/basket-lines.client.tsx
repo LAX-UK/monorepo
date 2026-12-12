@@ -18,6 +18,7 @@ import { FRAMING_COPY } from "@/content/framing-copy";
 import {
   type BasketLineVm,
   basketLineStepperHint,
+  basketLineTotalPence,
   presentBasketLine,
 } from "@/lib/basket/basket-view.vm";
 import { EDITION_ALERT_ANCHOR } from "@/lib/catalogue/edition-card.vm";
@@ -267,7 +268,7 @@ function BasketLineRow({
   const [changingFraming, setChangingFraming] = useState(false);
   const framing = vm.framing;
   const printTotal = formatGbpPence(vm.unitPricePence * quantity);
-  const lineTotal = formatGbpPence((vm.unitPricePence + (framing?.unitPence ?? 0)) * quantity);
+  const lineTotal = formatGbpPence(basketLineTotalPence(vm, quantity));
   return (
     <li className={cn("shop-basket__line", line?.soldOut && "shop-basket__line--sold-out")}>
       <BasketLineThumbnail vm={vm} />

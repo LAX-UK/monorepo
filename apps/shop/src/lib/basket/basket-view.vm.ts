@@ -77,6 +77,14 @@ function presentLineFraming(line: BasketLine): BasketLineFramingVm | null {
   };
 }
 
+/** What a line costs: the print and, while it can still be bought, its framing, for each one ordered. */
+export function basketLineTotalPence(
+  vm: Pick<BasketLineVm, "unitPricePence" | "framing">,
+  quantity: number,
+): number {
+  return (vm.unitPricePence + (vm.framing?.unitPence ?? 0)) * quantity;
+}
+
 export function basketLineMaxQuantity(line: BasketLine): number {
   // An older shop-api sends no ceiling; the server still refuses what it cannot supply.
   return line.maxQuantity ?? SHOP_BASKET_LINE_QUANTITY_MAX;

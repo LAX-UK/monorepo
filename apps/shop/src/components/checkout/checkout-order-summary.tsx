@@ -4,7 +4,8 @@ import { OrderSummaryTotals } from "@/components/basket/basket-summary";
 import { CheckoutTermsNotice } from "@/components/checkout/checkout-terms-notice";
 import { ShopMediaImage } from "@/components/media/shop-media-image";
 import { CHECKOUT_BAR_COPY } from "@/content/checkout-copy";
-import { presentBasketLine, presentBasketSummary } from "@/lib/basket/basket-view.vm";
+import { basketLineTotalPence, presentBasketLine } from "@/lib/basket/basket-view.vm";
+import { presentBasketViewSummary } from "@/lib/checkout/checkout-basket-summary";
 import { MarketingStickyActionBar } from "@auction/marketing-ui";
 import type { BasketView, ShopFulfilmentOption } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
@@ -46,9 +47,12 @@ function CheckoutSummaryLines({ basket }: { basket: BasketView }) {
                 <p className="shop-checkout__summary-meta">{vm.artistName}</p>
               ) : null}
               {vm.detail ? <p className="shop-checkout__summary-meta">{vm.detail}</p> : null}
+              {vm.framing?.available ? (
+                <p className="shop-checkout__summary-meta">Framing: {vm.framing.name}</p>
+              ) : null}
             </div>
             <p className="shop-checkout__summary-price">
-              {formatGbpPence(vm.unitPricePence * vm.quantity)}
+              {formatGbpPence(basketLineTotalPence(vm, vm.quantity))}
             </p>
           </li>
         );
@@ -70,7 +74,7 @@ export function CheckoutSummaryDisclosure({
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const summary = presentBasketSummary(basket.lines, fulfilment);
+  const summary = presentBasketViewSummary(basket.lines, fulfilment);
   return (
     <section
       className={cn("shop-checkout-disclosure", open && "is-open")}
@@ -121,7 +125,7 @@ export function CheckoutStickySummaryBar({
   basket: BasketView;
   fulfilment: ShopFulfilmentOption;
 }) {
-  const summary = presentBasketSummary(basket.lines, fulfilment);
+  const summary = presentBasketViewSummary(basket.lines, fulfilment);
   return (
     <MarketingStickyActionBar ariaLabel={CHECKOUT_BAR_COPY.label} className="shop-checkout-bar">
       <p className="shop-checkout-bar__total">
@@ -141,7 +145,7 @@ export function CheckoutStickySummaryBar({
  * basket and checkout always agree. On phones the lines move to the disclosure at the top.
  */
 export function CheckoutOrderSummary({ basket, fulfilment, showTermsNotice, action }: Props) {
-  const summary = presentBasketSummary(basket.lines, fulfilment);
+  const summary = presentBasketViewSummary(basket.lines, fulfilment);
   return (
     <aside aria-labelledby="checkout-summary-heading" className="shop-basket__summary-panel">
       <h2 id="checkout-summary-heading" className="shop-basket__summary-title">

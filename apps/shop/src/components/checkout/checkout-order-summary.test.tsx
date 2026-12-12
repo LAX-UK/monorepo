@@ -84,3 +84,31 @@ describe("checkout summary thumbnail", () => {
     expect(box?.querySelector("svg pattern")).not.toBeNull();
   });
 });
+
+describe("checkout summary with framing", () => {
+  const framed: BasketLine = {
+    ...line,
+    framing: {
+      optionId: "00000000-0000-4000-8000-0000000000a1",
+      name: "Natural oak frame",
+      frame: "natural_oak",
+      mount: "window_conservation",
+      glazing: "uv_acrylic",
+      hanging: "d_rings_cord",
+      pricePence: 19500,
+      leadTimeMinDays: 10,
+      leadTimeMaxDays: 15,
+      available: true,
+    },
+  };
+
+  it("prices the line and the total with its framing, as the basket does", () => {
+    const { getByRole, getByText, getAllByText } = show(framed);
+    fireEvent.click(getByRole("button"));
+    expect(getByText("Framing: Natural oak frame")).toBeTruthy();
+    // The print (£120) and its frame (£195) on the line and in the subtotal.
+    expect(getAllByText("£315.00").length).toBeGreaterThan(0);
+    // Plus UK insured delivery.
+    expect(getAllByText("£330.00").length).toBeGreaterThan(0);
+  });
+});
