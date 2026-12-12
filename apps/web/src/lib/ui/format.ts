@@ -10,10 +10,26 @@ import {
   formatTime,
   runtimeTimeZone,
 } from "@auction/datetime";
-import { formatMajorMoney } from "@auction/ui/lib/money-format";
 
 const DEFAULT_MONEY_LOCALE = "en-GB";
 const DEFAULT_DATE_LOCALE = "en-GB";
+
+/*
+ * A small local formatter, not `@auction/ui/lib/money-format`: importing that module here lands it
+ * in the client chunks of every wizard and organisation route (selling, documents, payouts,
+ * security, bidding) and grows each by up to 1 KB gzip. The sign rule is the same as the shared
+ * formatter's: a true minus sign (U+2212), and none when the amount rounds to zero.
+ */
+const moneyFormatters = new Map<string, Intl.NumberFormat>();
+
+function moneyFormatter(currency: string): Intl.NumberFormat {
+  let fmt = moneyFormatters.get(currency);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(DEFAULT_MONEY_LOCALE, { style: "currency", currency });
+    moneyFormatters.set(currency, fmt);
+  }
+  return fmt;
+}
 
 function toDate(value: Date | string | number | null | undefined): Date | null {
   if (value == null) return null;
@@ -32,7 +48,8 @@ export function formatMoney(amount: string | number, currency = PLATFORM_DEFAULT
     }
     return "—";
   }
-  return formatMajorMoney(n, { currency: normalizeCurrencyCode(currency) });
+  const text = moneyFormatter(normalizeCurrencyCode(currency)).format(Math.abs(n));
+  return n < 0 && /[1-9]/.test(text) ? `\u2212${text}` : text;
 }
 
 function normalizeCurrencyCode(raw: string): string {

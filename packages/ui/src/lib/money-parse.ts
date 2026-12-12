@@ -32,3 +32,14 @@ export function parsePounds(input: string): number | null {
   if (parsed.ok) return parsed.pence / 100;
   return parsed.reason === "empty" ? null : Number.NaN;
 }
+
+let poundsFormat: Intl.NumberFormat | undefined;
+
+/** "1,234.50" — the editable text for an amount, without the symbol. */
+export function formatPenceAsPounds(pence: number): string {
+  poundsFormat ??= new Intl.NumberFormat("en-GB", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return poundsFormat.format(pence / 100);
+}

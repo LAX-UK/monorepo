@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { type ParsedPence, formatPenceAsPounds, parsePoundsToPence } from "../lib/money.js";
+import { type ParsedPence, formatPenceAsPounds, parsePoundsToPence } from "../lib/money-parse.js";
 import { cn } from "../lib/utils.js";
 import { TextInput, type TextInputProps } from "./input.js";
 

@@ -4,19 +4,8 @@ import { formatGbp } from "./money-gbp.js";
 export { formatGbp };
 export { MINUS_SIGN, formatMajorMoney, formatMoney } from "./money-format.js";
 export type { MoneyOptions } from "./money-format.js";
-export { parsePounds, parsePoundsToPence } from "./money-parse.js";
+export { formatPenceAsPounds, parsePounds, parsePoundsToPence } from "./money-parse.js";
 export type { ParsedPence } from "./money-parse.js";
-
-let poundsFormat: Intl.NumberFormat | undefined;
-
-/** "1,234.50" — the editable text for an amount, without the symbol. */
-export function formatPenceAsPounds(pence: number): string {
-  poundsFormat ??= new Intl.NumberFormat("en-GB", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return poundsFormat.format(pence / 100);
-}
 
 /** The one separator between two amounts: an en dash with a space either side. */
 export const MONEY_RANGE_SEPARATOR = " – ";

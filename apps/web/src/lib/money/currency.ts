@@ -1,6 +1,5 @@
 import { formatMoney } from "@/lib/ui/format";
 import type { LotMarketingDetails } from "@auction/types";
-import { formatMajorMoney } from "@auction/ui/lib/money-format";
 
 /** Platform settlement and payment currency (matches API env defaults). */
 export const PLATFORM_DEFAULT_CURRENCY = "GBP";
@@ -58,9 +57,10 @@ function toAmount(amount: string | number): number {
  * Zero carries no sign.
  */
 export function formatDeduction(amount: string | number, currency: string): string {
-  const n = -Math.abs(toAmount(amount));
+  const n = Math.abs(toAmount(amount));
   if (!Number.isFinite(n)) return "—";
-  return formatMajorMoney(n, { currency: normalizeCurrencyCode(currency) });
+  const money = formatMoney(n, normalizeCurrencyCode(currency));
+  return n === 0 ? money : `\u2212${money}`;
 }
 
 /**
@@ -70,7 +70,11 @@ export function formatDeduction(amount: string | number, currency: string): stri
 export function formatWholeMoney(amount: string | number, currency: string): string {
   const n = toAmount(amount);
   if (!Number.isFinite(n)) return "—";
-  return formatMajorMoney(n, { currency: normalizeCurrencyCode(currency), whole: true });
+  return new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: normalizeCurrencyCode(currency),
+    maximumFractionDigits: 0,
+  }).format(n);
 }
 
 /**
