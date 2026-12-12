@@ -19,6 +19,7 @@ describe("ShopAccountLinkButton (CSW-24)", () => {
       <ShopAccountLinkButton href="/artworks" label="Continue browsing" variant="secondary" />,
     );
     const { className } = screen.getByRole("link", { name: "Continue browsing" });
+    expect(className).toContain("border-lax-control-edge");
     expect(className).not.toContain("bg-lax-ink");
   });
 });

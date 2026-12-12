@@ -17,6 +17,7 @@ import {
 } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -223,16 +224,16 @@ export function ArtworkBuyBox({
     const className = cn("shop-buy__button", placement === "bar" && "shop-buy__button--bar");
     if (phase === "added") {
       return (
-        <Button
-          variant="primary"
-          size="lg"
-          type="button"
-          className={cn(className, "shop-buy__button--added")}
-          aria-disabled="true"
+        <p
+          className={cn(
+            buttonVariants({ variant: "primary", size: "lg" }),
+            className,
+            "shop-buy__button--added",
+          )}
         >
           <MarketingCheckIcon />
           Added to basket
-        </Button>
+        </p>
       );
     }
     if (inBasket) {

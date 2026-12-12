@@ -87,7 +87,7 @@ function isCancelled(order: OrderSummary): boolean {
 
 /** Where a paid order is now, in one label. Unpaid attempts keep their payment status. */
 export function shopOrderProgressStatus(order: OrderSummary): ShopStatusPresentation {
-  if (isReservedInGallery(order)) return { label: "Reserved for you", tone: "accent" };
+  if (isReservedInGallery(order)) return { label: "Reserved for you", tone: "info" };
   if (!isPlacedShopOrder(order)) return resolveShopOrderStatusPresentation(order.status);
   if (isCancelled(order)) return { label: "Cancelled", tone: "neutral" };
   if (order.status === "refunded") return { label: "Refunded", tone: "neutral" };
@@ -95,11 +95,11 @@ export function shopOrderProgressStatus(order: OrderSummary): ShopStatusPresenta
   switch (order.progress?.status) {
     case "in_production":
     case "awaiting_dispatch":
-      return { label: "In production", tone: "pending" };
+      return { label: "In production", tone: "info" };
     case "in_transit":
-      return { label: "Dispatched", tone: "pending" };
+      return { label: "Dispatched", tone: "info" };
     case "ready_for_collection":
-      return { label: "Ready to collect", tone: "accent" };
+      return { label: "Ready to collect", tone: "info" };
     case "in_storage":
       return { label: "Stored with LAX", tone: "success" };
     case "delivered":

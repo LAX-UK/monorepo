@@ -18,5 +18,12 @@ const KIT_VARIANT: Record<
 
 export function ShopPageSkeleton({ variant }: ShopPageSkeletonProps) {
   const { variant: kitVariant, label } = KIT_VARIANT[variant];
-  return <PageSkeleton variant={kitVariant} label={label} toolbar={variant === "catalogue"} />;
+  return (
+    <PageSkeleton
+      variant={kitVariant}
+      label={label}
+      toolbar={variant === "catalogue"}
+      baseColumns={2}
+    />
+  );
 }

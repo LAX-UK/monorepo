@@ -45,7 +45,6 @@ export function ShopQuantityStepper({
           type="button"
           variant="secondary"
           size="icon-sm"
-          className="shop-qty__button shop-focus-ring"
           aria-label={`Decrease quantity of ${itemLabel}`}
           disabled={disabled || atMin}
           onClick={() => onChange(value - 1)}
@@ -59,7 +58,6 @@ export function ShopQuantityStepper({
           type="button"
           variant="secondary"
           size="icon-sm"
-          className="shop-qty__button shop-focus-ring"
           aria-label={`Increase quantity of ${itemLabel}`}
           disabled={disabled || atMax}
           onClick={() => onChange(value + 1)}

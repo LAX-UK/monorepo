@@ -193,13 +193,9 @@
   --shop-text-sm: 0.875rem;
   --shop-text-md: 1rem;
   --shop-text-lg: 1.125rem;
-  /* Button scale, the family's two heights: commerce actions (buy, checkout, pay) are 44px and
-     standard actions 36px. Buttons take them from the kit's size prop; these tokens serve the
-     few links drawn by hand. */
+  /* Heights for the few controls drawn by hand; kit buttons take theirs from the size prop. */
   --shop-button-commerce-height: 2.75rem;
-  --shop-button-commerce-text: 0.875rem;
   --shop-button-standard-height: 2.25rem;
-  --shop-button-standard-text: 0.875rem;
   --shop-control-height: 2.75rem;
   --motion-duration-sm: var(--lax-motion-enter);
   /* The horizontal rail's scrubber reads it (marketing-horizontal-rail.tsx); it had only its

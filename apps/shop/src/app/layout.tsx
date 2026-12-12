@@ -26,6 +26,7 @@ import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marke
 import { LAX_THEME_COOKIE, parseLaxTheme } from "@auction/marketing-ui/theme/lax-theme";
 import { MarketingThemeScript } from "@auction/marketing-ui/theme/marketing-theme-script";
 import { CatalogueImageProvider } from "@auction/shop-portal/react";
+import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { Notice } from "@auction/ui/lax/notice";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -82,6 +83,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="en"
+      {...laxDensityAttributes("client")}
       className={`${montserrat.variable} ${outfit.variable}${themePreference === "dark" ? " dark" : ""}`}
       suppressHydrationWarning
     >

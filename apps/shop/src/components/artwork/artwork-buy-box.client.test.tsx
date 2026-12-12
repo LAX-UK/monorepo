@@ -98,7 +98,11 @@ describe("ArtworkBuyBox", () => {
 
     await act(async () => pending.resolve({ ok: true }));
 
-    expect(screen.getByRole("button", { name: /Added to basket/ })).toBeTruthy();
+    const added = screen.getByText("Added to basket");
+    expect(screen.queryByRole("button", { name: /Added to basket/ })).toBeNull();
+    expect(added.hasAttribute("aria-disabled")).toBe(false);
+    expect(added.className).toContain("bg-lax-ink");
+    expect(added.className).toContain("shop-buy__button--added");
     expect(screen.getByRole("status").textContent).toBe("Warm Basket added to your basket.");
     expect(screen.getByText("Added to your basket")).toBeTruthy();
     expect(screen.getByRole("link", { name: "View basket" }).getAttribute("href")).toBe("/basket");

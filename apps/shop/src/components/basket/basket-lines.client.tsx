@@ -399,7 +399,6 @@ function BasketLineRow({
             type="button"
             variant="ghost"
             size="sm"
-            className="shop-basket__remove shop-focus-ring"
             disabled={pending}
             aria-label={`Remove ${vm.title}`}
             onClick={onRemove}

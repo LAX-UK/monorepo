@@ -455,7 +455,7 @@ export function CheckoutForm({
                   <Button
                     type="button"
                     variant="link"
-                    className="shop-checkout__add-line shop-focus-ring"
+                    className="shop-checkout__add-line"
                     disabled={busy}
                     onClick={() => {
                       setShowLine2(true);
@@ -562,7 +562,7 @@ export function CheckoutForm({
                 <Button
                   type="button"
                   variant="link"
-                  className="shop-checkout__add-line shop-focus-ring"
+                  className="shop-checkout__add-line"
                   disabled={busy}
                   onClick={() => {
                     setShowLine2(true);
