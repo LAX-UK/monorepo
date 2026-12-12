@@ -1,5 +1,5 @@
 /**
- * The account menu every LAX product shares, as data. It always has the same four sections in the
+ * The account menu every LAX product will share, as data (no header draws it yet). It always has the same four sections in the
  * same order: who you are; this product's pages; lax account; Sign out. A product that needs one
  * more section (lax bid's "Switch account") registers a slot here instead of changing the order.
  */
@@ -9,24 +9,14 @@ import {
   ACCOUNT_MENU_SIGN_OUT_LABEL,
   LAX_ACCOUNT_MENU_LABEL,
 } from "./account-menu-labels.js";
+import type { AccountMenuProductLink, AccountMenuRowLink } from "./account-menu-link-row.js";
 
 export { ACCOUNT_MENU_PRODUCTS_LABEL, ACCOUNT_MENU_SIGN_OUT_LABEL, LAX_ACCOUNT_MENU_LABEL };
 
-export type AccountMenuLink = {
-  href: string;
-  label: string;
-  /** Another site (a full URL): drawn as a plain anchor rather than a client-side link. */
-  external?: boolean;
-};
+export type AccountMenuLink = AccountMenuRowLink;
 
 /** One row of the LAX product directory. */
-export type AccountMenuDirectoryLink = {
-  id: string;
-  href: string;
-  label: string;
-  /** The product the person is on; it is left out of the list. */
-  current?: boolean;
-};
+export type AccountMenuDirectoryLink = AccountMenuProductLink;
 
 export type AccountMenuSectionId =
   | "identity"

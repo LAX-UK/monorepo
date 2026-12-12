@@ -13,6 +13,7 @@ import {
   type CalendarSalesUrlState,
   countActiveCalendarFilters,
 } from "@/lib/marketing/sales-calendar-params";
+import { showResultsLabel } from "@auction/marketing-ui/filter-sheet-results-label";
 
 type Category = { id: string; name: string };
 
@@ -39,7 +40,7 @@ export function SalesCalendarToolbar({
     countActiveCalendarFilters(state) > 0
       ? `${resultCount} sale${resultCount === 1 ? "" : "s"}`
       : undefined;
-  const resultCountLabel = resultCount === 1 ? "Show 1 sale" : `Show ${resultCount} sales`;
+  const resultCountLabel = showResultsLabel(resultCount);
 
   return (
     <>

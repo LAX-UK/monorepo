@@ -7,5 +7,4 @@ export const FILTER_SHEET_COPY = {
   clearAll: "Reset all",
   cancel: "Cancel",
   showResults: "Show results",
-  description: "Choose filters, then show results.",
 } as const;

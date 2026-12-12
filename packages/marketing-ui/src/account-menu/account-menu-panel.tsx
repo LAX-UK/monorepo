@@ -48,6 +48,7 @@ function isDrawn(entry: AccountMenuEntry): boolean {
 /**
  * The rows inside the account dropdown for a signed-in person: who you are, this product's pages,
  * lax account, Sign out, each group set off by one rule. Render it inside `DropdownMenuContent`.
+ * No header uses it yet; `MarketingAccountMenuRows` still draws the signed-in menus.
  */
 export function AccountMenuPanel({ slots, onNavigate, ...input }: AccountMenuPanelProps) {
   const signOutFormRef = useRef<HTMLFormElement>(null);

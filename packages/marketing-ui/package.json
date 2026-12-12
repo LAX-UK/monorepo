@@ -426,6 +426,10 @@
       "types": "./dist/filter-sheet-copy.d.ts",
       "default": "./dist/filter-sheet-copy.js"
     },
+    "./filter-sheet-results-label": {
+      "types": "./dist/filter-sheet-results-label.d.ts",
+      "default": "./dist/filter-sheet-results-label.js"
+    },
     "./account-menu/account-menu-model": {
       "types": "./dist/account-menu/account-menu-model.d.ts",
       "default": "./dist/account-menu/account-menu-model.js"

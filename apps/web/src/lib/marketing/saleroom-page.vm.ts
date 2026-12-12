@@ -68,6 +68,7 @@ import { salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type { LotMediaTreatmentIndex } from "@auction/domain";
 import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
+import { showResultsLabel } from "@auction/marketing-ui/filter-sheet-results-label";
 import type { Lot, Sale } from "@auction/types";
 import {
   formatPostalAddressLines,
@@ -434,7 +435,7 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
     catalogSearchFilterCapped,
     hasCatalogNarrowing,
     countLabel,
-    resultCountLabel: shownCount === 1 ? "Show 1 lot" : `Show ${shownCount} lots`,
+    resultCountLabel: showResultsLabel(shownCount),
     calendarBackHref,
     locationLine,
     directionsUrl,

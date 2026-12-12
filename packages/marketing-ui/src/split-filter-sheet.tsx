@@ -43,7 +43,7 @@ export type SplitFilterSheetFooterProps = {
 
 export function SplitFilterSheetFooter({
   onReset,
-  resetLabel = "Reset",
+  resetLabel = FILTER_SHEET_COPY.clearAll,
   onApply,
   applyLabel = FILTER_SHEET_COPY.showResults,
   applyDisabled,
@@ -200,7 +200,7 @@ export function SplitFilterSheet({
   open,
   onOpenChange,
   title = FILTER_SHEET_COPY.title,
-  description = FILTER_SHEET_COPY.description,
+  description,
   trigger,
   children,
   onApply,
@@ -234,7 +234,11 @@ export function SplitFilterSheet({
     [onOpenChange, focusTrigger],
   );
 
-  const resolvedDescription = description;
+  const resolvedDescription =
+    description ??
+    (onApply
+      ? "Refine results, then tap Apply to update the list."
+      : "Refine results. Changes apply when you confirm.");
   const footer = (
     <SplitFilterSheetFooter
       {...(onReset !== undefined ? { onReset } : {})}

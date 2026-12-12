@@ -13,6 +13,15 @@ export type AccountMenuRowLink = {
   external?: boolean;
 };
 
+/** One row of the LAX product directory. */
+export type AccountMenuProductLink = {
+  id: string;
+  href: string;
+  label: string;
+  /** The product the person is on; it is left out of the list. */
+  current?: boolean;
+};
+
 /**
  * One link row: the one place an account menu draws a link, internal or external. Kept in its
  * own module so a header that only needs the rows does not pull in the whole menu model.

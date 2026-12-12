@@ -47,6 +47,7 @@ import { breadcrumbJsonLd, itemListJsonLd, jsonLdScript } from "@/lib/seo/struct
 import { lotPath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import { buildLotMediaTreatmentIndex } from "@auction/domain";
+import { showResultsLabel } from "@auction/marketing-ui/filter-sheet-results-label";
 import type { Lot } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { EmptyState } from "@auction/ui/lax/empty-state";
@@ -290,10 +291,10 @@ export default async function SearchPage({ searchParams }: PageProps) {
   });
   const resultCountLabel =
     filtered.length === 0
-      ? "Show results"
+      ? showResultsLabel()
       : hasNext
-        ? `Show ${filtered.length}+ results`
-        : `Show ${filtered.length} results`;
+        ? `${showResultsLabel()} (${filtered.length}+)`
+        : showResultsLabel(filtered.length);
   const lotCatalogLinkParams = catalogViewCarryParams(layoutView);
   const hasActiveFilters = activeFilterCount > 0;
   const clearFiltersHref = `/search?${buildSearchQs({

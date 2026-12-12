@@ -11,22 +11,16 @@ import {
   ACCOUNT_MENU_SIGN_OUT_LABEL,
   LAX_ACCOUNT_MENU_LABEL,
 } from "./account-menu/account-menu-labels.js";
-import { ACCOUNT_MENU_ROW, AccountMenuLinkRow } from "./account-menu/account-menu-link-row.js";
+import {
+  ACCOUNT_MENU_ROW,
+  AccountMenuLinkRow,
+  type AccountMenuProductLink,
+  type AccountMenuRowLink,
+} from "./account-menu/account-menu-link-row.js";
 
-export type MarketingAccountMenuLink = {
-  href: string;
-  label: string;
-  /** Another site (a full URL): drawn as a plain anchor rather than a client-side link. */
-  external?: boolean;
-};
+export type MarketingAccountMenuLink = AccountMenuRowLink;
 
-export type MarketingAccountMenuProductLink = {
-  id: string;
-  href: string;
-  label: string;
-  /** The product the person is on; it is left out of the list. */
-  current?: boolean;
-};
+export type MarketingAccountMenuProductLink = AccountMenuProductLink;
 
 /**
  * The signed-in account menu every product shares: who is signed in, the product's own pages,

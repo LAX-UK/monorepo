@@ -11,11 +11,19 @@ export type MarketingFilterSheetProps = Omit<SplitFilterSheetProps, "description
  * Bottom sheet on mobile, right drawer on `lg+` — shared marketing filter surface. The words
  * ("Filters", "Reset all", "Show results") are `SplitFilterSheet`'s defaults, from `FILTER_SHEET_COPY`.
  */
-export function MarketingFilterSheet({ applyLabel, ...props }: MarketingFilterSheetProps) {
+export function MarketingFilterSheet({
+  description = "Refine catalogue results. Changes apply when you confirm.",
+  applyLabel,
+  ...props
+}: MarketingFilterSheetProps) {
   return (
     <>
       {applyLabel ? <CatalogFilterLiveRegion message={applyLabel} /> : null}
-      <SplitFilterSheet {...props} {...(applyLabel !== undefined ? { applyLabel } : {})} />
+      <SplitFilterSheet
+        description={description}
+        {...props}
+        {...(applyLabel !== undefined ? { applyLabel } : {})}
+      />
     </>
   );
 }
