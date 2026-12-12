@@ -37,7 +37,7 @@ describe("MarketingFilterSheet", () => {
     );
 
     expect(screen.getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Apply" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Show results" }).length).toBeGreaterThan(0);
   });
 
   it("calls onOpenChange(false) when the close control is clicked", () => {
