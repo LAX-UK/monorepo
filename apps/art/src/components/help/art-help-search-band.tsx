@@ -3,6 +3,7 @@ import { MarketingCloseIcon, MarketingSearchIcon } from "@auction/marketing-ui";
 import { HELP_SEARCH_MAX_LENGTH } from "@auction/shop-contracts";
 import { Input } from "@auction/ui/components/input";
 import { Label } from "@auction/ui/components/label";
+import { Button } from "@auction/ui/lax/button";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
@@ -57,12 +58,9 @@ export function ArtHelpSearchBand({ query, titleAs: Title }: ArtHelpSearchBandPr
               <MarketingCloseIcon />
             </Link>
           ) : null}
-          <button
-            type="submit"
-            className={cn(buttonVariants({ variant: "primary", size: "lg" }), "shrink-0")}
-          >
+          <Button variant="primary" size="lg" className="shrink-0" type="submit">
             Search
-          </button>
+          </Button>
         </form>
       </search>
     </div>

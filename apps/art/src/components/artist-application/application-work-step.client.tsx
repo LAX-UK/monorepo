@@ -22,7 +22,7 @@ import { ARTIST_APPLICATION_LIMITS, type ArtistApplicationWorkKind } from "@auct
 import { FileUploadTrigger, RadioGroup, RadioGroupItem, cn } from "@auction/ui";
 import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import { FieldRow } from "@auction/ui/lax/field-row";
 import { ProgressBar } from "@auction/ui/lax/progress-bar";
 import { type DragEvent, useId, useState } from "react";
@@ -91,11 +91,10 @@ function WorkFields({
         <div className="relative aspect-square overflow-hidden bg-surface-container-low">
           <WorkPicture src={work.imageUrl} alt={workImageAlt} />
         </div>
-        <button
-          className={cn(
-            buttonVariants({ variant: "ghost", size: "lg" }),
-            "w-fit gap-2 px-2 text-on-surface-variant hover:text-on-surface",
-          )}
+        <Button
+          variant="ghost"
+          size="lg"
+          className="w-fit gap-2 px-2 text-on-surface-variant hover:text-on-surface"
           type="button"
           onClick={onRemove}
           disabled={disabled}
@@ -103,7 +102,7 @@ function WorkFields({
         >
           <MarketingTrashIcon className="size-4" />
           Remove
-        </button>
+        </Button>
       </div>
       <FieldRow gap={6}>
         <ApplicationTextField
@@ -301,14 +300,16 @@ export function ApplicationWorkStep({
                 )}
               </div>
               {upload.error ? (
-                <button
-                  className={cn(buttonVariants({ variant: "ghost", size: "icon-lg" }), "shrink-0")}
+                <Button
+                  variant="ghost"
+                  size="icon-lg"
+                  className="shrink-0"
                   type="button"
                   aria-label={`Close the message about ${upload.name}`}
                   onClick={() => dismiss(upload.id)}
                 >
                   <MarketingCloseIcon className="size-4" />
-                </button>
+                </Button>
               ) : (
                 <span className="shrink-0 font-label text-xs tabular-nums text-on-surface-variant">
                   {upload.progress === null ? "Checking" : `${Math.round(upload.progress * 100)}%`}

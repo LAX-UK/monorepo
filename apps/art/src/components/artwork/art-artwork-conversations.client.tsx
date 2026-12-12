@@ -5,7 +5,7 @@ import { ArtGeneralEnquirySheet } from "@/components/enquiry/art-general-enquiry
 import { ArtArtworkFavoriteToggle } from "@/components/favorites/art-artwork-favorite-toggle.client";
 import type { ArtworkDetailVm } from "@/lib/artwork/artwork-detail-page.composer";
 import { MarketingStickyActionBar, useClaimBottomSlot } from "@auction/marketing-ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 
 type ConversationsVm = Pick<
   ArtworkDetailVm,
@@ -76,9 +76,9 @@ export function ArtArtworkConversations({ vm }: { vm: ConversationsVm }) {
           viewerKind={specialist.viewerKind}
           defaultTopic="art_advisory"
           renderTrigger={(open) => (
-            <button className={buttonVariants({ variant: "link" })} type="button" onClick={open}>
+            <Button variant="link" type="button" onClick={open}>
               {available ? "Ask an advisor" : "Ask about similar works"}
-            </button>
+            </Button>
           )}
         />
       ) : null}

@@ -11,6 +11,7 @@ import {
 import { FOCUS_RING } from "@auction/branding";
 import type { AccountChromeState } from "@auction/lax-ecosystem";
 import { cn } from "@auction/ui";
+import { Button } from "@auction/ui/lax/button";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 import { type MouseEvent, useEffect, useState } from "react";
@@ -147,12 +148,9 @@ function AuthenticatedAuthSection({
         </ul>
       </nav>
       <form action={logoutHref} method="post">
-        <button
-          type="submit"
-          className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}
-        >
+        <Button variant="secondary" size="lg" className="w-full" type="submit">
           Sign out
-        </button>
+        </Button>
       </form>
     </div>
   );

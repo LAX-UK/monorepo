@@ -32,7 +32,7 @@ import {
 } from "@auction/marketing-ui";
 import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-theme-toggle";
 import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -98,13 +98,9 @@ export function ArtHeaderClient({
               phone: account.verifiedPhone ?? "",
             }}
             renderTrigger={(open) => (
-              <button
-                type="button"
-                className={cn(buttonVariants({ variant: "link" }), className)}
-                onClick={open}
-              >
+              <Button variant="link" className={className} type="button" onClick={open}>
                 Enquire
-              </button>
+              </Button>
             )}
           />
         )

@@ -11,6 +11,7 @@ import {
   MarketingSideSheet,
 } from "@auction/marketing-ui";
 import { Carousel, CarouselContent, CarouselDots, CarouselItem, cn } from "@auction/ui";
+import { Button } from "@auction/ui/lax/button";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -43,8 +44,9 @@ export function ArtArtworkMobileGallery({
   const optionsTriggerRef = useRef<HTMLButtonElement>(null);
 
   const optionsButton = (
-    <button
-      className={cn(buttonVariants({ variant: "ghost" }), overlayButtonClass)}
+    <Button
+      variant="ghost"
+      className={overlayButtonClass}
       ref={optionsTriggerRef}
       type="button"
       aria-label="More options"
@@ -53,7 +55,7 @@ export function ArtArtworkMobileGallery({
       onClick={() => setOptionsOpen(true)}
     >
       <MarketingMoreIcon />
-    </button>
+    </Button>
   );
   const shareButton = (
     <MarketingShareButton

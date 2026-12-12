@@ -5,7 +5,7 @@ import { useArtPageViewer } from "@/components/viewer/art-page-viewer.client";
 import { followArtist, unfollowArtist } from "@/lib/favorites/art-favorites-actions.server";
 import type { ArtFavoriteAuth } from "@/lib/favorites/favorite-auth";
 import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import { useEffect } from "react";
 
 export type ArtArtistFollowButtonProps = {
@@ -47,11 +47,10 @@ export function ArtArtistFollowButton({
 
   return (
     <>
-      <button
-        className={cn(
-          buttonVariants({ variant: active ? followingVariant : "secondary", size: "lg" }),
-          cn("min-w-32", className),
-        )}
+      <Button
+        variant={active ? followingVariant : "secondary"}
+        size="lg"
+        className={cn("min-w-32", className)}
         type="button"
         aria-pressed={active}
         aria-busy={pending || undefined}
@@ -62,7 +61,7 @@ export function ArtArtistFollowButton({
       >
         {active ? "Following" : "Follow"}
         <span className="sr-only"> {name}</span>
-      </button>
+      </Button>
       <output className="sr-only" aria-live="polite">
         {announcement}
       </output>

@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@auction/ui/components/select";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import { Notice } from "@auction/ui/lax/notice";
 import { type ReactNode, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -95,17 +95,16 @@ export function ArtGeneralEnquirySheet({
       {renderTrigger ? (
         renderTrigger(() => setOpen(true))
       ) : (
-        <button
-          className={cn(
-            buttonVariants({ variant: triggerVariant, size: "lg" }),
-            cn("w-fit", triggerClassName),
-          )}
+        <Button
+          variant={triggerVariant}
+          size="lg"
+          className={cn("w-fit", triggerClassName)}
           type="button"
           onClick={() => setOpen(true)}
           data-testid="art-general-enquire-trigger"
         >
           {triggerLabel}
-        </button>
+        </Button>
       )}
       <MarketingSideSheet open={open} onOpenChange={setOpen} title="Send an enquiry">
         {state.status === "sent" ? (

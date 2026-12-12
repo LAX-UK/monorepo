@@ -3,7 +3,7 @@
 import { ArtArtworkGrid } from "@/components/catalogue/art-artwork-grid";
 import type { CatalogueArtworkCardVm } from "@/lib/catalogue/catalogue-artwork-card.vm";
 import type { ArtFavoriteAuth } from "@/lib/favorites/favorite-auth";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import { useId, useState } from "react";
 
 /** Works shown before "View more"; two rows of the four-column desktop grid. */
@@ -35,15 +35,16 @@ export function ArtExhibitionWorks({ cards, favoriteAuth }: ArtExhibitionWorksPr
         />
       </div>
       {hasMore ? (
-        <button
-          className={buttonVariants({ variant: "secondary", size: "lg" })}
+        <Button
+          variant="secondary"
+          size="lg"
           type="button"
           aria-expanded={expanded}
           aria-controls={gridId}
           onClick={() => setExpanded((open) => !open)}
         >
           {expanded ? "Show fewer" : `View more (${cards.length - EXHIBITION_WORKS_PREVIEW_COUNT})`}
-        </button>
+        </Button>
       ) : null}
     </div>
   );

@@ -10,9 +10,8 @@ import { ENQUIRY_MESSAGE_MAX_LENGTH } from "@/lib/enquiry/enquiry-form.validator
 import type { ArtEnquiryState } from "@/lib/enquiry/submit-art-enquiry";
 import { ART_MEDIA_LABELS } from "@/lib/media/art-media-labels";
 import { MarketingSideSheet } from "@auction/marketing-ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import { Notice } from "@auction/ui/lax/notice";
-import { cn } from "@auction/ui/lib/utils";
 import type { ReactNode } from "react";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 
@@ -68,15 +67,17 @@ export function ArtEnquirySheet({
 
   return (
     <>
-      <button
-        className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
+      <Button
+        variant="primary"
+        size="lg"
+        className="w-full"
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
         data-testid="art-enquire-trigger"
       >
         {triggerLabel}
-      </button>
+      </Button>
       <MarketingSideSheet
         open={open}
         onOpenChange={onOpenChange}

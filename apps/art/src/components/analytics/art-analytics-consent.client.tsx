@@ -9,7 +9,7 @@ import {
 } from "@/lib/analytics/art-consent";
 import { BOTTOM_BAR_ABOVE_CLASS } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 import Script from "next/script";
 import { useCallback, useEffect, useState } from "react";
@@ -105,20 +105,22 @@ export function ArtAnalyticsConsent({
               ) : null}
             </p>
             <div className="flex shrink-0 gap-2">
-              <button
+              <Button
+                variant="secondary"
+                className="flex-1 sm:flex-none"
                 type="button"
-                className={cn(buttonVariants({ variant: "secondary" }), "flex-1 sm:flex-none")}
                 onClick={() => decide("denied")}
               >
                 Reject
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="secondary"
+                className="flex-1 sm:flex-none"
                 type="button"
-                className={cn(buttonVariants({ variant: "secondary" }), "flex-1 sm:flex-none")}
                 onClick={() => decide("granted")}
               >
                 Accept
-              </button>
+              </Button>
             </div>
           </div>
         </section>

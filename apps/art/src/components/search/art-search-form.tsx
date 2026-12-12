@@ -3,6 +3,7 @@ import { MarketingCloseIcon, MarketingSearchIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { Input } from "@auction/ui/components/input";
 import { Label } from "@auction/ui/components/label";
+import { Button } from "@auction/ui/lax/button";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 
@@ -52,12 +53,9 @@ export function ArtSearchForm({ defaultValue, className }: ArtSearchFormProps) {
           </Link>
         ) : null}
       </div>
-      <button
-        type="submit"
-        className={cn(buttonVariants({ variant: "primary", size: "lg" }), "hidden lg:inline-flex")}
-      >
+      <Button variant="primary" size="lg" className="hidden lg:inline-flex" type="submit">
         Search
-      </button>
+      </Button>
     </form>
   );
 }

@@ -6,7 +6,7 @@ import {
 } from "@/lib/favorites/art-favorites-actions.server";
 import type { ArtFavoriteAuth } from "@/lib/favorites/favorite-auth";
 import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ArtArtistFollowButton } from "./art-artist-follow-button.client";
 
@@ -114,14 +114,15 @@ export function ArtArtistFollowControl({
           ) : (
             <>
               Emails about followed artists are off.{" "}
-              <button
-                className={cn(buttonVariants({ variant: "link" }), "inline")}
+              <Button
+                variant="link"
+                className="inline"
                 type="button"
                 onClick={turnOn}
                 disabled={pending}
               >
                 {pending ? "Turning on…" : "Turn on"}
-              </button>
+              </Button>
               {error ? <span role="alert"> {error}</span> : null}
             </>
           )}

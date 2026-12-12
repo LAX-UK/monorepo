@@ -13,8 +13,7 @@ import { MarketingFormErrorSummary, MarketingFormField } from "@auction/marketin
 import { Input } from "@auction/ui/components/input";
 import { Label } from "@auction/ui/components/label";
 import { Textarea } from "@auction/ui/components/textarea";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
-import { cn } from "@auction/ui/lib/utils";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
 
@@ -192,13 +191,9 @@ export function ArtEnquiryForm({
         <Input id={`${formId}-website`} name="website" tabIndex={-1} autoComplete="off" />
       </div>
       {notice}
-      <button
-        className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
-        type="submit"
-        disabled={pending}
-      >
+      <Button variant="primary" size="lg" className="w-full" type="submit" disabled={pending}>
         {pending ? "Sending…" : "Send enquiry"}
-      </button>
+      </Button>
       <p className="text-sm leading-5 text-on-surface-variant">
         We will never pass your personal information to anyone outside LAX for their own marketing
         purposes without your consent. See our{" "}

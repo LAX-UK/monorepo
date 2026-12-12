@@ -5,8 +5,7 @@ import {
   preloadArtworkViewer,
   useArtworkViewer,
 } from "@auction/marketing-ui/artwork-viewer";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
-import { cn } from "@auction/ui/lib/utils";
+import { Button } from "@auction/ui/lax/button";
 import { useEffect, useMemo } from "react";
 import { FIXTURE_CAPTION, FIXTURE_LABEL, type ViewerScenario, slidesFor } from "./fixtures";
 
@@ -35,9 +34,10 @@ export function ViewerFixture({
           if (!picture) return null;
           return (
             <li key={`${slide.kind}-${picture}`}>
-              <button
+              <Button
+                variant="ghost"
+                className="h-auto p-0"
                 type="button"
-                className={cn(buttonVariants({ variant: "ghost" }), "h-auto p-0")}
                 data-testid={`page-picture-${position}`}
                 aria-label={`View larger, picture ${position + 1}`}
                 onPointerEnter={() => void preloadArtworkViewer()}
@@ -53,7 +53,7 @@ export function ViewerFixture({
                   height={150}
                   className="h-[150px] w-[240px] object-cover"
                 />
-              </button>
+              </Button>
             </li>
           );
         })}

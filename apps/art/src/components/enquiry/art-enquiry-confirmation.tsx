@@ -3,6 +3,7 @@ import {
   enquiryConfirmationLead,
 } from "@/lib/enquiry/enquiry-confirmation.vm";
 import { MarketingEnquiryConfirmation } from "@auction/marketing-ui";
+import { Button } from "@auction/ui/lax/button";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
@@ -46,13 +47,9 @@ export const ArtEnquiryConfirmation = forwardRef(function ArtEnquiryConfirmation
           >
             {followUp.label}
           </Link>
-          <button
-            className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}
-            type="button"
-            onClick={onClose}
-          >
+          <Button variant="secondary" size="lg" className="w-full" type="button" onClick={onClose}>
             Continue browsing
-          </button>
+          </Button>
         </>
       }
     />
