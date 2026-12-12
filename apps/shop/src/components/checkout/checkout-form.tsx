@@ -46,7 +46,7 @@ import type { BasketView, SavedDeliveryAddress } from "@auction/shop-contracts";
 import { Checkbox, Input, RadioCardGroup } from "@auction/ui";
 import { NativeSelect } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useMemo, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useMemo, useState, useTransition } from "react";
 
 type Props = {
   basket: BasketView;
@@ -75,6 +75,7 @@ export type GuestCheckoutBuyer = {
 };
 
 const FORM_ID = "checkout-form";
+const SUBMIT_ID = "checkout-submit";
 
 /** Who it is for and where, as one line under the address's name in lax account. */
 function addressLines(address: SavedDeliveryAddress): string {
@@ -149,6 +150,10 @@ export function CheckoutForm({
   const [serverError, setServerError] = useState<string | null>(null);
   // Set when the price moved at the pay step: payment did not start, the shopper must confirm.
   const [priceChanges, setPriceChanges] = useState<CheckoutPriceChange[] | null>(null);
+  // Set when the shopper's confirmation of new prices did not go through.
+  const [priceError, setPriceError] = useState<string | null>(null);
+  // Set once new prices are confirmed: say so, and move focus to the pay button.
+  const [pricesConfirmed, setPricesConfirmed] = useState(false);
   const router = useRouter();
   // Problems the shop API named after a delivery quote request, shown against each field.
   const [serverFieldErrors, setServerFieldErrors] = useState<CheckoutFieldErrors>({});
@@ -224,6 +229,8 @@ export function CheckoutForm({
     setSubmitCount((count) => count + 1);
     setServerError(null);
     setPriceChanges(null);
+    setPriceError(null);
+    setPricesConfirmed(false);
     const found = validateCheckoutDetails(details, savedAddresses, validationOptions);
     if (Object.keys(found).length > 0) {
       setFailedSubmits((count) => count + 1);
@@ -301,17 +308,23 @@ export function CheckoutForm({
   };
 
   const confirmPrices = () => {
-    setServerError(null);
+    setPriceError(null);
     startTransition(async () => {
       const result = await confirmCheckoutPrices();
       if (!result.ok) {
-        setServerError(result.message);
+        setPriceError(result.message);
         return;
       }
       setPriceChanges(null);
+      setPricesConfirmed(true);
       router.refresh();
     });
   };
+
+  // The notice has gone, so focus goes to the pay button, beside the refreshed summary.
+  useEffect(() => {
+    if (pricesConfirmed && !busy) document.getElementById(SUBMIT_ID)?.focus();
+  }, [pricesConfirmed, busy]);
 
   const submitLabel = redirecting
     ? "Opening secure payment…"
@@ -666,8 +679,14 @@ export function CheckoutForm({
                 <CheckoutPriceChangeNotice
                   changes={priceChanges}
                   pending={pending}
+                  error={priceError}
                   onConfirm={confirmPrices}
                 />
+              ) : null}
+              {pricesConfirmed ? (
+                <output className="shop-checkout__submit-note" aria-live="polite">
+                  Prices updated. Check the total, then pay.
+                </output>
               ) : null}
               {serverError ? (
                 <div className="shop-checkout__server-error" role="alert">
@@ -678,6 +697,7 @@ export function CheckoutForm({
               <ShopCommerceButton
                 type="submit"
                 form={FORM_ID}
+                id={SUBMIT_ID}
                 disabled={busy}
                 className="shop-checkout__submit"
               >

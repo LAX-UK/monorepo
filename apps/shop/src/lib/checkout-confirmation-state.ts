@@ -15,15 +15,25 @@ export type CheckoutConfirmationView =
       processing: boolean;
       /** True when payment did not complete and the shopper can try again from the basket. */
       retryPayment: boolean;
+      /** True when the window has closed but a late paid notice may still arrive: poll slowly. */
+      slowPoll: boolean;
     };
 
-const LAPSED_CHECKOUT_MESSAGE =
+/** A paid notice can land after the window closes; keep treating the order as processing for this long. */
+export const CHECKOUT_EXPIRY_GRACE_MS = 5 * 60 * 1000;
+
+const EXPIRED_CHECKOUT_MESSAGE =
   "The checkout session expired and reserved editions were released. You can place a new order from your basket.";
 
-/** An unpaid order whose payment window has closed will not be settled by the provider any more. */
-function checkoutLapsed(order: OrderSummary, now: Date): boolean {
-  if (order.status !== "pending_payment" || !order.checkoutExpiresAt) return false;
-  return Date.parse(order.checkoutExpiresAt) <= now.getTime();
+const LAPSED_CHECKOUT_MESSAGE =
+  "The payment window has closed. If you were charged, your order will appear here and in your orders. If not, you can place a new order from your basket.";
+
+/** Whole milliseconds past the payment window, or null when the order is not an open, timed one. */
+function msPastExpiry(order: OrderSummary, now: Date): number | null {
+  if (order.status !== "pending_payment" || !order.checkoutExpiresAt) return null;
+  const expires = Date.parse(order.checkoutExpiresAt);
+  if (Number.isNaN(expires)) return null;
+  return now.getTime() - expires;
 }
 
 export function resolveCheckoutConfirmationView(input: {
@@ -50,8 +60,9 @@ export function resolveCheckoutConfirmationView(input: {
   let processing = false;
   let retryPayment = false;
 
-  if (checkoutLapsed(order, input.now ?? new Date())) {
-    // Never "processing" once the payment window has closed, even if the expiry notice is late.
+  const past = msPastExpiry(order, input.now ?? new Date());
+  if (past !== null && past > CHECKOUT_EXPIRY_GRACE_MS) {
+    // The window and the grace period have both closed. Keep a slow check for a late paid notice.
     return {
       kind: "order",
       order,
@@ -59,6 +70,7 @@ export function resolveCheckoutConfirmationView(input: {
       statusMessage: LAPSED_CHECKOUT_MESSAGE,
       processing: false,
       retryPayment: true,
+      slowPoll: true,
     };
   }
 
@@ -81,7 +93,7 @@ export function resolveCheckoutConfirmationView(input: {
     case "expired":
       retryPayment = true;
       heading = "Checkout expired";
-      statusMessage = LAPSED_CHECKOUT_MESSAGE;
+      statusMessage = EXPIRED_CHECKOUT_MESSAGE;
       break;
     case "payment_failed":
       retryPayment = true;
@@ -101,5 +113,13 @@ export function resolveCheckoutConfirmationView(input: {
       break;
   }
 
-  return { kind: "order", order, heading, statusMessage, processing, retryPayment };
+  return {
+    kind: "order",
+    order,
+    heading,
+    statusMessage,
+    processing,
+    retryPayment,
+    slowPoll: false,
+  };
 }

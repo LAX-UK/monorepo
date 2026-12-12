@@ -64,6 +64,8 @@ describe("CheckoutForm", () => {
   afterEach(() => {
     cleanup();
     startMock.mockReset();
+    refresh.mockReset();
+    vi.mocked(confirmCheckoutPrices).mockReset();
     quoteMock.mockReset();
   });
 
@@ -161,6 +163,81 @@ describe("CheckoutForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm new prices" }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(screen.queryByText("A price changed before payment")).toBeNull();
+  });
+
+  async function reachPriceNotice() {
+    startMock.mockResolvedValue({
+      kind: "price_changed",
+      changes: [{ lineId: "l1", title: "Warm Basket", previous: "£120.00", current: "£135.00" }],
+    });
+    const view = renderForm();
+    const values: Record<string, string> = {
+      "Full name": "Ada Lovelace",
+      "Address line 1": "1 High Street",
+      "Town or city": "London",
+      Postcode: "SW1A 1AA",
+      "Phone number": "07700 900123",
+    };
+    for (const [label, value] of Object.entries(values)) {
+      fireEvent.change(screen.getByRole("textbox", { name: new RegExp(`^${label}`) }), {
+        target: { value },
+      });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Continue to secure payment" }));
+    await waitFor(() => screen.getByText("A price changed before payment"));
+    return view;
+  }
+
+  it("names the price notice for assistive technology", async () => {
+    await reachPriceNotice();
+    screen.getByRole("group", { name: "A price changed before payment" });
+    expect(screen.getByText(/confirm them, then pay/i)).toBeTruthy();
+  });
+
+  it("shows a failed price update inside the notice, not as a payment error", async () => {
+    vi.mocked(confirmCheckoutPrices).mockResolvedValue({
+      ok: false,
+      message: "We could not update the prices. Try again from your basket.",
+    });
+    await reachPriceNotice();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm new prices" }));
+    await waitFor(() => screen.getByText("Prices could not be updated"));
+    const group = screen.getByRole("group", { name: "A price changed before payment" });
+    expect(group.textContent).toContain("We could not update the prices.");
+    expect(screen.queryByText("Payment could not start")).toBeNull();
+    expect(refresh).not.toHaveBeenCalled();
+    // The notice stays, so the shopper can try again.
+    expect(screen.getByRole("button", { name: "Confirm new prices" })).toBeTruthy();
+  });
+
+  it("after confirming, shows the new total and moves focus to the pay button", async () => {
+    vi.mocked(confirmCheckoutPrices).mockResolvedValue({ ok: true });
+    const view = await reachPriceNotice();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm new prices" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    // The server refresh hands the form the repriced basket.
+    view.rerender(
+      <CheckoutForm
+        basket={{
+          ...basket,
+          lines: basket.lines.map((line) => ({ ...line, unitPricePence: 13500 })),
+          merchandiseSubtotalPence: 13500,
+        }}
+        deliveryOptions={presentCheckoutDeliveryOptions({
+          now: new Date("2026-10-26T10:00:00Z"),
+          times: { ukDelivery: null, collection: null },
+        })}
+        savedAddresses={[]}
+        customerEmail="ada@example.test"
+        showTermsNotice
+        manageAddressesHref={null}
+      />,
+    );
+    expect(screen.getAllByText("£135.00").length).toBeGreaterThan(0);
+    expect(screen.getByText(/prices updated/i)).toBeTruthy();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Continue to secure payment" }),
+    );
   });
 
   function chooseOutsideUk() {

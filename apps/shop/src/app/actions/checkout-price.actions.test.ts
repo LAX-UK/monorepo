@@ -111,6 +111,24 @@ describe("confirmCheckoutPrices", () => {
     expect(addMerchandiseVariantToBasket).toHaveBeenCalledWith("v1", 1);
   });
 
+  it("touches an artwork line and a variant line in one confirmation, and reports a variant failure", async () => {
+    fetchShopBasket.mockResolvedValue(
+      basket([
+        { priceChanged: true, artworkSlug: "warm-basket", productVariantId: null, quantity: 1 },
+        { priceChanged: true, artworkSlug: null, productVariantId: "v1", quantity: 3 },
+      ]),
+    );
+    setBasketLineQuantity.mockResolvedValue({ ok: true });
+    addMerchandiseVariantToBasket.mockResolvedValue({
+      ok: false,
+      error: { code: "shop.out_of_stock" },
+    });
+    const { confirmCheckoutPrices } = await import("./checkout-price.actions.js");
+    expect(await confirmCheckoutPrices()).toMatchObject({ ok: false });
+    expect(setBasketLineQuantity).toHaveBeenCalledWith("warm-basket", 1);
+    expect(addMerchandiseVariantToBasket).toHaveBeenCalledWith("v1", 3);
+  });
+
   it("reports a refusal instead of claiming the prices were updated", async () => {
     fetchShopBasket.mockResolvedValue(
       basket([{ priceChanged: true, artworkSlug: "a", productVariantId: null, quantity: 1 }]),

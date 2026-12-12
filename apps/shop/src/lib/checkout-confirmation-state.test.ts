@@ -1,4 +1,7 @@
-import { resolveCheckoutConfirmationView } from "@/lib/checkout-confirmation-state";
+import {
+  CHECKOUT_EXPIRY_GRACE_MS,
+  resolveCheckoutConfirmationView,
+} from "@/lib/checkout-confirmation-state";
 import type { OrderSummary } from "@auction/shop-contracts";
 import { describe, expect, it } from "vitest";
 
@@ -133,14 +136,44 @@ describe("resolveCheckoutConfirmationView", () => {
       expect(view({ status: "pending_payment" })).toMatchObject({ processing: true });
     });
 
-    it("treats a lapsed payment window as expired, not processing", () => {
+    it("keeps processing just after the window closes, for a late paid notice", () => {
       expect(
         view({ status: "pending_payment", checkoutExpiresAt: "2026-01-01T11:59:59.000Z" }),
       ).toMatchObject({
+        heading: "Payment processing",
+        processing: true,
+        retryPayment: false,
+        slowPoll: false,
+      });
+      const edge = new Date(now.getTime() - CHECKOUT_EXPIRY_GRACE_MS).toISOString();
+      expect(view({ status: "pending_payment", checkoutExpiresAt: edge })).toMatchObject({
+        processing: true,
+      });
+    });
+
+    it("shows the paid order when the paid notice lands after the window closed", () => {
+      expect(
+        view({
+          status: "paid",
+          checkoutExpiresAt: "2026-01-01T11:59:59.000Z",
+        }),
+      ).toMatchObject({ heading: "Thank you", processing: false, slowPoll: false });
+    });
+
+    it("shows the lapsed state after the grace period, with a slow check and no release claim", () => {
+      const lapsed = view({
+        status: "pending_payment",
+        checkoutExpiresAt: new Date(now.getTime() - CHECKOUT_EXPIRY_GRACE_MS - 1000).toISOString(),
+      });
+      expect(lapsed).toMatchObject({
         heading: "Checkout expired",
         processing: false,
         retryPayment: true,
+        slowPoll: true,
       });
+      if (lapsed.kind !== "order") throw new Error("expected order view");
+      expect(lapsed.statusMessage).toMatch(/if you were charged, your order will appear here/i);
+      expect(lapsed.statusMessage).not.toMatch(/released/i);
     });
 
     it("offers a retry for a failed payment", () => {
