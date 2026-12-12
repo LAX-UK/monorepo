@@ -3,7 +3,8 @@ import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Checkbox } from "./checkbox.js";
 import { Field } from "./field.js";
-import { RADIO_BOX_CLASS_FOR_TEST, Radio, RadioGroup, RadioOption } from "./radio-group.js";
+import { RADIO_BOX_CLASS_FOR_TEST, Radio, RadioGroup } from "./radio-group.js";
+import { RadioOption } from "./radio-option.js";
 
 function Choices({
   onValueChange,

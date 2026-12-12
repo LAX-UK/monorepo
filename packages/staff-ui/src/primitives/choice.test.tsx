@@ -89,6 +89,17 @@ describe("checkbox and radio hit area (CRF-6)", () => {
     expect(classes).toEqual(expect.arrayContaining(["staff-hit"]));
   });
 
+  it("keeps the 3:1 control border on a checked, disabled radio", () => {
+    render(
+      <StaffRadioGroup aria-label="Premium" value="a">
+        <StaffRadio value="a" disabled aria-label="Fixed" />
+      </StaffRadioGroup>,
+    );
+    const classes = (screen.getByRole("radio", { name: "Fixed" }).className ?? "").split(/\s+/);
+    expect(classes).toContain("disabled:data-[state=checked]:border-lax-control-edge");
+    expect(classes).not.toContain("disabled:data-[state=checked]:border-lax-line");
+  });
+
   it("keeps the hit area when a page adds its own classes", () => {
     render(<StaffCheckbox aria-label="Acknowledge" className="mt-0.5" />);
     const classes = hitArea(screen.getByRole("checkbox", { name: "Acknowledge" }));

@@ -33,7 +33,9 @@ describe("useStaffLayer", () => {
       </StaffProductProvider>,
     );
     const dialog = screen.getByRole("dialog");
-    expect(dialog.closest("[data-staff-product]")).toHaveAttribute("data-staff-product", "bid");
+    const body = screen.getByText("Body").closest("[data-staff-product]");
+    expect(body).toHaveAttribute("data-staff-product", "bid");
+    expect(dialog).toContainElement(body as HTMLElement);
     expect(dialog.closest("[data-staff-shell]")).toBeNull();
   });
 });

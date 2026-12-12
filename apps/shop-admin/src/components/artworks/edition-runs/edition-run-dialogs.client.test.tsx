@@ -27,7 +27,7 @@ vi.mock("@auction/ui/components/dialog", () => ({
   DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
   DialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
 }));
-vi.mock("@auction/ui/components/radio-group", async () => {
+vi.mock("@auction/ui/lax/radio-group", async () => {
   const { createContext, useContext } = await import("react");
   const Group = createContext<{
     value?: string | undefined;
@@ -43,7 +43,7 @@ vi.mock("@auction/ui/components/radio-group", async () => {
       value?: string;
       onValueChange?: (value: string) => void;
     }) => <Group.Provider value={{ value, onValueChange }}>{children}</Group.Provider>,
-    RadioGroupItem: function Item({
+    Radio: function Item({
       id,
       value,
       disabled,

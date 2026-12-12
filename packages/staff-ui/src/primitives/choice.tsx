@@ -1,22 +1,16 @@
 "use client";
 
 import { Checkbox } from "@auction/ui/components/checkbox";
-import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
 import { Switch, useReadOnlyView } from "@auction/ui/lax";
+import {
+  Radio,
+  RadioGroup,
+  type RadioGroupProps,
+  type RadioProps,
+} from "@auction/ui/lax/radio-group";
 import { Check, Lock } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
-
-/*
- * Checkbox, radio and switch: the shared Radix-backed primitives from @auction/ui, drawn at the
- * staff scale. 16px boxes (radius xs), ink when on, the control border (3:1 on any surface) when
- * off, and the same focus ring as every other control. Each sits in a 32px row with its label so
- * the hit area is generous.
- *
- * The box is drawn at 16px but answers a 24px square (CRF-6, WCAG 2.5.8): an invisible layer 4px
- * past each edge takes the press, so a box with no label beside it (a table cell, a confirm row
- * whose label wraps) is still easy to hit.
- */
 
 const boxBase = [
   // `staff-hit` (theme.css) is the 24px press target; it also keeps the box from shrinking.
@@ -28,6 +22,18 @@ const boxBase = [
   "disabled:cursor-not-allowed disabled:border-staff-line disabled:bg-staff-sunken disabled:opacity-100",
   "aria-invalid:border-staff-danger",
 ].join(" ");
+
+/*
+ * Checkbox, radio and switch. The radio and switch are the kit's controls (`@auction/ui/lax`),
+ * which draw the 16px staff scale themselves. The checkbox stays on `@auction/ui/components/checkbox`
+ * with the staff classes below: Bid's client routes share the kit checkbox's chunk, and moving
+ * the staff screens onto it regrouped that chunk and added 2 to 3 KB (gzip) to client routes that
+ * did not change. Each sits in a 32px row with its label so the hit area is generous.
+ *
+ * The box is drawn at 16px but answers a 24px square (CRF-6, WCAG 2.5.8): `staff-hit` adds an
+ * invisible layer 4px past each edge that takes the press, so a box with no label beside it (a
+ * table cell, a confirm row whose label wraps) is still easy to hit.
+ */
 
 export function StaffCheckbox({
   className,
@@ -68,31 +74,21 @@ export function StaffCheckbox({
   );
 }
 
-export function StaffRadioGroup({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof RadioGroup>) {
-  return <RadioGroup className={cn("grid gap-1", className)} {...props} />;
+export function StaffRadioGroup(props: RadioGroupProps) {
+  return <RadioGroup {...props} />;
 }
 
-export function StaffRadio({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof RadioGroupItem>) {
+export function StaffRadio({ className, ...props }: RadioProps) {
   return (
-    <RadioGroupItem
+    <Radio
       className={cn(
-        boxBase,
-        "rounded-full text-staff-ink",
+        "staff-hit",
         // A disabled choice keeps the control border (3:1), so a fixed set of options (a
-        // published sale's premium) still reads as a set; the sunken fill and the dimmed label
-        // say it cannot change.
-        "disabled:border-staff-control-border",
-        "data-[state=checked]:border-staff-ink",
-        "focus-visible:border-staff-ink focus-visible:ring-0",
+        // published sale's premium) still reads as a set; the sunken fill says it cannot change.
+        // The kit's checked+disabled rule would otherwise win for a chosen option.
+        "disabled:border-lax-control-edge disabled:data-[state=checked]:border-lax-control-edge",
         className,
       )}
-      indicatorClassName="size-2 fill-staff-ink stroke-none"
       {...props}
     />
   );
