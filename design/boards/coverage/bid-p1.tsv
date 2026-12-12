@@ -1,0 +1,96 @@
+product	route	screen	audience	flow	state	viewport	status	priority	code_path	note
+lax bid	/lot/[slug]/[id]	Lot page	signed-in client	Bidding	timed live, signed in, can bid	1440 dark/375	partly	P1	(marketing)/lot/[slug]/[id]/page.tsx	covered 1440 light only; dark+375 missing ; present viewports: L
+lax bid	/lot/[slug]/[id]	Lot page	visitor	Bidding	timed live, not signed in	1440 light/1440 dark	partly	P1	(marketing)/lot/[slug]/[id]/page.tsx	375 only; desktop missing ; present viewports: M
+lax bid	/lot/[slug]/[id]	Lot page	signed-in client	Bidding	timed live, signed in not verified (blocker)	1440 light/1440 dark/375	missing	P1	(marketing)/lot/[slug]/[id]/page.tsx	lot-bid-blocker verify identity
+lax bid	/lot/[slug]/[id]	Lot page	signed-in client	Bidding	timed live, signed in not registered for sale (register)	1440 light/1440 dark/375	missing	P1	(marketing)/lot/[slug]/[id]/page.tsx	registration blocker/paddle
+lax bid	/lot/[slug]/[id]	Lot page	signed-in client	Bidding	timed live, leading bid (you are winning)	1440 light/1440 dark/375	missing	P1	(marketing)/lot/[slug]/[id]/page.tsx	
+lax bid	/lot/[slug]/[id]	Lot page	signed-in client	Bidding	timed live, outbid	1440 light/1440 dark	partly	P1	(marketing)/lot/[slug]/[id]/page.tsx	375 phone bar only ; present viewports: M
+lax bid	/lot/[slug]/[id]	Lot page	signed-in client	Bidding	timed live, ending soon / extended (closing-refresh countdown)	1440 light/1440 dark/375	missing	P1	(marketing)/lot/[slug]/[id]/page.tsx	soft-close extension, countdown urgency
+lax bid	/lot/[slug]/[id]	Lot page	visitor	Bidding	upcoming (bidding not yet open) incl. absentee/pre-bid	1440 light/1440 dark/375	missing	P1	(marketing)/lot/[slug]/[id]/page.tsx	
+lax bid	/lot/[slug]/[id]	Lot page	signed-in client	Bidding	live in the room (hybrid) – online bidding with room strip	1440 dark/375	partly	P1	(marketing)/lot/[slug]/[id]/page.tsx	1440 light only ; present viewports: L
+lax bid	/lot/[slug]/[id]	Lot page	signed-in client	Bidding	hybrid – other ways to bid (absentee/telephone options)	1440 light/1440 dark/375	missing	P1	(marketing)/lot/[slug]/[id]/page.tsx	lot-other-ways-to-bid
+lax bid	/lot/[slug]/[id]	Lot page	signed-in client	Bidding	closed – won, payment due	1440 light/375	partly	P1	(marketing)/lot/[slug]/[id]/page.tsx	dark only; light+375 missing ; present viewports: D
+lax bid	/lot/[slug]/[id]	Lot page	signed-in client	Bidding	withdrawn lot	1440 light/1440 dark/375	missing	P1	(marketing)/lot/[slug]/[id]/page.tsx	withdrawn-lot-page.tsx
+lax bid	/lot/[slug]/[id]	Lot page	signed-in client	Bidding	connection lost / reconnecting notice (live updates)	1440 light/1440 dark/375	missing	P1	(marketing)/lot/[slug]/[id]/page.tsx	lot-connection-notice
+lax bid	/lot/[slug]/[id] (dialog)	Bid dialog	signed-in client	Bidding	bid dialog – place bid (confirm amount, premium estimate)	1440 light/1440 dark/375	missing	P1	components/lot-page/bid/bid-dialog.tsx	
+lax bid	/lot/[slug]/[id] (dialog)	Bid dialog	signed-in client	Bidding	bid dialog – set a maximum (absentee/proxy)	1440 dark/375	partly	P1	components/lot-page/bid/bid-dialog.tsx	 ; present viewports: L
+lax bid	/lot/[slug]/[id] (dialog)	Bid dialog	signed-in client	Bidding	bid dialog – typed maximum invalid / below next bid (validation)	1440 light/1440 dark/375	missing	P1	components/lot-page/bid/bid-dialog.tsx	
+lax bid	/lot/[slug]/[id] (dialog)	Bid dialog	signed-in client	Bidding	bid dialog – submitting/pending	1440 light/1440 dark/375	missing	P1	components/lot-page/bid/bid-dialog.tsx	
+lax bid	/lot/[slug]/[id] (dialog)	Bid dialog	signed-in client	Bidding	bid dialog – success, you are leading	1440 light/1440 dark/375	missing	P1	components/lot-page/bid/bid-dialog.tsx	
+lax bid	/lot/[slug]/[id] (dialog)	Bid dialog	signed-in client	Bidding	bid dialog – refused: outbid / amount moved, reconfirm new amount	1440 light/1440 dark/375	missing	P1	components/lot-page/bid/bid-dialog.tsx	
+lax bid	/lot/[slug]/[id] (dialog)	Bid dialog	signed-in client	Bidding	bid dialog – refused: sale closed / lot closed race	1440 light/1440 dark/375	missing	P1	components/lot-page/bid/bid-dialog.tsx	
+lax bid	/lot/[slug]/[id] (dialog)	Bid dialog	signed-in client	Bidding	bid dialog – refused: bidding limit (org member) ask an admin	1440 light/1440 dark/375	missing	P1	components/lot-page/bid/bid-dialog.tsx	
+lax bid	/lot/[slug]/[id] (dialog)	Bid dialog	signed-in client	Bidding	bid dialog – refused: not registered for this sale	1440 light/1440 dark/375	missing	P1	components/lot-page/bid/bid-dialog.tsx	
+lax bid	/lot/[slug]/[id] (dialog)	Bid dialog	signed-in client	Bidding	bid dialog – unreachable / network error retry	1440 light/1440 dark/375	missing	P1	components/lot-page/bid/bid-dialog.tsx	
+lax bid	/lot/[slug]/[id] (dialog)	Bid dialog	signed-in client	Bidding	bid dialog – step-up (confirm it is you / password or 2FA)	1440 light/1440 dark/375	missing	P1	components/lot-page/bid/bid-dialog.tsx	
+lax bid	/lot/[slug]/[id] (dialog)	Bid dialog	signed-in client	Bidding	bid dialog – 375 sheet presentation	1440 light/1440 dark/375	missing	P1	components/lot-page/bid/bid-dialog.tsx	
+lax bid	/lot/[slug]/[id]	Lot in-room / telephone / absentee	signed-in client	Absentee, telephone, in-room	telephone bid dialog – request	1440 light/1440 dark/375	missing	P1	components/lot-page/in-room/lot-telephone-dialog.tsx	
+lax bid	/lot/[slug]/[id]	Lot in-room / telephone / absentee	signed-in client	Absentee, telephone, in-room	telephone bid dialog – submitted/booked confirmation	1440 light/1440 dark/375	missing	P1	components/lot-page/in-room/lot-telephone-dialog.tsx	
+lax bid	/lot/[slug]/[id]	Lot in-room / telephone / absentee	signed-in client	Absentee, telephone, in-room	absentee bid set – confirmation + edit/cancel	1440 light/1440 dark/375	missing	P1	components/lot-page/in-room/lot-telephone-dialog.tsx	
+lax bid	/lot/[slug]/[id]	Lot in-room / telephone / absentee	signed-in client	Absentee, telephone, in-room	register for sale (paddle) first-bid	1440 light/1440 dark/375	missing	P1	components/lot-page/in-room/lot-telephone-dialog.tsx	
+lax bid	/sales/[slug]/[id]	Sale page	signed-in client	Sale browse & registration	live, signed in	1440 dark/375	partly	P1	(marketing)/sales/[slug]/[id]/page.tsx	 ; present viewports: L
+lax bid	/sales/[slug]/[id]	Sale page	visitor	Sale browse & registration	live, not signed in	1440 light/1440 dark/375	missing	P1	(marketing)/sales/[slug]/[id]/page.tsx	
+lax bid	/sales/[slug]/[id]	Sale page	signed-in client	Sale browse & registration	upcoming	1440 light/1440 dark	partly	P1	(marketing)/sales/[slug]/[id]/page.tsx	 ; present viewports: M
+lax bid	/sales/[slug]/[id]	Sale page	signed-in client	Sale browse & registration	ended / closed with results	1440 light/1440 dark/375	missing	P1	(marketing)/sales/[slug]/[id]/page.tsx	
+lax bid	/sales/[slug]/[id]	Sale page	signed-in client	Sale browse & registration	catalogue lots grid (filter sheet, sort, pagination)	1440 light/1440 dark/375	missing	P1	(marketing)/sales/[slug]/[id]/page.tsx	
+lax bid	/sales/[slug]/[id]	Sale page	signed-in client	Sale browse & registration	register to bid CTA / registered state	1440 light/1440 dark/375	missing	P1	(marketing)/sales/[slug]/[id]/page.tsx	
+lax bid	/no-access	No access	signed-in client	Permissions	forbidden (role lacks access)	1440 light/1440 dark/375	missing	P1	(client)/no-access/page.tsx	
+lax bid	/account-suspended	Account suspended	signed-in client	Permissions	suspended account	1440 light/1440 dark/375	missing	P1	account-suspended/page.tsx	trust state; no board
+lax bid	/login	Sign in	visitor	Sign-in & onboarding	default / invalid credentials / submitting / rate limited	1440 light/1440 dark/375	missing	P1	(task)/login/page.tsx	
+lax bid	/login/two-factor	Two-factor	visitor	Sign-in & onboarding	code entry / invalid / expired / resend	1440 light/1440 dark/375	missing	P1	(task)/login/two-factor/page.tsx	
+lax bid	/register	Register	visitor	Sign-in & onboarding	default / validation / email taken / submitting	1440 light/1440 dark/375	missing	P1	(task)/register/page.tsx	
+lax bid	/register/verify-pending	Verify pending	signed-in client	Sign-in & onboarding	waiting	1440 light/1440 dark/375	missing	P1	(task)/register/verify-pending/page.tsx	
+lax bid	/forgot-password	Forgot password	visitor	Sign-in & onboarding	form / sent confirmation / error	1440 light/1440 dark/375	missing	P1	(task)/forgot-password/page.tsx	
+lax bid	/reset-password	Reset password	visitor	Sign-in & onboarding	form / weak password / expired link / success	1440 light/1440 dark/375	missing	P1	(task)/reset-password/page.tsx	
+lax bid	/onboarding/identity/prepare	Identity prepare	signed-in client	Sign-in & onboarding	preparing	1440 light/1440 dark/375	missing	P1	(task)/onboarding/identity/prepare/page.tsx	
+lax bid	/onboarding/identity/verify	Identity verify	signed-in client	Sign-in & onboarding	provider handoff / result	1440 light/1440 dark/375	missing	P1	(task)/onboarding/identity/verify/page.tsx	
+lax bid	/verify-identity	Verify identity (client)	signed-in client	Sign-in & onboarding	required before bid / in progress / failed / verified / manual review	1440 light/1440 dark	partly	P1	(task)/verify-identity/page.tsx	 ; present viewports: M
+lax bid	(cross)	Identity & session	signed-in client	Trust/security	identity verification: failed/declined/needs retry	1440 light/1440 dark/375	missing	P1	components/auth/step-up	
+lax bid	(cross)	Identity & session	signed-in client	Trust/security	identity verification: pending manual review	1440 light/1440 dark/375	missing	P1	components/auth/step-up	
+lax bid	(cross)	Identity & session	signed-in client	Trust/security	identity verification: verified success	1440 light/1440 dark/375	missing	P1	components/auth/step-up	
+lax bid	(cross)	Identity & session	signed-in client	Trust/security	session expiry mid-flow redirect to sign-in with return	1440 light/1440 dark/375	missing	P1	components/auth/step-up	
+lax bid	(cross)	Identity & session	signed-in client	Trust/security	step-up auth: confirm it is you before sensitive action	1440 light/1440 dark/375	missing	P1	components/auth/step-up	
+lax bid	/onboarding/organisation/*	Organisation onboarding wizard	signed-in client	Organisation onboarding	step identity (directors/UBO)	1440 light/1440 dark/375	missing	P1	(task)/onboarding/organisation	
+lax bid	/onboarding/organisation/*	Organisation onboarding wizard	signed-in client	Organisation onboarding	step documents (upload, rejected, size)	1440 light/1440 dark/375	missing	P1	(task)/onboarding/organisation	
+lax bid	/onboarding/organisation/*	Organisation onboarding wizard	signed-in client	Organisation onboarding	step connect (payments/Stripe style connect, return/failure)	1440 light/1440 dark/375	missing	P1	(task)/onboarding/organisation	
+lax bid	/bids	My bids	signed-in client	Bidding	active, one outbid	1440 dark/375	partly	P1	(client)/bids/(list)/page.tsx	 ; present viewports: L
+lax bid	/bids	My bids	signed-in client	Bidding	active 375	1440 light/1440 dark	partly	P1	(client)/bids/(list)/page.tsx	 ; present viewports: M
+lax bid	/bids	My bids	signed-in client	Bidding	won / lost / ended tabs	1440 light/1440 dark/375	missing	P1	(client)/bids/(list)/page.tsx	
+lax bid	/bids	My bids	signed-in client	Bidding	absentee bids list (set/edit/cancel)	1440 light/1440 dark/375	missing	P1	(client)/bids/(list)/page.tsx	
+lax bid	/bids	My bids	signed-in client	Bidding	telephone bid booking status	1440 light/1440 dark/375	missing	P1	(client)/bids/(list)/page.tsx	
+lax bid	/bids/telephone/[id]	Telephone bid detail	signed-in client	Telephone bidding	detail, edit, cancel, call confirmed	1440 light/1440 dark/375	missing	P1	(client)/bids/telephone/[id]/page.tsx	
+lax bid	/bids/offers/[reofferId]	Re-offer to bidder	signed-in client	Post-sale offers	offer accept/decline, expired, accepted confirmation	1440 light/1440 dark/375	missing	P1	(client)/bids/offers/[reofferId]/page.tsx	second-chance offer, money state
+lax bid	/purchases	Purchases	signed-in client	Purchases & payment	two selected (multi select)	1440 dark/375	partly	P1	(client)/purchases/(list)/page.tsx	 ; present viewports: L
+lax bid	/purchases	Purchases	signed-in client	Purchases & payment	paid / collected / shipped history tabs	1440 light/1440 dark/375	missing	P1	(client)/purchases/(list)/page.tsx	
+lax bid	/purchases/[lotId]	Purchase detail	signed-in client	Purchases & payment	detail: paid, awaiting collection, shipped, documents	1440 light/1440 dark/375	missing	P1	(client)/purchases/[lotId]/page.tsx	
+lax bid	/purchases/[lotId]/report-problem	Report a problem	signed-in client	Purchases & payment	form, validation, submitted, failed	1440 light/1440 dark/375	missing	P1	(client)/purchases/[lotId]/report-problem/page.tsx	
+lax bid	/purchases/pay	Pay	signed-in client	Payment	one invoice due	1440 dark	partly	P1	(client)/purchases/pay/page.tsx	 ; present viewports: LM
+lax bid	/purchases/pay	Pay	signed-in client	Payment	card/bank payment form entry	1440 light/1440 dark/375	missing	P1	(client)/purchases/pay/page.tsx	
+lax bid	/purchases/pay	Pay	signed-in client	Payment	processing/pending	1440 light/1440 dark/375	missing	P1	(client)/purchases/pay/page.tsx	
+lax bid	/purchases/pay	Pay	signed-in client	Payment	payment failure + retry	1440 light/1440 dark/375	missing	P1	(client)/purchases/pay/page.tsx	
+lax bid	/purchases/pay	Pay	signed-in client	Payment	3-D Secure / bank authentication step	1440 light/1440 dark/375	missing	P1	(client)/purchases/pay/page.tsx	
+lax bid	/purchases/pay	Pay	signed-in client	Payment	payment success confirmation / receipt	1440 light/1440 dark/375	missing	P1	(client)/purchases/pay/page.tsx	
+lax bid	/purchases/pay	Pay	signed-in client	Payment	bank transfer instructions	1440 light/1440 dark/375	missing	P1	(client)/purchases/pay/page.tsx	
+lax bid	/purchases/pay	Pay	signed-in client	Payment	session expiry during payment	1440 light/1440 dark/375	missing	P1	(client)/purchases/pay/page.tsx	
+lax bid	/purchases/collect	Collection & delivery	signed-in client	Collection & delivery	book collection slot (calendar, slot taken race)	1440 light/1440 dark/375	missing	P1	(client)/purchases/collect/page.tsx	
+lax bid	/purchases/collect	Collection & delivery	signed-in client	Collection & delivery	collection booked confirmation + ics	1440 light/1440 dark/375	missing	P1	(client)/purchases/collect/page.tsx	
+lax bid	/purchases/collect	Collection & delivery	signed-in client	Collection & delivery	shipping quote / address form / validation	1440 light/1440 dark/375	missing	P1	(client)/purchases/collect/page.tsx	
+lax bid	/purchases/collect	Collection & delivery	signed-in client	Collection & delivery	shipping booked confirmation / tracking	1440 light/1440 dark/375	missing	P1	(client)/purchases/collect/page.tsx	
+lax bid	/compliance/source-of-funds	Source of funds	signed-in client	Compliance	form, upload, submitted, rejected, requested by staff	1440 light/1440 dark/375	missing	P1	(client)/compliance/source-of-funds/page.tsx	money/trust
+lax bid	/private-sales/[reference]	Private sale buyer	signed-in client	Private sales	payment due	1440 dark/375	partly	P1	(client)/private-sales/[reference]/page.tsx	 ; present viewports: L
+lax bid	/private-sales/[reference]	Private sale buyer	signed-in client	Private sales	agreed, proof of funds needed	1440 light/1440 dark	partly	P1		 ; present viewports: M
+lax bid	/private-sales/[reference]	Private sale	signed-in client	Private sales	offer made/countered, accepted, paid, expired, withdrawn, not found/forbidden, loading/error	1440 light/1440 dark/375	missing	P1		
+lax bid	/selling/consignments	Consignments	signed-in client	Consignment	status filters: draft, under review, accepted, declined, in sale, sold	1440 light/1440 dark/375	missing	P1	(client)/selling/consignments/page.tsx	
+lax bid	/selling/new	New consignment wizard	signed-in client	Consignment	multi-step: department (art/watches/cars/jewellery), details, photos upload, review, submit, validation, draft saved	1440 light/1440 dark/375	missing	P1	(client)/selling/new/page.tsx	no board for the wizard
+lax bid	/selling/consignments/[id]	Consignment detail	signed-in client	Consignment	status timeline, estimate, agreement to sign, declined, withdrawn	1440 light/1440 dark/375	missing	P1	(client)/selling/consignments/[id]/page.tsx	
+lax bid	/selling/consignments/[id]/sent	Consignment sent	signed-in client	Consignment	submitted confirmation	1440 light/1440 dark/375	missing	P1	(client)/selling/consignments/[id]/sent/page.tsx	
+lax bid	/selling/payout-setup	Payout setup	signed-in client	Seller payouts	bank details form, verification, failure	1440 light/1440 dark/375	missing	P1	(client)/selling/payout-setup/page.tsx	money
+lax bid	/selling/payouts	Seller payouts	signed-in client	Seller payouts	list, empty, pending, paid, failed	1440 light/1440 dark/375	missing	P1	(client)/selling/payouts/page.tsx	
+lax bid	/selling/payouts/[payoutId]	Payout detail / statement	signed-in client	Seller payouts	settlement breakdown, statement unavailable	1440 light/1440 dark/375	missing	P1	(client)/selling/payouts/[payoutId]/page.tsx	
+lax bid	/home	Client home	signed-in client	Workspace	dashboard (bids, to pay, upcoming)	1440 light/1440 dark/375	missing	P1	(client)/home/page.tsx	signed-in landing, no board
+lax bid	/team	Team member dialogs	org admin/owner	Team	change role, remove member, transfer ownership (confirm + step-up)	1440 light/1440 dark/375	missing	P1	components/legal-entity/members	destructive/trust
+lax bid	/team/bidding	Team bidding limits & buyer agents	org admin/owner	Team	limits per member, authorise buyer agent dialog, revoke	1440 light/1440 dark/375	missing	P1	(client)/team/bidding/page.tsx	drives limit_help bid state
+lax bid	/team	Team – role-based forbidden / read-only (non-admin member)	org member	Team	read-only/forbidden	1440 light/1440 dark/375	missing	P1	(client)/team/layout.tsx	
+lax bid	(cross)	Live sale connection / realtime	signed-in client	Bidding	lot updates websocket lost	1440 light/1440 dark/375	missing	P1	components/lot-page/lot-connection-notice.tsx	
+lax bid	(code-gap)	Code gap	signed-in client	—	No in-app payment-failure recovery page distinct from Pay (retry logic unclear)	n/a	code-gap	P1	(client)/purchases/pay/page.tsx	no failed-payment route
+lax bid	(code-gap)	Code gap	signed-in client	—	No 'registration declined' state for sale registration	n/a	code-gap	P1	(marketing)/sales/[slug]/[id]/page.tsx	bid blocker has only register/verify

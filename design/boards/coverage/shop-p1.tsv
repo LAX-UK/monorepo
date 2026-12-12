@@ -1,0 +1,107 @@
+product	route	screen	audience	flow	state	viewport	status	priority	code path	note
+lax shop	(global)	Mobile menu dialog	both	browse & discover	open	375	missing	P1	components/header/shop-header.client.tsx	Only route into basket/orders/browse on phone
+lax shop	(global)	Transient notice: basket merged after sign-in	signed-in client	sign-in hand-off	merged / failed	1440 light	missing	P1	components/shop-transient-notices.client.tsx	Basket-trust state after sign-in; not drawn
+lax shop	(global)	Transient notice: basket merged after sign-in	signed-in client	sign-in hand-off	merged / failed	375	missing	P1	components/shop-transient-notices.client.tsx	Basket-trust state after sign-in; not drawn
+lax shop	/artworks	Edition cards	both	browse & discover	card statuses: New / Sold out / limited / framed	1440 light	missing	P1	lib/catalogue/edition-card.vm.ts; components/catalogue/shop-edition-card.tsx	Sold-out and new tags on cards not shown as a state sheet
+lax shop	/artworks	Edition cards	both	browse & discover	card statuses: New / Sold out / limited / framed	375	missing	P1	lib/catalogue/edition-card.vm.ts; components/catalogue/shop-edition-card.tsx	Sold-out and new tags on cards not shown as a state sheet
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	adding to basket (pending button)	1440 light	missing	P1	components/artwork/artwork-buy-box.client.tsx	phase=adding
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	adding to basket (pending button)	375	missing	P1	components/artwork/artwork-buy-box.client.tsx	phase=adding
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	added panel	375	missing	P1	components/artwork/basket-added-panel.client.tsx	375 sheet variant missing
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	could not add (error)	375	missing	P1	lib/artwork/add-to-basket-error.ts	
+lax shop	/artworks/[slug]	Edition	visitor/guest	purchase: edition>basket>checkout>pay>confirm	add needs sign-in message	1440 light	missing	P1	lib/artwork/add-to-basket-error.ts	signIn:true branch with sign-in link
+lax shop	/artworks/[slug]	Edition	visitor/guest	purchase: edition>basket>checkout>pay>confirm	add needs sign-in message	375	missing	P1	lib/artwork/add-to-basket-error.ts	signIn:true branch with sign-in link
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	just sold out on add (stock race)	1440 light	missing	P1	lib/artwork/add-to-basket-error.ts	OUT_OF_STOCK message
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	just sold out on add (stock race)	375	missing	P1	lib/artwork/add-to-basket-error.ts	OUT_OF_STOCK message
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	in your basket / remove	1440 light	partly	P1	components/artwork/artwork-buy-box.client.tsx	remove-from-basket error not drawn
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	in your basket / remove	375	missing	P1	components/artwork/artwork-buy-box.client.tsx	remove-from-basket error not drawn
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	mobile sticky buy bar	375	missing	P1	components/artwork/artwork-buy-box.client.tsx (barVisible)	
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	limited edition / last one / run info	1440 light	missing	P1	lib/artwork/artwork-product-page.vm.ts; artwork-edition-facts.tsx	Availability states say never how many left; scarcity wording not drawn
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	limited edition / last one / run info	375	missing	P1	lib/artwork/artwork-product-page.vm.ts; artwork-edition-facts.tsx	Availability states say never how many left; scarcity wording not drawn
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	framing choose (options, price delta)	1440 light	missing	P1	components/artwork/artwork-framing-group.client.tsx	Core print-option choice; only artist-framed and unavailable drawn
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	framing choose (options, price delta)	375	missing	P1	components/artwork/artwork-framing-group.client.tsx	Core print-option choice; only artist-framed and unavailable drawn
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	framing needs choice before add	1440 light	missing	P1	components/artwork/artwork-buy-box.client.tsx (needsChoice)	
+lax shop	/artworks/[slug]	Edition	both	purchase: edition>basket>checkout>pay>confirm	framing needs choice before add	375	missing	P1	components/artwork/artwork-buy-box.client.tsx (needsChoice)	
+lax shop	/artworks/[slug]	Edition	visitor/guest	alerts & waitlist	sold out, alert form	1440 light	partly	P1	components/artwork/artwork-edition-alert.tsx; artwork-unavailable-panel.tsx	Form validation/submitting/error states not drawn
+lax shop	/artworks/[slug]	Edition	visitor/guest	alerts & waitlist	sold out, alert form	375	missing	P1	components/artwork/artwork-edition-alert.tsx; artwork-unavailable-panel.tsx	Form validation/submitting/error states not drawn
+lax shop	/basket	Basket	signed-in client	purchase: edition>basket>checkout>pay>confirm	lines, signed in	375	missing	P1	app/basket/page.tsx; components/basket/*	375 and dark missing
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	empty	375	missing	P1	app/basket/page.tsx; components/basket/*	375 missing
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	needs attention: price changed	1440 light	partly	P1	lib/basket/basket-view.vm.ts; lib/basket-checkout-eligibility.ts	Board is generic; was/now price line not drawn separately
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	needs attention: price changed	375	missing	P1	lib/basket/basket-view.vm.ts; lib/basket-checkout-eligibility.ts	Board is generic; was/now price line not drawn separately
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	needs attention: out of stock line	1440 light	partly	P1	lib/basket-checkout-eligibility.ts	Covered by generic board
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	needs attention: out of stock line	375	missing	P1	lib/basket-checkout-eligibility.ts	Covered by generic board
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	needs attention: framing no longer offered	1440 light	partly	P1	lib/basket-checkout-eligibility.ts	Covered by generic board
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	needs attention: framing no longer offered	375	missing	P1	lib/basket-checkout-eligibility.ts	Covered by generic board
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	framing not orderable block	1440 light	missing	P1	lib/basket-checkout-eligibility.ts	Framed lines block checkout; see code-gap
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	framing not orderable block	375	missing	P1	lib/basket-checkout-eligibility.ts	Framed lines block checkout; see code-gap
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	quantity stepper: updating / at max / limit per order	1440 light	missing	P1	components/commerce/shop-quantity-stepper.tsx; basket-lines.client.tsx	
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	quantity stepper: updating / at max / limit per order	375	missing	P1	components/commerce/shop-quantity-stepper.tsx; basket-lines.client.tsx	
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	line update failed	1440 light	missing	P1	components/basket/basket-lines.client.tsx	
+lax shop	/basket	Basket	both	purchase: edition>basket>checkout>pay>confirm	line update failed	375	missing	P1	components/basket/basket-lines.client.tsx	
+lax shop	/basket	Change framing sheet	both	purchase: edition>basket>checkout>pay>confirm	open / loading choices / saving / error	1440 light	missing	P1	components/basket/basket-change-framing-sheet.client.tsx	
+lax shop	/basket	Change framing sheet	both	purchase: edition>basket>checkout>pay>confirm	open / loading choices / saving / error	375	missing	P1	components/basket/basket-change-framing-sheet.client.tsx	
+lax shop	/basket	Basket	both	payment failure/resume/cancel	checkout cancelled notice	375	missing	P1	components/basket/shop-basket-cancel-notice.client.tsx	
+lax shop	/basket	Basket	signed-in client	payment failure/resume/cancel	resume payment (in progress)	1440 light	partly	P1	components/basket/shop-basket-resume-payment.client.tsx	Resume error / opening state not drawn
+lax shop	/basket	Basket	signed-in client	payment failure/resume/cancel	resume payment (in progress)	375	missing	P1	components/basket/shop-basket-resume-payment.client.tsx	Resume error / opening state not drawn
+lax shop	/basket	Basket	both	payment failure/resume/cancel	resume payment: opening / error	1440 light	missing	P1	components/basket/shop-basket-resume-payment.client.tsx	
+lax shop	/basket	Basket	both	payment failure/resume/cancel	resume payment: opening / error	375	missing	P1	components/basket/shop-basket-resume-payment.client.tsx	
+lax shop	/basket	Basket	both	sign-in hand-off	session ended / sign in again	375	missing	P1	app/basket/page.tsx	
+lax shop	/basket	Express checkout row	both	express checkout	loading / ready (wallet) / unavailable	1440 light	missing	P1	components/checkout/express-checkout-row.client.tsx; express-checkout-wallet.client.tsx	
+lax shop	/basket	Express checkout row	both	express checkout	loading / ready (wallet) / unavailable	375	missing	P1	components/checkout/express-checkout-row.client.tsx; express-checkout-wallet.client.tsx	
+lax shop	/basket	Express checkout row	both	express checkout	wallet error / not charged / cancelled / address refused / sold out / ended	1440 light	missing	P1	lib/checkout/express-checkout/express-checkout-state.ts	Money states; six branches with messages
+lax shop	/basket	Express checkout row	both	express checkout	wallet error / not charged / cancelled / address refused / sold out / ended	375	missing	P1	lib/checkout/express-checkout/express-checkout-state.ts	Money states; six branches with messages
+lax shop	/checkout	Checkout step: email	visitor/guest	guest checkout	guest email	375	missing	P1	components/checkout/guest-checkout.client.tsx	375 and dark missing
+lax shop	/checkout	Checkout step: email	visitor/guest	guest checkout	email error / checking / rate limited / service unavailable	1440 light	partly	P1	lib/checkout/guest-checkout.ts	Rate-limited and 503 messages share one board
+lax shop	/checkout	Checkout step: email	visitor/guest	guest checkout	email error / checking / rate limited / service unavailable	375	missing	P1	lib/checkout/guest-checkout.ts	Rate-limited and 503 messages share one board
+lax shop	/checkout	Checkout	visitor/guest	guest checkout	email belongs to known account	375	missing	P1	guest-checkout.client.tsx	
+lax shop	/checkout	Checkout details	visitor/guest	guest checkout	guest details UK delivery	375	missing	P1	components/checkout/checkout-form.tsx	375 board is generic details
+lax shop	/checkout	Checkout details	signed-in client	signed-in checkout	signed in, saved address	375	missing	P1	checkout-form.tsx (savedAddressOptions)	
+lax shop	/checkout	Checkout details	both	signed-in checkout	field validation errors	375	missing	P1	lib/checkout/checkout-details.ts	375 missing
+lax shop	/checkout	Checkout details	both	signed-in checkout	server field errors	1440 light	missing	P1	checkout-form.tsx (serverFieldErrors)	
+lax shop	/checkout	Checkout details	both	signed-in checkout	server field errors	375	missing	P1	checkout-form.tsx (serverFieldErrors)	
+lax shop	/checkout	Checkout details	both	signed-in checkout	submitting / redirecting to secure payment	1440 light	missing	P1	checkout-form.tsx (pending, redirecting)	The hand-off to payment is the money moment; not drawn
+lax shop	/checkout	Checkout details	both	signed-in checkout	submitting / redirecting to secure payment	375	missing	P1	checkout-form.tsx (pending, redirecting)	The hand-off to payment is the money moment; not drawn
+lax shop	/checkout	Checkout	both	payment failure/resume/cancel	payment could not start	375	missing	P1	checkout-form.tsx (serverError)	
+lax shop	/checkout	Checkout	both	payment failure/resume/cancel	stock race at payment start (item sold)	1440 light	missing	P1	checkout-form.tsx; lib/commerce-error-message.ts	
+lax shop	/checkout	Checkout	both	payment failure/resume/cancel	stock race at payment start (item sold)	375	missing	P1	checkout-form.tsx; lib/commerce-error-message.ts	
+lax shop	/checkout	Checkout	both	payment failure/resume/cancel	cancel secure payment	375	missing	P1	app/checkout/cancel/page.tsx	
+lax shop	/checkout	Checkout	both	purchase: edition>basket>checkout>pay>confirm	basket needs attention	375	missing	P1	app/checkout/page.tsx	
+lax shop	/checkout	Checkout	signed-in client	sign-in hand-off	verify email	375	missing	P1	app/checkout/page.tsx	
+lax shop	/checkout	Checkout	both	sign-in hand-off	session expiry mid-checkout (redirect to sign in)	1440 light	missing	P1	app/checkout/page.tsx; lib/shop-viewer-state.ts	
+lax shop	/checkout	Checkout	both	sign-in hand-off	session expiry mid-checkout (redirect to sign in)	375	missing	P1	app/checkout/page.tsx; lib/shop-viewer-state.ts	
+lax shop	/checkout	Checkout	both	collection	collection chosen	375	missing	P1	lib/checkout/checkout-delivery.ts; checkout-form.tsx	
+lax shop	/checkout	Checkout	both	outside-UK delivery quote	cannot deliver to country	375	missing	P1	lib/checkout/checkout-delivery.ts	
+lax shop	/checkout	Checkout	both	outside-UK delivery quote	outside the UK form	375	missing	P1	checkout-form.tsx; lib/checkout/outside-uk.ts	
+lax shop	/checkout	Checkout	both	outside-UK delivery quote	quote request sent	375	missing	P1	components/checkout/delivery-quote-sent.tsx	
+lax shop	/checkout	Checkout order summary	both	purchase: edition>basket>checkout>pay>confirm	summary: lines, delivery, VAT, total	1440 light	missing	P1	components/checkout/checkout-order-summary.tsx	Mobile collapsible summary not drawn
+lax shop	/checkout	Checkout order summary	both	purchase: edition>basket>checkout>pay>confirm	summary: lines, delivery, VAT, total	375	missing	P1	components/checkout/checkout-order-summary.tsx	Mobile collapsible summary not drawn
+lax shop	/checkout/confirmation	Confirmation	visitor/guest	guest checkout	paid, guest	375	missing	P1	lib/checkout/guest-order.vm.ts	375 missing
+lax shop	/checkout/confirmation	Confirmation	both	payment failure/resume/cancel	payment processing (pending_payment)	375	missing	P1	components/checkout/checkout-confirmation-poller.client.tsx	375 missing
+lax shop	/checkout/confirmation	Confirmation	both	payment failure/resume/cancel	still processing after poll timeout, Check payment status	1440 light	missing	P1	checkout-confirmation-poller.client.tsx	Distinct copy after timeout; not drawn
+lax shop	/checkout/confirmation	Confirmation	both	payment failure/resume/cancel	still processing after poll timeout, Check payment status	375	missing	P1	checkout-confirmation-poller.client.tsx	Distinct copy after timeout; not drawn
+lax shop	/checkout/confirmation	Confirmation	both	payment failure/resume/cancel	payment failed	375	missing	P1	app/checkout/confirmation/page.tsx; lib/checkout-confirmation-state.ts	375 missing
+lax shop	/checkout/confirmation	Confirmation	both	payment failure/resume/cancel	cancelled	375	missing	P1	app/checkout/confirmation/page.tsx; lib/checkout-confirmation-state.ts	
+lax shop	/checkout/confirmation	Confirmation	both	payment failure/resume/cancel	expired	375	missing	P1	app/checkout/confirmation/page.tsx; lib/checkout-confirmation-state.ts	
+lax shop	/checkout/confirmation	Confirmation	both	purchase: edition>basket>checkout>pay>confirm	paid: collection order next steps	1440 light	missing	P1	lib/checkout/order-confirmation.vm.ts	Collection wording differs from delivery
+lax shop	/checkout/confirmation	Confirmation	both	purchase: edition>basket>checkout>pay>confirm	paid: collection order next steps	375	missing	P1	lib/checkout/order-confirmation.vm.ts	Collection wording differs from delivery
+lax shop	/account/orders	Your orders	signed-in client	payment failure/resume/cancel	pending payment: finish paying	1440 light	missing	P1	components/account/shop-finish-paying.client.tsx	Reserved-until time and error not drawn on list
+lax shop	/account/orders	Your orders	signed-in client	payment failure/resume/cancel	pending payment: finish paying	375	missing	P1	components/account/shop-finish-paying.client.tsx	Reserved-until time and error not drawn on list
+lax shop	/account/orders/[orderId]	Order	signed-in client	order management & support	paid, preparing	1440 light	missing	P1	lib/account/shop-orders.vm.ts	Most common live state; timeline stages not drawn
+lax shop	/account/orders/[orderId]	Order	signed-in client	order management & support	paid, preparing	375	missing	P1	lib/account/shop-orders.vm.ts	Most common live state; timeline stages not drawn
+lax shop	/account/orders/[orderId]	Order	signed-in client	payment failure/resume/cancel	not paid / finish paying	375	missing	P1	shop-finish-paying.client.tsx	375 missing
+lax shop	/account/orders/[orderId]	Order	signed-in client	payment failure/resume/cancel	time to pay ran out	375	missing	P1	lib/account/shop-orders.vm.ts	
+lax shop	/account/orders/[orderId]	Order	signed-in client	payment failure/resume/cancel	finish paying: opening / error	1440 light	missing	P1	shop-finish-paying.client.tsx	
+lax shop	/account/orders/[orderId]	Order	signed-in client	payment failure/resume/cancel	finish paying: opening / error	375	missing	P1	shop-finish-paying.client.tsx	
+lax shop	/account/orders/[orderId]	Order	signed-in client	outside-UK delivery quote	pricing delivery (quote requested)	375	missing	P1	components/account/shop-delivery-quote.client.tsx	
+lax shop	/account/orders/[orderId]	Order	signed-in client	outside-UK delivery quote	delivery quote ready: pay quote	375	missing	P1	shop-delivery-quote.client.tsx	
+lax shop	/account/orders/[orderId]	Order	signed-in client	outside-UK delivery quote	quote accept / decline: submitting / error / expired quote	1440 light	missing	P1	shop-delivery-quote.client.tsx	
+lax shop	/account/orders/[orderId]	Order	signed-in client	outside-UK delivery quote	quote accept / decline: submitting / error / expired quote	375	missing	P1	shop-delivery-quote.client.tsx	
+lax shop	/account/orders/[orderId]	Order	signed-in client	collection	collection order: ready / collected	1440 light	missing	P1	lib/account/shop-orders.vm.ts	No collection state drawn on order page
+lax shop	/account/orders/[orderId]	Order	signed-in client	collection	collection order: ready / collected	375	missing	P1	lib/account/shop-orders.vm.ts	No collection state drawn on order page
+lax shop	/account/orders/[orderId]	Order	signed-in client	order management & support	cancelled / refunded / partly refunded (refund timeline)	1440 light	missing	P1	shop-orders.vm.ts; shop-order-timeline.tsx	
+lax shop	/account/orders/[orderId]	Order	signed-in client	order management & support	cancelled / refunded / partly refunded (refund timeline)	375	missing	P1	shop-orders.vm.ts; shop-order-timeline.tsx	
+lax shop	/orders/guest	Guest order: pay / pending payment / quote	visitor/guest	payment failure/resume/cancel	guest finish paying or quote	1440 light	missing	P1	components/checkout/guest-order-link-request.client.tsx; guest-order.vm.ts	Guest equivalents of finish paying not drawn
+lax shop	/orders/guest	Guest order: pay / pending payment / quote	visitor/guest	payment failure/resume/cancel	guest finish paying or quote	375	missing	P1	components/checkout/guest-order-link-request.client.tsx; guest-order.vm.ts	Guest equivalents of finish paying not drawn
+lax shop	/delivery	Policy: shipping and delivery	both	outside-UK delivery quote	page	375	missing	P1	app/delivery/page.tsx; content/policies	Delivery incl. outside UK quote explanation; 375 missing
+lax shop	/checkout	Checkout	both	payment failure/resume/cancel	3-D Secure / payment challenge return handling	n/a	code-gap	P1	components/checkout/checkout-form.tsx	Payment happens on a hosted page; the shop has no state for a challenge that is abandoned or times out on return other than generic confirmation processing
+lax shop	/basket	Basket / Checkout	both	purchase: edition>basket>checkout>pay>confirm	framed prints cannot be ordered	n/a	code-gap	P1	lib/basket-checkout-eligibility.ts	framing_not_orderable blocks any line with framing; edition page still sells framing choices, so framed purchase flow is a dead end until orders price framing
+lax shop	/checkout	Checkout	both	purchase: edition>basket>checkout>pay>confirm	price changed during payment start	n/a	code-gap	P1	app/checkout/page.tsx	Price change is caught at basket only; no recheck message at the pay step

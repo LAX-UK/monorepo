@@ -1,0 +1,164 @@
+product	route	screen	audience	flow	state	viewport	status	priority	code path	note
+LAX Admin	/overview	Overview	staff (any role)	Daily triage	loading	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/overview/page.tsx	
+LAX Admin	/overview	Overview	staff (any role)	Daily triage	empty	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/overview/page.tsx	
+LAX Admin	/overview	Overview	staff (any role)	Daily triage	filtered-empty	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/overview/page.tsx	
+LAX Admin	/overview	Overview	staff (any role)	Daily triage	load error	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/overview/page.tsx	
+LAX Admin	/overview	Overview	staff (any role)	Daily triage	a section count failed to load (partial)	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/overview/page.tsx	Queue tile errors must not read as zero
+LAX Admin	/overview	Overview	staff (any role)	Daily triage	Zoho sync failing banner	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/sync-health-view.client.tsx	Stale or failed sync should surface on triage
+LAX Admin	/artworks	Artworks list	staff (any role)	Catalogue management	bulk action partial failure (some rows refused)	1440 light	missing	P1	apps/shop-admin/src/components/artworks/artwork-list.client.tsx	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Catalogue management	unsaved changes leave guard	1440 light	missing	P1	apps/shop-admin/src/components/artworks/artwork-editor.client.tsx	Navigation away loses edits
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Catalogue management	load error	1440 light	missing	P1	apps/shop-admin/src/components/artworks/artwork-editor.client.tsx	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Catalogue management	read-only (finance role)	1440 light	missing	P1	apps/shop-admin/src/components/artworks/artwork-editor.client.tsx	view-only seen only on list
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Catalogue management	draft vs published vs archived status	1440 light	partly	P1	apps/shop-admin/src/components/artworks/artwork-editor.client.tsx	only published shown
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Catalogue management	archive artwork confirm	1440 light	missing	P1	apps/shop-admin/src/components/artworks/artwork-editor.client.tsx	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Catalogue management	image upload progress / failed	1440 light	missing	P1	apps/shop-admin/src/components/artworks/artwork-editor.client.tsx	artwork-media-field
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Catalogue management	Zoho where-it-is panel	1440 light	missing	P1	apps/shop-admin/src/components/artworks/artwork-editor.client.tsx	components/artworks/zoho-where-it-is-panel.tsx
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Catalogue management	Zoho sync failed / out of date	1440 light	missing	P1	apps/shop-admin/src/components/artworks/artwork-editor.client.tsx	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Catalogue management	Zoho linked, sold attention	1440 light	missing	P1	apps/shop-admin/src/components/artworks/artwork-editor.client.tsx	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Editions and consignment	Edition run: create prints dialog	1440 light	missing	P1	apps/shop-admin/src/components/artworks/edition-runs/	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Editions and consignment	Edition run: add prints dialog	1440 light	missing	P1	apps/shop-admin/src/components/artworks/edition-runs/	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Editions and consignment	Edition run: set facts dialog	1440 light	missing	P1	apps/shop-admin/src/components/artworks/edition-runs/	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Editions and consignment	Edition run: correct facts dialog (audited)	1440 light	missing	P1	apps/shop-admin/src/components/artworks/edition-runs/	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Editions and consignment	Edition run: validation errors	1440 light	missing	P1	apps/shop-admin/src/components/artworks/edition-runs/	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Editions and consignment	Edition run: sold / reserved / held print states	1440 light	missing	P1	apps/shop-admin/src/components/artworks/edition-runs/	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Editions and consignment	Set consignor dialog	1440 light	missing	P1	apps/shop-admin/src/components/artworks/edition-runs/	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Editions and consignment	Consignor agreement dialog (add/edit)	1440 light	missing	P1	apps/shop-admin/src/components/artworks/edition-runs/	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Editions and consignment	Retire agreement confirm	1440 light	missing	P1	apps/shop-admin/src/components/artworks/edition-runs/	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Editions and consignment	Offer at auction dialog	1440 light	missing	P1	apps/shop-admin/src/components/artworks/edition-runs/	
+LAX Admin	/artworks/[artworkId]	Artwork record	staff (any role)	Editions and consignment	Offer at auction validation / failure	1440 light	missing	P1	apps/shop-admin/src/components/artworks/edition-runs/	
+LAX Admin	/artworks/new	New artwork	staff (any role)	Create artwork	validation errors	1440 light	missing	P1	apps/shop-admin/src/components/artworks/artwork-editor.client.tsx	
+LAX Admin	/artworks/new	New artwork	staff (any role)	Create artwork	duplicate slug / conflict	1440 light	missing	P1	apps/shop-admin/src/components/artworks/artwork-editor.client.tsx	
+LAX Admin	/artworks/import	Artwork import	staff (any role)	Import artwork (multi-step)	default (upload / paste source)	1440 light	missing	P1	apps/shop-admin/src/components/artworks/import-artwork-form.client.tsx	
+LAX Admin	/artworks/import	Artwork import	staff (any role)	Import artwork (multi-step)	validation errors	1440 light	missing	P1	apps/shop-admin/src/components/artworks/import-artwork-form.client.tsx	
+LAX Admin	/artworks/import	Artwork import	staff (any role)	Import artwork (multi-step)	preview of what will import	1440 light	missing	P1	apps/shop-admin/src/components/artworks/import-artwork-form.client.tsx	
+LAX Admin	/artworks/import	Artwork import	staff (any role)	Import artwork (multi-step)	importing progress	1440 light	missing	P1	apps/shop-admin/src/components/artworks/import-artwork-form.client.tsx	
+LAX Admin	/artworks/import	Artwork import	staff (any role)	Import artwork (multi-step)	success summary	1440 light	missing	P1	apps/shop-admin/src/components/artworks/import-artwork-form.client.tsx	
+LAX Admin	/artworks/import	Artwork import	staff (any role)	Import artwork (multi-step)	partial failure per row	1440 light	missing	P1	apps/shop-admin/src/components/artworks/import-artwork-form.client.tsx	
+LAX Admin	/artist-applications/[id]	Artist application	staff (any role)	Artist onboarding	detail: decline / reject dialog	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/artist-applications/[id]/page.tsx	
+LAX Admin	/artist-applications/[id]	Artist application	staff (any role)	Artist onboarding	detail: accept failed (duplicate artist)	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/artist-applications/[id]/page.tsx	
+LAX Admin	/clients/[partyId]	Client record	staff (any role)	Customer care	grant sale authority dialog	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/clients/[partyId]/page.tsx	
+LAX Admin	/clients/[partyId]	Client record	staff (any role)	Customer care	sale authority validation / failure	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/clients/[partyId]/page.tsx	
+LAX Admin	/clients/[partyId]	Client record	staff (any role)	Customer care	revoke sale authority confirm	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/clients/[partyId]/page.tsx	
+LAX Admin	/clients/[partyId]	Client record	staff (any role)	Customer care	personal data erasure / guest erasure link	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/clients/[partyId]/page.tsx	
+LAX Admin	/orders	Orders list	staff (any role)	Order to fulfilment	loading	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/orders/page.tsx	
+LAX Admin	/orders	Orders list	staff (any role)	Order to fulfilment	load error	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/orders/page.tsx	
+LAX Admin	/orders	Orders list	staff (any role)	Order to fulfilment	load error	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/orders/page.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	refund dialog success / confirmation	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	Money out
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	refund pending / submitting	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	refund step-up: confirm it's you	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	step-up-reauth.client.ts
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	refund step-up: could not confirm sign-in (loop guard)	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	refund step-up: draft restored after sign in	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	partial refund per line	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	refund outside LAX dialog	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	refund-outside-dialog
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	refund exceeds remaining	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	pick and pack panel	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	confirm print dialog	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	swap print dialog	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	swap print: no stock	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	returns panel	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	receive return dialog	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	return restock choice	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	guest erasure dialog	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	personal data
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	guest erasure step-up	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	shipped / delivered / cancelled statuses	1440 light	partly	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	only paid shown
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	cancelled order read-only	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	load error	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	concurrent edit conflict	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	Order to fulfilment, refund	payment dispute badge	1440 light	missing	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	
+LAX Admin	/orders/delivery-quotes	Delivery quotes	staff (any role)	Delivery quotes	send quote validation errors	1440 light	missing	P1	apps/shop-admin/src/components/delivery-quotes/	
+LAX Admin	/orders/delivery-quotes	Delivery quotes	staff (any role)	Delivery quotes	send quote failed	1440 light	missing	P1	apps/shop-admin/src/components/delivery-quotes/	
+LAX Admin	/orders/delivery-quotes	Delivery quotes	staff (any role)	Delivery quotes	decline quote dialog	1440 light	missing	P1	apps/shop-admin/src/components/delivery-quotes/	
+LAX Admin	/fulfilment	Fulfilment list	staff (any role)	Order to fulfilment	load error	1440 light	missing	P1	apps/shop-admin/src/components/orders/fulfilment-list.client.tsx	
+LAX Admin	/fulfilment	Fulfilment list	staff (any role)	Order to fulfilment	panel mark shipped with tracking validation	1440 light	missing	P1	apps/shop-admin/src/components/orders/fulfilment-list.client.tsx	
+LAX Admin	/fulfilment	Fulfilment list	staff (any role)	Order to fulfilment	panel failed to save	1440 light	missing	P1	apps/shop-admin/src/components/orders/fulfilment-list.client.tsx	
+LAX Admin	/holds	Stock holds	staff, finance (view only)	Stock holds	hold on sold edition refused	1440 light	missing	P1	apps/shop-admin/src/components/sales/holds-list.client.tsx	
+LAX Admin	/holds	Stock holds	staff, finance (view only)	Stock holds	release failed	1440 light	missing	P1	apps/shop-admin/src/components/sales/holds-list.client.tsx	
+LAX Admin	/holds	Stock holds	staff, finance (view only)	Stock holds	hold expiry shown	1440 light	missing	P1	apps/shop-admin/src/components/sales/holds-list.client.tsx	
+LAX Admin	/original-sales	Original sales	staff, finance (view only)	Original sales	new original sale dialog	1440 light	missing	P1	apps/shop-admin/src/components/sales/original-sales-list.client.tsx	
+LAX Admin	/original-sales	Original sales	staff, finance (view only)	Original sales	new sale validation	1440 light	missing	P1	apps/shop-admin/src/components/sales/original-sales-list.client.tsx	
+LAX Admin	/original-sales	Original sales	staff, finance (view only)	Original sales	issue invoice dialog	1440 light	missing	P1	apps/shop-admin/src/components/sales/original-sales-list.client.tsx	
+LAX Admin	/original-sales	Original sales	staff, finance (view only)	Original sales	issue invoice failed	1440 light	missing	P1	apps/shop-admin/src/components/sales/original-sales-list.client.tsx	
+LAX Admin	/original-sales	Original sales	staff, finance (view only)	Original sales	sale to a client without authority	1440 light	missing	P1	apps/shop-admin/src/components/sales/original-sales-list.client.tsx	
+LAX Admin	/original-sales	Original sales	staff, finance (view only)	Original sales	reopen gallery sale	1440 light	missing	P1	apps/shop-admin/src/components/sales/original-sales-list.client.tsx	
+LAX Admin	/third-party-sales	Third-party sales	staff, finance (view only)	Third-party sales	record third-party sale dialog	1440 light	missing	P1	apps/shop-admin/src/components/sales/third-party-sales-list.client.tsx	
+LAX Admin	/third-party-sales	Third-party sales	staff, finance (view only)	Third-party sales	fee mismatch	1440 light	missing	P1	apps/shop-admin/src/components/sales/third-party-sales-list.client.tsx	
+LAX Admin	/third-party-sales	Third-party sales	staff, finance (view only)	Third-party sales	reject sale	1440 light	missing	P1	apps/shop-admin/src/components/sales/third-party-sales-list.client.tsx	
+LAX Admin	/requests	Sale limit requests	staff, finance (view only)	Sale limit requests	approve failed	1440 light	missing	P1	apps/shop-admin/src/components/requests/sale-request-dialogs.client.tsx	
+LAX Admin	/requests	Sale limit requests	staff, finance (view only)	Sale limit requests	approved confirmation	1440 light	missing	P1	apps/shop-admin/src/components/requests/sale-request-dialogs.client.tsx	
+LAX Admin	/requests	Sale limit requests	staff, finance (view only)	Sale limit requests	request already decided (concurrent)	1440 light	missing	P1	apps/shop-admin/src/components/requests/sale-request-dialogs.client.tsx	
+LAX Admin	/payouts	Payouts list	staff, finance	Artist payouts	mark paid dialog success	1440 light	missing	P1	apps/shop-admin/src/components/payouts/	
+LAX Admin	/payouts	Payouts list	staff, finance	Artist payouts	mark paid step-up confirm it's you	1440 light	missing	P1	apps/shop-admin/src/components/payouts/	
+LAX Admin	/payouts	Payouts list	staff, finance	Artist payouts	mark paid failed	1440 light	missing	P1	apps/shop-admin/src/components/payouts/	
+LAX Admin	/payouts	Payouts list	staff, finance	Artist payouts	payout blocked: artist details missing	1440 light	missing	P1	apps/shop-admin/src/components/payouts/	
+LAX Admin	/disputes	Disputes list	staff, finance	Payment disputes	dispute detail / evidence panel	1440 light	missing	P1	apps/shop-admin/src/components/disputes/	
+LAX Admin	/disputes	Disputes list	staff, finance	Payment disputes	respond-by deadline near / overdue	1440 light	missing	P1	apps/shop-admin/src/components/disputes/	
+LAX Admin	/disputes	Disputes list	staff, finance	Payment disputes	dispute lost / won outcome	1440 light	missing	P1	apps/shop-admin/src/components/disputes/	
+LAX Admin	/audit	Audit log	staff, finance	Audit trail	forbidden (non-admin)	1440 light	missing	P1	apps/shop-admin/src/components/audit/audit-log-list.client.tsx	
+LAX Admin	/production/[id]	Production task	staff (any role)	Production	task mark done failed	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/production/[id]/page.tsx	
+LAX Admin	/production/[id]	Production task	staff (any role)	Production	task blocked by stock	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/production/[id]/page.tsx	
+LAX Admin	/framing	Framing catalogue	staff (any role)	Framing options	option dialog add/edit	1440 light	missing	P1	apps/shop-admin/src/components/framing/framing-catalogue.client.tsx	
+LAX Admin	/framing	Framing catalogue	staff (any role)	Framing options	option validation errors	1440 light	missing	P1	apps/shop-admin/src/components/framing/framing-catalogue.client.tsx	
+LAX Admin	/framing	Framing catalogue	staff (any role)	Framing options	option price change confirm	1440 light	missing	P1	apps/shop-admin/src/components/framing/framing-catalogue.client.tsx	
+LAX Admin	/framing	Framing catalogue	staff (any role)	Framing options	option retire/archive confirm	1440 light	missing	P1	apps/shop-admin/src/components/framing/framing-catalogue.client.tsx	
+LAX Admin	/framing	Framing catalogue	staff (any role)	Framing options	load error	1440 light	missing	P1	apps/shop-admin/src/components/framing/framing-catalogue.client.tsx	
+LAX Admin	/enquiries[/kind/id]	Enquiries	staff (any role)	Enquiry handling	detail: reply sent confirmation	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/enquiries/	
+LAX Admin	/enquiries[/kind/id]	Enquiries	staff (any role)	Enquiry handling	detail: reply send failed	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/enquiries/	
+LAX Admin	/leads	Leads	staff (any role)	Leads and release alerts	lead personal data / consent shown	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/leads/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Link lax art tab (unlinked originals)	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Link lax art report / link changes	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: bulk link dialog	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: bulk link partial failure	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: link to Zoho dialog	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: link failed: record already linked	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: unlink Zoho dialog	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: offer on lax art dialog	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: offer on lax art validation errors	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: offer at auction from register	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Sync health tab	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Sync health: sync failed / stale	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Sync health: drift list	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Locations tab (stock locations)	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Locations: location panel	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Locations: add/edit location dialog	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Locations: change status dialog	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Locations: move artworks dialog	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Locations: move failure / partial	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Check tab: catalogue changes	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Check tab: listing check	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Check tab: sold attention	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Check tab: reopen gallery sale	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Codes: add/edit code dialog	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Codes: duplicate code error	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: Zoho record: Zoho unreachable / sync pending	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/from-zoho	From Zoho	staff (any role)	Zoho sync	missing: any tab: load error	1440 light	missing	P1	apps/shop-admin/src/components/from-zoho/	
+LAX Admin	/editorial/exhibitions	Editorial exhibitions	staff (any role)	Editorial publishing	editor draft/published/archived states	1440 light	missing	P1	apps/shop-admin/src/components/editorial/	
+LAX Admin	/editorial/exhibitions	Editorial exhibitions	staff (any role)	Editorial publishing	editor save conflict (concurrent edit)	1440 light	missing	P1	apps/shop-admin/src/components/editorial/	
+LAX Admin	/editorial/exhibitions	Editorial exhibitions	staff (any role)	Editorial publishing	editor publish confirm	1440 light	missing	P1	apps/shop-admin/src/components/editorial/	
+LAX Admin	/editorial/stories	Editorial stories	staff (any role)	Editorial publishing	editor draft/published/archived states	1440 light	missing	P1	apps/shop-admin/src/components/editorial/	
+LAX Admin	/editorial/stories	Editorial stories	staff (any role)	Editorial publishing	editor save conflict (concurrent edit)	1440 light	missing	P1	apps/shop-admin/src/components/editorial/	
+LAX Admin	/editorial/stories	Editorial stories	staff (any role)	Editorial publishing	editor publish confirm	1440 light	missing	P1	apps/shop-admin/src/components/editorial/	
+LAX Admin	/editorial/venues	Editorial venues	staff (any role)	Editorial publishing	editor draft/published/archived states	1440 light	missing	P1	apps/shop-admin/src/components/editorial/	
+LAX Admin	/editorial/venues	Editorial venues	staff (any role)	Editorial publishing	editor save conflict (concurrent edit)	1440 light	missing	P1	apps/shop-admin/src/components/editorial/	
+LAX Admin	/editorial/venues	Editorial venues	staff (any role)	Editorial publishing	editor publish confirm	1440 light	missing	P1	apps/shop-admin/src/components/editorial/	
+LAX Admin	/editorial/pages	Editorial pages	staff (any role)	Editorial publishing	editor draft/published/archived states	1440 light	missing	P1	apps/shop-admin/src/components/editorial/	
+LAX Admin	/editorial/pages	Editorial pages	staff (any role)	Editorial publishing	editor save conflict (concurrent edit)	1440 light	missing	P1	apps/shop-admin/src/components/editorial/	
+LAX Admin	/editorial/pages	Editorial pages	staff (any role)	Editorial publishing	editor publish confirm	1440 light	missing	P1	apps/shop-admin/src/components/editorial/	
+LAX Admin	/editorial/*	Editorial home and featured	staff (any role)	Editorial publishing	publish live site confirmation	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/editorial/	
+LAX Admin	/merchandise	Merchandise	staff (any role)	Merchandise	variant out of stock / stock count	1440 light	missing	P1	apps/shop-admin/src/components/merchandise/	
+LAX Admin	/settings, /staff	Settings and staff	staff admin	Settings and staff	delivery regions: region dialog add/edit	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/settings/	
+LAX Admin	/settings, /staff	Settings and staff	staff admin	Settings and staff	delivery regions: validation errors	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/settings/	
+LAX Admin	/settings, /staff	Settings and staff	staff admin	Settings and staff	delivery regions: not-delivered-to dialog	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/settings/	
+LAX Admin	/settings, /staff	Settings and staff	staff admin	Settings and staff	delivery regions: remove confirm	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/settings/	
+LAX Admin	/settings, /staff	Settings and staff	staff admin	Settings and staff	staff: forbidden for non-admin	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/settings/	
+LAX Admin	(staff) shell	Errors and access	staff (any role)	Error handling	session expired mid-edit (redirect to login, draft kept)	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/error.tsx	
+LAX Admin	(staff) shell	Errors and access	staff (any role)	Error handling	offline / network lost on action	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/error.tsx	
+LAX Admin	(staff) shell	Errors and access	staff (any role)	Error handling	action failure notice (inline)	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/error.tsx	
+LAX Admin	(staff) shell	Errors and access	staff (any role)	Error handling	access denied by role on one action (disabled with reason)	1440 light	missing	P1	apps/shop-admin/src/app/(staff)/error.tsx	
+LAX Admin	/login, /api/auth/*	Sign-in	staff (any role)	Sign-in and step-up	login page default	1440 light	missing	P1	apps/shop-admin/src/app/login/page.tsx	
+LAX Admin	/login, /api/auth/*	Sign-in	staff (any role)	Sign-in and step-up	step-up reauth round trip	1440 light	missing	P1	apps/shop-admin/src/app/login/page.tsx	
+LAX Admin	(staff) shell	App shell	staff (any role)	Navigation	shell nav 375 (drawer)	375 light	missing	P1	apps/shop-admin/src/components/shop-admin-shell.client.tsx	
+LAX Admin	/disputes	Disputes list	staff (any role)	code gap	no detail page or response flow in admin (list only)	-	code-gap	P1	apps/shop-admin/src/app/(staff)/disputes/page.tsx	Staff cannot see evidence or respond from admin; confirm with product
+LAX Admin	/artworks	Artworks list	staff (any role)	code gap	no explicit forbidden state for bulk actions	-	code-gap	P1	apps/shop-admin/src/components/artworks/artwork-list.client.tsx	Row action permission denied not rendered distinctly
+LAX Admin	/orders/[orderId]	Order record	staff (any role)	code gap	no order timeline/event history	-	code-gap	P1	apps/shop-admin/src/components/orders/order-detail-view.tsx	Cancellation of whole order not found as an action
+LAX Admin	/staff	Staff	staff (any role)	code gap	no invite / role edit (managed in Bid admin)	-	code-gap	P1	apps/shop-admin/src/app/(staff)/staff/page.tsx	Intentional; design should link out
+LAX Admin	(staff)	All forms	staff (any role)	code gap	no unsaved-changes leave guard seen outside step-up drafts	-	code-gap	P1	apps/shop-admin/src/lib/	Only step-up keeps drafts
