@@ -43,11 +43,20 @@ describe("InfoSection", () => {
   it("keeps prose to a readable measure unless asked to be wide", () => {
     const { container, rerender } = render(<InfoSection title="A">Text</InfoSection>);
     expect(container.innerHTML).toContain("max-w-[65ch]");
+    // Centred, so the text shares an axis with the centred page title.
+    expect(container.querySelector("section")?.className).toContain("mx-auto");
     rerender(
       <InfoSection title="A" layout="wide">
         Text
       </InfoSection>,
     );
     expect(container.innerHTML).not.toContain("max-w-[65ch]");
+  });
+
+  it("sets its heading in the prose scale, not the display scale", () => {
+    render(<InfoSection title="Registration">Text</InfoSection>);
+    const heading = screen.getByRole("heading", { level: 2, name: "Registration" });
+    expect(heading.className).toContain("text-[1.375rem]");
+    expect(heading.className).not.toContain("--text-title-section");
   });
 });

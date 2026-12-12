@@ -1,6 +1,6 @@
 import { InfoPage } from "@/components/marketing/info/info-page";
 import { InfoPageTitle } from "@/components/marketing/info/info-page-title";
-import { InfoSection } from "@/components/marketing/info/info-section";
+import { INFO_READING_COLUMN, InfoSection } from "@/components/marketing/info/info-section";
 import {
   SITE_BUSINESS_ADDRESS_INLINE,
   SITE_BUSINESS_HOURS_LABEL,
@@ -45,17 +45,19 @@ export default async function AboutPage() {
         })}
       </script>
 
-      <div className="flex max-w-[65ch] flex-col gap-4 font-body text-lg leading-8 text-on-surface">
-        <p>
-          {SITE_NAME} is the dedicated auction platform of {SITE_COMPANY_NAME}, developed to
-          facilitate the structured sale and acquisition of fine art, rare collectibles, and
-          culturally significant assets.
-        </p>
-        <p>
-          Positioned between private transactions and traditional auction houses, the platform
-          provides a controlled, digitally native environment for price discovery, liquidity, and
-          collector access.
-        </p>
+      <div className={INFO_READING_COLUMN}>
+        <div className="flex flex-col gap-4 font-body text-lg leading-8 text-on-surface">
+          <p>
+            {SITE_NAME} is the dedicated auction platform of {SITE_COMPANY_NAME}, developed to
+            facilitate the structured sale and acquisition of fine art, rare collectibles, and
+            culturally significant assets.
+          </p>
+          <p>
+            Positioned between private transactions and traditional auction houses, the platform
+            provides a controlled, digitally native environment for price discovery, liquidity, and
+            collector access.
+          </p>
+        </div>
       </div>
 
       <InfoSection title="Our foundation" id="foundation">
