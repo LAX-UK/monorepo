@@ -1,38 +1,28 @@
 "use client";
 
-import { Checkbox } from "@auction/ui/components/checkbox";
-import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
 import { Switch, useReadOnlyView } from "@auction/ui/lax";
+import { Checkbox, type CheckboxProps } from "@auction/ui/lax/checkbox";
+import {
+  Radio,
+  RadioGroup,
+  type RadioGroupProps,
+  type RadioProps,
+} from "@auction/ui/lax/radio-group";
 import { Check, Lock } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
 
 /*
- * Checkbox, radio and switch: the shared Radix-backed primitives from @auction/ui, drawn at the
- * staff scale. 16px boxes (radius xs), ink when on, the control border (3:1 on any surface) when
- * off, and the same focus ring as every other control. Each sits in a 32px row with its label so
- * the hit area is generous.
+ * Checkbox, radio and switch: the kit's controls (`@auction/ui/lax`), which draw the 16px staff
+ * scale themselves (radius xs, ink when on, the control border when off, the shared focus ring).
+ * Each sits in a 32px row with its label so the hit area is generous.
  *
- * The box is drawn at 16px but answers a 24px square (CRF-6, WCAG 2.5.8): an invisible layer 4px
- * past each edge takes the press, so a box with no label beside it (a table cell, a confirm row
- * whose label wraps) is still easy to hit.
+ * The box is drawn at 16px but answers a 24px square (CRF-6, WCAG 2.5.8): `staff-hit` adds an
+ * invisible layer 4px past each edge that takes the press, so a box with no label beside it (a
+ * table cell, a confirm row whose label wraps) is still easy to hit.
  */
 
-const boxBase = [
-  // `staff-hit` (theme.css) is the 24px press target; it also keeps the box from shrinking.
-  "size-4 staff-hit border border-staff-control-border bg-staff-surface shadow-none",
-  "hover:border-staff-control-border-hover",
-  // The wrapped primitive turns the outline off on focus; turn the staff ring back on explicitly.
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-staff-focus",
-  "focus-visible:ring-0 focus-visible:ring-offset-0",
-  "disabled:cursor-not-allowed disabled:border-staff-line disabled:bg-staff-sunken disabled:opacity-100",
-  "aria-invalid:border-staff-danger",
-].join(" ");
-
-export function StaffCheckbox({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof Checkbox>) {
+export function StaffCheckbox({ className, ...props }: CheckboxProps) {
   if (useReadOnlyView()) {
     const on = props.checked === true;
     return (
@@ -53,46 +43,24 @@ export function StaffCheckbox({
     );
   }
   return (
-    <Checkbox
-      className={cn(
-        boxBase,
-        "rounded-staff-xs text-staff-on-ink",
-        "data-[state=checked]:border-staff-ink data-[state=checked]:bg-staff-ink data-[state=checked]:text-staff-on-ink",
-        "data-[state=indeterminate]:border-staff-ink data-[state=indeterminate]:bg-staff-ink",
-        "disabled:data-[state=checked]:border-staff-line-strong disabled:data-[state=checked]:bg-staff-line-strong",
-        "[&_svg]:size-3 [&_svg]:stroke-[2.5]",
-        className,
-      )}
-      {...props}
-    />
+    <Checkbox className={cn("staff-hit aria-invalid:border-lax-danger", className)} {...props} />
   );
 }
 
-export function StaffRadioGroup({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof RadioGroup>) {
-  return <RadioGroup className={cn("grid gap-1", className)} {...props} />;
+export function StaffRadioGroup(props: RadioGroupProps) {
+  return <RadioGroup {...props} />;
 }
 
-export function StaffRadio({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof RadioGroupItem>) {
+export function StaffRadio({ className, ...props }: RadioProps) {
   return (
-    <RadioGroupItem
+    <Radio
       className={cn(
-        boxBase,
-        "rounded-full text-staff-ink",
+        "staff-hit",
         // A disabled choice keeps the control border (3:1), so a fixed set of options (a
-        // published sale's premium) still reads as a set; the sunken fill and the dimmed label
-        // say it cannot change.
-        "disabled:border-staff-control-border",
-        "data-[state=checked]:border-staff-ink",
-        "focus-visible:border-staff-ink focus-visible:ring-0",
+        // published sale's premium) still reads as a set; the sunken fill says it cannot change.
+        "disabled:border-lax-control-edge",
         className,
       )}
-      indicatorClassName="size-2 fill-staff-ink stroke-none"
       {...props}
     />
   );

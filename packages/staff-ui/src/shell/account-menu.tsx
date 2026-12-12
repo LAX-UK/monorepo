@@ -1,9 +1,5 @@
 "use client";
 
-import {
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-} from "@auction/ui/components/dropdown-menu";
 import { Keyboard, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
@@ -14,6 +10,8 @@ import {
   StaffMenuContent,
   StaffMenuItem,
   StaffMenuLabel,
+  StaffMenuRadioGroup,
+  StaffMenuRadioItem,
   StaffMenuSeparator,
   StaffMenuTrigger,
 } from "../primitives/menu.js";
@@ -88,7 +86,7 @@ export function AccountMenu({
           <>
             <StaffMenuSeparator />
             <StaffMenuLabel>Theme</StaffMenuLabel>
-            <DropdownMenuRadioGroup
+            <StaffMenuRadioGroup
               value={theme}
               onValueChange={(next) => {
                 const match = THEMES.find((option) => option.value === next);
@@ -96,16 +94,12 @@ export function AccountMenu({
               }}
             >
               {THEMES.map((option) => (
-                <DropdownMenuRadioItem
-                  key={option.value}
-                  value={option.value}
-                  className="min-h-control-sm gap-2 rounded-staff-sm py-1.5 pr-2 pl-8 font-staff text-staff-sm text-staff-fg focus:bg-staff-hover [&>svg]:size-4 [&>svg]:text-staff-muted [&>span>span>svg]:size-2 [&>span>span>svg]:fill-staff-ink"
-                >
+                <StaffMenuRadioItem key={option.value} value={option.value}>
                   {option.icon}
                   {option.label}
-                </DropdownMenuRadioItem>
+                </StaffMenuRadioItem>
               ))}
-            </DropdownMenuRadioGroup>
+            </StaffMenuRadioGroup>
           </>
         ) : null}
         {shortcuts ? (
