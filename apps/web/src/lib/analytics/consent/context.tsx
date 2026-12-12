@@ -6,7 +6,6 @@ import type { ConsentSnapshot } from "@/lib/analytics/consent/cookie";
 import { isAnalyticsEnabled } from "@/lib/analytics/is-enabled";
 import type { TrackPayload } from "@/lib/analytics/provider";
 import { getAnalyticsProviders } from "@/lib/analytics/registry";
-import { stopAnalytics } from "@/lib/analytics/withdraw";
 import { useRouter } from "next/navigation";
 import {
   type ReactNode,
@@ -84,12 +83,13 @@ export function ConsentProvider({ children, initialSnapshot }: ConsentProviderPr
         marketing: prefs.marketing && isMarketingOffered(),
       });
       if (!res.ok) return;
-      const withdrawn = Boolean(snapshot?.analytics) && !res.snapshot.analytics;
-      if (withdrawn && isAnalyticsEnabled()) {
+      if (snapshot?.analytics && !res.snapshot.analytics && isAnalyticsEnabled()) {
         // gtm.js is already running and cannot be unloaded, so stop what we can (GA disabled,
         // consent denied, GA cookies cleared, no more pushes) and then reload: the fresh page
         // has no GTM script because the cookie now denies analytics. router.refresh() would
-        // only unmount the <Script> and leave the tag live until the next full load.
+        // only unmount the <Script> and leave the tag live until the next full load. The
+        // teardown is imported on demand: only a visitor who withdraws ever loads it.
+        const { stopAnalytics } = await import("@/lib/analytics/withdraw");
         stopAnalytics(() => syncProvidersConsent(res.snapshot));
         window.location.reload();
         return;

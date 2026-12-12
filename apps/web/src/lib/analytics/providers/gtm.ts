@@ -1,7 +1,6 @@
 import type { ConsentSnapshot } from "@/lib/analytics/consent/cookie";
 import { isAnalyticsEnabled } from "@/lib/analytics/is-enabled";
 import type { AnalyticsProvider, TrackPayload } from "@/lib/analytics/provider";
-import { isAnalyticsStopped } from "@/lib/analytics/withdraw";
 
 type DataLayerArg = Record<string, unknown> | unknown[];
 
@@ -52,7 +51,7 @@ export function createGtmAnalyticsProvider(_gtmId: string): AnalyticsProvider {
 
     updateConsent(snapshot: ConsentSnapshot | null) {
       if (typeof window === "undefined") return;
-      if (!isAnalyticsEnabled() || isAnalyticsStopped()) return;
+      if (!isAnalyticsEnabled()) return;
       const w = window as GtagWindow;
       ensureGtag(w);
       w.gtag?.("consent", "update", consentUpdateFromSnapshot(snapshot));
@@ -60,7 +59,7 @@ export function createGtmAnalyticsProvider(_gtmId: string): AnalyticsProvider {
 
     track(payload: TrackPayload) {
       if (typeof window === "undefined") return;
-      if (!isAnalyticsEnabled() || isAnalyticsStopped()) return;
+      if (!isAnalyticsEnabled()) return;
       const w = window as GtagWindow;
       w.dataLayer = w.dataLayer ?? [];
       w.dataLayer.push({

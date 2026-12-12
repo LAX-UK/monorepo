@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConsentProvider, useAnalytics, useConsent } from "./consent/context";
 import type { ConsentSnapshot } from "./consent/cookie";
 import { __resetAnalyticsRegistryForTests } from "./registry";
-import { __resetAnalyticsStoppedForTests } from "./withdraw";
 
 const refresh = vi.fn();
 const setConsentAction = vi.hoisted(() => vi.fn());
@@ -35,7 +34,6 @@ describe("withdrawing analytics consent", () => {
     vi.stubEnv("NEXT_PUBLIC_GTM_ID", "GTM-TEST123");
     vi.stubEnv("NEXT_PUBLIC_GA4_MEASUREMENT_ID", "G-TEST123");
     __resetAnalyticsRegistryForTests();
-    __resetAnalyticsStoppedForTests();
     refresh.mockClear();
     reload.mockClear();
     Object.defineProperty(window, "location", {
