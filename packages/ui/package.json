@@ -479,6 +479,18 @@
       "types": "./dist/lax/checkbox.d.ts",
       "default": "./dist/lax/checkbox.js"
     },
+    "./lax/radio-group": {
+      "types": "./dist/lax/radio-group.d.ts",
+      "default": "./dist/lax/radio-group.js"
+    },
+    "./lax/dialog-dense": {
+      "types": "./dist/lax/dialog-dense.d.ts",
+      "default": "./dist/lax/dialog-dense.js"
+    },
+    "./lax/drawer-panel": {
+      "types": "./dist/lax/drawer-panel.d.ts",
+      "default": "./dist/lax/drawer-panel.js"
+    },
     "./lax/filter-chip": {
       "types": "./dist/lax/filter-chip.d.ts",
       "default": "./dist/lax/filter-chip.js"
@@ -771,6 +783,7 @@
   "devDependencies": {
     "@auction/config-ts": "workspace:*",
     "@playwright/test": "1.55.1",
+    "@tailwindcss/postcss": "^4.2.2",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@types/react": "^19.0.6",
@@ -778,6 +791,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "axe-core": "4.11.4",
     "jsdom": "^25.0.1",
+    "postcss": "^8.5.9",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.56.0",

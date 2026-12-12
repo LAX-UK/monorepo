@@ -429,7 +429,7 @@ jobs:
         if: steps.affected.outputs.run == 'true'
         env:
           LAX_REQUIRE_CHROMIUM: "1"
-        run: pnpm --filter @auction/ui exec vitest run src/lax/motion-resolved.test.ts src/lax/hover-press-resolved.test.ts src/lax/skeleton-resolved.test.ts src/lax/image-fade-resolved.test.ts src/lax/field-row-resolved.test.tsx src/lax/focus-ring-resolved.test.tsx --maxWorkers=2
+        run: pnpm --filter @auction/ui exec vitest run src/lax/motion-resolved.test.ts src/lax/hover-press-resolved.test.ts src/lax/skeleton-resolved.test.ts src/lax/image-fade-resolved.test.ts src/lax/field-row-resolved.test.tsx src/lax/focus-ring-resolved.test.tsx src/lax/overlays-resolved.test.tsx --maxWorkers=2
 
   identity-boundary:
     name: identity boundary conformance
