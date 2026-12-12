@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Notice } from "./notice.js";
+import { Notice, NoticeLive } from "./notice.js";
 
 describe("Notice", () => {
   it("announces politely by default and immediately as an alert", () => {
@@ -12,6 +12,25 @@ describe("Notice", () => {
       </Notice>,
     );
     expect(screen.getByRole("alert")).toHaveTextContent("Failed");
+  });
+
+  it("keeps the live wrapper mounted while the notice inside has no role of its own", () => {
+    const { rerender } = render(<NoticeLive />);
+    const live = screen.getByRole("status");
+    expect(live).toBeEmptyDOMElement();
+    rerender(
+      <NoticeLive>
+        <Notice inLiveRegion tone="success" title="Saved" />
+      </NoticeLive>,
+    );
+    expect(screen.getByRole("status")).toBe(live);
+    expect(live).toHaveTextContent("Saved");
+    expect(live.querySelector("[role]")).toBeNull();
+  });
+
+  it("has a neutral tone that keeps the colourless surface", () => {
+    render(<Notice tone="neutral" title="Confirmed" />);
+    expect(screen.getByRole("status").getAttribute("data-tone")).toBe("neutral");
   });
 
   it("is a note, not a live region, when quiet", () => {

@@ -94,7 +94,7 @@ describe("RequestDataExportButton", () => {
     render(<RequestDataExportButton resume label="Request a new copy" />);
     const button = screen.getByRole("button", { name: "Request a new copy" });
     expect(screen.getByText(/Press Request a new copy to send/)).toBeTruthy();
-    expect(button.getAttribute("aria-describedby")).toBe(screen.getByText(/Press Request/).id);
+    expect(button.getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
     fireEvent.click(button);
     await settle();
     expect(screen.getByRole("alert").textContent).toContain(

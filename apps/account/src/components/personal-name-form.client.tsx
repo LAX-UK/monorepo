@@ -5,7 +5,7 @@ import { ProductText } from "@/components/product-name";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { renameAccountAction } from "@/server/application/account-identity-actions.server";
-import { Button, Field, TextInput } from "@auction/ui/lax";
+import { Button, Field, Notice, NoticeLive, TextInput } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -92,9 +92,11 @@ export function PersonalNameForm({
             }}
           />
         </Field>
-        <div aria-live="polite">
-          {state.kind === "saved" ? <p className="text-sm text-success">{state.message}</p> : null}
-        </div>
+        <NoticeLive>
+          {state.kind === "saved" ? (
+            <Notice inLiveRegion tone="success" title={state.message} />
+          ) : null}
+        </NoticeLive>
         <Button
           type="submit"
           variant="primary"

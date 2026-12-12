@@ -12,8 +12,7 @@ import type {
   SocialRowVm,
 } from "@/server/domain/account-sign-in-methods.vm";
 import type { SignInMethodKind } from "@auction/identity-contracts/account";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/lax";
+import { Button, FieldError, Notice, NoticeLive } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { ListCard, ListCardRow } from "./account-ui";
@@ -142,9 +141,11 @@ function LinkRow({
         {busy ? row.busyLabel : row.actionLabel}
       </Button>
       {error ? (
-        <p id={errorId} role="alert" className="sm:order-last sm:basis-full text-xs text-error">
-          {error}
-        </p>
+        <div className="sm:order-last sm:basis-full">
+          <FieldError id={errorId} announce>
+            {error}
+          </FieldError>
+        </div>
       ) : null}
     </li>
   );
@@ -316,15 +317,11 @@ export function SignInMethodsList({
         />
       </ListCard>
       {hint ? <p className="px-4 text-xs text-on-surface-variant">{hint}</p> : null}
-      <output
-        aria-live="polite"
-        className={cn(
-          "block px-4 text-sm empty:hidden",
-          notice?.ok === false ? "text-error" : "text-success",
-        )}
-      >
-        {notice?.message}
-      </output>
+      <NoticeLive>
+        {notice ? (
+          <Notice inLiveRegion tone={notice.ok ? "success" : "danger"} title={notice.message} />
+        ) : null}
+      </NoticeLive>
       <StepUpDialog
         stepUp={stepUp}
         action={
@@ -341,9 +338,9 @@ export function SignInMethodsList({
                       <ProductText text={target.confirm.body} />
                     </p>
                     {error ? (
-                      <p role="alert" className="mt-3 text-error">
-                        {error}
-                      </p>
+                      <div className="mt-3">
+                        <FieldError announce>{error}</FieldError>
+                      </div>
                     ) : null}
                   </>
                 ),

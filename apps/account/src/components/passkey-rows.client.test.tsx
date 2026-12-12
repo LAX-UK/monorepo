@@ -165,6 +165,10 @@ describe("Add a passkey", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add a passkey" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Too many attempts");
+    expect(alert.className).toContain("lax-field-error");
+    expect(
+      screen.getByRole("button", { name: "Add a passkey" }).getAttribute("aria-describedby"),
+    ).toBe(alert.id);
     expect(screen.getByRole("button", { name: "Add a passkey" }).hasAttribute("disabled")).toBe(
       false,
     );
@@ -332,7 +336,7 @@ describe("Remove a passkey", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove passkey" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(refresh).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/only way you can sign in/).className).toContain("text-error");
+    expect(screen.getByRole("status").textContent).toContain("only way you can sign in");
   });
 
   it("does the same when a rename finds the passkey already gone", async () => {
@@ -347,6 +351,17 @@ describe("Remove a passkey", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(screen.getByText("That passkey isn't on your account any more.")).toBeTruthy();
+  });
+
+  it("keeps one live region mounted before and after a message", async () => {
+    remove.mockResolvedValue({ status: "error", message: "Nope.", stale: true });
+    const dialog = open();
+    const live = screen.getAllByRole("status").find((el) => el.hasAttribute("data-lax-live"));
+    expect(live?.textContent).toBe("");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove passkey" }));
+    await waitFor(() => expect(live?.textContent).toBe("Nope."));
+    expect(live?.isConnected).toBe(true);
+    expect(live?.querySelector('[data-tone="danger"]')).not.toBeNull();
   });
 
   it("cancels without removing", () => {

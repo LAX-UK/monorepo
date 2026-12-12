@@ -5,7 +5,7 @@ import { useStepUp } from "@/components/use-step-up.client";
 import { focusForResume } from "@/lib/focus-for-resume";
 import { requestDataExportAction } from "@/server/application/data-export-actions.server";
 import { DATA_EXPORT_ROUTE, dataExportReturnTo } from "@/server/domain/data-export-routes";
-import { Button } from "@auction/ui/lax";
+import { Button, Notice as StatusNotice } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
@@ -96,17 +96,14 @@ export function RequestDataExportButton({
       >
         {pending ? "Requesting…" : label}
       </Button>
-      <div aria-live="polite">
-        {notice ? (
-          <p
-            id={noticeId}
-            role={notice.tone === "error" ? "alert" : undefined}
-            className={notice.tone === "error" ? "text-sm text-error" : "text-sm text-on-surface"}
-          >
-            {notice.message}
-          </p>
-        ) : null}
-      </div>
+      {notice ? (
+        <StatusNotice
+          id={noticeId}
+          tone={notice.tone === "error" ? "danger" : "neutral"}
+          alert={notice.tone === "error"}
+          title={notice.message}
+        />
+      ) : null}
       <StepUpDialog stepUp={stepUp} />
     </div>
   );

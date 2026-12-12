@@ -5,7 +5,7 @@ import {
   type SubjectExportProduct,
 } from "@auction/identity-contracts";
 import { cn } from "@auction/ui";
-import { Button, ButtonLink, Notice } from "@auction/ui/lax";
+import { Button, ButtonLink, InlineTextLink, Notice } from "@auction/ui/lax";
 import { CARD, CARD_PADDING, ListCard, ListCardRow, SECTION_TITLE } from "./account-ui";
 import { DataExportReadyActions } from "./data-export-ready-actions.client";
 import { RequestDataExportButton } from "./data-export-request-button.client";
@@ -107,9 +107,7 @@ function FullCopyNote({ href }: { href: string | null }) {
   return (
     <p className="text-sm text-on-surface-variant">
       Some things need a person to review, such as notes our team keeps.{" "}
-      <a href={href} className="font-medium text-primary underline underline-offset-4">
-        Request a full copy
-      </a>
+      <InlineTextLink href={href}>Request a full copy</InlineTextLink>
     </p>
   );
 }
@@ -237,13 +235,7 @@ export function DataExportPanel({
             <Progress products={vm.products} />
             {contactHref ? (
               <p className="text-sm text-on-surface-variant">
-                Questions?{" "}
-                <a
-                  href={contactHref}
-                  className="font-medium text-primary underline underline-offset-4"
-                >
-                  Contact us
-                </a>
+                Questions? <InlineTextLink href={contactHref}>Contact us</InlineTextLink>
               </p>
             ) : null}
           </StatusCard>
