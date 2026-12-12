@@ -3233,6 +3233,186 @@
       "title": "Set up two-step verification · backup codes · 375 · light",
       "page": "twostep",
       "expand": "fill"
+    },
+    "Security-unavailable-phone.dc.html": {
+      "x": 0,
+      "y": 30200,
+      "w": 375,
+      "h": 2100,
+      "title": "Security · services unavailable · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-reauth-phone.dc.html": {
+      "x": 455,
+      "y": 30200,
+      "w": 375,
+      "h": 2100,
+      "title": "Security · sign in again needed · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-step-up-waiting-phone.dc.html": {
+      "x": 910,
+      "y": 30200,
+      "w": 375,
+      "h": 2400,
+      "title": "Security · Confirm it's you, window open · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-step-up-not-confirmed-phone.dc.html": {
+      "x": 1365,
+      "y": 30200,
+      "w": 375,
+      "h": 2400,
+      "title": "Security · Confirm it's you, not confirmed yet · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-password-saved-phone.dc.html": {
+      "x": 1820,
+      "y": 30200,
+      "w": 375,
+      "h": 2000,
+      "title": "Security · password updated · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-password-errors-phone.dc.html": {
+      "x": 2275,
+      "y": 30200,
+      "w": 375,
+      "h": 2200,
+      "title": "Security · password, mistakes in the form · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-password-failed-phone.dc.html": {
+      "x": 2730,
+      "y": 30200,
+      "w": 375,
+      "h": 2050,
+      "title": "Security · password, could not save · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-no-password-open-phone.dc.html": {
+      "x": 3185,
+      "y": 30200,
+      "w": 375,
+      "h": 1900,
+      "title": "Security · add a password · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-no-password-phone.dc.html": {
+      "x": 0,
+      "y": 32720,
+      "w": 375,
+      "h": 2100,
+      "title": "Security · Google only, no password · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-passkeys-none-phone.dc.html": {
+      "x": 455,
+      "y": 32720,
+      "w": 375,
+      "h": 1550,
+      "title": "Security · no passkeys yet, one other way in · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-remove-passkey-phone.dc.html": {
+      "x": 910,
+      "y": 32720,
+      "w": 375,
+      "h": 2400,
+      "title": "Security · remove a passkey, confirm · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-flash-linked-phone.dc.html": {
+      "x": 1365,
+      "y": 32720,
+      "w": 375,
+      "h": 1800,
+      "title": "Security · return from Apple or Google, linked, success · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-remove-google-phone.dc.html": {
+      "x": 1820,
+      "y": 32720,
+      "w": 375,
+      "h": 2400,
+      "title": "Security · remove Google, confirm · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-two-step-off-phone.dc.html": {
+      "x": 2275,
+      "y": 32720,
+      "w": 375,
+      "h": 2100,
+      "title": "Security · two-step off, no backup codes · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-backup-codes-low-phone.dc.html": {
+      "x": 2730,
+      "y": 32720,
+      "w": 375,
+      "h": 1750,
+      "title": "Security · two-step on, few backup codes · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-backup-codes-none-phone.dc.html": {
+      "x": 3185,
+      "y": 32720,
+      "w": 375,
+      "h": 1500,
+      "title": "Security · two-step on, no backup codes left · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-regenerate-codes-phone.dc.html": {
+      "x": 0,
+      "y": 35240,
+      "w": 375,
+      "h": 2400,
+      "title": "Security · new backup codes, confirm · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-signout-device-phone.dc.html": {
+      "x": 455,
+      "y": 35240,
+      "w": 375,
+      "h": 2400,
+      "title": "Security · sign out a device, confirm · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-signout-others-phone.dc.html": {
+      "x": 910,
+      "y": 35240,
+      "w": 375,
+      "h": 2400,
+      "title": "Security · sign out everywhere else, confirm · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-devices-signed-out-phone.dc.html": {
+      "x": 1365,
+      "y": 35240,
+      "w": 375,
+      "h": 1500,
+      "title": "Security · signed out everywhere else, result line · 375 · light",
+      "page": "security",
+      "expand": "fill"
     }
   },
   "order": [
@@ -3586,7 +3766,27 @@
     "TwoStep-code-expired-phone.dc.html",
     "TwoStep-code-backup-error-phone.dc.html",
     "TwoStep-help-phone.dc.html",
-    "TwoStep-setup-codes-phone.dc.html"
+    "TwoStep-setup-codes-phone.dc.html",
+    "Security-unavailable-phone.dc.html",
+    "Security-reauth-phone.dc.html",
+    "Security-step-up-waiting-phone.dc.html",
+    "Security-step-up-not-confirmed-phone.dc.html",
+    "Security-password-saved-phone.dc.html",
+    "Security-password-errors-phone.dc.html",
+    "Security-password-failed-phone.dc.html",
+    "Security-no-password-open-phone.dc.html",
+    "Security-no-password-phone.dc.html",
+    "Security-passkeys-none-phone.dc.html",
+    "Security-remove-passkey-phone.dc.html",
+    "Security-flash-linked-phone.dc.html",
+    "Security-remove-google-phone.dc.html",
+    "Security-two-step-off-phone.dc.html",
+    "Security-backup-codes-low-phone.dc.html",
+    "Security-backup-codes-none-phone.dc.html",
+    "Security-regenerate-codes-phone.dc.html",
+    "Security-signout-device-phone.dc.html",
+    "Security-signout-others-phone.dc.html",
+    "Security-devices-signed-out-phone.dc.html"
   ],
   "notes": {},
   "designSystems": [
