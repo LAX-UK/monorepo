@@ -1187,6 +1187,204 @@
 "title": "Clerk console · connection lost · desktop 1440 · light",
 "page": "saleroom",
 "expand": "fill"
+},
+"Sales-list-empty.dc.html": {
+"x": 3040,
+"y": 4390,
+"w": 1440,
+"h": 1700,
+"title": "Sales list · empty · desktop 1440 · light",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-list-error.dc.html": {
+"x": 4560,
+"y": 4390,
+"w": 1440,
+"h": 1700,
+"title": "Sales list · error · desktop 1440 · light",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-record-error.dc.html": {
+"x": 0,
+"y": 6760,
+"w": 1440,
+"h": 1700,
+"title": "Sale record · overview · error · desktop 1440 · light",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-lots-error.dc.html": {
+"x": 1520,
+"y": 6760,
+"w": 1440,
+"h": 1700,
+"title": "Sale lots tab · error · desktop 1440 · light",
+"page": "sales",
+"expand": "fill"
+},
+"Lots-list-empty.dc.html": {
+"x": 3040,
+"y": 6760,
+"w": 1440,
+"h": 1700,
+"title": "Lots list · empty · desktop 1440 · light",
+"page": "sales",
+"expand": "fill"
+},
+"Lots-list-error.dc.html": {
+"x": 4560,
+"y": 6760,
+"w": 1440,
+"h": 1700,
+"title": "Lots list · error · desktop 1440 · light",
+"page": "sales",
+"expand": "fill"
+},
+"Lots-list-read-only.dc.html": {
+"x": 0,
+"y": 8580,
+"w": 1440,
+"h": 1700,
+"title": "Lots list · read-only role · desktop 1440 · light",
+"page": "sales",
+"expand": "fill"
+},
+"LotRecord-overview-error.dc.html": {
+"x": 0,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Lot record · overview · error · desktop 1440 · light",
+"page": "lots",
+"expand": "fill"
+},
+"LotRecord-bids-error.dc.html": {
+"x": 1520,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Lot record · bidding · error · desktop 1440 · light",
+"page": "lots",
+"expand": "fill"
+},
+"Consignments-list-error.dc.html": {
+"x": 0,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Submissions list · error · desktop 1440 · light",
+"page": "consignments",
+"expand": "fill"
+},
+"Consignments-record-error.dc.html": {
+"x": 1520,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Submission record · error · desktop 1440 · light",
+"page": "consignments",
+"expand": "fill"
+},
+"Inbox-list-read-only.dc.html": {
+"x": 0,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Inbox · read-only role · desktop 1440 · light",
+"page": "inbox",
+"expand": "fill"
+},
+"Inbox-thread-error.dc.html": {
+"x": 1520,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Inbox thread · error · desktop 1440 · light",
+"page": "inbox",
+"expand": "fill"
+},
+"Clients-list-empty.dc.html": {
+"x": 1520,
+"y": 1920,
+"w": 1440,
+"h": 1700,
+"title": "Clients list · empty · desktop 1440 · light",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-list-error.dc.html": {
+"x": 3040,
+"y": 1920,
+"w": 1440,
+"h": 1700,
+"title": "Clients list · error · desktop 1440 · light",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-record-error.dc.html": {
+"x": 4560,
+"y": 1920,
+"w": 1440,
+"h": 1700,
+"title": "Client record · error · desktop 1440 · light",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-record-forbidden.dc.html": {
+"x": 0,
+"y": 3840,
+"w": 1440,
+"h": 1700,
+"title": "Client record · forbidden · desktop 1440 · light",
+"page": "clients",
+"expand": "fill"
+},
+"Deliveries-list-read-only.dc.html": {
+"x": 1520,
+"y": 7280,
+"w": 1440,
+"h": 1700,
+"title": "Deliveries list · read-only role · desktop 1440 · light",
+"page": "operations",
+"expand": "fill"
+},
+"FailedJobs-list-read-only.dc.html": {
+"x": 3040,
+"y": 7280,
+"w": 1440,
+"h": 1700,
+"title": "Failed jobs · read-only role · desktop 1440 · light",
+"page": "operations",
+"expand": "fill"
+},
+"FailedJobs-list-error.dc.html": {
+"x": 4560,
+"y": 7280,
+"w": 1440,
+"h": 1700,
+"title": "Failed jobs · error · desktop 1440 · light",
+"page": "operations",
+"expand": "fill"
+},
+"AuditLog-list-error.dc.html": {
+"x": 0,
+"y": 9100,
+"w": 1440,
+"h": 1700,
+"title": "Audit log · error · desktop 1440 · light",
+"page": "operations",
+"expand": "fill"
+},
+"Fulfilment-list-error.dc.html": {
+"x": 1520,
+"y": 9100,
+"w": 1440,
+"h": 1700,
+"title": "Lot fulfilment · error · desktop 1440 · light",
+"page": "operations",
+"expand": "fill"
 }
 },
 "order": [
@@ -1314,7 +1512,29 @@
 "Saleroom-hub-error.dc.html",
 "Saleroom-console-error.dc.html",
 "Saleroom-console-forbidden.dc.html",
-"Saleroom-console-connection-lost.dc.html"
+"Saleroom-console-connection-lost.dc.html",
+"Sales-list-empty.dc.html",
+"Sales-list-error.dc.html",
+"Sales-record-error.dc.html",
+"Sales-lots-error.dc.html",
+"Lots-list-empty.dc.html",
+"Lots-list-error.dc.html",
+"Lots-list-read-only.dc.html",
+"LotRecord-overview-error.dc.html",
+"LotRecord-bids-error.dc.html",
+"Consignments-list-error.dc.html",
+"Consignments-record-error.dc.html",
+"Inbox-list-read-only.dc.html",
+"Inbox-thread-error.dc.html",
+"Clients-list-empty.dc.html",
+"Clients-list-error.dc.html",
+"Clients-record-error.dc.html",
+"Clients-record-forbidden.dc.html",
+"Deliveries-list-read-only.dc.html",
+"FailedJobs-list-read-only.dc.html",
+"FailedJobs-list-error.dc.html",
+"AuditLog-list-error.dc.html",
+"Fulfilment-list-error.dc.html"
 ],
 "notes": {},
 "designSystems": [
