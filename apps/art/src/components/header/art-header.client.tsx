@@ -97,8 +97,14 @@ export function ArtHeaderClient({
               email: account.email,
               phone: account.verifiedPhone ?? "",
             }}
-            renderTrigger={(open) => (
-              <Button variant="link" className={className} type="button" onClick={open}>
+            renderTrigger={(open, preload) => (
+              <Button
+                variant="link"
+                className={className}
+                type="button"
+                onClick={open}
+                {...preload}
+              >
                 Enquire
               </Button>
             )}

@@ -10,6 +10,7 @@ import type {
 import { MarketingSideSheet } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 import dynamic from "next/dynamic";
 import { type ReactNode, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -17,11 +18,46 @@ import { type ReactNode, useActionState, useEffect, useId, useMemo, useRef, useS
  * The sheet's contents load when it first opens: the header carries this component on every page,
  * and the form, the topic select and the confirmation are only needed once someone enquires.
  */
-const ArtGeneralEnquiryBody = dynamic(() =>
+const loadArtGeneralEnquiryBody = () =>
   import("@/components/enquiry/art-general-enquiry-body.client").then(
     (mod) => mod.ArtGeneralEnquiryBody,
-  ),
-);
+  );
+
+/** Starts loading the sheet's contents ahead of the click (pointer over, keyboard focus). */
+export function preloadArtGeneralEnquiryBody() {
+  return loadArtGeneralEnquiryBody();
+}
+
+/** The body at its final size while it loads: intro, the topic, name, email, message and send. */
+function ArtGeneralEnquiryBodyLoading() {
+  return (
+    <div className="flex flex-col gap-6" data-testid="art-general-enquire-loading">
+      <output aria-live="polite" className="sr-only">
+        Loading enquiry form
+      </output>
+      <div className="flex flex-col gap-2">
+        <Skeleton className="block h-4 w-full" />
+        <Skeleton className="block h-4 w-3/4" />
+      </div>
+      <Skeleton className="block h-11 w-full" />
+      <Skeleton className="block h-11 w-full" />
+      <Skeleton className="block h-11 w-full" />
+      <Skeleton className="block h-32 w-full" />
+      <Skeleton className="block h-12 w-40" />
+    </div>
+  );
+}
+
+const ArtGeneralEnquiryBody = dynamic(loadArtGeneralEnquiryBody, {
+  loading: () => <ArtGeneralEnquiryBodyLoading />,
+});
+
+/** Handlers that warm the chunk when someone reaches for the trigger. */
+export const ART_GENERAL_ENQUIRY_PRELOAD_PROPS = {
+  onPointerEnter: () => void preloadArtGeneralEnquiryBody(),
+  onFocus: () => void preloadArtGeneralEnquiryBody(),
+  onTouchStart: () => void preloadArtGeneralEnquiryBody(),
+};
 
 const INITIAL: ArtGeneralEnquiryState = { status: "idle" };
 
@@ -39,7 +75,10 @@ type Props = {
   /** Extra trigger classes, e.g. full width beside the primary action. */
   triggerClassName?: string;
   /** Replaces the default button, e.g. with the header's text-sized "Enquire" control. */
-  renderTrigger?: (open: () => void) => ReactNode;
+  renderTrigger?: (
+    open: () => void,
+    preloadProps: typeof ART_GENERAL_ENQUIRY_PRELOAD_PROPS,
+  ) => ReactNode;
 };
 
 /**
@@ -88,7 +127,7 @@ export function ArtGeneralEnquirySheet({
   return (
     <>
       {renderTrigger ? (
-        renderTrigger(() => setOpen(true))
+        renderTrigger(() => setOpen(true), ART_GENERAL_ENQUIRY_PRELOAD_PROPS)
       ) : (
         <Button
           variant={triggerVariant}
@@ -96,6 +135,7 @@ export function ArtGeneralEnquirySheet({
           className={cn("w-fit", triggerClassName)}
           type="button"
           onClick={() => setOpen(true)}
+          {...ART_GENERAL_ENQUIRY_PRELOAD_PROPS}
           data-testid="art-general-enquire-trigger"
         >
           {triggerLabel}

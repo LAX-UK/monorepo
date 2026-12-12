@@ -75,8 +75,8 @@ export function ArtArtworkConversations({ vm }: { vm: ConversationsVm }) {
           contact={specialist.contact}
           viewerKind={specialist.viewerKind}
           defaultTopic="art_advisory"
-          renderTrigger={(open) => (
-            <Button variant="link" type="button" onClick={open}>
+          renderTrigger={(open, preload) => (
+            <Button variant="link" type="button" onClick={open} {...preload}>
               {available ? "Ask an advisor" : "Ask about similar works"}
             </Button>
           )}
