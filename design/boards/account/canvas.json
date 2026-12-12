@@ -3053,6 +3053,186 @@
       "title": "Money · a product did not answer · 375 · light",
       "page": "money",
       "expand": "fill"
+    },
+    "Signin-passkey-busy.dc.html": {
+      "x": 0,
+      "y": 15260,
+      "w": 1440,
+      "h": 1150,
+      "title": "Sign in · passkey prompt open · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-passkey-cancelled.dc.html": {
+      "x": 1520,
+      "y": 15260,
+      "w": 1440,
+      "h": 1150,
+      "title": "Sign in · passkey prompt closed · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-passkey-failed.dc.html": {
+      "x": 3040,
+      "y": 15260,
+      "w": 1440,
+      "h": 1150,
+      "title": "Sign in · passkey not recognised · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-error-phone.dc.html": {
+      "x": 0,
+      "y": 16530,
+      "w": 375,
+      "h": 1350,
+      "title": "Sign in · wrong email or password · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-rate-phone.dc.html": {
+      "x": 455,
+      "y": 16530,
+      "w": 375,
+      "h": 1350,
+      "title": "Sign in · too many attempts · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-suspended-phone.dc.html": {
+      "x": 910,
+      "y": 16530,
+      "w": 375,
+      "h": 1350,
+      "title": "Sign in · account suspended · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-unverified-phone.dc.html": {
+      "x": 1365,
+      "y": 16530,
+      "w": 375,
+      "h": 1350,
+      "title": "Sign in · email not verified · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-reset-phone.dc.html": {
+      "x": 1820,
+      "y": 16530,
+      "w": 375,
+      "h": 1100,
+      "title": "Choose new password · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-reset-invalid-phone.dc.html": {
+      "x": 2275,
+      "y": 16530,
+      "w": 375,
+      "h": 1100,
+      "title": "Choose new password · link invalid or expired · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-verify-failed-phone.dc.html": {
+      "x": 2730,
+      "y": 16530,
+      "w": 375,
+      "h": 1100,
+      "title": "Verify your email · link invalid or expired · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-passkey-busy-phone.dc.html": {
+      "x": 3185,
+      "y": 16530,
+      "w": 375,
+      "h": 1250,
+      "title": "Sign in · passkey prompt open · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-passkey-cancelled-phone.dc.html": {
+      "x": 0,
+      "y": 18000,
+      "w": 375,
+      "h": 1250,
+      "title": "Sign in · passkey prompt closed · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-passkey-failed-phone.dc.html": {
+      "x": 455,
+      "y": 18000,
+      "w": 375,
+      "h": 1250,
+      "title": "Sign in · passkey not recognised · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signup-check-email-phone.dc.html": {
+      "x": 0,
+      "y": 4260,
+      "w": 375,
+      "h": 1300,
+      "title": "Sign up · check your email · 375 · light",
+      "page": "signup",
+      "expand": "fill"
+    },
+    "TwoStep-code-error-phone.dc.html": {
+      "x": 0,
+      "y": 9730,
+      "w": 375,
+      "h": 1100,
+      "title": "Two-step verification · wrong code · 375 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-code-locked-phone.dc.html": {
+      "x": 455,
+      "y": 9730,
+      "w": 375,
+      "h": 1100,
+      "title": "Two-step verification · locked · 375 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-code-expired-phone.dc.html": {
+      "x": 910,
+      "y": 9730,
+      "w": 375,
+      "h": 1100,
+      "title": "Two-step verification · sign-in timed out · 375 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-code-backup-error-phone.dc.html": {
+      "x": 1365,
+      "y": 9730,
+      "w": 375,
+      "h": 1100,
+      "title": "Two-step verification · backup code did not work · 375 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-help-phone.dc.html": {
+      "x": 1820,
+      "y": 9730,
+      "w": 375,
+      "h": 1100,
+      "title": "Two-step verification · lost your authenticator app · 375 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-setup-codes-phone.dc.html": {
+      "x": 2275,
+      "y": 9730,
+      "w": 375,
+      "h": 1300,
+      "title": "Set up two-step verification · backup codes · 375 · light",
+      "page": "twostep",
+      "expand": "fill"
     }
   },
   "order": [
@@ -3386,7 +3566,27 @@
     "Portfolio-empty-phone.dc.html",
     "Portfolio-work-awaiting-phone.dc.html",
     "Portfolio-work-unavailable-phone.dc.html",
-    "Money-partial-phone.dc.html"
+    "Money-partial-phone.dc.html",
+    "Signin-passkey-busy.dc.html",
+    "Signin-passkey-cancelled.dc.html",
+    "Signin-passkey-failed.dc.html",
+    "Signin-error-phone.dc.html",
+    "Signin-rate-phone.dc.html",
+    "Signin-suspended-phone.dc.html",
+    "Signin-unverified-phone.dc.html",
+    "Signin-reset-phone.dc.html",
+    "Signin-reset-invalid-phone.dc.html",
+    "Signin-verify-failed-phone.dc.html",
+    "Signin-passkey-busy-phone.dc.html",
+    "Signin-passkey-cancelled-phone.dc.html",
+    "Signin-passkey-failed-phone.dc.html",
+    "Signup-check-email-phone.dc.html",
+    "TwoStep-code-error-phone.dc.html",
+    "TwoStep-code-locked-phone.dc.html",
+    "TwoStep-code-expired-phone.dc.html",
+    "TwoStep-code-backup-error-phone.dc.html",
+    "TwoStep-help-phone.dc.html",
+    "TwoStep-setup-codes-phone.dc.html"
   ],
   "notes": {},
   "designSystems": [
