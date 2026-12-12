@@ -30,3 +30,15 @@
 - 2090-sell-private-sales-1440dark.png -> /sell/private-sales -> 1926388 (HTTP 200 Private sales · lax bid )
 - 2090-sell-private-sales-375light.png -> /sell/private-sales -> 1926388 (HTTP 200 Private sales · lax bid )
 
+## PR 2092 (feat/bid-department-pages @ 29bd6b2)
+
+- 2092-departments-index-1440light.png -> /departments -> 29bd6b2 (HTTP 404 Page not found · lax bid )
+- 2092-departments-index-1440dark.png -> /departments -> 29bd6b2 (HTTP 404 Page not found · lax bid )
+- 2092-departments-index-375light.png -> /departments -> 29bd6b2 (HTTP 404 Page not found · lax bid )
+- 2092-departments-paintings-1440light.png -> /departments/paintings -> 29bd6b2 (HTTP 200 Paintings auctions · lax bid )
+- 2092-departments-paintings-1440dark.png -> /departments/paintings -> 29bd6b2 (HTTP 200 Paintings auctions · lax bid )
+- 2092-departments-paintings-375light.png -> /departments/paintings -> 29bd6b2 (HTTP 200 Paintings auctions · lax bid )
+- 2092-departments-watches-clocks-1440light.png -> /departments/watches-clocks -> 29bd6b2 (HTTP 200 Watches & clocks auctions · lax bid PAGEERR Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.)
+- 2092-departments-watches-clocks-1440dark.png -> /departments/watches-clocks -> 29bd6b2 (HTTP 200 Watches & clocks auctions · lax bid )
+- 2092-departments-watches-clocks-375light.png -> /departments/watches-clocks -> 29bd6b2 (HTTP 200 Watches & clocks auctions · lax bid )
+
