@@ -1,7 +1,7 @@
 import { BidPhoneMenu } from "@/components/layout/bid-phone-menu";
 import { emptyMegaMenuSections } from "@/components/layout/header-nav-config";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/layout/theme-toggle", () => ({
@@ -14,14 +14,14 @@ const FAMILY: LaxFamilyLinkVm[] = [
   { id: "account", label: "LAX Account", href: "https://account.lax.art", current: false },
 ];
 
-function renderMenu() {
+function renderMenu(sections = emptyMegaMenuSections()) {
   render(
     <BidPhoneMenu
       open
       onOpenChange={() => {}}
       pathname="/"
       searchParams={new URLSearchParams()}
-      sections={emptyMegaMenuSections()}
+      sections={sections}
       familyLinks={FAMILY}
     />,
   );
@@ -29,6 +29,31 @@ function renderMenu() {
 }
 
 describe("BidPhoneMenu", () => {
+  it("lists the featured artists' names, as plain links, before the Artists links", () => {
+    const sections = emptyMegaMenuSections().map((section) =>
+      section.id === "artists"
+        ? {
+            ...section,
+            featuredLinks: [
+              { href: "/artists/ines-calder", label: "Ines Calder" },
+              { href: "/artists/hollis-grey", label: "Hollis & Grey" },
+            ],
+            aside: <p>Picture tiles</p>,
+          }
+        : section,
+    );
+    const menu = renderMenu(sections);
+    fireEvent.click(menu.getByRole("button", { name: "Artists" }));
+    const labels = menu
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+      .filter((text) =>
+        ["Ines Calder", "Hollis & Grey", "Browse all artists"].includes(text ?? ""),
+      );
+    expect(labels).toEqual(["Ines Calder", "Hollis & Grey", "Browse all artists"]);
+    expect(menu.queryByText("Picture tiles")).toBeNull();
+  });
+
   it("opens with the Bid lockup and Close, then the LAX top bar row", () => {
     const menu = renderMenu();
     const header = screen.getByTestId("phone-menu-header");

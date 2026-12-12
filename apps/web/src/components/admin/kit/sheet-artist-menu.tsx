@@ -22,28 +22,11 @@ function picture(name: string, background: string, shape: string): ReactNode {
   );
 }
 
-/**
- * A picture that never arrives, so the tile holds the loading shimmer still. The address is a
- * reserved documentation one (RFC 5737) that nothing answers; the resolver rewrites it past the
- * image service, which would refuse an unknown host.
- */
-function loadingPicture(name: string): ReactNode {
-  return (
-    <MediaImage
-      src="never-arrives"
-      alt=""
-      placeholderTitle={name}
-      sizes="152px"
-      resolveSrc={() => "http://192.0.2.1/never-arrives.webp"}
-    />
-  );
-}
-
 const PORTRAIT_TILE: MarketingMegaMenuArtistTile = {
   id: "portrait",
   href: "#portrait",
   name: "Mara Quill",
-  detail: "Swiss, b. 1956",
+  detail: "Swiss · b. 1956",
   portrait: picture("Mara Quill", "#cbbba4", "#7a5c3e"),
 };
 
@@ -61,7 +44,7 @@ const PLACEHOLDER_TILE: MarketingMegaMenuArtistTile = {
   id: "placeholder",
   href: "#placeholder",
   name: "Oskar Vance",
-  detail: "Danish, 1902–1979",
+  detail: "Danish · 1902–1979",
 };
 
 const LONG_NAME_TILE: MarketingMegaMenuArtistTile = {
@@ -76,7 +59,7 @@ const SIX_TILES: readonly MarketingMegaMenuArtistTile[] = [
   PORTRAIT_TILE,
   WORK_TILE,
   PLACEHOLDER_TILE,
-  { ...PORTRAIT_TILE, id: "p2", href: "#p2", name: "Ines Calder", detail: "British, b. 1971" },
+  { ...PORTRAIT_TILE, id: "p2", href: "#p2", name: "Ines Calder", detail: "British · b. 1971" },
   { ...WORK_TILE, id: "w2", href: "#w2", name: "Aston Marque", detail: "Marque" },
   LONG_NAME_TILE,
 ];
@@ -124,13 +107,13 @@ export function SheetArtistMenu() {
           <Panel label="Row of two">
             <Row tiles={[PORTRAIT_TILE, PLACEHOLDER_TILE]} />
           </Panel>
-          <Panel label="Single tiles: portrait, work on the mat, placeholder, picture still loading">
+          <Panel label="Single tiles: portrait, work on the mat, placeholder">
             <div className="flex flex-wrap gap-6">
               <MarketingArtistCard
                 density="menu"
                 href="#portrait"
                 name="Mara Quill"
-                facts="Swiss, b. 1956"
+                facts="Swiss · b. 1956"
                 portrait={PORTRAIT_TILE.portrait}
               />
               <MarketingArtistCard
@@ -144,14 +127,7 @@ export function SheetArtistMenu() {
                 density="menu"
                 href="#placeholder"
                 name="Oskar Vance"
-                facts="Danish, 1902–1979"
-              />
-              <MarketingArtistCard
-                density="menu"
-                href="#loading"
-                name="Ines Calder"
-                facts="British, b. 1971"
-                portrait={loadingPicture("Ines Calder")}
+                facts="Danish · 1902–1979"
               />
             </div>
           </Panel>

@@ -17,9 +17,9 @@ vi.mock("@/lib/data/http/artist.reader", () => ({
   fetchPublicArtistBrowse: (...args: unknown[]) => fetchPublicArtistBrowse(...args),
 }));
 
-import { loadCachedMegaMenuSections } from "./mega-menu-sections.server";
+import { loadCachedMegaMenu } from "./mega-menu-sections.server";
 
-describe("loadCachedMegaMenuSections", () => {
+describe("loadCachedMegaMenu", () => {
   beforeEach(() => {
     fetchPublicArtistBrowse.mockReset();
     vi.stubEnv("NEXT_PUBLIC_ENABLE_ARTISTS", "true");
@@ -31,7 +31,7 @@ describe("loadCachedMegaMenuSections", () => {
 
   it("reads the menu artists under the menu's cache tag, so a staff save can clear them", async () => {
     fetchPublicArtistBrowse.mockResolvedValue({ rows: [] });
-    await loadCachedMegaMenuSections();
+    await loadCachedMegaMenu();
     expect(fetchPublicArtistBrowse).toHaveBeenCalledTimes(2);
     for (const [, options] of fetchPublicArtistBrowse.mock.calls) {
       expect(options.policy).toBe(CATALOGUE_FETCH_POLICIES.megaMenu);
@@ -41,32 +41,46 @@ describe("loadCachedMegaMenuSections", () => {
 
   it("aborts a hung read after a hard limit far longer than the header's wait", async () => {
     fetchPublicArtistBrowse.mockResolvedValue({ rows: [] });
-    await loadCachedMegaMenuSections();
+    await loadCachedMegaMenu();
     for (const [, options] of fetchPublicArtistBrowse.mock.calls) {
       expect(options.signal).toBeInstanceOf(AbortSignal);
     }
   });
 
-  it("puts the chosen artists' names in front of the Artists links", async () => {
+  it("hands the chosen artists to the header and lists their names for the phone menu", async () => {
     fetchPublicArtistBrowse.mockImplementation(async (params: { featuredOnly?: boolean }) => ({
       rows: params.featuredOnly
         ? [directoryRow("f1", { displayName: "Featured One", featured: true })]
         : [],
     }));
-    const artists = (await loadCachedMegaMenuSections()).find((s) => s.id === "artists");
-    expect(artists?.items[0]?.label).toBe("Featured One");
-    expect(artists?.items.map((i) => i.label)).toContain("Browse all artists");
+    const { sections, artists } = await loadCachedMegaMenu();
+    const section = sections.find((s) => s.id === "artists");
+    expect(artists.map((a) => a.name)).toEqual(["Featured One"]);
+    expect(section?.featuredLinks?.map((l) => l.label)).toEqual(["Featured One"]);
+  });
+
+  it("no longer puts the names among the Artists links", async () => {
+    fetchPublicArtistBrowse.mockImplementation(async (params: { featuredOnly?: boolean }) => ({
+      rows: params.featuredOnly ? [directoryRow("f1", { displayName: "Featured One" })] : [],
+    }));
+    const { sections } = await loadCachedMegaMenu();
+    const items = sections.find((s) => s.id === "artists")?.items ?? [];
+    expect(items[0]?.label).toBe("Browse all artists");
+    expect(items.map((i) => i.label)).not.toContain("Featured One");
   });
 
   it("leaves the plain link list when the catalogue has no artists to show", async () => {
     fetchPublicArtistBrowse.mockResolvedValue({ rows: [] });
-    const artists = (await loadCachedMegaMenuSections()).find((s) => s.id === "artists");
-    expect(artists?.items[0]?.label).toBe("Browse all artists");
+    const { sections, artists } = await loadCachedMegaMenu();
+    const section = sections.find((s) => s.id === "artists");
+    expect(artists).toEqual([]);
+    expect(section?.featuredLinks).toBeUndefined();
+    expect(section?.items[0]?.label).toBe("Browse all artists");
   });
 
   it("does not read the catalogue while artists are switched off", async () => {
     vi.stubEnv("NEXT_PUBLIC_ENABLE_ARTISTS", "false");
-    await loadCachedMegaMenuSections();
+    await loadCachedMegaMenu();
     expect(fetchPublicArtistBrowse).not.toHaveBeenCalled();
   });
 });
