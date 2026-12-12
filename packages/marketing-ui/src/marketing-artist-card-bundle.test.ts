@@ -6,7 +6,8 @@ const source = (file: string) => readFileSync(new URL(file, import.meta.url), "u
 /**
  * The artist card is drawn on the server inside the lax bid header, so every module it imports
  * that is a client component is sent to every page. The scroll-triggered reveal belongs to the
- * grid, which sits in its own file.
+ * grid, which sits in its own file. This only checks the imports written in the source; the
+ * "Route JS: base vs head" step in CI measures what is really sent and is the guard that counts.
  */
 describe("the artist card's imports", () => {
   it("do not reach the motion code", () => {

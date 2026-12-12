@@ -406,10 +406,6 @@
       "types": "./dist/media/media-image.d.ts",
       "default": "./dist/media/media-image.js"
     },
-    "./media/media-loading-picture": {
-      "types": "./dist/media/media-loading-picture.d.ts",
-      "default": "./dist/media/media-loading-picture.js"
-    },
     "./media/media-image.server": {
       "types": "./dist/media/media-image.server.d.ts",
       "default": "./dist/media/media-image.server.js"

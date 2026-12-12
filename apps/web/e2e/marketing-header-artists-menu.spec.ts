@@ -21,7 +21,11 @@ test.describe("header Artists menu @smoke", () => {
     await expect(panel.getByRole("link", { name: "Browse all artists" })).toBeVisible();
 
     const heading = panel.getByRole("heading", { name: "Featured artists" });
-    if ((await heading.count()) === 0) return; // No artist to show: the plain list is the menu.
+    if ((await heading.count()) === 0) {
+      // No artist to show on this seed: the plain list is the menu, and there are no tiles to check.
+      test.info().annotations.push({ type: "note", description: "no artist tiles on this seed" });
+      return;
+    }
 
     const tiles = panel.getByRole("list", { name: "Featured artists" }).getByRole("link");
     await expect(tiles.first()).toBeVisible();

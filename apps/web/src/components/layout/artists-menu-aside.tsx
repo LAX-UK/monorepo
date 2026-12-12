@@ -5,60 +5,54 @@ import {
   MarketingMegaMenuArtistRow,
   type MarketingMegaMenuArtistTile,
 } from "@auction/marketing-ui/header/marketing-mega-menu-artist-row";
-import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-card";
+import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-initials";
 import { nextImageSrcSet } from "@auction/marketing-ui/media/next-image-src-set";
 import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 
 /** Where "View all featured" goes. */
 const FEATURED_ARTISTS_HREF = "/artists/featured";
 
-/** The tile picture's width: the menu card's 152px frame, and the sizes at 1x and 2x. */
-const TILE_PICTURE_SIZES = "152px";
-const TILE_PICTURE_WIDTHS = [192, 384] as const;
+/** The picture is fetched at 2x the menu card's 152px frame. */
+const TILE_PICTURE_WIDTH = 384;
+
+/** Where the image route serves the picture from, or null when it cannot resize it. */
+function tilePictureSrc(url: string): string | null {
+  const set = nextImageSrcSet(resolveMediaSrc(url), [TILE_PICTURE_WIDTH]);
+  return set ? set.replace(/ \d+w$/, "") : null;
+}
 
 /**
  * A tile's picture, drawn with no client code so the header adds none to the pages that carry it.
- * The hatched placeholder with the artist's initials sits under a plain lazy `<img>`: while the
- * file is on its way, and if it never loads, the placeholder shows. The picture has no alt (the
- * card's link names the artist), so a failed one draws nothing rather than a broken-image icon.
- * A work picture sits whole on the paper mat, which a hatch under it would show through, so it
- * has no underlay and a failed one leaves the plain mat.
+ * It is an `<object>`: the browser shows the picture when it loads and the content inside when it
+ * does not, so a missing or failed picture (a portrait or a work on the mat alike) shows the
+ * hatched placeholder with the artist's initials. Nothing is requested until the panel opens.
+ * The card's link names the artist, so the picture is hidden from assistive tech.
  */
-function tilePicture(tile: MenuArtistTile, url: string, underlay: boolean) {
-  const src = resolveMediaSrc(url);
+function tilePicture(tile: MenuArtistTile, src: string, fit: "cover" | "contain") {
   return (
-    <div className="relative size-full">
-      {underlay ? (
-        <MediaPlaceholder fill monogram={marketingArtistInitials(tile.name)} title={tile.name} />
-      ) : null}
-      {src ? (
-        <img
-          src={src}
-          srcSet={nextImageSrcSet(src, TILE_PICTURE_WIDTHS) || undefined}
-          sizes={TILE_PICTURE_SIZES}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 size-full object-cover"
-        />
-      ) : null}
-    </div>
+    <object
+      data={src}
+      aria-hidden
+      tabIndex={-1}
+      className={`absolute inset-0 size-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
+    >
+      <MediaPlaceholder fill monogram={marketingArtistInitials(tile.name)} title={tile.name} />
+    </object>
   );
 }
 
-/** The shared row's view of a menu artist: a portrait or hero fills the frame, a work sits on the mat. */
-export function toMegaMenuArtistTile(tile: MenuArtistTile): MarketingMegaMenuArtistTile {
+/**
+ * The shared row's view of a menu artist: a portrait or hero fills the frame, a work sits on the
+ * mat. With no usable picture the card draws its own initials placeholder.
+ */
+function toMegaMenuArtistTile(tile: MenuArtistTile): MarketingMegaMenuArtistTile {
   const { picture } = tile;
-  return {
-    id: tile.id,
-    href: tile.href,
-    name: tile.name,
-    detail: tile.subline,
-    ...(picture.source === "work" ? { work: tilePicture(tile, picture.url, false) } : {}),
-    ...(picture.source === "portrait" || picture.source === "hero"
-      ? { portrait: tilePicture(tile, picture.url, true) }
-      : {}),
-  };
+  const src = picture.url === null ? null : tilePictureSrc(picture.url);
+  const base = { id: tile.id, href: tile.href, name: tile.name, detail: tile.subline };
+  if (!src) return base;
+  return picture.source === "work"
+    ? { ...base, work: tilePicture(tile, src, "contain") }
+    : { ...base, portrait: tilePicture(tile, src, "cover") };
 }
 
 /**
