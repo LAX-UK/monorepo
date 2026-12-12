@@ -58,6 +58,56 @@ export default async function AboutPage() {
         </p>
       </div>
 
+      <InfoSection title="Our foundation" id="foundation">
+        <p>
+          {SITE_HOUSE_NAME} was incorporated in 2020 with the intention of establishing a more
+          structured and disciplined approach to the sale of fine art and collectible assets. From
+          the outset, the business has operated with a focus on curation, control, and consistency,
+          favouring a measured release of works over volume-led distribution.
+        </p>
+        <p>
+          In the years following its incorporation, {SITE_HOUSE_NAME} has engaged with over 200
+          private clients, facilitating transactions across both primary and secondary markets,
+          alongside a programme of exhibitions and private viewings. This activity has provided a
+          foundation not only of client relationships, but of operational experience in managing the
+          presentation, pricing, and placement of works within a defined market context.
+        </p>
+        <p>
+          As the business evolved, so too did the requirement for a more formalised and scalable
+          sales infrastructure, one capable of supporting increased transaction flow while
+          maintaining the same level of oversight and integrity that had defined the company&apos;s
+          earlier development.
+        </p>
+      </InfoSection>
+
+      <InfoSection title="Development of LAX Bid" id="development">
+        <p>
+          Planning for {SITE_NAME} commenced in 2024, marking a deliberate transition towards the
+          establishment of a dedicated auction environment. This was not approached as an extension
+          of existing marketplace models, but rather as the construction of a controlled auction
+          platform aligned with the standards and expectations of a contemporary auction house.
+        </p>
+        <p>
+          The development of {SITE_NAME} has followed a considered and extended timeline. As with
+          the LAX client platform, lax.art, which required over two years of design and
+          implementation, the auction platform has been built through a similarly rigorous process
+          of research, structural planning, and operational refinement.
+        </p>
+        <p>
+          Under the direction of Kylie James, this process has encompassed the development of
+          auction mechanics, the structuring of sale formats, the integration of registration and
+          compliance frameworks, and the design of systems capable of supporting end-to-end
+          transaction handling. Particular attention has been given to data architecture and
+          catalogue presentation, ensuring that each lot is positioned within a clear and coherent
+          framework that supports both buyer confidence and pricing transparency.
+        </p>
+        <p>
+          This measured approach reflects an understanding that an auction platform is not defined
+          solely by its interface, but by the discipline of its underlying systems and the clarity
+          of its execution.
+        </p>
+      </InfoSection>
+
       <InfoSection title="Positioning" id="positioning">
         <p>
           {SITE_NAME} represents the progression of {SITE_HOUSE_NAME} into a fully realised auction
