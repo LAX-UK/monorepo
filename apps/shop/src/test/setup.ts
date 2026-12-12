@@ -32,3 +32,14 @@ if (typeof globalThis.IntersectionObserver === "undefined") {
     }
   } as unknown as typeof IntersectionObserver;
 }
+
+// jsdom does not implement form.requestSubmit() (browsers do). Dispatch the submit event the
+// way a browser does, so product code that calls it runs under test without a "not implemented" error.
+if (typeof HTMLFormElement !== "undefined") {
+  HTMLFormElement.prototype.requestSubmit = function requestSubmit(submitter?: HTMLElement | null) {
+    const event = new Event("submit", { bubbles: true, cancelable: true });
+    if (submitter) Object.defineProperty(event, "submitter", { value: submitter });
+    // The submit event is dispatched; jsdom cannot navigate, so the default action is not run.
+    this.dispatchEvent(event);
+  };
+}

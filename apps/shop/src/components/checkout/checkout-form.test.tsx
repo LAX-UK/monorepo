@@ -185,6 +185,9 @@ describe("CheckoutForm", () => {
     }
     fireEvent.click(screen.getByRole("button", { name: "Continue to secure payment" }));
     await waitFor(() => screen.getByText("A price changed before payment"));
+    // The notice shows before the payment-start transition settles; until then its button reads
+    // "Updating prices…". Wait for the confirm button so callers never race that window.
+    await screen.findByRole("button", { name: "Confirm new prices" });
     return view;
   }
 
