@@ -34,8 +34,8 @@ export type DenseDialogProps = {
  * The dialog of the staff tools: centred at every width (never a bottom sheet), 20px padding, a
  * 16px title over a 13px description, and a footer on the sunken surface with the actions
  * right-aligned (the primary at the top of the stack on a phone). It has no Close button: the
- * footer's Cancel and Escape close it. Everything is fixed to the staff type scale, so it reads
- * the same whichever density it opens from.
+ * footer's Cancel and Escape close it. Its type and spacing do not change with the density it
+ * opens from.
  */
 export function DenseDialog({
   open,
@@ -59,6 +59,7 @@ export function DenseDialog({
           data-lenis-prevent
           data-lax-motion="dialog"
           data-placement="center"
+          {...(description ? {} : { "aria-describedby": undefined })}
           onCloseAutoFocus={returnFocus}
           {...openAutoFocusProps(initialFocusRef)}
           className={cn(
@@ -75,9 +76,7 @@ export function DenseDialog({
               <DialogPrimitive.Description className="text-lax-13 text-lax-muted">
                 {description}
               </DialogPrimitive.Description>
-            ) : (
-              <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
-            )}
+            ) : null}
           </div>
           {children ? (
             // Not a tab stop, as in the staff dialog: focus opens on the first field, not on the body.

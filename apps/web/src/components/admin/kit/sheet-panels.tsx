@@ -11,24 +11,33 @@ import { SheetSection } from "./sheet-frame";
 
 type DenseSize = DenseDialogSize;
 
-const DIALOGS: { size: DenseSize; label: string; title: string; description: string }[] = [
+const DIALOGS: {
+  size: DenseSize;
+  label: string;
+  title: string;
+  description: string;
+  confirm: string;
+}[] = [
   {
     size: "sm",
     label: "Dialog 440",
     title: "Refund £20.00 to Ada Lovelace?",
     description: "The refund goes back to the card used. It cannot be undone.",
+    confirm: "Refund £20.00",
   },
   {
     size: "md",
     label: "Dialog 560",
     title: "Change the buyer's premium",
     description: "Applies to lots that have not sold. Sold lots keep the rate they closed at.",
+    confirm: "Save premium",
   },
   {
     size: "lg",
     label: "Dialog 960",
     title: "Condition report",
     description: "Photographs and notes from the specialist.",
+    confirm: "Approve report",
   },
 ];
 
@@ -54,7 +63,7 @@ function DenseDialogs() {
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-              <Button variant="primary">Confirm</Button>
+              <Button variant="primary">{dialog.confirm}</Button>
             </>
           }
         >
@@ -86,7 +95,9 @@ function SidePanels() {
           description="Ada Lovelace, £4,140.00"
           footer={
             <>
-              <Button onClick={() => setOpen(null)}>Cancel</Button>
+              <DialogClose asChild>
+                <Button>Cancel</Button>
+              </DialogClose>
               <Button variant="primary">Save</Button>
             </>
           }

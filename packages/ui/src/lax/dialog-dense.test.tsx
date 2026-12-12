@@ -65,9 +65,9 @@ describe("Dialog dense sizes", () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 
-  it("reads the title as the description when there is none", () => {
-    render(<DenseDialog open onOpenChange={() => {}} title="Discard changes?" size="sm" />);
-    expect(screen.getByRole("dialog")).toHaveAccessibleDescription("Discard changes?");
+  it("has no description when there is none, rather than repeating the title", () => {
+    render(<DenseDialog open onOpenChange={() => {}} title="Discard changes?" />);
+    expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-describedby");
   });
 
   it("puts focus where it is told, and back on the opener", async () => {

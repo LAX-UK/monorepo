@@ -19,7 +19,6 @@ import { Radio, RadioGroup } from "./radio-group.js";
  */
 const KIT_FILES = [
   "checkbox.tsx",
-  "checkbox.tsx",
   "radio-group.tsx",
   "dialog-dense.tsx",
   "drawer.tsx",

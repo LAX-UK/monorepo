@@ -10,7 +10,7 @@ import { useField } from "./field.js";
  * here, not imported from the checkbox module, so the checkbox stays untouched; a test holds the
  * two in step.
  */
-const RADIO_BOX_CLASS =
+export const RADIO_BOX_CLASS_FOR_TEST =
   "peer group inline-grid size-4 shrink-0 place-items-center border bg-lax-surface text-lax-on-ink " +
   "in-data-[lax-density=client]:size-5 " +
   "border-lax-control-edge hover:border-lax-control-edge-hover " +
@@ -97,13 +97,13 @@ export const Radio = React.forwardRef<
   return (
     <RadioGroupPrimitive.Item
       ref={ref}
-      {...(invalid ? { "aria-invalid": true } : {})}
+      {...(invalid ? { "data-invalid": "" } : {})}
       className={cn(
-        RADIO_BOX_CLASS,
+        RADIO_BOX_CLASS_FOR_TEST,
         "rounded-full",
         "data-[state=checked]:border-lax-ink hover:data-[state=checked]:border-lax-ink-hover",
         "disabled:data-[state=checked]:border-lax-line",
-        "aria-invalid:data-[state=unchecked]:border-lax-danger aria-invalid:data-[state=unchecked]:hover:border-lax-danger",
+        "data-invalid:data-[state=unchecked]:border-lax-danger data-invalid:data-[state=unchecked]:hover:border-lax-danger",
         className,
       )}
       {...props}
@@ -134,6 +134,8 @@ export const RadioOption = React.forwardRef<
   const radioId = id ?? `radio-${autoId}`;
   const descriptionId = description ? `${radioId}-description` : undefined;
   const blocked = Boolean(disabled) || group.disabled;
+  const describedBy =
+    [props["aria-describedby"], descriptionId].filter(Boolean).join(" ") || undefined;
   return (
     <div
       className={cn(
@@ -146,8 +148,8 @@ export const RadioOption = React.forwardRef<
           ref={ref}
           id={radioId}
           disabled={disabled}
-          {...(descriptionId ? { "aria-describedby": descriptionId } : {})}
           {...props}
+          {...(describedBy ? { "aria-describedby": describedBy } : {})}
         />
       </span>
       <span className="flex min-w-0 max-w-prose flex-col">

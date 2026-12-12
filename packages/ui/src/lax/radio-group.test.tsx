@@ -3,7 +3,7 @@ import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Checkbox } from "./checkbox.js";
 import { Field } from "./field.js";
-import { Radio, RadioGroup, RadioOption } from "./radio-group.js";
+import { RADIO_BOX_CLASS_FOR_TEST, Radio, RadioGroup, RadioOption } from "./radio-group.js";
 
 function Choices({
   onValueChange,
@@ -105,25 +105,12 @@ describe("RadioGroup", () => {
     );
     const box = screen.getByRole("checkbox").className;
     const round = screen.getByRole("radio").className;
-    const shared = [
-      "size-4",
-      "in-data-[lax-density=client]:size-5",
-      "bg-lax-surface",
-      "border-lax-control-edge",
-      "hover:border-lax-control-edge-hover",
-      "lax-focus",
-      "disabled:border-lax-line",
-      "disabled:bg-lax-sunken",
-      "disabled:text-lax-disabled-fg",
-    ];
-    for (const token of shared) {
+    // Every token of the radio's box except the radius is the checkbox's own.
+    for (const token of RADIO_BOX_CLASS_FOR_TEST.split(" ")) {
       expect(box.split(" ")).toContain(token);
       expect(round.split(" ")).toContain(token);
     }
     expect(round).toContain("rounded-full");
-    expect(round).toContain("in-data-[lax-density=client]:size-5");
-    expect(round).toContain("lax-focus");
-    expect(round).toContain("disabled:bg-lax-sunken");
   });
 
   it("draws the dot larger at the client density", () => {
@@ -154,8 +141,9 @@ describe("RadioGroup in a Field", () => {
     expect(group).toHaveAccessibleDescription("Choose how it arrives. Choose a delivery option");
     // Each radio shows the invalid edge until one is chosen.
     for (const radio of screen.getAllByRole("radio")) {
-      expect(radio).toHaveAttribute("aria-invalid", "true");
-      expect(radio.className).toContain("aria-invalid:data-[state=unchecked]:border-lax-danger");
+      expect(radio).toHaveAttribute("data-invalid");
+      expect(radio).not.toHaveAttribute("aria-invalid");
+      expect(radio.className).toContain("data-invalid:data-[state=unchecked]:border-lax-danger");
     }
   });
 
@@ -170,7 +158,7 @@ describe("RadioGroup in a Field", () => {
     const group = screen.getByRole("radiogroup", { name: /Delivery/ });
     expect(group).not.toHaveAttribute("aria-invalid");
     expect(group).toHaveAttribute("aria-required", "false");
-    expect(screen.getByRole("radio")).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByRole("radio")).not.toHaveAttribute("data-invalid");
   });
 
   it("disables every option with a disabled field and reads their labels at the muted colour", () => {
