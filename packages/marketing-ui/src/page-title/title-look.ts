@@ -48,8 +48,10 @@ export const TITLE_LOOKS: Record<TitleLookName, TitleLookStyles> = {
   photo: {
     root: "relative isolate flex items-center overflow-hidden bg-[var(--title-picture-bg,var(--color-brand-obsidian,#000))] text-[color:var(--color-hero-foreground,#fff)] min-h-[20rem] md:min-h-[31.25rem] has-[[data-title-picture-failed]]:min-h-[240px] has-[[data-title-picture-failed]]:bg-transparent has-[[data-title-picture-failed]]:text-on-surface lg:has-[[data-title-picture-failed]]:min-h-[300px]",
     content: `${MARKETING_PAGE_SHELL} flex flex-col items-center gap-4 py-16 text-center group-has-[[data-title-picture-failed]]/title:gap-6 sm:group-has-[[data-title-picture-failed]]/title:gap-8 group-has-[[data-title-picture-failed]]/title:py-8`,
+    // A local 30% black behind the trail alone (the band keeps its 40% scrim): white on a pale
+    // photograph is near 2.9:1 under the scrim, and about 5:1 with this behind the words.
     breadcrumb:
-      "font-body text-xs leading-5 text-[color:var(--color-hero-foreground,#fff)]/85 group-has-[[data-title-picture-failed]]/title:text-on-surface-variant",
+      "w-fit rounded-full bg-black/30 px-3 py-0.5 font-body text-xs leading-5 text-[color:var(--color-hero-foreground,#fff)] group-has-[[data-title-picture-failed]]/title:bg-transparent group-has-[[data-title-picture-failed]]/title:p-0 group-has-[[data-title-picture-failed]]/title:text-on-surface-variant",
     eyebrow:
       "max-w-[570px] font-label text-sm leading-5 group-has-[[data-title-picture-failed]]/title:text-on-surface-variant",
     title:
