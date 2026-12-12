@@ -370,7 +370,7 @@ describe("SiteHeader first paint", () => {
         id: "a1",
         name: "Ines Calder",
         href: "/artists/ines-calder",
-        picture: { source: "portrait" as const, url: null },
+        picture: { source: "none" as const, url: null },
         subline: "British · b. 1971",
       },
     ];
