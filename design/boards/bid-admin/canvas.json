@@ -1385,6 +1385,96 @@
 "title": "Lot fulfilment · error · desktop 1440 · light",
 "page": "operations",
 "expand": "fill"
+},
+"Aml-list-error.dc.html": {
+"x": 4560,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "AML screening · error · desktop 1440 · light",
+"page": "compliance",
+"expand": "fill"
+},
+"Aml-list-forbidden.dc.html": {
+"x": 0,
+"y": 5460,
+"w": 1440,
+"h": 1700,
+"title": "AML screening · forbidden · desktop 1440 · light",
+"page": "compliance",
+"expand": "fill"
+},
+"SourceOfFunds-list-empty.dc.html": {
+"x": 1520,
+"y": 5460,
+"w": 1440,
+"h": 1700,
+"title": "Source of funds · empty · desktop 1440 · light",
+"page": "compliance",
+"expand": "fill"
+},
+"SourceOfFunds-list-error.dc.html": {
+"x": 3040,
+"y": 5460,
+"w": 1440,
+"h": 1700,
+"title": "Source of funds · error · desktop 1440 · light",
+"page": "compliance",
+"expand": "fill"
+},
+"SourceOfFunds-record-error.dc.html": {
+"x": 4560,
+"y": 5460,
+"w": 1440,
+"h": 1700,
+"title": "Source of funds case · error · desktop 1440 · light",
+"page": "compliance",
+"expand": "fill"
+},
+"SourceOfFunds-record-forbidden.dc.html": {
+"x": 0,
+"y": 7280,
+"w": 1440,
+"h": 1700,
+"title": "Source of funds case · forbidden · desktop 1440 · light",
+"page": "compliance",
+"expand": "fill"
+},
+"Compliance-list-error.dc.html": {
+"x": 1520,
+"y": 7280,
+"w": 1440,
+"h": 1700,
+"title": "Data requests list · error · desktop 1440 · light",
+"page": "compliance",
+"expand": "fill"
+},
+"Compliance-list-forbidden.dc.html": {
+"x": 3040,
+"y": 7280,
+"w": 1440,
+"h": 1700,
+"title": "Data requests list · forbidden · desktop 1440 · light",
+"page": "compliance",
+"expand": "fill"
+},
+"Compliance-record-error.dc.html": {
+"x": 4560,
+"y": 7280,
+"w": 1440,
+"h": 1700,
+"title": "Data request record · error · desktop 1440 · light",
+"page": "compliance",
+"expand": "fill"
+},
+"Compliance-record-forbidden.dc.html": {
+"x": 0,
+"y": 9100,
+"w": 1440,
+"h": 1700,
+"title": "Data request record · forbidden · desktop 1440 · light",
+"page": "compliance",
+"expand": "fill"
 }
 },
 "order": [
@@ -1534,7 +1624,17 @@
 "FailedJobs-list-read-only.dc.html",
 "FailedJobs-list-error.dc.html",
 "AuditLog-list-error.dc.html",
-"Fulfilment-list-error.dc.html"
+"Fulfilment-list-error.dc.html",
+"Aml-list-error.dc.html",
+"Aml-list-forbidden.dc.html",
+"SourceOfFunds-list-empty.dc.html",
+"SourceOfFunds-list-error.dc.html",
+"SourceOfFunds-record-error.dc.html",
+"SourceOfFunds-record-forbidden.dc.html",
+"Compliance-list-error.dc.html",
+"Compliance-list-forbidden.dc.html",
+"Compliance-record-error.dc.html",
+"Compliance-record-forbidden.dc.html"
 ],
 "notes": {},
 "designSystems": [
