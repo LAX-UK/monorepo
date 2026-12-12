@@ -1,8 +1,9 @@
-import { formatGbpWhole, formatMoney } from "@auction/ui/lib/money";
+import { formatGbpWhole } from "@auction/ui/lib/money";
+import { formatGbp } from "@auction/ui/lib/money-gbp";
 
 /** "£850.00": baskets, checkout, orders and invoices always show the pence. */
 export function formatGbpPence(pence: number): string {
-  return formatMoney(pence);
+  return formatGbp(pence);
 }
 
 /**
