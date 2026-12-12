@@ -2486,6 +2486,555 @@
    "title": "Artworks list · bulk publish partly refused (toast) · 1440 light",
    "page": "artworks",
    "expand": "fill"
+  },
+  "Editorial-exhibitions-draft.dc.html": {
+   "x": 0,
+   "y": 9180,
+   "w": 1440,
+   "h": 3300,
+   "title": "Exhibitions · editor, draft · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-exhibitions-published.dc.html": {
+   "x": 1520,
+   "y": 9180,
+   "w": 1440,
+   "h": 3300,
+   "title": "Exhibitions · editor, published · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-exhibitions-conflict.dc.html": {
+   "x": 3040,
+   "y": 9180,
+   "w": 1440,
+   "h": 3300,
+   "title": "Exhibitions · editor, save conflict · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-exhibitions-publish.dc.html": {
+   "x": 4560,
+   "y": 9180,
+   "w": 1440,
+   "h": 3300,
+   "title": "Exhibitions · editor, publish confirmation · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-stories-draft.dc.html": {
+   "x": 0,
+   "y": 12600,
+   "w": 1440,
+   "h": 2800,
+   "title": "Stories · editor, draft · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-stories-published.dc.html": {
+   "x": 1520,
+   "y": 12600,
+   "w": 1440,
+   "h": 2800,
+   "title": "Stories · editor, published · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-stories-conflict.dc.html": {
+   "x": 3040,
+   "y": 12600,
+   "w": 1440,
+   "h": 2800,
+   "title": "Stories · editor, save conflict · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-stories-publish.dc.html": {
+   "x": 4560,
+   "y": 12600,
+   "w": 1440,
+   "h": 2800,
+   "title": "Stories · editor, publish confirmation · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-venues-draft.dc.html": {
+   "x": 0,
+   "y": 15520,
+   "w": 1440,
+   "h": 2300,
+   "title": "Venues · editor, draft · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-venues-published.dc.html": {
+   "x": 1520,
+   "y": 15520,
+   "w": 1440,
+   "h": 2300,
+   "title": "Venues · editor, published · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-venues-conflict.dc.html": {
+   "x": 3040,
+   "y": 15520,
+   "w": 1440,
+   "h": 2300,
+   "title": "Venues · editor, save conflict · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-venues-publish.dc.html": {
+   "x": 4560,
+   "y": 15520,
+   "w": 1440,
+   "h": 2300,
+   "title": "Venues · editor, publish confirmation · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-pages-draft.dc.html": {
+   "x": 0,
+   "y": 17940,
+   "w": 1440,
+   "h": 1900,
+   "title": "Pages · editor, draft · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-pages-published.dc.html": {
+   "x": 1520,
+   "y": 17940,
+   "w": 1440,
+   "h": 1900,
+   "title": "Pages · editor, published · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-pages-conflict.dc.html": {
+   "x": 3040,
+   "y": 17940,
+   "w": 1440,
+   "h": 1900,
+   "title": "Pages · editor, save conflict · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Editorial-pages-publish.dc.html": {
+   "x": 4560,
+   "y": 17940,
+   "w": 1440,
+   "h": 1900,
+   "title": "Pages · editor, publish confirmation · 1440 light",
+   "page": "artists",
+   "expand": "fill"
+  },
+  "Merchandise-record.dc.html": {
+   "x": 0,
+   "y": 9180,
+   "w": 1440,
+   "h": 1900,
+   "title": "Product · variants and stock · 1440 light",
+   "page": "shop",
+   "expand": "fill"
+  },
+  "Merchandise-record-adjust-stock.dc.html": {
+   "x": 1520,
+   "y": 9180,
+   "w": 1440,
+   "h": 1900,
+   "title": "Product · adjust stock for a sold-out variant · 1440 light",
+   "page": "shop",
+   "expand": "fill"
+  },
+  "Overview-load-failed.dc.html": {
+   "x": 0,
+   "y": 1570,
+   "w": 1440,
+   "h": 1410,
+   "title": "Overview · could not load · 1440 light",
+   "page": "overview",
+   "expand": "fill"
+  },
+  "Overview-partial.dc.html": {
+   "x": 1520,
+   "y": 1570,
+   "w": 1440,
+   "h": 1410,
+   "title": "Overview · enquiry and Zoho counts unavailable · 1440 light",
+   "page": "overview",
+   "expand": "fill"
+  },
+  "Delivery-regions-edit.dc.html": {
+   "x": 0,
+   "y": 3060,
+   "w": 1440,
+   "h": 1410,
+   "title": "Delivery regions · edit a region · 1440 light",
+   "page": "settings",
+   "expand": "fill"
+  },
+  "Delivery-regions-edit-errors.dc.html": {
+   "x": 1520,
+   "y": 3060,
+   "w": 1440,
+   "h": 1410,
+   "title": "Delivery regions · edit a region, validation errors · 1440 light",
+   "page": "settings",
+   "expand": "fill"
+  },
+  "Delivery-regions-countries.dc.html": {
+   "x": 3040,
+   "y": 3060,
+   "w": 1440,
+   "h": 1410,
+   "title": "Delivery regions · countries not delivered to · 1440 light",
+   "page": "settings",
+   "expand": "fill"
+  },
+  "Staff-forbidden.dc.html": {
+   "x": 4560,
+   "y": 3060,
+   "w": 1440,
+   "h": 1410,
+   "title": "Staff · no access · 1440 light",
+   "page": "settings",
+   "expand": "fill"
+  },
+  "States-action-failed.dc.html": {
+   "x": 0,
+   "y": 3060,
+   "w": 1440,
+   "h": 1410,
+   "title": "Action failed · notice in a dialog · 1440 light",
+   "page": "states",
+   "expand": "fill"
+  },
+  "States-session-expired.dc.html": {
+   "x": 1520,
+   "y": 3060,
+   "w": 1440,
+   "h": 1410,
+   "title": "Session expired · notice in a dialog · 1440 light",
+   "page": "states",
+   "expand": "fill"
+  },
+  "States-action-disabled-reason.dc.html": {
+   "x": 3040,
+   "y": 3060,
+   "w": 1440,
+   "h": 1650,
+   "title": "Action unavailable · disabled with a reason · 1440 light",
+   "page": "states",
+   "expand": "fill"
+  },
+  "States-nav-drawer-phone.dc.html": {
+   "x": 4560,
+   "y": 3060,
+   "w": 375,
+   "h": 750,
+   "title": "Navigation drawer · 375 light",
+   "page": "states",
+   "expand": "fill"
+  },
+  "Zoho-link.dc.html": {
+   "x": 0,
+   "y": 7010,
+   "w": 1440,
+   "h": 1560,
+   "title": "From Zoho · Link lax art · matched · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-link-bulk.dc.html": {
+   "x": 1520,
+   "y": 7010,
+   "w": 1440,
+   "h": 1560,
+   "title": "From Zoho · Link lax art · bulk link dialog · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-link-bulk-failed.dc.html": {
+   "x": 3040,
+   "y": 7010,
+   "w": 1440,
+   "h": 1560,
+   "title": "From Zoho · Link lax art · bulk link partial failure · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-link-review.dc.html": {
+   "x": 4560,
+   "y": 7010,
+   "w": 1440,
+   "h": 1560,
+   "title": "From Zoho · Link lax art · link changes (review and link) · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-link-find.dc.html": {
+   "x": 0,
+   "y": 8690,
+   "w": 1440,
+   "h": 1560,
+   "title": "From Zoho · Link lax art · link to Zoho dialog (find) · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-link-already-linked.dc.html": {
+   "x": 1520,
+   "y": 8690,
+   "w": 1440,
+   "h": 1560,
+   "title": "From Zoho · Link lax art · link failed, record already linked · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-record-unlink.dc.html": {
+   "x": 3040,
+   "y": 8690,
+   "w": 1440,
+   "h": 1550,
+   "title": "From Zoho · remove the link to Zoho (validation) · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-new-offer.dc.html": {
+   "x": 4560,
+   "y": 8690,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · offer on lax art dialog · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-new-offer-errors.dc.html": {
+   "x": 0,
+   "y": 10370,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · offer on lax art validation errors · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-new-offer-auction.dc.html": {
+   "x": 1520,
+   "y": 10370,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · offer at auction from the register · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-health.dc.html": {
+   "x": 3040,
+   "y": 10370,
+   "w": 1440,
+   "h": 2150,
+   "title": "From Zoho · Sync health · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-health-failing.dc.html": {
+   "x": 4560,
+   "y": 10370,
+   "w": 1440,
+   "h": 2350,
+   "title": "From Zoho · Sync health, sync failing and stale · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-health-drift.dc.html": {
+   "x": 0,
+   "y": 12840,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · Sync health, drift list · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-locations.dc.html": {
+   "x": 1520,
+   "y": 12840,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · Locations · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-record-location.dc.html": {
+   "x": 3040,
+   "y": 12840,
+   "w": 1440,
+   "h": 1800,
+   "title": "From Zoho · Zoho record, location panel · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-record-location-error.dc.html": {
+   "x": 4560,
+   "y": 12840,
+   "w": 1440,
+   "h": 1800,
+   "title": "From Zoho · Zoho record, location did not load · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-locations-add.dc.html": {
+   "x": 0,
+   "y": 14760,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · Locations, add location dialog (name taken) · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-locations-edit.dc.html": {
+   "x": 1520,
+   "y": 14760,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · Locations, edit location dialog · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-locations-retire.dc.html": {
+   "x": 3040,
+   "y": 14760,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · Locations, change status (retire) · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-all-move.dc.html": {
+   "x": 4560,
+   "y": 14760,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · All artworks, move selected dialog · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-all-move-errors.dc.html": {
+   "x": 0,
+   "y": 16290,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · All artworks, move failed (nothing chosen) · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-all-move-conflict.dc.html": {
+   "x": 1520,
+   "y": 16290,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · All artworks, move refused (place retired) · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-decisions-attention.dc.html": {
+   "x": 3040,
+   "y": 16290,
+   "w": 1440,
+   "h": 1700,
+   "title": "From Zoho · Needs a decision, sold attention · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-decisions-not-sold.dc.html": {
+   "x": 4560,
+   "y": 16290,
+   "w": 1440,
+   "h": 1700,
+   "title": "From Zoho · Needs a decision, \"It is not sold\" dialog (reason missing) · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-decisions-dealt-with.dc.html": {
+   "x": 0,
+   "y": 18110,
+   "w": 1440,
+   "h": 1700,
+   "title": "From Zoho · Needs a decision, \"Mark this dealt with\" dialog · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-record-reopen.dc.html": {
+   "x": 1520,
+   "y": 18110,
+   "w": 1440,
+   "h": 1650,
+   "title": "From Zoho · Zoho record, reopen a gallery sale (reason missing) · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-record-mirror-failed.dc.html": {
+   "x": 3040,
+   "y": 18110,
+   "w": 1440,
+   "h": 1650,
+   "title": "From Zoho · Zoho record, Zoho refused the last change · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-record-mirror-pending.dc.html": {
+   "x": 4560,
+   "y": 18110,
+   "w": 1440,
+   "h": 1650,
+   "title": "From Zoho · Zoho record, sending to Zoho · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-last-check-full.dc.html": {
+   "x": 0,
+   "y": 19930,
+   "w": 1440,
+   "h": 2250,
+   "title": "From Zoho · Last check, listing and catalogue checks · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-last-check-problems.dc.html": {
+   "x": 1520,
+   "y": 19930,
+   "w": 1440,
+   "h": 2550,
+   "title": "From Zoho · Last check, listing failures and a stopped catalogue check · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-codes-add.dc.html": {
+   "x": 3040,
+   "y": 19930,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · Codes, add artist code dialog · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-codes-add-duplicate.dc.html": {
+   "x": 4560,
+   "y": 19930,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · Codes, duplicate code error · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
+  },
+  "Zoho-load-failed.dc.html": {
+   "x": 0,
+   "y": 22600,
+   "w": 1440,
+   "h": 1410,
+   "title": "From Zoho · page could not load · 1440 light",
+   "page": "zoho",
+   "expand": "fill"
   }
  },
  "order": [
