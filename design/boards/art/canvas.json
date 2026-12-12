@@ -2027,6 +2027,24 @@
       "title": "Apply to join \u00b7 1440 \u00b7 dark \u00b7 step 4, agreement and send",
       "page": "hubs",
       "expand": "fill"
+    },
+    "Exhibitions-upcoming.dc.html": {
+      "x": 0,
+      "y": 28320,
+      "w": 1440,
+      "h": 2200,
+      "title": "Exhibitions \u00b7 1440 \u00b7 light \u00b7 upcoming",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Exhibitions-upcoming-phone.dc.html": {
+      "x": 1520,
+      "y": 28320,
+      "w": 375,
+      "h": 2900,
+      "title": "Exhibitions \u00b7 375 \u00b7 light \u00b7 upcoming",
+      "page": "exhibitions",
+      "expand": "fill"
     }
   },
   "order": [
