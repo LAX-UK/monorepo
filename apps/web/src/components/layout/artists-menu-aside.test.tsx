@@ -3,15 +3,7 @@ import { getMarketingMegaMenuSections } from "@/lib/marketing/mega-menu-catalog"
 import type { MenuArtistTile } from "@/lib/marketing/menu-artists";
 import { render, screen } from "@testing-library/react";
 import { isValidElement } from "react";
-import { describe, expect, it, vi } from "vitest";
-
-const mediaImage = vi.fn();
-vi.mock("@/components/ui/media-image", () => ({
-  MediaImage: (props: Record<string, unknown>) => {
-    mediaImage(props);
-    return <span data-testid="picture" data-monogram={String(props.monogram)} />;
-  },
-}));
+import { describe, expect, it } from "vitest";
 
 function tile(overrides: Partial<MenuArtistTile> = {}): MenuArtistTile {
   return {
@@ -66,8 +58,7 @@ describe("withArtistsMenuAside", () => {
     expect(screen.getByText("Brand")).toBeInTheDocument();
   });
 
-  it("gives every picture the artist's initials, for when the file fails", () => {
-    mediaImage.mockClear();
+  it("draws each picture as a lazy image with no alt, over the artist's initials", () => {
     const artists = withArtistsMenuAside(sections(), [
       tile(),
       tile({
@@ -76,18 +67,26 @@ describe("withArtistsMenuAside", () => {
         picture: { source: "work", url: "https://img.test/work.jpg" },
       }),
     ]).find((s) => s.id === "artists");
-    render(<div>{artists?.aside}</div>);
-    expect(mediaImage.mock.calls.map(([props]) => props.monogram)).toEqual(["IC", "H&"]);
-    expect(mediaImage.mock.calls.every(([props]) => props.alt === "")).toBe(true);
+    const { container } = render(<div>{artists?.aside}</div>);
+    const images = [...container.querySelectorAll("img")];
+    expect(images).toHaveLength(2);
+    for (const image of images) {
+      expect(image).toHaveAttribute("alt", "");
+      expect(image).toHaveAttribute("loading", "lazy");
+      expect(image).not.toHaveAttribute("fetchpriority");
+    }
+    // A portrait has the initials under it; a work on the mat does not.
+    expect(screen.getByText("IC")).toBeInTheDocument();
+    expect(screen.queryByText("H&")).toBeNull();
   });
 
-  it("shows the hatched placeholder for an artist with no picture, with no image drawn", () => {
-    mediaImage.mockClear();
+  it("shows only the placeholder for an artist with no picture", () => {
     const artists = withArtistsMenuAside(sections(), [
       tile({ picture: { source: "none", url: null } }),
     ]).find((s) => s.id === "artists");
-    render(<div>{artists?.aside}</div>);
-    expect(mediaImage).not.toHaveBeenCalled();
+    const { container } = render(<div>{artists?.aside}</div>);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("IC")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ines Calder" })).toBeInTheDocument();
   });
 });
