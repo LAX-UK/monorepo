@@ -976,6 +976,141 @@
 "title": "Purchase · desktop 1440 · dark",
 "page": "workspace",
 "expand": "fill"
+},
+"Lot-bid-place-1440.dc.html": {
+"x": 0,
+"y": 7149,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · bid dialog, place a bid",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-invalid-1440.dc.html": {
+"x": 1520,
+"y": 7149,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · bid dialog, typed maximum below the next bid",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-pending-1440.dc.html": {
+"x": 3040,
+"y": 7149,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · bid dialog, placing the bid",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-moved-1440.dc.html": {
+"x": 4560,
+"y": 7149,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · bid dialog, someone bid first, confirm the new amount",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-closed-1440.dc.html": {
+"x": 6080,
+"y": 7149,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · bid dialog, bidding closed on the lot",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-limit-1440.dc.html": {
+"x": 7600,
+"y": 7149,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · bid dialog, over the organisation limit",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-register-1440.dc.html": {
+"x": 9120,
+"y": 7149,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · bid dialog, not registered for the sale",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-offline-1440.dc.html": {
+"x": 10640,
+"y": 7149,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · bid dialog, connection dropped, try again",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-large-1440.dc.html": {
+"x": 12160,
+"y": 7149,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · bid dialog, very large maximum, confirm it",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-moved-dark.dc.html": {
+"x": 13680,
+"y": 7149,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · dark · bid dialog, someone bid first, confirm the new amount",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-place-375.dc.html": {
+"x": 0,
+"y": 10121,
+"w": 375,
+"h": 3947,
+"title": "Lot page · 375 · light · bid dialog, place a bid",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-moved-375.dc.html": {
+"x": 455,
+"y": 10121,
+"w": 375,
+"h": 3947,
+"title": "Lot page · 375 · light · bid dialog, someone bid first, confirm the new amount",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-limit-375.dc.html": {
+"x": 910,
+"y": 10121,
+"w": 375,
+"h": 3947,
+"title": "Lot page · 375 · light · bid dialog, over the organisation limit",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-offline-375.dc.html": {
+"x": 1365,
+"y": 10121,
+"w": 375,
+"h": 3947,
+"title": "Lot page · 375 · light · bid dialog, connection dropped, try again",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-bid-register-375.dc.html": {
+"x": 1820,
+"y": 10121,
+"w": 375,
+"h": 3947,
+"title": "Lot page · 375 · light · bid dialog, not registered for the sale",
+"page": "lot",
+"expand": "fill"
 }
 },
 "order": [
@@ -1080,7 +1215,22 @@
 "Work-switch-dark.dc.html",
 "Work-purchase-1440.dc.html",
 "Work-purchase-375.dc.html",
-"Work-purchase-dark.dc.html"
+"Work-purchase-dark.dc.html",
+"Lot-bid-place-1440.dc.html",
+"Lot-bid-invalid-1440.dc.html",
+"Lot-bid-pending-1440.dc.html",
+"Lot-bid-moved-1440.dc.html",
+"Lot-bid-closed-1440.dc.html",
+"Lot-bid-limit-1440.dc.html",
+"Lot-bid-register-1440.dc.html",
+"Lot-bid-offline-1440.dc.html",
+"Lot-bid-large-1440.dc.html",
+"Lot-bid-moved-dark.dc.html",
+"Lot-bid-place-375.dc.html",
+"Lot-bid-moved-375.dc.html",
+"Lot-bid-limit-375.dc.html",
+"Lot-bid-offline-375.dc.html",
+"Lot-bid-register-375.dc.html"
 ],
 "notes": {},
 "designSystems": [
