@@ -54,10 +54,12 @@ describe("shop status presentation", () => {
     expect(resolveEditionAvailabilityPresentation("available")).toEqual({
       label: "Available",
       tone: "success",
+      shape: "dot",
     });
     expect(resolveEditionAvailabilityPresentation("sold_out")).toEqual({
       label: "Sold out",
       tone: "neutral",
+      shape: "check",
     });
   });
 });
