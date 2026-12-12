@@ -3413,6 +3413,285 @@
       "title": "Security · signed out everywhere else, result line · 375 · light",
       "page": "security",
       "expand": "fill"
+    },
+    "Delete-cancelling.dc.html": {
+      "x": 0,
+      "y": 10220,
+      "w": 1440,
+      "h": 1250,
+      "title": "Delete account · scheduled, cancelling · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-cancelling-phone.dc.html": {
+      "x": 0,
+      "y": 11590,
+      "w": 375,
+      "h": 1500,
+      "title": "Delete account · scheduled, cancelling · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-eligible-typed-phone.dc.html": {
+      "x": 455,
+      "y": 11590,
+      "w": 375,
+      "h": 1800,
+      "title": "Delete account · phrase typed, button enabled · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-eligible-refused-phone.dc.html": {
+      "x": 910,
+      "y": 11590,
+      "w": 375,
+      "h": 1800,
+      "title": "Delete account · refused, error under the field · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-step-up-phone.dc.html": {
+      "x": 1365,
+      "y": 11590,
+      "w": 375,
+      "h": 1800,
+      "title": "Delete account · confirm it's you · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-blocked-complete-phone.dc.html": {
+      "x": 1820,
+      "y": 11590,
+      "w": 375,
+      "h": 1750,
+      "title": "Delete account · blocked, every product answered · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-blocked-phone.dc.html": {
+      "x": 2275,
+      "y": 11590,
+      "w": 375,
+      "h": 1700,
+      "title": "Delete account · blocked, a product could not be checked · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-check-failed-phone.dc.html": {
+      "x": 2730,
+      "y": 11590,
+      "w": 375,
+      "h": 1450,
+      "title": "Delete account · check failed · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-requested-phone.dc.html": {
+      "x": 3185,
+      "y": 11590,
+      "w": 375,
+      "h": 1500,
+      "title": "Delete account · scheduled · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-requested-signed-out-phone.dc.html": {
+      "x": 0,
+      "y": 13510,
+      "w": 375,
+      "h": 1500,
+      "title": "Delete account · scheduled, cancel failed (sign-in ended) · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-banner-signed_out-phone.dc.html": {
+      "x": 455,
+      "y": 13510,
+      "w": 375,
+      "h": 1850,
+      "title": "Privacy · banner, keep failed (sign-in ended) · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-banner-kept-phone.dc.html": {
+      "x": 910,
+      "y": 13510,
+      "w": 375,
+      "h": 1800,
+      "title": "Privacy · banner, kept · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Email-expired.dc.html": {
+      "x": 0,
+      "y": 3410,
+      "w": 1440,
+      "h": 1050,
+      "title": "Email change · link expired · desktop 1440 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-expired-phone.dc.html": {
+      "x": 0,
+      "y": 4580,
+      "w": 375,
+      "h": 1300,
+      "title": "Email change · link expired · 375 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-step-current-phone.dc.html": {
+      "x": 455,
+      "y": 4580,
+      "w": 375,
+      "h": 1200,
+      "title": "Email change · one more step (current address next) · 375 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-step-phone.dc.html": {
+      "x": 910,
+      "y": 4580,
+      "w": 375,
+      "h": 1200,
+      "title": "Email change · one more step (new address next) · 375 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-done-phone.dc.html": {
+      "x": 1365,
+      "y": 4580,
+      "w": 375,
+      "h": 1250,
+      "title": "Email change · both confirmed · 375 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-error-phone.dc.html": {
+      "x": 1820,
+      "y": 4580,
+      "w": 375,
+      "h": 1300,
+      "title": "Email change · link not valid · 375 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Export-request-error-phone.dc.html": {
+      "x": 0,
+      "y": 10440,
+      "w": 375,
+      "h": 1600,
+      "title": "Download my data · ready to request, request failed · 375 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-request-step-up-phone.dc.html": {
+      "x": 455,
+      "y": 10440,
+      "w": 375,
+      "h": 1600,
+      "title": "Download my data · confirm it's you · 375 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-delayed-phone.dc.html": {
+      "x": 910,
+      "y": 10440,
+      "w": 375,
+      "h": 1600,
+      "title": "Download my data · taking longer · 375 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-ready-problem-phone.dc.html": {
+      "x": 1365,
+      "y": 10440,
+      "w": 375,
+      "h": 1600,
+      "title": "Download my data · ready, download could not start · 375 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-expired-phone.dc.html": {
+      "x": 1820,
+      "y": 10440,
+      "w": 375,
+      "h": 1450,
+      "title": "Download my data · expired · 375 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-unavailable-phone.dc.html": {
+      "x": 2275,
+      "y": 10440,
+      "w": 375,
+      "h": 1450,
+      "title": "Download my data · unavailable · 375 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Alerts-stepup-phone.dc.html": {
+      "x": 0,
+      "y": 5260,
+      "w": 375,
+      "h": 1850,
+      "title": "Email alerts · confirm it's you before changing alerts · 375 · light",
+      "page": "alerts",
+      "expand": "fill"
+    },
+    "Alerts-unverified-phone.dc.html": {
+      "x": 455,
+      "y": 5260,
+      "w": 375,
+      "h": 1900,
+      "title": "Email alerts · email not verified, switches off · 375 · light",
+      "page": "alerts",
+      "expand": "fill"
+    },
+    "Details-stepup-phone.dc.html": {
+      "x": 0,
+      "y": 22040,
+      "w": 375,
+      "h": 1450,
+      "title": "Personal details · confirm it's you before changing name · 375 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-email-editor-phone.dc.html": {
+      "x": 455,
+      "y": 22040,
+      "w": 375,
+      "h": 1450,
+      "title": "Personal details · change email · 375 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-email-sent-phone.dc.html": {
+      "x": 910,
+      "y": 22040,
+      "w": 375,
+      "h": 1450,
+      "title": "Personal details · email change link sent · 375 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-email-pending-phone.dc.html": {
+      "x": 1365,
+      "y": 22040,
+      "w": 375,
+      "h": 1450,
+      "title": "Personal details · email change waiting · 375 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-unverified-phone.dc.html": {
+      "x": 1820,
+      "y": 22040,
+      "w": 375,
+      "h": 1550,
+      "title": "Personal details · email not verified, no phone · 375 · light",
+      "page": "details",
+      "expand": "fill"
     }
   },
   "order": [
@@ -3786,7 +4065,38 @@
     "Security-regenerate-codes-phone.dc.html",
     "Security-signout-device-phone.dc.html",
     "Security-signout-others-phone.dc.html",
-    "Security-devices-signed-out-phone.dc.html"
+    "Security-devices-signed-out-phone.dc.html",
+    "Delete-cancelling.dc.html",
+    "Delete-cancelling-phone.dc.html",
+    "Delete-eligible-typed-phone.dc.html",
+    "Delete-eligible-refused-phone.dc.html",
+    "Delete-step-up-phone.dc.html",
+    "Delete-blocked-complete-phone.dc.html",
+    "Delete-blocked-phone.dc.html",
+    "Delete-check-failed-phone.dc.html",
+    "Delete-requested-phone.dc.html",
+    "Delete-requested-signed-out-phone.dc.html",
+    "Delete-banner-signed_out-phone.dc.html",
+    "Delete-banner-kept-phone.dc.html",
+    "Email-expired.dc.html",
+    "Email-expired-phone.dc.html",
+    "Email-step-current-phone.dc.html",
+    "Email-step-phone.dc.html",
+    "Email-done-phone.dc.html",
+    "Email-error-phone.dc.html",
+    "Export-request-error-phone.dc.html",
+    "Export-request-step-up-phone.dc.html",
+    "Export-delayed-phone.dc.html",
+    "Export-ready-problem-phone.dc.html",
+    "Export-expired-phone.dc.html",
+    "Export-unavailable-phone.dc.html",
+    "Alerts-stepup-phone.dc.html",
+    "Alerts-unverified-phone.dc.html",
+    "Details-stepup-phone.dc.html",
+    "Details-email-editor-phone.dc.html",
+    "Details-email-sent-phone.dc.html",
+    "Details-email-pending-phone.dc.html",
+    "Details-unverified-phone.dc.html"
   ],
   "notes": {},
   "designSystems": [
