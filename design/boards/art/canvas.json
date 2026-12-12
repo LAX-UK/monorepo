@@ -1649,6 +1649,42 @@
       "title": "General enquiry sheet \u00b7 375 \u00b7 light \u00b7 sent, exhibition, guest",
       "page": "exhibitions",
       "expand": "fill"
+    },
+    "Search-no-results-phone.dc.html": {
+      "x": 0,
+      "y": 35290,
+      "w": 375,
+      "h": 1250,
+      "title": "Search \u00b7 375 \u00b7 light \u00b7 no results",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Search-unavailable-phone.dc.html": {
+      "x": 455,
+      "y": 35290,
+      "w": 375,
+      "h": 1250,
+      "title": "Search \u00b7 375 \u00b7 light \u00b7 unavailable",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Enquiries-sign-in-again-phone.dc.html": {
+      "x": 0,
+      "y": 12490,
+      "w": 375,
+      "h": 1350,
+      "title": "Enquiries \u00b7 375 \u00b7 light \u00b7 sign in again",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Artwork-detail-sold-phone.dc.html": {
+      "x": 0,
+      "y": 36660,
+      "w": 375,
+      "h": 3350,
+      "title": "Artwork \u00b7 375 \u00b7 light \u00b7 sold",
+      "page": "discover",
+      "expand": "fill"
     }
   },
   "order": [
