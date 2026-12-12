@@ -40,7 +40,7 @@ export function EmailChangeConfirm({ token, signInHref }: EmailChangeConfirmProp
   if (state.kind === "done") {
     return (
       <div className="flex flex-col items-start gap-4" aria-live="polite">
-        <h1 className="font-headline text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="font-headline text-lax-32 font-semibold tracking-tight sm:text-lax-40">
           {state.heading}
         </h1>
         <p className="max-w-prose text-base leading-7 text-on-surface-variant">{state.body}</p>
@@ -55,7 +55,7 @@ export function EmailChangeConfirm({ token, signInHref }: EmailChangeConfirmProp
 
   return (
     <div className="flex flex-col items-start gap-4">
-      <h1 className="font-headline text-3xl font-semibold tracking-tight sm:text-4xl">
+      <h1 className="font-headline text-lax-32 font-semibold tracking-tight sm:text-lax-40">
         Confirm your email change
       </h1>
       <p className="max-w-prose text-base leading-7 text-on-surface-variant">

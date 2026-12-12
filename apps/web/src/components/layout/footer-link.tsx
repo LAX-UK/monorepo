@@ -16,7 +16,7 @@ export function FooterLink({ link }: { link: MarketingFooterLink }) {
       <CookiePreferencesLink
         className={cn(
           MARKETING_FOOTER_LINK_CLASS,
-          "min-h-0 pointer-coarse:min-h-11 hover:text-on-surface/90",
+          "min-h-0 pointer-coarse:min-h-11 hover:text-lax-footer-fg/90",
         )}
       />
     );

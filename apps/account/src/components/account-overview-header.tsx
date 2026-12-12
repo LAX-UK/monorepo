@@ -18,7 +18,7 @@ export function AccountOverviewHeader({
   return (
     <header>
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="font-headline text-3xl font-semibold tracking-tight break-words text-on-surface sm:text-4xl">
+        <h1 className="font-headline text-lax-32 font-semibold tracking-tight break-words text-on-surface sm:text-lax-40">
           {overview.name ? `Welcome, ${greetingName(overview)}` : "Welcome"}
         </h1>
         {overview.email ? (

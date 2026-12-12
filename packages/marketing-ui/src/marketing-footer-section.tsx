@@ -10,7 +10,7 @@ import { MarketingChevronDownIcon } from "./marketing-icons.js";
 const PHONE_QUERY = "(max-width: 639.98px)";
 
 export const FOOTER_HEADING_CLASS =
-  "marketing-footer__heading font-label text-sm font-semibold text-on-surface";
+  "marketing-footer__heading font-label text-sm font-semibold text-lax-footer-fg";
 
 export type MarketingFooterSectionProps = {
   /** Id of the heading element, referenced by the section's `aria-labelledby`. */
