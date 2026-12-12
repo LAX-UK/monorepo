@@ -11,6 +11,7 @@ import {
   USER_ROLE_MANAGEMENT_ACCESS,
 } from "@/lib/navigation/staff-nav-access";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { AccessDeniedState } from "@auction/staff-ui";
 import { type UserRole, mayModerateStaffAccounts, userHasAccessTo } from "@auction/types";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -32,8 +33,16 @@ export default async function AdminStaffPage({
   // Rows open the person's page now; an old link to the list's panel opens the page instead.
   const panelRedirect = peoplePanelRedirect("/admin/staff", sp);
   if (panelRedirect) redirect(panelRedirect);
-  const { model, rows, access, summary, total, loadError, pagination } =
+  const { model, rows, access, summary, total, loadError, pagination, denied } =
     await loadAdminStaffListPage(sp);
+
+  if (denied) {
+    return (
+      <div className="rounded-staff-lg border border-staff-line bg-staff-surface">
+        <AccessDeniedState headingLevel="h1" resource="Staff" />
+      </div>
+    );
+  }
 
   return (
     <StaffDirectoryList

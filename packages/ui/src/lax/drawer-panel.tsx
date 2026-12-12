@@ -19,6 +19,15 @@ const WIDTH: Record<DrawerPanelSize, string> = {
   lg: "w-full sm:w-[640px]",
 };
 
+type DataAttributes = { [K in `data-${string}`]?: string };
+
+/** What a host may add to the panel's content: handlers, return focus and `data-*` hooks. */
+export type DrawerPanelContentProps = Pick<
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
+  "onInteractOutside" | "onKeyDown" | "onCloseAutoFocus"
+> &
+  DataAttributes;
+
 export type DrawerPanelProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -39,6 +48,21 @@ export type DrawerPanelProps = {
   /** The body's accessible name: it takes focus so a long panel scrolls by keyboard. */
   bodyLabel?: string;
   closeLabel?: string;
+  /**
+   * `false` leaves the page behind usable: no scrim and no focus trap, for a panel docked beside
+   * its list. Escape and Close still close it. Defaults to `true`.
+   */
+  modal?: boolean;
+  /** Facts or a queue position under the description, in the header. */
+  detail?: React.ReactNode;
+  /** Puts the header actions on their own row above the title, at every width. */
+  actionsFirst?: boolean;
+  /** Handlers and `data-*` hooks for the panel itself; they win over the kit's own. */
+  contentProps?: DrawerPanelContentProps;
+  /** `data-*` hooks for the header actions row. */
+  actionsProps?: DataAttributes;
+  /** `data-*` hooks for the footer. */
+  footerProps?: DataAttributes;
 };
 
 /**
@@ -61,12 +85,24 @@ export function DrawerPanel({
   size = "md",
   bodyLabel = "Panel content",
   closeLabel = "Close panel",
+  modal = true,
+  detail,
+  actionsFirst = false,
+  contentProps,
+  actionsProps,
+  footerProps,
 }: DrawerPanelProps) {
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   const layer = useLayerAttributes();
   const returnFocus = useReturnFocus(open);
+  const { onCloseAutoFocus: hostCloseAutoFocus, ...hostContentProps } = contentProps ?? {};
+  // The host's handler runs first; the kit returns focus unless the host prevented the default.
+  const onCloseAutoFocus = (event: Event) => {
+    hostCloseAutoFocus?.(event);
+    if (!event.defaultPrevented) returnFocus(event);
+  };
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} modal={modal}>
       {trigger ? <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger> : null}
       <DialogPrimitive.Portal>
         <Scrim />
@@ -74,7 +110,7 @@ export function DrawerPanel({
           {...layer}
           data-lax-motion="sheet"
           data-side="right"
-          onCloseAutoFocus={returnFocus}
+          onCloseAutoFocus={onCloseAutoFocus}
           {...openAutoFocusProps(titleRef)}
           {...(description ? {} : { "aria-describedby": undefined })}
           className={cn(
@@ -82,6 +118,7 @@ export function DrawerPanel({
             "border-l border-lax-line bg-lax-surface p-0 text-lax-fg shadow-lax-lg",
             WIDTH[size],
           )}
+          {...hostContentProps}
         >
           <header className="flex shrink-0 flex-wrap items-start gap-x-3 gap-y-2 border-b border-lax-line px-5 py-4">
             <div className="order-1 min-w-0 flex-1">
@@ -100,11 +137,21 @@ export function DrawerPanel({
                   {description}
                 </DialogPrimitive.Description>
               ) : null}
+              {detail}
             </div>
             {/* On a phone the actions take their own row under the title, so the title keeps the
-                width; from 640px they sit beside Close. */}
+                width; from 640px they sit beside Close. `actionsFirst` keeps that row above the
+                title at every width, for a panel too narrow to share the line. */}
             {actions ? (
-              <div className="order-3 -ml-2 flex basis-full items-center gap-1 sm:order-2 sm:-mt-1 sm:ml-0 sm:basis-auto">
+              <div
+                {...actionsProps}
+                className={cn(
+                  "-ml-2 flex basis-full items-center gap-1",
+                  actionsFirst
+                    ? "order-first -mt-1"
+                    : "order-3 sm:order-2 sm:-mt-1 sm:ml-0 sm:basis-auto",
+                )}
+              >
                 {actions}
               </div>
             ) : null}
@@ -129,7 +176,10 @@ export function DrawerPanel({
             {children}
           </section>
           {footer ? (
-            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-lax-line bg-lax-surface px-5 pt-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))]">
+            <footer
+              {...footerProps}
+              className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-lax-line bg-lax-surface px-5 pt-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))]"
+            >
               {footer}
             </footer>
           ) : null}
