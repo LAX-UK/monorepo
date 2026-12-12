@@ -1,4 +1,4 @@
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import { MediaImage } from "../media/media-image.js";
 import { TitleChip } from "./title-chip.js";
 import type { TitleTextContent } from "./title-text.js";

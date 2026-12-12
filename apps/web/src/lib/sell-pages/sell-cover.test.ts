@@ -70,24 +70,49 @@ describe("latestSoldCoverLot", () => {
 
 describe("coverTitleView", () => {
   it("is plain for a plain cover and for a picture with no address", () => {
-    expect(coverTitleView({ look: "plain" })).toEqual({ look: "plain" });
+    expect(coverTitleView({ look: "plain" }, "Sell")).toEqual({ look: "plain" });
     vi.stubEnv("NEXT_PUBLIC_MEDIA_BASE_URL", "");
     expect(
-      coverTitleView({
-        look: "photo",
-        image: { key: "covers/a.jpg", width: 1, height: 1 },
-        focal: { x: 0.5, y: 0.5 },
-        crop: null,
-        credit: null,
-        alt: null,
-      }),
+      coverTitleView(
+        {
+          look: "photo",
+          image: { key: "covers/a.jpg", width: 1, height: 1 },
+          focal: { x: 0.5, y: 0.5 },
+          crop: null,
+          credit: null,
+          alt: null,
+        },
+        "Sell",
+      ),
     ).toEqual({ look: "plain" });
+  });
+
+  const resolved = (look: "photo" | "object", alt: string | null) =>
+    ({
+      look,
+      image: { key: "covers/a.jpg", width: 1, height: 1 },
+      focal: { x: 0.5, y: 0.5 },
+      crop: null,
+      credit: null,
+      alt,
+    }) as const;
+
+  it("describes an object cover with the page title when staff gave no description", () => {
+    expect(coverTitleView(resolved("object", null), "Watches")).toMatchObject({ alt: "Watches" });
+    expect(coverTitleView(resolved("object", "A Rolex"), "Watches")).toMatchObject({
+      alt: "A Rolex",
+    });
+  });
+
+  it("leaves a photo with no description decorative", () => {
+    expect(coverTitleView(resolved("photo", null), "Prints")).toMatchObject({ alt: "" });
   });
 });
 
 describe("sellCoverView", () => {
   const base = {
     page: { kind: "general", page: "sell" } as const,
+    title: "Sell",
     staffPick: null,
     staffPickLot: null,
     departmentImageKey: null,
@@ -107,7 +132,10 @@ describe("sellCoverView", () => {
   });
 
   it("falls to the latest sold lot as an object, then to the plain title", () => {
-    expect(sellCoverView({ ...base, soldLots: [lot("s1")] })).toMatchObject({ look: "object" });
+    expect(sellCoverView({ ...base, soldLots: [lot("s1")] })).toMatchObject({
+      look: "object",
+      alt: "Sell",
+    });
     expect(sellCoverView(base)).toEqual({ look: "plain" });
   });
 

@@ -1,4 +1,3 @@
-import { MediaImage } from "@/components/ui/media-image";
 import { MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
 import { SPECIALIST_RESPONSE_PROMISE } from "@/lib/marketing/sell-flow-copy";
 import { sellContactHref } from "@/lib/marketing/sell-intake";
@@ -31,14 +30,6 @@ export function SellPeople({ contactType }: Props) {
           note={SPECIALIST_RESPONSE_PROMISE}
           details={marketingGalleryContactDetails(GALLERY_CONTACT)}
           data-testid="sell-people"
-          media={
-            <MediaImage
-              src={null}
-              alt=""
-              label="LAX Bid gallery"
-              className="absolute inset-0 size-full"
-            />
-          }
           actions={
             <Link
               href={sellContactHref(contactType)}

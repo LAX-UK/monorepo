@@ -39,9 +39,10 @@ the plain title. A hatched band is never drawn.
 
 A photo uses the lax art Paintings band values (500px / 320px, 40% hero scrim, no blur, centred
 title, white buttons) through `MarketingPageTitle variant="photo"`. The header turns transparent
-over it through `BidHeroSignal` (`bidRouteMayHaveHero` lists `/sell` and `/sell/*`). The page does
-not pull the cover under the header with `underHeader`, because bid pages start below the fixed
-header themselves; `SellPageTemplate` adds that space again when the picture fails.
+over it through `BidHeroSignal` (`bidRouteMayHaveHero` lists `/sell` and `/sell/*`). A photo cover
+is pulled up under the header with `underHeader`, so the picture starts at the top of the page.
+When the picture fails, the title turns plain and `SellPageTemplate` adds the space under the
+header back, so the plain title never sits beneath it.
 
 ### Fallbacks
 

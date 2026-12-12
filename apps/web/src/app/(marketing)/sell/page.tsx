@@ -19,13 +19,13 @@ export const metadata: Metadata = metadataForStatic({
 });
 
 export default async function SellPage() {
-  const [recentlySold, treatments, pictures] = await Promise.all([
-    loadRecentlySold(),
+  const sold = loadRecentlySold().then((result) => (result.ok ? result.value : []));
+  const [recentlySold, treatments, pictures, cover] = await Promise.all([
+    sold,
     getLotMediaTreatments(),
     loadDepartmentPictures(),
+    loadSellCover(sold, SELL_HERO_TITLE),
   ]);
-  const sold = recentlySold.ok ? recentlySold.value : [];
-  const cover = await loadSellCover(sold);
   const jsonLdText = jsonLdScript(
     breadcrumbJsonLd([
       { name: "Home", path: "/" },
@@ -42,7 +42,7 @@ export default async function SellPage() {
       <SellLandingView
         cover={cover}
         tiles={sellDepartmentTiles(pictures.ok ? pictures.value : {})}
-        recentlySold={sold}
+        recentlySold={recentlySold}
         treatments={treatments}
         faqItems={SELL_FAQ_ITEMS}
       />

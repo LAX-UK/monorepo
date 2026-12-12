@@ -73,18 +73,23 @@ export type CoverTitleView =
 
 /**
  * The resolved cover as the title takes it. A picture whose address cannot be built (no media
- * base configured) gives the plain title, never a broken frame.
+ * base configured) gives the plain title, never a broken frame. A photo is mood behind the title
+ * and has no description of its own; an object is the subject, so with no description from staff
+ * it takes the page title as its alt text.
  */
-export function coverTitleView(cover: ResolvedPageCover): CoverTitleView {
+export function coverTitleView(cover: ResolvedPageCover, pageTitle: string): CoverTitleView {
   if (cover.look === "plain") return { look: "plain" };
   const src = resolveMediaSrc(cover.image.key);
   if (!src) return { look: "plain" };
-  return { look: cover.look, src, alt: cover.alt ?? "", credit: cover.credit };
+  const fallbackAlt = cover.look === "object" ? pageTitle : "";
+  return { look: cover.look, src, alt: cover.alt ?? fallbackAlt, credit: cover.credit };
 }
 
 /** What a selling page knows when it asks for its cover. */
 export type SellCoverInput = {
   page: CoverPage;
+  /** The page's title, which describes an object cover that staff gave no description. */
+  title: string;
   staffPick: PageCoverPick | null;
   /** The lot the staff pick credits, as the public read gave it. */
   staffPickLot: CoverLotSource | null;
@@ -106,5 +111,5 @@ export function sellCoverView(input: SellCoverInput): CoverTitleView {
     },
     COVER_FORMATTERS,
   );
-  return coverTitleView(cover);
+  return coverTitleView(cover, input.title);
 }

@@ -116,6 +116,7 @@ export async function SellTailoredLandingPage(props: SellDepartmentPageProps) {
   const evidence = all && hasDepartmentEvidence(all) ? all : null;
   const cover = sellCoverView({
     page: { kind: "department", slug: categorySlug ?? path.replace("/sell/", "") },
+    title: props.title,
     staffPick: null,
     staffPickLot: null,
     departmentImageKey: all?.heroImageKey ?? null,
