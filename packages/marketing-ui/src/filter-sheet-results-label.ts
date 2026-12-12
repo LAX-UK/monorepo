@@ -16,8 +16,8 @@ export function showResultsLabel(count?: number, options?: { capped?: boolean })
  * "12+ results". A label without a count ("Show results") is read as it is.
  */
 export function resultsAnnouncement(label: string): string {
-  const match = /\(([\d,]+)(\+?)\)$/.exec(label);
-  if (!match) return label;
-  const [, grouped = "", more = ""] = match;
-  return `${grouped}${more} ${grouped === "1" && !more ? "result" : "results"}`;
+  return label.replace(
+    /^.*\(([\d,]+\+?)\)$/,
+    (_, count: string) => `${count} result${count === "1" ? "" : "s"}`,
+  );
 }
