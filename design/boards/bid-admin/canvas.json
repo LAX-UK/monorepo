@@ -1142,6 +1142,51 @@
 "title": "Dispute case · save allocation step-up · desktop 1440 · light",
 "page": "money",
 "expand": "fill"
+},
+"Saleroom-hub-empty.dc.html": {
+"x": 0,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Saleroom hub · empty · desktop 1440 · light",
+"page": "saleroom",
+"expand": "fill"
+},
+"Saleroom-hub-error.dc.html": {
+"x": 1520,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Saleroom hub · error · desktop 1440 · light",
+"page": "saleroom",
+"expand": "fill"
+},
+"Saleroom-console-error.dc.html": {
+"x": 3040,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Clerk console · error · desktop 1440 · light",
+"page": "saleroom",
+"expand": "fill"
+},
+"Saleroom-console-forbidden.dc.html": {
+"x": 4560,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Clerk console · forbidden · desktop 1440 · light",
+"page": "saleroom",
+"expand": "fill"
+},
+"Saleroom-console-connection-lost.dc.html": {
+"x": 0,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Clerk console · connection lost · desktop 1440 · light",
+"page": "saleroom",
+"expand": "fill"
 }
 },
 "order": [
@@ -1264,7 +1309,12 @@
 "Disputes-case-error.dc.html",
 "Disputes-case-forbidden.dc.html",
 "Disputes-allocation-save.dc.html",
-"Disputes-allocation-step-up.dc.html"
+"Disputes-allocation-step-up.dc.html",
+"Saleroom-hub-empty.dc.html",
+"Saleroom-hub-error.dc.html",
+"Saleroom-console-error.dc.html",
+"Saleroom-console-forbidden.dc.html",
+"Saleroom-console-connection-lost.dc.html"
 ],
 "notes": {},
 "designSystems": [
