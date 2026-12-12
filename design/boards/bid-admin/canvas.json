@@ -1097,6 +1097,51 @@
 "title": "Xero integration · token expired · desktop 1440 · light",
 "page": "money",
 "expand": "fill"
+},
+"Disputes-list-error.dc.html": {
+"x": 4560,
+"y": 12740,
+"w": 1440,
+"h": 1700,
+"title": "Disputes list · error · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"Disputes-case-error.dc.html": {
+"x": 0,
+"y": 14560,
+"w": 1440,
+"h": 1700,
+"title": "Dispute case · error · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"Disputes-case-forbidden.dc.html": {
+"x": 1520,
+"y": 14560,
+"w": 1440,
+"h": 1700,
+"title": "Dispute case · forbidden · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"Disputes-allocation-save.dc.html": {
+"x": 3040,
+"y": 14560,
+"w": 1440,
+"h": 1700,
+"title": "Dispute case · save allocation · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"Disputes-allocation-step-up.dc.html": {
+"x": 4560,
+"y": 14560,
+"w": 1440,
+"h": 1700,
+"title": "Dispute case · save allocation step-up · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
 }
 },
 "order": [
@@ -1214,7 +1259,12 @@
 "Accounting-queue-read-only.dc.html",
 "Finance-overview-error.dc.html",
 "Xero-disconnect-confirm.dc.html",
-"Xero-needs-reconnecting.dc.html"
+"Xero-needs-reconnecting.dc.html",
+"Disputes-list-error.dc.html",
+"Disputes-case-error.dc.html",
+"Disputes-case-forbidden.dc.html",
+"Disputes-allocation-save.dc.html",
+"Disputes-allocation-step-up.dc.html"
 ],
 "notes": {},
 "designSystems": [
