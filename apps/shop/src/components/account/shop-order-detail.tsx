@@ -103,7 +103,11 @@ export function ShopOrderDetail({
   return (
     <div className="shop-order-page">
       <div className="shop-order-page__meta">
-        <StatusBadge tone={order.status.tone} className="font-supporting">
+        <StatusBadge
+          tone={order.status.tone}
+          {...(order.status.shape ? { shape: order.status.shape } : {})}
+          className="font-supporting"
+        >
           {order.status.label}
         </StatusBadge>
         <span>{order.placedLabel}</span>

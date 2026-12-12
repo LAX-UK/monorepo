@@ -4,21 +4,29 @@ import { cn } from "@auction/ui";
 import { Skeleton } from "@auction/ui/components/skeleton";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice } from "@auction/ui/lax/notice";
-import { StatusBadge, type StatusBadgeTone } from "@auction/ui/lax/status-badge";
-export type SellingStatusTone = StatusBadgeTone;
+import {
+  StatusBadge,
+  type StatusBadgeShape,
+  type StatusBadgeTone,
+} from "@auction/ui/lax/status-badge";
+/** Account never draws the pulsing live dot, so the `live` tone is not offered. */
+export type SellingStatusTone = Exclude<StatusBadgeTone, "live">;
 
 /** A state in words, as the kit status badge in one shape across the Selling pages. */
 export function SellingStatus({
   label,
   tone,
+  shape,
   className,
 }: {
   label: string;
   tone: SellingStatusTone;
+  /** The cue; omitted, the kit draws the tone's default. */
+  shape?: StatusBadgeShape;
   className?: string;
 }) {
   return (
-    <StatusBadge tone={tone} {...(className ? { className } : {})}>
+    <StatusBadge tone={tone} {...(shape ? { shape } : {})} {...(className ? { className } : {})}>
       {label}
     </StatusBadge>
   );

@@ -22,10 +22,14 @@ describe("portal payout status presenter", () => {
     }
   });
 
-  it("shows an unknown status by name in the neutral tone", () => {
+  it("shows an unknown status by its humanised name in the warning tone", () => {
     expect(resolvePortalPayoutStatusPresentation("on_hold")).toEqual({
       label: "On hold",
-      tone: "neutral",
+      tone: "warning",
     });
+  });
+
+  it("marks a cancelled payout as over, not as not started", () => {
+    expect(resolvePortalPayoutStatusPresentation("cancelled")).toMatchObject({ shape: "check" });
   });
 });

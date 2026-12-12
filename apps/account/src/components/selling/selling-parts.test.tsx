@@ -16,6 +16,17 @@ describe("SellingStatus", () => {
     expect(badge.textContent).toBe("Paid");
   });
 
+  it("draws the cue it is given in place of the tone's default", () => {
+    const { container } = render(<SellingStatus label="Sold" tone="neutral" shape="check" />);
+    expect(container.querySelector("[data-shape]")?.getAttribute("data-shape")).toBe("check");
+  });
+
+  it("does not offer the live tone", () => {
+    // @ts-expect-error Account never draws the pulsing live dot.
+    const bad: SellingStatusTone = "live";
+    expect(bad).toBe("live");
+  });
+
   it("passes a layout class through", () => {
     const { container } = render(<SellingStatus label="Due" tone="info" className="self-start" />);
     expect((container.firstElementChild as HTMLElement).className).toContain("self-start");

@@ -28,3 +28,10 @@ it("keeps the words each status had", () => {
     tone: "success",
   });
 });
+
+it("draws on-sale states as in progress and ended states as done", () => {
+  expect(presentArtworkSale("for_sale")).toMatchObject({ tone: "success", shape: "dot" });
+  expect(presentArtworkSale("price_on_application")).toMatchObject({ shape: "dot" });
+  expect(presentArtworkSale("sold")).toMatchObject({ tone: "neutral", shape: "check" });
+  expect(presentRequestOutcome("cancelled")).toMatchObject({ label: "Withdrawn", shape: "check" });
+});

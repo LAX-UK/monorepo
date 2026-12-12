@@ -1,7 +1,11 @@
 import { formatDate } from "@/lib/format-date";
 import type { PortalSaleAuthority, PortalSaleAuthorityRequest } from "@auction/shop-contracts";
-import type { StatusBadgeTone } from "@auction/ui/lax/status-badge";
-import { REQUEST_OUTCOME_STATUSES, presentRequestOutcome } from "./selling-status-maps";
+import type { StatusBadgeShape } from "@auction/ui/lax/status-badge";
+import {
+  type AccountStatusTone,
+  REQUEST_OUTCOME_STATUSES,
+  presentRequestOutcome,
+} from "./selling-status-maps";
 
 /**
  * A seller can ask for 0 up to the prints they hold in the run that are not sold or reserved.
@@ -80,7 +84,8 @@ export type RequestHistoryVm = {
   title: string;
   /** "Approved", "Declined" or "Withdrawn", from the request outcome map. */
   outcome: string;
-  tone: StatusBadgeTone;
+  tone: AccountStatusTone;
+  shape?: StatusBadgeShape;
   /** "Asked for 5 available · sent 12 Oct 2026 · answered 14 Oct 2026". */
   detail: string;
   note: string | null;
@@ -186,7 +191,7 @@ export function buildEditionsPage(
     )
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
     .map((request): RequestHistoryVm => {
-      const { label, tone } = presentRequestOutcome(request.status);
+      const { label, tone, shape } = presentRequestOutcome(request.status);
       const parts = [
         `Asked for ${request.requestedCount} available to sell`,
         `sent ${formatDate(request.createdAt)}`,
@@ -201,6 +206,7 @@ export function buildEditionsPage(
         title: request.artworkTitle,
         outcome: label,
         tone,
+        ...(shape ? { shape } : {}),
         detail: parts.join(" · "),
         note: cleanNote(request.note),
         declineReason:

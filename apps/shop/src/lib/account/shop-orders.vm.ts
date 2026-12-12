@@ -89,8 +89,8 @@ function isCancelled(order: OrderSummary): boolean {
 export function shopOrderProgressStatus(order: OrderSummary): ShopStatusPresentation {
   if (isReservedInGallery(order)) return { label: "Reserved for you", tone: "info" };
   if (!isPlacedShopOrder(order)) return resolveShopOrderStatusPresentation(order.status);
-  if (isCancelled(order)) return { label: "Cancelled", tone: "neutral" };
-  if (order.status === "refunded") return { label: "Refunded", tone: "neutral" };
+  if (isCancelled(order)) return { label: "Cancelled", tone: "neutral", shape: "check" };
+  if (order.status === "refunded") return { label: "Refunded", tone: "neutral", shape: "check" };
   if (order.status === "partially_refunded") return { label: "Partly refunded", tone: "warning" };
   switch (order.progress?.status) {
     case "in_production":
@@ -99,7 +99,7 @@ export function shopOrderProgressStatus(order: OrderSummary): ShopStatusPresenta
     case "in_transit":
       return { label: "Dispatched", tone: "info" };
     case "ready_for_collection":
-      return { label: "Ready to collect", tone: "info" };
+      return { label: "Ready to collect", tone: "success" };
     case "in_storage":
       return { label: "Stored with LAX", tone: "success" };
     case "delivered":

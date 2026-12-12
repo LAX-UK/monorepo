@@ -43,7 +43,12 @@ export function CatalogueList({ items }: CatalogueListProps) {
           }
           trailing={
             card.status ? (
-              <StatusBadge tone={card.status.tone}>{card.status.label}</StatusBadge>
+              <StatusBadge
+                tone={card.status.tone}
+                {...(card.status.shape ? { shape: card.status.shape } : {})}
+              >
+                {card.status.label}
+              </StatusBadge>
             ) : null
           }
           footer={<p className="text-sm text-on-surface">{card.metaLine}</p>}

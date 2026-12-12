@@ -1,8 +1,11 @@
 import { formatDate } from "@/lib/format-date";
 import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
-import type { StatusPresentation } from "@auction/ui/lax/status-badge";
 import type { PortalArtistArtworks, PortalArtistSales } from "../../ports/selling-gateway";
-import { ARTWORK_SALE_STATUSES, presentArtworkSale } from "./selling-status-maps";
+import {
+  ARTWORK_SALE_STATUSES,
+  type AccountStatusPresentation,
+  presentArtworkSale,
+} from "./selling-status-maps";
 
 const ARTIST_SALE_CHANNELS: Record<string, string> = {
   shop_order: LAX_PRODUCT_NAMES.shop,
@@ -12,7 +15,7 @@ const ARTIST_SALE_CHANNELS: Record<string, string> = {
 export type ArtistArtworkVm = {
   artworkId: string;
   title: string;
-  state: StatusPresentation;
+  state: AccountStatusPresentation;
 };
 
 export type ArtistSaleVm = {

@@ -104,3 +104,40 @@ describe("every shop status has a label and a kit tone", () => {
     }
   });
 });
+
+describe("status meaning: tone and cue", () => {
+  it("shows settled, positive states as success, not in progress", () => {
+    expect(resolvePortalCustodyStatusPresentation("with_owner")).toMatchObject({
+      label: "With owner",
+      tone: "success",
+    });
+    expect(resolvePortalOriginalSaleStatusPresentation("assigned")).toMatchObject({
+      label: "Yours",
+      tone: "success",
+    });
+    expect(resolvePortalOriginalSaleStatusPresentation("reserved").tone).toBe("info");
+  });
+
+  it("draws an ended state as done, not as not started", () => {
+    const ended = [
+      resolveShopOrderStatusPresentation("expired"),
+      resolveShopOrderStatusPresentation("refunded"),
+      resolvePortalListingStatusPresentation("sold"),
+      resolvePortalListingStatusPresentation("withdrawn"),
+      resolvePortalCustodyStatusPresentation("returned"),
+      resolvePortalOriginalSaleStatusPresentation("cancelled"),
+      resolveEditionAvailabilityPresentation("sold_out"),
+    ];
+    for (const status of ended) expect(status.shape).toBe("check");
+  });
+
+  it("draws an on-sale state as in progress, not as done", () => {
+    expect(resolvePortalListingStatusPresentation("authorised").shape).toBe("dot");
+    expect(resolveEditionAvailabilityPresentation("available").shape).toBe("dot");
+  });
+
+  it("leaves a not-started state on the neutral ring", () => {
+    expect(resolvePortalListingStatusPresentation("not_authorised").shape).toBeUndefined();
+    expect(resolvePortalCustodyStatusPresentation("unprinted").shape).toBeUndefined();
+  });
+});
