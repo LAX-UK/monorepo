@@ -77,3 +77,12 @@ file | URL | branch @ SHA
 
 **2088**: Signed in as collector@lax.bid. Review shots were taken with the address partly filled and no phone (the review step is the checkout page itself). Price-changed: Harbor Print added to basket, then shop_artwork.print_price_pence raised by 1500 in the local DB before 'Continue to secure payment'; price restored afterwards. Challenge (bot-check) path not captured: no challenge is configured in the CI stack.
 
+2085-account-profile-phone-validation-error-1440light.png | http://localhost:3040/account/profile | ds/account-feedback-notice @ d5eb2041
+2085-account-profile-phone-validation-error-1440dark.png | http://localhost:3040/account/profile | ds/account-feedback-notice @ d5eb2041
+2085-account-profile-phone-validation-error-375light.png | http://localhost:3040/account/profile | ds/account-feedback-notice @ d5eb2041
+2085-account-security-1440light.png | http://localhost:3040/account/security | ds/account-feedback-notice @ d5eb2041
+2085-account-security-1440dark.png | http://localhost:3040/account/security | ds/account-feedback-notice @ d5eb2041
+2085-account-security-375light.png | http://localhost:3040/account/security | ds/account-feedback-notice @ d5eb2041
+
+**2085**: Signed in as collector@lax.bid. Phone validation-error shown (input 'abc'). Phone SUCCESS notice NOT captured: saving needs an SMS code (no SMS provider in the CI stack) and repeated send attempts hit the 'Too many attempts' limit; the stack does not complete a phone save. /account/security captured.
+
