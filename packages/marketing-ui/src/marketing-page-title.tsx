@@ -1,4 +1,4 @@
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 import { MediaTitle } from "./page-title/media-title.js";
 import { PlainTitle } from "./page-title/plain-title.js";

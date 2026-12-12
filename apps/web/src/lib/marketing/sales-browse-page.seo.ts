@@ -33,7 +33,7 @@ export function salesBrowsePageMetadata(
   sp: Record<string, string | string[] | undefined>,
 ): Metadata {
   return metadataForListing({
-    title: "Calendar",
+    title: "Auctions",
     description:
       "Explore upcoming auctions and browse past results from London, featuring the best of Modern & Contemporary Art, Design, and luxury.",
     path: "/sales",
@@ -53,7 +53,7 @@ export function buildSalesBrowsePageJsonLd(input: BuildSalesBrowsePageSeoInput):
   const base = getSiteUrl();
   const crumbLd = breadcrumbJsonLd([
     { name: "Home", path: "/" },
-    { name: "Calendar", path: "/sales" },
+    { name: "Auctions", path: "/sales" },
   ]);
   const crumbText = jsonLdScript(crumbLd);
 
