@@ -2999,6 +2999,60 @@
       "title": "Sign-in problem · generic notice · 375 · light",
       "page": "notice",
       "expand": "fill"
+    },
+    "Portfolio-awaiting-payment-phone.dc.html": {
+      "x": 0,
+      "y": 14640,
+      "w": 375,
+      "h": 1500,
+      "title": "Portfolio · only awaiting payment · 375 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-partial-phone.dc.html": {
+      "x": 455,
+      "y": 14640,
+      "w": 375,
+      "h": 1700,
+      "title": "Portfolio · a product did not answer · 375 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-empty-phone.dc.html": {
+      "x": 910,
+      "y": 14640,
+      "w": 375,
+      "h": 1100,
+      "title": "Portfolio · empty · 375 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-work-awaiting-phone.dc.html": {
+      "x": 1365,
+      "y": 14640,
+      "w": 375,
+      "h": 1800,
+      "title": "Portfolio item · awaiting payment · 375 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-work-unavailable-phone.dc.html": {
+      "x": 1820,
+      "y": 14640,
+      "w": 375,
+      "h": 900,
+      "title": "Portfolio item · product not answering · 375 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Money-partial-phone.dc.html": {
+      "x": 0,
+      "y": 6160,
+      "w": 375,
+      "h": 1500,
+      "title": "Money · a product did not answer · 375 · light",
+      "page": "money",
+      "expand": "fill"
     }
   },
   "order": [
@@ -3326,7 +3380,13 @@
     "Notice-expired-phone.dc.html",
     "Notice-rate-phone.dc.html",
     "Notice-suspended-phone.dc.html",
-    "Notice-generic-phone.dc.html"
+    "Notice-generic-phone.dc.html",
+    "Portfolio-awaiting-payment-phone.dc.html",
+    "Portfolio-partial-phone.dc.html",
+    "Portfolio-empty-phone.dc.html",
+    "Portfolio-work-awaiting-phone.dc.html",
+    "Portfolio-work-unavailable-phone.dc.html",
+    "Money-partial-phone.dc.html"
   ],
   "notes": {},
   "designSystems": [
