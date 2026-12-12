@@ -23,25 +23,31 @@ function tilePictureSrc(url: string): string | null {
 
 /**
  * A tile's picture, drawn with no client code so the header adds none to the pages that carry it.
- * The hatched initials placeholder is always rendered underneath, and a plain `<img>` is stacked
- * above it. A loaded picture covers the placeholder; a missing or failed one (empty alt text, so
- * the browser paints nothing for it) lets the initials show through. (An `<object>` cannot do
- * this: the image route answers with `Content-Disposition: attachment` and a sandbox CSP, so the
- * browser paints neither the picture nor the object's fallback.) Nothing is requested until the
- * panel opens. The card's link names the artist, so the picture is hidden from assistive tech.
+ * A portrait or hero is a plain `<img>` stacked over the hatched initials placeholder: a loaded
+ * picture covers the placeholder; a failed one (empty alt text, so the browser paints nothing for
+ * it) lets the initials show through. A work is drawn on its own so the mat shows around it
+ * whole; if it fails to load the bare mat remains. (An `<object>` cannot do this: the image route
+ * answers with `Content-Disposition: attachment` and a sandbox CSP, so the browser paints neither
+ * the picture nor the object's fallback.) The picture is lazy, so it is not requested while its
+ * tile is not displayed. The card's link names the artist, so the picture is hidden from
+ * assistive tech.
  */
 function tilePicture(tile: MenuArtistTile, src: string, fit: "cover" | "contain") {
+  const picture = (
+    <img
+      src={src}
+      alt=""
+      aria-hidden
+      loading="lazy"
+      decoding="async"
+      className={`absolute inset-0 size-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
+    />
+  );
+  if (fit === "contain") return picture;
   return (
     <>
       <MediaPlaceholder fill monogram={marketingArtistInitials(tile.name)} title={tile.name} />
-      <img
-        src={src}
-        alt=""
-        aria-hidden
-        loading="lazy"
-        decoding="async"
-        className={`absolute inset-0 size-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
-      />
+      {picture}
     </>
   );
 }

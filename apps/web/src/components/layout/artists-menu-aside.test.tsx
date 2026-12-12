@@ -58,7 +58,7 @@ describe("withArtistsMenuAside", () => {
     expect(screen.getByText("Brand")).toBeInTheDocument();
   });
 
-  it("draws each picture as an img stacked over the artist's initials placeholder", () => {
+  it("stacks a portrait over the initials placeholder and sets a work on the mat alone", () => {
     const artists = withArtistsMenuAside(sections(), [
       tile(),
       tile({
@@ -79,35 +79,16 @@ describe("withArtistsMenuAside", () => {
       expect(picture).toHaveAttribute("decoding", "async");
       expect(picture).toHaveClass("absolute", "inset-0");
     }
-    expect(pictures[0]).toHaveClass("object-cover");
-    expect(pictures[1]).toHaveClass("object-contain");
-  });
+    const [portrait, work] = pictures;
+    expect(portrait).toHaveClass("object-cover");
+    expect(work).toHaveClass("object-contain");
 
-  it("always renders the initials placeholder beneath the picture", () => {
-    const artists = withArtistsMenuAside(sections(), [
-      tile(),
-      tile({
-        id: "a2",
-        name: "Hollis & Grey",
-        picture: { source: "work", url: "https://img.test/work.jpg" },
-      }),
-    ]).find((s) => s.id === "artists");
-    const { container } = render(<div>{artists?.aside}</div>);
-    for (const [picture, initials] of [
-      [container.querySelectorAll("img")[0], "IC"],
-      [container.querySelectorAll("img")[1], "H&"],
-    ] as const) {
-      const parent = picture?.parentElement;
-      const placeholder = [...(parent?.children ?? [])].find((el) =>
-        el.textContent?.includes(initials),
-      );
-      expect(placeholder).toBeDefined();
-      // Later siblings paint above earlier ones, so the img must follow the placeholder.
-      const children = [...(parent?.children ?? [])];
-      expect(children.indexOf(placeholder as Element)).toBeLessThan(
-        children.indexOf(picture as Element),
-      );
-    }
+    // The portrait's placeholder comes first, so the picture paints over it.
+    const portraitPlate = screen.getByRole("img", { hidden: true, name: /Ines Calder/ });
+    expect(portraitPlate.nextElementSibling).toBe(portrait);
+    // A work has no placeholder beneath it, so the mat shows around it.
+    expect(screen.queryByRole("img", { hidden: true, name: /Hollis & Grey/ })).toBeNull();
+    expect(work?.previousElementSibling).toBeNull();
   });
 
   it("shows the card's own initials placeholder when there is no picture", () => {
