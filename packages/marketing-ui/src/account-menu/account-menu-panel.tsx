@@ -6,21 +6,17 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@auction/ui/components/dropdown-menu";
-import Link from "next/link";
 import { Fragment, type ReactNode, isValidElement, useRef } from "react";
+import { ACCOUNT_MENU_ROW, AccountMenuLinkRow } from "./account-menu-link-row.js";
 import {
   type AccountMenuEntry,
   type AccountMenuInput,
-  type AccountMenuLink,
   type AccountMenuSection,
   type AccountMenuSlotName,
   accountMenuIdentityLines,
   buildAccountMenuSections,
   insertAccountMenuSlots,
 } from "./account-menu-model.js";
-
-export const ACCOUNT_MENU_ROW =
-  "min-h-11 cursor-pointer font-label text-sm font-medium text-on-surface";
 
 export type AccountMenuPanelProps = AccountMenuInput & {
   /**
@@ -31,30 +27,6 @@ export type AccountMenuPanelProps = AccountMenuInput & {
   /** Called when a row is chosen, e.g. to close a surrounding drawer. */
   onNavigate?: () => void;
 };
-
-/** One link row; the one place an account menu draws a link, internal or external. */
-export function AccountMenuLinkRow({
-  link,
-  onNavigate,
-}: {
-  link: AccountMenuLink;
-  onNavigate: (() => void) | undefined;
-}) {
-  const navigate = onNavigate ? { onClick: onNavigate } : {};
-  return (
-    <DropdownMenuItem asChild className={ACCOUNT_MENU_ROW}>
-      {link.external ? (
-        <a href={link.href} rel="noopener noreferrer" {...navigate}>
-          {link.label}
-        </a>
-      ) : (
-        <Link href={link.href} {...navigate}>
-          {link.label}
-        </Link>
-      )}
-    </DropdownMenuItem>
-  );
-}
 
 function Identity({ section }: { section: Extract<AccountMenuSection, { id: "identity" }> }) {
   const { primary, secondary } = accountMenuIdentityLines(section);

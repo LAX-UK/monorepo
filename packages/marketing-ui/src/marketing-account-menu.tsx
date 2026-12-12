@@ -1,7 +1,17 @@
 "use client";
 
-import { LAX_ACCOUNT_MENU_LABEL } from "./account-menu/account-menu-model.js";
-import { AccountMenuPanel } from "./account-menu/account-menu-panel.js";
+import {
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@auction/ui/components/dropdown-menu";
+import { useRef } from "react";
+import {
+  ACCOUNT_MENU_PRODUCTS_LABEL,
+  ACCOUNT_MENU_SIGN_OUT_LABEL,
+  LAX_ACCOUNT_MENU_LABEL,
+} from "./account-menu/account-menu-labels.js";
+import { ACCOUNT_MENU_ROW, AccountMenuLinkRow } from "./account-menu/account-menu-link-row.js";
 
 export type MarketingAccountMenuLink = {
   href: string;
@@ -37,7 +47,10 @@ export type MarketingAccountMenu = {
 
 export { LAX_ACCOUNT_MENU_LABEL };
 
-/** The rows inside `MarketingAccountEntry`'s dropdown for a signed-in person. */
+/**
+ * The rows inside `MarketingAccountEntry`'s dropdown for a signed-in person. Link rows and the
+ * labels are shared with `AccountMenuPanel` (the slot-aware model); this stays the lean path.
+ */
 export function MarketingAccountMenuRows({
   displayName,
   email,
@@ -47,16 +60,55 @@ export function MarketingAccountMenuRows({
   email: string;
   menu: MarketingAccountMenu;
 }) {
-  const { items, productLinks, laxAccountHref, logoutHref, onNavigate } = menu;
+  const signOutFormRef = useRef<HTMLFormElement>(null);
+  const { items = [], productLinks = [], laxAccountHref, logoutHref, onNavigate } = menu;
+  const otherProducts = productLinks.filter((link) => !link.current);
+  const name = displayName.trim();
   return (
-    <AccountMenuPanel
-      displayName={displayName}
-      email={email}
-      laxAccountHref={laxAccountHref}
-      logoutHref={logoutHref}
-      {...(items ? { productLinks: items } : {})}
-      {...(productLinks ? { directory: productLinks } : {})}
-      {...(onNavigate ? { onNavigate } : {})}
-    />
+    <>
+      <form ref={signOutFormRef} action={logoutHref} method="post" hidden />
+      <div className="border-b border-nav-border px-3 py-2 dark:border-border-hairline">
+        <p className="m-0 truncate font-body text-sm font-medium text-on-surface">
+          {name || email}
+        </p>
+        {name && email ? (
+          <p className="m-0 mt-0.5 truncate font-body text-xs text-on-surface-variant">{email}</p>
+        ) : null}
+      </div>
+      <div className="py-1">
+        {items.map((link, index) => (
+          <AccountMenuLinkRow key={`${link.href}-${index}`} link={link} onNavigate={onNavigate} />
+        ))}
+        {otherProducts.length > 0 ? (
+          <>
+            {items.length > 0 ? <DropdownMenuSeparator /> : null}
+            <DropdownMenuLabel className="px-3 py-1.5 font-label text-xs font-medium text-on-surface-variant">
+              {ACCOUNT_MENU_PRODUCTS_LABEL}
+            </DropdownMenuLabel>
+            {otherProducts.map((link) => (
+              <AccountMenuLinkRow
+                key={link.id}
+                link={{ href: link.href, label: link.label, external: true }}
+                onNavigate={onNavigate}
+              />
+            ))}
+          </>
+        ) : null}
+        {items.length > 0 || otherProducts.length > 0 ? <DropdownMenuSeparator /> : null}
+        <AccountMenuLinkRow
+          link={{ href: laxAccountHref, label: LAX_ACCOUNT_MENU_LABEL, external: true }}
+          onNavigate={onNavigate}
+        />
+        <DropdownMenuItem
+          className={ACCOUNT_MENU_ROW}
+          onSelect={(event) => {
+            event.preventDefault();
+            signOutFormRef.current?.requestSubmit();
+          }}
+        >
+          {ACCOUNT_MENU_SIGN_OUT_LABEL}
+        </DropdownMenuItem>
+      </div>
+    </>
   );
 }

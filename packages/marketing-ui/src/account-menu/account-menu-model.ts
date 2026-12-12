@@ -4,13 +4,13 @@
  * more section (lax bid's "Switch account") registers a slot here instead of changing the order.
  */
 
-import { LAX_PRODUCT_NAMES } from "@auction/branding";
+import {
+  ACCOUNT_MENU_PRODUCTS_LABEL,
+  ACCOUNT_MENU_SIGN_OUT_LABEL,
+  LAX_ACCOUNT_MENU_LABEL,
+} from "./account-menu-labels.js";
 
-/** The label of the link to lax account, the same in every product's menu. */
-export const LAX_ACCOUNT_MENU_LABEL = LAX_PRODUCT_NAMES.account;
-
-/** The heading over the other LAX products. */
-export const ACCOUNT_MENU_PRODUCTS_LABEL = "LAX products";
+export { ACCOUNT_MENU_PRODUCTS_LABEL, ACCOUNT_MENU_SIGN_OUT_LABEL, LAX_ACCOUNT_MENU_LABEL };
 
 export type AccountMenuLink = {
   href: string;
@@ -61,8 +61,6 @@ export const ACCOUNT_MENU_SLOT_POSITIONS = {
 } as const satisfies Record<string, AccountMenuSectionId>;
 
 export type AccountMenuSlotName = keyof typeof ACCOUNT_MENU_SLOT_POSITIONS;
-
-export const ACCOUNT_MENU_SIGN_OUT_LABEL = "Sign out";
 
 export type AccountMenuInput = {
   displayName: string;
