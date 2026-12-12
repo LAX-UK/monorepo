@@ -161,11 +161,32 @@ describe("account routes", () => {
   // The Selling entry only redirects, so the Home screen of the segment is all it needs.
   const redirectOnly = new Set([path.join(root, "selling")]);
 
+  // These routes change themselves after a server action (delete, devices, email, name, phone,
+  // addresses, edition requests, payout account, data export) with `router.refresh()`, or after a
+  // new search (portfolio). On a production build a `loading.tsx` on them, or on /account itself,
+  // leaves the boundary suspended on a page reached by a full load and the new screen never
+  // shows, so they render without one.
+  const noBoundary = new Set(
+    [
+      "",
+      "email-change",
+      "portfolio",
+      "profile",
+      "security",
+      path.join("security", "delete"),
+      path.join("selling", "editions"),
+      path.join("selling", "payouts"),
+      path.join("privacy", "download"),
+    ].map((r) => path.join(root, r)),
+  );
+
   it.each(routes.map((dir) => [path.relative(root, dir) || "(home)", dir] as const))(
-    "%s has a loading screen",
+    "%s has a loading screen, unless it refreshes itself",
     (_name, dir) => {
       if (redirectOnly.has(dir)) return;
-      expect(readdirSync(dir)).toContain("loading.tsx");
+      const files = readdirSync(dir);
+      if (noBoundary.has(dir)) expect(files).not.toContain("loading.tsx");
+      else expect(files).toContain("loading.tsx");
     },
   );
 });
