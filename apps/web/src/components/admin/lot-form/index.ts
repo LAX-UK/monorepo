@@ -1,1 +1,0 @@
-export { AdminLotForm } from "./wizard";

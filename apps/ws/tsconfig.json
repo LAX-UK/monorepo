@@ -1,9 +1,0 @@
-{
-  "extends": "../../packages/config-ts/node.json",
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist",
-    "noEmit": false
-  },
-  "include": ["src"]
-}
