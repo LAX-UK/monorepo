@@ -69,19 +69,20 @@ describe("withArtistsMenuAside", () => {
     ]).find((s) => s.id === "artists");
     const { container } = render(<div>{artists?.aside}</div>);
     expect(container.querySelector("object")).toBeNull();
-    const pictures = [...container.querySelectorAll("img")];
+    // A background, not an <img>, so a failed picture never shows a broken-image icon.
+    expect(container.querySelector("img")).toBeNull();
+    const pictures = [...container.querySelectorAll<HTMLElement>("[data-tile-picture]")];
     expect(pictures).toHaveLength(2);
     for (const picture of pictures) {
-      expect(picture.getAttribute("src")).toMatch(/^\/_next\/image\?url=.+&w=384&q=75$/);
-      expect(picture).toHaveAttribute("alt", "");
+      expect(picture.style.backgroundImage).toMatch(
+        /^url\("?\/_next\/image\?url=.+&w=384&q=75"?\)$/,
+      );
       expect(picture).toHaveAttribute("aria-hidden", "true");
-      expect(picture).toHaveAttribute("loading", "lazy");
-      expect(picture).toHaveAttribute("decoding", "async");
-      expect(picture).toHaveClass("absolute", "inset-0");
+      expect(picture).toHaveClass("absolute", "inset-0", "bg-center", "bg-no-repeat");
     }
     const [portrait, work] = pictures;
-    expect(portrait).toHaveClass("object-cover");
-    expect(work).toHaveClass("object-contain");
+    expect(portrait).toHaveClass("bg-cover");
+    expect(work).toHaveClass("bg-contain");
 
     // The portrait's placeholder comes first, so the picture paints over it.
     const portraitPlate = screen.getByRole("img", { hidden: true, name: /Ines Calder/ });
@@ -96,7 +97,7 @@ describe("withArtistsMenuAside", () => {
       tile({ picture: { source: "none", url: null } }),
     ]).find((s) => s.id === "artists");
     const { container } = render(<div>{artists?.aside}</div>);
-    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("[data-tile-picture]")).toBeNull();
     expect(screen.getByText("IC")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ines Calder" })).toBeInTheDocument();
   });
@@ -106,7 +107,7 @@ describe("withArtistsMenuAside", () => {
       tile({ picture: { source: "portrait", url: "uploads/pending/portrait.jpg" } }),
     ]).find((s) => s.id === "artists");
     const { container } = render(<div>{artists?.aside}</div>);
-    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("[data-tile-picture]")).toBeNull();
     expect(screen.getByText("IC")).toBeInTheDocument();
   });
 });
