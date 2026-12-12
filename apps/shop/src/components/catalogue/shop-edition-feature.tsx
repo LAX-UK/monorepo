@@ -1,7 +1,7 @@
 import { ShopWorkMat } from "@/components/media/shop-work-mat";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import type { EditionCardVm } from "@/lib/catalogue/edition-card.vm";
 import { MarketingBellIcon, MarketingSplitFeature } from "@auction/marketing-ui";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 
 const SEE_LABEL = "See the edition";
@@ -75,10 +75,10 @@ export function ShopEditionFeature({
         </div>
       }
       action={
-        <ShopCommerceButton href={card.href} variant="outline" scale="standard">
+        <Link href={card.href} className={buttonVariants()}>
           {SEE_LABEL}
           <span className="sr-only">{`, ${card.title}`}</span>
-        </ShopCommerceButton>
+        </Link>
       }
     />
   );

@@ -1,7 +1,10 @@
 import { ShopSmoothScroll } from "@/components/layout/shop-smooth-scroll.client";
 import { ShopFooter } from "@/components/shop-footer";
 import { ShopHeader } from "@/components/shop-header";
-import { ShopTransientNotices } from "@/components/shop-transient-notices.client";
+import {
+  ShopTransientNoticeClose,
+  ShopTransientNotices,
+} from "@/components/shop-transient-notices.client";
 import { SilentSignInNotice } from "@/components/silent-sign-in-notice.client";
 import { SHOP_POLICY_PATHS } from "@/content/policies/shop-policy-status";
 import {
@@ -23,6 +26,8 @@ import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marke
 import { LAX_THEME_COOKIE, parseLaxTheme } from "@auction/marketing-ui/theme/lax-theme";
 import { MarketingThemeScript } from "@auction/marketing-ui/theme/marketing-theme-script";
 import { CatalogueImageProvider } from "@auction/shop-portal/react";
+import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
+import { Notice } from "@auction/ui/lax/notice";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -78,6 +83,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="en"
+      {...laxDensityAttributes("client")}
       className={`${montserrat.variable} ${outfit.variable}${themePreference === "dark" ? " dark" : ""}`}
       suppressHydrationWarning
     >
@@ -100,7 +106,25 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   displayName={viewer.kind === "authenticated" ? viewer.displayName : null}
                   email={viewer.kind === "authenticated" ? viewer.email : null}
                 />
-                <ShopTransientNotices />
+                <ShopTransientNotices
+                  merged={
+                    <Notice
+                      tone="success"
+                      title="Your guest basket was merged into your signed-in account."
+                      actions={<ShopTransientNoticeClose />}
+                      className="shop-transient-notice"
+                    />
+                  }
+                  failed={
+                    <Notice
+                      tone="danger"
+                      alert
+                      title="We could not merge your guest basket after sign-in. Your items may still be on this device."
+                      actions={<ShopTransientNoticeClose />}
+                      className="shop-transient-notice"
+                    />
+                  }
+                />
               </Suspense>
               {children}
             </div>

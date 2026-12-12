@@ -9,8 +9,8 @@ import {
   MarketingZoomInIcon,
   MarketingZoomOutIcon,
 } from "@auction/marketing-ui";
-import { Button } from "@auction/ui/components/button";
 import { Dialog, DialogContent, DialogTitle } from "@auction/ui/components/dialog";
+import { Button } from "@auction/ui/lax/button";
 import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const SWIPE_THRESHOLD_PX = 48;

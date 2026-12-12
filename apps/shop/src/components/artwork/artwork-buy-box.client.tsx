@@ -4,7 +4,6 @@ import { addArtworkToBasket, removeBasketLine } from "@/app/actions/basket.actio
 import { useFramingChoice } from "@/components/artwork/artwork-framing-context.client";
 import { ArtworkFramingGroup } from "@/components/artwork/artwork-framing-group.client";
 import { BasketAddedPanel } from "@/components/artwork/basket-added-panel.client";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import { EDITION_PAGE_COPY } from "@/content/artwork-edition-copy";
 import { FRAMING_COPY } from "@/content/framing-copy";
 import { addToBasketErrorMessage } from "@/lib/artwork/add-to-basket-error";
@@ -17,7 +16,7 @@ import {
   useClaimBottomSlot,
 } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -224,14 +223,16 @@ export function ArtworkBuyBox({
     const className = cn("shop-buy__button", placement === "bar" && "shop-buy__button--bar");
     if (phase === "added") {
       return (
-        <ShopCommerceButton
+        <Button
+          variant="primary"
+          size="lg"
           type="button"
           className={cn(className, "shop-buy__button--added")}
           aria-disabled="true"
         >
           <MarketingCheckIcon />
           Added to basket
-        </ShopCommerceButton>
+        </Button>
       );
     }
     if (inBasket) {
@@ -245,7 +246,9 @@ export function ArtworkBuyBox({
       );
     }
     return (
-      <ShopCommerceButton
+      <Button
+        variant="primary"
+        size="lg"
         type="button"
         className={className}
         aria-busy={phase === "adding"}
@@ -261,7 +264,7 @@ export function ArtworkBuyBox({
         ) : (
           EDITION_PAGE_COPY.addToBasket
         )}
-      </ShopCommerceButton>
+      </Button>
     );
   }
 
@@ -293,7 +296,6 @@ export function ArtworkBuyBox({
             <Button
               type="button"
               variant="link"
-              size="link"
               className="shop-buy__remove shop-focus-ring"
               disabled={removing || !basketLineId}
               onClick={remove}

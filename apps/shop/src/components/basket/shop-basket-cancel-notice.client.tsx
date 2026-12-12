@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export function ShopBasketCancelNotice() {
@@ -22,16 +24,15 @@ export function ShopBasketCancelNotice() {
   }
 
   return (
-    <output className="shop-basket__alert" aria-live="polite">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <p>
-          Checkout was cancelled. Reserved prints were released — review your basket and try again
-          when you are ready.
-        </p>
-        <button type="button" className="shop-focus-ring text-sm underline" onClick={dismiss}>
+    <Notice
+      tone="info"
+      title="Checkout was cancelled. Reserved prints were released — review your basket and try again when you are ready."
+      actions={
+        <Button type="button" variant="link" onClick={dismiss}>
           Close
-        </button>
-      </div>
-    </output>
+        </Button>
+      }
+      className="shop-basket__notice"
+    />
   );
 }

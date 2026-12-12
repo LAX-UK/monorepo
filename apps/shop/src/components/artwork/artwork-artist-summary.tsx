@@ -1,5 +1,4 @@
 import { ShopMediaImage } from "@/components/media/shop-media-image";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import { EDITION_PAGE_COPY } from "@/content/artwork-edition-copy";
 import type { ArtworkArtistVm } from "@/lib/artwork/artwork-product-page.vm";
 import { SHOP_MEDIA_LABELS } from "@/lib/media/shop-media-labels";
@@ -8,6 +7,8 @@ import {
   MarketingArtistSummary,
   marketingArtistInitials,
 } from "@auction/marketing-ui";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import Link from "next/link";
 
 /**
  * "About the artist" on the shared summary, as on lax art: a 48px portrait (or initials), the name
@@ -42,9 +43,9 @@ export function ArtworkArtistSummary({ artist }: { artist: ArtworkArtistVm }) {
         : {})}
       actions={
         <>
-          <ShopCommerceButton href={artist.href} variant="outline" scale="standard">
+          <Link href={artist.href} className={buttonVariants()}>
             {artist.editionsLabel}
-          </ShopCommerceButton>
+          </Link>
           {artist.laxArtHref ? (
             <a href={artist.laxArtHref} className="shop-home-more shop-focus-ring">
               {artist.laxArtLabel}

@@ -9,12 +9,12 @@ import {
 describe("shop status presentation", () => {
   it("maps order statuses", () => {
     expect(resolveShopOrderStatusPresentation("pending_payment")).toMatchObject({
-      tone: "pending",
+      tone: "info",
       hint: "We are waiting for your payment to clear.",
     });
     expect(resolveShopOrderStatusPresentation("paid").tone).toBe("success");
-    expect(resolveShopOrderStatusPresentation("cancelled").tone).toBe("critical");
-    expect(resolveShopOrderStatusPresentation("payment_failed").tone).toBe("critical");
+    expect(resolveShopOrderStatusPresentation("cancelled").tone).toBe("danger");
+    expect(resolveShopOrderStatusPresentation("payment_failed").tone).toBe("danger");
   });
 
   it("labels refunded orders in sentence case", () => {

@@ -16,7 +16,6 @@ import {
   type ExpressCheckoutConfig,
   ExpressCheckoutRow,
 } from "@/components/checkout/express-checkout-row.client";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import {
   type CheckoutDeliveryChoice,
   type CheckoutDeliveryOptionVm,
@@ -42,6 +41,7 @@ import { MarketingFormErrorSummary, MarketingFormField } from "@auction/marketin
 import type { BasketView, SavedDeliveryAddress } from "@auction/shop-contracts";
 import { Checkbox, Input, RadioCardGroup } from "@auction/ui";
 import { NativeSelect } from "@auction/ui/lax";
+import { Button } from "@auction/ui/lax/button";
 import { type ReactNode, useMemo, useState, useTransition } from "react";
 
 type Props = {
@@ -322,14 +322,15 @@ export function CheckoutForm({
               <h2 id="checkout-you-heading" className="shop-checkout__section-title">
                 Your details
               </h2>
-              <button
+              <Button
                 type="button"
+                variant="link"
                 className="shop-inline-link shop-focus-ring"
                 disabled={busy}
                 onClick={guest.onChangeEmail}
               >
                 Change email
-              </button>
+              </Button>
             </div>
             <p className="shop-checkout__paying-as">
               Checking out as <strong>{guest.email}</strong>. We send the receipt and updates here.
@@ -451,9 +452,10 @@ export function CheckoutForm({
                     { optional: true, className: "shop-checkout__field--full" },
                   )
                 ) : (
-                  <button
+                  <Button
                     type="button"
-                    className="shop-checkout__add-line shop-focus-ring"
+                    variant="link"
+                    className="shop-checkout__add-line"
                     disabled={busy}
                     onClick={() => {
                       setShowLine2(true);
@@ -463,7 +465,7 @@ export function CheckoutForm({
                     }}
                   >
                     Add another address line
-                  </button>
+                  </Button>
                 )}
                 {field("city", "Town or city", { autoComplete: "shipping address-level2" })}
                 {field(
@@ -557,9 +559,10 @@ export function CheckoutForm({
                   { optional: true, className: "shop-checkout__field--full" },
                 )
               ) : (
-                <button
+                <Button
                   type="button"
-                  className="shop-checkout__add-line shop-focus-ring"
+                  variant="link"
+                  className="shop-checkout__add-line"
                   disabled={busy}
                   onClick={() => {
                     setShowLine2(true);
@@ -569,7 +572,7 @@ export function CheckoutForm({
                   }}
                 >
                   Add another address line
-                </button>
+                </Button>
               )}
               {field("city", "Town or city", { autoComplete: "shipping address-level2" })}
               {field(
@@ -615,13 +618,9 @@ export function CheckoutForm({
                   Export rules mean we do not ship there. You can still collect your print from our
                   London gallery, or someone you trust can collect it for you.
                 </p>
-                <ShopCommerceButton
-                  type="button"
-                  variant="outline"
-                  onClick={() => update({ choice: "collect_new_cavendish" })}
-                >
+                <Button type="button" onClick={() => update({ choice: "collect_new_cavendish" })}>
                   Collect from our London gallery instead
-                </ShopCommerceButton>
+                </Button>
               </div>
             ) : null}
           </section>
@@ -643,14 +642,16 @@ export function CheckoutForm({
                   <p>{serverError}</p>
                 </div>
               ) : null}
-              <ShopCommerceButton
+              <Button
+                variant="primary"
+                size="lg"
                 type="submit"
                 form={FORM_ID}
                 disabled={busy}
                 className="shop-checkout__submit"
               >
                 {submitLabel}
-              </ShopCommerceButton>
+              </Button>
               <p className="shop-checkout__submit-note">
                 You pay on our secure payment page, then come back here.
               </p>
@@ -663,7 +664,9 @@ export function CheckoutForm({
                   <p>{serverError}</p>
                 </div>
               ) : null}
-              <ShopCommerceButton
+              <Button
+                variant="primary"
+                size="lg"
                 type="submit"
                 form={FORM_ID}
                 disabled={busy}
@@ -674,7 +677,7 @@ export function CheckoutForm({
                   : pending
                     ? "Sending your request…"
                     : "Ask for a delivery quote"}
-              </ShopCommerceButton>
+              </Button>
               <p className="shop-checkout__submit-note">
                 Nothing is charged now. We email you the delivery price, and you decide then.
               </p>

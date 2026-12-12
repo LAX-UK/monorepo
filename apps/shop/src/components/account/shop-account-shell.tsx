@@ -1,12 +1,12 @@
 import { ShopAuthLink } from "@/components/shop-auth-link";
-import { ShopNotice, type ShopNoticeTone } from "@/components/shop-notice";
 import { type ShopBreadcrumbItem, ShopPageHeader } from "@/components/shop-page-header";
 import { isShopAuthHref } from "@/lib/is-shop-auth-href";
 import { laxAccountUrl } from "@/lib/lax-account-url";
 import { MARKETING_CATALOG_PT, MARKETING_PAGE_SHELL } from "@auction/branding";
 import { MarketingArrowUpRightIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Notice, type NoticeTone } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -25,9 +25,9 @@ export type ShopAccountShellProps = {
   };
 };
 
-const noticeTone: Record<ShopAccountNoticeVariant, ShopNoticeTone> = {
+const noticeTone: Record<ShopAccountNoticeVariant, NoticeTone> = {
   default: "info",
-  destructive: "error",
+  destructive: "danger",
   warning: "warning",
 };
 
@@ -51,18 +51,23 @@ export function ShopAccountShell({
           <div className="shop-account__header">
             <ShopPageHeader title={title} breadcrumbs={trail} />
             {showAccountSettings ? (
-              <Button asChild variant="secondaryOutline" className="shop-account__settings">
-                <a href={laxAccountUrl()}>
-                  lax account settings
-                  <MarketingArrowUpRightIcon aria-hidden />
-                </a>
-              </Button>
+              <a
+                href={laxAccountUrl()}
+                className={cn(buttonVariants({ variant: "secondary" }), "shop-account__settings")}
+              >
+                lax account settings
+                <MarketingArrowUpRightIcon aria-hidden />
+              </a>
             ) : null}
           </div>
           {notice ? (
-            <ShopNotice tone={noticeTone[notice.variant]} title={notice.title}>
+            <Notice
+              tone={noticeTone[notice.variant]}
+              alert={notice.variant === "destructive"}
+              title={notice.title}
+            >
               <div className="text-on-surface-variant">{notice.description}</div>
-            </ShopNotice>
+            </Notice>
           ) : null}
           <div className="shop-account__body">{children}</div>
         </div>
@@ -75,7 +80,7 @@ export type ShopAccountLinkButtonProps = {
   href: string;
   label: string;
   /** `primary` (the default) is the same flat CTA as basket "Checkout" (CSW-24). */
-  variant?: "primary" | "outline" | "secondaryOutline";
+  variant?: "primary" | "secondary";
 };
 
 export function ShopAccountLinkButton({
@@ -83,14 +88,15 @@ export function ShopAccountLinkButton({
   label,
   variant = "primary",
 }: ShopAccountLinkButtonProps) {
-  return (
-    <Button asChild variant={variant} className="min-h-11 w-full sm:w-auto">
-      {isShopAuthHref(href) ? (
-        <ShopAuthLink href={href}>{label}</ShopAuthLink>
-      ) : (
-        <Link href={href}>{label}</Link>
-      )}
-    </Button>
+  const className = cn(buttonVariants({ variant, size: "lg" }), "w-full sm:w-auto");
+  return isShopAuthHref(href) ? (
+    <ShopAuthLink href={href} className={className}>
+      {label}
+    </ShopAuthLink>
+  ) : (
+    <Link href={href} className={className}>
+      {label}
+    </Link>
   );
 }
 

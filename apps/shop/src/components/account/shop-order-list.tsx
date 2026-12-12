@@ -1,6 +1,6 @@
 import { ShopOrderThumbnail } from "@/components/account/shop-order-thumbnail";
+import { ShopStatusBadge } from "@/components/shop-status-badge";
 import type { ShopOrderRowVm } from "@/lib/account/shop-orders.vm";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
 import Link from "next/link";
 
 /** Placed orders, newest first. Each row opens the order; the title link covers the row. */
@@ -40,11 +40,7 @@ export function ShopOrderList({ rows }: { rows: readonly ShopOrderRowVm[] }) {
               ) : null}
             </td>
             <td className="shop-orders-table__status">
-              <DotStatusPill
-                label={row.status.label}
-                tone={row.status.tone}
-                className="font-supporting"
-              />
+              <ShopStatusBadge label={row.status.label} tone={row.status.tone} />
             </td>
           </tr>
         ))}

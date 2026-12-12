@@ -4,8 +4,6 @@ import {
   registerEditionAlert,
   stopEditionAlertForArtwork,
 } from "@/app/actions/artwork-interest.actions";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
-import { ShopNotice } from "@/components/shop-notice";
 import { SHOP_EDITION_ALERTS_HREF } from "@/lib/account/shop-account-routes";
 import { FOCUS_RING } from "@auction/branding";
 import {
@@ -15,6 +13,8 @@ import {
   useMarketingFormErrors,
 } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
+import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { type FormEvent, useId, useState, useTransition } from "react";
 
@@ -118,16 +118,14 @@ export function ArtworkEditionAlert({ slug, viewer, initialWaiting = false }: Pr
         <div className="shop-alert__actions">
           {viewer.kind === "account" ? (
             <>
-              <ShopCommerceButton
+              <Button
                 type="button"
-                variant="outline"
-                scale="standard"
                 disabled={pending}
                 aria-busy={pending || undefined}
                 onClick={stop}
               >
                 {pending ? "Stopping…" : "Stop this alert"}
-              </ShopCommerceButton>
+              </Button>
               <Link href={SHOP_EDITION_ALERTS_HREF} className={cn("shop-inline-link", FOCUS_RING)}>
                 Manage alerts
               </Link>
@@ -138,16 +136,15 @@ export function ArtworkEditionAlert({ slug, viewer, initialWaiting = false }: Pr
         </div>
       ) : viewer.kind === "account" ? (
         <div className="shop-alert__actions">
-          <ShopCommerceButton
+          <Button
+            variant="primary"
             type="button"
-            variant="cta"
-            scale="standard"
             disabled={pending}
             aria-busy={pending || undefined}
             onClick={() => register(null)}
           >
             {pending ? "Saving…" : "Get an email if it comes back"}
-          </ShopCommerceButton>
+          </Button>
           <p className="shop-alert__note">
             Alerts go to <span className="shop-alert__email">{viewer.email}</span>.
           </p>
@@ -180,16 +177,15 @@ export function ArtworkEditionAlert({ slug, viewer, initialWaiting = false }: Pr
                 />
               )}
             </MarketingFormField>
-            <ShopCommerceButton
+            <Button
+              variant="primary"
               type="submit"
-              variant="cta"
-              scale="standard"
               disabled={pending}
               aria-busy={pending || undefined}
               className="shop-alert__submit"
             >
               {pending ? "Saving…" : "Get an email if it comes back"}
-            </ShopCommerceButton>
+            </Button>
           </div>
           {/* Left empty by people; bots that fill every field are dropped by the API. */}
           <div className="shop-alert__trap" aria-hidden="true">
@@ -217,9 +213,9 @@ export function ArtworkEditionAlert({ slug, viewer, initialWaiting = false }: Pr
       )}
 
       {failure ? (
-        <ShopNotice tone="error" title={failure.title}>
+        <Notice tone="danger" alert title={failure.title}>
           {failure.message}
-        </ShopNotice>
+        </Notice>
       ) : null}
     </div>
   );

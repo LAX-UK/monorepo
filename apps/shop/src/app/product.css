@@ -161,11 +161,11 @@
   }
 }
 
-/* "Added to basket": the success state holds the solid style; it is not a disabled control. */
-.shop-button.shop-buy__button--added,
-.shop-button.shop-buy__button--added[aria-disabled="true"] {
+/* "Added to basket": a status, not a control. It is drawn in the solid ink style and never greyed. */
+.shop-buy__button--added {
   cursor: default;
-  opacity: 1;
+  background-color: var(--lax-ink);
+  color: var(--lax-on-ink);
 }
 
 .shop-buy__in-basket {
@@ -280,7 +280,7 @@
 }
 
 /* Matches the field beside it, so the pair reads as one control. */
-.shop-alert__submit.shop-button {
+.shop-alert__submit {
   min-height: var(--shop-control-height);
   flex: 0 0 auto;
 }

@@ -56,16 +56,22 @@ const nextConfig: NextConfig = {
  * renders them too, through the kit's route error state. Each boundary is its own entry, and below webpack's 20 KB split threshold the
  * modules were copied into the layout chunk and again into each boundary's chunk. One forced chunk
  * ships them once (the same fix as Bid's `shell-routes` chunk in apps/web/next.config.ts).
- * Shop's own boundary pieces (the error state and the status actions) go with them.
+ * Shop's own boundary pieces (the error state and the status actions) go with them, and so do the
+ * kit button, its classes and its tooltip, which the kit's route error state renders.
  */
 const EMPTY_STATE_MODULES = [
-  /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]lax[\\/](?:empty-state|route-error-state|button-link)\.(?:js|tsx)$/,
+  /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]lax[\\/](?:empty-state|route-error-state|button-link|button|button-variants|tooltip)\.(?:js|tsx?)$/,
   /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/](?:lax[\\/]error-copy|lib[\\/]use-report-once)\.(?:js|ts)$/,
   /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]components[\\/]ui[\\/]lax-illustration\.(?:js|tsx?)$/,
   /[\\/]packages[\\/]marketing-ui[\\/](?:dist|src)[\\/]marketing-status-state\.(?:js|tsx)$/,
   // What they import that every page already loads with its frame: `cn` and the focus ring.
   /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]lib[\\/]utils\.(?:js|ts)$/,
   /[\\/]packages[\\/]branding[\\/](?:dist|src)[\\/]marketing-chrome\.(?:js|ts)$/,
+  /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]components[\\/]ui[\\/](?:tooltip|hatch-pattern|button-disabled-reason)\.(?:js|tsx)$/,
+  /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]lax[\\/](?:density|styles)\.(?:js|tsx?)$/,
+  /[\\/]packages[\\/]branding[\\/](?:dist|src)[\\/]product-names\.(?:js|ts)$/,
+  // The icon base the kit button's spinner draws on (not the icons: each stays with its page).
+  /[\\/]lucide-react[\\/]dist[\\/]esm[\\/](?:Icon|createLucideIcon|defaultAttributes|shared[\\/]src[\\/]utils)\.js$/,
   /[\\/]apps[\\/]shop[\\/]src[\\/]components[\\/](?:shop-route-error-state|shop-status-state-actions)\.tsx$/,
 ];
 

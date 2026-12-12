@@ -1,8 +1,6 @@
 "use client";
 
 import { requestGuestOrderLink } from "@/app/actions/guest-checkout.actions";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
-import { ShopNotice } from "@/components/shop-notice";
 import {
   MarketingFormErrorSummary,
   MarketingFormField,
@@ -10,6 +8,8 @@ import {
   useMarketingFormErrors,
 } from "@auction/marketing-ui";
 import { Input } from "@auction/ui";
+import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { useState, useTransition } from "react";
 
 const FIELD_IDS = { email: "guest-link-email", reference: "guest-link-reference" } as const;
@@ -28,10 +28,10 @@ export function GuestOrderLinkRequest() {
 
   if (sent) {
     return (
-      <ShopNotice tone="success" title="Check your email">
+      <Notice tone="success" title="Check your email">
         If that email and order reference match an order, a new link is on its way. It works for 30
         days.
-      </ShopNotice>
+      </Notice>
     );
   }
 
@@ -102,19 +102,14 @@ export function GuestOrderLinkRequest() {
         </MarketingFormField>
       </div>
       {failure ? (
-        <ShopNotice tone="error" title="We could not send a link">
+        <Notice tone="danger" alert title="We could not send a link">
           {failure}
-        </ShopNotice>
+        </Notice>
       ) : null}
       <div className="shop-guest-email__actions">
-        <ShopCommerceButton
-          type="submit"
-          scale="standard"
-          disabled={pending}
-          aria-busy={pending || undefined}
-        >
+        <Button variant="primary" type="submit" disabled={pending} aria-busy={pending || undefined}>
           {pending ? "Sending…" : "Email me a new link"}
-        </ShopCommerceButton>
+        </Button>
       </div>
     </form>
   );

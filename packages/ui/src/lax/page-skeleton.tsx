@@ -18,6 +18,11 @@ export type PageSkeletonProps = {
   label?: string;
   /** A row of controls under the title, for `grid` and `table`. */
   toolbar?: boolean;
+  /**
+   * Columns of the `grid` variant below the `sm` breakpoint. One by default; a catalogue that
+   * keeps two cards across on a phone passes 2.
+   */
+  baseColumns?: 1 | 2;
   className?: string;
 };
 
@@ -61,12 +66,20 @@ function Title() {
   );
 }
 
-const LAYOUT: Record<PageSkeletonVariant, (props: { toolbar: boolean }) => React.ReactNode> = {
-  grid: ({ toolbar }) => (
+const LAYOUT: Record<
+  PageSkeletonVariant,
+  (props: { toolbar: boolean; baseColumns: 1 | 2 }) => React.ReactNode
+> = {
+  grid: ({ toolbar, baseColumns }) => (
     <div className="space-y-8">
       <Title />
       {toolbar ? <Toolbar /> : null}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div
+        className={cn(
+          "grid gap-6 sm:grid-cols-2 lg:grid-cols-3",
+          baseColumns === 2 ? "grid-cols-2" : "grid-cols-1",
+        )}
+      >
         {CARDS.map((key) => (
           <div key={key} className="space-y-3">
             <Mat className="aspect-[4/5] w-full" />
@@ -147,13 +160,14 @@ export function PageSkeleton({
   variant = "grid",
   label = "Loading",
   toolbar = false,
+  baseColumns = 1,
   className,
 }: PageSkeletonProps) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: <output> holds phrasing content only, and the layout is block content
     <div role="status" aria-busy="true" data-variant={variant} className={className}>
       <span className="sr-only">{label}</span>
-      <div aria-hidden>{LAYOUT[variant]({ toolbar })}</div>
+      <div aria-hidden>{LAYOUT[variant]({ toolbar, baseColumns })}</div>
     </div>
   );
 }

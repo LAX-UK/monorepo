@@ -5,11 +5,11 @@ import type {
   ShopOriginalSaleStatus,
 } from "@auction/shop-domain";
 import { formatGbpPence } from "@auction/shop-portal/vm";
-import type { DotStatusPillTone } from "@auction/ui/components/dot-status-pill";
+import type { StatusBadgeTone } from "@auction/ui/lax/status-badge";
 
 export type ShopStatusPresentation = {
   label: string;
-  tone: DotStatusPillTone;
+  tone: StatusBadgeTone;
   hint?: string;
 };
 
@@ -18,13 +18,13 @@ export type ShopOrderStatus = OrderStatus;
 const ORDER_STATUS: Record<ShopOrderStatus, ShopStatusPresentation> = {
   pending_payment: {
     label: "Pending payment",
-    tone: "pending",
+    tone: "info",
     hint: "We are waiting for your payment to clear.",
   },
   paid: { label: "Paid", tone: "success" },
   cancelled: {
     label: "Cancelled",
-    tone: "critical",
+    tone: "danger",
     hint: "This order was cancelled before payment completed.",
   },
   expired: {
@@ -34,7 +34,7 @@ const ORDER_STATUS: Record<ShopOrderStatus, ShopStatusPresentation> = {
   },
   payment_failed: {
     label: "Payment failed",
-    tone: "critical",
+    tone: "danger",
     hint: "Your payment did not go through. Nothing was charged.",
   },
   partially_refunded: {
@@ -82,7 +82,7 @@ export function resolveEditionAvailabilityPresentation(
 const PORTAL_LISTING_STATUS: Record<EditionListingStatus, ShopStatusPresentation> = {
   not_authorised: { label: "Not authorised", tone: "neutral" },
   authorised: { label: "Authorised for sale", tone: "success" },
-  reserved: { label: "Reserved", tone: "pending" },
+  reserved: { label: "Reserved", tone: "info" },
   held: { label: "On hold", tone: "warning" },
   sold: { label: "Sold", tone: "neutral" },
   withdrawn: { label: "Withdrawn", tone: "neutral" },
@@ -90,13 +90,13 @@ const PORTAL_LISTING_STATUS: Record<EditionListingStatus, ShopStatusPresentation
 
 const PORTAL_CUSTODY_STATUS: Record<EditionCustodyStatus, ShopStatusPresentation> = {
   unprinted: { label: "Unprinted", tone: "neutral" },
-  in_production: { label: "In production", tone: "pending" },
-  qc_failed: { label: "QC failed", tone: "critical" },
+  in_production: { label: "In production", tone: "info" },
+  qc_failed: { label: "QC failed", tone: "danger" },
   stored: { label: "Stored at LAX", tone: "neutral" },
-  in_transit: { label: "In transit", tone: "pending" },
+  in_transit: { label: "In transit", tone: "info" },
   delivered: { label: "Delivered", tone: "success" },
   collected: { label: "Collected", tone: "success" },
-  with_owner: { label: "With owner", tone: "accent" },
+  with_owner: { label: "With owner", tone: "info" },
   returned: { label: "Returned", tone: "neutral" },
 };
 
@@ -121,11 +121,11 @@ export function resolvePortalCustodyStatusPresentation(
 }
 
 const PORTAL_ORIGINAL_SALE_STATUS: Record<ShopOriginalSaleStatus, ShopStatusPresentation> = {
-  reserved: { label: "Reserved", tone: "pending" },
+  reserved: { label: "Reserved", tone: "info" },
   deposit_due: { label: "Deposit due", tone: "warning" },
-  invoiced: { label: "Invoiced", tone: "pending" },
+  invoiced: { label: "Invoiced", tone: "info" },
   paid: { label: "Paid", tone: "success" },
-  assigned: { label: "Yours", tone: "accent" },
+  assigned: { label: "Yours", tone: "info" },
   cancelled: { label: "Cancelled", tone: "neutral" },
 };
 
