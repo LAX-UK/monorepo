@@ -218,6 +218,14 @@
       "types": "./dist/marketing-artist-grid.d.ts",
       "default": "./dist/marketing-artist-grid.js"
     },
+    "./marketing-artist-initials": {
+      "types": "./dist/marketing-artist-initials.d.ts",
+      "default": "./dist/marketing-artist-initials.js"
+    },
+    "./marketing-follow-row": {
+      "types": "./dist/marketing-follow-row.d.ts",
+      "default": "./dist/marketing-follow-row.js"
+    },
     "./marketing-artist-card": {
       "types": "./dist/marketing-artist-card.d.ts",
       "default": "./dist/marketing-artist-card.js"
