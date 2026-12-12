@@ -2,14 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import {
-  ChoiceRow,
-  StaffCheckbox,
-  StaffRadio,
-  StaffRadioGroup,
-  StaffSwitch,
-  choiceReasonId,
-} from "./choice.js";
+import { ChoiceRow, StaffCheckbox, StaffSwitch, choiceReasonId } from "./choice.js";
+import { StaffRadio, StaffRadioGroup } from "./radio.js";
 
 describe("StaffSwitch with a disabled reason", () => {
   it("keeps focus, says why on its own line, and never changes", () => {
@@ -87,6 +81,17 @@ describe("checkbox and radio hit area (CRF-6)", () => {
     const classes = hitArea(screen.getByRole("radio", { name: "Damaged" }));
     expect(classes).toContain("size-4");
     expect(classes).toEqual(expect.arrayContaining(["staff-hit"]));
+  });
+
+  it("keeps the 3:1 control border on a checked, disabled radio", () => {
+    render(
+      <StaffRadioGroup aria-label="Premium" value="a">
+        <StaffRadio value="a" disabled aria-label="Fixed" />
+      </StaffRadioGroup>,
+    );
+    const classes = (screen.getByRole("radio", { name: "Fixed" }).className ?? "").split(/\s+/);
+    expect(classes).toContain("disabled:data-[state=checked]:border-lax-control-edge");
+    expect(classes).not.toContain("disabled:data-[state=checked]:border-lax-line");
   });
 
   it("keeps the hit area when a page adds its own classes", () => {

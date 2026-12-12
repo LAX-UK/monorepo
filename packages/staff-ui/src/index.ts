@@ -38,12 +38,11 @@ export {
   ChoiceRow,
   DisabledReason,
   StaffCheckbox,
-  StaffRadio,
-  StaffRadioGroup,
   StaffSwitch,
   choiceReasonId,
 } from "./primitives/choice.js";
 export type { StaffSwitchProps } from "./primitives/choice.js";
+export { StaffRadio, StaffRadioGroup } from "./primitives/radio.js";
 export {
   StaffMenu,
   StaffMenuContent,

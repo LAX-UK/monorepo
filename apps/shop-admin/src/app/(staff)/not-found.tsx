@@ -7,7 +7,7 @@ export default function StaffNotFound() {
     <NotFoundState
       headingLevel="h1"
       className="min-h-[60vh]"
-      title="We can’t find that page"
+      title="This page doesn’t exist"
       description="The link may be out of date, or the record was deleted. Search for it, or go back to the overview."
       action={
         <StaffButtonLink variant="secondary" href="/overview" Link={Link}>

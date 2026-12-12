@@ -2,12 +2,6 @@
 
 import { Checkbox } from "@auction/ui/components/checkbox";
 import { Switch, useReadOnlyView } from "@auction/ui/lax";
-import {
-  Radio,
-  RadioGroup,
-  type RadioGroupProps,
-  type RadioProps,
-} from "@auction/ui/lax/radio-group";
 import { Check, Lock } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
@@ -24,7 +18,7 @@ const boxBase = [
 ].join(" ");
 
 /*
- * Checkbox, radio and switch. The radio and switch are the kit's controls (`@auction/ui/lax`),
+ * Checkbox, radio and switch. The switch is the kit's control (the radio is in `radio.tsx`, so routes with no radio do not load it) (`@auction/ui/lax`),
  * which draw the 16px staff scale themselves. The checkbox stays on `@auction/ui/components/checkbox`
  * with the staff classes below: Bid's client routes share the kit checkbox's chunk, and moving
  * the staff screens onto it regrouped that chunk and added 2 to 3 KB (gzip) to client routes that
@@ -67,25 +61,6 @@ export function StaffCheckbox({
         "data-[state=indeterminate]:border-staff-ink data-[state=indeterminate]:bg-staff-ink",
         "disabled:data-[state=checked]:border-staff-line-strong disabled:data-[state=checked]:bg-staff-line-strong",
         "[&_svg]:size-3 [&_svg]:stroke-[2.5]",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function StaffRadioGroup(props: RadioGroupProps) {
-  return <RadioGroup {...props} />;
-}
-
-export function StaffRadio({ className, ...props }: RadioProps) {
-  return (
-    <Radio
-      className={cn(
-        "staff-hit",
-        // A disabled choice keeps the control border (3:1), so a fixed set of options (a
-        // published sale's premium) still reads as a set; the sunken fill says it cannot change.
-        "disabled:border-lax-control-edge",
         className,
       )}
       {...props}
