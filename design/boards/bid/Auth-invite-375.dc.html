@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Accept invitation · 375 · light · signed in as someone else · lax bid</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/lax/components/bundle.css">
+<script src="ds/lax/components/bundle.js"></script>
+</head>
+<body>
+<!-- Source: apps/web/src/app/(task), apps/web/src/components/auth, apps/web/src/components/task, apps/web/src/components/onboarding (origin/main 5a3591c9f) -->
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Outfit;src:url(ds/lax/fonts/outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(ds/lax/fonts/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="light" data-lax-density="client" style="min-height:823px;background:var(--lax-page);color:var(--lax-fg);font-family:var(--font-lax);display:flex;flex-direction:column">
+<header style="position:sticky;top:0;border-bottom:1px solid var(--lax-line);background:var(--lax-surface)"><div style="max-width:72rem;margin:0 auto;height:56px;padding:0 calc(var(--spacing)*4);display:grid;grid-template-columns:1fr minmax(0, 12rem) 1fr;align-items:center;gap:calc(var(--spacing)*2)"><a href="#" aria-label="Back to gallery" class="text-lax-12" style="display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 calc(var(--spacing)*2);border-radius:var(--lax-radius-control);font-weight:600;color:var(--lax-muted);text-decoration:none;justify-self:start"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a><span></span><span></span></div></header><main style="flex:1;position:relative;padding-bottom:calc(var(--spacing)*16)"><div style="margin:0 auto;width:100%;max-width:528px;box-sizing:border-box;padding:calc(var(--spacing)*8) calc(var(--spacing)*6) calc(var(--spacing)*20);display:flex;flex-direction:column;align-items:center;gap:calc(var(--spacing)*8)"><img src="/_blob/0468ed7231f5b9751ac38e757179ad1a" alt="lax bid" style="height:72px;width:auto"><div style="display:flex;flex-direction:column;align-items:center;gap:calc(var(--spacing)*3);text-align:center"><h1 class="font-lax-display text-lax-28" style="margin:0;font-weight:600;letter-spacing:-0.01em">You’ve been given access</h1><p class="text-lax-14" style="margin:0;color:var(--lax-muted);max-width:28rem;line-height:24px">This invitation is for alex.morgan@example.com. You use one LAX account on every platform.</p></div><div style="background:var(--lax-surface);border:1px solid var(--lax-line);border-radius:var(--lax-radius-card);padding:calc(var(--spacing)*6);width:100%;box-sizing:border-box"><div style="display:flex;flex-direction:column;gap:calc(var(--spacing)*5)"><ul style="list-style:none;margin:0;padding:0;display:grid;gap:calc(var(--spacing)*2)"><li style="border-radius:var(--lax-radius-card);border:1px solid var(--lax-line);background:var(--lax-surface);padding:calc(var(--spacing)*3)"><p class="text-lax-14" style="margin:0;font-weight:600">LAX Bid · Read-only</p><p class="text-lax-12" style="margin:2px 0 0;color:var(--lax-muted)">Sees admin pages without personal data, money or actions.</p></li></ul><x-import component-from-global-scope="LAX.Notice" tone="warning" title="Signed in with a different account">You’re signed in as sam.rivera@example.com. Switch to alex.morgan@example.com to accept.</x-import><div style="display:grid"><x-import component-from-global-scope="LAX.Button" variant="primary" size="lg">Switch account</x-import></div></div></div></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":823}}'>
+class Component extends DCLogic {
+  renderVals() { return Object.assign({}, { yes: true, no: false, noop: function () {} }, {  }); }
+}
+</script>
+</body>
+</html>

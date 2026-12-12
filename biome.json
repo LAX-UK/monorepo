@@ -14,7 +14,8 @@
       "**/e2e/.auth/**",
       "**/pnpm-lock.yaml",
       "**/.terraform/**",
-      "docs/seo/legacy-thelax-*.json"
+      "docs/seo/legacy-thelax-*.json",
+      "design/**"
     ]
   },
   "formatter": {

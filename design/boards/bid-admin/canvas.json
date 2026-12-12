@@ -1,0 +1,999 @@
+{
+"v": 3,
+"createdOnFiles": {
+"v": 1,
+"at": "2026-12-12T12:00:00Z"
+},
+"title": "Bid admin — screens",
+"launch": {
+"view": "canvas"
+},
+"pages": [
+{
+"id": "overview",
+"name": "Dashboard"
+},
+{
+"id": "inbox",
+"name": "Inbox"
+},
+{
+"id": "sales",
+"name": "Sales and lots"
+},
+{
+"id": "lots",
+"name": "Lot record"
+},
+{
+"id": "private-sales",
+"name": "Private sales"
+},
+{
+"id": "clients",
+"name": "Clients"
+},
+{
+"id": "consignments",
+"name": "Consignments"
+},
+{
+"id": "operations",
+"name": "Operations"
+},
+{
+"id": "money",
+"name": "Money"
+},
+{
+"id": "compliance",
+"name": "Compliance"
+},
+{
+"id": "staff",
+"name": "Staff and roles"
+},
+{
+"id": "settings",
+"name": "Settings"
+},
+{
+"id": "saleroom",
+"name": "Saleroom console"
+}
+],
+"boards": {
+"Main.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Overview · desktop 1440 · light",
+"page": "overview",
+"expand": "fill"
+},
+"Overview-phone.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 375,
+"h": 1650,
+"title": "Overview · 375 · light",
+"page": "overview",
+"expand": "fill"
+},
+"Overview-dark.dc.html": {
+"x": 1975,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Overview · desktop 1440 · dark",
+"page": "overview",
+"expand": "fill"
+},
+"Inbox-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Inbox · unanswered · 1 selected · light",
+"page": "inbox",
+"expand": "fill"
+},
+"Inbox-list-empty.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Inbox · unanswered, empty",
+"page": "inbox",
+"expand": "fill"
+},
+"Inbox-list-error.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Inbox · did not load",
+"page": "inbox",
+"expand": "fill"
+},
+"Inbox-list-phone.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 375,
+"h": 850,
+"title": "Inbox · 375 · light",
+"page": "inbox",
+"expand": "fill"
+},
+"Inbox-record.dc.html": {
+"x": 0,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Inbox thread · light",
+"page": "inbox",
+"expand": "fill"
+},
+"Inbox-record-dark.dc.html": {
+"x": 1520,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Inbox thread · dark",
+"page": "inbox",
+"expand": "fill"
+},
+"Inbox-saved-replies.dc.html": {
+"x": 3040,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Saved replies · light",
+"page": "inbox",
+"expand": "fill"
+},
+"Inbox-saved-replies-dialog.dc.html": {
+"x": 4560,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Saved replies · new reply · empty fields",
+"page": "inbox",
+"expand": "fill"
+},
+"Sales-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Sales list · desktop 1440 · light",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-list-no-results.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Sales list · filtered, no results",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-record.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Sale record · overview · light",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-dark.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Sale record · overview · dark",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-lots.dc.html": {
+"x": 0,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Lots in a sale · light",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-registrations-paddle.dc.html": {
+"x": 1520,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Registrations · assign a paddle · error",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-lot-editor.dc.html": {
+"x": 3040,
+"y": 1820,
+"w": 1440,
+"h": 2200,
+"title": "Lot editor · auction setup · light",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-lot-editor-error.dc.html": {
+"x": 4560,
+"y": 1820,
+"w": 1440,
+"h": 2450,
+"title": "Lot editor · validation errors",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-lot-editor-premium.dc.html": {
+"x": 0,
+"y": 4390,
+"w": 1440,
+"h": 2250,
+"title": "Lot editor · lot has its own premium",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-lots-list.dc.html": {
+"x": 1520,
+"y": 4390,
+"w": 1440,
+"h": 1700,
+"title": "Lots list · desktop 1440 · light",
+"page": "sales",
+"expand": "fill"
+},
+"LotRecord-overview.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Lot record · overview · light",
+"page": "lots",
+"expand": "fill"
+},
+"LotRecord-overview-dark.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Lot record · overview · dark",
+"page": "lots",
+"expand": "fill"
+},
+"LotRecord-bids.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Lot record · bidding · light",
+"page": "lots",
+"expand": "fill"
+},
+"LotRecord-bids-empty.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Lot record · bidding · no bids, scheduled maximums",
+"page": "lots",
+"expand": "fill"
+},
+"LotRecord-activity.dc.html": {
+"x": 0,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Lot record · activity · light",
+"page": "lots",
+"expand": "fill"
+},
+"LotRecord-images.dc.html": {
+"x": 1520,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Lot record · media · light",
+"page": "lots",
+"expand": "fill"
+},
+"LotRecord-documents.dc.html": {
+"x": 3040,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Lot record · documents · light",
+"page": "lots",
+"expand": "fill"
+},
+"LotRecord-documents-empty.dc.html": {
+"x": 4560,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Lot record · documents · none yet",
+"page": "lots",
+"expand": "fill"
+},
+"PrivateSales-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Private sales list · light",
+"page": "private-sales",
+"expand": "fill"
+},
+"PrivateSales-list-dark.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Private sales list · dark",
+"page": "private-sales",
+"expand": "fill"
+},
+"PrivateSales-list-empty.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Private sales list · empty",
+"page": "private-sales",
+"expand": "fill"
+},
+"PrivateSales-list-error.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Private sales list · load error",
+"page": "private-sales",
+"expand": "fill"
+},
+"PrivateSales-record.dc.html": {
+"x": 0,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Private sale record · offer · light",
+"page": "private-sales",
+"expand": "fill"
+},
+"PrivateSales-record-dark.dc.html": {
+"x": 1520,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Private sale record · offer · dark",
+"page": "private-sales",
+"expand": "fill"
+},
+"Clients-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Clients list · desktop 1440 · light",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-list-loading.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Clients list · loading",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-list-phone.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 375,
+"h": 1050,
+"title": "Clients list · 375 · light",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-record.dc.html": {
+"x": 3495,
+"y": 0,
+"w": 1440,
+"h": 1800,
+"title": "Client record · KYC · light",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-dark.dc.html": {
+"x": 0,
+"y": 1920,
+"w": 1440,
+"h": 1800,
+"title": "Client record · dark",
+"page": "clients",
+"expand": "fill"
+},
+"Consignments-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Submissions list · 2 selected · light",
+"page": "consignments",
+"expand": "fill"
+},
+"Consignments-list-empty.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Submissions list · empty",
+"page": "consignments",
+"expand": "fill"
+},
+"Consignments-dark.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Submissions list · dark",
+"page": "consignments",
+"expand": "fill"
+},
+"Consignments-record.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Submission record · light",
+"page": "consignments",
+"expand": "fill"
+},
+"Deliveries-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Deliveries list · waiting for a price · light",
+"page": "operations",
+"expand": "fill"
+},
+"Deliveries-list-empty.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Deliveries list · empty",
+"page": "operations",
+"expand": "fill"
+},
+"Deliveries-list-error.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Deliveries list · did not load",
+"page": "operations",
+"expand": "fill"
+},
+"Deliveries-panel.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Deliveries · delivery panel open · light",
+"page": "operations",
+"expand": "fill"
+},
+"Collections-day.dc.html": {
+"x": 0,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Collections · day · light",
+"page": "operations",
+"expand": "fill"
+},
+"Collections-day-dark.dc.html": {
+"x": 1520,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Collections · day · dark",
+"page": "operations",
+"expand": "fill"
+},
+"Collections-day-closed.dc.html": {
+"x": 3040,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Collections · closed day · empty",
+"page": "operations",
+"expand": "fill"
+},
+"Collections-not-collected.dc.html": {
+"x": 4560,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Collections · not collected · light",
+"page": "operations",
+"expand": "fill"
+},
+"Collections-error.dc.html": {
+"x": 0,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Collections · did not load",
+"page": "operations",
+"expand": "fill"
+},
+"Fulfilment-list.dc.html": {
+"x": 1520,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Lot fulfilment · list · light",
+"page": "operations",
+"expand": "fill"
+},
+"Fulfilment-panel.dc.html": {
+"x": 3040,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Lot fulfilment · lot panel open",
+"page": "operations",
+"expand": "fill"
+},
+"Fulfilment-list-empty.dc.html": {
+"x": 4560,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Lot fulfilment · empty",
+"page": "operations",
+"expand": "fill"
+},
+"AuditLog-list.dc.html": {
+"x": 0,
+"y": 5460,
+"w": 1440,
+"h": 1700,
+"title": "Audit log · list · light",
+"page": "operations",
+"expand": "fill"
+},
+"AuditLog-event.dc.html": {
+"x": 1520,
+"y": 5460,
+"w": 1440,
+"h": 1700,
+"title": "Audit log · event panel (640px sheet)",
+"page": "operations",
+"expand": "fill"
+},
+"AuditLog-list-empty.dc.html": {
+"x": 3040,
+"y": 5460,
+"w": 1440,
+"h": 1700,
+"title": "Audit log · empty",
+"page": "operations",
+"expand": "fill"
+},
+"FailedJobs-list.dc.html": {
+"x": 4560,
+"y": 5460,
+"w": 1440,
+"h": 1700,
+"title": "Failed jobs · needs review · light",
+"page": "operations",
+"expand": "fill"
+},
+"FailedJobs-list-empty.dc.html": {
+"x": 0,
+"y": 7280,
+"w": 1440,
+"h": 1700,
+"title": "Failed jobs · empty",
+"page": "operations",
+"expand": "fill"
+},
+"Money-finance.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Finance overview · light",
+"page": "money",
+"expand": "fill"
+},
+"Money-payments.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Payments list · light",
+"page": "money",
+"expand": "fill"
+},
+"Money-payments-refund.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Payments · refund dialog",
+"page": "money",
+"expand": "fill"
+},
+"Money-dark.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Payments list · dark",
+"page": "money",
+"expand": "fill"
+},
+"Money-payouts.dc.html": {
+"x": 0,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Payouts list · light",
+"page": "money",
+"expand": "fill"
+},
+"Disputes-list.dc.html": {
+"x": 1520,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Disputes list · open · light",
+"page": "money",
+"expand": "fill"
+},
+"Disputes-list-empty.dc.html": {
+"x": 3040,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Disputes list · empty",
+"page": "money",
+"expand": "fill"
+},
+"Disputes-record.dc.html": {
+"x": 4560,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Dispute case · allocate · light",
+"page": "money",
+"expand": "fill"
+},
+"Disputes-dark.dc.html": {
+"x": 0,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Dispute case · allocate · dark",
+"page": "money",
+"expand": "fill"
+},
+"Compliance-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Data requests list · light",
+"page": "compliance",
+"expand": "fill"
+},
+"Compliance-dark.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Data requests list · dark",
+"page": "compliance",
+"expand": "fill"
+},
+"Compliance-record.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Data request record · light",
+"page": "compliance",
+"expand": "fill"
+},
+"Compliance-extend.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Data request · extend dialog",
+"page": "compliance",
+"expand": "fill"
+},
+"Aml-list.dc.html": {
+"x": 0,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "AML screening · list · light",
+"page": "compliance",
+"expand": "fill"
+},
+"Aml-record.dc.html": {
+"x": 1520,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "AML screening · screening panel · light",
+"page": "compliance",
+"expand": "fill"
+},
+"Aml-record-dark.dc.html": {
+"x": 3040,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "AML screening · screening panel · dark",
+"page": "compliance",
+"expand": "fill"
+},
+"Aml-list-empty.dc.html": {
+"x": 4560,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "AML screening · empty",
+"page": "compliance",
+"expand": "fill"
+},
+"SourceOfFunds-list.dc.html": {
+"x": 0,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Source of funds · pending · light",
+"page": "compliance",
+"expand": "fill"
+},
+"SourceOfFunds-record.dc.html": {
+"x": 1520,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Source of funds · case record · light",
+"page": "compliance",
+"expand": "fill"
+},
+"SourceOfFunds-record-dark.dc.html": {
+"x": 3040,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Source of funds · case record · dark",
+"page": "compliance",
+"expand": "fill"
+},
+"Staff-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Staff list · light",
+"page": "staff",
+"expand": "fill"
+},
+"Staff-record.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Staff record · roles · light",
+"page": "staff",
+"expand": "fill"
+},
+"Staff-add-role-error.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Staff record · add role · errors",
+"page": "staff",
+"expand": "fill"
+},
+"Staff-dark.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Staff record · dark",
+"page": "staff",
+"expand": "fill"
+},
+"Settings-security.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Security settings · optional · light",
+"page": "settings",
+"expand": "fill"
+},
+"Settings-security-confirm.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Security settings · confirm",
+"page": "settings",
+"expand": "fill"
+},
+"Settings-dark.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Security settings · required (after saving) · dark",
+"page": "settings",
+"expand": "fill"
+},
+"Saleroom-hub.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Saleroom hub · light",
+"page": "saleroom",
+"expand": "fill"
+},
+"Saleroom-console.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Clerk console · live · light",
+"page": "saleroom",
+"expand": "fill"
+},
+"Saleroom-console-phone.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 375,
+"h": 950,
+"title": "Clerk console · 375 · read-only",
+"page": "saleroom",
+"expand": "fill"
+},
+"Saleroom-dark.dc.html": {
+"x": 3495,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Clerk console · live · dark",
+"page": "saleroom",
+"expand": "fill"
+}
+},
+"order": [
+"Main.dc.html",
+"Overview-phone.dc.html",
+"Overview-dark.dc.html",
+"Inbox-list.dc.html",
+"Inbox-list-empty.dc.html",
+"Inbox-list-error.dc.html",
+"Inbox-list-phone.dc.html",
+"Inbox-record.dc.html",
+"Inbox-record-dark.dc.html",
+"Inbox-saved-replies.dc.html",
+"Inbox-saved-replies-dialog.dc.html",
+"Sales-list.dc.html",
+"Sales-list-no-results.dc.html",
+"Sales-record.dc.html",
+"Sales-dark.dc.html",
+"Sales-lots.dc.html",
+"Sales-registrations-paddle.dc.html",
+"Sales-lot-editor.dc.html",
+"Sales-lot-editor-error.dc.html",
+"Sales-lot-editor-premium.dc.html",
+"Sales-lots-list.dc.html",
+"LotRecord-overview.dc.html",
+"LotRecord-overview-dark.dc.html",
+"LotRecord-bids.dc.html",
+"LotRecord-bids-empty.dc.html",
+"LotRecord-activity.dc.html",
+"LotRecord-images.dc.html",
+"LotRecord-documents.dc.html",
+"LotRecord-documents-empty.dc.html",
+"PrivateSales-list.dc.html",
+"PrivateSales-list-dark.dc.html",
+"PrivateSales-list-empty.dc.html",
+"PrivateSales-list-error.dc.html",
+"PrivateSales-record.dc.html",
+"PrivateSales-record-dark.dc.html",
+"Clients-list.dc.html",
+"Clients-list-loading.dc.html",
+"Clients-list-phone.dc.html",
+"Clients-record.dc.html",
+"Clients-dark.dc.html",
+"Consignments-list.dc.html",
+"Consignments-list-empty.dc.html",
+"Consignments-dark.dc.html",
+"Consignments-record.dc.html",
+"Deliveries-list.dc.html",
+"Deliveries-list-empty.dc.html",
+"Deliveries-list-error.dc.html",
+"Deliveries-panel.dc.html",
+"Collections-day.dc.html",
+"Collections-day-dark.dc.html",
+"Collections-day-closed.dc.html",
+"Collections-not-collected.dc.html",
+"Collections-error.dc.html",
+"Fulfilment-list.dc.html",
+"Fulfilment-panel.dc.html",
+"Fulfilment-list-empty.dc.html",
+"AuditLog-list.dc.html",
+"AuditLog-event.dc.html",
+"AuditLog-list-empty.dc.html",
+"FailedJobs-list.dc.html",
+"FailedJobs-list-empty.dc.html",
+"Money-finance.dc.html",
+"Money-payments.dc.html",
+"Money-payments-refund.dc.html",
+"Money-dark.dc.html",
+"Money-payouts.dc.html",
+"Disputes-list.dc.html",
+"Disputes-list-empty.dc.html",
+"Disputes-record.dc.html",
+"Disputes-dark.dc.html",
+"Compliance-list.dc.html",
+"Compliance-dark.dc.html",
+"Compliance-record.dc.html",
+"Compliance-extend.dc.html",
+"Aml-list.dc.html",
+"Aml-record.dc.html",
+"Aml-record-dark.dc.html",
+"Aml-list-empty.dc.html",
+"SourceOfFunds-list.dc.html",
+"SourceOfFunds-record.dc.html",
+"SourceOfFunds-record-dark.dc.html",
+"Staff-list.dc.html",
+"Staff-record.dc.html",
+"Staff-add-role-error.dc.html",
+"Staff-dark.dc.html",
+"Settings-security.dc.html",
+"Settings-security-confirm.dc.html",
+"Settings-dark.dc.html",
+"Saleroom-hub.dc.html",
+"Saleroom-console.dc.html",
+"Saleroom-console-phone.dc.html",
+"Saleroom-dark.dc.html"
+],
+"notes": {},
+"designSystems": [
+{
+"title": "LAX Design System",
+"namespace": "lax",
+"artifact": "https://claude.ai/artifact/1d44bdfb-6a8a-4d69-9498-eb9fc03d1d3d",
+"version": "1797011042-22e8",
+"copiedAt": "2026-12-12T00:04:00Z"
+}
+]
+}

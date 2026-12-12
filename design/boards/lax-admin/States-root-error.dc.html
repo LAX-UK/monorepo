@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Staff layout crashed · 1440 light · lax admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/lax/components/bundle.css">
+<script src="ds/lax/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Outfit;src:url(ds/lax/fonts/outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(ds/lax/fonts/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="light" data-lax-density="staff" style="min-height: 1000px; background: var(--lax-canvas); color: var(--lax-fg); font-family: var(--font-lax); display: flex; flex-direction: column">
+<!-- Source (apps/shop-admin/src): app/error.tsx + components/admin-fetch-state.tsx (origin/main 5a3591c9f4d0d79ceea3631ca83d9f496ff7a08a) -->
+<main id="main" style="flex: 1; display: flex; align-items: center; justify-content: center; padding: calc(var(--spacing) * 12) calc(var(--spacing) * 4); box-sizing: border-box"><div style="width: 100%; max-width: 32rem"><div style="background: var(--lax-surface); border: 1px solid var(--lax-line); border-radius: var(--lax-radius-card); overflow: hidden;  "><x-import component-from-global-scope="LAX.EmptyState" illustration="askew" title="lax admin could not load" description="Try again in a moment. If it keeps happening, sign in again." actions="{{ a0 }}" layout="inline" size="compact" variant="error" heading-level="h1"></x-import></div></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const noop = () => {};
+    const h = window.React.createElement, L = window.LAX;
+    const views = (items, active) => ({ items: items.map(([id, label, count]) => (count == null ? { id, label, href: "#" } : { id, label, href: "#", count })), activeId: active, label: "Views", Link: "a", overflow: "scroll" });
+    const find = (placeholder, value) => ({ value: value || "", onValueChange: noop, placeholder });
+    const filt = (count) => ({ count, open: false, onOpenChange: noop });
+    const chips = (labels) => ({ filters: labels.map((label, i) => ({ id: "f" + i, label })), onRemove: noop, onClearAll: noop });
+    const m = (id, label, value, extra) => Object.assign({ id, label, value }, extra || {});
+    const up = (text, basis, tone) => ({ text, direction: "up", tone: tone || "positive", basis });
+    const down = (text, basis, tone) => ({ text, direction: "down", tone: tone || "negative", basis });
+    const b = (label, variant, extra) => h(L.Button, Object.assign({ variant: variant || "secondary", size: "sm", key: label }, extra || {}), label);
+    return { yes: true, noop, display: h(L.Button, {variant: "secondary", size: "sm", icon: h("span", {"aria-hidden": true, style: {display: "flex"}, dangerouslySetInnerHTML: {__html: "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex: none; display: block; color: currentColor\"><path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/></svg>"}})}, "Display"), c0: 0, c1: 1, c2: 2, c3: 3, c4: 4, c5: 5, c6: 6, c7: 7, c8: 8, c9: 9, c10: 10, c11: 11, c12: 12, c13: 13, c14: 14, c15: 15, c16: 16, c17: 17, c18: 18, c19: 19, c20: 20, c21: 21, c22: 22, c23: 23, c24: 24, c25: 25, c26: 26, c27: 27, c28: 28, c29: 29, c30: 30, c31: 31, c32: 32, c33: 33, c34: 34, c35: 35, c36: 36, c37: 37, c38: 38, c39: 39, c40: 40, c41: 41, c42: 42, c43: 43, c44: 44, c45: 45, c46: 46, c47: 47, c48: 48, c49: 49, c50: 50, c51: 51, c52: 52, c53: 53, c54: 54, c55: 55, c56: 56, c57: 57, c58: 58, c59: 59, c60: 60, a0: [b("Try again","primary",{size:"md"}), b("Sign in again","secondary",{size:"md"})],  };
+  }
+}
+</script>
+</body>
+</html>

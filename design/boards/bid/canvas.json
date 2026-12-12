@@ -1,0 +1,1095 @@
+{
+"v": 3,
+"createdOnFiles": {
+"v": 1,
+"at": "2026-12-12T03:00:00Z"
+},
+"title": "lax bid — screens",
+"launch": {
+"view": "canvas"
+},
+"pages": [
+{
+"id": "discover",
+"name": "Discover"
+},
+{
+"id": "sales",
+"name": "Sales and results"
+},
+{
+"id": "lot",
+"name": "Lot and bidding"
+},
+{
+"id": "artists",
+"name": "Artists"
+},
+{
+"id": "client",
+"name": "Client workspace"
+},
+{
+"id": "sell",
+"name": "Sell with us"
+},
+{
+"id": "access",
+"name": "Sign-in and cookies"
+},
+{
+"id": "settings",
+"name": "Settings and notifications"
+},
+{
+"id": "auth",
+"name": "Sign-in steps and onboarding"
+},
+{
+"id": "info",
+"name": "Buying, help and policy pages"
+},
+{
+"id": "errors",
+"name": "Not found and errors"
+},
+{
+"id": "workspace",
+"name": "Private sales, organisation and purchases"
+}
+],
+"boards": {
+"Main.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 3489,
+"title": "Home · desktop 1440 · light · live sale",
+"page": "discover",
+"expand": "fill"
+},
+"Discover-home-375.dc.html": {
+"x": 0,
+"y": 3609,
+"w": 375,
+"h": 4311,
+"title": "Home · 375 · light · cookie banner",
+"page": "discover",
+"expand": "fill"
+},
+"Discover-search-1440.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1921,
+"title": "Search · desktop 1440 · light · department filter (browse)",
+"page": "discover",
+"expand": "fill"
+},
+"Discover-search-375.dc.html": {
+"x": 455,
+"y": 3609,
+"w": 375,
+"h": 2315,
+"title": "Search · 375 · light · no lots on sale match",
+"page": "discover",
+"expand": "fill"
+},
+"Discover-search-dark.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1921,
+"title": "Search · desktop 1440 · dark · department filter",
+"page": "discover",
+"expand": "fill"
+},
+"Discover-calendar-1440.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1492,
+"title": "Calendar (sales browse) · desktop 1440 · light · upcoming",
+"page": "discover",
+"expand": "fill"
+},
+"Discover-calendar-375.dc.html": {
+"x": 910,
+"y": 3609,
+"w": 375,
+"h": 1996,
+"title": "Calendar · 375 · light · empty, no sales scheduled",
+"page": "discover",
+"expand": "fill"
+},
+"Sales-sale-1440.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 2322,
+"title": "Sale page · desktop 1440 · light · live, signed in",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-sale-375.dc.html": {
+"x": 0,
+"y": 2442,
+"w": 375,
+"h": 2564,
+"title": "Sale page · 375 · light · upcoming",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-cancelled-dark.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1281,
+"title": "Sale page · desktop 1440 · dark · cancelled",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-results-1440.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1574,
+"title": "Results · desktop 1440 · light · sales list",
+"page": "sales",
+"expand": "fill"
+},
+"Sales-results-375.dc.html": {
+"x": 455,
+"y": 2442,
+"w": 375,
+"h": 1650,
+"title": "Results · 375 · light · load error",
+"page": "sales",
+"expand": "fill"
+},
+"Lot-bidding-1440.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · timed, signed in, can bid",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-outbid-375.dc.html": {
+"x": 0,
+"y": 3082,
+"w": 375,
+"h": 3947,
+"title": "Lot page · 375 · light · outbid, phone bid bar",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-signedout-375.dc.html": {
+"x": 455,
+"y": 3082,
+"w": 375,
+"h": 3694,
+"title": "Lot page · 375 · light · not signed in",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-closed-1440.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · closed, sold, not won",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-won-dark.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · dark · won, payment due",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-room-1440.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 2962,
+"title": "Lot page · desktop 1440 · light · live, in the room (hybrid)",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-dialog-1440.dc.html": {
+"x": 6080,
+"y": 0,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · bid dialog, set a maximum",
+"page": "lot",
+"expand": "fill"
+},
+"Artists-index-1440.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1850,
+"title": "Artists index · desktop 1440 · light",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-index-375.dc.html": {
+"x": 0,
+"y": 2271,
+"w": 375,
+"h": 2400,
+"title": "Artists index · 375 · light",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-menu-1440.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 608,
+"title": "Artists menu · desktop 1440 · light · open, featured artists",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-artist-1440.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 2151,
+"title": "Artist page · desktop 1440 · light · works on sale",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-artist-375.dc.html": {
+"x": 455,
+"y": 2271,
+"w": 375,
+"h": 2617,
+"title": "Artist page · 375 · light · nothing on sale (empty)",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-artist-dark.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 2151,
+"title": "Artist page · desktop 1440 · dark",
+"page": "artists",
+"expand": "fill"
+},
+"Client-bids-1440.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1427,
+"title": "My bids · desktop 1440 · light · active, one outbid",
+"page": "client",
+"expand": "fill"
+},
+"Client-bids-375.dc.html": {
+"x": 0,
+"y": 1811,
+"w": 375,
+"h": 2166,
+"title": "My bids · 375 · light · active",
+"page": "client",
+"expand": "fill"
+},
+"Client-bids-loading-1440.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1166,
+"title": "My bids · desktop 1440 · light · loading",
+"page": "client",
+"expand": "fill"
+},
+"Client-watching-1440.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1354,
+"title": "Watching · desktop 1440 · light · lots",
+"page": "client",
+"expand": "fill"
+},
+"Client-watching-375.dc.html": {
+"x": 455,
+"y": 1811,
+"w": 375,
+"h": 1598,
+"title": "Watching · 375 · light · empty",
+"page": "client",
+"expand": "fill"
+},
+"Client-purchases-1440.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1481,
+"title": "Purchases · desktop 1440 · light · to pay, two selected",
+"page": "client",
+"expand": "fill"
+},
+"Client-purchases-375.dc.html": {
+"x": 910,
+"y": 1811,
+"w": 375,
+"h": 2006,
+"title": "Purchases · 375 · light · to pay",
+"page": "client",
+"expand": "fill"
+},
+"Client-purchases-dark.dc.html": {
+"x": 6080,
+"y": 0,
+"w": 1440,
+"h": 1481,
+"title": "Purchases · desktop 1440 · dark · to pay",
+"page": "client",
+"expand": "fill"
+},
+"Client-checkout-1440.dc.html": {
+"x": 7600,
+"y": 0,
+"w": 1440,
+"h": 1691,
+"title": "Pay · desktop 1440 · light · one invoice due",
+"page": "client",
+"expand": "fill"
+},
+"Client-checkout-375.dc.html": {
+"x": 1365,
+"y": 1811,
+"w": 375,
+"h": 2475,
+"title": "Pay · 375 · light · one invoice due",
+"page": "client",
+"expand": "fill"
+},
+"Client-selling-1440.dc.html": {
+"x": 9120,
+"y": 0,
+"w": 1440,
+"h": 1477,
+"title": "Selling · consignments · desktop 1440 · light · empty, first time",
+"page": "client",
+"expand": "fill"
+},
+"Client-selling-375.dc.html": {
+"x": 1820,
+"y": 1811,
+"w": 375,
+"h": 2090,
+"title": "Selling · consignments · 375 · light · list",
+"page": "client",
+"expand": "fill"
+},
+"Sell-landing-1440.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 3149,
+"title": "Sell with us · desktop 1440 · light",
+"page": "sell",
+"expand": "fill"
+},
+"Sell-landing-375.dc.html": {
+"x": 0,
+"y": 3269,
+"w": 375,
+"h": 4261,
+"title": "Sell with us · 375 · light",
+"page": "sell",
+"expand": "fill"
+},
+"Sell-landing-dark.dc.html": {
+"x": 455,
+"y": 3269,
+"w": 375,
+"h": 4261,
+"title": "Sell with us · 375 · dark",
+"page": "sell",
+"expand": "fill"
+},
+"Access-signin-1440.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 467,
+"title": "Sign-in hand-off · desktop 1440 · light · sign-in could not be completed",
+"page": "access",
+"expand": "fill"
+},
+"Access-signin-375.dc.html": {
+"x": 0,
+"y": 1673,
+"w": 375,
+"h": 503,
+"title": "Sign-in hand-off · 375 · light · still signed in (session restored)",
+"page": "access",
+"expand": "fill"
+},
+"Access-signin-dark.dc.html": {
+"x": 455,
+"y": 1673,
+"w": 375,
+"h": 459,
+"title": "Sign-in hand-off · 375 · dark · sign-in could not be completed",
+"page": "access",
+"expand": "fill"
+},
+"Access-cookiesettings-1440.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1553,
+"title": "Cookie banner · desktop 1440 · light · bar + cookie settings dialog (over calendar)",
+"page": "access",
+"expand": "fill"
+},
+"Settings-bid-1440.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 3133,
+"title": "Bid settings · desktop 1440 · light",
+"page": "settings",
+"expand": "fill"
+},
+"Settings-bid-375.dc.html": {
+"x": 0,
+"y": 3253,
+"w": 375,
+"h": 2447,
+"title": "Bid settings · 375 · light · alerts could not be loaded",
+"page": "settings",
+"expand": "fill"
+},
+"Settings-bid-dark.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 3133,
+"title": "Bid settings · desktop 1440 · dark",
+"page": "settings",
+"expand": "fill"
+},
+"Settings-notifications-1440.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1632,
+"title": "Notifications · desktop 1440 · light · all",
+"page": "settings",
+"expand": "fill"
+},
+"Settings-notifications-375.dc.html": {
+"x": 455,
+"y": 3253,
+"w": 375,
+"h": 1622,
+"title": "Notifications · 375 · light · nothing unread",
+"page": "settings",
+"expand": "fill"
+},
+"Auth-verifyemail-1440.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 800,
+"title": "Verify email · desktop 1440 · light · waiting for the link",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-verifyemail-375.dc.html": {
+"x": 0,
+"y": 1119,
+"w": 375,
+"h": 812,
+"title": "Verify email · 375 · light · link expired, resend cooling down",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-verifyemail-dark.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 800,
+"title": "Verify email · desktop 1440 · dark · email verified",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-account-1440.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 999,
+"title": "Finish setting up your account · desktop 1440 · light",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-account-375.dc.html": {
+"x": 455,
+"y": 1119,
+"w": 375,
+"h": 1479,
+"title": "Finish setting up your account · 375 · light · three fields missing",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-auctions-1440.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 800,
+"title": "LAX Auctions sign-in · desktop 1440 · light · complete your details",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-auctions-375.dc.html": {
+"x": 910,
+"y": 1119,
+"w": 375,
+"h": 812,
+"title": "LAX Auctions sign-in · 375 · light · staff account notice",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-invite-1440.dc.html": {
+"x": 6080,
+"y": 0,
+"w": 1440,
+"h": 800,
+"title": "Accept invitation · desktop 1440 · light · signed out",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-invite-375.dc.html": {
+"x": 1365,
+"y": 1119,
+"w": 375,
+"h": 823,
+"title": "Accept invitation · 375 · light · signed in as someone else",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-invite-dark.dc.html": {
+"x": 7600,
+"y": 0,
+"w": 1440,
+"h": 800,
+"title": "Accept invitation · desktop 1440 · dark · invitation expired",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-interests-1440.dc.html": {
+"x": 9120,
+"y": 0,
+"w": 1440,
+"h": 800,
+"title": "Onboarding · desktop 1440 · light · areas of interest, step 1 of 3",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-interests-375.dc.html": {
+"x": 1820,
+"y": 1119,
+"w": 375,
+"h": 1268,
+"title": "Onboarding · 375 · light · areas of interest",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-identity-1440.dc.html": {
+"x": 10640,
+"y": 0,
+"w": 1440,
+"h": 811,
+"title": "Onboarding · desktop 1440 · light · verify your identity",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-identity-375.dc.html": {
+"x": 2275,
+"y": 1119,
+"w": 375,
+"h": 1159,
+"title": "Onboarding · 375 · light · verify to continue (required before a bid)",
+"page": "auth",
+"expand": "fill"
+},
+"Auth-identity-dark.dc.html": {
+"x": 12160,
+"y": 0,
+"w": 1440,
+"h": 800,
+"title": "Onboarding · desktop 1440 · dark · verification in progress",
+"page": "auth",
+"expand": "fill"
+},
+"Info-buy-1440.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 2665,
+"title": "Buying · desktop 1440 · light",
+"page": "info",
+"expand": "fill"
+},
+"Info-buy-375.dc.html": {
+"x": 0,
+"y": 2785,
+"w": 375,
+"h": 3902,
+"title": "Buying · 375 · light",
+"page": "info",
+"expand": "fill"
+},
+"Info-faq-1440.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 2223,
+"title": "FAQ · desktop 1440 · light",
+"page": "info",
+"expand": "fill"
+},
+"Info-contact-1440.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 2610,
+"title": "Contact · desktop 1440 · light",
+"page": "info",
+"expand": "fill"
+},
+"Info-shipping-1440.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 2604,
+"title": "Shipping & logistics · desktop 1440 · light",
+"page": "info",
+"expand": "fill"
+},
+"Info-about-1440.dc.html": {
+"x": 6080,
+"y": 0,
+"w": 1440,
+"h": 1813,
+"title": "About · desktop 1440 · light",
+"page": "info",
+"expand": "fill"
+},
+"Info-alerts-1440.dc.html": {
+"x": 7600,
+"y": 0,
+"w": 1440,
+"h": 1375,
+"title": "Confirm sale alerts · desktop 1440 · light · ready to confirm",
+"page": "info",
+"expand": "fill"
+},
+"Info-alerts-dark.dc.html": {
+"x": 9120,
+"y": 0,
+"w": 1440,
+"h": 1411,
+"title": "Stop sale alerts · desktop 1440 · dark · more than one topic on",
+"page": "info",
+"expand": "fill"
+},
+"Info-faq-375.dc.html": {
+"x": 455,
+"y": 2785,
+"w": 375,
+"h": 3037,
+"title": "FAQ · 375 · light",
+"page": "info",
+"expand": "fill"
+},
+"Info-contact-375.dc.html": {
+"x": 910,
+"y": 2785,
+"w": 375,
+"h": 3177,
+"title": "Contact · 375 · light",
+"page": "info",
+"expand": "fill"
+},
+"Err-notfound-1440.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1343,
+"title": "404 · marketing · desktop 1440 · light",
+"page": "errors",
+"expand": "fill"
+},
+"Err-notfound-375.dc.html": {
+"x": 0,
+"y": 1564,
+"w": 375,
+"h": 1660,
+"title": "404 · marketing · 375 · light",
+"page": "errors",
+"expand": "fill"
+},
+"Err-notfound-dark.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1343,
+"title": "404 · marketing · desktop 1440 · dark",
+"page": "errors",
+"expand": "fill"
+},
+"Err-error-1440.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1343,
+"title": "Route error · marketing · desktop 1440 · light",
+"page": "errors",
+"expand": "fill"
+},
+"Err-error-375.dc.html": {
+"x": 455,
+"y": 1564,
+"w": 375,
+"h": 1628,
+"title": "Route error · marketing · 375 · light",
+"page": "errors",
+"expand": "fill"
+},
+"Err-client-notfound-1440.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1444,
+"title": "404 · client area · desktop 1440 · light",
+"page": "errors",
+"expand": "fill"
+},
+"Err-client-notfound-375.dc.html": {
+"x": 910,
+"y": 1564,
+"w": 375,
+"h": 1568,
+"title": "404 · client area · 375 · light",
+"page": "errors",
+"expand": "fill"
+},
+"Err-client-error-1440.dc.html": {
+"x": 6080,
+"y": 0,
+"w": 1440,
+"h": 1444,
+"title": "Route error · client area · desktop 1440 · light",
+"page": "errors",
+"expand": "fill"
+},
+"Err-client-error-375.dc.html": {
+"x": 1365,
+"y": 1564,
+"w": 375,
+"h": 1596,
+"title": "Route error · client area · 375 · light",
+"page": "errors",
+"expand": "fill"
+},
+"Err-client-accounts-dark.dc.html": {
+"x": 7600,
+"y": 0,
+"w": 1440,
+"h": 1444,
+"title": "Accounts could not be loaded · client area · desktop 1440 · dark",
+"page": "errors",
+"expand": "fill"
+},
+"Work-privatesale-1440.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1180,
+"title": "Private sale · buyer · desktop 1440 · light · payment due",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-privatesale-375.dc.html": {
+"x": 0,
+"y": 1973,
+"w": 375,
+"h": 1657,
+"title": "Private sale · buyer · 375 · light · agreed, proof of funds needed",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-privatesale-dark.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1176,
+"title": "Private sale · seller · desktop 1440 · dark",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-collection-1440.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1387,
+"title": "Collection · organisation · desktop 1440 · light",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-collection-375.dc.html": {
+"x": 455,
+"y": 1973,
+"w": 375,
+"h": 2098,
+"title": "Collection · organisation · 375 · light",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-collection-dark.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1387,
+"title": "Collection · organisation · desktop 1440 · dark",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-organisation-1440.dc.html": {
+"x": 6080,
+"y": 0,
+"w": 1440,
+"h": 1597,
+"title": "Organisation · profile · desktop 1440 · light",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-organisation-375.dc.html": {
+"x": 910,
+"y": 1973,
+"w": 375,
+"h": 2354,
+"title": "Organisation · profile · 375 · light · setup unfinished",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-organisation-dark.dc.html": {
+"x": 7600,
+"y": 0,
+"w": 1440,
+"h": 1597,
+"title": "Organisation · profile · desktop 1440 · dark",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-team-1440.dc.html": {
+"x": 9120,
+"y": 0,
+"w": 1440,
+"h": 1307,
+"title": "Team · members · desktop 1440 · light",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-team-375.dc.html": {
+"x": 1365,
+"y": 1973,
+"w": 375,
+"h": 1790,
+"title": "Team · members · 375 · light",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-team-dark.dc.html": {
+"x": 10640,
+"y": 0,
+"w": 1440,
+"h": 1307,
+"title": "Team · members · desktop 1440 · dark",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-switch-1440.dc.html": {
+"x": 12160,
+"y": 0,
+"w": 1440,
+"h": 1444,
+"title": "Switch account · confirm · desktop 1440 · light",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-switch-375.dc.html": {
+"x": 1820,
+"y": 1973,
+"w": 375,
+"h": 1684,
+"title": "Switch account · confirm · 375 · light",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-switch-dark.dc.html": {
+"x": 13680,
+"y": 0,
+"w": 1440,
+"h": 1444,
+"title": "Switch account · accounts unavailable · desktop 1440 · dark",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-purchase-1440.dc.html": {
+"x": 15200,
+"y": 0,
+"w": 1440,
+"h": 1853,
+"title": "Purchase · desktop 1440 · light · choose delivery",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-purchase-375.dc.html": {
+"x": 2275,
+"y": 1973,
+"w": 375,
+"h": 2479,
+"title": "Purchase · 375 · light · choose delivery",
+"page": "workspace",
+"expand": "fill"
+},
+"Work-purchase-dark.dc.html": {
+"x": 16720,
+"y": 0,
+"w": 1440,
+"h": 1853,
+"title": "Purchase · desktop 1440 · dark",
+"page": "workspace",
+"expand": "fill"
+}
+},
+"order": [
+"Main.dc.html",
+"Discover-home-375.dc.html",
+"Discover-search-1440.dc.html",
+"Discover-search-375.dc.html",
+"Discover-search-dark.dc.html",
+"Discover-calendar-1440.dc.html",
+"Discover-calendar-375.dc.html",
+"Sales-sale-1440.dc.html",
+"Sales-sale-375.dc.html",
+"Sales-cancelled-dark.dc.html",
+"Sales-results-1440.dc.html",
+"Sales-results-375.dc.html",
+"Lot-bidding-1440.dc.html",
+"Lot-outbid-375.dc.html",
+"Lot-signedout-375.dc.html",
+"Lot-closed-1440.dc.html",
+"Lot-won-dark.dc.html",
+"Lot-room-1440.dc.html",
+"Lot-dialog-1440.dc.html",
+"Artists-index-1440.dc.html",
+"Artists-index-375.dc.html",
+"Artists-menu-1440.dc.html",
+"Artists-artist-1440.dc.html",
+"Artists-artist-375.dc.html",
+"Artists-artist-dark.dc.html",
+"Client-bids-1440.dc.html",
+"Client-bids-375.dc.html",
+"Client-bids-loading-1440.dc.html",
+"Client-watching-1440.dc.html",
+"Client-watching-375.dc.html",
+"Client-purchases-1440.dc.html",
+"Client-purchases-375.dc.html",
+"Client-purchases-dark.dc.html",
+"Client-checkout-1440.dc.html",
+"Client-checkout-375.dc.html",
+"Client-selling-1440.dc.html",
+"Client-selling-375.dc.html",
+"Sell-landing-1440.dc.html",
+"Sell-landing-375.dc.html",
+"Sell-landing-dark.dc.html",
+"Access-signin-1440.dc.html",
+"Access-signin-375.dc.html",
+"Access-signin-dark.dc.html",
+"Access-cookiesettings-1440.dc.html",
+"Settings-bid-1440.dc.html",
+"Settings-bid-375.dc.html",
+"Settings-bid-dark.dc.html",
+"Settings-notifications-1440.dc.html",
+"Settings-notifications-375.dc.html",
+"Auth-verifyemail-1440.dc.html",
+"Auth-verifyemail-375.dc.html",
+"Auth-verifyemail-dark.dc.html",
+"Auth-account-1440.dc.html",
+"Auth-account-375.dc.html",
+"Auth-auctions-1440.dc.html",
+"Auth-auctions-375.dc.html",
+"Auth-invite-1440.dc.html",
+"Auth-invite-375.dc.html",
+"Auth-invite-dark.dc.html",
+"Auth-interests-1440.dc.html",
+"Auth-interests-375.dc.html",
+"Auth-identity-1440.dc.html",
+"Auth-identity-375.dc.html",
+"Auth-identity-dark.dc.html",
+"Info-buy-1440.dc.html",
+"Info-buy-375.dc.html",
+"Info-faq-1440.dc.html",
+"Info-contact-1440.dc.html",
+"Info-shipping-1440.dc.html",
+"Info-about-1440.dc.html",
+"Info-alerts-1440.dc.html",
+"Info-alerts-dark.dc.html",
+"Info-faq-375.dc.html",
+"Info-contact-375.dc.html",
+"Err-notfound-1440.dc.html",
+"Err-notfound-375.dc.html",
+"Err-notfound-dark.dc.html",
+"Err-error-1440.dc.html",
+"Err-error-375.dc.html",
+"Err-client-notfound-1440.dc.html",
+"Err-client-notfound-375.dc.html",
+"Err-client-error-1440.dc.html",
+"Err-client-error-375.dc.html",
+"Err-client-accounts-dark.dc.html",
+"Work-privatesale-1440.dc.html",
+"Work-privatesale-375.dc.html",
+"Work-privatesale-dark.dc.html",
+"Work-collection-1440.dc.html",
+"Work-collection-375.dc.html",
+"Work-collection-dark.dc.html",
+"Work-organisation-1440.dc.html",
+"Work-organisation-375.dc.html",
+"Work-organisation-dark.dc.html",
+"Work-team-1440.dc.html",
+"Work-team-375.dc.html",
+"Work-team-dark.dc.html",
+"Work-switch-1440.dc.html",
+"Work-switch-375.dc.html",
+"Work-switch-dark.dc.html",
+"Work-purchase-1440.dc.html",
+"Work-purchase-375.dc.html",
+"Work-purchase-dark.dc.html"
+],
+"notes": {},
+"designSystems": [
+{
+"title": "LAX Design System",
+"namespace": "lax",
+"artifact": "https://claude.ai/artifact/1d44bdfb-6a8a-4d69-9498-eb9fc03d1d3d",
+"version": "1797011042-22e8",
+"copiedAt": "2026-12-12T00:04:00Z"
+}
+]
+}

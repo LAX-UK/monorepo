@@ -1,0 +1,127 @@
+<!-- @dsCard group="Navigation" height=330 -->
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TextLink</title>
+<style>
+  html, body { margin: 0; }
+  body { background: var(--lax-page); color: var(--lax-fg); font-family: var(--font-lax); }
+  .pv-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--lax-line); background: var(--lax-surface); }
+  .pv-stage { padding: 24px; display: flex; flex-direction: column; gap: 24px; background: var(--lax-page); min-height: 100vh; box-sizing: border-box; }
+  .pv-stage[data-lax-density="staff"] { background: var(--lax-canvas); }
+  .pv-group h3 { margin: 0 0 12px; font: 600 13px/20px var(--font-lax); color: var(--lax-fg); }
+  .pv-row { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start; }
+  .pv-case { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .pv-cap { font: 400 12px/16px var(--font-lax); color: var(--lax-muted); }
+  .pv-matrix { border-collapse: separate; border-spacing: 12px 10px; margin: -10px -12px; }
+  .pv-matrix th { font: 400 12px/16px var(--font-lax); color: var(--lax-muted); text-align: left; white-space: nowrap; }
+  .pv-matrix-wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+  var R = window.React, h = R.createElement, L = window.LAX, I = L.icons;
+  var FORCE = [[":hover", "hover"], [":active", "active"], [":focus-visible", "focus"]];
+  /* Static states: every :hover, :active and :focus-visible rule of the kit also applies to an
+     element marked data-force="hover|active|focus", so a state can be shown without the pointer. */
+  function forceSelector(sel) {
+    var out = "", i = 0, stack = [];
+    while (i < sel.length) {
+      if (sel.startsWith(":has(", i)) { stack.push("has"); out += ":has("; i += 5; continue; }
+      var ch = sel[i];
+      if (ch === "\\") { out += sel.substr(i, 2); i += 2; continue; }
+      if (ch === "(") { stack.push("p"); out += ch; i++; continue; }
+      if (ch === ")") { stack.pop(); out += ch; i++; continue; }
+      var hit = null;
+      for (var k = 0; k < FORCE.length; k++) {
+        var p = FORCE[k][0];
+        if (sel.startsWith(p, i) && !/[a-z-]/.test(sel[i + p.length] || "")) { hit = FORCE[k]; break; }
+      }
+      if (hit) {
+        var a = '[data-force~="' + hit[1] + '"]';
+        out += stack.indexOf("has") >= 0 ? a : ":is(" + a + ", :has(" + a + "))";
+        i += hit[0].length;
+        continue;
+      }
+      out += ch; i++;
+    }
+    return out;
+  }
+  function walk(list, owner) {
+    for (var i = list.length - 1; i >= 0; i--) {
+      var r = list[i];
+      if (r.selectorText) {
+        var s = r.selectorText, n = forceSelector(s);
+        if (n !== s) { try { owner.insertRule(n + "{" + r.style.cssText + "}", i + 1); } catch (e) {} }
+      }
+      if (r.cssRules && r.cssRules.length) { try { walk(r.cssRules, r); } catch (e) {} }
+    }
+  }
+  for (var k = 0; k < document.styleSheets.length; k++) {
+    try { walk(document.styleSheets[k].cssRules, document.styleSheets[k]); } catch (e) {}
+  }
+
+  function S(cap) {
+    var kids = [].slice.call(arguments, 1);
+    return h("div", { className: "pv-case" }, h("div", { className: "pv-cap" }, cap), kids);
+  }
+  function G(title) {
+    var kids = [].slice.call(arguments, 1);
+    return h("section", { className: "pv-group" }, h("h3", null, title), h("div", { className: "pv-row" }, kids));
+  }
+  var noop = function () {};
+
+  function Preview() {
+    var t = R.useState(document.documentElement.getAttribute("data-theme") || "light");
+    var d = R.useState("client");
+    var theme = t[0], density = d[0];
+    R.useEffect(function () { document.documentElement.setAttribute("data-theme", theme); }, [theme]);
+    window.__laxPreview = { setTheme: t[1], setDensity: d[1] };
+    var bar = h(
+      "div",
+      { className: "pv-bar", "data-lax-ui": "", "data-lax-density": "staff" },
+      h(L.SegmentedControl, {
+        label: "Theme", size: "sm", value: theme, onValueChange: t[1],
+        options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }],
+      }),
+      h(L.SegmentedControl, {
+        label: "Density", size: "sm", value: density, onValueChange: d[1],
+        options: [{ value: "client", label: "Client" }, { value: "staff", label: "Staff" }],
+      })
+    );
+    return h(
+      L.TooltipProvider,
+      null,
+      bar,
+      h(
+        "div",
+        { "data-lax-ui": "", "data-lax-density": density, className: "pv-stage", key: density },
+        h(L.LaxDensityProvider, { density: density }, h(Demo, { density: density }))
+      )
+    );
+  }
+
+  function Demo(p) {
+      return h(R.Fragment, null,
+        G("Kinds",
+          S("Default", h(L.TextLink, {href:"#"}, "Payment details")),
+          S("View all", h(L.TextLink, {href:"#", chevron:true}, "View all")),
+          S("External", h(L.TextLink, {href:"#", external:true}, "Bidding on ATG"))),
+        G("Long text in a narrow space",
+          S("Wraps anywhere, icon stays", h("div", {style:{width:180}}, h(L.TextLink, {href:"#", external:true}, "londonartexchange-collections-archive-2026")))),
+        G("States",
+          S("Hover", h(L.TextLink, {href:"#", "data-force":"hover"}, "Payment details")),
+          S("Focus visible", h(L.TextLink, {href:"#", "data-force":"focus"}, "Payment details")),
+          S("Disabled", h(L.TextLink, {href:"#", "aria-disabled":true}, "Payment details"))));
+    }
+
+  ReactDOM.createRoot(document.getElementById("root")).render(h(Preview));
+})();
+
+</script>
+</body>
+</html>

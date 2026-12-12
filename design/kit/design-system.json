@@ -1,0 +1,318 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-11T11:36:24.992Z"
+  },
+  "title": "LAX Design System",
+  "namespace": "LAX",
+  "libraries": [
+    {
+      "name": "react",
+      "version": "18"
+    },
+    {
+      "name": "react-dom",
+      "version": "18"
+    }
+  ],
+  "sections": {},
+  "groups": [
+    "Logos",
+    "Icons"
+  ],
+  "assetGroups": {
+    "Logos": {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "art-live-wordmark-light.svg",
+        "art-live-wordmark-dark.svg",
+        "art-live-wordmark-on-photo.svg",
+        "art-live-phone-mark-light.svg",
+        "art-live-phone-mark-dark.svg",
+        "art-live-phone-mark-on-photo.svg",
+        "lax-account-auto.svg",
+        "lax-account-compact-auto.svg",
+        "lax-account-compact-dark.svg",
+        "lax-account-compact.svg",
+        "lax-account-dark.svg",
+        "lax-account.svg",
+        "lax-bid-auto.svg",
+        "lax-bid-compact-auto.svg",
+        "lax-bid-compact-dark.svg",
+        "lax-bid-compact.svg",
+        "lax-bid-dark.svg",
+        "lax-bid-mark-dark.svg",
+        "lax-bid-mark.svg",
+        "lax-bid.svg",
+        "lax-exchange-auto.svg",
+        "lax-exchange-dark.svg",
+        "lax-exchange.svg",
+        "lax-logo.svg",
+        "lax-mark-auto.svg",
+        "lax-mark-dark.svg",
+        "lax-mark.svg",
+        "lax-shop-auto.svg",
+        "lax-shop-dark.svg",
+        "lax-shop-exchange-auto.svg",
+        "lax-shop-exchange-dark.svg",
+        "lax-shop-exchange.svg",
+        "lax-shop.svg",
+        "android-chrome-192x192.png",
+        "apple-touch-icon.png",
+        "favicon-16x16.png",
+        "favicon-32x32.png",
+        "favicon-96x96.png"
+      ],
+      "files": {
+        "android-chrome-192x192.png": {
+          "name": "android-chrome-192x192.png",
+          "blob": "1427711198184147a9d7b3824e064435",
+          "size": 9803,
+          "type": "image/png"
+        },
+        "apple-touch-icon.png": {
+          "name": "apple-touch-icon.png",
+          "blob": "522c2daff4fc26213f5ffc89348a7973",
+          "size": 10745,
+          "type": "image/png"
+        },
+        "favicon-16x16.png": {
+          "name": "favicon-16x16.png",
+          "blob": "4f543dad679bfd7e3c854bf3c95d0609",
+          "size": 1119,
+          "type": "image/png"
+        },
+        "favicon-32x32.png": {
+          "name": "favicon-32x32.png",
+          "blob": "3d847390e346501321dcbd625ce2a06f",
+          "size": 1682,
+          "type": "image/png"
+        },
+        "favicon-96x96.png": {
+          "name": "favicon-96x96.png",
+          "blob": "e9a07e74ba035a4cbf5369f0aa18f224",
+          "size": 4708,
+          "type": "image/png"
+        },
+        "lax-account-auto.svg": {
+          "name": "lax-account-auto.svg",
+          "blob": "2499ae209e71f571821a6f44c5106347",
+          "size": 7551,
+          "type": "image/svg+xml"
+        },
+        "lax-account-compact-auto.svg": {
+          "name": "lax-account-compact-auto.svg",
+          "blob": "2899b9757caa06a6916cf59db321ad53",
+          "size": 1644,
+          "type": "image/svg+xml"
+        },
+        "lax-account-compact-dark.svg": {
+          "name": "lax-account-compact-dark.svg",
+          "blob": "30b16fd49942383dd83f7734cf9212fb",
+          "size": 1528,
+          "type": "image/svg+xml"
+        },
+        "lax-account-compact.svg": {
+          "name": "lax-account-compact.svg",
+          "blob": "13975f920b6601e854c051116a3f6687",
+          "size": 1528,
+          "type": "image/svg+xml"
+        },
+        "lax-account-dark.svg": {
+          "name": "lax-account-dark.svg",
+          "blob": "3e826043155d3e67c33424386a39ecd7",
+          "size": 7435,
+          "type": "image/svg+xml"
+        },
+        "lax-account.svg": {
+          "name": "lax-account.svg",
+          "blob": "5906a61d1deceacbf9c40c892a038012",
+          "size": 7435,
+          "type": "image/svg+xml"
+        },
+        "lax-bid-auto.svg": {
+          "name": "lax-bid-auto.svg",
+          "blob": "c23adfa7c506e3dbdf0c0491cdf51ba6",
+          "size": 11026,
+          "type": "image/svg+xml"
+        },
+        "lax-bid-compact-auto.svg": {
+          "name": "lax-bid-compact-auto.svg",
+          "blob": "4ce3485e107a8bfb16e8ff36e56be7ad",
+          "size": 3486,
+          "type": "image/svg+xml"
+        },
+        "lax-bid-compact-dark.svg": {
+          "name": "lax-bid-compact-dark.svg",
+          "blob": "5617f212eecf2e015639b560d54f17c3",
+          "size": 3370,
+          "type": "image/svg+xml"
+        },
+        "lax-bid-compact.svg": {
+          "name": "lax-bid-compact.svg",
+          "blob": "03f16186d5895ded2848df36f006421a",
+          "size": 3370,
+          "type": "image/svg+xml"
+        },
+        "lax-bid-dark.svg": {
+          "name": "lax-bid-dark.svg",
+          "blob": "f41d39fbf5c1bd395de127ba2b3985d2",
+          "size": 10910,
+          "type": "image/svg+xml"
+        },
+        "lax-bid-mark-dark.svg": {
+          "name": "lax-bid-mark-dark.svg",
+          "blob": "8de4706cc7c720a5802d99c1f58bc7b7",
+          "size": 2160,
+          "type": "image/svg+xml"
+        },
+        "lax-bid-mark.svg": {
+          "name": "lax-bid-mark.svg",
+          "blob": "52619ebf53ab1d72116e0d52f22c3ecc",
+          "size": 2160,
+          "type": "image/svg+xml"
+        },
+        "lax-bid.svg": {
+          "name": "lax-bid.svg",
+          "blob": "19c7aeda969b30b41aab679a215731d7",
+          "size": 10910,
+          "type": "image/svg+xml"
+        },
+        "lax-exchange-auto.svg": {
+          "name": "lax-exchange-auto.svg",
+          "blob": "3dc8ca52056f32c35872634caa6922ae",
+          "size": 12373,
+          "type": "image/svg+xml"
+        },
+        "lax-exchange-dark.svg": {
+          "name": "lax-exchange-dark.svg",
+          "blob": "17cb976f480941ac5f75c90e93851c2f",
+          "size": 12284,
+          "type": "image/svg+xml"
+        },
+        "lax-exchange.svg": {
+          "name": "lax-exchange.svg",
+          "blob": "ab538abf9e9784492dc6e5173bdd8943",
+          "size": 12284,
+          "type": "image/svg+xml"
+        },
+        "lax-logo.svg": {
+          "name": "lax-logo.svg",
+          "blob": "fa63caa416044b118990b8c0275bdb4e",
+          "size": 12284,
+          "type": "image/svg+xml"
+        },
+        "lax-mark-auto.svg": {
+          "name": "lax-mark-auto.svg",
+          "blob": "ee36addecccf34d85e10805dad37e04f",
+          "size": 811,
+          "type": "image/svg+xml"
+        },
+        "lax-mark-dark.svg": {
+          "name": "lax-mark-dark.svg",
+          "blob": "86a58047d4d9bd46c0c80d59132733cf",
+          "size": 722,
+          "type": "image/svg+xml"
+        },
+        "lax-mark.svg": {
+          "name": "lax-mark.svg",
+          "blob": "703bea64a6940faf7d37bbdee41f1e49",
+          "size": 722,
+          "type": "image/svg+xml"
+        },
+        "lax-shop-auto.svg": {
+          "name": "lax-shop-auto.svg",
+          "blob": "1cc835140f512e073ed32a4e3c061a54",
+          "size": 3522,
+          "type": "image/svg+xml"
+        },
+        "lax-shop-dark.svg": {
+          "name": "lax-shop-dark.svg",
+          "blob": "46e159e3df9930b84d7394349c21c1b4",
+          "size": 3406,
+          "type": "image/svg+xml"
+        },
+        "lax-shop-exchange-auto.svg": {
+          "name": "lax-shop-exchange-auto.svg",
+          "blob": "9154a05b0b08e1894ece4a4060f0218b",
+          "size": 15267,
+          "type": "image/svg+xml"
+        },
+        "lax-shop-exchange-dark.svg": {
+          "name": "lax-shop-exchange-dark.svg",
+          "blob": "f5c34d3a4a1a6a6e191165d61f40bc39",
+          "size": 15151,
+          "type": "image/svg+xml"
+        },
+        "lax-shop-exchange.svg": {
+          "name": "lax-shop-exchange.svg",
+          "blob": "6c0f39f90be7c754da997f7e3906e3aa",
+          "size": 15151,
+          "type": "image/svg+xml"
+        },
+        "lax-shop.svg": {
+          "name": "lax-shop.svg",
+          "blob": "ba0e554825909987e58f7c9029185d15",
+          "size": 3406,
+          "type": "image/svg+xml"
+        },
+        "art-live-wordmark-light.svg": {
+          "name": "art-live-wordmark-light.svg",
+          "blob": "96fc7cbc29c15e97947bbf2d0dfd46cb",
+          "size": 12364,
+          "type": "image/svg+xml"
+        },
+        "art-live-wordmark-dark.svg": {
+          "name": "art-live-wordmark-dark.svg",
+          "blob": "c10d8738eff07a73df53e87433f5882c",
+          "size": 12364,
+          "type": "image/svg+xml"
+        },
+        "art-live-wordmark-on-photo.svg": {
+          "name": "art-live-wordmark-on-photo.svg",
+          "blob": "46485169c4a670efb5f3ad388ef5f7af",
+          "size": 12364,
+          "type": "image/svg+xml"
+        },
+        "art-live-phone-mark-light.svg": {
+          "name": "art-live-phone-mark-light.svg",
+          "blob": "dcea2f62f65b41e8e138ecd3c53bf5de",
+          "size": 764,
+          "type": "image/svg+xml"
+        },
+        "art-live-phone-mark-dark.svg": {
+          "name": "art-live-phone-mark-dark.svg",
+          "blob": "11b89dbe51a4b3d0884296199e29aa5c",
+          "size": 764,
+          "type": "image/svg+xml"
+        },
+        "art-live-phone-mark-on-photo.svg": {
+          "name": "art-live-phone-mark-on-photo.svg",
+          "blob": "ab70b3f5158c7ad7ebe3e6f7e4ab4882",
+          "size": 764,
+          "type": "image/svg+xml"
+        }
+      }
+    },
+    "Icons": {
+      "name": "Icons",
+      "tile": "s",
+      "order": [],
+      "files": {}
+    }
+  },
+  "blobs": {},
+  "docs": {
+    "readme": "project/README.md",
+    "sections": []
+  },
+  "lastChange": {
+    "by": "Claude",
+    "at": "2026-12-11T15:35:33Z",
+    "via": "Claude Code",
+    "note": "lax art live logo files, Menu fix, Patterns group (header, tab bar, footers, page title, cards); from main 2bc8653e9."
+  }
+}

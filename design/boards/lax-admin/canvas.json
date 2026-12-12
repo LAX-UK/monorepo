@@ -1,0 +1,1921 @@
+{
+"v": 3,
+"createdOnFiles": {
+"v": 1,
+"at": "2026-12-12T12:00:00Z"
+},
+"title": "LAX Admin — screens",
+"launch": {
+"view": "canvas"
+},
+"pages": [
+{
+"id": "signin",
+"name": "Sign-in"
+},
+{
+"id": "overview",
+"name": "Overview"
+},
+{
+"id": "artworks",
+"name": "Artworks"
+},
+{
+"id": "zoho",
+"name": "From Zoho"
+},
+{
+"id": "orders",
+"name": "Orders and fulfilment"
+},
+{
+"id": "clients",
+"name": "Clients"
+},
+{
+"id": "shop",
+"name": "Framing and delivery"
+},
+{
+"id": "enquiries",
+"name": "Enquiries"
+},
+{
+"id": "production",
+"name": "Production"
+},
+{
+"id": "payouts",
+"name": "Payouts"
+},
+{
+"id": "sales",
+"name": "Sales and requests"
+},
+{
+"id": "finance",
+"name": "Disputes and audit log"
+},
+{
+"id": "artists",
+"name": "Artists and applications"
+},
+{
+"id": "leads",
+"name": "Leads"
+},
+{
+"id": "settings",
+"name": "Settings and staff"
+},
+{
+"id": "states",
+"name": "Errors and access"
+}
+],
+"boards": {
+"Main.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1250,
+"title": "Sign-in problem · no staff access · 1440 light",
+"page": "signin",
+"expand": "fill"
+},
+"Signin-mfa-phone.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 375,
+"h": 1150,
+"title": "Sign-in problem · two-step required · 375 light",
+"page": "signin",
+"expand": "fill"
+},
+"Signin-timeout.dc.html": {
+"x": 1975,
+"y": 0,
+"w": 1440,
+"h": 1250,
+"title": "Sign-in problem · timed out · 1440 light",
+"page": "signin",
+"expand": "fill"
+},
+"Signin-dark.dc.html": {
+"x": 3495,
+"y": 0,
+"w": 1440,
+"h": 1250,
+"title": "Sign-in problem · two-step required · 1440 dark",
+"page": "signin",
+"expand": "fill"
+},
+"Overview-main.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Overview · needs attention · 1440 light",
+"page": "overview",
+"expand": "fill"
+},
+"Overview-phone.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 375,
+"h": 750,
+"title": "Overview · needs attention · 375 light",
+"page": "overview",
+"expand": "fill"
+},
+"Overview-clear.dc.html": {
+"x": 1975,
+"y": 0,
+"w": 1440,
+"h": 1450,
+"title": "Overview · nothing waiting · 1440 light",
+"page": "overview",
+"expand": "fill"
+},
+"Overview-dark.dc.html": {
+"x": 3495,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Overview · needs attention · 1440 dark",
+"page": "overview",
+"expand": "fill"
+},
+"Artworks-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Artworks list · 1440 light",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-list-phone.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 375,
+"h": 950,
+"title": "Artworks list · 375 light",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-list-selected.dc.html": {
+"x": 1975,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Artworks list · 2 selected · bulk actions",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-list-confirm.dc.html": {
+"x": 3495,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Artworks list · confirm archive (bulk)",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-list-publish.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Artworks list · confirm publish with Tell subscribers (one row)",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-list-empty.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Artworks list · empty",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-list-noresults.dc.html": {
+"x": 3040,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Artworks list · filtered, no results",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-list-loading.dc.html": {
+"x": 4560,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Artworks list · loading",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-list-error.dc.html": {
+"x": 0,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Artworks list · did not load",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-list-viewonly.dc.html": {
+"x": 1520,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Artworks list · view only (finance role)",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-list-dark.dc.html": {
+"x": 3040,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Artworks list · 1440 dark",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-filter-sheet.dc.html": {
+"x": 4560,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Artworks list · filter sheet",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-record.dc.html": {
+"x": 0,
+"y": 4590,
+"w": 1440,
+"h": 2150,
+"title": "Artwork record · live prints · 1440 light",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-record-phone.dc.html": {
+"x": 1520,
+"y": 4590,
+"w": 375,
+"h": 2550,
+"title": "Artwork record · 375 light",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-record-errors.dc.html": {
+"x": 1975,
+"y": 4590,
+"w": 1440,
+"h": 2250,
+"title": "Artwork record · field error",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-record-conflict.dc.html": {
+"x": 3495,
+"y": 4590,
+"w": 1440,
+"h": 2250,
+"title": "Artwork record · save conflict",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-new.dc.html": {
+"x": 0,
+"y": 7260,
+"w": 1440,
+"h": 2500,
+"title": "New artwork · 1440 light",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-record-publish.dc.html": {
+"x": 1520,
+"y": 7260,
+"w": 1440,
+"h": 2150,
+"title": "Artwork record · publish with Tell subscribers",
+"page": "artworks",
+"expand": "fill"
+},
+"Artworks-record-dark.dc.html": {
+"x": 3040,
+"y": 7260,
+"w": 1440,
+"h": 2150,
+"title": "Artwork record · 1440 dark",
+"page": "artworks",
+"expand": "fill"
+},
+"Zoho-new.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "New from Zoho · 1440 light",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-new-phone.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 375,
+"h": 800,
+"title": "New from Zoho · 375 light",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-new-empty.dc.html": {
+"x": 1975,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "New from Zoho · empty",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-decisions.dc.html": {
+"x": 3495,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Needs a decision · 1440 light",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-decisions-empty.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Needs a decision · empty",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-all.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "All artworks · 1440 light",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-all-phone.dc.html": {
+"x": 3040,
+"y": 1530,
+"w": 375,
+"h": 850,
+"title": "All artworks · 375 light",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-codes.dc.html": {
+"x": 3495,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Codes · artists · 1440 light",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-codes-empty.dc.html": {
+"x": 0,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Codes · empty registry",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-codes-phone.dc.html": {
+"x": 1520,
+"y": 3060,
+"w": 375,
+"h": 900,
+"title": "Codes · 375 light",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-last-check.dc.html": {
+"x": 1975,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Last check · 1440 light",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-last-check-none.dc.html": {
+"x": 3495,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Last check · no run yet",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-record.dc.html": {
+"x": 0,
+"y": 4590,
+"w": 1440,
+"h": 1550,
+"title": "Zoho record · conflict · 1440 light",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-record-phone.dc.html": {
+"x": 1520,
+"y": 4590,
+"w": 375,
+"h": 2300,
+"title": "Zoho record · 375 light",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-record-confirm.dc.html": {
+"x": 1975,
+"y": 4590,
+"w": 1440,
+"h": 1550,
+"title": "Zoho record · confirm keep LAX value",
+"page": "zoho",
+"expand": "fill"
+},
+"Zoho-record-dark.dc.html": {
+"x": 3495,
+"y": 4590,
+"w": 1440,
+"h": 1550,
+"title": "Zoho record · 1440 dark",
+"page": "zoho",
+"expand": "fill"
+},
+"Orders-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Orders list · 1440 light",
+"page": "orders",
+"expand": "fill"
+},
+"Orders-list-phone.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 375,
+"h": 1200,
+"title": "Orders list · 375 light",
+"page": "orders",
+"expand": "fill"
+},
+"Orders-list-empty.dc.html": {
+"x": 1975,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Orders list · empty",
+"page": "orders",
+"expand": "fill"
+},
+"Orders-list-noresults.dc.html": {
+"x": 3495,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Orders list · filtered, no results",
+"page": "orders",
+"expand": "fill"
+},
+"Orders-list-dark.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Orders list · 1440 dark",
+"page": "orders",
+"expand": "fill"
+},
+"Orders-record.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Order record · paid · 1440 light",
+"page": "orders",
+"expand": "fill"
+},
+"Orders-record-phone.dc.html": {
+"x": 3040,
+"y": 1530,
+"w": 375,
+"h": 2100,
+"title": "Order record · 375 light",
+"page": "orders",
+"expand": "fill"
+},
+"Orders-record-failed-refund.dc.html": {
+"x": 3495,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Order record · failed refund",
+"page": "orders",
+"expand": "fill"
+},
+"Orders-record-fulfilment-edit.dc.html": {
+"x": 0,
+"y": 3750,
+"w": 1440,
+"h": 1410,
+"title": "Order record · editing fulfilment",
+"page": "orders",
+"expand": "fill"
+},
+"Orders-record-dark.dc.html": {
+"x": 1520,
+"y": 3750,
+"w": 1440,
+"h": 1410,
+"title": "Order record · 1440 dark",
+"page": "orders",
+"expand": "fill"
+},
+"Orders-record-refund.dc.html": {
+"x": 3040,
+"y": 3750,
+"w": 1440,
+"h": 1410,
+"title": "Order record · refund dialog (validation)",
+"page": "orders",
+"expand": "fill"
+},
+"Fulfilment-list.dc.html": {
+"x": 4560,
+"y": 3750,
+"w": 1440,
+"h": 1410,
+"title": "Fulfilment list · 1440 light",
+"page": "orders",
+"expand": "fill"
+},
+"Fulfilment-panel.dc.html": {
+"x": 0,
+"y": 5280,
+"w": 1440,
+"h": 1410,
+"title": "Fulfilment list · record panel, next step",
+"page": "orders",
+"expand": "fill"
+},
+"Fulfilment-empty.dc.html": {
+"x": 1520,
+"y": 5280,
+"w": 1440,
+"h": 1410,
+"title": "Fulfilment list · nothing to fulfil",
+"page": "orders",
+"expand": "fill"
+},
+"Clients-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Clients list · 1440 light",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-list-phone.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 375,
+"h": 900,
+"title": "Clients list · 375 light",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-list-empty.dc.html": {
+"x": 1975,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Clients list · empty",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-list-error.dc.html": {
+"x": 3495,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Clients list · did not load",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-record.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1700,
+"title": "Client record · 1440 light",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-record-phone.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 375,
+"h": 2250,
+"title": "Client record · 375 light",
+"page": "clients",
+"expand": "fill"
+},
+"Clients-record-dark.dc.html": {
+"x": 1975,
+"y": 1530,
+"w": 1440,
+"h": 1700,
+"title": "Client record · 1440 dark",
+"page": "clients",
+"expand": "fill"
+},
+"Framing-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Framing · 1440 light",
+"page": "shop",
+"expand": "fill"
+},
+"Framing-list-phone.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 375,
+"h": 850,
+"title": "Framing · 375 light",
+"page": "shop",
+"expand": "fill"
+},
+"Framing-empty.dc.html": {
+"x": 1975,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Framing · no options yet",
+"page": "shop",
+"expand": "fill"
+},
+"Framing-list-dark.dc.html": {
+"x": 3495,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Framing · 1440 dark",
+"page": "shop",
+"expand": "fill"
+},
+"Delivery-quotes.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Delivery quotes · waiting for a price · 1440 light",
+"page": "shop",
+"expand": "fill"
+},
+"Delivery-quotes-phone.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 375,
+"h": 750,
+"title": "Delivery quotes · 375 light",
+"page": "shop",
+"expand": "fill"
+},
+"Delivery-quotes-send.dc.html": {
+"x": 1975,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Delivery quotes · send a quote",
+"page": "shop",
+"expand": "fill"
+},
+"Delivery-quotes-empty.dc.html": {
+"x": 3495,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Delivery quotes · none waiting",
+"page": "shop",
+"expand": "fill"
+},
+"Delivery-quotes-dark.dc.html": {
+"x": 0,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Delivery quotes · 1440 dark",
+"page": "shop",
+"expand": "fill"
+},
+"Enquiries-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Enquiries list · 1440 light",
+"page": "enquiries",
+"expand": "fill"
+},
+"Enquiries-list-empty.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Enquiries list · empty",
+"page": "enquiries",
+"expand": "fill"
+},
+"Enquiries-list-error.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Enquiries list · did not load",
+"page": "enquiries",
+"expand": "fill"
+},
+"Enquiries-list-noresults.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Enquiries list · filtered, no results",
+"page": "enquiries",
+"expand": "fill"
+},
+"Enquiries-list-phone.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 375,
+"h": 850,
+"title": "Enquiries list · 375 light",
+"page": "enquiries",
+"expand": "fill"
+},
+"Enquiries-list-dark.dc.html": {
+"x": 455,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Enquiries list · 1440 dark",
+"page": "enquiries",
+"expand": "fill"
+},
+"Enquiries-record.dc.html": {
+"x": 1975,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Enquiry · waiting, no notes · 1440 light",
+"page": "enquiries",
+"expand": "fill"
+},
+"Enquiries-record-notes.dc.html": {
+"x": 3495,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Enquiry · artwork enquiry with notes",
+"page": "enquiries",
+"expand": "fill"
+},
+"Enquiries-record-note-error.dc.html": {
+"x": 0,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Enquiry · note field error",
+"page": "enquiries",
+"expand": "fill"
+},
+"Enquiries-record-closed.dc.html": {
+"x": 1520,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Enquiry · closed",
+"page": "enquiries",
+"expand": "fill"
+},
+"Enquiries-record-confirm.dc.html": {
+"x": 3040,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Enquiry · confirm close",
+"page": "enquiries",
+"expand": "fill"
+},
+"Enquiries-record-dark.dc.html": {
+"x": 4560,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Enquiry · notes · 1440 dark",
+"page": "enquiries",
+"expand": "fill"
+},
+"Production-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Production list · 1440 light",
+"page": "production",
+"expand": "fill"
+},
+"Production-list-empty.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Production list · empty",
+"page": "production",
+"expand": "fill"
+},
+"Production-list-error.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Production list · did not load",
+"page": "production",
+"expand": "fill"
+},
+"Production-list-noresults.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Production list · filtered, no results",
+"page": "production",
+"expand": "fill"
+},
+"Production-list-dark.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Production list · 1440 dark",
+"page": "production",
+"expand": "fill"
+},
+"Production-list-framing-failed.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Production list · frames due did not load",
+"page": "production",
+"expand": "fill"
+},
+"Production-panel.dc.html": {
+"x": 3040,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Production list · task panel open",
+"page": "production",
+"expand": "fill"
+},
+"Production-record.dc.html": {
+"x": 4560,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Production task · printing · 1440 light",
+"page": "production",
+"expand": "fill"
+},
+"Production-record-framing.dc.html": {
+"x": 0,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Production task · waiting on a frame",
+"page": "production",
+"expand": "fill"
+},
+"Production-record-cancel.dc.html": {
+"x": 1520,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Production task · confirm cancel",
+"page": "production",
+"expand": "fill"
+},
+"Payouts-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Payouts list · 1440 light",
+"page": "payouts",
+"expand": "fill"
+},
+"Payouts-list-empty.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Payouts list · empty",
+"page": "payouts",
+"expand": "fill"
+},
+"Payouts-list-error.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Payouts list · did not load",
+"page": "payouts",
+"expand": "fill"
+},
+"Payouts-list-noresults.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Payouts list · filtered, no results",
+"page": "payouts",
+"expand": "fill"
+},
+"Payouts-list-dark.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Payouts list · 1440 dark",
+"page": "payouts",
+"expand": "fill"
+},
+"Payouts-panel.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Payouts list · payout panel open",
+"page": "payouts",
+"expand": "fill"
+},
+"Payouts-mark-paid.dc.html": {
+"x": 3040,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Payouts · mark paid, reference missing",
+"page": "payouts",
+"expand": "fill"
+},
+"Requests-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Sale limit requests list · 1440 light",
+"page": "sales",
+"expand": "fill"
+},
+"Requests-list-empty.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Sale limit requests list · empty",
+"page": "sales",
+"expand": "fill"
+},
+"Requests-list-error.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Sale limit requests list · did not load",
+"page": "sales",
+"expand": "fill"
+},
+"Requests-list-noresults.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Sale limit requests list · filtered, no results",
+"page": "sales",
+"expand": "fill"
+},
+"Requests-list-dark.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Sale limit requests list · 1440 dark",
+"page": "sales",
+"expand": "fill"
+},
+"Requests-panel.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Sale limit requests · panel open",
+"page": "sales",
+"expand": "fill"
+},
+"Requests-decline.dc.html": {
+"x": 3040,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Sale limit requests · decline, reason missing",
+"page": "sales",
+"expand": "fill"
+},
+"Requests-approve.dc.html": {
+"x": 4560,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Sale limit requests · approve",
+"page": "sales",
+"expand": "fill"
+},
+"Holds-list.dc.html": {
+"x": 0,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Stock holds list · 1440 light",
+"page": "sales",
+"expand": "fill"
+},
+"Holds-list-empty.dc.html": {
+"x": 1520,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Stock holds list · empty",
+"page": "sales",
+"expand": "fill"
+},
+"Holds-list-error.dc.html": {
+"x": 3040,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Stock holds list · did not load",
+"page": "sales",
+"expand": "fill"
+},
+"Holds-list-noresults.dc.html": {
+"x": 4560,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Stock holds list · filtered, no results",
+"page": "sales",
+"expand": "fill"
+},
+"Holds-list-dark.dc.html": {
+"x": 0,
+"y": 4590,
+"w": 1440,
+"h": 1410,
+"title": "Stock holds list · 1440 dark",
+"page": "sales",
+"expand": "fill"
+},
+"Holds-panel.dc.html": {
+"x": 1520,
+"y": 4590,
+"w": 1440,
+"h": 1410,
+"title": "Stock holds · panel open",
+"page": "sales",
+"expand": "fill"
+},
+"Holds-new.dc.html": {
+"x": 3040,
+"y": 4590,
+"w": 1440,
+"h": 1410,
+"title": "Stock holds · hold an edition",
+"page": "sales",
+"expand": "fill"
+},
+"Holds-release.dc.html": {
+"x": 4560,
+"y": 4590,
+"w": 1440,
+"h": 1410,
+"title": "Stock holds · confirm release",
+"page": "sales",
+"expand": "fill"
+},
+"OriginalSales-list.dc.html": {
+"x": 0,
+"y": 6120,
+"w": 1440,
+"h": 1410,
+"title": "Original sales list · 1440 light",
+"page": "sales",
+"expand": "fill"
+},
+"OriginalSales-list-empty.dc.html": {
+"x": 1520,
+"y": 6120,
+"w": 1440,
+"h": 1410,
+"title": "Original sales list · empty",
+"page": "sales",
+"expand": "fill"
+},
+"OriginalSales-list-error.dc.html": {
+"x": 3040,
+"y": 6120,
+"w": 1440,
+"h": 1410,
+"title": "Original sales list · did not load",
+"page": "sales",
+"expand": "fill"
+},
+"OriginalSales-list-noresults.dc.html": {
+"x": 4560,
+"y": 6120,
+"w": 1440,
+"h": 1410,
+"title": "Original sales list · filtered, no results",
+"page": "sales",
+"expand": "fill"
+},
+"OriginalSales-list-dark.dc.html": {
+"x": 0,
+"y": 7650,
+"w": 1440,
+"h": 1410,
+"title": "Original sales list · 1440 dark",
+"page": "sales",
+"expand": "fill"
+},
+"OriginalSales-panel.dc.html": {
+"x": 1520,
+"y": 7650,
+"w": 1440,
+"h": 1410,
+"title": "Original sales · panel open",
+"page": "sales",
+"expand": "fill"
+},
+"ThirdParty-list.dc.html": {
+"x": 3040,
+"y": 7650,
+"w": 1440,
+"h": 1410,
+"title": "Third-party sales list · 1440 light",
+"page": "sales",
+"expand": "fill"
+},
+"ThirdParty-list-empty.dc.html": {
+"x": 4560,
+"y": 7650,
+"w": 1440,
+"h": 1410,
+"title": "Third-party sales list · empty",
+"page": "sales",
+"expand": "fill"
+},
+"ThirdParty-list-error.dc.html": {
+"x": 0,
+"y": 9180,
+"w": 1440,
+"h": 1410,
+"title": "Third-party sales list · did not load",
+"page": "sales",
+"expand": "fill"
+},
+"ThirdParty-list-noresults.dc.html": {
+"x": 1520,
+"y": 9180,
+"w": 1440,
+"h": 1410,
+"title": "Third-party sales list · filtered, no results",
+"page": "sales",
+"expand": "fill"
+},
+"ThirdParty-list-dark.dc.html": {
+"x": 3040,
+"y": 9180,
+"w": 1440,
+"h": 1410,
+"title": "Third-party sales list · 1440 dark",
+"page": "sales",
+"expand": "fill"
+},
+"ThirdParty-panel.dc.html": {
+"x": 4560,
+"y": 9180,
+"w": 1440,
+"h": 1410,
+"title": "Third-party sales · panel open",
+"page": "sales",
+"expand": "fill"
+},
+"ThirdParty-approve-fee.dc.html": {
+"x": 0,
+"y": 10710,
+"w": 1440,
+"h": 1410,
+"title": "Third-party sales · confirm approve fee",
+"page": "sales",
+"expand": "fill"
+},
+"Disputes-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Disputes list · 1440 light",
+"page": "finance",
+"expand": "fill"
+},
+"Disputes-list-empty.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Disputes list · empty",
+"page": "finance",
+"expand": "fill"
+},
+"Disputes-list-error.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Disputes list · did not load",
+"page": "finance",
+"expand": "fill"
+},
+"Disputes-list-noresults.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Disputes list · filtered, no results",
+"page": "finance",
+"expand": "fill"
+},
+"Disputes-list-dark.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Disputes list · 1440 dark",
+"page": "finance",
+"expand": "fill"
+},
+"Audit-list.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Audit log · 1440 light",
+"page": "finance",
+"expand": "fill"
+},
+"Audit-list-dark.dc.html": {
+"x": 3040,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Audit log · 1440 dark",
+"page": "finance",
+"expand": "fill"
+},
+"Audit-list-empty.dc.html": {
+"x": 4560,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Audit log · empty",
+"page": "finance",
+"expand": "fill"
+},
+"Audit-list-error.dc.html": {
+"x": 0,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Audit log · did not load",
+"page": "finance",
+"expand": "fill"
+},
+"Audit-list-noresults.dc.html": {
+"x": 1520,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Audit log · filtered, no results",
+"page": "finance",
+"expand": "fill"
+},
+"Audit-panel.dc.html": {
+"x": 3040,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Audit log · event panel open",
+"page": "finance",
+"expand": "fill"
+},
+"Artists-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Artists list · 1440 light",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-list-empty.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Artists list · empty",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-list-error.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Artists list · did not load",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-list-noresults.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Artists list · filtered, no results",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-list-dark.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Artists list · 1440 dark",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-new.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Artists · new artist",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-archive.dc.html": {
+"x": 3040,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Artists · archive refused while works are live",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-record.dc.html": {
+"x": 4560,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Artist record · 1440 light",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-record-dark.dc.html": {
+"x": 0,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Artist record · 1440 dark",
+"page": "artists",
+"expand": "fill"
+},
+"Artists-record-unlink.dc.html": {
+"x": 1520,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Artist record · confirm unlink",
+"page": "artists",
+"expand": "fill"
+},
+"Applications-list.dc.html": {
+"x": 3040,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Artist applications list · 1440 light",
+"page": "artists",
+"expand": "fill"
+},
+"Applications-list-empty.dc.html": {
+"x": 4560,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Artist applications list · empty",
+"page": "artists",
+"expand": "fill"
+},
+"Applications-list-error.dc.html": {
+"x": 0,
+"y": 4590,
+"w": 1440,
+"h": 1410,
+"title": "Artist applications list · did not load",
+"page": "artists",
+"expand": "fill"
+},
+"Applications-list-noresults.dc.html": {
+"x": 1520,
+"y": 4590,
+"w": 1440,
+"h": 1410,
+"title": "Artist applications list · filtered, no results",
+"page": "artists",
+"expand": "fill"
+},
+"Applications-record.dc.html": {
+"x": 3040,
+"y": 4590,
+"w": 1440,
+"h": 1410,
+"title": "Artist application · new",
+"page": "artists",
+"expand": "fill"
+},
+"Applications-record-waiting.dc.html": {
+"x": 4560,
+"y": 4590,
+"w": 1440,
+"h": 1410,
+"title": "Artist application · waiting on the artist",
+"page": "artists",
+"expand": "fill"
+},
+"Applications-record-accepted.dc.html": {
+"x": 0,
+"y": 6120,
+"w": 1440,
+"h": 1410,
+"title": "Artist application · accepted",
+"page": "artists",
+"expand": "fill"
+},
+"Applications-record-accept.dc.html": {
+"x": 1520,
+"y": 6120,
+"w": 1440,
+"h": 1410,
+"title": "Artist application · accept dialog",
+"page": "artists",
+"expand": "fill"
+},
+"Leads-list.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Leads list · 1440 light",
+"page": "leads",
+"expand": "fill"
+},
+"Leads-list-empty.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Leads list · empty",
+"page": "leads",
+"expand": "fill"
+},
+"Leads-list-noresults.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Leads list · filtered, no results",
+"page": "leads",
+"expand": "fill"
+},
+"Leads-list-dark.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Leads list · 1440 dark",
+"page": "leads",
+"expand": "fill"
+},
+"Leads-record.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Lead record · 1440 light",
+"page": "leads",
+"expand": "fill"
+},
+"Leads-record-dark.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Lead record · 1440 dark",
+"page": "leads",
+"expand": "fill"
+},
+"Leads-release-alerts.dc.html": {
+"x": 3040,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Leads · release alerts",
+"page": "leads",
+"expand": "fill"
+},
+"Leads-release-alerts-empty.dc.html": {
+"x": 4560,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Leads · release alerts, none yet",
+"page": "leads",
+"expand": "fill"
+},
+"Leads-release-alerts-error.dc.html": {
+"x": 0,
+"y": 3060,
+"w": 1440,
+"h": 1410,
+"title": "Leads · release alerts did not load",
+"page": "leads",
+"expand": "fill"
+},
+"Settings-main.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Settings · read-only · 1440 light",
+"page": "settings",
+"expand": "fill"
+},
+"Settings-phone.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 375,
+"h": 1250,
+"title": "Settings · 375 light",
+"page": "settings",
+"expand": "fill"
+},
+"Settings-dark.dc.html": {
+"x": 1975,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Settings · 1440 dark",
+"page": "settings",
+"expand": "fill"
+},
+"Staff-list.dc.html": {
+"x": 3495,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Staff list · 1440 light",
+"page": "settings",
+"expand": "fill"
+},
+"Staff-empty.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Staff list · empty",
+"page": "settings",
+"expand": "fill"
+},
+"Staff-dark.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Staff list · 1440 dark",
+"page": "settings",
+"expand": "fill"
+},
+"Delivery-regions.dc.html": {
+"x": 3040,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Delivery regions · 1440 light",
+"page": "settings",
+"expand": "fill"
+},
+"Delivery-regions-phone.dc.html": {
+"x": 4560,
+"y": 1530,
+"w": 375,
+"h": 1100,
+"title": "Delivery regions · 375 light",
+"page": "settings",
+"expand": "fill"
+},
+"States-load-failed.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Page could not load · 1440 light",
+"page": "states",
+"expand": "fill"
+},
+"States-forbidden.dc.html": {
+"x": 1520,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "No access to this page · 1440 light",
+"page": "states",
+"expand": "fill"
+},
+"States-unavailable.dc.html": {
+"x": 3040,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Section switched off here · 1440 light",
+"page": "states",
+"expand": "fill"
+},
+"States-not-found.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1410,
+"title": "Page not found · 1440 light",
+"page": "states",
+"expand": "fill"
+},
+"States-boundary-dark.dc.html": {
+"x": 0,
+"y": 1530,
+"w": 1440,
+"h": 1410,
+"title": "Route error boundary · 1440 dark",
+"page": "states",
+"expand": "fill"
+},
+"States-root-error.dc.html": {
+"x": 1520,
+"y": 1530,
+"w": 1440,
+"h": 1000,
+"title": "Staff layout crashed · 1440 light",
+"page": "states",
+"expand": "fill"
+}
+},
+"order": [
+"Main.dc.html",
+"Signin-mfa-phone.dc.html",
+"Signin-timeout.dc.html",
+"Signin-dark.dc.html",
+"Overview-main.dc.html",
+"Overview-phone.dc.html",
+"Overview-clear.dc.html",
+"Overview-dark.dc.html",
+"Artworks-list.dc.html",
+"Artworks-list-phone.dc.html",
+"Artworks-list-selected.dc.html",
+"Artworks-list-confirm.dc.html",
+"Artworks-list-publish.dc.html",
+"Artworks-list-empty.dc.html",
+"Artworks-list-noresults.dc.html",
+"Artworks-list-loading.dc.html",
+"Artworks-list-error.dc.html",
+"Artworks-list-viewonly.dc.html",
+"Artworks-list-dark.dc.html",
+"Artworks-filter-sheet.dc.html",
+"Artworks-record.dc.html",
+"Artworks-record-phone.dc.html",
+"Artworks-record-errors.dc.html",
+"Artworks-record-conflict.dc.html",
+"Artworks-new.dc.html",
+"Artworks-record-publish.dc.html",
+"Artworks-record-dark.dc.html",
+"Zoho-new.dc.html",
+"Zoho-new-phone.dc.html",
+"Zoho-new-empty.dc.html",
+"Zoho-decisions.dc.html",
+"Zoho-decisions-empty.dc.html",
+"Zoho-all.dc.html",
+"Zoho-all-phone.dc.html",
+"Zoho-codes.dc.html",
+"Zoho-codes-empty.dc.html",
+"Zoho-codes-phone.dc.html",
+"Zoho-last-check.dc.html",
+"Zoho-last-check-none.dc.html",
+"Zoho-record.dc.html",
+"Zoho-record-phone.dc.html",
+"Zoho-record-confirm.dc.html",
+"Zoho-record-dark.dc.html",
+"Orders-list.dc.html",
+"Orders-list-phone.dc.html",
+"Orders-list-empty.dc.html",
+"Orders-list-noresults.dc.html",
+"Orders-list-dark.dc.html",
+"Orders-record.dc.html",
+"Orders-record-phone.dc.html",
+"Orders-record-failed-refund.dc.html",
+"Orders-record-fulfilment-edit.dc.html",
+"Orders-record-dark.dc.html",
+"Orders-record-refund.dc.html",
+"Fulfilment-list.dc.html",
+"Fulfilment-panel.dc.html",
+"Fulfilment-empty.dc.html",
+"Clients-list.dc.html",
+"Clients-list-phone.dc.html",
+"Clients-list-empty.dc.html",
+"Clients-list-error.dc.html",
+"Clients-record.dc.html",
+"Clients-record-phone.dc.html",
+"Clients-record-dark.dc.html",
+"Framing-list.dc.html",
+"Framing-list-phone.dc.html",
+"Framing-empty.dc.html",
+"Framing-list-dark.dc.html",
+"Delivery-quotes.dc.html",
+"Delivery-quotes-phone.dc.html",
+"Delivery-quotes-send.dc.html",
+"Delivery-quotes-empty.dc.html",
+"Delivery-quotes-dark.dc.html",
+"Enquiries-list.dc.html",
+"Enquiries-list-empty.dc.html",
+"Enquiries-list-error.dc.html",
+"Enquiries-list-noresults.dc.html",
+"Enquiries-list-phone.dc.html",
+"Enquiries-list-dark.dc.html",
+"Enquiries-record.dc.html",
+"Enquiries-record-notes.dc.html",
+"Enquiries-record-note-error.dc.html",
+"Enquiries-record-closed.dc.html",
+"Enquiries-record-confirm.dc.html",
+"Enquiries-record-dark.dc.html",
+"Production-list.dc.html",
+"Production-list-empty.dc.html",
+"Production-list-error.dc.html",
+"Production-list-noresults.dc.html",
+"Production-list-dark.dc.html",
+"Production-list-framing-failed.dc.html",
+"Production-panel.dc.html",
+"Production-record.dc.html",
+"Production-record-framing.dc.html",
+"Production-record-cancel.dc.html",
+"Payouts-list.dc.html",
+"Payouts-list-empty.dc.html",
+"Payouts-list-error.dc.html",
+"Payouts-list-noresults.dc.html",
+"Payouts-list-dark.dc.html",
+"Payouts-panel.dc.html",
+"Payouts-mark-paid.dc.html",
+"Requests-list.dc.html",
+"Requests-list-empty.dc.html",
+"Requests-list-error.dc.html",
+"Requests-list-noresults.dc.html",
+"Requests-list-dark.dc.html",
+"Requests-panel.dc.html",
+"Requests-decline.dc.html",
+"Requests-approve.dc.html",
+"Holds-list.dc.html",
+"Holds-list-empty.dc.html",
+"Holds-list-error.dc.html",
+"Holds-list-noresults.dc.html",
+"Holds-list-dark.dc.html",
+"Holds-panel.dc.html",
+"Holds-new.dc.html",
+"Holds-release.dc.html",
+"OriginalSales-list.dc.html",
+"OriginalSales-list-empty.dc.html",
+"OriginalSales-list-error.dc.html",
+"OriginalSales-list-noresults.dc.html",
+"OriginalSales-list-dark.dc.html",
+"OriginalSales-panel.dc.html",
+"ThirdParty-list.dc.html",
+"ThirdParty-list-empty.dc.html",
+"ThirdParty-list-error.dc.html",
+"ThirdParty-list-noresults.dc.html",
+"ThirdParty-list-dark.dc.html",
+"ThirdParty-panel.dc.html",
+"ThirdParty-approve-fee.dc.html",
+"Disputes-list.dc.html",
+"Disputes-list-empty.dc.html",
+"Disputes-list-error.dc.html",
+"Disputes-list-noresults.dc.html",
+"Disputes-list-dark.dc.html",
+"Audit-list.dc.html",
+"Audit-list-dark.dc.html",
+"Audit-list-empty.dc.html",
+"Audit-list-error.dc.html",
+"Audit-list-noresults.dc.html",
+"Audit-panel.dc.html",
+"Artists-list.dc.html",
+"Artists-list-empty.dc.html",
+"Artists-list-error.dc.html",
+"Artists-list-noresults.dc.html",
+"Artists-list-dark.dc.html",
+"Artists-new.dc.html",
+"Artists-archive.dc.html",
+"Artists-record.dc.html",
+"Artists-record-dark.dc.html",
+"Artists-record-unlink.dc.html",
+"Applications-list.dc.html",
+"Applications-list-empty.dc.html",
+"Applications-list-error.dc.html",
+"Applications-list-noresults.dc.html",
+"Applications-record.dc.html",
+"Applications-record-waiting.dc.html",
+"Applications-record-accepted.dc.html",
+"Applications-record-accept.dc.html",
+"Leads-list.dc.html",
+"Leads-list-empty.dc.html",
+"Leads-list-noresults.dc.html",
+"Leads-list-dark.dc.html",
+"Leads-record.dc.html",
+"Leads-record-dark.dc.html",
+"Leads-release-alerts.dc.html",
+"Leads-release-alerts-empty.dc.html",
+"Leads-release-alerts-error.dc.html",
+"Settings-main.dc.html",
+"Settings-phone.dc.html",
+"Settings-dark.dc.html",
+"Staff-list.dc.html",
+"Staff-empty.dc.html",
+"Staff-dark.dc.html",
+"Delivery-regions.dc.html",
+"Delivery-regions-phone.dc.html",
+"States-load-failed.dc.html",
+"States-forbidden.dc.html",
+"States-unavailable.dc.html",
+"States-not-found.dc.html",
+"States-boundary-dark.dc.html",
+"States-root-error.dc.html"
+],
+"notes": {},
+"designSystems": [
+{
+"title": "LAX Design System",
+"namespace": "lax",
+"artifact": "https://claude.ai/artifact/1d44bdfb-6a8a-4d69-9498-eb9fc03d1d3d",
+"version": "1797011042-22e8",
+"copiedAt": "2026-12-12T00:35:00Z"
+}
+]
+}

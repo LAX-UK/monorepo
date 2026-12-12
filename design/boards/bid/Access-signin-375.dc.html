@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Sign-in hand-off · 375 · light · still signed in (session restored) · lax bid</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/lax/components/bundle.css">
+<script src="ds/lax/components/bundle.js"></script>
+</head>
+<body>
+<!-- Source: apps/web/src/components/auth/hosted-login-error-panel.tsx (origin/main 5a3591c9f) -->
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Outfit;src:url(ds/lax/fonts/outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(ds/lax/fonts/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="light" data-lax-density="client" style="min-height:503px;background:var(--lax-page);color:var(--lax-fg);font-family:var(--font-lax);display:flex;flex-direction:column">
+<header style="border-bottom:1px solid var(--lax-line);background:var(--lax-surface)"><div style="height:56px;padding:0 calc(var(--spacing)*4);display:flex;align-items:center"><a href="#" aria-label="lax bid home" style="color:inherit;text-decoration:none"><img src="/_blob/bdac68ee8bbb359213b29ab8167f9476" alt="lax bid" style="height:28px;width:auto"></a></div></header><main style="flex:1;display:flex;justify-content:center;align-items:flex-start;padding:calc(var(--spacing)*16) calc(var(--spacing)*4)"><div style="background:var(--lax-surface);border:1px solid var(--lax-line);border-radius:var(--lax-radius-card);padding:calc(var(--spacing)*5);width:100%;max-width:28rem;box-sizing:border-box"><div style="display:flex;flex-direction:column;gap:calc(var(--spacing)*5)"><h1 class="font-lax-display text-lax-24" style="margin:0;font-weight:600">You are still signed in</h1><p class="text-lax-14" style="margin:0;color:var(--lax-muted)">That sign-in used a different account. Your original session was restored. Continue below or try again.</p><div style="display:flex;flex-direction:column;gap:calc(var(--spacing)*3)"><div style="display:grid"><x-import component-from-global-scope="LAX.ButtonLink" href="#" variant="primary" size="lg">Continue</x-import></div><div style="display:grid"><x-import component-from-global-scope="LAX.ButtonLink" href="#" variant="secondary" size="lg">Try again</x-import></div><div style="text-align:center"><x-import component-from-global-scope="LAX.TextLink" href="#">Back to sign-in</x-import></div></div></div></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":503}}'>
+class Component extends DCLogic {
+  renderVals() { return Object.assign({}, { yes: true, no: false, noop: function () {} }, {  }); }
+}
+</script>
+</body>
+</html>

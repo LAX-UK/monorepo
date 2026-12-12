@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Crash page · 375 · light · lax art</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/lax/components/bundle.css">
+<script src="ds/lax/components/bundle.js"></script>
+</head>
+<body>
+<!-- Source: apps/art/src/app/global-error.tsx, packages/ui/src/lax/global-error-page.tsx (origin/main 5a3591c9f4d0d79ceea3631ca83d9f496ff7a08a) -->
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Outfit;src:url(ds/lax/fonts/outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(ds/lax/fonts/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="light" data-lax-density="client" style="min-height: 950px; background: var(--lax-page); color: var(--lax-fg); font-family: var(--font-lax); display: flex; flex-direction: column">
+<main id="main-content" style="width: 100%; max-width: 36rem; margin: 0 auto; padding: calc(var(--spacing) * 16) calc(var(--spacing) * 6); box-sizing: border-box; min-height: 100vh"><img src="/_blob/8c2b45c1bad2797f0ec46f8867a65640" alt="" style="display: block; height: 28px; margin-bottom: calc(var(--spacing) * 10)"><div role="alert"><h1 class="font-lax-display text-lax-28" style="margin: 0 0 calc(var(--spacing) * 3); font-weight: 600; letter-spacing: -0.01em">Something went wrong</h1><p class="text-lax-16" style="margin: 0; color: var(--lax-muted)">We couldn’t load lax art. Try again in a moment.</p></div><div style="display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 3); margin-top: calc(var(--spacing) * 8)"><x-import component-from-global-scope="LAX.Button" variant="primary" size="lg">Try again</x-import><x-import component-from-global-scope="LAX.ButtonLink" href="#" variant="secondary" size="lg">Go to the lax art home page</x-import></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 375, "height": 950}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const noop = () => {};
+    const h = window.React.createElement, L = window.LAX;
+    const act = (label, v) => h(L.ButtonLink, { href: "#", variant: v || "secondary", size: "md", key: label }, label);
+    const bt = (label, v, extra) => h(L.Button, Object.assign({ variant: v || "secondary", size: "md", key: label }, extra || {}), label);
+    const grp = (...c) => h("div", {style: {display: "flex", flexWrap: "wrap", gap: "calc(var(--spacing) * 3)", justifyContent: "center"}}, ...c);
+    const stk = (...c) => h("div", {style: {display: "flex", flexDirection: "column", gap: "calc(var(--spacing) * 3)", width: "100%"}}, ...c);
+    const actf = (label, v) => h(L.ButtonLink, { href: "#", variant: v || "secondary", size: "md", key: label, style: { width: "100%" } }, label);
+    const btf = (label, v, extra) => h(L.Button, Object.assign({ variant: v || "secondary", size: "md", key: label, style: { width: "100%" } }, extra || {}), label);
+    const hdr = (t) => h(L.DrawerTitle, {className: "font-lax-display text-lax-20"}, t);
+    const views = (items, active, label) => ({ items: items.map(([id, l, count]) => ({ id, label: l, href: "#", count })), activeId: active, label: label || "Sections", Link: "a", overflow: "scroll" });
+    return { yes: true, noop };
+  }
+}
+</script>
+</body>
+</html>
