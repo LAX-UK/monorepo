@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type * as React from "react";
+import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ConfirmActionDialog, StaffDialog } from "./staff-dialog.js";
 
@@ -19,6 +19,44 @@ function renderDialog(props: Partial<React.ComponentProps<typeof ConfirmActionDi
   );
   return onConfirm;
 }
+
+describe("StaffDialog return focus", () => {
+  it("moves focus to the main landmark, not body, when the opener has unmounted", async () => {
+    function Harness() {
+      const [open, setOpen] = React.useState(false);
+      const [showOpener, setShowOpener] = React.useState(true);
+      return (
+        <>
+          <main id="main-content">
+            {showOpener ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(true);
+                }}
+              >
+                Open
+              </button>
+            ) : null}
+          </main>
+          <StaffDialog open={open} onOpenChange={setOpen} title="Delete draft">
+            <button type="button" onClick={() => setShowOpener(false)}>
+              Remove opener
+            </button>
+          </StaffDialog>
+        </>
+      );
+    }
+    render(<Harness />);
+    const opener = screen.getByRole("button", { name: "Open" });
+    opener.focus();
+    fireEvent.click(opener);
+    fireEvent.click(await screen.findByRole("button", { name: "Remove opener" }));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.getElementById("main-content")).toHaveFocus());
+  });
+});
 
 describe("StaffDialog", () => {
   it("scrolls a tall body and keeps the actions outside it", () => {

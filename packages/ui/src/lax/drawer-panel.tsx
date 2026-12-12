@@ -95,6 +95,12 @@ export function DrawerPanel({
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   const layer = useLayerAttributes();
   const returnFocus = useReturnFocus(open);
+  const { onCloseAutoFocus: hostCloseAutoFocus, ...hostContentProps } = contentProps ?? {};
+  // The host's handler runs first; the kit returns focus unless the host prevented the default.
+  const onCloseAutoFocus = (event: Event) => {
+    hostCloseAutoFocus?.(event);
+    if (!event.defaultPrevented) returnFocus(event);
+  };
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} modal={modal}>
       {trigger ? <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger> : null}
@@ -104,7 +110,7 @@ export function DrawerPanel({
           {...layer}
           data-lax-motion="sheet"
           data-side="right"
-          onCloseAutoFocus={returnFocus}
+          onCloseAutoFocus={onCloseAutoFocus}
           {...openAutoFocusProps(titleRef)}
           {...(description ? {} : { "aria-describedby": undefined })}
           className={cn(
@@ -112,7 +118,7 @@ export function DrawerPanel({
             "border-l border-lax-line bg-lax-surface p-0 text-lax-fg shadow-lax-lg",
             WIDTH[size],
           )}
-          {...contentProps}
+          {...hostContentProps}
         >
           <header className="flex shrink-0 flex-wrap items-start gap-x-3 gap-y-2 border-b border-lax-line px-5 py-4">
             <div className="order-1 min-w-0 flex-1">

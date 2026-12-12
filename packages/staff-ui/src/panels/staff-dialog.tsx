@@ -20,6 +20,17 @@ export type StaffDialogProps = {
 };
 
 /**
+ * Where focus goes on closing when the control that opened the dialog is gone (a row menu that
+ * unmounted, a list that re-rendered): the page's main landmark, focusable on request, not body.
+ */
+export function focusStaffMain(): HTMLElement | null {
+  const main = document.getElementById("main-content") ?? document.querySelector("main");
+  if (!(main instanceof HTMLElement)) return null;
+  if (!main.hasAttribute("tabindex")) main.tabIndex = -1;
+  return main;
+}
+
+/**
  * A focused task or confirmation over the page: the kit's dense dialog (440px, 560px for `md`,
  * 960px for `lg`). A tall body scrolls between the fixed title and footer, so the actions stay in
  * reach on a phone. The body and footer sit in a staff layer scope, so staff controls inside keep
@@ -44,6 +55,7 @@ export function StaffDialog({
       description={description}
       size={size}
       initialFocusRef={initialFocusRef}
+      returnFocusFallback={focusStaffMain}
       footer={
         footer ? (
           <div {...staffLayer} className="contents">
