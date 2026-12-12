@@ -214,6 +214,10 @@
       "types": "./dist/marketing-alphabet-filter.d.ts",
       "default": "./dist/marketing-alphabet-filter.js"
     },
+    "./marketing-artist-grid": {
+      "types": "./dist/marketing-artist-grid.d.ts",
+      "default": "./dist/marketing-artist-grid.js"
+    },
     "./marketing-artist-card": {
       "types": "./dist/marketing-artist-card.d.ts",
       "default": "./dist/marketing-artist-card.js"

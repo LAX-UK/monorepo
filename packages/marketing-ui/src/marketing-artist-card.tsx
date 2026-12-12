@@ -1,10 +1,9 @@
 import { cn } from "@auction/ui";
 import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
-import { Children, type ReactNode, isValidElement } from "react";
+import type { ReactNode } from "react";
 import { CARD_LINK_CARD, CardLink, CardLinkRaised } from "./card-link.js";
 import { MarketingArtistInitials, marketingArtistInitials } from "./marketing-artist-initials.js";
 import { MarketingCardMedia } from "./marketing-card-media.js";
-import { MarketingCardReveal } from "./motion/reveal/marketing-reveal.js";
 
 export type MarketingArtistCardProps = {
   href: string;
@@ -171,38 +170,5 @@ export function MarketingArtistCard({
         ) : null}
       </div>
     </article>
-  );
-}
-
-export const MARKETING_ARTIST_GRID_CLASS =
-  "grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:gap-x-6 2xl:grid-cols-4";
-
-export type MarketingArtistGridProps = {
-  children: ReactNode;
-  "aria-label"?: string;
-  className?: string;
-};
-
-/** Directory grid: two columns on phones, three beside the filter rail, four on wide screens. */
-export function MarketingArtistGrid({
-  children,
-  "aria-label": ariaLabel,
-  className,
-}: MarketingArtistGridProps) {
-  return (
-    <ul
-      className={cn(MARKETING_ARTIST_GRID_CLASS, className)}
-      aria-label={ariaLabel}
-      data-testid="marketing-artist-grid"
-    >
-      {Children.toArray(children).map((child, index) => (
-        <li
-          key={isValidElement(child) && child.key != null ? child.key : index}
-          className="min-w-0"
-        >
-          <MarketingCardReveal index={index}>{child}</MarketingCardReveal>
-        </li>
-      ))}
-    </ul>
   );
 }
