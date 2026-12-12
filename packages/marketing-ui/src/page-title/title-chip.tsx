@@ -1,5 +1,5 @@
-import { cn } from "@auction/ui";
 import { Badge } from "@auction/ui/components/badge";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 export type MarketingPageTitleChip = {
