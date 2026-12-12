@@ -32,7 +32,7 @@ describe("StaffDialog", () => {
         <p>Long form</p>
       </StaffDialog>,
     );
-    const body = screen.getByText("Long form").parentElement;
+    const body = screen.getByText("Long form").parentElement?.parentElement;
     expect(body).toHaveClass("overflow-y-auto");
     expect(body).not.toContainElement(screen.getByRole("button", { name: "Send" }));
   });

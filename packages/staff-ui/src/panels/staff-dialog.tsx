@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@auction/ui/components/dialog";
-import { Field, TextArea, TextInput, useReturnFocus } from "@auction/ui/lax";
+import { Field, TextArea, TextInput } from "@auction/ui/lax";
+import { DenseDialog } from "@auction/ui/lax/dialog-dense";
 import * as React from "react";
-import { cn } from "../lib/cn.js";
 import { useStaffLayer } from "../lib/staff-layer.js";
 import { StaffButton } from "../primitives/button.js";
 
@@ -25,15 +19,11 @@ export type StaffDialogProps = {
   initialFocusRef?: React.RefObject<HTMLElement | null>;
 };
 
-const DIALOG_WIDTH: Record<NonNullable<StaffDialogProps["size"]>, string> = {
-  sm: "max-w-[440px]",
-  md: "max-w-[560px]",
-  lg: "max-w-[960px]",
-};
-
 /**
- * A focused task or confirmation over the page: 440px (560px for `md`), radius lg, shadow lg. A
- * tall body scrolls between the fixed title and footer, so the actions stay in reach on a phone.
+ * A focused task or confirmation over the page: the kit's dense dialog (440px, 560px for `md`,
+ * 960px for `lg`). A tall body scrolls between the fixed title and footer, so the actions stay in
+ * reach on a phone. The body and footer sit in a staff layer scope, so staff controls inside keep
+ * the staff colours and product accent in a layer portalled out of the shell.
  */
 export function StaffDialog({
   open,
@@ -46,50 +36,28 @@ export function StaffDialog({
   initialFocusRef,
 }: StaffDialogProps) {
   const staffLayer = useStaffLayer();
-  const returnFocus = useReturnFocus(open);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        {...staffLayer}
-        overlayClassName="bg-staff-scrim"
-        closeClassName="hidden"
-        onCloseAutoFocus={returnFocus}
-        {...(initialFocusRef
-          ? {
-              onOpenAutoFocus: (event: Event) => {
-                if (!initialFocusRef.current) return;
-                event.preventDefault();
-                initialFocusRef.current.focus();
-              },
-            }
-          : {})}
-        className={cn(
-          "flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-staff-lg border border-staff-line bg-staff-raised p-0 text-staff-fg shadow-staff-lg sm:rounded-staff-lg",
-          DIALOG_WIDTH[size],
-        )}
-      >
-        <div className="flex shrink-0 flex-col gap-1.5 px-5 pt-5 pb-4">
-          <DialogTitle className="font-staff text-staff-lg font-semibold tracking-normal text-staff-fg">
-            {title}
-          </DialogTitle>
-          {description ? (
-            <DialogDescription className="text-staff-sm text-staff-muted">
-              {description}
-            </DialogDescription>
-          ) : (
-            <DialogDescription className="sr-only">{title}</DialogDescription>
-          )}
-        </div>
-        {children ? (
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">{children}</div>
-        ) : null}
-        {footer ? (
-          <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-staff-line bg-staff-sunken px-5 py-3 sm:flex-row sm:justify-end">
+    <DenseDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      description={description}
+      size={size}
+      initialFocusRef={initialFocusRef}
+      footer={
+        footer ? (
+          <div {...staffLayer} className="contents">
             {footer}
           </div>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+        ) : undefined
+      }
+    >
+      {children ? (
+        <div {...staffLayer} className="contents">
+          {children}
+        </div>
+      ) : null}
+    </DenseDialog>
   );
 }
 
