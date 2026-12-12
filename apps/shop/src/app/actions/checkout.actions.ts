@@ -1,5 +1,7 @@
 "use server";
 
+import type { CheckoutPriceChange } from "@/lib/checkout/checkout-price-recheck";
+import { recheckCheckoutPrices } from "@/lib/checkout/checkout-price-recheck.server";
 import { checkoutReturnUrls } from "@/lib/checkout/checkout-return-urls.server";
 import { commerceErrorMessage } from "@/lib/commerce-error-message";
 import { fetchShopCommerceCsrfForMutation } from "@/lib/shop-commerce-mutation.server";
@@ -16,7 +18,11 @@ export async function startCheckout(input: {
   deliveryPhone?: string;
   /** Add the new delivery address to the shopper's lax account address book. */
   saveAddress?: boolean;
-}): Promise<{ kind: "redirect"; checkoutUrl: string } | { kind: "error"; message: string }> {
+}): Promise<
+  | { kind: "redirect"; checkoutUrl: string }
+  | { kind: "price_changed"; changes: CheckoutPriceChange[] }
+  | { kind: "error"; message: string }
+> {
   if (input.fulfilment === "international_quotation") {
     return {
       kind: "error",
@@ -33,6 +39,8 @@ export async function startCheckout(input: {
       postcode: normalizeUkPostcode(deliveryAddress.postcode),
     };
   }
+  const changes = await recheckCheckoutPrices(input.basketId);
+  if (changes.length > 0) return { kind: "price_changed", changes };
   const csrf = await fetchShopCommerceCsrfForMutation();
   if (!csrf.ok) {
     return {
