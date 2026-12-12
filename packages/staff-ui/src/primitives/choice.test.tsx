@@ -2,8 +2,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ChoiceRow, StaffCheckbox, StaffSwitch, choiceReasonId } from "./choice.js";
-import { StaffRadio, StaffRadioGroup } from "./radio.js";
+import {
+  ChoiceRow,
+  StaffCheckbox,
+  StaffRadio,
+  StaffRadioGroup,
+  StaffSwitch,
+  choiceReasonId,
+} from "./choice.js";
 
 describe("StaffSwitch with a disabled reason", () => {
   it("keeps focus, says why on its own line, and never changes", () => {

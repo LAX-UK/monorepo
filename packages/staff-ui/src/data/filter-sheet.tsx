@@ -14,8 +14,7 @@ import { type EntityOption, EntityPicker } from "../forms/entity-picker.js";
 import { cn } from "../lib/cn.js";
 import { useStaffLayer } from "../lib/staff-layer.js";
 import { StaffButton } from "../primitives/button.js";
-import { ChoiceRow, StaffCheckbox } from "../primitives/choice.js";
-import { StaffRadio, StaffRadioGroup } from "../primitives/radio.js";
+import { ChoiceRow, StaffCheckbox, StaffRadio, StaffRadioGroup } from "../primitives/choice.js";
 import { useStaffShortcut } from "../shell/shortcuts.js";
 import {
   DEFAULT_DATE_PRESETS,
