@@ -1831,6 +1831,312 @@
 "title": "Sold & payouts · 375 · light · nothing sold yet",
 "page": "client",
 "expand": "fill"
+},
+"Bids-won-1440.dc.html": {
+"x": 0,
+"y": 14117,
+"w": 1440,
+"h": 1100,
+"title": "My bids · desktop 1440 · light · Won",
+"page": "client",
+"expand": "fill"
+},
+"Bids-notwon-1440.dc.html": {
+"x": 1520,
+"y": 14117,
+"w": 1440,
+"h": 1200,
+"title": "My bids · desktop 1440 · light · Not won",
+"page": "client",
+"expand": "fill"
+},
+"Bids-notwon-dark.dc.html": {
+"x": 3040,
+"y": 14117,
+"w": 1440,
+"h": 1100,
+"title": "My bids · desktop 1440 · dark · Not won, nothing missed",
+"page": "client",
+"expand": "fill"
+},
+"Bids-absentee-1440.dc.html": {
+"x": 4560,
+"y": 14117,
+"w": 1440,
+"h": 1500,
+"title": "My bids · desktop 1440 · light · absentee bids, telephone bids",
+"page": "client",
+"expand": "fill"
+},
+"Bids-offers-1440.dc.html": {
+"x": 6080,
+"y": 14117,
+"w": 1440,
+"h": 1500,
+"title": "My bids · desktop 1440 · light · offer for you pinned above bids",
+"page": "client",
+"expand": "fill"
+},
+"Bids-active-dark.dc.html": {
+"x": 7600,
+"y": 14117,
+"w": 1440,
+"h": 1427,
+"title": "My bids · desktop 1440 · dark · active, one outbid",
+"page": "client",
+"expand": "fill"
+},
+"Bids-telephone-1440.dc.html": {
+"x": 0,
+"y": 15737,
+"w": 1440,
+"h": 1500,
+"title": "Telephone booking · desktop 1440 · light · confirmed",
+"page": "client",
+"expand": "fill"
+},
+"Bids-offer-open-1440.dc.html": {
+"x": 1520,
+"y": 15737,
+"w": 1440,
+"h": 1300,
+"title": "Offer · desktop 1440 · light · open, accept or decline",
+"page": "client",
+"expand": "fill"
+},
+"Bids-offer-ended-1440.dc.html": {
+"x": 3040,
+"y": 15737,
+"w": 1440,
+"h": 1200,
+"title": "Offer · desktop 1440 · light · ended while answering",
+"page": "client",
+"expand": "fill"
+},
+"Bids-offer-accepted-dark.dc.html": {
+"x": 4560,
+"y": 15737,
+"w": 1440,
+"h": 1200,
+"title": "Offer · desktop 1440 · dark · accepted",
+"page": "client",
+"expand": "fill"
+},
+"Purch-inprogress-1440.dc.html": {
+"x": 6080,
+"y": 15737,
+"w": 1440,
+"h": 1300,
+"title": "Purchases · desktop 1440 · light · In progress",
+"page": "client",
+"expand": "fill"
+},
+"Purch-completed-1440.dc.html": {
+"x": 7600,
+"y": 15737,
+"w": 1440,
+"h": 1300,
+"title": "Purchases · desktop 1440 · light · Completed",
+"page": "client",
+"expand": "fill"
+},
+"Purch-completed-dark.dc.html": {
+"x": 0,
+"y": 17357,
+"w": 1440,
+"h": 1300,
+"title": "Purchases · desktop 1440 · dark · Completed",
+"page": "client",
+"expand": "fill"
+},
+"Purch-detail-collected-1440.dc.html": {
+"x": 1520,
+"y": 17357,
+"w": 1440,
+"h": 1300,
+"title": "Purchase · desktop 1440 · light · collected, problem reported",
+"page": "client",
+"expand": "fill"
+},
+"Purch-detail-collected-dark.dc.html": {
+"x": 3040,
+"y": 17357,
+"w": 1440,
+"h": 1300,
+"title": "Purchase · desktop 1440 · dark · collected",
+"page": "client",
+"expand": "fill"
+},
+"Purch-detail-shipped-1440.dc.html": {
+"x": 4560,
+"y": 17357,
+"w": 1440,
+"h": 1250,
+"title": "Purchase · desktop 1440 · light · on its way",
+"page": "client",
+"expand": "fill"
+},
+"Purch-detail-collect-1440.dc.html": {
+"x": 6080,
+"y": 17357,
+"w": 1440,
+"h": 1250,
+"title": "Purchase · desktop 1440 · light · ready to collect",
+"page": "client",
+"expand": "fill"
+},
+"Purch-problem-1440.dc.html": {
+"x": 7600,
+"y": 17357,
+"w": 1440,
+"h": 900,
+"title": "Report a problem · desktop 1440 · light",
+"page": "client",
+"expand": "fill"
+},
+"Purch-problem-errors-1440.dc.html": {
+"x": 0,
+"y": 18777,
+"w": 1440,
+"h": 1100,
+"title": "Report a problem · desktop 1440 · light · two fields to fix",
+"page": "client",
+"expand": "fill"
+},
+"Purch-sof-upload-1440.dc.html": {
+"x": 1520,
+"y": 18777,
+"w": 1440,
+"h": 2100,
+"title": "Source of funds · desktop 1440 · light · uploading documents",
+"page": "client",
+"expand": "fill"
+},
+"Purch-sof-submitted-1440.dc.html": {
+"x": 3040,
+"y": 18777,
+"w": 1440,
+"h": 1500,
+"title": "Source of funds · desktop 1440 · light · submitted for review",
+"page": "client",
+"expand": "fill"
+},
+"Purch-sof-none-dark.dc.html": {
+"x": 4560,
+"y": 18777,
+"w": 1440,
+"h": 900,
+"title": "Source of funds · desktop 1440 · dark · nothing requested yet",
+"page": "client",
+"expand": "fill"
+},
+"Purch-sof-approved-1440.dc.html": {
+"x": 6080,
+"y": 18777,
+"w": 1440,
+"h": 800,
+"title": "Source of funds · desktop 1440 · light · verified",
+"page": "client",
+"expand": "fill"
+},
+"Bids-won-375.dc.html": {
+"x": 0,
+"y": 20997,
+"w": 375,
+"h": 1700,
+"title": "My bids · 375 · light · Won",
+"page": "client",
+"expand": "fill"
+},
+"Bids-notwon-375.dc.html": {
+"x": 455,
+"y": 20997,
+"w": 375,
+"h": 1800,
+"title": "My bids · 375 · light · Not won",
+"page": "client",
+"expand": "fill"
+},
+"Bids-absentee-375.dc.html": {
+"x": 910,
+"y": 20997,
+"w": 375,
+"h": 2300,
+"title": "My bids · 375 · light · absentee bids, telephone bids",
+"page": "client",
+"expand": "fill"
+},
+"Bids-telephone-375.dc.html": {
+"x": 1365,
+"y": 20997,
+"w": 375,
+"h": 1500,
+"title": "Telephone booking · 375 · light · requested",
+"page": "client",
+"expand": "fill"
+},
+"Bids-offer-open-375.dc.html": {
+"x": 1820,
+"y": 20997,
+"w": 375,
+"h": 2100,
+"title": "Offer · 375 · light · open, accept or decline",
+"page": "client",
+"expand": "fill"
+},
+"Purch-inprogress-375.dc.html": {
+"x": 2275,
+"y": 20997,
+"w": 375,
+"h": 2300,
+"title": "Purchases · 375 · light · In progress",
+"page": "client",
+"expand": "fill"
+},
+"Purch-completed-375.dc.html": {
+"x": 0,
+"y": 23417,
+"w": 375,
+"h": 2300,
+"title": "Purchases · 375 · light · Completed",
+"page": "client",
+"expand": "fill"
+},
+"Purch-detail-shipped-375.dc.html": {
+"x": 455,
+"y": 23417,
+"w": 375,
+"h": 1900,
+"title": "Purchase · 375 · light · on its way",
+"page": "client",
+"expand": "fill"
+},
+"Purch-problem-375.dc.html": {
+"x": 910,
+"y": 23417,
+"w": 375,
+"h": 1250,
+"title": "Report a problem · 375 · light · could not send",
+"page": "client",
+"expand": "fill"
+},
+"Purch-sof-upload-375.dc.html": {
+"x": 1365,
+"y": 23417,
+"w": 375,
+"h": 2900,
+"title": "Source of funds · 375 · light · uploading documents",
+"page": "client",
+"expand": "fill"
+},
+"Purch-sof-rejected-375.dc.html": {
+"x": 1820,
+"y": 23417,
+"w": 375,
+"h": 1000,
+"title": "Source of funds · 375 · light · additional review needed",
+"page": "client",
+"expand": "fill"
 }
 },
 "order": [
@@ -2030,7 +2336,41 @@
 "Payout-loaderror-1440.dc.html",
 "Cons-drafts-375.dc.html",
 "Cons-loaderror-375.dc.html",
-"Payout-nothing-375.dc.html"
+"Payout-nothing-375.dc.html",
+"Bids-won-1440.dc.html",
+"Bids-notwon-1440.dc.html",
+"Bids-notwon-dark.dc.html",
+"Bids-absentee-1440.dc.html",
+"Bids-offers-1440.dc.html",
+"Bids-active-dark.dc.html",
+"Bids-telephone-1440.dc.html",
+"Bids-offer-open-1440.dc.html",
+"Bids-offer-ended-1440.dc.html",
+"Bids-offer-accepted-dark.dc.html",
+"Purch-inprogress-1440.dc.html",
+"Purch-completed-1440.dc.html",
+"Purch-completed-dark.dc.html",
+"Purch-detail-collected-1440.dc.html",
+"Purch-detail-collected-dark.dc.html",
+"Purch-detail-shipped-1440.dc.html",
+"Purch-detail-collect-1440.dc.html",
+"Purch-problem-1440.dc.html",
+"Purch-problem-errors-1440.dc.html",
+"Purch-sof-upload-1440.dc.html",
+"Purch-sof-submitted-1440.dc.html",
+"Purch-sof-none-dark.dc.html",
+"Purch-sof-approved-1440.dc.html",
+"Bids-won-375.dc.html",
+"Bids-notwon-375.dc.html",
+"Bids-absentee-375.dc.html",
+"Bids-telephone-375.dc.html",
+"Bids-offer-open-375.dc.html",
+"Purch-inprogress-375.dc.html",
+"Purch-completed-375.dc.html",
+"Purch-detail-shipped-375.dc.html",
+"Purch-problem-375.dc.html",
+"Purch-sof-upload-375.dc.html",
+"Purch-sof-rejected-375.dc.html"
 ],
 "notes": {},
 "designSystems": [
