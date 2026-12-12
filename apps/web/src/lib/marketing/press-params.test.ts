@@ -101,8 +101,8 @@ describe("press-params", () => {
   it("formats shared press count labels", () => {
     expect(formatPressArticleCount(1)).toBe("1 article");
     expect(formatPressArticleCount(12)).toBe("12 articles");
-    expect(formatPressApplyButtonLabel(1)).toBe("Show 1 article");
-    expect(formatPressApplyButtonLabel(12)).toBe("Show 12 articles");
+    expect(formatPressApplyButtonLabel(1)).toBe("Show results (1)");
+    expect(formatPressApplyButtonLabel(12)).toBe("Show results (12)");
     expect(getPressMentionTypeLabel("feature")).toBe("Feature");
   });
 });
