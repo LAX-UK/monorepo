@@ -24,6 +24,17 @@ describe("Art analytics consent", () => {
   it("configures only the given GA4 stream", () => {
     expect(buildGtagInitSnippet("G-YGZCF5FD67")).toContain(`gtag('config',"G-YGZCF5FD67")`);
   });
+
+  it("sets Consent Mode defaults to denied before any tag call", () => {
+    const snippet = buildGtagInitSnippet("G-YGZCF5FD67");
+    const order = ["consent','default'", "gtag('js'", "consent','update'", "gtag('config'"].map(
+      (needle) => snippet.indexOf(needle),
+    );
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(snippet).toContain('"analytics_storage":"denied"');
+    expect(snippet).toContain('"ad_storage":"denied"');
+  });
 });
 
 describe("readArtConsent", () => {
