@@ -133,27 +133,24 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
   }
 
   const fieldError = notice?.kind === "error" ? notice.message : null;
-  const message = (
+  // One persistent live region for every step, so the result is announced exactly once. An error
+  // on the number or code steps shows (and is announced) under its field instead.
+  const shown = notice && (notice.kind === "success" || step.kind === "idle") ? notice : null;
+  const live = (
     <NoticeLive>
-      {notice ? (
+      {shown ? (
         <StatusNotice
           inLiveRegion
-          tone={notice.kind === "error" ? "danger" : "success"}
-          title={notice.message}
+          tone={shown.kind === "error" ? "danger" : "success"}
+          title={shown.message}
         />
       ) : null}
     </NoticeLive>
   );
 
-  /** The success line under a form; an error shows under its field instead. */
-  const success =
-    notice?.kind === "success" ? (
-      <StatusNotice inLiveRegion tone="success" title={notice.message} />
-    ) : null;
-
   if (step.kind === "enter") {
     return (
-      <>
+      <div className="flex flex-col gap-4">
         <form
           className={`flex flex-col gap-4 ${CARD} p-4 sm:p-6`}
           noValidate
@@ -182,7 +179,6 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
               }}
             />
           </Field>
-          {success}
           <div className="flex flex-wrap gap-3">
             <Button type="submit" variant="primary" loading={pending}>
               {pending ? "Sending…" : "Send code"}
@@ -192,15 +188,16 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
             </Button>
           </div>
         </form>
+        {live}
         <StepUpDialog stepUp={stepUp} />
-      </>
+      </div>
     );
   }
 
   if (step.kind === "code") {
     const { target } = step;
     return (
-      <>
+      <div className="flex flex-col gap-4">
         <form
           className={`flex flex-col gap-4 ${CARD} p-4 sm:p-6`}
           noValidate
@@ -232,7 +229,6 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
               }}
             />
           </Field>
-          {success}
           <div className="flex flex-wrap gap-3">
             <Button
               type="submit"
@@ -263,8 +259,9 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
             </Button>
           </div>
         </form>
+        {live}
         <StepUpDialog stepUp={stepUp} />
-      </>
+      </div>
     );
   }
 
@@ -297,7 +294,7 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
           </Button>
         ) : null}
       </div>
-      {message}
+      {live}
       <StepUpDialog
         stepUp={stepUp}
         action={

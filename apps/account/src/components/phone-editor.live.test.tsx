@@ -40,6 +40,37 @@ describe("PhoneEditor live feedback", () => {
     expect(live?.querySelector('[data-tone="success"]')).not.toBeNull();
   });
 
+  it("announces the code-sent notice through the same live region the idle view used", async () => {
+    sendPhoneCodeAction.mockResolvedValue({ status: "ok", message: "Code sent." });
+    render(<PhoneEditor phone={null} phoneVerified={false} returnTo="/account/profile" />);
+    const [live] = liveRegions();
+    fireEvent.click(screen.getByRole("button", { name: /phone/i }));
+    fireEvent.change(await screen.findByLabelText("Phone number"), {
+      target: { value: "+44 7700 900123" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send code" }));
+    });
+    await screen.findByLabelText("Verification code");
+    expect(live?.isConnected).toBe(true);
+    expect(liveRegions()).toHaveLength(1);
+    expect(live?.textContent).toBe("Code sent.");
+    // The notice carries no role of its own, so it is announced once, by the region.
+    expect(live?.querySelector("[role]")).toBeNull();
+    expect(screen.queryAllByText("Code sent.")).toHaveLength(1);
+  });
+
+  it("shows a number error under its field, not in the live region", async () => {
+    render(<PhoneEditor phone={null} phoneVerified={false} returnTo="/account/profile" />);
+    fireEvent.click(screen.getByRole("button", { name: /phone/i }));
+    fireEvent.change(await screen.findByLabelText("Phone number"), { target: { value: "abc" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send code" }));
+    });
+    expect(screen.getAllByText(/country code/).length).toBeGreaterThan(0);
+    expect(liveRegions()[0]?.textContent).toBe("");
+  });
+
   it("shows a removal failure in the dialog as a field error", async () => {
     removePhoneAction.mockResolvedValue({ status: "error", message: "Try again." });
     render(<PhoneEditor phone="+447700900123" phoneVerified returnTo="/account/profile" />);
