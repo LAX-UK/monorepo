@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Artwork enquiry sheet · 375 · light · signed in, prefilled · lax art</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/lax/components/bundle.css">
+<script src="ds/lax/components/bundle.js"></script>
+</head>
+<body>
+<!-- Source: apps/art/src/components/enquiry/art-enquiry-sheet.client.tsx, apps/art/src/components/enquiry/art-enquiry-form.client.tsx, apps/art/src/lib/enquiry/enquiry-form.validator.ts, apps/art/src/lib/layout/art-enquiry-reply.server.ts (origin/main cd6c1de0dd7967ffad61ec052f419a9744d510c4) -->
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Outfit;src:url(ds/lax/fonts/outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(ds/lax/fonts/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="light" data-lax-density="client" style="min-height: 1000px; background: var(--lax-page); color: var(--lax-fg); font-family: var(--font-lax); display: flex; flex-direction: column">
+<header style="background: var(--lax-surface); border-bottom: 1px solid var(--lax-line)"><div style="height: calc(var(--spacing) * 14); display: flex; align-items: center; padding: 0 calc(var(--spacing) * 4)"><a href="#" aria-label="lax art home" style="display: flex; align-items: center; min-height: 44px; min-width: 76px"><img src="/_blob/3de79451a8acdd626b288654f2320481" alt="lax art" style="height: 28px; width: auto"></a><div style="margin-left: auto"><span style="color: var(--lax-fg)"><x-import component-from-global-scope="LAX.Button" variant="ghost" size="icon-md" aria-label="Open menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="flex: none"><path d="M4 6h16M4 12h16M4 18h16"/></svg></x-import></span></div></div></header><main id="main-content" style="flex: 1; display: flex; flex-direction: column; position: relative"></main><x-import component-from-global-scope="LAX.Dialog" open="{{ yes }}" title="Send an enquiry" placement="side"><div style="display: flex; flex-direction: column; gap: calc(var(--spacing) * 6)"><p class="text-lax-16" style="margin: 0; color: var(--lax-fg); line-height: 1.5">Ask about price, condition, framing or delivery. The gallery team replies within one working day, and every enquiry is handled with discretion.</p><div style="display: flex; align-items: center; gap: calc(var(--spacing) * 4); border-top: 1px solid var(--lax-line); border-bottom: 1px solid var(--lax-line); padding: calc(var(--spacing) * 4) 0"><div role="img" aria-label="Harbour at dusk" style="width: calc(var(--spacing) * 16); height: calc(var(--spacing) * 16); flex: none; background: repeating-linear-gradient(135deg, var(--lax-line) 0 1px, transparent 1px calc(var(--spacing) * 2)), var(--lax-sunken); border: 1px solid var(--lax-line-subtle); box-sizing: border-box"></div><div style="min-width: 0"><p class="font-lax-display text-lax-16" style="margin: 0; font-weight: 500; line-height: 1.4">Harbour at dusk</p><p class="text-lax-14" style="margin: 0; color: var(--lax-muted)">Flora Powers</p></div></div><div style="display: flex; flex-direction: column; gap: calc(var(--spacing) * 6)"><x-import component-from-global-scope="LAX.Field" label="Name"><x-import component-from-global-scope="LAX.TextInput" default-value="Alex Morgan" autocomplete="name"></x-import></x-import><x-import component-from-global-scope="LAX.Field" label="Email"><x-import component-from-global-scope="LAX.TextInput" default-value="alex@example.com" autocomplete="email"></x-import></x-import><x-import component-from-global-scope="LAX.Field" label="Phone number" optional="{{ yes }}"><x-import component-from-global-scope="LAX.TextInput" default-value="+442079460958" autocomplete="tel"></x-import></x-import><x-import component-from-global-scope="LAX.Field" label="Message" optional="{{ yes }}"><x-import component-from-global-scope="LAX.TextInput"></x-import></x-import><div style="width: 100%"><x-import component-from-global-scope="LAX.Button" variant="primary" size="lg" style="width: 100%">Send enquiry</x-import></div><p class="text-lax-13" style="margin: 0; color: var(--lax-muted); line-height: 1.5">We will never pass your personal information to anyone outside LAX for their own marketing purposes without your consent. See our <a href="#" style="color: var(--lax-fg); font-weight: 500; text-decoration: underline; text-underline-offset: 2px">privacy policy</a>.</p></div></div></x-import></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 375, "height": 1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement, L = window.LAX;
+    return { yes: true, noop: () => {},  };
+  }
+}
+</script>
+</body>
+</html>

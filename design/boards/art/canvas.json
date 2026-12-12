@@ -1,1395 +1,1800 @@
 {
- "v": 3,
- "createdOnFiles": {
-  "v": 1,
-  "at": "2026-12-12T01:30:00Z"
- },
- "title": "lax art — screens",
- "launch": {
-  "view": "canvas"
- },
- "pages": [
-  {
-   "id": "home",
-   "name": "Home"
-  },
-  {
-   "id": "discover",
-   "name": "Discover"
-  },
-  {
-   "id": "exhibitions",
-   "name": "Exhibitions and visit"
-  },
-  {
-   "id": "hubs",
-   "name": "Hubs"
-  },
-  {
-   "id": "account",
-   "name": "Account"
-  },
-  {
-   "id": "signin",
-   "name": "Sign in"
-  },
-  {
-   "id": "system",
-   "name": "System"
-  }
- ],
- "boards": {
-  "Main.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1440,
-   "h": 6450,
-   "title": "Home · 1440 · light",
-   "page": "home",
-   "expand": "fill"
-  },
-  "Home-dark.dc.html": {
-   "x": 1520,
-   "y": 0,
-   "w": 1440,
-   "h": 6450,
-   "title": "Home · 1440 · dark",
-   "page": "home",
-   "expand": "fill"
-  },
-  "Home-picks-error.dc.html": {
-   "x": 3040,
-   "y": 0,
-   "w": 1440,
-   "h": 1700,
-   "title": "Home · 1440 · light · featured works unavailable",
-   "page": "home",
-   "expand": "fill"
-  },
-  "Home-loading.dc.html": {
-   "x": 0,
-   "y": 6570,
-   "w": 1440,
-   "h": 1650,
-   "title": "Home · 1440 · light · loading",
-   "page": "home",
-   "expand": "fill"
-  },
-  "Home-phone.dc.html": {
-   "x": 0,
-   "y": 8340,
-   "w": 375,
-   "h": 8200,
-   "title": "Home · 375 · light",
-   "page": "home",
-   "expand": "fill"
-  },
-  "Home-loading-phone.dc.html": {
-   "x": 455,
-   "y": 8340,
-   "w": 375,
-   "h": 1550,
-   "title": "Home · 375 · light · loading",
-   "page": "home",
-   "expand": "fill"
-  },
-  "Artists-index.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1440,
-   "h": 2050,
-   "title": "Artists · 1440 · light",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artists-no-match.dc.html": {
-   "x": 1520,
-   "y": 0,
-   "w": 1440,
-   "h": 1400,
-   "title": "Artists · 1440 · light · no match",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artists-empty.dc.html": {
-   "x": 3040,
-   "y": 0,
-   "w": 1440,
-   "h": 1350,
-   "title": "Artists · 1440 · light · empty",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artists-unavailable.dc.html": {
-   "x": 0,
-   "y": 2170,
-   "w": 1440,
-   "h": 1350,
-   "title": "Artists · 1440 · light · unavailable",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artist-page.dc.html": {
-   "x": 1520,
-   "y": 2170,
-   "w": 1440,
-   "h": 4850,
-   "title": "Artist · 1440 · light",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artist-works-states.dc.html": {
-   "x": 3040,
-   "y": 2170,
-   "w": 1440,
-   "h": 1350,
-   "title": "Artist · 1440 · light · works error and empty",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artworks-index.dc.html": {
-   "x": 0,
-   "y": 7140,
-   "w": 1440,
-   "h": 2300,
-   "title": "Artworks · 1440 · light",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artworks-no-match.dc.html": {
-   "x": 1520,
-   "y": 7140,
-   "w": 1440,
-   "h": 1450,
-   "title": "Artworks · 1440 · light · no match",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artworks-empty.dc.html": {
-   "x": 3040,
-   "y": 7140,
-   "w": 1440,
-   "h": 1080,
-   "title": "Artworks · 1440 · light · empty",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artworks-unavailable.dc.html": {
-   "x": 0,
-   "y": 9560,
-   "w": 1440,
-   "h": 1400,
-   "title": "Artworks · 1440 · light · unavailable",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Paintings.dc.html": {
-   "x": 1520,
-   "y": 9560,
-   "w": 1440,
-   "h": 2000,
-   "title": "Paintings · 1440 · light",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Sculptures.dc.html": {
-   "x": 3040,
-   "y": 9560,
-   "w": 1440,
-   "h": 2000,
-   "title": "Sculptures · 1440 · light",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artwork-detail.dc.html": {
-   "x": 0,
-   "y": 11680,
-   "w": 1440,
-   "h": 2950,
-   "title": "Artwork · 1440 · light",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artwork-detail-dark.dc.html": {
-   "x": 1520,
-   "y": 11680,
-   "w": 1440,
-   "h": 2950,
-   "title": "Artwork · 1440 · dark",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artwork-detail-sold.dc.html": {
-   "x": 3040,
-   "y": 11680,
-   "w": 1440,
-   "h": 2950,
-   "title": "Artwork · 1440 · light · sold",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artwork-enquiry-sheet.dc.html": {
-   "x": 0,
-   "y": 14750,
-   "w": 1440,
-   "h": 2950,
-   "title": "Artwork · 1440 · light · enquiry sheet",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Search-idle.dc.html": {
-   "x": 1520,
-   "y": 14750,
-   "w": 1440,
-   "h": 1350,
-   "title": "Search · 1440 · light · no query",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Search-results.dc.html": {
-   "x": 3040,
-   "y": 14750,
-   "w": 1440,
-   "h": 1550,
-   "title": "Search · 1440 · light · results",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Search-no-results.dc.html": {
-   "x": 0,
-   "y": 17820,
-   "w": 1440,
-   "h": 1250,
-   "title": "Search · 1440 · light · no results",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Search-unavailable.dc.html": {
-   "x": 1520,
-   "y": 17820,
-   "w": 1440,
-   "h": 1250,
-   "title": "Search · 1440 · light · unavailable",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artists-index-phone.dc.html": {
-   "x": 0,
-   "y": 19190,
-   "w": 375,
-   "h": 2250,
-   "title": "Artists · 375 · light",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artist-page-phone.dc.html": {
-   "x": 455,
-   "y": 19190,
-   "w": 375,
-   "h": 5650,
-   "title": "Artist · 375 · light",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artworks-index-phone.dc.html": {
-   "x": 910,
-   "y": 19190,
-   "w": 375,
-   "h": 2250,
-   "title": "Artworks · 375 · light",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Paintings-phone.dc.html": {
-   "x": 1365,
-   "y": 19190,
-   "w": 375,
-   "h": 2250,
-   "title": "Paintings · 375 · light",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Sculptures-phone.dc.html": {
-   "x": 1820,
-   "y": 19190,
-   "w": 375,
-   "h": 2250,
-   "title": "Sculptures · 375 · light",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Artwork-detail-phone.dc.html": {
-   "x": 2275,
-   "y": 19190,
-   "w": 375,
-   "h": 3550,
-   "title": "Artwork · 375 · light",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Search-results-phone.dc.html": {
-   "x": 2730,
-   "y": 19190,
-   "w": 375,
-   "h": 1950,
-   "title": "Search · 375 · light · results",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Search-idle-phone.dc.html": {
-   "x": 3185,
-   "y": 19190,
-   "w": 375,
-   "h": 1650,
-   "title": "Search · 375 · light · no query",
-   "page": "discover",
-   "expand": "fill"
-  },
-  "Exhibitions-index.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1440,
-   "h": 2200,
-   "title": "Exhibitions · 1440 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Exhibitions-no-hero-empty.dc.html": {
-   "x": 1520,
-   "y": 0,
-   "w": 1440,
-   "h": 1150,
-   "title": "Exhibitions · 1440 · light · nothing to show",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Exhibitions-disabled.dc.html": {
-   "x": 3040,
-   "y": 0,
-   "w": 1440,
-   "h": 1350,
-   "title": "Exhibitions · 1440 · light · coming soon",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Exhibitions-error.dc.html": {
-   "x": 0,
-   "y": 2320,
-   "w": 1440,
-   "h": 1350,
-   "title": "Exhibitions · 1440 · light · content unavailable",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Exhibition-detail.dc.html": {
-   "x": 1520,
-   "y": 2320,
-   "w": 1440,
-   "h": 3650,
-   "title": "Exhibition · 1440 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Exhibition-detail-dark.dc.html": {
-   "x": 3040,
-   "y": 2320,
-   "w": 1440,
-   "h": 3650,
-   "title": "Exhibition · 1440 · dark",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Exhibition-detail-closed.dc.html": {
-   "x": 0,
-   "y": 6090,
-   "w": 1440,
-   "h": 3600,
-   "title": "Exhibition · 1440 · light · closed",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Stories-index.dc.html": {
-   "x": 1520,
-   "y": 6090,
-   "w": 1440,
-   "h": 2350,
-   "title": "Stories · 1440 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Stories-empty.dc.html": {
-   "x": 3040,
-   "y": 6090,
-   "w": 1440,
-   "h": 1250,
-   "title": "Stories · 1440 · light · nothing published",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Stories-disabled.dc.html": {
-   "x": 0,
-   "y": 9810,
-   "w": 1440,
-   "h": 1400,
-   "title": "Stories · 1440 · light · coming soon",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Story-detail.dc.html": {
-   "x": 1520,
-   "y": 9810,
-   "w": 1440,
-   "h": 1850,
-   "title": "Story · 1440 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Visit-index.dc.html": {
-   "x": 3040,
-   "y": 9810,
-   "w": 1440,
-   "h": 2050,
-   "title": "Visit · 1440 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Visit-index-two-venues.dc.html": {
-   "x": 0,
-   "y": 11980,
-   "w": 1440,
-   "h": 2350,
-   "title": "Visit · 1440 · light · two galleries",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Visit-loading.dc.html": {
-   "x": 1520,
-   "y": 11980,
-   "w": 1440,
-   "h": 1500,
-   "title": "Visit · 1440 · light · loading",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Visit-empty.dc.html": {
-   "x": 3040,
-   "y": 11980,
-   "w": 1440,
-   "h": 1500,
-   "title": "Visit · 1440 · light · no venues",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Venue-detail.dc.html": {
-   "x": 0,
-   "y": 14450,
-   "w": 1440,
-   "h": 2700,
-   "title": "Venue · 1440 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Contact.dc.html": {
-   "x": 1520,
-   "y": 14450,
-   "w": 1440,
-   "h": 1300,
-   "title": "Contact · 1440 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Exhibitions-index-phone.dc.html": {
-   "x": 0,
-   "y": 17270,
-   "w": 375,
-   "h": 2900,
-   "title": "Exhibitions · 375 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Exhibition-detail-phone.dc.html": {
-   "x": 455,
-   "y": 17270,
-   "w": 375,
-   "h": 4250,
-   "title": "Exhibition · 375 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Stories-index-phone.dc.html": {
-   "x": 910,
-   "y": 17270,
-   "w": 375,
-   "h": 3150,
-   "title": "Stories · 375 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Story-detail-phone.dc.html": {
-   "x": 1365,
-   "y": 17270,
-   "w": 375,
-   "h": 2100,
-   "title": "Story · 375 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Visit-index-phone.dc.html": {
-   "x": 1820,
-   "y": 17270,
-   "w": 375,
-   "h": 2450,
-   "title": "Visit · 375 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Venue-detail-phone.dc.html": {
-   "x": 2275,
-   "y": 17270,
-   "w": 375,
-   "h": 3350,
-   "title": "Venue · 375 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Contact-phone.dc.html": {
-   "x": 2730,
-   "y": 17270,
-   "w": 375,
-   "h": 1800,
-   "title": "Contact · 375 · light",
-   "page": "exhibitions",
-   "expand": "fill"
-  },
-  "Art-hub.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1440,
-   "h": 6500,
-   "title": "Art Hub · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Art-hub-dark.dc.html": {
-   "x": 1520,
-   "y": 0,
-   "w": 1440,
-   "h": 6500,
-   "title": "Art Hub · 1440 · dark",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Art-hub-disabled.dc.html": {
-   "x": 3040,
-   "y": 0,
-   "w": 1440,
-   "h": 1250,
-   "title": "Art Hub · 1440 · light · coming soon",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Art-hub-loading.dc.html": {
-   "x": 0,
-   "y": 6620,
-   "w": 1440,
-   "h": 1700,
-   "title": "Art Hub · 1440 · light · loading",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Collector-hub.dc.html": {
-   "x": 1520,
-   "y": 6620,
-   "w": 1440,
-   "h": 2550,
-   "title": "Collecting · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Collector-hub-empty.dc.html": {
-   "x": 3040,
-   "y": 6620,
-   "w": 1440,
-   "h": 1750,
-   "title": "Collecting · 1440 · light · resources on the way",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Collector-guide.dc.html": {
-   "x": 0,
-   "y": 9290,
-   "w": 1440,
-   "h": 1500,
-   "title": "Collecting 101 · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "For-artists.dc.html": {
-   "x": 1520,
-   "y": 9290,
-   "w": 1440,
-   "h": 3200,
-   "title": "For artists · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "How-to-buy.dc.html": {
-   "x": 3040,
-   "y": 9290,
-   "w": 1440,
-   "h": 2300,
-   "title": "How to buy · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "How-to-sell.dc.html": {
-   "x": 0,
-   "y": 12610,
-   "w": 1440,
-   "h": 1300,
-   "title": "How to sell · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Help-index.dc.html": {
-   "x": 1520,
-   "y": 12610,
-   "w": 1440,
-   "h": 1400,
-   "title": "Help · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Help-no-results.dc.html": {
-   "x": 3040,
-   "y": 12610,
-   "w": 1440,
-   "h": 1250,
-   "title": "Help · 1440 · light · no results",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Help-empty.dc.html": {
-   "x": 0,
-   "y": 14130,
-   "w": 1440,
-   "h": 1200,
-   "title": "Help · 1440 · light · no questions yet",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Help-article.dc.html": {
-   "x": 1520,
-   "y": 14130,
-   "w": 1440,
-   "h": 1300,
-   "title": "Help answer · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Art-hub-phone.dc.html": {
-   "x": 0,
-   "y": 15550,
-   "w": 375,
-   "h": 6900,
-   "title": "Art Hub · 375 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Collector-hub-phone.dc.html": {
-   "x": 455,
-   "y": 15550,
-   "w": 375,
-   "h": 2650,
-   "title": "Collecting · 375 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Collector-guide-phone.dc.html": {
-   "x": 910,
-   "y": 15550,
-   "w": 375,
-   "h": 1700,
-   "title": "Collecting 101 · 375 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "For-artists-phone.dc.html": {
-   "x": 1365,
-   "y": 15550,
-   "w": 375,
-   "h": 4450,
-   "title": "For artists · 375 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "How-to-buy-phone.dc.html": {
-   "x": 1820,
-   "y": 15550,
-   "w": 375,
-   "h": 3050,
-   "title": "How to buy · 375 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "How-to-sell-phone.dc.html": {
-   "x": 2275,
-   "y": 15550,
-   "w": 375,
-   "h": 1850,
-   "title": "How to sell · 375 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Help-index-phone.dc.html": {
-   "x": 2730,
-   "y": 15550,
-   "w": 375,
-   "h": 1700,
-   "title": "Help · 375 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Help-article-phone.dc.html": {
-   "x": 3185,
-   "y": 15550,
-   "w": 375,
-   "h": 1900,
-   "title": "Help answer · 375 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "Account.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1440,
-   "h": 2050,
-   "title": "Account · 1440 · light",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Account-dark.dc.html": {
-   "x": 1520,
-   "y": 0,
-   "w": 1440,
-   "h": 2050,
-   "title": "Account · 1440 · dark",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Account-no-enquiries.dc.html": {
-   "x": 3040,
-   "y": 0,
-   "w": 1440,
-   "h": 1900,
-   "title": "Account · 1440 · light · no enquiries",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Account-loading.dc.html": {
-   "x": 0,
-   "y": 2170,
-   "w": 1440,
-   "h": 1150,
-   "title": "Account · 1440 · light · loading",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Enquiries.dc.html": {
-   "x": 1520,
-   "y": 2170,
-   "w": 1440,
-   "h": 1500,
-   "title": "Enquiries · 1440 · light",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Enquiries-empty.dc.html": {
-   "x": 3040,
-   "y": 2170,
-   "w": 1440,
-   "h": 1350,
-   "title": "Enquiries · 1440 · light · empty",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Enquiries-sign-in-again.dc.html": {
-   "x": 0,
-   "y": 3790,
-   "w": 1440,
-   "h": 1350,
-   "title": "Enquiries · 1440 · light · sign in again",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Enquiries-unavailable.dc.html": {
-   "x": 1520,
-   "y": 3790,
-   "w": 1440,
-   "h": 1350,
-   "title": "Enquiries · 1440 · light · unavailable",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Favourites.dc.html": {
-   "x": 3040,
-   "y": 3790,
-   "w": 1440,
-   "h": 1550,
-   "title": "Favourites · 1440 · light",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Favourites-empty.dc.html": {
-   "x": 0,
-   "y": 5460,
-   "w": 1440,
-   "h": 1250,
-   "title": "Favourites · 1440 · light · empty",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Favourites-unavailable.dc.html": {
-   "x": 1520,
-   "y": 5460,
-   "w": 1440,
-   "h": 1250,
-   "title": "Favourites · 1440 · light · unavailable",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Follows.dc.html": {
-   "x": 3040,
-   "y": 5460,
-   "w": 1440,
-   "h": 1200,
-   "title": "Follows · 1440 · light",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Follows-empty.dc.html": {
-   "x": 0,
-   "y": 6830,
-   "w": 1440,
-   "h": 1250,
-   "title": "Follows · 1440 · light · empty",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Favourites-loading.dc.html": {
-   "x": 1520,
-   "y": 6830,
-   "w": 1440,
-   "h": 1300,
-   "title": "Favourites · 1440 · light · loading",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Account-disabled.dc.html": {
-   "x": 3040,
-   "y": 6830,
-   "w": 1440,
-   "h": 1250,
-   "title": "Account disabled · 1440 · light",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Account-unavailable.dc.html": {
-   "x": 0,
-   "y": 8250,
-   "w": 1440,
-   "h": 1250,
-   "title": "Account unavailable · 1440 · light",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Account-phone.dc.html": {
-   "x": 0,
-   "y": 9620,
-   "w": 375,
-   "h": 2750,
-   "title": "Account · 375 · light",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Account-loading-phone.dc.html": {
-   "x": 455,
-   "y": 9620,
-   "w": 375,
-   "h": 1400,
-   "title": "Account · 375 · light · loading",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Enquiries-phone.dc.html": {
-   "x": 910,
-   "y": 9620,
-   "w": 375,
-   "h": 1800,
-   "title": "Enquiries · 375 · light",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Favourites-phone.dc.html": {
-   "x": 1365,
-   "y": 9620,
-   "w": 375,
-   "h": 1850,
-   "title": "Favourites · 375 · light",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Follows-phone.dc.html": {
-   "x": 1820,
-   "y": 9620,
-   "w": 375,
-   "h": 1450,
-   "title": "Follows · 375 · light",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Account-disabled-phone.dc.html": {
-   "x": 2275,
-   "y": 9620,
-   "w": 375,
-   "h": 1500,
-   "title": "Account disabled · 375 · light",
-   "page": "account",
-   "expand": "fill"
-  },
-  "Session-expired.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1440,
-   "h": 1250,
-   "title": "Session expired · 1440 · light",
-   "page": "signin",
-   "expand": "fill"
-  },
-  "Sign-in-error.dc.html": {
-   "x": 1520,
-   "y": 0,
-   "w": 1440,
-   "h": 1250,
-   "title": "Sign-in problem · 1440 · light",
-   "page": "signin",
-   "expand": "fill"
-  },
-  "Signed-out.dc.html": {
-   "x": 3040,
-   "y": 0,
-   "w": 1440,
-   "h": 1250,
-   "title": "Signed out · 1440 · light",
-   "page": "signin",
-   "expand": "fill"
-  },
-  "Sign-in-error-dark.dc.html": {
-   "x": 0,
-   "y": 1370,
-   "w": 1440,
-   "h": 1250,
-   "title": "Sign-in problem · 1440 · dark",
-   "page": "signin",
-   "expand": "fill"
-  },
-  "Sign-in-error-unknown.dc.html": {
-   "x": 1520,
-   "y": 1370,
-   "w": 1440,
-   "h": 1250,
-   "title": "Sign-in problem · 1440 · light · unknown reason",
-   "page": "signin",
-   "expand": "fill"
-  },
-  "Session-expired-phone.dc.html": {
-   "x": 0,
-   "y": 2740,
-   "w": 375,
-   "h": 1500,
-   "title": "Session expired · 375 · light",
-   "page": "signin",
-   "expand": "fill"
-  },
-  "Sign-in-error-phone.dc.html": {
-   "x": 455,
-   "y": 2740,
-   "w": 375,
-   "h": 1650,
-   "title": "Sign-in problem · 375 · light",
-   "page": "signin",
-   "expand": "fill"
-  },
-  "Signed-out-phone.dc.html": {
-   "x": 910,
-   "y": 2740,
-   "w": 375,
-   "h": 1500,
-   "title": "Signed out · 375 · light",
-   "page": "signin",
-   "expand": "fill"
-  },
-  "Not-found.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1440,
-   "h": 1250,
-   "title": "Page not found · 1440 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Not-found-dark.dc.html": {
-   "x": 1520,
-   "y": 0,
-   "w": 1440,
-   "h": 1250,
-   "title": "Page not found · 1440 · dark",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Error.dc.html": {
-   "x": 3040,
-   "y": 0,
-   "w": 1440,
-   "h": 1250,
-   "title": "Something went wrong · 1440 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Global-error.dc.html": {
-   "x": 0,
-   "y": 1370,
-   "w": 1440,
-   "h": 950,
-   "title": "Crash page · 1440 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Legal-index.dc.html": {
-   "x": 1520,
-   "y": 1370,
-   "w": 1440,
-   "h": 2200,
-   "title": "Legal and policies · 1440 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Legal-policy.dc.html": {
-   "x": 3040,
-   "y": 1370,
-   "w": 1440,
-   "h": 1400,
-   "title": "Cookie notice · 1440 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Alerts-stop-confirm.dc.html": {
-   "x": 0,
-   "y": 3690,
-   "w": 1440,
-   "h": 1250,
-   "title": "Stop emails · 1440 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Alerts-stop-done.dc.html": {
-   "x": 1520,
-   "y": 3690,
-   "w": 1440,
-   "h": 1250,
-   "title": "Emails stopped · 1440 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Alerts-stop-invalid.dc.html": {
-   "x": 3040,
-   "y": 3690,
-   "w": 1440,
-   "h": 1250,
-   "title": "Invalid link · 1440 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Alerts-stop-failed.dc.html": {
-   "x": 0,
-   "y": 5060,
-   "w": 1440,
-   "h": 1250,
-   "title": "Alerts unreachable · 1440 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Not-found-phone.dc.html": {
-   "x": 0,
-   "y": 6430,
-   "w": 375,
-   "h": 1700,
-   "title": "Page not found · 375 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Error-phone.dc.html": {
-   "x": 455,
-   "y": 6430,
-   "w": 375,
-   "h": 1550,
-   "title": "Something went wrong · 375 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Global-error-phone.dc.html": {
-   "x": 910,
-   "y": 6430,
-   "w": 375,
-   "h": 950,
-   "title": "Crash page · 375 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Legal-index-phone.dc.html": {
-   "x": 1365,
-   "y": 6430,
-   "w": 375,
-   "h": 2850,
-   "title": "Legal and policies · 375 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "Alerts-stop-confirm-phone.dc.html": {
-   "x": 1820,
-   "y": 6430,
-   "w": 375,
-   "h": 1600,
-   "title": "Stop emails · 375 · light",
-   "page": "system",
-   "expand": "fill"
-  },
-  "For-artists-apply-sign-in.dc.html": {
-   "x": 0,
-   "y": 22570,
-   "w": 1440,
-   "h": 1700,
-   "title": "For artists: apply · sign_in · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "For-artists-apply-account-disabled.dc.html": {
-   "x": 1520,
-   "y": 22570,
-   "w": 1440,
-   "h": 1700,
-   "title": "For artists: apply · account disabled · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "For-artists-apply-unavailable.dc.html": {
-   "x": 3040,
-   "y": 22570,
-   "w": 1440,
-   "h": 1700,
-   "title": "For artists: apply · unavailable · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "For-artists-apply-form.dc.html": {
-   "x": 0,
-   "y": 24390,
-   "w": 1440,
-   "h": 2000,
-   "title": "For artists: apply · form, step 1 of 4 · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "For-artists-apply-sent.dc.html": {
-   "x": 1520,
-   "y": 24390,
-   "w": 1440,
-   "h": 1250,
-   "title": "For artists: apply · sent · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "For-artists-apply-status.dc.html": {
-   "x": 3040,
-   "y": 24390,
-   "w": 1440,
-   "h": 1250,
-   "title": "For artists: apply · status, in review · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "For-artists-apply-accepted.dc.html": {
-   "x": 0,
-   "y": 26510,
-   "w": 1440,
-   "h": 1200,
-   "title": "For artists: apply · accepted · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "For-artists-apply-declined.dc.html": {
-   "x": 1520,
-   "y": 26510,
-   "w": 1440,
-   "h": 1250,
-   "title": "For artists: apply · declined · 1440 · light",
-   "page": "hubs",
-   "expand": "fill"
-  },
-  "For-artists-apply-form-phone.dc.html": {
-   "x": 0,
-   "y": 27880,
-   "w": 375,
-   "h": 2400,
-   "title": "For artists: apply · form, step 1 of 4 · 375 · light",
-   "page": "hubs",
-   "expand": "fill"
-  }
- },
- "order": [
-  "Main.dc.html",
-  "Home-dark.dc.html",
-  "Home-picks-error.dc.html",
-  "Home-loading.dc.html",
-  "Home-phone.dc.html",
-  "Home-loading-phone.dc.html",
-  "Artists-index.dc.html",
-  "Artists-no-match.dc.html",
-  "Artists-empty.dc.html",
-  "Artists-unavailable.dc.html",
-  "Artist-page.dc.html",
-  "Artist-works-states.dc.html",
-  "Artworks-index.dc.html",
-  "Artworks-no-match.dc.html",
-  "Artworks-empty.dc.html",
-  "Artworks-unavailable.dc.html",
-  "Paintings.dc.html",
-  "Sculptures.dc.html",
-  "Artwork-detail.dc.html",
-  "Artwork-detail-dark.dc.html",
-  "Artwork-detail-sold.dc.html",
-  "Artwork-enquiry-sheet.dc.html",
-  "Search-idle.dc.html",
-  "Search-results.dc.html",
-  "Search-no-results.dc.html",
-  "Search-unavailable.dc.html",
-  "Artists-index-phone.dc.html",
-  "Artist-page-phone.dc.html",
-  "Artworks-index-phone.dc.html",
-  "Paintings-phone.dc.html",
-  "Sculptures-phone.dc.html",
-  "Artwork-detail-phone.dc.html",
-  "Search-results-phone.dc.html",
-  "Search-idle-phone.dc.html",
-  "Exhibitions-index.dc.html",
-  "Exhibitions-no-hero-empty.dc.html",
-  "Exhibitions-disabled.dc.html",
-  "Exhibitions-error.dc.html",
-  "Exhibition-detail.dc.html",
-  "Exhibition-detail-dark.dc.html",
-  "Exhibition-detail-closed.dc.html",
-  "Stories-index.dc.html",
-  "Stories-empty.dc.html",
-  "Stories-disabled.dc.html",
-  "Story-detail.dc.html",
-  "Visit-index.dc.html",
-  "Visit-index-two-venues.dc.html",
-  "Visit-loading.dc.html",
-  "Visit-empty.dc.html",
-  "Venue-detail.dc.html",
-  "Contact.dc.html",
-  "Exhibitions-index-phone.dc.html",
-  "Exhibition-detail-phone.dc.html",
-  "Stories-index-phone.dc.html",
-  "Story-detail-phone.dc.html",
-  "Visit-index-phone.dc.html",
-  "Venue-detail-phone.dc.html",
-  "Contact-phone.dc.html",
-  "Art-hub.dc.html",
-  "Art-hub-dark.dc.html",
-  "Art-hub-disabled.dc.html",
-  "Art-hub-loading.dc.html",
-  "Collector-hub.dc.html",
-  "Collector-hub-empty.dc.html",
-  "Collector-guide.dc.html",
-  "For-artists.dc.html",
-  "How-to-buy.dc.html",
-  "How-to-sell.dc.html",
-  "Help-index.dc.html",
-  "Help-no-results.dc.html",
-  "Help-empty.dc.html",
-  "Help-article.dc.html",
-  "Art-hub-phone.dc.html",
-  "Collector-hub-phone.dc.html",
-  "Collector-guide-phone.dc.html",
-  "For-artists-phone.dc.html",
-  "How-to-buy-phone.dc.html",
-  "How-to-sell-phone.dc.html",
-  "Help-index-phone.dc.html",
-  "Help-article-phone.dc.html",
-  "Account.dc.html",
-  "Account-dark.dc.html",
-  "Account-no-enquiries.dc.html",
-  "Account-loading.dc.html",
-  "Enquiries.dc.html",
-  "Enquiries-empty.dc.html",
-  "Enquiries-sign-in-again.dc.html",
-  "Enquiries-unavailable.dc.html",
-  "Favourites.dc.html",
-  "Favourites-empty.dc.html",
-  "Favourites-unavailable.dc.html",
-  "Follows.dc.html",
-  "Follows-empty.dc.html",
-  "Favourites-loading.dc.html",
-  "Account-disabled.dc.html",
-  "Account-unavailable.dc.html",
-  "Account-phone.dc.html",
-  "Account-loading-phone.dc.html",
-  "Enquiries-phone.dc.html",
-  "Favourites-phone.dc.html",
-  "Follows-phone.dc.html",
-  "Account-disabled-phone.dc.html",
-  "Session-expired.dc.html",
-  "Sign-in-error.dc.html",
-  "Signed-out.dc.html",
-  "Sign-in-error-dark.dc.html",
-  "Sign-in-error-unknown.dc.html",
-  "Session-expired-phone.dc.html",
-  "Sign-in-error-phone.dc.html",
-  "Signed-out-phone.dc.html",
-  "Not-found.dc.html",
-  "Not-found-dark.dc.html",
-  "Error.dc.html",
-  "Global-error.dc.html",
-  "Legal-index.dc.html",
-  "Legal-policy.dc.html",
-  "Alerts-stop-confirm.dc.html",
-  "Alerts-stop-done.dc.html",
-  "Alerts-stop-invalid.dc.html",
-  "Alerts-stop-failed.dc.html",
-  "Not-found-phone.dc.html",
-  "Error-phone.dc.html",
-  "Global-error-phone.dc.html",
-  "Legal-index-phone.dc.html",
-  "Alerts-stop-confirm-phone.dc.html",
-  "For-artists-apply-sign-in.dc.html",
-  "For-artists-apply-account-disabled.dc.html",
-  "For-artists-apply-unavailable.dc.html",
-  "For-artists-apply-form.dc.html",
-  "For-artists-apply-sent.dc.html",
-  "For-artists-apply-status.dc.html",
-  "For-artists-apply-accepted.dc.html",
-  "For-artists-apply-declined.dc.html",
-  "For-artists-apply-form-phone.dc.html"
- ],
- "notes": {},
- "designSystems": [
-  {
-   "title": "LAX Design System",
-   "namespace": "lax",
-   "artifact": "https://claude.ai/artifact/1d44bdfb-6a8a-4d69-9498-eb9fc03d1d3d",
-   "version": "1797011042-22e8",
-   "copiedAt": "2026-12-12T00:04:00Z"
-  }
- ]
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-12T01:30:00Z"
+  },
+  "title": "lax art \u2014 screens",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "name": "Home"
+    },
+    {
+      "id": "discover",
+      "name": "Discover"
+    },
+    {
+      "id": "exhibitions",
+      "name": "Exhibitions and visit"
+    },
+    {
+      "id": "hubs",
+      "name": "Hubs"
+    },
+    {
+      "id": "account",
+      "name": "Account"
+    },
+    {
+      "id": "signin",
+      "name": "Sign in"
+    },
+    {
+      "id": "system",
+      "name": "System"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 6450,
+      "title": "Home \u00b7 1440 \u00b7 light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-dark.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 6450,
+      "title": "Home \u00b7 1440 \u00b7 dark",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-picks-error.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1700,
+      "title": "Home \u00b7 1440 \u00b7 light \u00b7 featured works unavailable",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-loading.dc.html": {
+      "x": 0,
+      "y": 6570,
+      "w": 1440,
+      "h": 1650,
+      "title": "Home \u00b7 1440 \u00b7 light \u00b7 loading",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-phone.dc.html": {
+      "x": 0,
+      "y": 8340,
+      "w": 375,
+      "h": 8200,
+      "title": "Home \u00b7 375 \u00b7 light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-loading-phone.dc.html": {
+      "x": 455,
+      "y": 8340,
+      "w": 375,
+      "h": 1550,
+      "title": "Home \u00b7 375 \u00b7 light \u00b7 loading",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Artists-index.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2050,
+      "title": "Artists \u00b7 1440 \u00b7 light",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artists-no-match.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1400,
+      "title": "Artists \u00b7 1440 \u00b7 light \u00b7 no match",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artists-empty.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1350,
+      "title": "Artists \u00b7 1440 \u00b7 light \u00b7 empty",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artists-unavailable.dc.html": {
+      "x": 0,
+      "y": 2170,
+      "w": 1440,
+      "h": 1350,
+      "title": "Artists \u00b7 1440 \u00b7 light \u00b7 unavailable",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artist-page.dc.html": {
+      "x": 1520,
+      "y": 2170,
+      "w": 1440,
+      "h": 4850,
+      "title": "Artist \u00b7 1440 \u00b7 light",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artist-works-states.dc.html": {
+      "x": 3040,
+      "y": 2170,
+      "w": 1440,
+      "h": 1350,
+      "title": "Artist \u00b7 1440 \u00b7 light \u00b7 works error and empty",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artworks-index.dc.html": {
+      "x": 0,
+      "y": 7140,
+      "w": 1440,
+      "h": 2300,
+      "title": "Artworks \u00b7 1440 \u00b7 light",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artworks-no-match.dc.html": {
+      "x": 1520,
+      "y": 7140,
+      "w": 1440,
+      "h": 1450,
+      "title": "Artworks \u00b7 1440 \u00b7 light \u00b7 no match",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artworks-empty.dc.html": {
+      "x": 3040,
+      "y": 7140,
+      "w": 1440,
+      "h": 1080,
+      "title": "Artworks \u00b7 1440 \u00b7 light \u00b7 empty",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artworks-unavailable.dc.html": {
+      "x": 0,
+      "y": 9560,
+      "w": 1440,
+      "h": 1400,
+      "title": "Artworks \u00b7 1440 \u00b7 light \u00b7 unavailable",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Paintings.dc.html": {
+      "x": 1520,
+      "y": 9560,
+      "w": 1440,
+      "h": 2000,
+      "title": "Paintings \u00b7 1440 \u00b7 light",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Sculptures.dc.html": {
+      "x": 3040,
+      "y": 9560,
+      "w": 1440,
+      "h": 2000,
+      "title": "Sculptures \u00b7 1440 \u00b7 light",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-detail.dc.html": {
+      "x": 0,
+      "y": 11680,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork \u00b7 1440 \u00b7 light",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-detail-dark.dc.html": {
+      "x": 1520,
+      "y": 11680,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork \u00b7 1440 \u00b7 dark",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-detail-sold.dc.html": {
+      "x": 3040,
+      "y": 11680,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork \u00b7 1440 \u00b7 light \u00b7 sold",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-sheet.dc.html": {
+      "x": 0,
+      "y": 14750,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork \u00b7 1440 \u00b7 light \u00b7 enquiry sheet",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Search-idle.dc.html": {
+      "x": 1520,
+      "y": 14750,
+      "w": 1440,
+      "h": 1350,
+      "title": "Search \u00b7 1440 \u00b7 light \u00b7 no query",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Search-results.dc.html": {
+      "x": 3040,
+      "y": 14750,
+      "w": 1440,
+      "h": 1550,
+      "title": "Search \u00b7 1440 \u00b7 light \u00b7 results",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Search-no-results.dc.html": {
+      "x": 0,
+      "y": 17820,
+      "w": 1440,
+      "h": 1250,
+      "title": "Search \u00b7 1440 \u00b7 light \u00b7 no results",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Search-unavailable.dc.html": {
+      "x": 1520,
+      "y": 17820,
+      "w": 1440,
+      "h": 1250,
+      "title": "Search \u00b7 1440 \u00b7 light \u00b7 unavailable",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artists-index-phone.dc.html": {
+      "x": 0,
+      "y": 19190,
+      "w": 375,
+      "h": 2250,
+      "title": "Artists \u00b7 375 \u00b7 light",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artist-page-phone.dc.html": {
+      "x": 455,
+      "y": 19190,
+      "w": 375,
+      "h": 5650,
+      "title": "Artist \u00b7 375 \u00b7 light",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artworks-index-phone.dc.html": {
+      "x": 910,
+      "y": 19190,
+      "w": 375,
+      "h": 2250,
+      "title": "Artworks \u00b7 375 \u00b7 light",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Paintings-phone.dc.html": {
+      "x": 1365,
+      "y": 19190,
+      "w": 375,
+      "h": 2250,
+      "title": "Paintings \u00b7 375 \u00b7 light",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Sculptures-phone.dc.html": {
+      "x": 1820,
+      "y": 19190,
+      "w": 375,
+      "h": 2250,
+      "title": "Sculptures \u00b7 375 \u00b7 light",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-detail-phone.dc.html": {
+      "x": 2275,
+      "y": 19190,
+      "w": 375,
+      "h": 3550,
+      "title": "Artwork \u00b7 375 \u00b7 light",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Search-results-phone.dc.html": {
+      "x": 2730,
+      "y": 19190,
+      "w": 375,
+      "h": 1950,
+      "title": "Search \u00b7 375 \u00b7 light \u00b7 results",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Search-idle-phone.dc.html": {
+      "x": 3185,
+      "y": 19190,
+      "w": 375,
+      "h": 1650,
+      "title": "Search \u00b7 375 \u00b7 light \u00b7 no query",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Exhibitions-index.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2200,
+      "title": "Exhibitions \u00b7 1440 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Exhibitions-no-hero-empty.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1150,
+      "title": "Exhibitions \u00b7 1440 \u00b7 light \u00b7 nothing to show",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Exhibitions-disabled.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1350,
+      "title": "Exhibitions \u00b7 1440 \u00b7 light \u00b7 coming soon",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Exhibitions-error.dc.html": {
+      "x": 0,
+      "y": 2320,
+      "w": 1440,
+      "h": 1350,
+      "title": "Exhibitions \u00b7 1440 \u00b7 light \u00b7 content unavailable",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Exhibition-detail.dc.html": {
+      "x": 1520,
+      "y": 2320,
+      "w": 1440,
+      "h": 3650,
+      "title": "Exhibition \u00b7 1440 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Exhibition-detail-dark.dc.html": {
+      "x": 3040,
+      "y": 2320,
+      "w": 1440,
+      "h": 3650,
+      "title": "Exhibition \u00b7 1440 \u00b7 dark",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Exhibition-detail-closed.dc.html": {
+      "x": 0,
+      "y": 6090,
+      "w": 1440,
+      "h": 3600,
+      "title": "Exhibition \u00b7 1440 \u00b7 light \u00b7 closed",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Stories-index.dc.html": {
+      "x": 1520,
+      "y": 6090,
+      "w": 1440,
+      "h": 2350,
+      "title": "Stories \u00b7 1440 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Stories-empty.dc.html": {
+      "x": 3040,
+      "y": 6090,
+      "w": 1440,
+      "h": 1250,
+      "title": "Stories \u00b7 1440 \u00b7 light \u00b7 nothing published",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Stories-disabled.dc.html": {
+      "x": 0,
+      "y": 9810,
+      "w": 1440,
+      "h": 1400,
+      "title": "Stories \u00b7 1440 \u00b7 light \u00b7 coming soon",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Story-detail.dc.html": {
+      "x": 1520,
+      "y": 9810,
+      "w": 1440,
+      "h": 1850,
+      "title": "Story \u00b7 1440 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Visit-index.dc.html": {
+      "x": 3040,
+      "y": 9810,
+      "w": 1440,
+      "h": 2050,
+      "title": "Visit \u00b7 1440 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Visit-index-two-venues.dc.html": {
+      "x": 0,
+      "y": 11980,
+      "w": 1440,
+      "h": 2350,
+      "title": "Visit \u00b7 1440 \u00b7 light \u00b7 two galleries",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Visit-loading.dc.html": {
+      "x": 1520,
+      "y": 11980,
+      "w": 1440,
+      "h": 1500,
+      "title": "Visit \u00b7 1440 \u00b7 light \u00b7 loading",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Visit-empty.dc.html": {
+      "x": 3040,
+      "y": 11980,
+      "w": 1440,
+      "h": 1500,
+      "title": "Visit \u00b7 1440 \u00b7 light \u00b7 no venues",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Venue-detail.dc.html": {
+      "x": 0,
+      "y": 14450,
+      "w": 1440,
+      "h": 2700,
+      "title": "Venue \u00b7 1440 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact.dc.html": {
+      "x": 1520,
+      "y": 14450,
+      "w": 1440,
+      "h": 1300,
+      "title": "Contact \u00b7 1440 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Exhibitions-index-phone.dc.html": {
+      "x": 0,
+      "y": 17270,
+      "w": 375,
+      "h": 2900,
+      "title": "Exhibitions \u00b7 375 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Exhibition-detail-phone.dc.html": {
+      "x": 455,
+      "y": 17270,
+      "w": 375,
+      "h": 4250,
+      "title": "Exhibition \u00b7 375 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Stories-index-phone.dc.html": {
+      "x": 910,
+      "y": 17270,
+      "w": 375,
+      "h": 3150,
+      "title": "Stories \u00b7 375 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Story-detail-phone.dc.html": {
+      "x": 1365,
+      "y": 17270,
+      "w": 375,
+      "h": 2100,
+      "title": "Story \u00b7 375 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Visit-index-phone.dc.html": {
+      "x": 1820,
+      "y": 17270,
+      "w": 375,
+      "h": 2450,
+      "title": "Visit \u00b7 375 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Venue-detail-phone.dc.html": {
+      "x": 2275,
+      "y": 17270,
+      "w": 375,
+      "h": 3350,
+      "title": "Venue \u00b7 375 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-phone.dc.html": {
+      "x": 2730,
+      "y": 17270,
+      "w": 375,
+      "h": 1800,
+      "title": "Contact \u00b7 375 \u00b7 light",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Art-hub.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 6500,
+      "title": "Art Hub \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Art-hub-dark.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 6500,
+      "title": "Art Hub \u00b7 1440 \u00b7 dark",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Art-hub-disabled.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "Art Hub \u00b7 1440 \u00b7 light \u00b7 coming soon",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Art-hub-loading.dc.html": {
+      "x": 0,
+      "y": 6620,
+      "w": 1440,
+      "h": 1700,
+      "title": "Art Hub \u00b7 1440 \u00b7 light \u00b7 loading",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Collector-hub.dc.html": {
+      "x": 1520,
+      "y": 6620,
+      "w": 1440,
+      "h": 2550,
+      "title": "Collecting \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Collector-hub-empty.dc.html": {
+      "x": 3040,
+      "y": 6620,
+      "w": 1440,
+      "h": 1750,
+      "title": "Collecting \u00b7 1440 \u00b7 light \u00b7 resources on the way",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Collector-guide.dc.html": {
+      "x": 0,
+      "y": 9290,
+      "w": 1440,
+      "h": 1500,
+      "title": "Collecting 101 \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists.dc.html": {
+      "x": 1520,
+      "y": 9290,
+      "w": 1440,
+      "h": 3200,
+      "title": "For artists \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "How-to-buy.dc.html": {
+      "x": 3040,
+      "y": 9290,
+      "w": 1440,
+      "h": 2300,
+      "title": "How to buy \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "How-to-sell.dc.html": {
+      "x": 0,
+      "y": 12610,
+      "w": 1440,
+      "h": 1300,
+      "title": "How to sell \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Help-index.dc.html": {
+      "x": 1520,
+      "y": 12610,
+      "w": 1440,
+      "h": 1400,
+      "title": "Help \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Help-no-results.dc.html": {
+      "x": 3040,
+      "y": 12610,
+      "w": 1440,
+      "h": 1250,
+      "title": "Help \u00b7 1440 \u00b7 light \u00b7 no results",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Help-empty.dc.html": {
+      "x": 0,
+      "y": 14130,
+      "w": 1440,
+      "h": 1200,
+      "title": "Help \u00b7 1440 \u00b7 light \u00b7 no questions yet",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Help-article.dc.html": {
+      "x": 1520,
+      "y": 14130,
+      "w": 1440,
+      "h": 1300,
+      "title": "Help answer \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Art-hub-phone.dc.html": {
+      "x": 0,
+      "y": 15550,
+      "w": 375,
+      "h": 6900,
+      "title": "Art Hub \u00b7 375 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Collector-hub-phone.dc.html": {
+      "x": 455,
+      "y": 15550,
+      "w": 375,
+      "h": 2650,
+      "title": "Collecting \u00b7 375 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Collector-guide-phone.dc.html": {
+      "x": 910,
+      "y": 15550,
+      "w": 375,
+      "h": 1700,
+      "title": "Collecting 101 \u00b7 375 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-phone.dc.html": {
+      "x": 1365,
+      "y": 15550,
+      "w": 375,
+      "h": 4450,
+      "title": "For artists \u00b7 375 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "How-to-buy-phone.dc.html": {
+      "x": 1820,
+      "y": 15550,
+      "w": 375,
+      "h": 3050,
+      "title": "How to buy \u00b7 375 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "How-to-sell-phone.dc.html": {
+      "x": 2275,
+      "y": 15550,
+      "w": 375,
+      "h": 1850,
+      "title": "How to sell \u00b7 375 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Help-index-phone.dc.html": {
+      "x": 2730,
+      "y": 15550,
+      "w": 375,
+      "h": 1700,
+      "title": "Help \u00b7 375 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Help-article-phone.dc.html": {
+      "x": 3185,
+      "y": 15550,
+      "w": 375,
+      "h": 1900,
+      "title": "Help answer \u00b7 375 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Account.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2050,
+      "title": "Account \u00b7 1440 \u00b7 light",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Account-dark.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 2050,
+      "title": "Account \u00b7 1440 \u00b7 dark",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Account-no-enquiries.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1900,
+      "title": "Account \u00b7 1440 \u00b7 light \u00b7 no enquiries",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Account-loading.dc.html": {
+      "x": 0,
+      "y": 2170,
+      "w": 1440,
+      "h": 1150,
+      "title": "Account \u00b7 1440 \u00b7 light \u00b7 loading",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Enquiries.dc.html": {
+      "x": 1520,
+      "y": 2170,
+      "w": 1440,
+      "h": 1500,
+      "title": "Enquiries \u00b7 1440 \u00b7 light",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Enquiries-empty.dc.html": {
+      "x": 3040,
+      "y": 2170,
+      "w": 1440,
+      "h": 1350,
+      "title": "Enquiries \u00b7 1440 \u00b7 light \u00b7 empty",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Enquiries-sign-in-again.dc.html": {
+      "x": 0,
+      "y": 3790,
+      "w": 1440,
+      "h": 1350,
+      "title": "Enquiries \u00b7 1440 \u00b7 light \u00b7 sign in again",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Enquiries-unavailable.dc.html": {
+      "x": 1520,
+      "y": 3790,
+      "w": 1440,
+      "h": 1350,
+      "title": "Enquiries \u00b7 1440 \u00b7 light \u00b7 unavailable",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Favourites.dc.html": {
+      "x": 3040,
+      "y": 3790,
+      "w": 1440,
+      "h": 1550,
+      "title": "Favourites \u00b7 1440 \u00b7 light",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Favourites-empty.dc.html": {
+      "x": 0,
+      "y": 5460,
+      "w": 1440,
+      "h": 1250,
+      "title": "Favourites \u00b7 1440 \u00b7 light \u00b7 empty",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Favourites-unavailable.dc.html": {
+      "x": 1520,
+      "y": 5460,
+      "w": 1440,
+      "h": 1250,
+      "title": "Favourites \u00b7 1440 \u00b7 light \u00b7 unavailable",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Follows.dc.html": {
+      "x": 3040,
+      "y": 5460,
+      "w": 1440,
+      "h": 1200,
+      "title": "Follows \u00b7 1440 \u00b7 light",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Follows-empty.dc.html": {
+      "x": 0,
+      "y": 6830,
+      "w": 1440,
+      "h": 1250,
+      "title": "Follows \u00b7 1440 \u00b7 light \u00b7 empty",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Favourites-loading.dc.html": {
+      "x": 1520,
+      "y": 6830,
+      "w": 1440,
+      "h": 1300,
+      "title": "Favourites \u00b7 1440 \u00b7 light \u00b7 loading",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Account-disabled.dc.html": {
+      "x": 3040,
+      "y": 6830,
+      "w": 1440,
+      "h": 1250,
+      "title": "Account disabled \u00b7 1440 \u00b7 light",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Account-unavailable.dc.html": {
+      "x": 0,
+      "y": 8250,
+      "w": 1440,
+      "h": 1250,
+      "title": "Account unavailable \u00b7 1440 \u00b7 light",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Account-phone.dc.html": {
+      "x": 0,
+      "y": 9620,
+      "w": 375,
+      "h": 2750,
+      "title": "Account \u00b7 375 \u00b7 light",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Account-loading-phone.dc.html": {
+      "x": 455,
+      "y": 9620,
+      "w": 375,
+      "h": 1400,
+      "title": "Account \u00b7 375 \u00b7 light \u00b7 loading",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Enquiries-phone.dc.html": {
+      "x": 910,
+      "y": 9620,
+      "w": 375,
+      "h": 1800,
+      "title": "Enquiries \u00b7 375 \u00b7 light",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Favourites-phone.dc.html": {
+      "x": 1365,
+      "y": 9620,
+      "w": 375,
+      "h": 1850,
+      "title": "Favourites \u00b7 375 \u00b7 light",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Follows-phone.dc.html": {
+      "x": 1820,
+      "y": 9620,
+      "w": 375,
+      "h": 1450,
+      "title": "Follows \u00b7 375 \u00b7 light",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Account-disabled-phone.dc.html": {
+      "x": 2275,
+      "y": 9620,
+      "w": 375,
+      "h": 1500,
+      "title": "Account disabled \u00b7 375 \u00b7 light",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Session-expired.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "Session expired \u00b7 1440 \u00b7 light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Sign-in-error.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "Sign-in problem \u00b7 1440 \u00b7 light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signed-out.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "Signed out \u00b7 1440 \u00b7 light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Sign-in-error-dark.dc.html": {
+      "x": 0,
+      "y": 1370,
+      "w": 1440,
+      "h": 1250,
+      "title": "Sign-in problem \u00b7 1440 \u00b7 dark",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Sign-in-error-unknown.dc.html": {
+      "x": 1520,
+      "y": 1370,
+      "w": 1440,
+      "h": 1250,
+      "title": "Sign-in problem \u00b7 1440 \u00b7 light \u00b7 unknown reason",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Session-expired-phone.dc.html": {
+      "x": 0,
+      "y": 2740,
+      "w": 375,
+      "h": 1500,
+      "title": "Session expired \u00b7 375 \u00b7 light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Sign-in-error-phone.dc.html": {
+      "x": 455,
+      "y": 2740,
+      "w": 375,
+      "h": 1650,
+      "title": "Sign-in problem \u00b7 375 \u00b7 light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signed-out-phone.dc.html": {
+      "x": 910,
+      "y": 2740,
+      "w": 375,
+      "h": 1500,
+      "title": "Signed out \u00b7 375 \u00b7 light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Not-found.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "Page not found \u00b7 1440 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Not-found-dark.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "Page not found \u00b7 1440 \u00b7 dark",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Error.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "Something went wrong \u00b7 1440 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Global-error.dc.html": {
+      "x": 0,
+      "y": 1370,
+      "w": 1440,
+      "h": 950,
+      "title": "Crash page \u00b7 1440 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Legal-index.dc.html": {
+      "x": 1520,
+      "y": 1370,
+      "w": 1440,
+      "h": 2200,
+      "title": "Legal and policies \u00b7 1440 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Legal-policy.dc.html": {
+      "x": 3040,
+      "y": 1370,
+      "w": 1440,
+      "h": 1400,
+      "title": "Cookie notice \u00b7 1440 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Alerts-stop-confirm.dc.html": {
+      "x": 0,
+      "y": 3690,
+      "w": 1440,
+      "h": 1250,
+      "title": "Stop emails \u00b7 1440 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Alerts-stop-done.dc.html": {
+      "x": 1520,
+      "y": 3690,
+      "w": 1440,
+      "h": 1250,
+      "title": "Emails stopped \u00b7 1440 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Alerts-stop-invalid.dc.html": {
+      "x": 3040,
+      "y": 3690,
+      "w": 1440,
+      "h": 1250,
+      "title": "Invalid link \u00b7 1440 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Alerts-stop-failed.dc.html": {
+      "x": 0,
+      "y": 5060,
+      "w": 1440,
+      "h": 1250,
+      "title": "Alerts unreachable \u00b7 1440 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Not-found-phone.dc.html": {
+      "x": 0,
+      "y": 6430,
+      "w": 375,
+      "h": 1700,
+      "title": "Page not found \u00b7 375 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Error-phone.dc.html": {
+      "x": 455,
+      "y": 6430,
+      "w": 375,
+      "h": 1550,
+      "title": "Something went wrong \u00b7 375 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Global-error-phone.dc.html": {
+      "x": 910,
+      "y": 6430,
+      "w": 375,
+      "h": 950,
+      "title": "Crash page \u00b7 375 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Legal-index-phone.dc.html": {
+      "x": 1365,
+      "y": 6430,
+      "w": 375,
+      "h": 2850,
+      "title": "Legal and policies \u00b7 375 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Alerts-stop-confirm-phone.dc.html": {
+      "x": 1820,
+      "y": 6430,
+      "w": 375,
+      "h": 1600,
+      "title": "Stop emails \u00b7 375 \u00b7 light",
+      "page": "system",
+      "expand": "fill"
+    },
+    "For-artists-apply-sign-in.dc.html": {
+      "x": 0,
+      "y": 22570,
+      "w": 1440,
+      "h": 1700,
+      "title": "For artists: apply \u00b7 sign_in \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-account-disabled.dc.html": {
+      "x": 1520,
+      "y": 22570,
+      "w": 1440,
+      "h": 1700,
+      "title": "For artists: apply \u00b7 account disabled \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-unavailable.dc.html": {
+      "x": 3040,
+      "y": 22570,
+      "w": 1440,
+      "h": 1700,
+      "title": "For artists: apply \u00b7 unavailable \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-form.dc.html": {
+      "x": 0,
+      "y": 24390,
+      "w": 1440,
+      "h": 2000,
+      "title": "For artists: apply \u00b7 form, step 1 of 4 \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-sent.dc.html": {
+      "x": 1520,
+      "y": 24390,
+      "w": 1440,
+      "h": 1250,
+      "title": "For artists: apply \u00b7 sent \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-status.dc.html": {
+      "x": 3040,
+      "y": 24390,
+      "w": 1440,
+      "h": 1250,
+      "title": "For artists: apply \u00b7 status, in review \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-accepted.dc.html": {
+      "x": 0,
+      "y": 26510,
+      "w": 1440,
+      "h": 1200,
+      "title": "For artists: apply \u00b7 accepted \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-declined.dc.html": {
+      "x": 1520,
+      "y": 26510,
+      "w": 1440,
+      "h": 1250,
+      "title": "For artists: apply \u00b7 declined \u00b7 1440 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "For-artists-apply-form-phone.dc.html": {
+      "x": 0,
+      "y": 27880,
+      "w": 375,
+      "h": 2400,
+      "title": "For artists: apply \u00b7 form, step 1 of 4 \u00b7 375 \u00b7 light",
+      "page": "hubs",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-signed-in.dc.html": {
+      "x": 0,
+      "y": 24960,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork enquiry sheet \u00b7 1440 \u00b7 light \u00b7 signed in, prefilled",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-errors.dc.html": {
+      "x": 1520,
+      "y": 24960,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork enquiry sheet \u00b7 1440 \u00b7 light \u00b7 validation errors",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-sending.dc.html": {
+      "x": 3040,
+      "y": 24960,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork enquiry sheet \u00b7 1440 \u00b7 light \u00b7 sending",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-error-session-expired.dc.html": {
+      "x": 4560,
+      "y": 24960,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork enquiry sheet \u00b7 1440 \u00b7 light \u00b7 send failed, session expired",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-error-rate-limited.dc.html": {
+      "x": 0,
+      "y": 28030,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork enquiry sheet \u00b7 1440 \u00b7 light \u00b7 send failed, rate limited",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-error-conflict.dc.html": {
+      "x": 1520,
+      "y": 28030,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork enquiry sheet \u00b7 1440 \u00b7 light \u00b7 send failed, no longer accepting enquiries",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-error-not-found.dc.html": {
+      "x": 3040,
+      "y": 28030,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork enquiry sheet \u00b7 1440 \u00b7 light \u00b7 send failed, artwork no longer available",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-error-invalid.dc.html": {
+      "x": 4560,
+      "y": 28030,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork enquiry sheet \u00b7 1440 \u00b7 light \u00b7 send failed, details rejected",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-error-unavailable.dc.html": {
+      "x": 0,
+      "y": 31100,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork enquiry sheet \u00b7 1440 \u00b7 light \u00b7 send failed, unavailable",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-sent-guest.dc.html": {
+      "x": 1520,
+      "y": 31100,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork enquiry sheet \u00b7 1440 \u00b7 light \u00b7 sent, guest",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-sent-signed-in.dc.html": {
+      "x": 3040,
+      "y": 31100,
+      "w": 1440,
+      "h": 2950,
+      "title": "Artwork enquiry sheet \u00b7 1440 \u00b7 light \u00b7 sent, signed in",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-guest-phone.dc.html": {
+      "x": 4560,
+      "y": 31100,
+      "w": 375,
+      "h": 1000,
+      "title": "Artwork enquiry sheet \u00b7 375 \u00b7 light \u00b7 guest, empty",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-signed-in-phone.dc.html": {
+      "x": 5015,
+      "y": 31100,
+      "w": 375,
+      "h": 1000,
+      "title": "Artwork enquiry sheet \u00b7 375 \u00b7 light \u00b7 signed in, prefilled",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-errors-phone.dc.html": {
+      "x": 5470,
+      "y": 31100,
+      "w": 375,
+      "h": 1000,
+      "title": "Artwork enquiry sheet \u00b7 375 \u00b7 light \u00b7 validation errors",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-sending-phone.dc.html": {
+      "x": 0,
+      "y": 34170,
+      "w": 375,
+      "h": 1000,
+      "title": "Artwork enquiry sheet \u00b7 375 \u00b7 light \u00b7 sending",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-error-session-expired-phone.dc.html": {
+      "x": 455,
+      "y": 34170,
+      "w": 375,
+      "h": 1000,
+      "title": "Artwork enquiry sheet \u00b7 375 \u00b7 light \u00b7 send failed, session expired",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-error-rate-limited-phone.dc.html": {
+      "x": 910,
+      "y": 34170,
+      "w": 375,
+      "h": 1000,
+      "title": "Artwork enquiry sheet \u00b7 375 \u00b7 light \u00b7 send failed, rate limited",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-error-conflict-phone.dc.html": {
+      "x": 1365,
+      "y": 34170,
+      "w": 375,
+      "h": 1000,
+      "title": "Artwork enquiry sheet \u00b7 375 \u00b7 light \u00b7 send failed, no longer accepting enquiries",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-error-not-found-phone.dc.html": {
+      "x": 1820,
+      "y": 34170,
+      "w": 375,
+      "h": 1000,
+      "title": "Artwork enquiry sheet \u00b7 375 \u00b7 light \u00b7 send failed, artwork no longer available",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-error-invalid-phone.dc.html": {
+      "x": 2275,
+      "y": 34170,
+      "w": 375,
+      "h": 1000,
+      "title": "Artwork enquiry sheet \u00b7 375 \u00b7 light \u00b7 send failed, details rejected",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-error-unavailable-phone.dc.html": {
+      "x": 2730,
+      "y": 34170,
+      "w": 375,
+      "h": 1000,
+      "title": "Artwork enquiry sheet \u00b7 375 \u00b7 light \u00b7 send failed, unavailable",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-sent-guest-phone.dc.html": {
+      "x": 3185,
+      "y": 34170,
+      "w": 375,
+      "h": 1000,
+      "title": "Artwork enquiry sheet \u00b7 375 \u00b7 light \u00b7 sent, guest",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Artwork-enquiry-sent-signed-in-phone.dc.html": {
+      "x": 3640,
+      "y": 34170,
+      "w": 375,
+      "h": 1000,
+      "title": "Artwork enquiry sheet \u00b7 375 \u00b7 light \u00b7 sent, signed in",
+      "page": "discover",
+      "expand": "fill"
+    },
+    "Contact-enquiry-empty.dc.html": {
+      "x": 0,
+      "y": 21640,
+      "w": 1440,
+      "h": 1300,
+      "title": "General enquiry sheet \u00b7 1440 \u00b7 light \u00b7 empty",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-errors.dc.html": {
+      "x": 1520,
+      "y": 21640,
+      "w": 1440,
+      "h": 1300,
+      "title": "General enquiry sheet \u00b7 1440 \u00b7 light \u00b7 validation errors",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-sending.dc.html": {
+      "x": 3040,
+      "y": 21640,
+      "w": 1440,
+      "h": 1300,
+      "title": "General enquiry sheet \u00b7 1440 \u00b7 light \u00b7 sending",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-error-session-expired.dc.html": {
+      "x": 4560,
+      "y": 21640,
+      "w": 1440,
+      "h": 1300,
+      "title": "General enquiry sheet \u00b7 1440 \u00b7 light \u00b7 send failed, session expired",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-error-rate-limited.dc.html": {
+      "x": 0,
+      "y": 23060,
+      "w": 1440,
+      "h": 1300,
+      "title": "General enquiry sheet \u00b7 1440 \u00b7 light \u00b7 send failed, rate limited",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-error-unavailable.dc.html": {
+      "x": 1520,
+      "y": 23060,
+      "w": 1440,
+      "h": 1300,
+      "title": "General enquiry sheet \u00b7 1440 \u00b7 light \u00b7 send failed, unavailable",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-sent-general.dc.html": {
+      "x": 3040,
+      "y": 23060,
+      "w": 1440,
+      "h": 1300,
+      "title": "General enquiry sheet \u00b7 1440 \u00b7 light \u00b7 sent, general enquiry, guest",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-sent-private-viewing.dc.html": {
+      "x": 4560,
+      "y": 23060,
+      "w": 1440,
+      "h": 1300,
+      "title": "General enquiry sheet \u00b7 1440 \u00b7 light \u00b7 sent, private viewing, signed in",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-sent-art-advisory.dc.html": {
+      "x": 0,
+      "y": 24480,
+      "w": 1440,
+      "h": 1300,
+      "title": "General enquiry sheet \u00b7 1440 \u00b7 light \u00b7 sent, art advisory, guest",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-sent-selling.dc.html": {
+      "x": 1520,
+      "y": 24480,
+      "w": 1440,
+      "h": 1300,
+      "title": "General enquiry sheet \u00b7 1440 \u00b7 light \u00b7 sent, selling with lax, signed in",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-sent-exhibition.dc.html": {
+      "x": 3040,
+      "y": 24480,
+      "w": 1440,
+      "h": 1300,
+      "title": "General enquiry sheet \u00b7 1440 \u00b7 light \u00b7 sent, exhibition, guest",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-empty-phone.dc.html": {
+      "x": 4560,
+      "y": 24480,
+      "w": 375,
+      "h": 1800,
+      "title": "General enquiry sheet \u00b7 375 \u00b7 light \u00b7 empty",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-errors-phone.dc.html": {
+      "x": 5015,
+      "y": 24480,
+      "w": 375,
+      "h": 1800,
+      "title": "General enquiry sheet \u00b7 375 \u00b7 light \u00b7 validation errors",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-sending-phone.dc.html": {
+      "x": 5470,
+      "y": 24480,
+      "w": 375,
+      "h": 1800,
+      "title": "General enquiry sheet \u00b7 375 \u00b7 light \u00b7 sending",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-error-session-expired-phone.dc.html": {
+      "x": 0,
+      "y": 26400,
+      "w": 375,
+      "h": 1800,
+      "title": "General enquiry sheet \u00b7 375 \u00b7 light \u00b7 send failed, session expired",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-error-rate-limited-phone.dc.html": {
+      "x": 455,
+      "y": 26400,
+      "w": 375,
+      "h": 1800,
+      "title": "General enquiry sheet \u00b7 375 \u00b7 light \u00b7 send failed, rate limited",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-error-unavailable-phone.dc.html": {
+      "x": 910,
+      "y": 26400,
+      "w": 375,
+      "h": 1800,
+      "title": "General enquiry sheet \u00b7 375 \u00b7 light \u00b7 send failed, unavailable",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-sent-general-phone.dc.html": {
+      "x": 1365,
+      "y": 26400,
+      "w": 375,
+      "h": 1800,
+      "title": "General enquiry sheet \u00b7 375 \u00b7 light \u00b7 sent, general enquiry, guest",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-sent-private-viewing-phone.dc.html": {
+      "x": 1820,
+      "y": 26400,
+      "w": 375,
+      "h": 1800,
+      "title": "General enquiry sheet \u00b7 375 \u00b7 light \u00b7 sent, private viewing, signed in",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-sent-art-advisory-phone.dc.html": {
+      "x": 2275,
+      "y": 26400,
+      "w": 375,
+      "h": 1800,
+      "title": "General enquiry sheet \u00b7 375 \u00b7 light \u00b7 sent, art advisory, guest",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-sent-selling-phone.dc.html": {
+      "x": 2730,
+      "y": 26400,
+      "w": 375,
+      "h": 1800,
+      "title": "General enquiry sheet \u00b7 375 \u00b7 light \u00b7 sent, selling with lax, signed in",
+      "page": "exhibitions",
+      "expand": "fill"
+    },
+    "Contact-enquiry-sent-exhibition-phone.dc.html": {
+      "x": 3185,
+      "y": 26400,
+      "w": 375,
+      "h": 1800,
+      "title": "General enquiry sheet \u00b7 375 \u00b7 light \u00b7 sent, exhibition, guest",
+      "page": "exhibitions",
+      "expand": "fill"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Home-dark.dc.html",
+    "Home-picks-error.dc.html",
+    "Home-loading.dc.html",
+    "Home-phone.dc.html",
+    "Home-loading-phone.dc.html",
+    "Artists-index.dc.html",
+    "Artists-no-match.dc.html",
+    "Artists-empty.dc.html",
+    "Artists-unavailable.dc.html",
+    "Artist-page.dc.html",
+    "Artist-works-states.dc.html",
+    "Artworks-index.dc.html",
+    "Artworks-no-match.dc.html",
+    "Artworks-empty.dc.html",
+    "Artworks-unavailable.dc.html",
+    "Paintings.dc.html",
+    "Sculptures.dc.html",
+    "Artwork-detail.dc.html",
+    "Artwork-detail-dark.dc.html",
+    "Artwork-detail-sold.dc.html",
+    "Artwork-enquiry-sheet.dc.html",
+    "Search-idle.dc.html",
+    "Search-results.dc.html",
+    "Search-no-results.dc.html",
+    "Search-unavailable.dc.html",
+    "Artists-index-phone.dc.html",
+    "Artist-page-phone.dc.html",
+    "Artworks-index-phone.dc.html",
+    "Paintings-phone.dc.html",
+    "Sculptures-phone.dc.html",
+    "Artwork-detail-phone.dc.html",
+    "Search-results-phone.dc.html",
+    "Search-idle-phone.dc.html",
+    "Exhibitions-index.dc.html",
+    "Exhibitions-no-hero-empty.dc.html",
+    "Exhibitions-disabled.dc.html",
+    "Exhibitions-error.dc.html",
+    "Exhibition-detail.dc.html",
+    "Exhibition-detail-dark.dc.html",
+    "Exhibition-detail-closed.dc.html",
+    "Stories-index.dc.html",
+    "Stories-empty.dc.html",
+    "Stories-disabled.dc.html",
+    "Story-detail.dc.html",
+    "Visit-index.dc.html",
+    "Visit-index-two-venues.dc.html",
+    "Visit-loading.dc.html",
+    "Visit-empty.dc.html",
+    "Venue-detail.dc.html",
+    "Contact.dc.html",
+    "Exhibitions-index-phone.dc.html",
+    "Exhibition-detail-phone.dc.html",
+    "Stories-index-phone.dc.html",
+    "Story-detail-phone.dc.html",
+    "Visit-index-phone.dc.html",
+    "Venue-detail-phone.dc.html",
+    "Contact-phone.dc.html",
+    "Art-hub.dc.html",
+    "Art-hub-dark.dc.html",
+    "Art-hub-disabled.dc.html",
+    "Art-hub-loading.dc.html",
+    "Collector-hub.dc.html",
+    "Collector-hub-empty.dc.html",
+    "Collector-guide.dc.html",
+    "For-artists.dc.html",
+    "How-to-buy.dc.html",
+    "How-to-sell.dc.html",
+    "Help-index.dc.html",
+    "Help-no-results.dc.html",
+    "Help-empty.dc.html",
+    "Help-article.dc.html",
+    "Art-hub-phone.dc.html",
+    "Collector-hub-phone.dc.html",
+    "Collector-guide-phone.dc.html",
+    "For-artists-phone.dc.html",
+    "How-to-buy-phone.dc.html",
+    "How-to-sell-phone.dc.html",
+    "Help-index-phone.dc.html",
+    "Help-article-phone.dc.html",
+    "Account.dc.html",
+    "Account-dark.dc.html",
+    "Account-no-enquiries.dc.html",
+    "Account-loading.dc.html",
+    "Enquiries.dc.html",
+    "Enquiries-empty.dc.html",
+    "Enquiries-sign-in-again.dc.html",
+    "Enquiries-unavailable.dc.html",
+    "Favourites.dc.html",
+    "Favourites-empty.dc.html",
+    "Favourites-unavailable.dc.html",
+    "Follows.dc.html",
+    "Follows-empty.dc.html",
+    "Favourites-loading.dc.html",
+    "Account-disabled.dc.html",
+    "Account-unavailable.dc.html",
+    "Account-phone.dc.html",
+    "Account-loading-phone.dc.html",
+    "Enquiries-phone.dc.html",
+    "Favourites-phone.dc.html",
+    "Follows-phone.dc.html",
+    "Account-disabled-phone.dc.html",
+    "Session-expired.dc.html",
+    "Sign-in-error.dc.html",
+    "Signed-out.dc.html",
+    "Sign-in-error-dark.dc.html",
+    "Sign-in-error-unknown.dc.html",
+    "Session-expired-phone.dc.html",
+    "Sign-in-error-phone.dc.html",
+    "Signed-out-phone.dc.html",
+    "Not-found.dc.html",
+    "Not-found-dark.dc.html",
+    "Error.dc.html",
+    "Global-error.dc.html",
+    "Legal-index.dc.html",
+    "Legal-policy.dc.html",
+    "Alerts-stop-confirm.dc.html",
+    "Alerts-stop-done.dc.html",
+    "Alerts-stop-invalid.dc.html",
+    "Alerts-stop-failed.dc.html",
+    "Not-found-phone.dc.html",
+    "Error-phone.dc.html",
+    "Global-error-phone.dc.html",
+    "Legal-index-phone.dc.html",
+    "Alerts-stop-confirm-phone.dc.html",
+    "For-artists-apply-sign-in.dc.html",
+    "For-artists-apply-account-disabled.dc.html",
+    "For-artists-apply-unavailable.dc.html",
+    "For-artists-apply-form.dc.html",
+    "For-artists-apply-sent.dc.html",
+    "For-artists-apply-status.dc.html",
+    "For-artists-apply-accepted.dc.html",
+    "For-artists-apply-declined.dc.html",
+    "For-artists-apply-form-phone.dc.html"
+  ],
+  "notes": {},
+  "designSystems": [
+    {
+      "title": "LAX Design System",
+      "namespace": "lax",
+      "artifact": "https://claude.ai/artifact/1d44bdfb-6a8a-4d69-9498-eb9fc03d1d3d",
+      "version": "1797011042-22e8",
+      "copiedAt": "2026-12-12T00:04:00Z"
+    }
+  ]
 }
