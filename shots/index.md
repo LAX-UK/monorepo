@@ -75,3 +75,10 @@
 - 2095-artists-1440dark.png -> /artists -> 48573fb (HTTP 200 Artists and makers · lax bid )
 - 2095-artists-375light.png -> /artists -> 48573fb (HTTP 200 Artists and makers · lax bid )
 
+## PR 2084 (ds/footer-display-tokens @ e762125)
+
+- 2084-home-1440light.png -> / -> e762125 (HTTP 200 Fine art auctions · lax bid )
+- 2084-home-1440dark.png -> / -> e762125 (HTTP 200 Fine art auctions · lax bid )
+- 2084-about-1440light.png -> /about -> e762125 (HTTP 200 About · lax bid )
+- 2084-about-1440dark.png -> /about -> e762125 (HTTP 200 About · lax bid )
+
