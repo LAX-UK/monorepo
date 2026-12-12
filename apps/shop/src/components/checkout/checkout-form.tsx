@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmCheckoutPrices } from "@/app/actions/checkout-price.actions";
 import { startCheckout } from "@/app/actions/checkout.actions";
 import {
   requestDeliveryQuote,
@@ -11,6 +12,7 @@ import {
   CheckoutStickySummaryBar,
   CheckoutSummaryDisclosure,
 } from "@/components/checkout/checkout-order-summary";
+import { CheckoutPriceChangeNotice } from "@/components/checkout/checkout-price-change-notice";
 import { DeliveryQuoteSent } from "@/components/checkout/delivery-quote-sent";
 import {
   type ExpressCheckoutConfig,
@@ -36,12 +38,14 @@ import {
   outsideUkDeliveryPayload,
   validateCheckoutDetails,
 } from "@/lib/checkout/checkout-details";
+import type { CheckoutPriceChange } from "@/lib/checkout/checkout-price-recheck";
 import type { DeliveryQuoteStartResult } from "@/lib/checkout/delivery-quote-request";
 import { countryName, outsideUkCountryOptions } from "@/lib/checkout/outside-uk";
 import { MarketingFormErrorSummary, MarketingFormField } from "@auction/marketing-ui";
 import type { BasketView, SavedDeliveryAddress } from "@auction/shop-contracts";
 import { Checkbox, Input, RadioCardGroup } from "@auction/ui";
 import { NativeSelect } from "@auction/ui/lax";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useMemo, useState, useTransition } from "react";
 
 type Props = {
@@ -143,6 +147,9 @@ export function CheckoutForm({
   const [submitCount, setSubmitCount] = useState(0);
   const [failedSubmits, setFailedSubmits] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
+  // Set when the price moved at the pay step: payment did not start, the shopper must confirm.
+  const [priceChanges, setPriceChanges] = useState<CheckoutPriceChange[] | null>(null);
+  const router = useRouter();
   // Problems the shop API named after a delivery quote request, shown against each field.
   const [serverFieldErrors, setServerFieldErrors] = useState<CheckoutFieldErrors>({});
   // How a delivery quote request ended, when it did not go to payment.
@@ -216,6 +223,7 @@ export function CheckoutForm({
     if (busy || !(payable || quoting)) return;
     setSubmitCount((count) => count + 1);
     setServerError(null);
+    setPriceChanges(null);
     const found = validateCheckoutDetails(details, savedAddresses, validationOptions);
     if (Object.keys(found).length > 0) {
       setFailedSubmits((count) => count + 1);
@@ -278,6 +286,10 @@ export function CheckoutForm({
         guest?.onSignInRequired();
         return;
       }
+      if (result.kind === "price_changed") {
+        setPriceChanges(result.changes);
+        return;
+      }
       if (result.kind === "error") {
         // Everything entered stays as it is; only the message is added.
         setServerError(result.message);
@@ -285,6 +297,19 @@ export function CheckoutForm({
       }
       setRedirecting(true);
       window.location.href = result.checkoutUrl;
+    });
+  };
+
+  const confirmPrices = () => {
+    setServerError(null);
+    startTransition(async () => {
+      const result = await confirmCheckoutPrices();
+      if (!result.ok) {
+        setServerError(result.message);
+        return;
+      }
+      setPriceChanges(null);
+      router.refresh();
     });
   };
 
@@ -637,6 +662,13 @@ export function CheckoutForm({
         action={
           payable ? (
             <>
+              {priceChanges ? (
+                <CheckoutPriceChangeNotice
+                  changes={priceChanges}
+                  pending={pending}
+                  onConfirm={confirmPrices}
+                />
+              ) : null}
               {serverError ? (
                 <div className="shop-checkout__server-error" role="alert">
                   <p className="shop-checkout__server-error-title">Payment could not start</p>

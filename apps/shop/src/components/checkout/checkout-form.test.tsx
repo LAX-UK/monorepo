@@ -1,3 +1,4 @@
+import { confirmCheckoutPrices } from "@/app/actions/checkout-price.actions";
 /** @vitest-environment jsdom */
 import { startCheckout } from "@/app/actions/checkout.actions";
 import { requestDeliveryQuote } from "@/app/actions/delivery-quote.actions";
@@ -8,6 +9,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/actions/checkout.actions", () => ({ startCheckout: vi.fn() }));
+vi.mock("@/app/actions/checkout-price.actions", () => ({ confirmCheckoutPrices: vi.fn() }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/app/actions/delivery-quote.actions", () => ({
   requestDeliveryQuote: vi.fn(),
   requestGuestDeliveryQuote: vi.fn(),
@@ -125,6 +129,38 @@ describe("CheckoutForm", () => {
     expect((screen.getByRole("textbox", { name: /^Postcode/ }) as HTMLInputElement).value).toBe(
       "SW1A 1AA",
     );
+  });
+
+  it("stops at a changed price, names the line and asks for confirmation", async () => {
+    startMock.mockResolvedValue({
+      kind: "price_changed",
+      changes: [{ lineId: "l1", title: "Warm Basket", previous: "£120.00", current: "£135.00" }],
+    });
+    vi.mocked(confirmCheckoutPrices).mockResolvedValue({ ok: true });
+    renderForm();
+    const values: Record<string, string> = {
+      "Full name": "Ada Lovelace",
+      "Address line 1": "1 High Street",
+      "Town or city": "London",
+      Postcode: "SW1A 1AA",
+      "Phone number": "07700 900123",
+    };
+    for (const [label, value] of Object.entries(values)) {
+      fireEvent.change(screen.getByRole("textbox", { name: new RegExp(`^${label}`) }), {
+        target: { value },
+      });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Continue to secure payment" }));
+    await waitFor(() => screen.getByText("A price changed before payment"));
+    expect(screen.getByText(/Was £120\.00, now £135\.00\./)).toBeTruthy();
+    expect(screen.getAllByText("Warm Basket").length).toBeGreaterThan(0);
+    // Nothing was opened, and what was typed is kept.
+    expect((screen.getByRole("textbox", { name: /^Postcode/ }) as HTMLInputElement).value).toBe(
+      "SW1A 1AA",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirm new prices" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(screen.queryByText("A price changed before payment")).toBeNull();
   });
 
   function chooseOutsideUk() {
