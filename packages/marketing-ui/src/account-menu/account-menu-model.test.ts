@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ACCOUNT_MENU_SECTION_ORDER,
   type AccountMenuInput,
+  LAX_ACCOUNT_MENU_LABEL,
   accountMenuIdentityLines,
   buildAccountMenuSections,
   insertAccountMenuSlots,
@@ -11,22 +12,23 @@ const INPUT: AccountMenuInput = {
   displayName: " Ada Lovelace ",
   email: "ada@example.com",
   productLinks: [{ href: "/orders", label: "Your orders" }],
-  laxAccount: { href: "https://account.example.com", label: "lax account" },
+  laxAccountHref: "https://account.example.com",
   logoutHref: "/api/auth/logout",
 };
 
 describe("buildAccountMenuSections", () => {
-  it("always returns the four sections in the fixed order", () => {
+  it("always returns the five sections in the fixed order", () => {
     expect(buildAccountMenuSections(INPUT).map((s) => s.id)).toEqual([
       "identity",
       "product",
+      "directory",
       "lax-account",
       "sign-out",
     ]);
-    expect(ACCOUNT_MENU_SECTION_ORDER).toHaveLength(4);
+    expect(ACCOUNT_MENU_SECTION_ORDER).toHaveLength(5);
   });
 
-  it("keeps all four when the product has no pages", () => {
+  it("keeps every section when the product has no pages", () => {
     const { productLinks: _omit, ...bare } = INPUT;
     const sections = buildAccountMenuSections(bare);
     expect(sections.map((s) => s.id)).toEqual(ACCOUNT_MENU_SECTION_ORDER);
@@ -34,9 +36,34 @@ describe("buildAccountMenuSections", () => {
   });
 
   it("trims the name and names the last row Sign out", () => {
-    const [identity, , , signOut] = buildAccountMenuSections(INPUT);
+    const [identity, , , , signOut] = buildAccountMenuSections(INPUT);
     expect(identity).toMatchObject({ name: "Ada Lovelace" });
     expect(signOut).toEqual({ id: "sign-out", label: "Sign out", href: "/api/auth/logout" });
+  });
+});
+
+describe("directory and lax account", () => {
+  it("leaves the current product out and opens every other one as an external link", () => {
+    const sections = buildAccountMenuSections({
+      ...INPUT,
+      directory: [
+        { id: "art", href: "https://art.example.com", label: "lax art", current: true },
+        { id: "shop", href: "https://shop.example.com", label: "lax shop" },
+      ],
+    });
+    expect(sections[2]).toEqual({
+      id: "directory",
+      label: "LAX products",
+      links: [{ href: "https://shop.example.com", label: "lax shop", external: true }],
+    });
+  });
+
+  it("names lax account itself; a caller gives only where it opens", () => {
+    const [, , , account] = buildAccountMenuSections(INPUT);
+    expect(account).toEqual({
+      id: "lax-account",
+      link: { href: INPUT.laxAccountHref, label: LAX_ACCOUNT_MENU_LABEL, external: true },
+    });
   });
 });
 
@@ -53,6 +80,7 @@ describe("insertAccountMenuSlots", () => {
       "identity",
       "switch-account",
       "product",
+      "directory",
       "lax-account",
       "sign-out",
     ]);

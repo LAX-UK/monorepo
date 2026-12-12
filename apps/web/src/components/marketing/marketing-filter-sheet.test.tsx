@@ -16,7 +16,7 @@ describe("MarketingFilterSheet", () => {
       <MarketingFilterSheet
         title="Filters"
         trigger={<button type="button">Open filters</button>}
-        applyLabel="Show 12 results"
+        applyLabel="Show results (12)"
         onApply={onApply}
       >
         <p>Filter body</p>
@@ -25,7 +25,7 @@ describe("MarketingFilterSheet", () => {
 
     clickFirstButton("Open filters");
     expect(screen.getAllByText("Filter body").length).toBeGreaterThan(0);
-    clickFirstButton("Show 12 results");
+    clickFirstButton("Show results (12)");
     expect(onApply).toHaveBeenCalledTimes(1);
   });
 

@@ -16,7 +16,7 @@ export const LAX_THEME_CHOICES: readonly LaxThemeChoice[] = ["light", "dark", "s
 export const LAX_THEME_CHOICE_LABELS: Record<LaxThemeChoice, string> = {
   light: "Light",
   dark: "Dark",
-  system: "System",
+  system: "Match device",
 };
 
 /** The choice in effect: the stored one, else "system". */

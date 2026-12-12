@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stepLaxThemeChoice } from "./lax-theme-choice.js";
 import { MarketingThemeSwitch } from "./marketing-theme-switch.js";
@@ -31,9 +31,9 @@ describe("MarketingThemeSwitch", () => {
     expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual([
       "Light",
       "Dark",
-      "System",
+      "Match device",
     ]);
-    expect(radio("System")).toHaveAttribute("aria-checked", "true");
+    expect(radio("Match device")).toHaveAttribute("aria-checked", "true");
     expect(radio("Light")).toHaveAttribute("aria-checked", "false");
   });
 
@@ -58,22 +58,48 @@ describe("MarketingThemeSwitch", () => {
     stubSystem(true);
     localStorage.setItem("lax_theme", "light");
     render(<MarketingThemeSwitch />);
-    fireEvent.click(radio("System"));
+    fireEvent.click(radio("Match device"));
     expect(localStorage.getItem("lax_theme")).toBeNull();
     expect(document.cookie).not.toContain("lax_theme=light");
     expect(document.documentElement).toHaveClass("dark");
-    expect(radio("System")).toHaveAttribute("aria-checked", "true");
+    expect(radio("Match device")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("follows the device live while Match device is chosen, and stops when it is not", () => {
+    let listener: (() => void) | null = null;
+    const query = {
+      matches: false,
+      addEventListener: (_: string, fn: () => void) => {
+        listener = fn;
+      },
+      removeEventListener: () => {
+        listener = null;
+      },
+    };
+    vi.stubGlobal("matchMedia", () => query);
+    render(<MarketingThemeSwitch />);
+    expect(listener).not.toBeNull();
+    query.matches = true;
+    act(() => (listener as unknown as () => void)());
+    expect(document.documentElement).toHaveClass("dark");
+    fireEvent.click(radio("Light"));
+    expect(listener).toBeNull();
+  });
+
+  it("gives each option a 44px hit area", () => {
+    render(<MarketingThemeSwitch />);
+    for (const r of screen.getAllByRole("radio")) expect(r).toHaveClass("min-h-11");
   });
 
   it("has one tab stop, the checked radio, and arrows move the choice", () => {
     render(<MarketingThemeSwitch />);
-    expect(radio("System")).toHaveAttribute("tabindex", "0");
+    expect(radio("Match device")).toHaveAttribute("tabindex", "0");
     expect(radio("Light")).toHaveAttribute("tabindex", "-1");
-    fireEvent.keyDown(radio("System"), { key: "ArrowRight" });
+    fireEvent.keyDown(radio("Match device"), { key: "ArrowRight" });
     expect(radio("Light")).toHaveAttribute("aria-checked", "true");
     expect(radio("Light")).toHaveFocus();
     fireEvent.keyDown(radio("Light"), { key: "ArrowLeft" });
-    expect(radio("System")).toHaveAttribute("aria-checked", "true");
+    expect(radio("Match device")).toHaveAttribute("aria-checked", "true");
   });
 
   it("accepts a custom group name", () => {

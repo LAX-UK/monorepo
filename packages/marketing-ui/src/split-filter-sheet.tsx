@@ -29,6 +29,7 @@ import {
   useEffect,
   useRef,
 } from "react";
+import { FILTER_SHEET_COPY } from "./filter-sheet-copy.js";
 import { useSplitOverlayOpenLg } from "./hooks/use-split-overlay-open.js";
 
 export type SplitFilterSheetFooterProps = {
@@ -44,7 +45,7 @@ export function SplitFilterSheetFooter({
   onReset,
   resetLabel = "Reset",
   onApply,
-  applyLabel = "Apply",
+  applyLabel = FILTER_SHEET_COPY.showResults,
   applyDisabled,
   applyDisabledHint,
 }: SplitFilterSheetFooterProps) {
@@ -198,17 +199,17 @@ export function SplitFilterSheet({
   variant = "default",
   open,
   onOpenChange,
-  title = "Filters",
-  description,
+  title = FILTER_SHEET_COPY.title,
+  description = FILTER_SHEET_COPY.description,
   trigger,
   children,
   onApply,
-  applyLabel = "Apply",
+  applyLabel = FILTER_SHEET_COPY.showResults,
   applyDisabled,
   applyDisabledHint,
   onReset,
-  resetLabel = "Reset",
-  cancelLabel = "Cancel",
+  resetLabel = FILTER_SHEET_COPY.clearAll,
+  cancelLabel = FILTER_SHEET_COPY.cancel,
   mobileApplyLabel,
   className,
 }: SplitFilterSheetProps) {
@@ -233,11 +234,7 @@ export function SplitFilterSheet({
     [onOpenChange, focusTrigger],
   );
 
-  const resolvedDescription =
-    description ??
-    (onApply
-      ? "Refine results, then tap Apply to update the list."
-      : "Refine results. Changes apply when you confirm.");
+  const resolvedDescription = description;
   const footer = (
     <SplitFilterSheetFooter
       {...(onReset !== undefined ? { onReset } : {})}

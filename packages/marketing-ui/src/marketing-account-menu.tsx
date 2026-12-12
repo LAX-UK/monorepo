@@ -1,13 +1,7 @@
 "use client";
 
-import { LAX_PRODUCT_NAMES } from "@auction/branding";
-import {
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-} from "@auction/ui/components/dropdown-menu";
-import Link from "next/link";
-import { useRef } from "react";
+import { LAX_ACCOUNT_MENU_LABEL } from "./account-menu/account-menu-model.js";
+import { AccountMenuPanel } from "./account-menu/account-menu-panel.js";
 
 export type MarketingAccountMenuLink = {
   href: string;
@@ -41,33 +35,7 @@ export type MarketingAccountMenu = {
   onNavigate?: () => void;
 };
 
-/** The label of the link to LAX Account, the same in every product's menu. */
-export const LAX_ACCOUNT_MENU_LABEL = LAX_PRODUCT_NAMES.account;
-
-const ROW = "min-h-11 cursor-pointer font-label text-sm font-medium text-on-surface";
-
-function MenuLink({
-  link,
-  onNavigate,
-}: {
-  link: MarketingAccountMenuLink;
-  onNavigate: (() => void) | undefined;
-}) {
-  const navigate = onNavigate ? { onClick: onNavigate } : {};
-  return (
-    <DropdownMenuItem asChild className={ROW}>
-      {link.external ? (
-        <a href={link.href} rel="noopener noreferrer" {...navigate}>
-          {link.label}
-        </a>
-      ) : (
-        <Link href={link.href} {...navigate}>
-          {link.label}
-        </Link>
-      )}
-    </DropdownMenuItem>
-  );
-}
+export { LAX_ACCOUNT_MENU_LABEL };
 
 /** The rows inside `MarketingAccountEntry`'s dropdown for a signed-in person. */
 export function MarketingAccountMenuRows({
@@ -79,55 +47,16 @@ export function MarketingAccountMenuRows({
   email: string;
   menu: MarketingAccountMenu;
 }) {
-  const signOutFormRef = useRef<HTMLFormElement>(null);
-  const { items = [], productLinks = [], laxAccountHref, logoutHref, onNavigate } = menu;
-  const otherProducts = productLinks.filter((link) => !link.current);
-  const name = displayName.trim();
+  const { items, productLinks, laxAccountHref, logoutHref, onNavigate } = menu;
   return (
-    <>
-      <form ref={signOutFormRef} action={logoutHref} method="post" hidden />
-      <div className="border-b border-nav-border px-3 py-2 dark:border-border-hairline">
-        <p className="m-0 truncate font-body text-sm font-medium text-on-surface">
-          {name || email}
-        </p>
-        {name && email ? (
-          <p className="m-0 mt-0.5 truncate font-body text-xs text-on-surface-variant">{email}</p>
-        ) : null}
-      </div>
-      <div className="py-1">
-        {items.map((link) => (
-          <MenuLink key={link.href} link={link} onNavigate={onNavigate} />
-        ))}
-        {otherProducts.length > 0 ? (
-          <>
-            {items.length > 0 ? <DropdownMenuSeparator /> : null}
-            <DropdownMenuLabel className="px-3 py-1.5 font-label text-xs font-medium text-on-surface-variant">
-              LAX products
-            </DropdownMenuLabel>
-            {otherProducts.map((link) => (
-              <MenuLink
-                key={link.id}
-                link={{ href: link.href, label: link.label, external: true }}
-                onNavigate={onNavigate}
-              />
-            ))}
-          </>
-        ) : null}
-        {items.length > 0 || otherProducts.length > 0 ? <DropdownMenuSeparator /> : null}
-        <MenuLink
-          link={{ href: laxAccountHref, label: LAX_ACCOUNT_MENU_LABEL, external: true }}
-          onNavigate={onNavigate}
-        />
-        <DropdownMenuItem
-          className={ROW}
-          onSelect={(event) => {
-            event.preventDefault();
-            signOutFormRef.current?.requestSubmit();
-          }}
-        >
-          Sign out
-        </DropdownMenuItem>
-      </div>
-    </>
+    <AccountMenuPanel
+      displayName={displayName}
+      email={email}
+      laxAccountHref={laxAccountHref}
+      logoutHref={logoutHref}
+      {...(items ? { productLinks: items } : {})}
+      {...(productLinks ? { directory: productLinks } : {})}
+      {...(onNavigate ? { onNavigate } : {})}
+    />
   );
 }

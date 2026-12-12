@@ -3,15 +3,14 @@
 import { FOCUS_RING } from "@auction/branding";
 import { cn } from "@auction/ui";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useCallback, useRef } from "react";
 import {
   LAX_THEME_CHOICES,
   LAX_THEME_CHOICE_LABELS,
   type LaxThemeChoice,
-  applyLaxThemeChoice,
-  readLaxThemeChoice,
   stepLaxThemeChoice,
 } from "./lax-theme-choice.js";
+import { useLaxThemeChoice } from "./use-lax-theme-choice.js";
 
 const CHOICE_ICONS = { light: Sun, dark: Moon, system: Monitor } as const;
 
@@ -29,22 +28,21 @@ export type MarketingThemeSwitchProps = {
 };
 
 /**
- * A slim light / dark / system switch: three radios in one group, the stored choice marked.
- * "System" forgets the choice and follows the device. One stop in the tab order; arrow keys move
+ * A light / dark / match-device switch: three radios in one group, the stored choice marked.
+ * "Match device" forgets the choice and follows the device, live. One stop in the tab order; arrow keys move
  * the choice. It is not used by any header yet.
  */
 export function MarketingThemeSwitch({ label = "Theme", className }: MarketingThemeSwitchProps) {
-  // "system" until mounted so the server and first client render agree.
-  const [choice, setChoice] = useState<LaxThemeChoice>("system");
+  const [choice, setChoice] = useLaxThemeChoice();
   const refs = useRef<Partial<Record<LaxThemeChoice, HTMLButtonElement | null>>>({});
 
-  useEffect(() => setChoice(readLaxThemeChoice()), []);
-
-  const select = useCallback((next: LaxThemeChoice, focus = false) => {
-    applyLaxThemeChoice(next);
-    setChoice(next);
-    if (focus) refs.current[next]?.focus();
-  }, []);
+  const select = useCallback(
+    (next: LaxThemeChoice, focus = false) => {
+      setChoice(next);
+      if (focus) refs.current[next]?.focus();
+    },
+    [setChoice],
+  );
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const step = ARROW_STEP[event.key];
@@ -58,7 +56,7 @@ export function MarketingThemeSwitch({ label = "Theme", className }: MarketingTh
       role="radiogroup"
       aria-label={label}
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-full border border-border-hairline bg-surface-container p-0.5",
+        "inline-flex items-center gap-0.5 rounded-full border border-border-hairline bg-surface-container",
         className,
       )}
     >
@@ -79,15 +77,21 @@ export function MarketingThemeSwitch({ label = "Theme", className }: MarketingTh
             onClick={() => select(value)}
             onKeyDown={onKeyDown}
             className={cn(
-              "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 font-label text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
+              "group inline-flex min-h-11 cursor-pointer items-center rounded-full px-0.5 font-label text-xs font-medium",
               FOCUS_RING,
-              checked
-                ? "bg-on-surface text-surface"
-                : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface",
             )}
           >
-            <Icon className="size-3.5 shrink-0" aria-hidden />
-            {LAX_THEME_CHOICE_LABELS[value]}
+            <span
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-full px-3 transition-colors duration-150 motion-reduce:transition-none",
+                checked
+                  ? "bg-on-surface text-surface"
+                  : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface",
+              )}
+            >
+              <Icon className="size-3.5 shrink-0" aria-hidden />
+              {LAX_THEME_CHOICE_LABELS[value]}
+            </span>
           </button>
         );
       })}

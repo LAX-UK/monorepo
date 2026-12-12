@@ -4,7 +4,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@auction/ui/components/dropdown-menu";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AccountMenuPanel, type AccountMenuPanelProps } from "./account-menu-panel.js";
 
@@ -15,7 +15,7 @@ const PROPS: AccountMenuPanelProps = {
     { href: "/orders", label: "Your orders" },
     { href: "/favourites", label: "Favourites" },
   ],
-  laxAccount: { href: "https://account.example.com", label: "lax account" },
+  laxAccountHref: "https://account.example.com",
   logoutHref: "/api/auth/logout",
 };
 
@@ -28,6 +28,11 @@ async function axeViolations(container: Element) {
   return results.violations.map(
     (v) => `${v.id}: ${v.help} ${v.nodes.map((n) => n.failureSummary).join("|")}`,
   );
+}
+
+function renderedMenuWithoutSlots() {
+  cleanup();
+  return renderOpen();
 }
 
 function renderOpen(props: Partial<AccountMenuPanelProps> = {}) {
@@ -43,6 +48,25 @@ function renderOpen(props: Partial<AccountMenuPanelProps> = {}) {
 }
 
 describe("AccountMenuPanel", () => {
+  it("draws a false or empty slot as nothing: no empty group, no stray rule", () => {
+    const menu = renderOpen({ slots: { "switch-account": false as unknown as never } });
+    expect(within(menu).queryAllByRole("separator")).toHaveLength(
+      within(renderedMenuWithoutSlots()).queryAllByRole("separator").length,
+    );
+  });
+
+  it("draws the other LAX products under their own heading", () => {
+    const menu = renderOpen({
+      directory: [
+        { id: "shop", href: "https://shop.example.com", label: "lax shop" },
+        { id: "art", href: "https://art.example.com", label: "lax art", current: true },
+      ],
+    });
+    expect(within(menu).getByText("LAX products")).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "lax shop" })).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: "lax art" })).not.toBeInTheDocument();
+  });
+
   it("draws who you are, the product's pages, lax account, then Sign out", () => {
     const menu = renderOpen();
     expect(within(menu).getByText("Ada Lovelace")).toBeInTheDocument();

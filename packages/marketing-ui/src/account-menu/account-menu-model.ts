@@ -4,6 +4,14 @@
  * more section (lax bid's "Switch account") registers a slot here instead of changing the order.
  */
 
+import { LAX_PRODUCT_NAMES } from "@auction/branding";
+
+/** The label of the link to lax account, the same in every product's menu. */
+export const LAX_ACCOUNT_MENU_LABEL = LAX_PRODUCT_NAMES.account;
+
+/** The heading over the other LAX products. */
+export const ACCOUNT_MENU_PRODUCTS_LABEL = "LAX products";
+
 export type AccountMenuLink = {
   href: string;
   label: string;
@@ -11,18 +19,34 @@ export type AccountMenuLink = {
   external?: boolean;
 };
 
-export type AccountMenuSectionId = "identity" | "product" | "lax-account" | "sign-out";
+/** One row of the LAX product directory. */
+export type AccountMenuDirectoryLink = {
+  id: string;
+  href: string;
+  label: string;
+  /** The product the person is on; it is left out of the list. */
+  current?: boolean;
+};
+
+export type AccountMenuSectionId =
+  | "identity"
+  | "product"
+  | "directory"
+  | "lax-account"
+  | "sign-out";
 
 export type AccountMenuSection =
   | { id: "identity"; name: string; email: string }
   | { id: "product"; links: readonly AccountMenuLink[] }
+  | { id: "directory"; label: string; links: readonly AccountMenuLink[] }
   | { id: "lax-account"; link: AccountMenuLink }
   | { id: "sign-out"; label: string; href: string };
 
-/** The four sections, in the order they are drawn. */
+/** The sections, in the order they are drawn; the directory is left undrawn when empty. */
 export const ACCOUNT_MENU_SECTION_ORDER: readonly AccountMenuSectionId[] = [
   "identity",
   "product",
+  "directory",
   "lax-account",
   "sign-out",
 ];
@@ -45,8 +69,10 @@ export type AccountMenuInput = {
   email: string;
   /** The product's own pages, in order (e.g. Your orders; Enquiries, Favourites). */
   productLinks?: readonly AccountMenuLink[];
+  /** The other LAX products (the current one is left out); drawn under "LAX products". */
+  directory?: readonly AccountMenuDirectoryLink[];
   /** Where lax account opens (profile, security, addresses for every product). */
-  laxAccount: AccountMenuLink;
+  laxAccountHref: string;
   /** Sign out posts a form here. */
   logoutHref: string;
 };
@@ -54,12 +80,22 @@ export type AccountMenuInput = {
 /** What the menu draws: a section, or the place a named slot's content goes. */
 export type AccountMenuEntry = AccountMenuSection | { id: "slot"; slot: AccountMenuSlotName };
 
-/** The four sections, always, in order. An empty product section is kept and left undrawn. */
+/** Every section, always, in order. An empty product or directory section is kept and left undrawn. */
 export function buildAccountMenuSections(input: AccountMenuInput): readonly AccountMenuSection[] {
   const sections: Record<AccountMenuSectionId, AccountMenuSection> = {
     identity: { id: "identity", name: input.displayName.trim(), email: input.email },
     product: { id: "product", links: input.productLinks ?? [] },
-    "lax-account": { id: "lax-account", link: input.laxAccount },
+    directory: {
+      id: "directory",
+      label: ACCOUNT_MENU_PRODUCTS_LABEL,
+      links: (input.directory ?? [])
+        .filter((link) => !link.current)
+        .map(({ href, label }) => ({ href, label, external: true })),
+    },
+    "lax-account": {
+      id: "lax-account",
+      link: { href: input.laxAccountHref, label: LAX_ACCOUNT_MENU_LABEL, external: true },
+    },
     "sign-out": { id: "sign-out", label: ACCOUNT_MENU_SIGN_OUT_LABEL, href: input.logoutHref },
   };
   return ACCOUNT_MENU_SECTION_ORDER.map((id) => sections[id]);
