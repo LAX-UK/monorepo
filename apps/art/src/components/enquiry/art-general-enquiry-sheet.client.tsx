@@ -1,32 +1,29 @@
 "use client";
 
-import { ArtEnquiryConfirmation } from "@/components/enquiry/art-enquiry-confirmation";
-import { ArtEnquiryForm } from "@/components/enquiry/art-enquiry-form.client";
 import { useArtPageViewer } from "@/components/viewer/art-page-viewer.client";
 import type { ArtEnquiryContact } from "@/lib/artwork/artwork-detail-page.composer";
 import { sendArtGeneralEnquiry } from "@/lib/enquiry/art-general-enquiry-actions.server";
-import { buildEnquiryConfirmation } from "@/lib/enquiry/enquiry-confirmation.vm";
-import {
-  ART_GENERAL_ENQUIRY_TOPICS,
-  type ArtGeneralEnquiryState,
-  type ArtGeneralEnquiryTopic,
+import type {
+  ArtGeneralEnquiryState,
+  ArtGeneralEnquiryTopic,
 } from "@/lib/enquiry/submit-general-enquiry";
 import { MarketingSideSheet } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { Label } from "@auction/ui/components/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@auction/ui/components/select";
 import { Button } from "@auction/ui/lax/button";
-import { Notice } from "@auction/ui/lax/notice";
+import dynamic from "next/dynamic";
 import { type ReactNode, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 
+/**
+ * The sheet's contents load when it first opens: the header carries this component on every page,
+ * and the form, the topic select and the confirmation are only needed once someone enquires.
+ */
+const ArtGeneralEnquiryBody = dynamic(() =>
+  import("@/components/enquiry/art-general-enquiry-body.client").then(
+    (mod) => mod.ArtGeneralEnquiryBody,
+  ),
+);
+
 const INITIAL: ArtGeneralEnquiryState = { status: "idle" };
-const MESSAGE_MAX_LENGTH = 4000;
 
 type Props = {
   defaultTopic?: ArtGeneralEnquiryTopic;
@@ -88,8 +85,6 @@ export function ArtGeneralEnquirySheet({
     if (sent) sentRef.current?.focus();
   }, [sent]);
 
-  const topicError = state.status === "invalid" ? state.fieldErrors.topic : undefined;
-
   return (
     <>
       {renderTrigger ? (
@@ -107,67 +102,21 @@ export function ArtGeneralEnquirySheet({
         </Button>
       )}
       <MarketingSideSheet open={open} onOpenChange={setOpen} title="Send an enquiry">
-        {state.status === "sent" ? (
-          <div data-testid="art-general-enquire-sent">
-            <ArtEnquiryConfirmation
-              ref={sentRef}
-              vm={buildEnquiryConfirmation({ viewer: { kind: viewerKind }, subject: topic })}
-              email={state.email}
-              reference={state.reference}
-              onClose={() => setOpen(false)}
-            />
-          </div>
-        ) : (
-          <div className="flex flex-col gap-6">
-            <p className="text-base leading-6 text-on-surface">
-              {contextLabel
-                ? `Tell us what you would like to know about ${contextLabel}. The gallery team replies within one working day.`
-                : "Tell us what you would like to know. The gallery team replies within one working day."}
-            </p>
-            <ArtEnquiryForm
-              action={formAction}
-              pending={pending}
-              contact={contact}
-              serverErrors={state.status === "invalid" ? state.fieldErrors : {}}
-              messageRequired
-              messageMaxLength={MESSAGE_MAX_LENGTH}
-              leading={
-                <div className="flex flex-col gap-1">
-                  <Label htmlFor={topicId} className="text-sm font-normal text-on-surface-variant">
-                    Topic
-                  </Label>
-                  <Select
-                    name="topic"
-                    value={topic}
-                    onValueChange={(value) => setTopic(value as ArtGeneralEnquiryTopic)}
-                  >
-                    <SelectTrigger
-                      id={topicId}
-                      variant="underline"
-                      className="min-h-11"
-                      aria-invalid={topicError ? true : undefined}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ART_GENERAL_ENQUIRY_TOPICS.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {topicError ? <p className="text-xs text-error">{topicError}</p> : null}
-                </div>
-              }
-              notice={
-                state.status === "error" ? (
-                  <Notice tone="danger" alert title={state.message} />
-                ) : null
-              }
-            />
-          </div>
-        )}
+        {open ? (
+          <ArtGeneralEnquiryBody
+            state={state}
+            formAction={formAction}
+            pending={pending}
+            contact={contact}
+            viewerKind={viewerKind}
+            topic={topic}
+            onTopicChange={setTopic}
+            topicId={topicId}
+            contextLabel={contextLabel}
+            sentRef={sentRef}
+            onClose={() => setOpen(false)}
+          />
+        ) : null}
       </MarketingSideSheet>
     </>
   );
