@@ -7,8 +7,8 @@ import { ArtSection } from "@/components/layout/art-section";
 import { composeArtAccountOverviewPage } from "@/lib/account/account-page.composer";
 import { artPrivatePageTitle } from "@/lib/art-private-page-metadata";
 import { artServices } from "@/lib/art-services.server";
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Notice } from "@auction/ui/lax/notice";
 
 export const dynamic = "force-dynamic";
 export const metadata = artPrivatePageTitle("Account");
@@ -20,23 +20,24 @@ export default async function ArtAccountOverviewPage() {
       {(vm) => (
         <div className="mx-auto flex max-w-3xl flex-col gap-12">
           {vm.banner ? (
-            <Alert variant="inverse" data-testid="art-account-banner">
-              <AlertTitle className="text-base">{vm.banner.title}</AlertTitle>
-              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                <p>{vm.banner.description}</p>
-                {vm.banner.action ? (
-                  // On the inverse banner the secondary takes the banner's text colour for its
-                  // label and edge, so it stays legible in both themes.
-                  <Button
-                    asChild
-                    variant="secondaryOutline"
-                    className="border-current text-current hover:bg-[color-mix(in_srgb,currentColor_14%,transparent)] active:bg-[color-mix(in_srgb,currentColor_22%,transparent)]"
+            <Notice
+              tone="info"
+              titleAs="h2"
+              title={vm.banner.title}
+              data-testid="art-account-banner"
+              actions={
+                vm.banner.action ? (
+                  <a
+                    className={buttonVariants({ variant: "secondary", size: "lg" })}
+                    href={vm.banner.action.href}
                   >
-                    <a href={vm.banner.action.href}>{vm.banner.action.label}</a>
-                  </Button>
-                ) : null}
-              </AlertDescription>
-            </Alert>
+                    {vm.banner.action.label}
+                  </a>
+                ) : null
+              }
+            >
+              <p>{vm.banner.description}</p>
+            </Notice>
           ) : null}
 
           <ArtSection

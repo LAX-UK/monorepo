@@ -10,8 +10,9 @@ import { ENQUIRY_MESSAGE_MAX_LENGTH } from "@/lib/enquiry/enquiry-form.validator
 import type { ArtEnquiryState } from "@/lib/enquiry/submit-art-enquiry";
 import { ART_MEDIA_LABELS } from "@/lib/media/art-media-labels";
 import { MarketingSideSheet } from "@auction/marketing-ui";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Notice } from "@auction/ui/lax/notice";
+import { cn } from "@auction/ui/lib/utils";
 import type { ReactNode } from "react";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 
@@ -67,16 +68,15 @@ export function ArtEnquirySheet({
 
   return (
     <>
-      <Button
+      <button
+        className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
         ref={triggerRef}
         type="button"
-        size="lg"
-        className="min-h-11 w-full font-label"
         onClick={() => setOpen(true)}
         data-testid="art-enquire-trigger"
       >
         {triggerLabel}
-      </Button>
+      </button>
       <MarketingSideSheet
         open={open}
         onOpenChange={onOpenChange}
@@ -124,9 +124,7 @@ export function ArtEnquirySheet({
                 messageMaxLength={ENQUIRY_MESSAGE_MAX_LENGTH}
                 notice={
                   state.status === "error" ? (
-                    <Alert variant="destructive" role="alert">
-                      <AlertDescription>{state.message}</AlertDescription>
-                    </Alert>
+                    <Notice tone="danger" alert title={state.message} />
                   ) : null
                 }
               />

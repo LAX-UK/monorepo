@@ -72,7 +72,7 @@ export default async function ArtistPage({ params }: ArtistPageProps) {
         contextSlug={vm.slug}
         contextLabel={vm.name}
         triggerLabel={label}
-        triggerVariant="secondaryOutline"
+        triggerVariant="secondary"
       />
     </div>
   );

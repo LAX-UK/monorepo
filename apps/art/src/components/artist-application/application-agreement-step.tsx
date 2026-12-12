@@ -9,7 +9,7 @@ import {
 import { MarketingFormField } from "@auction/marketing-ui";
 import type { ArtistApplicationStep } from "@auction/shop-domain";
 import { Checkbox } from "@auction/ui/components/checkbox";
-import { Button as LinkButton } from "@auction/ui/lax/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 
 export const ARTIST_APPLICATION_PRIVACY_HREF = "/legal/privacy";
@@ -85,9 +85,13 @@ export function ApplicationAgreementStep({
               <h3 className="m-0 font-headline text-lg font-medium text-on-surface">
                 {step.label}
               </h3>
-              <LinkButton type="button" variant="link" onClick={() => onEditStep(step.id)}>
+              <button
+                className={buttonVariants({ variant: "link" })}
+                type="button"
+                onClick={() => onEditStep(step.id)}
+              >
                 Change<span className="sr-only"> {step.label.toLowerCase()}</span>
-              </LinkButton>
+              </button>
             </div>
             <div>
               <dl className="m-0 grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6">

@@ -17,7 +17,7 @@ import { resolveArtCatalogueView } from "@/lib/catalogue/catalogue-view.server";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { MarketingCatalogView, MarketingPageTitle } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 
 /**
@@ -123,9 +123,12 @@ export async function ArtArtworksCataloguePage({
 
         {vm.nextPageHref ? (
           <nav aria-label="Pagination" className="flex justify-center">
-            <Button asChild variant="secondaryOutline">
-              <Link href={vm.nextPageHref}>Next page</Link>
-            </Button>
+            <Link
+              className={buttonVariants({ variant: "secondary", size: "lg" })}
+              href={vm.nextPageHref}
+            >
+              Next page
+            </Link>
           </nav>
         ) : null}
       </div>

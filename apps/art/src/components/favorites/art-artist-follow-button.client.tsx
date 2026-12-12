@@ -5,7 +5,7 @@ import { useArtPageViewer } from "@/components/viewer/art-page-viewer.client";
 import { followArtist, unfollowArtist } from "@/lib/favorites/art-favorites-actions.server";
 import type { ArtFavoriteAuth } from "@/lib/favorites/favorite-auth";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { useEffect } from "react";
 
 export type ArtArtistFollowButtonProps = {
@@ -14,7 +14,7 @@ export type ArtArtistFollowButtonProps = {
   initialFollowing: boolean;
   auth: ArtFavoriteAuth;
   /** Followed-artist lists keep the outline treatment once following (Figma 867:15613). */
-  followingVariant?: "primary" | "secondaryOutline";
+  followingVariant?: "primary" | "secondary";
   /** Told whenever the following state changes, so a caption beside the button can follow it. */
   onActiveChange?: (active: boolean) => void;
   className?: string;
@@ -47,20 +47,22 @@ export function ArtArtistFollowButton({
 
   return (
     <>
-      <Button
+      <button
+        className={cn(
+          buttonVariants({ variant: active ? followingVariant : "secondary", size: "lg" }),
+          cn("min-w-32", className),
+        )}
         type="button"
-        variant={active ? followingVariant : "secondaryOutline"}
         aria-pressed={active}
         aria-busy={pending || undefined}
         data-testid="art-artist-follow"
-        className={cn("min-h-11 min-w-32 font-label", className)}
         onClick={() => {
           if (!pending) toggle(!active);
         }}
       >
         {active ? "Following" : "Follow"}
         <span className="sr-only"> {name}</span>
-      </Button>
+      </button>
       <output className="sr-only" aria-live="polite">
         {announcement}
       </output>

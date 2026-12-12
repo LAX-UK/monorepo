@@ -11,7 +11,7 @@ import {
 import { FOCUS_RING } from "@auction/branding";
 import type { AccountChromeState } from "@auction/lax-ecosystem";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 import { type MouseEvent, useEffect, useState } from "react";
 
@@ -70,20 +70,18 @@ function GuestAuthSection({
       <p className="font-body text-sm leading-relaxed text-on-surface-variant">
         Sign in to save works, follow artists, and manage enquiries.
       </p>
-      <Button variant="cta" size="lg" className="w-full" asChild>
-        <ArtAuthLink
-          href={registerHref}
-          className={cn(
-            "w-full justify-center font-label",
-            FOCUS_RING,
-            busy && "pointer-events-none opacity-60",
-          )}
-          aria-disabled={busy}
-          onClick={handleClick("register", registerHref)}
-        >
-          {pending === "register" ? "Opening…" : "Create account"}
-        </ArtAuthLink>
-      </Button>
+      <ArtAuthLink
+        href={registerHref}
+        className={cn(
+          buttonVariants({ variant: "primary", size: "lg" }),
+          "w-full justify-center",
+          busy && "pointer-events-none opacity-60",
+        )}
+        aria-disabled={busy}
+        onClick={handleClick("register", registerHref)}
+      >
+        {pending === "register" ? "Opening…" : "Create account"}
+      </ArtAuthLink>
       <ArtAuthLink
         href={loginHref}
         className={cn(DRAWER_LINK, "justify-center", busy && "pointer-events-none opacity-60")}
@@ -149,9 +147,12 @@ function AuthenticatedAuthSection({
         </ul>
       </nav>
       <form action={logoutHref} method="post">
-        <Button type="submit" variant="secondaryOutline" className={cn("w-full", FOCUS_RING)}>
+        <button
+          type="submit"
+          className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}
+        >
           Sign out
-        </Button>
+        </button>
       </form>
     </div>
   );

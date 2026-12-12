@@ -4,7 +4,7 @@ import { ArtMediaImage } from "@/components/media/art-media-image";
 import { ARTWORK_STAGE_RATIO, clampArtworkStageRatio } from "@/lib/artwork/artwork-detail.vm";
 import { ART_MEDIA_LABELS } from "@/lib/media/art-media-labels";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { useRef, useState } from "react";
 
 export type ArtworkGalleryImage = {
@@ -62,16 +62,18 @@ export function ArtArtworkGallery({ images, stageRatio = null, priority = false 
         <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Gallery thumbnails">
           {images.map((image, index) => (
             <li key={image.url}>
-              <Button
+              <button
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "sm" }),
+                  cn(
+                    "relative h-24 w-20 shrink-0 overflow-hidden rounded-none border-2 p-0",
+                    index === activeIndex ? "border-on-surface" : "border-transparent",
+                  ),
+                )}
                 type="button"
-                variant="ghost"
                 onClick={() => setActiveIndex(index)}
                 aria-label={`Show image ${index + 1} of ${images.length}`}
                 aria-pressed={index === activeIndex}
-                className={cn(
-                  "relative h-24 w-20 shrink-0 overflow-hidden rounded-none border-2 p-0",
-                  index === activeIndex ? "border-on-surface" : "border-transparent",
-                )}
               >
                 <ArtMediaImage
                   src={image.url}
@@ -83,7 +85,7 @@ export function ArtArtworkGallery({ images, stageRatio = null, priority = false 
                   className="absolute inset-0 size-full"
                   imgClassName="object-cover"
                 />
-              </Button>
+              </button>
             </li>
           ))}
         </ul>

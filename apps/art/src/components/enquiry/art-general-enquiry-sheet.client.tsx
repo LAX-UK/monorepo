@@ -13,8 +13,6 @@ import {
 } from "@/lib/enquiry/submit-general-enquiry";
 import { MarketingSideSheet } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
-import { Button } from "@auction/ui/components/button";
 import { Label } from "@auction/ui/components/label";
 import {
   Select,
@@ -23,6 +21,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@auction/ui/components/select";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Notice } from "@auction/ui/lax/notice";
 import { type ReactNode, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 
 const INITIAL: ArtGeneralEnquiryState = { status: "idle" };
@@ -38,7 +38,7 @@ type Props = {
   contact: ArtEnquiryContact;
   triggerLabel?: string;
   /** The trigger button style; a page's one primary action keeps the default. */
-  triggerVariant?: "primary" | "secondaryOutline";
+  triggerVariant?: "primary" | "secondary";
   /** Extra trigger classes, e.g. full width beside the primary action. */
   triggerClassName?: string;
   /** Replaces the default button, e.g. with the header's text-sized "Enquire" control. */
@@ -95,16 +95,17 @@ export function ArtGeneralEnquirySheet({
       {renderTrigger ? (
         renderTrigger(() => setOpen(true))
       ) : (
-        <Button
+        <button
+          className={cn(
+            buttonVariants({ variant: triggerVariant, size: "lg" }),
+            cn("w-fit", triggerClassName),
+          )}
           type="button"
-          size="lg"
-          variant={triggerVariant}
-          className={cn("min-h-11 w-fit font-label", triggerClassName)}
           onClick={() => setOpen(true)}
           data-testid="art-general-enquire-trigger"
         >
           {triggerLabel}
-        </Button>
+        </button>
       )}
       <MarketingSideSheet open={open} onOpenChange={setOpen} title="Send an enquiry">
         {state.status === "sent" ? (
@@ -162,9 +163,7 @@ export function ArtGeneralEnquirySheet({
               }
               notice={
                 state.status === "error" ? (
-                  <Alert variant="destructive" role="alert">
-                    <AlertDescription>{state.message}</AlertDescription>
-                  </Alert>
+                  <Notice tone="danger" alert title={state.message} />
                 ) : null
               }
             />

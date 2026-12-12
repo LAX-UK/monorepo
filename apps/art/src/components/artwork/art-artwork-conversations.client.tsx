@@ -5,7 +5,7 @@ import { ArtGeneralEnquirySheet } from "@/components/enquiry/art-general-enquiry
 import { ArtArtworkFavoriteToggle } from "@/components/favorites/art-artwork-favorite-toggle.client";
 import type { ArtworkDetailVm } from "@/lib/artwork/artwork-detail-page.composer";
 import { MarketingStickyActionBar, useClaimBottomSlot } from "@auction/marketing-ui";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 
 type ConversationsVm = Pick<
   ArtworkDetailVm,
@@ -60,7 +60,7 @@ export function ArtArtworkConversations({ vm }: { vm: ConversationsVm }) {
               viewerKind={specialist.viewerKind}
               defaultTopic="private_viewing"
               triggerLabel="Book a private viewing"
-              triggerVariant="secondaryOutline"
+              triggerVariant="secondary"
               triggerClassName="w-full"
             />
           ) : null}
@@ -76,14 +76,9 @@ export function ArtArtworkConversations({ vm }: { vm: ConversationsVm }) {
           viewerKind={specialist.viewerKind}
           defaultTopic="art_advisory"
           renderTrigger={(open) => (
-            <Button
-              type="button"
-              variant="link"
-              onClick={open}
-              className="min-h-11 w-fit px-0 text-sm font-medium text-on-surface underline underline-offset-4 hover:decoration-2"
-            >
+            <button className={buttonVariants({ variant: "link" })} type="button" onClick={open}>
               {available ? "Ask an advisor" : "Ask about similar works"}
-            </Button>
+            </button>
           )}
         />
       ) : null}

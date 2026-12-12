@@ -22,8 +22,9 @@ import { MarketingFormErrorSummary } from "@auction/marketing-ui";
 import type { MyArtistApplication } from "@auction/shop-contracts";
 import type { ArtistApplicationStep } from "@auction/shop-domain";
 import { WizardNav, WizardProgress } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
-import { Button as LinkButton } from "@auction/ui/lax/button";
+
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { cn } from "@auction/ui/lib/utils";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApplicationAboutStep } from "./application-about-step";
@@ -314,29 +315,27 @@ export function ArtistApplicationForm({
           ) : null
         }
         submitSlot={
-          <Button
+          <button
+            className={cn(buttonVariants({ variant: "primary", size: "lg" }), "min-h-12 w-full")}
             type="button"
-            variant="cta"
-            size="lg"
-            className="min-h-12 w-full font-label"
             disabled={pending}
             onClick={() => void send()}
             data-testid="artist-application-send"
           >
             {pending ? "Sending…" : "Send application"}
-          </Button>
+          </button>
         }
       />
 
       <div className="-mt-4 flex justify-center">
-        <LinkButton
+        <button
+          className={buttonVariants({ variant: "link" })}
           type="button"
-          variant="link"
           onClick={() => void saveForLater()}
           disabled={pending}
         >
           Save and finish later
-        </LinkButton>
+        </button>
       </div>
     </div>
   );
