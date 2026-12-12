@@ -112,6 +112,8 @@ function PhotoTitle({
     <header
       className={cn("group/title", styles.root, underHeader && UNDER_HEADER, className)}
       data-variant="photo"
+      // The marker a host's header reads to draw itself transparent before its scripts run.
+      {...(underHeader ? { "data-cover-under-header": "" } : {})}
       style={bg}
     >
       <TitlePicture
