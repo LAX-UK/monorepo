@@ -5,12 +5,11 @@
  */
 
 import {
-  ACCOUNT_MENU_PRODUCTS_LABEL,
-  ACCOUNT_MENU_SIGN_OUT_LABEL,
   LAX_ACCOUNT_MENU_LABEL,
   type MarketingAccountMenuLink,
   type MarketingAccountMenuProductLink,
 } from "../marketing-account-menu.js";
+import { ACCOUNT_MENU_PRODUCTS_LABEL, ACCOUNT_MENU_SIGN_OUT_LABEL } from "./account-menu-rows.js";
 
 export { ACCOUNT_MENU_PRODUCTS_LABEL, ACCOUNT_MENU_SIGN_OUT_LABEL, LAX_ACCOUNT_MENU_LABEL };
 

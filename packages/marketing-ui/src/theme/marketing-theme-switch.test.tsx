@@ -102,6 +102,16 @@ describe("MarketingThemeSwitch", () => {
     expect(radio("Match device")).toHaveAttribute("aria-checked", "true");
   });
 
+  it("jumps to the first choice on Home and the last on End", () => {
+    render(<MarketingThemeSwitch />);
+    fireEvent.keyDown(radio("Match device"), { key: "Home" });
+    expect(radio("Light")).toHaveAttribute("aria-checked", "true");
+    expect(radio("Light")).toHaveFocus();
+    fireEvent.keyDown(radio("Light"), { key: "End" });
+    expect(radio("Match device")).toHaveAttribute("aria-checked", "true");
+    expect(radio("Match device")).toHaveFocus();
+  });
+
   it("accepts a custom group name", () => {
     render(<MarketingThemeSwitch label="Colour theme" />);
     expect(screen.getByRole("radiogroup", { name: "Colour theme" })).toBeInTheDocument();

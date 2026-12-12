@@ -293,7 +293,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
     filtered.length === 0
       ? showResultsLabel()
       : hasNext
-        ? `${showResultsLabel()} (${filtered.length}+)`
+        ? showResultsLabel(filtered.length, { capped: true })
         : showResultsLabel(filtered.length);
   const lotCatalogLinkParams = catalogViewCarryParams(layoutView);
   const hasActiveFilters = activeFilterCount > 0;

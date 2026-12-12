@@ -44,19 +44,9 @@ export type MarketingAccountMenu = {
 /** The label of the link to LAX Account, the same in every product's menu. */
 export const LAX_ACCOUNT_MENU_LABEL = LAX_PRODUCT_NAMES.account;
 
-/** The heading over the other LAX products. */
-export const ACCOUNT_MENU_PRODUCTS_LABEL = "LAX products";
+const ROW = "min-h-11 cursor-pointer font-label text-sm font-medium text-on-surface";
 
-export const ACCOUNT_MENU_SIGN_OUT_LABEL = "Sign out";
-
-export const ACCOUNT_MENU_ROW =
-  "min-h-11 cursor-pointer font-label text-sm font-medium text-on-surface";
-
-/**
- * One link row: the one place an account menu draws a link, internal or external. `AccountMenuPanel`
- * draws its rows with this too, so the two menus cannot drift.
- */
-export function AccountMenuLinkRow({
+function MenuLink({
   link,
   onNavigate,
 }: {
@@ -65,7 +55,7 @@ export function AccountMenuLinkRow({
 }) {
   const navigate = onNavigate ? { onClick: onNavigate } : {};
   return (
-    <DropdownMenuItem asChild className={ACCOUNT_MENU_ROW}>
+    <DropdownMenuItem asChild className={ROW}>
       {link.external ? (
         <a href={link.href} rel="noopener noreferrer" {...navigate}>
           {link.label}
@@ -106,16 +96,16 @@ export function MarketingAccountMenuRows({
       </div>
       <div className="py-1">
         {items.map((link) => (
-          <AccountMenuLinkRow key={link.href} link={link} onNavigate={onNavigate} />
+          <MenuLink key={link.href} link={link} onNavigate={onNavigate} />
         ))}
         {otherProducts.length > 0 ? (
           <>
             {items.length > 0 ? <DropdownMenuSeparator /> : null}
             <DropdownMenuLabel className="px-3 py-1.5 font-label text-xs font-medium text-on-surface-variant">
-              {ACCOUNT_MENU_PRODUCTS_LABEL}
+              LAX products
             </DropdownMenuLabel>
             {otherProducts.map((link) => (
-              <AccountMenuLinkRow
+              <MenuLink
                 key={link.id}
                 link={{ href: link.href, label: link.label, external: true }}
                 onNavigate={onNavigate}
@@ -124,18 +114,18 @@ export function MarketingAccountMenuRows({
           </>
         ) : null}
         {items.length > 0 || otherProducts.length > 0 ? <DropdownMenuSeparator /> : null}
-        <AccountMenuLinkRow
+        <MenuLink
           link={{ href: laxAccountHref, label: LAX_ACCOUNT_MENU_LABEL, external: true }}
           onNavigate={onNavigate}
         />
         <DropdownMenuItem
-          className={ACCOUNT_MENU_ROW}
+          className={ROW}
           onSelect={(event) => {
             event.preventDefault();
             signOutFormRef.current?.requestSubmit();
           }}
         >
-          {ACCOUNT_MENU_SIGN_OUT_LABEL}
+          Sign out
         </DropdownMenuItem>
       </div>
     </>

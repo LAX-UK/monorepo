@@ -30,7 +30,7 @@ export type MarketingThemeSwitchProps = {
 /**
  * A light / dark / match-device switch: three radios in one group, the stored choice marked.
  * "Match device" forgets the choice and follows the device, live. One stop in the tab order; arrow keys move
- * the choice. It is not used by any header yet.
+ * the choice, Home and End jump to the first and last. It is not used by any header yet.
  */
 export function MarketingThemeSwitch({ label = "Theme", className }: MarketingThemeSwitchProps) {
   const [choice, setChoice] = useLaxThemeChoice();
@@ -45,6 +45,12 @@ export function MarketingThemeSwitch({ label = "Theme", className }: MarketingTh
   );
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      const edge = event.key === "Home" ? 0 : LAX_THEME_CHOICES.length - 1;
+      select(LAX_THEME_CHOICES[edge] ?? choice, true);
+      return;
+    }
     const step = ARROW_STEP[event.key];
     if (!step) return;
     event.preventDefault();

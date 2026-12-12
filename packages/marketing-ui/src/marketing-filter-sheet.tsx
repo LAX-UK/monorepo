@@ -1,6 +1,7 @@
 "use client";
 
 import { CatalogFilterLiveRegion } from "./catalog-filter-live-region.js";
+import { resultsAnnouncement } from "./filter-sheet-results-label.js";
 import { SplitFilterSheet, type SplitFilterSheetProps } from "./split-filter-sheet.js";
 
 export type MarketingFilterSheetProps = Omit<SplitFilterSheetProps, "description"> & {
@@ -18,7 +19,7 @@ export function MarketingFilterSheet({
 }: MarketingFilterSheetProps) {
   return (
     <>
-      {applyLabel ? <CatalogFilterLiveRegion message={applyLabel} /> : null}
+      {applyLabel ? <CatalogFilterLiveRegion message={resultsAnnouncement(applyLabel)} /> : null}
       <SplitFilterSheet
         description={description}
         {...props}

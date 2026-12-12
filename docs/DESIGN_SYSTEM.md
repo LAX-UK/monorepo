@@ -143,6 +143,7 @@ Counts are files importing the primitive (excluding tests). Rows from the origin
 | Reveal carousel | `@auction/marketing-ui` `MarketingRevealCarousel` | — | — | 1 | Split slide with dots; never autoplays. Exhibitions hero |
 | Fact columns | `@auction/marketing-ui` `MarketingFactColumns` | — | — | 1 | Icon, label and links; centred columns, or `layout="list"` rows (#551). The local `ArtVenueFacts` is removed with #551 |
 | Filter dropdown / facet group | `@auction/marketing-ui` `MarketingFilterDropdown` / `MarketingFilterFacetGroup` | — | — | 1 / 1 | Draft state with Cancel / Apply on desktop, Reset all / Show results on mobile. Replaced Art's single-select rail options |
+| Filter sheet words | `@auction/marketing-ui` `filter-sheet-copy` / `showResultsLabel` | — | — | all filter sheets | One wording everywhere: title "Filters", "Reset all", "Cancel", and the results button "Show results (n)" ("Show results" while the count loads; "Show results (n+)" when the count is a floor). Screen readers hear "n results" |
 | Header search | `@auction/marketing-ui` `MarketingHeaderSearch` | — | — | 1 | Inline field with recent searches (local storage) and suggestions |
 | Header mega nav | `@auction/marketing-ui` `MarketingHeaderMegaNav` | 1 | 1 | 1 | Extended with `columns`, `linkHref` and item `media`; defaults unchanged |
 | Spec list | `@auction/marketing-ui` `MarketingSpecList` | — | — | 1 | Artwork spec table |

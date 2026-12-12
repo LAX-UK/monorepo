@@ -5,7 +5,7 @@ import {
   FILTER_SHEET_SHOW_RESULTS,
   FILTER_SHEET_TITLE,
 } from "./filter-sheet-copy.js";
-import { showResultsLabel } from "./filter-sheet-results-label.js";
+import { resultsAnnouncement, showResultsLabel } from "./filter-sheet-results-label.js";
 
 describe("filter sheet words", () => {
   it("uses the shared title and reset-all wording", () => {
@@ -20,5 +20,17 @@ describe("filter sheet words", () => {
     expect(showResultsLabel(0)).toBe("Show results (0)");
     expect(showResultsLabel(1234)).toBe("Show results (1,234)");
     expect(showResultsLabel()).toBe("Show results");
+  });
+
+  it("marks a count that is a floor", () => {
+    expect(showResultsLabel(12, { capped: true })).toBe("Show results (12+)");
+  });
+
+  it("announces the count, not the button", () => {
+    expect(resultsAnnouncement("Show results (12)")).toBe("12 results");
+    expect(resultsAnnouncement("Show results (1)")).toBe("1 result");
+    expect(resultsAnnouncement("Show results (1,234)")).toBe("1,234 results");
+    expect(resultsAnnouncement("Show results (12+)")).toBe("12+ results");
+    expect(resultsAnnouncement("Show results")).toBe("Show results");
   });
 });
