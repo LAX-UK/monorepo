@@ -43,8 +43,8 @@ export function ShopQuantityStepper({
       <div className="shop-qty__control">
         <Button
           type="button"
-          variant="secondary"
-          size="icon-sm"
+          variant="ghost"
+          size="icon-lg"
           aria-label={`Decrease quantity of ${itemLabel}`}
           disabled={disabled || atMin}
           onClick={() => onChange(value - 1)}
@@ -56,8 +56,8 @@ export function ShopQuantityStepper({
         </output>
         <Button
           type="button"
-          variant="secondary"
-          size="icon-sm"
+          variant="ghost"
+          size="icon-lg"
           aria-label={`Increase quantity of ${itemLabel}`}
           disabled={disabled || atMax}
           onClick={() => onChange(value + 1)}

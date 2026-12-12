@@ -398,7 +398,7 @@ function BasketLineRow({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="lg"
             disabled={pending}
             aria-label={`Remove ${vm.title}`}
             onClick={onRemove}

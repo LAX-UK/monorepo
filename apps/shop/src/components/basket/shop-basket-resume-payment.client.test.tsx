@@ -35,7 +35,7 @@ describe("ShopBasketResumePayment", () => {
 
     settle({ kind: "error", message: "The payment could not be opened." });
     await screen.findByRole("alert");
-    expect(button.textContent).toBe("Resume payment");
-    expect(button).toHaveProperty("disabled", false);
+    await waitFor(() => expect(button.textContent).toBe("Resume payment"));
+    await waitFor(() => expect(button).toHaveProperty("disabled", false));
   });
 });
