@@ -451,12 +451,13 @@ export {
 export {
   MarketingArtistCard,
   type MarketingArtistCardProps,
+} from "./marketing-artist-card.js";
+export { MarketingArtistInitials, marketingArtistInitials } from "./marketing-artist-initials.js";
+export {
   MarketingArtistGrid,
   type MarketingArtistGridProps,
   MARKETING_ARTIST_GRID_CLASS,
-  MarketingArtistInitials,
-  marketingArtistInitials,
-} from "./marketing-artist-card.js";
+} from "./marketing-artist-grid.js";
 export {
   MarketingArtistFeature,
   type MarketingArtistFeatureProps,
