@@ -60,3 +60,18 @@
 - 2094-sell-private-sales-1440dark.png -> /sell/private-sales -> 07aef4f (HTTP 200 Private sales · lax bid )
 - 2094-sell-private-sales-375light.png -> /sell/private-sales -> 07aef4f (HTTP 200 Private sales · lax bid )
 
+## PR 2095 (feat/bid-data-page-titles @ 48573fb)
+
+- 2095-sales-1440light.png -> /sales -> 48573fb (HTTP 200 Calendar · lax bid )
+- 2095-sales-1440dark.png -> /sales -> 48573fb (HTTP 200 Calendar · lax bid )
+- 2095-sales-375light.png -> /sales -> 48573fb (HTTP 200 Calendar · lax bid )
+- 2095-results-1440light.png -> /results -> 48573fb (HTTP 200 Results · lax bid )
+- 2095-results-1440dark.png -> /results -> 48573fb (HTTP 200 Results · lax bid )
+- 2095-results-375light.png -> /results -> 48573fb (HTTP 200 Results · lax bid )
+- 2095-search-1440light.png -> /search -> 48573fb (HTTP 200 Search lots · lax bid )
+- 2095-search-1440dark.png -> /search -> 48573fb (HTTP 200 Search lots · lax bid )
+- 2095-search-375light.png -> /search -> 48573fb (HTTP 200 Search lots · lax bid )
+- 2095-artists-1440light.png -> /artists -> 48573fb (HTTP 200 Artists and makers · lax bid )
+- 2095-artists-1440dark.png -> /artists -> 48573fb (HTTP 200 Artists and makers · lax bid )
+- 2095-artists-375light.png -> /artists -> 48573fb (HTTP 200 Artists and makers · lax bid )
+
