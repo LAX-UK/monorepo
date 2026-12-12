@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Account suspended · 375 · light · lax bid</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/lax/components/bundle.css">
+<script src="ds/lax/components/bundle.js"></script>
+</head>
+<body>
+<!-- Source: apps/web/src/app/account-suspended/page.tsx, apps/web/src/components/auth/auth-layout.tsx, apps/web/src/components/marketing/suspended-notice.tsx, apps/web/src/components/auth/primitives/task-primary-button.ts (origin/main 5a3591c9f) -->
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Outfit;src:url(ds/lax/fonts/outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(ds/lax/fonts/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="light" data-lax-density="client" style="min-height:812px;background:var(--lax-page);color:var(--lax-fg);font-family:var(--font-lax);display:flex;flex-direction:column">
+<main id="main-content" style="flex:1;position:relative;padding-bottom:calc(var(--spacing)*16)"><div style="margin:0 auto;width:100%;max-width:528px;box-sizing:border-box;padding:calc(var(--spacing)*16) calc(var(--spacing)*6) calc(var(--spacing)*20);display:flex;flex-direction:column;align-items:center;gap:calc(var(--spacing)*12)"><img src="/_blob/0468ed7231f5b9751ac38e757179ad1a" alt="lax bid" style="height:72px;width:auto"><div style="display:flex;flex-direction:column;align-items:center;gap:calc(var(--spacing)*3);text-align:center"><h1 class="font-lax-display text-lax-28" style="margin:0;font-weight:600;letter-spacing:-0.01em">Account suspended</h1><p class="text-lax-14" style="margin:0;color:var(--lax-muted);max-width:28rem;line-height:24px">Bidding and some account actions are unavailable until your account is restored.</p></div><div style="background:var(--lax-surface);border:1px solid var(--lax-line);border-radius:var(--lax-radius-card);padding:calc(var(--spacing)*6);width:100%;box-sizing:border-box"><div style="display:flex;flex-direction:column;gap:calc(var(--spacing)*8)"><x-import component-from-global-scope="LAX.Notice" tone="danger" title="Account suspended">Your account is suspended. Contact support to restore bidding.</x-import><div style="display:flex;flex-direction:column;gap:calc(var(--spacing)*4)"><x-import component-from-global-scope="LAX.ButtonLink" href="#" variant="primary" size="lg" class-name="w-full">Contact support</x-import><x-import component-from-global-scope="LAX.Button" variant="secondary" size="md">Sign out</x-import></div></div></div><p class="text-lax-14" style="margin:0;text-align:center;color:var(--lax-muted)"><x-import component-from-global-scope="LAX.TextLink" href="#">Browse catalogue</x-import></p></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":812}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement, L = window.LAX;
+    const act = (label, v) => h(L.ButtonLink, { href: "#", variant: v || "secondary", size: "md", key: label }, label);
+    const grp = (...c) => h("div", { style: { display: "flex", flexWrap: "wrap", gap: "calc(var(--spacing) * 3)", justifyContent: "center" } }, ...c);
+    return Object.assign({}, { yes: true, no: false, noop: function () {} }, {  });
+  }
+}
+</script>
+</body>
+</html>

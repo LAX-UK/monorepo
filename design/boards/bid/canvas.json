@@ -1111,6 +1111,60 @@
 "title": "Lot page · 375 · light · bid dialog, not registered for the sale",
 "page": "lot",
 "expand": "fill"
+},
+"Perm-noaccess-1440.dc.html": {
+"x": 0,
+"y": 3344,
+"w": 1440,
+"h": 1444,
+"title": "No access · client area · desktop 1440 · light · role cannot open the page",
+"page": "errors",
+"expand": "fill"
+},
+"Perm-noaccess-dark.dc.html": {
+"x": 1520,
+"y": 3344,
+"w": 1440,
+"h": 1444,
+"title": "No access · client area · desktop 1440 · dark · a consignment of another account",
+"page": "errors",
+"expand": "fill"
+},
+"Perm-noaccess-375.dc.html": {
+"x": 0,
+"y": 4908,
+"w": 375,
+"h": 1568,
+"title": "No access · client area · 375 · light · page belongs to another account",
+"page": "errors",
+"expand": "fill"
+},
+"Perm-suspended-1440.dc.html": {
+"x": 0,
+"y": 2296,
+"w": 1440,
+"h": 800,
+"title": "Account suspended · desktop 1440 · light",
+"page": "access",
+"expand": "fill"
+},
+"Perm-suspended-dark.dc.html": {
+"x": 1520,
+"y": 2296,
+"w": 1440,
+"h": 800,
+"title": "Account suspended · desktop 1440 · dark",
+"page": "access",
+"expand": "fill"
+},
+"Perm-suspended-375.dc.html": {
+"x": 0,
+"y": 3216,
+"w": 375,
+"h": 812,
+"title": "Account suspended · 375 · light",
+"page": "access",
+"expand": "fill"
 }
 },
 "order": [
@@ -1230,7 +1284,13 @@
 "Lot-bid-moved-375.dc.html",
 "Lot-bid-limit-375.dc.html",
 "Lot-bid-offline-375.dc.html",
-"Lot-bid-register-375.dc.html"
+"Lot-bid-register-375.dc.html",
+"Perm-noaccess-1440.dc.html",
+"Perm-noaccess-dark.dc.html",
+"Perm-noaccess-375.dc.html",
+"Perm-suspended-1440.dc.html",
+"Perm-suspended-dark.dc.html",
+"Perm-suspended-375.dc.html"
 ],
 "notes": {},
 "designSystems": [
