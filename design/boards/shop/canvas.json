@@ -1884,6 +1884,285 @@
    "title": "Basket · express checkout notices · 375 · light",
    "page": "basket",
    "expand": "fill"
+  },
+  "Checkout-details-submitting.dc.html": {
+   "x": 0,
+   "y": 17050,
+   "w": 1440,
+   "h": 1800,
+   "title": "Checkout · starting payment · 1440 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-details-redirecting.dc.html": {
+   "x": 1520,
+   "y": 17050,
+   "w": 1440,
+   "h": 1800,
+   "title": "Checkout · opening secure payment · 1440 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-stock-race.dc.html": {
+   "x": 3040,
+   "y": 17050,
+   "w": 1440,
+   "h": 1800,
+   "title": "Checkout · item sold at payment start · 1440 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-server-field-errors.dc.html": {
+   "x": 0,
+   "y": 18970,
+   "w": 1440,
+   "h": 2150,
+   "title": "Checkout · quote request · server field errors · 1440 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-email-checking.dc.html": {
+   "x": 1520,
+   "y": 18970,
+   "w": 1440,
+   "h": 1250,
+   "title": "Checkout · email checking · 1440 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-email-rate-limited.dc.html": {
+   "x": 3040,
+   "y": 18970,
+   "w": 1440,
+   "h": 1300,
+   "title": "Checkout · email rate limited · 1440 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-email-unavailable.dc.html": {
+   "x": 0,
+   "y": 21240,
+   "w": 1440,
+   "h": 1300,
+   "title": "Checkout · guest checkout unavailable · 1440 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-order-summary.dc.html": {
+   "x": 1520,
+   "y": 21240,
+   "w": 1440,
+   "h": 900,
+   "title": "Checkout · order summary · 1440 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-details-errors-phone.dc.html": {
+   "x": 0,
+   "y": 22660,
+   "w": 375,
+   "h": 3300,
+   "title": "Checkout · details · field errors · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-details-submitting-phone.dc.html": {
+   "x": 455,
+   "y": 22660,
+   "w": 375,
+   "h": 2450,
+   "title": "Checkout · starting payment · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-details-redirecting-phone.dc.html": {
+   "x": 910,
+   "y": 22660,
+   "w": 375,
+   "h": 2450,
+   "title": "Checkout · opening secure payment · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-payment-could-not-start-phone.dc.html": {
+   "x": 1365,
+   "y": 22660,
+   "w": 375,
+   "h": 2550,
+   "title": "Checkout · payment could not start · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-stock-race-phone.dc.html": {
+   "x": 1820,
+   "y": 22660,
+   "w": 375,
+   "h": 2550,
+   "title": "Checkout · item sold at payment start · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-details-guest-phone.dc.html": {
+   "x": 2275,
+   "y": 22660,
+   "w": 375,
+   "h": 2800,
+   "title": "Checkout · guest details · UK delivery · express checkout · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-details-signed-in-phone.dc.html": {
+   "x": 2730,
+   "y": 22660,
+   "w": 375,
+   "h": 3000,
+   "title": "Checkout · signed in · saved address · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-collection-phone.dc.html": {
+   "x": 3185,
+   "y": 22660,
+   "w": 375,
+   "h": 2250,
+   "title": "Checkout · collection chosen · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-outside-uk-phone.dc.html": {
+   "x": 0,
+   "y": 26080,
+   "w": 375,
+   "h": 3600,
+   "title": "Checkout · outside the UK form · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-cannot-deliver-phone.dc.html": {
+   "x": 455,
+   "y": 26080,
+   "w": 375,
+   "h": 3900,
+   "title": "Checkout · cannot deliver to country · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-server-field-errors-phone.dc.html": {
+   "x": 910,
+   "y": 26080,
+   "w": 375,
+   "h": 3800,
+   "title": "Checkout · quote request · server field errors · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-quote-sent-phone.dc.html": {
+   "x": 1365,
+   "y": 26080,
+   "w": 375,
+   "h": 1500,
+   "title": "Checkout · quote request sent · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-email-phone.dc.html": {
+   "x": 1820,
+   "y": 26080,
+   "w": 375,
+   "h": 2400,
+   "title": "Checkout · guest email · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-email-error-phone.dc.html": {
+   "x": 2275,
+   "y": 26080,
+   "w": 375,
+   "h": 2400,
+   "title": "Checkout · email invalid · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-email-checking-phone.dc.html": {
+   "x": 2730,
+   "y": 26080,
+   "w": 375,
+   "h": 2400,
+   "title": "Checkout · email checking · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-email-rate-limited-phone.dc.html": {
+   "x": 3185,
+   "y": 26080,
+   "w": 375,
+   "h": 2600,
+   "title": "Checkout · email rate limited · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-email-unavailable-phone.dc.html": {
+   "x": 0,
+   "y": 30100,
+   "w": 375,
+   "h": 2600,
+   "title": "Checkout · guest checkout unavailable · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-email-failure-phone.dc.html": {
+   "x": 455,
+   "y": 30100,
+   "w": 375,
+   "h": 2600,
+   "title": "Checkout · email check failed · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-known-account-phone.dc.html": {
+   "x": 910,
+   "y": 30100,
+   "w": 375,
+   "h": 2000,
+   "title": "Checkout · email belongs to a known account · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-needs-attention-phone.dc.html": {
+   "x": 1365,
+   "y": 30100,
+   "w": 375,
+   "h": 1100,
+   "title": "Checkout · basket needs attention · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-verify-email-phone.dc.html": {
+   "x": 1820,
+   "y": 30100,
+   "w": 375,
+   "h": 1100,
+   "title": "Checkout · verify email · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-cancel-phone.dc.html": {
+   "x": 2275,
+   "y": 30100,
+   "w": 375,
+   "h": 900,
+   "title": "Checkout · cancel secure payment · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
+  },
+  "Checkout-order-summary-phone.dc.html": {
+   "x": 2730,
+   "y": 30100,
+   "w": 375,
+   "h": 3200,
+   "title": "Checkout · order summary open · 375 · light",
+   "page": "checkout",
+   "expand": "fill"
   }
  },
  "order": [
@@ -2088,7 +2367,38 @@
   "Basket-express-states.dc.html",
   "Basket-express-states-phone.dc.html",
   "Basket-express-notices.dc.html",
-  "Basket-express-notices-phone.dc.html"
+  "Basket-express-notices-phone.dc.html",
+  "Checkout-details-errors-phone.dc.html",
+  "Checkout-details-submitting-phone.dc.html",
+  "Checkout-details-redirecting-phone.dc.html",
+  "Checkout-payment-could-not-start-phone.dc.html",
+  "Checkout-stock-race-phone.dc.html",
+  "Checkout-details-submitting.dc.html",
+  "Checkout-details-redirecting.dc.html",
+  "Checkout-stock-race.dc.html",
+  "Checkout-details-guest-phone.dc.html",
+  "Checkout-details-signed-in-phone.dc.html",
+  "Checkout-collection-phone.dc.html",
+  "Checkout-outside-uk-phone.dc.html",
+  "Checkout-cannot-deliver-phone.dc.html",
+  "Checkout-server-field-errors-phone.dc.html",
+  "Checkout-server-field-errors.dc.html",
+  "Checkout-quote-sent-phone.dc.html",
+  "Checkout-email-phone.dc.html",
+  "Checkout-email-error-phone.dc.html",
+  "Checkout-email-checking-phone.dc.html",
+  "Checkout-email-rate-limited-phone.dc.html",
+  "Checkout-email-unavailable-phone.dc.html",
+  "Checkout-email-failure-phone.dc.html",
+  "Checkout-email-checking.dc.html",
+  "Checkout-email-rate-limited.dc.html",
+  "Checkout-email-unavailable.dc.html",
+  "Checkout-known-account-phone.dc.html",
+  "Checkout-needs-attention-phone.dc.html",
+  "Checkout-verify-email-phone.dc.html",
+  "Checkout-cancel-phone.dc.html",
+  "Checkout-order-summary.dc.html",
+  "Checkout-order-summary-phone.dc.html"
  ],
  "notes": {},
  "designSystems": [
