@@ -23,21 +23,26 @@ function tilePictureSrc(url: string): string | null {
 
 /**
  * A tile's picture, drawn with no client code so the header adds none to the pages that carry it.
- * It is an `<object>`: the browser shows the picture when it loads and the content inside when it
- * does not, so a missing or failed picture (a portrait or a work on the mat alike) shows the
- * hatched placeholder with the artist's initials. Nothing is requested until the panel opens.
- * The card's link names the artist, so the picture is hidden from assistive tech.
+ * The hatched initials placeholder is always rendered underneath, and a plain `<img>` is stacked
+ * above it. A loaded picture covers the placeholder; a missing or failed one (empty alt text, so
+ * the browser paints nothing for it) lets the initials show through. (An `<object>` cannot do
+ * this: the image route answers with `Content-Disposition: attachment` and a sandbox CSP, so the
+ * browser paints neither the picture nor the object's fallback.) Nothing is requested until the
+ * panel opens. The card's link names the artist, so the picture is hidden from assistive tech.
  */
 function tilePicture(tile: MenuArtistTile, src: string, fit: "cover" | "contain") {
   return (
-    <object
-      data={src}
-      aria-hidden
-      tabIndex={-1}
-      className={`absolute inset-0 size-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
-    >
+    <>
       <MediaPlaceholder fill monogram={marketingArtistInitials(tile.name)} title={tile.name} />
-    </object>
+      <img
+        src={src}
+        alt=""
+        aria-hidden
+        loading="lazy"
+        decoding="async"
+        className={`absolute inset-0 size-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
+      />
+    </>
   );
 }
 

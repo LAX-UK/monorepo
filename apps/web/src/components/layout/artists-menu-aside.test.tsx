@@ -58,7 +58,7 @@ describe("withArtistsMenuAside", () => {
     expect(screen.getByText("Brand")).toBeInTheDocument();
   });
 
-  it("draws each picture as an object whose fallback is the artist's initials", () => {
+  it("draws each picture as an img stacked over the artist's initials placeholder", () => {
     const artists = withArtistsMenuAside(sections(), [
       tile(),
       tile({
@@ -68,17 +68,46 @@ describe("withArtistsMenuAside", () => {
       }),
     ]).find((s) => s.id === "artists");
     const { container } = render(<div>{artists?.aside}</div>);
-    const pictures = [...container.querySelectorAll("object")];
+    expect(container.querySelector("object")).toBeNull();
+    const pictures = [...container.querySelectorAll("img")];
     expect(pictures).toHaveLength(2);
     for (const picture of pictures) {
-      expect(picture.getAttribute("data")).toMatch(/^\/_next\/image\?url=.+&w=384&q=75$/);
+      expect(picture.getAttribute("src")).toMatch(/^\/_next\/image\?url=.+&w=384&q=75$/);
+      expect(picture).toHaveAttribute("alt", "");
       expect(picture).toHaveAttribute("aria-hidden", "true");
+      expect(picture).toHaveAttribute("loading", "lazy");
+      expect(picture).toHaveAttribute("decoding", "async");
+      expect(picture).toHaveClass("absolute", "inset-0");
     }
-    // The browser shows these only when the picture fails to load, for portraits and works alike.
-    expect(pictures[0]).toHaveTextContent("IC");
-    expect(pictures[1]).toHaveTextContent("H&");
     expect(pictures[0]).toHaveClass("object-cover");
     expect(pictures[1]).toHaveClass("object-contain");
+  });
+
+  it("always renders the initials placeholder beneath the picture", () => {
+    const artists = withArtistsMenuAside(sections(), [
+      tile(),
+      tile({
+        id: "a2",
+        name: "Hollis & Grey",
+        picture: { source: "work", url: "https://img.test/work.jpg" },
+      }),
+    ]).find((s) => s.id === "artists");
+    const { container } = render(<div>{artists?.aside}</div>);
+    for (const [picture, initials] of [
+      [container.querySelectorAll("img")[0], "IC"],
+      [container.querySelectorAll("img")[1], "H&"],
+    ] as const) {
+      const parent = picture?.parentElement;
+      const placeholder = [...(parent?.children ?? [])].find((el) =>
+        el.textContent?.includes(initials),
+      );
+      expect(placeholder).toBeDefined();
+      // Later siblings paint above earlier ones, so the img must follow the placeholder.
+      const children = [...(parent?.children ?? [])];
+      expect(children.indexOf(placeholder as Element)).toBeLessThan(
+        children.indexOf(picture as Element),
+      );
+    }
   });
 
   it("shows the card's own initials placeholder when there is no picture", () => {
@@ -86,7 +115,7 @@ describe("withArtistsMenuAside", () => {
       tile({ picture: { source: "none", url: null } }),
     ]).find((s) => s.id === "artists");
     const { container } = render(<div>{artists?.aside}</div>);
-    expect(container.querySelector("object")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
     expect(screen.getByText("IC")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ines Calder" })).toBeInTheDocument();
   });
@@ -96,7 +125,7 @@ describe("withArtistsMenuAside", () => {
       tile({ picture: { source: "portrait", url: "uploads/pending/portrait.jpg" } }),
     ]).find((s) => s.id === "artists");
     const { container } = render(<div>{artists?.aside}</div>);
-    expect(container.querySelector("object")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
     expect(screen.getByText("IC")).toBeInTheDocument();
   });
 });
