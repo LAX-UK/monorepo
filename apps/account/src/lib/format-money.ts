@@ -1,4 +1,4 @@
-import { formatMoney } from "@auction/ui/lib/money";
+import { formatMoney } from "@auction/ui/lib/money-format";
 
 /**
  * Formats integer minor units (pence, cents) in their own currency, with a true minus sign for a

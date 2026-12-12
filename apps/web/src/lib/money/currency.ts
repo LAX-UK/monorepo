@@ -1,6 +1,6 @@
 import { formatMoney } from "@/lib/ui/format";
 import type { LotMarketingDetails } from "@auction/types";
-import { formatMajorMoney } from "@auction/ui/lib/money";
+import { formatMajorMoney } from "@auction/ui/lib/money-format";
 
 /** Platform settlement and payment currency (matches API env defaults). */
 export const PLATFORM_DEFAULT_CURRENCY = "GBP";

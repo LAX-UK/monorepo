@@ -13,7 +13,7 @@ import {
   shortZoneName,
 } from "@auction/datetime";
 import { formatLaxDay, formatLaxDayWithYear, formatLaxWhen } from "@auction/ui/lib/date-presets";
-import { formatMoney } from "@auction/ui/lib/money";
+import { formatMoney } from "@auction/ui/lib/money-format";
 
 export const STAFF_TIME_ZONE = LONDON_TIME_ZONE;
 

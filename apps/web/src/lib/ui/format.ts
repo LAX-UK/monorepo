@@ -10,7 +10,7 @@ import {
   formatTime,
   runtimeTimeZone,
 } from "@auction/datetime";
-import { formatMajorMoney } from "@auction/ui/lib/money";
+import { formatMajorMoney } from "@auction/ui/lib/money-format";
 
 const DEFAULT_MONEY_LOCALE = "en-GB";
 const DEFAULT_DATE_LOCALE = "en-GB";

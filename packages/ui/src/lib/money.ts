@@ -1,98 +1,13 @@
+import { moneyFormat } from "./money-format.js";
 import { MINUS_SIGN, formatGbp } from "./money-gbp.js";
 
-/**
- * Pounds on screen, pence in data. Staff type and read pounds ("12.50"); APIs take whole pence.
- * Parsing is strict so a typo never becomes a different amount: at most two decimal places, an
- * optional "£" and thousands commas, nothing else.
- */
-export type ParsedPence =
-  | { ok: true; pence: number }
-  | { ok: false; reason: "empty" | "invalid" | "too_precise" };
-
-const AMOUNT = /^(\d{1,3}(,\d{3})+|\d+)?(\.(\d*))?$/;
-
-export function parsePoundsToPence(input: string): ParsedPence {
-  const text = input.trim().replace(/^£\s*/, "");
-  if (text === "") return { ok: false, reason: "empty" };
-  const match = AMOUNT.exec(text);
-  if (!match || (match[1] === undefined && !match[4])) return { ok: false, reason: "invalid" };
-  const whole = (match[1] ?? "0").replaceAll(",", "");
-  const fraction = match[4] ?? "";
-  if (fraction.length > 2) return { ok: false, reason: "too_precise" };
-  const pence = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-  if (!Number.isSafeInteger(pence)) return { ok: false, reason: "invalid" };
-  return { ok: true, pence };
-}
-
-/**
- * Pounds from what a person typed ("£10,000.50" → 10000.5): `null` when empty, `NaN` when it does
- * not read as an amount. The same strict reading as `parsePoundsToPence`, so "5,000" is five
- * thousand pounds and never five.
- */
-export function parsePounds(input: string): number | null {
-  const parsed = parsePoundsToPence(input);
-  if (parsed.ok) return parsed.pence / 100;
-  return parsed.reason === "empty" ? null : Number.NaN;
-}
-
-/*
- * Formats are built on first use and never at module load. A module-level `new Intl.NumberFormat`
- * or `new Map` counts as a side effect, so a bundler keeps this whole module (and its formats)
- * for any page that imports anything from the `@auction/ui` barrel, used or not.
- */
-let poundsFormat: Intl.NumberFormat | undefined;
-
 export { MINUS_SIGN, formatGbp };
+export { formatMajorMoney, formatMoney } from "./money-format.js";
+export type { MoneyOptions } from "./money-format.js";
+export { parsePounds, parsePoundsToPence } from "./money-parse.js";
+export type { ParsedPence } from "./money-parse.js";
 
-export type MoneyOptions = {
-  /** ISO 4217 code; pounds when omitted. A malformed code throws a `RangeError`, as `Intl` does. */
-  currency?: string;
-  /** Whole units (rounded) instead of the currency's usual decimals: "£1,250" not "£1,250.00". */
-  whole?: boolean;
-};
-
-let moneyFormats: Map<string, Intl.NumberFormat> | undefined;
-
-/** The en-GB currency format at the currency's own decimals, or at 0 or 2; made once per kind. */
-function moneyFormat(currency: string, digits?: 0 | 2): Intl.NumberFormat {
-  moneyFormats ??= new Map();
-  const key = `${currency}:${digits}`;
-  let format = moneyFormats.get(key);
-  if (!format) {
-    format = new Intl.NumberFormat("en-GB", {
-      style: "currency",
-      currency,
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    });
-    moneyFormats.set(key, format);
-  }
-  return format;
-}
-
-/**
- * An amount in major units (pounds, euros) for display, in en-GB: "£1,250.00". The one money
- * formatter every product's helper delegates to. A negative amount leads with a true minus sign
- * ("−£20.00"), never a hyphen, so it does not rely on colour. Zero, and an amount that rounds to
- * zero, carry no sign. Amounts must be finite.
- */
-export function formatMajorMoney(amount: number, options?: MoneyOptions): string {
-  const text = moneyFormat(
-    (options?.currency ?? "GBP").toUpperCase(),
-    options?.whole ? 0 : undefined,
-  ).format(Math.abs(amount));
-  return amount < 0 && /[1-9]/.test(text) ? `${MINUS_SIGN}${text}` : text;
-}
-
-/**
- * An amount in minor units (pence, cents) for display: "£1,250.00", "−£20.00", "€5.00". Each
- * currency's own decimals set the divisor (yen has none), so nothing is misscaled.
- */
-export function formatMoney(minor: number, options?: MoneyOptions): string {
-  const code = (options?.currency ?? "GBP").toUpperCase();
-  const digits = moneyFormat(code).resolvedOptions().maximumFractionDigits ?? 2;
-  return formatMajorMoney(minor / 10 ** digits, { currency: code, whole: !!options?.whole });
-}
+let poundsFormat: Intl.NumberFormat | undefined;
 
 /** "1,234.50" — the editable text for an amount, without the symbol. */
 export function formatPenceAsPounds(pence: number): string {

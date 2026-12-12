@@ -715,6 +715,14 @@
       "types": "./dist/lib/date-presets.d.ts",
       "default": "./dist/lib/date-presets.js"
     },
+    "./lib/money-format": {
+      "types": "./dist/lib/money-format.d.ts",
+      "default": "./dist/lib/money-format.js"
+    },
+    "./lib/money-parse": {
+      "types": "./dist/lib/money-parse.d.ts",
+      "default": "./dist/lib/money-parse.js"
+    },
     "./lib/money-gbp": {
       "types": "./dist/lib/money-gbp.d.ts",
       "default": "./dist/lib/money-gbp.js"
