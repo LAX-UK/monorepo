@@ -1,3257 +1,3341 @@
 {
-"v": 3,
-"createdOnFiles": {
-"v": 1,
-"at": "2026-12-12T00:10:00Z"
-},
-"title": "lax account — screens",
-"launch": {
-"view": "canvas"
-},
-"pages": [
-{
-"id": "home",
-"name": "Home"
-},
-{
-"id": "details",
-"name": "Personal details"
-},
-{
-"id": "security",
-"name": "Security"
-},
-{
-"id": "alerts",
-"name": "Email alerts"
-},
-{
-"id": "delete",
-"name": "Delete account"
-},
-{
-"id": "portfolio",
-"name": "Portfolio"
-},
-{
-"id": "money",
-"name": "Money"
-},
-{
-"id": "selling",
-"name": "Selling"
-},
-{
-"id": "privacy",
-"name": "Privacy"
-},
-{
-"id": "export",
-"name": "Download my data"
-},
-{
-"id": "help",
-"name": "Help"
-},
-{
-"id": "email",
-"name": "Email change"
-},
-{
-"id": "signin",
-"name": "Hosted · sign in"
-},
-{
-"id": "signup",
-"name": "Hosted · sign up"
-},
-{
-"id": "twostep",
-"name": "Hosted · two-step verification"
-}
-],
-"boards": {
-"Main.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 2450,
-"title": "Personal details · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-phone-error.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 375,
-"h": 2650,
-"title": "Personal details · 375 · name error",
-"page": "details",
-"expand": "fill"
-},
-"Portfolio-empty.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1200,
-"title": "Portfolio · empty",
-"page": "portfolio",
-"expand": "fill"
-},
-"Home-overview.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 2300,
-"title": "Home · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-overview-phone.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 375,
-"h": 2650,
-"title": "Home · 375 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-overview-dark.dc.html": {
-"x": 1975,
-"y": 0,
-"w": 1440,
-"h": 2300,
-"title": "Home · 1440 · dark",
-"page": "home",
-"expand": "fill"
-},
-"Home-name-gap.dc.html": {
-"x": 0,
-"y": 2770,
-"w": 1440,
-"h": 2400,
-"title": "Home · no name yet: \"Welcome\" and the almost-ready prompt · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-nothing-needs-you.dc.html": {
-"x": 1520,
-"y": 2770,
-"w": 1440,
-"h": 1950,
-"title": "Home · nothing needs you · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-partial.dc.html": {
-"x": 3040,
-"y": 2770,
-"w": 1440,
-"h": 2100,
-"title": "Home · one product did not answer · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-partial-phone.dc.html": {
-"x": 0,
-"y": 5290,
-"w": 375,
-"h": 2450,
-"title": "Home · one product did not answer · 375 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-unreadable.dc.html": {
-"x": 455,
-"y": 5290,
-"w": 1440,
-"h": 1700,
-"title": "Home · works cannot be read, each product offers Try again · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-unreadable-phone.dc.html": {
-"x": 1975,
-"y": 5290,
-"w": 375,
-"h": 1850,
-"title": "Home · works cannot be read · 375 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-new-person.dc.html": {
-"x": 2430,
-"y": 5290,
-"w": 1440,
-"h": 1400,
-"title": "Home · new person, no works yet · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-new-person-phone.dc.html": {
-"x": 3950,
-"y": 5290,
-"w": 375,
-"h": 1650,
-"title": "Home · new person, no works yet · 375 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-loading.dc.html": {
-"x": 0,
-"y": 7860,
-"w": 1440,
-"h": 2150,
-"title": "Home · loading (Suspense fallback) · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-loading-phone.dc.html": {
-"x": 1520,
-"y": 7860,
-"w": 375,
-"h": 2450,
-"title": "Home · loading (Suspense fallback) · 375 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-checkup-done.dc.html": {
-"x": 1975,
-"y": 7860,
-"w": 1440,
-"h": 2050,
-"title": "Home · security checkup complete · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-deletion-scheduled.dc.html": {
-"x": 0,
-"y": 10430,
-"w": 1440,
-"h": 2150,
-"title": "Home · deletion scheduled banner · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-deletion-banner-states.dc.html": {
-"x": 1520,
-"y": 10430,
-"w": 1440,
-"h": 1250,
-"title": "All account pages · deletion banner states · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-portfolio-card-states.dc.html": {
-"x": 3040,
-"y": 10430,
-"w": 1440,
-"h": 2300,
-"title": "Home · card states · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-product-card-states.dc.html": {
-"x": 0,
-"y": 12850,
-"w": 1440,
-"h": 2600,
-"title": "Home · product cards states · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-checkup-states.dc.html": {
-"x": 1520,
-"y": 12850,
-"w": 1440,
-"h": 1350,
-"title": "Home · security checkup states · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-unavailable.dc.html": {
-"x": 3040,
-"y": 12850,
-"w": 1440,
-"h": 1500,
-"title": "All account pages · account unavailable · desktop 1440 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-unavailable-phone.dc.html": {
-"x": 0,
-"y": 15570,
-"w": 375,
-"h": 1250,
-"title": "All account pages · account unavailable · 375 · light",
-"page": "home",
-"expand": "fill"
-},
-"Home-phone-menu.dc.html": {
-"x": 455,
-"y": 15570,
-"w": 375,
-"h": 2650,
-"title": "Home · 375 · light · menu sheet open",
-"page": "home",
-"expand": "fill"
-},
-"Home-avatar-menu.dc.html": {
-"x": 910,
-"y": 15570,
-"w": 1440,
-"h": 2300,
-"title": "Home · desktop 1440 · light · avatar menu open",
-"page": "home",
-"expand": "fill"
-},
-"Security-main.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 2100,
-"title": "Security · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-phone.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 375,
-"h": 2700,
-"title": "Security · 375 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-dark.dc.html": {
-"x": 1975,
-"y": 0,
-"w": 1440,
-"h": 2100,
-"title": "Security · 1440 · dark",
-"page": "security",
-"expand": "fill"
-},
-"Security-password-open.dc.html": {
-"x": 0,
-"y": 2820,
-"w": 1440,
-"h": 1700,
-"title": "Security · Password row open, change · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-password-open-phone.dc.html": {
-"x": 1520,
-"y": 2820,
-"w": 375,
-"h": 1950,
-"title": "Security · Password row open, change · 375 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-password-errors.dc.html": {
-"x": 1975,
-"y": 2820,
-"w": 1440,
-"h": 1900,
-"title": "Security · password, mistakes in the form · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-password-breach.dc.html": {
-"x": 0,
-"y": 4890,
-"w": 1440,
-"h": 1800,
-"title": "Security · password, refused by the issuer · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-password-failed.dc.html": {
-"x": 1520,
-"y": 4890,
-"w": 1440,
-"h": 1750,
-"title": "Security · password, could not save · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-password-saved.dc.html": {
-"x": 3040,
-"y": 4890,
-"w": 1440,
-"h": 1700,
-"title": "Security · password updated · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-no-password.dc.html": {
-"x": 0,
-"y": 6810,
-"w": 1440,
-"h": 1800,
-"title": "Security · Google only, no password · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-no-password-open.dc.html": {
-"x": 1520,
-"y": 6810,
-"w": 1440,
-"h": 1600,
-"title": "Security · add a password · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-no-password-errors.dc.html": {
-"x": 3040,
-"y": 6810,
-"w": 1440,
-"h": 1750,
-"title": "Security · add a password, mistakes · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-flash-linked.dc.html": {
-"x": 0,
-"y": 8730,
-"w": 1440,
-"h": 1500,
-"title": "Security · return from Apple or Google, linked, success · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-flash-cancelled.dc.html": {
-"x": 1520,
-"y": 8730,
-"w": 1440,
-"h": 1500,
-"title": "Security · return from Apple or Google, cancelled, neutral · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-flash-elsewhere.dc.html": {
-"x": 3040,
-"y": 8730,
-"w": 1440,
-"h": 1500,
-"title": "Security · return from Apple or Google, already linked elsewhere, error · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-flash-reauth.dc.html": {
-"x": 0,
-"y": 10350,
-"w": 1440,
-"h": 1500,
-"title": "Security · return from Apple or Google, sign in again, warning · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-passkeys-none.dc.html": {
-"x": 1520,
-"y": 10350,
-"w": 1440,
-"h": 1250,
-"title": "Security · no passkeys yet, one other way in · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-passkeys-limit.dc.html": {
-"x": 3040,
-"y": 10350,
-"w": 1440,
-"h": 1850,
-"title": "Security · ten passkeys, Add disabled · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-passkey-add-error.dc.html": {
-"x": 0,
-"y": 12320,
-"w": 1440,
-"h": 1400,
-"title": "Security · passkey could not be started · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-link-apple-busy.dc.html": {
-"x": 1520,
-"y": 12320,
-"w": 1440,
-"h": 1400,
-"title": "Security · Link Apple, on its way to the issuer · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-link-error.dc.html": {
-"x": 3040,
-"y": 12320,
-"w": 1440,
-"h": 1400,
-"title": "Security · Link Google, refused · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-removed-google.dc.html": {
-"x": 0,
-"y": 13840,
-"w": 1440,
-"h": 1450,
-"title": "Security · Google removed, result line · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-removed-stale.dc.html": {
-"x": 1520,
-"y": 13840,
-"w": 1440,
-"h": 1450,
-"title": "Security · remove refused, page was out of date · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-backup-codes-low.dc.html": {
-"x": 3040,
-"y": 13840,
-"w": 1440,
-"h": 1450,
-"title": "Security · two-step on, few backup codes · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-backup-codes-none.dc.html": {
-"x": 0,
-"y": 15410,
-"w": 1440,
-"h": 1200,
-"title": "Security · two-step on, no backup codes left · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-backup-codes-unknown.dc.html": {
-"x": 1520,
-"y": 15410,
-"w": 1440,
-"h": 1200,
-"title": "Security · two-step on, count unknown · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-new-backup-codes.dc.html": {
-"x": 3040,
-"y": 15410,
-"w": 1440,
-"h": 1350,
-"title": "Security · new backup codes shown once · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-new-backup-codes-phone.dc.html": {
-"x": 0,
-"y": 16880,
-"w": 375,
-"h": 1550,
-"title": "Security · new backup codes shown once · 375 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-two-step-off.dc.html": {
-"x": 455,
-"y": 16880,
-"w": 1440,
-"h": 1800,
-"title": "Security · two-step off, no backup codes · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-devices-many.dc.html": {
-"x": 1975,
-"y": 16880,
-"w": 1440,
-"h": 1400,
-"title": "Security · many devices, Show more · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-devices-signed-out.dc.html": {
-"x": 0,
-"y": 18800,
-"w": 1440,
-"h": 1200,
-"title": "Security · signed out everywhere else, result line · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-reauth.dc.html": {
-"x": 1520,
-"y": 18800,
-"w": 1440,
-"h": 1800,
-"title": "Security · sign in again needed · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-unavailable.dc.html": {
-"x": 3040,
-"y": 18800,
-"w": 1440,
-"h": 1800,
-"title": "Security · services unavailable · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-remove-google.dc.html": {
-"x": 0,
-"y": 20720,
-"w": 1440,
-"h": 2100,
-"title": "Security · remove Google, confirm · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-remove-passkey.dc.html": {
-"x": 1520,
-"y": 20720,
-"w": 1440,
-"h": 2100,
-"title": "Security · remove a passkey, confirm · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-remove-passkey-error.dc.html": {
-"x": 3040,
-"y": 20720,
-"w": 1440,
-"h": 2100,
-"title": "Security · remove a passkey, could not remove · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-signout-device.dc.html": {
-"x": 0,
-"y": 22940,
-"w": 1440,
-"h": 2100,
-"title": "Security · sign out a device, confirm · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-signout-others.dc.html": {
-"x": 1520,
-"y": 22940,
-"w": 1440,
-"h": 2100,
-"title": "Security · sign out everywhere else, confirm · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-regenerate-codes.dc.html": {
-"x": 3040,
-"y": 22940,
-"w": 1440,
-"h": 2100,
-"title": "Security · new backup codes, confirm · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-rename-passkey.dc.html": {
-"x": 0,
-"y": 25160,
-"w": 1440,
-"h": 2100,
-"title": "Security · rename a passkey · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-rename-passkey-error.dc.html": {
-"x": 1520,
-"y": 25160,
-"w": 1440,
-"h": 2100,
-"title": "Security · rename a passkey, name missing · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-step-up.dc.html": {
-"x": 3040,
-"y": 25160,
-"w": 1440,
-"h": 2100,
-"title": "Security · Confirm it's you · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-step-up-waiting.dc.html": {
-"x": 0,
-"y": 27380,
-"w": 1440,
-"h": 2100,
-"title": "Security · Confirm it's you, window open · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-step-up-not-confirmed.dc.html": {
-"x": 1520,
-"y": 27380,
-"w": 1440,
-"h": 2100,
-"title": "Security · Confirm it's you, not confirmed yet · desktop 1440 · light",
-"page": "security",
-"expand": "fill"
-},
-"Security-step-up-phone.dc.html": {
-"x": 3040,
-"y": 27380,
-"w": 375,
-"h": 2700,
-"title": "Security · Confirm it's you · 375 · light",
-"page": "security",
-"expand": "fill"
-},
-"Delete-eligible.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1550,
-"title": "Delete account · ready to delete · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-eligible-typed.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1550,
-"title": "Delete account · phrase typed, button enabled · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-eligible-refused.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1550,
-"title": "Delete account · refused, error under the field · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-requested.dc.html": {
-"x": 0,
-"y": 1670,
-"w": 1440,
-"h": 1250,
-"title": "Delete account · scheduled · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-requested-signed-out.dc.html": {
-"x": 1520,
-"y": 1670,
-"w": 1440,
-"h": 1250,
-"title": "Delete account · scheduled, cancel failed (sign-in ended) · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-held.dc.html": {
-"x": 3040,
-"y": 1670,
-"w": 1440,
-"h": 1450,
-"title": "Delete account · on hold · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-blocked.dc.html": {
-"x": 0,
-"y": 3240,
-"w": 1440,
-"h": 1450,
-"title": "Delete account · blocked, a product could not be checked · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-blocked-complete.dc.html": {
-"x": 1520,
-"y": 3240,
-"w": 1440,
-"h": 1500,
-"title": "Delete account · blocked, every product answered · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-check-failed.dc.html": {
-"x": 3040,
-"y": 3240,
-"w": 1440,
-"h": 1200,
-"title": "Delete account · check failed · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-unavailable.dc.html": {
-"x": 0,
-"y": 4860,
-"w": 1440,
-"h": 1200,
-"title": "Delete account · unavailable (no download prompt) · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-step-up.dc.html": {
-"x": 1520,
-"y": 4860,
-"w": 1440,
-"h": 1550,
-"title": "Delete account · confirm it's you · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-eligible-phone.dc.html": {
-"x": 3040,
-"y": 4860,
-"w": 375,
-"h": 1700,
-"title": "Delete account · ready · 375 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-held-phone.dc.html": {
-"x": 3495,
-"y": 4860,
-"w": 375,
-"h": 1550,
-"title": "Delete account · on hold · 375 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-dark.dc.html": {
-"x": 0,
-"y": 6680,
-"w": 1440,
-"h": 1550,
-"title": "Delete account · ready · 1440 · dark",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-banner-scheduled.dc.html": {
-"x": 1520,
-"y": 6680,
-"w": 1440,
-"h": 1600,
-"title": "Privacy · scheduled-deletion banner · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-banner-signed_out.dc.html": {
-"x": 3040,
-"y": 6680,
-"w": 1440,
-"h": 1600,
-"title": "Privacy · banner, keep failed (sign-in ended) · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-banner-kept.dc.html": {
-"x": 0,
-"y": 8400,
-"w": 1440,
-"h": 1550,
-"title": "Privacy · banner, kept · desktop 1440 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Delete-banner-phone.dc.html": {
-"x": 1520,
-"y": 8400,
-"w": 375,
-"h": 1700,
-"title": "Privacy · scheduled-deletion banner · 375 · light",
-"page": "delete",
-"expand": "fill"
-},
-"Portfolio-list.dc.html": {
-"x": 0,
-"y": 1320,
-"w": 1440,
-"h": 2100,
-"title": "Portfolio · works and purchases · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-list-phone.dc.html": {
-"x": 1520,
-"y": 1320,
-"w": 375,
-"h": 2600,
-"title": "Portfolio · 375 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-list-dark.dc.html": {
-"x": 1975,
-"y": 1320,
-"w": 1440,
-"h": 2100,
-"title": "Portfolio · 1440 · dark",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-filtered.dc.html": {
-"x": 0,
-"y": 4040,
-"w": 1440,
-"h": 2050,
-"title": "Portfolio · filtered, copies open · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-no-match.dc.html": {
-"x": 1520,
-"y": 4040,
-"w": 1440,
-"h": 2000,
-"title": "Portfolio · filters match nothing · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-filter-open.dc.html": {
-"x": 3040,
-"y": 4040,
-"w": 1440,
-"h": 2000,
-"title": "Portfolio · filter sheet open · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-awaiting-payment.dc.html": {
-"x": 0,
-"y": 6210,
-"w": 1440,
-"h": 1850,
-"title": "Portfolio · only awaiting payment · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-no-documents.dc.html": {
-"x": 1520,
-"y": 6210,
-"w": 1440,
-"h": 1950,
-"title": "Portfolio · no documents yet · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-partial.dc.html": {
-"x": 3040,
-"y": 6210,
-"w": 1440,
-"h": 1950,
-"title": "Portfolio · a product did not answer · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-partial-items.dc.html": {
-"x": 0,
-"y": 8280,
-"w": 1440,
-"h": 2150,
-"title": "Portfolio · some items not shown yet · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-work.dc.html": {
-"x": 1520,
-"y": 8280,
-"w": 1440,
-"h": 1950,
-"title": "Portfolio item · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-work-phone.dc.html": {
-"x": 3040,
-"y": 8280,
-"w": 375,
-"h": 1950,
-"title": "Portfolio item · 375 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-work-dark.dc.html": {
-"x": 0,
-"y": 10550,
-"w": 1440,
-"h": 1950,
-"title": "Portfolio item · 1440 · dark",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-work-awaiting.dc.html": {
-"x": 1520,
-"y": 10550,
-"w": 1440,
-"h": 1900,
-"title": "Portfolio item · awaiting payment · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-work-no-docs.dc.html": {
-"x": 3040,
-"y": 10550,
-"w": 1440,
-"h": 1900,
-"title": "Portfolio item · no documents · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-work-no-costs.dc.html": {
-"x": 0,
-"y": 12620,
-"w": 1440,
-"h": 1900,
-"title": "Portfolio item · no cost lines · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Portfolio-work-unavailable.dc.html": {
-"x": 1520,
-"y": 12620,
-"w": 1440,
-"h": 1200,
-"title": "Portfolio item · product not answering · desktop 1440 · light",
-"page": "portfolio",
-"expand": "fill"
-},
-"Money-main.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1800,
-"title": "Money · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Money-phone.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 375,
-"h": 2450,
-"title": "Money · 375 · light",
-"page": "money",
-"expand": "fill"
-},
-"Money-dark.dc.html": {
-"x": 1975,
-"y": 0,
-"w": 1440,
-"h": 1800,
-"title": "Money · 1440 · dark",
-"page": "money",
-"expand": "fill"
-},
-"Money-filtered.dc.html": {
-"x": 0,
-"y": 2570,
-"w": 1440,
-"h": 1700,
-"title": "Money · one business from a card link · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Money-filter-open.dc.html": {
-"x": 1520,
-"y": 2570,
-"w": 1440,
-"h": 1700,
-"title": "Money · filter sheet open · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Money-empty.dc.html": {
-"x": 3040,
-"y": 2570,
-"w": 1440,
-"h": 1200,
-"title": "Money · empty · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Money-no-match.dc.html": {
-"x": 0,
-"y": 4390,
-"w": 1440,
-"h": 1300,
-"title": "Money · filters match nothing · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Money-partial.dc.html": {
-"x": 1520,
-"y": 4390,
-"w": 1440,
-"h": 1650,
-"title": "Money · a product did not answer · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Selling-application-none.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1250,
-"title": "Selling · application · no application · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-application-draft.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1250,
-"title": "Selling · application · draft · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-application-review.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1250,
-"title": "Selling · application · in review · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-application-info.dc.html": {
-"x": 0,
-"y": 1370,
-"w": 1440,
-"h": 1300,
-"title": "Selling · application · more information needed · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-application-declined.dc.html": {
-"x": 1520,
-"y": 1370,
-"w": 1440,
-"h": 1300,
-"title": "Selling · application · declined · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-application-accepted.dc.html": {
-"x": 3040,
-"y": 1370,
-"w": 1440,
-"h": 1250,
-"title": "Selling · application · accepted · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-application-phone.dc.html": {
-"x": 0,
-"y": 2790,
-"w": 375,
-"h": 1500,
-"title": "Selling · application · more information needed · 375 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-application-dark.dc.html": {
-"x": 455,
-"y": 2790,
-"w": 1440,
-"h": 1250,
-"title": "Selling · application · in review · 1440 · dark",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-application-loading.dc.html": {
-"x": 1975,
-"y": 2790,
-"w": 1440,
-"h": 1250,
-"title": "Selling · application · loading · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-application-error.dc.html": {
-"x": 0,
-"y": 4410,
-"w": 1440,
-"h": 1250,
-"title": "Selling · application · could not load · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-no-access-editions.dc.html": {
-"x": 1520,
-"y": 4410,
-"w": 1440,
-"h": 1250,
-"title": "Selling · editions · no access · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-no-access-sales.dc.html": {
-"x": 3040,
-"y": 4410,
-"w": 1440,
-"h": 1250,
-"title": "Selling · sales and payouts · no access · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-no-access-artworks.dc.html": {
-"x": 0,
-"y": 5780,
-"w": 1440,
-"h": 1250,
-"title": "Selling · artworks · no access · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-no-access-phone.dc.html": {
-"x": 1520,
-"y": 5780,
-"w": 375,
-"h": 1250,
-"title": "Selling · editions · no access · 375 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-artworks.dc.html": {
-"x": 1975,
-"y": 5780,
-"w": 1440,
-"h": 1450,
-"title": "Selling · artworks · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-artworks-empty.dc.html": {
-"x": 0,
-"y": 7350,
-"w": 1440,
-"h": 1600,
-"title": "Selling · artworks · empty · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-artworks-phone.dc.html": {
-"x": 1520,
-"y": 7350,
-"w": 375,
-"h": 1500,
-"title": "Selling · artworks · 375 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-artworks-loading.dc.html": {
-"x": 1975,
-"y": 7350,
-"w": 1440,
-"h": 1400,
-"title": "Selling · artworks · loading · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-artworks-error.dc.html": {
-"x": 0,
-"y": 9070,
-"w": 1440,
-"h": 1250,
-"title": "Selling · artworks · could not load · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-editions.dc.html": {
-"x": 1520,
-"y": 9070,
-"w": 1440,
-"h": 1850,
-"title": "Selling · editions · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-editions-empty.dc.html": {
-"x": 3040,
-"y": 9070,
-"w": 1440,
-"h": 1250,
-"title": "Selling · editions · empty · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-editions-phone.dc.html": {
-"x": 0,
-"y": 11040,
-"w": 375,
-"h": 2400,
-"title": "Selling · editions · 375 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-editions-loading.dc.html": {
-"x": 455,
-"y": 11040,
-"w": 1440,
-"h": 1350,
-"title": "Selling · editions · loading · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-editions-error.dc.html": {
-"x": 1975,
-"y": 11040,
-"w": 1440,
-"h": 1250,
-"title": "Selling · editions · could not load · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-editions-request.dc.html": {
-"x": 0,
-"y": 13560,
-"w": 1440,
-"h": 1850,
-"title": "Selling · editions · request more, dialog · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-editions-request-fewer.dc.html": {
-"x": 1520,
-"y": 13560,
-"w": 1440,
-"h": 1850,
-"title": "Selling · editions · sell fewer, dialog · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-editions-withdraw.dc.html": {
-"x": 3040,
-"y": 13560,
-"w": 1440,
-"h": 1850,
-"title": "Selling · editions · withdraw, confirm · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-payouts-ready.dc.html": {
-"x": 0,
-"y": 15530,
-"w": 1440,
-"h": 1500,
-"title": "Selling · payouts · ready · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-payouts-none.dc.html": {
-"x": 1520,
-"y": 15530,
-"w": 1440,
-"h": 1500,
-"title": "Selling · payouts · not set up · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-payouts-action.dc.html": {
-"x": 3040,
-"y": 15530,
-"w": 1440,
-"h": 1500,
-"title": "Selling · payouts · action needed · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-payouts-off.dc.html": {
-"x": 0,
-"y": 17150,
-"w": 1440,
-"h": 1400,
-"title": "Selling · payouts · not offered yet · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-payouts-phone.dc.html": {
-"x": 1520,
-"y": 17150,
-"w": 375,
-"h": 1550,
-"title": "Selling · payouts · 375 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-payouts-dark.dc.html": {
-"x": 1975,
-"y": 17150,
-"w": 1440,
-"h": 1500,
-"title": "Selling · payouts · 1440 · dark",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-payouts-loading.dc.html": {
-"x": 0,
-"y": 18820,
-"w": 1440,
-"h": 1400,
-"title": "Selling · payouts · loading · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-payouts-error.dc.html": {
-"x": 1520,
-"y": 18820,
-"w": 1440,
-"h": 1250,
-"title": "Selling · payouts · could not load · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-sales.dc.html": {
-"x": 3040,
-"y": 18820,
-"w": 1440,
-"h": 1400,
-"title": "Selling · sales · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-sales-period.dc.html": {
-"x": 0,
-"y": 20340,
-"w": 1440,
-"h": 1400,
-"title": "Selling · sales · this tax year · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-sales-empty.dc.html": {
-"x": 1520,
-"y": 20340,
-"w": 1440,
-"h": 1250,
-"title": "Selling · sales · empty · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-sales-no-period.dc.html": {
-"x": 3040,
-"y": 20340,
-"w": 1440,
-"h": 1300,
-"title": "Selling · sales · none in period · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-sales-phone.dc.html": {
-"x": 0,
-"y": 21860,
-"w": 375,
-"h": 1700,
-"title": "Selling · sales · 375 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-sales-dark.dc.html": {
-"x": 455,
-"y": 21860,
-"w": 1440,
-"h": 1400,
-"title": "Selling · sales · 1440 · dark",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-sales-loading.dc.html": {
-"x": 1975,
-"y": 21860,
-"w": 1440,
-"h": 1400,
-"title": "Selling · sales · loading · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-load-error.dc.html": {
-"x": 0,
-"y": 23680,
-"w": 1440,
-"h": 1250,
-"title": "Selling · sales · could not load · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Selling-sales-statement-unavailable.dc.html": {
-"x": 1520,
-"y": 23680,
-"w": 1440,
-"h": 1250,
-"title": "Selling · sales · statement unavailable · desktop 1440 · light",
-"page": "selling",
-"expand": "fill"
-},
-"Privacy-main.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1500,
-"title": "Privacy · desktop 1440 · light",
-"page": "privacy",
-"expand": "fill"
-},
-"Privacy-phone.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 375,
-"h": 1500,
-"title": "Privacy · 375 · light",
-"page": "privacy",
-"expand": "fill"
-},
-"Privacy-dark.dc.html": {
-"x": 1975,
-"y": 0,
-"w": 1440,
-"h": 1500,
-"title": "Privacy · 1440 · dark",
-"page": "privacy",
-"expand": "fill"
-},
-"Privacy-export-preparing.dc.html": {
-"x": 0,
-"y": 1620,
-"w": 1440,
-"h": 1500,
-"title": "Privacy · download row while preparing · desktop 1440 · light",
-"page": "privacy",
-"expand": "fill"
-},
-"Privacy-export-delayed.dc.html": {
-"x": 1520,
-"y": 1620,
-"w": 1440,
-"h": 1500,
-"title": "Privacy · download row, taking longer · desktop 1440 · light",
-"page": "privacy",
-"expand": "fill"
-},
-"Privacy-export-expired.dc.html": {
-"x": 3040,
-"y": 1620,
-"w": 1440,
-"h": 1500,
-"title": "Privacy · download row, last copy expired · desktop 1440 · light",
-"page": "privacy",
-"expand": "fill"
-},
-"Export-request.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1350,
-"title": "Download my data · ready to request · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-request-limited.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1300,
-"title": "Download my data · ready to request, limit reached · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-request-resume.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1350,
-"title": "Download my data · ready to request, back from confirming · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-request-error.dc.html": {
-"x": 0,
-"y": 1470,
-"w": 1440,
-"h": 1350,
-"title": "Download my data · ready to request, request failed · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-request-failed.dc.html": {
-"x": 1520,
-"y": 1470,
-"w": 1440,
-"h": 1350,
-"title": "Download my data · ready to request, confirming failed · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-preparing.dc.html": {
-"x": 3040,
-"y": 1470,
-"w": 1440,
-"h": 1400,
-"title": "Download my data · preparing · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-preparing-assembling.dc.html": {
-"x": 0,
-"y": 2990,
-"w": 1440,
-"h": 1400,
-"title": "Download my data · preparing, putting the file together · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-delayed.dc.html": {
-"x": 1520,
-"y": 2990,
-"w": 1440,
-"h": 1350,
-"title": "Download my data · taking longer · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-ready.dc.html": {
-"x": 3040,
-"y": 2990,
-"w": 1440,
-"h": 1250,
-"title": "Download my data · ready · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-ready-large.dc.html": {
-"x": 0,
-"y": 4510,
-"w": 1440,
-"h": 1250,
-"title": "Download my data · ready, large file · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-ready-resume.dc.html": {
-"x": 1520,
-"y": 4510,
-"w": 1440,
-"h": 1250,
-"title": "Download my data · ready, back from confirming · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-ready-problem.dc.html": {
-"x": 3040,
-"y": 4510,
-"w": 1440,
-"h": 1350,
-"title": "Download my data · ready, download could not start · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-ready-confirm-failed.dc.html": {
-"x": 0,
-"y": 5980,
-"w": 1440,
-"h": 1350,
-"title": "Download my data · ready, confirming failed · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-ready-delete-failed.dc.html": {
-"x": 1520,
-"y": 5980,
-"w": 1440,
-"h": 1300,
-"title": "Download my data · ready, delete failed · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-expired.dc.html": {
-"x": 3040,
-"y": 5980,
-"w": 1440,
-"h": 1200,
-"title": "Download my data · expired · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-expired-deleted.dc.html": {
-"x": 0,
-"y": 7450,
-"w": 1440,
-"h": 1200,
-"title": "Download my data · expired, you deleted the copy · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-unavailable.dc.html": {
-"x": 1520,
-"y": 7450,
-"w": 1440,
-"h": 1200,
-"title": "Download my data · unavailable · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-request-step-up.dc.html": {
-"x": 3040,
-"y": 7450,
-"w": 1440,
-"h": 1350,
-"title": "Download my data · confirm it's you · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-ready-step-up.dc.html": {
-"x": 0,
-"y": 8920,
-"w": 1440,
-"h": 1250,
-"title": "Download my data · confirm it's you before deleting a copy · desktop 1440 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-request-phone.dc.html": {
-"x": 1520,
-"y": 8920,
-"w": 375,
-"h": 1350,
-"title": "Download my data · ready to request · 375 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-preparing-phone.dc.html": {
-"x": 1975,
-"y": 8920,
-"w": 375,
-"h": 1400,
-"title": "Download my data · preparing · 375 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-ready-phone.dc.html": {
-"x": 2430,
-"y": 8920,
-"w": 375,
-"h": 1300,
-"title": "Download my data · ready · 375 · light",
-"page": "export",
-"expand": "fill"
-},
-"Export-ready-dark.dc.html": {
-"x": 2885,
-"y": 8920,
-"w": 1440,
-"h": 1250,
-"title": "Download my data · ready · 1440 · dark",
-"page": "export",
-"expand": "fill"
-},
-"Help-main.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1200,
-"title": "Help · desktop 1440 · light",
-"page": "help",
-"expand": "fill"
-},
-"Help-phone.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 375,
-"h": 1050,
-"title": "Help · 375 · light",
-"page": "help",
-"expand": "fill"
-},
-"Help-dark.dc.html": {
-"x": 1975,
-"y": 0,
-"w": 1440,
-"h": 1200,
-"title": "Help · 1440 · dark",
-"page": "help",
-"expand": "fill"
-},
-"Email-confirm.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1000,
-"title": "Email change · confirm · desktop 1440 · light",
-"page": "email",
-"expand": "fill"
-},
-"Email-error.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1050,
-"title": "Email change · link not valid · desktop 1440 · light",
-"page": "email",
-"expand": "fill"
-},
-"Email-confirming.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1000,
-"title": "Email change · confirming · desktop 1440 · light",
-"page": "email",
-"expand": "fill"
-},
-"Email-no-token.dc.html": {
-"x": 0,
-"y": 1170,
-"w": 1440,
-"h": 1000,
-"title": "Email change · link cut short, button disabled · desktop 1440 · light",
-"page": "email",
-"expand": "fill"
-},
-"Email-done.dc.html": {
-"x": 1520,
-"y": 1170,
-"w": 1440,
-"h": 1000,
-"title": "Email change · both confirmed · desktop 1440 · light",
-"page": "email",
-"expand": "fill"
-},
-"Email-step.dc.html": {
-"x": 3040,
-"y": 1170,
-"w": 1440,
-"h": 950,
-"title": "Email change · one more step (new address next) · desktop 1440 · light",
-"page": "email",
-"expand": "fill"
-},
-"Email-step-current.dc.html": {
-"x": 0,
-"y": 2290,
-"w": 1440,
-"h": 950,
-"title": "Email change · one more step (current address next) · desktop 1440 · light",
-"page": "email",
-"expand": "fill"
-},
-"Email-confirm-phone.dc.html": {
-"x": 1520,
-"y": 2290,
-"w": 375,
-"h": 950,
-"title": "Email change · confirm · 375 · light",
-"page": "email",
-"expand": "fill"
-},
-"Email-done-dark.dc.html": {
-"x": 1975,
-"y": 2290,
-"w": 1440,
-"h": 1000,
-"title": "Email change · both confirmed · 1440 · dark",
-"page": "email",
-"expand": "fill"
-},
-"Details-name-saved.dc.html": {
-"x": 0,
-"y": 2770,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · name saved · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-stepup.dc.html": {
-"x": 1520,
-"y": 2770,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · confirm it's you before changing name · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-unverified.dc.html": {
-"x": 3040,
-"y": 2770,
-"w": 1440,
-"h": 1300,
-"title": "Personal details · email not verified, no phone · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-email-editor.dc.html": {
-"x": 0,
-"y": 4190,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · change email · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-email-error.dc.html": {
-"x": 1520,
-"y": 4190,
-"w": 1440,
-"h": 1250,
-"title": "Personal details · change email, empty · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-email-sent.dc.html": {
-"x": 3040,
-"y": 4190,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · email change link sent · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-email-pending.dc.html": {
-"x": 0,
-"y": 5560,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · email change waiting · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-email-expired.dc.html": {
-"x": 1520,
-"y": 5560,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · email change expired · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-phone-enter.dc.html": {
-"x": 3040,
-"y": 5560,
-"w": 1440,
-"h": 1250,
-"title": "Personal details · phone number entry · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-phone-code.dc.html": {
-"x": 0,
-"y": 6930,
-"w": 1440,
-"h": 1250,
-"title": "Personal details · phone code sent · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-phone-wrong-code.dc.html": {
-"x": 1520,
-"y": 6930,
-"w": 1440,
-"h": 1250,
-"title": "Personal details · phone code wrong · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-phone-unverified.dc.html": {
-"x": 3040,
-"y": 6930,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · phone not verified · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-phone-remove.dc.html": {
-"x": 0,
-"y": 8300,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · remove phone, confirm · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-tz-auto-new.dc.html": {
-"x": 1520,
-"y": 8300,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · time zone, automatic, no zone yet · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-tz-fixed.dc.html": {
-"x": 3040,
-"y": 8300,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · time zone, always one city · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-tz-fixed-away.dc.html": {
-"x": 0,
-"y": 9620,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · time zone, city chosen, device elsewhere · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-tz-loading.dc.html": {
-"x": 1520,
-"y": 9620,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · time zone, before the device is read · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-tz-edit.dc.html": {
-"x": 3040,
-"y": 9620,
-"w": 1440,
-"h": 1450,
-"title": "Personal details · time zone, choose a city · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-tz-edit-auto.dc.html": {
-"x": 0,
-"y": 11190,
-"w": 1440,
-"h": 1450,
-"title": "Personal details · time zone, choose automatic · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-tz-edit-failed.dc.html": {
-"x": 1520,
-"y": 11190,
-"w": 1440,
-"h": 1500,
-"title": "Personal details · time zone, not saved · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-tz-unavailable.dc.html": {
-"x": 3040,
-"y": 11190,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · time zone, could not be loaded · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-addr-saved.dc.html": {
-"x": 0,
-"y": 12810,
-"w": 1440,
-"h": 1600,
-"title": "Personal details · address saved · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-addr-empty.dc.html": {
-"x": 1520,
-"y": 12810,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · no addresses · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-addr-limit.dc.html": {
-"x": 3040,
-"y": 12810,
-"w": 1440,
-"h": 1550,
-"title": "Personal details · address limit reached · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-addr-new.dc.html": {
-"x": 0,
-"y": 14530,
-"w": 1440,
-"h": 2150,
-"title": "Personal details · add an address · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-addr-errors.dc.html": {
-"x": 1520,
-"y": 14530,
-"w": 1440,
-"h": 2200,
-"title": "Personal details · address form errors · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-addr-edit.dc.html": {
-"x": 3040,
-"y": 14530,
-"w": 1440,
-"h": 2150,
-"title": "Personal details · edit an address · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-addr-delete.dc.html": {
-"x": 0,
-"y": 16850,
-"w": 1440,
-"h": 1550,
-"title": "Personal details · delete an address, confirm · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-addr-unavailable.dc.html": {
-"x": 1520,
-"y": 16850,
-"w": 1440,
-"h": 1200,
-"title": "Personal details · addresses could not be loaded · desktop 1440 · light",
-"page": "details",
-"expand": "fill"
-},
-"Details-addr-phone.dc.html": {
-"x": 3040,
-"y": 16850,
-"w": 375,
-"h": 2500,
-"title": "Personal details · add an address · 375 · light",
-"page": "details",
-"expand": "fill"
-},
-"Alerts-main.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1600,
-"title": "Email alerts · desktop 1440 · light",
-"page": "alerts",
-"expand": "fill"
-},
-"Alerts-phone.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 375,
-"h": 1650,
-"title": "Email alerts · 375 · light",
-"page": "alerts",
-"expand": "fill"
-},
-"Alerts-dark.dc.html": {
-"x": 1975,
-"y": 0,
-"w": 1440,
-"h": 1600,
-"title": "Email alerts · 1440 · dark",
-"page": "alerts",
-"expand": "fill"
-},
-"Alerts-unverified.dc.html": {
-"x": 0,
-"y": 1770,
-"w": 1440,
-"h": 1650,
-"title": "Email alerts · email not verified, switches off · desktop 1440 · light",
-"page": "alerts",
-"expand": "fill"
-},
-"Alerts-saving.dc.html": {
-"x": 1520,
-"y": 1770,
-"w": 1440,
-"h": 1600,
-"title": "Email alerts · saving a switch · desktop 1440 · light",
-"page": "alerts",
-"expand": "fill"
-},
-"Alerts-saved.dc.html": {
-"x": 3040,
-"y": 1770,
-"w": 1440,
-"h": 1600,
-"title": "Email alerts · change saved · desktop 1440 · light",
-"page": "alerts",
-"expand": "fill"
-},
-"Alerts-error.dc.html": {
-"x": 0,
-"y": 3540,
-"w": 1440,
-"h": 1600,
-"title": "Email alerts · switch refused · desktop 1440 · light",
-"page": "alerts",
-"expand": "fill"
-},
-"Alerts-unavailable.dc.html": {
-"x": 1520,
-"y": 3540,
-"w": 1440,
-"h": 1550,
-"title": "Email alerts · lax shop and lax art unavailable · desktop 1440 · light",
-"page": "alerts",
-"expand": "fill"
-},
-"Alerts-stepup.dc.html": {
-"x": 3040,
-"y": 3540,
-"w": 1440,
-"h": 1600,
-"title": "Email alerts · confirm it's you before changing alerts · desktop 1440 · light",
-"page": "alerts",
-"expand": "fill"
-},
-"Signin-email.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1100,
-"title": "Sign in · email step · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-email-invalid.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1150,
-"title": "Sign in · email not valid · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-email-no-passkey.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1050,
-"title": "Sign in · email step, passkeys off · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-password.dc.html": {
-"x": 0,
-"y": 1270,
-"w": 1440,
-"h": 1300,
-"title": "Sign in · password step · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-error.dc.html": {
-"x": 1520,
-"y": 1270,
-"w": 1440,
-"h": 1350,
-"title": "Sign in · wrong email or password · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-rate.dc.html": {
-"x": 3040,
-"y": 1270,
-"w": 1440,
-"h": 1350,
-"title": "Sign in · too many attempts · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-unverified.dc.html": {
-"x": 0,
-"y": 2740,
-"w": 1440,
-"h": 1350,
-"title": "Sign in · email not verified · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-suspended.dc.html": {
-"x": 1520,
-"y": 2740,
-"w": 1440,
-"h": 1350,
-"title": "Sign in · account suspended · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-link-sent.dc.html": {
-"x": 3040,
-"y": 2740,
-"w": 1440,
-"h": 950,
-"title": "Sign in · sign-in link sent · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-staff.dc.html": {
-"x": 0,
-"y": 4210,
-"w": 1440,
-"h": 950,
-"title": "Sign in · staff sign-in (lax shop admin) · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-phone.dc.html": {
-"x": 1520,
-"y": 4210,
-"w": 375,
-"h": 1100,
-"title": "Sign in · email step · 375 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-password-phone.dc.html": {
-"x": 1975,
-"y": 4210,
-"w": 375,
-"h": 1300,
-"title": "Sign in · password step · 375 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-dark.dc.html": {
-"x": 2430,
-"y": 4210,
-"w": 1440,
-"h": 1100,
-"title": "Sign in · email step · 1440 · dark",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-forgot.dc.html": {
-"x": 0,
-"y": 5630,
-"w": 1440,
-"h": 950,
-"title": "Reset password · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-forgot-sent.dc.html": {
-"x": 1520,
-"y": 5630,
-"w": 1440,
-"h": 950,
-"title": "Reset password · instructions sent · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-forgot-phone.dc.html": {
-"x": 3040,
-"y": 5630,
-"w": 375,
-"h": 950,
-"title": "Reset password · 375 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-reset.dc.html": {
-"x": 0,
-"y": 6700,
-"w": 1440,
-"h": 950,
-"title": "Choose new password · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-reset-breached.dc.html": {
-"x": 1520,
-"y": 6700,
-"w": 1440,
-"h": 950,
-"title": "Choose new password · password found in a data breach · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-reset-invalid.dc.html": {
-"x": 3040,
-"y": 6700,
-"w": 1440,
-"h": 950,
-"title": "Choose new password · link invalid or expired · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-verify.dc.html": {
-"x": 0,
-"y": 7770,
-"w": 1440,
-"h": 950,
-"title": "Verify your email · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-verify-failed.dc.html": {
-"x": 1520,
-"y": 7770,
-"w": 1440,
-"h": 950,
-"title": "Verify your email · link invalid or expired · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-resend.dc.html": {
-"x": 3040,
-"y": 7770,
-"w": 1440,
-"h": 950,
-"title": "Resend verification · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-resend-sent.dc.html": {
-"x": 0,
-"y": 8840,
-"w": 1440,
-"h": 950,
-"title": "Resend verification · link sent · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-magic.dc.html": {
-"x": 1520,
-"y": 8840,
-"w": 1440,
-"h": 950,
-"title": "Email sign-in link · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-magic-sent.dc.html": {
-"x": 3040,
-"y": 8840,
-"w": 1440,
-"h": 950,
-"title": "Email sign-in link · sent · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-reset-dark.dc.html": {
-"x": 0,
-"y": 9910,
-"w": 1440,
-"h": 950,
-"title": "Choose new password · 1440 · dark",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-chooser.dc.html": {
-"x": 1520,
-"y": 9910,
-"w": 1440,
-"h": 950,
-"title": "Continue as · account chooser · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-chooser-phone.dc.html": {
-"x": 3040,
-"y": 9910,
-"w": 375,
-"h": 950,
-"title": "Continue as · account chooser · 375 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-confirm.dc.html": {
-"x": 0,
-"y": 10980,
-"w": 1440,
-"h": 950,
-"title": "Confirm it's you · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-confirm-reason.dc.html": {
-"x": 1520,
-"y": 10980,
-"w": 1440,
-"h": 950,
-"title": "Confirm it's you · reason given · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-confirm-error.dc.html": {
-"x": 3040,
-"y": 10980,
-"w": 1440,
-"h": 950,
-"title": "Confirm it's you · wrong password · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-confirm-phone.dc.html": {
-"x": 0,
-"y": 12050,
-"w": 375,
-"h": 950,
-"title": "Confirm it's you · 375 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-passkey-add.dc.html": {
-"x": 455,
-"y": 12050,
-"w": 1440,
-"h": 950,
-"title": "Add a passkey · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-passkey-add-cancelled.dc.html": {
-"x": 1975,
-"y": 12050,
-"w": 1440,
-"h": 950,
-"title": "Add a passkey · prompt closed · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-passkey-add-unsupported.dc.html": {
-"x": 0,
-"y": 13120,
-"w": 1440,
-"h": 950,
-"title": "Add a passkey · browser cannot · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-passkey-saved.dc.html": {
-"x": 1520,
-"y": 13120,
-"w": 1440,
-"h": 950,
-"title": "Passkey added · name it · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-passkey-expired.dc.html": {
-"x": 3040,
-"y": 13120,
-"w": 1440,
-"h": 950,
-"title": "Add a passkey · link expired · desktop 1440 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signin-passkey-add-phone.dc.html": {
-"x": 0,
-"y": 14190,
-"w": 375,
-"h": 950,
-"title": "Add a passkey · 375 · light",
-"page": "signin",
-"expand": "fill"
-},
-"Signup-main.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1250,
-"title": "Sign up · desktop 1440 · light",
-"page": "signup",
-"expand": "fill"
-},
-"Signup-error.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1300,
-"title": "Sign up · could not create account · desktop 1440 · light",
-"page": "signup",
-"expand": "fill"
-},
-"Signup-check-email.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1300,
-"title": "Sign up · check your email · desktop 1440 · light",
-"page": "signup",
-"expand": "fill"
-},
-"Signup-validation.dc.html": {
-"x": 0,
-"y": 1420,
-"w": 1440,
-"h": 1350,
-"title": "Sign up · required and invalid fields · desktop 1440 · light",
-"page": "signup",
-"expand": "fill"
-},
-"Signup-breached.dc.html": {
-"x": 1520,
-"y": 1420,
-"w": 1440,
-"h": 1300,
-"title": "Sign up · password found in a data breach · desktop 1440 · light",
-"page": "signup",
-"expand": "fill"
-},
-"Signup-phone.dc.html": {
-"x": 3040,
-"y": 1420,
-"w": 375,
-"h": 1300,
-"title": "Sign up · 375 · light",
-"page": "signup",
-"expand": "fill"
-},
-"Signup-dark.dc.html": {
-"x": 0,
-"y": 2890,
-"w": 1440,
-"h": 1250,
-"title": "Sign up · 1440 · dark",
-"page": "signup",
-"expand": "fill"
-},
-"TwoStep-code.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 950,
-"title": "Two-step verification · enter code · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-code-invalid.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 950,
-"title": "Two-step verification · code not 6 digits · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-code-error.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 950,
-"title": "Two-step verification · wrong code · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-code-backup-error.dc.html": {
-"x": 0,
-"y": 1070,
-"w": 1440,
-"h": 1000,
-"title": "Two-step verification · backup code did not work · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-code-locked.dc.html": {
-"x": 1520,
-"y": 1070,
-"w": 1440,
-"h": 1000,
-"title": "Two-step verification · locked · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-code-expired.dc.html": {
-"x": 3040,
-"y": 1070,
-"w": 1440,
-"h": 950,
-"title": "Two-step verification · sign-in timed out · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-code-phone.dc.html": {
-"x": 0,
-"y": 2190,
-"w": 375,
-"h": 950,
-"title": "Two-step verification · 375 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-code-dark.dc.html": {
-"x": 455,
-"y": 2190,
-"w": 1440,
-"h": 950,
-"title": "Two-step verification · 1440 · dark",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-help.dc.html": {
-"x": 1975,
-"y": 2190,
-"w": 1440,
-"h": 950,
-"title": "Two-step verification · lost your authenticator app · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-setup-start.dc.html": {
-"x": 0,
-"y": 3260,
-"w": 1440,
-"h": 950,
-"title": "Set up two-step verification · start · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-setup-start-error.dc.html": {
-"x": 1520,
-"y": 3260,
-"w": 1440,
-"h": 950,
-"title": "Set up two-step verification · wrong password · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-setup-required.dc.html": {
-"x": 3040,
-"y": 3260,
-"w": 1440,
-"h": 950,
-"title": "Set up two-step verification · required by staff policy · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-setup-org-passkey.dc.html": {
-"x": 0,
-"y": 4330,
-"w": 1440,
-"h": 950,
-"title": "Set up two-step verification · organisation, passkey offered · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-setup-enrol.dc.html": {
-"x": 1520,
-"y": 4330,
-"w": 1440,
-"h": 950,
-"title": "Set up two-step verification · scan and verify · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-setup-enrol-error.dc.html": {
-"x": 3040,
-"y": 4330,
-"w": 1440,
-"h": 950,
-"title": "Set up two-step verification · code did not match · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-setup-codes.dc.html": {
-"x": 0,
-"y": 5400,
-"w": 1440,
-"h": 950,
-"title": "Set up two-step verification · backup codes · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-setup-codes-copied.dc.html": {
-"x": 1520,
-"y": 5400,
-"w": 1440,
-"h": 950,
-"title": "Set up two-step verification · backup codes copied · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-setup-phone.dc.html": {
-"x": 3040,
-"y": 5400,
-"w": 375,
-"h": 1000,
-"title": "Set up two-step verification · scan and verify · 375 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-setup-dark.dc.html": {
-"x": 0,
-"y": 6520,
-"w": 1440,
-"h": 950,
-"title": "Set up two-step verification · backup codes · 1440 · dark",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-manage.dc.html": {
-"x": 1520,
-"y": 6520,
-"w": 1440,
-"h": 950,
-"title": "Two-step verification is on · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-manage-wrong-password.dc.html": {
-"x": 3040,
-"y": 6520,
-"w": 1440,
-"h": 950,
-"title": "Two-step verification is on · wrong password · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-manage-off.dc.html": {
-"x": 0,
-"y": 7590,
-"w": 1440,
-"h": 950,
-"title": "Two-step verification is on · turned off · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-manage-required.dc.html": {
-"x": 1520,
-"y": 7590,
-"w": 1440,
-"h": 950,
-"title": "Two-step verification is on · required by policy · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-manage-required-staff.dc.html": {
-"x": 3040,
-"y": 7590,
-"w": 1440,
-"h": 950,
-"title": "Two-step verification is on · required by staff policy · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-manage-required-org.dc.html": {
-"x": 0,
-"y": 8660,
-"w": 1440,
-"h": 950,
-"title": "Two-step verification is on · required by your organisation · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-password.dc.html": {
-"x": 1520,
-"y": 8660,
-"w": 1440,
-"h": 950,
-"title": "Set a password to continue · staff, Google or Apple only · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"TwoStep-password-sent.dc.html": {
-"x": 3040,
-"y": 8660,
-"w": 1440,
-"h": 950,
-"title": "Set a password to continue · link sent · desktop 1440 · light",
-"page": "twostep",
-"expand": "fill"
-},
-"Details-dark.dc.html": {
-"x": 0,
-"y": 19470,
-"w": 1440,
-"h": 2450,
-"title": "Personal details · 1440 · dark",
-"page": "details",
-"expand": "fill"
-},
-"System-not-found.dc.html": {
-"x": 0,
-"y": 1320,
-"w": 1440,
-"h": 1500,
-"title": "Not found · signed out · desktop 1440 · light",
-"page": "help",
-"expand": "fill"
-},
-"System-error.dc.html": {
-"x": 1520,
-"y": 1320,
-"w": 1440,
-"h": 1250,
-"title": "Error · desktop 1440 · light",
-"page": "help",
-"expand": "fill"
-},
-"System-crash.dc.html": {
-"x": 3040,
-"y": 1320,
-"w": 1440,
-"h": 950,
-"title": "Crash page · 1440 · light",
-"page": "help",
-"expand": "fill"
-},
-"System-not-found-phone.dc.html": {
-"x": 0,
-"y": 2940,
-"w": 375,
-"h": 1200,
-"title": "Not found · signed out · 375 · light",
-"page": "help",
-"expand": "fill"
-},
-"System-error-phone.dc.html": {
-"x": 455,
-"y": 2940,
-"w": 375,
-"h": 1100,
-"title": "Error · 375 · light",
-"page": "help",
-"expand": "fill"
-},
-"System-crash-phone.dc.html": {
-"x": 910,
-"y": 2940,
-"w": 375,
-"h": 950,
-"title": "Crash page · 375 · light",
-"page": "help",
-"expand": "fill"
-}
-},
-"order": [
-"Main.dc.html",
-"Details-phone-error.dc.html",
-"Portfolio-empty.dc.html",
-"Home-overview.dc.html",
-"Home-overview-phone.dc.html",
-"Home-overview-dark.dc.html",
-"Home-name-gap.dc.html",
-"Home-nothing-needs-you.dc.html",
-"Home-partial.dc.html",
-"Home-partial-phone.dc.html",
-"Home-unreadable.dc.html",
-"Home-unreadable-phone.dc.html",
-"Home-new-person.dc.html",
-"Home-new-person-phone.dc.html",
-"Home-loading.dc.html",
-"Home-loading-phone.dc.html",
-"Home-checkup-done.dc.html",
-"Home-deletion-scheduled.dc.html",
-"Home-deletion-banner-states.dc.html",
-"Home-portfolio-card-states.dc.html",
-"Home-product-card-states.dc.html",
-"Home-checkup-states.dc.html",
-"Home-unavailable.dc.html",
-"Home-unavailable-phone.dc.html",
-"Home-phone-menu.dc.html",
-"Home-avatar-menu.dc.html",
-"Security-main.dc.html",
-"Security-phone.dc.html",
-"Security-dark.dc.html",
-"Security-password-open.dc.html",
-"Security-password-open-phone.dc.html",
-"Security-password-errors.dc.html",
-"Security-password-breach.dc.html",
-"Security-password-failed.dc.html",
-"Security-password-saved.dc.html",
-"Security-no-password.dc.html",
-"Security-no-password-open.dc.html",
-"Security-no-password-errors.dc.html",
-"Security-flash-linked.dc.html",
-"Security-flash-cancelled.dc.html",
-"Security-flash-elsewhere.dc.html",
-"Security-flash-reauth.dc.html",
-"Security-passkeys-none.dc.html",
-"Security-passkeys-limit.dc.html",
-"Security-passkey-add-error.dc.html",
-"Security-link-apple-busy.dc.html",
-"Security-link-error.dc.html",
-"Security-removed-google.dc.html",
-"Security-removed-stale.dc.html",
-"Security-backup-codes-low.dc.html",
-"Security-backup-codes-none.dc.html",
-"Security-backup-codes-unknown.dc.html",
-"Security-new-backup-codes.dc.html",
-"Security-new-backup-codes-phone.dc.html",
-"Security-two-step-off.dc.html",
-"Security-devices-many.dc.html",
-"Security-devices-signed-out.dc.html",
-"Security-reauth.dc.html",
-"Security-unavailable.dc.html",
-"Security-remove-google.dc.html",
-"Security-remove-passkey.dc.html",
-"Security-remove-passkey-error.dc.html",
-"Security-signout-device.dc.html",
-"Security-signout-others.dc.html",
-"Security-regenerate-codes.dc.html",
-"Security-rename-passkey.dc.html",
-"Security-rename-passkey-error.dc.html",
-"Security-step-up.dc.html",
-"Security-step-up-waiting.dc.html",
-"Security-step-up-not-confirmed.dc.html",
-"Security-step-up-phone.dc.html",
-"Delete-eligible.dc.html",
-"Delete-eligible-typed.dc.html",
-"Delete-eligible-refused.dc.html",
-"Delete-requested.dc.html",
-"Delete-requested-signed-out.dc.html",
-"Delete-held.dc.html",
-"Delete-blocked.dc.html",
-"Delete-blocked-complete.dc.html",
-"Delete-check-failed.dc.html",
-"Delete-unavailable.dc.html",
-"Delete-step-up.dc.html",
-"Delete-eligible-phone.dc.html",
-"Delete-held-phone.dc.html",
-"Delete-dark.dc.html",
-"Delete-banner-scheduled.dc.html",
-"Delete-banner-signed_out.dc.html",
-"Delete-banner-kept.dc.html",
-"Delete-banner-phone.dc.html",
-"Portfolio-list.dc.html",
-"Portfolio-list-phone.dc.html",
-"Portfolio-list-dark.dc.html",
-"Portfolio-filtered.dc.html",
-"Portfolio-no-match.dc.html",
-"Portfolio-filter-open.dc.html",
-"Portfolio-awaiting-payment.dc.html",
-"Portfolio-no-documents.dc.html",
-"Portfolio-partial.dc.html",
-"Portfolio-partial-items.dc.html",
-"Portfolio-work.dc.html",
-"Portfolio-work-phone.dc.html",
-"Portfolio-work-dark.dc.html",
-"Portfolio-work-awaiting.dc.html",
-"Portfolio-work-no-docs.dc.html",
-"Portfolio-work-no-costs.dc.html",
-"Portfolio-work-unavailable.dc.html",
-"Money-main.dc.html",
-"Money-phone.dc.html",
-"Money-dark.dc.html",
-"Money-filtered.dc.html",
-"Money-filter-open.dc.html",
-"Money-empty.dc.html",
-"Money-no-match.dc.html",
-"Money-partial.dc.html",
-"Selling-application-none.dc.html",
-"Selling-application-draft.dc.html",
-"Selling-application-review.dc.html",
-"Selling-application-info.dc.html",
-"Selling-application-declined.dc.html",
-"Selling-application-accepted.dc.html",
-"Selling-application-phone.dc.html",
-"Selling-application-dark.dc.html",
-"Selling-application-loading.dc.html",
-"Selling-application-error.dc.html",
-"Selling-no-access-editions.dc.html",
-"Selling-no-access-sales.dc.html",
-"Selling-no-access-artworks.dc.html",
-"Selling-no-access-phone.dc.html",
-"Selling-artworks.dc.html",
-"Selling-artworks-empty.dc.html",
-"Selling-artworks-phone.dc.html",
-"Selling-artworks-loading.dc.html",
-"Selling-artworks-error.dc.html",
-"Selling-editions.dc.html",
-"Selling-editions-empty.dc.html",
-"Selling-editions-phone.dc.html",
-"Selling-editions-loading.dc.html",
-"Selling-editions-error.dc.html",
-"Selling-editions-request.dc.html",
-"Selling-editions-request-fewer.dc.html",
-"Selling-editions-withdraw.dc.html",
-"Selling-payouts-ready.dc.html",
-"Selling-payouts-none.dc.html",
-"Selling-payouts-action.dc.html",
-"Selling-payouts-off.dc.html",
-"Selling-payouts-phone.dc.html",
-"Selling-payouts-dark.dc.html",
-"Selling-payouts-loading.dc.html",
-"Selling-payouts-error.dc.html",
-"Selling-sales.dc.html",
-"Selling-sales-period.dc.html",
-"Selling-sales-empty.dc.html",
-"Selling-sales-no-period.dc.html",
-"Selling-sales-phone.dc.html",
-"Selling-sales-dark.dc.html",
-"Selling-sales-loading.dc.html",
-"Selling-load-error.dc.html",
-"Selling-sales-statement-unavailable.dc.html",
-"Privacy-main.dc.html",
-"Privacy-phone.dc.html",
-"Privacy-dark.dc.html",
-"Privacy-export-preparing.dc.html",
-"Privacy-export-delayed.dc.html",
-"Privacy-export-expired.dc.html",
-"Export-request.dc.html",
-"Export-request-limited.dc.html",
-"Export-request-resume.dc.html",
-"Export-request-error.dc.html",
-"Export-request-failed.dc.html",
-"Export-preparing.dc.html",
-"Export-preparing-assembling.dc.html",
-"Export-delayed.dc.html",
-"Export-ready.dc.html",
-"Export-ready-large.dc.html",
-"Export-ready-resume.dc.html",
-"Export-ready-problem.dc.html",
-"Export-ready-confirm-failed.dc.html",
-"Export-ready-delete-failed.dc.html",
-"Export-expired.dc.html",
-"Export-expired-deleted.dc.html",
-"Export-unavailable.dc.html",
-"Export-request-step-up.dc.html",
-"Export-ready-step-up.dc.html",
-"Export-request-phone.dc.html",
-"Export-preparing-phone.dc.html",
-"Export-ready-phone.dc.html",
-"Export-ready-dark.dc.html",
-"Help-main.dc.html",
-"Help-phone.dc.html",
-"Help-dark.dc.html",
-"Email-confirm.dc.html",
-"Email-error.dc.html",
-"Email-confirming.dc.html",
-"Email-no-token.dc.html",
-"Email-done.dc.html",
-"Email-step.dc.html",
-"Email-step-current.dc.html",
-"Email-confirm-phone.dc.html",
-"Email-done-dark.dc.html",
-"Details-name-saved.dc.html",
-"Details-stepup.dc.html",
-"Details-unverified.dc.html",
-"Details-email-editor.dc.html",
-"Details-email-error.dc.html",
-"Details-email-sent.dc.html",
-"Details-email-pending.dc.html",
-"Details-email-expired.dc.html",
-"Details-phone-enter.dc.html",
-"Details-phone-code.dc.html",
-"Details-phone-wrong-code.dc.html",
-"Details-phone-unverified.dc.html",
-"Details-phone-remove.dc.html",
-"Details-tz-auto-new.dc.html",
-"Details-tz-fixed.dc.html",
-"Details-tz-fixed-away.dc.html",
-"Details-tz-loading.dc.html",
-"Details-tz-edit.dc.html",
-"Details-tz-edit-auto.dc.html",
-"Details-tz-edit-failed.dc.html",
-"Details-tz-unavailable.dc.html",
-"Details-addr-saved.dc.html",
-"Details-addr-empty.dc.html",
-"Details-addr-limit.dc.html",
-"Details-addr-new.dc.html",
-"Details-addr-errors.dc.html",
-"Details-addr-edit.dc.html",
-"Details-addr-delete.dc.html",
-"Details-addr-unavailable.dc.html",
-"Details-addr-phone.dc.html",
-"Alerts-main.dc.html",
-"Alerts-phone.dc.html",
-"Alerts-dark.dc.html",
-"Alerts-unverified.dc.html",
-"Alerts-saving.dc.html",
-"Alerts-saved.dc.html",
-"Alerts-error.dc.html",
-"Alerts-unavailable.dc.html",
-"Alerts-stepup.dc.html",
-"Signin-email.dc.html",
-"Signin-email-invalid.dc.html",
-"Signin-email-no-passkey.dc.html",
-"Signin-password.dc.html",
-"Signin-error.dc.html",
-"Signin-rate.dc.html",
-"Signin-unverified.dc.html",
-"Signin-suspended.dc.html",
-"Signin-link-sent.dc.html",
-"Signin-staff.dc.html",
-"Signin-phone.dc.html",
-"Signin-password-phone.dc.html",
-"Signin-dark.dc.html",
-"Signin-forgot.dc.html",
-"Signin-forgot-sent.dc.html",
-"Signin-forgot-phone.dc.html",
-"Signin-reset.dc.html",
-"Signin-reset-breached.dc.html",
-"Signin-reset-invalid.dc.html",
-"Signin-verify.dc.html",
-"Signin-verify-failed.dc.html",
-"Signin-resend.dc.html",
-"Signin-resend-sent.dc.html",
-"Signin-magic.dc.html",
-"Signin-magic-sent.dc.html",
-"Signin-reset-dark.dc.html",
-"Signin-chooser.dc.html",
-"Signin-chooser-phone.dc.html",
-"Signin-confirm.dc.html",
-"Signin-confirm-reason.dc.html",
-"Signin-confirm-error.dc.html",
-"Signin-confirm-phone.dc.html",
-"Signin-passkey-add.dc.html",
-"Signin-passkey-add-cancelled.dc.html",
-"Signin-passkey-add-unsupported.dc.html",
-"Signin-passkey-saved.dc.html",
-"Signin-passkey-expired.dc.html",
-"Signin-passkey-add-phone.dc.html",
-"Signup-main.dc.html",
-"Signup-error.dc.html",
-"Signup-check-email.dc.html",
-"Signup-validation.dc.html",
-"Signup-breached.dc.html",
-"Signup-phone.dc.html",
-"Signup-dark.dc.html",
-"TwoStep-code.dc.html",
-"TwoStep-code-invalid.dc.html",
-"TwoStep-code-error.dc.html",
-"TwoStep-code-backup-error.dc.html",
-"TwoStep-code-locked.dc.html",
-"TwoStep-code-expired.dc.html",
-"TwoStep-code-phone.dc.html",
-"TwoStep-code-dark.dc.html",
-"TwoStep-help.dc.html",
-"TwoStep-setup-start.dc.html",
-"TwoStep-setup-start-error.dc.html",
-"TwoStep-setup-required.dc.html",
-"TwoStep-setup-org-passkey.dc.html",
-"TwoStep-setup-enrol.dc.html",
-"TwoStep-setup-enrol-error.dc.html",
-"TwoStep-setup-codes.dc.html",
-"TwoStep-setup-codes-copied.dc.html",
-"TwoStep-setup-phone.dc.html",
-"TwoStep-setup-dark.dc.html",
-"TwoStep-manage.dc.html",
-"TwoStep-manage-wrong-password.dc.html",
-"TwoStep-manage-off.dc.html",
-"TwoStep-manage-required.dc.html",
-"TwoStep-manage-required-staff.dc.html",
-"TwoStep-manage-required-org.dc.html",
-"TwoStep-password.dc.html",
-"TwoStep-password-sent.dc.html",
-"Details-dark.dc.html",
-"System-not-found.dc.html",
-"System-error.dc.html",
-"System-crash.dc.html",
-"System-not-found-phone.dc.html",
-"System-error-phone.dc.html",
-"System-crash-phone.dc.html"
-],
-"notes": {},
-"designSystems": [
-{
-"title": "LAX Design System",
-"namespace": "lax",
-"artifact": "https://claude.ai/artifact/1d44bdfb-6a8a-4d69-9498-eb9fc03d1d3d",
-"version": "1797011042-22e8",
-"copiedAt": "2026-12-12T00:04:00Z"
-}
-]
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-12T00:10:00Z"
+  },
+  "title": "lax account — screens",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "name": "Home"
+    },
+    {
+      "id": "details",
+      "name": "Personal details"
+    },
+    {
+      "id": "security",
+      "name": "Security"
+    },
+    {
+      "id": "alerts",
+      "name": "Email alerts"
+    },
+    {
+      "id": "delete",
+      "name": "Delete account"
+    },
+    {
+      "id": "portfolio",
+      "name": "Portfolio"
+    },
+    {
+      "id": "money",
+      "name": "Money"
+    },
+    {
+      "id": "selling",
+      "name": "Selling"
+    },
+    {
+      "id": "privacy",
+      "name": "Privacy"
+    },
+    {
+      "id": "export",
+      "name": "Download my data"
+    },
+    {
+      "id": "help",
+      "name": "Help"
+    },
+    {
+      "id": "email",
+      "name": "Email change"
+    },
+    {
+      "id": "signin",
+      "name": "Hosted · sign in"
+    },
+    {
+      "id": "signup",
+      "name": "Hosted · sign up"
+    },
+    {
+      "id": "twostep",
+      "name": "Hosted · two-step verification"
+    },
+    {
+      "id": "notice",
+      "name": "Sign-in problem notice"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2450,
+      "title": "Personal details · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-phone-error.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 375,
+      "h": 2650,
+      "title": "Personal details · 375 · name error",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Portfolio-empty.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1200,
+      "title": "Portfolio · empty",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Home-overview.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2300,
+      "title": "Home · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-overview-phone.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 375,
+      "h": 2650,
+      "title": "Home · 375 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-overview-dark.dc.html": {
+      "x": 1975,
+      "y": 0,
+      "w": 1440,
+      "h": 2300,
+      "title": "Home · 1440 · dark",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-name-gap.dc.html": {
+      "x": 0,
+      "y": 2770,
+      "w": 1440,
+      "h": 2400,
+      "title": "Home · no name yet: \"Welcome\" and the almost-ready prompt · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-nothing-needs-you.dc.html": {
+      "x": 1520,
+      "y": 2770,
+      "w": 1440,
+      "h": 1950,
+      "title": "Home · nothing needs you · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-partial.dc.html": {
+      "x": 3040,
+      "y": 2770,
+      "w": 1440,
+      "h": 2100,
+      "title": "Home · one product did not answer · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-partial-phone.dc.html": {
+      "x": 0,
+      "y": 5290,
+      "w": 375,
+      "h": 2450,
+      "title": "Home · one product did not answer · 375 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-unreadable.dc.html": {
+      "x": 455,
+      "y": 5290,
+      "w": 1440,
+      "h": 1700,
+      "title": "Home · works cannot be read, each product offers Try again · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-unreadable-phone.dc.html": {
+      "x": 1975,
+      "y": 5290,
+      "w": 375,
+      "h": 1850,
+      "title": "Home · works cannot be read · 375 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-new-person.dc.html": {
+      "x": 2430,
+      "y": 5290,
+      "w": 1440,
+      "h": 1400,
+      "title": "Home · new person, no works yet · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-new-person-phone.dc.html": {
+      "x": 3950,
+      "y": 5290,
+      "w": 375,
+      "h": 1650,
+      "title": "Home · new person, no works yet · 375 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-loading.dc.html": {
+      "x": 0,
+      "y": 7860,
+      "w": 1440,
+      "h": 2150,
+      "title": "Home · loading (Suspense fallback) · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-loading-phone.dc.html": {
+      "x": 1520,
+      "y": 7860,
+      "w": 375,
+      "h": 2450,
+      "title": "Home · loading (Suspense fallback) · 375 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-checkup-done.dc.html": {
+      "x": 1975,
+      "y": 7860,
+      "w": 1440,
+      "h": 2050,
+      "title": "Home · security checkup complete · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-deletion-scheduled.dc.html": {
+      "x": 0,
+      "y": 10430,
+      "w": 1440,
+      "h": 2150,
+      "title": "Home · deletion scheduled banner · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-deletion-banner-states.dc.html": {
+      "x": 1520,
+      "y": 10430,
+      "w": 1440,
+      "h": 1250,
+      "title": "All account pages · deletion banner states · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-portfolio-card-states.dc.html": {
+      "x": 3040,
+      "y": 10430,
+      "w": 1440,
+      "h": 2300,
+      "title": "Home · card states · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-product-card-states.dc.html": {
+      "x": 0,
+      "y": 12850,
+      "w": 1440,
+      "h": 2600,
+      "title": "Home · product cards states · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-checkup-states.dc.html": {
+      "x": 1520,
+      "y": 12850,
+      "w": 1440,
+      "h": 1350,
+      "title": "Home · security checkup states · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-unavailable.dc.html": {
+      "x": 3040,
+      "y": 12850,
+      "w": 1440,
+      "h": 1500,
+      "title": "All account pages · account unavailable · desktop 1440 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-unavailable-phone.dc.html": {
+      "x": 0,
+      "y": 15570,
+      "w": 375,
+      "h": 1250,
+      "title": "All account pages · account unavailable · 375 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-phone-menu.dc.html": {
+      "x": 455,
+      "y": 15570,
+      "w": 375,
+      "h": 2650,
+      "title": "Home · 375 · light · menu sheet open",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-avatar-menu.dc.html": {
+      "x": 910,
+      "y": 15570,
+      "w": 1440,
+      "h": 2300,
+      "title": "Home · desktop 1440 · light · avatar menu open",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Security-main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-phone.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 375,
+      "h": 2700,
+      "title": "Security · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-dark.dc.html": {
+      "x": 1975,
+      "y": 0,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · 1440 · dark",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-password-open.dc.html": {
+      "x": 0,
+      "y": 2820,
+      "w": 1440,
+      "h": 1700,
+      "title": "Security · Password row open, change · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-password-open-phone.dc.html": {
+      "x": 1520,
+      "y": 2820,
+      "w": 375,
+      "h": 1950,
+      "title": "Security · Password row open, change · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-password-errors.dc.html": {
+      "x": 1975,
+      "y": 2820,
+      "w": 1440,
+      "h": 1900,
+      "title": "Security · password, mistakes in the form · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-password-breach.dc.html": {
+      "x": 0,
+      "y": 4890,
+      "w": 1440,
+      "h": 1800,
+      "title": "Security · password, refused by the issuer · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-password-failed.dc.html": {
+      "x": 1520,
+      "y": 4890,
+      "w": 1440,
+      "h": 1750,
+      "title": "Security · password, could not save · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-password-saved.dc.html": {
+      "x": 3040,
+      "y": 4890,
+      "w": 1440,
+      "h": 1700,
+      "title": "Security · password updated · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-no-password.dc.html": {
+      "x": 0,
+      "y": 6810,
+      "w": 1440,
+      "h": 1800,
+      "title": "Security · Google only, no password · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-no-password-open.dc.html": {
+      "x": 1520,
+      "y": 6810,
+      "w": 1440,
+      "h": 1600,
+      "title": "Security · add a password · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-no-password-errors.dc.html": {
+      "x": 3040,
+      "y": 6810,
+      "w": 1440,
+      "h": 1750,
+      "title": "Security · add a password, mistakes · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-flash-linked.dc.html": {
+      "x": 0,
+      "y": 8730,
+      "w": 1440,
+      "h": 1500,
+      "title": "Security · return from Apple or Google, linked, success · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-flash-cancelled.dc.html": {
+      "x": 1520,
+      "y": 8730,
+      "w": 1440,
+      "h": 1500,
+      "title": "Security · return from Apple or Google, cancelled, neutral · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-flash-elsewhere.dc.html": {
+      "x": 3040,
+      "y": 8730,
+      "w": 1440,
+      "h": 1500,
+      "title": "Security · return from Apple or Google, already linked elsewhere, error · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-flash-reauth.dc.html": {
+      "x": 0,
+      "y": 10350,
+      "w": 1440,
+      "h": 1500,
+      "title": "Security · return from Apple or Google, sign in again, warning · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-passkeys-none.dc.html": {
+      "x": 1520,
+      "y": 10350,
+      "w": 1440,
+      "h": 1250,
+      "title": "Security · no passkeys yet, one other way in · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-passkeys-limit.dc.html": {
+      "x": 3040,
+      "y": 10350,
+      "w": 1440,
+      "h": 1850,
+      "title": "Security · ten passkeys, Add disabled · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-passkey-add-error.dc.html": {
+      "x": 0,
+      "y": 12320,
+      "w": 1440,
+      "h": 1400,
+      "title": "Security · passkey could not be started · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-link-apple-busy.dc.html": {
+      "x": 1520,
+      "y": 12320,
+      "w": 1440,
+      "h": 1400,
+      "title": "Security · Link Apple, on its way to the issuer · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-link-error.dc.html": {
+      "x": 3040,
+      "y": 12320,
+      "w": 1440,
+      "h": 1400,
+      "title": "Security · Link Google, refused · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-removed-google.dc.html": {
+      "x": 0,
+      "y": 13840,
+      "w": 1440,
+      "h": 1450,
+      "title": "Security · Google removed, result line · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-removed-stale.dc.html": {
+      "x": 1520,
+      "y": 13840,
+      "w": 1440,
+      "h": 1450,
+      "title": "Security · remove refused, page was out of date · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-backup-codes-low.dc.html": {
+      "x": 3040,
+      "y": 13840,
+      "w": 1440,
+      "h": 1450,
+      "title": "Security · two-step on, few backup codes · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-backup-codes-none.dc.html": {
+      "x": 0,
+      "y": 15410,
+      "w": 1440,
+      "h": 1200,
+      "title": "Security · two-step on, no backup codes left · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-backup-codes-unknown.dc.html": {
+      "x": 1520,
+      "y": 15410,
+      "w": 1440,
+      "h": 1200,
+      "title": "Security · two-step on, count unknown · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-new-backup-codes.dc.html": {
+      "x": 3040,
+      "y": 15410,
+      "w": 1440,
+      "h": 1350,
+      "title": "Security · new backup codes shown once · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-new-backup-codes-phone.dc.html": {
+      "x": 0,
+      "y": 16880,
+      "w": 375,
+      "h": 1550,
+      "title": "Security · new backup codes shown once · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-two-step-off.dc.html": {
+      "x": 455,
+      "y": 16880,
+      "w": 1440,
+      "h": 1800,
+      "title": "Security · two-step off, no backup codes · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-devices-many.dc.html": {
+      "x": 1975,
+      "y": 16880,
+      "w": 1440,
+      "h": 1400,
+      "title": "Security · many devices, Show more · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-devices-signed-out.dc.html": {
+      "x": 0,
+      "y": 18800,
+      "w": 1440,
+      "h": 1200,
+      "title": "Security · signed out everywhere else, result line · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-reauth.dc.html": {
+      "x": 1520,
+      "y": 18800,
+      "w": 1440,
+      "h": 1800,
+      "title": "Security · sign in again needed · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-unavailable.dc.html": {
+      "x": 3040,
+      "y": 18800,
+      "w": 1440,
+      "h": 1800,
+      "title": "Security · services unavailable · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-remove-google.dc.html": {
+      "x": 0,
+      "y": 20720,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · remove Google, confirm · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-remove-passkey.dc.html": {
+      "x": 1520,
+      "y": 20720,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · remove a passkey, confirm · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-remove-passkey-error.dc.html": {
+      "x": 3040,
+      "y": 20720,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · remove a passkey, could not remove · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-signout-device.dc.html": {
+      "x": 0,
+      "y": 22940,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · sign out a device, confirm · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-signout-others.dc.html": {
+      "x": 1520,
+      "y": 22940,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · sign out everywhere else, confirm · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-regenerate-codes.dc.html": {
+      "x": 3040,
+      "y": 22940,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · new backup codes, confirm · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-rename-passkey.dc.html": {
+      "x": 0,
+      "y": 25160,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · rename a passkey · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-rename-passkey-error.dc.html": {
+      "x": 1520,
+      "y": 25160,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · rename a passkey, name missing · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-step-up.dc.html": {
+      "x": 3040,
+      "y": 25160,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · Confirm it's you · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-step-up-waiting.dc.html": {
+      "x": 0,
+      "y": 27380,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · Confirm it's you, window open · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-step-up-not-confirmed.dc.html": {
+      "x": 1520,
+      "y": 27380,
+      "w": 1440,
+      "h": 2100,
+      "title": "Security · Confirm it's you, not confirmed yet · desktop 1440 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Security-step-up-phone.dc.html": {
+      "x": 3040,
+      "y": 27380,
+      "w": 375,
+      "h": 2700,
+      "title": "Security · Confirm it's you · 375 · light",
+      "page": "security",
+      "expand": "fill"
+    },
+    "Delete-eligible.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1550,
+      "title": "Delete account · ready to delete · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-eligible-typed.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1550,
+      "title": "Delete account · phrase typed, button enabled · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-eligible-refused.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1550,
+      "title": "Delete account · refused, error under the field · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-requested.dc.html": {
+      "x": 0,
+      "y": 1670,
+      "w": 1440,
+      "h": 1250,
+      "title": "Delete account · scheduled · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-requested-signed-out.dc.html": {
+      "x": 1520,
+      "y": 1670,
+      "w": 1440,
+      "h": 1250,
+      "title": "Delete account · scheduled, cancel failed (sign-in ended) · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-held.dc.html": {
+      "x": 3040,
+      "y": 1670,
+      "w": 1440,
+      "h": 1450,
+      "title": "Delete account · on hold · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-blocked.dc.html": {
+      "x": 0,
+      "y": 3240,
+      "w": 1440,
+      "h": 1450,
+      "title": "Delete account · blocked, a product could not be checked · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-blocked-complete.dc.html": {
+      "x": 1520,
+      "y": 3240,
+      "w": 1440,
+      "h": 1500,
+      "title": "Delete account · blocked, every product answered · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-check-failed.dc.html": {
+      "x": 3040,
+      "y": 3240,
+      "w": 1440,
+      "h": 1200,
+      "title": "Delete account · check failed · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-unavailable.dc.html": {
+      "x": 0,
+      "y": 4860,
+      "w": 1440,
+      "h": 1200,
+      "title": "Delete account · unavailable (no download prompt) · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-step-up.dc.html": {
+      "x": 1520,
+      "y": 4860,
+      "w": 1440,
+      "h": 1550,
+      "title": "Delete account · confirm it's you · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-eligible-phone.dc.html": {
+      "x": 3040,
+      "y": 4860,
+      "w": 375,
+      "h": 1700,
+      "title": "Delete account · ready · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-held-phone.dc.html": {
+      "x": 3495,
+      "y": 4860,
+      "w": 375,
+      "h": 1550,
+      "title": "Delete account · on hold · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-dark.dc.html": {
+      "x": 0,
+      "y": 6680,
+      "w": 1440,
+      "h": 1550,
+      "title": "Delete account · ready · 1440 · dark",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-banner-scheduled.dc.html": {
+      "x": 1520,
+      "y": 6680,
+      "w": 1440,
+      "h": 1600,
+      "title": "Privacy · scheduled-deletion banner · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-banner-signed_out.dc.html": {
+      "x": 3040,
+      "y": 6680,
+      "w": 1440,
+      "h": 1600,
+      "title": "Privacy · banner, keep failed (sign-in ended) · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-banner-kept.dc.html": {
+      "x": 0,
+      "y": 8400,
+      "w": 1440,
+      "h": 1550,
+      "title": "Privacy · banner, kept · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Delete-banner-phone.dc.html": {
+      "x": 1520,
+      "y": 8400,
+      "w": 375,
+      "h": 1700,
+      "title": "Privacy · scheduled-deletion banner · 375 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Portfolio-list.dc.html": {
+      "x": 0,
+      "y": 1320,
+      "w": 1440,
+      "h": 2100,
+      "title": "Portfolio · works and purchases · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-list-phone.dc.html": {
+      "x": 1520,
+      "y": 1320,
+      "w": 375,
+      "h": 2600,
+      "title": "Portfolio · 375 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-list-dark.dc.html": {
+      "x": 1975,
+      "y": 1320,
+      "w": 1440,
+      "h": 2100,
+      "title": "Portfolio · 1440 · dark",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-filtered.dc.html": {
+      "x": 0,
+      "y": 4040,
+      "w": 1440,
+      "h": 2050,
+      "title": "Portfolio · filtered, copies open · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-no-match.dc.html": {
+      "x": 1520,
+      "y": 4040,
+      "w": 1440,
+      "h": 2000,
+      "title": "Portfolio · filters match nothing · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-filter-open.dc.html": {
+      "x": 3040,
+      "y": 4040,
+      "w": 1440,
+      "h": 2000,
+      "title": "Portfolio · filter sheet open · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-awaiting-payment.dc.html": {
+      "x": 0,
+      "y": 6210,
+      "w": 1440,
+      "h": 1850,
+      "title": "Portfolio · only awaiting payment · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-no-documents.dc.html": {
+      "x": 1520,
+      "y": 6210,
+      "w": 1440,
+      "h": 1950,
+      "title": "Portfolio · no documents yet · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-partial.dc.html": {
+      "x": 3040,
+      "y": 6210,
+      "w": 1440,
+      "h": 1950,
+      "title": "Portfolio · a product did not answer · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-partial-items.dc.html": {
+      "x": 0,
+      "y": 8280,
+      "w": 1440,
+      "h": 2150,
+      "title": "Portfolio · some items not shown yet · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-work.dc.html": {
+      "x": 1520,
+      "y": 8280,
+      "w": 1440,
+      "h": 1950,
+      "title": "Portfolio item · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-work-phone.dc.html": {
+      "x": 3040,
+      "y": 8280,
+      "w": 375,
+      "h": 1950,
+      "title": "Portfolio item · 375 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-work-dark.dc.html": {
+      "x": 0,
+      "y": 10550,
+      "w": 1440,
+      "h": 1950,
+      "title": "Portfolio item · 1440 · dark",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-work-awaiting.dc.html": {
+      "x": 1520,
+      "y": 10550,
+      "w": 1440,
+      "h": 1900,
+      "title": "Portfolio item · awaiting payment · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-work-no-docs.dc.html": {
+      "x": 3040,
+      "y": 10550,
+      "w": 1440,
+      "h": 1900,
+      "title": "Portfolio item · no documents · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-work-no-costs.dc.html": {
+      "x": 0,
+      "y": 12620,
+      "w": 1440,
+      "h": 1900,
+      "title": "Portfolio item · no cost lines · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Portfolio-work-unavailable.dc.html": {
+      "x": 1520,
+      "y": 12620,
+      "w": 1440,
+      "h": 1200,
+      "title": "Portfolio item · product not answering · desktop 1440 · light",
+      "page": "portfolio",
+      "expand": "fill"
+    },
+    "Money-main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1800,
+      "title": "Money · desktop 1440 · light",
+      "page": "money",
+      "expand": "fill"
+    },
+    "Money-phone.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 375,
+      "h": 2450,
+      "title": "Money · 375 · light",
+      "page": "money",
+      "expand": "fill"
+    },
+    "Money-dark.dc.html": {
+      "x": 1975,
+      "y": 0,
+      "w": 1440,
+      "h": 1800,
+      "title": "Money · 1440 · dark",
+      "page": "money",
+      "expand": "fill"
+    },
+    "Money-filtered.dc.html": {
+      "x": 0,
+      "y": 2570,
+      "w": 1440,
+      "h": 1700,
+      "title": "Money · one business from a card link · desktop 1440 · light",
+      "page": "money",
+      "expand": "fill"
+    },
+    "Money-filter-open.dc.html": {
+      "x": 1520,
+      "y": 2570,
+      "w": 1440,
+      "h": 1700,
+      "title": "Money · filter sheet open · desktop 1440 · light",
+      "page": "money",
+      "expand": "fill"
+    },
+    "Money-empty.dc.html": {
+      "x": 3040,
+      "y": 2570,
+      "w": 1440,
+      "h": 1200,
+      "title": "Money · empty · desktop 1440 · light",
+      "page": "money",
+      "expand": "fill"
+    },
+    "Money-no-match.dc.html": {
+      "x": 0,
+      "y": 4390,
+      "w": 1440,
+      "h": 1300,
+      "title": "Money · filters match nothing · desktop 1440 · light",
+      "page": "money",
+      "expand": "fill"
+    },
+    "Money-partial.dc.html": {
+      "x": 1520,
+      "y": 4390,
+      "w": 1440,
+      "h": 1650,
+      "title": "Money · a product did not answer · desktop 1440 · light",
+      "page": "money",
+      "expand": "fill"
+    },
+    "Selling-application-none.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · application · no application · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-application-draft.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · application · draft · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-application-review.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · application · in review · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-application-info.dc.html": {
+      "x": 0,
+      "y": 1370,
+      "w": 1440,
+      "h": 1300,
+      "title": "Selling · application · more information needed · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-application-declined.dc.html": {
+      "x": 1520,
+      "y": 1370,
+      "w": 1440,
+      "h": 1300,
+      "title": "Selling · application · declined · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-application-accepted.dc.html": {
+      "x": 3040,
+      "y": 1370,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · application · accepted · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-application-phone.dc.html": {
+      "x": 0,
+      "y": 2790,
+      "w": 375,
+      "h": 1500,
+      "title": "Selling · application · more information needed · 375 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-application-dark.dc.html": {
+      "x": 455,
+      "y": 2790,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · application · in review · 1440 · dark",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-application-loading.dc.html": {
+      "x": 1975,
+      "y": 2790,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · application · loading · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-application-error.dc.html": {
+      "x": 0,
+      "y": 4410,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · application · could not load · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-no-access-editions.dc.html": {
+      "x": 1520,
+      "y": 4410,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · editions · no access · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-no-access-sales.dc.html": {
+      "x": 3040,
+      "y": 4410,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · sales and payouts · no access · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-no-access-artworks.dc.html": {
+      "x": 0,
+      "y": 5780,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · artworks · no access · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-no-access-phone.dc.html": {
+      "x": 1520,
+      "y": 5780,
+      "w": 375,
+      "h": 1250,
+      "title": "Selling · editions · no access · 375 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-artworks.dc.html": {
+      "x": 1975,
+      "y": 5780,
+      "w": 1440,
+      "h": 1450,
+      "title": "Selling · artworks · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-artworks-empty.dc.html": {
+      "x": 0,
+      "y": 7350,
+      "w": 1440,
+      "h": 1600,
+      "title": "Selling · artworks · empty · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-artworks-phone.dc.html": {
+      "x": 1520,
+      "y": 7350,
+      "w": 375,
+      "h": 1500,
+      "title": "Selling · artworks · 375 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-artworks-loading.dc.html": {
+      "x": 1975,
+      "y": 7350,
+      "w": 1440,
+      "h": 1400,
+      "title": "Selling · artworks · loading · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-artworks-error.dc.html": {
+      "x": 0,
+      "y": 9070,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · artworks · could not load · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-editions.dc.html": {
+      "x": 1520,
+      "y": 9070,
+      "w": 1440,
+      "h": 1850,
+      "title": "Selling · editions · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-editions-empty.dc.html": {
+      "x": 3040,
+      "y": 9070,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · editions · empty · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-editions-phone.dc.html": {
+      "x": 0,
+      "y": 11040,
+      "w": 375,
+      "h": 2400,
+      "title": "Selling · editions · 375 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-editions-loading.dc.html": {
+      "x": 455,
+      "y": 11040,
+      "w": 1440,
+      "h": 1350,
+      "title": "Selling · editions · loading · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-editions-error.dc.html": {
+      "x": 1975,
+      "y": 11040,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · editions · could not load · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-editions-request.dc.html": {
+      "x": 0,
+      "y": 13560,
+      "w": 1440,
+      "h": 1850,
+      "title": "Selling · editions · request more, dialog · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-editions-request-fewer.dc.html": {
+      "x": 1520,
+      "y": 13560,
+      "w": 1440,
+      "h": 1850,
+      "title": "Selling · editions · sell fewer, dialog · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-editions-withdraw.dc.html": {
+      "x": 3040,
+      "y": 13560,
+      "w": 1440,
+      "h": 1850,
+      "title": "Selling · editions · withdraw, confirm · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-payouts-ready.dc.html": {
+      "x": 0,
+      "y": 15530,
+      "w": 1440,
+      "h": 1500,
+      "title": "Selling · payouts · ready · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-payouts-none.dc.html": {
+      "x": 1520,
+      "y": 15530,
+      "w": 1440,
+      "h": 1500,
+      "title": "Selling · payouts · not set up · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-payouts-action.dc.html": {
+      "x": 3040,
+      "y": 15530,
+      "w": 1440,
+      "h": 1500,
+      "title": "Selling · payouts · action needed · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-payouts-off.dc.html": {
+      "x": 0,
+      "y": 17150,
+      "w": 1440,
+      "h": 1400,
+      "title": "Selling · payouts · not offered yet · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-payouts-phone.dc.html": {
+      "x": 1520,
+      "y": 17150,
+      "w": 375,
+      "h": 1550,
+      "title": "Selling · payouts · 375 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-payouts-dark.dc.html": {
+      "x": 1975,
+      "y": 17150,
+      "w": 1440,
+      "h": 1500,
+      "title": "Selling · payouts · 1440 · dark",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-payouts-loading.dc.html": {
+      "x": 0,
+      "y": 18820,
+      "w": 1440,
+      "h": 1400,
+      "title": "Selling · payouts · loading · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-payouts-error.dc.html": {
+      "x": 1520,
+      "y": 18820,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · payouts · could not load · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-sales.dc.html": {
+      "x": 3040,
+      "y": 18820,
+      "w": 1440,
+      "h": 1400,
+      "title": "Selling · sales · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-sales-period.dc.html": {
+      "x": 0,
+      "y": 20340,
+      "w": 1440,
+      "h": 1400,
+      "title": "Selling · sales · this tax year · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-sales-empty.dc.html": {
+      "x": 1520,
+      "y": 20340,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · sales · empty · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-sales-no-period.dc.html": {
+      "x": 3040,
+      "y": 20340,
+      "w": 1440,
+      "h": 1300,
+      "title": "Selling · sales · none in period · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-sales-phone.dc.html": {
+      "x": 0,
+      "y": 21860,
+      "w": 375,
+      "h": 1700,
+      "title": "Selling · sales · 375 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-sales-dark.dc.html": {
+      "x": 455,
+      "y": 21860,
+      "w": 1440,
+      "h": 1400,
+      "title": "Selling · sales · 1440 · dark",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-sales-loading.dc.html": {
+      "x": 1975,
+      "y": 21860,
+      "w": 1440,
+      "h": 1400,
+      "title": "Selling · sales · loading · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-load-error.dc.html": {
+      "x": 0,
+      "y": 23680,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · sales · could not load · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Selling-sales-statement-unavailable.dc.html": {
+      "x": 1520,
+      "y": 23680,
+      "w": 1440,
+      "h": 1250,
+      "title": "Selling · sales · statement unavailable · desktop 1440 · light",
+      "page": "selling",
+      "expand": "fill"
+    },
+    "Privacy-main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "Privacy · desktop 1440 · light",
+      "page": "privacy",
+      "expand": "fill"
+    },
+    "Privacy-phone.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 375,
+      "h": 1500,
+      "title": "Privacy · 375 · light",
+      "page": "privacy",
+      "expand": "fill"
+    },
+    "Privacy-dark.dc.html": {
+      "x": 1975,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "Privacy · 1440 · dark",
+      "page": "privacy",
+      "expand": "fill"
+    },
+    "Privacy-export-preparing.dc.html": {
+      "x": 0,
+      "y": 1620,
+      "w": 1440,
+      "h": 1500,
+      "title": "Privacy · download row while preparing · desktop 1440 · light",
+      "page": "privacy",
+      "expand": "fill"
+    },
+    "Privacy-export-delayed.dc.html": {
+      "x": 1520,
+      "y": 1620,
+      "w": 1440,
+      "h": 1500,
+      "title": "Privacy · download row, taking longer · desktop 1440 · light",
+      "page": "privacy",
+      "expand": "fill"
+    },
+    "Privacy-export-expired.dc.html": {
+      "x": 3040,
+      "y": 1620,
+      "w": 1440,
+      "h": 1500,
+      "title": "Privacy · download row, last copy expired · desktop 1440 · light",
+      "page": "privacy",
+      "expand": "fill"
+    },
+    "Export-request.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1350,
+      "title": "Download my data · ready to request · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-request-limited.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1300,
+      "title": "Download my data · ready to request, limit reached · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-request-resume.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1350,
+      "title": "Download my data · ready to request, back from confirming · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-request-error.dc.html": {
+      "x": 0,
+      "y": 1470,
+      "w": 1440,
+      "h": 1350,
+      "title": "Download my data · ready to request, request failed · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-request-failed.dc.html": {
+      "x": 1520,
+      "y": 1470,
+      "w": 1440,
+      "h": 1350,
+      "title": "Download my data · ready to request, confirming failed · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-preparing.dc.html": {
+      "x": 3040,
+      "y": 1470,
+      "w": 1440,
+      "h": 1400,
+      "title": "Download my data · preparing · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-preparing-assembling.dc.html": {
+      "x": 0,
+      "y": 2990,
+      "w": 1440,
+      "h": 1400,
+      "title": "Download my data · preparing, putting the file together · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-delayed.dc.html": {
+      "x": 1520,
+      "y": 2990,
+      "w": 1440,
+      "h": 1350,
+      "title": "Download my data · taking longer · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-ready.dc.html": {
+      "x": 3040,
+      "y": 2990,
+      "w": 1440,
+      "h": 1250,
+      "title": "Download my data · ready · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-ready-large.dc.html": {
+      "x": 0,
+      "y": 4510,
+      "w": 1440,
+      "h": 1250,
+      "title": "Download my data · ready, large file · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-ready-resume.dc.html": {
+      "x": 1520,
+      "y": 4510,
+      "w": 1440,
+      "h": 1250,
+      "title": "Download my data · ready, back from confirming · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-ready-problem.dc.html": {
+      "x": 3040,
+      "y": 4510,
+      "w": 1440,
+      "h": 1350,
+      "title": "Download my data · ready, download could not start · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-ready-confirm-failed.dc.html": {
+      "x": 0,
+      "y": 5980,
+      "w": 1440,
+      "h": 1350,
+      "title": "Download my data · ready, confirming failed · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-ready-delete-failed.dc.html": {
+      "x": 1520,
+      "y": 5980,
+      "w": 1440,
+      "h": 1300,
+      "title": "Download my data · ready, delete failed · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-expired.dc.html": {
+      "x": 3040,
+      "y": 5980,
+      "w": 1440,
+      "h": 1200,
+      "title": "Download my data · expired · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-expired-deleted.dc.html": {
+      "x": 0,
+      "y": 7450,
+      "w": 1440,
+      "h": 1200,
+      "title": "Download my data · expired, you deleted the copy · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-unavailable.dc.html": {
+      "x": 1520,
+      "y": 7450,
+      "w": 1440,
+      "h": 1200,
+      "title": "Download my data · unavailable · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-request-step-up.dc.html": {
+      "x": 3040,
+      "y": 7450,
+      "w": 1440,
+      "h": 1350,
+      "title": "Download my data · confirm it's you · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-ready-step-up.dc.html": {
+      "x": 0,
+      "y": 8920,
+      "w": 1440,
+      "h": 1250,
+      "title": "Download my data · confirm it's you before deleting a copy · desktop 1440 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-request-phone.dc.html": {
+      "x": 1520,
+      "y": 8920,
+      "w": 375,
+      "h": 1350,
+      "title": "Download my data · ready to request · 375 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-preparing-phone.dc.html": {
+      "x": 1975,
+      "y": 8920,
+      "w": 375,
+      "h": 1400,
+      "title": "Download my data · preparing · 375 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-ready-phone.dc.html": {
+      "x": 2430,
+      "y": 8920,
+      "w": 375,
+      "h": 1300,
+      "title": "Download my data · ready · 375 · light",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Export-ready-dark.dc.html": {
+      "x": 2885,
+      "y": 8920,
+      "w": 1440,
+      "h": 1250,
+      "title": "Download my data · ready · 1440 · dark",
+      "page": "export",
+      "expand": "fill"
+    },
+    "Help-main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1200,
+      "title": "Help · desktop 1440 · light",
+      "page": "help",
+      "expand": "fill"
+    },
+    "Help-phone.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 375,
+      "h": 1050,
+      "title": "Help · 375 · light",
+      "page": "help",
+      "expand": "fill"
+    },
+    "Help-dark.dc.html": {
+      "x": 1975,
+      "y": 0,
+      "w": 1440,
+      "h": 1200,
+      "title": "Help · 1440 · dark",
+      "page": "help",
+      "expand": "fill"
+    },
+    "Email-confirm.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Email change · confirm · desktop 1440 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-error.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1050,
+      "title": "Email change · link not valid · desktop 1440 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-confirming.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Email change · confirming · desktop 1440 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-no-token.dc.html": {
+      "x": 0,
+      "y": 1170,
+      "w": 1440,
+      "h": 1000,
+      "title": "Email change · link cut short, button disabled · desktop 1440 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-done.dc.html": {
+      "x": 1520,
+      "y": 1170,
+      "w": 1440,
+      "h": 1000,
+      "title": "Email change · both confirmed · desktop 1440 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-step.dc.html": {
+      "x": 3040,
+      "y": 1170,
+      "w": 1440,
+      "h": 950,
+      "title": "Email change · one more step (new address next) · desktop 1440 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-step-current.dc.html": {
+      "x": 0,
+      "y": 2290,
+      "w": 1440,
+      "h": 950,
+      "title": "Email change · one more step (current address next) · desktop 1440 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-confirm-phone.dc.html": {
+      "x": 1520,
+      "y": 2290,
+      "w": 375,
+      "h": 950,
+      "title": "Email change · confirm · 375 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Email-done-dark.dc.html": {
+      "x": 1975,
+      "y": 2290,
+      "w": 1440,
+      "h": 1000,
+      "title": "Email change · both confirmed · 1440 · dark",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Details-name-saved.dc.html": {
+      "x": 0,
+      "y": 2770,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · name saved · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-stepup.dc.html": {
+      "x": 1520,
+      "y": 2770,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · confirm it's you before changing name · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-unverified.dc.html": {
+      "x": 3040,
+      "y": 2770,
+      "w": 1440,
+      "h": 1300,
+      "title": "Personal details · email not verified, no phone · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-email-editor.dc.html": {
+      "x": 0,
+      "y": 4190,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · change email · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-email-error.dc.html": {
+      "x": 1520,
+      "y": 4190,
+      "w": 1440,
+      "h": 1250,
+      "title": "Personal details · change email, empty · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-email-sent.dc.html": {
+      "x": 3040,
+      "y": 4190,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · email change link sent · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-email-pending.dc.html": {
+      "x": 0,
+      "y": 5560,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · email change waiting · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-email-expired.dc.html": {
+      "x": 1520,
+      "y": 5560,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · email change expired · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-phone-enter.dc.html": {
+      "x": 3040,
+      "y": 5560,
+      "w": 1440,
+      "h": 1250,
+      "title": "Personal details · phone number entry · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-phone-code.dc.html": {
+      "x": 0,
+      "y": 6930,
+      "w": 1440,
+      "h": 1250,
+      "title": "Personal details · phone code sent · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-phone-wrong-code.dc.html": {
+      "x": 1520,
+      "y": 6930,
+      "w": 1440,
+      "h": 1250,
+      "title": "Personal details · phone code wrong · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-phone-unverified.dc.html": {
+      "x": 3040,
+      "y": 6930,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · phone not verified · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-phone-remove.dc.html": {
+      "x": 0,
+      "y": 8300,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · remove phone, confirm · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-tz-auto-new.dc.html": {
+      "x": 1520,
+      "y": 8300,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · time zone, automatic, no zone yet · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-tz-fixed.dc.html": {
+      "x": 3040,
+      "y": 8300,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · time zone, always one city · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-tz-fixed-away.dc.html": {
+      "x": 0,
+      "y": 9620,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · time zone, city chosen, device elsewhere · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-tz-loading.dc.html": {
+      "x": 1520,
+      "y": 9620,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · time zone, before the device is read · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-tz-edit.dc.html": {
+      "x": 3040,
+      "y": 9620,
+      "w": 1440,
+      "h": 1450,
+      "title": "Personal details · time zone, choose a city · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-tz-edit-auto.dc.html": {
+      "x": 0,
+      "y": 11190,
+      "w": 1440,
+      "h": 1450,
+      "title": "Personal details · time zone, choose automatic · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-tz-edit-failed.dc.html": {
+      "x": 1520,
+      "y": 11190,
+      "w": 1440,
+      "h": 1500,
+      "title": "Personal details · time zone, not saved · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-tz-unavailable.dc.html": {
+      "x": 3040,
+      "y": 11190,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · time zone, could not be loaded · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-addr-saved.dc.html": {
+      "x": 0,
+      "y": 12810,
+      "w": 1440,
+      "h": 1600,
+      "title": "Personal details · address saved · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-addr-empty.dc.html": {
+      "x": 1520,
+      "y": 12810,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · no addresses · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-addr-limit.dc.html": {
+      "x": 3040,
+      "y": 12810,
+      "w": 1440,
+      "h": 1550,
+      "title": "Personal details · address limit reached · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-addr-new.dc.html": {
+      "x": 0,
+      "y": 14530,
+      "w": 1440,
+      "h": 2150,
+      "title": "Personal details · add an address · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-addr-errors.dc.html": {
+      "x": 1520,
+      "y": 14530,
+      "w": 1440,
+      "h": 2200,
+      "title": "Personal details · address form errors · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-addr-edit.dc.html": {
+      "x": 3040,
+      "y": 14530,
+      "w": 1440,
+      "h": 2150,
+      "title": "Personal details · edit an address · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-addr-delete.dc.html": {
+      "x": 0,
+      "y": 16850,
+      "w": 1440,
+      "h": 1550,
+      "title": "Personal details · delete an address, confirm · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-addr-unavailable.dc.html": {
+      "x": 1520,
+      "y": 16850,
+      "w": 1440,
+      "h": 1200,
+      "title": "Personal details · addresses could not be loaded · desktop 1440 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Details-addr-phone.dc.html": {
+      "x": 3040,
+      "y": 16850,
+      "w": 375,
+      "h": 2500,
+      "title": "Personal details · add an address · 375 · light",
+      "page": "details",
+      "expand": "fill"
+    },
+    "Alerts-main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1600,
+      "title": "Email alerts · desktop 1440 · light",
+      "page": "alerts",
+      "expand": "fill"
+    },
+    "Alerts-phone.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 375,
+      "h": 1650,
+      "title": "Email alerts · 375 · light",
+      "page": "alerts",
+      "expand": "fill"
+    },
+    "Alerts-dark.dc.html": {
+      "x": 1975,
+      "y": 0,
+      "w": 1440,
+      "h": 1600,
+      "title": "Email alerts · 1440 · dark",
+      "page": "alerts",
+      "expand": "fill"
+    },
+    "Alerts-unverified.dc.html": {
+      "x": 0,
+      "y": 1770,
+      "w": 1440,
+      "h": 1650,
+      "title": "Email alerts · email not verified, switches off · desktop 1440 · light",
+      "page": "alerts",
+      "expand": "fill"
+    },
+    "Alerts-saving.dc.html": {
+      "x": 1520,
+      "y": 1770,
+      "w": 1440,
+      "h": 1600,
+      "title": "Email alerts · saving a switch · desktop 1440 · light",
+      "page": "alerts",
+      "expand": "fill"
+    },
+    "Alerts-saved.dc.html": {
+      "x": 3040,
+      "y": 1770,
+      "w": 1440,
+      "h": 1600,
+      "title": "Email alerts · change saved · desktop 1440 · light",
+      "page": "alerts",
+      "expand": "fill"
+    },
+    "Alerts-error.dc.html": {
+      "x": 0,
+      "y": 3540,
+      "w": 1440,
+      "h": 1600,
+      "title": "Email alerts · switch refused · desktop 1440 · light",
+      "page": "alerts",
+      "expand": "fill"
+    },
+    "Alerts-unavailable.dc.html": {
+      "x": 1520,
+      "y": 3540,
+      "w": 1440,
+      "h": 1550,
+      "title": "Email alerts · lax shop and lax art unavailable · desktop 1440 · light",
+      "page": "alerts",
+      "expand": "fill"
+    },
+    "Alerts-stepup.dc.html": {
+      "x": 3040,
+      "y": 3540,
+      "w": 1440,
+      "h": 1600,
+      "title": "Email alerts · confirm it's you before changing alerts · desktop 1440 · light",
+      "page": "alerts",
+      "expand": "fill"
+    },
+    "Signin-email.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1100,
+      "title": "Sign in · email step · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-email-invalid.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1150,
+      "title": "Sign in · email not valid · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-email-no-passkey.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1050,
+      "title": "Sign in · email step, passkeys off · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-password.dc.html": {
+      "x": 0,
+      "y": 1270,
+      "w": 1440,
+      "h": 1300,
+      "title": "Sign in · password step · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-error.dc.html": {
+      "x": 1520,
+      "y": 1270,
+      "w": 1440,
+      "h": 1350,
+      "title": "Sign in · wrong email or password · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-rate.dc.html": {
+      "x": 3040,
+      "y": 1270,
+      "w": 1440,
+      "h": 1350,
+      "title": "Sign in · too many attempts · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-unverified.dc.html": {
+      "x": 0,
+      "y": 2740,
+      "w": 1440,
+      "h": 1350,
+      "title": "Sign in · email not verified · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-suspended.dc.html": {
+      "x": 1520,
+      "y": 2740,
+      "w": 1440,
+      "h": 1350,
+      "title": "Sign in · account suspended · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-link-sent.dc.html": {
+      "x": 3040,
+      "y": 2740,
+      "w": 1440,
+      "h": 950,
+      "title": "Sign in · sign-in link sent · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-staff.dc.html": {
+      "x": 0,
+      "y": 4210,
+      "w": 1440,
+      "h": 950,
+      "title": "Sign in · staff sign-in (lax shop admin) · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-phone.dc.html": {
+      "x": 1520,
+      "y": 4210,
+      "w": 375,
+      "h": 1100,
+      "title": "Sign in · email step · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-password-phone.dc.html": {
+      "x": 1975,
+      "y": 4210,
+      "w": 375,
+      "h": 1300,
+      "title": "Sign in · password step · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-dark.dc.html": {
+      "x": 2430,
+      "y": 4210,
+      "w": 1440,
+      "h": 1100,
+      "title": "Sign in · email step · 1440 · dark",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-forgot.dc.html": {
+      "x": 0,
+      "y": 5630,
+      "w": 1440,
+      "h": 950,
+      "title": "Reset password · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-forgot-sent.dc.html": {
+      "x": 1520,
+      "y": 5630,
+      "w": 1440,
+      "h": 950,
+      "title": "Reset password · instructions sent · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-forgot-phone.dc.html": {
+      "x": 3040,
+      "y": 5630,
+      "w": 375,
+      "h": 950,
+      "title": "Reset password · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-reset.dc.html": {
+      "x": 0,
+      "y": 6700,
+      "w": 1440,
+      "h": 950,
+      "title": "Choose new password · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-reset-breached.dc.html": {
+      "x": 1520,
+      "y": 6700,
+      "w": 1440,
+      "h": 950,
+      "title": "Choose new password · password found in a data breach · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-reset-invalid.dc.html": {
+      "x": 3040,
+      "y": 6700,
+      "w": 1440,
+      "h": 950,
+      "title": "Choose new password · link invalid or expired · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-verify.dc.html": {
+      "x": 0,
+      "y": 7770,
+      "w": 1440,
+      "h": 950,
+      "title": "Verify your email · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-verify-failed.dc.html": {
+      "x": 1520,
+      "y": 7770,
+      "w": 1440,
+      "h": 950,
+      "title": "Verify your email · link invalid or expired · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-resend.dc.html": {
+      "x": 3040,
+      "y": 7770,
+      "w": 1440,
+      "h": 950,
+      "title": "Resend verification · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-resend-sent.dc.html": {
+      "x": 0,
+      "y": 8840,
+      "w": 1440,
+      "h": 950,
+      "title": "Resend verification · link sent · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-magic.dc.html": {
+      "x": 1520,
+      "y": 8840,
+      "w": 1440,
+      "h": 950,
+      "title": "Email sign-in link · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-magic-sent.dc.html": {
+      "x": 3040,
+      "y": 8840,
+      "w": 1440,
+      "h": 950,
+      "title": "Email sign-in link · sent · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-reset-dark.dc.html": {
+      "x": 0,
+      "y": 9910,
+      "w": 1440,
+      "h": 950,
+      "title": "Choose new password · 1440 · dark",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-chooser.dc.html": {
+      "x": 1520,
+      "y": 9910,
+      "w": 1440,
+      "h": 950,
+      "title": "Continue as · account chooser · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-chooser-phone.dc.html": {
+      "x": 3040,
+      "y": 9910,
+      "w": 375,
+      "h": 950,
+      "title": "Continue as · account chooser · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-confirm.dc.html": {
+      "x": 0,
+      "y": 10980,
+      "w": 1440,
+      "h": 950,
+      "title": "Confirm it's you · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-confirm-reason.dc.html": {
+      "x": 1520,
+      "y": 10980,
+      "w": 1440,
+      "h": 950,
+      "title": "Confirm it's you · reason given · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-confirm-error.dc.html": {
+      "x": 3040,
+      "y": 10980,
+      "w": 1440,
+      "h": 950,
+      "title": "Confirm it's you · wrong password · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-confirm-phone.dc.html": {
+      "x": 0,
+      "y": 12050,
+      "w": 375,
+      "h": 950,
+      "title": "Confirm it's you · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-passkey-add.dc.html": {
+      "x": 455,
+      "y": 12050,
+      "w": 1440,
+      "h": 950,
+      "title": "Add a passkey · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-passkey-add-cancelled.dc.html": {
+      "x": 1975,
+      "y": 12050,
+      "w": 1440,
+      "h": 950,
+      "title": "Add a passkey · prompt closed · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-passkey-add-unsupported.dc.html": {
+      "x": 0,
+      "y": 13120,
+      "w": 1440,
+      "h": 950,
+      "title": "Add a passkey · browser cannot · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-passkey-saved.dc.html": {
+      "x": 1520,
+      "y": 13120,
+      "w": 1440,
+      "h": 950,
+      "title": "Passkey added · name it · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-passkey-expired.dc.html": {
+      "x": 3040,
+      "y": 13120,
+      "w": 1440,
+      "h": 950,
+      "title": "Add a passkey · link expired · desktop 1440 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signin-passkey-add-phone.dc.html": {
+      "x": 0,
+      "y": 14190,
+      "w": 375,
+      "h": 950,
+      "title": "Add a passkey · 375 · light",
+      "page": "signin",
+      "expand": "fill"
+    },
+    "Signup-main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "Sign up · desktop 1440 · light",
+      "page": "signup",
+      "expand": "fill"
+    },
+    "Signup-error.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1300,
+      "title": "Sign up · could not create account · desktop 1440 · light",
+      "page": "signup",
+      "expand": "fill"
+    },
+    "Signup-check-email.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1300,
+      "title": "Sign up · check your email · desktop 1440 · light",
+      "page": "signup",
+      "expand": "fill"
+    },
+    "Signup-validation.dc.html": {
+      "x": 0,
+      "y": 1420,
+      "w": 1440,
+      "h": 1350,
+      "title": "Sign up · required and invalid fields · desktop 1440 · light",
+      "page": "signup",
+      "expand": "fill"
+    },
+    "Signup-breached.dc.html": {
+      "x": 1520,
+      "y": 1420,
+      "w": 1440,
+      "h": 1300,
+      "title": "Sign up · password found in a data breach · desktop 1440 · light",
+      "page": "signup",
+      "expand": "fill"
+    },
+    "Signup-phone.dc.html": {
+      "x": 3040,
+      "y": 1420,
+      "w": 375,
+      "h": 1300,
+      "title": "Sign up · 375 · light",
+      "page": "signup",
+      "expand": "fill"
+    },
+    "Signup-dark.dc.html": {
+      "x": 0,
+      "y": 2890,
+      "w": 1440,
+      "h": 1250,
+      "title": "Sign up · 1440 · dark",
+      "page": "signup",
+      "expand": "fill"
+    },
+    "TwoStep-code.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 950,
+      "title": "Two-step verification · enter code · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-code-invalid.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 950,
+      "title": "Two-step verification · code not 6 digits · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-code-error.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 950,
+      "title": "Two-step verification · wrong code · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-code-backup-error.dc.html": {
+      "x": 0,
+      "y": 1070,
+      "w": 1440,
+      "h": 1000,
+      "title": "Two-step verification · backup code did not work · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-code-locked.dc.html": {
+      "x": 1520,
+      "y": 1070,
+      "w": 1440,
+      "h": 1000,
+      "title": "Two-step verification · locked · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-code-expired.dc.html": {
+      "x": 3040,
+      "y": 1070,
+      "w": 1440,
+      "h": 950,
+      "title": "Two-step verification · sign-in timed out · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-code-phone.dc.html": {
+      "x": 0,
+      "y": 2190,
+      "w": 375,
+      "h": 950,
+      "title": "Two-step verification · 375 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-code-dark.dc.html": {
+      "x": 455,
+      "y": 2190,
+      "w": 1440,
+      "h": 950,
+      "title": "Two-step verification · 1440 · dark",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-help.dc.html": {
+      "x": 1975,
+      "y": 2190,
+      "w": 1440,
+      "h": 950,
+      "title": "Two-step verification · lost your authenticator app · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-setup-start.dc.html": {
+      "x": 0,
+      "y": 3260,
+      "w": 1440,
+      "h": 950,
+      "title": "Set up two-step verification · start · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-setup-start-error.dc.html": {
+      "x": 1520,
+      "y": 3260,
+      "w": 1440,
+      "h": 950,
+      "title": "Set up two-step verification · wrong password · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-setup-required.dc.html": {
+      "x": 3040,
+      "y": 3260,
+      "w": 1440,
+      "h": 950,
+      "title": "Set up two-step verification · required by staff policy · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-setup-org-passkey.dc.html": {
+      "x": 0,
+      "y": 4330,
+      "w": 1440,
+      "h": 950,
+      "title": "Set up two-step verification · organisation, passkey offered · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-setup-enrol.dc.html": {
+      "x": 1520,
+      "y": 4330,
+      "w": 1440,
+      "h": 950,
+      "title": "Set up two-step verification · scan and verify · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-setup-enrol-error.dc.html": {
+      "x": 3040,
+      "y": 4330,
+      "w": 1440,
+      "h": 950,
+      "title": "Set up two-step verification · code did not match · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-setup-codes.dc.html": {
+      "x": 0,
+      "y": 5400,
+      "w": 1440,
+      "h": 950,
+      "title": "Set up two-step verification · backup codes · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-setup-codes-copied.dc.html": {
+      "x": 1520,
+      "y": 5400,
+      "w": 1440,
+      "h": 950,
+      "title": "Set up two-step verification · backup codes copied · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-setup-phone.dc.html": {
+      "x": 3040,
+      "y": 5400,
+      "w": 375,
+      "h": 1000,
+      "title": "Set up two-step verification · scan and verify · 375 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-setup-dark.dc.html": {
+      "x": 0,
+      "y": 6520,
+      "w": 1440,
+      "h": 950,
+      "title": "Set up two-step verification · backup codes · 1440 · dark",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-manage.dc.html": {
+      "x": 1520,
+      "y": 6520,
+      "w": 1440,
+      "h": 950,
+      "title": "Two-step verification is on · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-manage-wrong-password.dc.html": {
+      "x": 3040,
+      "y": 6520,
+      "w": 1440,
+      "h": 950,
+      "title": "Two-step verification is on · wrong password · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-manage-off.dc.html": {
+      "x": 0,
+      "y": 7590,
+      "w": 1440,
+      "h": 950,
+      "title": "Two-step verification is on · turned off · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-manage-required.dc.html": {
+      "x": 1520,
+      "y": 7590,
+      "w": 1440,
+      "h": 950,
+      "title": "Two-step verification is on · required by policy · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-manage-required-staff.dc.html": {
+      "x": 3040,
+      "y": 7590,
+      "w": 1440,
+      "h": 950,
+      "title": "Two-step verification is on · required by staff policy · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-manage-required-org.dc.html": {
+      "x": 0,
+      "y": 8660,
+      "w": 1440,
+      "h": 950,
+      "title": "Two-step verification is on · required by your organisation · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-password.dc.html": {
+      "x": 1520,
+      "y": 8660,
+      "w": 1440,
+      "h": 950,
+      "title": "Set a password to continue · staff, Google or Apple only · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "TwoStep-password-sent.dc.html": {
+      "x": 3040,
+      "y": 8660,
+      "w": 1440,
+      "h": 950,
+      "title": "Set a password to continue · link sent · desktop 1440 · light",
+      "page": "twostep",
+      "expand": "fill"
+    },
+    "Details-dark.dc.html": {
+      "x": 0,
+      "y": 19470,
+      "w": 1440,
+      "h": 2450,
+      "title": "Personal details · 1440 · dark",
+      "page": "details",
+      "expand": "fill"
+    },
+    "System-not-found.dc.html": {
+      "x": 0,
+      "y": 1320,
+      "w": 1440,
+      "h": 1500,
+      "title": "Not found · signed out · desktop 1440 · light",
+      "page": "help",
+      "expand": "fill"
+    },
+    "System-error.dc.html": {
+      "x": 1520,
+      "y": 1320,
+      "w": 1440,
+      "h": 1250,
+      "title": "Error · desktop 1440 · light",
+      "page": "help",
+      "expand": "fill"
+    },
+    "System-crash.dc.html": {
+      "x": 3040,
+      "y": 1320,
+      "w": 1440,
+      "h": 950,
+      "title": "Crash page · 1440 · light",
+      "page": "help",
+      "expand": "fill"
+    },
+    "System-not-found-phone.dc.html": {
+      "x": 0,
+      "y": 2940,
+      "w": 375,
+      "h": 1200,
+      "title": "Not found · signed out · 375 · light",
+      "page": "help",
+      "expand": "fill"
+    },
+    "System-error-phone.dc.html": {
+      "x": 455,
+      "y": 2940,
+      "w": 375,
+      "h": 1100,
+      "title": "Error · 375 · light",
+      "page": "help",
+      "expand": "fill"
+    },
+    "System-crash-phone.dc.html": {
+      "x": 910,
+      "y": 2940,
+      "w": 375,
+      "h": 950,
+      "title": "Crash page · 375 · light",
+      "page": "help",
+      "expand": "fill"
+    },
+    "Notice-expired.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Sign-in problem · sign-in expired · desktop 1440 · light",
+      "page": "notice",
+      "expand": "fill"
+    },
+    "Notice-rate.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Sign-in problem · too many sign-in attempts · desktop 1440 · light",
+      "page": "notice",
+      "expand": "fill"
+    },
+    "Notice-suspended.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Sign-in problem · account suspended · desktop 1440 · light",
+      "page": "notice",
+      "expand": "fill"
+    },
+    "Notice-generic.dc.html": {
+      "x": 0,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Sign-in problem · generic notice · desktop 1440 · light",
+      "page": "notice",
+      "expand": "fill"
+    },
+    "Notice-expired-phone.dc.html": {
+      "x": 0,
+      "y": 2040,
+      "w": 375,
+      "h": 760,
+      "title": "Sign-in problem · sign-in expired · 375 · light",
+      "page": "notice",
+      "expand": "fill"
+    },
+    "Notice-rate-phone.dc.html": {
+      "x": 455,
+      "y": 2040,
+      "w": 375,
+      "h": 760,
+      "title": "Sign-in problem · too many sign-in attempts · 375 · light",
+      "page": "notice",
+      "expand": "fill"
+    },
+    "Notice-suspended-phone.dc.html": {
+      "x": 910,
+      "y": 2040,
+      "w": 375,
+      "h": 760,
+      "title": "Sign-in problem · account suspended · 375 · light",
+      "page": "notice",
+      "expand": "fill"
+    },
+    "Notice-generic-phone.dc.html": {
+      "x": 1365,
+      "y": 2040,
+      "w": 375,
+      "h": 760,
+      "title": "Sign-in problem · generic notice · 375 · light",
+      "page": "notice",
+      "expand": "fill"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Details-phone-error.dc.html",
+    "Portfolio-empty.dc.html",
+    "Home-overview.dc.html",
+    "Home-overview-phone.dc.html",
+    "Home-overview-dark.dc.html",
+    "Home-name-gap.dc.html",
+    "Home-nothing-needs-you.dc.html",
+    "Home-partial.dc.html",
+    "Home-partial-phone.dc.html",
+    "Home-unreadable.dc.html",
+    "Home-unreadable-phone.dc.html",
+    "Home-new-person.dc.html",
+    "Home-new-person-phone.dc.html",
+    "Home-loading.dc.html",
+    "Home-loading-phone.dc.html",
+    "Home-checkup-done.dc.html",
+    "Home-deletion-scheduled.dc.html",
+    "Home-deletion-banner-states.dc.html",
+    "Home-portfolio-card-states.dc.html",
+    "Home-product-card-states.dc.html",
+    "Home-checkup-states.dc.html",
+    "Home-unavailable.dc.html",
+    "Home-unavailable-phone.dc.html",
+    "Home-phone-menu.dc.html",
+    "Home-avatar-menu.dc.html",
+    "Security-main.dc.html",
+    "Security-phone.dc.html",
+    "Security-dark.dc.html",
+    "Security-password-open.dc.html",
+    "Security-password-open-phone.dc.html",
+    "Security-password-errors.dc.html",
+    "Security-password-breach.dc.html",
+    "Security-password-failed.dc.html",
+    "Security-password-saved.dc.html",
+    "Security-no-password.dc.html",
+    "Security-no-password-open.dc.html",
+    "Security-no-password-errors.dc.html",
+    "Security-flash-linked.dc.html",
+    "Security-flash-cancelled.dc.html",
+    "Security-flash-elsewhere.dc.html",
+    "Security-flash-reauth.dc.html",
+    "Security-passkeys-none.dc.html",
+    "Security-passkeys-limit.dc.html",
+    "Security-passkey-add-error.dc.html",
+    "Security-link-apple-busy.dc.html",
+    "Security-link-error.dc.html",
+    "Security-removed-google.dc.html",
+    "Security-removed-stale.dc.html",
+    "Security-backup-codes-low.dc.html",
+    "Security-backup-codes-none.dc.html",
+    "Security-backup-codes-unknown.dc.html",
+    "Security-new-backup-codes.dc.html",
+    "Security-new-backup-codes-phone.dc.html",
+    "Security-two-step-off.dc.html",
+    "Security-devices-many.dc.html",
+    "Security-devices-signed-out.dc.html",
+    "Security-reauth.dc.html",
+    "Security-unavailable.dc.html",
+    "Security-remove-google.dc.html",
+    "Security-remove-passkey.dc.html",
+    "Security-remove-passkey-error.dc.html",
+    "Security-signout-device.dc.html",
+    "Security-signout-others.dc.html",
+    "Security-regenerate-codes.dc.html",
+    "Security-rename-passkey.dc.html",
+    "Security-rename-passkey-error.dc.html",
+    "Security-step-up.dc.html",
+    "Security-step-up-waiting.dc.html",
+    "Security-step-up-not-confirmed.dc.html",
+    "Security-step-up-phone.dc.html",
+    "Delete-eligible.dc.html",
+    "Delete-eligible-typed.dc.html",
+    "Delete-eligible-refused.dc.html",
+    "Delete-requested.dc.html",
+    "Delete-requested-signed-out.dc.html",
+    "Delete-held.dc.html",
+    "Delete-blocked.dc.html",
+    "Delete-blocked-complete.dc.html",
+    "Delete-check-failed.dc.html",
+    "Delete-unavailable.dc.html",
+    "Delete-step-up.dc.html",
+    "Delete-eligible-phone.dc.html",
+    "Delete-held-phone.dc.html",
+    "Delete-dark.dc.html",
+    "Delete-banner-scheduled.dc.html",
+    "Delete-banner-signed_out.dc.html",
+    "Delete-banner-kept.dc.html",
+    "Delete-banner-phone.dc.html",
+    "Portfolio-list.dc.html",
+    "Portfolio-list-phone.dc.html",
+    "Portfolio-list-dark.dc.html",
+    "Portfolio-filtered.dc.html",
+    "Portfolio-no-match.dc.html",
+    "Portfolio-filter-open.dc.html",
+    "Portfolio-awaiting-payment.dc.html",
+    "Portfolio-no-documents.dc.html",
+    "Portfolio-partial.dc.html",
+    "Portfolio-partial-items.dc.html",
+    "Portfolio-work.dc.html",
+    "Portfolio-work-phone.dc.html",
+    "Portfolio-work-dark.dc.html",
+    "Portfolio-work-awaiting.dc.html",
+    "Portfolio-work-no-docs.dc.html",
+    "Portfolio-work-no-costs.dc.html",
+    "Portfolio-work-unavailable.dc.html",
+    "Money-main.dc.html",
+    "Money-phone.dc.html",
+    "Money-dark.dc.html",
+    "Money-filtered.dc.html",
+    "Money-filter-open.dc.html",
+    "Money-empty.dc.html",
+    "Money-no-match.dc.html",
+    "Money-partial.dc.html",
+    "Selling-application-none.dc.html",
+    "Selling-application-draft.dc.html",
+    "Selling-application-review.dc.html",
+    "Selling-application-info.dc.html",
+    "Selling-application-declined.dc.html",
+    "Selling-application-accepted.dc.html",
+    "Selling-application-phone.dc.html",
+    "Selling-application-dark.dc.html",
+    "Selling-application-loading.dc.html",
+    "Selling-application-error.dc.html",
+    "Selling-no-access-editions.dc.html",
+    "Selling-no-access-sales.dc.html",
+    "Selling-no-access-artworks.dc.html",
+    "Selling-no-access-phone.dc.html",
+    "Selling-artworks.dc.html",
+    "Selling-artworks-empty.dc.html",
+    "Selling-artworks-phone.dc.html",
+    "Selling-artworks-loading.dc.html",
+    "Selling-artworks-error.dc.html",
+    "Selling-editions.dc.html",
+    "Selling-editions-empty.dc.html",
+    "Selling-editions-phone.dc.html",
+    "Selling-editions-loading.dc.html",
+    "Selling-editions-error.dc.html",
+    "Selling-editions-request.dc.html",
+    "Selling-editions-request-fewer.dc.html",
+    "Selling-editions-withdraw.dc.html",
+    "Selling-payouts-ready.dc.html",
+    "Selling-payouts-none.dc.html",
+    "Selling-payouts-action.dc.html",
+    "Selling-payouts-off.dc.html",
+    "Selling-payouts-phone.dc.html",
+    "Selling-payouts-dark.dc.html",
+    "Selling-payouts-loading.dc.html",
+    "Selling-payouts-error.dc.html",
+    "Selling-sales.dc.html",
+    "Selling-sales-period.dc.html",
+    "Selling-sales-empty.dc.html",
+    "Selling-sales-no-period.dc.html",
+    "Selling-sales-phone.dc.html",
+    "Selling-sales-dark.dc.html",
+    "Selling-sales-loading.dc.html",
+    "Selling-load-error.dc.html",
+    "Selling-sales-statement-unavailable.dc.html",
+    "Privacy-main.dc.html",
+    "Privacy-phone.dc.html",
+    "Privacy-dark.dc.html",
+    "Privacy-export-preparing.dc.html",
+    "Privacy-export-delayed.dc.html",
+    "Privacy-export-expired.dc.html",
+    "Export-request.dc.html",
+    "Export-request-limited.dc.html",
+    "Export-request-resume.dc.html",
+    "Export-request-error.dc.html",
+    "Export-request-failed.dc.html",
+    "Export-preparing.dc.html",
+    "Export-preparing-assembling.dc.html",
+    "Export-delayed.dc.html",
+    "Export-ready.dc.html",
+    "Export-ready-large.dc.html",
+    "Export-ready-resume.dc.html",
+    "Export-ready-problem.dc.html",
+    "Export-ready-confirm-failed.dc.html",
+    "Export-ready-delete-failed.dc.html",
+    "Export-expired.dc.html",
+    "Export-expired-deleted.dc.html",
+    "Export-unavailable.dc.html",
+    "Export-request-step-up.dc.html",
+    "Export-ready-step-up.dc.html",
+    "Export-request-phone.dc.html",
+    "Export-preparing-phone.dc.html",
+    "Export-ready-phone.dc.html",
+    "Export-ready-dark.dc.html",
+    "Help-main.dc.html",
+    "Help-phone.dc.html",
+    "Help-dark.dc.html",
+    "Email-confirm.dc.html",
+    "Email-error.dc.html",
+    "Email-confirming.dc.html",
+    "Email-no-token.dc.html",
+    "Email-done.dc.html",
+    "Email-step.dc.html",
+    "Email-step-current.dc.html",
+    "Email-confirm-phone.dc.html",
+    "Email-done-dark.dc.html",
+    "Details-name-saved.dc.html",
+    "Details-stepup.dc.html",
+    "Details-unverified.dc.html",
+    "Details-email-editor.dc.html",
+    "Details-email-error.dc.html",
+    "Details-email-sent.dc.html",
+    "Details-email-pending.dc.html",
+    "Details-email-expired.dc.html",
+    "Details-phone-enter.dc.html",
+    "Details-phone-code.dc.html",
+    "Details-phone-wrong-code.dc.html",
+    "Details-phone-unverified.dc.html",
+    "Details-phone-remove.dc.html",
+    "Details-tz-auto-new.dc.html",
+    "Details-tz-fixed.dc.html",
+    "Details-tz-fixed-away.dc.html",
+    "Details-tz-loading.dc.html",
+    "Details-tz-edit.dc.html",
+    "Details-tz-edit-auto.dc.html",
+    "Details-tz-edit-failed.dc.html",
+    "Details-tz-unavailable.dc.html",
+    "Details-addr-saved.dc.html",
+    "Details-addr-empty.dc.html",
+    "Details-addr-limit.dc.html",
+    "Details-addr-new.dc.html",
+    "Details-addr-errors.dc.html",
+    "Details-addr-edit.dc.html",
+    "Details-addr-delete.dc.html",
+    "Details-addr-unavailable.dc.html",
+    "Details-addr-phone.dc.html",
+    "Alerts-main.dc.html",
+    "Alerts-phone.dc.html",
+    "Alerts-dark.dc.html",
+    "Alerts-unverified.dc.html",
+    "Alerts-saving.dc.html",
+    "Alerts-saved.dc.html",
+    "Alerts-error.dc.html",
+    "Alerts-unavailable.dc.html",
+    "Alerts-stepup.dc.html",
+    "Signin-email.dc.html",
+    "Signin-email-invalid.dc.html",
+    "Signin-email-no-passkey.dc.html",
+    "Signin-password.dc.html",
+    "Signin-error.dc.html",
+    "Signin-rate.dc.html",
+    "Signin-unverified.dc.html",
+    "Signin-suspended.dc.html",
+    "Signin-link-sent.dc.html",
+    "Signin-staff.dc.html",
+    "Signin-phone.dc.html",
+    "Signin-password-phone.dc.html",
+    "Signin-dark.dc.html",
+    "Signin-forgot.dc.html",
+    "Signin-forgot-sent.dc.html",
+    "Signin-forgot-phone.dc.html",
+    "Signin-reset.dc.html",
+    "Signin-reset-breached.dc.html",
+    "Signin-reset-invalid.dc.html",
+    "Signin-verify.dc.html",
+    "Signin-verify-failed.dc.html",
+    "Signin-resend.dc.html",
+    "Signin-resend-sent.dc.html",
+    "Signin-magic.dc.html",
+    "Signin-magic-sent.dc.html",
+    "Signin-reset-dark.dc.html",
+    "Signin-chooser.dc.html",
+    "Signin-chooser-phone.dc.html",
+    "Signin-confirm.dc.html",
+    "Signin-confirm-reason.dc.html",
+    "Signin-confirm-error.dc.html",
+    "Signin-confirm-phone.dc.html",
+    "Signin-passkey-add.dc.html",
+    "Signin-passkey-add-cancelled.dc.html",
+    "Signin-passkey-add-unsupported.dc.html",
+    "Signin-passkey-saved.dc.html",
+    "Signin-passkey-expired.dc.html",
+    "Signin-passkey-add-phone.dc.html",
+    "Signup-main.dc.html",
+    "Signup-error.dc.html",
+    "Signup-check-email.dc.html",
+    "Signup-validation.dc.html",
+    "Signup-breached.dc.html",
+    "Signup-phone.dc.html",
+    "Signup-dark.dc.html",
+    "TwoStep-code.dc.html",
+    "TwoStep-code-invalid.dc.html",
+    "TwoStep-code-error.dc.html",
+    "TwoStep-code-backup-error.dc.html",
+    "TwoStep-code-locked.dc.html",
+    "TwoStep-code-expired.dc.html",
+    "TwoStep-code-phone.dc.html",
+    "TwoStep-code-dark.dc.html",
+    "TwoStep-help.dc.html",
+    "TwoStep-setup-start.dc.html",
+    "TwoStep-setup-start-error.dc.html",
+    "TwoStep-setup-required.dc.html",
+    "TwoStep-setup-org-passkey.dc.html",
+    "TwoStep-setup-enrol.dc.html",
+    "TwoStep-setup-enrol-error.dc.html",
+    "TwoStep-setup-codes.dc.html",
+    "TwoStep-setup-codes-copied.dc.html",
+    "TwoStep-setup-phone.dc.html",
+    "TwoStep-setup-dark.dc.html",
+    "TwoStep-manage.dc.html",
+    "TwoStep-manage-wrong-password.dc.html",
+    "TwoStep-manage-off.dc.html",
+    "TwoStep-manage-required.dc.html",
+    "TwoStep-manage-required-staff.dc.html",
+    "TwoStep-manage-required-org.dc.html",
+    "TwoStep-password.dc.html",
+    "TwoStep-password-sent.dc.html",
+    "Details-dark.dc.html",
+    "System-not-found.dc.html",
+    "System-error.dc.html",
+    "System-crash.dc.html",
+    "System-not-found-phone.dc.html",
+    "System-error-phone.dc.html",
+    "System-crash-phone.dc.html",
+    "Notice-expired.dc.html",
+    "Notice-rate.dc.html",
+    "Notice-suspended.dc.html",
+    "Notice-generic.dc.html",
+    "Notice-expired-phone.dc.html",
+    "Notice-rate-phone.dc.html",
+    "Notice-suspended-phone.dc.html",
+    "Notice-generic-phone.dc.html"
+  ],
+  "notes": {},
+  "designSystems": [
+    {
+      "title": "LAX Design System",
+      "namespace": "lax",
+      "artifact": "https://claude.ai/artifact/1d44bdfb-6a8a-4d69-9498-eb9fc03d1d3d",
+      "version": "1797011042-22e8",
+      "copiedAt": "2026-12-12T00:04:00Z"
+    }
+  ]
 }
