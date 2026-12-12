@@ -14,6 +14,8 @@ type Props = {
  * Consent Mode defaults (all denied) are set earlier by `ConsentInit`, so they precede the tag.
  * Saving a choice refreshes the route (see `ConsentProvider`), so Accept renders the script
  * without a reload; a returning visitor's choice is already in the cookie on the first request.
+ * Withdrawing is the opposite: unmounting this Script does not stop a running gtm.js, so
+ * `ConsentProvider` stops analytics and reloads the page instead (see `stopAnalytics`).
  */
 export function AnalyticsBootstrap({ nonce, analyticsGranted }: Props) {
   if (!analyticsGranted || !isAnalyticsEnabled()) return null;
