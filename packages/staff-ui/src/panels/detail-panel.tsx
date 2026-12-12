@@ -1,15 +1,8 @@
 "use client";
 
 import { type LinkComponent, useReturnFocus } from "@auction/ui/lax";
-
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-} from "@auction/ui/components/sheet";
-import { ArrowUpRight, ChevronDown, ChevronUp, X } from "lucide-react";
+import { DrawerPanel } from "@auction/ui/lax/drawer-panel";
+import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
 import * as React from "react";
 import { type KeyValueItem, KeyValueList } from "../display/key-value-list.js";
 import { discardPrompt } from "../forms/unsaved-changes.js";
@@ -136,7 +129,6 @@ export function DetailPanel<L extends string = string>({
   const wide = useBesidePanelWidth();
   // Beside the list only where there is room for both; a narrower screen gets the usual panel.
   const docked = beside && wide && size === "md";
-  const titleRef = React.useRef<HTMLHeadingElement>(null);
   // The list's row for the record shown, kept while the panel is open: the list unmarks it as
   // the panel closes, before focus comes back.
   const shownRow = React.useRef<HTMLElement | null>(null);
@@ -174,129 +166,67 @@ export function DetailPanel<L extends string = string>({
   const actions = fullPage || headerActions || overflow || queue;
   return (
     <>
-      <Sheet open={open} onOpenChange={requestOpenChange} modal={!docked}>
-        <SheetContent
-          {...staffLayer}
-          {...(docked
+      <DrawerPanel
+        open={open}
+        onOpenChange={requestOpenChange}
+        modal={!docked}
+        size={size}
+        title={title}
+        status={status}
+        description={description}
+        detail={
+          (meta && meta.length > 0) || queue ? (
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-staff-sm text-staff-muted">
+              {queue ? <QueuePosition queue={queue} /> : null}
+              {meta?.map((fact) => (
+                <MetaItem key={fact.label} label={fact.label}>
+                  {fact.value}
+                </MetaItem>
+              ))}
+            </div>
+          ) : null
+        }
+        actionsFirst={docked}
+        actions={
+          actions ? (
+            <>
+              {queue ? <QueueStepButtons queue={queue} /> : null}
+              {fullPage ? (
+                <StaffButton asChild variant="ghost" size="sm" icon={<ArrowUpRight aria-hidden />}>
+                  <fullPage.Link href={fullPage.href}>{OPEN_FULL_PAGE_LABEL}</fullPage.Link>
+                </StaffButton>
+              ) : null}
+              {headerActions}
+              {overflow}
+            </>
+          ) : undefined
+        }
+        actionsProps={{ "data-staff-panel-actions": "" }}
+        footerProps={{ "data-staff-panel-footer": "" }}
+        footer={footer}
+        contentProps={{
+          ...staffLayer,
+          ...(docked
             ? {
                 "data-staff-panel-beside": "",
                 // The list beside it stays in use: a click there (another row, a tab) must not
                 // close the panel. Escape and the close button still do.
                 onInteractOutside: (event: Event) => event.preventDefault(),
               }
-            : {})}
-          side="right"
-          overlayClassName="bg-staff-scrim"
-          className={cn(
-            "flex w-full max-w-none flex-col gap-0 border-l border-staff-line bg-staff-surface p-0 text-staff-fg shadow-staff-lg sm:max-w-none",
-            size === "lg" ? "sm:w-[640px]" : "sm:w-[480px]",
-            "[&>button:last-child]:hidden",
-          )}
-          // Focus starts on the title, as in a dialog: no ring on a header button until the
-          // person presses Tab, and screen readers start with the record's name.
-          onOpenAutoFocus={(event: Event) => {
-            event.preventDefault();
-            titleRef.current?.focus({ preventScroll: true });
-          }}
-          onCloseAutoFocus={returnFocus}
-          onKeyDown={stepping.onKeyDown}
-        >
-          <div className="flex min-h-0 flex-1 flex-col">
-            {/* On a phone the actions take their own row under the title, so the title keeps the
-                width; from 640px they sit beside the close button. */}
-            <header className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-staff-line px-5 py-4">
-              <div className="order-1 min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <SheetTitle
-                    ref={titleRef}
-                    tabIndex={-1}
-                    className="font-staff text-staff-lg font-semibold text-staff-fg outline-none"
-                  >
-                    {title}
-                  </SheetTitle>
-                  {status}
-                </div>
-                {description ? (
-                  <SheetDescription className="mt-1 text-staff-sm text-staff-muted">
-                    {description}
-                  </SheetDescription>
-                ) : (
-                  <SheetDescription className="sr-only">Details</SheetDescription>
-                )}
-                {(meta && meta.length > 0) || queue ? (
-                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-staff-sm text-staff-muted">
-                    {queue ? <QueuePosition queue={queue} /> : null}
-                    {meta?.map((fact) => (
-                      <MetaItem key={fact.label} label={fact.label}>
-                        {fact.value}
-                      </MetaItem>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-              {actions ? (
-                <div
-                  data-staff-panel-actions=""
-                  className={cn(
-                    "order-3 -ml-2 flex basis-full items-center gap-1",
-                    // Beside a list the panel is narrow: as in the mockup, the actions take their
-                    // own row above the title, so the title and its facts keep the width.
-                    docked ? "order-first -mt-1" : "sm:order-2 sm:-mt-1 sm:ml-0 sm:basis-auto",
-                  )}
-                >
-                  {queue ? <QueueStepButtons queue={queue} /> : null}
-                  {fullPage ? (
-                    <StaffButton
-                      asChild
-                      variant="ghost"
-                      size="sm"
-                      icon={<ArrowUpRight aria-hidden />}
-                    >
-                      <fullPage.Link href={fullPage.href}>{OPEN_FULL_PAGE_LABEL}</fullPage.Link>
-                    </StaffButton>
-                  ) : null}
-                  {headerActions}
-                  {overflow}
-                </div>
-              ) : null}
-              <div className="order-2 -mt-1 -mr-2 flex shrink-0 items-center sm:order-3">
-                <SheetClose asChild>
-                  <StaffButton variant="ghost" size="icon-sm" aria-label="Close panel">
-                    <X aria-hidden />
-                  </StaffButton>
-                </SheetClose>
-              </div>
-            </header>
-            {/* Focusable so keyboard users can scroll a long panel without a pointer. */}
-            <section
-              // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take focus to scroll by keyboard
-              tabIndex={0}
-              aria-label="Panel content"
-              className="staff-focus-inset min-h-0 flex-1 overflow-y-auto px-5 py-5"
-              data-lenis-prevent
-            >
-              {notice ? <div className="mb-6">{notice}</div> : null}
-              {summaryItems.length > 0 ? (
-                <PanelSection title="Summary">
-                  <KeyValueList items={summaryItems} />
-                </PanelSection>
-              ) : null}
-              {children}
-              {activity ? <PanelSection title="Activity">{activity}</PanelSection> : null}
-            </section>
-            {/* The last row of the flex column, so it stays in view however long the panel; on a
-                phone, clear of the home indicator. */}
-            {footer ? (
-              <footer
-                data-staff-panel-footer=""
-                className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-staff-line bg-staff-surface px-5 pt-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))]"
-              >
-                {footer}
-              </footer>
-            ) : null}
-          </div>
-        </SheetContent>
-      </Sheet>
+            : {}),
+          onCloseAutoFocus: returnFocus,
+          onKeyDown: stepping.onKeyDown,
+        }}
+      >
+        {notice ? <div className="mb-6">{notice}</div> : null}
+        {summaryItems.length > 0 ? (
+          <PanelSection title="Summary">
+            <KeyValueList items={summaryItems} />
+          </PanelSection>
+        ) : null}
+        {children}
+        {activity ? <PanelSection title="Activity">{activity}</PanelSection> : null}
+      </DrawerPanel>
       <ConfirmActionDialog
         open={confirmingClose}
         onOpenChange={setConfirmingClose}

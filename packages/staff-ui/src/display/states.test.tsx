@@ -66,8 +66,8 @@ describe("AccessDeniedState", () => {
 
 describe("NotFoundState", () => {
   it("can be the page heading", () => {
-    render(<NotFoundState headingLevel="h1" title="This page doesn’t exist" />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("This page doesn’t exist");
+    render(<NotFoundState headingLevel="h1" title="We can’t find that page" />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("We can’t find that page");
   });
 });
 
