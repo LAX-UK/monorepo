@@ -1,4 +1,4 @@
-import { MarketingBidPromoCta } from "@/components/marketing/marketing-bid-promo-cta";
+import { DataPageTitle } from "@/components/marketing/data-page-title";
 import { MarketingCatalogHubShell } from "@/components/marketing/marketing-catalog-hub-shell";
 import { MarketingEmptyState } from "@/components/marketing/marketing-empty-state";
 import { FeaturedAuctionsGrid } from "@/components/sections/sales/featured-auctions-grid";
@@ -6,8 +6,8 @@ import { SalesBrowseResults } from "@/components/sections/sales/sales-browse-res
 import { SalesCalendarBrowse } from "@/components/sections/sales/sales-calendar-browse";
 import { SalesCalendarEmpty } from "@/components/sections/sales/sales-calendar-empty";
 import { SalesCalendarPagination } from "@/components/sections/sales/sales-calendar-pagination";
-import { SalesHeroHeader } from "@/components/sections/sales/sales-hero-header";
 import { SalesPrimaryTabs } from "@/components/sections/sales/sales-primary-tabs";
+import { SalesSignInLine } from "@/components/sections/sales/sales-sign-in-line";
 import { MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
 import type { SalesBrowsePageData } from "@/lib/marketing/load-sales-browse-page";
 import { calendarSalesHref } from "@/lib/marketing/sales-calendar-params";
@@ -15,6 +15,9 @@ import { MarketingSectionReveal } from "@auction/marketing-ui/motion/index";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
+
+const SUBTITLE =
+  "Live and upcoming auctions from London, with modern and contemporary art, design and luxury.";
 
 type SalesBrowseViewProps = SalesBrowsePageData;
 
@@ -34,16 +37,22 @@ export function SalesBrowseView({ vm, crumbText, listLdText }: SalesBrowseViewPr
         </>
       }
       hero={
-        <section className={cn(MARKETING_PAGE_SHELL, "pt-4 pb-8 sm:pt-6 sm:pb-10 lg:pt-8 lg:pb-0")}>
-          <div className="flex flex-col gap-10 sm:gap-12 lg:gap-12">
-            <SalesHeroHeader />
-            {vm.featuredVms.length > 0 ? (
-              <div className="hidden md:block">
-                <FeaturedAuctionsGrid vms={vm.featuredVms} />
-              </div>
-            ) : null}
-          </div>
-        </section>
+        <>
+          <DataPageTitle
+            title="Auctions"
+            trail={[
+              { label: "Home", href: "/" },
+              { label: "Auctions", current: true },
+            ]}
+            subtitle={SUBTITLE}
+            actions={vm.session ? null : <SalesSignInLine />}
+          />
+          {vm.featuredVms.length > 0 ? (
+            <section className={cn(MARKETING_PAGE_SHELL, "hidden pb-8 md:block lg:pb-0")}>
+              <FeaturedAuctionsGrid vms={vm.featuredVms} />
+            </section>
+          ) : null}
+        </>
       }
     >
       <MarketingSectionReveal
@@ -90,10 +99,6 @@ export function SalesBrowseView({ vm, crumbText, listLdText }: SalesBrowseViewPr
               <SalesCalendarEmpty vm={vm} />
             ) : (
               <div className="flex flex-col">
-                {/* The list is the page's job: on phones the invitation follows it. */}
-                {!vm.session ? (
-                  <MarketingBidPromoCta className="order-2 mt-8 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-8 md:order-none md:mt-0 md:mb-6 dark:border-outline-variant/30 dark:bg-surface-container-low/40" />
-                ) : null}
                 <SalesBrowseResults
                   initialView={vm.calendarView}
                   defaultView="grid"

@@ -1,6 +1,6 @@
+import { DataPageTitle } from "@/components/marketing/data-page-title";
 import { MarketingCatalogHubShell } from "@/components/marketing/marketing-catalog-hub-shell";
 import { ResultsFirstSaleEmpty } from "@/components/sections/results/results-first-sale-empty";
-import { ResultsHero } from "@/components/sections/results/results-hero";
 import { ResultsLoadError } from "@/components/sections/results/results-load-error";
 import {
   ResultsLotsBody,
@@ -31,6 +31,8 @@ export const metadata: Metadata = metadataForStatic({
   description: `Prices, sell-through and sold works from every ${SITE_SEO_NAME} sale.`,
   path: "/results",
 });
+
+const DESCRIPTION = "Every sale’s prices and sell-through, published within a day of the close.";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -121,7 +123,16 @@ export default async function ResultsPage({ searchParams }: PageProps) {
           {shell.jsonLd}
         </script>
       }
-      hero={<ResultsHero />}
+      hero={
+        <DataPageTitle
+          title="Results"
+          trail={[
+            { label: "Home", href: "/" },
+            { label: "Results", current: true },
+          ]}
+          subtitle={DESCRIPTION}
+        />
+      }
       toolbar={
         <>
           <ResultsViewTabs active={view} counts={shell.counts ?? {}} className="mb-6" />

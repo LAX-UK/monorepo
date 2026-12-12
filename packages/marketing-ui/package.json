@@ -362,6 +362,10 @@
       "types": "./dist/marketing-page-shell.d.ts",
       "default": "./dist/marketing-page-shell.js"
     },
+    "./marketing-page-title": {
+      "types": "./dist/marketing-page-title.d.ts",
+      "default": "./dist/marketing-page-title.js"
+    },
     "./marketing-read-more": {
       "types": "./dist/marketing-read-more.d.ts",
       "default": "./dist/marketing-read-more.js"
