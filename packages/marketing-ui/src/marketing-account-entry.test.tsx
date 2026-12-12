@@ -118,6 +118,19 @@ describe("MarketingAccountEntry signed in", () => {
     expect(screen.queryByText("Sign in")).toBeNull();
   });
 
+  it("gives a product's own menu body room for counts and the Current marker", () => {
+    render(
+      <MarketingAccountEntry
+        viewer={viewer}
+        {...SIGNED_OUT}
+        menuItems={<DropdownMenuItem>My bids</DropdownMenuItem>}
+      />,
+    );
+    open(screen.getByRole("button", { name: /Account menu/ }));
+    // The body is wider than the shared menu's 16rem, which would clip it (the menu hides overflow).
+    expect(screen.getByRole("menu").className).toContain("22rem");
+  });
+
   it("falls back to the email name and shows the attention dot on request", () => {
     render(
       <MarketingAccountEntry
@@ -176,7 +189,7 @@ describe("MarketingAccountEntry shared menu", () => {
     expect(names).toEqual(["Enquiries", "Favourites", "lax shop", "lax account", "Sign out"]);
   });
 
-  it("links LAX Account with the same label in every product", () => {
+  it("links lax account with the same label in every product", () => {
     openMenu();
     expect(LAX_ACCOUNT_MENU_LABEL).toBe("lax account");
     expect(screen.getByRole("menuitem", { name: "lax account" })).toHaveAttribute(
@@ -185,7 +198,7 @@ describe("MarketingAccountEntry shared menu", () => {
     );
   });
 
-  it("keeps LAX Account and Sign out when the product has no pages of its own", () => {
+  it("keeps lax account and Sign out when the product has no pages of its own", () => {
     render(
       <MarketingAccountEntry
         viewer={viewer}

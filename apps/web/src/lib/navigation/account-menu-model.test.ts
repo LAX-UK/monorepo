@@ -54,11 +54,11 @@ describe("buildAccountMenu", () => {
     ]);
   });
 
-  it("ends with LAX Account, Bid settings in that order", () => {
-    expect(labels()[2]).toEqual(["LAX Account", "Bid settings"]);
+  it("ends with lax account, Bid settings in that order", () => {
+    expect(labels()[2]).toEqual(["lax account", "Bid settings"]);
   });
 
-  it("links LAX Account to the Account origin as an external link", () => {
+  it("links lax account to the Account origin as an external link", () => {
     const entry = buildAccountMenu(facts())[2]?.[0];
     expect(entry).toMatchObject({ href: laxAccountHomeUrl(), external: true });
     expect(entry?.href).toMatch(/\/account\?from=bid$/);
@@ -89,7 +89,7 @@ describe("buildAccountMenu for staff", () => {
 
   it("gives an administrator the admin panel and LAX Account, nothing from the client area", () => {
     const groups = menuFor("administrator");
-    expect(groups.map((g) => g.map((e) => e.label))).toEqual([["Admin panel"], ["LAX Account"]]);
+    expect(groups.map((g) => g.map((e) => e.label))).toEqual([["Admin panel"], ["lax account"]]);
     expect(groups[0]?.[0]?.href).toBe("/admin");
   });
 
@@ -108,7 +108,7 @@ describe("buildAccountMenu for staff", () => {
   });
 
   it("offers only LAX Account to a staff account with no admin role", () => {
-    expect(menuFor(null).map((g) => g.map((e) => e.label))).toEqual([["LAX Account"]]);
+    expect(menuFor(null).map((g) => g.map((e) => e.label))).toEqual([["lax account"]]);
   });
 
   it("never offers buying, selling, watching, notifications or Bid settings to staff", () => {

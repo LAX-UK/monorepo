@@ -155,7 +155,15 @@ export function MarketingAccountEntry({
   return (
     <DropdownMenu {...menuProps}>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[min(100vw-2rem,16rem)] p-0">
+      <DropdownMenuContent
+        align="end"
+        className={cn(
+          // A product's own menu body (LAX Bid's account rows) needs the room for counts and
+          // "Current"; the shared menu stays at 16rem.
+          viewer && !menu && menuItems ? "w-[min(100vw-2rem,22rem)]" : "w-[min(100vw-2rem,16rem)]",
+          "p-0",
+        )}
+      >
         {viewer ? (
           menu ? (
             <MarketingAccountMenuRows
