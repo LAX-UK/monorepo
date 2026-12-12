@@ -1,4 +1,4 @@
-import { MarketingRuledSteps } from "@auction/marketing-ui";
+import { MarketingRuledSteps } from "@auction/marketing-ui/marketing-ruled-steps";
 import { SheetSection } from "./sheet-frame";
 
 const THREE = [
