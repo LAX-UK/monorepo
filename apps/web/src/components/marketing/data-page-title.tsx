@@ -3,7 +3,7 @@ import {
   MarketingBreadcrumb,
   type MarketingBreadcrumbItem,
 } from "@/components/marketing/marketing-breadcrumb";
-import { MarketingPageTitle } from "@auction/marketing-ui/marketing-page-title";
+import { PlainTitle } from "@auction/marketing-ui/page-title/plain-title";
 import type { ReactNode } from "react";
 
 type DataPageTitleProps = {
@@ -18,25 +18,27 @@ type DataPageTitleProps = {
 };
 
 /**
- * The title of a data page (auctions, results, artists, search): the shared plain title,
+ * The title of a data page (auctions, results, artists, search): the shared plain title (the picture-free part of `MarketingPageTitle`, so no picture code ships),
  * lined up with the toolbar and list beneath it.
  */
 export function DataPageTitle({ title, trail, subtitle, meta, actions }: DataPageTitleProps) {
   return (
-    <MarketingPageTitle
-      title={title}
+    <PlainTitle
       align="start"
       density="compact"
-      {...(trail && trail.length > 0
-        ? {
-            breadcrumb: (
-              <MarketingBreadcrumb items={trail} className={MARKETING_HUB_BREADCRUMB_CLASS} />
-            ),
-          }
-        : {})}
-      {...(subtitle ? { subtitle } : {})}
-      {...(meta ? { meta: [meta] } : {})}
-      {...(actions ? { actions } : {})}
+      content={{
+        title,
+        ...(trail && trail.length > 0
+          ? {
+              breadcrumb: (
+                <MarketingBreadcrumb items={trail} className={MARKETING_HUB_BREADCRUMB_CLASS} />
+              ),
+            }
+          : {}),
+        ...(subtitle ? { subtitle } : {}),
+        ...(meta ? { meta: [meta] } : {}),
+        ...(actions ? { actions } : {}),
+      }}
     />
   );
 }
