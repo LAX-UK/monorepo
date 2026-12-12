@@ -354,7 +354,7 @@ describe("withdrawn lots in the catalogue", () => {
       lots: manyLots(2),
       withdrawn: [{ id: "w9", lotNumber: 9, title: "Winter orchard" }],
     });
-    expect(vm.resultCountLabel).toBe("Show 3 lots");
+    expect(vm.resultCountLabel).toBe("Show results (3)");
   });
 });
 

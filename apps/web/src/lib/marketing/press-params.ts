@@ -1,4 +1,5 @@
 import type { CatalogActiveFilterChip } from "@/components/marketing/catalog-active-filter-chips";
+import { showResultsLabel } from "@auction/marketing-ui/filter-sheet-results-label";
 import type { SalePressMentionType } from "@auction/types";
 
 export const PRESS_HUB_PAGE_SIZE = 24;
@@ -102,7 +103,7 @@ export function formatPressArticleCount(count: number): string {
 }
 
 export function formatPressApplyButtonLabel(count: number): string {
-  return count === 1 ? "Show 1 article" : `Show ${count} articles`;
+  return showResultsLabel(count);
 }
 
 export function buildPressHubQuery(params: PressHubParams): string {

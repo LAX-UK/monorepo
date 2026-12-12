@@ -422,6 +422,30 @@
       "types": "./dist/motion/index.d.ts",
       "default": "./dist/motion/index.js"
     },
+    "./filter-sheet-copy": {
+      "types": "./dist/filter-sheet-copy.d.ts",
+      "default": "./dist/filter-sheet-copy.js"
+    },
+    "./filter-sheet-results-label": {
+      "types": "./dist/filter-sheet-results-label.d.ts",
+      "default": "./dist/filter-sheet-results-label.js"
+    },
+    "./account-menu/account-menu-model": {
+      "types": "./dist/account-menu/account-menu-model.d.ts",
+      "default": "./dist/account-menu/account-menu-model.js"
+    },
+    "./account-menu/account-menu-panel": {
+      "types": "./dist/account-menu/account-menu-panel.d.ts",
+      "default": "./dist/account-menu/account-menu-panel.js"
+    },
+    "./theme/lax-theme-choice": {
+      "types": "./dist/theme/lax-theme-choice.d.ts",
+      "default": "./dist/theme/lax-theme-choice.js"
+    },
+    "./theme/marketing-theme-switch": {
+      "types": "./dist/theme/marketing-theme-switch.d.ts",
+      "default": "./dist/theme/marketing-theme-switch.js"
+    },
     "./theme/lax-theme": {
       "types": "./dist/theme/lax-theme.d.ts",
       "default": "./dist/theme/lax-theme.js"

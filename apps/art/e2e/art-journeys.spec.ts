@@ -29,7 +29,7 @@ test.describe("lax art journeys", () => {
     await expect(drawer.getByRole("button", { name: "Department" })).toHaveCount(0);
     await expect(drawer.getByRole("button", { name: "Rarity" })).toHaveCount(0);
     await drawer.getByRole("radio", { name: "Title (A–Z)", exact: true }).check();
-    await drawer.getByRole("button", { name: "Apply" }).click();
+    await drawer.getByRole("button", { name: /^Show results/ }).click();
     await expect(page).toHaveURL(/[?&]sort=titleAsc/);
     await openFilters();
     await expect(drawer.getByRole("radio", { name: "Title (A–Z)", exact: true })).toBeChecked();

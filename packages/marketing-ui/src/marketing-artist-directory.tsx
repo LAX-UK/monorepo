@@ -2,6 +2,7 @@ import { Button } from "@auction/ui/components/button";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CatalogActiveFilterChips } from "./catalog-active-filter-chips.js";
+import { showResultsLabel } from "./filter-sheet-results-label.js";
 import { MarketingAlphabetFilter } from "./marketing-alphabet-filter.js";
 import {
   type MarketingArtistDirectoryQuery,
@@ -106,7 +107,7 @@ export function MarketingArtistDirectory({
           mobileFilterTrigger={
             <MarketingLinkFilterSheet
               activeCount={controls.activeCount}
-              resultLabel={`Show ${countLabel}`}
+              resultLabel={showResultsLabel(total ?? pageCount)}
               resetHref={controls.clearHref}
             >
               <MarketingFilterLinkGroups

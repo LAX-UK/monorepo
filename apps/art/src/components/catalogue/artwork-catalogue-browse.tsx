@@ -38,6 +38,7 @@ import {
   MarketingListToolbar,
   SplitFilterSheet,
 } from "@auction/marketing-ui";
+import { showResultsLabel } from "@auction/marketing-ui/filter-sheet-results-label";
 import { cn } from "@auction/ui";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useState, useTransition } from "react";
@@ -161,9 +162,7 @@ export function ArtworkCatalogueBrowse({
         open={sheetOpen}
         onOpenChange={handleSheetOpenChange}
         title="Filters"
-        description="Choose filters, then apply them to update the artworks."
-        applyLabel="Apply"
-        mobileApplyLabel="Show results"
+        applyLabel={showResultsLabel(resultCount)}
         onApply={() => {
           applyPatch(artworkDraftToPatch(draft));
           setSheetOpen(false);
