@@ -3675,24 +3675,6 @@
       "page": "details",
       "expand": "fill"
     },
-    "Delete-cancelling.dc.html": {
-      "x": 0,
-      "y": 10220,
-      "w": 1440,
-      "h": 1250,
-      "title": "Delete account · scheduled, cancelling · desktop 1440 · light",
-      "page": "delete",
-      "expand": "fill"
-    },
-    "Email-expired.dc.html": {
-      "x": 0,
-      "y": 3410,
-      "w": 1440,
-      "h": 1050,
-      "title": "Email change · link expired · desktop 1440 · light",
-      "page": "email",
-      "expand": "fill"
-    },
     "Selling-editions-request-error.dc.html": {
       "x": 0,
       "y": 25050,
@@ -3889,6 +3871,60 @@
       "h": 1500,
       "title": "Selling · sales · statement unavailable · 375 · light",
       "page": "selling",
+      "expand": "fill"
+    },
+    "System-not-found-signed-in.dc.html": {
+      "x": 0,
+      "y": 4260,
+      "w": 1440,
+      "h": 1000,
+      "title": "Not found · signed in · desktop 1440 · light",
+      "page": "help",
+      "expand": "fill"
+    },
+    "System-not-found-signed-in-phone.dc.html": {
+      "x": 0,
+      "y": 5380,
+      "w": 375,
+      "h": 1100,
+      "title": "Not found · signed in · 375 · light",
+      "page": "help",
+      "expand": "fill"
+    },
+    "Delete-cancelling.dc.html": {
+      "x": 0,
+      "y": 10220,
+      "w": 1440,
+      "h": 1250,
+      "title": "Delete account · scheduled, cancelling · desktop 1440 · light",
+      "page": "delete",
+      "expand": "fill"
+    },
+    "Email-expired.dc.html": {
+      "x": 0,
+      "y": 3410,
+      "w": 1440,
+      "h": 1050,
+      "title": "Email change · link expired · desktop 1440 · light",
+      "page": "email",
+      "expand": "fill"
+    },
+    "Home-checkup-states-phone.dc.html": {
+      "x": 0,
+      "y": 18340,
+      "w": 375,
+      "h": 1650,
+      "title": "Home · security checkup states · 375 · light",
+      "page": "home",
+      "expand": "fill"
+    },
+    "Home-deletion-banner-states-phone.dc.html": {
+      "x": 455,
+      "y": 18340,
+      "w": 375,
+      "h": 1550,
+      "title": "All account pages · deletion banner states · 375 · light",
+      "page": "home",
       "expand": "fill"
     }
   },
@@ -4316,7 +4352,11 @@
     "Selling-payouts-action-phone.dc.html",
     "Selling-payouts-error-phone.dc.html",
     "Selling-load-error-phone.dc.html",
-    "Selling-sales-statement-unavailable-phone.dc.html"
+    "Selling-sales-statement-unavailable-phone.dc.html",
+    "System-not-found-signed-in.dc.html",
+    "System-not-found-signed-in-phone.dc.html",
+    "Home-checkup-states-phone.dc.html",
+    "Home-deletion-banner-states-phone.dc.html"
   ],
   "notes": {},
   "designSystems": [
