@@ -1,10 +1,11 @@
-import { MINUS_SIGN } from "./money-gbp.js";
-
 /*
  * Formats are built on first use and never at module load. A module-level `new Intl.NumberFormat`
- * or `new Map` counts as a side effect, so a bundler keeps this whole module (and its formats)
+ * counts as a side effect, so a bundler keeps this whole module (and its formats)
  * for any page that imports anything from the `@auction/ui` barrel, used or not.
  */
+
+/** The true minus sign (U+2212) that leads a negative amount, so it reads the same in every font. */
+export const MINUS_SIGN = "−";
 
 export type MoneyOptions = {
   /** ISO 4217 code; pounds when omitted. A malformed code throws a `RangeError`, as `Intl` does. */
@@ -13,23 +14,18 @@ export type MoneyOptions = {
   whole?: boolean;
 };
 
-let moneyFormats: Map<string, Intl.NumberFormat> | undefined;
+const moneyFormats: Record<string, Intl.NumberFormat> = {};
 
 /** The en-GB currency format at the currency's own decimals, or at 0 or 2; made once per kind. */
 export function moneyFormat(currency: string, digits?: 0 | 2): Intl.NumberFormat {
-  moneyFormats ??= new Map();
   const key = `${currency}:${digits}`;
-  let format = moneyFormats.get(key);
-  if (!format) {
-    format = new Intl.NumberFormat("en-GB", {
-      style: "currency",
-      currency,
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    });
-    moneyFormats.set(key, format);
-  }
-  return format;
+  moneyFormats[key] ??= new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return moneyFormats[key];
 }
 
 /**

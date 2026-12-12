@@ -1,8 +1,8 @@
 import { moneyFormat } from "./money-format.js";
-import { MINUS_SIGN, formatGbp } from "./money-gbp.js";
+import { formatGbp } from "./money-gbp.js";
 
-export { MINUS_SIGN, formatGbp };
-export { formatMajorMoney, formatMoney } from "./money-format.js";
+export { formatGbp };
+export { MINUS_SIGN, formatMajorMoney, formatMoney } from "./money-format.js";
 export type { MoneyOptions } from "./money-format.js";
 export { parsePounds, parsePoundsToPence } from "./money-parse.js";
 export type { ParsedPence } from "./money-parse.js";

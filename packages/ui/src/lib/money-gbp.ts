@@ -3,8 +3,8 @@
  * without loading the general money helpers (parsing, ranges, other currencies) beside it.
  */
 
-/** The true minus sign (U+2212) that leads a negative amount, so it reads the same in every font. */
-export const MINUS_SIGN = "−";
+/** The true minus sign (U+2212), as in `money-format`; kept apart so this file imports nothing. */
+const MINUS_SIGN = "−";
 
 const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
 
