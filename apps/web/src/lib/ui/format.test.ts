@@ -1,3 +1,4 @@
+import { formatMajorMoney } from "@auction/ui/lib/money-format";
 import { describe, expect, it } from "vitest";
 import {
   dash,
@@ -20,7 +21,7 @@ describe("format", () => {
   });
 
   it("formats money with currency", () => {
-    expect(formatMoney(100, "USD", "en-GB")).toMatch(/\$100/);
+    expect(formatMoney(100, "USD")).toMatch(/\$100/);
   });
 
   it("formats dates", () => {
@@ -124,4 +125,17 @@ describe("formatEventTime", () => {
   it("is a dash with no date", () => {
     expect(formatEventTime(null, now)).toBe("—");
   });
+});
+
+// format.ts keeps its own small money formatter to stay out of the shared chunk; this pins it to
+// the shared one so the two cannot drift.
+describe("formatMoney matches the shared family formatter", () => {
+  const amounts = [-1234.5, -19.999, -0.004, -0, 0, 0.005, 19.999, 1e9];
+  for (const currency of ["GBP", "EUR", "USD", "JPY"]) {
+    it(`gives the same text for ${currency}`, () => {
+      for (const amount of amounts) {
+        expect(formatMoney(amount, currency)).toBe(formatMajorMoney(amount, { currency }));
+      }
+    });
+  }
 });
