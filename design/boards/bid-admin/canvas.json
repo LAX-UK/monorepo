@@ -1475,6 +1475,60 @@
 "title": "Data request record · forbidden · desktop 1440 · light",
 "page": "compliance",
 "expand": "fill"
+},
+"Staff-list-empty.dc.html": {
+"x": 0,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Staff list · empty · desktop 1440 · light",
+"page": "staff",
+"expand": "fill"
+},
+"Staff-list-error.dc.html": {
+"x": 1520,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Staff list · error · desktop 1440 · light",
+"page": "staff",
+"expand": "fill"
+},
+"Staff-access-review-error.dc.html": {
+"x": 3040,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Access review · error · desktop 1440 · light",
+"page": "staff",
+"expand": "fill"
+},
+"Settings-security-save-failed.dc.html": {
+"x": 4560,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "Security settings · save failed · desktop 1440 · light",
+"page": "settings",
+"expand": "fill"
+},
+"Overview-error.dc.html": {
+"x": 0,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Dashboard · error · desktop 1440 · light",
+"page": "overview",
+"expand": "fill"
+},
+"Overview-held-payment-dialog.dc.html": {
+"x": 1520,
+"y": 1820,
+"w": 1440,
+"h": 1700,
+"title": "Dashboard · held payment request · desktop 1440 · light",
+"page": "overview",
+"expand": "fill"
 }
 },
 "order": [
@@ -1634,7 +1688,13 @@
 "Compliance-list-error.dc.html",
 "Compliance-list-forbidden.dc.html",
 "Compliance-record-error.dc.html",
-"Compliance-record-forbidden.dc.html"
+"Compliance-record-forbidden.dc.html",
+"Staff-list-empty.dc.html",
+"Staff-list-error.dc.html",
+"Staff-access-review-error.dc.html",
+"Settings-security-save-failed.dc.html",
+"Overview-error.dc.html",
+"Overview-held-payment-dialog.dc.html"
 ],
 "notes": {},
 "designSystems": [
