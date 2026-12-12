@@ -67,7 +67,29 @@ describe("Shop commerce architecture SSOT", () => {
       join(root, "apps/shop/src/components/account/shop-account-shell.tsx"),
       "utf8",
     );
-    assert.match(accountShell, /@auction\/ui\/components\/(alert|button)/);
+    assert.match(accountShell, /@auction\/ui\/lax\/button-variants/);
+    assert.match(accountShell, /@auction\/ui\/lax\/notice/);
+
+    // Shop controls, notices and status badges come from the shared LAX kit only:
+    // the older shadcn Button/Alert and the DotStatusPill are retired for Shop.
+    const shopSourceFiles = [];
+    const walkShop = (dir) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walkShop(full);
+        else if (/\.(tsx?|jsx?)$/.test(entry.name)) shopSourceFiles.push(full);
+      }
+    };
+    walkShop(join(root, "apps/shop/src"));
+    for (const file of shopSourceFiles) {
+      const text = readFileSync(file, "utf8");
+      assert.doesNotMatch(
+        text,
+        /@auction\/ui\/components\/(alert|button|dot-status-pill)/,
+        `${file} must use @auction/ui/lax Button/Notice/StatusBadge, not the older components`,
+      );
+      assert.doesNotMatch(text, /DotStatusPill/, `${file} must use the lax kit StatusBadge`);
+    }
 
     const shopBase = readFileSync(join(root, "apps/shop/src/app/base.css"), "utf8");
     assert.match(shopBase, /shadcn\/ui variable bridge/);
@@ -256,7 +278,7 @@ describe("Shop commerce architecture SSOT", () => {
           assert.doesNotMatch(
             text,
             re,
-            `${rel} must use DotStatusPill tones, not hand-rolled Tailwind status colours`,
+            `${rel} must use StatusBadge tones, not hand-rolled Tailwind status colours`,
           );
         }
       }
@@ -266,8 +288,14 @@ describe("Shop commerce architecture SSOT", () => {
       readFileSync(
         join(root, "apps/shop/src/lib/presenters/shop-status-presentation.ts"),
         "utf8",
-      ).includes("DotStatusPillTone"),
+      ).includes("StatusBadgeTone"),
     );
+    const shopStatusBadge = readFileSync(
+      join(root, "apps/shop/src/components/shop-status-badge.tsx"),
+      "utf8",
+    );
+    assert.match(shopStatusBadge, /@auction\/ui\/lax\/status-badge/);
+    assert.match(shopStatusBadge, /<StatusBadge\b/);
     assert.ok(
       readFileSync(
         join(root, "apps/shop/src/components/media/shop-media-image.tsx"),
