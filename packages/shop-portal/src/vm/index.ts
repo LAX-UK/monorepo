@@ -7,10 +7,9 @@ export {
   resolvePortalDocumentKindLabel,
   type PortalDocumentKind,
 } from "./portal-document-kind.presenter.js";
-export {
-  resolvePortalPayoutStatusPresentation,
-  type PortalPayoutStatus,
-} from "./portal-payout-status.presenter.js";
+// The payout status presenter is not exported here: it imports the kit status badge (cva and
+// lucide icons), and this barrel is imported by client components that only need money and dates.
+// Import it from "./portal-payout-status.presenter.js" in a server module that draws the badge.
 export { formatPortalSaleAuthorityRequestStatus } from "./portal-sale-authority-request-status.presenter.js";
 export { formatPortalSaleChannel } from "./portal-sale-channel.presenter.js";
 export { formatShopDate, formatShopDateTime } from "./shop-date.presenter.js";

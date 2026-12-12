@@ -362,6 +362,10 @@
       "types": "./dist/marketing-page-shell.d.ts",
       "default": "./dist/marketing-page-shell.js"
     },
+    "./marketing-page-title": {
+      "types": "./dist/marketing-page-title.d.ts",
+      "default": "./dist/marketing-page-title.js"
+    },
     "./marketing-read-more": {
       "types": "./dist/marketing-read-more.d.ts",
       "default": "./dist/marketing-read-more.js"
@@ -397,6 +401,10 @@
     "./marketing-work-card": {
       "types": "./dist/marketing-work-card.d.ts",
       "default": "./dist/marketing-work-card.js"
+    },
+    "./page-title/plain-title": {
+      "types": "./dist/page-title/plain-title.d.ts",
+      "default": "./dist/page-title/plain-title.js"
     },
     "./page-title/title-action-class": {
       "types": "./dist/page-title/title-action-class.d.ts",

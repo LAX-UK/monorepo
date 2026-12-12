@@ -1,5 +1,5 @@
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import {
   PLAIN_ACTIONS_CENTER,
   PLAIN_DENSITY,
