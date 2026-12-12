@@ -77,6 +77,14 @@ function presentLineFraming(line: BasketLine): BasketLineFramingVm | null {
   };
 }
 
+/** What a line costs: the print and, while it can still be bought, its framing, for each one ordered. */
+export function basketLineTotalPence(
+  vm: Pick<BasketLineVm, "unitPricePence" | "framing">,
+  quantity: number,
+): number {
+  return (vm.unitPricePence + (vm.framing?.unitPence ?? 0)) * quantity;
+}
+
 export function basketLineMaxQuantity(line: BasketLine): number {
   // An older shop-api sends no ceiling; the server still refuses what it cannot supply.
   return line.maxQuantity ?? SHOP_BASKET_LINE_QUANTITY_MAX;
@@ -188,4 +196,22 @@ export function presentBasketSummary(
         : "Total, including VAT",
     total: formatGbpPence(subtotalPence + delivery.pence),
   };
+}
+
+/**
+ * The order's full cost from the lines as shop-api sends them, with framing priced as the basket
+ * prices it, so checkout shows the same subtotal and total as the basket.
+ */
+export function presentBasketViewSummary(
+  lines: ReadonlyArray<BasketLine>,
+  fulfilment: ShopFulfilmentOption = "uk_insured_delivery",
+): BasketSummaryVm {
+  return presentBasketSummary(
+    lines.map((line) => ({
+      unitPricePence: line.unitPricePence,
+      quantity: line.quantity,
+      framingUnitPence: presentLineFraming(line)?.unitPence ?? 0,
+    })),
+    fulfilment,
+  );
 }
