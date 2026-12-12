@@ -1,5 +1,3 @@
-"use client";
-
 import { isAnalyticsEnabled } from "@/lib/analytics/is-enabled";
 import { gtmScriptSrc } from "@/lib/analytics/providers/gtm";
 import Script from "next/script";
@@ -7,22 +5,26 @@ import Script from "next/script";
 type Props = {
   /** CSP nonce from middleware (`x-nonce`) for the external GTM script. */
   nonce: string;
+  /** The stored consent cookie allows analytics (read on the server, as for `GtmNoscript`). */
+  analyticsGranted: boolean;
 };
 
-/** Loads `gtm.js` in production (advanced Consent Mode: tags respect denied defaults + cookieless pings). */
-export function AnalyticsBootstrap({ nonce }: Props) {
+/**
+ * Loads `gtm.js` in production, and only once the visitor has allowed analytics cookies. The
+ * Consent Mode defaults (all denied) are set earlier by `ConsentInit`, so they precede the tag.
+ * Saving a choice refreshes the route (see `ConsentProvider`), so Accept renders the script
+ * without a reload; a returning visitor's choice is already in the cookie on the first request.
+ */
+export function AnalyticsBootstrap({ nonce, analyticsGranted }: Props) {
+  if (!analyticsGranted || !isAnalyticsEnabled()) return null;
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() ?? "";
 
-  const loadGtm = isAnalyticsEnabled() && gtmId.length > 0;
-
-  if (!gtmId) return null;
-
-  return loadGtm ? (
+  return (
     <Script
       id="gtm-loader"
       strategy="afterInteractive"
       {...(nonce ? { nonce } : {})}
       src={gtmScriptSrc(gtmId)}
     />
-  ) : null;
+  );
 }

@@ -30,12 +30,24 @@ export function artConsentCookie(choice: ArtConsentChoice, secure: boolean): str
   ].join("; ");
 }
 
-/** `measurementId` is validated as `G-[A-Z0-9]+` by the env schema before it reaches here. */
+/**
+ * Consent Mode defaults (everything denied) are set before any tag, then lifted for analytics
+ * only: this snippet is rendered solely after the visitor has accepted analytics cookies.
+ * `measurementId` is validated as `G-[A-Z0-9]+` by the env schema before it reaches here.
+ */
 export function buildGtagInitSnippet(measurementId: string): string {
+  const denied = {
+    analytics_storage: "denied",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+  };
   return [
     "window.dataLayer=window.dataLayer||[];",
     "function gtag(){dataLayer.push(arguments);}",
+    `gtag('consent','default',${JSON.stringify(denied)});`,
     "gtag('js',new Date());",
+    "gtag('consent','update',{analytics_storage:'granted'});",
     `gtag('config',${JSON.stringify(measurementId)});`,
   ].join("");
 }
