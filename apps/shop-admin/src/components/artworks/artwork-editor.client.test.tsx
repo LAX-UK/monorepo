@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import type { AdminArtworkDetail } from "@auction/shop-contracts";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { AdminArtworkDetail, AdminEditionFraming } from "@auction/shop-contracts";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type * as React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const createArtwork = vi.fn();
 const saveArtwork = vi.fn();
@@ -139,6 +139,10 @@ vi.mock("@/server/application/admin-zoho-link-actions.server", () => ({
   linkToZoho: vi.fn(),
   unlinkFromZoho: vi.fn(),
 }));
+vi.mock("@/components/artworks/edition-runs/use-print-parties.client", () => ({
+  usePrintParties: () => ({ status: "ready", names: [] }),
+}));
+vi.mock("@/server/application/framing-actions.server", () => ({ saveEditionFraming: vi.fn() }));
 vi.mock("@/server/application/edition-run-actions.server", () => ({
   saveEditionRun: vi.fn(),
   saveEditionFacts: vi.fn(),
@@ -1122,5 +1126,98 @@ describe("New artwork > Original", () => {
     );
     fireEvent.click(document.getElementById("artwork-kind-prints") as HTMLElement);
     expect(screen.queryByText("Originals come from Zoho")).toBeNull();
+  });
+});
+
+describe("the editor with its edition cards, each guarding its own changes", () => {
+  const OAK = "00000000-0000-4000-8000-0000000000a1";
+  const framing = {
+    artworkId: detail.artworkId,
+    mode: "unframed_or_framed",
+    framedByArtist: "",
+    sheetSize: "50 × 70 cm",
+    band: "up_to_60x80",
+    version: "2026-11-01T09:00:00.000Z",
+    options: [
+      {
+        optionId: OAK,
+        name: "Natural oak frame",
+        frame: "natural_oak",
+        mount: "window_conservation",
+        glazing: "uv_acrylic",
+        hanging: "d_rings_cord",
+        leadTimeMinDays: 10,
+        leadTimeMaxDays: 15,
+        catalogueStatus: "active",
+        placeholderBands: [],
+        cataloguePricePence: 19500,
+        offered: false,
+        overridePence: null,
+        offerable: true,
+      },
+    ],
+  } as unknown as AdminEditionFraming;
+
+  async function settle() {
+    cleanup();
+    // Return to the first history entry whatever an earlier test left behind.
+    while ("__unsavedChangesGuard" in ((window.history.state as object | null) ?? {})) {
+      await act(async () => {
+        window.history.back();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    }
+  }
+  beforeEach(settle);
+  afterEach(settle);
+
+  function dirtyEverything() {
+    renderEditor({ framing });
+    typeInto("Title", "Harbour at Dawn");
+    fireEvent.click(screen.getByRole("checkbox", { name: /I have checked these facts/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Framed only/ }));
+  }
+
+  const link = (href: string) => {
+    const anchor = document.createElement("a");
+    anchor.href = href;
+    document.body.append(anchor);
+    return anchor;
+  };
+
+  it("asks once when a link is clicked with all three forms changed, and navigates once", async () => {
+    push.mockClear();
+    dirtyEverything();
+    fireEvent.click(link("/artworks"));
+    expect(await screen.findAllByText(/Discard changes to/)).toHaveLength(1);
+    expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
+    fireEvent.click(
+      within(document.querySelector("dialog[open]") as HTMLElement).getByRole("button", {
+        name: "Discard changes",
+      }),
+    );
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+    expect(push).toHaveBeenCalledWith("/artworks");
+  });
+
+  it("asks once on Back with all three forms changed", async () => {
+    dirtyEverything();
+    await act(async () => {
+      window.history.back();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
+    fireEvent.click(
+      within(document.querySelector("dialog[open]") as HTMLElement).getByRole("button", {
+        name: "Keep editing",
+      }),
+    );
+    expect(document.querySelectorAll("dialog[open]")).toHaveLength(0);
+  });
+
+  it("does not ask on a link click when everything is clean", () => {
+    renderEditor({ framing });
+    expect(fireEvent.click(link("/artworks"))).toBe(true);
+    expect(document.querySelectorAll("dialog[open]")).toHaveLength(0);
   });
 });
