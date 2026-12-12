@@ -7,8 +7,15 @@ import { createHeroPresence } from "@auction/marketing-ui/header/hero-presence";
  */
 const HERO_ROUTES: ReadonlySet<string> = new Set(["/"]);
 
+/** The selling pages carry a photograph cover when staff or the department have one. */
+const HERO_ROUTE_PREFIX = "/sell";
+
 export function bidRouteMayHaveHero(pathname: string): boolean {
-  return HERO_ROUTES.has(pathname);
+  return (
+    HERO_ROUTES.has(pathname) ||
+    pathname === HERO_ROUTE_PREFIX ||
+    pathname.startsWith(`${HERO_ROUTE_PREFIX}/`)
+  );
 }
 
 /**

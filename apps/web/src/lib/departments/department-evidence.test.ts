@@ -7,6 +7,7 @@ import {
   nextConsignmentDeadline,
   onSaleWorks,
   soldWorks,
+  soldWorksWithPicture,
 } from "./department-evidence";
 
 const NOW = new Date("2026-11-02T10:00:00.000Z");
@@ -122,5 +123,15 @@ describe("hasDepartmentEvidence", () => {
         deadline: { date: "x", saleTitle: "y", saleId: "z" },
       }),
     ).toBe(true);
+  });
+});
+
+describe("soldWorksWithPicture", () => {
+  const sold = (id: string, images: string[]) =>
+    ({ id, status: "ended", hasWinner: true, images }) as unknown as Lot;
+
+  it("skips sold works with no picture before it counts to the limit", () => {
+    const lots = [sold("bare", []), ...["a", "b", "c", "d", "e"].map((id) => sold(id, ["x.jpg"]))];
+    expect(soldWorksWithPicture(lots, 4).map(({ lot }) => lot.id)).toEqual(["a", "b", "c", "d"]);
   });
 });

@@ -4,7 +4,7 @@ import { SELL_FEES_POINTS, SELL_SECTION_IDS, sellTrustLine } from "@/lib/marketi
 /** What selling costs, in plain words, and who stands behind it. */
 export function SellFees() {
   return (
-    <MarketingSection id={SELL_SECTION_IDS.fees} heading="Fees in plain words">
+    <MarketingSection id={SELL_SECTION_IDS.fees} heading="What it costs">
       <ul className="grid gap-x-10 gap-y-0 md:grid-cols-2">
         {SELL_FEES_POINTS.map((point) => (
           <li

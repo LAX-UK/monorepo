@@ -9,7 +9,7 @@ import {
   findDepartmentCategory,
   nextConsignmentDeadline,
   onSaleWorks,
-  soldWorks,
+  soldWorksWithPicture,
 } from "@/lib/departments/department-evidence";
 import { type LoadResult, settle } from "@/lib/marketing/load-result";
 
@@ -50,9 +50,10 @@ export async function loadDepartmentEvidence(
     const search = `categoryId=${encodeURIComponent(category.id)}`;
     return {
       categoryId: category.id,
+      heroImageKey: category.heroImageKey,
       soldHref: `/results?view=lots&${search}`,
       onSaleHref: `/search?${search}`,
-      sold: soldWorks(soldRows),
+      sold: soldWorksWithPicture(soldRows),
       onSale: onSaleWorks(onSaleRows),
       deadline: nextConsignmentDeadline(saleRows, category.id, now),
     };

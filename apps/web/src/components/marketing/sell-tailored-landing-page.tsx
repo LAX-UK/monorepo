@@ -1,18 +1,16 @@
-import { DepartmentEvidenceView } from "@/components/marketing/department/department-evidence-view";
-import { MarketingSection } from "@/components/marketing/marketing-section";
-import { SellHero } from "@/components/marketing/sell/sell-hero";
-import { SellTemplateSections } from "@/components/marketing/sell/sell-template-sections";
+import { SellCoverTitle } from "@/components/marketing/sell/sell-cover-title";
+import { SellPageTemplate } from "@/components/marketing/sell/sell-page-template";
+import { SellPrepare } from "@/components/marketing/sell/sell-prepare";
+import { SellProof } from "@/components/marketing/sell/sell-proof";
 import { hasDepartmentEvidence } from "@/lib/departments/department-evidence";
 import type { DepartmentEvidence } from "@/lib/departments/department-evidence";
 import { loadDepartmentEvidence } from "@/lib/departments/load-department-evidence";
-import { MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
 import { SELL_FAQ_ITEMS } from "@/lib/marketing/sell-faq-items";
 import type { sellContactHref } from "@/lib/marketing/sell-intake";
-import { SELL_SPECIALISTS } from "@/lib/marketing/sell-specialists";
+import { type CoverTitleView, sellCoverView } from "@/lib/sell-pages/sell-cover";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
 import { departmentDisplayStyle } from "@auction/domain";
-import { Notice } from "@auction/ui/lax/notice";
 import type { Metadata } from "next";
 
 export type SellDepartmentPageProps = {
@@ -44,11 +42,19 @@ export function sellTailoredPageMetadata({
 type ViewProps = SellDepartmentPageProps & {
   /** What the house has done in the department; null when there is nothing to show. */
   evidence: DepartmentEvidence | null;
+  cover: CoverTitleView;
 };
 
+/** The next consignment deadline as the line under the lead. */
+function deadlineLine(evidence: DepartmentEvidence | null, noun: string | undefined): string[] {
+  if (!evidence?.deadline || !noun) return [];
+  return [`Consign ${noun} by ${evidence.deadline.date} for ${evidence.deadline.saleTitle}`];
+}
+
 /**
- * A department page: the title and what we look for, the works we sold and have on sale there,
- * what to prepare, and the way to send a work with the department already chosen.
+ * A department page, in the one order of every selling page: the promise on the department's
+ * cover, how it works, what to prepare, what it costs, the department's own proof, the people,
+ * the questions and the closing action. Only the words and the picture are the department's.
  */
 export function SellDepartmentView({
   path,
@@ -61,73 +67,60 @@ export function SellDepartmentView({
   contactType,
   departmentNoun,
   evidence,
+  cover,
 }: ViewProps) {
   return (
-    <div className="bg-page-bg pt-[calc(var(--header-height)+1.5rem)] dark:bg-background">
-      <SellHero
-        title={title}
-        lead={lead}
-        breadcrumbLabel={breadcrumbLabel}
-        source={`${path}_hero`}
-        {...(categorySlug ? { categorySlug } : {})}
-        {...(contactType ? { contactType } : {})}
-      />
-      {evidence?.deadline && departmentNoun ? (
-        <section className={MARKETING_PAGE_SHELL}>
-          <Notice
-            tone="info"
-            title={`Consign ${departmentNoun} by ${evidence.deadline.date}`}
-            className="mt-6"
-          >
-            {evidence.deadline.saleTitle} is the next sale accepting {departmentNoun}.
-          </Notice>
-        </section>
-      ) : null}
-
-      {evidence && departmentNoun ? (
-        <DepartmentEvidenceView
-          evidence={evidence}
-          department={breadcrumbLabel}
-          noun={departmentNoun}
-          displayStyle={departmentDisplayStyle(categorySlug)}
+    <SellPageTemplate
+      cover={cover}
+      title={
+        <SellCoverTitle
+          title={title}
+          lead={lead}
+          trail={[
+            { label: "Home", href: "/" },
+            { label: "Sell", href: "/sell" },
+            { label: breadcrumbLabel, current: true },
+          ]}
+          cover={cover}
+          source={`${path}_hero`}
+          categorySlug={categorySlug}
+          contactType={contactType}
+          meta={deadlineLine(evidence, departmentNoun)}
         />
-      ) : null}
-
-      <MarketingSection
-        id="department-prepare"
-        size="compact"
-        heading="What to prepare"
-        subtitle={description}
-      >
-        <ul className="grid gap-x-10 md:grid-cols-2">
-          {bullets.map((item) => (
-            <li
-              key={item}
-              className="border-t border-border-hairline py-4 font-body text-base leading-relaxed text-on-surface"
-            >
-              {item}
-            </li>
-          ))}
-        </ul>
-      </MarketingSection>
-
-      <SellTemplateSections
-        specialists={SELL_SPECIALISTS}
-        faqItems={SELL_FAQ_ITEMS}
-        closingSource={`${path}_submit`}
-        {...(categorySlug ? { categorySlug } : {})}
-        {...(contactType ? { contactType } : {})}
-      />
-    </div>
+      }
+      what={<SellPrepare bullets={bullets} description={description} />}
+      proof={
+        departmentNoun ? (
+          <SellProof
+            scope="department"
+            evidence={evidence}
+            department={breadcrumbLabel}
+            noun={departmentNoun}
+            displayStyle={departmentDisplayStyle(categorySlug)}
+          />
+        ) : null
+      }
+      faqItems={SELL_FAQ_ITEMS}
+      closingSource={`${path}_submit`}
+      categorySlug={categorySlug}
+      contactType={contactType}
+    />
   );
 }
 
-/** Loads the department's evidence and shows its page; the evidence is left out if it fails. */
+/** Loads the department's evidence and cover and shows its page; either is left out if it fails. */
 export async function SellTailoredLandingPage(props: SellDepartmentPageProps) {
   const { categorySlug, departmentNoun, path, breadcrumbLabel } = props;
   const loaded = categorySlug && departmentNoun ? await loadDepartmentEvidence(categorySlug) : null;
-  const evidence =
-    loaded?.ok && loaded.value && hasDepartmentEvidence(loaded.value) ? loaded.value : null;
+  const all = loaded?.ok ? loaded.value : null;
+  const evidence = all && hasDepartmentEvidence(all) ? all : null;
+  const cover = sellCoverView({
+    page: { kind: "department", slug: categorySlug ?? path.replace("/sell/", "") },
+    staffPick: null,
+    staffPickLot: null,
+    departmentImageKey: all?.heroImageKey ?? null,
+    soldLots: all?.sold.map(({ lot }) => lot) ?? [],
+  });
   const jsonLdText = jsonLdScript(
     breadcrumbJsonLd([
       { name: "Home", path: "/" },
@@ -140,7 +133,7 @@ export async function SellTailoredLandingPage(props: SellDepartmentPageProps) {
       <script type="application/ld+json" suppressHydrationWarning>
         {jsonLdText}
       </script>
-      <SellDepartmentView {...props} evidence={evidence} />
+      <SellDepartmentView {...props} evidence={evidence} cover={cover} />
     </>
   );
 }
