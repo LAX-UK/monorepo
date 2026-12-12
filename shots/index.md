@@ -26,3 +26,12 @@ file | URL | branch @ SHA
 
 **2076**: LAX Admin radios: no radio group found on a reachable page (delivery-region, refund dialogs have none); radios are shown in the Bid admin kit sheet 'Radio group' section.
 
+2089-laxadmin-edition-facts-leave-prompt-1440light.png | http://localhost:3030/artworks/fa2af4f8-83c8-46db-a566-7b10836236d5 | fix/staff-forbidden-and-leave-guard @ 0418757f
+2089-laxadmin-edition-facts-leave-prompt-1440dark.png | http://localhost:3030/artworks/fa2af4f8-83c8-46db-a566-7b10836236d5 | fix/staff-forbidden-and-leave-guard @ 0418757f
+2089-laxadmin-edition-facts-leave-prompt-375light.png | http://localhost:3030/artworks/fa2af4f8-83c8-46db-a566-7b10836236d5 | fix/staff-forbidden-and-leave-guard @ 0418757f
+2089-bidadmin-staff-no-access-readonly-1440light.png | http://localhost:3000/admin/no-access?from=%2Fadmin%2Fstaff | fix/staff-forbidden-and-leave-guard @ 0418757f
+2089-bidadmin-staff-no-access-readonly-1440dark.png | http://localhost:3000/admin/no-access?from=%2Fadmin%2Fstaff | fix/staff-forbidden-and-leave-guard @ 0418757f
+2089-bidadmin-staff-no-access-readonly-375light.png | http://localhost:3000/admin/no-access?from=%2Fadmin%2Fstaff | fix/staff-forbidden-and-leave-guard @ 0418757f
+
+**2089**: Edition facts: checkbox ticked (unsaved) then in-app nav (1440) / browser Back (375) shows the discard prompt. Framing-card leave prompt not captured separately (same guard). Bid admin staff page in-page forbidden state NOT reachable from seed: every seeded role either sees the list (admin, operations, support, advisor) or is redirected to /admin/no-access; the shots named no-access-readonly show that redirect for staff-readonly.
+
