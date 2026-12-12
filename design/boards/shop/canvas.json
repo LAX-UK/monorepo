@@ -2163,6 +2163,87 @@
    "title": "Checkout · order summary open · 375 · light",
    "page": "checkout",
    "expand": "fill"
+  },
+  "Confirmation-processing-timeout.dc.html": {
+   "x": 0,
+   "y": 13060,
+   "w": 1440,
+   "h": 1750,
+   "title": "Confirmation · still processing after 30 seconds · 1440 · light",
+   "page": "confirmation",
+   "expand": "fill"
+  },
+  "Confirmation-paid-collection.dc.html": {
+   "x": 1520,
+   "y": 13060,
+   "w": 1440,
+   "h": 1600,
+   "title": "Confirmation · paid · collection · 1440 · light",
+   "page": "confirmation",
+   "expand": "fill"
+  },
+  "Confirmation-processing-phone.dc.html": {
+   "x": 0,
+   "y": 14930,
+   "w": 375,
+   "h": 2100,
+   "title": "Confirmation · payment processing · 375 · light",
+   "page": "confirmation",
+   "expand": "fill"
+  },
+  "Confirmation-processing-timeout-phone.dc.html": {
+   "x": 455,
+   "y": 14930,
+   "w": 375,
+   "h": 2250,
+   "title": "Confirmation · still processing after 30 seconds · 375 · light",
+   "page": "confirmation",
+   "expand": "fill"
+  },
+  "Confirmation-failed-phone.dc.html": {
+   "x": 910,
+   "y": 14930,
+   "w": 375,
+   "h": 2200,
+   "title": "Confirmation · payment failed · 375 · light",
+   "page": "confirmation",
+   "expand": "fill"
+  },
+  "Confirmation-cancelled-phone.dc.html": {
+   "x": 1365,
+   "y": 14930,
+   "w": 375,
+   "h": 2200,
+   "title": "Confirmation · cancelled · 375 · light",
+   "page": "confirmation",
+   "expand": "fill"
+  },
+  "Confirmation-expired-phone.dc.html": {
+   "x": 1820,
+   "y": 14930,
+   "w": 375,
+   "h": 2200,
+   "title": "Confirmation · expired · 375 · light",
+   "page": "confirmation",
+   "expand": "fill"
+  },
+  "Confirmation-paid-guest-phone.dc.html": {
+   "x": 2275,
+   "y": 14930,
+   "w": 375,
+   "h": 2900,
+   "title": "Confirmation · paid · guest · 375 · light",
+   "page": "confirmation",
+   "expand": "fill"
+  },
+  "Confirmation-paid-collection-phone.dc.html": {
+   "x": 2730,
+   "y": 14930,
+   "w": 375,
+   "h": 2800,
+   "title": "Confirmation · paid · collection · 375 · light",
+   "page": "confirmation",
+   "expand": "fill"
   }
  },
  "order": [
@@ -2398,7 +2479,16 @@
   "Checkout-verify-email-phone.dc.html",
   "Checkout-cancel-phone.dc.html",
   "Checkout-order-summary.dc.html",
-  "Checkout-order-summary-phone.dc.html"
+  "Checkout-order-summary-phone.dc.html",
+  "Confirmation-processing-phone.dc.html",
+  "Confirmation-processing-timeout.dc.html",
+  "Confirmation-processing-timeout-phone.dc.html",
+  "Confirmation-failed-phone.dc.html",
+  "Confirmation-cancelled-phone.dc.html",
+  "Confirmation-expired-phone.dc.html",
+  "Confirmation-paid-guest-phone.dc.html",
+  "Confirmation-paid-collection.dc.html",
+  "Confirmation-paid-collection-phone.dc.html"
  ],
  "notes": {},
  "designSystems": [
