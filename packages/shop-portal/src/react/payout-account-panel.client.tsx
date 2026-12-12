@@ -3,7 +3,7 @@
 import type { PortalPayeeConnectSurface } from "@auction/shop-contracts";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { readCssColor } from "@auction/ui/lib/read-css-color";
 // `/pure` loads Stripe's script only when payout setup opens. The bare entry injects it as soon as
 // the module is evaluated, and this panel is re-exported from the `react` barrel every lax.art
@@ -88,7 +88,7 @@ export function PayoutAccountPanel({
         <h2 id="payout-account-heading" className="font-medium">
           {viewModel.title}
         </h2>
-        <DotStatusPill label={viewModel.statusLabel} tone={viewModel.tone} />
+        <StatusBadge tone={viewModel.tone}>{viewModel.statusLabel}</StatusBadge>
       </div>
       <p className="mt-1 text-on-surface-variant">{viewModel.description}</p>
 

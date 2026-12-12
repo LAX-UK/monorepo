@@ -7,6 +7,7 @@ import type { TermKey } from "@/lib/data/http/admin-private-sales.schema";
 import type { DealView, PrivateSalePolicyGap } from "@auction/domain";
 import { formatStaffDateTime, formatStaffMoney } from "@auction/staff-ui";
 import type { PrivateSaleDealStage } from "@auction/types";
+import { type StatusPresentation, defineStatusMap } from "@auction/ui/lax/status-badge";
 import type { StaffDealAction } from "@auction/validators";
 
 /**
@@ -20,32 +21,24 @@ export function dealHref(reference: string): string {
   return `${DEALS_PATH}/${encodeURIComponent(reference)}`;
 }
 
-export const DEAL_STAGE_LABELS = {
-  proposed: "Proposed",
-  offer: "Offer",
-  agreed: "Agreed",
-  cleared: "Cleared",
-  invoiced: "Invoiced",
-  paid: "Paid",
-  released: "Released",
-  settled: "Settled",
-  cancelled: "Cancelled",
-} as const satisfies Record<PrivateSaleDealStage, string>;
+/** Each stage's words, tone and cue in the kit status badge; one table keyed by the stage union. */
+export const DEAL_STAGE_STATUSES = {
+  proposed: { label: "Proposed", tone: "neutral", shape: "ring" },
+  offer: { label: "Offer", tone: "info", shape: "dot" },
+  agreed: { label: "Agreed", tone: "info", shape: "dot" },
+  cleared: { label: "Cleared", tone: "info", shape: "check" },
+  invoiced: { label: "Invoiced", tone: "warning", shape: "ring" },
+  paid: { label: "Paid", tone: "success", shape: "dot" },
+  released: { label: "Released", tone: "success", shape: "dot" },
+  settled: { label: "Settled", tone: "success", shape: "check" },
+  cancelled: { label: "Cancelled", tone: "neutral", shape: "check" },
+} as const satisfies Record<PrivateSaleDealStage, StatusPresentation>;
 
-type BadgeTone = "neutral" | "info" | "success" | "warning" | "danger";
-type BadgeShape = "ring" | "dot" | "check" | "alert";
+export const presentDealStage = defineStatusMap(DEAL_STAGE_STATUSES);
 
-export const DEAL_STAGE_BADGES = {
-  proposed: { tone: "neutral", shape: "ring" },
-  offer: { tone: "info", shape: "dot" },
-  agreed: { tone: "info", shape: "dot" },
-  cleared: { tone: "info", shape: "check" },
-  invoiced: { tone: "warning", shape: "ring" },
-  paid: { tone: "success", shape: "dot" },
-  released: { tone: "success", shape: "dot" },
-  settled: { tone: "success", shape: "check" },
-  cancelled: { tone: "neutral", shape: "check" },
-} as const satisfies Record<PrivateSaleDealStage, { tone: BadgeTone; shape: BadgeShape }>;
+export const DEAL_STAGE_LABELS = Object.fromEntries(
+  Object.entries(DEAL_STAGE_STATUSES).map(([stage, { label }]) => [stage, label]),
+) as { readonly [S in PrivateSaleDealStage]: (typeof DEAL_STAGE_STATUSES)[S]["label"] };
 
 export const DEAL_VIEW_LABELS = {
   active: "Active",
