@@ -1,12 +1,8 @@
 import { formatDate } from "@/lib/format-date";
 import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
+import type { StatusPresentation } from "@auction/ui/lax/status-badge";
 import type { PortalArtistArtworks, PortalArtistSales } from "../../ports/selling-gateway";
-
-const SALE_STATE_LABELS: Record<string, { label: string; tone: "success" | "neutral" }> = {
-  for_sale: { label: "For sale", tone: "success" },
-  price_on_application: { label: "Price on request", tone: "success" },
-  sold: { label: "Sold", tone: "neutral" },
-};
+import { ARTWORK_SALE_STATUSES, presentArtworkSale } from "./selling-status-maps";
 
 const ARTIST_SALE_CHANNELS: Record<string, string> = {
   shop_order: LAX_PRODUCT_NAMES.shop,
@@ -16,7 +12,7 @@ const ARTIST_SALE_CHANNELS: Record<string, string> = {
 export type ArtistArtworkVm = {
   artworkId: string;
   title: string;
-  state: { label: string; tone: "success" | "neutral" };
+  state: StatusPresentation;
 };
 
 export type ArtistSaleVm = {
@@ -51,7 +47,9 @@ export function buildArtistPage(
     artworks: (artworks?.items ?? []).map((item) => ({
       artworkId: item.artworkId,
       title: item.title,
-      state: SALE_STATE_LABELS[item.saleState] ?? { label: "Not listed", tone: "neutral" },
+      state: Object.hasOwn(ARTWORK_SALE_STATUSES, item.saleState)
+        ? presentArtworkSale(item.saleState)
+        : { label: "Not listed", tone: "neutral" },
     })),
     sales: (sales?.items ?? []).map((sale) => ({
       saleId: sale.saleId,

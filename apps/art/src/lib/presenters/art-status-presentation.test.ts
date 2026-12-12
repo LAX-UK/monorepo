@@ -13,3 +13,11 @@ describe("art status presentation", () => {
     });
   });
 });
+
+it("gives every art status a label and a kit tone", () => {
+  for (const state of ["available", "sold_out"] as const) {
+    const { label, tone } = resolveEditionAvailabilityPresentation(state);
+    expect(label.length).toBeGreaterThan(0);
+    expect(["neutral", "info", "success", "warning", "danger"]).toContain(tone);
+  }
+});

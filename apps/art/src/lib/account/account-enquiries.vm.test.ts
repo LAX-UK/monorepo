@@ -30,7 +30,7 @@ const generalRow = {
 
 describe("mapEnquiryStatus", () => {
   it("maps known statuses to awaiting and replied tones", () => {
-    expect(mapEnquiryStatus("open")).toEqual({ label: "Awaiting reply", tone: "pending" });
+    expect(mapEnquiryStatus("open")).toEqual({ label: "Awaiting reply", tone: "info" });
     expect(mapEnquiryStatus("Replied")).toEqual({ label: "Replied", tone: "success" });
   });
 
@@ -47,7 +47,7 @@ describe("enquiry items", () => {
       title: "Warm Basket",
       description: "Is this still available?",
       href: "/artworks/warm-basket",
-      status: { tone: "pending" },
+      status: { tone: "info" },
       createdAtLabel: "1 Mar 2026",
     });
   });

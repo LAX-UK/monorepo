@@ -11,7 +11,7 @@ import {
 } from "@/lib/account/shop-order-invoice-card.vm";
 import type { ShopOrderDetailVm } from "@/lib/account/shop-orders.vm";
 import { Button } from "@auction/ui/components/button";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import Link from "next/link";
 
 /**
@@ -103,11 +103,9 @@ export function ShopOrderDetail({
   return (
     <div className="shop-order-page">
       <div className="shop-order-page__meta">
-        <DotStatusPill
-          label={order.status.label}
-          tone={order.status.tone}
-          className="font-supporting"
-        />
+        <StatusBadge tone={order.status.tone} className="font-supporting">
+          {order.status.label}
+        </StatusBadge>
         <span>{order.placedLabel}</span>
       </div>
 

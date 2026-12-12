@@ -591,7 +591,7 @@ describe("a print reserved for the shopper in the gallery", () => {
   it("says it is reserved at the gallery, never that the time to pay ran out", () => {
     const vm = buildShopOrderDetailVm(reserved(), NOW);
     expect(vm.notice).toBe(RESERVED_IN_GALLERY_NOTICE);
-    expect(vm.status).toEqual({ label: "Reserved for you", tone: "accent" });
+    expect(vm.status).toEqual({ label: "Reserved for you", tone: "info" });
     expect(vm.finishPaying).toBeNull();
     expect(vm.invoiceHref).toBeNull();
   });

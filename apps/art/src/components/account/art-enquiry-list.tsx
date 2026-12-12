@@ -1,6 +1,6 @@
 import type { ArtEnquiryItemVm } from "@/lib/account/account-enquiries.vm";
 import { MarketingEnquiryListItem } from "@auction/marketing-ui";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 
 /** Enquiry rows, newest first: on the Enquiries tab and, the latest few, on the overview. */
 export function ArtEnquiryList({ items }: { items: readonly ArtEnquiryItemVm[] }) {
@@ -16,7 +16,7 @@ export function ArtEnquiryList({ items }: { items: readonly ArtEnquiryItemVm[] }
             href={item.href}
             status={
               item.status ? (
-                <DotStatusPill label={item.status.label} tone={item.status.tone} />
+                <StatusBadge tone={item.status.tone}>{item.status.label}</StatusBadge>
               ) : null
             }
             date={<time dateTime={item.createdAtIso}>{item.createdAtLabel}</time>}
