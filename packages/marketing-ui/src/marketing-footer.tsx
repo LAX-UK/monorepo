@@ -61,7 +61,10 @@ export function MarketingFooter({
   renderLink,
 }: MarketingFooterProps) {
   return (
-    <footer className={cn("w-full bg-lax-footer-bg", className)} aria-labelledby={headingId}>
+    <footer
+      className={cn("w-full bg-lax-footer-bg [--color-on-surface:var(--lax-footer-fg)]", className)}
+      aria-labelledby={headingId}
+    >
       <h2 id={headingId} className="sr-only">
         Site footer
       </h2>
