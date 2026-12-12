@@ -890,6 +890,105 @@
 "title": "Clerk console · live · dark",
 "page": "saleroom",
 "expand": "fill"
+},
+"Payouts-list-empty.dc.html": {
+"x": 1520,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Payouts list · empty · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"Payouts-list-error.dc.html": {
+"x": 3040,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Payouts list · error · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"Payouts-list-read-only.dc.html": {
+"x": 4560,
+"y": 3640,
+"w": 1440,
+"h": 1700,
+"title": "Payouts list · read-only role · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"Payouts-send-now-confirm.dc.html": {
+"x": 0,
+"y": 5460,
+"w": 1440,
+"h": 1700,
+"title": "Payouts · send now confirm · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"Payouts-reverse.dc.html": {
+"x": 1520,
+"y": 5460,
+"w": 1440,
+"h": 1700,
+"title": "Payouts · reverse payout · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"Payouts-failed-retry.dc.html": {
+"x": 3040,
+"y": 5460,
+"w": 1440,
+"h": 1700,
+"title": "Payouts · payout failed · retry · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"NoAccess-default.dc.html": {
+"x": 3495,
+"y": 0,
+"w": 1440,
+"h": 1700,
+"title": "No access · desktop 1440 · light",
+"page": "overview",
+"expand": "fill"
+},
+"Settlement-default.dc.html": {
+"x": 4560,
+"y": 5460,
+"w": 1440,
+"h": 1700,
+"title": "Settlement run · default · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"Settlement-error.dc.html": {
+"x": 0,
+"y": 7280,
+"w": 1440,
+"h": 1700,
+"title": "Settlement run · error · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"Settlement-forbidden.dc.html": {
+"x": 1520,
+"y": 7280,
+"w": 1440,
+"h": 1700,
+"title": "Settlement run · forbidden · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
+},
+"Settlement-partial-failure.dc.html": {
+"x": 3040,
+"y": 7280,
+"w": 1440,
+"h": 1700,
+"title": "Settlement run · run refused, one sale held · desktop 1440 · light",
+"page": "money",
+"expand": "fill"
 }
 },
 "order": [
@@ -984,7 +1083,18 @@
 "Saleroom-hub.dc.html",
 "Saleroom-console.dc.html",
 "Saleroom-console-phone.dc.html",
-"Saleroom-dark.dc.html"
+"Saleroom-dark.dc.html",
+"Payouts-list-empty.dc.html",
+"Payouts-list-error.dc.html",
+"Payouts-list-read-only.dc.html",
+"Payouts-send-now-confirm.dc.html",
+"Payouts-reverse.dc.html",
+"Payouts-failed-retry.dc.html",
+"NoAccess-default.dc.html",
+"Settlement-default.dc.html",
+"Settlement-error.dc.html",
+"Settlement-forbidden.dc.html",
+"Settlement-partial-failure.dc.html"
 ],
 "notes": {},
 "designSystems": [
