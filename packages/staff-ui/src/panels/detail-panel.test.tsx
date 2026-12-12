@@ -130,7 +130,7 @@ describe("DetailPanel", () => {
     const footer = screen
       .getByRole("button", { name: "Release hold" })
       .closest("[data-staff-panel-footer]");
-    expect(footer).toHaveClass("sticky", "bottom-0");
+    expect(footer).toHaveClass("shrink-0");
     expect(footer?.className).toContain("env(safe-area-inset-bottom)");
     // Full width below 640px: the panel's own width only applies from `sm`.
     expect(screen.getByRole("dialog")).toHaveClass("w-full", "sm:w-[480px]");
