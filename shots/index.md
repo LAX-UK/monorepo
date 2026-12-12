@@ -18,3 +18,11 @@ Marker: GET /sales document <title> = "Auctions · lax bid" (starts 'Auctions'; 
 - 2095-results-{light,dark,mobile}.png -> http://localhost:3000/results -> 48573fb -> PASS
 - 2095-search-{light,dark,mobile}.png -> http://localhost:3000/search -> 48573fb -> PASS
 - 2095-artists-{light,dark,mobile}.png -> http://localhost:3000/artists -> 48573fb -> PASS
+
+## #2084 ds/footer-display-tokens — SHA e762125c6723d385d85cb16f72ed4b06c1542cf8
+Marker: diff stat printed (25 files; packages/branding/public/lax-system.css +12, packages/ui/src/lax/theme.css +8). Built CSS apps/web/.next/static/css/8be241fede11e481.css contains `--lax-footer-bg:light-dark(#ededef,#0d0f0f)` and `--color-lax-footer-bg:var(--lax-footer-bg)` -> PASS
+- 2084-home-footer-{light,dark}.png -> http://localhost:3000/ (footer crop) -> e762125 -> PASS
+- 2084-about-footer-{light,dark}.png -> http://localhost:3000/about (footer crop) -> e762125 -> PASS
+- 2084-about-light.png -> http://localhost:3000/about (full page) -> e762125 -> PASS
+
+Notes: web-e2e-pr.yml does not exist; used .github/workflows/e2e-pr.yml. Cookie banner overlays bottom of footer crops and full-page shots. /artists dark (#2095): Jane Austen card shows no image and sits clipped behind the banner.
