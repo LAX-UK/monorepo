@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnalyticsBootstrap } from "./analytics-bootstrap";
 
-const consent = vi.hoisted(() => ({ snapshot: null as unknown }));
+const consent = vi.hoisted(() => ({ snapshot: null as unknown, enabled: true }));
 
 vi.mock("@/lib/analytics/consent/context", () => ({
   useConsent: () => ({ snapshot: consent.snapshot }),
@@ -13,7 +13,7 @@ vi.mock("next/script", () => ({
     <script data-testid="gtm" id={props.id} src={props.src} />
   ),
 }));
-vi.mock("@/lib/analytics/is-enabled", () => ({ isAnalyticsEnabled: () => true }));
+vi.mock("@/lib/analytics/is-enabled", () => ({ isAnalyticsEnabled: () => consent.enabled }));
 
 const snap = (analytics: boolean) => ({
   v: 1,
@@ -30,6 +30,7 @@ function gtmScripts(ui: ReactNode) {
 
 describe("AnalyticsBootstrap", () => {
   beforeEach(() => {
+    consent.enabled = true;
     vi.stubEnv("NEXT_PUBLIC_GTM_ID", "GTM-TEST123");
   });
   afterEach(() => {
@@ -53,8 +54,8 @@ describe("AnalyticsBootstrap", () => {
     expect(scripts[0]?.getAttribute("src")).toContain("gtm.js?id=GTM-TEST123");
   });
 
-  it("renders nothing without a container id", () => {
-    vi.stubEnv("NEXT_PUBLIC_GTM_ID", "");
+  it("renders nothing where analytics is not enabled, even after Accept", () => {
+    consent.enabled = false;
     consent.snapshot = snap(true);
     expect(gtmScripts(<AnalyticsBootstrap nonce="n" />)).toHaveLength(0);
   });

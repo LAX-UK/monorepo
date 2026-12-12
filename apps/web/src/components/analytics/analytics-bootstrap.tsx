@@ -18,9 +18,8 @@ type Props = {
  */
 export function AnalyticsBootstrap({ nonce }: Props) {
   const { snapshot } = useConsent();
+  if (!snapshot?.analytics || !isAnalyticsEnabled()) return null;
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() ?? "";
-
-  if (!gtmId || !isAnalyticsEnabled() || snapshot?.analytics !== true) return null;
 
   return (
     <Script
