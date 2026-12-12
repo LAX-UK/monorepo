@@ -111,8 +111,15 @@ describe("buildDepartments", () => {
     expect(shown?.[2]?.name).toBe("Paintings");
   });
 
-  it("links each tile to its category", () => {
-    expect(buildDepartments(withPictures, [])?.[0]?.href).toBe("/search?categoryId=id-paintings");
+  it("links each tile to its department page", () => {
+    expect(buildDepartments(withPictures, [])?.[0]?.href).toBe("/departments/paintings");
+  });
+
+  it("keeps the catalogue search for a department hidden by default", () => {
+    const shown = buildDepartments(withPictures, []);
+    expect(shown?.find((d) => d.name === "Jewellery")?.href).toBe(
+      "/search?categoryId=id-jewellery",
+    );
   });
 
   it("is hidden below three departments", () => {

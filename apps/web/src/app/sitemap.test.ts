@@ -110,6 +110,17 @@ describe("sitemap lot images", () => {
     expect(xml).toContain(`<image:loc>${BASE}/images/x.jpg</image:loc>`);
   });
 
+  it("lists a page for each department that has one, and none for a hidden one", async () => {
+    list.mockResolvedValue([]);
+    const { default: sitemap } = await import("./sitemap");
+    const urls = (await sitemap()).map((entry) => entry.url);
+
+    expect(urls).toContain(`${BASE}/departments/paintings`);
+    expect(urls).toContain(`${BASE}/departments/motor-cars`);
+    expect(urls).not.toContain(`${BASE}/departments/jewellery`);
+    expect(urls.filter((url) => url.includes("/departments/"))).toHaveLength(12);
+  });
+
   it("asks for public lots only, in pages the API accepts", async () => {
     list.mockResolvedValue([]);
     const { default: sitemap } = await import("./sitemap");

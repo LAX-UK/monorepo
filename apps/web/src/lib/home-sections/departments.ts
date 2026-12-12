@@ -1,4 +1,5 @@
 import { findDepartmentCategory } from "@/lib/departments/department-evidence";
+import { browsableDepartment, departmentPagePath } from "@/lib/departments/department-pages";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import type { HomeDepartment } from "@/lib/home-sections/types";
 import { lotWasSold } from "@/lib/lot/lot-outcome";
@@ -33,6 +34,13 @@ export function departmentKeyOf(categories: readonly Category[]): (lot: Lot) => 
     }
     return lot.categoryId;
   };
+}
+
+/** A department's page; one hidden by default has none, so its tile keeps the catalogue search. */
+function departmentHref(slug: string, categoryId: string): string {
+  return browsableDepartment(slug)
+    ? departmentPagePath(slug)
+    : `/search?categoryId=${encodeURIComponent(categoryId)}`;
 }
 
 function endedAt(lot: Lot): number {
@@ -85,7 +93,7 @@ export function buildDepartments(
         department: {
           id: category.id,
           name: department.label,
-          href: `/search?categoryId=${encodeURIComponent(category.id)}`,
+          href: departmentHref(department.slug, category.id),
           ...image,
         } satisfies HomeDepartment,
       },
