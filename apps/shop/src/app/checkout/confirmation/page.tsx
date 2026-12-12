@@ -187,12 +187,9 @@ export default async function CheckoutConfirmationPage({ searchParams }: Confirm
   const order = view.order;
   return (
     <ConfirmationRouteShell title={view.heading}>
-      <CheckoutConfirmationPoller
-        active={order.status === "pending_payment"}
-        orderId={order.orderId}
-      />
+      <CheckoutConfirmationPoller active={view.processing} orderId={order.orderId} />
       {view.statusMessage ? <output className="block">{view.statusMessage}</output> : null}
-      {order.status === "payment_failed" ? (
+      {view.retryPayment ? (
         <ShopCommerceButton href="/basket">Return to basket</ShopCommerceButton>
       ) : null}
       <section className="shop-order-panel" aria-labelledby="confirmation-order-heading">
@@ -238,12 +235,12 @@ function GuestConfirmation({ order, email }: { order: OrderSummary; email: strin
   return (
     <ConfirmationRouteShell title={heading}>
       <CheckoutConfirmationPoller
-        active={order.status === "pending_payment"}
+        active={view.kind === "order" && view.processing}
         orderId={order.orderId}
         guestOrderHref={GUEST_ORDER_PATH}
       />
       {statusMessage ? <output className="block">{statusMessage}</output> : null}
-      {order.status === "payment_failed" ? (
+      {view.kind === "order" && view.retryPayment ? (
         <ShopCommerceButton href="/basket">Return to basket</ShopCommerceButton>
       ) : null}
       <section className="shop-order-panel" aria-labelledby="confirmation-order-heading">
