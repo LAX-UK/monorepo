@@ -1,9 +1,10 @@
 import { SEARCH_QUERY_MAX_LENGTH } from "@/lib/search/search-params";
 import { MarketingCloseIcon, MarketingSearchIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
 import { Input } from "@auction/ui/components/input";
 import { Label } from "@auction/ui/components/label";
+import { Button } from "@auction/ui/lax/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 
 type ArtSearchFormProps = {
@@ -40,19 +41,19 @@ export function ArtSearchForm({ defaultValue, className }: ArtSearchFormProps) {
           data-testid="art-search-input"
         />
         {defaultValue ? (
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="absolute right-1.5 top-1/2 size-11 -translate-y-1/2 rounded-full text-on-surface-variant"
+          <Link
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "icon-lg" }),
+              "absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full text-on-surface-variant",
+            )}
+            href="/search"
+            aria-label="Clear search"
           >
-            <Link href="/search" aria-label="Clear search" className="art-focus-ring">
-              <MarketingCloseIcon />
-            </Link>
-          </Button>
+            <MarketingCloseIcon />
+          </Link>
         ) : null}
       </div>
-      <Button type="submit" className="hidden min-h-11 font-label lg:inline-flex">
+      <Button variant="primary" size="lg" className="hidden lg:inline-flex" type="submit">
         Search
       </Button>
     </form>

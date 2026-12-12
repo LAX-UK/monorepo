@@ -20,6 +20,8 @@ export default async function ArtAccountOverviewPage() {
       {(vm) => (
         <div className="mx-auto flex max-w-3xl flex-col gap-12">
           {vm.banner ? (
+            // Figma 930:14088: the high-emphasis inverse banner. The lax kit's Notice has no
+            // inverse tone, so this keeps the established Alert treatment.
             <Alert variant="inverse" data-testid="art-account-banner">
               <AlertTitle className="text-base">{vm.banner.title}</AlertTitle>
               <AlertDescription className="flex flex-wrap items-center justify-between gap-3">

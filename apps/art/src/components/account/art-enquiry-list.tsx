@@ -1,6 +1,13 @@
-import type { ArtEnquiryItemVm } from "@/lib/account/account-enquiries.vm";
+import type { ArtEnquiryItemVm, ArtEnquiryTone } from "@/lib/account/account-enquiries.vm";
 import { MarketingEnquiryListItem } from "@auction/marketing-ui";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { StatusBadge, type StatusBadgeTone } from "@auction/ui/lax/status-badge";
+
+/** An enquiry still waiting for a reply is in progress: the kit's blue dot. */
+const BADGE_TONE: Record<ArtEnquiryTone, StatusBadgeTone> = {
+  pending: "info",
+  success: "success",
+  neutral: "neutral",
+};
 
 /** Enquiry rows, newest first: on the Enquiries tab and, the latest few, on the overview. */
 export function ArtEnquiryList({ items }: { items: readonly ArtEnquiryItemVm[] }) {
@@ -16,7 +23,7 @@ export function ArtEnquiryList({ items }: { items: readonly ArtEnquiryItemVm[] }
             href={item.href}
             status={
               item.status ? (
-                <DotStatusPill label={item.status.label} tone={item.status.tone} />
+                <StatusBadge tone={BADGE_TONE[item.status.tone]}>{item.status.label}</StatusBadge>
               ) : null
             }
             date={<time dateTime={item.createdAtIso}>{item.createdAtLabel}</time>}

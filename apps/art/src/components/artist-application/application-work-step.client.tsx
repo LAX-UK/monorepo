@@ -20,9 +20,9 @@ import {
 import type { MyArtistApplication } from "@auction/shop-contracts";
 import { ARTIST_APPLICATION_LIMITS, type ArtistApplicationWorkKind } from "@auction/shop-domain";
 import { FileUploadTrigger, RadioGroup, RadioGroupItem, cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
 import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
+import { Button } from "@auction/ui/lax/button";
 import { FieldRow } from "@auction/ui/lax/field-row";
 import { ProgressBar } from "@auction/ui/lax/progress-bar";
 import { type DragEvent, useId, useState } from "react";
@@ -92,10 +92,10 @@ function WorkFields({
           <WorkPicture src={work.imageUrl} alt={workImageAlt} />
         </div>
         <Button
-          type="button"
           variant="ghost"
-          size="default"
-          className="min-h-11 w-fit gap-2 px-2 font-label text-on-surface-variant hover:text-on-surface"
+          size="lg"
+          className="w-fit gap-2 px-2 text-on-surface-variant hover:text-on-surface"
+          type="button"
           onClick={onRemove}
           disabled={disabled}
           aria-label={`Remove ${name}`}
@@ -301,10 +301,10 @@ export function ApplicationWorkStep({
               </div>
               {upload.error ? (
                 <Button
-                  type="button"
                   variant="ghost"
-                  size="icon"
-                  className="size-11 shrink-0"
+                  size="icon-lg"
+                  className="shrink-0"
+                  type="button"
                   aria-label={`Close the message about ${upload.name}`}
                   onClick={() => dismiss(upload.id)}
                 >

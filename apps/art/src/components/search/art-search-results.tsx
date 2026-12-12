@@ -7,8 +7,8 @@ import type { SearchPanelVm, SearchResultsVm } from "@/lib/search/search-page.co
 import { isArtworkTab, searchEmptyCopy, searchResultCountLabel } from "@/lib/search/search-page.vm";
 import { searchClearFiltersHref } from "@/lib/search/search-params";
 import { MarketingViewAllChevron } from "@auction/marketing-ui";
-import { Button } from "@auction/ui/components/button";
 import { SectionTabs } from "@auction/ui/components/section-tabs";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 
 function panelCount(panel: SearchPanelVm): number | null {
@@ -60,9 +60,12 @@ function SearchPanel({ vm }: { vm: SearchResultsVm }) {
         />
         {panel.nextPageHref ? (
           <nav aria-label="Pagination" className="flex justify-center">
-            <Button asChild variant="secondaryOutline">
-              <Link href={panel.nextPageHref}>Next page</Link>
-            </Button>
+            <Link
+              className={buttonVariants({ variant: "secondary", size: "lg" })}
+              href={panel.nextPageHref}
+            >
+              Next page
+            </Link>
           </nav>
         ) : null}
       </div>

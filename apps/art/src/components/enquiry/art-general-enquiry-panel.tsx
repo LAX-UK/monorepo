@@ -3,7 +3,7 @@ import type { ArtViewerState } from "@/lib/art-viewer-state";
 import type { ArtGeneralEnquiryTopic } from "@/lib/enquiry/submit-general-enquiry";
 import { SITE_SUPPORT_EMAIL } from "@auction/branding";
 import { EmailLink } from "@auction/marketing-ui";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
+import { Notice } from "@auction/ui/lax/notice";
 
 type Props = {
   viewer: ArtViewerState;
@@ -11,7 +11,7 @@ type Props = {
   contextSlug?: string | null;
   contextLabel?: string | null;
   triggerLabel?: string;
-  triggerVariant?: "primary" | "secondaryOutline";
+  triggerVariant?: "primary" | "secondary";
   triggerClassName?: string;
 };
 
@@ -51,23 +51,22 @@ export function ArtGeneralEnquiryPanel({
         />
       );
     case "disabled":
-      return (
-        <Alert variant="warning">
-          <AlertDescription>{viewer.message}</AlertDescription>
-        </Alert>
-      );
+      return <Notice tone="warning" title={viewer.message} />;
     case "unavailable":
       return (
-        <Alert variant="warning">
-          <AlertDescription>
-            {viewer.message} You can also email{" "}
-            <EmailLink
-              address={SITE_SUPPORT_EMAIL}
-              className="art-focus-ring font-medium underline underline-offset-2"
-            />
-            .
-          </AlertDescription>
-        </Alert>
+        <Notice
+          tone="warning"
+          title={
+            <>
+              {viewer.message} You can also email{" "}
+              <EmailLink
+                address={SITE_SUPPORT_EMAIL}
+                className="art-focus-ring font-medium underline underline-offset-2"
+              />
+              .
+            </>
+          }
+        />
       );
   }
 }

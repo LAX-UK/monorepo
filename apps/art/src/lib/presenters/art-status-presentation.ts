@@ -1,8 +1,8 @@
-import type { DotStatusPillTone } from "@auction/ui/components/dot-status-pill";
+import type { StatusBadgeTone } from "@auction/ui/lax/status-badge";
 
 export type ArtStatusPresentation = {
   label: string;
-  tone: DotStatusPillTone;
+  tone: StatusBadgeTone;
   hint?: string;
 };
 

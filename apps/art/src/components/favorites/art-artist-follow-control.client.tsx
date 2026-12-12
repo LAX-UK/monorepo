@@ -115,11 +115,11 @@ export function ArtArtistFollowControl({
             <>
               Emails about followed artists are off.{" "}
               <Button
-                type="button"
                 variant="link"
+                className="inline"
+                type="button"
                 onClick={turnOn}
                 disabled={pending}
-                className="inline"
               >
                 {pending ? "Turning on…" : "Turn on"}
               </Button>

@@ -11,7 +11,7 @@ import { MarketingSuccessState } from "@auction/marketing-ui";
 import type { MyArtistApplication } from "@auction/shop-contracts";
 import { ARTIST_APPLICATION_REVIEW_WEEKS } from "@auction/shop-domain";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -102,9 +102,9 @@ function Journey({ status }: { status: string }) {
 
 function SecondaryLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Button asChild variant="outline" size="lg" className="min-h-11 font-label">
-      <Link href={href}>{children}</Link>
-    </Button>
+    <Link className={buttonVariants({ variant: "secondary", size: "lg" })} href={href}>
+      {children}
+    </Link>
   );
 }
 
@@ -133,9 +133,9 @@ export function ApplicationSentView({
       actions={
         <div className="flex flex-wrap justify-center gap-3">
           {accountHref ? (
-            <Button asChild size="lg" className="min-h-11 font-label">
-              <a href={accountHref}>Follow it in lax account</a>
-            </Button>
+            <a className={buttonVariants({ variant: "primary", size: "lg" })} href={accountHref}>
+              Follow it in lax account
+            </a>
           ) : null}
           <SecondaryLink href="/">Back to lax art</SecondaryLink>
         </div>
@@ -162,9 +162,9 @@ export function ApplicationStatusView({
       </p>
       <div className="flex flex-wrap gap-3">
         {accountHref ? (
-          <Button asChild size="lg" className="min-h-11 font-label">
-            <a href={accountHref}>Follow it in lax account</a>
-          </Button>
+          <a className={buttonVariants({ variant: "primary", size: "lg" })} href={accountHref}>
+            Follow it in lax account
+          </a>
         ) : null}
         <SecondaryLink href={FOR_ARTISTS_PATH}>About representation</SecondaryLink>
       </div>
@@ -186,9 +186,9 @@ export function ApplicationAcceptedView({ application }: { application: MyArtist
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
-        <Button asChild size="lg" className="min-h-11 font-label">
-          <a href={ARTIST_PORTAL_PATH}>Open the artist portal</a>
-        </Button>
+        <a className={buttonVariants({ variant: "primary", size: "lg" })} href={ARTIST_PORTAL_PATH}>
+          Open the artist portal
+        </a>
       </div>
     </div>
   );

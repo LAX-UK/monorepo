@@ -4,7 +4,7 @@ import { ArtMediaImage } from "@/components/media/art-media-image";
 import { ARTWORK_STAGE_RATIO, clampArtworkStageRatio } from "@/lib/artwork/artwork-detail.vm";
 import { ART_MEDIA_LABELS } from "@/lib/media/art-media-labels";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { useRef, useState } from "react";
 
 export type ArtworkGalleryImage = {
@@ -63,15 +63,16 @@ export function ArtArtworkGallery({ images, stageRatio = null, priority = false 
           {images.map((image, index) => (
             <li key={image.url}>
               <Button
-                type="button"
                 variant="ghost"
-                onClick={() => setActiveIndex(index)}
-                aria-label={`Show image ${index + 1} of ${images.length}`}
-                aria-pressed={index === activeIndex}
+                size="sm"
                 className={cn(
                   "relative h-24 w-20 shrink-0 overflow-hidden rounded-none border-2 p-0",
                   index === activeIndex ? "border-on-surface" : "border-transparent",
                 )}
+                type="button"
+                onClick={() => setActiveIndex(index)}
+                aria-label={`Show image ${index + 1} of ${images.length}`}
+                aria-pressed={index === activeIndex}
               >
                 <ArtMediaImage
                   src={image.url}
