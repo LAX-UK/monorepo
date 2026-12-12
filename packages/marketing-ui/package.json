@@ -342,6 +342,10 @@
       "types": "./dist/marketing-icons.d.ts",
       "default": "./dist/marketing-icons.js"
     },
+    "./marketing-page-title": {
+      "types": "./dist/marketing-page-title.d.ts",
+      "default": "./dist/marketing-page-title.js"
+    },
     "./marketing-link-filter-sheet": {
       "types": "./dist/marketing-link-filter-sheet.d.ts",
       "default": "./dist/marketing-link-filter-sheet.js"

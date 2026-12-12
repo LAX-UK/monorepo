@@ -8,6 +8,7 @@ import { fetchArtistsPageForSitemap } from "@/lib/data/http/artist.server";
 import { fetchPressHubMeta, getServerPressArchiveReader } from "@/lib/data/http/press.server";
 import { getPublicLotList } from "@/lib/data/http/public-catalogue.server";
 import { fetchSalesPageForSitemap } from "@/lib/data/http/sales.server";
+import { browsableDepartments, departmentPagePath } from "@/lib/departments/department-pages";
 import { isIndexingAllowedAtBuildTime } from "@/lib/seo/is-indexing-allowed";
 import { buildPressHubSitemapEntry } from "@/lib/seo/press/sitemap";
 import { lotSitemapImages, sitemapImageLoc } from "@/lib/seo/sitemap-image";
@@ -64,6 +65,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: path === "" ? 1 : 0.6,
     }),
   );
+
+  const departments: MetadataRoute.Sitemap = browsableDepartments().map(({ slug }) => ({
+    url: `${base}${departmentPagePath(slug)}`,
+    changeFrequency: "daily",
+    priority: 0.7,
+  }));
 
   // The public, session-free read: the sitemap is the same for everyone, and the API leaves out
   // drafts, withdrawn and voided lots and lots of a sale the public cannot see.
@@ -188,5 +195,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  return [...staticRoutes, pressHub, ...sales, ...artists, ...directorySlices, ...lots];
+  return [
+    ...staticRoutes,
+    ...departments,
+    pressHub,
+    ...sales,
+    ...artists,
+    ...directorySlices,
+    ...lots,
+  ];
 }
