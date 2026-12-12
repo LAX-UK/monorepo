@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Points every seeded sale's cover and every lot's pictures at the local fixtures
+ * Points every seeded sale's cover, every lot's pictures and every artist's portrait and hero
+ * picture at the local fixtures
  * (fixtures.mjs), and records each fixture in `media_asset` (size and blur preview) as the worker
  * would after an upload: the API leaves a cover out unless its picture has that row. The job
  * runs this once, after the seed and before the stack starts, so no read the web app caches ever
@@ -38,6 +39,17 @@ export async function useFixtureImages(client) {
       ]);
       lots += result.rowCount ?? 0;
     }
+    // The header's Artists menu names artist pictures in every page it draws, so they are
+    // fixtures too.
+    const [portrait, hero] = fixtureImages(0, 2);
+    await client.query(
+      "update artist_profile set portrait_url = $1 where portrait_url is not null",
+      [portrait],
+    );
+    await client.query(
+      "update artist_profile set hero_image_url = $1 where hero_image_url is not null",
+      [hero],
+    );
     await client.query("commit");
     return { sales: rows.length, lots };
   } catch (err) {

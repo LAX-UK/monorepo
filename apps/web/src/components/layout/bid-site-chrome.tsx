@@ -8,7 +8,7 @@ import {
   loadBidProductDirectoryLinks,
 } from "@/lib/ecosystem/product-directory.server";
 import { MarketingHeaderTitleProvider } from "@/lib/marketing/marketing-header-title-context";
-import { loadCachedMegaMenuSections } from "@/lib/marketing/mega-menu-sections.server";
+import { loadCachedMegaMenu } from "@/lib/marketing/mega-menu-sections.server";
 import { NavActivityProvider } from "@/lib/marketing/nav-activity-context";
 import { loadNavActivity } from "@/lib/marketing/nav-activity.server";
 import { MarketingBottomBarSpace } from "@auction/marketing-ui/marketing-bottom-tab-bar";
@@ -38,7 +38,10 @@ export async function BidSiteChrome({
   mainLandmark = false,
   children,
 }: BidSiteChromeProps) {
-  const [nav, navActivity] = await Promise.all([loadCachedMegaMenuSections(), loadNavActivity()]);
+  const [{ sections: nav, artists: menuArtists }, navActivity] = await Promise.all([
+    loadCachedMegaMenu(),
+    loadNavActivity(),
+  ]);
   const laxProductLinks = loadBidProductDirectoryLinks();
   const crossProductFooterLinks = loadBidCrossProductFooterLinks();
   const familyLinks = loadBidFamilyLinks();
@@ -54,6 +57,7 @@ export async function BidSiteChrome({
                   <>
                     <SiteHeader
                       nav={nav}
+                      menuArtists={menuArtists}
                       laxProductLinks={laxProductLinks}
                       familyLinks={familyLinks}
                     />
