@@ -1,7 +1,7 @@
 "use client";
 
+import { Checkbox } from "@auction/ui/components/checkbox";
 import { Switch, useReadOnlyView } from "@auction/ui/lax";
-import { Checkbox, type CheckboxProps } from "@auction/ui/lax/checkbox";
 import {
   Radio,
   RadioGroup,
@@ -12,17 +12,33 @@ import { Check, Lock } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
 
+const boxBase = [
+  // `staff-hit` (theme.css) is the 24px press target; it also keeps the box from shrinking.
+  "size-4 staff-hit border border-staff-control-border bg-staff-surface shadow-none",
+  "hover:border-staff-control-border-hover",
+  // The wrapped primitive turns the outline off on focus; turn the staff ring back on explicitly.
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-staff-focus",
+  "focus-visible:ring-0 focus-visible:ring-offset-0",
+  "disabled:cursor-not-allowed disabled:border-staff-line disabled:bg-staff-sunken disabled:opacity-100",
+  "aria-invalid:border-staff-danger",
+].join(" ");
+
 /*
- * Checkbox, radio and switch: the kit's controls (`@auction/ui/lax`), which draw the 16px staff
- * scale themselves (radius xs, ink when on, the control border when off, the shared focus ring).
- * Each sits in a 32px row with its label so the hit area is generous.
+ * Checkbox, radio and switch. The radio and switch are the kit's controls (`@auction/ui/lax`),
+ * which draw the 16px staff scale themselves. The checkbox stays on `@auction/ui/components/checkbox`
+ * with the staff classes below: Bid's client routes share the kit checkbox's chunk, and moving
+ * the staff screens onto it regrouped that chunk and added 2 to 3 KB (gzip) to client routes that
+ * did not change. Each sits in a 32px row with its label so the hit area is generous.
  *
  * The box is drawn at 16px but answers a 24px square (CRF-6, WCAG 2.5.8): `staff-hit` adds an
  * invisible layer 4px past each edge that takes the press, so a box with no label beside it (a
  * table cell, a confirm row whose label wraps) is still easy to hit.
  */
 
-export function StaffCheckbox({ className, ...props }: CheckboxProps) {
+export function StaffCheckbox({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof Checkbox>) {
   if (useReadOnlyView()) {
     const on = props.checked === true;
     return (
@@ -43,7 +59,18 @@ export function StaffCheckbox({ className, ...props }: CheckboxProps) {
     );
   }
   return (
-    <Checkbox className={cn("staff-hit aria-invalid:border-lax-danger", className)} {...props} />
+    <Checkbox
+      className={cn(
+        boxBase,
+        "rounded-staff-xs text-staff-on-ink",
+        "data-[state=checked]:border-staff-ink data-[state=checked]:bg-staff-ink data-[state=checked]:text-staff-on-ink",
+        "data-[state=indeterminate]:border-staff-ink data-[state=indeterminate]:bg-staff-ink",
+        "disabled:data-[state=checked]:border-staff-line-strong disabled:data-[state=checked]:bg-staff-line-strong",
+        "[&_svg]:size-3 [&_svg]:stroke-[2.5]",
+        className,
+      )}
+      {...props}
+    />
   );
 }
 

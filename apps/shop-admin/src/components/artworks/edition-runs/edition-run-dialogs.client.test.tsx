@@ -65,7 +65,7 @@ vi.mock("@auction/ui/lax/radio-group", async () => {
     },
   };
 });
-vi.mock("@auction/ui/lax/checkbox", () => ({
+vi.mock("@auction/ui/components/checkbox", () => ({
   Checkbox: ({
     id,
     checked,
