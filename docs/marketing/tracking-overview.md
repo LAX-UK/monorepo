@@ -194,8 +194,8 @@ We fully implement **Google Consent Mode v2**. Before any tag fires, the visitor
 This means:
 
 - `gtm.js` loads only after the visitor allows analytics cookies (immediately on Accept, and on every page for a returning visitor whose stored choice allows it). Before that, no request goes to `googletagmanager.com` or `google-analytics.com`. The inline head snippet still defaults all optional storage to **denied** (Consent Mode) before any tag, then updates it from the stored choice. lax.art follows the same rule with its own consent cookie.
-- Google's tags (and any third-party tags in GTM that respect Consent Mode) will receive pings even without consent, but those pings carry **no personalization** data — they're modelled, not measured.
-- The moment a visitor grants consent, full personalized measurement turns on without a page reload (via `gtag('consent','update',…)` from the cookie banner).
+- Until the visitor accepts analytics, no Google tag runs, so nothing is sent to Google.
+- The moment a visitor grants consent, the tag loads and measurement starts without a page reload.
 - The synchronous head bootstrap also sets **`url_passthrough`** and **`ads_data_redaction`** before `gtm.js` loads. When analytics or ad storage is denied, Google can carry ad-click/session context in the URL (not in cookies) and redact ad identifiers in pings — the signals Consent Mode needs once a tag has loaded, without writing attribution cookies (`_lax_attr` remains marketing-consent gated separately).
 
 ---
