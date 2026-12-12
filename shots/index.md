@@ -42,3 +42,21 @@
 - 2092-departments-watches-clocks-1440dark.png -> /departments/watches-clocks -> 29bd6b2 (HTTP 200 Watches & clocks auctions · lax bid )
 - 2092-departments-watches-clocks-375light.png -> /departments/watches-clocks -> 29bd6b2 (HTTP 200 Watches & clocks auctions · lax bid )
 
+## PR 2094 (feat/bid-info-pages @ 07aef4f)
+
+- 2094-about-1440light.png -> /about -> 07aef4f (HTTP 200 About · lax bid )
+- 2094-about-1440dark.png -> /about -> 07aef4f (HTTP 200 About · lax bid )
+- 2094-about-375light.png -> /about -> 07aef4f (HTTP 200 About · lax bid )
+- 2094-buy-1440light.png -> /buy -> 07aef4f (HTTP 200 Buying at LAX Bid · lax bid )
+- 2094-buy-1440dark.png -> /buy -> 07aef4f (HTTP 200 Buying at LAX Bid · lax bid )
+- 2094-buy-375light.png -> /buy -> 07aef4f (HTTP 200 Buying at LAX Bid · lax bid )
+- 2094-contact-1440light.png -> /contact -> 07aef4f (HTTP 200 Contact · lax bid )
+- 2094-contact-1440dark.png -> /contact -> 07aef4f (HTTP 200 Contact · lax bid )
+- 2094-contact-375light.png -> /contact -> 07aef4f (HTTP 200 Contact · lax bid )
+- 2094-faq-1440light.png -> /faq -> 07aef4f (HTTP 200 Frequently asked questions · lax bid )
+- 2094-faq-1440dark.png -> /faq -> 07aef4f (HTTP 200 Frequently asked questions · lax bid )
+- 2094-faq-375light.png -> /faq -> 07aef4f (HTTP 200 Frequently asked questions · lax bid )
+- 2094-sell-private-sales-1440light.png -> /sell/private-sales -> 07aef4f (HTTP 200 Private sales · lax bid )
+- 2094-sell-private-sales-1440dark.png -> /sell/private-sales -> 07aef4f (HTTP 200 Private sales · lax bid )
+- 2094-sell-private-sales-375light.png -> /sell/private-sales -> 07aef4f (HTTP 200 Private sales · lax bid )
+
