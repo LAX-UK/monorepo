@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FILTER_SHEET_COPY, showResultsLabel } from "./filter-sheet-copy.js";
+import { FILTER_SHEET_COPY } from "./filter-sheet-copy.js";
+import { showResultsLabel } from "./filter-sheet-results-label.js";
 
 describe("filter sheet words", () => {
   it("uses the shared title and reset-all wording", () => {
