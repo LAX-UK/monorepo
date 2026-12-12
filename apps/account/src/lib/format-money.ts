@@ -1,20 +1,13 @@
-const LOCALE = "en-GB";
-
-function fractionDigits(currency: string): number {
-  const resolved = new Intl.NumberFormat(LOCALE, { style: "currency", currency }).resolvedOptions();
-  return resolved.maximumFractionDigits ?? 2;
-}
+import { formatMoney } from "@auction/ui/lib/money-format";
 
 /**
- * Formats integer minor units (pence, cents) in their own currency. The currency is never
- * converted, and an unrecognised code is shown beside the plain figure rather than hidden.
+ * Formats integer minor units (pence, cents) in their own currency, with a true minus sign for a
+ * negative amount. The currency is never converted, and an unrecognised code is shown beside the
+ * plain figure rather than hidden.
  */
 export function formatMinorUnits(amount: number, currency: string): string {
   try {
-    const digits = fractionDigits(currency);
-    return new Intl.NumberFormat(LOCALE, { style: "currency", currency }).format(
-      amount / 10 ** digits,
-    );
+    return formatMoney(amount, { currency });
   } catch {
     return `${(amount / 100).toFixed(2)} ${currency}`;
   }

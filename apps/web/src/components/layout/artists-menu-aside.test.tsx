@@ -58,7 +58,7 @@ describe("withArtistsMenuAside", () => {
     expect(screen.getByText("Brand")).toBeInTheDocument();
   });
 
-  it("draws each picture as an object whose fallback is the artist's initials", () => {
+  it("stacks a portrait over the initials placeholder and sets a work on the mat alone", () => {
     const artists = withArtistsMenuAside(sections(), [
       tile(),
       tile({
@@ -68,17 +68,28 @@ describe("withArtistsMenuAside", () => {
       }),
     ]).find((s) => s.id === "artists");
     const { container } = render(<div>{artists?.aside}</div>);
-    const pictures = [...container.querySelectorAll("object")];
+    expect(container.querySelector("object")).toBeNull();
+    // A background, not an <img>, so a failed picture never shows a broken-image icon.
+    expect(container.querySelector("img")).toBeNull();
+    const pictures = [...container.querySelectorAll<HTMLElement>("[data-tile-picture]")];
     expect(pictures).toHaveLength(2);
     for (const picture of pictures) {
-      expect(picture.getAttribute("data")).toMatch(/^\/_next\/image\?url=.+&w=384&q=75$/);
+      expect(picture.style.backgroundImage).toMatch(
+        /^url\("?\/_next\/image\?url=.+&w=384&q=75"?\)$/,
+      );
       expect(picture).toHaveAttribute("aria-hidden", "true");
+      expect(picture).toHaveClass("absolute", "inset-0", "bg-center", "bg-no-repeat");
     }
-    // The browser shows these only when the picture fails to load, for portraits and works alike.
-    expect(pictures[0]).toHaveTextContent("IC");
-    expect(pictures[1]).toHaveTextContent("H&");
-    expect(pictures[0]).toHaveClass("object-cover");
-    expect(pictures[1]).toHaveClass("object-contain");
+    const [portrait, work] = pictures;
+    expect(portrait).toHaveClass("bg-cover");
+    expect(work).toHaveClass("bg-contain");
+
+    // The portrait's placeholder comes first, so the picture paints over it.
+    const portraitPlate = screen.getByRole("img", { hidden: true, name: /Ines Calder/ });
+    expect(portraitPlate.nextElementSibling).toBe(portrait);
+    // A work has no placeholder beneath it, so the mat shows around it.
+    expect(screen.queryByRole("img", { hidden: true, name: /Hollis & Grey/ })).toBeNull();
+    expect(work?.previousElementSibling).toBeNull();
   });
 
   it("shows the card's own initials placeholder when there is no picture", () => {
@@ -86,7 +97,7 @@ describe("withArtistsMenuAside", () => {
       tile({ picture: { source: "none", url: null } }),
     ]).find((s) => s.id === "artists");
     const { container } = render(<div>{artists?.aside}</div>);
-    expect(container.querySelector("object")).toBeNull();
+    expect(container.querySelector("[data-tile-picture]")).toBeNull();
     expect(screen.getByText("IC")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ines Calder" })).toBeInTheDocument();
   });
@@ -96,7 +107,7 @@ describe("withArtistsMenuAside", () => {
       tile({ picture: { source: "portrait", url: "uploads/pending/portrait.jpg" } }),
     ]).find((s) => s.id === "artists");
     const { container } = render(<div>{artists?.aside}</div>);
-    expect(container.querySelector("object")).toBeNull();
+    expect(container.querySelector("[data-tile-picture]")).toBeNull();
     expect(screen.getByText("IC")).toBeInTheDocument();
   });
 });

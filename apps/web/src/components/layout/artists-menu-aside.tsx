@@ -23,21 +23,31 @@ function tilePictureSrc(url: string): string | null {
 
 /**
  * A tile's picture, drawn with no client code so the header adds none to the pages that carry it.
- * It is an `<object>`: the browser shows the picture when it loads and the content inside when it
- * does not, so a missing or failed picture (a portrait or a work on the mat alike) shows the
- * hatched placeholder with the artist's initials. Nothing is requested until the panel opens.
- * The card's link names the artist, so the picture is hidden from assistive tech.
+ * The picture is a CSS background, not an `<img>`: a background that fails to load paints
+ * nothing, where a failed `<img>` shows the browser's broken-image icon. A portrait or hero sits
+ * above the hatched initials placeholder, so the initials show if it fails; a work sits on the
+ * mat on its own, so the mat shows around it whole (and stays bare if it fails). The panel's
+ * contents mount only while it is open and the extra tiles are `display: none`, so a picture is
+ * fetched only when its tile is shown. (An `<object>` cannot do this: the image route answers
+ * with `Content-Disposition: attachment` and a sandbox CSP, so the browser paints neither the
+ * picture nor the object's fallback.) The card's link names the artist, so the picture is
+ * hidden from assistive tech.
  */
 function tilePicture(tile: MenuArtistTile, src: string, fit: "cover" | "contain") {
-  return (
-    <object
-      data={src}
+  const picture = (
+    <span
       aria-hidden
-      tabIndex={-1}
-      className={`absolute inset-0 size-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
-    >
+      data-tile-picture={fit}
+      className={`absolute inset-0 bg-center bg-no-repeat ${fit === "cover" ? "bg-cover" : "bg-contain"}`}
+      style={{ backgroundImage: `url("${src}")` }}
+    />
+  );
+  if (fit === "contain") return picture;
+  return (
+    <>
       <MediaPlaceholder fill monogram={marketingArtistInitials(tile.name)} title={tile.name} />
-    </object>
+      {picture}
+    </>
   );
 }
 
