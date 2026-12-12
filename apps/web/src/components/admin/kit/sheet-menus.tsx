@@ -6,10 +6,13 @@ import {
   MenuContent,
   MenuItem,
   MenuLabel,
+  MenuRadioGroup,
+  MenuRadioItem,
   MenuSeparator,
   MenuTrigger,
 } from "@auction/ui/lax/menu";
-import { ChevronDown, Eye, Mail, UserMinus, Users } from "lucide-react";
+import { ChevronDown, Eye, Mail, Monitor, Moon, Sun, UserMinus, Users } from "lucide-react";
+import { useState } from "react";
 import { SheetSection } from "./sheet-frame";
 
 /**
@@ -59,6 +62,59 @@ function OpenMenu() {
         </MenuContent>
       </Menu>
     </div>
+  );
+}
+
+/** A choose-one menu held open: the account menu's theme choice, with its dot on the chosen item. */
+function OpenThemeMenu() {
+  const [theme, setTheme] = useState("system");
+  return (
+    <div className="h-[14rem]">
+      <Menu open>
+        <MenuTrigger asChild>
+          <Button>
+            Account
+            <ChevronDown aria-hidden />
+          </Button>
+        </MenuTrigger>
+        <MenuContent
+          align="start"
+          side="bottom"
+          avoidCollisions={false}
+          className="w-64"
+          onCloseAutoFocus={(event) => event.preventDefault()}
+          onInteractOutside={(event) => event.preventDefault()}
+        >
+          <MenuLabel>Theme</MenuLabel>
+          <MenuRadioGroup aria-label="Theme" value={theme} onValueChange={setTheme}>
+            <MenuRadioItem value="light">
+              <Sun aria-hidden />
+              Light
+            </MenuRadioItem>
+            <MenuRadioItem value="dark">
+              <Moon aria-hidden />
+              Dark
+            </MenuRadioItem>
+            <MenuRadioItem value="system">
+              <Monitor aria-hidden />
+              Match my device
+            </MenuRadioItem>
+          </MenuRadioGroup>
+        </MenuContent>
+      </Menu>
+    </div>
+  );
+}
+
+export function SheetMenuChoices() {
+  return (
+    <SheetSection
+      id="menu-choices"
+      title="Menu choices"
+      description="Choose one inside a menu: the chosen item shows a dot in the 32px start inset, at both densities, with or without an icon. Arrow keys move through the items, Enter or Space chooses and closes."
+    >
+      {() => <OpenThemeMenu />}
+    </SheetSection>
   );
 }
 

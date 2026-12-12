@@ -1,0 +1,117 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import * as React from "react";
+import { describe, expect, it, vi } from "vitest";
+import { DrawerPanel } from "./drawer-panel.js";
+
+describe("DrawerPanel", () => {
+  it("is a dialog on the right edge, 480px from 640px up and full width below", () => {
+    render(
+      <DrawerPanel open onOpenChange={() => {}} title="Invoice 1042">
+        <p>Body</p>
+      </DrawerPanel>,
+    );
+    const panel = screen.getByRole("dialog", { name: "Invoice 1042" });
+    expect(panel).toHaveAttribute("data-side", "right");
+    expect(panel.className).toContain("w-full");
+    expect(panel.className).toContain("sm:w-[480px]");
+    expect(panel.className).toContain("right-0");
+    expect(panel.className).toContain("p-0");
+    expect(panel.className).toContain("gap-0");
+  });
+
+  it("is 640px for the large size", () => {
+    render(
+      <DrawerPanel open onOpenChange={() => {}} title="Edit sale" size="lg">
+        <p>Body</p>
+      </DrawerPanel>,
+    );
+    const panel = screen.getByRole("dialog");
+    expect(panel.className).toContain("sm:w-[640px]");
+    expect(panel.className).not.toContain("sm:w-[480px]");
+  });
+
+  it("has a hairline header with the title, status, description, actions and one Close", () => {
+    render(
+      <DrawerPanel
+        open
+        onOpenChange={() => {}}
+        title="Invoice 1042"
+        description="Ada Lovelace, £4,140.00"
+        status={<span>Paid</span>}
+        actions={<button type="button">Open full page</button>}
+      >
+        <p>Body</p>
+      </DrawerPanel>,
+    );
+    const panel = screen.getByRole("dialog", { name: "Invoice 1042" });
+    expect(panel).toHaveAccessibleDescription("Ada Lovelace, £4,140.00");
+    const header = screen.getByText("Invoice 1042").closest("header");
+    expect(header?.className).toContain("border-b");
+    expect(header?.className).toContain("px-5 py-4");
+    expect(header).toContainElement(screen.getByText("Paid"));
+    expect(header).toContainElement(screen.getByRole("button", { name: "Open full page" }));
+    expect(header).toContainElement(screen.getByRole("button", { name: "Close panel" }));
+    expect(screen.getAllByRole("button", { name: /close/i })).toHaveLength(1);
+  });
+
+  it("scrolls the body between header and footer, and the body takes focus from the keyboard", () => {
+    render(
+      <DrawerPanel
+        open
+        onOpenChange={() => {}}
+        title="Invoice 1042"
+        footer={<button type="button">Save</button>}
+      >
+        <p>Body</p>
+      </DrawerPanel>,
+    );
+    const body = screen.getByRole("region", { name: "Panel content" });
+    expect(body).toHaveAttribute("tabindex", "0");
+    expect(body.className).toContain("overflow-y-auto");
+    expect(body.className).toContain("px-5 py-5");
+    const footer = screen.getByRole("button", { name: "Save" }).parentElement;
+    expect(footer?.className).toContain("border-t");
+    expect(footer?.className).toContain("px-5");
+  });
+
+  it("starts focus on the title, not on a header button", async () => {
+    render(
+      <DrawerPanel open onOpenChange={() => {}} title="Invoice 1042">
+        <p>Body</p>
+      </DrawerPanel>,
+    );
+    await waitFor(() => expect(screen.getByText("Invoice 1042")).toHaveFocus());
+  });
+
+  it("closes from Close and from Escape, and returns focus to the opener", async () => {
+    function Harness({ onChange }: { onChange: (open: boolean) => void }) {
+      const [open, setOpen] = React.useState(false);
+      return (
+        <DrawerPanel
+          open={open}
+          onOpenChange={(next) => {
+            onChange(next);
+            setOpen(next);
+          }}
+          trigger={<button type="button">Open</button>}
+          title="Invoice 1042"
+        >
+          <p>Body</p>
+        </DrawerPanel>
+      );
+    }
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    const opener = screen.getByRole("button", { name: "Open" });
+    opener.focus();
+    fireEvent.click(opener);
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
+    expect(onChange).toHaveBeenLastCalledWith(false);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(opener).toHaveFocus());
+    fireEvent.click(opener);
+    fireEvent.keyDown(await screen.findByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
