@@ -108,20 +108,33 @@ export function SellDepartmentView({
   );
 }
 
+/** The department's cover; a cover that cannot be built is logged and leaves the plain title. */
+function departmentCoverOrPlain(
+  { categorySlug, path, title }: Pick<SellDepartmentPageProps, "categorySlug" | "path" | "title">,
+  all: DepartmentEvidence | null,
+): CoverTitleView {
+  try {
+    return sellCoverView({
+      page: { kind: "department", slug: categorySlug ?? path.replace("/sell/", "") },
+      title,
+      staffPick: null,
+      staffPickLot: null,
+      departmentImageKey: all?.heroImageKey ?? null,
+      soldLots: all?.sold.map(({ lot }) => lot) ?? [],
+    });
+  } catch (err) {
+    console.error("[sell-department-cover] Failed to build the cover:", err);
+    return { look: "plain" };
+  }
+}
+
 /** Loads the department's evidence and cover and shows its page; either is left out if it fails. */
 export async function SellTailoredLandingPage(props: SellDepartmentPageProps) {
   const { categorySlug, departmentNoun, path, breadcrumbLabel } = props;
   const loaded = categorySlug && departmentNoun ? await loadDepartmentEvidence(categorySlug) : null;
   const all = loaded?.ok ? loaded.value : null;
   const evidence = all && hasDepartmentEvidence(all) ? all : null;
-  const cover = sellCoverView({
-    page: { kind: "department", slug: categorySlug ?? path.replace("/sell/", "") },
-    title: props.title,
-    staffPick: null,
-    staffPickLot: null,
-    departmentImageKey: all?.heroImageKey ?? null,
-    soldLots: all?.sold.map(({ lot }) => lot) ?? [],
-  });
+  const cover = departmentCoverOrPlain(props, all);
   const jsonLdText = jsonLdScript(
     breadcrumbJsonLd([
       { name: "Home", path: "/" },
