@@ -2207,6 +2207,285 @@
    "title": "Production task · this task changed · 1440 light",
    "page": "production",
    "expand": "fill"
+  },
+  "Artworks-record-create-prints.dc.html": {
+   "x": 0,
+   "y": 9880,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · create prints dialog · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-add-prints.dc.html": {
+   "x": 1520,
+   "y": 9880,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · add prints dialog (open edition) · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-add-prints-errors.dc.html": {
+   "x": 3040,
+   "y": 9880,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · add prints validation errors · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-list-set-facts.dc.html": {
+   "x": 4560,
+   "y": 9880,
+   "w": 1440,
+   "h": 1410,
+   "title": "Artworks list · set edition facts dialog · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-list-set-facts-errors.dc.html": {
+   "x": 0,
+   "y": 12150,
+   "w": 1440,
+   "h": 1410,
+   "title": "Artworks list · set edition facts validation errors · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-correct-facts.dc.html": {
+   "x": 1520,
+   "y": 12150,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · correct edition facts dialog (audited) · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-correct-facts-errors.dc.html": {
+   "x": 3040,
+   "y": 12150,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · correct edition facts validation errors · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-zoho-set-consignor.dc.html": {
+   "x": 4560,
+   "y": 12150,
+   "w": 1440,
+   "h": 1550,
+   "title": "From Zoho record · set consignor dialog · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-zoho-set-consignor-errors.dc.html": {
+   "x": 0,
+   "y": 14420,
+   "w": 1440,
+   "h": 1550,
+   "title": "From Zoho record · change consignor validation errors · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-agreement-add.dc.html": {
+   "x": 1520,
+   "y": 14420,
+   "w": 1440,
+   "h": 1700,
+   "title": "Client record · add agreement dialog · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-agreement-replace.dc.html": {
+   "x": 3040,
+   "y": 14420,
+   "w": 1440,
+   "h": 1700,
+   "title": "Client record · replace agreement dialog · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-agreement-errors.dc.html": {
+   "x": 4560,
+   "y": 14420,
+   "w": 1440,
+   "h": 1700,
+   "title": "Client record · agreement dialog validation errors · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-agreement-retire.dc.html": {
+   "x": 0,
+   "y": 16240,
+   "w": 1440,
+   "h": 1700,
+   "title": "Client record · retire agreement confirm · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-offer-auction.dc.html": {
+   "x": 1520,
+   "y": 16240,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · offer at auction dialog · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-offer-auction-errors.dc.html": {
+   "x": 3040,
+   "y": 16240,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · offer at auction validation errors · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-offer-auction-failed.dc.html": {
+   "x": 4560,
+   "y": 16240,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · offer at auction could not check · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-leave-guard.dc.html": {
+   "x": 0,
+   "y": 18510,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · unsaved changes leave guard · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-archive.dc.html": {
+   "x": 1520,
+   "y": 18510,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · archive confirm · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-draft.dc.html": {
+   "x": 3040,
+   "y": 18510,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · draft, not ready to publish · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-archived.dc.html": {
+   "x": 4560,
+   "y": 18510,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · archived · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-media-upload.dc.html": {
+   "x": 0,
+   "y": 20780,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · image upload progress and failure · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-load-error.dc.html": {
+   "x": 1520,
+   "y": 20780,
+   "w": 1440,
+   "h": 1410,
+   "title": "Artwork record · did not load · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-finance.dc.html": {
+   "x": 3040,
+   "y": 20780,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · finance role (price only) · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-zoho-where.dc.html": {
+   "x": 4560,
+   "y": 20780,
+   "w": 1440,
+   "h": 2150,
+   "title": "Artwork record · Zoho where-it-is panel · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-record-prints-states.dc.html": {
+   "x": 0,
+   "y": 23050,
+   "w": 1440,
+   "h": 1900,
+   "title": "Artwork record · prints held, in a basket, sold and set apart · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-new-errors.dc.html": {
+   "x": 1520,
+   "y": 23050,
+   "w": 1440,
+   "h": 2500,
+   "title": "New artwork · validation errors · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-new-slug-conflict.dc.html": {
+   "x": 3040,
+   "y": 23050,
+   "w": 1440,
+   "h": 2500,
+   "title": "New artwork · web address already used · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-import.dc.html": {
+   "x": 4560,
+   "y": 23050,
+   "w": 1440,
+   "h": 1700,
+   "title": "Artwork import · default · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-import-errors.dc.html": {
+   "x": 0,
+   "y": 25670,
+   "w": 1440,
+   "h": 1900,
+   "title": "Artwork import · validation errors · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-import-importing.dc.html": {
+   "x": 1520,
+   "y": 25670,
+   "w": 1440,
+   "h": 1700,
+   "title": "Artwork import · importing · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
+  },
+  "Artworks-list-bulk-partial.dc.html": {
+   "x": 3040,
+   "y": 25670,
+   "w": 1440,
+   "h": 1410,
+   "title": "Artworks list · bulk publish partly refused (toast) · 1440 light",
+   "page": "artworks",
+   "expand": "fill"
   }
  },
  "order": [
