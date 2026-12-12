@@ -1,10 +1,10 @@
-import { BidHeroSignal } from "@/components/layout/bid-hero-signal";
 import {
   MARKETING_HUB_BREADCRUMB_CLASS,
   MarketingBreadcrumb,
   type MarketingBreadcrumbItem,
 } from "@/components/marketing/marketing-breadcrumb";
 import { SellCtaLink } from "@/components/marketing/sell-cta-link";
+import { SellHeroSignal } from "@/components/marketing/sell/sell-hero-signal";
 import { SELL_A_WORK_LABEL } from "@/lib/marketing/sell-flow-copy";
 import { sellContactHref, sellIntakeHref } from "@/lib/marketing/sell-intake";
 import { SELL_TALK_LABEL } from "@/lib/marketing/sell-landing";
@@ -92,7 +92,7 @@ export function SellCoverTitle({
         {...(cover.credit ? { credit: cover.credit } : {})}
         priority
         underHeader
-        heroSignal={<BidHeroSignal />}
+        heroSignal={<SellHeroSignal />}
       />
     );
   }
