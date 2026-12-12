@@ -2244,6 +2244,312 @@
    "title": "Confirmation · paid · collection · 375 · light",
    "page": "confirmation",
    "expand": "fill"
+  },
+  "Account-order-preparing.dc.html": {
+   "x": 0,
+   "y": 16000,
+   "w": 1440,
+   "h": 2000,
+   "title": "Account · paid · preparing · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-collection-ready.dc.html": {
+   "x": 1520,
+   "y": 16000,
+   "w": 1440,
+   "h": 1900,
+   "title": "Account · collection · ready to collect · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-collected.dc.html": {
+   "x": 3040,
+   "y": 16000,
+   "w": 1440,
+   "h": 1900,
+   "title": "Account · collection · collected · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-cancelled.dc.html": {
+   "x": 0,
+   "y": 18120,
+   "w": 1440,
+   "h": 2050,
+   "title": "Account · cancelled · refunded · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-refunded.dc.html": {
+   "x": 1520,
+   "y": 18120,
+   "w": 1440,
+   "h": 2000,
+   "title": "Account · refunded · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-partly-refunded.dc.html": {
+   "x": 3040,
+   "y": 18120,
+   "w": 1440,
+   "h": 2200,
+   "title": "Account · partly refunded · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-finish-opening.dc.html": {
+   "x": 0,
+   "y": 20440,
+   "w": 1440,
+   "h": 2250,
+   "title": "Account · finish paying · opening payment · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-finish-error.dc.html": {
+   "x": 1520,
+   "y": 20440,
+   "w": 1440,
+   "h": 2300,
+   "title": "Account · finish paying · error · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-quote-accepting.dc.html": {
+   "x": 3040,
+   "y": 20440,
+   "w": 1440,
+   "h": 2250,
+   "title": "Account · quote · accepting · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-quote-error.dc.html": {
+   "x": 0,
+   "y": 22860,
+   "w": 1440,
+   "h": 2300,
+   "title": "Account · quote · accept failed · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-quote-payment-closed.dc.html": {
+   "x": 1520,
+   "y": 22860,
+   "w": 1440,
+   "h": 2200,
+   "title": "Account · quote · payment not open yet · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-orders-finish-error.dc.html": {
+   "x": 3040,
+   "y": 22860,
+   "w": 1440,
+   "h": 1500,
+   "title": "Account · orders · finish paying error · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-orders-finish-opening.dc.html": {
+   "x": 0,
+   "y": 25280,
+   "w": 1440,
+   "h": 1500,
+   "title": "Account · orders · finish paying opening · 1440 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-preparing-phone.dc.html": {
+   "x": 0,
+   "y": 26900,
+   "w": 375,
+   "h": 2000,
+   "title": "Account · paid · preparing · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-collection-ready-phone.dc.html": {
+   "x": 455,
+   "y": 26900,
+   "w": 375,
+   "h": 1900,
+   "title": "Account · collection · ready to collect · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-collected-phone.dc.html": {
+   "x": 910,
+   "y": 26900,
+   "w": 375,
+   "h": 1900,
+   "title": "Account · collection · collected · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-cancelled-phone.dc.html": {
+   "x": 1365,
+   "y": 26900,
+   "w": 375,
+   "h": 2050,
+   "title": "Account · cancelled · refunded · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-refunded-phone.dc.html": {
+   "x": 1820,
+   "y": 26900,
+   "w": 375,
+   "h": 2000,
+   "title": "Account · refunded · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-partly-refunded-phone.dc.html": {
+   "x": 2275,
+   "y": 26900,
+   "w": 375,
+   "h": 2200,
+   "title": "Account · partly refunded · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-unpaid-phone.dc.html": {
+   "x": 2730,
+   "y": 26900,
+   "w": 375,
+   "h": 2250,
+   "title": "Account · not paid · finish paying · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-run-out-phone.dc.html": {
+   "x": 3185,
+   "y": 26900,
+   "w": 375,
+   "h": 2000,
+   "title": "Account · time to pay ran out · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-quote-phone.dc.html": {
+   "x": 0,
+   "y": 29270,
+   "w": 375,
+   "h": 2050,
+   "title": "Account · pricing delivery · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-quote-ready-phone.dc.html": {
+   "x": 455,
+   "y": 29270,
+   "w": 375,
+   "h": 2200,
+   "title": "Account · delivery quote ready · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-finish-opening-phone.dc.html": {
+   "x": 910,
+   "y": 29270,
+   "w": 375,
+   "h": 2250,
+   "title": "Account · finish paying · opening payment · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-finish-error-phone.dc.html": {
+   "x": 1365,
+   "y": 29270,
+   "w": 375,
+   "h": 2300,
+   "title": "Account · finish paying · error · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-quote-accepting-phone.dc.html": {
+   "x": 1820,
+   "y": 29270,
+   "w": 375,
+   "h": 2250,
+   "title": "Account · quote · accepting · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-quote-error-phone.dc.html": {
+   "x": 2275,
+   "y": 29270,
+   "w": 375,
+   "h": 2300,
+   "title": "Account · quote · accept failed · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-order-quote-payment-closed-phone.dc.html": {
+   "x": 2730,
+   "y": 29270,
+   "w": 375,
+   "h": 2200,
+   "title": "Account · quote · payment not open yet · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-orders-finish-error-phone.dc.html": {
+   "x": 3185,
+   "y": 29270,
+   "w": 375,
+   "h": 2100,
+   "title": "Account · orders · finish paying error · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Account-orders-finish-opening-phone.dc.html": {
+   "x": 0,
+   "y": 31690,
+   "w": 375,
+   "h": 2100,
+   "title": "Account · orders · finish paying opening · 375 · light",
+   "page": "account",
+   "expand": "fill"
+  },
+  "Guest-order-finish-paying.dc.html": {
+   "x": 0,
+   "y": 8400,
+   "w": 1440,
+   "h": 1700,
+   "title": "Guest order · finish paying · 1440 · light",
+   "page": "guest",
+   "expand": "fill"
+  },
+  "Guest-order-quote-ready.dc.html": {
+   "x": 1520,
+   "y": 8400,
+   "w": 1440,
+   "h": 1700,
+   "title": "Guest order · delivery quote ready · 1440 · light",
+   "page": "guest",
+   "expand": "fill"
+  },
+  "Guest-order-finish-paying-phone.dc.html": {
+   "x": 0,
+   "y": 10220,
+   "w": 375,
+   "h": 2200,
+   "title": "Guest order · finish paying · 375 · light",
+   "page": "guest",
+   "expand": "fill"
+  },
+  "Guest-order-quote-ready-phone.dc.html": {
+   "x": 455,
+   "y": 10220,
+   "w": 375,
+   "h": 2200,
+   "title": "Guest order · delivery quote ready · 375 · light",
+   "page": "guest",
+   "expand": "fill"
   }
  },
  "order": [
@@ -2488,7 +2794,41 @@
   "Confirmation-expired-phone.dc.html",
   "Confirmation-paid-guest-phone.dc.html",
   "Confirmation-paid-collection.dc.html",
-  "Confirmation-paid-collection-phone.dc.html"
+  "Confirmation-paid-collection-phone.dc.html",
+  "Account-order-preparing.dc.html",
+  "Account-order-preparing-phone.dc.html",
+  "Account-order-collection-ready.dc.html",
+  "Account-order-collection-ready-phone.dc.html",
+  "Account-order-collected.dc.html",
+  "Account-order-collected-phone.dc.html",
+  "Account-order-cancelled.dc.html",
+  "Account-order-cancelled-phone.dc.html",
+  "Account-order-refunded.dc.html",
+  "Account-order-refunded-phone.dc.html",
+  "Account-order-partly-refunded.dc.html",
+  "Account-order-partly-refunded-phone.dc.html",
+  "Account-order-unpaid-phone.dc.html",
+  "Account-order-run-out-phone.dc.html",
+  "Account-order-quote-phone.dc.html",
+  "Account-order-quote-ready-phone.dc.html",
+  "Account-order-finish-opening.dc.html",
+  "Account-order-finish-opening-phone.dc.html",
+  "Account-order-finish-error.dc.html",
+  "Account-order-finish-error-phone.dc.html",
+  "Account-order-quote-accepting.dc.html",
+  "Account-order-quote-accepting-phone.dc.html",
+  "Account-order-quote-error.dc.html",
+  "Account-order-quote-error-phone.dc.html",
+  "Account-order-quote-payment-closed.dc.html",
+  "Account-order-quote-payment-closed-phone.dc.html",
+  "Account-orders-finish-error.dc.html",
+  "Account-orders-finish-opening.dc.html",
+  "Account-orders-finish-error-phone.dc.html",
+  "Account-orders-finish-opening-phone.dc.html",
+  "Guest-order-finish-paying.dc.html",
+  "Guest-order-finish-paying-phone.dc.html",
+  "Guest-order-quote-ready.dc.html",
+  "Guest-order-quote-ready-phone.dc.html"
  ],
  "notes": {},
  "designSystems": [
