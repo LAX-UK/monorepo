@@ -23,7 +23,7 @@ export function FlagsSection({ control, disabled = false }: ArtistFormSectionPro
         {...f}
         name="featured"
         label="Featured"
-        description="Highlight this profile where featured artists are shown."
+        description="Shown in the Artists menu. Pick a mix across departments."
       />
       <StaffCheckboxField
         {...f}

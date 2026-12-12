@@ -12,12 +12,12 @@ import { artistKindMeta } from "@/lib/artists/kind-presenter";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
 import type { ArtistDetailPageData } from "@/lib/marketing/load-artist-detail-page";
 import { SELL_A_WORK_LABEL } from "@/lib/marketing/sell-flow-copy";
-import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-card";
 import {
   MarketingArtistFacts,
   marketingArtistFacts,
 } from "@auction/marketing-ui/marketing-artist-facts";
 import { MarketingArtistHero } from "@auction/marketing-ui/marketing-artist-hero";
+import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-initials";
 import { MarketingReadMore } from "@auction/marketing-ui/marketing-read-more";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { StatusBadge } from "@auction/ui/lax/status-badge";

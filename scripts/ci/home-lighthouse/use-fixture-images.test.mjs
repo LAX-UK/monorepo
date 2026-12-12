@@ -59,6 +59,17 @@ test("every sale's lots get a fixture picture", async () => {
   assert.equal(lots, 8);
 });
 
+test("every artist portrait and hero picture becomes a fixture too", async () => {
+  const client = fakeClient(["a"]);
+  await useFixtureImages(client);
+  const artists = updates(client, "artist_profile");
+  assert.deepEqual(
+    artists.map(({ text }) => text.match(/set (\w+) = \$1/)?.[1]),
+    ["portrait_url", "hero_image_url"],
+  );
+  for (const { params } of artists) assert.ok(FIXTURE_IMAGES.includes(params[0]));
+});
+
 test("the pictures are on the fixture host that remotePatterns allows, under /demo/", () => {
   assert.equal(FIXTURE_ORIGIN, "https://test.lax.bid:8443");
   for (const image of FIXTURE_IMAGES) {
