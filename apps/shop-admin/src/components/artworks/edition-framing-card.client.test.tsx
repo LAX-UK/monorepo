@@ -282,4 +282,28 @@ describe("the edition Framing card", () => {
     const form = renderCard({ options: [] });
     expect(within(form).getByText("No framing options in the catalogue yet")).toBeInTheDocument();
   });
+
+  it("warns before the tab closes while there are unsaved changes, and not otherwise", () => {
+    const form = renderCard();
+    const closeTab = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(closeTab()).toBe(false);
+    fireEvent.click(within(form).getByRole("checkbox", { name: "Offer Black wood frame" }));
+    expect(closeTab()).toBe(true);
+    fireEvent.click(within(form).getByRole("button", { name: "Discard changes" }));
+    expect(closeTab()).toBe(false);
+  });
+
+  it("asks before an in-app link leaves a changed form", () => {
+    const form = renderCard();
+    fireEvent.click(within(form).getByRole("checkbox", { name: "Offer Black wood frame" }));
+    const link = document.body.appendChild(document.createElement("a"));
+    link.href = "/artworks";
+    fireEvent.click(link);
+    expect(screen.getByText("Discard changes to framing?")).toBeInTheDocument();
+    link.remove();
+  });
 });
