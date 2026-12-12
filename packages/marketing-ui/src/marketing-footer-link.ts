@@ -7,7 +7,7 @@ import { cn } from "@auction/ui";
  * CSW-38). Products draw links with their own `Link` and pass this class.
  */
 export const MARKETING_FOOTER_LINK_CLASS = cn(
-  "inline-flex items-center rounded-sm font-footer-links text-base font-medium leading-6 text-on-surface/90 underline-offset-4 hover:underline pointer-coarse:min-h-11",
+  "inline-flex items-center rounded-sm font-footer-links text-base font-medium leading-6 text-lax-footer-fg/90 underline-offset-4 hover:underline pointer-coarse:min-h-11",
   FOCUS_RING,
 );
 

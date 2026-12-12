@@ -38,7 +38,7 @@ export function ArtHubFilm({ film }: { film: ArtHubFilmVm }) {
         />
         <div className="flex flex-col gap-2">
           <p className="font-label text-xs leading-[1.125rem] text-on-surface-variant">Film</p>
-          <h3 className="font-headline text-xl font-medium leading-7 text-on-surface md:text-[1.75rem] md:leading-tight">
+          <h3 className="font-headline text-xl font-medium leading-7 text-on-surface md:text-lax-28 md:leading-tight">
             <Link href={film.href} className="art-focus-ring rounded-sm hover:underline">
               {film.title}
             </Link>

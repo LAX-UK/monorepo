@@ -120,7 +120,6 @@
      notched phone); 109px with the top bar. */
   --header-height: calc(57px + env(safe-area-inset-top, 0px));
   --page-bottom-padding: 3rem;
-  --color-footer-bg: #ededef;
   --color-nav-border: #e6e8eb;
   --color-nav-text: var(--color-brand-obsidian);
   --color-hero-foreground: #ffffff;
@@ -338,7 +337,6 @@ html.dark {
   --color-input-border: var(--brand-field-edge-on-dark);
   --color-control-border-hover: #b3b3b3;
   --color-control-border-disabled: #5c5a54;
-  --color-footer-bg: #0d0f0f;
   --filter-artwork-lift: var(--brand-work-lift-on-dark);
   /* The dark paper sits almost on the page tone: a hairline keeps each work's edge. */
   --color-work-mat-edge: var(--brand-work-mat-edge-on-dark);

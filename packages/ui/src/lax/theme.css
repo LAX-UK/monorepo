@@ -56,6 +56,10 @@
   --text-lax-24--line-height: var(--lax-text-24--line);
   --text-lax-28: var(--lax-text-28);
   --text-lax-28--line-height: var(--lax-text-28--line);
+  --text-lax-32: var(--lax-text-32);
+  --text-lax-32--line-height: var(--lax-text-32--line);
+  --text-lax-40: var(--lax-text-40);
+  --text-lax-40--line-height: var(--lax-text-40--line);
   --text-lax-ui: var(--lax-density-text, var(--lax-text-13));
   --text-lax-ui--line-height: var(--lax-density-text-line, var(--lax-text-13--line));
 
@@ -100,6 +104,10 @@
   --color-lax-line-hover: var(--lax-line-hover);
   --color-lax-control-edge: var(--lax-control-edge);
   --color-lax-control-edge-hover: var(--lax-control-edge-hover);
+  --color-lax-footer-bg: var(--lax-footer-bg);
+  --color-lax-footer-fg: var(--lax-footer-fg);
+  --color-lax-footer-muted: var(--lax-footer-muted);
+  --color-lax-footer-line: var(--lax-footer-line);
   --color-lax-fg: var(--lax-fg);
   --color-lax-muted: var(--lax-muted);
   --color-lax-subtle: var(--lax-subtle);

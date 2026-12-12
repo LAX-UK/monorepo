@@ -29,7 +29,7 @@ export default async function LandingPage({
   return (
     <SignInSplit support={support}>
       <div className="flex flex-col gap-3" role={notice.tone === "error" ? "alert" : "status"}>
-        <h1 className="font-headline text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+        <h1 className="font-headline text-lax-32 font-semibold tracking-tight text-balance sm:text-lax-40">
           {notice.title}
         </h1>
         <p className="text-base leading-7 text-on-surface-variant">{notice.message}</p>

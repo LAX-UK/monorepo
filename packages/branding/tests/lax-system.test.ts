@@ -117,6 +117,12 @@ describe("the LAX system scales match their documentation", () => {
     }
   });
 
+  it("has the display steps 32/40 and no off-grid step above 28", () => {
+    expect(Object.keys(LAX_TYPE_SCALE).map(Number)).toEqual(expect.arrayContaining([32, 40]));
+    expect(root.get("--lax-text-32--line")).toBe("40px");
+    expect(root.get("--lax-text-40--line")).toBe("48px");
+  });
+
   it("keeps every line height on the 4px grid", () => {
     const heights = [...root].filter(([name]) => /^--lax-text-\d+--/.test(name));
     expect(heights.length).toBeGreaterThan(8);
@@ -187,6 +193,27 @@ describe("contrast in light and dark", () => {
         LAX_MIN_CONTRAST.text,
       );
     }
+  });
+
+  it.each(SCHEMES)("footer text and muted text read at 4.5:1 on the footer fill (%s)", (scheme) => {
+    for (const text of ["footer-fg", "footer-muted"]) {
+      expect(contrast(token(text, scheme), token("footer-bg", scheme))).toBeGreaterThanOrEqual(
+        LAX_MIN_CONTRAST.text,
+      );
+    }
+  });
+
+  it.each(SCHEMES)("the footer fill is the grey it always was (%s)", (scheme) => {
+    const hex = (c: Rgba) =>
+      `#${c
+        .slice(0, 3)
+        .map((v) =>
+          Math.round(v * 255)
+            .toString(16)
+            .padStart(2, "0"),
+        )
+        .join("")}`;
+    expect(hex(token("footer-bg", scheme))).toBe(scheme === "light" ? "#ededef" : "#0d0f0f");
   });
 
   it.each(each(SURFACES))("the control edge keeps 3:1 on %s (%s)", (surface, scheme) => {

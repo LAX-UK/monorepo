@@ -9,21 +9,20 @@ import { type ProductHrefs, linkFirstMentions, withProductNames } from "./produc
  *  - sections sit 32px apart in the page column and a heading sits 16px above its content;
  *  - a card is a white surface with a hairline border and 12px radius, padded 16px on a phone
  *    and 24px from `sm`;
- *  - the page title is the only h1, section titles are h2 at `text-xl` and card titles `text-lg`.
+ *  - the page title is the only h1, section titles are h2 at `text-xl` and card titles `text-lax-18`.
  */
 export const CARD = "rounded-lax-card border border-border-hairline bg-surface";
 export const CARD_PADDING = "p-4 sm:p-6";
 /** An empty state (lax `EmptyState`) sits in a card of its own: the cards' hairline, radius and surface. */
 export const EMPTY_STATE = CARD;
 export const SECTION_TITLE = "font-headline text-xl font-semibold text-on-surface";
-export const CARD_TITLE = "font-headline text-lg font-semibold text-on-surface";
+export const CARD_TITLE = "font-headline text-lax-18 font-semibold text-on-surface";
 /** Rows of a list card: 64px, whether a row holds two lines of text or a 44px button. */
 export const LIST_ROW = "flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 sm:px-6";
 /** The home cards' title: a clear step below the 20px section title. */
 const CARD_HEADER_TITLE = "font-headline text-base font-semibold text-on-surface";
 /** Figure scale under the page title: 28px summary counts, 20px card totals, 14px in tables. */
-export const FIGURE_LARGE =
-  "font-headline text-[1.75rem] leading-9 font-semibold tabular-nums text-on-surface";
+export const FIGURE_LARGE = "font-headline text-lax-28 font-semibold tabular-nums text-on-surface";
 export const FIGURE_MEDIUM = "font-headline text-xl font-semibold tabular-nums text-on-surface";
 export const FIGURE_TABLE = "font-headline text-sm font-semibold tabular-nums text-on-surface";
 /** Rows of a card keep the card's 16px side padding on a phone and 20px from `sm`. */
@@ -97,7 +96,7 @@ export function AccountPageHeader({
   return (
     <header className="flex flex-col gap-2">
       {backHref ? <BackLink href={backHref} label={backLabel ?? "Back"} /> : null}
-      <h1 className="font-headline text-3xl font-semibold tracking-tight break-words text-on-surface sm:text-4xl">
+      <h1 className="font-headline text-lax-32 font-semibold tracking-tight break-words text-on-surface sm:text-lax-40">
         {title}
       </h1>
       {description ? (
