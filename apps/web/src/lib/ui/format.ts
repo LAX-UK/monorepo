@@ -10,21 +10,10 @@ import {
   formatTime,
   runtimeTimeZone,
 } from "@auction/datetime";
+import { formatMajorMoney } from "@auction/ui/lib/money";
 
 const DEFAULT_MONEY_LOCALE = "en-GB";
 const DEFAULT_DATE_LOCALE = "en-GB";
-
-const moneyFormatters = new Map<string, Intl.NumberFormat>();
-
-function moneyFormatter(currency: string, locale = DEFAULT_MONEY_LOCALE): Intl.NumberFormat {
-  const key = `${locale}:${currency}`;
-  let fmt = moneyFormatters.get(key);
-  if (!fmt) {
-    fmt = new Intl.NumberFormat(locale, { style: "currency", currency });
-    moneyFormatters.set(key, fmt);
-  }
-  return fmt;
-}
 
 function toDate(value: Date | string | number | null | undefined): Date | null {
   if (value == null) return null;
@@ -33,12 +22,8 @@ function toDate(value: Date | string | number | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** Format currency for display (defaults platform GBP). */
-export function formatMoney(
-  amount: string | number,
-  currency = PLATFORM_DEFAULT_CURRENCY,
-  locale = DEFAULT_MONEY_LOCALE,
-): string {
+/** Format currency for display (defaults platform GBP); a negative amount gets a true minus sign. */
+export function formatMoney(amount: string | number, currency = PLATFORM_DEFAULT_CURRENCY): string {
   if (amount === "undefined" || amount === "null") return "—";
   const n = typeof amount === "string" ? Number.parseFloat(amount) : amount;
   if (Number.isNaN(n)) {
@@ -47,7 +32,7 @@ export function formatMoney(
     }
     return "—";
   }
-  return moneyFormatter(normalizeCurrencyCode(currency), locale).format(n);
+  return formatMajorMoney(n, { currency: normalizeCurrencyCode(currency) });
 }
 
 function normalizeCurrencyCode(raw: string): string {

@@ -20,7 +20,7 @@ describe("format", () => {
   });
 
   it("formats money with currency", () => {
-    expect(formatMoney(100, "USD", "en-GB")).toMatch(/\$100/);
+    expect(formatMoney(100, "USD")).toMatch(/\$100/);
   });
 
   it("formats dates", () => {

@@ -38,16 +38,62 @@ const POUNDS = new Intl.NumberFormat("en-GB", {
   maximumFractionDigits: 2,
 });
 
-const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+/** The true minus sign (U+2212) that leads a negative amount, so it reads the same in every font. */
+export const MINUS_SIGN = "−";
+
+export type MoneyOptions = {
+  /** ISO 4217 code; pounds when omitted. A malformed code throws a `RangeError`, as `Intl` does. */
+  currency?: string;
+  /** Whole units (rounded) instead of the currency's usual decimals: "£1,250" not "£1,250.00". */
+  whole?: boolean;
+};
+
+const moneyFormats = new Map<string, Intl.NumberFormat>();
+
+function moneyFormat(currency: string, whole: boolean): Intl.NumberFormat {
+  const key = `${currency}:${whole ? "whole" : "full"}`;
+  let format = moneyFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat("en-GB", {
+      style: "currency",
+      currency,
+      ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}),
+    });
+    moneyFormats.set(key, format);
+  }
+  return format;
+}
+
+/**
+ * An amount in major units (pounds, euros) for display, in en-GB: "£1,250.00". The one money
+ * formatter every product's helper delegates to. A negative amount leads with a true minus sign
+ * ("−£20.00"), never a hyphen, so it does not rely on colour. Zero, and an amount that rounds to
+ * zero, carry no sign. Amounts must be finite.
+ */
+export function formatMajorMoney(amount: number, options: MoneyOptions = {}): string {
+  const { currency = "GBP", whole = false } = options;
+  const text = moneyFormat(currency.toUpperCase(), whole).format(Math.abs(amount));
+  return amount < 0 && /[1-9]/.test(text) ? `${MINUS_SIGN}${text}` : text;
+}
+
+/**
+ * An amount in minor units (pence, cents) for display: "£1,250.00", "−£20.00", "€5.00". Each
+ * currency's own decimals set the divisor (yen has none), so nothing is misscaled.
+ */
+export function formatMoney(minor: number, options: MoneyOptions = {}): string {
+  const code = (options.currency ?? "GBP").toUpperCase();
+  const digits = moneyFormat(code, false).resolvedOptions().maximumFractionDigits ?? 2;
+  return formatMajorMoney(minor / 10 ** digits, { ...options, currency: code });
+}
 
 /** "1,234.50" — the editable text for an amount, without the symbol. */
 export function formatPenceAsPounds(pence: number): string {
   return POUNDS.format(pence / 100);
 }
 
-/** "£1,234.50" — an amount for display. */
+/** "£1,234.50" — an amount for display; a negative one leads with a true minus sign. */
 export function formatGbp(pence: number): string {
-  return GBP.format(pence / 100);
+  return formatMoney(pence);
 }
 
 /** The one separator between two amounts: an en dash with a space either side. */

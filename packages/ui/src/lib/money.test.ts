@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  MINUS_SIGN,
   MONEY_RANGE_SEPARATOR,
   formatEstimateRange,
   formatGbp,
   formatGbpWhole,
+  formatMajorMoney,
+  formatMoney,
   formatPenceAsPounds,
   formatPriceRange,
   parsePounds,
@@ -137,5 +140,55 @@ describe("formatEstimateRange", () => {
     expect(formatEstimateRange({ lowPence: 400_000, highPence: 600_000, currency: "EUR" })).toBe(
       "€4,000 – €6,000",
     );
+  });
+});
+
+describe("formatMoney", () => {
+  it.each([
+    [125000, "£1,250.00"],
+    [5, "£0.05"],
+    [50, "£0.50"],
+    [100, "£1.00"],
+    [0, "£0.00"],
+    [123456789, "£1,234,567.89"],
+  ])("writes %i pence as %s", (minor, text) => {
+    expect(formatMoney(minor)).toBe(text);
+  });
+
+  it("leads a negative amount with a true minus sign, never a hyphen", () => {
+    expect(formatMoney(-2000)).toBe("\u2212£20.00");
+    expect(formatMoney(-2000)).not.toContain("-");
+    expect(formatMoney(-5)).toBe("\u2212£0.05");
+    expect(MINUS_SIGN).toBe("\u2212");
+  });
+
+  it("gives zero, negative zero and a sub-penny negative no sign", () => {
+    expect(formatMoney(-0)).toBe("£0.00");
+    expect(formatMajorMoney(-0.001)).toBe("£0.00");
+    expect(formatMajorMoney(-0.4, { whole: true })).toBe("£0");
+  });
+
+  it("prints each currency in its own symbol", () => {
+    expect(formatMoney(125000, { currency: "EUR" })).toBe("€1,250.00");
+    expect(formatMoney(125000, { currency: "USD" })).toBe("US$1,250.00");
+    expect(formatMoney(-125000, { currency: "eur" })).toBe("\u2212€1,250.00");
+  });
+
+  it("scales by the currency's own decimals", () => {
+    expect(formatMoney(1500, { currency: "JPY" })).toBe("JP¥1,500");
+  });
+
+  it("rounds to whole units on request", () => {
+    expect(formatMoney(125049, { whole: true })).toBe("£1,250");
+    expect(formatMoney(-125000, { whole: true })).toBe("\u2212£1,250");
+  });
+
+  it("rejects a malformed currency code as Intl does", () => {
+    expect(() => formatMoney(100, { currency: "pounds" })).toThrow(RangeError);
+  });
+
+  it("is what formatGbp and formatMajorMoney agree with", () => {
+    expect(formatGbp(-1999)).toBe(formatMoney(-1999));
+    expect(formatMajorMoney(19.99)).toBe("£19.99");
   });
 });

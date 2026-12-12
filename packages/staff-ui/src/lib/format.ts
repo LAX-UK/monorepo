@@ -8,12 +8,12 @@
 import {
   LONDON_TIME_ZONE,
   formatDate,
-  formatDayMonth,
   formatTime,
-  formatWeekday,
   shortMonthFormat,
   shortZoneName,
 } from "@auction/datetime";
+import { formatLaxDay, formatLaxDayWithYear, formatLaxWhen } from "@auction/ui/lib/date-presets";
+import { formatMoney } from "@auction/ui/lib/money";
 
 export const STAFF_TIME_ZONE = LONDON_TIME_ZONE;
 
@@ -58,7 +58,7 @@ export function formatStaffDate(value: DateLike, now: DateLike = new Date()): st
   const date = toDate(value);
   if (!date) return String(value);
   const reference = toDate(now) ?? new Date();
-  return `${formatWeekday(date, STAFF_TIME_ZONE)} ${formatDayMonth(date, STAFF_TIME_ZONE, reference)}`;
+  return formatLaxDay(date, reference);
 }
 
 /**
@@ -68,7 +68,7 @@ export function formatStaffDate(value: DateLike, now: DateLike = new Date()): st
 export function formatStaffDateWithYear(value: DateLike): string {
   const date = toDate(value);
   if (!date) return String(value);
-  return `${formatWeekday(date, STAFF_TIME_ZONE)} ${formatDate(date, STAFF_TIME_ZONE)}`;
+  return formatLaxDayWithYear(date);
 }
 
 /**
@@ -89,7 +89,7 @@ export function formatStaffExportDate(value: DateLike): string {
 export function formatStaffDateTime(value: DateLike, now: DateLike = new Date()): string {
   const date = toDate(value);
   if (!date) return String(value);
-  return `${formatStaffDate(date, now)}, ${formatStaffTime(date, { zoneLabel: true })}`;
+  return formatLaxWhen(date, toDate(now) ?? new Date());
 }
 
 const RELATIVE = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });
@@ -128,24 +128,6 @@ export function formatStaffNumber(value: number, options?: Intl.NumberFormatOpti
   return new Intl.NumberFormat("en-GB", options).format(value);
 }
 
-const MINUS = "−";
-const moneyFormats = new Map<string, Intl.NumberFormat>();
-
-function moneyFormat(currency: string): Intl.NumberFormat {
-  const key = currency.toUpperCase();
-  let format = moneyFormats.get(key);
-  if (!format) {
-    format = new Intl.NumberFormat("en-GB", {
-      style: "currency",
-      currency: key,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    moneyFormats.set(key, format);
-  }
-  return format;
-}
-
 /**
  * An amount in minor units (pence, cents) for display: "£1,250.00", "−£20.00" for refunds and
  * other negatives (a true minus sign, so the sign does not rely on colour), and the ISO code
@@ -153,13 +135,7 @@ function moneyFormat(currency: string): Intl.NumberFormat {
  */
 export function formatStaffMoney(minor: number, currency = "GBP"): string {
   const code = currency.toUpperCase();
-  return withCurrencyCode(signedAmount(minor, code), code);
-}
-
-/** "£1,250.00" or "−£20.00": symbol, two decimals and a true minus, without the ISO code. */
-function signedAmount(minor: number, code: string): string {
-  const text = moneyFormat(code).format(Math.abs(minor) / 100);
-  return minor < 0 ? `${MINUS}${text}` : text;
+  return withCurrencyCode(formatMoney(minor, { currency: code }), code);
 }
 
 /** The ISO code after any currency other than pounds, once per value or range. */
@@ -186,7 +162,7 @@ export function formatStaffMoneyRange(
   const code = currency.toUpperCase();
   const [low, high] = lowMinor < highMinor ? [lowMinor, highMinor] : [highMinor, lowMinor];
   return withCurrencyCode(
-    `${signedAmount(low, code)}${RANGE_DASH}${signedAmount(high, code)}`,
+    `${formatMoney(low, { currency: code })}${RANGE_DASH}${formatMoney(high, { currency: code })}`,
     code,
   );
 }

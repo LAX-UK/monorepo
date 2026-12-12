@@ -1,10 +1,8 @@
-import { formatGbpWhole } from "@auction/ui/lib/money";
-
-const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+import { formatGbpWhole, formatMoney } from "@auction/ui/lib/money";
 
 /** "£850.00": baskets, checkout, orders and invoices always show the pence. */
 export function formatGbpPence(pence: number): string {
-  return GBP.format(pence / 100);
+  return formatMoney(pence);
 }
 
 /**
