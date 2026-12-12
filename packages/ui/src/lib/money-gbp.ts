@@ -1,15 +1,11 @@
 /**
  * Pounds from whole pence, on its own so a header, a nav or a price label can show an amount
- * without loading the general money helpers (parsing, ranges, other currencies) beside it.
+ * without loading the general money helpers (parsing, ranges) beside it. It delegates to the one
+ * formatter, whose formats are built lazily and cached.
  */
-
-/** The true minus sign (U+2212), as in `money-format`; kept apart so this file imports nothing. */
-const MINUS_SIGN = "−";
-
-const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+import { formatMajorMoney } from "./money-format.js";
 
 /** "£1,234.50" from whole pence; a negative amount leads with a true minus sign: "−£20.00". */
 export function formatGbp(pence: number): string {
-  const text = GBP.format(Math.abs(pence) / 100);
-  return pence < 0 ? `${MINUS_SIGN}${text}` : text;
+  return formatMajorMoney(pence / 100);
 }

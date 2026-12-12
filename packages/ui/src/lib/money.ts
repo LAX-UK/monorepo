@@ -1,4 +1,4 @@
-import { moneyFormat } from "./money-format.js";
+import { formatSignedMoney, moneyFormat } from "./money-format.js";
 import { formatGbp } from "./money-gbp.js";
 
 export { formatGbp };
@@ -25,7 +25,7 @@ const hasPence = (minor: number) => minor % 100 !== 0;
 
 /** Whole units unless the amount has a fraction, which it keeps, so nothing is rounded away. */
 function formatWholeMinor(minor: number, currency: string): string {
-  return moneyFormat(currency, hasPence(minor) ? 2 : 0).format(minor / 100);
+  return formatSignedMoney(moneyFormat(currency, hasPence(minor) ? 2 : 0), minor / 100);
 }
 
 /**
@@ -34,8 +34,8 @@ function formatWholeMinor(minor: number, currency: string): string {
  */
 function formatMinorRange(low: number, high: number, currency: string): string {
   const format = moneyFormat(currency, hasPence(low) || hasPence(high) ? 2 : 0);
-  if (low === high) return format.format(low / 100);
-  return `${format.format(low / 100)}${MONEY_RANGE_SEPARATOR}${format.format(high / 100)}`;
+  if (low === high) return formatSignedMoney(format, low / 100);
+  return `${formatSignedMoney(format, low / 100)}${MONEY_RANGE_SEPARATOR}${formatSignedMoney(format, high / 100)}`;
 }
 
 /**
@@ -43,7 +43,7 @@ function formatMinorRange(low: number, high: number, currency: string): string {
  * An amount that is not a whole number of pounds keeps its pence ("£99.50"), so nothing is ever
  * rounded away. The one copy of this rule: Shop's `formatGbpPenceForDisplay` calls it.
  *
- * Takes non-negative integer pence. A fraction of a penny is not money; it falls to the penny
+ * Takes integer pence; a negative amount leads with a true minus sign ("−£12.50"). A fraction of a penny is not money; it falls to the penny
  * format and `Intl` rounds it (1.5 gives "£0.02"), so callers must pass integer pence.
  */
 export function formatGbpWhole(pence: number): string {

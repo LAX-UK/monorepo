@@ -192,3 +192,18 @@ describe("formatMoney", () => {
     expect(formatMajorMoney(19.99)).toBe("£19.99");
   });
 });
+
+describe("one minus sign across the money helpers", () => {
+  it("leads negatives with U+2212 in whole, range and estimate forms", () => {
+    expect(formatGbpWhole(-1250)).toBe("−£12.50");
+    expect(formatGbpWhole(-1200)).toBe("−£12");
+    expect(formatPriceRange({ minPence: -1250, maxPence: 5000 })).toBe("−£12.50 – £50.00");
+    expect(formatEstimateRange({ lowPence: -100, highPence: -100 })).toBe("−£1");
+  });
+
+  it("formatGbp agrees with formatMajorMoney, including a negative that rounds to zero", () => {
+    expect(formatGbp(-2000)).toBe(formatMajorMoney(-20));
+    expect(formatGbp(-0.4)).toBe("£0.00");
+    expect(formatGbp(-0.4)).toBe(formatMajorMoney(-0.004));
+  });
+});

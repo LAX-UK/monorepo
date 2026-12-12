@@ -28,18 +28,23 @@ export function moneyFormat(currency: string, digits?: 0 | 2): Intl.NumberFormat
   return moneyFormats[key];
 }
 
+/** `amount` through `format`, with a true minus sign when it is negative and does not round to zero. */
+export function formatSignedMoney(format: Intl.NumberFormat, amount: number): string {
+  const text = format.format(Math.abs(amount));
+  return amount < 0 && /[1-9]/.test(text) ? `${MINUS_SIGN}${text}` : text;
+}
+
 /**
  * An amount in major units (pounds, euros) for display, in en-GB: "£1,250.00". The one money
- * formatter every product's helper delegates to. A negative amount leads with a true minus sign
+ * formatter the display helpers delegate to (other currency formatters are not migrated yet). A negative amount leads with a true minus sign
  * ("−£20.00"), never a hyphen, so it does not rely on colour. Zero, and an amount that rounds to
  * zero, carry no sign. Amounts must be finite.
  */
 export function formatMajorMoney(amount: number, options?: MoneyOptions): string {
-  const text = moneyFormat(
-    (options?.currency ?? "GBP").toUpperCase(),
-    options?.whole ? 0 : undefined,
-  ).format(Math.abs(amount));
-  return amount < 0 && /[1-9]/.test(text) ? `${MINUS_SIGN}${text}` : text;
+  return formatSignedMoney(
+    moneyFormat((options?.currency ?? "GBP").toUpperCase(), options?.whole ? 0 : undefined),
+    amount,
+  );
 }
 
 /**

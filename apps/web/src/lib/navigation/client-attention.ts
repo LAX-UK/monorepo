@@ -1,6 +1,6 @@
 import { payHref } from "@/lib/pay/pay-links";
-import { formatMoney } from "@/lib/ui/format";
 import type { BidderAttentionGroup } from "@auction/domain";
+import { formatGbp } from "@auction/ui/lib/money-gbp";
 import { CLIENT_ROUTES } from "./client-routes";
 
 /**
@@ -136,7 +136,7 @@ function outbidChip(attention: ClientAttention): Omit<AttentionChip, "kind"> {
 /** A transfer that has delivered part of a payment: one lot opens its transfer details, several open Purchases. */
 function stillToSendChip(attention: ClientAttention): Omit<AttentionChip, "kind"> {
   const { pence, lotIds } = attention.stillToSend;
-  const label = `${formatMoney(pence / 100)} still to send`;
+  const label = `${formatGbp(pence)} still to send`;
   const [only] = lotIds;
   return only !== undefined && lotIds.length === 1
     ? chipTo(label, payHref([only]), "the transfer details")
