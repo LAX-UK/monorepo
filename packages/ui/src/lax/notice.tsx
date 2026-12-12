@@ -13,6 +13,12 @@ const toneClass = {
     icon: "in-data-[lax-density=client]:text-lax-info-dot",
     Icon: Info,
   },
+  /** Calm and colourless in both densities: a prompt that is not news, so no blue dot in the client workspace. */
+  neutral: {
+    box: "border-lax-line bg-lax-surface text-lax-fg",
+    icon: "",
+    Icon: Info,
+  },
   success: {
     box: "border-lax-success-dot/30 bg-lax-success-bg text-lax-success-fg in-data-[lax-density=client]:border-transparent",
     icon: "",
@@ -49,6 +55,7 @@ export function Notice({
   actions,
   alert = false,
   quiet = false,
+  inLiveRegion = false,
   className,
   ...rest
 }: Omit<React.HTMLAttributes<HTMLDivElement>, "title" | "role" | "children"> & {
@@ -65,6 +72,8 @@ export function Notice({
    * would otherwise be read out on every keystroke. Announce it separately once typing settles.
    */
   quiet?: boolean;
+  /** Rendered inside a `NoticeLive` wrapper, which announces it: the notice drops its own role. */
+  inLiveRegion?: boolean;
   className?: string;
 }) {
   const { box, icon, Icon } = toneClass[tone];
@@ -72,7 +81,7 @@ export function Notice({
   return (
     <div
       {...rest}
-      role={alert ? "alert" : quiet ? "note" : "status"}
+      {...(inLiveRegion ? {} : { role: alert ? "alert" : quiet ? "note" : "status" })}
       aria-labelledby={titleId}
       data-tone={tone}
       className={cn(
@@ -99,6 +108,34 @@ export function Notice({
           {actions}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * A persistent live region for results that appear after an action (saved, copied, failed).
+ * It is always mounted, empty until there is a message, so a screen reader announces the text
+ * as it arrives, which it often skips for a live region that mounts already holding text. Put
+ * a `Notice inLiveRegion` (or any message) inside; `assertive` for a failure the person must act on.
+ */
+export function NoticeLive({
+  assertive = false,
+  className,
+  children,
+}: {
+  assertive?: boolean;
+  className?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div
+      role={assertive ? "alert" : "status"}
+      aria-live={assertive ? "assertive" : "polite"}
+      aria-atomic="true"
+      data-lax-live
+      className={cn("empty:hidden", className)}
+    >
+      {children}
     </div>
   );
 }

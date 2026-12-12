@@ -29,13 +29,13 @@ describe("CancelDeletionButton", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("announces the issuer's message in a danger notice", async () => {
+  it("announces the issuer's message as a field error", async () => {
     cancelAccountDeletionAction.mockResolvedValue({ status: "error", message: "Try again." });
     render(<CancelDeletionButton />);
     await press();
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toBe("Try again.");
-    expect(alert.getAttribute("data-tone")).toBe("danger");
+    expect(alert.querySelector("svg")).not.toBeNull();
   });
 
   it("says the sign-in has ended", async () => {

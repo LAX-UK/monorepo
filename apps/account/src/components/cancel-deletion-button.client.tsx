@@ -1,7 +1,7 @@
 "use client";
 
 import { cancelAccountDeletionAction } from "@/server/application/account-identity-actions.server";
-import { Button, Notice } from "@auction/ui/lax";
+import { Button, FieldError } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -37,7 +37,7 @@ export function CancelDeletionButton() {
       >
         Cancel deletion
       </Button>
-      {error ? <Notice tone="danger" alert title={error} /> : null}
+      {error ? <FieldError announce>{error}</FieldError> : null}
     </div>
   );
 }

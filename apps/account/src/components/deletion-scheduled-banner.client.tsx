@@ -1,7 +1,7 @@
 "use client";
 
 import { cancelAccountDeletionAction } from "@/server/application/account-identity-actions.server";
-import { Button, InlineTextLink, Notice } from "@auction/ui/lax";
+import { Button, FieldError, InlineTextLink, Notice } from "@auction/ui/lax";
 import { useState, useTransition } from "react";
 
 type Outcome =
@@ -60,20 +60,17 @@ export function DeletionScheduledBanner({
     >
       Changed your mind? Keep your account and nothing is removed.
       {outcome.kind === "failed" ? (
-        <Notice tone="danger" alert className="mt-3" title={outcome.message} />
+        <div className="mt-3">
+          <FieldError announce>{outcome.message}</FieldError>
+        </div>
       ) : null}
       {outcome.kind === "signed_out" ? (
-        <Notice
-          tone="danger"
-          alert
-          className="mt-3"
-          title={
-            <>
-              Your sign-in has ended. <InlineTextLink href={signInHref}>Sign in</InlineTextLink>{" "}
-              again, then keep your account.
-            </>
-          }
-        />
+        <div className="mt-3">
+          <FieldError announce>
+            Your sign-in has ended. <InlineTextLink href={signInHref}>Sign in</InlineTextLink>{" "}
+            again, then keep your account.
+          </FieldError>
+        </div>
       ) : null}
     </Notice>
   );

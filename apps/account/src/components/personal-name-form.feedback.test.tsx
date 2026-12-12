@@ -39,7 +39,7 @@ describe("PersonalNameForm feedback", () => {
     await save("Ada L");
     const status = screen.getByRole("status");
     expect(status.textContent).toBe("Name saved.");
-    expect(status.getAttribute("data-tone")).toBe("success");
+    expect(status.querySelector('[data-tone="success"]')).not.toBeNull();
   });
 
   it("keeps a failure on the field: invalid and described by its message", async () => {
@@ -50,6 +50,16 @@ describe("PersonalNameForm feedback", () => {
     expect(input.getAttribute("aria-invalid")).toBe("true");
     const describedBy = input.getAttribute("aria-describedby") ?? "";
     expect(describedBy).toContain(screen.getByText("Try again.").id);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("keeps one live region mounted before and after the message", async () => {
+    renameAccountAction.mockResolvedValue({ status: "ok", message: "Name saved." });
+    renderForm();
+    const before = screen.getByRole("status");
+    expect(before.textContent).toBe("");
+    await save("Ada L");
+    expect(screen.getByRole("status")).toBe(before);
+    expect(before.textContent).toBe("Name saved.");
   });
 });

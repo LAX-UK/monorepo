@@ -10,7 +10,7 @@ import {
   REGENERATE_BACKUP_CODES_CONFIRM,
   formatBackupCodesFile,
 } from "@/server/domain/account-backup-codes.vm";
-import { Button, Notice } from "@auction/ui/lax";
+import { Button, FieldError, Notice, NoticeLive } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -33,7 +33,7 @@ export function BackupCodesPanel({ actionLabel, returnTo }: BackupCodesPanelProp
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [issued, setIssued] = useState<Issued | null>(null);
-  const [copyNotice, setCopyNotice] = useState<string | null>(null);
+  const [copyNotice, setCopyNotice] = useState<{ message: string; ok: boolean } | null>(null);
   const stepUp = useStepUp({ returnTo });
 
   function closeConfirm() {
@@ -70,9 +70,12 @@ export function BackupCodesPanel({ actionLabel, returnTo }: BackupCodesPanelProp
   async function copy(codes: string[]) {
     try {
       await navigator.clipboard.writeText(codes.join("\n"));
-      setCopyNotice("Copied to your clipboard.");
+      setCopyNotice({ message: "Copied to your clipboard.", ok: true });
     } catch {
-      setCopyNotice("We couldn't copy them. Select the codes, or download them instead.");
+      setCopyNotice({
+        message: "We couldn't copy them. Select the codes, or download them instead.",
+        ok: false,
+      });
     }
   }
 
@@ -124,9 +127,15 @@ export function BackupCodesPanel({ actionLabel, returnTo }: BackupCodesPanelProp
               I've saved them
             </Button>
           </div>
-          <output aria-live="polite" className="mt-2 block text-sm text-on-surface empty:hidden">
-            {copyNotice}
-          </output>
+          <NoticeLive className="mt-2">
+            {copyNotice ? (
+              <Notice
+                inLiveRegion
+                tone={copyNotice.ok ? "success" : "danger"}
+                title={copyNotice.message}
+              />
+            ) : null}
+          </NoticeLive>
         </div>
       ) : null}
       <div>
@@ -154,7 +163,11 @@ export function BackupCodesPanel({ actionLabel, returnTo }: BackupCodesPanelProp
                 body: (
                   <>
                     <p>{REGENERATE_BACKUP_CODES_CONFIRM.body}</p>
-                    {error ? <Notice tone="danger" alert className="mt-3" title={error} /> : null}
+                    {error ? (
+                      <div className="mt-3">
+                        <FieldError announce>{error}</FieldError>
+                      </div>
+                    ) : null}
                   </>
                 ),
                 confirmLabel: REGENERATE_BACKUP_CODES_CONFIRM.confirmLabel,

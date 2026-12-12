@@ -4,7 +4,7 @@ import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { withdrawSaleRequestAction } from "@/server/application/selling-actions.server";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
-import { Button, Notice } from "@auction/ui/lax";
+import { Button, FieldError } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -48,7 +48,11 @@ export function WithdrawRequestButton({
       >
         Withdraw
       </Button>
-      {error ? <Notice tone="danger" alert className="basis-full" title={error} /> : null}
+      {error ? (
+        <div className="basis-full">
+          <FieldError announce>{error}</FieldError>
+        </div>
+      ) : null}
       <StepUpDialog
         stepUp={stepUp}
         action={{
