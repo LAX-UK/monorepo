@@ -1,15 +1,19 @@
 export { cn } from "./lib/utils.js";
 export {
+  MINUS_SIGN,
   MONEY_RANGE_SEPARATOR,
   formatEstimateRange,
   formatGbp,
+  formatMajorMoney,
+  formatMoney,
   formatGbpWhole,
   formatPenceAsPounds,
   formatPriceRange,
   parsePounds,
   parsePoundsToPence,
 } from "./lib/money.js";
-export type { ParsedPence } from "./lib/money.js";
+export type { MoneyOptions, ParsedPence } from "./lib/money.js";
+export { formatLaxDay, formatLaxDayWithYear, formatLaxWhen } from "./lib/date-presets.js";
 export { readCookie } from "./lib/read-cookie.js";
 export { TAP_AREA } from "./lib/tap-area.js";
 export { Alert, AlertDescription, AlertTitle, alertVariants } from "./components/ui/alert.js";
