@@ -10,7 +10,8 @@ import {
   REGENERATE_BACKUP_CODES_CONFIRM,
   formatBackupCodesFile,
 } from "@/server/domain/account-backup-codes.vm";
-import { Button, FieldError, Notice, NoticeLive } from "@auction/ui/lax";
+import { Button, FieldError } from "@auction/ui/lax";
+import { Notice, NoticeLive } from "@auction/ui/lax/notice-live";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 

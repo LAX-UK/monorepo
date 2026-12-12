@@ -15,14 +15,8 @@ import {
   phoneEntryLabel,
 } from "@/server/domain/account-contact.vm";
 import { ACCOUNT_PHONE_CODE_LENGTH } from "@auction/identity-contracts/account";
-import {
-  Button,
-  Field,
-  FieldError,
-  NoticeLive,
-  Notice as StatusNotice,
-  TextInput,
-} from "@auction/ui/lax";
+import { Button, Field, FieldError, TextInput } from "@auction/ui/lax";
+import { NoticeLive, Notice as StatusNotice } from "@auction/ui/lax/notice-live";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 

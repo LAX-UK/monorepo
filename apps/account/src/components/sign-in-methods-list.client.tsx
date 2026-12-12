@@ -12,7 +12,8 @@ import type {
   SocialRowVm,
 } from "@/server/domain/account-sign-in-methods.vm";
 import type { SignInMethodKind } from "@auction/identity-contracts/account";
-import { Button, FieldError, Notice, NoticeLive } from "@auction/ui/lax";
+import { Button, FieldError } from "@auction/ui/lax";
+import { Notice, NoticeLive } from "@auction/ui/lax/notice-live";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { ListCard, ListCardRow } from "./account-ui";

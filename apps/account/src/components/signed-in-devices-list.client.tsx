@@ -19,7 +19,8 @@ import {
   splitOtherDevices,
 } from "@/server/domain/account-sessions.vm";
 import { cn } from "@auction/ui";
-import { Button, FieldError, Notice, NoticeLive } from "@auction/ui/lax";
+import { Button, FieldError } from "@auction/ui/lax";
+import { Notice, NoticeLive } from "@auction/ui/lax/notice-live";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { useRouter } from "next/navigation";
 import { type Ref, useEffect, useRef, useState } from "react";

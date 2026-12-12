@@ -8,7 +8,8 @@ import {
   startEmailChangeAction,
 } from "@/server/application/account-identity-actions.server";
 import type { AccountActionResult } from "@/server/domain/account-action-result";
-import { Button, Field, NoticeLive, Notice as StatusNotice, TextInput } from "@auction/ui/lax";
+import { Button, Field, TextInput } from "@auction/ui/lax";
+import { NoticeLive, Notice as StatusNotice } from "@auction/ui/lax/notice-live";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
