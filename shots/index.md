@@ -68,3 +68,12 @@ file | URL | branch @ SHA
 
 **2086**: Seed adjustment: shop orders LAX-S-10001..10003 (seed:edition-buyer) re-pointed in the local DB to collector@lax.bid's subject so the seeded shop customer has orders (none were owned by a loginable account). Signed in as collector@lax.bid (shop, account) and admin@lax.bid (Bid admin). /account/selling/artworks shows 'no access' (collector has no artist link in seed). Bid private-sales has one seeded deal (stage Offer).
 
+2088-shop-checkout-review-1440light.png | http://localhost:3020/checkout | fix/shop-checkout-price-and-challenge @ a1a16b4a
+2088-shop-checkout-review-1440dark.png | http://localhost:3020/checkout | fix/shop-checkout-price-and-challenge @ a1a16b4a
+2088-shop-checkout-review-375light.png | http://localhost:3020/checkout | fix/shop-checkout-price-and-challenge @ a1a16b4a
+2088-shop-checkout-price-changed-1440light.png | http://localhost:3020/checkout | fix/shop-checkout-price-and-challenge @ a1a16b4a
+2088-shop-checkout-price-changed-1440dark.png | http://localhost:3020/checkout | fix/shop-checkout-price-and-challenge @ a1a16b4a
+2088-shop-checkout-price-changed-375light.png | http://localhost:3020/checkout | fix/shop-checkout-price-and-challenge @ a1a16b4a
+
+**2088**: Signed in as collector@lax.bid. Review shots were taken with the address partly filled and no phone (the review step is the checkout page itself). Price-changed: Harbor Print added to basket, then shop_artwork.print_price_pence raised by 1500 in the local DB before 'Continue to secure payment'; price restored afterwards. Challenge (bot-check) path not captured: no challenge is configured in the CI stack.
+
