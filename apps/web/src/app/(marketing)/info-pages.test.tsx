@@ -75,16 +75,21 @@ describe("Contact", () => {
 });
 
 describe("About", () => {
-  it("keeps its wording but leaves out the company history", async () => {
+  it("keeps its wording, including the company history", async () => {
     render((await AboutPage()) as ReactElement);
     expectNoRail();
     expect(screen.getByRole("heading", { level: 1, name: "About lax bid" })).toBeInTheDocument();
-    for (const name of ["Positioning", "Registration", "Our team", "Location"]) {
+    for (const name of [
+      "Our foundation",
+      "Development of LAX Bid",
+      "Positioning",
+      "Registration",
+      "Our team",
+      "Location",
+    ]) {
       expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
     }
-    expect(screen.queryByRole("heading", { name: "Our foundation" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: /Development of/ })).toBeNull();
-    expect(screen.queryByText(/incorporated in 2020/)).toBeNull();
+    expect(screen.getByText(/incorporated in 2020/)).toBeInTheDocument();
   });
 
   it("opens with the two intro paragraphs before the first section", async () => {
