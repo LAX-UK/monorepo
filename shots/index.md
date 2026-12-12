@@ -35,3 +35,36 @@ file | URL | branch @ SHA
 
 **2089**: Edition facts: checkbox ticked (unsaved) then in-app nav (1440) / browser Back (375) shows the discard prompt. Framing-card leave prompt not captured separately (same guard). Bid admin staff page in-page forbidden state NOT reachable from seed: every seeded role either sees the list (admin, operations, support, advisor) or is redirected to /admin/no-access; the shots named no-access-readonly show that redirect for staff-readonly.
 
+2086-shop-order-list-1440light.png | http://localhost:3020/account/orders | ds/status-badge-convergence @ c262728a
+2086-shop-order-list-1440dark.png | http://localhost:3020/account/orders | ds/status-badge-convergence @ c262728a
+2086-shop-order-list-375light.png | http://localhost:3020/account/orders | ds/status-badge-convergence @ c262728a
+2086-shop-order-detail-1440light.png | http://localhost:3020/account/orders/c8cac12c-51fa-45c7-b408-96a20620c139 | ds/status-badge-convergence @ c262728a
+2086-shop-order-detail-1440dark.png | http://localhost:3020/account/orders/c8cac12c-51fa-45c7-b408-96a20620c139 | ds/status-badge-convergence @ c262728a
+2086-shop-order-detail-375light.png | http://localhost:3020/account/orders/c8cac12c-51fa-45c7-b408-96a20620c139 | ds/status-badge-convergence @ c262728a
+2086-shop-catalogue-list-1440light.png | http://localhost:3020/artworks | ds/status-badge-convergence @ c262728a
+2086-shop-catalogue-list-1440dark.png | http://localhost:3020/artworks | ds/status-badge-convergence @ c262728a
+2086-shop-catalogue-list-375light.png | http://localhost:3020/artworks | ds/status-badge-convergence @ c262728a
+2086-shop-artwork-page-1440light.png | http://localhost:3020/artworks/night-garden | ds/status-badge-convergence @ c262728a
+2086-shop-artwork-page-1440dark.png | http://localhost:3020/artworks/night-garden | ds/status-badge-convergence @ c262728a
+2086-shop-artwork-page-375light.png | http://localhost:3020/artworks/night-garden | ds/status-badge-convergence @ c262728a
+2086-account-selling-overview-1440light.png | http://localhost:3040/account/selling/editions | ds/status-badge-convergence @ c262728a
+2086-account-selling-overview-1440dark.png | http://localhost:3040/account/selling/editions | ds/status-badge-convergence @ c262728a
+2086-account-selling-overview-375light.png | http://localhost:3040/account/selling/editions | ds/status-badge-convergence @ c262728a
+2086-account-selling-artworks-1440light.png | http://localhost:3040/account/selling/artworks | ds/status-badge-convergence @ c262728a
+2086-account-selling-artworks-1440dark.png | http://localhost:3040/account/selling/artworks | ds/status-badge-convergence @ c262728a
+2086-account-selling-artworks-375light.png | http://localhost:3040/account/selling/artworks | ds/status-badge-convergence @ c262728a
+2086-account-selling-editions-1440light.png | http://localhost:3040/account/selling/editions | ds/status-badge-convergence @ c262728a
+2086-account-selling-editions-1440dark.png | http://localhost:3040/account/selling/editions | ds/status-badge-convergence @ c262728a
+2086-account-selling-editions-375light.png | http://localhost:3040/account/selling/editions | ds/status-badge-convergence @ c262728a
+2086-account-selling-sales-1440light.png | http://localhost:3040/account/selling/sales | ds/status-badge-convergence @ c262728a
+2086-account-selling-sales-1440dark.png | http://localhost:3040/account/selling/sales | ds/status-badge-convergence @ c262728a
+2086-account-selling-sales-375light.png | http://localhost:3040/account/selling/sales | ds/status-badge-convergence @ c262728a
+2086-account-selling-payouts-1440light.png | http://localhost:3040/account/selling/payouts | ds/status-badge-convergence @ c262728a
+2086-account-selling-payouts-1440dark.png | http://localhost:3040/account/selling/payouts | ds/status-badge-convergence @ c262728a
+2086-account-selling-payouts-375light.png | http://localhost:3040/account/selling/payouts | ds/status-badge-convergence @ c262728a
+2086-bidadmin-private-sales-1440light.png | http://localhost:3000/admin/private-sales | ds/status-badge-convergence @ c262728a
+2086-bidadmin-private-sales-1440dark.png | http://localhost:3000/admin/private-sales | ds/status-badge-convergence @ c262728a
+2086-bidadmin-private-sales-375light.png | http://localhost:3000/admin/private-sales | ds/status-badge-convergence @ c262728a
+
+**2086**: Seed adjustment: shop orders LAX-S-10001..10003 (seed:edition-buyer) re-pointed in the local DB to collector@lax.bid's subject so the seeded shop customer has orders (none were owned by a loginable account). Signed in as collector@lax.bid (shop, account) and admin@lax.bid (Bid admin). /account/selling/artworks shows 'no access' (collector has no artist link in seed). Bid private-sales has one seeded deal (stage Offer).
+
