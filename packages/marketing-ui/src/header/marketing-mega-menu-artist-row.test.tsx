@@ -10,7 +10,7 @@ function tiles(count: number): MarketingMegaMenuArtistTile[] {
     id: `a${index}`,
     href: `/artists/a${index}`,
     name: `Artist ${index}`,
-    detail: index % 2 === 0 ? "Swiss, b. 1956" : null,
+    detail: index % 2 === 0 ? "Swiss · b. 1956" : null,
     work: <img src={`/w${index}.webp`} alt="" />,
   }));
 }
@@ -44,7 +44,7 @@ describe("MarketingMegaMenuArtistRow", () => {
       expect(link.hasAttribute("data-megamenu-link")).toBe(true);
     }
     expect(screen.getByRole("link", { name: "Artist 0" })).toHaveAttribute("href", "/artists/a0");
-    expect(screen.getByText("Swiss, b. 1956")).toBeInTheDocument();
+    expect(screen.getByText("Swiss · b. 1956")).toBeInTheDocument();
   });
 
   it("draws up to six tiles and hides the fifth below 1280px and the sixth below 1440px", () => {
