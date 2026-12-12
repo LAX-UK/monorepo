@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Onboarding · identity verify · 375 · light · starting the secure session · lax bid</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/lax/components/bundle.css">
+<script src="ds/lax/components/bundle.js"></script>
+</head>
+<body>
+<!-- Source: apps/web/src/app/(task)/onboarding/identity/verify/page.tsx, identity-onboarding-verify-client.tsx, apps/web/src/components/kyc/identity-onboarding-shell.tsx, kyc-status-panel.tsx, kyc-copy.ts, apps/web/src/lib/kyc/identity-onboarding-presentation.ts (origin/main 5a3591c9f) -->
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Outfit;src:url(ds/lax/fonts/outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(ds/lax/fonts/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="light" data-lax-density="client" style="min-height:1400px;background:var(--lax-page);color:var(--lax-fg);font-family:var(--font-lax);display:flex;flex-direction:column">
+<main id="main-content" style="flex:1;background:var(--lax-surface);padding:calc(var(--spacing)*4) calc(var(--spacing)*5) calc(var(--spacing)*8);box-sizing:border-box;font-family:var(--font-lax)"><div style="margin:0 auto;width:100%;max-width:64rem;display:flex;flex-direction:column;align-items:center;gap:calc(var(--spacing)*8)"><img src="/_blob/0468ed7231f5b9751ac38e757179ad1a" alt="lax bid" style="height:64px;width:auto"><nav aria-label="Form steps" style="width:100%;max-width:36rem"><div><p class="text-lax-12" style="margin:0;font-weight:500;color:var(--lax-muted)">Step 2 of 2 · Verify · ~2 min</p></div><div style="margin-top:calc(var(--spacing)*2)"><x-import component-from-global-scope="LAX.ProgressBar" percent="75" label="Verification progress"></x-import></div></nav><header style="display:flex;flex-direction:column;align-items:center;gap:calc(var(--spacing)*3);text-align:center;max-width:48rem"><p class="text-lax-12" style="margin:0;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--lax-muted)">Identity verification</p><h1 class="font-lax-display text-lax-28" style="margin:0;font-weight:600;line-height:1.1;text-wrap:balance">One step from verified</h1><p class="text-lax-16" style="margin:0;color:var(--lax-muted);line-height:28px;text-wrap:pretty">Complete the secure document and selfie identity check. You can finish later and resume without losing your place.</p></header><div style="width:100%"><div style="margin:0 auto;max-width:36rem;display:flex;flex-direction:column;gap:calc(var(--spacing)*4)"><x-import component-from-global-scope="LAX.Notice" tone="info" title="Not verified"><p style="margin:0 0 0">Required when your bidding exposure reaches our verification threshold.</p><p style="margin:4px 0 0">Complete a secure document and selfie identity check. You can finish in a few minutes without leaving this page.</p></x-import><div aria-busy="true" style="padding:calc(var(--spacing)*2) 0;display:grid;gap:calc(var(--spacing)*3)"><div style="height:64px;border-radius:var(--lax-radius-card);background:var(--lax-canvas)"></div><div style="height:64px;border-radius:var(--lax-radius-card);background:var(--lax-canvas)"></div></div><div style="display:flex;justify-content:center"><x-import component-from-global-scope="LAX.Button" variant="primary" size="lg" loading="{{ yes }}">Starting…</x-import></div></div><div style="margin:calc(var(--spacing)*10) auto 0;max-width:56rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:calc(var(--spacing)*3)"><x-import component-from-global-scope="LAX.Button" variant="ghost" size="lg">Back</x-import><x-import component-from-global-scope="LAX.Button" variant="ghost" size="lg">Finish later</x-import></div></div></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() { return Object.assign({}, { yes: true, no: false, noop: function () {} }, {  }); }
+}
+</script>
+</body>
+</html>

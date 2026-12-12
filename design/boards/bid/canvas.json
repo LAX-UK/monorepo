@@ -1165,6 +1165,672 @@
 "title": "Account suspended · 375 · light",
 "page": "access",
 "expand": "fill"
+},
+"Pay-transfer-1440.dc.html": {
+"x": 0,
+"y": 4406,
+"w": 1440,
+"h": 1500,
+"title": "Pay · desktop 1440 · light · bank transfer, waiting for your transfer",
+"page": "client",
+"expand": "fill"
+},
+"Pay-transfer-part-1440.dc.html": {
+"x": 1520,
+"y": 4406,
+"w": 1440,
+"h": 1620,
+"title": "Pay · desktop 1440 · light · bank transfer, part received",
+"page": "client",
+"expand": "fill"
+},
+"Pay-confirming-1440.dc.html": {
+"x": 3040,
+"y": 4406,
+"w": 1440,
+"h": 1300,
+"title": "Pay · desktop 1440 · light · card payment being confirmed",
+"page": "client",
+"expand": "fill"
+},
+"Pay-confirming-dark.dc.html": {
+"x": 4560,
+"y": 4406,
+"w": 1440,
+"h": 1300,
+"title": "Pay · desktop 1440 · dark · card payment being confirmed",
+"page": "client",
+"expand": "fill"
+},
+"Pay-cancelled-1440.dc.html": {
+"x": 6080,
+"y": 4406,
+"w": 1440,
+"h": 1850,
+"title": "Pay · desktop 1440 · light · payment not completed, try again",
+"page": "client",
+"expand": "fill"
+},
+"Pay-openfailed-1440.dc.html": {
+"x": 7600,
+"y": 4406,
+"w": 1440,
+"h": 1850,
+"title": "Pay · desktop 1440 · light · secure payment page did not open",
+"page": "client",
+"expand": "fill"
+},
+"Pay-finance-1440.dc.html": {
+"x": 0,
+"y": 6376,
+"w": 1440,
+"h": 1500,
+"title": "Pay · desktop 1440 · light · over the online limit, finance will be in touch",
+"page": "client",
+"expand": "fill"
+},
+"Pay-nothing-1440.dc.html": {
+"x": 1520,
+"y": 6376,
+"w": 1440,
+"h": 1000,
+"title": "Pay · desktop 1440 · light · nothing to pay, every invoice paid",
+"page": "client",
+"expand": "fill"
+},
+"Pay-due-dark.dc.html": {
+"x": 3040,
+"y": 6376,
+"w": 1440,
+"h": 1691,
+"title": "Pay · desktop 1440 · dark · one invoice due",
+"page": "client",
+"expand": "fill"
+},
+"Pay-transfer-375.dc.html": {
+"x": 0,
+"y": 8187,
+"w": 375,
+"h": 2500,
+"title": "Pay · 375 · light · bank transfer, waiting for your transfer",
+"page": "client",
+"expand": "fill"
+},
+"Pay-transfer-part-375.dc.html": {
+"x": 455,
+"y": 8187,
+"w": 375,
+"h": 2750,
+"title": "Pay · 375 · light · bank transfer, part received",
+"page": "client",
+"expand": "fill"
+},
+"Pay-confirming-still-375.dc.html": {
+"x": 910,
+"y": 8187,
+"w": 375,
+"h": 1700,
+"title": "Pay · 375 · light · still confirming, refresh or contact settlements",
+"page": "client",
+"expand": "fill"
+},
+"Pay-cancelled-375.dc.html": {
+"x": 1365,
+"y": 8187,
+"w": 375,
+"h": 2700,
+"title": "Pay · 375 · light · payment not completed, try again",
+"page": "client",
+"expand": "fill"
+},
+"Lot-state-signedout-1440.dc.html": {
+"x": 0,
+"y": 14188,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · timed live, not signed in",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-verify-1440.dc.html": {
+"x": 1520,
+"y": 14188,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · signed in, identity not verified (blocker)",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-register-1440.dc.html": {
+"x": 3040,
+"y": 14188,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · signed in, not registered for the sale",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-leading-1440.dc.html": {
+"x": 4560,
+"y": 14188,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · leading bid, you are the highest bidder",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-leading-dark.dc.html": {
+"x": 6080,
+"y": 14188,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · dark · leading bid, you are the highest bidder",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-extended-1440.dc.html": {
+"x": 7600,
+"y": 14188,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · extended by a late bid, countdown",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-closing-1440.dc.html": {
+"x": 0,
+"y": 17160,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · closing, the result follows",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-upcoming-1440.dc.html": {
+"x": 1520,
+"y": 17160,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · upcoming, visitor",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-ways-1440.dc.html": {
+"x": 3040,
+"y": 17160,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · hybrid, other ways to bid, telephone line",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-ways-dark.dc.html": {
+"x": 4560,
+"y": 17160,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · dark · hybrid, telephone line requested",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-withdrawn-1440.dc.html": {
+"x": 6080,
+"y": 17160,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · withdrawn lot",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-connection-1440.dc.html": {
+"x": 7600,
+"y": 17160,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · live updates paused",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-phonedialog-1440.dc.html": {
+"x": 0,
+"y": 20132,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · telephone line request dialog",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-phonedialog-nonumber-1440.dc.html": {
+"x": 1520,
+"y": 20132,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · telephone dialog, no mobile number on file",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-absentee-set-1440.dc.html": {
+"x": 3040,
+"y": 20132,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · in the room, absentee bid set",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-absentee-dialog-1440.dc.html": {
+"x": 4560,
+"y": 20132,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · in the room, leave an absentee bid dialog",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-regpending-1440.dc.html": {
+"x": 6080,
+"y": 20132,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · registration pending approval",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-regdeclined-1440.dc.html": {
+"x": 7600,
+"y": 20132,
+"w": 1440,
+"h": 2852,
+"title": "Lot page · desktop 1440 · light · registration declined",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-verify-375.dc.html": {
+"x": 0,
+"y": 23104,
+"w": 375,
+"h": 3694,
+"title": "Lot page · 375 · light · signed in, identity not verified (blocker)",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-register-375.dc.html": {
+"x": 455,
+"y": 23104,
+"w": 375,
+"h": 3694,
+"title": "Lot page · 375 · light · signed in, not registered for the sale",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-leading-375.dc.html": {
+"x": 910,
+"y": 23104,
+"w": 375,
+"h": 3694,
+"title": "Lot page · 375 · light · leading bid, you are the highest bidder",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-extended-375.dc.html": {
+"x": 1365,
+"y": 23104,
+"w": 375,
+"h": 3694,
+"title": "Lot page · 375 · light · extended by a late bid, countdown",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-upcoming-375.dc.html": {
+"x": 1820,
+"y": 23104,
+"w": 375,
+"h": 3694,
+"title": "Lot page · 375 · light · upcoming, signed in, maximum before opening",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-ways-375.dc.html": {
+"x": 2275,
+"y": 23104,
+"w": 375,
+"h": 3694,
+"title": "Lot page · 375 · light · hybrid, other ways to bid, telephone line",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-withdrawn-375.dc.html": {
+"x": 0,
+"y": 26918,
+"w": 375,
+"h": 3694,
+"title": "Lot page · 375 · light · withdrawn lot",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-connection-375.dc.html": {
+"x": 455,
+"y": 26918,
+"w": 375,
+"h": 3694,
+"title": "Lot page · 375 · light · reconnecting to live bidding",
+"page": "lot",
+"expand": "fill"
+},
+"Lot-state-phonedialog-375.dc.html": {
+"x": 910,
+"y": 26918,
+"w": 375,
+"h": 3694,
+"title": "Lot page · 375 · light · telephone line request dialog",
+"page": "lot",
+"expand": "fill"
+},
+"Id-verify-1440.dc.html": {
+"x": 0,
+"y": 2718,
+"w": 1440,
+"h": 1000,
+"title": "Onboarding · identity verify · desktop 1440 · light · not verified, ready to start",
+"page": "auth",
+"expand": "fill"
+},
+"Id-resume-1440.dc.html": {
+"x": 1520,
+"y": 2718,
+"w": 1440,
+"h": 1000,
+"title": "Onboarding · identity verify · desktop 1440 · light · session started, resume",
+"page": "auth",
+"expand": "fill"
+},
+"Id-review-1440.dc.html": {
+"x": 3040,
+"y": 2718,
+"w": 1440,
+"h": 900,
+"title": "Onboarding · identity verify · desktop 1440 · light · submitted, in review",
+"page": "auth",
+"expand": "fill"
+},
+"Id-review-dark.dc.html": {
+"x": 4560,
+"y": 2718,
+"w": 1440,
+"h": 900,
+"title": "Onboarding · identity verify · desktop 1440 · dark · submitted, in review",
+"page": "auth",
+"expand": "fill"
+},
+"OrgOnb-documents-1440.dc.html": {
+"x": 6080,
+"y": 2718,
+"w": 1440,
+"h": 1000,
+"title": "Organisation onboarding · documents · desktop 1440 · light · one received, one to upload",
+"page": "auth",
+"expand": "fill"
+},
+"OrgOnb-identity-1440.dc.html": {
+"x": 7600,
+"y": 2718,
+"w": 1440,
+"h": 1100,
+"title": "Organisation onboarding · identity check · desktop 1440 · light · not verified, submit locked",
+"page": "auth",
+"expand": "fill"
+},
+"OrgOnb-identity-dark.dc.html": {
+"x": 0,
+"y": 3938,
+"w": 1440,
+"h": 1100,
+"title": "Organisation onboarding · identity check · desktop 1440 · dark · submitted, in review",
+"page": "auth",
+"expand": "fill"
+},
+"Id-verify-375.dc.html": {
+"x": 0,
+"y": 5158,
+"w": 375,
+"h": 1180,
+"title": "Onboarding · identity verify · 375 · light · verification required before a bid",
+"page": "auth",
+"expand": "fill"
+},
+"Id-starting-375.dc.html": {
+"x": 455,
+"y": 5158,
+"w": 375,
+"h": 1400,
+"title": "Onboarding · identity verify · 375 · light · starting the secure session",
+"page": "auth",
+"expand": "fill"
+},
+"OrgOnb-documents-375.dc.html": {
+"x": 910,
+"y": 5158,
+"w": 375,
+"h": 1050,
+"title": "Organisation onboarding · documents · 375 · light · file too large",
+"page": "auth",
+"expand": "fill"
+},
+"TeamDlg-remove-1440.dc.html": {
+"x": 0,
+"y": 4572,
+"w": 1440,
+"h": 1307,
+"title": "Team · remove member dialog · desktop 1440 · light",
+"page": "workspace",
+"expand": "fill"
+},
+"TeamDlg-remove-dark.dc.html": {
+"x": 1520,
+"y": 4572,
+"w": 1440,
+"h": 1307,
+"title": "Team · remove member dialog · desktop 1440 · dark",
+"page": "workspace",
+"expand": "fill"
+},
+"TeamDlg-transfer-1440.dc.html": {
+"x": 3040,
+"y": 4572,
+"w": 1440,
+"h": 1307,
+"title": "Team · transfer ownership dialog · desktop 1440 · light · confirm phrase not typed",
+"page": "workspace",
+"expand": "fill"
+},
+"TeamDlg-remove-375.dc.html": {
+"x": 0,
+"y": 5999,
+"w": 375,
+"h": 1790,
+"title": "Team · remove member dialog · 375 · light",
+"page": "workspace",
+"expand": "fill"
+},
+"TeamDlg-transfer-375.dc.html": {
+"x": 455,
+"y": 5999,
+"w": 375,
+"h": 1790,
+"title": "Team · transfer ownership dialog · 375 · light · confirm phrase not typed",
+"page": "workspace",
+"expand": "fill"
+},
+"SaleSt-visitor-1440.dc.html": {
+"x": 0,
+"y": 5126,
+"w": 1440,
+"h": 2322,
+"title": "Sale page · desktop 1440 · light · live, not signed in",
+"page": "sales",
+"expand": "fill"
+},
+"SaleSt-visitor-dark.dc.html": {
+"x": 1520,
+"y": 5126,
+"w": 1440,
+"h": 2322,
+"title": "Sale page · desktop 1440 · dark · live, not signed in",
+"page": "sales",
+"expand": "fill"
+},
+"SaleSt-registered-1440.dc.html": {
+"x": 3040,
+"y": 5126,
+"w": 1440,
+"h": 2322,
+"title": "Sale page · desktop 1440 · light · live, registered (paddle)",
+"page": "sales",
+"expand": "fill"
+},
+"SaleSt-ended-1440.dc.html": {
+"x": 4560,
+"y": 5126,
+"w": 1440,
+"h": 2322,
+"title": "Sale page · desktop 1440 · light · ended, results",
+"page": "sales",
+"expand": "fill"
+},
+"PrivSale-offer-1440.dc.html": {
+"x": 0,
+"y": 7909,
+"w": 1440,
+"h": 1180,
+"title": "Private sale · buyer · desktop 1440 · light · in discussion",
+"page": "workspace",
+"expand": "fill"
+},
+"PrivSale-paid-1440.dc.html": {
+"x": 1520,
+"y": 7909,
+"w": 1440,
+"h": 1180,
+"title": "Private sale · buyer · desktop 1440 · light · paid",
+"page": "workspace",
+"expand": "fill"
+},
+"PrivSale-cancelled-1440.dc.html": {
+"x": 3040,
+"y": 7909,
+"w": 1440,
+"h": 1180,
+"title": "Private sale · buyer · desktop 1440 · light · cancelled",
+"page": "workspace",
+"expand": "fill"
+},
+"PrivSale-paid-dark.dc.html": {
+"x": 4560,
+"y": 7909,
+"w": 1440,
+"h": 1180,
+"title": "Private sale · buyer · desktop 1440 · dark · paid",
+"page": "workspace",
+"expand": "fill"
+},
+"PrivSale-offer-375.dc.html": {
+"x": 0,
+"y": 9209,
+"w": 375,
+"h": 1657,
+"title": "Private sale · buyer · 375 · light · in discussion",
+"page": "workspace",
+"expand": "fill"
+},
+"Cons-sold-1440.dc.html": {
+"x": 0,
+"y": 11057,
+"w": 1440,
+"h": 900,
+"title": "Consignments · desktop 1440 · light · Sold, nothing yet",
+"page": "client",
+"expand": "fill"
+},
+"Cons-inreview-1440.dc.html": {
+"x": 1520,
+"y": 11057,
+"w": 1440,
+"h": 900,
+"title": "Consignments · desktop 1440 · light · In review, nothing yet",
+"page": "client",
+"expand": "fill"
+},
+"Cons-loaderror-1440.dc.html": {
+"x": 3040,
+"y": 11057,
+"w": 1440,
+"h": 900,
+"title": "Consignments · desktop 1440 · light · list could not be loaded",
+"page": "client",
+"expand": "fill"
+},
+"Cons-unsold-dark.dc.html": {
+"x": 4560,
+"y": 11057,
+"w": 1440,
+"h": 900,
+"title": "Consignments · desktop 1440 · dark · Did not sell, nothing to decide",
+"page": "client",
+"expand": "fill"
+},
+"Payout-nothing-1440.dc.html": {
+"x": 6080,
+"y": 11057,
+"w": 1440,
+"h": 900,
+"title": "Sold & payouts · desktop 1440 · light · nothing sold yet",
+"page": "client",
+"expand": "fill"
+},
+"Payout-nothing-dark.dc.html": {
+"x": 7600,
+"y": 11057,
+"w": 1440,
+"h": 900,
+"title": "Sold & payouts · desktop 1440 · dark · nothing sold yet",
+"page": "client",
+"expand": "fill"
+},
+"Payout-loaderror-1440.dc.html": {
+"x": 0,
+"y": 12077,
+"w": 1440,
+"h": 900,
+"title": "Sold & payouts · desktop 1440 · light · list could not be loaded",
+"page": "client",
+"expand": "fill"
+},
+"Cons-drafts-375.dc.html": {
+"x": 0,
+"y": 13097,
+"w": 375,
+"h": 900,
+"title": "Consignments · 375 · light · Draft, nothing yet",
+"page": "client",
+"expand": "fill"
+},
+"Cons-loaderror-375.dc.html": {
+"x": 455,
+"y": 13097,
+"w": 375,
+"h": 900,
+"title": "Consignments · 375 · light · list could not be loaded",
+"page": "client",
+"expand": "fill"
+},
+"Payout-nothing-375.dc.html": {
+"x": 910,
+"y": 13097,
+"w": 375,
+"h": 900,
+"title": "Sold & payouts · 375 · light · nothing sold yet",
+"page": "client",
+"expand": "fill"
 }
 },
 "order": [
@@ -1290,7 +1956,81 @@
 "Perm-noaccess-375.dc.html",
 "Perm-suspended-1440.dc.html",
 "Perm-suspended-dark.dc.html",
-"Perm-suspended-375.dc.html"
+"Perm-suspended-375.dc.html",
+"Pay-transfer-1440.dc.html",
+"Pay-transfer-part-1440.dc.html",
+"Pay-confirming-1440.dc.html",
+"Pay-confirming-dark.dc.html",
+"Pay-cancelled-1440.dc.html",
+"Pay-openfailed-1440.dc.html",
+"Pay-finance-1440.dc.html",
+"Pay-nothing-1440.dc.html",
+"Pay-due-dark.dc.html",
+"Pay-transfer-375.dc.html",
+"Pay-transfer-part-375.dc.html",
+"Pay-confirming-still-375.dc.html",
+"Pay-cancelled-375.dc.html",
+"Lot-state-signedout-1440.dc.html",
+"Lot-state-verify-1440.dc.html",
+"Lot-state-register-1440.dc.html",
+"Lot-state-leading-1440.dc.html",
+"Lot-state-leading-dark.dc.html",
+"Lot-state-extended-1440.dc.html",
+"Lot-state-closing-1440.dc.html",
+"Lot-state-upcoming-1440.dc.html",
+"Lot-state-ways-1440.dc.html",
+"Lot-state-ways-dark.dc.html",
+"Lot-state-withdrawn-1440.dc.html",
+"Lot-state-connection-1440.dc.html",
+"Lot-state-phonedialog-1440.dc.html",
+"Lot-state-phonedialog-nonumber-1440.dc.html",
+"Lot-state-absentee-set-1440.dc.html",
+"Lot-state-absentee-dialog-1440.dc.html",
+"Lot-state-regpending-1440.dc.html",
+"Lot-state-regdeclined-1440.dc.html",
+"Lot-state-verify-375.dc.html",
+"Lot-state-register-375.dc.html",
+"Lot-state-leading-375.dc.html",
+"Lot-state-extended-375.dc.html",
+"Lot-state-upcoming-375.dc.html",
+"Lot-state-ways-375.dc.html",
+"Lot-state-withdrawn-375.dc.html",
+"Lot-state-connection-375.dc.html",
+"Lot-state-phonedialog-375.dc.html",
+"Id-verify-1440.dc.html",
+"Id-resume-1440.dc.html",
+"Id-review-1440.dc.html",
+"Id-review-dark.dc.html",
+"OrgOnb-documents-1440.dc.html",
+"OrgOnb-identity-1440.dc.html",
+"OrgOnb-identity-dark.dc.html",
+"Id-verify-375.dc.html",
+"Id-starting-375.dc.html",
+"OrgOnb-documents-375.dc.html",
+"TeamDlg-remove-1440.dc.html",
+"TeamDlg-remove-dark.dc.html",
+"TeamDlg-transfer-1440.dc.html",
+"TeamDlg-remove-375.dc.html",
+"TeamDlg-transfer-375.dc.html",
+"SaleSt-visitor-1440.dc.html",
+"SaleSt-visitor-dark.dc.html",
+"SaleSt-registered-1440.dc.html",
+"SaleSt-ended-1440.dc.html",
+"PrivSale-offer-1440.dc.html",
+"PrivSale-paid-1440.dc.html",
+"PrivSale-cancelled-1440.dc.html",
+"PrivSale-paid-dark.dc.html",
+"PrivSale-offer-375.dc.html",
+"Cons-sold-1440.dc.html",
+"Cons-inreview-1440.dc.html",
+"Cons-loaderror-1440.dc.html",
+"Cons-unsold-dark.dc.html",
+"Payout-nothing-1440.dc.html",
+"Payout-nothing-dark.dc.html",
+"Payout-loaderror-1440.dc.html",
+"Cons-drafts-375.dc.html",
+"Cons-loaderror-375.dc.html",
+"Payout-nothing-375.dc.html"
 ],
 "notes": {},
 "designSystems": [
