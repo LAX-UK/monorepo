@@ -3,15 +3,15 @@ import { ShopFinishPaying } from "@/components/account/shop-finish-paying.client
 import { ShopOrderInvoiceCard } from "@/components/account/shop-order-invoice-card";
 import { ShopOrderLines, ShopOrderTotals } from "@/components/account/shop-order-lines";
 import { ShopOrderTimeline } from "@/components/account/shop-order-timeline";
-import { shopButtonClassName } from "@/components/shop-commerce-button";
+import { ShopStatusBadge } from "@/components/shop-status-badge";
 import { SHOP_POLICY_PATHS } from "@/content/policies/shop-policy-status";
 import {
   SHOP_INVOICE_CARD_COPY,
   type ShopOrderInvoiceCardVm,
 } from "@/lib/account/shop-order-invoice-card.vm";
 import type { ShopOrderDetailVm } from "@/lib/account/shop-orders.vm";
-import { Button } from "@auction/ui/components/button";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { cn } from "@auction/ui";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 
 /**
@@ -41,28 +41,20 @@ function OrderHelp({
       <div className="shop-order-help">
         {invoiceHref ? (
           <div className="shop-order-help__item">
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-              className={shopButtonClassName("outline", "standard", "shop-order-help__action")}
+            <a
+              href={invoiceHref}
+              download
+              className={cn(buttonVariants(), "shop-order-help__action")}
             >
-              <a href={invoiceHref} download>
-                {invoiceLabel}
-              </a>
-            </Button>
+              {invoiceLabel}
+            </a>
           </div>
         ) : null}
         {problem?.kind === "open" ? (
           <div className="shop-order-help__item">
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-              className={shopButtonClassName("outline", "standard", "shop-order-help__action")}
-            >
-              <Link href={problem.href}>Report a problem</Link>
-            </Button>
+            <Link href={problem.href} className={cn(buttonVariants(), "shop-order-help__action")}>
+              Report a problem
+            </Link>
             <p className="shop-order-help__note">
               {problem.until
                 ? `You can cancel or report a problem until ${problem.until}.`
@@ -103,11 +95,7 @@ export function ShopOrderDetail({
   return (
     <div className="shop-order-page">
       <div className="shop-order-page__meta">
-        <DotStatusPill
-          label={order.status.label}
-          tone={order.status.tone}
-          className="font-supporting"
-        />
+        <ShopStatusBadge label={order.status.label} tone={order.status.tone} />
         <span>{order.placedLabel}</span>
       </div>
 

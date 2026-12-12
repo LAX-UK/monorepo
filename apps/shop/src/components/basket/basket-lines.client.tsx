@@ -12,8 +12,6 @@ import { BasketChangeFramingSheet } from "@/components/basket/basket-change-fram
 import { BasketSummary } from "@/components/basket/basket-summary";
 import { ShopQuantityStepper } from "@/components/commerce/shop-quantity-stepper";
 import { ShopMediaImage } from "@/components/media/shop-media-image";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
-import { ShopNotice } from "@/components/shop-notice";
 import { FRAMING_COPY } from "@/content/framing-copy";
 import {
   type BasketLineVm,
@@ -26,6 +24,8 @@ import { MarketingTrashIcon } from "@auction/marketing-ui";
 import type { BasketLine } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 import { cn } from "@auction/ui";
+import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
@@ -181,9 +181,9 @@ export function BasketLinesClient({ lines, summaryActions, emptyState }: Props) 
         {announcement}
       </p>
       {message ? (
-        <ShopNotice tone="error" title="Your basket was not updated">
+        <Notice tone="danger" alert title="Your basket was not updated">
           {message}
-        </ShopNotice>
+        </Notice>
       ) : null}
       {rows.length > 0 ? (
         <div className={vms.length > 0 ? "shop-basket__layout" : "shop-basket__layout--single"}>
@@ -203,16 +203,15 @@ export function BasketLinesClient({ lines, summaryActions, emptyState }: Props) 
                       removed.
                     </p>
                     {row.entry.vm.restore ? (
-                      <ShopCommerceButton
+                      <Button
                         type="button"
-                        variant="outline"
                         className="shop-basket__undo"
                         disabled={pending}
                         aria-label={`Undo removing ${row.entry.vm.title}`}
                         onClick={() => undo(row.entry)}
                       >
                         Undo
-                      </ShopCommerceButton>
+                      </Button>
                     ) : null}
                   </li>
                 ) : (
@@ -323,14 +322,15 @@ function BasketLineRow({
             </div>
             <p className="shop-basket__framing-detail">{framing.detail}</p>
             {framing.unavailableMessage ? (
-              <ShopNotice tone="warning" title="Framing no longer offered">
+              <Notice tone="warning" title="Framing no longer offered">
                 <p>{framing.unavailableMessage}</p>
-              </ShopNotice>
+              </Notice>
             ) : null}
             {vm.restore?.kind === "edition" ? (
               <>
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   className="shop-basket__change-framing shop-inline-link shop-focus-ring"
                   disabled={pending}
                   aria-haspopup="dialog"
@@ -338,7 +338,7 @@ function BasketLineRow({
                   onClick={() => setChangingFraming(true)}
                 >
                   {FRAMING_COPY.changeFraming}
-                </button>
+                </Button>
                 <BasketChangeFramingSheet
                   open={changingFraming}
                   onOpenChange={setChangingFraming}
@@ -353,22 +353,21 @@ function BasketLineRow({
           </div>
         ) : null}
         {line?.priceChanged ? (
-          <ShopNotice tone="warning" title="The price has changed">
+          <Notice tone="warning" title="The price has changed">
             {vm.priceChangeText ? <p>{vm.priceChangeText}</p> : null}
             <p>Update the basket to see the new price before checkout.</p>
-            <ShopCommerceButton
+            <Button
               type="button"
-              variant="outline"
               className="mt-2"
               disabled={pending}
               onClick={() => router.refresh()}
             >
               Update prices
-            </ShopCommerceButton>
-          </ShopNotice>
+            </Button>
+          </Notice>
         ) : null}
         {line?.outOfStock && line.soldOut ? (
-          <ShopNotice tone="warning" title="Sold out">
+          <Notice tone="warning" title="Sold out">
             <p>This edition sold out while it was in your basket.</p>
             <p>Remove it to continue to checkout, or ask to hear if it comes back.</p>
             {vm.href ? (
@@ -379,11 +378,11 @@ function BasketLineRow({
                 Get alerts
               </Link>
             ) : null}
-          </ShopNotice>
+          </Notice>
         ) : line?.outOfStock ? (
-          <ShopNotice tone="warning" title="Quantity not available">
+          <Notice tone="warning" title="Quantity not available">
             <p>We cannot supply this quantity. Lower it or remove the item to continue.</p>
-          </ShopNotice>
+          </Notice>
         ) : null}
         <div className="shop-basket__line-actions">
           {line?.soldOut ? null : (
@@ -396,8 +395,10 @@ function BasketLineRow({
               onChange={onQuantity}
             />
           )}
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             className="shop-basket__remove shop-focus-ring"
             disabled={pending}
             aria-label={`Remove ${vm.title}`}
@@ -405,7 +406,7 @@ function BasketLineRow({
           >
             <MarketingTrashIcon className="size-4" />
             <span>Remove</span>
-          </button>
+          </Button>
         </div>
       </div>
     </li>

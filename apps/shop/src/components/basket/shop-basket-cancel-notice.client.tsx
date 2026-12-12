@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@auction/ui/lax/button";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export function ShopBasketCancelNotice() {
@@ -28,9 +29,14 @@ export function ShopBasketCancelNotice() {
           Checkout was cancelled. Reserved prints were released — review your basket and try again
           when you are ready.
         </p>
-        <button type="button" className="shop-focus-ring text-sm underline" onClick={dismiss}>
+        <Button
+          type="button"
+          variant="link"
+          className="shop-focus-ring text-sm underline"
+          onClick={dismiss}
+        >
           Close
-        </button>
+        </Button>
       </div>
     </output>
   );

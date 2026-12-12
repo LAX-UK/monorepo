@@ -30,7 +30,7 @@ export default async function ShopSessionExpiredPage({
         href={shopStorefrontLoginHref(typeof returnTo === "string" ? returnTo : "/account")}
         label="Sign in again"
       />
-      <ShopAccountLinkButton href="/artworks" label="Continue browsing" variant="outline" />
+      <ShopAccountLinkButton href="/artworks" label="Continue browsing" variant="secondary" />
     </ShopAccountShell>
   );
 }

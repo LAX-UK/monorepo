@@ -162,8 +162,8 @@
 }
 
 /* "Added to basket": the success state holds the solid style; it is not a disabled control. */
-.shop-button.shop-buy__button--added,
-.shop-button.shop-buy__button--added[aria-disabled="true"] {
+.shop-buy__button--added,
+.shop-buy__button--added[aria-disabled="true"] {
   cursor: default;
   opacity: 1;
 }
@@ -280,7 +280,7 @@
 }
 
 /* Matches the field beside it, so the pair reads as one control. */
-.shop-alert__submit.shop-button {
+.shop-alert__submit {
   min-height: var(--shop-control-height);
   flex: 0 0 auto;
 }

@@ -2,13 +2,13 @@
 
 import { stopEditionAlert } from "@/app/actions/artwork-interest.actions";
 import { ShopMediaImage } from "@/components/media/shop-media-image";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
-import { ShopNotice } from "@/components/shop-notice";
 import { SHOP_MEDIA_LABELS } from "@/lib/media/shop-media-labels";
 import { FOCUS_RING } from "@auction/branding";
 import { LONDON_TIME_ZONE, formatDate } from "@auction/datetime";
 import type { EditionAlert } from "@auction/shop-contracts";
 import { cn } from "@auction/ui";
+import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -43,20 +43,14 @@ function AlertRow({ alert }: { alert: EditionAlert }) {
             engineSept: true,
           })}
         </p>
-        {failure ? (
-          <ShopNotice tone="error" className="mt-2">
-            {failure}
-          </ShopNotice>
-        ) : null}
+        {failure ? <Notice tone="danger" alert className="mt-2" title={failure} /> : null}
       </div>
       <output aria-live="polite">
         {stopped ? (
           <p className="shop-alerts__stopped">Stopped</p>
         ) : (
-          <ShopCommerceButton
+          <Button
             type="button"
-            variant="outline"
-            scale="standard"
             disabled={pending}
             aria-busy={pending || undefined}
             aria-label={`Stop the alert for ${alert.artworkTitle}`}
@@ -70,7 +64,7 @@ function AlertRow({ alert }: { alert: EditionAlert }) {
             }}
           >
             {pending ? "Stopping…" : "Stop"}
-          </ShopCommerceButton>
+          </Button>
         )}
       </output>
     </li>

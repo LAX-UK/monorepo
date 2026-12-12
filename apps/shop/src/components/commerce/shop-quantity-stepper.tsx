@@ -1,5 +1,6 @@
 import { MarketingMinusIcon, MarketingPlusIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
+import { Button } from "@auction/ui/lax/button";
 import { useId } from "react";
 
 type ShopQuantityStepperProps = {
@@ -40,27 +41,31 @@ export function ShopQuantityStepper({
     >
       <legend className="shop-qty__label">Quantity</legend>
       <div className="shop-qty__control">
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="icon-sm"
           className="shop-qty__button shop-focus-ring"
           aria-label={`Decrease quantity of ${itemLabel}`}
           disabled={disabled || atMin}
           onClick={() => onChange(value - 1)}
         >
           <MarketingMinusIcon className="size-4" />
-        </button>
+        </Button>
         <output className="shop-qty__value" aria-live="polite" aria-atomic="true">
           {value}
         </output>
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="icon-sm"
           className="shop-qty__button shop-focus-ring"
           aria-label={`Increase quantity of ${itemLabel}`}
           disabled={disabled || atMax}
           onClick={() => onChange(value + 1)}
         >
           <MarketingPlusIcon className="size-4" />
-        </button>
+        </Button>
       </div>
       {hint ? (
         <span id={hintId} className="shop-qty__hint">

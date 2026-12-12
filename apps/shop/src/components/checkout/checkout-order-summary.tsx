@@ -9,6 +9,7 @@ import { MarketingStickyActionBar } from "@auction/marketing-ui";
 import type { BasketView, ShopFulfilmentOption } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 import { cn } from "@auction/ui";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
 
@@ -76,8 +77,9 @@ export function CheckoutSummaryDisclosure({
       className={cn("shop-checkout-disclosure", open && "is-open")}
       aria-label="Order summary"
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
         className="shop-checkout-disclosure__toggle shop-focus-ring"
         aria-expanded={open}
         aria-controls={panelId}
@@ -101,7 +103,7 @@ export function CheckoutSummaryDisclosure({
           </svg>
         </span>
         <span className="shop-checkout-disclosure__total">{summary.total}</span>
-      </button>
+      </Button>
       <div id={panelId} className="shop-checkout-disclosure__panel" hidden={!open}>
         <CheckoutSummaryLines basket={basket} />
         <OrderSummaryTotals summary={summary} />

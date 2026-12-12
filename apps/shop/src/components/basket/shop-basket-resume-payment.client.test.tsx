@@ -25,7 +25,7 @@ describe("ShopBasketResumePayment", () => {
     render(<ShopBasketResumePayment order={order} />);
 
     const button = screen.getByRole("button", { name: "Resume payment" });
-    expect(button.className).toContain("shop-button--primary");
+    expect(button.className).toContain("bg-lax-ink");
     expect(button.getAttribute("aria-busy")).toBeNull();
 
     fireEvent.click(button);

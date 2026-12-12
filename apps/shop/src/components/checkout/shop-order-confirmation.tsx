@@ -1,6 +1,7 @@
 import { ShopOrderLines, ShopOrderTotals } from "@/components/account/shop-order-lines";
-import { ShopCommerceButton, ShopCommerceOutlineLink } from "@/components/shop-commerce-button";
 import type { OrderConfirmationVm } from "@/lib/checkout/order-confirmation.vm";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import Link from "next/link";
 
 /**
  * A paid order's confirmation: proof (the reference and where the receipt went), what happens
@@ -48,8 +49,15 @@ export function ShopOrderConfirmation({ confirmation }: { confirmation: OrderCon
       </section>
 
       <div className="shop-confirmed__actions">
-        <ShopCommerceButton href={confirmation.orderHref}>View your order</ShopCommerceButton>
-        <ShopCommerceOutlineLink href="/artworks">Keep browsing</ShopCommerceOutlineLink>
+        <Link
+          href={confirmation.orderHref}
+          className={buttonVariants({ variant: "primary", size: "lg" })}
+        >
+          View your order
+        </Link>
+        <Link href="/artworks" className={buttonVariants()}>
+          Keep browsing
+        </Link>
         {confirmation.invoiceHref ? (
           <a
             href={confirmation.invoiceHref}

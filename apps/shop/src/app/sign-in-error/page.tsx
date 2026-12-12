@@ -34,7 +34,7 @@ export default async function SignInErrorPage({ searchParams }: SignInErrorPageP
     >
       <ShopAccountBodyText>Try again, or keep browsing and sign in later.</ShopAccountBodyText>
       <ShopAccountLinkButton href="/login?returnTo=%2Faccount" label="Try again" />
-      <ShopAccountLinkButton href="/" label="Return home" variant="outline" />
+      <ShopAccountLinkButton href="/" label="Return home" variant="secondary" />
       <ShopAccountBodyText>
         Still stuck?{" "}
         <a href={supportHref} className="font-medium text-link underline underline-offset-2">

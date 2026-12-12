@@ -5,9 +5,7 @@ import { CatalogueGrid } from "@/components/catalogue-grid";
 import { ExpressCheckoutRow } from "@/components/checkout/express-checkout-row.client";
 import { ShopCatalogueStateRetryButton } from "@/components/home/shop-catalogue-state-retry.client";
 import { ShopAuthLink } from "@/components/shop-auth-link";
-import { ShopCommerceButton, shopButtonClassName } from "@/components/shop-commerce-button";
 import { ShopCommercePageShell } from "@/components/shop-commerce-page-shell";
-import { ShopNotice } from "@/components/shop-notice";
 import { shopPageWayfinding } from "@/components/shop-page-header";
 import { ShopStatusState, ShopStatusStateLink } from "@/components/shop-status-state";
 import { SHOP_POLICY_PATHS } from "@/content/policies/shop-policy-status";
@@ -27,7 +25,9 @@ import { shopStorefrontLoginHref } from "@/lib/shop-viewer-state";
 import { loadShopViewerState } from "@/lib/shop-viewer-state.server";
 import { MarketingDetailShell } from "@auction/marketing-ui";
 import type { BasketLine } from "@auction/shop-contracts";
-import { Button } from "@auction/ui/components/button";
+import { cn } from "@auction/ui";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 
@@ -55,7 +55,7 @@ function BasketSummaryActions({
   return (
     <>
       {blocked ? (
-        <ShopNotice tone="info">Update your basket before checkout.</ShopNotice>
+        <Notice tone="info" title="Update your basket before checkout." />
       ) : (
         checkoutAction
       )}
@@ -111,9 +111,12 @@ export default async function BasketPage() {
   const checkoutAction =
     basketCheckoutEntry(viewer.kind) === "checkout" ? (
       <>
-        <ShopCommerceButton href="/checkout" className="w-full">
+        <Link
+          href="/checkout"
+          className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
+        >
           Checkout
-        </ShopCommerceButton>
+        </Link>
         <ExpressCheckoutRow config={expressCheckout} placement="basket" />
         {viewer.kind === "guest" ? (
           <p className="shop-basket__summary-note">
@@ -123,16 +126,12 @@ export default async function BasketPage() {
       </>
     ) : (
       <>
-        <Button
-          asChild
-          variant="cta"
-          size="lg"
-          className={shopButtonClassName("cta", "commerce", "w-full")}
+        <ShopAuthLink
+          href={shopStorefrontLoginHref("/checkout")}
+          className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
         >
-          <ShopAuthLink href={shopStorefrontLoginHref("/checkout")}>
-            Sign in to check out
-          </ShopAuthLink>
-        </Button>
+          Sign in to check out
+        </ShopAuthLink>
         <p className="shop-basket__summary-note">
           Sign in or create a lax account to pay. Your basket is kept and you come back to checkout.
         </p>
@@ -215,9 +214,9 @@ export default async function BasketPage() {
         ) : (
           <>
             {basketResult.status === "ok" && !canProceedToCheckout(basketResult.data) ? (
-              <ShopNotice tone="warning" title="Your basket needs attention">
+              <Notice tone="warning" title="Your basket needs attention">
                 {basketCheckoutBlockMessage(basketCheckoutBlockReasons(basketResult.data))}
-              </ShopNotice>
+              </Notice>
             ) : null}
             <BasketLinesClient
               lines={lines}

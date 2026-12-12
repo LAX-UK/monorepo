@@ -1,9 +1,9 @@
 "use client";
 
 import { resumeCheckoutPayment } from "@/app/actions/resume-checkout.actions";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import type { OrderSummary } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
+import { Button } from "@auction/ui/lax/button";
 import { useState, useTransition } from "react";
 
 type Props = {
@@ -29,7 +29,9 @@ export function ShopBasketResumePayment({ order }: Props) {
             {error}
           </p>
         ) : null}
-        <ShopCommerceButton
+        <Button
+          variant="primary"
+          size="lg"
           type="button"
           className="w-fit"
           disabled={busy}
@@ -48,7 +50,7 @@ export function ShopBasketResumePayment({ order }: Props) {
           }}
         >
           {busy ? "Opening payment…" : "Resume payment"}
-        </ShopCommerceButton>
+        </Button>
       </div>
     </output>
   );

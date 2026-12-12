@@ -10,8 +10,6 @@ import {
   type ExpressCheckoutConfig,
   ExpressCheckoutRow,
 } from "@/components/checkout/express-checkout-row.client";
-import { ShopCommerceButton, shopButtonClassName } from "@/components/shop-commerce-button";
-import { ShopNotice } from "@/components/shop-notice";
 import { SHOP_POLICY_PATHS } from "@/content/policies/shop-policy-status";
 import type { CheckoutDeliveryOptionVm } from "@/lib/checkout/checkout-delivery";
 import { GUEST_EMAIL_MESSAGES, GUEST_SIGN_IN_RETURN_PATH } from "@/lib/checkout/guest-checkout";
@@ -20,7 +18,8 @@ import { MarketingFormField } from "@auction/marketing-ui";
 import type { BasketView } from "@auction/shop-contracts";
 import { GUEST_MARKETING_CONSENT } from "@auction/shop-domain";
 import { Checkbox, Input } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
@@ -257,21 +256,23 @@ function GuestEmailStep({
         </div>
 
         {failure ? (
-          <ShopNotice tone="error" title="We could not continue">
+          <Notice tone="danger" alert title="We could not continue">
             {failure}
-          </ShopNotice>
+          </Notice>
         ) : null}
 
         <div className="shop-guest-email__actions">
-          <ShopCommerceButton
+          <Button
+            variant="primary"
+            size="lg"
             type="submit"
             disabled={pending}
             aria-busy={pending || undefined}
             className="shop-guest-email__continue"
           >
             {pending ? "Checking…" : "Continue as guest"}
-          </ShopCommerceButton>
-          <SignInButton variant="outline" href={signInHref()} />
+          </Button>
+          <SignInButton variant="secondary" href={signInHref()} />
         </div>
 
         <p id={privacyId} className="shop-guest-email__privacy">
@@ -287,14 +288,9 @@ function GuestEmailStep({
 }
 
 /** Sign-in starts on Shop Identity, so it is a plain link: never prefetched. */
-function SignInButton({ variant, href }: { variant: "cta" | "outline"; href: string }) {
+function SignInButton({ variant, href }: { variant: "primary" | "secondary"; href: string }) {
   return (
-    <Button
-      asChild
-      variant={variant}
-      size="lg"
-      className={shopButtonClassName(variant, "commerce")}
-    >
+    <Button asChild variant={variant} size="lg">
       <a href={href}>Sign in</a>
     </Button>
   );
@@ -322,10 +318,10 @@ function KnownAccount({ email, onUseAnother }: { email: string; onUseAnother: ()
         basket is saved.
       </p>
       <div className="shop-guest-email__actions">
-        <SignInButton variant="cta" href={signInHref(email)} />
-        <ShopCommerceButton type="button" variant="outline" scale="commerce" onClick={onUseAnother}>
+        <SignInButton variant="primary" href={signInHref(email)} />
+        <Button size="lg" type="button" onClick={onUseAnother}>
           Use a different email
-        </ShopCommerceButton>
+        </Button>
       </div>
     </section>
   );

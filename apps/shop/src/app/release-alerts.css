@@ -60,7 +60,7 @@
 }
 
 /* Matches the field beside it, so the pair reads as one control. */
-.shop-release-alerts__submit.shop-button {
+.shop-release-alerts__submit {
   min-height: var(--shop-control-height);
   flex: 0 0 auto;
 }

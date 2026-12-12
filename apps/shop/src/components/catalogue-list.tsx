@@ -1,9 +1,9 @@
 import { ShopMediaImage } from "@/components/media/shop-media-image";
+import { ShopStatusBadge } from "@/components/shop-status-badge";
 import { buildCatalogueArtworkCards } from "@/lib/catalogue/catalogue-artwork-card.vm";
 import { SHOP_MEDIA_LABELS } from "@/lib/media/shop-media-labels";
 import { MarketingCatalogList, MarketingCatalogListRow } from "@auction/marketing-ui";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
 import Link from "next/link";
 
 type CatalogueListProps = {
@@ -42,7 +42,9 @@ export function CatalogueList({ items }: CatalogueListProps) {
             </div>
           }
           trailing={
-            card.status ? <DotStatusPill label={card.status.label} tone={card.status.tone} /> : null
+            card.status ? (
+              <ShopStatusBadge label={card.status.label} tone={card.status.tone} />
+            ) : null
           }
           footer={<p className="text-sm text-on-surface">{card.metaLine}</p>}
         />

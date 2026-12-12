@@ -1,12 +1,12 @@
 import { stopReleaseAlertsFromEmail } from "@/app/actions/release-alerts.actions";
 import { ShopAccountShell } from "@/components/account/shop-account-shell";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
-import { ShopNotice } from "@/components/shop-notice";
 import { ShopStatusStateLink } from "@/components/shop-status-state";
 import { type StopCopy, stopCopy } from "@/lib/release-alerts/stop-copy";
 import { shopPrivatePageTitle } from "@/lib/shop-private-page-metadata";
 import { previewReleaseAlertUnsubscribe } from "@/lib/shop-release-alerts.server";
 import { MarketingCheckIcon } from "@auction/marketing-ui";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Notice } from "@auction/ui/lax/notice";
 
 export const metadata = shopPrivatePageTitle("Stop alerts");
 
@@ -50,9 +50,9 @@ export default async function StopReleaseAlertsPage({ searchParams }: Props) {
     return (
       <ShopAccountShell title={TITLE} breadcrumbs={BREADCRUMBS} showAccountSettings={false}>
         <div className="shop-unsubscribe">
-          <ShopNotice tone="error" title="We could not reach your alerts">
+          <Notice tone="danger" alert title="We could not reach your alerts">
             Nothing has changed yet. Try the link again in a moment.
-          </ShopNotice>
+          </Notice>
         </div>
       </ShopAccountShell>
     );
@@ -85,9 +85,9 @@ export default async function StopReleaseAlertsPage({ searchParams }: Props) {
             <p className="shop-unsubscribe__lead">{copy.confirmLead(maskedEmail)}</p>
             <p className="shop-unsubscribe__body">{copy.confirmBody}</p>
             <div className="shop-unsubscribe__actions">
-              <ShopCommerceButton type="submit" variant="cta" scale="standard">
+              <button type="submit" className={buttonVariants({ variant: "primary" })}>
                 {copy.button}
-              </ShopCommerceButton>
+              </button>
             </div>
           </form>
         )}

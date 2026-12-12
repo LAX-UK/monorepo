@@ -1,7 +1,9 @@
 import { ShopMediaImage } from "@/components/media/shop-media-image";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import type { GalleryTeamVm } from "@/lib/gallery-team/gallery-team.vm";
 import { MarketingGalleryTeamBand } from "@auction/marketing-ui";
+import { cn } from "@auction/ui";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import Link from "next/link";
 
 /**
  * The shared gallery team band on Shop: the same photograph, reply note and four details as
@@ -28,14 +30,9 @@ export function ShopGalleryTeamBand({ team }: { team: GalleryTeamVm }) {
       }
       actions={
         // On phones the one action spans the panel, so it is easy to reach with a thumb.
-        <ShopCommerceButton
-          variant="outline"
-          scale="standard"
-          href={team.action.href}
-          className="w-full sm:w-fit"
-        >
+        <Link href={team.action.href} className={cn(buttonVariants(), "w-full sm:w-fit")}>
           {team.action.label}
-        </ShopCommerceButton>
+        </Link>
       }
     />
   );
