@@ -1,23 +1,14 @@
 import { ContactForm } from "@/components/marketing/contact-form";
-import { LegalH2, LegalPage } from "@/components/marketing/legal-page";
-import {
-  MARKETING_HUB_BREADCRUMB_CLASS,
-  MarketingBreadcrumb,
-} from "@/components/marketing/marketing-breadcrumb";
-import { PolicyHubLayout } from "@/components/marketing/policy-hub-layout";
-import {
-  SITE_CONTACT_EMAIL,
-  SITE_PRESS_EMAIL,
-  SITE_SEO_NAME,
-  SITE_SUPPORT_EMAIL,
-  SITE_TELEPHONE_DISPLAY,
-  SITE_TELEPHONE_HREF,
-  legalEntityFor,
-} from "@/lib/brand";
+import { BidGalleryTeamBand } from "@/components/marketing/info/bid-gallery-team-band";
+import { InfoPage } from "@/components/marketing/info/info-page";
+import { InfoPageTitle } from "@/components/marketing/info/info-page-title";
+import { InfoSection } from "@/components/marketing/info/info-section";
+import { SITE_PRESS_EMAIL, SITE_SEO_NAME, SITE_SUPPORT_EMAIL, legalEntityFor } from "@/lib/brand";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, jsonLdScript, localBusinessJsonLd } from "@/lib/seo/structured-data";
 import { EmailLink } from "@auction/marketing-ui/email-text";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -36,93 +27,60 @@ export default async function ContactPage({
   searchParams: Promise<{ intent?: string; type?: string; sale?: string }>;
 }) {
   const sp = await searchParams;
-  const intent = sp.intent ?? null;
-  const type = sp.type ?? null;
-  const sale = sp.sale ?? null;
   const crumbs = breadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Contact", path: "/contact" },
   ]);
-  const biz = localBusinessJsonLd();
-  const jsonLdText = jsonLdScript(crumbs, biz);
+  const jsonLdText = jsonLdScript(crumbs, localBusinessJsonLd());
 
   return (
-    <PolicyHubLayout>
-      <LegalPage
-        title="Contact"
-        breadcrumb={
-          <MarketingBreadcrumb
-            items={[
-              { label: "Home", href: "/" },
-              { label: "Contact", current: true },
-            ]}
-            className={MARKETING_HUB_BREADCRUMB_CLASS}
-          />
+    <InfoPage
+      title={
+        <InfoPageTitle
+          title="Contact"
+          density="compact"
+          trail={[
+            { label: "Home", href: "/" },
+            { label: "Contact", current: true },
+          ]}
+        />
+      }
+    >
+      <script type="application/ld+json" suppressHydrationWarning>
+        {jsonLdText}
+      </script>
+
+      <BidGalleryTeamBand
+        eyebrow="Client services"
+        title="Talk to our team"
+        body="For all enquiries relating to bidding, consignments, or general platform support, please contact our team directly."
+        actions={
+          <ButtonLink Link={Link} variant="primary" href="#message">
+            Send an enquiry
+          </ButtonLink>
         }
-        lastUpdated="21 April 2026"
-        kicker={null}
-        dividerUnderDate
-        embedded
-      >
-        <script type="application/ld+json" suppressHydrationWarning>
-          {jsonLdText}
-        </script>
-        <p>
-          For all enquiries relating to bidding, consignments, or general platform support, please
-          contact our team directly.
-        </p>
+      />
 
-        <LegalH2>Client services</LegalH2>
+      <InfoSection title="Enquiries" id="message">
         <p>
-          General enquiries:{" "}
-          <EmailLink address={SITE_CONTACT_EMAIL} className={MARKETING_PROSE_LINK} />
+          For buying, selling, shipping, or press-related enquiries, please use the contact form
+          below. All submissions are reviewed and directed to the appropriate department. Our team
+          will respond in due course with the relevant information or next steps.
         </p>
-        <p>
-          Telephone:{" "}
-          <a href={`tel:${SITE_TELEPHONE_HREF}`} className={MARKETING_PROSE_LINK}>
-            {SITE_TELEPHONE_DISPLAY}
-          </a>{" "}
-          (Weekdays, 09:00 - 18:00 GMT)
-        </p>
+        <ContactForm intent={sp.intent ?? null} sellType={sp.type ?? null} sale={sp.sale ?? null} />
+      </InfoSection>
 
-        <LegalH2>Support</LegalH2>
+      <InfoSection title="More ways to reach us">
         <p>
-          For platform-related assistance, account queries, or technical support, our team is
+          Platform support, account queries or technical help:{" "}
+          <EmailLink address={SITE_SUPPORT_EMAIL} className={MARKETING_PROSE_LINK} />. Our team is
           available on a continuous basis.
         </p>
         <p>
-          Email: <EmailLink address={SITE_SUPPORT_EMAIL} className={MARKETING_PROSE_LINK} />
+          Press enquiries, editorial features or partnership discussions:{" "}
+          <EmailLink address={SITE_PRESS_EMAIL} className={MARKETING_PROSE_LINK} />.
         </p>
-
-        <LegalH2>Press &amp; media</LegalH2>
-        <p>For press enquiries, editorial features, or partnership discussions, please contact:</p>
         <p>
-          Email: <EmailLink address={SITE_PRESS_EMAIL} className={MARKETING_PROSE_LINK} />
-        </p>
-
-        <LegalH2>Registered office</LegalH2>
-        <address className="not-italic">
-          {[BID_OPERATOR.name, ...BID_OPERATOR.registeredAddress.lines].map((line) => (
-            <span key={line}>
-              {line}
-              <br />
-            </span>
-          ))}
-        </address>
-
-        <LegalH2 id="message" className="scroll-mt-28">
-          Enquiries
-        </LegalH2>
-        <p className="text-on-surface-variant">
-          For buying, selling, shipping, or press-related enquiries, please use the contact form
-          below. All submissions are reviewed and directed to the appropriate department.
-        </p>
-        <p className="text-on-surface-variant">
-          Our team will respond in due course with the relevant information or next steps.
-        </p>
-        <ContactForm intent={intent} sellType={type} sale={sale} />
-
-        <div className="mt-10 border-t border-divider-soft pt-6 font-body text-sm text-on-surface-variant">
           For bidding support during a live sale, signed-in collectors can reach us through{" "}
           <Link href="/notifications" className={MARKETING_PROSE_LINK}>
             Notifications
@@ -136,10 +94,11 @@ export default async function ContactPage({
             FAQ
           </Link>
           .
-          <br />
+        </p>
+        <address className="not-italic">
           Registered office: {BID_OPERATOR.name}, {BID_OPERATOR.registeredAddress.inline}.
-        </div>
-      </LegalPage>
-    </PolicyHubLayout>
+        </address>
+      </InfoSection>
+    </InfoPage>
   );
 }

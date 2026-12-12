@@ -5,7 +5,7 @@ import { createHeroPresence } from "@auction/marketing-ui/header/hero-presence";
  * the page scrolls. The route only says one is possible: the cover itself registers when it is a
  * photograph, so a plate or a type-only cover keeps the header solid.
  */
-const HERO_ROUTES: ReadonlySet<string> = new Set(["/"]);
+const HERO_ROUTES: ReadonlySet<string> = new Set(["/", "/about", "/sell/private-sales"]);
 
 export function bidRouteMayHaveHero(pathname: string): boolean {
   return HERO_ROUTES.has(pathname);

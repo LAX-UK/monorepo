@@ -1,5 +1,5 @@
-import { PolicyHubLoadingShell } from "@/components/marketing/policy-hub-loading-shell";
+import { InfoPageLoadingShell } from "@/components/marketing/info/info-page-loading-shell";
 
 export default function Loading() {
-  return <PolicyHubLoadingShell />;
+  return <InfoPageLoadingShell />;
 }
