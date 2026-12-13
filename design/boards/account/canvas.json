@@ -3274,7 +3274,7 @@
       "x": 1820,
       "y": 30200,
       "w": 375,
-      "h": 2000,
+      "h": 2900,
       "title": "Security · password updated · 375 · light",
       "page": "security",
       "expand": "fill"
@@ -3283,7 +3283,7 @@
       "x": 2275,
       "y": 30200,
       "w": 375,
-      "h": 2200,
+      "h": 3100,
       "title": "Security · password, mistakes in the form · 375 · light",
       "page": "security",
       "expand": "fill"
@@ -3292,7 +3292,7 @@
       "x": 2730,
       "y": 30200,
       "w": 375,
-      "h": 2050,
+      "h": 2950,
       "title": "Security · password, could not save · 375 · light",
       "page": "security",
       "expand": "fill"
@@ -3301,14 +3301,14 @@
       "x": 3185,
       "y": 30200,
       "w": 375,
-      "h": 1900,
+      "h": 2800,
       "title": "Security · add a password · 375 · light",
       "page": "security",
       "expand": "fill"
     },
     "Security-no-password-phone.dc.html": {
       "x": 0,
-      "y": 32720,
+      "y": 33420,
       "w": 375,
       "h": 2100,
       "title": "Security · Google only, no password · 375 · light",
@@ -3317,16 +3317,16 @@
     },
     "Security-passkeys-none-phone.dc.html": {
       "x": 455,
-      "y": 32720,
+      "y": 33420,
       "w": 375,
-      "h": 1550,
+      "h": 2450,
       "title": "Security · no passkeys yet, one other way in · 375 · light",
       "page": "security",
       "expand": "fill"
     },
     "Security-remove-passkey-phone.dc.html": {
       "x": 910,
-      "y": 32720,
+      "y": 33420,
       "w": 375,
       "h": 2400,
       "title": "Security · remove a passkey, confirm · 375 · light",
@@ -3335,16 +3335,16 @@
     },
     "Security-flash-linked-phone.dc.html": {
       "x": 1365,
-      "y": 32720,
+      "y": 33420,
       "w": 375,
-      "h": 1800,
+      "h": 2700,
       "title": "Security · return from Apple or Google, linked, success · 375 · light",
       "page": "security",
       "expand": "fill"
     },
     "Security-remove-google-phone.dc.html": {
       "x": 1820,
-      "y": 32720,
+      "y": 33420,
       "w": 375,
       "h": 2400,
       "title": "Security · remove Google, confirm · 375 · light",
@@ -3353,7 +3353,7 @@
     },
     "Security-two-step-off-phone.dc.html": {
       "x": 2275,
-      "y": 32720,
+      "y": 33420,
       "w": 375,
       "h": 2100,
       "title": "Security · two-step off, no backup codes · 375 · light",
@@ -3362,25 +3362,25 @@
     },
     "Security-backup-codes-low-phone.dc.html": {
       "x": 2730,
-      "y": 32720,
+      "y": 33420,
       "w": 375,
-      "h": 1750,
+      "h": 2350,
       "title": "Security · two-step on, few backup codes · 375 · light",
       "page": "security",
       "expand": "fill"
     },
     "Security-backup-codes-none-phone.dc.html": {
       "x": 3185,
-      "y": 32720,
+      "y": 33420,
       "w": 375,
-      "h": 1500,
+      "h": 2400,
       "title": "Security · two-step on, no backup codes left · 375 · light",
       "page": "security",
       "expand": "fill"
     },
     "Security-regenerate-codes-phone.dc.html": {
       "x": 0,
-      "y": 35240,
+      "y": 36240,
       "w": 375,
       "h": 2400,
       "title": "Security · new backup codes, confirm · 375 · light",
@@ -3389,7 +3389,7 @@
     },
     "Security-signout-device-phone.dc.html": {
       "x": 455,
-      "y": 35240,
+      "y": 36240,
       "w": 375,
       "h": 2400,
       "title": "Security · sign out a device, confirm · 375 · light",
@@ -3398,7 +3398,7 @@
     },
     "Security-signout-others-phone.dc.html": {
       "x": 910,
-      "y": 35240,
+      "y": 36240,
       "w": 375,
       "h": 2400,
       "title": "Security · sign out everywhere else, confirm · 375 · light",
@@ -3407,9 +3407,9 @@
     },
     "Security-devices-signed-out-phone.dc.html": {
       "x": 1365,
-      "y": 35240,
+      "y": 36240,
       "w": 375,
-      "h": 1500,
+      "h": 2300,
       "title": "Security · signed out everywhere else, result line · 375 · light",
       "page": "security",
       "expand": "fill"
