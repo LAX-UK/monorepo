@@ -1,5 +1,6 @@
 "use client";
 
+import { Field } from "@auction/ui/lax";
 import * as React from "react";
 import { EntityMultiPicker } from "../forms/entity-multi-picker.js";
 import { EntityPicker } from "../forms/entity-picker.js";
@@ -67,23 +68,16 @@ export function SheetPickers() {
       </KitState>
       <KitState label="Several, with chips">
         <div className="max-w-sm">
-          <EntityMultiPicker
-            aria-label="Clients"
-            value={many}
-            onValueChange={setMany}
-            options={OPTIONS}
-          />
+          <Field label="Clients" labelHidden>
+            <EntityMultiPicker value={many} onValueChange={setMany} options={OPTIONS} />
+          </Field>
         </div>
       </KitState>
       <KitState label="Several, disabled">
         <div className="max-w-sm">
-          <EntityMultiPicker
-            aria-label="Clients"
-            value={["a"]}
-            onValueChange={noop}
-            options={OPTIONS}
-            disabled
-          />
+          <Field label="Clients" labelHidden>
+            <EntityMultiPicker value={["a"]} onValueChange={noop} options={OPTIONS} disabled />
+          </Field>
         </div>
       </KitState>
     </KitSection>

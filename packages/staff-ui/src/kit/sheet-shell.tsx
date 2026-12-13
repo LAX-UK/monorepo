@@ -135,23 +135,12 @@ export function SheetShell() {
       </KitState>
       <KitState label="Sidebar nav, expanded">
         <div className="w-60 rounded-staff-md border border-staff-line bg-staff-surface">
-          <SidebarNav
-            groups={NAV}
-            pathname="/invoices/1042"
-            Link={Link}
-            label="Example, expanded"
-          />
+          <SidebarNav groups={NAV} pathname="/invoices/1042" Link={Link} />
         </div>
       </KitState>
       <KitState label="Sidebar nav, collapsed">
         <div className="w-14 rounded-staff-md border border-staff-line bg-staff-surface">
-          <SidebarNav
-            groups={NAV}
-            pathname="/invoices/1042"
-            Link={Link}
-            collapsed
-            label="Example, collapsed"
-          />
+          <SidebarNav groups={NAV} pathname="/invoices/1042" Link={Link} collapsed />
         </div>
       </KitState>
       <KitState label="Product switcher, LAX (open to see)">

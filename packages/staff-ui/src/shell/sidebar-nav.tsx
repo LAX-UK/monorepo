@@ -32,19 +32,16 @@ export function SidebarNav({
   Link,
   collapsed = false,
   onNavigate,
-  label = "Main",
 }: {
   groups: readonly StaffNavGroup[];
   pathname: string;
   Link: LinkComponent;
   collapsed?: boolean;
   onNavigate?: () => void;
-  /** The landmark's name; only a page with more than one nav of this kind (the kit sheet) changes it. */
-  label?: string;
 }) {
   const active = resolveActiveItem(pathname, groups);
   return (
-    <nav aria-label={label} className="flex flex-col gap-4 px-2 py-3">
+    <nav aria-label="Main" className="flex flex-col gap-4 px-2 py-3">
       {groups.map((group) => {
         const headingId = `staff-nav-${group.id}`;
         return (

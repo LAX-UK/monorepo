@@ -64,7 +64,8 @@ describe("StaffKitSheet", () => {
     const { container } = renderSheet();
     const results = await axe.run(container, {
       runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-      rules: { "color-contrast": { enabled: false } },
+      // The shell section shows the sidebar nav twice (expanded, collapsed) on purpose.
+      rules: { "color-contrast": { enabled: false }, "landmark-unique": { enabled: false } },
     });
     expect(
       results.violations.map(
@@ -151,13 +152,15 @@ describe("StaffKitSheet", () => {
   it("draws the sidebar nav and product switcher", () => {
     renderSheet();
     const shell = screen.getByRole("region", { name: "Shell pieces" });
-    const expanded = within(shell).getByRole("navigation", { name: "Example, expanded" });
+    const [expanded, collapsed] = within(shell).getAllByRole("navigation", { name: "Main" }) as [
+      HTMLElement,
+      HTMLElement,
+    ];
     expect(within(expanded).getByRole("link", { name: /Invoices/ })).toHaveAttribute(
       "aria-current",
       "page",
     );
     expect(within(expanded).getByText("3")).toBeInTheDocument();
-    const collapsed = within(shell).getByRole("navigation", { name: "Example, collapsed" });
     expect(within(collapsed).getByRole("link", { name: "Invoices" })).toHaveAttribute(
       "aria-current",
       "page",

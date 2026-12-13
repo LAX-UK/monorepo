@@ -17,8 +17,6 @@ export type EntityMultiPickerProps = {
   /** Most that can be chosen; the picker hides once it is reached. */
   max?: number;
   id?: string;
-  /** Names the picker when no `Field` label does. */
-  "aria-label"?: string;
 };
 
 /**
@@ -30,7 +28,6 @@ export function EntityMultiPicker({
   onValueChange,
   options,
   placeholder = "Add…",
-  "aria-label": ariaLabel,
   searchPlaceholder = "Search…",
   emptyText = "No matches.",
   disabled,
@@ -82,7 +79,6 @@ export function EntityMultiPicker({
           emptyText={emptyText}
           disabled={isDisabled}
           {...(id ? { id } : {})}
-          {...(ariaLabel ? { "aria-label": ariaLabel } : {})}
           onValueChange={(option) => {
             if (option) onValueChange([...value, option.id]);
           }}
