@@ -706,6 +706,11 @@ export {
   resolveBandSequence,
 } from "./marketing-band-sequence.js";
 export { MarketingFeatureCard, type MarketingFeatureCardProps } from "./marketing-feature-card.js";
+export {
+  MarketingRuledSteps,
+  type MarketingRuledStep,
+  type MarketingRuledStepsProps,
+} from "./marketing-ruled-steps.js";
 export { MarketingStepCard, type MarketingStepCardProps } from "./marketing-step-card.js";
 export {
   MarketingAudioPlayer,

@@ -230,6 +230,10 @@
       "types": "./dist/marketing-artist-card.d.ts",
       "default": "./dist/marketing-artist-card.js"
     },
+    "./marketing-ruled-steps": {
+      "types": "./dist/marketing-ruled-steps.d.ts",
+      "default": "./dist/marketing-ruled-steps.js"
+    },
     "./resolve-within": {
       "types": "./dist/resolve-within.d.ts",
       "default": "./dist/resolve-within.js"
