@@ -82,10 +82,10 @@ describe("AccountMenuItems", () => {
     expect(screen.getByRole("menuitem", { name: "Your organisations" })).toBeInTheDocument();
   });
 
-  it("always links LAX Account to the Account origin", () => {
+  it("always links lax account to the Account origin", () => {
     withContext();
     render(<Menu />);
-    expect(screen.getByRole("menuitem", { name: "LAX Account" })).toHaveAttribute(
+    expect(screen.getByRole("menuitem", { name: "lax account" })).toHaveAttribute(
       "href",
       laxAccountHomeUrl(),
     );
@@ -99,7 +99,7 @@ describe("AccountMenuItems", () => {
     contextMock.mockReturnValue(null);
     render(<Menu />);
     expect(screen.getByRole("menuitem", { name: "Sell with LAX" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "LAX Account" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "lax account" })).toBeInTheDocument();
   });
 
   it("separates the groups", () => {

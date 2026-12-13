@@ -3,6 +3,7 @@ import { buildHeaderAccountMenu } from "@/lib/navigation/header-account-menu.vm"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { type ReactElement, type ReactNode, cloneElement } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { AccountNeedsYouProvider } from "../account-switcher/account-needs-you";
 import { ClientAccountMenu } from "./client-account-menu";
 
 vi.mock("@/lib/auth/use-logout", () => ({
@@ -114,13 +115,54 @@ describe("ClientAccountMenu", () => {
     expect(within(buying).getByRole("menuitem", { name: /Purchases.*1 to pay/ })).toBeVisible();
   });
 
-  it("ends with LAX Account (out of Bid) and Sign out", () => {
+  it("ends with lax account (out of Bid) and Sign out", () => {
     const menu = renderMenu();
-    expect(within(menu).getByRole("menuitem", { name: "LAX Account" })).toHaveAttribute(
+    expect(within(menu).getByRole("menuitem", { name: "lax account" })).toHaveAttribute(
       "rel",
       "noopener noreferrer",
     );
     const items = within(menu).getAllByRole("menuitem");
     expect(items.at(-1)).toHaveTextContent("Sign out");
+  });
+
+  describe.each(["popover", "sheet"] as const)("on the %s", (surface) => {
+    it("shows a count on every account that has one and Current on the one in use", async () => {
+      const read = vi.fn(async () => ({ me: 1, "org-1": 4 }));
+      render(
+        <AccountNeedsYouProvider enabled read={read}>
+          <div role="menu" aria-label="Account">
+            <ClientAccountMenu
+              menu={MEMBER_MENU}
+              surface={surface}
+              onNavigate={() => {}}
+              {...(surface === "popover" ? { wrapItem: asMenuItem } : {})}
+            />
+          </div>
+        </AccountNeedsYouProvider>,
+      );
+      await waitFor(() => expect(document.querySelectorAll("[data-needs-you]")).toHaveLength(2));
+      const rows = [...document.querySelectorAll("[data-testid^='switch-account']")];
+      const [current, other] = rows as HTMLElement[];
+      expect(current).toHaveTextContent("Current");
+      expect(current?.querySelector("[data-needs-you]")).toHaveTextContent("1");
+      expect(other).not.toHaveTextContent("Current");
+      expect(other?.querySelector("[data-needs-you]")).toHaveTextContent("4");
+    });
+
+    it("names the product links in lower case", () => {
+      render(
+        <div role="menu" aria-label="Account">
+          <ClientAccountMenu
+            menu={MEMBER_MENU}
+            surface={surface}
+            onNavigate={() => {}}
+            {...(surface === "popover" ? { wrapItem: asMenuItem } : {})}
+          />
+        </div>,
+      );
+      const role = surface === "popover" ? "menuitem" : "link";
+      expect(screen.getByRole(role, { name: "lax account" }).textContent).toBe("lax account");
+      expect(screen.queryByText(/LAX (Account|Bid|Shop|Art)/)).toBeNull();
+    });
   });
 });

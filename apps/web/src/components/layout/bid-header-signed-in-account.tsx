@@ -94,7 +94,7 @@ function DropdownBody({
   onNavigate: () => void;
 }) {
   return (
-    <div className="w-[min(100vw-2rem,22rem)]">
+    <div className="w-full min-w-0">
       <div className="border-b border-outline-variant/60 p-4">
         <AccountMenuIdentity user={user} />
       </div>
@@ -182,6 +182,8 @@ export function SignedInAccount({
         // Wide screens get the dropdown; from 768 to 1023px the avatar opens the sheet instead.
         open={isLg && open}
         onOpenChange={setOpen}
+        // The account rows carry counts and "Current", so they get more room than the shared menu.
+        width="w-[min(100vw-2rem,22rem)]"
         menuItems={
           <DropdownBody
             state={state}

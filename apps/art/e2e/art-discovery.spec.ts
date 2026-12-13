@@ -90,7 +90,7 @@ test.describe("lax art discovery", () => {
 
     await openDrawer();
     await drawer.getByRole("radio", { name: "Title (A–Z)" }).check();
-    await drawer.getByRole("button", { name: "Apply" }).click();
+    await drawer.getByRole("button", { name: /^Show results/ }).click();
     await expect(page).toHaveURL(/sort=title/);
   });
 

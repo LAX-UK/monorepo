@@ -89,6 +89,7 @@ export default async function ArtworksIndexPage({ searchParams }: ArtworksIndexP
             sort={buildCatalogueSort(state)}
             clearHref={artworkCatalogueClearHref(state)}
             resultLabel={page.liveMessage}
+            resultCount={page.results.total}
             view={view}
             showViewSwitch={page.noMatch === null}
           >
