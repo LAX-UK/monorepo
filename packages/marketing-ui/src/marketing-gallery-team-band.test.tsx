@@ -126,4 +126,18 @@ describe("MarketingGalleryTeamBand", () => {
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent("01Tell us about it");
   });
+
+  it("gives the copy the whole band, with no empty picture panel, when it has no photograph", () => {
+    render(
+      <MarketingGalleryTeamBand
+        eyebrow="The gallery team"
+        title="No picture here"
+        body="Talk to the people who hang these works every day."
+        actions={<a href="tel:+442000000000">020 0000 0000</a>}
+      />,
+    );
+    const section = screen.getByTestId("marketing-gallery-team-band");
+    expect(section.children).toHaveLength(1);
+    expect(section.className).not.toContain("grid-cols");
+  });
 });
