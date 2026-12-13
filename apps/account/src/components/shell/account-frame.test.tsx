@@ -2,7 +2,8 @@ import { buildAccountNav, buildProductBar } from "@/server/domain/account-nav.vm
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { AccountFrame, PAGE_WIDTH } from "./account-frame";
+import { AccountFrame } from "./account-frame";
+import { PAGE_WIDTH } from "./page-layout";
 
 // Radix's popover and dialog run positioning and focus-trap loops that stall the test runner when
 // they mount. These stand-ins render the content as if open, so the tests read what each one holds.

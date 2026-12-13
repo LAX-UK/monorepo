@@ -5,6 +5,7 @@ import { ArchiveActiveFilters } from "@/components/sections/archive/archive-acti
 import { ArchiveFilterChips } from "@/components/sections/archive/archive-filter-chips";
 import { ArchiveFilterSheet } from "@/components/sections/archive/archive-filter-sheet";
 import type { ArchivePageQuery } from "@/lib/archive/build-archive-params";
+import { showResultsLabel } from "@auction/marketing-ui/filter-sheet-results-label";
 
 type Category = { id: string; name: string };
 
@@ -23,7 +24,7 @@ export function ArchivePageToolbar({
   years,
 }: ArchivePageToolbarProps) {
   const countLabel = `${resultCount} lot${resultCount === 1 ? "" : "s"}`;
-  const resultCountLabel = resultCount === 1 ? "Show 1 lot" : `Show ${resultCount} lots`;
+  const resultCountLabel = showResultsLabel(resultCount);
 
   return (
     <>

@@ -170,7 +170,7 @@ export function PortfolioWorkDetail({ work }: { work: WorkDetailVm }) {
       <header className="flex items-start gap-4 sm:gap-6">
         <WorkThumbnail src={work.image} className="size-20 shrink-0 sm:size-28" />
         <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="font-headline text-3xl font-semibold tracking-tight break-words sm:text-4xl">
+          <h1 className="font-headline text-lax-32 font-semibold tracking-tight break-words sm:text-lax-40">
             {work.title}
           </h1>
           {work.artist ? <p className="text-sm text-on-surface-variant">{work.artist}</p> : null}

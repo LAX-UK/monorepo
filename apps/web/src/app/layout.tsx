@@ -147,7 +147,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <a href="#main-content" className="skip-link">
             Skip to main content
           </a>
-          <AnalyticsBootstrap nonce={nonce} />
+          <AnalyticsBootstrap
+            nonce={nonce}
+            analyticsGranted={consentSnapshot?.analytics === true}
+          />
           <Suspense fallback={null}>
             <AnalyticsPageView />
             <AuthAnalyticsSync />
