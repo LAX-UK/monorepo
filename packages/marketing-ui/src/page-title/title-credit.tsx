@@ -1,4 +1,4 @@
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 /** Says where a cover picture comes from, e.g. the lot it shows. A link when it has an address. */

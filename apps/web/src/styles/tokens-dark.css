@@ -9,7 +9,6 @@ html.dark {
   /* Marketing surfaces in dark */
   --color-page-bg: #121414;
   --color-surface-paper: var(--brand-paper-on-dark);
-  --color-footer-bg: #0d0f0f;
   --color-footer-soft: #0d0f0f;
   --color-nav-border: #333534;
   --color-hero-cream: #1e2020;

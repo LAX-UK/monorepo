@@ -70,7 +70,7 @@ export async function BidSiteChrome({
           <SiteFooter crossProductLinks={crossProductFooterLinks} />
           {/* The one place the docked tab bar's space is reserved: the end of the page, on the
               footer's own grey so the page never ends on a white strip. */}
-          <div className="bg-[var(--color-footer-bg,#ededef)]">
+          <div className="bg-lax-footer-bg">
             <MarketingBottomBarSpace />
           </div>
           <BidBottomTabBar />

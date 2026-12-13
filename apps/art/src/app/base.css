@@ -121,8 +121,6 @@
   --container-inner: 86rem;
   --header-height: 3.5rem;
   --page-bottom-padding: 3rem;
-  /* The shared footer surface; the dark theme sets its own below. */
-  --color-footer-bg: #ededef;
   --color-nav-border: #e6e8eb;
   --color-nav-text: var(--color-brand-obsidian);
   --color-hero-foreground: #ffffff;
@@ -340,7 +338,8 @@ html.dark {
   --color-ring: var(--color-brand-light-cream);
   --color-border-hairline: color-mix(in srgb, var(--color-outline-variant) 40%, transparent);
   --color-input-border: var(--brand-field-edge-on-dark);
-  --color-footer-bg: #1b1d1d;
+  /* Art's footer sits one step lighter than the other products' in dark. */
+  --lax-footer-bg: #1b1d1d;
   --color-nav-border: #333534;
   --color-nav-text: var(--color-brand-light-cream);
   --color-hero-foreground: #fafafa;
