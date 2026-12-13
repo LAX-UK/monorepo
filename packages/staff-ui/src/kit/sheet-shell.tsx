@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, Pencil } from "lucide-react";
+import { Archive, FileText, Inbox, LayoutDashboard, Pencil } from "lucide-react";
 import { StaffAvatar } from "../display/staff-avatar.js";
 import { StaffButton } from "../primitives/button.js";
 import { AccountMenu } from "../shell/account-menu.js";
@@ -8,14 +8,50 @@ import { StaffBreadcrumbs } from "../shell/breadcrumbs.js";
 import { NavCountDot, NavCountPill } from "../shell/nav-count.js";
 import { OverflowMenu } from "../shell/overflow-menu.js";
 import { MetaItem, PageHeader } from "../shell/page-header.js";
+import { ProductSwitcher } from "../shell/product-switcher.js";
 import { RecordPager } from "../shell/record-pager.js";
+import { SidebarNav } from "../shell/sidebar-nav.js";
 import { StaffMark } from "../shell/staff-mark.js";
-import type { StaffNavCountTone } from "../shell/types.js";
+import { buildStaffProducts } from "../shell/staff-products.js";
+import type { StaffNavCountTone, StaffNavGroup } from "../shell/types.js";
 import { Link } from "./kit-data.js";
 import { KitSection, KitState } from "./kit-frame.js";
 
 const noop = () => undefined;
 const TONES: readonly StaffNavCountTone[] = ["neutral", "attention", "warning", "danger"];
+
+const NAV: readonly StaffNavGroup[] = [
+  {
+    id: "top",
+    items: [{ href: "/overview", label: "Overview", icon: LayoutDashboard }],
+  },
+  {
+    id: "money",
+    title: "Money",
+    items: [
+      {
+        href: "/invoices",
+        label: "Invoices",
+        icon: FileText,
+        count: 3,
+        countTone: "danger",
+      },
+      { href: "/enquiries", label: "Enquiries", icon: Inbox, count: 12, countTone: "attention" },
+    ],
+  },
+];
+
+const PRODUCT_HREFS = { "lax-admin": "#lax", "bid-admin": "#bid" };
+
+function Switcher({ current }: { current: "lax-admin" | "bid-admin" }) {
+  const products = buildStaffProducts({
+    current,
+    accessible: ["lax-admin", "bid-admin"],
+    hrefs: PRODUCT_HREFS,
+  });
+  const here = products.find((product) => product.id === current);
+  return here ? <ProductSwitcher current={here} products={products} /> : null;
+}
 
 export function SheetShell() {
   return (
@@ -34,7 +70,7 @@ export function SheetShell() {
       </KitState>
       <KitState label="Record header">
         <PageHeader
-          title="INV-2026-0412"
+          title="INV-1042"
           meta={
             <>
               <MetaItem label="Client">Northbank Gallery</MetaItem>
@@ -96,6 +132,37 @@ export function SheetShell() {
           onThemeChange={noop}
           onSignOut={noop}
         />
+      </KitState>
+      <KitState label="Sidebar nav, expanded">
+        <div className="w-60 rounded-staff-md border border-staff-line bg-staff-surface">
+          <SidebarNav
+            groups={NAV}
+            pathname="/invoices/1042"
+            Link={Link}
+            label="Example, expanded"
+          />
+        </div>
+      </KitState>
+      <KitState label="Sidebar nav, collapsed">
+        <div className="w-14 rounded-staff-md border border-staff-line bg-staff-surface">
+          <SidebarNav
+            groups={NAV}
+            pathname="/invoices/1042"
+            Link={Link}
+            collapsed
+            label="Example, collapsed"
+          />
+        </div>
+      </KitState>
+      <KitState label="Product switcher, LAX (open to see)">
+        <div className="w-60">
+          <Switcher current="lax-admin" />
+        </div>
+      </KitState>
+      <KitState label="Product switcher, Bid (open to see)">
+        <div className="w-60">
+          <Switcher current="bid-admin" />
+        </div>
       </KitState>
       <KitState label="Nav counts">
         <div className="flex flex-wrap items-center gap-3">

@@ -146,7 +146,6 @@ const listBase = {
   title: "Invoices",
   description: "What buyers owe, and what has been paid.",
   Link,
-  listKey: "kit-invoices",
   table: { columns: COLUMNS, data: ROWS, getRowId: (row: { id: string }) => row.id },
   filtered: false,
   empty: { title: "No invoices yet", description: "Invoices appear here once a lot sells." },
@@ -176,6 +175,7 @@ export function SheetListPage() {
       <KitState label="Default">
         <ListPage
           {...listBase}
+          listKey="kit-invoices-default"
           {...toolbar}
           primaryAction={<StaffButton variant="primary">New invoice</StaffButton>}
           attention={[{ id: "o", label: "invoices overdue", count: 1, href: "#overdue" }]}
@@ -191,14 +191,19 @@ export function SheetListPage() {
         />
       </KitState>
       <KitState label="Loading">
-        <ListPage {...listBase} {...toolbar} loading />
+        <ListPage {...listBase} listKey="kit-invoices-loading" {...toolbar} loading />
       </KitState>
       <KitState label="Empty">
-        <ListPage {...listBase} table={{ ...listBase.table, data: [] }} />
+        <ListPage
+          {...listBase}
+          listKey="kit-invoices-empty"
+          table={{ ...listBase.table, data: [] }}
+        />
       </KitState>
       <KitState label="No results">
         <ListPage
           {...listBase}
+          listKey="kit-invoices-no-results"
           {...toolbar}
           filtered
           onClearFilters={noop}
@@ -209,15 +214,26 @@ export function SheetListPage() {
       <KitState label="Error">
         <ListPage
           {...listBase}
+          listKey="kit-invoices-error"
           error={{ description: "The invoices did not load.", onRetry: noop }}
           table={{ ...listBase.table, data: [] }}
         />
       </KitState>
       <KitState label="Read only">
-        <ListPage {...listBase} access="read-only" roleLabel="Finance" />
+        <ListPage
+          {...listBase}
+          listKey="kit-invoices-read-only"
+          access="read-only"
+          roleLabel="Finance"
+        />
       </KitState>
       <KitState label="No access">
-        <ListPage {...listBase} access="denied" requiredRole="Finance" />
+        <ListPage
+          {...listBase}
+          listKey="kit-invoices-no-access"
+          access="denied"
+          requiredRole="Finance"
+        />
       </KitState>
     </KitSection>
   );
@@ -240,22 +256,22 @@ export function SheetViewsAndFilters() {
           savedHref={(v) => `#${v.id}`}
         />
       </KitState>
-      <KitState label="Views menu, loading">
+      <KitState label="Views menu, loading (open to see)">
         <ViewsMenu team={TEAM} saved={savedViews("loading", [])} activeViewId={null} Link={Link} />
       </KitState>
-      <KitState label="Views menu, none saved">
+      <KitState label="Views menu, none saved (open to see)">
         <ViewsMenu team={TEAM} saved={savedViews("ready", [])} activeViewId="t1" Link={Link} />
       </KitState>
-      <KitState label="Views menu, error">
+      <KitState label="Views menu, error (open to see)">
         <ViewsMenu team={TEAM} saved={savedViews("error", [])} activeViewId={null} Link={Link} />
       </KitState>
-      <KitState label="Views menu, team only">
+      <KitState label="Views menu, team only (open to see)">
         <ViewsMenu team={TEAM} activeViewId={null} Link={Link} />
       </KitState>
-      <KitState label="Filter sheet, filters on">
+      <KitState label="Filter sheet, filters on (open to see)">
         <FilterSheet sections={SECTIONS} onApply={noop} />
       </KitState>
-      <KitState label="Filter sheet, none on">
+      <KitState label="Filter sheet, none on (open to see)">
         <FilterSheet
           sections={SECTIONS.map((s) => (s.kind === "checklist" ? { ...s, value: [] } : s))}
           onApply={noop}

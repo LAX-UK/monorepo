@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { StaffBreadcrumbs } from "./breadcrumbs.js";
 import { NavCountDot, NavCountPill, navCountText } from "./nav-count.js";
 import { StaffMark } from "./staff-mark.js";
@@ -87,6 +87,13 @@ describe("StaffMark", () => {
 });
 
 describe("staff theme", () => {
+  // applyStaffTheme writes to the document and a cookie; leave neither behind for other tests.
+  afterEach(() => {
+    document.documentElement.classList.remove("dark");
+    document.documentElement.removeAttribute("data-staff-theme");
+    document.cookie = "lax_staff_theme=; Max-Age=0; path=/";
+  });
+
   it("accepts the three themes and falls back to system", () => {
     expect(parseStaffTheme("light")).toBe("light");
     expect(parseStaffTheme("dark")).toBe("dark");

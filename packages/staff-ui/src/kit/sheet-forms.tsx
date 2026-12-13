@@ -47,7 +47,7 @@ export function SheetPickers() {
       <KitState label="Disabled">
         <Picker value="a" disabled />
       </KitState>
-      <KitState label="Searching the server">
+      <KitState label="Searching the server (open to see)">
         <Picker
           options={[]}
           search={async () => {
@@ -56,7 +56,7 @@ export function SheetPickers() {
           }}
         />
       </KitState>
-      <KitState label="Search failed">
+      <KitState label="Search failed (open to see)">
         <Picker
           options={[]}
           search={async () => {
@@ -67,12 +67,23 @@ export function SheetPickers() {
       </KitState>
       <KitState label="Several, with chips">
         <div className="max-w-sm">
-          <EntityMultiPicker value={many} onValueChange={setMany} options={OPTIONS} />
+          <EntityMultiPicker
+            aria-label="Clients"
+            value={many}
+            onValueChange={setMany}
+            options={OPTIONS}
+          />
         </div>
       </KitState>
       <KitState label="Several, disabled">
         <div className="max-w-sm">
-          <EntityMultiPicker value={["a"]} onValueChange={noop} options={OPTIONS} disabled />
+          <EntityMultiPicker
+            aria-label="Clients"
+            value={["a"]}
+            onValueChange={noop}
+            options={OPTIONS}
+            disabled
+          />
         </div>
       </KitState>
     </KitSection>

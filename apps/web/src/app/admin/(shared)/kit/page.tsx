@@ -1,6 +1,6 @@
 import { LaxComponentSheet } from "@/components/admin/kit/lax-component-sheet";
+import { StaffKitSheet } from "@/components/admin/kit/staff-kit-sheet.lazy";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
-import { StaffKitSheet } from "@auction/staff-ui";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
@@ -16,7 +16,7 @@ export default function AdminKitPage() {
   return (
     <div className="flex flex-col gap-6">
       <LaxComponentSheet />
-      <StaffKitSheet />
+      <StaffKitSheet withHeader={false} />
     </div>
   );
 }

@@ -97,6 +97,6 @@ export const OPTIONS: readonly EntityOption[] = [
     id: "d",
     label: "Harbour Editions",
     description: "Publisher",
-    disabledReason: "Closed on 12 October",
+    disabledReason: "Closed on 12 Oct",
   },
 ];

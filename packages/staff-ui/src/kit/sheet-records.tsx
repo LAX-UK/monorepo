@@ -18,7 +18,7 @@ const noop = () => undefined;
 
 const FACTS = [
   { label: "Client", value: "Northbank Gallery" },
-  { label: "Reference", value: "INV-2026-0412", copyValue: "INV-2026-0412" },
+  { label: "Reference", value: "INV-1042", copyValue: "INV-1042" },
   { label: "Amount", value: "£6,450.00", numeric: true },
   { label: "Reserve", value: "" },
   { label: "Notes", value: "Collected in person; framing quoted separately." },
@@ -152,13 +152,13 @@ export function SheetCopy() {
       description="Copies one reference in a click and says so. CopyableId sets it beside its value."
     >
       <KitState label="Button">
-        <CopyButton value="INV-2026-0412" label="Invoice ID" />
+        <CopyButton value="INV-1042" label="Invoice ID" />
       </KitState>
       <KitState label="With reference, mono">
-        <CopyableId value="INV-2026-0412" label="Invoice ID" />
+        <CopyableId value="INV-1042" label="Invoice ID" />
       </KitState>
       <KitState label="With reference, interface face">
-        <CopyableId value="INV-2026-0412" label="Invoice ID" face="interface" />
+        <CopyableId value="INV-1042" label="Invoice ID" face="interface" />
       </KitState>
     </KitSection>
   );
@@ -174,11 +174,11 @@ function PanelDemo({ state }: { state: "full" | "minimal" }) {
       <DetailPanel
         open={open}
         onOpenChange={setOpen}
-        title="INV-2026-0412"
+        title="INV-1042"
         {...(state === "full"
           ? {
               status: <StaffStatusBadge status={STATUS} />,
-              meta: [{ label: "Client", value: "Northbank Gallery" }],
+              meta: [{ label: "Issued", value: "2 Oct 2026" }],
               summary: FACTS,
               headerFacts: ["Client" as const],
               fullPage: { href: "#record", Link },
@@ -195,16 +195,11 @@ function PanelDemo({ state }: { state: "full" | "minimal" }) {
 
 export function SheetDetail() {
   const base = {
-    title: "INV-2026-0412",
+    title: "INV-1042",
     status: <StaffStatusBadge status={STATUS} />,
-    meta: (
-      <>
-        <MetaItem label="Client">Northbank Gallery</MetaItem>
-        <MetaItem label="Amount">£6,450.00</MetaItem>
-      </>
-    ),
+    meta: <MetaItem label="Issued">2 Oct 2026</MetaItem>,
     summary: FACTS,
-    reference: { value: "INV-2026-0412", label: "Invoice ID" },
+    reference: { value: "INV-1042", label: "Invoice ID" },
   };
   return (
     <>
@@ -243,10 +238,10 @@ export function SheetDetail() {
         title="DetailPanel"
         description="The record beside its list: facts, activity and footer actions. Opens from the buttons below."
       >
-        <KitState label="Full">
+        <KitState label="Full (open to see)">
           <PanelDemo state="full" />
         </KitState>
-        <KitState label="Title only">
+        <KitState label="Title only (open to see)">
           <PanelDemo state="minimal" />
         </KitState>
       </KitSection>
