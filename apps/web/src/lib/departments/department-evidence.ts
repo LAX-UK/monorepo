@@ -19,6 +19,8 @@ export type DepartmentSoldWork = {
 
 export type DepartmentEvidence = {
   categoryId: string;
+  /** The department's own picture (its category's hero image); null when staff set none. */
+  heroImageKey: string | null;
   /** Link to every sold work in the department. */
   soldHref: string;
   /** Link to every work on sale in the department. */
@@ -45,6 +47,17 @@ export function soldWorks(
     .filter((lot) => lot.status === "ended" && lotWasSold(lot))
     .slice(0, limit)
     .map((lot) => ({ lot }));
+}
+
+/** Sold works that have a picture: a row of empty frames proves nothing. */
+export function soldWorksWithPicture(
+  lots: readonly Lot[],
+  limit = DEPARTMENT_ROW_LIMIT,
+): DepartmentSoldWork[] {
+  return soldWorks(
+    lots.filter((lot) => lot.images.length > 0),
+    limit,
+  );
 }
 
 /** Works open for bidding or coming up, the next to close first. */

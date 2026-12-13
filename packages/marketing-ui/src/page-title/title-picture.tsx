@@ -1,11 +1,11 @@
 "use client";
 
 import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
-import { useImageSrcResolver } from "@auction/ui/lib/image-src-context";
 import { cn } from "@auction/ui/lib/utils";
 import Image from "next/image";
 import { type ReactNode, useState } from "react";
-import { isRewrittenMediaSrc, mediaSrcResolverFrom } from "../media/default-media-src-resolver.js";
+import { useMediaSrcResolver } from "../media/media-image.js";
+import { isRewrittenTitleSrc, titleSrcFrom } from "./title-picture-src.js";
 
 export type TitlePictureProps = {
   src: string;
@@ -47,7 +47,7 @@ export function TitlePicture({
   credit,
   signal,
 }: TitlePictureProps) {
-  const resolved = mediaSrcResolverFrom(useImageSrcResolver())(src);
+  const resolved = titleSrcFrom(useMediaSrcResolver())(src);
   const { failed, ref, onError } = useImageFailed(resolved);
   const [loaded, setLoaded] = useState(false);
 
@@ -64,7 +64,7 @@ export function TitlePicture({
           fill
           sizes={sizes}
           priority={priority}
-          unoptimized={isRewrittenMediaSrc(src, resolved)}
+          unoptimized={isRewrittenTitleSrc(src, resolved)}
           {...(priority ? { fetchPriority: "high" as const } : {})}
           onLoad={() => setLoaded(true)}
           onError={onError}

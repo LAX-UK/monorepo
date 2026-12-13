@@ -21,6 +21,7 @@ import { getServerCategoryReader } from "@/lib/data/http/categories.server";
 import { getServerMySavedSearches } from "@/lib/data/http/saved-searches.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerWatchedLotIdSet } from "@/lib/data/http/watchlist.server";
+import { departmentBrowseRedirect } from "@/lib/departments/department-browse-redirect";
 import { toCatalogLotVMs } from "@/lib/lot/to-catalog-lot-vm";
 import { catalogViewCarryParams } from "@/lib/marketing/catalog-links";
 import { loadSearchFallback } from "@/lib/marketing/load-search-fallback";
@@ -48,6 +49,7 @@ import { ButtonLink } from "@auction/ui/lax/button-link";
 import { EmptyState } from "@auction/ui/lax/empty-state";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { permanentRedirect } from "next/navigation";
 
 const PAGE_SIZE = 24;
 
@@ -125,6 +127,8 @@ export default async function SearchPage({ searchParams }: PageProps) {
     getServerWatchedLotIdSet(),
   ]);
   const categories = catReader ? await catReader.listWithPublishedLots().catch(() => []) : [];
+  const departmentPage = departmentBrowseRedirect(sp, categories);
+  if (departmentPage) permanentRedirect(departmentPage);
   const treatments = buildLotMediaTreatmentIndex(categories);
 
   const layoutView = await resolveMarketingLayoutView({
