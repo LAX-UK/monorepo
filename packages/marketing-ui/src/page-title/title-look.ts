@@ -17,8 +17,11 @@ export type TitleLookName = "plain" | "photo" | "object" | "media";
 export type TitleLookStyles = {
   /** The band itself. */
   root: string;
-  /** The column that holds the text (and, for `object`, the picture beside it). */
-  content: string;
+  /**
+   * The column that holds the text (and, for `object`, the picture beside it). Absent for `media`,
+   * whose text sits straight in the band.
+   */
+  content?: string;
   breadcrumb: string;
   eyebrow: string;
   title: string;
@@ -79,7 +82,6 @@ export const TITLE_LOOKS: Record<TitleLookName, TitleLookStyles> = {
   // actions wrapper is `contents` and its children are the band's own flex items.
   media: {
     root: "relative isolate flex min-h-[400px] flex-col items-center justify-center gap-6 overflow-hidden px-4 py-8 text-center text-[color:var(--color-hero-foreground,#fff)] sm:gap-8 lg:min-h-[500px]",
-    content: "contents",
     breadcrumb: "font-body text-xs leading-5",
     eyebrow: "max-w-[570px] font-label text-sm leading-5",
     title:
