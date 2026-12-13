@@ -2,6 +2,7 @@
 
 import type { AppShellNavItem } from "@/components/layout/app-shell-nav-item";
 import { type ClientNavSection, navItemMatches } from "@/lib/navigation/client-nav-model";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import { Count } from "@auction/ui/lax/tabs";
 import { cn } from "@auction/ui/lib/utils";
 import { ArrowUpRight } from "lucide-react";
@@ -61,7 +62,7 @@ function NavEntry({
     return (
       <a href={item.href} className={className} {...(onNavigate ? { onClick: onNavigate } : {})}>
         {content}
-        <span className="sr-only"> (opens LAX Account)</span>
+        <span className="sr-only"> (opens {LAX_PRODUCT_NAMES.account})</span>
       </a>
     );
   }

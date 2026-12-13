@@ -56,8 +56,8 @@ describe("WorkspaceNavList", () => {
     expect(
       within(screen.getByRole("list", { name: "Organisation" })).getAllByRole("link"),
     ).toHaveLength(2);
-    expect(screen.getByRole("link", { name: /LAX Account/ })).toHaveAccessibleName(
-      /opens LAX Account/,
+    expect(screen.getByRole("link", { name: /lax account/ })).toHaveAccessibleName(
+      /opens lax account/,
     );
     expect(screen.getByRole("link", { name: /^Notifications/ })).toHaveTextContent("3");
   });

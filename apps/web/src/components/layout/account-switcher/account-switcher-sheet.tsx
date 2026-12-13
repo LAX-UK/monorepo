@@ -3,6 +3,7 @@
 import { useLogout } from "@/lib/auth/use-logout";
 import { laxAccountHomeUrl } from "@/lib/lax-account-url";
 import type { AccountChrome } from "@/lib/navigation/account-switcher-model";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import { Button } from "@auction/ui/lax/button";
 import { Dialog } from "@auction/ui/lax/dialog";
 import { cn } from "@auction/ui/lib/utils";
@@ -25,11 +26,11 @@ function PersonRows({ onNavigate }: { onNavigate: () => void }) {
     <>
       <a href={laxAccountHomeUrl()} onClick={onNavigate} className={ROW}>
         <UserRound aria-hidden strokeWidth={1.75} />
-        <span className="flex-1">LAX Account</span>
+        <span className="flex-1">{LAX_PRODUCT_NAMES.account}</span>
         <span aria-hidden className="text-lax-muted">
           <ArrowUpRight className="size-3.5" strokeWidth={1.75} />
         </span>
-        <span className="sr-only"> (opens LAX Account)</span>
+        <span className="sr-only"> (opens {LAX_PRODUCT_NAMES.account})</span>
       </a>
       <Button variant="ghost" onClick={() => void logout()} disabled={pending} className={ROW}>
         <LogOut aria-hidden strokeWidth={1.75} />

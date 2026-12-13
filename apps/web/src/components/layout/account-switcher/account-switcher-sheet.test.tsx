@@ -45,7 +45,7 @@ describe("AccountSwitcherSheet", () => {
       within(sheet).getByRole("button", { name: /Northbank Gallery.*current account/ }),
     ).toHaveAttribute("aria-current", "true");
     expect(within(sheet).getByRole("link", { name: "Pending invitations (1)" })).toBeVisible();
-    expect(within(sheet).getByRole("link", { name: /LAX Account/ })).toBeVisible();
+    expect(within(sheet).getByRole("link", { name: /lax account/ })).toBeVisible();
     expect(within(sheet).getByRole("button", { name: "Sign out" })).toBeVisible();
   });
 });

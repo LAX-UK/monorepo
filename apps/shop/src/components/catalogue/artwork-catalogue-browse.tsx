@@ -27,6 +27,7 @@ import {
   MarketingFilterSheet,
   MarketingFilterTrigger,
 } from "@auction/marketing-ui";
+import { showResultsLabel } from "@auction/marketing-ui/filter-sheet-results-label";
 import { cn } from "@auction/ui";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useState, useTransition } from "react";
@@ -38,8 +39,10 @@ type Props = {
   activeCount: number;
   sort: CatalogueSortVm;
   clearHref: string;
-  /** "3 editions": announced as filters change, and on the sheet's button. */
+  /** "3 editions": announced as filters change. */
   resultLabel: string;
+  /** How many editions match now: the sheet's "Show results (n)". */
+  resultCount: number;
   /** Server-resolved layout; the switcher keeps it in sync with `?view=`. */
   view: CatalogLayoutView;
   /** Leave the view switch out, e.g. when there is nothing to lay out. */
@@ -66,6 +69,7 @@ export function ArtworkCatalogueBrowse({
   sort,
   clearHref,
   resultLabel,
+  resultCount,
   view,
   showViewSwitch = true,
   children,
@@ -134,9 +138,8 @@ export function ArtworkCatalogueBrowse({
                       className="gap-2 border-input-border bg-transparent px-4 font-body text-sm font-medium tracking-normal"
                     />
                   }
-                  applyLabel={`Show ${resultLabel}`}
+                  applyLabel={showResultsLabel(resultCount)}
                   onApply={() => setSheetOpen(false)}
-                  resetLabel="Clear"
                   onReset={() => navigate(clearHref)}
                   className="h-[100dvh] max-h-[100dvh] rounded-t-none"
                 >

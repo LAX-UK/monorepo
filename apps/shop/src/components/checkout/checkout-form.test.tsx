@@ -209,8 +209,8 @@ describe("CheckoutForm", () => {
     expect(group.textContent).toContain("We could not update the prices.");
     expect(screen.queryByText("Payment could not start")).toBeNull();
     expect(refresh).not.toHaveBeenCalled();
-    // The notice stays, so the shopper can try again.
-    expect(screen.getByRole("button", { name: "Confirm new prices" })).toBeTruthy();
+    // The notice stays, so the shopper can try again once the update transition settles.
+    expect(await screen.findByRole("button", { name: "Confirm new prices" })).toBeTruthy();
   });
 
   it("after confirming, shows the new total and moves focus to the pay button", async () => {
