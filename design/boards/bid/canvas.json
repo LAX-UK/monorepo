@@ -1278,7 +1278,7 @@
 "x": 1365,
 "y": 8187,
 "w": 375,
-"h": 2700,
+"h": 1100,
 "title": "Pay · 375 · light · payment not completed, try again",
 "page": "client",
 "expand": "fill"
@@ -1377,7 +1377,7 @@
 "x": 6080,
 "y": 17160,
 "w": 1440,
-"h": 2852,
+"h": 1900,
 "title": "Lot page · desktop 1440 · light · withdrawn lot",
 "page": "lot",
 "expand": "fill"
@@ -1503,7 +1503,7 @@
 "x": 0,
 "y": 26918,
 "w": 375,
-"h": 3694,
+"h": 2000,
 "title": "Lot page · 375 · light · withdrawn lot",
 "page": "lot",
 "expand": "fill"
@@ -1593,7 +1593,7 @@
 "x": 0,
 "y": 5158,
 "w": 375,
-"h": 1180,
+"h": 900,
 "title": "Onboarding · identity verify · 375 · light · verification required before a bid",
 "page": "auth",
 "expand": "fill"
@@ -1602,7 +1602,7 @@
 "x": 455,
 "y": 5158,
 "w": 375,
-"h": 1400,
+"h": 1000,
 "title": "Onboarding · identity verify · 375 · light · starting the secure session",
 "page": "auth",
 "expand": "fill"
@@ -2372,7 +2372,8 @@
 "Purch-sof-upload-375.dc.html",
 "Purch-sof-rejected-375.dc.html"
 ],
-"notes": {},
+"notes": {
+},
 "designSystems": [
 {
 "title": "LAX Design System",
