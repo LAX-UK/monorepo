@@ -56,7 +56,6 @@
   --color-outline-soft: color-mix(in srgb, var(--color-brand-light-gray) 60%, white);
   --color-footer-soft: #ededef;
   --color-page-bg: #ffffff;
-  --color-footer-bg: #ededef;
   --color-divider: var(--color-brand-light-gray);
   --color-nav-border: #e6e8eb;
   --color-nav-text: var(--color-brand-obsidian);

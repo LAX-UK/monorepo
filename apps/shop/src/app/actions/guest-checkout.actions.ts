@@ -1,5 +1,6 @@
 "use server";
 
+import { recheckCheckoutPrices } from "@/lib/checkout/checkout-price-recheck.server";
 import { checkoutReturnUrls } from "@/lib/checkout/checkout-return-urls.server";
 import {
   type GuestEmailStepResult,
@@ -69,6 +70,8 @@ export async function startGuestCheckout(input: {
       postcode: normalizeUkPostcode(deliveryAddress.postcode),
     };
   }
+  const changes = await recheckCheckoutPrices(input.basketId);
+  if (changes.length > 0) return { kind: "price_changed", changes };
   const { successUrl, cancelUrl } = checkoutReturnUrls();
   const result = await postToCommerce("/commerce/guest-checkout/orders", {
     basketId: input.basketId,
