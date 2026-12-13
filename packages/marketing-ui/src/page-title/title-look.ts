@@ -4,12 +4,15 @@ import { MARKETING_PAGE_SHELL } from "@auction/branding";
  * The classes of each page-title look, in one table so a new look is a new entry, not another
  * branch in the component. Every class is written out in full so the Tailwind scanner finds it.
  *
+ * `media` is the band over a picture under a 60% scrim and 4px blur; it keeps the hatched frame
+ * if the picture cannot load, so it has no failed-picture classes.
+ *
  * `photo` and `object` describe a title with a live picture. When the picture cannot load, the
  * picture island renders a `[data-title-picture-failed]` marker instead of the picture, and the
  * `has-[...]` / `group-has-[...]` classes below turn the band into the plain title: no scrim, no
  * white type, plain height. A title with no picture never gets these looks (it renders `plain`).
  */
-export type TitleLookName = "plain" | "photo" | "object";
+export type TitleLookName = "plain" | "photo" | "object" | "media";
 
 export type TitleLookStyles = {
   /** The band itself. */
@@ -71,6 +74,20 @@ export const TITLE_LOOKS: Record<TitleLookName, TitleLookStyles> = {
     meta: "flex max-w-[600px] flex-col gap-1 font-body text-sm leading-6 text-on-surface-variant",
     actions: "flex flex-wrap gap-3 pt-2",
   },
+  // Figma "Page titel" (875:19061). The on-media text reads a CSS variable with a fallback so
+  // products without the token still get white type. The text sits straight in the band, so the
+  // actions wrapper is `contents` and its children are the band's own flex items.
+  media: {
+    root: "relative isolate flex min-h-[400px] flex-col items-center justify-center gap-6 overflow-hidden px-4 py-8 text-center text-[color:var(--color-hero-foreground,#fff)] sm:gap-8 lg:min-h-[500px]",
+    content: "contents",
+    breadcrumb: "font-body text-xs leading-5",
+    eyebrow: "max-w-[570px] font-label text-sm leading-5",
+    title:
+      "max-w-[800px] text-balance font-headline text-[length:var(--text-display-lg)] font-semibold leading-[1.2]",
+    subtitle: "max-w-[600px] font-body text-base leading-6 sm:text-xl sm:leading-7",
+    meta: "flex max-w-[600px] flex-col gap-1 font-body text-sm leading-6 sm:text-base",
+    actions: "contents",
+  },
 };
 
 /** Alignment of the text column in each look. `photo` is always centred. */
@@ -87,6 +104,9 @@ export const UNDER_HEADER =
 
 /** The picture frames: the photo fills the band, the object sits whole on the mat. */
 export const PHOTO_FRAME = "absolute inset-0 -z-10";
+export const MEDIA_FRAME = "absolute inset-0 -z-20 size-full";
+export const MEDIA_SCRIM =
+  "absolute inset-0 -z-10 backdrop-blur-[4px] bg-[var(--color-scrim-page-title,rgb(0_0_0/0.6))]";
 export const PHOTO_SCRIM = "absolute inset-0 bg-[var(--color-scrim-hero-mid,rgb(0_0_0/0.4))]";
 export const OBJECT_FRAME =
   "relative h-[300px] w-full md:h-[440px] [&_img]:drop-shadow-[0_18px_24px_rgb(0_0_0/0.12)]";

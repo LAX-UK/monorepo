@@ -1,10 +1,12 @@
 import { cn } from "@auction/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
-import { MediaTitle } from "./page-title/media-title.js";
+import { MediaImage } from "./media/media-image.js";
 import { PlainTitle } from "./page-title/plain-title.js";
 import type { MarketingPageTitleChip } from "./page-title/title-chip.js";
 import { type MarketingPageTitleCredit, TitleCredit } from "./page-title/title-credit.js";
 import {
+  MEDIA_FRAME,
+  MEDIA_SCRIM,
   OBJECT_FIGURE,
   OBJECT_FRAME,
   OBJECT_TEXT,
@@ -98,6 +100,31 @@ export type MarketingPageTitleProps = MarketingPageTitleContent &
       } & PictureLook)
   );
 
+function MediaTitle({
+  props,
+  content,
+}: {
+  props: Extract<MarketingPageTitleProps, { variant: "media" }>;
+  content: MarketingPageTitleContent;
+}) {
+  const styles = TITLE_LOOKS.media;
+  const { image, priority, className } = props;
+  return (
+    <header className={cn(styles.root, className)} data-variant="media">
+      <MediaImage
+        src={image.src}
+        alt={image.alt}
+        priority={priority}
+        sizes="100vw"
+        className={MEDIA_FRAME}
+        imgClassName="object-cover"
+      />
+      <div aria-hidden className={MEDIA_SCRIM} />
+      <TitleText content={content} styles={styles} chipOnMedia />
+    </header>
+  );
+}
+
 function PhotoTitle({
   props,
   content,
@@ -166,8 +193,8 @@ function ObjectTitle({
 }
 
 /**
- * The one page title of the LAX family, in three looks: `plain` (centred, or `align="start"` for
- * data pages), `photo` and `object`. A server component: the only client part is the picture,
+ * The one page title of the LAX family, in four looks: `plain` (centred, or `align="start"` for
+ * data pages), `media`, `photo` and `object`. A server component: the only client part is the picture,
  * which also releases the hero signal and the credit when it cannot load. A picture look with no
  * picture renders the plain title.
  */
@@ -195,14 +222,7 @@ export function MarketingPageTitle(props: MarketingPageTitleProps) {
 
   switch (props.variant) {
     case "media":
-      return (
-        <MediaTitle
-          image={props.image}
-          priority={props.priority}
-          content={content}
-          className={className}
-        />
-      );
+      return <MediaTitle props={props} content={content} />;
     case "photo":
       return props.image.src.trim() ? (
         <PhotoTitle props={props} content={content} />
