@@ -23,7 +23,7 @@ function SpotlightCard({ artist, solo }: { artist: ArtHubSpotlightVm; solo: bool
         <SpotlightInitials name={artist.name} />
       )}
       <div className="flex flex-col gap-3">
-        <h3 className="font-headline text-2xl font-medium leading-tight text-on-surface md:text-[2rem]">
+        <h3 className="font-headline text-2xl font-medium leading-tight text-on-surface md:text-lax-32">
           <CardLink href={artist.href}>{artist.name}</CardLink>
         </h3>
         {artist.caption ? (
