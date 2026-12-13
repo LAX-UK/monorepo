@@ -19,14 +19,11 @@ function keys(count: number): readonly string[] {
 /** The page header: the h1 (36px, 40px from `sm`) and, optionally, the line under it. */
 export function HeaderSkeleton({
   description = true,
-  back = false,
 }: {
   description?: boolean;
-  back?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-2">
-      {back ? <Skeleton className="h-4 w-20" /> : null}
       <Skeleton className="h-9 w-56 max-w-full sm:h-10" />
       {description ? <Skeleton className="h-5 w-full max-w-prose" /> : null}
     </div>

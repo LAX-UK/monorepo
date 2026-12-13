@@ -1,5 +1,5 @@
 import { AccountShell } from "@/components/account-shell";
-import { SellingListLoading } from "@/components/loading/selling-loadings";
+import { ArtistSectionsLoading } from "@/components/loading/selling-loadings";
 import { ArtistArtworksList, ArtistSalesList } from "@/components/selling/selling-artworks";
 import { SellingPageHeader, openSellingPage } from "@/components/selling/selling-page";
 import { SellingLoadError } from "@/components/selling/selling-parts";
@@ -43,7 +43,7 @@ export default async function SellingArtworksPage() {
         title="Your artworks"
         description="Your works listed on lax, and every recorded sale of them, including resales."
       />
-      <Suspense fallback={<SellingListLoading label="Loading your artworks" rows={5} />}>
+      <Suspense fallback={<ArtistSectionsLoading />}>
         <ArtistSection handle={opened.ready.handle} />
       </Suspense>
     </AccountShell>

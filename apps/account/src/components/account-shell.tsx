@@ -1,5 +1,8 @@
 import { ORIGIN_PRODUCT_COOKIE } from "@/lib/origin-product";
-import { loadAccountSession } from "@/server/application/load-account-session";
+import {
+  loadAccountSession,
+  loadAccountSessionOnce,
+} from "@/server/application/load-account-session";
 import { loadMenuSellerAccess } from "@/server/application/load-selling";
 import { getLaxAccountContainer } from "@/server/container";
 import { buildAccountLinks } from "@/server/domain/account-links";
@@ -16,7 +19,7 @@ import { type AccountViewer, toAccountViewer } from "./shell/account-viewer";
 
 /** One session read per request, however many parts of the page ask who is signed in. */
 const loadViewer = cache(async (): Promise<AccountViewer | null> => {
-  const session = await loadAccountSession();
+  const session = await loadAccountSessionOnce();
   return session.status === "ok" ? toAccountViewer(session.overview) : null;
 });
 

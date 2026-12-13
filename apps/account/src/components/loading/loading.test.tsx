@@ -3,54 +3,28 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AccountPageLoading, SectionLoading } from "./account-loading";
-import { HomeLoading } from "./home-loading";
+import { MoneyLoading, PortfolioBodyLoading, WorkLoading } from "./portfolio-loadings";
 import {
-  MoneyLoading,
-  PortfolioBodyLoading,
-  PortfolioLoading,
-  WorkLoading,
-} from "./portfolio-loadings";
-import { DeleteAccountLoading, SecurityLoading } from "./security-loadings";
-import {
+  ArtistSectionsLoading,
   PayoutAccountLoading,
   SellingApplicationLoading,
   SellingArtworksLoading,
-  SellingEditionsLoading,
   SellingListLoading,
-  SellingPayoutsLoading,
   SellingSalesLoading,
-  SellingStatementLoading,
   SellingStatsListLoading,
 } from "./selling-loadings";
-import {
-  AlertsLoading,
-  DownloadLoading,
-  EmailChangeLoading,
-  HelpLoading,
-  PrivacyLoading,
-  ProfileLoading,
-} from "./settings-loadings";
+import { AlertsLoading, HelpLoading, PrivacyLoading } from "./settings-loadings";
 import { HeaderSkeleton, ListCardSkeleton, StatsSkeleton } from "./skeleton-parts";
 
 const SCREENS: Array<[string, () => React.ReactElement]> = [
-  ["home", HomeLoading],
-  ["profile", ProfileLoading],
   ["alerts", AlertsLoading],
-  ["email change", EmailChangeLoading],
   ["help", HelpLoading],
   ["privacy", PrivacyLoading],
-  ["download", DownloadLoading],
-  ["security", SecurityLoading],
-  ["delete", DeleteAccountLoading],
-  ["portfolio", PortfolioLoading],
   ["money", MoneyLoading],
   ["work", WorkLoading],
   ["application", SellingApplicationLoading],
   ["artworks", SellingArtworksLoading],
-  ["editions", SellingEditionsLoading],
-  ["payouts", SellingPayoutsLoading],
   ["sales", SellingSalesLoading],
-  ["statement", SellingStatementLoading],
 ];
 
 const count = (html: string, needle: string) => html.split(needle).length - 1;
@@ -71,6 +45,7 @@ describe("loading screens", () => {
     ["part with figures", () => <SellingStatsListLoading label="Loading your sales" />],
     ["payout setup", () => <PayoutAccountLoading />],
     ["portfolio body", () => <PortfolioBodyLoading />],
+    ["artist lists", () => <ArtistSectionsLoading />],
   ])("a %s inside a page is one status too", (_name, Part) => {
     const html = renderToStaticMarkup(<Part />);
     expect(count(html, 'role="status"')).toBe(1);
@@ -78,8 +53,8 @@ describe("loading screens", () => {
   });
 
   it("says what is loading, in plain words, once", () => {
-    const html = renderToStaticMarkup(<SecurityLoading />);
-    expect(html).toContain('<span class="sr-only">Loading your security settings</span>');
+    const html = renderToStaticMarkup(<HelpLoading />);
+    expect(html).toContain('<span class="sr-only">Loading help</span>');
   });
 
   it("uses the kit's tokens: no raw colours, no off-scale type", () => {
@@ -125,11 +100,24 @@ describe("parts", () => {
     expect(renderToStaticMarkup(<ListCardSkeleton rows={1} control />)).toContain("h-11");
   });
 
-  it("draws the header with a way back and a line under the title on request", () => {
+  it("draws the header with a line under the title unless asked not to", () => {
     const plain = renderToStaticMarkup(<HeaderSkeleton description={false} />);
-    const full = renderToStaticMarkup(<HeaderSkeleton back />);
+    const full = renderToStaticMarkup(<HeaderSkeleton />);
     expect(count(plain, "lax-skeleton")).toBe(1);
-    expect(count(full, "lax-skeleton")).toBe(3);
+    expect(count(full, "lax-skeleton")).toBe(2);
+  });
+
+  it("draws two lists, each under its own title, for the artworks and their sales", () => {
+    const html = renderToStaticMarkup(<ArtistSectionsLoading />);
+    expect(count(html, "divide-y")).toBe(2);
+    expect(html).not.toContain("h-11");
+  });
+
+  it("leaves the control off a list's rows when the real rows have none", () => {
+    expect(
+      renderToStaticMarkup(<SellingListLoading label="Loading" control={false} />),
+    ).not.toContain("h-11");
+    expect(renderToStaticMarkup(<SellingListLoading label="Loading" />)).toContain("h-11");
   });
 
   it("draws four figures, two across on a phone", () => {
@@ -168,15 +156,26 @@ describe("account routes", () => {
   // shows, so they render without one.
   const noBoundary = new Set(
     [
+      // Home: a boundary on /account itself is inherited by every page below it.
       "",
+      // Refreshes after an email change is confirmed.
       "email-change",
+      // Re-renders on every new search; streams its own body behind `Suspense` instead.
       "portfolio",
+      // Refreshes after a name, phone or address is saved.
       "profile",
+      // Refreshes after a signed-in device is removed or a sign-in method changes.
       "security",
+      // Refreshes after the deletion is requested or cancelled.
       path.join("security", "delete"),
+      // Refreshes after an edition request; streams its own parts behind `Suspense`.
       path.join("selling", "editions"),
+      // Refreshes after the payout account changes; streams its own parts behind `Suspense`.
       path.join("selling", "payouts"),
+      // Refreshes after a data export is requested.
       path.join("privacy", "download"),
+      // A static failure page: a skeleton would flash before a page that is already known.
+      path.join("selling", "sales", "statement-unavailable"),
     ].map((r) => path.join(root, r)),
   );
 

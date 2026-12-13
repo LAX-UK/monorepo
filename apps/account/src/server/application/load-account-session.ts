@@ -8,6 +8,7 @@ import type {
   AccountTimeZone,
 } from "@auction/identity-contracts";
 import { decodeJwt } from "jose";
+import { cache } from "react";
 import { getLaxAccountContainer } from "../container";
 import { type AccountOverviewVm, buildAccountOverview } from "../domain/account-overview.vm";
 import type { IdentityCallResult } from "../ports/account-identity-gateway";
@@ -115,3 +116,9 @@ export async function loadAccountSession(
     return { status: "unavailable" };
   }
 }
+
+/**
+ * The session with no live facts, read once per request however many parts of the page ask. The
+ * shell and a page that checks the person first share this one read.
+ */
+export const loadAccountSessionOnce = cache(() => loadAccountSession());

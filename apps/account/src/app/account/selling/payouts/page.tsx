@@ -59,7 +59,7 @@ export default async function SellingPayoutsPage() {
       <Suspense fallback={<PayoutAccountLoading />}>
         <PayoutAccountSection handle={handle} />
       </Suspense>
-      <Suspense fallback={<SellingListLoading label="Loading your payouts" />}>
+      <Suspense fallback={<SellingListLoading label="Loading your payouts" control={false} />}>
         <PayoutsSection handle={handle} />
       </Suspense>
     </AccountShell>

@@ -1,14 +1,27 @@
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import { AccountPageLoading, SectionLoading } from "./account-loading";
-import { HeaderSkeleton, ListCardSkeleton, PanelSkeleton, StatsSkeleton } from "./skeleton-parts";
+import {
+  HeaderSkeleton,
+  ListCardSkeleton,
+  PanelSkeleton,
+  SectionSkeleton,
+  StatsSkeleton,
+} from "./skeleton-parts";
 
-/** The tabs to the seller's other tools, under the title. */
+/**
+ * The tabs to the seller's other tools, under the title, as `TabNav` draws them: a hairline under
+ * a row of 40px tabs, each with 10px of padding either side of its label.
+ */
 function TabsSkeleton() {
   return (
-    <div className="flex gap-6">
-      <Skeleton className="h-5 w-20" />
-      <Skeleton className="h-5 w-24" />
-      <Skeleton className="h-5 w-16" />
+    <div className="flex border-b border-lax-line">
+      <div className="flex items-center gap-0.5">
+        {["w-16", "w-20", "w-14"].map((width) => (
+          <div key={width} className="flex h-10 items-center px-2.5">
+            <Skeleton className={`h-4 ${width}`} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -34,29 +47,34 @@ export function SellingApplicationLoading() {
   );
 }
 
+/** The artworks and the sales of them: two lists, each under its own title, neither with controls. */
+function ArtistSectionsParts() {
+  return (
+    <>
+      <SectionSkeleton description={false}>
+        <ListCardSkeleton rows={3} />
+      </SectionSkeleton>
+      <SectionSkeleton>
+        <ListCardSkeleton rows={3} />
+      </SectionSkeleton>
+    </>
+  );
+}
+
 export function SellingArtworksLoading() {
   return (
     <SellingPageLoading label="Loading your artworks">
-      <ListCardSkeleton rows={4} control />
+      <ArtistSectionsParts />
     </SellingPageLoading>
   );
 }
 
-export function SellingEditionsLoading() {
+/** The part of the artworks page that waits on the artist's works and sales. */
+export function ArtistSectionsLoading() {
   return (
-    <SellingPageLoading label="Loading your editions">
-      <StatsSkeleton />
-      <ListCardSkeleton rows={4} control />
-    </SellingPageLoading>
-  );
-}
-
-export function SellingPayoutsLoading() {
-  return (
-    <SellingPageLoading label="Loading your payouts">
-      <PanelSkeleton />
-      <ListCardSkeleton rows={4} />
-    </SellingPageLoading>
+    <SectionLoading label="Loading your artworks">
+      <ArtistSectionsParts />
+    </SectionLoading>
   );
 }
 
@@ -69,20 +87,20 @@ export function SellingSalesLoading() {
   );
 }
 
-/** Statement unavailable: the same title and tabs, and one notice. */
-export function SellingStatementLoading() {
-  return (
-    <SellingPageLoading label="Loading your sales statement">
-      <PanelSkeleton lines={1} />
-    </SellingPageLoading>
-  );
-}
-
 /** In-page fallbacks: what a Selling page shows for the part that is still loading. */
-export function SellingListLoading({ label, rows = 3 }: { label: string; rows?: number }) {
+export function SellingListLoading({
+  label,
+  rows = 3,
+  control = true,
+}: {
+  label: string;
+  rows?: number;
+  /** Each row ends in a button; false for a list whose rows are only read. */
+  control?: boolean;
+}) {
   return (
     <SectionLoading label={label}>
-      <ListCardSkeleton rows={rows} control />
+      <ListCardSkeleton rows={rows} control={control} />
     </SectionLoading>
   );
 }

@@ -1,4 +1,4 @@
-import { AccountUnavailable } from "@/components/account-unavailable";
+import { AccountUnavailableState } from "@/components/account-unavailable";
 import { CollectionCard } from "@/components/collection-card";
 import { PortfolioAttention } from "@/components/portfolio-attention";
 import { PortfolioEmptyState } from "@/components/portfolio-empty-state";
@@ -23,7 +23,7 @@ import { redirect } from "next/navigation";
 export async function PortfolioSections({ params }: { params: PortfolioSearchParams }) {
   const loaded = await loadPortfolioPageItems();
   if (loaded.status === "unavailable")
-    return <AccountUnavailable retryHref={PORTFOLIO_ROUTES.overview} />;
+    return <AccountUnavailableState retryHref={PORTFOLIO_ROUTES.overview} />;
   if (loaded.status === "unsigned")
     redirect(`/api/auth/login?returnTo=${PORTFOLIO_ROUTES.overview}`);
 

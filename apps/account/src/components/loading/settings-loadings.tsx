@@ -1,26 +1,5 @@
 import { AccountPageLoading } from "./account-loading";
-import { HeaderSkeleton, ListCardSkeleton, PanelSkeleton, SectionSkeleton } from "./skeleton-parts";
-
-/** Personal details: About me, the contact sections, time zone and addresses, each a card of rows. */
-export function ProfileLoading() {
-  return (
-    <AccountPageLoading label="Loading your personal details">
-      <HeaderSkeleton />
-      <SectionSkeleton description={false}>
-        <ListCardSkeleton rows={2} />
-      </SectionSkeleton>
-      <SectionSkeleton description={false}>
-        <ListCardSkeleton rows={3} />
-      </SectionSkeleton>
-      <SectionSkeleton description={false}>
-        <PanelSkeleton lines={1} />
-      </SectionSkeleton>
-      <SectionSkeleton>
-        <ListCardSkeleton rows={1} control />
-      </SectionSkeleton>
-    </AccountPageLoading>
-  );
-}
+import { HeaderSkeleton, ListCardSkeleton, SectionSkeleton } from "./skeleton-parts";
 
 /** Email alerts: the title, then the products' alert settings as cards of rows. */
 export function AlertsLoading() {
@@ -33,16 +12,6 @@ export function AlertsLoading() {
       <SectionSkeleton>
         <ListCardSkeleton rows={2} control />
       </SectionSkeleton>
-    </AccountPageLoading>
-  );
-}
-
-/** Confirming an email change: the title and one panel. */
-export function EmailChangeLoading() {
-  return (
-    <AccountPageLoading label="Loading your email change">
-      <HeaderSkeleton />
-      <PanelSkeleton />
     </AccountPageLoading>
   );
 }
@@ -65,16 +34,6 @@ export function PrivacyLoading() {
       <HeaderSkeleton />
       <ListCardSkeleton rows={3} />
       <ListCardSkeleton rows={2} />
-    </AccountPageLoading>
-  );
-}
-
-/** Download your data: the title, the state of the export and what it holds. */
-export function DownloadLoading() {
-  return (
-    <AccountPageLoading label="Loading your data download">
-      <HeaderSkeleton back />
-      <PanelSkeleton lines={3} />
     </AccountPageLoading>
   );
 }

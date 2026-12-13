@@ -1,6 +1,12 @@
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import { AccountPageLoading, SectionLoading } from "./account-loading";
-import { HeaderSkeleton, ListCardSkeleton, SectionSkeleton, StatsSkeleton } from "./skeleton-parts";
+import {
+  HeaderSkeleton,
+  ListCardSkeleton,
+  PanelSkeleton,
+  SectionSkeleton,
+  StatsSkeleton,
+} from "./skeleton-parts";
 
 /** The portfolio under its title: the collection, what needs you and the holdings. */
 function PortfolioBodyParts() {
@@ -26,16 +32,6 @@ export function PortfolioBodyLoading() {
   );
 }
 
-/** Portfolio before anything is known: the title, then the same body. */
-export function PortfolioLoading() {
-  return (
-    <AccountPageLoading label="Loading your portfolio" width="wide">
-      <HeaderSkeleton />
-      <PortfolioBodyParts />
-    </AccountPageLoading>
-  );
-}
-
 /** Money: the title, the figures and the entries. */
 export function MoneyLoading() {
   return (
@@ -47,19 +43,25 @@ export function MoneyLoading() {
   );
 }
 
-/** One work: the way back, then the picture beside its details. */
+/**
+ * One work, as `PortfolioWorkDetail` lays it out: the way back, a header with the thumbnail beside
+ * the title, artist and status, then the acquisition record, documents and value as cards.
+ */
 export function WorkLoading() {
   return (
     <AccountPageLoading label="Loading this work">
-      <Skeleton className="h-4 w-20" />
-      <div className="flex flex-col gap-6 sm:flex-row">
-        <Skeleton className="aspect-[4/5] w-full rounded-lax-card sm:w-2/5" />
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <Skeleton className="h-8 w-3/4" />
-          <Skeleton className="h-4 w-1/2" />
-          <ListCardSkeleton rows={3} />
+      <Skeleton className="h-11 w-24" />
+      <div className="flex items-start gap-4 sm:gap-6">
+        <Skeleton className="size-20 shrink-0 rounded-lax-card sm:size-28" />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <Skeleton className="h-8 w-3/4 sm:h-10" />
+          <Skeleton className="h-5 w-1/3" />
+          <Skeleton className="h-6 w-24" />
         </div>
       </div>
+      <PanelSkeleton lines={3} />
+      <PanelSkeleton lines={2} />
+      <PanelSkeleton lines={1} />
     </AccountPageLoading>
   );
 }

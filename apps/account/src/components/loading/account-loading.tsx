@@ -1,9 +1,17 @@
-import { ACCOUNT_CONTAINER, PAGE_WIDTH, type PageWidth } from "@/components/shell/page-layout";
+import {
+  ACCOUNT_BODY_GAP,
+  ACCOUNT_BODY_PADDING_Y,
+  ACCOUNT_CONTAINER,
+  ACCOUNT_MENU_WIDTH,
+  ACCOUNT_PAGE_GAP,
+  PAGE_WIDTH,
+  type PageWidth,
+} from "@/components/shell/page-layout";
 import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
 import type { ReactNode } from "react";
 
 /** The page's parts, 32px apart, as `main` lays them out. */
-const STACK = "flex flex-col gap-8";
+const STACK = `flex flex-col ${ACCOUNT_PAGE_GAP}`;
 
 /**
  * A loading screen for a page of lax account. It sits where the page's `main` will sit: the same
@@ -21,9 +29,9 @@ export function AccountPageLoading({
   children: ReactNode;
 }) {
   return (
-    <div className={`${ACCOUNT_CONTAINER} flex gap-10 py-8 sm:py-10 lg:gap-14`}>
+    <div className={`${ACCOUNT_CONTAINER} flex ${ACCOUNT_BODY_GAP} ${ACCOUNT_BODY_PADDING_Y}`}>
       {/* The left menu's column, so the page does not slide sideways when the menu arrives. */}
-      <div aria-hidden className="hidden w-60 shrink-0 lg:block" />
+      <div aria-hidden className={`hidden ${ACCOUNT_MENU_WIDTH} shrink-0 lg:block`} />
       <PageSkeleton label={label} className={`w-full min-w-0 flex-1 ${PAGE_WIDTH[width]}`}>
         <div className={STACK}>{children}</div>
       </PageSkeleton>

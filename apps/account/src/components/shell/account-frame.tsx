@@ -22,7 +22,15 @@ import { AccountNav } from "./account-nav.client";
 import { AccountThemeToggle } from "./account-theme-toggle.client";
 import type { AccountViewer } from "./account-viewer";
 import { BackToProductLink } from "./back-to-product-link";
-import { ACCOUNT_CONTAINER, PAGE_WIDTH, type PageWidth } from "./page-layout";
+import {
+  ACCOUNT_BODY_GAP,
+  ACCOUNT_BODY_PADDING_Y,
+  ACCOUNT_CONTAINER,
+  ACCOUNT_MENU_WIDTH,
+  ACCOUNT_PAGE_GAP,
+  PAGE_WIDTH,
+  type PageWidth,
+} from "./page-layout";
 
 export { PAGE_WIDTH, type PageWidth };
 
@@ -89,15 +97,15 @@ export function AccountFrame({
           <BackToProductLink product={backToProduct} />
         </nav>
       ) : null}
-      <div className={`${ACCOUNT_CONTAINER} flex flex-1 gap-10 lg:gap-14`}>
+      <div className={`${ACCOUNT_CONTAINER} flex flex-1 ${ACCOUNT_BODY_GAP}`}>
         {showMenu ? (
-          <aside className="hidden w-60 shrink-0 py-8 lg:block">
+          <aside className={`hidden ${ACCOUNT_MENU_WIDTH} shrink-0 py-8 lg:block`}>
             <AccountNav items={nav} className="sticky top-8" />
           </aside>
         ) : null}
         <main
           id="main"
-          className={`flex w-full min-w-0 flex-1 flex-col gap-8 py-8 sm:py-10 ${
+          className={`flex w-full min-w-0 flex-1 flex-col ${ACCOUNT_PAGE_GAP} ${ACCOUNT_BODY_PADDING_Y} ${
             showMenu ? PAGE_WIDTH[width] : PAGE_WIDTH.centred
           }`}
         >
