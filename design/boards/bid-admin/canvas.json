@@ -972,17 +972,8 @@
 "page": "money",
 "expand": "fill"
 },
-"Settlement-forbidden.dc.html": {
-"x": 1520,
-"y": 7280,
-"w": 1440,
-"h": 1700,
-"title": "Settlement run · forbidden · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
 "Settlement-partial-failure.dc.html": {
-"x": 3040,
+"x": 1520,
 "y": 7280,
 "w": 1440,
 "h": 1700,
@@ -991,7 +982,7 @@
 "expand": "fill"
 },
 "Payments-list-empty.dc.html": {
-"x": 4560,
+"x": 3040,
 "y": 7280,
 "w": 1440,
 "h": 1700,
@@ -1000,8 +991,8 @@
 "expand": "fill"
 },
 "Payments-list-error.dc.html": {
-"x": 0,
-"y": 9100,
+"x": 4560,
+"y": 7280,
 "w": 1440,
 "h": 1700,
 "title": "Payments list · error · desktop 1440 · light",
@@ -1009,7 +1000,7 @@
 "expand": "fill"
 },
 "Payments-refund-step-up.dc.html": {
-"x": 1520,
+"x": 0,
 "y": 9100,
 "w": 1440,
 "h": 1700,
@@ -1018,7 +1009,7 @@
 "expand": "fill"
 },
 "Payments-manual-review-release.dc.html": {
-"x": 3040,
+"x": 1520,
 "y": 9100,
 "w": 1440,
 "h": 1700,
@@ -1027,7 +1018,7 @@
 "expand": "fill"
 },
 "Payments-manual-review-refund.dc.html": {
-"x": 4560,
+"x": 3040,
 "y": 9100,
 "w": 1440,
 "h": 1700,
@@ -1036,8 +1027,8 @@
 "expand": "fill"
 },
 "Accounting-queue.dc.html": {
-"x": 0,
-"y": 10920,
+"x": 4560,
+"y": 9100,
 "w": 1440,
 "h": 1700,
 "title": "Accounting queue · desktop 1440 · light",
@@ -1045,7 +1036,7 @@
 "expand": "fill"
 },
 "Accounting-queue-empty.dc.html": {
-"x": 1520,
+"x": 0,
 "y": 10920,
 "w": 1440,
 "h": 1700,
@@ -1054,7 +1045,7 @@
 "expand": "fill"
 },
 "Accounting-queue-error.dc.html": {
-"x": 3040,
+"x": 1520,
 "y": 10920,
 "w": 1440,
 "h": 1700,
@@ -1063,7 +1054,7 @@
 "expand": "fill"
 },
 "Accounting-queue-read-only.dc.html": {
-"x": 4560,
+"x": 3040,
 "y": 10920,
 "w": 1440,
 "h": 1700,
@@ -1072,8 +1063,8 @@
 "expand": "fill"
 },
 "Finance-overview-error.dc.html": {
-"x": 0,
-"y": 12740,
+"x": 4560,
+"y": 10920,
 "w": 1440,
 "h": 1700,
 "title": "Finance overview · error · desktop 1440 · light",
@@ -1081,7 +1072,7 @@
 "expand": "fill"
 },
 "Xero-disconnect-confirm.dc.html": {
-"x": 1520,
+"x": 0,
 "y": 12740,
 "w": 1440,
 "h": 1700,
@@ -1090,7 +1081,7 @@
 "expand": "fill"
 },
 "Xero-needs-reconnecting.dc.html": {
-"x": 3040,
+"x": 1520,
 "y": 12740,
 "w": 1440,
 "h": 1700,
@@ -1099,7 +1090,7 @@
 "expand": "fill"
 },
 "Disputes-list-error.dc.html": {
-"x": 4560,
+"x": 3040,
 "y": 12740,
 "w": 1440,
 "h": 1700,
@@ -1108,25 +1099,16 @@
 "expand": "fill"
 },
 "Disputes-case-error.dc.html": {
-"x": 0,
-"y": 14560,
+"x": 4560,
+"y": 12740,
 "w": 1440,
 "h": 1700,
 "title": "Dispute case · error · desktop 1440 · light",
 "page": "money",
 "expand": "fill"
 },
-"Disputes-case-forbidden.dc.html": {
-"x": 1520,
-"y": 14560,
-"w": 1440,
-"h": 1700,
-"title": "Dispute case · forbidden · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
 "Disputes-allocation-save.dc.html": {
-"x": 3040,
+"x": 0,
 "y": 14560,
 "w": 1440,
 "h": 1700,
@@ -1135,7 +1117,7 @@
 "expand": "fill"
 },
 "Disputes-allocation-step-up.dc.html": {
-"x": 4560,
+"x": 1520,
 "y": 14560,
 "w": 1440,
 "h": 1700,
@@ -1167,15 +1149,6 @@
 "w": 1440,
 "h": 1700,
 "title": "Clerk console · error · desktop 1440 · light",
-"page": "saleroom",
-"expand": "fill"
-},
-"Saleroom-console-forbidden.dc.html": {
-"x": 4560,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Clerk console · forbidden · desktop 1440 · light",
 "page": "saleroom",
 "expand": "fill"
 },
@@ -1332,15 +1305,6 @@
 "page": "clients",
 "expand": "fill"
 },
-"Clients-record-forbidden.dc.html": {
-"x": 0,
-"y": 3840,
-"w": 1440,
-"h": 1700,
-"title": "Client record · forbidden · desktop 1440 · light",
-"page": "clients",
-"expand": "fill"
-},
 "Deliveries-list-read-only.dc.html": {
 "x": 1520,
 "y": 7280,
@@ -1395,17 +1359,8 @@
 "page": "compliance",
 "expand": "fill"
 },
-"Aml-list-forbidden.dc.html": {
-"x": 0,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "AML screening · forbidden · desktop 1440 · light",
-"page": "compliance",
-"expand": "fill"
-},
 "SourceOfFunds-list-empty.dc.html": {
-"x": 1520,
+"x": 0,
 "y": 5460,
 "w": 1440,
 "h": 1700,
@@ -1414,7 +1369,7 @@
 "expand": "fill"
 },
 "SourceOfFunds-list-error.dc.html": {
-"x": 3040,
+"x": 1520,
 "y": 5460,
 "w": 1440,
 "h": 1700,
@@ -1423,7 +1378,7 @@
 "expand": "fill"
 },
 "SourceOfFunds-record-error.dc.html": {
-"x": 4560,
+"x": 3040,
 "y": 5460,
 "w": 1440,
 "h": 1700,
@@ -1431,48 +1386,21 @@
 "page": "compliance",
 "expand": "fill"
 },
-"SourceOfFunds-record-forbidden.dc.html": {
-"x": 0,
-"y": 7280,
-"w": 1440,
-"h": 1700,
-"title": "Source of funds case · forbidden · desktop 1440 · light",
-"page": "compliance",
-"expand": "fill"
-},
 "Compliance-list-error.dc.html": {
-"x": 1520,
-"y": 7280,
+"x": 4560,
+"y": 5460,
 "w": 1440,
 "h": 1700,
 "title": "Data requests list · error · desktop 1440 · light",
 "page": "compliance",
 "expand": "fill"
 },
-"Compliance-list-forbidden.dc.html": {
-"x": 3040,
-"y": 7280,
-"w": 1440,
-"h": 1700,
-"title": "Data requests list · forbidden · desktop 1440 · light",
-"page": "compliance",
-"expand": "fill"
-},
 "Compliance-record-error.dc.html": {
-"x": 4560,
+"x": 0,
 "y": 7280,
 "w": 1440,
 "h": 1700,
 "title": "Data request record · error · desktop 1440 · light",
-"page": "compliance",
-"expand": "fill"
-},
-"Compliance-record-forbidden.dc.html": {
-"x": 0,
-"y": 9100,
-"w": 1440,
-"h": 1700,
-"title": "Data request record · forbidden · desktop 1440 · light",
 "page": "compliance",
 "expand": "fill"
 },

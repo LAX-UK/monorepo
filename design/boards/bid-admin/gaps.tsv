@@ -1,0 +1,7 @@
+bid-admin	all admin screens	side navigation and top bar (staff shell)	apps/web/src/components/layout/staff-nav.tsx	missing-in-system	no staff SideNav or top bar in kit; drawn with tokens
+bid-admin	all list screens	data table (rows, columns, sticky header)	packages/staff-ui/src/templates/list-page.tsx	missing-in-system	no Table in kit; drawn with token-styled table markup
+bid-admin	Settlement run, Xero	breadcrumb	packages/staff-ui/src/templates/detail-page.tsx	missing-in-system	no Breadcrumb in kit; drawn with tokens
+bid-admin	no access	per-route forbidden state	apps/web/src/app/admin/(shared)/no-access/page.tsx	code-deviates	code has one generic /admin/no-access page; routes redirect there, so per-route forbidden boards were removed and only No access remains
+bid-admin	Xero	token expired notice title	apps/web/src/components/admin/xero-integration-panel.tsx	code-deviates	"Xero stopped accepting Bid's access" breaks lowercase product-name rule (lax bid)
+bid-admin	Clerk console	offline with queued actions	apps/web/src/features/saleroom/components/shared/connection-status-chip.tsx	code-deviates	code only shows a Connection lost chip; no queued-action behaviour, so none drawn
+bid-admin	Settlement run	buyer's premium note	apps/web/src/lib/admin/seller-proceeds/settlement-preview.vm.ts	code-deviates	copy says "kept by LAX" in capitals; company name, flag for style check
