@@ -1,0 +1,28 @@
+app	screen	element	code path	kind	note
+shop	Basket	footer column heading "LAX products"	apps/shop/src/lib/shop-footer.vm.ts	code-deviates	capitalised LAX breaks lowercase rule; drawn as "lax products"
+shop	Home	mobile menu and sign-in notice copy "LAX Shop"	apps/shop/src/content/header-copy.ts	code-deviates	"We’ll email you when LAX Shop releases new editions" breaks lowercase rule
+shop	Basket	express wallet notice line	apps/shop/src/components/checkout/express-checkout-shell.tsx	code-deviates	plain coloured text line in code; drawn with kit Notice
+shop	Basket	express wallet buttons	apps/shop/src/components/checkout/express-checkout-wallet.client.tsx	not-mountable	Stripe element; drawn as placeholder
+shop	Basket	quantity stepper	apps/shop/src/components/commerce/shop-quantity-stepper.tsx	missing-in-system	no stepper in kit; drawn with tokens
+shop	Basket	checkout cancelled alert	apps/shop/src/components/basket/shop-basket-cancel-notice.client.tsx	missing-in-system	app-local alert with underlined Close; drawn with tokens
+shop	Basket	site header and footer	apps/shop/src/lib/shop-footer.vm.ts	not-mountable	SiteHeader and MarketingFooter not mountable; drawn with tokens (code footer also appends a Connect column)
+shop	Basket	express row states "Finishing your payment…" and "Payment received. Opening your order…"	apps/shop/src/components/checkout/express-checkout-shell.tsx	not-mountable	states exist in code but are not drawn
+shop	Order detail	invoice download link with file icon	apps/shop/src/components/account/shop-order-invoice-card.tsx	missing-in-system	drawn as TextLink, no file-icon download row in kit
+shop	Order detail	panels and timeline (shop-order-panel, ShopOrderTimeline)	apps/shop/src/components/account/shop-order-timeline.tsx	missing-in-system	no Timeline or Panel in kit; drawn with tokens
+shop	Order detail	Report a problem and Order receipt buttons	apps/shop/src/components/account/shop-order-detail.tsx	code-deviates	uses old Button outline plus shop class, not kit secondary
+shop	Order detail	delivery country	apps/shop/src/lib/account/shop-orders.vm.ts	code-deviates	non-GB country shows raw code (PT), not the name
+shop	Account orders	lax account settings button	apps/shop/src/components/account/shop-account-shell.tsx	missing-in-system	secondaryOutline with arrow-up-right icon; drawn as ButtonLink secondary
+shop	Order detail	finish paying and quote cards	apps/shop/src/components/account/shop-finish-paying.client.tsx	missing-in-system	app-local bordered card, drawn with tokens
+shop	Edition	basket-added panel (non-modal card under header)	apps/shop/src/components/artwork/basket-added-panel.client.tsx	missing-in-system	no non-modal anchored panel in kit; drawn with tokens
+shop	Editions	New / Sold out badge on card media	apps/shop/src/components/catalogue/shop-edition-card.tsx	code-deviates	app-local BADGE_CLASS pill, drawn with StatusBadge
+shop	Editions	card (MarketingWorkCard)	apps/shop/src/components/catalogue/shop-edition-card.tsx	not-mountable	drawn from tokens
+shop	Signin	basket merge notice (ShopNotice, sticky full-bleed band with Close)	apps/shop/src/components/shop-transient-notices.client.tsx	missing-in-system	kit Notice used with the message as title; the band is square-cornered and full-width
+shop	Home	phone menu (MarketingPhoneMenu)	packages/marketing-ui/src/header/marketing-phone-menu.tsx	not-mountable	drawn with kit Drawer; the code's close button is a round bordered button
+shop	Policy delivery	policy table and panel (LegalPolicyPage)	packages/marketing-ui/src/legal/policy/legal-policy-page.tsx	not-mountable	drawn with tokens
+shop	Confirmation	order lines and totals (ShopOrderLines)	apps/shop/src/components/account/shop-order-lines.tsx	missing-in-system	app-local, drawn with tokens
+shop	Checkout details	express checkout wallet row (Apple Pay, Google Pay, Link)	apps/shop/src/components/checkout/express-checkout-wallet.client.tsx	not-mountable	Stripe-rendered buttons; reserved empty box drawn on details-guest-phone
+shop	Checkout details	sticky order total bar	apps/shop/src/components/checkout/checkout-order-summary.tsx	missing-in-system	MarketingStickyActionBar not in kit; drawn with tokens
+shop	Checkout details	delivery radio cards	apps/shop/src/components/checkout/checkout-form.tsx	missing-in-system	RadioCardGroup not in kit; drawn with tokens
+shop	Checkout	step indicator	apps/shop/src/components/checkout/shop-checkout-steps.tsx	missing-in-system	no steps component in kit; drawn with tokens
+shop	Checkout	3-D Secure / payment challenge return handling	apps/shop/src/app/checkout/page.tsx	missing-in-system	no distinct state in shop code (handled on Stripe's page); no board possible
+shop	Checkout	session expiry mid-checkout (redirect to sign in)	apps/shop/src/components/checkout/checkout-form.tsx	not-mountable	redirect with no screen of its own; only the sign-in status board exists

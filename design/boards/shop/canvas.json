@@ -1745,7 +1745,7 @@
    "x": 0,
    "y": 16000,
    "w": 1440,
-   "h": 2000,
+   "h": 1650,
    "title": "Account · paid · preparing · 1440 · light",
    "page": "account",
    "expand": "fill"
@@ -1754,7 +1754,7 @@
    "x": 1520,
    "y": 16000,
    "w": 1440,
-   "h": 1900,
+   "h": 1650,
    "title": "Account · collection · ready to collect · 1440 · light",
    "page": "account",
    "expand": "fill"
@@ -1763,7 +1763,7 @@
    "x": 3040,
    "y": 16000,
    "w": 1440,
-   "h": 1900,
+   "h": 1650,
    "title": "Account · collection · collected · 1440 · light",
    "page": "account",
    "expand": "fill"
@@ -1772,7 +1772,7 @@
    "x": 0,
    "y": 18120,
    "w": 1440,
-   "h": 2050,
+   "h": 1800,
    "title": "Account · cancelled · refunded · 1440 · light",
    "page": "account",
    "expand": "fill"
@@ -1781,7 +1781,7 @@
    "x": 1520,
    "y": 18120,
    "w": 1440,
-   "h": 2000,
+   "h": 1600,
    "title": "Account · refunded · 1440 · light",
    "page": "account",
    "expand": "fill"
@@ -1790,7 +1790,7 @@
    "x": 3040,
    "y": 18120,
    "w": 1440,
-   "h": 2200,
+   "h": 1850,
    "title": "Account · partly refunded · 1440 · light",
    "page": "account",
    "expand": "fill"
@@ -1799,7 +1799,7 @@
    "x": 0,
    "y": 20440,
    "w": 1440,
-   "h": 2250,
+   "h": 1500,
    "title": "Account · finish paying · opening payment · 1440 · light",
    "page": "account",
    "expand": "fill"
@@ -1808,7 +1808,7 @@
    "x": 1520,
    "y": 20440,
    "w": 1440,
-   "h": 2300,
+   "h": 1500,
    "title": "Account · finish paying · error · 1440 · light",
    "page": "account",
    "expand": "fill"
@@ -1817,7 +1817,7 @@
    "x": 3040,
    "y": 20440,
    "w": 1440,
-   "h": 2250,
+   "h": 1500,
    "title": "Account · quote · accepting · 1440 · light",
    "page": "account",
    "expand": "fill"
@@ -1826,7 +1826,7 @@
    "x": 0,
    "y": 22860,
    "w": 1440,
-   "h": 2300,
+   "h": 1500,
    "title": "Account · quote · accept failed · 1440 · light",
    "page": "account",
    "expand": "fill"
@@ -1835,7 +1835,7 @@
    "x": 1520,
    "y": 22860,
    "w": 1440,
-   "h": 2200,
+   "h": 1500,
    "title": "Account · quote · payment not open yet · 1440 · light",
    "page": "account",
    "expand": "fill"
@@ -1862,7 +1862,7 @@
    "x": 0,
    "y": 26900,
    "w": 375,
-   "h": 2000,
+   "h": 1900,
    "title": "Account · paid · preparing · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1871,7 +1871,7 @@
    "x": 455,
    "y": 26900,
    "w": 375,
-   "h": 1900,
+   "h": 1800,
    "title": "Account · collection · ready to collect · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1880,7 +1880,7 @@
    "x": 910,
    "y": 26900,
    "w": 375,
-   "h": 1900,
+   "h": 1800,
    "title": "Account · collection · collected · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1889,7 +1889,7 @@
    "x": 1365,
    "y": 26900,
    "w": 375,
-   "h": 2050,
+   "h": 1950,
    "title": "Account · cancelled · refunded · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1898,7 +1898,7 @@
    "x": 1820,
    "y": 26900,
    "w": 375,
-   "h": 2000,
+   "h": 1900,
    "title": "Account · refunded · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1907,7 +1907,7 @@
    "x": 2275,
    "y": 26900,
    "w": 375,
-   "h": 2200,
+   "h": 2100,
    "title": "Account · partly refunded · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1916,7 +1916,7 @@
    "x": 2730,
    "y": 26900,
    "w": 375,
-   "h": 2250,
+   "h": 1650,
    "title": "Account · not paid · finish paying · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1925,7 +1925,7 @@
    "x": 3185,
    "y": 26900,
    "w": 375,
-   "h": 2000,
+   "h": 1400,
    "title": "Account · time to pay ran out · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1934,7 +1934,7 @@
    "x": 0,
    "y": 29270,
    "w": 375,
-   "h": 2050,
+   "h": 1450,
    "title": "Account · pricing delivery · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1943,7 +1943,7 @@
    "x": 455,
    "y": 29270,
    "w": 375,
-   "h": 2200,
+   "h": 1600,
    "title": "Account · delivery quote ready · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1952,7 +1952,7 @@
    "x": 910,
    "y": 29270,
    "w": 375,
-   "h": 2250,
+   "h": 1650,
    "title": "Account · finish paying · opening payment · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1961,7 +1961,7 @@
    "x": 1365,
    "y": 29270,
    "w": 375,
-   "h": 2300,
+   "h": 1700,
    "title": "Account · finish paying · error · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1970,7 +1970,7 @@
    "x": 1820,
    "y": 29270,
    "w": 375,
-   "h": 2250,
+   "h": 1650,
    "title": "Account · quote · accepting · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1979,7 +1979,7 @@
    "x": 2275,
    "y": 29270,
    "w": 375,
-   "h": 2300,
+   "h": 1700,
    "title": "Account · quote · accept failed · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -1988,7 +1988,7 @@
    "x": 2730,
    "y": 29270,
    "w": 375,
-   "h": 2200,
+   "h": 1600,
    "title": "Account · quote · payment not open yet · 375 · light",
    "page": "account",
    "expand": "fill"
@@ -2015,7 +2015,7 @@
    "x": 0,
    "y": 8400,
    "w": 1440,
-   "h": 1700,
+   "h": 1500,
    "title": "Guest order · finish paying · 1440 · light",
    "page": "guest",
    "expand": "fill"
@@ -2024,7 +2024,7 @@
    "x": 1520,
    "y": 8400,
    "w": 1440,
-   "h": 1700,
+   "h": 1500,
    "title": "Guest order · delivery quote ready · 1440 · light",
    "page": "guest",
    "expand": "fill"
@@ -2033,7 +2033,7 @@
    "x": 0,
    "y": 10220,
    "w": 375,
-   "h": 2200,
+   "h": 1600,
    "title": "Guest order · finish paying · 375 · light",
    "page": "guest",
    "expand": "fill"
@@ -2042,7 +2042,7 @@
    "x": 455,
    "y": 10220,
    "w": 375,
-   "h": 2200,
+   "h": 1600,
    "title": "Guest order · delivery quote ready · 375 · light",
    "page": "guest",
    "expand": "fill"
@@ -2582,7 +2582,7 @@
    "x": 0,
    "y": 9860,
    "w": 375,
-   "h": 4600,
+   "h": 6000,
    "title": "Policies · shipping and delivery · 375 · light",
    "page": "policies",
    "expand": "fill"
@@ -2900,6 +2900,15 @@
    "h": 3000,
    "title": "Basket · express checkout notices · 375 · light",
    "page": "basket",
+   "expand": "fill"
+  },
+  "Checkout-price-changed.dc.html": {
+   "x": 0,
+   "y": 33420,
+   "w": 1440,
+   "h": 1800,
+   "title": "Checkout · price changed before payment · 1440 · light",
+   "page": "checkout",
    "expand": "fill"
   }
  },
