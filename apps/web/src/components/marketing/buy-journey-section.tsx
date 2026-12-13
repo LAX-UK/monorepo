@@ -1,7 +1,7 @@
 import { BUY_JOURNEY_STEPS } from "@/components/marketing/buy-journey-content";
 import { MarketingProcessSteps } from "@/components/marketing/marketing-process-steps";
 
-/** Numbered buy journey for `/buy`. */
+/** The three steps of buying, side by side from a tablet up. */
 export function BuyJourneySection() {
-  return <MarketingProcessSteps steps={BUY_JOURNEY_STEPS} />;
+  return <MarketingProcessSteps steps={BUY_JOURNEY_STEPS} className="md:grid-cols-3" />;
 }

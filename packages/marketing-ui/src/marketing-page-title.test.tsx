@@ -165,6 +165,13 @@ describe("MarketingPageTitle", () => {
       expect(container.querySelector("header")?.className).toContain("--header-height");
     });
 
+    it("marks a band under the header, so the host's header can draw before its scripts run", () => {
+      const { container, rerender } = render(<MarketingPageTitle {...photo} />);
+      expect(container.querySelector("[data-cover-under-header]")).toBeNull();
+      rerender(<MarketingPageTitle {...photo} underHeader />);
+      expect(container.querySelector("header[data-cover-under-header]")).not.toBeNull();
+    });
+
     it("shows a credit line, linked when it has an address", () => {
       render(
         <MarketingPageTitle
