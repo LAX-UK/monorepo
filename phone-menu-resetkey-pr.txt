@@ -1,0 +1,6 @@
+mega 1440-light expanded=true
+search 1440-light visibleInputs=1
+mega 1440-dark expanded=true
+search 1440-dark visibleInputs=1
+phone-menu-nav(link-click /): url=/ closeBtn=0 visibleDialogs=0
+phone-menu-nav(router.push): url=/delivery closeBtn=0 visibleDialogs=0
