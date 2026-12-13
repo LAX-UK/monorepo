@@ -458,3 +458,4 @@ export type {
   StaffTheme,
   StaffUser,
 } from "./shell/types.js";
+export { StaffKitSheet } from "./kit/staff-kit-sheet.js";
