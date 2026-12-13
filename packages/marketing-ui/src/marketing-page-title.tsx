@@ -1,12 +1,10 @@
 import { cn } from "@auction/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
-import { MediaImage } from "./media/media-image.js";
+import { MediaBand } from "./page-title/media-band.js";
 import { PlainTitle } from "./page-title/plain-title.js";
 import type { MarketingPageTitleChip } from "./page-title/title-chip.js";
 import { type MarketingPageTitleCredit, TitleCredit } from "./page-title/title-credit.js";
 import {
-  MEDIA_FRAME,
-  MEDIA_SCRIM,
   OBJECT_FIGURE,
   OBJECT_FRAME,
   OBJECT_TEXT,
@@ -99,31 +97,6 @@ export type MarketingPageTitleProps = MarketingPageTitleContent &
         image: TitleImageSource;
       } & PictureLook)
   );
-
-function MediaTitle({
-  props,
-  content,
-}: {
-  props: Extract<MarketingPageTitleProps, { variant: "media" }>;
-  content: MarketingPageTitleContent;
-}) {
-  const styles = TITLE_LOOKS.media;
-  const { image, priority, className } = props;
-  return (
-    <header className={cn(styles.root, className)} data-variant="media">
-      <MediaImage
-        src={image.src}
-        alt={image.alt}
-        priority={priority}
-        sizes="100vw"
-        className={MEDIA_FRAME}
-        imgClassName="object-cover"
-      />
-      <div aria-hidden className={MEDIA_SCRIM} />
-      <TitleText content={content} styles={styles} chipOnMedia />
-    </header>
-  );
-}
 
 function PhotoTitle({
   props,
@@ -222,7 +195,14 @@ export function MarketingPageTitle(props: MarketingPageTitleProps) {
 
   switch (props.variant) {
     case "media":
-      return <MediaTitle props={props} content={content} />;
+      return (
+        <MediaBand
+          image={props.image}
+          priority={props.priority}
+          content={content}
+          className={className}
+        />
+      );
     case "photo":
       return props.image.src.trim() ? (
         <PhotoTitle props={props} content={content} />

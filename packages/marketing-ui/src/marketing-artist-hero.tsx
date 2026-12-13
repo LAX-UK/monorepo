@@ -1,6 +1,6 @@
 import { cn } from "@auction/ui";
 import type { ReactNode } from "react";
-import { MarketingPageTitle } from "./marketing-page-title.js";
+import { MediaBand } from "./page-title/media-band.js";
 import { PlainTitle } from "./page-title/plain-title.js";
 
 export type MarketingArtistHeroProps = {
@@ -80,9 +80,8 @@ export function MarketingArtistHero({
         ) : null,
     };
     return backdrop ? (
-      <MarketingPageTitle
-        variant="media"
-        {...content}
+      <MediaBand
+        content={content}
         // The backdrop sits behind the name, so it is empty unless staff describe it.
         image={{ src: backdrop.src, alt: backdrop.alt ?? "" }}
         priority={backdrop.priority}
