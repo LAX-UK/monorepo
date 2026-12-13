@@ -2,7 +2,14 @@
 
 import { cn } from "@auction/ui";
 import { TooltipProvider } from "@auction/ui/components/tooltip";
-import { type ReactNode, useState } from "react";
+import {
+  type Dispatch,
+  type ReactNode,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useState,
+} from "react";
 import type { MarketingHeaderTone } from "./header-chrome-tone.js";
 import { headerChromeClassName, useHeaderChrome } from "./use-header-chrome.js";
 
@@ -12,13 +19,13 @@ export type MarketingHeaderState = {
   atTop: boolean;
   isTransparent: boolean;
   megaOpen: boolean;
-  setMegaOpen: (open: boolean) => void;
+  setMegaOpen: Dispatch<SetStateAction<boolean>>;
   menuOpen: boolean;
-  setMenuOpen: (open: boolean | ((open: boolean) => boolean)) => void;
+  setMenuOpen: Dispatch<SetStateAction<boolean>>;
   searchOpen: boolean;
-  setSearchOpen: (open: boolean) => void;
+  setSearchOpen: Dispatch<SetStateAction<boolean>>;
   /** The `<header>` element, once mounted. */
-  headerRef: React.RefObject<HTMLElement | null>;
+  headerRef: RefObject<HTMLElement | null>;
 };
 
 export type MarketingHeaderProps = {
@@ -40,6 +47,8 @@ export type MarketingHeaderProps = {
   drawer: (state: MarketingHeaderState) => ReactNode;
   /** Rendered after the `<header>`, for example the bottom bar. */
   after?: (state: MarketingHeaderState) => ReactNode;
+  /** When this value changes (for example the pathname), the menu and search close. */
+  resetKey?: string;
   /** Called after `--header-height` changes. */
   onHeightChange?: (height: number) => void;
 };
@@ -59,11 +68,18 @@ export function MarketingHeader({
   children,
   drawer,
   after,
+  resetKey,
   onHeightChange,
 }: MarketingHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: close the overlays whenever resetKey changes
+  useEffect(() => {
+    setMenuOpen(false);
+    setSearchOpen(false);
+  }, [resetKey]);
 
   const { isTransparent, atTop, headerTone, headerRef, attachHeader } = useHeaderChrome({
     transparent: overHero,

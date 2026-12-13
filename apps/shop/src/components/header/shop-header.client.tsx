@@ -75,11 +75,10 @@ export function ShopHeaderClient({
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [megaMenuResetNonce, setMegaMenuResetNonce] = useState(0);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const setMenuOpenRef = useRef<(open: boolean) => void>(() => {});
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: close mobile menu when the route changes
+  // The header closes its own menu and search on route change (resetKey); this closes the account menu.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: close the account menu when the route changes
   useEffect(() => {
-    setMenuOpenRef.current(false);
     setAccountMenuOpen(false);
   }, [pathname]);
 
@@ -127,33 +126,31 @@ export function ShopHeaderClient({
           onSearch={() => setSearchOpen(true)}
         />
       )}
-      drawer={({ menuOpen, setMenuOpen }) => {
-        setMenuOpenRef.current = setMenuOpen;
-        return (
-          <MarketingPhoneMenu
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-            resetKey={pathname}
-            lockup={homeLockup(() => setMenuOpen(false))}
-            familyLinks={familyLinks}
-            sections={buildShopMegaMenuSections(merchandiseEnabled, navData)}
-            isSectionActive={(section) => shopMegaMenuSectionActive(pathname, section)}
-            isLinkCurrent={(href) => pathname === href || pathname.startsWith(`${href}/`)}
-            helpLinks={SHOP_HELP_LINKS}
-            shortcuts={buildShopPhoneShortcuts(basketCount)}
-            shortcutsLabel={SHOP_PHONE_MENU_COPY.shortcutsLabel}
-            returnFocusRef={menuButtonRef}
-            themeSlot={
-              <>
-                <span className="font-label text-sm font-semibold text-on-surface-variant">
-                  Theme
-                </span>
-                <MarketingThemeToggle />
-              </>
-            }
-          />
-        );
-      }}
+      resetKey={pathname}
+      drawer={({ menuOpen, setMenuOpen }) => (
+        <MarketingPhoneMenu
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          resetKey={pathname}
+          lockup={homeLockup(() => setMenuOpen(false))}
+          familyLinks={familyLinks}
+          sections={buildShopMegaMenuSections(merchandiseEnabled, navData)}
+          isSectionActive={(section) => shopMegaMenuSectionActive(pathname, section)}
+          isLinkCurrent={(href) => pathname === href || pathname.startsWith(`${href}/`)}
+          helpLinks={SHOP_HELP_LINKS}
+          shortcuts={buildShopPhoneShortcuts(basketCount)}
+          shortcutsLabel={SHOP_PHONE_MENU_COPY.shortcutsLabel}
+          returnFocusRef={menuButtonRef}
+          themeSlot={
+            <>
+              <span className="font-label text-sm font-semibold text-on-surface-variant">
+                Theme
+              </span>
+              <MarketingThemeToggle />
+            </>
+          }
+        />
+      )}
     >
       {({
         headerTone,
@@ -226,7 +223,7 @@ export function ShopHeaderClient({
                     className={headerChromeIconClass(headerTone)}
                     aria-haspopup="dialog"
                     aria-expanded={menuOpen}
-                    onClick={() => setMenuOpen(!menuOpen)}
+                    onClick={() => setMenuOpen((open) => !open)}
                   >
                     {menuOpen ? <MarketingCloseIcon /> : <MarketingMenuIcon />}
                   </MarketingChromeIconButton>

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarketingHeader } from "./marketing-header.js";
 
 beforeEach(() => {
@@ -13,9 +13,14 @@ beforeEach(() => {
   );
 });
 
-function setup(overHero = false) {
+afterEach(() => {
+  Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+});
+
+function setup(overHero = false, resetKey?: string) {
   return render(
     <MarketingHeader
+      {...(resetKey !== undefined ? { resetKey } : {})}
       testId="x-header"
       className="x-header"
       overHero={overHero}
@@ -25,15 +30,23 @@ function setup(overHero = false) {
       drawer={({ menuOpen }) => <div data-testid="drawer">{menuOpen ? "open" : "closed"}</div>}
       after={() => <div data-testid="after">after</div>}
     >
-      {({ headerTone, menuOpen, setMenuOpen }) => (
-        <button
-          type="button"
-          data-testid="menu"
-          data-tone={headerTone}
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          menu
-        </button>
+      {({ headerTone, setMenuOpen, setMegaOpen, setSearchOpen }) => (
+        <>
+          <button
+            type="button"
+            data-testid="menu"
+            data-tone={headerTone}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            menu
+          </button>
+          <button type="button" data-testid="mega" onClick={() => setMegaOpen(true)}>
+            mega
+          </button>
+          <button type="button" data-testid="search" onClick={() => setSearchOpen(true)}>
+            search
+          </button>
+        </>
       )}
     </MarketingHeader>,
   );
@@ -72,7 +85,6 @@ describe("MarketingHeader", () => {
     });
     expect(header.dataset.atTop).toBe("false");
     expect(header.dataset.headerTone).toBe("on-light");
-    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
   });
 
   it("goes solid while the menu is open and shares state with slots", () => {
@@ -81,5 +93,42 @@ describe("MarketingHeader", () => {
     fireEvent.click(screen.getByTestId("menu"));
     expect(screen.getByTestId("drawer").textContent).toBe("open");
     expect(header.dataset.headerTone).toBe("on-light");
+  });
+
+  it("open search forces solid", () => {
+    setup(true);
+    const header = screen.getByTestId("x-header");
+    expect(header.dataset.headerTone).toBe("on-dark");
+    fireEvent.click(screen.getByTestId("search"));
+    expect(header.dataset.headerTone).toBe("on-light");
+    expect(header.className).toContain("bg-surface");
+  });
+
+  it("megaOpen applies the mega class", () => {
+    setup();
+    const header = screen.getByTestId("x-header");
+    expect(header.className).not.toContain("shadow-none");
+    fireEvent.click(screen.getByTestId("mega"));
+    expect(header.className).toContain("shadow-none");
+  });
+
+  it("menu closes when resetKey changes", () => {
+    const view = setup(false, "/a");
+    fireEvent.click(screen.getByTestId("menu"));
+    expect(screen.getByTestId("drawer").textContent).toBe("open");
+    view.rerender(
+      <MarketingHeader
+        resetKey="/b"
+        testId="x-header"
+        className="x-header"
+        containerClassName="col"
+        rowClassName="row"
+        topBar={() => <div data-testid="top">top</div>}
+        drawer={({ menuOpen }) => <div data-testid="drawer">{menuOpen ? "open" : "closed"}</div>}
+      >
+        {() => <div />}
+      </MarketingHeader>,
+    );
+    expect(screen.getByTestId("drawer").textContent).toBe("closed");
   });
 });
