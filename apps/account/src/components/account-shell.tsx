@@ -1,5 +1,8 @@
 import { ORIGIN_PRODUCT_COOKIE } from "@/lib/origin-product";
-import { loadAccountSession } from "@/server/application/load-account-session";
+import {
+  loadAccountSession,
+  loadAccountSessionOnce,
+} from "@/server/application/load-account-session";
 import { loadMenuSellerAccess } from "@/server/application/load-selling";
 import { getLaxAccountContainer } from "@/server/container";
 import { buildAccountLinks } from "@/server/domain/account-links";
@@ -11,12 +14,13 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import type { ReactNode } from "react";
 import { DeletionScheduledBanner } from "./deletion-scheduled-banner.client";
-import { AccountFrame, type PageWidth } from "./shell/account-frame";
+import { AccountFrame } from "./shell/account-frame";
 import { type AccountViewer, toAccountViewer } from "./shell/account-viewer";
+import type { PageWidth } from "./shell/page-layout";
 
 /** One session read per request, however many parts of the page ask who is signed in. */
 const loadViewer = cache(async (): Promise<AccountViewer | null> => {
-  const session = await loadAccountSession();
+  const session = await loadAccountSessionOnce();
   return session.status === "ok" ? toAccountViewer(session.overview) : null;
 });
 
