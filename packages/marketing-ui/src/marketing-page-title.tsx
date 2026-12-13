@@ -72,7 +72,7 @@ export type MarketingPageTitleProps = MarketingPageTitleContent &
     | {
         variant: "media";
         image: { src: string; alt: string };
-        priority?: boolean;
+        priority?: boolean | undefined;
       }
     /**
      * A picture across the band (500px on a computer, 320px on a phone) under a 40% scrim, no
