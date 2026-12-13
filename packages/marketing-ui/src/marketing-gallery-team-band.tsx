@@ -1,4 +1,4 @@
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import { type ComponentType, type ReactNode, useId } from "react";
 import { EmailOff } from "./email-off.js";
 import {
@@ -101,9 +101,10 @@ export type MarketingGalleryTeamBandProps = {
   body: string;
   /**
    * A photograph of the gallery filling the image side (`absolute inset-0 size-full
-   * object-cover`). Decorative: the copy says who the team is.
+   * object-cover`). Decorative: the copy says who the team is. Without one the copy takes the
+   * whole band, so a page with no photograph shows no empty picture panel.
    */
-  media: ReactNode;
+  media?: ReactNode;
   /** The host's own buttons: one primary action, or the direct lines as secondary buttons. */
   actions: ReactNode;
   /** A short promise under the actions, e.g. who replies and how soon. */
@@ -145,14 +146,17 @@ export function MarketingGalleryTeamBand({
     <section
       aria-labelledby={headingId}
       className={cn(
-        "grid overflow-hidden rounded-[var(--radius-card,0.75rem)] bg-surface-container-low md:grid-cols-[5fr_7fr]",
+        "grid overflow-hidden rounded-[var(--radius-card,0.75rem)] bg-surface-container-low",
+        media ? "md:grid-cols-[5fr_7fr]" : null,
         className,
       )}
       data-testid={testId}
     >
-      <div className="relative min-h-56 overflow-hidden bg-surface-container md:min-h-[22rem]">
-        {media}
-      </div>
+      {media ? (
+        <div className="relative min-h-56 overflow-hidden bg-surface-container md:min-h-[22rem]">
+          {media}
+        </div>
+      ) : null}
       <div className="flex flex-col justify-center gap-4 p-6 sm:p-10 lg:p-14">
         <p
           className={cn(
