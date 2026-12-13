@@ -1,3 +1,0 @@
-import { formatMastheadDate } from "@auction/datetime/masthead";
-
-export const line = formatMastheadDate(new Date());
