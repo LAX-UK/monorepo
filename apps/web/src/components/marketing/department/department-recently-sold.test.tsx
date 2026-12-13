@@ -48,4 +48,15 @@ describe("DepartmentRecentlySold", () => {
     const { container } = renderRow(3);
     expect(container.textContent).toBe("");
   });
+
+  it("lists the four works in a plain grid with no scroll reveal that could hide them", () => {
+    const { container } = renderRow(6);
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(container.querySelector(".reveal, [data-reveal-init]")).toBeNull();
+  });
+
+  it("renders nothing, heading included, when there are no sold works", () => {
+    const { container } = renderRow(0);
+    expect(container.textContent).toBe("");
+  });
 });

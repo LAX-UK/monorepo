@@ -30,6 +30,25 @@ export function DepartmentFilterRow({ path, listing, counts }: Props) {
     departmentListingHref(path, withListing(listing, change));
   const sorts = DEPARTMENT_SORTS[listing.view];
 
+  const chips = [
+    ...(listing.view === "on-sale"
+      ? [
+          {
+            id: "ending",
+            label: "Closing in 24 hours",
+            href: href({ endingSoon: !listing.endingSoon }),
+            active: listing.endingSoon,
+          },
+        ]
+      : []),
+    ...sorts.map((sort) => ({
+      id: sort.value,
+      label: sort.label,
+      href: href({ sort: sort.value }),
+      active: sort.value === listing.sort,
+    })),
+  ];
+
   return (
     <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
       <SegmentedLinks
@@ -46,34 +65,16 @@ export function DepartmentFilterRow({ path, listing, counts }: Props) {
           };
         })}
       />
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        {listing.view === "on-sale" ? (
-          <FilterRow
-            mode="link"
-            label="Filters"
-            items={[
-              {
-                id: "ending",
-                label: "Closing in 24 hours",
-                href: href({ endingSoon: !listing.endingSoon }),
-                active: listing.endingSoon,
-              },
-            ]}
-            renderLink={(props) => <Link {...props} />}
-          />
-        ) : null}
-        <FilterRow
-          mode="link"
-          label="Sort"
-          items={sorts.map((sort) => ({
-            id: sort.value,
-            label: sort.label,
-            href: href({ sort: sort.value }),
-            active: sort.value === listing.sort,
-          }))}
-          renderLink={(props) => <Link {...props} />}
-        />
-      </div>
+      {/* One group of kit chips: the filter pill, then the sort. Chips never shrink, clip or
+          wrap inside the group (it scrolls on a phone); the group drops under the segmented
+          control as a whole when the row is narrow. */}
+      <FilterRow
+        mode="link"
+        label="Filter and sort"
+        className="sm:shrink-0 sm:justify-end sm:[&>[data-scroll-row]]:flex-nowrap sm:[&>[data-scroll-row]]:[mask-image:none]"
+        items={chips}
+        renderLink={(props) => <Link {...props} />}
+      />
     </div>
   );
 }

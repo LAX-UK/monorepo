@@ -73,4 +73,16 @@ describe("DepartmentFilterRow", () => {
     );
     expect(screen.queryByRole("link", { name: "Ending soon" })).toBeNull();
   });
+
+  it("keeps the pill and the sorts in one group of chips beside the segmented control", () => {
+    const { container } = render(
+      <DepartmentFilterRow path={PATH} listing={parseDepartmentListing({})} counts={counts} />,
+    );
+    const group = container.querySelector("fieldset");
+    expect(group?.querySelector("legend")?.textContent).toBe("Filter and sort");
+    const labels = Array.from(group?.querySelectorAll("a") ?? []).map((a) => a.textContent);
+    expect(labels[0]).toBe("Closing in 24 hours");
+    expect(labels.length).toBeGreaterThan(2);
+    expect(container.querySelectorAll("fieldset")).toHaveLength(1);
+  });
 });

@@ -3,7 +3,7 @@ import { DepartmentWorkCard } from "@/components/marketing/department/department
 import { MarketingSection } from "@/components/marketing/marketing-section";
 import { DEPARTMENT_ROW_LIMIT } from "@/lib/departments/department-evidence";
 import type { DepartmentDisplayStyle } from "@auction/domain";
-import { MarketingWorkGrid } from "@auction/marketing-ui/marketing-work-card";
+import { MARKETING_WORK_GRID_CLASS } from "@auction/marketing-ui/marketing-work-card";
 import type { Lot } from "@auction/types";
 
 type Props = {
@@ -42,11 +42,15 @@ export function DepartmentRecentlySold({
         listName={`${department}: recently sold`}
         itemIds={shown.map((lot) => lot.id)}
       />
-      <MarketingWorkGrid aria-label={`Recently sold in ${department}`}>
+      {/* A plain grid, not `MarketingWorkGrid`: its scroll reveal keeps a row at opacity 0 until it
+          is scrolled to, which left the heading over an empty band in a full-page capture. */}
+      <ul className={MARKETING_WORK_GRID_CLASS} aria-label={`Recently sold in ${department}`}>
         {shown.map((lot) => (
-          <DepartmentWorkCard key={lot.id} lot={lot} displayStyle={displayStyle} />
+          <li key={lot.id} className="min-w-0">
+            <DepartmentWorkCard lot={lot} displayStyle={displayStyle} />
+          </li>
         ))}
-      </MarketingWorkGrid>
+      </ul>
     </MarketingSection>
   );
 }

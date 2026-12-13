@@ -12,6 +12,7 @@ vi.mock("@auction/marketing-ui/marketing-page-title", () => ({
         image: props.image,
         credit: props.credit,
         underHeader: props.underHeader,
+        className: props.className,
         hasSignal: Boolean(props.heroSignal),
       })}
     </div>
@@ -73,6 +74,28 @@ describe("DepartmentPageTitle", () => {
     expect(variant).toBe("object");
     expect(data.credit).toEqual({ text: "Lot 1 · Car", href: "/lot/car/1" });
     expect(data.hasSignal).toBe(false);
+  });
+
+  it("drops the picture look's minimum height so a failed picture leaves no blank band", () => {
+    for (const look of ["photo", "object"] as const) {
+      const { container } = render(
+        <DepartmentPageTitle
+          {...base}
+          cover={{
+            look,
+            image: { key: "/a.jpg", width: null, height: null },
+            focal,
+            crop: null,
+            credit: null,
+            alt: null,
+          }}
+        />,
+      );
+      const { data } = variantOf(container);
+      expect(data.className).toContain("has-[[data-title-picture-failed]]:min-h-0");
+      expect(data.className).toContain("lg:has-[[data-title-picture-failed]]:min-h-0");
+      cleanup();
+    }
   });
 
   it("is plain with no cover, or a picture that cannot be addressed", () => {
