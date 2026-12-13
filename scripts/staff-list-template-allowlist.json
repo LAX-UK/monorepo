@@ -19,6 +19,10 @@
       "reason": "Component sheet: the shared elements in every state"
     },
     {
+      "page": "lax-admin:kit/page.tsx",
+      "reason": "Component sheet: the staff kit in every state"
+    },
+    {
       "page": "bid-admin:(finance)/integrations/xero/page.tsx",
       "reason": "Integration settings"
     },
