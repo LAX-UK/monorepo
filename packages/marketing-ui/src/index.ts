@@ -241,6 +241,11 @@ export {
   headerChromeClassName,
   useHeaderChrome,
 } from "./header/use-header-chrome.js";
+export {
+  MarketingHeader,
+  type MarketingHeaderProps,
+  type MarketingHeaderState,
+} from "./header/marketing-header.js";
 export { computeMegaMenuContentShift } from "./header/compute-mega-menu-content-shift.js";
 export {
   MarketingHeaderMegaNav,
