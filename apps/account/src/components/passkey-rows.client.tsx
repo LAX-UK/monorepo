@@ -11,7 +11,7 @@ import {
   passkeyNameProblem,
 } from "@/server/domain/account-passkeys.vm";
 import { PASSKEY_NAME_INPUT_MAX_LENGTH } from "@auction/identity-contracts/account";
-import { Button, Dialog, Field, TextInput } from "@auction/ui/lax";
+import { Button, Dialog, Field, FieldError, TextInput } from "@auction/ui/lax";
 import { useId, useRef, useState } from "react";
 import { ProductText } from "./product-name";
 import {
@@ -197,9 +197,9 @@ function RemovePasskeyDialog({
             </p>
             <p className="mt-3">{item.confirm.note}</p>
             {error ? (
-              <p role="alert" className="mt-3 text-error">
-                {error}
-              </p>
+              <div className="mt-3">
+                <FieldError announce>{error}</FieldError>
+              </div>
             ) : null}
           </>
         ),
@@ -335,13 +335,11 @@ export function PasskeysGroup({
           </p>
         ) : null}
         {addError ? (
-          <p
-            id={addErrorId}
-            role="alert"
-            className="text-xs text-error sm:order-last sm:basis-full"
-          >
-            {addError}
-          </p>
+          <div className="sm:order-last sm:basis-full">
+            <FieldError id={addErrorId} announce>
+              {addError}
+            </FieldError>
+          </div>
         ) : null}
       </div>
       {row.items.length > 0 ? (

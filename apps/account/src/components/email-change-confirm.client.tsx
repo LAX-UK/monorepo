@@ -2,7 +2,7 @@
 
 import { confirmEmailChangeAction } from "@/server/application/account-identity-actions.server";
 import { buildEmailChangeConfirmationVm } from "@/server/domain/email-change-confirmation.vm";
-import { Button, ButtonLink } from "@auction/ui/lax";
+import { Button, ButtonLink, Notice } from "@auction/ui/lax";
 import { useState, useTransition } from "react";
 
 type State =
@@ -62,11 +62,7 @@ export function EmailChangeConfirm({ token, signInHref }: EmailChangeConfirmProp
         Your email address changes once you've confirmed it from both your current and your new
         address. Confirm this one now.
       </p>
-      {state.kind === "error" ? (
-        <p role="alert" className="text-sm text-error">
-          {state.message}
-        </p>
-      ) : null}
+      {state.kind === "error" ? <Notice tone="danger" alert title={state.message} /> : null}
       <Button
         type="button"
         variant="primary"
