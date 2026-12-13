@@ -106,7 +106,7 @@ describe("payoutLinesVm", () => {
     expect(vm.lines.map((line) => [line.work, line.receive])).toEqual([
       ["Harbour at Dusk", "£67,240.00"],
       ["Small Study", "£283.04"],
-      ["Refund to a buyer", "-£50.00"],
+      ["Refund to a buyer", "\u2212£50.00"],
       ["Transfer fee", "−£8.80"],
     ]);
     expect(vm.lines[1]?.sale?.commission).toEqual({ amount: "−£41.63", rate: "12.5%" });

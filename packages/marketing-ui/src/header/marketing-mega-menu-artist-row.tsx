@@ -25,7 +25,7 @@ export type MarketingMegaMenuArtistTile = {
   id: string;
   href: string;
   name: string;
-  /** The line under the name, e.g. "Swiss, b. 1956" or "Brand". */
+  /** The line under the name, e.g. "Swiss · b. 1956" or "Brand". */
   detail?: string | null;
   /** The artist's portrait: a picture that fills the frame. */
   portrait?: ReactNode;

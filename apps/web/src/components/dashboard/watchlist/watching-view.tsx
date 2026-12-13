@@ -33,7 +33,7 @@ import {
 import { matchesEveryWord } from "@/lib/workspace/list-search";
 import type { ArtistAlertCriteria } from "@auction/domain";
 import { lotCardMediaFrame } from "@auction/marketing-ui/lot-media/lot-card-media-frame";
-import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-card";
+import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-initials";
 import { InlineActionMenu } from "@auction/ui/components/inline-action-menu";
 import { RecordList, RecordRow, RecordRowMedia } from "@auction/ui/components/record-row";
 import { Button } from "@auction/ui/lax/button";

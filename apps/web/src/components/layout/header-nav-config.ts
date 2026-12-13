@@ -6,6 +6,7 @@ import {
   applyNavActivity,
 } from "@/lib/marketing/nav-activity";
 import { linkIsCurrent } from "@/lib/nav/is-current";
+import type { ReactNode } from "react";
 
 export type MegaMenuItem = {
   href: string;
@@ -13,6 +14,9 @@ export type MegaMenuItem = {
   /** The item shows only while this list has something in it. */
   requires?: NavActivityKey;
 };
+
+/** A plain link: the label and where it goes. */
+export type MegaMenuLink = Pick<MegaMenuItem, "href" | "label">;
 
 export type MegaMenuSection = {
   id: string;
@@ -24,6 +28,16 @@ export type MegaMenuSection = {
   viewAllHref?: string;
   /** When set with `viewAllHref`, overrides default “View all …” copy in the mega panel. */
   viewAllLabel?: string;
+  /**
+   * Names the phone menu lists ahead of `items`, for a section whose desktop panel shows them as
+   * pictures in `aside`. The desktop bar ignores them.
+   */
+  featuredLinks?: MegaMenuLink[];
+  /**
+   * A block drawn on the server, shown beside `items` in the desktop panel. Leave it unset and
+   * the panel is the plain list.
+   */
+  aside?: ReactNode;
 };
 
 /** The menu before the page has said what is live: only the items that never go empty. */

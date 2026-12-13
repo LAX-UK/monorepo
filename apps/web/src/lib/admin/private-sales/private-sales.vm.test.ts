@@ -4,20 +4,24 @@ import { STAFF_DEAL_ACTIONS } from "@auction/validators";
 import { describe, expect, it } from "vitest";
 import {
   DEAL_ACTION_COPY,
-  DEAL_STAGE_BADGES,
   DEAL_STAGE_LABELS,
+  DEAL_STAGE_STATUSES,
   dealDeadline,
   dealHref,
   dealNextStep,
   formatBps,
   policyGapSentence,
+  presentDealStage,
 } from "./private-sales.vm";
 
 describe("vocabularies", () => {
   it("has words and a tone for every stage, sentence case", () => {
     for (const stage of PRIVATE_SALE_DEAL_STAGES) {
       expect(DEAL_STAGE_LABELS[stage]).toMatch(/^[A-Z][a-z]+$/);
-      expect(DEAL_STAGE_BADGES[stage].tone).toBeTruthy();
+      const { label, tone, shape } = presentDealStage(stage);
+      expect(label).toBe(DEAL_STAGE_LABELS[stage]);
+      expect(["neutral", "info", "success", "warning", "danger"]).toContain(tone);
+      expect(shape).toBe(DEAL_STAGE_STATUSES[stage].shape);
     }
   });
 

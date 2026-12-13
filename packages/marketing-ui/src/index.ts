@@ -451,12 +451,13 @@ export {
 export {
   MarketingArtistCard,
   type MarketingArtistCardProps,
+} from "./marketing-artist-card.js";
+export { MarketingArtistInitials, marketingArtistInitials } from "./marketing-artist-initials.js";
+export {
   MarketingArtistGrid,
   type MarketingArtistGridProps,
   MARKETING_ARTIST_GRID_CLASS,
-  MarketingArtistInitials,
-  marketingArtistInitials,
-} from "./marketing-artist-card.js";
+} from "./marketing-artist-grid.js";
 export {
   MarketingArtistFeature,
   type MarketingArtistFeatureProps,
@@ -705,6 +706,11 @@ export {
   resolveBandSequence,
 } from "./marketing-band-sequence.js";
 export { MarketingFeatureCard, type MarketingFeatureCardProps } from "./marketing-feature-card.js";
+export {
+  MarketingRuledSteps,
+  type MarketingRuledStep,
+  type MarketingRuledStepsProps,
+} from "./marketing-ruled-steps.js";
 export { MarketingStepCard, type MarketingStepCardProps } from "./marketing-step-card.js";
 export {
   MarketingAudioPlayer,

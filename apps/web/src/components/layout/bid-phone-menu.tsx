@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { linkIsCurrent } from "@/lib/nav/is-current";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import { MarketingPhoneMenu } from "@auction/marketing-ui/header/marketing-phone-menu";
-import type { RefObject } from "react";
+import { type RefObject, useMemo } from "react";
 
 export type BidPhoneMenuProps = {
   open: boolean;
@@ -20,6 +20,16 @@ export type BidPhoneMenuProps = {
   /** The menu button; focus returns here when the menu closes. */
   returnFocusRef?: RefObject<HTMLElement | null>;
 };
+
+/**
+ * The phone menu has no pictures: a section's featured names come first, then its links, as a
+ * plain list.
+ */
+function toPhoneSections(sections: readonly MegaMenuSection[]): MegaMenuSection[] {
+  return sections.map(({ featuredLinks, aside: _aside, ...section }) =>
+    featuredLinks?.length ? { ...section, items: [...featuredLinks, ...section.items] } : section,
+  );
+}
 
 /**
  * Bid's phone menu: lockup and Close, the LAX top bar row, the main navigation, the help links
@@ -36,6 +46,7 @@ export function BidPhoneMenu({
   returnFocusRef,
 }: BidPhoneMenuProps) {
   const searchKey = searchParams == null ? "" : searchParams.toString();
+  const phoneSections = useMemo(() => toPhoneSections(sections), [sections]);
   return (
     <MarketingPhoneMenu
       open={open}
@@ -43,7 +54,7 @@ export function BidPhoneMenu({
       resetKey={`${pathname}:${searchKey}`}
       lockup={<BidHeaderLockup onNavigate={() => onOpenChange(false)} />}
       familyLinks={familyLinks}
-      sections={sections}
+      sections={phoneSections}
       isSectionActive={(section) => megaMenuSectionActive(pathname, section)}
       isLinkCurrent={(href) => linkIsCurrent(pathname, href)}
       helpLinks={utilityNav}

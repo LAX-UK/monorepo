@@ -36,7 +36,7 @@ export function ArtHomeHero({ hero }: { hero: ArtHomeHeroVm }) {
             ) : null}
             <h1
               id="art-home-title"
-              className="font-headline text-xl leading-[1.65rem] font-semibold text-hero-panel-ink sm:text-[1.875rem] sm:leading-8"
+              className="font-headline text-xl leading-[1.65rem] font-semibold text-hero-panel-ink sm:text-lax-28 sm:leading-8"
             >
               {hero.headline}
             </h1>

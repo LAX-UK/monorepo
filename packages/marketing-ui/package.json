@@ -214,9 +214,25 @@
       "types": "./dist/marketing-alphabet-filter.d.ts",
       "default": "./dist/marketing-alphabet-filter.js"
     },
+    "./marketing-artist-grid": {
+      "types": "./dist/marketing-artist-grid.d.ts",
+      "default": "./dist/marketing-artist-grid.js"
+    },
+    "./marketing-artist-initials": {
+      "types": "./dist/marketing-artist-initials.d.ts",
+      "default": "./dist/marketing-artist-initials.js"
+    },
+    "./marketing-follow-row": {
+      "types": "./dist/marketing-follow-row.d.ts",
+      "default": "./dist/marketing-follow-row.js"
+    },
     "./marketing-artist-card": {
       "types": "./dist/marketing-artist-card.d.ts",
       "default": "./dist/marketing-artist-card.js"
+    },
+    "./marketing-ruled-steps": {
+      "types": "./dist/marketing-ruled-steps.d.ts",
+      "default": "./dist/marketing-ruled-steps.js"
     },
     "./resolve-within": {
       "types": "./dist/resolve-within.d.ts",
@@ -350,6 +366,10 @@
       "types": "./dist/marketing-page-shell.d.ts",
       "default": "./dist/marketing-page-shell.js"
     },
+    "./marketing-page-title": {
+      "types": "./dist/marketing-page-title.d.ts",
+      "default": "./dist/marketing-page-title.js"
+    },
     "./marketing-read-more": {
       "types": "./dist/marketing-read-more.d.ts",
       "default": "./dist/marketing-read-more.js"
@@ -385,6 +405,10 @@
     "./marketing-work-card": {
       "types": "./dist/marketing-work-card.d.ts",
       "default": "./dist/marketing-work-card.js"
+    },
+    "./page-title/plain-title": {
+      "types": "./dist/page-title/plain-title.d.ts",
+      "default": "./dist/page-title/plain-title.js"
     },
     "./page-title/title-action-class": {
       "types": "./dist/page-title/title-action-class.d.ts",

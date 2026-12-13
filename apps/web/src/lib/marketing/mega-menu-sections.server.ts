@@ -14,17 +14,20 @@ import { applyNavActivity } from "@/lib/marketing/nav-activity";
 import { loadNavActivity } from "@/lib/marketing/nav-activity.server";
 import { cache } from "react";
 
-/** Prepends the menu artists' names to the Artists column without mutating the catalog. */
-function mergeArtistTeasersIntoSections(
+/** Gives the Artists column the chosen names for the phone menu, without mutating the catalog. */
+function withFeaturedArtistLinks(
   sections: MegaMenuSection[],
   artists: readonly MenuArtistTile[],
 ): MegaMenuSection[] {
   if (artists.length === 0) return sections;
-  return sections.map((section) => {
-    if (section.id !== "artists") return section;
-    const teasers = artists.map((artist) => ({ href: artist.href, label: artist.name }));
-    return { ...section, items: [...teasers, ...section.items] };
-  });
+  return sections.map((section) =>
+    section.id === "artists"
+      ? {
+          ...section,
+          featuredLinks: artists.map((artist) => ({ href: artist.href, label: artist.name })),
+        }
+      : section,
+  );
 }
 
 /**
@@ -47,17 +50,19 @@ async function loadMenuArtistsOrNone(): Promise<MenuArtistTile[]> {
   return composeMenuArtists(readMenuArtistDirectory);
 }
 
+/** The header's menu: its sections, and the artists whose pictures the Artists panel shows. */
+export type CachedMegaMenu = {
+  sections: MegaMenuSection[];
+  /** Empty when there is nothing to show; the Artists panel is then the plain list. */
+  artists: MenuArtistTile[];
+};
+
 /**
  * Session-free mega menu for cacheable marketing chrome (guest dashboard href rewrite). Items that
  * point at an empty live list are left out, using what the catalogue holds this minute.
  */
-export const loadCachedMegaMenuSections = cache(async (): Promise<MegaMenuSection[]> => {
+export const loadCachedMegaMenu = cache(async (): Promise<CachedMegaMenu> => {
   const [activity, artists] = await Promise.all([loadNavActivity(), loadMenuArtistsOrNone()]);
   const base = applyNavActivity(getMarketingMegaMenuSections(), activity);
-  return rewriteMegaMenuForGuest(mergeArtistTeasersIntoSections(base, artists));
+  return { sections: rewriteMegaMenuForGuest(withFeaturedArtistLinks(base, artists)), artists };
 });
-
-/** @deprecated Prefer {@link loadCachedMegaMenuSections} — kept for callers that need session-aware hrefs. */
-export async function loadMegaMenuSections(): Promise<MegaMenuSection[]> {
-  return loadCachedMegaMenuSections();
-}

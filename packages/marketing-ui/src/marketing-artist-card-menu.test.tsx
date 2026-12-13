@@ -8,7 +8,7 @@ function renderMenuCard(props: Partial<MarketingArtistCardProps> = {}) {
       density="menu"
       href="/artists/mara-quill"
       name="Mara Quill"
-      facts="Swiss, b. 1956"
+      facts="Swiss · b. 1956"
       linkAttributes={{ "data-megamenu-link": "" }}
       {...props}
     />,
@@ -23,7 +23,7 @@ describe("MarketingArtistCard menu density", () => {
     const link = screen.getByRole("link", { name: "Mara Quill" });
     expect(link.hasAttribute("data-megamenu-link")).toBe(true);
     expect(link.parentElement).toHaveClass("text-sm", "leading-5", "font-medium");
-    expect(screen.getByText("Swiss, b. 1956")).toHaveClass(
+    expect(screen.getByText("Swiss · b. 1956")).toHaveClass(
       "line-clamp-1",
       "text-xs",
       "text-on-surface-variant",

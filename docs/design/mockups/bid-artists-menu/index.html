@@ -207,16 +207,16 @@ section.group>p{max-width:1120px;margin:0 auto 12px;padding:0 24px;color:#45484a
 const BROWSE = ["Browse all artists","Featured artists","Living artists","Historical and deceased","Brands","Marques","Start a submission"];
 const TODAY_NAMES = ["Mara Ellison","Aldous Fenn","Beatrix Holm","Carys Wendt","Dunmore Toys","Everard & Sons"];
 const TILES = [
-  {name:"Mara Ellison", line:"British, b. 1971", pic:"portrait"},
-  {name:"Teodor Vance", line:"Danish, 1902–1979", pic:"work", src:"painting"},
+  {name:"Mara Ellison", line:"British · b. 1971", pic:"portrait"},
+  {name:"Teodor Vance", line:"Danish · 1902–1979", pic:"work", src:"painting"},
   {name:"Hollis & Grey", line:"Brand", pic:"work", src:"watch"},
-  {name:"Ines Calder", line:"Spanish, b. 1984", pic:"work", src:"vase"},
+  {name:"Ines Calder", line:"Spanish · b. 1984", pic:"work", src:"vase"},
   {name:"Marlowe Motor Works", line:"Marque", pic:"work", src:"car"},
-  {name:"Odile Brandt", line:"French, b. 1990", pic:"none"},
+  {name:"Odile Brandt", line:"French · b. 1990", pic:"none"},
 ];
 const FEW = [TILES[0], TILES[2]];
 const LOADING = TILES.map((t, i) => i === 1 || t.pic === "none" ? t : {...t, pic:"loading"});
-const LONG = [TILES[0], TILES[1], {name:"Fenwick-Harrowgate Coachbuilders and Restorers", line:"Coachbuilder", pic:"work", src:"car"}, {name:"Ines Calder", line:"Spanish, b. 1984", pic:"broken"}, TILES[4], TILES[5]];
+const LONG = [TILES[0], TILES[1], {name:"Fenwick-Harrowgate Coachbuilders and Restorers", line:"Coachbuilder", pic:"work", src:"car"}, {name:"Ines Calder", line:"Spanish · b. 1984", pic:"broken"}, TILES[4], TILES[5]];
 const ART_NAMES = ["Mara Ellison","Teodor Vance","Ines Calder","Odile Brandt","Rafe Lindqvist","Suki Amara","Juno Hartley","Pia Rosen"];
 const CHEV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
 const SEARCH = '<svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" style="width:16px;height:16px"><circle cx="9" cy="9" r="5.5"/><path d="M13 13l4 4"/></svg>';
