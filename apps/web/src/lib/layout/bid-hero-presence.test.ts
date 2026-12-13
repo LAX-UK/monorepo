@@ -2,12 +2,14 @@ import { bidRouteMayHaveHero } from "@/lib/layout/bid-hero-presence";
 import { describe, expect, it } from "vitest";
 
 describe("bidRouteMayHaveHero", () => {
-  it("allows a cover photograph on Home, the selling pages and a department's page", () => {
+  it("allows a cover photograph on Home, About, the selling pages and a department's page", () => {
     for (const path of [
       "/",
+      "/about",
       "/sell",
       "/sell/watches",
       "/sell/motor-cars",
+      "/sell/private-sales",
       "/departments/paintings",
     ]) {
       expect(bidRouteMayHaveHero(path), path).toBe(true);
@@ -22,6 +24,11 @@ describe("bidRouteMayHaveHero", () => {
       "/sellers",
       "/search",
       "/departments",
+      "/buy",
+      "/contact",
+      "/faq",
+      "/press",
+      "/terms",
     ]) {
       expect(bidRouteMayHaveHero(path), path).toBe(false);
     }
