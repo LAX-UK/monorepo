@@ -62,7 +62,7 @@ export function MarketingFooter({
 }: MarketingFooterProps) {
   return (
     <footer
-      className={cn("w-full bg-[var(--color-footer-bg,#ededef)]", className)}
+      className={cn("w-full bg-lax-footer-bg [--color-on-surface:var(--lax-footer-fg)]", className)}
       aria-labelledby={headingId}
     >
       <h2 id={headingId} className="sr-only">
@@ -76,7 +76,7 @@ export function MarketingFooter({
       >
         <div className="flex items-center">{logo}</div>
         <div
-          className="h-px w-full max-w-[var(--container-inner,86rem)] bg-border-hairline"
+          className="h-px w-full max-w-[var(--container-inner,86rem)] bg-lax-footer-line"
           aria-hidden
         />
         <div
@@ -106,7 +106,7 @@ export function MarketingFooter({
                   ))}
                   {column.note ? (
                     <li>
-                      <span className="font-footer-links text-base leading-6 text-on-surface-variant pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+                      <span className="font-footer-links text-base leading-6 text-lax-footer-muted pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                         {column.note}
                       </span>
                     </li>
@@ -123,10 +123,10 @@ export function MarketingFooter({
           ) : null}
         </div>
         <div
-          className="h-px w-full max-w-[var(--container-inner,86rem)] bg-border-hairline"
+          className="h-px w-full max-w-[var(--container-inner,86rem)] bg-lax-footer-line"
           aria-hidden
         />
-        <p className="font-supporting text-sm text-on-surface-variant">{copyright}</p>
+        <p className="font-supporting text-sm text-lax-footer-muted">{copyright}</p>
       </div>
     </footer>
   );

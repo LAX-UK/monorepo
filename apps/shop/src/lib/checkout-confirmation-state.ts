@@ -6,11 +6,40 @@ export type CheckoutConfirmationView =
   | { kind: "unauthorized" }
   | { kind: "load_failed" }
   | { kind: "not_found" }
-  | { kind: "order"; order: OrderSummary; heading: string; statusMessage: string | null };
+  | {
+      kind: "order";
+      order: OrderSummary;
+      heading: string;
+      statusMessage: string | null;
+      /** True only while the payment provider can still settle the order: poll, say "processing". */
+      processing: boolean;
+      /** True when payment did not complete and the shopper can try again from the basket. */
+      retryPayment: boolean;
+      /** True when the window has closed but a late paid notice may still arrive: poll slowly. */
+      slowPoll: boolean;
+    };
+
+/** A paid notice can land after the window closes; keep treating the order as processing for this long. */
+export const CHECKOUT_EXPIRY_GRACE_MS = 5 * 60 * 1000;
+
+const EXPIRED_CHECKOUT_MESSAGE =
+  "The checkout session expired and reserved editions were released. You can place a new order from your basket.";
+
+const LAPSED_CHECKOUT_MESSAGE =
+  "The payment window has closed. If you were charged, your order will appear here and in your orders. If not, you can place a new order from your basket.";
+
+/** Whole milliseconds past the payment window, or null when the order is not an open, timed one. */
+function msPastExpiry(order: OrderSummary, now: Date): number | null {
+  if (order.status !== "pending_payment" || !order.checkoutExpiresAt) return null;
+  const expires = Date.parse(order.checkoutExpiresAt);
+  if (Number.isNaN(expires)) return null;
+  return now.getTime() - expires;
+}
 
 export function resolveCheckoutConfirmationView(input: {
   orderId: string | undefined;
   orderResult: ShopFetchResult<OrderSummary>;
+  now?: Date;
 }): CheckoutConfirmationView {
   if (!input.orderId) {
     return { kind: "missing_order_id" };
@@ -28,9 +57,26 @@ export function resolveCheckoutConfirmationView(input: {
   const order = input.orderResult.data;
   let heading = "Order status";
   let statusMessage: string | null = null;
+  let processing = false;
+  let retryPayment = false;
+
+  const past = msPastExpiry(order, input.now ?? new Date());
+  if (past !== null && past > CHECKOUT_EXPIRY_GRACE_MS) {
+    // The window and the grace period have both closed. Keep a slow check for a late paid notice.
+    return {
+      kind: "order",
+      order,
+      heading: "Checkout expired",
+      statusMessage: LAPSED_CHECKOUT_MESSAGE,
+      processing: false,
+      retryPayment: true,
+      slowPoll: true,
+    };
+  }
 
   switch (order.status) {
     case "pending_payment":
+      processing = true;
       heading = "Payment processing";
       statusMessage =
         "We are confirming your payment. This page updates when your order is marked paid. If your card was declined, return to your basket to try again.";
@@ -40,15 +86,17 @@ export function resolveCheckoutConfirmationView(input: {
       statusMessage = "Your payment was received. We will email fulfilment updates shortly.";
       break;
     case "cancelled":
+      retryPayment = true;
       heading = "Order cancelled";
       statusMessage = "This order was cancelled before payment completed.";
       break;
     case "expired":
+      retryPayment = true;
       heading = "Checkout expired";
-      statusMessage =
-        "The checkout session expired and reserved editions were released. You can place a new order from your basket.";
+      statusMessage = EXPIRED_CHECKOUT_MESSAGE;
       break;
     case "payment_failed":
+      retryPayment = true;
       heading = "Payment could not be completed";
       statusMessage =
         "Your payment did not go through and any reserved editions were released. Return to your basket to try again.";
@@ -65,5 +113,13 @@ export function resolveCheckoutConfirmationView(input: {
       break;
   }
 
-  return { kind: "order", order, heading, statusMessage };
+  return {
+    kind: "order",
+    order,
+    heading,
+    statusMessage,
+    processing,
+    retryPayment,
+    slowPoll: false,
+  };
 }

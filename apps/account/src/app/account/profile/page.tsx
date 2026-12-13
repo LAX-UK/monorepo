@@ -19,7 +19,7 @@ import {
   sharedByProducts,
 } from "@/server/domain/offered-products";
 import { ACCOUNT_NAME_MAX_LENGTH } from "@auction/identity-contracts";
-import { TextLink } from "@auction/ui/lax";
+import { Notice, TextLink } from "@auction/ui/lax";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -138,9 +138,11 @@ export default async function PersonalDetailsPage() {
             returnTo={ACCOUNT_ROUTES.profile}
           />
         ) : (
-          <p role="alert" className="text-sm text-error">
-            We couldn't load your addresses just now. Please refresh the page to try again.
-          </p>
+          <Notice
+            tone="danger"
+            alert
+            title="We couldn't load your addresses just now. Please refresh the page to try again."
+          />
         )}
       </AccountSection>
     </AccountShell>

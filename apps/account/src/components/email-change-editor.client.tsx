@@ -9,6 +9,7 @@ import {
 } from "@/server/application/account-identity-actions.server";
 import type { AccountActionResult } from "@/server/domain/account-action-result";
 import { Button, Field, TextInput } from "@auction/ui/lax";
+import { NoticeLive, Notice as StatusNotice } from "@auction/ui/lax/notice-live";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -159,14 +160,15 @@ export function EmailChangeEditor({
           ) : null}
         </div>
       )}
-      {!editing && notice ? (
-        <p
-          role={notice.kind === "error" ? "alert" : "status"}
-          className={notice.kind === "error" ? "text-sm text-error" : "text-sm text-success"}
-        >
-          {notice.message}
-        </p>
-      ) : null}
+      <NoticeLive>
+        {!editing && notice ? (
+          <StatusNotice
+            inLiveRegion
+            tone={notice.kind === "error" ? "danger" : "success"}
+            title={notice.message}
+          />
+        ) : null}
+      </NoticeLive>
       <StepUpDialog stepUp={stepUp} />
     </div>
   );
