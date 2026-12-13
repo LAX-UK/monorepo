@@ -1,15 +1,29 @@
+import { bidRouteMayHaveHero } from "@/lib/layout/bid-hero-presence";
 import { describe, expect, it } from "vitest";
-import { bidRouteMayHaveHero } from "./bid-hero-presence";
 
 describe("bidRouteMayHaveHero", () => {
-  it("allows the home page and a department's page", () => {
-    expect(bidRouteMayHaveHero("/")).toBe(true);
-    expect(bidRouteMayHaveHero("/departments/paintings")).toBe(true);
+  it("allows a cover photograph on Home, the selling pages and a department's page", () => {
+    for (const path of [
+      "/",
+      "/sell",
+      "/sell/watches",
+      "/sell/motor-cars",
+      "/departments/paintings",
+    ]) {
+      expect(bidRouteMayHaveHero(path), path).toBe(true);
+    }
   });
 
-  it("keeps the header solid elsewhere", () => {
-    expect(bidRouteMayHaveHero("/search")).toBe(false);
-    expect(bidRouteMayHaveHero("/departments")).toBe(false);
-    expect(bidRouteMayHaveHero("/sell")).toBe(false);
+  it("keeps the header solid elsewhere, including routes that only start like /sell", () => {
+    for (const path of [
+      "/sales",
+      "/results",
+      "/selling/new",
+      "/sellers",
+      "/search",
+      "/departments",
+    ]) {
+      expect(bidRouteMayHaveHero(path), path).toBe(false);
+    }
   });
 });

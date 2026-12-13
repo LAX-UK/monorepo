@@ -338,6 +338,10 @@
       "types": "./dist/marketing-footer-socials.d.ts",
       "default": "./dist/marketing-footer-socials.js"
     },
+    "./marketing-gallery-contact-details": {
+      "types": "./dist/marketing-gallery-contact-details.d.ts",
+      "default": "./dist/marketing-gallery-contact-details.js"
+    },
     "./marketing-gallery-team-band": {
       "types": "./dist/marketing-gallery-team-band.d.ts",
       "default": "./dist/marketing-gallery-team-band.js"
