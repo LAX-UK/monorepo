@@ -71,7 +71,7 @@ export function DepartmentFilterRow({ path, listing, counts }: Props) {
       <FilterRow
         mode="link"
         label="Filter and sort"
-        className="sm:shrink-0 sm:justify-end sm:[&>[data-scroll-row]]:flex-nowrap sm:[&>[data-scroll-row]]:[mask-image:none]"
+        className="sm:shrink-0 sm:justify-end sm:[&>[data-scroll-row]]:flex-nowrap sm:[&>[data-scroll-row]]:[mask-image:none] sm:[&>[data-scroll-row]]:max-w-none"
         items={chips}
         renderLink={(props) => <Link {...props} />}
       />
