@@ -15,11 +15,11 @@
       "reason": "Access-denied state"
     },
     {
-      "page": "bid-admin:(shared)/kit/page.tsx",
+      "page": "bid-admin:(shared)/kit/page.kit.tsx",
       "reason": "Component sheet: the shared elements in every state"
     },
     {
-      "page": "lax-admin:kit/page.tsx",
+      "page": "lax-admin:kit/page.kit.tsx",
       "reason": "Component sheet: the staff kit in every state"
     },
     {
