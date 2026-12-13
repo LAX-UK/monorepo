@@ -150,6 +150,10 @@
       "types": "./dist/header/marketing-chrome-icon-button.d.ts",
       "default": "./dist/header/marketing-chrome-icon-button.js"
     },
+    "./header/marketing-header": {
+      "types": "./dist/header/marketing-header.d.ts",
+      "default": "./dist/header/marketing-header.js"
+    },
     "./header/marketing-header-mega-nav": {
       "types": "./dist/header/marketing-header-mega-nav.d.ts",
       "default": "./dist/header/marketing-header-mega-nav.js"
