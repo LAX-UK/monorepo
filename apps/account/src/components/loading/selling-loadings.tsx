@@ -5,6 +5,7 @@ import {
   ListCardSkeleton,
   PanelSkeleton,
   SectionSkeleton,
+  StagesCardSkeleton,
   StatsSkeleton,
 } from "./skeleton-parts";
 
@@ -39,11 +40,29 @@ function SellingPageLoading({ label, children }: { label: string; children: Reac
   );
 }
 
+/** Where the application stands: the "Where it stands" section and its card. */
+function ApplicationParts() {
+  return (
+    <SectionSkeleton description={false}>
+      <StagesCardSkeleton />
+    </SectionSkeleton>
+  );
+}
+
 export function SellingApplicationLoading() {
   return (
     <SellingPageLoading label="Loading your application">
-      <ListCardSkeleton rows={1} control />
+      <ApplicationParts />
     </SellingPageLoading>
+  );
+}
+
+/** The part of the application page that waits on the application. */
+export function ApplicationSectionLoading() {
+  return (
+    <SectionLoading label="Loading your application">
+      <ApplicationParts />
+    </SectionLoading>
   );
 }
 
@@ -105,19 +124,30 @@ export function SellingListLoading({
   );
 }
 
-export function SellingStatsListLoading({ label, rows = 3 }: { label: string; rows?: number }) {
+export function SellingStatsListLoading({
+  label,
+  rows = 3,
+  control = true,
+}: {
+  label: string;
+  rows?: number;
+  /** Each row ends in a button; false for rows that are only read, as the sales are. */
+  control?: boolean;
+}) {
   return (
     <SectionLoading label={label}>
       <StatsSkeleton />
-      <ListCardSkeleton rows={rows} control />
+      <ListCardSkeleton rows={rows} control={control} />
     </SectionLoading>
   );
 }
 
-export function PayoutAccountLoading() {
+/** The payouts page's two parts, behind one boundary so only one status is announced. */
+export function PayoutsLoading() {
   return (
-    <SectionLoading label="Checking your payout setup">
+    <SectionLoading label="Loading your payouts">
       <PanelSkeleton />
+      <ListCardSkeleton rows={3} />
     </SectionLoading>
   );
 }

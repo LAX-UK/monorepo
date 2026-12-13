@@ -1,20 +1,5 @@
 import { AccountPageLoading } from "./account-loading";
-import { HeaderSkeleton, ListCardSkeleton, SectionSkeleton } from "./skeleton-parts";
-
-/** Email alerts: the title, then the products' alert settings as cards of rows. */
-export function AlertsLoading() {
-  return (
-    <AccountPageLoading label="Loading your email alerts">
-      <HeaderSkeleton />
-      <SectionSkeleton>
-        <ListCardSkeleton rows={3} control />
-      </SectionSkeleton>
-      <SectionSkeleton>
-        <ListCardSkeleton rows={2} control />
-      </SectionSkeleton>
-    </AccountPageLoading>
-  );
-}
+import { HeaderSkeleton, ListCardSkeleton } from "./skeleton-parts";
 
 /** Help: the title and groups of links. */
 export function HelpLoading() {

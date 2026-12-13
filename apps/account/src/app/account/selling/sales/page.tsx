@@ -43,7 +43,7 @@ export default async function SellingSalesPage({
       />
       <Suspense
         key={period}
-        fallback={<SellingStatsListLoading label="Loading your sales" rows={4} />}
+        fallback={<SellingStatsListLoading label="Loading your sales" rows={4} control={false} />}
       >
         <SalesSection handle={opened.ready.handle} period={period} />
       </Suspense>

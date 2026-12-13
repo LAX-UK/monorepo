@@ -26,7 +26,9 @@ describe("PortfolioSections", () => {
     expect(html).toContain('href="/account/portfolio"');
     expect(html).not.toContain("<header");
     expect(html).not.toContain("<footer");
-    expect(html.split("<h1").length - 1).toBeLessThanOrEqual(1);
+    // the page's header owns the h1; the state under it is an h2
+    expect(html).not.toContain("<h1");
+    expect(html).toContain("<h2");
   });
 
   it("sends a signed-out person to sign in and back", async () => {

@@ -1,5 +1,5 @@
 import { AccountShell } from "@/components/account-shell";
-import { SellingListLoading } from "@/components/loading/selling-loadings";
+import { ApplicationSectionLoading } from "@/components/loading/selling-loadings";
 import {
   APPLICATION_PAGE_DESCRIPTION,
   APPLICATION_PAGE_TITLE,
@@ -42,9 +42,7 @@ export default async function SellingApplicationPage() {
         title={APPLICATION_PAGE_TITLE}
         description={APPLICATION_PAGE_DESCRIPTION}
       />
-      <Suspense
-        fallback={<SellingListLoading rows={1} control={false} label="Loading your application" />}
-      >
+      <Suspense fallback={<ApplicationSectionLoading />}>
         <ApplicationSection handle={opened.ready.handle} />
       </Suspense>
     </AccountShell>

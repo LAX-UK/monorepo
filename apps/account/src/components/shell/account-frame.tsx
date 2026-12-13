@@ -26,13 +26,12 @@ import {
   ACCOUNT_BODY_GAP,
   ACCOUNT_BODY_PADDING_Y,
   ACCOUNT_CONTAINER,
+  ACCOUNT_HEADER_HEIGHT,
   ACCOUNT_MENU_WIDTH,
   ACCOUNT_PAGE_GAP,
   PAGE_WIDTH,
   type PageWidth,
 } from "./page-layout";
-
-export { PAGE_WIDTH, type PageWidth };
 
 export type AccountFrameProps = {
   /** The signed-in person; null on pages a signed-out visitor can reach. */
@@ -70,7 +69,7 @@ export function AccountFrame({
       <header className="border-b border-border-hairline bg-surface">
         <div className={`${ACCOUNT_CONTAINER} flex flex-col`}>
           <LaxFamilyBar links={products} />
-          <div className="flex h-16 items-center gap-4 lg:h-[72px]">
+          <div className={`flex ${ACCOUNT_HEADER_HEIGHT} items-center gap-4`}>
             <a href="/" className="flex min-h-11 shrink-0 items-center rounded-sm">
               <LaxLockup kind="account" className="block text-logo-ink h-8 w-auto sm:h-10" />
             </a>

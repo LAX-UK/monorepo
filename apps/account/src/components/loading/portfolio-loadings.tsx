@@ -3,7 +3,7 @@ import { AccountPageLoading, SectionLoading } from "./account-loading";
 import {
   HeaderSkeleton,
   ListCardSkeleton,
-  PanelSkeleton,
+  RecordCardSkeleton,
   SectionSkeleton,
   StatsSkeleton,
 } from "./skeleton-parts";
@@ -59,9 +59,9 @@ export function WorkLoading() {
           <Skeleton className="h-6 w-24" />
         </div>
       </div>
-      <PanelSkeleton lines={3} />
-      <PanelSkeleton lines={2} />
-      <PanelSkeleton lines={1} />
+      <RecordCardSkeleton lines={3} />
+      <RecordCardSkeleton lines={2} />
+      <RecordCardSkeleton lines={1} />
     </AccountPageLoading>
   );
 }

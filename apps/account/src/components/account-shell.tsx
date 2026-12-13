@@ -14,8 +14,9 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import type { ReactNode } from "react";
 import { DeletionScheduledBanner } from "./deletion-scheduled-banner.client";
-import { AccountFrame, type PageWidth } from "./shell/account-frame";
+import { AccountFrame } from "./shell/account-frame";
 import { type AccountViewer, toAccountViewer } from "./shell/account-viewer";
+import type { PageWidth } from "./shell/page-layout";
 
 /** One session read per request, however many parts of the page ask who is signed in. */
 const loadViewer = cache(async (): Promise<AccountViewer | null> => {

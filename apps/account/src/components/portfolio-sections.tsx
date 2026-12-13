@@ -23,7 +23,7 @@ import { redirect } from "next/navigation";
 export async function PortfolioSections({ params }: { params: PortfolioSearchParams }) {
   const loaded = await loadPortfolioPageItems();
   if (loaded.status === "unavailable")
-    return <AccountUnavailableState retryHref={PORTFOLIO_ROUTES.overview} />;
+    return <AccountUnavailableState retryHref={PORTFOLIO_ROUTES.overview} headingLevel="h2" />;
   if (loaded.status === "unsigned")
     redirect(`/api/auth/login?returnTo=${PORTFOLIO_ROUTES.overview}`);
 

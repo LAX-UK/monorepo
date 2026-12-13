@@ -16,16 +16,12 @@ function keys(count: number): readonly string[] {
   return KEYS.slice(0, Math.min(count, KEYS.length));
 }
 
-/** The page header: the h1 (36px, 40px from `sm`) and, optionally, the line under it. */
-export function HeaderSkeleton({
-  description = true,
-}: {
-  description?: boolean;
-}) {
+/** The page header: the h1 (36px, 40px from `sm`) and the line under it. */
+export function HeaderSkeleton() {
   return (
     <div className="flex flex-col gap-2">
       <Skeleton className="h-9 w-56 max-w-full sm:h-10" />
-      {description ? <Skeleton className="h-5 w-full max-w-prose" /> : null}
+      <Skeleton className="h-5 w-full max-w-prose" />
     </div>
   );
 }
@@ -47,15 +43,13 @@ function RowSkeleton({ control }: { control: boolean }) {
 export function ListCardSkeleton({
   rows = 3,
   control = false,
-  className,
 }: {
   rows?: number;
   /** Each row ends in a button (a list you act on) rather than a value. */
   control?: boolean;
-  className?: string;
 }) {
   return (
-    <div className={cn(CARD, "divide-y divide-border-hairline overflow-hidden", className)}>
+    <div className={cn(CARD, "divide-y divide-border-hairline overflow-hidden")}>
       {keys(rows).map((key) => (
         <RowSkeleton key={key} control={control} />
       ))}
@@ -91,6 +85,51 @@ export function PanelSkeleton({ lines = 2 }: { lines?: number }) {
         <Skeleton key={key} className={cn("h-4", index === lines - 1 ? "w-2/3" : "w-full")} />
       ))}
       <Skeleton className="mt-2 h-11 w-36 rounded-lax-control" />
+    </div>
+  );
+}
+
+/**
+ * A card of the work page: a title and a few lines of facts, no button (the real records only
+ * read), 16px apart as the `Section` there sets them.
+ */
+export function RecordCardSkeleton({ lines = 2 }: { lines?: number }) {
+  return (
+    <div className={cn(CARD, CARD_PADDING, "flex flex-col gap-4")}>
+      <Skeleton className="h-6 w-48" />
+      <div className="flex flex-col gap-2">
+        {keys(lines).map((key, index) => (
+          <Skeleton key={key} className={cn("h-4", index === lines - 1 ? "w-2/3" : "w-full")} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The application's card, as `SellingApplication` draws it: the reference and the status, the
+ * three stages on a line, what happens next and the one action, 24px apart.
+ */
+export function StagesCardSkeleton() {
+  return (
+    <div className={cn(CARD, CARD_PADDING, "flex flex-col gap-6")}>
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-col gap-0.5">
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-6 w-32" />
+        </div>
+        <Skeleton className="h-6 w-24 rounded-full" />
+      </div>
+      <div className="grid grid-cols-3">
+        {keys(3).map((key) => (
+          <div key={key} className="flex flex-col gap-2 pr-2">
+            <Skeleton className="size-3 rounded-full" />
+            <Skeleton className="h-5 w-16" />
+          </div>
+        ))}
+      </div>
+      <Skeleton className="h-6 w-full max-w-[60ch]" />
+      <Skeleton className="h-11 w-36 rounded-lax-control" />
     </div>
   );
 }

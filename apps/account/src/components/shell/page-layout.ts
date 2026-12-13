@@ -24,5 +24,9 @@ export const ACCOUNT_BODY_GAP = "gap-10 lg:gap-14";
 export const ACCOUNT_BODY_PADDING_Y = "py-8 sm:py-10";
 /** The gap between the parts of a page, 32px. */
 export const ACCOUNT_PAGE_GAP = "gap-8";
+/** The header's row under the family bar: 64px, 72px from `lg`. */
+export const ACCOUNT_HEADER_HEIGHT = "h-16 lg:h-[72px]";
+/** The family bar above it: 36px, shown from `lg`. */
+export const ACCOUNT_FAMILY_BAR = "hidden min-h-9 lg:block";
 /** The width of the menu's column, 240px, which the loading screens keep free. */
 export const ACCOUNT_MENU_WIDTH = "w-60";

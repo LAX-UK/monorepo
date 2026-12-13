@@ -1,23 +1,36 @@
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import {
+  ACCOUNT_BODY_PADDING_Y,
+  ACCOUNT_FAMILY_BAR,
+  ACCOUNT_HEADER_HEIGHT,
+  ACCOUNT_MENU_WIDTH,
+  PAGE_WIDTH,
+} from "@/components/shell/page-layout";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AccountPageLoading, SectionLoading } from "./account-loading";
 import { MoneyLoading, PortfolioBodyLoading, WorkLoading } from "./portfolio-loadings";
 import {
+  ApplicationSectionLoading,
   ArtistSectionsLoading,
-  PayoutAccountLoading,
+  PayoutsLoading,
   SellingApplicationLoading,
   SellingArtworksLoading,
   SellingListLoading,
   SellingSalesLoading,
   SellingStatsListLoading,
 } from "./selling-loadings";
-import { AlertsLoading, HelpLoading, PrivacyLoading } from "./settings-loadings";
-import { HeaderSkeleton, ListCardSkeleton, StatsSkeleton } from "./skeleton-parts";
+import { HelpLoading, PrivacyLoading } from "./settings-loadings";
+import {
+  HeaderSkeleton,
+  ListCardSkeleton,
+  RecordCardSkeleton,
+  StagesCardSkeleton,
+  StatsSkeleton,
+} from "./skeleton-parts";
 
 const SCREENS: Array<[string, () => React.ReactElement]> = [
-  ["alerts", AlertsLoading],
   ["help", HelpLoading],
   ["privacy", PrivacyLoading],
   ["money", MoneyLoading],
@@ -43,7 +56,8 @@ describe("loading screens", () => {
   it.each([
     ["part", () => <SellingListLoading label="Loading your payouts" />],
     ["part with figures", () => <SellingStatsListLoading label="Loading your sales" />],
-    ["payout setup", () => <PayoutAccountLoading />],
+    ["payouts page", () => <PayoutsLoading />],
+    ["application part", () => <ApplicationSectionLoading />],
     ["portfolio body", () => <PortfolioBodyLoading />],
     ["artist lists", () => <ArtistSectionsLoading />],
   ])("a %s inside a page is one status too", (_name, Part) => {
@@ -66,17 +80,41 @@ describe("loading screens", () => {
 });
 
 describe("AccountPageLoading", () => {
-  it("keeps the page column: the gutters, the menu's space and the width", () => {
-    const narrow = renderToStaticMarkup(<AccountPageLoading label="Loading">x</AccountPageLoading>);
-    expect(narrow).toContain("max-w-3xl");
-    expect(narrow).toContain("lg:block");
-    expect(narrow).toContain("px-4");
-    const wide = renderToStaticMarkup(
-      <AccountPageLoading label="Loading" width="wide">
+  const render = (width: "narrow" | "wide" = "narrow") =>
+    renderToStaticMarkup(
+      <AccountPageLoading label="Loading" width={width}>
         x
       </AccountPageLoading>,
     );
-    expect(wide).toContain("max-w-5xl");
+
+  it("keeps the page column: the gutters, the menu's space and the width", () => {
+    expect(render()).toContain(PAGE_WIDTH.narrow);
+    expect(render()).toContain("px-4");
+    expect(render()).toContain(ACCOUNT_MENU_WIDTH);
+    expect(render("wide")).toContain(PAGE_WIDTH.wide);
+  });
+
+  it("draws the frame as AccountFrame lays it out, so nothing moves when the page arrives", () => {
+    const html = render();
+    expect(html).toContain(ACCOUNT_HEADER_HEIGHT);
+    expect(html).toContain(ACCOUNT_FAMILY_BAR);
+    expect(html).toContain(ACCOUNT_BODY_PADDING_Y);
+    expect(html).toContain("bg-lax-footer-bg");
+    expect(html).toContain("lg:hidden"); // the tab bar and its space, on a phone only
+  });
+
+  it("has the skip link's target, and one busy status inside it", () => {
+    const html = render();
+    expect(count(html, '<main id="main"')).toBe(1);
+    expect(count(html, 'role="status"')).toBe(1);
+    expect(html.indexOf('<main id="main"')).toBeLessThan(html.indexOf('role="status"'));
+  });
+
+  it("hides the chrome from assistive technology and adds no landmark", () => {
+    const html = render();
+    expect(html).not.toContain("<header");
+    expect(html).not.toContain("<footer");
+    expect(html).not.toContain("<nav");
   });
 });
 
@@ -100,11 +138,8 @@ describe("parts", () => {
     expect(renderToStaticMarkup(<ListCardSkeleton rows={1} control />)).toContain("h-11");
   });
 
-  it("draws the header with a line under the title unless asked not to", () => {
-    const plain = renderToStaticMarkup(<HeaderSkeleton description={false} />);
-    const full = renderToStaticMarkup(<HeaderSkeleton />);
-    expect(count(plain, "lax-skeleton")).toBe(1);
-    expect(count(full, "lax-skeleton")).toBe(2);
+  it("draws the header as the title and the line under it", () => {
+    expect(count(renderToStaticMarkup(<HeaderSkeleton />), "lax-skeleton")).toBe(2);
   });
 
   it("draws two lists, each under its own title, for the artworks and their sales", () => {
@@ -118,6 +153,31 @@ describe("parts", () => {
       renderToStaticMarkup(<SellingListLoading label="Loading" control={false} />),
     ).not.toContain("h-11");
     expect(renderToStaticMarkup(<SellingListLoading label="Loading" />)).toContain("h-11");
+  });
+
+  it("draws the application as one padded card with three stages and no list control", () => {
+    const route = renderToStaticMarkup(<SellingApplicationLoading />);
+    const part = renderToStaticMarkup(<ApplicationSectionLoading />);
+    expect(count(route, "divide-y")).toBe(0);
+    expect(count(part, "grid-cols-3")).toBe(1);
+    expect(route).toContain("grid-cols-3");
+    expect(renderToStaticMarkup(<StagesCardSkeleton />)).toContain("p-4 sm:p-6");
+  });
+
+  it("draws a record card of the work without a button", () => {
+    const html = renderToStaticMarkup(<RecordCardSkeleton lines={2} />);
+    expect(html).not.toContain("h-11");
+    // inside the page (the frame has 44px bars of its own), only the way back is 44px
+    const main = renderToStaticMarkup(<WorkLoading />).split('<main id="main"')[1] ?? "";
+    expect(count(main, "h-11")).toBe(1);
+  });
+
+  it("leaves the control off the sales rows, which are only read", () => {
+    const main = renderToStaticMarkup(<SellingSalesLoading />).split('<main id="main"')[1] ?? "";
+    expect(main).not.toContain("h-11");
+    expect(
+      renderToStaticMarkup(<SellingStatsListLoading label="Loading" control={false} />),
+    ).not.toContain("h-11");
   });
 
   it("draws four figures, two across on a phone", () => {
@@ -146,7 +206,7 @@ describe("account routes", () => {
     expect(routes.length).toBeGreaterThanOrEqual(19);
   });
 
-  // The Selling entry only redirects, so the Home screen of the segment is all it needs.
+  // The Selling entry only redirects, so it needs no screen of its own.
   const redirectOnly = new Set([path.join(root, "selling")]);
 
   // These routes change themselves after a server action (delete, devices, email, name, phone,
@@ -162,6 +222,8 @@ describe("account routes", () => {
       "email-change",
       // Re-renders on every new search; streams its own body behind `Suspense` instead.
       "portfolio",
+      // Revalidated after an alert preference is saved, so a boundary would flash on every save.
+      "alerts",
       // Refreshes after a name, phone or address is saved.
       "profile",
       // Refreshes after a signed-in device is removed or a sign-in method changes.

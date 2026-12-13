@@ -1,5 +1,5 @@
 import { AccountShell } from "@/components/account-shell";
-import { PayoutAccountLoading, SellingListLoading } from "@/components/loading/selling-loadings";
+import { PayoutsLoading } from "@/components/loading/selling-loadings";
 import { PayoutAccountCard } from "@/components/selling/payout-account-card.client";
 import { SellingPageHeader, openSellingPage } from "@/components/selling/selling-page";
 import { SellingLoadError } from "@/components/selling/selling-parts";
@@ -56,10 +56,8 @@ export default async function SellingPayoutsPage() {
         description="Where lax pays you for sales on lax shop and lax art, and every payout made or due."
         productHrefs={productHrefs}
       />
-      <Suspense fallback={<PayoutAccountLoading />}>
+      <Suspense fallback={<PayoutsLoading />}>
         <PayoutAccountSection handle={handle} />
-      </Suspense>
-      <Suspense fallback={<SellingListLoading label="Loading your payouts" control={false} />}>
         <PayoutsSection handle={handle} />
       </Suspense>
     </AccountShell>

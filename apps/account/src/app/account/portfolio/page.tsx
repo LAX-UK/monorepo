@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Portfolio" };
 
 /**
  * Your works from every lax product. Read-only: each action opens the product that owns it. The
- * The person is checked first: a signed-out visitor is redirected over HTTP before anything is
+ * person is checked first: a signed-out visitor is redirected over HTTP before anything is
  * sent. The products can take seconds to answer, so the title and menu come first and the works
  * stream in behind them; if the person signs out in that gap, the streamed part can only redirect
  * from the client, which can race the first paint.
