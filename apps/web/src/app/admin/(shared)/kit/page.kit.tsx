@@ -11,6 +11,9 @@ export const metadata: Metadata = metadataForPrivate(
 /**
  * The reviewable sheet of the LAX system primitives (`@auction/ui/lax`): each element in every
  * state, at both densities, in the real staff shell, followed by the staff kit's own components. Every staff member can open it.
+ *
+ * The file is `page.kit.tsx`, so this is a route only in `next dev` and in builds with
+ * `LAX_STAFF_KIT_PAGES=1` (the test image); deploy and CI size builds contain no kit page.
  */
 export default function AdminKitPage() {
   return (

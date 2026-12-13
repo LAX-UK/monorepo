@@ -12,6 +12,10 @@ Both tools are built on `@auction/staff-ui` and look and behave the same.
 - **Kit:** `packages/staff-ui` (`@auction/staff-ui`). Each rule records what the kit provides.
   When a kit change meets or breaks a rule, update the rule's **Kit** line and the summary below
   in the same pull request.
+- **Kit sheet:** the reviewable sheet of every kit component is at `/kit` in LAX Admin and
+  `/admin/kit` in Bid admin. Its files are `page.kit.tsx`, so it is a route only in `next dev` and in
+  builds with `LAX_STAFF_KIT_PAGES=1`, which only the test image builds set. Production builds and
+  CI route-size builds contain no kit page, so no other route changes size because of it.
 
 ## How to use this document
 
