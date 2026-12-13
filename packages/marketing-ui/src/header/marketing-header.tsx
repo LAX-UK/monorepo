@@ -1,0 +1,108 @@
+"use client";
+
+import { cn } from "@auction/ui";
+import { TooltipProvider } from "@auction/ui/components/tooltip";
+import { type ReactNode, useState } from "react";
+import type { MarketingHeaderTone } from "./header-chrome-tone.js";
+import { headerChromeClassName, useHeaderChrome } from "./use-header-chrome.js";
+
+/** What the header hands to its slots so they can read and drive the shared chrome state. */
+export type MarketingHeaderState = {
+  headerTone: MarketingHeaderTone;
+  atTop: boolean;
+  isTransparent: boolean;
+  megaOpen: boolean;
+  setMegaOpen: (open: boolean) => void;
+  menuOpen: boolean;
+  setMenuOpen: (open: boolean | ((open: boolean) => boolean)) => void;
+  searchOpen: boolean;
+  setSearchOpen: (open: boolean) => void;
+  /** The `<header>` element, once mounted. */
+  headerRef: React.RefObject<HTMLElement | null>;
+};
+
+export type MarketingHeaderProps = {
+  /** `data-testid` of the `<header>` element. */
+  testId: string;
+  /** Product class on the `<header>` element, ahead of the shared surface classes. */
+  className?: string;
+  /** True when the first section is a full-bleed hero the header sits over until the page scrolls. */
+  overHero?: boolean;
+  /** Classes of the centred column that holds the top bar, the main row and the phone menu. */
+  containerClassName: string;
+  /** Classes of the main row. */
+  rowClassName: string;
+  /** The LAX top bar above the main row. */
+  topBar: (state: MarketingHeaderState) => ReactNode;
+  /** The main row: lockup, mega nav, search, account entry and menu button. */
+  children: (state: MarketingHeaderState) => ReactNode;
+  /** The phone menu / drawer, inside the column below the main row. */
+  drawer: (state: MarketingHeaderState) => ReactNode;
+  /** Rendered after the `<header>`, for example the bottom bar. */
+  after?: (state: MarketingHeaderState) => ReactNode;
+  /** Called after `--header-height` changes. */
+  onHeightChange?: (height: number) => void;
+};
+
+/**
+ * One public header for every product: owns the open/closed state, the transparent-over-hero
+ * behaviour and the `<header>` shell, and leaves the pieces (top bar, mega nav, search, account
+ * entry, drawer) to slots.
+ */
+export function MarketingHeader({
+  testId,
+  className,
+  overHero = false,
+  containerClassName,
+  rowClassName,
+  topBar,
+  children,
+  drawer,
+  after,
+  onHeightChange,
+}: MarketingHeaderProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  const { isTransparent, atTop, headerTone, headerRef, attachHeader } = useHeaderChrome({
+    transparent: overHero,
+    overlayOpen: megaOpen || menuOpen || searchOpen,
+    ...(onHeightChange ? { onHeightChange } : {}),
+  });
+
+  const state: MarketingHeaderState = {
+    headerTone,
+    atTop,
+    isTransparent,
+    megaOpen,
+    setMegaOpen,
+    menuOpen,
+    setMenuOpen,
+    searchOpen,
+    setSearchOpen,
+    headerRef,
+  };
+
+  return (
+    <>
+      <TooltipProvider delayDuration={400}>
+        <header
+          ref={attachHeader}
+          data-testid={testId}
+          data-chrome-variant={overHero ? "transparentUntilScroll" : "solid"}
+          data-at-top={atTop ? "true" : "false"}
+          data-header-tone={headerTone}
+          className={cn(className, headerChromeClassName(isTransparent, megaOpen))}
+        >
+          <div className={containerClassName}>
+            {topBar(state)}
+            <div className={rowClassName}>{children(state)}</div>
+            {drawer(state)}
+          </div>
+        </header>
+      </TooltipProvider>
+      {after?.(state)}
+    </>
+  );
+}
