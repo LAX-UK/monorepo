@@ -1,26 +1,30 @@
-import type { DotStatusPillTone } from "@auction/ui/components/dot-status-pill";
+import {
+  type StatusPresentation,
+  defineStatusMap,
+  humanizeStatus,
+} from "@auction/ui/lax/status-badge";
 
-export type PortalPayoutStatus =
-  | "pending_refund_period"
-  | "due"
-  | "paid"
-  | "cancelled"
-  | (string & {});
+/** The payout statuses Shop sends. */
+export type KnownPortalPayoutStatus = "pending_refund_period" | "due" | "paid" | "cancelled";
 
-export function resolvePortalPayoutStatusPresentation(status: PortalPayoutStatus): {
-  label: string;
-  tone: DotStatusPillTone;
-} {
-  switch (status) {
-    case "pending_refund_period":
-      return { label: "In cancellation period", tone: "neutral" };
-    case "due":
-      return { label: "Due", tone: "pending" };
-    case "paid":
-      return { label: "Paid", tone: "success" };
-    case "cancelled":
-      return { label: "Cancelled", tone: "neutral" };
-    default:
-      return { label: status.replace(/_/g, " "), tone: "neutral" };
-  }
+export type PortalPayoutStatus = KnownPortalPayoutStatus | (string & {});
+
+export const PORTAL_PAYOUT_STATUSES = {
+  pending_refund_period: { label: "In cancellation period", tone: "neutral" },
+  due: { label: "Due", tone: "info" },
+  paid: { label: "Paid", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "neutral", shape: "check" },
+} as const satisfies Record<KnownPortalPayoutStatus, StatusPresentation>;
+
+const present = defineStatusMap(PORTAL_PAYOUT_STATUSES);
+
+/**
+ * A payout's status as the kit badge shows it. Money in a state this app does not know is not
+ * "nothing to see": it keeps its own words, humanised, in the warning tone so someone looks.
+ */
+export function resolvePortalPayoutStatusPresentation(
+  status: PortalPayoutStatus,
+): StatusPresentation {
+  if (Object.hasOwn(PORTAL_PAYOUT_STATUSES, status)) return present(status);
+  return { label: humanizeStatus(status), tone: "warning" };
 }

@@ -483,6 +483,10 @@
       "types": "./dist/lax/radio-group.d.ts",
       "default": "./dist/lax/radio-group.js"
     },
+    "./lax/radio-option": {
+      "types": "./dist/lax/radio-option.d.ts",
+      "default": "./dist/lax/radio-option.js"
+    },
     "./lax/dialog-dense": {
       "types": "./dist/lax/dialog-dense.d.ts",
       "default": "./dist/lax/dialog-dense.js"
@@ -634,6 +638,10 @@
     "./lax/empty-state-action": {
       "types": "./dist/lax/empty-state-action.d.ts",
       "default": "./dist/lax/empty-state-action.js"
+    },
+    "./lax/notice-live": {
+      "types": "./dist/lax/notice-live.d.ts",
+      "default": "./dist/lax/notice-live.js"
     },
     "./lax/dismissible-notice": {
       "types": "./dist/lax/dismissible-notice.d.ts",

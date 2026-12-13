@@ -19,7 +19,8 @@ import {
   splitOtherDevices,
 } from "@/server/domain/account-sessions.vm";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/lax";
+import { Button, FieldError } from "@auction/ui/lax";
+import { Notice, NoticeLive } from "@auction/ui/lax/notice-live";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { useRouter } from "next/navigation";
 import { type Ref, useEffect, useRef, useState } from "react";
@@ -222,9 +223,9 @@ export function SignedInDevicesList({ sessions, returnTo }: SignedInDevicesListP
           Sign out everywhere else
         </Button>
       )}
-      <output aria-live="polite" className="block px-4 text-sm text-success empty:hidden">
-        {notice}
-      </output>
+      <NoticeLive>
+        {notice ? <Notice inLiveRegion tone="success" title={notice} /> : null}
+      </NoticeLive>
       <StepUpDialog
         stepUp={stepUp}
         action={
@@ -241,9 +242,9 @@ export function SignedInDevicesList({ sessions, returnTo }: SignedInDevicesListP
                       <ProductText text={confirm.body} />
                     </p>
                     {error ? (
-                      <p role="alert" className="mt-3 text-error">
-                        {error}
-                      </p>
+                      <div className="mt-3">
+                        <FieldError announce>{error}</FieldError>
+                      </div>
                     ) : null}
                   </>
                 ),

@@ -13,7 +13,7 @@ export type ArtworkAvailabilityView = {
 export function presentArtworkAvailability(artwork: PublicArtworkDetail): ArtworkAvailabilityView {
   if (artwork.saleState === "sold") {
     return {
-      status: { label: "Sold out", tone: "neutral" },
+      status: { label: "Sold out", tone: "neutral", shape: "check" },
       headline: "This work is no longer available",
       detail: null,
       isEdition: false,

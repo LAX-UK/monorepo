@@ -100,6 +100,28 @@ describe("SignedInDevicesList", () => {
     expect(actions.signOutDeviceAction).toHaveBeenCalledWith("d1");
   });
 
+  it("keeps one live region mounted before and after the message, with the notice inside", async () => {
+    actions.signOutDeviceAction.mockResolvedValue({ status: "ok", message: "ignored" });
+    renderList(2);
+    const live = screen.getByRole("status");
+    expect(live.textContent).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Sign out Chrome on macOS d1" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(live.textContent).toBe("Chrome on macOS d1 is signed out."));
+    expect(screen.getAllByRole("status")).toEqual([live]);
+    expect(live.querySelector('[data-tone="success"]')).not.toBeNull();
+  });
+
+  it("shows a failed sign-out in the dialog as a field error", async () => {
+    actions.signOutDeviceAction.mockResolvedValue({ status: "error", message: "Try again." });
+    renderList(2);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out Chrome on macOS d1" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Try again.");
+    expect(alert.className).toContain("lax-field-error");
+  });
+
   it("says one other device, or everywhere else, once the others are signed out", async () => {
     actions.signOutOtherDevicesAction.mockResolvedValue({ status: "ok", message: "ignored" });
     renderList(1);

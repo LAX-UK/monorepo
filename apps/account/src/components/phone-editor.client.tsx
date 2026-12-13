@@ -15,7 +15,8 @@ import {
   phoneEntryLabel,
 } from "@/server/domain/account-contact.vm";
 import { ACCOUNT_PHONE_CODE_LENGTH } from "@auction/identity-contracts/account";
-import { Button, Field, TextInput } from "@auction/ui/lax";
+import { Button, Field, FieldError, TextInput } from "@auction/ui/lax";
+import { NoticeLive, Notice as StatusNotice } from "@auction/ui/lax/notice-live";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -39,7 +40,6 @@ type Notice = { kind: "error" | "success"; message: string };
 export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps) {
   const phoneId = useId();
   const codeId = useId();
-  const messageId = `${phoneId}-message`;
   const router = useRouter();
   const [step, setStep] = useState<Step>({ kind: "idle" });
   const [number, setNumber] = useState("");
@@ -127,31 +127,24 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
   }
 
   const fieldError = notice?.kind === "error" ? notice.message : null;
-  const message = (
-    <div id={messageId} aria-live="polite">
-      {notice ? (
-        <p
-          role={notice.kind === "error" ? "alert" : "status"}
-          className={notice.kind === "error" ? "text-sm text-error" : "text-sm text-success"}
-        >
-          {notice.message}
-        </p>
+  // One persistent live region for every step, so the result is announced exactly once. An error
+  // on the number or code steps shows (and is announced) under its field instead.
+  const shown = notice && (notice.kind === "success" || step.kind === "idle") ? notice : null;
+  const live = (
+    <NoticeLive>
+      {shown ? (
+        <StatusNotice
+          inLiveRegion
+          tone={shown.kind === "error" ? "danger" : "success"}
+          title={shown.message}
+        />
       ) : null}
-    </div>
-  );
-
-  /** The success line under a form; an error shows under its field instead. */
-  const success = (
-    <div aria-live="polite">
-      {notice?.kind === "success" ? (
-        <output className="block text-sm text-success">{notice.message}</output>
-      ) : null}
-    </div>
+    </NoticeLive>
   );
 
   if (step.kind === "enter") {
     return (
-      <>
+      <div className="flex flex-col gap-4">
         <form
           className={`flex flex-col gap-4 ${CARD} p-4 sm:p-6`}
           noValidate
@@ -180,7 +173,6 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
               }}
             />
           </Field>
-          {success}
           <div className="flex flex-wrap gap-3">
             <Button type="submit" variant="primary" loading={pending}>
               {pending ? "Sending…" : "Send code"}
@@ -190,15 +182,16 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
             </Button>
           </div>
         </form>
+        {live}
         <StepUpDialog stepUp={stepUp} />
-      </>
+      </div>
     );
   }
 
   if (step.kind === "code") {
     const { target } = step;
     return (
-      <>
+      <div className="flex flex-col gap-4">
         <form
           className={`flex flex-col gap-4 ${CARD} p-4 sm:p-6`}
           noValidate
@@ -230,7 +223,6 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
               }}
             />
           </Field>
-          {success}
           <div className="flex flex-wrap gap-3">
             <Button
               type="submit"
@@ -261,8 +253,9 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
             </Button>
           </div>
         </form>
+        {live}
         <StepUpDialog stepUp={stepUp} />
-      </>
+      </div>
     );
   }
 
@@ -295,7 +288,7 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
           </Button>
         ) : null}
       </div>
-      {message}
+      {live}
       <StepUpDialog
         stepUp={stepUp}
         action={
@@ -310,9 +303,9 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
                   <>
                     <p>{REMOVE_PHONE_CONFIRM.body}</p>
                     {removalError ? (
-                      <p role="alert" className="mt-3 text-error">
-                        {removalError}
-                      </p>
+                      <div className="mt-3">
+                        <FieldError announce>{removalError}</FieldError>
+                      </div>
                     ) : null}
                   </>
                 ),

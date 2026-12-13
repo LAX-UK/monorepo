@@ -51,6 +51,8 @@ export const LAX_TYPE_SCALE = {
   20: { lineHeight: 28 },
   24: { lineHeight: 32 },
   28: { lineHeight: 36 },
+  32: { lineHeight: 40 },
+  40: { lineHeight: 48 },
 } as const;
 
 /** Elevation levels, as `--lax-shadow-<level>`; level 0 is flat with a hairline. */

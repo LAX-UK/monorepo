@@ -16,9 +16,23 @@ export type DiscardPrompt = {
   confirmLabel: string;
 };
 
-type Registration = { ask: (prompt?: Partial<DiscardPrompt>) => Promise<boolean> };
+type Pending =
+  | { kind: "link"; href: string }
+  | { kind: "history" }
+  | { kind: "ask"; resolve: (discard: boolean) => void };
 
-/** Guards for forms with changes, newest last. Only dirty forms register. */
+type Registration = {
+  /** Shows the question on this guard's dialog. */
+  show: (pending: Pending, override: Partial<DiscardPrompt> | null) => void;
+  navigate: () => ((href: string) => void) | undefined;
+  interceptBack: boolean;
+};
+
+/**
+ * Guards for forms with changes, oldest first. Only dirty forms register. One coordinator serves
+ * the whole page: a single beforeunload / popstate / click owner, one history sentinel and, via
+ * the oldest guard, one dialog, however many guards are nested or mounted side by side.
+ */
 const registered: Registration[] = [];
 
 /** True while any form on the page has unsaved changes. */
@@ -31,8 +45,11 @@ export function hasUnsavedChanges(): boolean {
  * Call before navigating in code (Cancel buttons, ⌘K, closing a panel).
  */
 export function confirmDiscardChanges(prompt?: Partial<DiscardPrompt>): Promise<boolean> {
-  const latest = registered[registered.length - 1];
-  return latest ? latest.ask(prompt) : Promise.resolve(true);
+  const owner = registered[0];
+  if (!owner) return Promise.resolve(true);
+  return new Promise<boolean>((resolve) => {
+    owner.show({ kind: "ask", resolve }, prompt ?? null);
+  });
 }
 
 export function discardPrompt(label?: string): DiscardPrompt {
@@ -87,10 +104,89 @@ function pushSentinel(): void {
   window.history.pushState({ ...window.history.state, [SENTINEL_KEY]: true }, "");
 }
 
-type Pending =
-  | { kind: "link"; href: string }
-  | { kind: "history" }
-  | { kind: "ask"; resolve: (discard: boolean) => void };
+// Coordinator state, shared by every guard on the page.
+/** True while the coordinator owns the sentinel entry (a reload may restore a stale one). */
+let armed = false;
+/** Set once the person has confirmed leaving, so the Back we trigger is not intercepted again. */
+let leaving = false;
+let listening = false;
+
+function wantsBack(): boolean {
+  return registered.some((entry) => entry.interceptBack);
+}
+
+function onBeforeUnload(event: BeforeUnloadEvent): void {
+  event.preventDefault();
+}
+
+/** Capture phase, so the click is held before the framework's own link handling navigates. */
+function onClick(event: MouseEvent): void {
+  const href = leavingHref(event);
+  const owner = registered[0];
+  if (!href || !owner) return;
+  event.preventDefault();
+  event.stopPropagation();
+  owner.show({ kind: "link", href }, null);
+}
+
+function onPopState(): void {
+  const owner = registered[0];
+  if (!owner || !wantsBack() || leaving || isSentinel(window.history.state)) return;
+  owner.show({ kind: "history" }, null);
+}
+
+function settleSentinel(): void {
+  if (registered.length === 0) {
+    if (armed && !leaving && isSentinel(window.history.state)) window.history.back();
+    armed = false;
+    leaving = false;
+  }
+}
+
+/** Brings listeners and the sentinel in line with the guards that are dirty right now. */
+function syncCoordinator(): void {
+  const active = registered.length > 0;
+  if (active && !listening) {
+    listening = true;
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("popstate", onPopState);
+  } else if (!active && listening) {
+    listening = false;
+    window.removeEventListener("beforeunload", onBeforeUnload);
+    document.removeEventListener("click", onClick, true);
+    window.removeEventListener("popstate", onPopState);
+  }
+  if (active && wantsBack()) {
+    // Strict Mode mounts twice; never stack a second entry on top of ours.
+    if (!armed || !isSentinel(window.history.state)) {
+      pushSentinel();
+      armed = true;
+    }
+  } else if (armed || leaving) {
+    // Saved or reverted: drop the extra entry so Back behaves normally again. Deferred so a
+    // remount in the same commit (Strict Mode) does not drop and re-push it.
+    queueMicrotask(() => {
+      if (registered.length === 0 || !wantsBack()) {
+        if (registered.length === 0) settleSentinel();
+        else if (armed && isSentinel(window.history.state)) {
+          armed = false;
+          window.history.back();
+        }
+      }
+    });
+  }
+}
+
+function register(entry: Registration): () => void {
+  registered.push(entry);
+  syncCoordinator();
+  return () => {
+    const index = registered.indexOf(entry);
+    if (index >= 0) registered.splice(index, 1);
+    syncCoordinator();
+  };
+}
 
 export type UnsavedChangesOptions = {
   /** What is being edited, for "Discard changes to <label>?". */
@@ -130,68 +226,19 @@ export function useUnsavedChanges(
 ): UnsavedChangesState {
   const [pending, setPending] = React.useState<Pending | null>(null);
   const [override, setOverride] = React.useState<Partial<DiscardPrompt> | null>(null);
-  // True while this hook owns a sentinel entry. A ref rather than history.state alone, so a
-  // reload that restores a stale sentinel is never mistaken for one this mount pushed.
-  const armed = React.useRef(false);
-  // Set once the person has confirmed leaving, so the Back we trigger is not intercepted again.
-  const leaving = React.useRef(false);
   const navigateRef = React.useRef(navigate);
   navigateRef.current = navigate;
-  useBeforeUnloadGuard(dirty);
 
   React.useEffect(() => {
     if (!dirty) return;
-    const registration: Registration = {
-      ask: (prompt) =>
-        new Promise<boolean>((resolve) => {
-          setOverride(prompt ?? null);
-          setPending({ kind: "ask", resolve });
-        }),
-    };
-    registered.push(registration);
-    return () => {
-      const index = registered.indexOf(registration);
-      if (index >= 0) registered.splice(index, 1);
-    };
-  }, [dirty]);
-
-  React.useEffect(() => {
-    if (!dirty) return;
-    // Capture phase, so the click is held before the framework's own link handling navigates.
-    const hold = (event: MouseEvent) => {
-      const href = leavingHref(event);
-      if (!href) return;
-      event.preventDefault();
-      event.stopPropagation();
-      setOverride(null);
-      setPending({ kind: "link", href });
-    };
-    document.addEventListener("click", hold, true);
-    return () => document.removeEventListener("click", hold, true);
-  }, [dirty]);
-
-  React.useEffect(() => {
-    if (!interceptBack) return;
-    if (!dirty) {
-      // Saved or reverted: drop the extra entry so Back behaves normally again.
-      if (armed.current && !leaving.current) {
-        armed.current = false;
-        if (isSentinel(window.history.state)) window.history.back();
-      }
-      return;
-    }
-    // Strict Mode mounts twice; never stack a second entry on top of ours.
-    if (!armed.current || !isSentinel(window.history.state)) {
-      pushSentinel();
-      armed.current = true;
-    }
-    const onPopState = () => {
-      if (leaving.current || isSentinel(window.history.state)) return;
-      setOverride(null);
-      setPending({ kind: "history" });
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+    return register({
+      show: (next, nextOverride) => {
+        setOverride(nextOverride);
+        setPending(next);
+      },
+      navigate: () => navigateRef.current,
+      interceptBack,
+    });
   }, [dirty, interceptBack]);
 
   const stay = React.useCallback(() => {
@@ -203,19 +250,21 @@ export function useUnsavedChanges(
   const leave = React.useCallback(() => {
     if (pending?.kind === "history") {
       // Back already popped the sentinel; one more Back leaves the page for real.
-      leaving.current = true;
-      armed.current = false;
+      leaving = true;
+      armed = false;
       window.history.back();
     } else if (pending?.kind === "link") {
       const { href } = pending;
       const go = () => {
-        if (navigateRef.current) navigateRef.current(href);
+        const follow =
+          registered.map((entry) => entry.navigate()).find(Boolean) ?? navigateRef.current;
+        if (follow) follow(href);
         else window.location.assign(href);
       };
-      if (armed.current && isSentinel(window.history.state)) {
+      if (armed && isSentinel(window.history.state)) {
         // Step off the sentinel first so it does not linger behind the destination.
-        leaving.current = true;
-        armed.current = false;
+        leaving = true;
+        armed = false;
         window.addEventListener("popstate", go, { once: true });
         window.history.back();
       } else {
@@ -230,16 +279,16 @@ export function useUnsavedChanges(
   const release = React.useCallback(
     () =>
       new Promise<void>((resolve) => {
-        if (!armed.current || !isSentinel(window.history.state)) {
+        if (!armed || !isSentinel(window.history.state)) {
           resolve();
           return;
         }
-        leaving.current = true;
-        armed.current = false;
+        leaving = true;
+        armed = false;
         window.addEventListener(
           "popstate",
           () => {
-            leaving.current = false;
+            leaving = false;
             resolve();
           },
           { once: true },

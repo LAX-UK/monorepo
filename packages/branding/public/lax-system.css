@@ -96,6 +96,13 @@
   --lax-danger-solid-pressed: light-dark(#7a170f, #8f271e);
   --lax-on-danger: light-dark(#ffffff, #ffffff);
   /* Live now: the neutral badge with this dot. Live is a state, not an alarm. */
+  /* Footer: the public footer of every product. A footer sits on its own grey, one step off the
+     page, so it has its own fill; text and muted text follow the foreground tokens. */
+  --lax-footer-bg: light-dark(#ededef, #0d0f0f);
+  --lax-footer-fg: var(--lax-fg);
+  --lax-footer-muted: var(--lax-muted);
+  --lax-footer-line: light-dark(#d4d5d9, #2d2d2b);
+
   --lax-live-dot: light-dark(#e83030, #ff5a4f);
 
   /* Radius: one role per step. */
@@ -129,6 +136,11 @@
   --lax-text-24--line: 32px;
   --lax-text-28: 28px;
   --lax-text-28--line: 36px;
+  /* Display steps: page titles and the largest marketing headings. */
+  --lax-text-32: 32px;
+  --lax-text-32--line: 40px;
+  --lax-text-40: 40px;
+  --lax-text-40--line: 48px;
 
   /* Breakpoints: one set of widths for every LAX product, named as Tailwind names them (sm, md, lg,
      xl). A custom property cannot sit inside a media query, so these document the values; CSS
