@@ -160,7 +160,7 @@ describe("CheckoutForm", () => {
     expect((screen.getByRole("textbox", { name: /^Postcode/ }) as HTMLInputElement).value).toBe(
       "SW1A 1AA",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Confirm new prices" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm new prices" }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(screen.queryByText("A price changed before payment")).toBeNull();
   });
@@ -203,20 +203,20 @@ describe("CheckoutForm", () => {
       message: "We could not update the prices. Try again from your basket.",
     });
     await reachPriceNotice();
-    fireEvent.click(screen.getByRole("button", { name: "Confirm new prices" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm new prices" }));
     await waitFor(() => screen.getByText("Prices could not be updated"));
     const group = screen.getByRole("group", { name: "A price changed before payment" });
     expect(group.textContent).toContain("We could not update the prices.");
     expect(screen.queryByText("Payment could not start")).toBeNull();
     expect(refresh).not.toHaveBeenCalled();
-    // The notice stays, so the shopper can try again.
-    expect(screen.getByRole("button", { name: "Confirm new prices" })).toBeTruthy();
+    // The notice stays, so the shopper can try again once the update transition settles.
+    expect(await screen.findByRole("button", { name: "Confirm new prices" })).toBeTruthy();
   });
 
   it("after confirming, shows the new total and moves focus to the pay button", async () => {
     vi.mocked(confirmCheckoutPrices).mockResolvedValue({ ok: true });
     const view = await reachPriceNotice();
-    fireEvent.click(screen.getByRole("button", { name: "Confirm new prices" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm new prices" }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     // The server refresh hands the form the repriced basket.
     view.rerender(

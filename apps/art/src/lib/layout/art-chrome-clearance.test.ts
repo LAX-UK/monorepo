@@ -54,13 +54,13 @@ describe("lax art footer surface", () => {
 
   it("uses the shared footer surface in the light theme", () => {
     const light = css.slice(0, darkAt);
-    expect(light).toMatch(/--color-footer-bg:\s*#ededef;/);
+    expect(light).not.toMatch(/--(color|lax)-footer-bg/);
     expect(css).not.toContain("#f8f8f8");
   });
 
-  it("uses the shared footer surface in the dark theme", () => {
+  it("sets its own footer surface in the dark theme only", () => {
     const dark = css.slice(darkAt);
-    expect(dark).toMatch(/--color-footer-bg:\s*#1b1d1d;/);
+    expect(dark).toMatch(/--lax-footer-bg:\s*#1b1d1d;/);
     expect(css).not.toContain("#0d0f0f");
   });
 });

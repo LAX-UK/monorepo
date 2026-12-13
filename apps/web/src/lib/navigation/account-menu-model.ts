@@ -1,6 +1,7 @@
 import { usesBidAsClient } from "@/lib/auth/client-audience";
 import type { SessionUser } from "@/lib/data/contracts";
 import { laxAccountHomeUrl } from "@/lib/lax-account-url";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import {
   type UserRole,
   canAccessFinanceAdminRoutes,
@@ -61,7 +62,7 @@ function staffEntry(user: AccountMenuFacts["user"]): AccountMenuEntry | null {
 
 const LAX_ACCOUNT_ENTRY = (): AccountMenuEntry => ({
   id: "lax-account",
-  label: "LAX Account",
+  label: LAX_PRODUCT_NAMES.account,
   href: laxAccountHomeUrl(),
   external: true,
 });

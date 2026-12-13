@@ -1,6 +1,7 @@
 import type { AppShellNavItem } from "@/components/layout/app-shell-nav-item";
 import { laxAccountHomeUrl } from "@/lib/lax-account-url";
 import { SELL_A_WORK_LABEL } from "@/lib/marketing/sell-flow-copy";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import { type EntityCapability, entityRoleCan } from "@auction/domain";
 import type { LegalEntityMemberRole } from "@auction/types";
 import {
@@ -256,7 +257,7 @@ const LAX_ACCOUNT: NavSpec = {
   audience: "both",
   item: () => ({
     id: "lax-account",
-    label: "LAX Account",
+    label: LAX_PRODUCT_NAMES.account,
     href: laxAccountHomeUrl(),
     icon: UserRound,
     match: () => false,

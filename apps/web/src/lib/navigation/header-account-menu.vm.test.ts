@@ -44,7 +44,7 @@ describe("buildHeaderAccountMenu", () => {
     expect(menu().sections.map((s) => [s.label, s.links.map((l) => l.label)])).toEqual([
       ["Buying", ["My bids", "Purchases", "Watching"]],
       ["Selling", ["Consignments", "Sold & payouts"]],
-      [null, ["Notifications", "Bid settings", "LAX Account"]],
+      [null, ["Notifications", "Bid settings", "lax account"]],
     ]);
   });
 
@@ -55,7 +55,7 @@ describe("buildHeaderAccountMenu", () => {
     expect(selling?.links.map((l) => [l.label, l.href])).toEqual([["Sell a work", "/selling/new"]]);
   });
 
-  it("marks the page in view and links LAX Account out of Bid", () => {
+  it("marks the page in view and links lax account out of Bid", () => {
     const links = menu({ pathname: "/purchases/checkout" }).sections.flatMap((s) => s.links);
     expect(links.filter((l) => l.current).map((l) => l.id)).toEqual(["purchases"]);
     expect(links.find((l) => l.id === "lax-account")).toMatchObject({

@@ -1190,9 +1190,9 @@ describe("the editor with its edition cards, each guarding its own changes", () 
     dirtyEverything();
     fireEvent.click(link("/artworks"));
     expect(await screen.findAllByText(/Discard changes to/)).toHaveLength(1);
-    expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
+    expect(screen.queryAllByRole("dialog")).toHaveLength(1);
     fireEvent.click(
-      within(document.querySelector("dialog[open]") as HTMLElement).getByRole("button", {
+      within(screen.getByRole("dialog")).getByRole("button", {
         name: "Discard changes",
       }),
     );
@@ -1206,18 +1206,18 @@ describe("the editor with its edition cards, each guarding its own changes", () 
       window.history.back();
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
+    expect(screen.queryAllByRole("dialog")).toHaveLength(1);
     fireEvent.click(
-      within(document.querySelector("dialog[open]") as HTMLElement).getByRole("button", {
+      within(screen.getByRole("dialog")).getByRole("button", {
         name: "Keep editing",
       }),
     );
-    expect(document.querySelectorAll("dialog[open]")).toHaveLength(0);
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
   });
 
   it("does not ask on a link click when everything is clean", () => {
     renderEditor({ framing });
     expect(fireEvent.click(link("/artworks"))).toBe(true);
-    expect(document.querySelectorAll("dialog[open]")).toHaveLength(0);
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
   });
 });
