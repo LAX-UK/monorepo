@@ -1,4 +1,4 @@
-import { StaffKitSheet } from "./staff-kit-sheet.lazy";
+import { StaffKitSheet } from "@auction/staff-ui/kit";
 
 export const metadata = { title: "Staff kit" };
 
