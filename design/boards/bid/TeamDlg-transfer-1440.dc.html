@@ -26,7 +26,7 @@ body{margin:0}
 class Component extends DCLogic {
   renderVals() {
     const h = window.React.createElement, L = window.LAX;
-    return Object.assign({}, { yes: true, no: false, noop: function () {} }, { lbl: h("span",null,"To confirm, type ",h("span",{style:{fontWeight:600}},"Transfer to Daniel Reyes")), footer: h(window.React.Fragment,null,h(L.Button,{variant:"secondary",key:"c"},"Cancel"),h(L.Button,{variant:"primary",key:"p",disabledReason:"Type \"Transfer to Daniel Reyes\" to confirm."},"Transfer ownership")) });
+    return Object.assign({}, { yes: true, no: false, noop: function () {} }, { lbl: h("span",null,"To confirm, type ",h("span",{style:{fontWeight:600}},"Transfer to Daniel Reyes")), footer: h(window.React.Fragment,null,h(L.Button,{variant:"secondary",key:"c"},"Cancel"),h(L.Button,{variant:"primary",key:"p",disabled:true},"Transfer ownership")) });
   }
 }
 </script>
