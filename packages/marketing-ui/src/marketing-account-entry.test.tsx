@@ -118,17 +118,25 @@ describe("MarketingAccountEntry signed in", () => {
     expect(screen.queryByText("Sign in")).toBeNull();
   });
 
-  it("gives a product's own menu body room for counts and the Current marker", () => {
+  it("gives a product's own menu body the width its product asks for", () => {
     render(
       <MarketingAccountEntry
         viewer={viewer}
         {...SIGNED_OUT}
+        width="w-[min(100vw-2rem,22rem)]"
         menuItems={<DropdownMenuItem>My bids</DropdownMenuItem>}
       />,
     );
     open(screen.getByRole("button", { name: /Account menu/ }));
-    // The body is wider than the shared menu's 16rem, which would clip it (the menu hides overflow).
+    // A body wider than the shared menu's 16rem would be clipped (the menu hides overflow).
     expect(screen.getByRole("menu").className).toContain("22rem");
+    expect(screen.getByRole("menu").className).not.toContain("16rem");
+  });
+
+  it("keeps the shared 16rem width by default", () => {
+    render(<MarketingAccountEntry viewer={viewer} {...SIGNED_OUT} menuItems={<span>Rows</span>} />);
+    open(screen.getByRole("button", { name: /Account menu/ }));
+    expect(screen.getByRole("menu").className).toContain("16rem");
   });
 
   it("falls back to the email name and shows the attention dot on request", () => {
