@@ -152,6 +152,14 @@ export type PublicArtistDirectoryResult = {
   facets: PublicArtistDirectoryFacets;
 };
 
+/**
+ * The public read of one artist (`GET /artists/:id`): the profile plus the picture of a
+ * representative public work, which the page shows when the artist has no portrait or hero.
+ */
+export type PublicArtistProfile = ArtistProfile & {
+  workImageUrl?: string | null;
+};
+
 /** Public artist profile detail: catalogue fields + alias chips for the hero. */
 export type PublicArtistDetail = ArtistProfile & {
   aliases: string[];

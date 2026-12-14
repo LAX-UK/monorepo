@@ -50,6 +50,10 @@ export class DrizzleArtistProfileRepository
     return this.directory.findAliasesByArtistId(artistId);
   }
 
+  findWorkImageUrl(artistId: string): Promise<string | null> {
+    return this.directory.findWorkImageUrl(artistId);
+  }
+
   findBySlug(slug: string): Promise<ArtistProfile | null> {
     return this.directory.findBySlug(slug);
   }

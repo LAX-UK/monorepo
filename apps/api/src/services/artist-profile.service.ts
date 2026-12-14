@@ -105,6 +105,11 @@ export class ArtistProfileService {
     return this.artists.findById(id);
   }
 
+  /** The picture of an artist's work for a profile with no portrait: the directory card's rule. */
+  getPublicWorkImageUrl(id: string): Promise<string | null> {
+    return this.artists.findWorkImageUrl(id);
+  }
+
   /** Public artist detail with aliases for the profile hero chips. */
   async getPublicDetail(id: string): Promise<PublicArtistDetail | null> {
     const found = await this.artists.findById(id);

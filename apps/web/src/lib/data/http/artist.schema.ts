@@ -7,7 +7,11 @@ import {
 } from "@/lib/data/http/parse/artist-directory.parse";
 import { parseArtistProfile } from "@/lib/data/http/parse/artist-profile.parse";
 import { zTransformParse } from "@/lib/data/http/schema-coerce";
-import type { PublicArtistDirectoryFacets, PublicArtistDirectoryResult } from "@auction/types";
+import type {
+  PublicArtistDirectoryFacets,
+  PublicArtistDirectoryResult,
+  PublicArtistProfile,
+} from "@auction/types";
 import { z } from "zod";
 
 export type PublicArtistBrowseParams = {
@@ -39,7 +43,14 @@ export function emptyFacets(): PublicArtistDirectoryFacets {
   return emptyPublicArtistDirectoryFacets();
 }
 
-export const registryArtistProfileSchema = zTransformParse(parseArtistProfile);
+export const registryArtistProfileSchema = zTransformParse((raw: unknown): PublicArtistProfile => {
+  const workImageUrl = toObjectRecord(raw).workImageUrl;
+  return {
+    ...parseArtistProfile(raw),
+    workImageUrl:
+      typeof workImageUrl === "string" && workImageUrl.trim() ? workImageUrl.trim() : null,
+  };
+});
 
 export const publicArtistAliasesSchema = z.array(z.string()) as z.ZodType<string[]>;
 

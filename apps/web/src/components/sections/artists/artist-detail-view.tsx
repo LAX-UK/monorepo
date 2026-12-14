@@ -1,5 +1,6 @@
 import { ArtistPortraitFrame } from "@/components/marketing/artist-portrait-frame";
 import { ArtistWatchToggle } from "@/components/marketing/artist-watch-toggle";
+import { ArtistWorkMat } from "@/components/marketing/artist-work-mat";
 import { FactList } from "@/components/marketing/fact-list";
 import { MarketingDetailShell } from "@/components/marketing/marketing-detail-shell";
 import { MarketingDetailWayfinding } from "@/components/marketing/marketing-detail-wayfinding";
@@ -50,7 +51,7 @@ export function ArtistDetailView({ vm, jsonLdText }: ArtistDetailViewProps) {
     ...vm.pivotChips.map((c) => ({ key: c.href, href: c.href, label: c.label })),
   ];
   /** Same image order as the directory card, so the profile matches the card it came from. */
-  const portraitSrc = vm.artistPortraitUrl ?? (vm.registry.heroImageUrl?.trim() || null);
+  const picture = vm.artistPicture;
 
   return (
     <MarketingDetailShell
@@ -133,9 +134,15 @@ export function ArtistDetailView({ vm, jsonLdText }: ArtistDetailViewProps) {
           </>
         }
         portrait={
-          portraitSrc ? (
+          picture.source === "work" ? (
+            <ArtistWorkMat
+              src={picture.url}
+              alt={`Work by ${vm.artistName}`}
+              sizes="(max-width: 768px) 18rem, 40vw"
+            />
+          ) : picture.url ? (
             <ArtistPortraitFrame
-              src={portraitSrc}
+              src={picture.url}
               alt={`Portrait of ${vm.artistName}`}
               monogram={marketingArtistInitials(vm.artistName)}
               sizes="(max-width: 768px) 18rem, 40vw"
