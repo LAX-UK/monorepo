@@ -11,7 +11,7 @@ describe("account exists email", () => {
   it("tells the holder they already have an account and links to sign in and to reset", async () => {
     const rendered = await renderEmail("account-exists", VARS);
 
-    expect(rendered.subject).toBe("You already have a LAX Account");
+    expect(rendered.subject).toBe("You already have a lax account");
     for (const body of [rendered.html, rendered.text]) {
       expect(body).toContain("you already have one");
       expect(body).toContain("https://auth.lax.bid/login");
@@ -20,10 +20,10 @@ describe("account exists email", () => {
     expect(rendered.text).toContain("If this was not you, you can ignore this email.");
   });
 
-  it("is a LAX Account email, with the account footer and no unsubscribe", async () => {
+  it("is a lax account email, with the account footer and no unsubscribe", async () => {
     const rendered = await renderEmail("account-exists", VARS);
 
-    expect(rendered.html).toContain("LAX Account");
+    expect(rendered.html).toContain("lax account");
     expect(rendered.html.toLowerCase()).not.toContain("unsubscribe");
   });
 });
@@ -36,7 +36,7 @@ describe("account setup email", () => {
       expirationMinutes: 60,
     });
 
-    expect(rendered.subject).toBe("Finish setting up your LAX Account");
+    expect(rendered.subject).toBe("Finish setting up your lax account");
     for (const body of [rendered.html, rendered.text]) {
       expect(body).toContain("https://auth.lax.bid/api/auth/reset-password/abc");
       expect(body).toContain("replaces any password set earlier");

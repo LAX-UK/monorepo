@@ -19,12 +19,12 @@ export default function StaffEmailChangeConfirmEmail({
       category="account"
       eyebrow="Email change"
       header="account"
-      preview="Confirm this address to finish moving your LAX Account here."
+      preview="Confirm this address to finish moving your lax account here."
       title="Confirm your new email address"
     >
       <TextBlock>Hi {userName || newEmail},</TextBlock>
       <TextBlock>
-        LAX client services have started moving your LAX Account from {oldEmail} to this address (
+        LAX client services have started moving your lax account from {oldEmail} to this address (
         {newEmail}), at your request. Confirm that you can open this inbox to finish the change.
       </TextBlock>
       <Button href={confirmationUrl}>Confirm this address</Button>

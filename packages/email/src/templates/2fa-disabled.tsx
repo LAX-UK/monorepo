@@ -9,11 +9,11 @@ export default function TwoFactorDisabledEmail(vars: TemplateVarsByName["2fa-dis
   return (
     <SecurityNotice
       {...vars}
-      preview="Two-step verification was turned off for your LAX Account."
+      preview="Two-step verification was turned off for your lax account."
       title="Two-step verification turned off"
     >
       <TextBlock>
-        Two-step verification was turned off for your LAX Account. Your account is now protected by
+        Two-step verification was turned off for your lax account. Your account is now protected by
         your password alone. You can turn it back on at any time from your security settings.
       </TextBlock>
     </SecurityNotice>

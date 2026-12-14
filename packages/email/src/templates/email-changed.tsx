@@ -14,7 +14,7 @@ export default function EmailChangedEmail({
   return (
     <SecurityNotice
       {...vars}
-      preview="The email address on your LAX Account was changed."
+      preview="The email address on your lax account was changed."
       title="Email address changed"
       details={[
         { label: "Previous email", value: previousEmail },
@@ -23,8 +23,8 @@ export default function EmailChangedEmail({
     >
       <TextBlock>
         {recipient === "new"
-          ? "This address is now the email address for a LAX Account. Sign-in links and security notices will come here."
-          : "The email address on your LAX Account was changed. Sign-in links and security notices now go to the new address, and this address no longer signs in to the account."}
+          ? "This address is now the email address for a lax account. Sign-in links and security notices will come here."
+          : "The email address on your lax account was changed. Sign-in links and security notices now go to the new address, and this address no longer signs in to the account."}
       </TextBlock>
     </SecurityNotice>
   );

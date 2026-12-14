@@ -59,12 +59,12 @@ describe("alert email builders", () => {
     expect(email.idempotencyKey).toBe("alert-confirm:s9:42");
     expect(email.vars).toMatchObject({
       product: "shop",
-      subject: "Confirm your LAX Shop release alerts",
+      subject: "Confirm your lax shop release alerts",
     });
     expect(email.stream).toBeUndefined();
   });
 
-  it("builds the lax.art digest on the broadcast stream under the ledger's key", () => {
+  it("builds the lax art digest on the broadcast stream under the ledger's key", () => {
     const email = digestEmail(artDigest());
     expect(email).toMatchObject({
       template: "alert-digest",
@@ -79,7 +79,7 @@ describe("alert email builders", () => {
     );
   });
 
-  it("names the product and its company, so the From name and footer are lax.art's", async () => {
+  it("names the product and its company, so the From name and footer are lax art's", async () => {
     const email = digestEmail(artDigest());
     expect(emailProductFor("alert-digest", email.vars)).toBe("art");
     const rendered = await renderEmail("alert-digest", email.vars);

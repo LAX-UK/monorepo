@@ -18,12 +18,12 @@ export default function AccountDeletionReminderEmail({
       category="account"
       eyebrow="Security"
       header="account"
-      preview={`Your LAX Account will be deleted on ${effectiveDateDisplay} unless you cancel.`}
+      preview={`Your lax account will be deleted on ${effectiveDateDisplay} unless you cancel.`}
       title="Your account will be deleted in a week"
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>
-        You asked us to delete your LAX Account. In {daysLeft} {daysLeft === 1 ? "day" : "days"}, on{" "}
+        You asked us to delete your lax account. In {daysLeft} {daysLeft === 1 ? "day" : "days"}, on{" "}
         {effectiveDateDisplay}, we will permanently erase your name, email address, phone number,
         saved addresses and sign-in details.
       </TextBlock>

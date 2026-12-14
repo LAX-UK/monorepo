@@ -43,7 +43,7 @@ describe("staff-assisted email change emails", () => {
     expect(rendered.html).toContain('alt="lax account"');
   });
 
-  it("sends the new address one link, as LAX Account, and says how long it works", async () => {
+  it("sends the new address one link, as lax account, and says how long it works", async () => {
     const rendered = await renderEmail("staff-email-change-confirm", CONFIRM);
     expect(rendered.subject).toBe("Confirm your new email address");
     expect(rendered.html).toContain("https://account.lax.bid/account/email-change?t=signed.token");

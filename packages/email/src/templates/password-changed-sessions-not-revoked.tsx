@@ -18,7 +18,7 @@ export default function PasswordChangedSessionsNotRevokedEmail({
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>
-        Your LAX Account password was changed successfully. We could not sign out your other active
+        Your lax account password was changed successfully. We could not sign out your other active
         sessions automatically.
       </TextBlock>
       <TextBlock>

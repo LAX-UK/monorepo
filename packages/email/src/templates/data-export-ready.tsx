@@ -8,7 +8,7 @@ import type { TemplateVarsByName } from "../types.js";
 
 export const subject = emailSubjects.dataExportReady;
 
-/** Links to LAX Account only: the file itself is never in an email, and a download needs a recent sign-in. */
+/** Links to lax account only: the file itself is never in an email, and a download needs a recent sign-in. */
 export default function DataExportReadyEmail({
   userName,
   dataExportUrl,
@@ -25,7 +25,7 @@ export default function DataExportReadyEmail({
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>
-        The copy of your data you asked for is ready. Sign in to LAX Account to download it. For
+        The copy of your data you asked for is ready. Sign in to lax account to download it. For
         your security we ask you to confirm it is you first.
       </TextBlock>
       <FactCard rows={[{ label: "Available until", value: expiresDisplay }]} />

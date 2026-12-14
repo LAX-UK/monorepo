@@ -144,15 +144,15 @@ describe("unapplied money alert", () => {
       reference: string;
       reviewUrl: string;
     };
-    // The Shop order in LAX Admin, not the Bid admin payments list.
+    // The Shop order in lax admin, not the Bid admin payments list.
     expect(vars.reviewUrl).toBe("https://admin.lax.art/orders/order-1");
-    expect(vars.situation).toContain("LAX Admin");
+    expect(vars.situation).toContain("lax admin");
     expect(vars.situation).toContain("paid after their order had closed");
     expect(vars.situation).toContain("Nothing was refunded");
     expect(vars.reference).toBe("LAX-S-10482");
   });
 
-  it("names LAX Admin and the order but carries no link, never localhost or Bid admin, when LAX Admin has no address set", async () => {
+  it("names lax admin and the order but carries no link, never localhost or Bid admin, when lax admin has no address set", async () => {
     const enqueue = vi.fn().mockResolvedValue(undefined);
     await fanoutUnappliedMoney({
       staffOpsRecipientReader: {
@@ -179,7 +179,7 @@ describe("unapplied money alert", () => {
     });
     const vars = enqueue.mock.calls[0]?.[0].vars as Record<string, unknown>;
     expect(vars).not.toHaveProperty("reviewUrl");
-    expect(vars.situation).toContain("LAX Admin");
+    expect(vars.situation).toContain("lax admin");
     expect(vars.reference).toBe("LAX-S-10482");
   });
 
@@ -190,7 +190,7 @@ describe("unapplied money alert", () => {
     ["shop_order_paid_twice", "already paid received a second payment"],
     ["shop_order_paid_while_paused", "while its sale was paused"],
   ] as const)(
-    "tells finance about a Shop payment that could not be applied (%s), linking the order in LAX Admin",
+    "tells finance about a Shop payment that could not be applied (%s), linking the order in lax admin",
     async (reason, words) => {
       const enqueue = vi.fn().mockResolvedValue(undefined);
       await fanoutUnappliedMoney({
@@ -226,10 +226,10 @@ describe("unapplied money alert", () => {
       };
       expect(vars.situation).toContain(words);
       expect(vars.situation).toContain("Nothing was applied");
-      expect(vars.situation).toContain("LAX Admin");
+      expect(vars.situation).toContain("lax admin");
       expect(vars.reference).toBe("LAX-S-10482");
       expect(vars.amount).toContain("9.99");
-      // The order in LAX Admin, never Bid admin's payments list.
+      // The order in lax admin, never Bid admin's payments list.
       expect(vars.reviewUrl).toBe("https://admin.lax.art/orders/order-9");
     },
   );

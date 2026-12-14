@@ -344,7 +344,7 @@ describe("storage charges email", () => {
 });
 
 describe("who the emails come from", () => {
-  it("name LAX Bid's company in the footer, and the gallery only as the place of the visit", async () => {
+  it("name lax bid's company in the footer, and the gallery only as the place of the visit", async () => {
     const rendered = await renderEmail("collection-booked", visit);
     expect(rendered.text).toContain("London Auction Xchange");
     expect(rendered.text).not.toMatch(/London Art Exchange Ltd/);

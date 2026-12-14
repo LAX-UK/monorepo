@@ -8,7 +8,7 @@ import { Img, Link, Section } from "@react-email/components";
 
 /**
  * The lockup of the product that sends the email. Only Bid's links home: the hosted email
- * assets and `EMAIL_SITE_URL` belong to LAX Bid.
+ * assets and `EMAIL_SITE_URL` belong to lax bid.
  */
 export function Header({ product }: { product: LaxBrandProduct }) {
   const logo = EMAIL_PRODUCT_LOGOS[product];
@@ -31,7 +31,7 @@ export function Header({ product }: { product: LaxBrandProduct }) {
       ) : (
         <div style={logoLink}>{image}</div>
       )}
-      {/* The gold rule is LAX Bid's auction mark; other products' headers end at the lockup. */}
+      {/* The gold rule is lax bid's auction mark; other products' headers end at the lockup. */}
       {product === "bid" ? <div style={goldRule} /> : null}
     </Section>
   );
