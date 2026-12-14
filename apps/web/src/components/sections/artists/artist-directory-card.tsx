@@ -25,7 +25,11 @@ type Props = {
   className?: string;
 };
 
-/** Public artist directory card: the shared `MarketingArtistCard` with Bid's watch heart. */
+/**
+ * Public artist directory card: the shared `MarketingArtistCard` with Bid's watch heart. An artist
+ * with no portrait, hero or work picture keeps the full-size hatched initials placeholder, so
+ * every card in a grid has the same picture area.
+ */
 export function ArtistDirectoryCard({
   artist,
   watching,
@@ -98,7 +102,7 @@ export function ArtistDirectoryCard({
               ),
             }
           : {})}
-        withoutImage="text"
+        withoutImage="placeholder"
         badges={
           artist.featured || artist.verified || kindBadge ? (
             <>
