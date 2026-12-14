@@ -22,7 +22,7 @@ import { redirect } from "next/navigation";
 
 export const metadata: Metadata = metadataForPrivate(
   "Sign in to LAX Auctions",
-  "Use your LAX account to bid on LAX Auctions.",
+  "Use your lax account to bid on LAX Auctions.",
 );
 
 /**
@@ -90,7 +90,7 @@ export default async function AuctionsSignInPage({
       <AuthLayout
         chrome="task"
         title="Complete your details"
-        description="Add your name and mobile number to bid on LAX Auctions. We'll save them to your LAX account."
+        description="Add your name and mobile number to bid on LAX Auctions. We'll save them to your lax account."
       >
         <AuctionsSignInDetailsForm
           continueUrl={continueUrl}

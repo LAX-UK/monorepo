@@ -4,7 +4,7 @@ import { ensureHostedAuthRedirect } from "@/lib/bff/hosted-auth-page.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import type { Metadata } from "next";
 
-const description = "Sign in to your LAX account to bid, track lots, and manage notifications.";
+const description = "Sign in to your lax account to bid, track lots, and manage notifications.";
 
 export const metadata: Metadata = metadataForPrivate("Sign in", description);
 

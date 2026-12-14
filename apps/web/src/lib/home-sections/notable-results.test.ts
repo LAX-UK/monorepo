@@ -25,7 +25,7 @@ describe("buildNotableResults", () => {
   it("says what the spec says, and links to all results", () => {
     expect(build(4)).toMatchObject({
       heading: "Notable results",
-      subtitle: "The highest prices at LAX Bid in the last 12 months",
+      subtitle: "The highest prices at lax bid in the last 12 months",
       seeAll: { href: "/results", label: "All results" },
     });
   });

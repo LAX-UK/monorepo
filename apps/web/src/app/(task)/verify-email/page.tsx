@@ -26,7 +26,7 @@ import { redirect } from "next/navigation";
 
 export const metadata: Metadata = metadataForPrivate(
   "Verify email",
-  "Confirm your LAX Account email address.",
+  "Confirm your lax account email address.",
 );
 
 export default async function VerifyEmailPage({

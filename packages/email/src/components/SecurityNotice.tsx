@@ -19,7 +19,7 @@ export type SecurityNoticeProps = {
   /** Rows shown above "When" and "Device", for example the old and new email address. */
   details?: FactCardRow[];
   /**
-   * LAX Account security page, where the person can sign out everywhere and change their
+   * lax account security page, where the person can sign out everywhere and change their
    * password. Left out for an email queued without one, which then says where to look instead.
    */
   secureAccountUrl?: string | null | undefined;
@@ -31,7 +31,7 @@ export type SecurityNoticeProps = {
 };
 
 /**
- * The one shape every LAX Account security email shares: what happened, when, on which device,
+ * The one shape every lax account security email shares: what happened, when, on which device,
  * and a way to secure the account if it was not them. Keeping it in one place means a reader
  * learns where to look, and no notice can ship without the "this wasn't me" route.
  */
@@ -67,13 +67,13 @@ export function SecurityNotice({
         <>
           <TextBlock>
             Secure your account straight away. You can sign out everywhere and change your password
-            from your LAX Account security page.
+            from your lax account security page.
           </TextBlock>
           <Button href={secureAccountUrl}>Secure your account</Button>
         </>
       ) : (
         <TextBlock>
-          Secure your account straight away. Sign in to your LAX Account, open Security, then sign
+          Secure your account straight away. Sign in to your lax account, open Security, then sign
           out everywhere and change your password.
         </TextBlock>
       )}

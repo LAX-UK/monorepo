@@ -22,5 +22,8 @@ export interface IArtistProfileDirectoryReader {
 
   findAliasesByArtistId(artistId: string): Promise<string[]>;
 
+  /** The representative public work image the directory cards use; null when there is none. */
+  findWorkImageUrl(artistId: string): Promise<string | null>;
+
   findBySlug(slug: string): Promise<ArtistProfile | null>;
 }

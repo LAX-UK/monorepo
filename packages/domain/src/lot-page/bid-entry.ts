@@ -63,7 +63,7 @@ export type BidEntryInput = {
 const EMPTY: BidEntry = { primary: null, secondary: null, alt: null, help: null };
 
 const SIGN_IN_HELP =
-  "New to LAX Bid? Create a LAX Account, then register for this sale. It takes about two minutes.";
+  "New to lax bid? Create a lax account, then register for this sale. It takes about two minutes.";
 const REGISTER_HELP = "Register once for this sale. We check your identity the first time only.";
 const PENDING_REASON = "You can bid once your registration is approved.";
 const PAUSED_REASON = "Bidding resumes when the auctioneer restarts the sale.";

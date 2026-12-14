@@ -58,7 +58,7 @@ describe("faq buyer's premium copy", () => {
   it("says the premium exactly as clause 11 of the Conditions of Sale does", () => {
     const premium = findFaq("buyers-premium");
     expect(premium.body).toContain(
-      "Unless stated otherwise, LAX Bid’s buyer’s premium is 15% on the hammer price up to £500,000 and 10% on any balance above £500,000.",
+      "Unless stated otherwise, lax bid’s buyer’s premium is 15% on the hammer price up to £500,000 and 10% on any balance above £500,000.",
     );
     expect(premium.body).not.toMatch(/a flat|buyer’s premium of 15% is applied/i);
   });

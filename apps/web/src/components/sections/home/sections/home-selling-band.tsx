@@ -14,10 +14,10 @@ const BODY =
 
 /** What each picture is called while it loads or when it cannot. */
 const IMAGE_LABEL: Record<HomeSelling["source"], string> = {
-  sold: "Work sold at LAX Bid",
-  comingUp: "Coming up at LAX Bid",
-  staff: "Works at LAX Bid",
-  placeholder: "Works at LAX Bid",
+  sold: "Work sold at lax bid",
+  comingUp: "Coming up at lax bid",
+  staff: "Works at lax bid",
+  placeholder: "Works at lax bid",
 };
 
 function Works({ selling }: { selling: HomeSelling }) {
@@ -27,7 +27,7 @@ function Works({ selling }: { selling: HomeSelling }) {
       <MediaImage
         src={null}
         alt=""
-        label="Works at LAX Bid"
+        label="Works at lax bid"
         className="absolute inset-0 size-full"
       />
     );
@@ -75,7 +75,7 @@ export function HomeSellingBand({ selling }: { selling: HomeSelling }) {
     <section id="selling" className="pt-16 md:pt-24">
       <div className={MARKETING_PAGE_SHELL}>
         <MarketingGalleryTeamBand
-          eyebrow="Selling with LAX Bid"
+          eyebrow="Selling with lax bid"
           eyebrowTone="neutral"
           steps={SELL_HOW_IT_WORKS_STEPS}
           title="Thinking of selling?"

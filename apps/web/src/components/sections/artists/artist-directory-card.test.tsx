@@ -59,7 +59,7 @@ const baseArtist: PublicArtistDirectoryRow = {
 };
 
 describe("ArtistDirectoryCard", () => {
-  it("is a text-only card, not a hatched tile, when there is no portrait and no work", () => {
+  it("keeps a full-size hatched initials placeholder when there is no portrait and no work", () => {
     const { container } = render(
       <ul>
         <ArtistDirectoryCard
@@ -70,10 +70,33 @@ describe("ArtistDirectoryCard", () => {
       </ul>,
     );
 
-    expect(screen.queryByText("JD")).not.toBeInTheDocument();
+    const initials = screen.getByText("JD");
+    expect(initials.closest("[aria-hidden]")).not.toBeNull();
     expect(container.querySelector(".marketing-work-mat")).toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: "Jane Doe" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Jane Doe" })).toBeInTheDocument();
     expect(screen.getByText("2 results")).toBeInTheDocument();
+  });
+
+  it("gives a picture-less artist the same media frame as a pictured one", () => {
+    const frameOf = (artist: PublicArtistDirectoryRow) => {
+      const { container, unmount } = render(
+        <ul>
+          <ArtistDirectoryCard artist={artist} watching={false} isAuthenticated={false} />
+        </ul>,
+      );
+      const frame = container.querySelector(".lax-card-media");
+      const className = frame?.className ?? "";
+      const article = container.querySelector("article")?.className ?? "";
+      unmount();
+      return { className, article };
+    };
+
+    const bare = frameOf(baseArtist);
+    const pictured = frameOf({ ...baseArtist, portraitUrl: "https://example.test/p.jpg" });
+    expect(bare.className).toContain("aspect-[4/5]");
+    expect(bare.className).toBe(pictured.className);
+    expect(bare.article).toBe(pictured.article);
   });
 
   it("shows a representative work on the paper mat when there is no portrait", () => {

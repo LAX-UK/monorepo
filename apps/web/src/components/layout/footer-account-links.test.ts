@@ -26,10 +26,10 @@ describe("bidFooterAccountLinks", () => {
     ]);
   });
 
-  it("sends staff, who have no client pages, to LAX Account", () => {
+  it("sends staff, who have no client pages, to lax account", () => {
     const staff = labels({ role: "staff", staffRoles: ["finance"] });
     expect(staff).not.toContain("Sign in");
     expect(staff).not.toContain("My bids");
-    expect(staff).toContain("LAX Account");
+    expect(staff).toContain("lax account");
   });
 });

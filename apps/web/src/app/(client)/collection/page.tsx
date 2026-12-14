@@ -27,7 +27,7 @@ type PageProps = {
 
 /**
  * The organisation's collection through Bid: the works it owns, where each one is, and a way
- * to consign one. Payments live in Purchases; a person's own works are in LAX Account.
+ * to consign one. Payments live in Purchases; a person's own works are in lax account.
  */
 export default async function CollectionPage({ searchParams }: PageProps) {
   const user = await requireAuthenticatedUser({ shell: "client", loginNext: PATH });
@@ -54,7 +54,7 @@ export default async function CollectionPage({ searchParams }: PageProps) {
   return (
     <DashboardListPage
       title="Collection"
-      description={`Works ${organisation} owns through LAX Bid, and where each one is.`}
+      description={`Works ${organisation} owns through lax bid, and where each one is.`}
       actions={
         works && works.length > 0 ? (
           <CollectionExportButton
@@ -71,9 +71,9 @@ export default async function CollectionPage({ searchParams }: PageProps) {
           href={laxAccountHomeUrl()}
           className="text-lax-fg underline underline-offset-4 lax-focus"
         >
-          LAX Account
+          lax account
         </a>
-        . This list shows what came through Bid.
+        . This list shows what came through lax bid.
       </p>
       <CollectionView
         works={works}

@@ -1,6 +1,6 @@
 /**
  * Bounded buyer-account web surface (dashboard, watchlists, notifications, preferences).
- * Name, email, addresses, sessions and security live in LAX Account. Prefer importing from here in dashboard/account routes;
+ * Name, email, addresses, sessions and security live in lax account. Prefer importing from here in dashboard/account routes;
  * implementations remain under `../data`, `../actions`, and `../services`.
  */
 

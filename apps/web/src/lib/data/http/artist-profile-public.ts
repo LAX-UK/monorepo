@@ -13,7 +13,7 @@ import { getServerApiBase } from "@/lib/data/http/server-api-base";
  * callers can fall through to the seller-fallback codepath. */
 export async function fetchRegistryArtistById(
   artistId: string,
-): Promise<import("@auction/types").ArtistProfile | null> {
+): Promise<import("@auction/types").PublicArtistProfile | null> {
   if (process.env.NEXT_PUBLIC_ENABLE_ARTISTS === "false") return null;
   try {
     const res = await catalogueFetch(

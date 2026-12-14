@@ -16,7 +16,7 @@ describe("isShopEditionRelease", () => {
 });
 
 describe("isArtOriginalRelease", () => {
-  it("counts an original on lax.art", () => {
+  it("counts an original on lax art", () => {
     expect(isArtOriginalRelease({ salesChannel: "art", sourceOriginalArtworkId: null })).toBe(true);
   });
 

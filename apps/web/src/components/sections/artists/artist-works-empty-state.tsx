@@ -54,7 +54,7 @@ export function ArtistOnSaleEmptyState({
   );
 }
 
-/** No sold works yet: says when results appear, and where to look in the meantime. */
+/** No past results yet: says when results appear, and where to look in the meantime. */
 export function ArtistResultsEmptyState({ artistName }: { artistName: string }) {
   return (
     <div className={CARD}>
@@ -62,7 +62,7 @@ export function ArtistResultsEmptyState({ artistName }: { artistName: string }) 
         illustration="plinth"
         headingLevel="h3"
         title={`No past results for ${artistName}`}
-        description="Works sold at LAX appear here once their auction has ended."
+        description="Works offered at LAX appear here once their auction has ended."
         actions={
           <ButtonLink Link={Link} variant="secondary" href="/sales?tab=results">
             Browse past auctions

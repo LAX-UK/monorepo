@@ -26,7 +26,7 @@ type Props = {
   navScope: ClientNavScope;
   /** The account in use and its switcher. */
   account: AccountChrome;
-  /** The LAX family links: the other products and LAX Account. */
+  /** The LAX family links: the other products and lax account. */
   familyLinks?: readonly LaxFamilyLinkVm[];
   /** Needs-you counts by menu entry id, without zeros. */
   needsYou?: Readonly<Record<string, number>>;

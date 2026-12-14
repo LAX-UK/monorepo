@@ -57,7 +57,7 @@ describe("AccountZonePreference", () => {
   }
 
   describe("signed in", () => {
-    it("saves a chosen city to LAX Account, not to the cookie, and refreshes the page", async () => {
+    it("saves a chosen city to lax account, not to the cookie, and refreshes the page", async () => {
       renderProbe({ mode: "automatic", zone: "Europe/London" });
       await act(async () => {
         await port.save("Asia/Tokyo");
@@ -98,7 +98,7 @@ describe("AccountZonePreference", () => {
       expect(seen).toEqual({ zone: "America/New_York", source: "device" });
     });
 
-    it("keeps the shown zone when LAX Account refuses the save", async () => {
+    it("keeps the shown zone when lax account refuses the save", async () => {
       client.saveAccountFixedZone.mockResolvedValue(false);
       render(
         <ViewerZoneProvider initial={{ zone: "Asia/Tokyo", source: "account" }}>
@@ -111,7 +111,7 @@ describe("AccountZonePreference", () => {
       expect(seen).toEqual({ zone: "Asia/Tokyo", source: "account" });
     });
 
-    it("fails the save when LAX Account does not accept it, so the sheet says so inline", async () => {
+    it("fails the save when lax account does not accept it, so the sheet says so inline", async () => {
       client.saveAccountFixedZone.mockResolvedValue(false);
       renderProbe({ mode: "fixed", zone: "Asia/Tokyo" });
       await expect(port.save("Europe/Paris")).rejects.toThrow();
@@ -131,7 +131,7 @@ describe("AccountZonePreference", () => {
 
     it("says it saves to the Account", () => {
       renderProbe({ mode: "fixed", zone: "Asia/Tokyo" });
-      expect(port.savedNote).toBe("Saved to your LAX Account, so your emails use it too.");
+      expect(port.savedNote).toBe("Saved to your lax account, so your emails use it too.");
     });
 
     it("tells Account the device's zone on a visit while automatic and it differs", () => {
@@ -215,7 +215,7 @@ describe("AccountZonePreference", () => {
   });
 
   describe("signed out", () => {
-    it("saves a chosen city to the lax_tz cookie and never calls LAX Account", async () => {
+    it("saves a chosen city to the lax_tz cookie and never calls lax account", async () => {
       renderProbe(null);
       await act(async () => {
         await port.save("Asia/Tokyo");

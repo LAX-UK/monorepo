@@ -8,7 +8,7 @@ type Vars = TemplateVarsByName["access-invite"];
 
 function destination(vars: Pick<Vars, "scope" | "orgName">): string {
   return vars.scope === "organisation" && vars.orgName
-    ? `${vars.orgName} on LAX Bid`
+    ? `${vars.orgName} on lax bid`
     : "the LAX team";
 }
 

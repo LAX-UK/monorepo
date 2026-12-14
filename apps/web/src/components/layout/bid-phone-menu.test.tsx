@@ -11,7 +11,7 @@ vi.mock("@/components/layout/theme-toggle", () => ({
 const FAMILY: LaxFamilyLinkVm[] = [
   { id: "art", label: "lax.art", href: "https://lax.art", current: false },
   { id: "bid", label: "lax.bid", href: "/", current: true },
-  { id: "account", label: "LAX Account", href: "https://account.lax.art", current: false },
+  { id: "account", label: "lax account", href: "https://account.lax.art", current: false },
 ];
 
 function renderMenu(sections = emptyMegaMenuSections()) {
@@ -57,7 +57,7 @@ describe("BidPhoneMenu", () => {
   it("opens with the Bid lockup and Close, then the LAX top bar row", () => {
     const menu = renderMenu();
     const header = screen.getByTestId("phone-menu-header");
-    expect(within(header).getByRole("link", { name: "LAX Bid home" })).toBeInTheDocument();
+    expect(within(header).getByRole("link", { name: "lax bid home" })).toBeInTheDocument();
     expect(within(header).getByRole("button", { name: "Close menu" })).toBeInTheDocument();
     expect(menu.getByRole("navigation", { name: "LAX family menu" })).toBeInTheDocument();
   });

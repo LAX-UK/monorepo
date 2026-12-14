@@ -5,7 +5,7 @@ import manifest from "./manifest";
 describe("Bid web app manifest", () => {
   const result = manifest();
 
-  it("installs as the product, LAX Bid", () => {
+  it("installs as the product, lax bid", () => {
     expect(result.name).toBe(LAX_PRODUCT_NAMES.bid);
     expect(result.short_name).toBe(LAX_PRODUCT_NAMES.bid);
   });

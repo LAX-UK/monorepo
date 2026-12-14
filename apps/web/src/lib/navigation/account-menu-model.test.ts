@@ -87,7 +87,7 @@ describe("buildAccountMenu for staff", () => {
       }),
     );
 
-  it("gives an administrator the admin panel and LAX Account, nothing from the client area", () => {
+  it("gives an administrator the admin panel and lax account, nothing from the client area", () => {
     const groups = menuFor("administrator");
     expect(groups.map((g) => g.map((e) => e.label))).toEqual([["Admin panel"], ["lax account"]]);
     expect(groups[0]?.[0]?.href).toBe("/admin");
@@ -107,7 +107,7 @@ describe("buildAccountMenu for staff", () => {
     });
   });
 
-  it("offers only LAX Account to a staff account with no admin role", () => {
+  it("offers only lax account to a staff account with no admin role", () => {
     expect(menuFor(null).map((g) => g.map((e) => e.label))).toEqual([["lax account"]]);
   });
 

@@ -14,7 +14,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = metadataForStatic({
-  title: "Buying at LAX Bid",
+  title: "Buying at lax bid",
   description: `How to buy at ${SITE_SEO_NAME}: browse auctions, register, verify your identity, bid, settle payment, and arrange shipping or collection.`,
   path: "/buy",
 });
@@ -23,7 +23,7 @@ export default function BuyPage() {
   const jsonLdText = jsonLdScript(
     breadcrumbJsonLd([
       { name: "Home", path: "/" },
-      { name: "Buying at LAX Bid", path: "/buy" },
+      { name: "Buying at lax bid", path: "/buy" },
     ]),
   );
 

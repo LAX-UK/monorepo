@@ -38,7 +38,7 @@ export function buildSwitchConfirmation(input: {
     requested.kind === "individual"
       ? "your personal account"
       : `${requested.displayName}, where you're ${organisationRoleInSentence(requested.role)}`;
-  const using = current ? `You're using LAX Bid as ${inSentence(current)}. ` : "";
+  const using = current ? `You're using lax bid as ${inSentence(current)}. ` : "";
   return {
     title: `Open this as ${shortName(requested)}?`,
     description: `${using}The link you followed is for ${target}.`,

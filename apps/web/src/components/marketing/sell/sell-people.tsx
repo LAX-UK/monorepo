@@ -23,7 +23,7 @@ export function SellPeople({ contactType }: Props) {
     <section id={SELL_SECTION_IDS.specialists} className="py-8 md:py-12">
       <div className={MARKETING_PAGE_SHELL}>
         <MarketingGalleryTeamBand
-          eyebrow="Selling with LAX Bid"
+          eyebrow="Selling with lax bid"
           eyebrowTone="neutral"
           title="Our specialists"
           body="They value your work for free, tell you which sale suits it and look after it until the buyer has paid."

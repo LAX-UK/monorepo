@@ -20,7 +20,7 @@ type Props = {
  * The account button in the phone bar, showing the account in use: an organisation as its square
  * tile with the person's initials as a badge, the person's own account as their round avatar and
  * the word "Personal". It opens the "Switch account" sheet (every account, pending invitations,
- * then LAX Account and Sign out), in Personal as in an organisation. The 44px target fits a thumb.
+ * then lax account and Sign out), in Personal as in an organisation. The 44px target fits a thumb.
  */
 export function PhoneAccountButton({ user, current, switcher }: Props) {
   const [open, setOpen] = useState(false);

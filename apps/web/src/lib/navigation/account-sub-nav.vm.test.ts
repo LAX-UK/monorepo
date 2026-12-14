@@ -24,7 +24,7 @@ describe("buildAccountSubNav", () => {
     ]);
   });
 
-  it("never lists LAX Account, which is another product", () => {
+  it("never lists lax account, which is another product", () => {
     const hrefs = buildAccountSubNav({ scope: SELLER, pathname: "/", attention: null }).items.map(
       (item) => item.href,
     );

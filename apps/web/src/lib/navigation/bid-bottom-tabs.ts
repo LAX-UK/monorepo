@@ -50,7 +50,7 @@ export function signInThenReturn(destination: string): string {
 }
 
 /**
- * LAX Bid's phone tabs: Home, Auctions (current on sales and lots), Search (opens the search
+ * lax bid's phone tabs: Home, Auctions (current on sales and lots), Search (opens the search
  * sheet; results live at /search), Watching and Account. Signed out, Watching and Account go to
  * Sign in with a return to the page they stand for, and are never prefetched.
  */

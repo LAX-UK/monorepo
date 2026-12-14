@@ -5,7 +5,7 @@ import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["bid-invoice-issued"];
 
-export const subject = (vars: Vars) => `Your invoice ${vars.invoiceNumber} from LAX Bid`;
+export const subject = (vars: Vars) => `Your invoice ${vars.invoiceNumber} from lax bid`;
 
 /** "Paid on Thu 12 Nov, 14:05 GMT." or "Due by Thu 26 Nov, 23:59 GMT." */
 export function settlementLine(settlement: Vars["settlement"]): string {

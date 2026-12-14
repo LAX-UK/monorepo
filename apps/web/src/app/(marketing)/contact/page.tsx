@@ -12,7 +12,7 @@ import { ButtonLink } from "@auction/ui/lax/button-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-/** LAX Bid's operator: the registered office named on this page. */
+/** lax bid's operator: the registered office named on this page. */
 const BID_OPERATOR = legalEntityFor("bid");
 
 export const metadata: Metadata = metadataForStatic({

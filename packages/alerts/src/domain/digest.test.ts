@@ -32,7 +32,7 @@ describe("assembleDigest", () => {
 
   it("counts several sales in the subject", () => {
     const vm = assembleDigest([match("bid.new_sales", "A"), match("bid.new_sales", "B")]);
-    expect(vm?.subject).toBe("2 new sales on LAX Bid");
+    expect(vm?.subject).toBe("2 new sales on lax bid");
   });
 
   it("leads with a sale and counts the lots after it", () => {

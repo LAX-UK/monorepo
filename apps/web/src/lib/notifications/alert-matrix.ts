@@ -11,7 +11,7 @@ import { ALERT_ROW_COPY, ALWAYS_EMAILED_REASON } from "./alert-matrix-copy";
 
 /**
  * Bid settings' "Where alerts reach you": one row per alert, with an Email and an App column.
- * App covers the alert inside LAX Bid and on the devices where app notifications are turned on,
+ * App covers the alert inside lax bid and on the devices where app notifications are turned on,
  * so one switch sets both. WhatsApp is hidden until it launches. Extend the table, not the page.
  */
 export type AlertRow = {

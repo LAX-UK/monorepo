@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 const description =
-  "Enter the 6-digit code from your authenticator app to finish signing in to your LAX account.";
+  "Enter the 6-digit code from your authenticator app to finish signing in to your lax account.";
 
 export const metadata: Metadata = metadataForPrivate("Two-step verification", description);
 

@@ -1,3 +1,5 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
+
 /** The words of the confirm and stop pages, one entry per product. */
 export type AlertLinkCopy = {
   brandName: string;
@@ -44,13 +46,15 @@ export type AlertLinkCopy = {
   };
 };
 
+const BID_NAME = LAX_PRODUCT_NAMES.bid;
+
 export const ALERT_LINK_COPY = {
   bid: {
-    brandName: "LAX Bid",
+    brandName: BID_NAME,
     confirm: {
       readyTitle: "Confirm sale alerts",
       readyDescription: (address) =>
-        `We'll email ${address} when LAX Bid announces a new sale. At most one email a day.`,
+        `We'll email ${address} when ${BID_NAME} announces a new sale. At most one email a day.`,
       button: "Confirm sale alerts",
       doneTitle: "Sale alerts are on",
       doneDescription:
@@ -66,9 +70,9 @@ export const ALERT_LINK_COPY = {
       retryButton: "Try again",
     },
     stop: {
-      readyTitle: "Stop LAX Bid alert emails?",
+      readyTitle: `Stop ${BID_NAME} alert emails?`,
       readyDescription: (address) => `To ${address}`,
-      allButton: "Stop all LAX Bid alerts",
+      allButton: `Stop all ${BID_NAME} alerts`,
       allHint: (topics) => topics,
       topicButton: (topic) => `Only stop ${topic} emails`,
       topicHint: "The topic of the email you came from",
@@ -86,7 +90,7 @@ export const ALERT_LINK_COPY = {
       failedDescription: "Nothing has changed. Try again in a moment.",
     },
     links: {
-      home: { label: "Back to LAX Bid", href: "/" },
+      home: { label: `Back to ${BID_NAME}`, href: "/" },
       askAgain: { label: "Ask again", href: "/#alerts" },
       afterConfirm: { label: "See upcoming sales", href: "/sales" },
     },

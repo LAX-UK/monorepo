@@ -38,7 +38,7 @@ type Props = {
   onNavigate: () => void;
   /** Sheet rows are taller, for thumbs, and the sheet's own title names the list. */
   density?: Density;
-  /** More rows under the list's own, after a hairline (the phone sheet's LAX Account, Sign out). */
+  /** More rows under the list's own, after a hairline (the phone sheet's lax account, Sign out). */
   footer?: ReactNode;
   /** Why the last switch did not happen; shown under the rows with "Try again". */
   failure?: SwitchFailure | null;

@@ -42,6 +42,7 @@ import { CLIENT_ROUTES } from "@/lib/navigation/client-routes";
 import { recordSwitchToast } from "@/lib/navigation/record-switch-toast.vm";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import { navCountsFrom } from "@/lib/workspace/needs-you-counts";
+import { productTitleTemplate } from "@auction/branding";
 import { canAccessStaffAdminShell } from "@auction/types";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -50,7 +51,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   ...metadataForPrivate("Bid"),
-  title: { default: "Bid", template: "%s · LAX Bid" },
+  title: productTitleTemplate("bid", { fallback: "Bid" }),
 };
 
 /** Whether a personal account has submitted work to sell; degrades to "no" on failure. */

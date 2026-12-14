@@ -3,7 +3,7 @@ import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
 import type { TemplateVarsByName } from "../types.js";
 
-export const subject = "Your link to your LAX Shop order";
+export const subject = "Your link to your lax shop order";
 
 export default function ShopGuestOrderLinkEmail({
   orderReference,

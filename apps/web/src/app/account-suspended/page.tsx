@@ -9,7 +9,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = metadataForPrivate(
   "Account suspended",
-  "Your LAX Account is suspended.",
+  "Your lax account is suspended.",
 );
 
 export default function AccountSuspendedPage() {

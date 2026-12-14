@@ -9,11 +9,11 @@ export default function TwoFactorEnabledEmail(vars: TemplateVarsByName["2fa-enab
   return (
     <SecurityNotice
       {...vars}
-      preview="Two-step verification is now on for your LAX Account."
+      preview="Two-step verification is now on for your lax account."
       title="Two-step verification turned on"
     >
       <TextBlock>
-        Two-step verification was turned on for your LAX Account. From now on, signing in needs a
+        Two-step verification was turned on for your lax account. From now on, signing in needs a
         code from your authenticator app as well as your password.
       </TextBlock>
     </SecurityNotice>

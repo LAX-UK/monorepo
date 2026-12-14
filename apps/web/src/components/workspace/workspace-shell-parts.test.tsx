@@ -42,7 +42,7 @@ describe("WorkspaceNavList", () => {
     expect(screen.getByRole("link", { name: /^Notifications/ }).textContent).toBe("Notifications");
   });
 
-  it("labels each group by its heading, and opens LAX Account as another product", () => {
+  it("labels each group by its heading, and opens lax account as another product", () => {
     render(
       <WorkspaceNavList
         sections={getClientNavSections(owner)}

@@ -3,7 +3,7 @@ import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-const description = "Request a fresh activation link for your LAX Account.";
+const description = "Request a fresh activation link for your lax account.";
 
 export const metadata: Metadata = metadataForPrivate("Activation link expired", description);
 
