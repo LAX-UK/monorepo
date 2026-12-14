@@ -85,7 +85,7 @@ describe("bid-enquiry-received", () => {
     expect(email.text).toContain("Hello,");
   });
 
-  it("is sent by LAX Bid", () => {
+  it("is sent by lax bid", () => {
     expect(emailProductFor("bid-enquiry-received", { ...base, kind: "buy" })).toBe("bid");
   });
 });

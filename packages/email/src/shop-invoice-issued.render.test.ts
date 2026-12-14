@@ -19,9 +19,9 @@ const vars: TemplateVarsByName["shop-invoice-issued"] = {
 };
 
 describe("shop-invoice-issued", () => {
-  it("is 'Your invoice [number] from LAX Shop', under the Shop's own number", async () => {
+  it("is 'Your invoice [number] from lax shop', under the Shop's own number", async () => {
     const { subject, text, html } = await renderEmail("shop-invoice-issued", vars);
-    expect(subject).toBe("Your invoice LAX-INV-000124 from LAX Shop");
+    expect(subject).toBe("Your invoice LAX-INV-000124 from lax shop");
     expect(text).toContain(
       "Your invoice for order LAX-S-10482 is attached. Total £595.00. Paid on Thu 12 Nov, 14:05 GMT.",
     );
@@ -39,7 +39,7 @@ describe("shop-invoice-issued", () => {
       orderUrl: "https://shop.lax.example/account",
     };
     const { subject, text, html } = await renderEmail("shop-invoice-issued", original);
-    expect(subject).toBe("Your invoice LAX-INV-000125 from LAX Shop");
+    expect(subject).toBe("Your invoice LAX-INV-000125 from lax shop");
     expect(text).toContain(
       "Your invoice for the original Harbour at dusk is attached. Total £12,500.00. Paid on Thu 12 Nov, 14:05 GMT.",
     );
@@ -52,7 +52,7 @@ describe("shop-invoice-issued", () => {
     expect(text).toContain("Hi there,");
   });
 
-  it("is LAX Shop mail and carries the stored copy by its key, not its bytes", () => {
+  it("is lax shop mail and carries the stored copy by its key, not its bytes", () => {
     expect(emailProductFor("shop-invoice-issued", vars)).toBe("shop");
     expect(storedEmailAttachments("shop-invoice-issued", vars)).toEqual([vars.storedAttachment]);
   });

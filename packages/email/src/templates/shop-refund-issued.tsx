@@ -3,7 +3,7 @@ import { TextBlock } from "../components/TextBlock.js";
 import { formatGbpPence } from "../format-money.js";
 import type { TemplateVarsByName } from "../types.js";
 
-export const subject = "Your LAX Shop refund";
+export const subject = "Your lax shop refund";
 
 export default function ShopRefundIssuedEmail({
   orderId,

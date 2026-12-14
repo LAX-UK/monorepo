@@ -95,7 +95,7 @@ function digestVars(zone: string | null) {
   return digestEmail(message).vars;
 }
 
-const FOOTER = "time comes from your LAX Account.";
+const FOOTER = "time comes from your lax account.";
 
 describe.each(RECIPIENTS)("$name", ({ zone }) => {
   const hasLocal = zone !== null && zone !== "Europe/London";
@@ -134,7 +134,7 @@ describe("local times", () => {
   it("name the day when it differs, and only then", async () => {
     const sydney = await renderEmail("watched-lot-reminder", watchedVars("Australia/Sydney"));
     expect(sydney.text).toContain("Fri 13 Nov, 05:00 in Sydney");
-    expect(sydney.text).toContain("Sydney time comes from your LAX Account.");
+    expect(sydney.text).toContain("Sydney time comes from your lax account.");
     expect(sydney.html).toContain(CHANGE_ZONE_URL);
     const cairo = await renderEmail("watched-lot-reminder", watchedVars("Africa/Cairo"));
     expect(cairo.text).toContain("20:00 in Cairo");

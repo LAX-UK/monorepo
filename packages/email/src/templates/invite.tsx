@@ -3,7 +3,7 @@ import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
 import type { TemplateVarsByName } from "../types.js";
 
-export const subject = "You're invited to LAX Bid";
+export const subject = "You're invited to lax bid";
 
 export default function InviteEmail({
   inviteUrl,
@@ -23,12 +23,12 @@ export default function InviteEmail({
     <Layout
       category="account"
       eyebrow="Invitation"
-      preview="Accept your LAX Bid invitation."
+      preview="Accept your lax bid invitation."
       title="You're invited"
     >
       <TextBlock>Hi {inviteeEmail},</TextBlock>
       <TextBlock>
-        {inviterName || "The LAX Bid team"} invited you to join LAX Bid
+        {inviterName || "The lax bid team"} invited you to join lax bid
         {roleLine}.
       </TextBlock>
       <Button href={inviteUrl}>Accept invitation</Button>

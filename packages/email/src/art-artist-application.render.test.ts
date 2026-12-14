@@ -16,7 +16,7 @@ describe("artist application emails", () => {
     expect(email.text).toContain("LAX-AP-10001");
     expect(email.text).toContain("We reply within 4 weeks");
     expect(email.html).toContain(APPLICATION_URL);
-    // lax.art mail names London Art Exchange, never the Bid company.
+    // lax art mail names London Art Exchange, never the Bid company.
     expect(email.text).toContain("London Art Exchange Ltd");
     expect(email.text).not.toContain("London Auction Xchange");
   });

@@ -34,9 +34,9 @@ const INTRO: Record<Kind, (vars: Vars, by: string) => string> = {
 };
 
 const SIGN_OFF: Record<Kind, string> = {
-  sell: "LAX Bid specialists",
-  buy: "LAX Bid specialists",
-  general: "The LAX Bid team",
+  sell: "lax bid specialists",
+  buy: "lax bid specialists",
+  general: "The lax bid team",
 };
 
 const PRIVATE_SALE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["sell", "buy"]);
@@ -47,7 +47,7 @@ function greeting(recipientName: string | undefined): string {
 }
 
 /**
- * The sender's copy of an enquiry to LAX Bid: the reference, what they asked, and the day to
+ * The sender's copy of an enquiry to lax bid: the reference, what they asked, and the day to
  * expect an answer. Email is not a confidential channel, so it carries a short summary only:
  * never the photos or the price in mind.
  */
@@ -61,7 +61,7 @@ export default function BidEnquiryReceivedEmail(vars: Vars) {
       eyebrow="Your enquiry"
       preview={`We have your enquiry. Your reference is ${reference}.`}
       privacyUrl={privacyUrl}
-      footerReason="You are receiving this because you sent an enquiry on lax.bid."
+      footerReason="You are receiving this because you sent an enquiry on lax bid."
       title="We have your enquiry"
     >
       <TextBlock>{greeting(vars.recipientName)}</TextBlock>

@@ -49,7 +49,7 @@ export function LegalFooter({
   // Both companies share one registered office, so the first entity's address serves Account too.
   const [entity] = legalEntitiesFor(resolved);
   const registeredOffice = entity?.registeredAddress.inline.replace(/United Kingdom$/, "UK") ?? "";
-  // Bid's phone line and support inbox also serve LAX Account; Shop and lax.art list theirs on their help pages.
+  // Bid's phone line and support inbox also serve lax account; Shop and lax art list theirs on their help pages.
   const contact =
     resolved === "bid" || resolved === "account"
       ? ` · ${SITE_TELEPHONE_DISPLAY} · ${SITE_SUPPORT_EMAIL}`

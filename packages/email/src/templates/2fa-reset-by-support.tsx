@@ -11,11 +11,11 @@ export default function TwoFactorResetBySupportEmail(
   return (
     <SecurityNotice
       {...vars}
-      preview="LAX support reset two-step verification on your LAX Account."
+      preview="LAX support reset two-step verification on your lax account."
       title="Two-step verification reset by LAX support"
     >
       <TextBlock>
-        LAX support reset two-step verification on your LAX Account, and every device was signed
+        LAX support reset two-step verification on your lax account, and every device was signed
         out. This happens only after we have checked it is you. The next time you sign in, use your
         password, then set up two-step verification again from your security settings.
       </TextBlock>

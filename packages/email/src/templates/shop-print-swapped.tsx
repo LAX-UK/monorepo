@@ -2,7 +2,7 @@ import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
 import type { TemplateVarsByName } from "../types.js";
 
-export const subject = "Your LAX Shop print is a different number";
+export const subject = "Your lax shop print is a different number";
 
 export default function ShopPrintSwappedEmail({
   orderReference,

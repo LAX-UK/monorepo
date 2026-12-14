@@ -103,7 +103,7 @@ export function TwoStepReminderNoticeEmail(vars: ReminderVars) {
       <TextBlock>Hi {recipientFirstName || "there"},</TextBlock>
       <TextBlock>
         {senderName} at <strong>{entityName}</strong> asked you to turn on two-step verification for
-        your LAX Account. It adds a code from your phone when you sign in, so nobody else can bid,
+        your lax account. It adds a code from your phone when you sign in, so nobody else can bid,
         sell or see payouts in your name.
       </TextBlock>
       {required ? (

@@ -12,12 +12,12 @@ export default function PhoneVerifiedEmail({
   return (
     <SecurityNotice
       {...vars}
-      preview="A phone number was verified on your LAX Account."
+      preview="A phone number was verified on your lax account."
       title="Phone number verified"
       details={[{ label: "Phone number", value: maskedPhone }]}
     >
       <TextBlock>
-        A phone number was verified on your LAX Account. If you already had a number saved, this one
+        A phone number was verified on your lax account. If you already had a number saved, this one
         replaces it.
       </TextBlock>
     </SecurityNotice>
