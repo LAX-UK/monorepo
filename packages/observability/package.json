@@ -28,6 +28,10 @@
       "types": "./dist/next-package-imports.d.ts",
       "default": "./dist/next-package-imports.js"
     },
+    "./next-staff-kit": {
+      "types": "./dist/next-staff-kit.d.ts",
+      "default": "./dist/next-staff-kit.js"
+    },
     "./next-size-build": {
       "types": "./dist/next-size-build.d.ts",
       "default": "./dist/next-size-build.js"
