@@ -30,6 +30,25 @@ describe("buildArtistDirectoryActiveFilterChips", () => {
     expect(chips[2]).toMatchObject({ key: "sort", label: "Most lots" });
   });
 
+  it("shows the active letter first and removing it keeps the other query params", () => {
+    const chips = buildArtistDirectoryActiveFilterChips({
+      ...baseState,
+      canonicalPath: "/artists/letter/a",
+      searchParams: { nationality: "French", sort: "popular", offset: "40" },
+      letter: "a",
+      sort: "popular",
+    });
+    expect(chips[0]).toMatchObject({ key: "letter", label: "Starts with A" });
+    expect(chips[0]?.removeHref).toBe("/artists?nationality=French&sort=popular&view=grid");
+  });
+
+  it("labels the number and other buckets", () => {
+    const label = (letter: string) =>
+      buildArtistDirectoryActiveFilterChips({ ...baseState, letter })[0]?.label;
+    expect(label("#")).toBe("Starts with a number");
+    expect(label("other")).toBe("Other names");
+  });
+
   it("ignores path-locked nationality and decade query params", () => {
     const chips = buildArtistDirectoryActiveFilterChips({
       ...baseState,

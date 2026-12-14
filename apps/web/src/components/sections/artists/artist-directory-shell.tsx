@@ -215,6 +215,7 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
             canonicalPath: preset.canonicalPath,
             searchParams: sp,
             layoutView,
+            ...(preset.filter.letter ? { letter: preset.filter.letter } : {}),
             ...(q ? { q } : {}),
             ...(nationalityFromQuery && !nationalityIsLocked ? { nationalityFromQuery } : {}),
             nationalityIsLocked,
