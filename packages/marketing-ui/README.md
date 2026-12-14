@@ -25,5 +25,5 @@ of body text and an optional single text link. No cards, borders around steps or
   Step headings are `h3` by default; pass `headingLevel` to fit the page outline.
 - **Type:** kit scale (`text-lax-28` numeral, `text-lax-18` heading, `text-lax-14` body), Montserrat
   (`font-lax-display`) for numerals and titles.
-- **Review:** `/dev/kit` (kit-only page: development and the test site, never production) shows 3- and 4-step examples; check 1440,
+- **Review:** `/dev/kit/client` (kit-only page: development and the test site, never production) shows 3- and 4-step examples; check 1440,
   768 and 375px in light and dark.

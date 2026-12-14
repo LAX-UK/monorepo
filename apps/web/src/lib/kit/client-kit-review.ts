@@ -1,6 +1,10 @@
 /**
- * The client kit sheet's route. The page is `app/dev/kit/page.kit.tsx`, a route only in `next dev`
- * and in builds with `LAX_STAFF_KIT_PAGES=1` (see `staffKitPageExtensions`), so a production build
- * has no such page and nothing here decides at run time.
+ * The client-density component sheet, for reviewing the client workspace's elements without staff
+ * access. It exists only outside production builds.
  */
 export const CLIENT_KIT_REVIEW_PATH = "/dev/kit";
+
+/** Whether the review page may be served: local development and test runs only. */
+export function isClientKitReviewAvailable(nodeEnv: string | undefined): boolean {
+  return nodeEnv !== "production";
+}
