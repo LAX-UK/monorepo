@@ -113,6 +113,20 @@ describe("MarketingPageTitle", () => {
     expect(screen.getByRole("button", { name: "Follow" })).toBeVisible();
   });
 
+  it("keeps the media variant's actions as direct flex items of the band", () => {
+    const { container } = render(
+      <MarketingPageTitle
+        variant="media"
+        title="Claude Monet"
+        image={{ src: "https://cdn.example.com/cover.jpg", alt: "" }}
+        actions={<button type="button">Follow</button>}
+      />,
+    );
+    const wrapper = screen.getByRole("button", { name: "Follow" }).parentElement;
+    expect(wrapper).toHaveClass("contents");
+    expect(wrapper?.parentElement).toBe(container.querySelector("header"));
+  });
+
   it("keeps the standard height by default and trims it when compact", () => {
     const { container, rerender } = render(<MarketingPageTitle title="Contact" />);
     const header = container.querySelector("header");

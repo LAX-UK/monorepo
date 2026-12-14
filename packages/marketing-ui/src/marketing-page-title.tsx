@@ -1,6 +1,6 @@
 import { cn } from "@auction/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
-import { MediaTitle } from "./page-title/media-title.js";
+import { MediaBand } from "./page-title/media-band.js";
 import { PlainTitle } from "./page-title/plain-title.js";
 import type { MarketingPageTitleChip } from "./page-title/title-chip.js";
 import { type MarketingPageTitleCredit, TitleCredit } from "./page-title/title-credit.js";
@@ -70,7 +70,7 @@ export type MarketingPageTitleProps = MarketingPageTitleContent &
     | {
         variant: "media";
         image: { src: string; alt: string };
-        priority?: boolean;
+        priority?: boolean | undefined;
       }
     /**
      * A picture across the band (500px on a computer, 320px on a phone) under a 40% scrim, no
@@ -166,8 +166,8 @@ function ObjectTitle({
 }
 
 /**
- * The one page title of the LAX family, in three looks: `plain` (centred, or `align="start"` for
- * data pages), `photo` and `object`. A server component: the only client part is the picture,
+ * The one page title of the LAX family, in four looks: `plain` (centred, or `align="start"` for
+ * data pages), `media`, `photo` and `object`. A server component: the only client part is the picture,
  * which also releases the hero signal and the credit when it cannot load. A picture look with no
  * picture renders the plain title.
  */
@@ -196,7 +196,7 @@ export function MarketingPageTitle(props: MarketingPageTitleProps) {
   switch (props.variant) {
     case "media":
       return (
-        <MediaTitle
+        <MediaBand
           image={props.image}
           priority={props.priority}
           content={content}
