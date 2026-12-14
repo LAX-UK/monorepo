@@ -1,4 +1,5 @@
 import { ViewItemListTracker } from "@/components/analytics/view-item-list-tracker";
+import { MarketingPaginationControls } from "@/components/marketing/marketing-pagination-controls";
 import {
   ArtistOnSaleEmptyState,
   ArtistResultsEmptyState,
@@ -8,6 +9,8 @@ import {
   type ArtistWorks,
   type ArtistWorksTab,
   allArtistWorks,
+  artistWorksHref,
+  artistWorksPageOf,
   artistWorksTabItems,
 } from "@/lib/artists/artist-works";
 import { TabNav } from "@auction/ui/lax/tabs";
@@ -19,6 +22,8 @@ type Props = {
   profilePath: string;
   works: ArtistWorks;
   activeTab: ArtistWorksTab;
+  /** The page of the active tab, from `?page=`. */
+  page?: number;
   currentUserId: string | null;
   watching: boolean;
   isAuthenticated: boolean;
@@ -35,18 +40,20 @@ export function ArtistWorksSection({
   profilePath,
   works,
   activeTab,
+  page = 1,
   currentUserId,
   watching,
   isAuthenticated,
   canParticipate,
   watchedLotIds,
 }: Props) {
-  const lots =
+  const tabLots =
     activeTab === "results"
       ? works.results
       : activeTab === "on-sale"
         ? works.onSale
         : allArtistWorks(works);
+  const { lots, page: currentPage, totalPages } = artistWorksPageOf(tabLots, page);
   const label =
     activeTab === "results" ? "Past results" : activeTab === "on-sale" ? "On sale" : "All works";
 
@@ -69,7 +76,7 @@ export function ArtistWorksSection({
       {lots.length > 0 ? (
         <>
           <ViewItemListTracker
-            listId={`artist:${artistId}:${activeTab}`}
+            listId={`artist:${artistId}:${activeTab}:${currentPage}`}
             listName={`Artist works: ${label}`}
             itemIds={lots.map((l) => l.id)}
           />
@@ -79,6 +86,15 @@ export function ArtistWorksSection({
             label={label}
             watch={{ isAuthenticated, watchedLotIds, loginNextPath: profilePath, canParticipate }}
           />
+          {totalPages > 1 ? (
+            <MarketingPaginationControls
+              ariaLabel="Works pages"
+              currentPage={currentPage}
+              totalPages={totalPages}
+              getPageHref={(target) => artistWorksHref(profilePath, activeTab, target)}
+              className="mt-10 flex justify-center border-t border-border-hairline pt-8"
+            />
+          ) : null}
         </>
       ) : activeTab === "results" ? (
         <ArtistResultsEmptyState artistName={artistName} />

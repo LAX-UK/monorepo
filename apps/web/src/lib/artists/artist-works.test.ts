@@ -2,7 +2,10 @@ import type { Lot } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import {
   allArtistWorks,
+  artistWorksHref,
+  artistWorksPageOf,
   artistWorksTabItems,
+  parseArtistWorksPage,
   parseArtistWorksTab,
   splitArtistWorks,
 } from "./artist-works";
@@ -20,7 +23,6 @@ describe("splitArtistWorks", () => {
       lot("s", "scheduled"),
       lot("sold", "ended", { winnerId: "user-1" }),
       lot("unsold", "ended"),
-      lot("draft", "draft"),
     ]);
     expect(works.onSale.map((l) => l.id)).toEqual(["a", "s"]);
     expect(works.results.map((l) => l.id)).toEqual(["sold", "unsold"]);
@@ -39,14 +41,27 @@ describe("splitArtistWorks", () => {
     expect(works.results.map((l) => l.id)).toEqual(["sold", "unsold"]);
   });
 
-  it("leaves out a pending result, a withdrawn lot and an ended lot with no known outcome", () => {
+  it("keeps an ended lot whose result is pending or unknown among the results", () => {
     const works = splitArtistWorks([
       lot("pending", "ended", { winnerId: "user-1", resultPending: true }),
-      lot("withdrawn", "withdrawn"),
       { id: "unknown", status: "ended" } as unknown as Lot,
     ]);
-    expect(works.results).toEqual([]);
+    expect(works.results.map((l) => l.id)).toEqual(["pending", "unknown"]);
     expect(works.onSale).toEqual([]);
+  });
+
+  it("counts every lot it is given once, so All matches the directory count", () => {
+    const lots = [
+      lot("a", "active"),
+      lot("s", "scheduled"),
+      lot("atg-draft", "draft"),
+      lot("sold", "ended", { winnerId: "u" }),
+      lot("unsold", "ended"),
+      lot("pending", "ended", { resultPending: true }),
+    ];
+    const works = splitArtistWorks(lots);
+    expect(allArtistWorks(works)).toHaveLength(lots.length);
+    expect(works.onSale.map((l) => l.id)).toEqual(["a", "s", "atg-draft"]);
   });
 
   it("orders results by end time, newest first", () => {
@@ -101,5 +116,36 @@ describe("artistWorksTabItems", () => {
       works: { onSale: [], results: [] },
     });
     expect(items.every((i) => !("count" in i))).toBe(true);
+  });
+});
+
+describe("artist works pages", () => {
+  const lots = Array.from({ length: 50 }, (_, i) => lot(`l${i}`, "ended"));
+
+  it("reads ?page= as a whole number from 1", () => {
+    expect(parseArtistWorksPage(undefined)).toBe(1);
+    expect(parseArtistWorksPage("0")).toBe(1);
+    expect(parseArtistWorksPage("-2")).toBe(1);
+    expect(parseArtistWorksPage("x")).toBe(1);
+    expect(parseArtistWorksPage("3")).toBe(3);
+    expect(parseArtistWorksPage(["2", "5"])).toBe(2);
+  });
+
+  it("slices a page and clamps one past the end to the last page", () => {
+    const first = artistWorksPageOf(lots, 1);
+    expect(first.lots).toHaveLength(24);
+    expect(first.totalPages).toBe(3);
+    const last = artistWorksPageOf(lots, 99);
+    expect(last.page).toBe(3);
+    expect(last.lots.map((l) => l.id)).toEqual(["l48", "l49"]);
+    expect(artistWorksPageOf([], 1)).toEqual({ lots: [], page: 1, totalPages: 1 });
+  });
+
+  it("gives each tab and page a real address", () => {
+    const base = "/artist/henry-lisle/artist-1";
+    expect(artistWorksHref(base, "all")).toBe(`${base}#works`);
+    expect(artistWorksHref(base, "all", 2)).toBe(`${base}?page=2#works`);
+    expect(artistWorksHref(base, "results", 3)).toBe(`${base}?tab=results&page=3#works`);
+    expect(artistWorksHref(base, "on-sale", 1)).toBe(`${base}?tab=on-sale#works`);
   });
 });
