@@ -7,6 +7,7 @@ import { ArtistWorksGrid } from "@/components/sections/artists/artist-works-grid
 import {
   type ArtistWorks,
   type ArtistWorksTab,
+  allArtistWorks,
   artistWorksTabItems,
 } from "@/lib/artists/artist-works";
 import { TabNav } from "@auction/ui/lax/tabs";
@@ -27,7 +28,7 @@ type Props = {
   watchedLotIds: readonly string[];
 };
 
-/** The artist's works: "On sale" and "Past results" as tabs, each a real address. */
+/** The artist's works: "All", "On sale" and "Past results" as tabs, each a real address. */
 export function ArtistWorksSection({
   artistId,
   artistName,
@@ -40,8 +41,14 @@ export function ArtistWorksSection({
   canParticipate,
   watchedLotIds,
 }: Props) {
-  const lots = activeTab === "results" ? works.results : works.onSale;
-  const label = activeTab === "results" ? "Past results" : "On sale";
+  const lots =
+    activeTab === "results"
+      ? works.results
+      : activeTab === "on-sale"
+        ? works.onSale
+        : allArtistWorks(works);
+  const label =
+    activeTab === "results" ? "Past results" : activeTab === "on-sale" ? "On sale" : "All works";
 
   return (
     <section id="works" aria-labelledby="artist-works-heading" className="scroll-mt-24">
