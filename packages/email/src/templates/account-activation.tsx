@@ -3,7 +3,7 @@ import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
 import type { TemplateVarsByName } from "../types.js";
 
-export const subject = "Activate your LAX Account";
+export const subject = "Activate your lax account";
 
 export default function AccountActivation({
   activationUrl,
@@ -19,7 +19,7 @@ export default function AccountActivation({
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>
-        Click the button below to activate your LAX Account. You&apos;ll confirm on a secure page,
+        Click the button below to activate your lax account. You&apos;ll confirm on a secure page,
         then you can optionally set a password. This link expires in {expirationMinutes} minutes and
         can only be used once.
       </TextBlock>

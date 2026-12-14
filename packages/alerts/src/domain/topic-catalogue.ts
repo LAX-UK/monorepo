@@ -36,9 +36,9 @@ export const TOPIC_CATALOGUE: Readonly<Record<AlertTopic, TopicDefinition>> = {
     heading: "New sales",
     noun: { one: "sale", many: "sales" },
     subjectForOne: (title) => `New sale: ${title}`,
-    subjectForMany: (count) => `${count} new sales on LAX Bid`,
+    subjectForMany: (count) => `${count} new sales on lax bid`,
     consentText:
-      "We'll email you when LAX Bid announces a new sale. At most one email a day. You can stop at any time.",
+      "We'll email you when lax bid announces a new sale. At most one email a day. You can stop at any time.",
     stopLabel: "Stop sale alerts to this address",
     seeAllPath: "/sales",
   },
@@ -75,9 +75,9 @@ export const TOPIC_CATALOGUE: Readonly<Record<AlertTopic, TopicDefinition>> = {
     heading: "New editions",
     noun: { one: "edition", many: "editions" },
     subjectForOne: (title) => `New edition: ${title}`,
-    subjectForMany: (count) => `${count} new editions in LAX Shop`,
+    subjectForMany: (count) => `${count} new editions in lax shop`,
     consentText:
-      "We'll email you when LAX Shop releases new editions. At most one email a day. You can stop at any time.",
+      "We'll email you when lax shop releases new editions. At most one email a day. You can stop at any time.",
     stopLabel: "Stop release alerts",
     seeAllPath: "/",
   },
@@ -90,7 +90,7 @@ export const TOPIC_CATALOGUE: Readonly<Record<AlertTopic, TopicDefinition>> = {
     subjectForOne: (title) => `Back in stock: ${title}`,
     subjectForMany: (count) => `${count} editions are back in stock`,
     consentText: "You pressed Notify me on an edition. We'll email you once when it is available.",
-    stopLabel: "Stop LAX Shop alerts to this address",
+    stopLabel: "Stop lax shop alerts to this address",
     seeAllPath: "/",
   },
   "art.followed_artists": {
@@ -102,7 +102,7 @@ export const TOPIC_CATALOGUE: Readonly<Record<AlertTopic, TopicDefinition>> = {
     subjectForOne: (title) => `New work: ${title}`,
     subjectForMany: (count) => `${count} new works by artists you follow`,
     consentText:
-      "You follow an artist on lax.art. We'll email you when new works arrive. At most one email a day.",
+      "You follow an artist on lax art. We'll email you when new works arrive. At most one email a day.",
     stopLabel: "Stop these emails",
     seeAllPath: "/artists",
   },

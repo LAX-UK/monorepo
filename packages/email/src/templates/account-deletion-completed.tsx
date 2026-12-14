@@ -13,13 +13,13 @@ export default function AccountDeletionCompletedEmail({
       category="account"
       eyebrow="Security"
       header="account"
-      preview={`Your LAX Account was deleted on ${erasedOnDisplay}.`}
+      preview={`Your lax account was deleted on ${erasedOnDisplay}.`}
       title="Your account was deleted"
     >
       <TextBlock>
-        As you asked, we deleted your LAX Account on {erasedOnDisplay}. We erased your name, email
-        address, phone number, saved addresses and sign-in details, and you are signed out of LAX
-        Bid, LAX Shop and lax.art.
+        As you asked, we deleted your lax account on {erasedOnDisplay}. We erased your name, email
+        address, phone number, saved addresses and sign-in details, and you are signed out of lax
+        bid, lax shop and lax art.
       </TextBlock>
       <TextBlock>
         We keep orders, invoices and payments without your personal details, because the law and our

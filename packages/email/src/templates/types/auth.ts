@@ -43,7 +43,7 @@ const names = [
 
 type AuthTemplateName = (typeof names)[number];
 
-/** What every LAX Account security notice states: when, on which device, and where to secure the account. */
+/** What every lax account security notice states: when, on which device, and where to secure the account. */
 type SecurityNoticeVars = {
   userName?: string | null;
   /** Europe/London time, formatted by the sender. */
@@ -157,7 +157,7 @@ type AuthTemplateVarsBase = {
     providerName: string;
   };
   "new-device-login": SecurityNoticeVars & {
-    /** LAX Account's signed-in devices list; absent on an email queued before it existed. */
+    /** lax account's signed-in devices list; absent on an email queued before it existed. */
     reviewDevicesUrl?: string | null;
   };
   "password-changed-elsewhere": {
@@ -173,16 +173,16 @@ type AuthTemplateVarsBase = {
     effectiveDateDisplay: string;
     /** Days between the request and erasure. */
     graceDays: number;
-    /** LAX Account's "Delete your account" page, where the request can be cancelled. */
+    /** lax account's "Delete your account" page, where the request can be cancelled. */
     cancelDeletionUrl: string;
   };
   "account-deletion-cancelled": SecurityNoticeVars;
   /** A copy of the person's data was requested: says when and on which device, like any security notice. */
   "data-export-requested": SecurityNoticeVars;
-  /** The copy is ready. Links to LAX Account, never to the file. */
+  /** The copy is ready. Links to lax account, never to the file. */
   "data-export-ready": {
     userName?: string | null;
-    /** LAX Account's download page, where a recent sign-in releases the file. */
+    /** lax account's download page, where a recent sign-in releases the file. */
     dataExportUrl: string;
     /** When the copy is deleted, formatted by the sender (Europe/London). */
     expiresDisplay: string;

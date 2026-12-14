@@ -9,12 +9,12 @@ export default function PasswordChanged(vars: TemplateVarsByName["password-chang
   return (
     <SecurityNotice
       {...vars}
-      preview="Your LAX Account password was changed."
+      preview="Your lax account password was changed."
       title="Password changed"
     >
       <TextBlock>
-        The password for your LAX Account was changed. It signs you in to LAX Bid, LAX Shop and
-        lax.art.
+        The password for your lax account was changed. It signs you in to lax bid, lax shop and lax
+        art.
       </TextBlock>
     </SecurityNotice>
   );

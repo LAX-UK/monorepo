@@ -95,7 +95,7 @@ describe("alert emails", () => {
     });
   });
 
-  it("renders the Bid confirmation as LAX Bid mail naming its company", async () => {
+  it("renders the Bid confirmation as lax bid mail naming its company", async () => {
     const { sent, email } = recordingEmail();
     await new OutboxAlertMailer({ email }).sendConfirmation({
       product: "bid",
@@ -109,7 +109,7 @@ describe("alert emails", () => {
     });
     const first = sent[0] as EmailEnqueueInput<"alert-confirm">;
     const rendered = await renderEmail("alert-confirm", first.vars);
-    expect(rendered.subject).toBe("Confirm your LAX Bid sale alerts");
+    expect(rendered.subject).toBe("Confirm your lax bid sale alerts");
     expect(rendered.text).toContain("https://lax.bid/alerts/confirm?t=C");
     expect(rendered.text).toContain("48 hours");
     expect(rendered.text).toContain("Never email this address about sale alerts");
@@ -168,13 +168,13 @@ describe("alert emails", () => {
   it("names the company of the product that sends it", async () => {
     const shop = await renderEmail("alert-confirm", {
       product: "shop",
-      subject: "Confirm your LAX Shop release alerts",
+      subject: "Confirm your lax shop release alerts",
       title: "Confirm your release alerts",
       intro: "Confirm.",
       buttonLabel: "Confirm release alerts",
       confirmUrl: "https://lax.art/alerts/confirm?t=C",
       expirationHours: 48,
-      sourceName: "LAX Shop release alerts form",
+      sourceName: "lax shop release alerts form",
       unsubscribeUrl: "https://lax.art/alerts/unsubscribe?t=S",
       listUnsubscribeUrl: "https://lax.art/alerts/unsubscribe?t=S",
       stopLabel: "Never email this address about release alerts",

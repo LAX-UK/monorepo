@@ -5,7 +5,7 @@ import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["shop-invoice-issued"];
 
-export const subject = (vars: Vars) => `Your invoice ${vars.invoiceNumber} from LAX Shop`;
+export const subject = (vars: Vars) => `Your invoice ${vars.invoiceNumber} from lax shop`;
 
 /** The one sentence the email is: what is attached, the total and when it was paid. */
 export function shopInvoiceSentence(

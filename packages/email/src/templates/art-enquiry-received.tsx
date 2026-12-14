@@ -28,7 +28,7 @@ const ANSWER_STEP: Record<Topic, string> = {
   art_advisory:
     "An advisor asks what you are looking for, for a home, an office or a first original, and comes back with works.",
   selling:
-    "We point you to the right route: collectors sell through LAX Bid, and artists apply to be represented.",
+    "We point you to the right route: collectors sell through lax bid, and artists apply to be represented.",
   exhibition: "We answer your questions about the exhibition, its artists and the works shown.",
 };
 

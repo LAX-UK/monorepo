@@ -11,30 +11,30 @@ import type { AlertDigestGroup, AlertTemplateVars } from "./templates/types/sale
 
 const CONFIRM_COPY = {
   bid: {
-    subject: "Confirm your LAX Bid sale alerts",
+    subject: "Confirm your lax bid sale alerts",
     title: "Confirm your sale alerts",
     intro:
-      "Confirm that you want an email when LAX Bid announces a new sale. At most one email a day.",
+      "Confirm that you want an email when lax bid announces a new sale. At most one email a day.",
     buttonLabel: "Confirm sale alerts",
-    sourceName: "LAX Bid sale alerts form",
+    sourceName: "lax bid sale alerts form",
     stopLabel: "Never email this address about sale alerts",
   },
   shop: {
-    subject: "Confirm your LAX Shop release alerts",
+    subject: "Confirm your lax shop release alerts",
     title: "Confirm your release alerts",
     intro:
-      "Confirm that you want an email when LAX Shop releases new editions. At most one email a day.",
+      "Confirm that you want an email when lax shop releases new editions. At most one email a day.",
     buttonLabel: "Confirm release alerts",
-    sourceName: "LAX Shop release alerts form",
+    sourceName: "lax shop release alerts form",
     stopLabel: "Never email this address about release alerts",
   },
   art: {
-    subject: "Confirm your lax.art alerts",
+    subject: "Confirm your lax art alerts",
     title: "Confirm your alerts",
     intro:
-      "Confirm that you want an email when new work arrives on lax.art. At most one email a day.",
+      "Confirm that you want an email when new work arrives on lax art. At most one email a day.",
     buttonLabel: "Confirm alerts",
-    sourceName: "lax.art alerts form",
+    sourceName: "lax art alerts form",
     stopLabel: "Never email this address about alerts",
   },
 } as const;

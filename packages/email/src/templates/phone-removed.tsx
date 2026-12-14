@@ -12,12 +12,12 @@ export default function PhoneRemovedEmail({
   return (
     <SecurityNotice
       {...vars}
-      preview="The phone number on your LAX Account was removed."
+      preview="The phone number on your lax account was removed."
       title="Phone number removed"
       details={[{ label: "Phone number", value: maskedPhone }]}
     >
       <TextBlock>
-        The phone number on your LAX Account was removed. You can add a number again at any time
+        The phone number on your lax account was removed. You can add a number again at any time
         from Personal details.
       </TextBlock>
     </SecurityNotice>

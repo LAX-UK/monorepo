@@ -28,7 +28,7 @@ export type LayoutProps = {
   privacyUrl?: string;
   /** Where to manage what is sent, shown beside the unsubscribe link. */
   manage?: { href: string; label: string };
-  /** `account` uses the left-aligned LAX Account lockup for security notices. */
+  /** `account` uses the left-aligned lax account lockup for security notices. */
   header?: "wordmark" | "account";
   /** Product the email belongs to; defaults to the one `renderEmail` resolves for the template. */
   product?: LaxBrandProduct;
