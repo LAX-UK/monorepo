@@ -14,6 +14,7 @@ import {
 import type { AtgImageInspector } from "./atg-image-inspector.js";
 import { AtgLotSyncer, AtgPartialSyncError } from "./atg-lot-syncer.js";
 import { AtgMappingError, mapSaleToAuctionFields, payloadHash } from "./atg-mappers.js";
+import { mergeSaleResults } from "./atg-merge-sale-results.js";
 import type { AtgSoldRegisterRecorder } from "./atg-sold-register.js";
 import { errorText, failureSummary, isRetryable } from "./atg-sync-errors.js";
 import type { AtgAuctionLinkPatch, AtgSyncStore } from "./atg-sync-store.js";
@@ -291,7 +292,8 @@ export class AtgSyncService {
     try {
       if (remote) await this.recordRemoteAuction(link, remote, polledAt);
       if (lots && results) {
-        await this.store.applyRemoteLots(saleId, lots, polledAt);
+        // The lot list can lag the sale results after close, so both feed the stored lot state.
+        await this.store.applyRemoteLots(saleId, mergeSaleResults(lots, results), polledAt);
         await this.recordSoldLots(saleId);
         await this.store.saveAuctionLink(saleId, {
           lastPolledAt: polledAt,
