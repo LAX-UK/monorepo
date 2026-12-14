@@ -493,6 +493,10 @@
     "./use-marketing-form-errors": {
       "types": "./dist/use-marketing-form-errors.d.ts",
       "default": "./dist/use-marketing-form-errors.js"
+    },
+    "./kit": {
+      "types": "./dist/kit/index.d.ts",
+      "default": "./dist/kit/index.js"
     }
   },
   "scripts": {
