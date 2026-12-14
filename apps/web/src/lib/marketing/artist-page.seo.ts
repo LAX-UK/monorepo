@@ -1,5 +1,5 @@
 import { fetchRegistryArtistById } from "@/lib/data/http/artist.server";
-import { metadataForNotFound, metadataForSeller } from "@/lib/seo/metadata-factory";
+import { metadataForArtist, metadataForNotFound } from "@/lib/seo/metadata-factory";
 import {
   breadcrumbJsonLd,
   creatorJsonLd,
@@ -40,7 +40,11 @@ export async function loadArtistDetailMetadata(
   const registry = await fetchRegistryArtistById(id);
   if (!registry) return metadataForNotFound("Artist not found");
   ensureCanonicalArtistSlug(slug, { id: registry.id, name: registry.displayName }, searchParams);
-  const base = metadataForSeller({ id: registry.id, name: registry.displayName });
+  const base = metadataForArtist({
+    id: registry.id,
+    name: registry.displayName,
+    kind: registry.kind,
+  });
   if (shouldNoIndexArtist(registry)) {
     return { ...base, robots: { index: false, follow: true } };
   }
