@@ -22,12 +22,12 @@ export default function AccountDeletionRequestedEmail({
       category="account"
       eyebrow="Security"
       header="account"
-      preview={`Your LAX Account will be deleted on ${effectiveDateDisplay} unless you cancel.`}
+      preview={`Your lax account will be deleted on ${effectiveDateDisplay} unless you cancel.`}
       title="Your account is scheduled for deletion"
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>
-        We received a request to delete your LAX Account. Your personal details will be erased on{" "}
+        We received a request to delete your lax account. Your personal details will be erased on{" "}
         {effectiveDateDisplay}, {graceDays} days after the request. Until then you can change your
         mind and keep everything as it is.
       </TextBlock>
@@ -47,7 +47,7 @@ export default function AccountDeletionRequestedEmail({
       <Text style={subheading}>If this wasn't you</Text>
       <TextBlock>
         Cancel the request above, then secure your account by signing out everywhere and changing
-        your password from your LAX Account security page.
+        your password from your lax account security page.
       </TextBlock>
       <Button href={secureAccountUrl} tone="subtle">
         Secure your account

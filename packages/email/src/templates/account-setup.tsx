@@ -3,7 +3,7 @@ import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
 import type { TemplateVarsByName } from "../types.js";
 
-export const subject = "Finish setting up your LAX Account";
+export const subject = "Finish setting up your lax account";
 
 export default function AccountSetup({
   setupUrl,

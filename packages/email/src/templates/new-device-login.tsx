@@ -19,11 +19,11 @@ export default function NewDeviceLoginEmail(vars: TemplateVarsByName["new-device
             }
           : undefined
       }
-      preview="Your LAX Account was signed in to from a device we haven't seen recently."
+      preview="Your lax account was signed in to from a device we haven't seen recently."
       title="New sign-in"
     >
       <TextBlock>
-        Your LAX Account was signed in to from a browser or device we haven't seen on your account
+        Your lax account was signed in to from a browser or device we haven't seen on your account
         in the last 90 days.
       </TextBlock>
     </SecurityNotice>

@@ -19,11 +19,11 @@ export default function ArtArtistApplicationWelcomeEmail({ artistName, portalUrl
       <TextBlock>Hi {artistName || "there"},</TextBlock>
       <TextBlock>
         We are delighted to welcome you as a London Art Exchange artist. Your artist portal is
-        ready: sign in with the same LAX Account you applied with.
+        ready: sign in with the same lax account you applied with.
       </TextBlock>
       <TextBlock>
         The portal shows your artworks, your sales and your payouts. The gallery team will be in
-        touch about your profile on lax.art and the works to show first.
+        touch about your profile on lax art and the works to show first.
       </TextBlock>
       <Button href={portalUrl}>Open the artist portal</Button>
     </Layout>

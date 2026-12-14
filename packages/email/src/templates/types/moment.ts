@@ -16,6 +16,6 @@ export type EmailMoment = {
 export type ZoneNote = {
   /** The saved zone's city: "Sydney". */
   city: string;
-  /** LAX Account › Personal details › Time zone. */
+  /** lax account › Personal details › Time zone. */
   changeUrl: string;
 };
