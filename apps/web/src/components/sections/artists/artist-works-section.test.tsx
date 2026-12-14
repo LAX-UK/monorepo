@@ -97,4 +97,34 @@ describe("ArtistWorksSection", () => {
     render(<ArtistWorksSection {...props} activeTab="all" works={{ onSale: [], results: [] }} />);
     expect(screen.getByText("No works by Henry Lisle are on sale")).toBeInTheDocument();
   });
+
+  it("pages a long tab with real addresses and keeps the full count on the tab", () => {
+    const results = Array.from({ length: 30 }, (_, i) => lot(String(i), `Work ${i}`, null));
+    render(
+      <ArtistWorksSection
+        {...props}
+        activeTab="results"
+        page={2}
+        works={{ onSale: [], results }}
+      />,
+    );
+    const list = screen.getByRole("list", { name: "Past results" });
+    expect(list.querySelectorAll("li")).toHaveLength(6);
+    expect(list).toHaveTextContent("Work 24");
+    expect(list).not.toHaveTextContent("Work 23");
+    expect(screen.getByRole("link", { name: /Past results/ })).toHaveTextContent("30");
+    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/artist/henry-lisle/artist-1?tab=results#works");
+  });
+
+  it("shows no page links when everything fits one page", () => {
+    render(
+      <ArtistWorksSection
+        {...props}
+        activeTab="all"
+        works={{ onSale: [], results: [lot("1", "Only", null)] }}
+      />,
+    );
+    expect(screen.queryByRole("navigation", { name: "Works pages" })).toBeNull();
+  });
 });

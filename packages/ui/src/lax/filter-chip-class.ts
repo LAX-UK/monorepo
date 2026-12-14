@@ -11,7 +11,17 @@ export type ChipState = {
   unavailable?: boolean | undefined;
 };
 
-export type ChipLayout = "pill" | "row";
+/**
+ * `pill` is the chip, `row` a full-width list row, and `cell` a compact even cell for a letter or
+ * a number in a strip (A–Z): control-md high, at least as wide as it is high, on the control radius.
+ */
+export type ChipLayout = "pill" | "row" | "cell";
+
+const LAYOUT_CLASS: Record<ChipLayout, string> = {
+  pill: "lax-target h-lax-control-md rounded-lax-pill px-3.5",
+  row: "min-h-lax-control-lg w-full justify-start rounded-lax-control px-4 py-2",
+  cell: "lax-target h-lax-control-md min-w-lax-control-md justify-center rounded-lax-control px-1.5",
+};
 
 export function filterChipClass({
   selected = false,
@@ -22,9 +32,7 @@ export function filterChipClass({
     "inline-flex shrink-0 select-none items-center gap-1.5 whitespace-nowrap border bg-lax-surface font-lax text-lax-14",
     "transition-[background-color,border-color,color]",
     "lax-focus [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
-    layout === "pill"
-      ? "lax-target h-lax-control-md rounded-lax-pill px-3.5"
-      : "min-h-lax-control-lg w-full justify-start rounded-lax-control px-4 py-2",
+    LAYOUT_CLASS[layout],
     unavailable
       ? "cursor-not-allowed border-dashed border-lax-line-strong font-medium text-lax-subtle"
       : selected
