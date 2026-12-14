@@ -9,7 +9,7 @@ import type { SecurityFactsReader } from "../ports/security-facts-reader";
 const REQUEST_TIMEOUT_MS = 3_000;
 
 /**
- * Asks the issuer, as LAX Account, for the facts of the person who owns `accessToken`. Any
+ * Asks the issuer, as lax account, for the facts of the person who owns `accessToken`. Any
  * failure (network, timeout, refusal, unexpected body) is reported as null so callers fall back
  * to what the ID token proves instead of guessing. The access token is sent in the request
  * body, never a URL, and nothing here logs it.

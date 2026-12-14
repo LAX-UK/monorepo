@@ -265,12 +265,12 @@ export function SearchPalette({
               <PaletteEmpty
                 {...(status === "error"
                   ? {
-                      title: "Search isn't available right now",
+                      title: "Search isn’t available right now",
                       description: "Try again in a moment. Everything is still in the menu.",
                     }
                   : typed
                     ? {
-                        title: `No results for "${query.trim()}"`,
+                        title: `No results for “${query.trim()}”`,
                         description: "Try an artist, title, lot, reference or invoice number.",
                       }
                     : (emptyState ?? {

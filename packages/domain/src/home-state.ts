@@ -33,8 +33,9 @@ export const homeStates = [
 export type HomeState = (typeof homeStates)[number];
 
 export type HomeSectionId =
-  | "inThisSale"
-  | "highlightsFromNextSale"
+  | "bidNow"
+  | "highlights"
+  | "forYou"
   | "topLotsOfSale"
   | "comingUp"
   | "notableResults"
@@ -47,18 +48,28 @@ export type HomeSectionId =
 
 /** The sections below the hero for each state, in page order. */
 export const HOME_SECTION_ORDER: Readonly<Record<HomeState, readonly HomeSectionId[]>> = {
-  live: ["inThisSale", "comingUp", "recentResults", "departments", "selling", "alerts"],
-  justEnded: ["comingUp", "departments", "artists", "selling", "alerts"],
+  live: ["bidNow", "forYou", "comingUp", "recentResults", "departments", "selling", "alerts"],
+  justEnded: ["highlights", "forYou", "comingUp", "departments", "artists", "selling", "alerts"],
   upcoming: [
-    "highlightsFromNextSale",
+    "highlights",
+    "forYou",
     "comingUp",
     "departments",
     "recentResults",
     "selling",
     "alerts",
   ],
-  recentResults: ["topLotsOfSale", "selling", "departments", "artists", "alerts"],
+  recentResults: [
+    "forYou",
+    "topLotsOfSale",
+    "notableResults",
+    "selling",
+    "departments",
+    "artists",
+    "alerts",
+  ],
   betweenSeasons: [
+    "forYou",
     "notableResults",
     "recentResults",
     "selling",
@@ -114,8 +125,8 @@ export type HomeStateInput = {
   windows?: HomeStateWindows;
 };
 
-/** Most live sales that get a tab in the "Live now" section; the rest sit behind a link. */
-export const HOME_LIVE_TABS_MAX = 3;
+/** Most live sales the home page reads (the cover's and the "Also live" rows); the rest sit behind a link. */
+export const HOME_LIVE_CARDS_MAX = 3;
 
 export type HomeStateResult = {
   state: HomeState;
@@ -133,6 +144,12 @@ export type HomeStateResult = {
    * a sale with results to show.
    */
   resultsBandSaleIds: readonly string[];
+  /**
+   * The subset of `resultsBandSaleIds` that ended within `recentResultsDays` (90), newest first:
+   * the sales the Recent results rows draw from. Between seasons the page uses the full
+   * `resultsBandSaleIds` list instead.
+   */
+  recentResultsSaleIds: readonly string[];
   viewerSwaps: HomeViewerSwaps;
 };
 
@@ -168,33 +185,12 @@ function pickLive(live: HomeSaleFacts[], pinned: ReadonlySet<string>): HomeSaleF
   return sorted.find((s) => pinned.has(s.id)) ?? sorted[0] ?? null;
 }
 
-/**
- * The live sales that get a tab: the soonest closing, at most `max`. The lead always has a tab,
- * taking the last place when it closes later than the others. Order is soonest close first.
- */
-export function liveTabSaleIds(
+/** The live sales the home page reads: the soonest closing, at most `max`. */
+export function liveCardSaleIds(
   liveSaleIds: readonly string[],
-  leadSaleId: string | null,
-  max: number = HOME_LIVE_TABS_MAX,
+  max: number = HOME_LIVE_CARDS_MAX,
 ): string[] {
-  const first = liveSaleIds.slice(0, max);
-  if (!leadSaleId || first.includes(leadSaleId) || !liveSaleIds.includes(leadSaleId)) return first;
-  return [...first.slice(0, max - 1), leadSaleId];
-}
-
-/**
- * The tab open first. A visitor sees the lead sale. A signed-in bidder sees the first tab, in
- * tab order, for a sale they are registered or bidding in; with none, the lead.
- */
-export function defaultLiveTab(
-  tabSaleIds: readonly string[],
-  leadSaleId: string | null,
-  engagedSaleIds: ReadonlySet<string> = new Set(),
-): string | null {
-  const engaged = tabSaleIds.find((id) => engagedSaleIds.has(id));
-  if (engaged) return engaged;
-  if (leadSaleId && tabSaleIds.includes(leadSaleId)) return leadSaleId;
-  return tabSaleIds[0] ?? null;
+  return liveSaleIds.slice(0, max);
 }
 
 /** Whether an ended sale has sold lots to show; a sale whose count is unknown is kept. */
@@ -251,6 +247,7 @@ export function resolveHomeState(input: HomeStateInput): HomeStateResult {
     liveSaleIds: bySoonestClose(live).map((s) => s.id),
     comingUpSaleIds: scheduled.map((s) => s.id),
     resultsBandSaleIds: bandWithResults.map((s) => s.id),
+    recentResultsSaleIds: recent.filter(homeSaleHasSoldLots).map((s) => s.id),
     viewerSwaps: resolveHomeViewerSwaps(input.viewer),
   };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { LotFactGrid } from "@/components/lot-page/lot-fact-grid";
+import { OutboundMark } from "@/components/marketing/outbound-mark";
 import type { LotPageView } from "@/lib/lot-page/build-lot-page-view";
 import type { LotInfoRow } from "@/lib/lot-page/lot-time-rows";
 import { Skeleton } from "@auction/ui/lax/skeleton";
@@ -12,7 +13,13 @@ function textRow(label: string, value: string): LotInfoRow {
   return { label, value, sub: null, tone: "calm", clock: false };
 }
 
-type Headline = { label: string; amountText: string | null; subLine: string | null };
+type Headline = {
+  label: string;
+  amountText: string | null;
+  subLine: string | null;
+  /** The amount names a partner's site: it takes the outbound arrow, as the lot card's line does. */
+  outbound?: true;
+};
 
 /** The headline and facts from the lot page's price block, when the source gave raw figures. */
 function fromFacts(view: LotPageView): { headline: Headline; rows: LotInfoRow[] } {
@@ -55,7 +62,12 @@ function fromText(
   const hasBid = Boolean(vm.currentBidLabel && vm.currentBidValue);
   const hasEstimate = Boolean(vm.estimateLabel && vm.estimateValue);
   const lead: Headline | null = hasBid
-    ? { label: vm.currentBidLabel ?? "", amountText: vm.currentBidValue ?? null, subLine: null }
+    ? {
+        label: vm.currentBidLabel ?? "",
+        amountText: vm.currentBidValue ?? null,
+        subLine: null,
+        ...(vm.currentBidOutbound ? { outbound: true as const } : {}),
+      }
     : hasEstimate
       ? { label: vm.estimateLabel ?? "", amountText: vm.estimateValue ?? null, subLine: null }
       : null;
@@ -110,6 +122,9 @@ export function QuickLookPriceBlock({
           {headline.amountText ? (
             <span className="mt-0.5 block text-lax-28 leading-9 font-semibold tracking-tight tabular-nums text-lax-fg">
               {headline.amountText}
+              {headline.outbound ? (
+                <OutboundMark className="ml-1.5 inline size-5 align-baseline" />
+              ) : null}
             </span>
           ) : null}
           {headline.subLine ? (

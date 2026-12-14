@@ -3,7 +3,7 @@
  * behind a private relay (SM3, SM8). Read from the ID token the provider returned on the
  * authorisation-code exchange, which the issuer received straight from the provider over TLS, so
  * its claims need no signature check here (OpenID Connect Core 3.1.3.7). Nothing in it can change
- * the LAX Account's own email: it is only shown to the person, beside the row.
+ * the lax account's own email: it is only shown to the person, beside the row.
  */
 export type ProviderAddress = {
   /** The address as the provider reported it, lower-cased; null when it reported none. */

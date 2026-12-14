@@ -18,5 +18,12 @@ export interface IAdminSaleCoverService {
     saleId: string,
     body: UpdateSaleHomeBody,
   ): Promise<ServiceResult<Record<string, unknown>>>;
+  /** Features one lot, last in the order. */
+  featureLot(
+    saleId: string,
+    lotId: string,
+  ): Promise<ServiceResult<{ featuredLotIds: string[]; rank: number }>>;
+  /** Stops featuring one lot. */
+  unfeatureLot(saleId: string, lotId: string): Promise<ServiceResult<{ featuredLotIds: string[] }>>;
   replacePins(body: ReplaceHomePinsBody): Promise<ServiceResult<Record<string, unknown>>>;
 }

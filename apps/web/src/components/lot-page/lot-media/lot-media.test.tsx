@@ -1,5 +1,5 @@
 import { LotMedia } from "@/components/lot-page/lot-media/lot-media";
-import type { GalleryImage } from "@auction/types";
+import type { NamedGalleryImage } from "@auction/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -21,7 +21,7 @@ vi.mock("next/dynamic", () => ({
   },
 }));
 
-const images = (count: number): GalleryImage[] =>
+const images = (count: number): NamedGalleryImage[] =>
   Array.from({ length: count }, (_, i) => ({ src: `/img/${i}.jpg`, alt: `View ${i + 1}` }));
 
 const layoutOf = (container: HTMLElement) =>

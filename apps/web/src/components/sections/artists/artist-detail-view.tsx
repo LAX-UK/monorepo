@@ -17,6 +17,7 @@ import {
   marketingArtistFacts,
 } from "@auction/marketing-ui/marketing-artist-facts";
 import { MarketingArtistHero } from "@auction/marketing-ui/marketing-artist-hero";
+import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-initials";
 import { MarketingReadMore } from "@auction/marketing-ui/marketing-read-more";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
@@ -136,7 +137,7 @@ export function ArtistDetailView({ vm, jsonLdText }: ArtistDetailViewProps) {
             <ArtistPortraitFrame
               src={portraitSrc}
               alt={`Portrait of ${vm.artistName}`}
-              label="Artist portrait"
+              monogram={marketingArtistInitials(vm.artistName)}
               sizes="(max-width: 768px) 18rem, 40vw"
             />
           ) : null

@@ -981,6 +981,17 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
     });
   });
 
+  it("reads and writes the page cover pictures staff choose, as an ordinary Bid table", async () => {
+    await withApiClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        ["page_cover"],
+        ["SELECT", "INSERT", "UPDATE", "DELETE"],
+      );
+      expectTablePrivileges(rows, () => true);
+    });
+  });
+
   it("reads and writes the sealed Xero token columns, and may null the plaintext ones", async () => {
     await withApiClient(async (client) => {
       for (const column of [

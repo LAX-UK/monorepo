@@ -29,7 +29,7 @@ describe("category routes", () => {
     await app.close();
   });
 
-  it("lists every category when no channel is given, as lax.art asks", async () => {
+  it("lists every category when no channel is given, as lax art asks", async () => {
     const { deps, listPublicCategories } = createDeps();
     const app = createShopApiApp({ deps, logger: false });
     await app.ready();

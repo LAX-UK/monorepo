@@ -48,7 +48,7 @@ export default async function FeaturedOnHomePage() {
             <ViewOnlyBadge role={staffRoleLabel(session.data.role)} />
           ) : undefined
         }
-        description="The cover image, prints, artists and categories the LAX Shop home features. The artists also lead on the lax.art home. Each part is saved on its own and goes live at once."
+        description="The cover image, prints, artists and categories the lax shop home features. The artists also lead on the lax art home. Each part is saved on its own and goes live at once."
       />
       <HomeFeaturesEditor initial={features.data} cover={coverData} canEdit={canEdit} />
     </div>

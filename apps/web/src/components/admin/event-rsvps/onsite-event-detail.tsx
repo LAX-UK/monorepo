@@ -17,6 +17,7 @@ import {
   StatGrid,
   type StatItem,
   StatusBadge,
+  TextLink,
   formatStaffDateTime,
 } from "@auction/staff-ui";
 import type { OnsiteEventAdminDetail, OnsiteEventRsvpAdminRow } from "@auction/types";
@@ -44,9 +45,6 @@ type Props = {
   /** Previous and Next through the list the event was opened from. */
   pager?: ListRecordPagerModel | null;
 };
-
-const LINK_CLASS =
-  "staff-focus rounded-staff-xs underline underline-offset-2 decoration-staff-line-strong hover:decoration-2";
 
 function filenameFrom(contentDisposition: string | null, fallback: string): string {
   const match = contentDisposition ? /filename="([^"]+)"/.exec(contentDisposition) : null;
@@ -163,9 +161,9 @@ export function OnsiteEventDetail({
     {
       label: "Linked sale",
       value: event.saleId ? (
-        <Link href={`/admin/sales/${encodeURIComponent(event.saleId)}`} className={LINK_CLASS}>
+        <TextLink href={`/admin/sales/${encodeURIComponent(event.saleId)}`} Link={Link}>
           {linkedSaleTitle ?? "Open linked sale"}
-        </Link>
+        </TextLink>
       ) : null,
     },
     { label: "Ways to attend", value: event.segmentOptions.map((o) => o.label).join(", ") },
@@ -178,22 +176,15 @@ export function OnsiteEventDetail({
     {
       label: "Ops email",
       value: event.opsEmail ? (
-        <a href={`mailto:${event.opsEmail}`} className={LINK_CLASS}>
-          {event.opsEmail}
-        </a>
+        <TextLink href={`mailto:${event.opsEmail}`}>{event.opsEmail}</TextLink>
       ) : null,
     },
     {
       label: "Microsite",
       value: event.micrositeUrl ? (
-        <a
-          href={event.micrositeUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={LINK_CLASS}
-        >
+        <TextLink href={event.micrositeUrl} external>
           {event.micrositeUrl}
-        </a>
+        </TextLink>
       ) : null,
     },
     { label: "Event ID", value: event.slug, copyValue: event.slug },

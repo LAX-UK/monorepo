@@ -20,7 +20,7 @@ const REVIEW = "artwork_register.review";
 
 /**
  * A register conflict waiting for a decision, drawn by the kit's `ConflictCard`; this wrapper
- * confirms the choice and settles it through LAX Admin's API.
+ * confirms the choice and settles it through lax admin's API.
  */
 export function ConflictCard({ conflict }: { conflict: AdminRegisterConflict }) {
   const [deciding, setDeciding] = useState<ConflictDecision | null>(null);

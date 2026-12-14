@@ -5,7 +5,7 @@ import { type EntityOption, EntityPicker } from "@auction/staff-ui";
 import { useCallback } from "react";
 
 /**
- * Choose the original an edition was made from, searching lax.art originals by title or artist as
+ * Choose the original an edition was made from, searching lax art originals by title or artist as
  * staff type. Choosing the selected original again clears the link.
  */
 export function OriginalArtworkPicker({
@@ -31,7 +31,7 @@ export function OriginalArtworkPicker({
       selected={value && selectedTitle ? { id: value, label: selectedTitle } : null}
       placeholder="No original linked"
       searchPlaceholder="Search originals by title or artist"
-      emptyText="No originals on lax.art match."
+      emptyText="No originals on lax art match."
       {...(invalid !== undefined ? { invalid } : {})}
       {...(disabled !== undefined ? { disabled } : {})}
     />

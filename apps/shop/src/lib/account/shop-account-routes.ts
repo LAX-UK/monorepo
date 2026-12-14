@@ -13,7 +13,7 @@ export function shopOrderHref(orderId: string): string {
   return `${SHOP_ORDERS_HREF}/${encodeURIComponent(orderId)}`;
 }
 
-/** Shop account pages whose content now lives in LAX Account or on lax.art. */
+/** Shop account pages whose content now lives in lax account or on lax art. */
 export type RetiredShopAccountPage =
   | "collection"
   | "editions"
@@ -26,10 +26,10 @@ export type RetiredShopAccountPage =
   | "artist-sales";
 
 /**
- * Where a retired Shop account page now lives. Collection and documents are the LAX Account
+ * Where a retired Shop account page now lives. Collection and documents are the lax account
  * portfolio (documents sit on each work); editions are the portfolio filtered to Shop; enquiries
- * are lax.art conversations. Without a lax.art URL, enquiries fall back to the orders page. The
- * seller tools (sale limits, sales, payouts and the artist pages) are LAX Account's Selling area.
+ * are lax art conversations. Without a lax art URL, enquiries fall back to the orders page. The
+ * seller tools (sale limits, sales, payouts and the artist pages) are lax account's Selling area.
  */
 export function retiredShopAccountPageDestination(
   page: RetiredShopAccountPage,

@@ -101,7 +101,7 @@ export function staffActionsFor(
   return new Set(availableArtistApplicationActions(status, "staff"));
 }
 
-/** A lax.art address for the new artist: lower-case words joined by hyphens. */
+/** A lax art address for the new artist: lower-case words joined by hyphens. */
 export function suggestArtistSlug(name: string | null): string {
   return (name ?? "")
     .normalize("NFKD")

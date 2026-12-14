@@ -3,7 +3,7 @@ import {
   ARTIST_APPLICATION_IMAGE_TYPES,
 } from "@auction/shop-contracts";
 
-/** The address lax.art's upload route answers on; the page posts each image here. */
+/** The address lax art's upload route answers on; the page posts each image here. */
 export const ARTIST_APPLICATION_UPLOAD_PATH = "/for-artists/apply/images";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,7 +43,7 @@ export function applicationIdParam(value: FormDataEntryValue | null): string | n
 }
 
 /**
- * Whether a browser request comes from lax.art itself. Uploads change data, so a page on another
+ * Whether a browser request comes from lax art itself. Uploads change data, so a page on another
  * site must not be able to post one with the visitor's cookies.
  */
 export function isSameOriginRequest(

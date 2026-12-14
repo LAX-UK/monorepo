@@ -20,22 +20,22 @@ export const ART_PRODUCT_DOORS_SECTION = {
 } as const;
 
 /**
- * lax.art's doors, in order: Shop first (editions by the same artists), then Bid. Shop is never
- * described as selling originals; those stay on lax.art.
+ * lax art's doors, in order: Shop first (editions by the same artists), then Bid. Shop is never
+ * described as selling originals; those stay on lax art.
  */
 const ART_PRODUCT_DOORS: readonly ArtDoorCopy[] = [
   {
     product: "shop",
     title: "Limited editions from our artists",
     promise: "Editions and prints by the artists we represent, bought online and delivered.",
-    actionLabel: "Visit LAX Shop",
+    actionLabel: "Visit lax shop",
     promoSlot: "home_promo_shop",
   },
   {
     product: "bid",
     title: "Art and collectibles at auction",
     promise: "Live and timed sales you can follow and bid in from anywhere.",
-    actionLabel: "Visit LAX Bid",
+    actionLabel: "Visit lax bid",
     promoSlot: "home_promo_bid",
   },
 ];

@@ -11,7 +11,7 @@ import {
 } from "./artwork-catalogue-params.js";
 
 describe("artwork catalogue params", () => {
-  it("ignores the retired type, rarity and editionEligible parameters: lax.art lists originals", () => {
+  it("ignores the retired type, rarity and editionEligible parameters: lax art lists originals", () => {
     const state = parseArtworkCatalogueParams({
       type: "edition",
       rarity: "limited_edition",

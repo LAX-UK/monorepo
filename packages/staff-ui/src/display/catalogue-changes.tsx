@@ -7,13 +7,13 @@ import { StaffButton } from "../primitives/button.js";
 import { type ChangesRow, ChangesTable } from "./changes-table.js";
 import { joinLabels } from "./zoho-kit-copy.js";
 
-/** One copy of a Zoho record (a lax.art listing, a Bid lot, a prints listing) that differs. */
+/** One copy of a Zoho record (a lax art listing, a Bid lot, a prints listing) that differs. */
 export type CatalogueChange = {
   /** Which copy, unique on the record: "lax_art", "bid_lot". */
   key: string;
-  /** The copy as staff call it: "lax.art listing". */
+  /** The copy as staff call it: "lax art listing". */
   name: string;
-  /** The heading of the copy's column: "lax.art now". */
+  /** The heading of the copy's column: "lax art now". */
   nowHeading: string;
   /** A draft takes Zoho's values on "Update from Zoho"; anything else keeps its own until staff decide. */
   draft: boolean;

@@ -12,7 +12,7 @@ export type SaleRegistrationsPageModel = {
   saleId: string;
   sale: Sale;
   liveish: boolean;
-  /** ATG runs the sale: bidders register and bid on LAX Auctions, so LAX holds none of them. */
+  /** ATG runs the sale: bidders register and bid on lax auctions, so LAX holds none of them. */
   runsOnAtg: boolean;
   rows: AdminSaleRegistrationRow[];
   fetchError: string | null;

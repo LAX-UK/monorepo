@@ -1,7 +1,7 @@
 import { parseStockCode } from "@auction/artwork-register-contracts";
 
 /**
- * Matching lax.art originals to register records, as a pure function. It never links anything: it
+ * Matching lax art originals to register records, as a pure function. It never links anything: it
  * only says which record, if any, each listing most likely is.
  *
  * Rules, in order:
@@ -16,7 +16,7 @@ import { parseStockCode } from "@auction/artwork-register-contracts";
 export type MatchListing = {
   artworkId: string;
   title: string;
-  /** The Zoho artist code carried by the listing's lax.art artist; null when the artist has none. */
+  /** The Zoho artist code carried by the listing's lax art artist; null when the artist has none. */
   artistCode: string | null;
   /** The stock code the listing carries, when it has one. */
   stockCode: string | null;

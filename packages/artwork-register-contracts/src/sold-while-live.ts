@@ -72,12 +72,12 @@ export const SOLD_WHILE_LIVE_ACTIONS = [
 export type SoldWhileLiveActionKind = (typeof SOLD_WHILE_LIVE_ACTIONS)[number];
 
 export const SOLD_WHILE_LIVE_ACTION_LABELS: Record<SoldWhileLiveActionKind, string> = {
-  unpublish_lax_art: "Unpublish from lax.art",
+  unpublish_lax_art: "Unpublish from lax art",
   withdraw_lot: "Withdraw the lot",
   withdraw_offer: "Withdraw the offer",
   open_in_zoho: "Open in Zoho",
   not_sold: "It is not sold",
-  open_lax_art: "Open the lax.art artwork",
+  open_lax_art: "Open the lax art artwork",
   dealt_with: "Dealt with",
 };
 
@@ -121,11 +121,11 @@ function stillWhere(place: SoldWhileLivePlace, lotNumber: number | null | undefi
   const lot = lotNumber == null ? "" : `, lot ${lotNumber}`;
   switch (place) {
     case "lax_art":
-      return "on lax.art";
+      return "on lax art";
     case "bid_sale":
-      return `in a LAX Bid sale${lot}`;
+      return `in a lax bid sale${lot}`;
     case "bid_reoffer":
-      return `offered to the next bidder for LAX Bid lot${lotNumber == null ? "" : ` ${lotNumber}`}`;
+      return `offered to the next bidder for lax bid lot${lotNumber == null ? "" : ` ${lotNumber}`}`;
     case "private_sale":
       return "in a private sale";
   }

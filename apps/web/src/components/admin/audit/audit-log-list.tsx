@@ -103,7 +103,7 @@ export function AuditLogList(props: AuditLogListProps) {
         id: action.value,
         label: action.label,
         // Shop events share names with Bid's ("Dispute opened"), so say which product.
-        ...(action.value.startsWith("shop.") ? { description: "LAX Shop" } : {}),
+        ...(action.value.startsWith("shop.") ? { description: "lax shop" } : {}),
       })),
     [props.actions],
   );

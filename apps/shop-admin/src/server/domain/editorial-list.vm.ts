@@ -139,7 +139,7 @@ export function toEditorialListRow(
   };
 }
 
-/** Where a published item lives on lax.art, as a path; pages sit at addresses of their own. */
+/** Where a published item lives on lax art, as a path; pages sit at addresses of their own. */
 export function editorialPublicPath(kind: EditorialEntityKind, slug: string): string | null {
   switch (kind) {
     case "exhibitions":

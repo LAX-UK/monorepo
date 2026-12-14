@@ -44,6 +44,8 @@ export const payoutDisbursement = pgTable(
     /** How much of this transfer Stripe has taken back, in pence. */
     reversedAmountMinor: bigint("reversed_amount_minor", { mode: "number" }).notNull().default(0),
     failureReason: text("failure_reason"),
+    /** When Stripe's `transfer.created` event confirmed the transfer (migration 0432). */
+    stripeConfirmedAt: timestamp("stripe_confirmed_at", { mode: "date", withTimezone: true }),
     legacy: boolean("legacy").notNull().default(false),
     /** A payment by hand: when, how, what reference, from which LAX account, and the proof. */
     paidOn: date("paid_on", { mode: "string" }),
@@ -81,6 +83,12 @@ export const payoutDisbursement = pgTable(
       .on(table.lineId)
       .where(
         sql`${table.method} = 'stripe' AND ${table.lineId} IS NOT NULL AND ${table.status} IN ('pending', 'created', 'outcome_unknown')`,
+      ),
+    // A payout has at most one Stripe transfer for approved extra payments (no sale line).
+    uniqueIndex("payout_disbursement_extra_live_uidx")
+      .on(table.payoutId)
+      .where(
+        sql`${table.method} = 'stripe' AND ${table.lineId} IS NULL AND NOT ${table.legacy} AND ${table.status} IN ('pending', 'created', 'outcome_unknown')`,
       ),
     // A payout has at most one payment by hand in force.
     uniqueIndex("payout_disbursement_outside_live_uidx")

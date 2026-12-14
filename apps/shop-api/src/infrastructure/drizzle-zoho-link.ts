@@ -536,7 +536,7 @@ export function createDrizzleZohoLinkWriter(
       const entry = row ? options.toEntry(row) : null;
       if (entry?.offer.state === "bid_sale") {
         throw new ZohoLinkRefusedError(
-          "This artwork is in a LAX Bid sale. Withdraw the lot there before removing the link.",
+          "This artwork is in a lax bid sale. Withdraw the lot there before removing the link.",
         );
       }
       const actor = `staff:${command.actorSubjectId}`;

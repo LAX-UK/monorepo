@@ -10,18 +10,13 @@ import {
   formatWeekday,
   toDate,
 } from "@auction/datetime";
-import type { Lot, Sale, SaleDeliveryMode } from "@auction/types";
+import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
+import type { Lot, Sale } from "@auction/types";
 
 /** The order the Sales view is in, said out loud. */
 export const RESULTS_SORT_LABEL = "Newest first";
 
 const MAX_COVERS = 2;
-
-const DELIVERY_LABEL: Record<SaleDeliveryMode, string> = {
-  online: "online",
-  hybrid: "online and in the room",
-  onsite: "in the room",
-};
 
 export type ResultsCover = { url: string; alt: string };
 
@@ -35,6 +30,28 @@ export type ResultsFigures =
       total: string | null;
     };
 
+/** One top lot of a sale, as a small captioned tile (home's results rows only). */
+export type ResultsStripTile = {
+  lotId: string;
+  href: string;
+  /** The lot's title, shown on hover. */
+  title: string;
+  /** Under the picture: "Top lot" on the sale's true top lot, else "Lot 2" (or the title if the lot has no number). */
+  label: string;
+  imageUrl: string;
+  /** "£8,750"; null for a lot of a sale run on ATG, which has no LAX price. */
+  price: string | null;
+  /** The tile link's name: "Lot 4, Estuary, Evening, sold for £8,750" (no number when the lot has none). */
+  name: string;
+};
+
+/** The optional price strip of a row. Empty `tiles`: the row is text only. */
+export type ResultsStripVM = {
+  tiles: ResultsStripTile[];
+  /** One note under the strip for a sale run on ATG ("Sold on ATG"); null otherwise. */
+  note: string | null;
+};
+
 export type ResultsRowVM = {
   id: string;
   href: string;
@@ -46,6 +63,8 @@ export type ResultsRowVM = {
   actionLabel: "See results" | "View the sale";
   /** ISO instant the sale closed; the list is ordered by it. */
   endedAtIso: string;
+  /** Set only where a row shows its top lots (home); the Results page leaves it unset. */
+  strip?: ResultsStripVM;
 };
 
 function endedAt(row: SaleListRow): Date | null {
@@ -55,7 +74,7 @@ function endedAt(row: SaleListRow): Date | null {
 }
 
 function endedLabel(sale: Sale, ended: Date | null, now: Date): string {
-  const mode = DELIVERY_LABEL[sale.deliveryMode] ?? "";
+  const mode = SALE_FORMAT_WORDS[sale.deliveryMode]?.results ?? "";
   if (!ended) return mode ? `Ended · ${mode}` : "Ended";
   const when = `${formatWeekday(ended, LONDON_TIME_ZONE)} ${formatDayMonth(ended, LONDON_TIME_ZONE, now)}`;
   return mode ? `Ended ${when} · ${mode}` : `Ended ${when}`;

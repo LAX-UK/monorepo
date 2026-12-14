@@ -26,7 +26,7 @@ const ERRORS = {
 const OrderParamsSchema = Type.Object({ orderId: Type.String({ format: "uuid" }) });
 
 /**
- * LAX Admin › Record a sale made outside the shop › Sold by LAX in the gallery (design 2.3). A
+ * lax admin › Record a sale made outside the shop › Sold by LAX in the gallery (design 2.3). A
  * gallery sale makes a shop order, so it takes `order.write`, the capability that changes orders.
  */
 export async function registerAdminGallerySaleRoutes(app: FastifyInstance, deps: AdminRoutesDeps) {

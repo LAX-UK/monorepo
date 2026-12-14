@@ -3,7 +3,7 @@ import type { PublicArtworkFacetCounts } from "@auction/shop-contracts";
 /** Works per option key; a key the read left out has no works. */
 export type ArtworkFacetCountMap = Readonly<Record<string, number>>;
 
-/** Works behind each filter option on lax.art, with the other filters applied. */
+/** Works behind each filter option on lax art, with the other filters applied. */
 export type ArtworkFacetCountsVm = {
   artists: ArtworkFacetCountMap;
   categories: ArtworkFacetCountMap;

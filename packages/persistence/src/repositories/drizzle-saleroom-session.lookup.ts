@@ -1,7 +1,7 @@
 import type { Database } from "@auction/db";
 import { lotNotDeleted } from "@auction/db";
 import { lot, sale, saleroomSession } from "@auction/db/schema";
-import { isSaleroomDeliveryMode } from "@auction/validators";
+import { isSaleroomDeliveryMode, saleModeEndsManually } from "@auction/validators";
 import { and, eq } from "drizzle-orm";
 import type { ISaleroomSessionLookup } from "../interfaces/saleroom-session.lookup.js";
 
@@ -48,7 +48,9 @@ export class DrizzleSaleroomSessionLookup implements ISaleroomSessionLookup {
     return row.sessionStatus === "live" || row.sessionStatus === "paused";
   }
 
-  async isLotUnderLiveClerkSession(lotId: string): Promise<boolean> {
-    return this.shouldSkipAntiSnipeForLot(lotId);
+  async isLotClosedByRoomOnly(lotId: string): Promise<boolean> {
+    const row = await this.loadSaleroomBidControlRow(lotId);
+    if (!row?.deliveryMode) return false;
+    return saleModeEndsManually(row.deliveryMode);
   }
 }

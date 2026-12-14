@@ -24,17 +24,17 @@
     grid-template-columns: repeat(var(--lax-row-columns, 2), minmax(0, 1fr));
   }
 
-  @media (min-width: 640px) {
+  @media (min-width: 40rem) {
     .lax-field-row[data-from="sm"] {
       grid-template-columns: repeat(var(--lax-row-columns, 2), minmax(0, 1fr));
     }
   }
-  @media (min-width: 768px) {
+  @media (min-width: 48rem) {
     .lax-field-row[data-from="md"] {
       grid-template-columns: repeat(var(--lax-row-columns, 2), minmax(0, 1fr));
     }
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 64rem) {
     .lax-field-row[data-from="lg"] {
       grid-template-columns: repeat(var(--lax-row-columns, 2), minmax(0, 1fr));
     }

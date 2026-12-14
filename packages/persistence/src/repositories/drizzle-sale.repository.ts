@@ -170,6 +170,7 @@ export class DrizzleSaleRepository implements ISaleRepository {
         title: input.title,
         description: input.description ?? null,
         coverImages,
+        // Same default as DEFAULT_SALE_DELIVERY_MODE in @auction/validators.
         deliveryMode: input.deliveryMode ?? "onsite",
         allowOnlineBidsBeforeGoLive: input.allowOnlineBidsBeforeGoLive ?? false,
         isTest: input.isTest ?? false,

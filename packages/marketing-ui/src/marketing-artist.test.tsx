@@ -51,7 +51,19 @@ describe("MarketingArtistHero", () => {
     render(
       <MarketingArtistHero name="Rowan Hale" portrait={<img alt="Portrait" src="/p.jpg" />} />,
     );
-    expect(screen.getByAltText("Portrait").parentElement).toHaveClass("aspect-[4/5]");
+    const slot = screen.getByAltText("Portrait").parentElement;
+    expect(slot).toHaveClass("aspect-[4/5]", "has-[img]:block");
+  });
+
+  it("collapses the portrait slot and columns when the picture is gone, as with no portrait", () => {
+    const { container } = render(
+      <MarketingArtistHero name="Rowan Hale" portrait={<div data-testid="frame" />} />,
+    );
+    // No <img> inside: the slot is hidden and the two-column grid never applies.
+    expect(screen.getByTestId("frame").parentElement).toHaveClass("hidden", "has-[img]:block");
+    const section = container.querySelector("section");
+    expect(section?.className).toContain("md:has-[[data-artist-portrait]_img]:grid-cols-");
+    expect(section?.className).not.toMatch(/(^|\s)md:grid-cols-/);
   });
 });
 

@@ -70,6 +70,7 @@ export type PayoutTransferTransactions = {
 type TransferStep =
   | { kind: "already_processed" }
   | { kind: "held_for_dispute" }
+  | { kind: "has_line_transfers" }
   | { kind: "paid_outside_stripe" }
   | { kind: "blocked"; reason: ConnectTransferBlockReason; transferIds: string[] }
   | { kind: "initiated"; transferId: string; adopted: boolean }
@@ -300,6 +301,9 @@ export class ConnectTransferInitiationService {
         // A dispute that still waits for staff to allocate it may belong to any line here, and
         // nothing is yet taken off this payout for it. The payout stays scheduled, with nothing
         // sent, and goes out on a later run once the case is allocated or ends without a loss.
+        // A payout paid by one transfer per sale is sent and retried by the send service: sending
+        // its whole net here would pay the lines already sent a second time.
+        if (await repo.hasLineTransfers(payoutId)) return { kind: "has_line_transfers" };
         if (await repo.hasLineInUnallocatedDispute(payoutId)) return { kind: "held_for_dispute" };
         // The buyer paid by hand, so no Stripe charge funds this transfer: it would come out of the
         // platform's own balance. The payout stays as it is, with the reason on it, for staff to
@@ -416,6 +420,9 @@ export class ConnectTransferInitiationService {
     switch (step.kind) {
       case "already_processed":
         return { ok: false, reason: "payout_already_processed" };
+      case "has_line_transfers":
+        this.logger.warn({ payoutId }, "payout_transfer_refused_has_line_transfers");
+        return { ok: false, reason: "payout_has_line_transfers" };
       case "paid_outside_stripe":
         this.logger.warn({ payoutId }, "payout_transfer_refused_paid_outside_stripe");
         this.metrics.record("payout_transfer_refused_paid_outside_stripe");

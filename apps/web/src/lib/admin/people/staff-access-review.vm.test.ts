@@ -80,7 +80,7 @@ describe("access review filters", () => {
       role: null,
       q: "",
     });
-    // A role is read as the chosen admin's: Editor is a LAX Admin role only.
+    // A role is read as the chosen admin's: Editor is a lax admin role only.
     expect(parseAccessReviewFilters({ product: "shop", role: "editor" })).toMatchObject({
       product: "shop",
       role: "editor",
@@ -106,7 +106,7 @@ describe("access review filters", () => {
     const bid = { ...lax, product: "bid" as const };
     expect(filterAccessReview(rows, bid, NOW).map((r) => r.userId)).toEqual(["ada", "bo", "cy"]);
     expect(toAccessReviewRows(rows, NOW, null, "shop")[0]?.roleGroups.map((g) => g.label)).toEqual([
-      "LAX Admin",
+      "lax admin",
     ]);
   });
 
@@ -160,7 +160,7 @@ describe("access review rows", () => {
       role: "Fulfilment",
       lastDay: "14 Nov 2026",
     });
-    expect(csv[2]).toMatchObject({ name: "Ada Lovelace", admin: "LAX Admin", role: "Editor" });
+    expect(csv[2]).toMatchObject({ name: "Ada Lovelace", admin: "lax admin", role: "Editor" });
     expect(csv[4]).toMatchObject({ account: "Suspended", role: "Read-only", lastDay: "" });
     expect(accessReviewCsvRows(rows, "shop").map((r) => r.role)).toEqual([
       "Editor",

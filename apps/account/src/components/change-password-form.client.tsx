@@ -127,7 +127,7 @@ export function ChangePasswordForm({
       >
         <ErrorSummary errors={summary} focusKey={submitCount} />
         {formError ? <Notice tone="danger" alert title={formError} /> : null}
-        {success ? <output className="text-sm font-medium text-success">{success}</output> : null}
+        {success ? <Notice tone="success" title={success} /> : null}
 
         {fields.map((field) => (
           <div key={field} className="flex flex-col gap-1.5">

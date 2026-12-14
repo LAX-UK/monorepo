@@ -63,7 +63,7 @@ describe("Leads › Release alerts", () => {
     answer({ status: "forbidden" });
     await open();
     expect(screen.getByRole("heading", { name: "Release alerts" })).toBeInTheDocument();
-    expect(screen.getByText("Your role cannot open this page")).toBeInTheDocument();
+    expect(screen.getByText("You don’t have access to Release alerts")).toBeInTheDocument();
     expect(sendLog).not.toHaveBeenCalled();
   });
 

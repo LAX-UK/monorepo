@@ -70,7 +70,7 @@ export const HOLD_REASONS = [
   "companion_main_run_mismatch",
   "original_has_several_main_runs",
   "run_deleted_with_sales",
-  // LAX Shop's own run rules refused the change (live sync, PR 3b).
+  // lax shop's own run rules refused the change (live sync, PR 3b).
   "lax_shop_refused",
   // Products.
   "stock_code_part_locked",
@@ -180,7 +180,7 @@ export type PrintRunLaxState = {
   allocated: Record<PrintAllocationCode, number>;
   priceFloorPence: number | null;
   /**
-   * The price LAX Shop's listing sells the prints at, or null when it has none (or no listing).
+   * The price lax shop's listing sells the prints at, or null when it has none (or no listing).
    * Optional: absent reads as none.
    */
   laxPricePence?: number | null;
@@ -574,7 +574,7 @@ export function deletedPrintRunHolds(state: { hasEditionsOrOrders: boolean }): C
 }
 
 /**
- * The hold for a run LAX Shop refused to change (its run rules: for example a numbered plan once
+ * The hold for a run lax shop refused to change (its run rules: for example a numbered plan once
  * prints have been offered). LAX keeps the listing as it is and says why; nothing is overwritten.
  */
 export function laxShopRefusedHold(input: {
@@ -588,7 +588,7 @@ export function laxShopRefusedHold(input: {
     "lax_shop_refused",
     input.zohoValue,
     input.laxValue,
-    `LAX Shop cannot apply this: ${input.message} LAX keeps its current values. Change it back in Zoho, or ask a Print manager.`,
+    `lax shop cannot apply this: ${input.message} LAX keeps its current values. Change it back in Zoho, or ask a Print manager.`,
   );
 }
 

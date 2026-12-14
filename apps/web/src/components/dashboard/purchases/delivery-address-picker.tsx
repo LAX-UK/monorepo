@@ -60,7 +60,7 @@ function AddAddressDialog({
       description={
         organisation
           ? `It is saved to ${organisation.name}'s addresses, so every member who buys for it can pick it.`
-          : "It is saved to your LAX Account address book, so you can pick it again next time."
+          : "It is saved to your lax account address book, so you can pick it again next time."
       }
       footer={
         <>

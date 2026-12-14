@@ -339,7 +339,7 @@ describe.skipIf(!hasShopIntegrationDb)("shop Connect payouts integration", () =>
     expect(JSON.stringify(status)).not.toContain(first.stripeAccountId);
   });
 
-  it("onboarding links accept lax.art return URLs and reject foreign origins with 400", async () => {
+  it("onboarding links accept lax art return URLs and reject foreign origins with 400", async () => {
     const db = createShopDb(shopPool);
     const subject = `connect-art-origin-${integrationSuffix("s")}`;
     await insertTestOwnerParty(db, { identitySubjectId: subject, displayName: "Art Payee" });

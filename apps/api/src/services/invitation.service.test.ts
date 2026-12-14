@@ -1,3 +1,4 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding";
 import type { IEmailService } from "@auction/email";
 import type { IUserInvitationRepository, InvitationRow } from "@auction/persistence/interfaces";
 import type { IUserRepository } from "@auction/persistence/interfaces";
@@ -160,6 +161,19 @@ describe("InvitationService.create", () => {
     );
   });
 
+  it("names Bid by its product name in the grants row of a client invite", async () => {
+    const res = await deps.svc.create({
+      actorUserId: "actor-1",
+      email: "client-invite@example.com",
+      targetRole: "client",
+    });
+    expect(res.isOk()).toBe(true);
+    const call = vi.mocked(deps.email.enqueue).mock.calls[0]?.[0] as {
+      vars: { grants: { platform: string; role: string }[] };
+    };
+    expect(call.vars.grants).toEqual([{ platform: LAX_PRODUCT_NAMES.bid, role: "Client account" }]);
+  });
+
   it("stores one grant per platform and derives the Bid base role", async () => {
     const res = await deps.svc.create({
       actorUserId: "actor-1",
@@ -185,7 +199,7 @@ describe("InvitationService.create", () => {
     };
     expect(call.vars.grants.map((g) => `${g.platform}:${g.role}`)).toEqual([
       "Bid:Specialist",
-      "LAX Admin:Broker",
+      "lax admin:Broker",
     ]);
     expect(call.vars.actionUrl).toMatch(
       /^https:\/\/web\.test\/register\?invite=[^&]+&next=%2Finvitations%2Fwelcome%3Fplatforms%3Dbid%2Cshop$/,
@@ -249,7 +263,7 @@ describe("InvitationService.create", () => {
     );
   });
 
-  it("invites to several LAX Admin roles, and refuses a forbidden pair", async () => {
+  it("invites to several lax admin roles, and refuses a forbidden pair", async () => {
     const ok = await deps.svc.create({
       actorUserId: "actor-1",
       email: "editor@example.com",

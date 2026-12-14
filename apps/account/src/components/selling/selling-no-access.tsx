@@ -16,14 +16,14 @@ import {
  * the way back to Home, instead of sending them there with no word (CSW-56).
  *
  * The application page is the exception. Having no application is not a refusal, so it shows the
- * page's own "No application yet" state, with the way to apply on lax.art when it is configured.
+ * page's own "No application yet" state, with the way to apply on lax art when it is configured.
  */
 export function SellingNoAccessState({
   tool,
   applyHref = null,
 }: {
   tool: SellingTool;
-  /** lax.art's apply form, for the application page; null when lax.art is not configured. */
+  /** lax art's apply form, for the application page; null when lax art is not configured. */
   applyHref?: string | null;
 }) {
   if (tool === "application") {

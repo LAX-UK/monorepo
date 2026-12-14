@@ -258,7 +258,7 @@ type StaffSignInInput = {
 
 /**
  * A refused callback (a failed code or Shop API token exchange, for one) sends the browser back
- * to LAX Admin's own /login with an error. That is on LAX Admin's host, so without this check the
+ * to lax admin's own /login with an error. That is on lax admin's host, so without this check the
  * sign-in would count as done and the spec would fail later on a signed-out request.
  */
 async function assertNotBackOnLogin(page: Page): Promise<void> {
@@ -273,7 +273,7 @@ async function assertNotBackOnLogin(page: Page): Promise<void> {
   const url = new URL(page.url());
   if (reachedShopAdmin(url.toString(), SHOP_ADMIN_DESTINATION) && url.pathname === "/login") {
     throw new Error(
-      `Staff sign-in came back to LAX Admin's login page (${url.searchParams.get("error") ?? "no error given"})`,
+      `Staff sign-in came back to lax admin's login page (${url.searchParams.get("error") ?? "no error given"})`,
     );
   }
 }

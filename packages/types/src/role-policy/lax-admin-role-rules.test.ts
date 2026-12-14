@@ -27,7 +27,7 @@ function assign(role: LaxShopStaffRole, endsAt: Date | null = null) {
 
 const rules = LAX_ADMIN_ROLE_RULES;
 
-describe("LAX Admin forbidden combinations", () => {
+describe("lax admin forbidden combinations", () => {
   it("keeps the Administrator and Read-only roles alone", () => {
     for (const other of laxShopStaffRoles) {
       if (other !== "shop_admin")
@@ -61,7 +61,7 @@ describe("LAX Admin forbidden combinations", () => {
   });
 });
 
-describe("LAX Admin role changes", () => {
+describe("lax admin role changes", () => {
   const roster = { otherActiveAdministrators: 1 };
 
   it("refuses a forbidden combination and names the role held", () => {
@@ -108,7 +108,7 @@ describe("LAX Admin role changes", () => {
     });
   });
 
-  it("explains a refusal with LAX Admin's role names", () => {
+  it("explains a refusal with lax admin's role names", () => {
     expect(
       staffRoleRefusalMessage({
         product: "shop",
@@ -122,7 +122,7 @@ describe("LAX Admin role changes", () => {
   });
 });
 
-describe("LAX Admin role sets", () => {
+describe("lax admin role sets", () => {
   it("unions only the roles in force", () => {
     expect(
       activeLaxAdminRoles(
@@ -146,7 +146,7 @@ describe("LAX Admin role sets", () => {
     expect(primaryLaxAdminRole([])).toBeNull();
   });
 
-  it("reads the LAX Admin roles of an invitation's grants", () => {
+  it("reads the lax admin roles of an invitation's grants", () => {
     expect(
       laxAdminRolesFromGrants([
         { product: "bid", role: "finance" },

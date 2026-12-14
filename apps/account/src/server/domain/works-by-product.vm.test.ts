@@ -11,9 +11,9 @@ describe("buildWorksByProduct", () => {
     expect(
       chart?.bars.map((bar) => [bar.label, bar.status === "counted" ? bar.count : null]),
     ).toEqual([
-      ["LAX Shop", 23],
-      ["LAX Bid", 5],
-      ["lax.art", 0],
+      ["lax shop", 23],
+      ["lax bid", 5],
+      ["lax art", 0],
     ]);
     const [shop, bid, art] = chart?.bars ?? [];
     expect(shop).toMatchObject({ widthPercent: 100 });
@@ -34,9 +34,9 @@ describe("buildWorksByProduct", () => {
     const chart = buildWorksByProduct([...works("bid", 5), ...works("art", 2)], ["shop"]);
     expect(chart?.bars.at(-1)).toEqual({
       product: "shop",
-      label: "LAX Shop",
+      label: "lax shop",
       status: "unanswered",
     });
-    expect(chart?.bars.slice(0, -1).map((bar) => bar.label)).toEqual(["LAX Bid", "lax.art"]);
+    expect(chart?.bars.slice(0, -1).map((bar) => bar.label)).toEqual(["lax bid", "lax art"]);
   });
 });

@@ -43,7 +43,7 @@ export type SaleRequestDialogProps = {
 };
 
 /**
- * Asks LAX for a different number of editions available to sell, from the artwork's row. The
+ * Asks lax for a different number of editions available to sell, from the artwork's row. The
  * stepper sets the new total and says how it compares with now; an optional note goes to the
  * staff who answer. The row shows the pending request once it is sent.
  */
@@ -123,7 +123,7 @@ export function SaleRequestDialog({
         title={draft.title}
         description={
           <>
-            {artworkTitle}. You can sell {current} {current === 1 ? "edition" : "editions"} now. LAX
+            {artworkTitle}. You can sell {current} {current === 1 ? "edition" : "editions"} now. lax
             reviews each request.
           </>
         }
@@ -203,7 +203,7 @@ export function SaleRequestDialog({
             </div>
           </Field>
 
-          <Field id={noteId} label="Note for LAX" optional>
+          <Field id={noteId} label="Note for lax" optional>
             <TextArea
               rows={3}
               maxLength={SALE_REQUEST_NOTE_MAX}

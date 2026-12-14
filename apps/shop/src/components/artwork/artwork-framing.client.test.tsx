@@ -80,6 +80,7 @@ const purchase: ArtworkPurchaseVm = {
 };
 
 const gallery: ArtworkGalleryVm = {
+  alt: "Warm Basket by Emmett King",
   images: [{ url: "/front.webp", alt: "Tide line by Ada Rowe" }],
   scale: null,
 };

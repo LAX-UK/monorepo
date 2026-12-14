@@ -13,7 +13,7 @@ import { loadArtCatalogueImageOrigins } from "@/lib/media/catalogue-image.server
 import { NOINDEX_ROBOTS } from "@/lib/seo/art-indexing";
 import { artSiteJsonLd } from "@/lib/seo/art-structured-data";
 import { artGuestViewerState } from "@/lib/viewer/art-viewer-destinations.server";
-import { laxFaviconMetadataIcons } from "@auction/branding";
+import { LAX_PRODUCT_NAMES, laxFaviconMetadataIcons } from "@auction/branding";
 import { EssentialCookiesDialog, MarketingBottomBarSpace } from "@auction/marketing-ui";
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { MarketingThemeScript } from "@auction/marketing-ui/theme/marketing-theme-script";
@@ -30,15 +30,15 @@ export function generateMetadata(): Metadata {
   const verification = loadArtEnv().ART_GOOGLE_SITE_VERIFICATION;
   return {
     metadataBase: loadArtStorefrontBaseUrl(),
-    title: "lax.art",
+    title: LAX_PRODUCT_NAMES.art,
     description: SITE_DESCRIPTION,
     icons: laxFaviconMetadataIcons(),
     openGraph: {
       type: "website",
-      title: "lax.art",
+      title: LAX_PRODUCT_NAMES.art,
       description: SITE_DESCRIPTION,
       url: "/",
-      siteName: "lax.art",
+      siteName: LAX_PRODUCT_NAMES.art,
     },
     ...(isArtIndexingAllowed() ? {} : { robots: NOINDEX_ROBOTS }),
     ...(verification ? { verification: { google: verification } } : {}),
@@ -95,7 +95,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 />
               ) : (
                 <EssentialCookiesDialog
-                  productName="lax.art"
+                  productName={LAX_PRODUCT_NAMES.art}
                   cookieDocument={
                     chrome.linkablePolicies.includes("cookies")
                       ? { href: "/legal/cookies", product: "art" }

@@ -37,7 +37,7 @@ export type AccessReviewFilters = {
 /** The admins the review can narrow to, as the filter and its chip name them. */
 export const ACCESS_REVIEW_PRODUCTS = [
   { value: "bid", label: "Bid admin" },
-  { value: "shop", label: "LAX Admin" },
+  { value: "shop", label: "lax admin" },
 ] as const satisfies readonly { value: LaxStaffAccessProduct; label: string }[];
 
 export function accessReviewProductLabel(product: LaxStaffAccessProduct): string {
@@ -154,7 +154,7 @@ export function accessReviewCounts(
 /** One admin's roles of a person, as the review lists them. */
 export type AccessReviewRoleGroup = {
   product: LaxStaffAccessProduct;
-  /** "Bid admin", "LAX Admin". */
+  /** "Bid admin", "lax admin". */
   label: string;
   roles: StaffRoleChipView<string>[];
 };

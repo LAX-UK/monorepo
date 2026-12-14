@@ -3,7 +3,7 @@ import { cn } from "@auction/ui/lib/utils";
 
 /**
  * Bid's names for the shared LAX illustration set (packages/ui). The drawings live in one place
- * so Bid, Shop, lax.art, LAX Account and the staff tools show the same moment the same way.
+ * so Bid, Shop, lax.art, lax account and the staff tools show the same moment the same way.
  */
 const BID_ILLUSTRATIONS = {
   search: "search",

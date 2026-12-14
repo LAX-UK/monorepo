@@ -84,7 +84,10 @@ export function LotConditionReportCard({
   const offersRequestForm =
     state.kind === "canRequest" || state.kind === "submitting" || state.kind === "submitError";
 
-  if (isDismissed) {
+  // A sign-in prompt has nothing to put away: the visitor gets the report back by signing in.
+  const canHide = state.kind !== "notSignedIn";
+
+  if (isDismissed && canHide) {
     return <LotConditionReportRestoreLink onRestore={onRestore} />;
   }
 
@@ -113,16 +116,18 @@ export function LotConditionReportCard({
             aria-hidden
           />
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-md"
-          onClick={onHide}
-          className="shrink-0 p-1 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-          aria-label="Hide condition report for this lot"
-        >
-          <X className="size-4" aria-hidden />
-        </Button>
+        {canHide ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-md"
+            onClick={onHide}
+            className="shrink-0 p-1 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+            aria-label="Hide condition report for this lot"
+          >
+            <X className="size-4" aria-hidden />
+          </Button>
+        ) : null}
       </div>
 
       {expanded ? (

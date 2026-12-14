@@ -22,7 +22,7 @@ const REQUEST_TIMEOUT_MS = 5_000;
 const GONE_STATUSES: ReadonlySet<number> = new Set([404, 410]);
 
 /**
- * Calls Identity's data-download routes as LAX Account, for the person who owns the access
+ * Calls Identity's data-download routes as lax account, for the person who owns the access
  * token. Tokens travel in the body, never a URL, and nothing here logs them. Every failure
  * (network, timeout, refusal, unexpected body) is `unavailable`, except the issuer's explicit
  * "sign in again" and "that copy is gone".

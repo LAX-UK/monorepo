@@ -1,4 +1,4 @@
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import NextLink from "next/link";
 import type { ComponentPropsWithoutRef, ComponentType, ReactNode } from "react";
 

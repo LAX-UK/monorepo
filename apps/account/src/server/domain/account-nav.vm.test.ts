@@ -11,6 +11,8 @@ const support = {
   contact: "https://lax.bid/contact",
   terms: "https://lax.bid/terms",
   privacyPolicy: "https://lax.bid/privacy",
+  legalIndex: "https://lax.bid/legal",
+  cookies: "https://lax.bid/cookies",
 };
 
 describe("buildAccountNav", () => {
@@ -82,17 +84,17 @@ describe("buildAccountNav", () => {
 });
 
 describe("buildProductBar", () => {
-  it("lists lax.art, LAX Shop and lax.bid, then Account as the current member", () => {
+  it("lists lax art, lax shop and lax bid, then Account as the current member", () => {
     const bar = buildProductBar({
       bidPublicUrl: "https://lax.bid",
       laxArtPublicUrl: "https://lax.art",
       shopPublicUrl: "https://shop.lax.bid",
     });
     expect(bar.map((item) => item.label)).toEqual([
-      "lax.art",
-      "LAX Shop",
-      "lax.bid",
-      "LAX Account",
+      "lax art",
+      "lax shop",
+      "lax bid",
+      "lax account",
     ]);
     expect(bar.filter((item) => item.current).map((item) => item.id)).toEqual(["account"]);
   });

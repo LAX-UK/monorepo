@@ -10,10 +10,10 @@ import { startStaffLogin } from "../../../server/application/start-staff-login.j
 import { createMemorySessionStore } from "../../../server/infrastructure/memory-session-store.js";
 
 /*
- * The step-up's "Sign in again", end to end on the LAX Admin side: the browser's href, the login
+ * The step-up's "Sign in again", end to end on the lax admin side: the browser's href, the login
  * route's authorize request, Identity's answer at the callback, the saved session, and the refund
  * tried again through the BFF's own step-up check. Identity is faked at the token endpoint and the
- * ID token check; everything in LAX Admin is real.
+ * ID token check; everything in lax admin is real.
  */
 
 const NOW_MS = 1_800_000_000_000;

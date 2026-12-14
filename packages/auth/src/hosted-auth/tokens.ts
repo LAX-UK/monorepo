@@ -2,36 +2,27 @@
  * Brand Identity v1.0 literals for issuer-hosted credential chrome.
  *
  * Identity extractability forbids importing `@auction/branding` from this
- * package. Keep hex, type, and company name in lockstep with
- * `packages/branding` — `packages/branding/tests/tokens.test.ts` reads this
- * file and fails the branding suite on drift.
+ * package. Keep hex and type in lockstep with `packages/branding` —
+ * `packages/branding/tests/hosted-auth-palette.test.ts` and
+ * `hosted-auth-assets.test.ts` import this file and fail the branding suite on drift.
  */
 export const HOSTED_AUTH_TOKENS = {
   obsidian: "#000000",
-  /** LAX Account teal: the accent of every hosted page (PRODUCT_ACCENTS.account in @auction/branding). */
+  /** lax account teal: the accent of every hosted page (PRODUCT_ACCENTS.account in @auction/branding). */
   accent: "#0f766e",
   accentOnDark: "#2dd4bf",
   /**
-   * The primary button on dark: a calmer teal than the bright accent, as on LAX Account
+   * The primary button on dark: a calmer teal than the bright accent, as on lax account
    * (`--color-cta-bg` in apps/account). Obsidian text on it is 8.4:1; it stands 7.4:1 off the page.
    */
   ctaOnDark: "#14b8a6",
-  /**
-   * LAX Bid's navy and its dark-surface value (PRODUCT_ACCENTS.bid and PRODUCT_ACCENTS_ON_DARK.bid),
-   * used only to set Bid's name in the one-account note. Nothing else on these pages is navy.
-   */
-  productBid: "#091f5b",
-  productBidOnDark: "#a5b7e9",
-  /** LAX Shop's aubergine and its dark-surface value (PRODUCT_ACCENTS.shop), for Shop's name only. */
-  productShop: "#5a2a5c",
-  productShopOnDark: "#d6a8d4",
   white: "#ffffff",
   lightCream: "#f2f1df",
   /** Brand ink (`--brand-ink`): links, which stay neutral and underlined. */
   ink: "#191919",
   /**
-   * Text, muted text and status colours: the LAX system's role tokens (`--lax-fg`, `--lax-muted`,
-   * `--lax-danger`, `--lax-danger-fg`, `--lax-success-fg` in lax-system.css), as LAX Account
+   * Text, muted text and status colours: the lax system's role tokens (`--lax-fg`, `--lax-muted`,
+   * `--lax-danger`, `--lax-danger-fg`, `--lax-success-fg` in lax-system.css), as lax account
    * aliases them. `packages/branding/tests/hosted-auth-palette.test.ts` keeps them equal.
    */
   text: "#181a1a",
@@ -46,7 +37,7 @@ export const HOSTED_AUTH_TOKENS = {
   errorOnDark: "#f6a49c",
   successOnDark: "#86d59a",
   /**
-   * Form-control edges, LAX Account's `--color-control-border`: 3.45:1 on white and 3.6:1 on the
+   * Form-control edges, lax account's `--color-control-border`: 3.45:1 on white and 3.6:1 on the
    * dark surface, so fields and the divider clear WCAG 1.4.11.
    */
   inputBorder: "#8a8a8a",
@@ -69,7 +60,6 @@ export const HOSTED_AUTH_TOKENS = {
   darkDisabledBg: "#141616",
   disabledBorder: "#e5e5e3",
   darkDisabledBorder: "#2b2e2e",
-  companyName: "London Art Exchange",
   /** Titles only. */
   fontHeading: '"Montserrat", "Outfit", Helvetica, Arial, "Helvetica Neue", sans-serif',
   /** Interface and body text. */

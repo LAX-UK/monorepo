@@ -4,6 +4,7 @@ import { RelatedRecordsSection } from "@/components/admin/people/related-records
 import { staffStatus } from "@/lib/admin/staff-kit-status";
 import {
   type DataColumn,
+  InlineTextLink,
   PrimaryCell,
   type StaffLinkComponent,
   StaffMoney,
@@ -110,12 +111,12 @@ export function AdminArtistLotsPanel({ artistId, lots, title = "Lots", descripti
             footer: (
               <>
                 Showing {lots.length} {lots.length === 1 ? "lot" : "lots"}.{" "}
-                <Link
+                <InlineTextLink
                   href={`/admin/lots?artistId=${encodeURIComponent(artistId)}`}
-                  className="font-medium text-staff-fg underline underline-offset-2"
+                  Link={Link}
                 >
                   See every lot by this artist
-                </Link>
+                </InlineTextLink>
               </>
             ),
           }

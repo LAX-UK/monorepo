@@ -21,7 +21,7 @@ type Props = {
   onPushQueued: (jobId: string) => void;
 };
 
-/** The sections of the ATG tab that configure the sale: ATG settings, the LAX Auctions sale link and the-saleroom link. */
+/** The sections of the ATG tab that configure the sale: ATG settings, the lax auctions sale link and the-saleroom link. */
 export function AtgTabSettingsSections({
   saleId,
   view,

@@ -61,7 +61,7 @@ const ATG_STEP_LINE: Record<
   approved: { lead: fact("Approved on ATG"), note: note("not published") },
   closed_unsold: {
     lead: fact("ATG auction ended, nothing sold"),
-    note: note("can be sold on lax.bid"),
+    note: note("can be sold on lax bid"),
   },
 };
 

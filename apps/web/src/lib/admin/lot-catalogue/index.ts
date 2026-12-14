@@ -1,4 +1,8 @@
 export {
+  lotAuctionTypeAvailability,
+  lotAuctionTypeRestrictionReason,
+} from "./lot-auction-type-availability";
+export {
   LOT_AUCTION_TYPE_DESCRIPTIONS,
   LOT_AUCTION_TYPE_LABELS,
   applyLotTypeFieldReset,

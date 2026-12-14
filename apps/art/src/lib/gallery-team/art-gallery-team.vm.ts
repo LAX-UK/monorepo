@@ -115,11 +115,11 @@ const CONTEXTS: Record<ArtGalleryTeamContext, ContextCopy> = {
 
 const ENQUIRY_LABEL = "Begin a private enquiry";
 const REPLY_PROMISE = "We reply within one working day.";
-/** The same view of the gallery as LAX Shop's band, so both read as one place. */
+/** The same view of the gallery as lax shop's band, so both read as one place. */
 const GALLERY_IMAGE = "/art/gallery-team/gallery.webp";
 
 /**
- * The gallery team band for one place on lax.art: its invitation, the one enquiry action (with
+ * The gallery team band for one place on lax art: its invitation, the one enquiry action (with
  * the topic and subject carried into the enquiry), and the gallery's direct lines.
  */
 export function buildArtGalleryTeam(input: {

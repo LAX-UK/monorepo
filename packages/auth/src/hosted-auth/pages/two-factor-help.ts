@@ -14,11 +14,11 @@ export function buildHostedTwoFactorHelpHtml(
   const backHref = continuationHref("/two-factor", view.flow);
   return buildHostedAuthHtml({
     title: `Lost access to your ${HOSTED_COPY.twoStep.app}?`,
-    description: `If you can't get a code and have no backup codes left, LAX support can reset ${HOSTED_COPY.twoStep.name} for you.`,
+    description: `If you can't get a code and have no backup codes left, lax support can reset ${HOSTED_COPY.twoStep.name} for you.`,
     ...viewChrome(view),
     body: `<div class="auth-stack">
       <ol class="auth-hint">
-        <li>Contact LAX support from the email address on your account.</li>
+        <li>Contact lax support from the email address on your account.</li>
         <li>We'll check it's really you before we change anything.</li>
         <li>Once it's reset, sign in with your password and set up ${HOSTED_COPY.twoStep.name} again.</li>
       </ol>

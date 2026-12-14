@@ -45,7 +45,7 @@ const VIEW_EMPTY = {
   },
 } as const;
 
-/** LAX Admin's roles, offered when the review is narrowed to LAX Admin. */
+/** lax admin's roles, offered when the review is narrowed to lax admin. */
 const LAX_ADMIN_ROLE_FILTERS = laxStaffPlatform("shop").roles.map((role) => ({
   value: role.value,
   label: role.label,
@@ -53,7 +53,7 @@ const LAX_ADMIN_ROLE_FILTERS = laxStaffPlatform("shop").roles.map((role) => ({
 
 /**
  * Each admin's roles under its name, each role on its own line: its name, since when, and until
- * when; ending soon (or waiting for LAX Admin) in amber.
+ * when; ending soon (or waiting for lax admin) in amber.
  */
 function RolesCell({ row }: { row: AccessReviewRowView }) {
   if (row.roleGroups.length === 0) {
@@ -88,7 +88,7 @@ function RolesCell({ row }: { row: AccessReviewRowView }) {
 
 /**
  * The access review on the staff list template: every staff member with their roles in Bid admin
- * and LAX Admin, since when and until when, and their last sign-in. Views for everyone and for
+ * and lax admin, since when and until when, and their last sign-in. Views for everyone and for
  * roles ending within 30 days, filters by admin and role, search and a CSV export of what is
  * shown. Read-only staff see the same review without the export or links to records they cannot
  * open.
@@ -187,7 +187,7 @@ export function StaffAccessReviewList({ model, search }: Props) {
   return (
     <ListPage<AccessReviewRowView>
       title="Access review"
-      description="Every staff member's roles in Bid admin and LAX Admin, when each started and ends, and when they last signed in."
+      description="Every staff member's roles in Bid admin and lax admin, when each started and ends, and when they last signed in."
       Link={ListLink}
       listKey="bid-admin.staff-access-review"
       editRequires={USER_ROLE_MANAGEMENT_ACCESS}
@@ -232,7 +232,7 @@ export function StaffAccessReviewList({ model, search }: Props) {
             {
               kind: "radio",
               id: "role",
-              label: filters.product === "shop" ? "LAX Admin role" : "Bid admin role",
+              label: filters.product === "shop" ? "lax admin role" : "Bid admin role",
               anyLabel: "Any role",
               options: filters.product === "shop" ? LAX_ADMIN_ROLE_FILTERS : STAFF_ROLE_FILTERS,
               value: filters.role ?? "",

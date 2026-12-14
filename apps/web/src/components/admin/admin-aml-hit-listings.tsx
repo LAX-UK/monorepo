@@ -1,7 +1,7 @@
 import { formatBirthDate } from "@/lib/admin/people/format-birth-date";
 import { amlWatchlistCategoryLabel } from "@/lib/admin/status-badge-variants";
 import type { AdminAmlScreeningHitRow } from "@/lib/data/http/compliance.server";
-import { type KeyValueItem, KeyValueList } from "@auction/staff-ui";
+import { type KeyValueItem, KeyValueList, TextLink } from "@auction/staff-ui";
 
 type Props = {
   hits: AdminAmlScreeningHitRow[];
@@ -25,14 +25,9 @@ function hitItems(hit: AdminAmlScreeningHitRow, compact: boolean): KeyValueItem[
                       <span className="block text-staff-muted">{entry.snippet}</span>
                     ) : null}
                     {entry.sourceUrl ? (
-                      <a
-                        href={entry.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline underline-offset-2"
-                      >
+                      <TextLink href={entry.sourceUrl} external>
                         View source
-                      </a>
+                      </TextLink>
                     ) : null}
                   </li>
                 ))}

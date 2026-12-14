@@ -1,5 +1,6 @@
 import { clientLabel, formatDocumentFileName } from "@auction/artwork-register-contracts";
 import type { LegalEntity } from "@auction/branding";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import { formatDate } from "@auction/datetime";
 import PDFDocument from "pdfkit";
 import { orderRecordVat } from "./order-vat.js";
@@ -183,7 +184,7 @@ export async function renderOrderInvoicePdf(
     compress: options.compress ?? true,
     info: {
       Title: `${model.title} ${model.number} · Order ${model.orderReference}`,
-      Author: model.supplier[0] ?? "LAX Shop",
+      Author: model.supplier[0] ?? LAX_PRODUCT_NAMES.shop,
     },
   });
   const chunks: Buffer[] = [];
@@ -194,7 +195,7 @@ export async function renderOrderInvoicePdf(
   const width = doc.page.width - doc.page.margins.left - doc.page.margins.right;
   const right = left + width;
 
-  doc.fillColor(INK).font("Helvetica-Bold").fontSize(18).text("LAX Shop", left, 56);
+  doc.fillColor(INK).font("Helvetica-Bold").fontSize(18).text(LAX_PRODUCT_NAMES.shop, left, 56);
   doc.font("Helvetica-Bold").fontSize(14).text(model.title, left, 58, { width, align: "right" });
   doc
     .font("Helvetica")

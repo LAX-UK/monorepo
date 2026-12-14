@@ -117,9 +117,9 @@ describe("Shop empty states", () => {
     expect(out).not.toContain("marketing-status-state__title");
   });
 
-  it("catalogue empty: points to lax.art when it can", () => {
+  it("catalogue empty: points to lax art when it can", () => {
     expect(html(<CatalogueEmpty artHref="https://lax.art" />)).toContain(
-      "See original works on lax.art",
+      "See original works on lax art",
     );
   });
 

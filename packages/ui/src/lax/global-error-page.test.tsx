@@ -21,7 +21,7 @@ describe("GlobalErrorPage", () => {
     renderPage(<GlobalErrorPage product="bid" reset={vi.fn()} />);
     expect(document.documentElement).toHaveAttribute("lang", "en-GB");
     expect(document.body).toHaveAttribute("data-lax-global-error");
-    expect(document.title).toBe("Something went wrong · LAX Bid");
+    expect(document.title).toBe("Something went wrong · lax bid");
   });
 
   it("keeps a plain main landmark with the live region inside it", () => {
@@ -33,7 +33,7 @@ describe("GlobalErrorPage", () => {
     expect(
       within(alert).getByRole("heading", { level: 1, name: ERROR_STATE_COPY.error.title }),
     ).toBeInTheDocument();
-    expect(alert).toHaveTextContent(`We couldn’t load lax.art. ${TRY_AGAIN_IN_A_MOMENT}`);
+    expect(alert).toHaveTextContent(`We couldn’t load lax art. ${TRY_AGAIN_IN_A_MOMENT}`);
     // The actions are not part of the announcement.
     expect(within(alert).queryByRole("button")).toBeNull();
   });
@@ -67,7 +67,7 @@ describe("GlobalErrorPage", () => {
         description="Root layout exploded"
       />,
     );
-    expect(screen.getByRole("link", { name: "Go to the LAX Account home page" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Go to the lax account home page" })).toHaveAttribute(
       "href",
       "/account",
     );
@@ -125,7 +125,7 @@ describe("GlobalErrorPage", () => {
     const css = document.querySelector("style")?.textContent ?? "";
     for (const action of [
       screen.getByRole("button", { name: "Try again" }),
-      screen.getByRole("link", { name: "Go to the LAX Bid home page" }),
+      screen.getByRole("link", { name: "Go to the lax bid home page" }),
     ]) {
       expect(action.style.background).toBe("");
       expect(action.style.backgroundColor).toBe("");

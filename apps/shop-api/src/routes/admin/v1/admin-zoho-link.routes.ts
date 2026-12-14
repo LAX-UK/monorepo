@@ -34,8 +34,8 @@ const ERRORS = {
 const tags = ["shop-admin"];
 
 /**
- * "Link lax.art". Seeing the report and checking a record needs `artwork_register.read`. Linking
- * changes a lax.art artwork and decides on the register, so it needs `catalogue.write` and
+ * "Link lax art". Seeing the report and checking a record needs `artwork_register.read`. Linking
+ * changes a lax art artwork and decides on the register, so it needs `catalogue.write` and
  * `artwork_register.review`. Removing a link is for Administrators (`artwork_register.unlink`), and
  * so is the publish switch (`settings.write`).
  */

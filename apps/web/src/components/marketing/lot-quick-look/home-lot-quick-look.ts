@@ -13,7 +13,7 @@ export function lotQuickLookFromHomeLot(card: HomeLotCard): LotQuickLookVM {
     title: card.title,
     subtitle: card.artistName ?? "",
     imageUrl: card.imageUrl,
-    imageAlt: card.title,
+    imageAlt: card.imageAlt,
     status: card.status,
     ...(card.timeZone ? { timeZone: card.timeZone } : {}),
     lotLabel: card.lotLabel,

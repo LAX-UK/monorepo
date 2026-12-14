@@ -273,7 +273,7 @@ describe.skipIf(!hasShopIntegrationDb)("demo shop states seed (Shop)", () => {
       const db = createDbFromPool(client as unknown as pg.Pool);
       const run = seedDemoShopStates(db);
       await expect(run).rejects.toBeInstanceOf(DemoShopStatesPreconditionError);
-      await expect(run).rejects.toThrow(/reserved original: no lax.art original "quiet-orchard"/);
+      await expect(run).rejects.toThrow(/reserved original: no lax art original "quiet-orchard"/);
     } finally {
       await client.query("rollback");
       client.release();

@@ -142,7 +142,7 @@ export function resolveLegacyDashboardRedirect(
 }
 
 /**
- * Bid's identity settings moved to LAX Account, which owns them for every LAX product. Each
+ * Bid's identity settings moved to lax account, which owns them for every LAX product. Each
  * old page sends people to the Account page that now does the same job. Destinations are paths
  * on the Account origin; `identitySettingsRedirects` joins them to it.
  */
@@ -162,7 +162,7 @@ export const IDENTITY_SETTINGS_REDIRECTS: readonly {
   { source: "/dashboard/settings/sessions", accountPath: "/account/security" },
 ];
 
-/** The identity redirects as full rules pointing at the given LAX Account origin. */
+/** The identity redirects as full rules pointing at the given lax account origin. */
 export function identitySettingsRedirects(accountOrigin: string): LegacyDashboardRedirect[] {
   const origin = accountOrigin.replace(/\/+$/, "");
   return IDENTITY_SETTINGS_REDIRECTS.map(({ source, accountPath }) => ({

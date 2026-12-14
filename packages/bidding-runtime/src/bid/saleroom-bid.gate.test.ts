@@ -29,7 +29,7 @@ function createLookup(enforceOnBlock: boolean): ISaleroomSessionLookup {
   return {
     shouldSkipAntiSnipeForLot: vi.fn(),
     shouldEnforceOnBlockGateForLot: vi.fn().mockResolvedValue(enforceOnBlock),
-    isLotUnderLiveClerkSession: vi.fn(),
+    isLotClosedByRoomOnly: vi.fn(),
   };
 }
 

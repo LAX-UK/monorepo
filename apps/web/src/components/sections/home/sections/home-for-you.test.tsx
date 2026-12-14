@@ -81,9 +81,9 @@ describe("HomeForYou", () => {
     session = { user: { id: "u3" }, pending: false };
     window.localStorage.setItem("bid:for-you:will-show:u3", "1");
     fetchMock.mockResolvedValue({ ok: false, status: 429 });
-    render(<HomeForYou watchedLotIds={[]} canParticipate />);
+    const { container } = render(<HomeForYou watchedLotIds={[]} canParticipate />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    await waitFor(() => expect(document.querySelector("[data-home-section=forYou]")).toBeNull());
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
     expect(window.localStorage.getItem("bid:for-you:will-show:u3")).toBe("1");
   });
 
@@ -92,9 +92,7 @@ describe("HomeForYou", () => {
     window.localStorage.setItem("bid:for-you:will-show:u4", "1");
     fetchMock.mockReturnValue(new Promise(() => {}));
     const { container } = render(<HomeForYou watchedLotIds={[]} canParticipate />);
-    await waitFor(() =>
-      expect(container.querySelector("[data-home-section=forYou]")).not.toBeNull(),
-    );
+    await waitFor(() => expect(container.querySelector("[aria-hidden]")).not.toBeNull());
   });
 
   it.each([

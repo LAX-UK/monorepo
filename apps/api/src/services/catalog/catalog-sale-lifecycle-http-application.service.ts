@@ -13,6 +13,7 @@ import type {
 } from "../interfaces/catalog-routes/catalog-sale-lifecycle-http.js";
 import type { IMediaAssetEnricher } from "../interfaces/media-asset-enricher.js";
 import type { IMediaUrlResolver } from "../interfaces/media-url-resolver.js";
+import type { ISaleEndRoomCloser } from "../interfaces/sale-end-room-closer.js";
 import type { ISaleService } from "../interfaces/sale-service.js";
 import type { ISaleSoftDeleteService } from "../interfaces/sale-soft-delete.js";
 import type { ISaleStatusTransitionService } from "../interfaces/sale-status-transition.js";
@@ -24,6 +25,7 @@ export class CatalogSaleLifecycleHttpApplicationService
     private readonly saleService: ISaleService,
     private readonly saleSoftDeleteService: ISaleSoftDeleteService,
     private readonly saleStatusTransitionService: ISaleStatusTransitionService,
+    private readonly saleEndRoomCloser: ISaleEndRoomCloser,
     private readonly mediaUrlResolver: IMediaUrlResolver,
     private readonly mediaAssetEnricher: IMediaAssetEnricher,
   ) {}
@@ -185,6 +187,11 @@ export class CatalogSaleLifecycleHttpApplicationService
       input.userId,
     );
     if (result.isErr()) return catalogRouteFromResult(result);
+    // The sale has ended; its room follows. A room that cannot be closed does not undo the end.
+    await this.saleEndRoomCloser.closeAfterSaleEnded({
+      saleId: input.saleId,
+      actorUserId: input.userId,
+    });
     const [data] = await presentSalesWithLotsImages(this.mediaUrlResolver, [result.value]);
     return { kind: "ok", data: data ?? { sale: result.value.sale, lots: result.value.lots } };
   }

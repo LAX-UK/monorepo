@@ -14,6 +14,8 @@ on:
 permissions:
   contents: read
   id-token: write
+  # The changed-files filters list a pull request's files through the API.
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -121,6 +123,9 @@ jobs:
 
       - name: Brand name
         run: pnpm lint:brand-name
+
+      - name: Artwork alt text
+        run: pnpm lint:artwork-alt
 
       - name: Seller commission (one calculator)
         run: pnpm lint:seller-commission
@@ -426,7 +431,7 @@ jobs:
         if: steps.affected.outputs.run == 'true'
         env:
           LAX_REQUIRE_CHROMIUM: "1"
-        run: pnpm --filter @auction/ui exec vitest run src/lax/motion-resolved.test.ts src/lax/hover-press-resolved.test.ts src/lax/skeleton-resolved.test.ts src/lax/image-fade-resolved.test.ts src/lax/field-row-resolved.test.tsx src/lax/focus-ring-resolved.test.tsx --maxWorkers=2
+        run: pnpm --filter @auction/ui exec vitest run src/lax/motion-resolved.test.ts src/lax/hover-press-resolved.test.ts src/lax/skeleton-resolved.test.ts src/lax/image-fade-resolved.test.ts src/lax/field-row-resolved.test.tsx src/lax/focus-ring-resolved.test.tsx src/lax/overlays-resolved.test.tsx --maxWorkers=2
 
   identity-boundary:
     name: identity boundary conformance
@@ -996,6 +1001,11 @@ jobs:
       # queries as api_app, so a lost grant fails here and not as a 500 on the Bid admin page.
       - name: Unlinked originals report as api_app
         run: pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/artwork-register/register-integrity.integration.test.ts
+
+      # The Bid API writes page covers as api_app and reads lots and sales for the credit line;
+      # run the repository as that role, so a lost grant fails here and not in front of staff.
+      - name: Page covers as api_app
+        run: pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/drizzle-page-cover.repository.api-app.integration.test.ts
 
       # The invoice raise locks the lot (FOR UPDATE) before inserting; run it under both app roles
       # that raise invoices, so a lost grant fails here and not as `permission denied` at lot end.

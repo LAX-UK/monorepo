@@ -138,7 +138,7 @@ describe("PeopleDetailShell header actions", () => {
     expect(await screen.findByRole("menuitem", { name: "Suspend account" })).toBeInTheDocument();
   });
 
-  it("hides Suspend from a non-administrator when the person holds a LAX Admin role", async () => {
+  it("hides Suspend from a non-administrator when the person holds a lax admin role", async () => {
     render(
       shell({ canModerate: true, canManageRoles: false, canModerateStaff: false }, client(), {
         holdsLaxAdminRole: true,
@@ -149,7 +149,7 @@ describe("PeopleDetailShell header actions", () => {
     expect(screen.queryByRole("menuitem", { name: "Suspend account" })).toBeNull();
   });
 
-  it("offers Suspend on a person without a LAX Admin role to a non-administrator", async () => {
+  it("offers Suspend on a person without a lax admin role to a non-administrator", async () => {
     render(shell({ canModerate: true, canManageRoles: false, canModerateStaff: false }));
 
     expect(await screen.findByRole("menuitem", { name: "Suspend account" })).toBeInTheDocument();

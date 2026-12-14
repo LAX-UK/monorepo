@@ -31,7 +31,7 @@ const writeErrors = {
 };
 
 /**
- * The framing catalogue in LAX Admin: ready-made framing options, each priced per size band.
+ * The framing catalogue in lax admin: ready-made framing options, each priced per size band.
  * Anyone who can open the catalogue can read it; adding, editing, offering and pausing options
  * needs catalogue edit rights.
  */

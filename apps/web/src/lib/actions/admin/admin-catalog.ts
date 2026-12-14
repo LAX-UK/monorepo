@@ -5,7 +5,10 @@ import {
   getIdempotentCategoryCreate,
   setIdempotentCategoryCreate,
 } from "@/lib/actions/idempotency-cache";
-import { revalidateCatalogueCache } from "@/lib/actions/revalidate-catalogue";
+import {
+  revalidateArtistCatalogueCache,
+  revalidateCatalogueCache,
+} from "@/lib/actions/revalidate-catalogue";
 import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
 import { artistMergeResultSchema } from "@/lib/data/http/admin-catalog.schema";
 import { getAdminArtistById } from "@/lib/data/http/admin-catalog.server";
@@ -134,6 +137,7 @@ export async function adminCreateArtistResultAction(
     const r = await adminArtists.create(parsed.data);
     if (!r.ok) return actionFailure(r.message, undefined, r.status);
     revalidatePath("/admin/artists");
+    revalidateArtistCatalogueCache();
     return actionSuccess({ id: r.data.id });
   });
 }
@@ -166,6 +170,7 @@ export async function adminReviewArtistResultAction(
     }
     revalidatePath(`/admin/artists/${artistId}`);
     revalidatePath("/admin/artists");
+    revalidateArtistCatalogueCache();
     return actionSuccess();
   });
 }
@@ -291,6 +296,7 @@ export async function adminUpdateArtistResultAction(
     if (!r.ok) return actionFailure(r.message, undefined, r.status);
     revalidatePath("/admin/artists");
     revalidatePath(`/admin/artists/${id}/edit`);
+    revalidateArtistCatalogueCache();
     return actionSuccess();
   });
 }

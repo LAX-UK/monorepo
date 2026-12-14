@@ -3,7 +3,7 @@ const SIGN_UP_VIA_FIELD = "signUpVia";
 const SIGN_UP_VIA_LAX_AUCTIONS = "lax_auctions";
 
 /**
- * What the page tells the issuer about where the person came from. Only the LAX Auctions value
+ * What the page tells the issuer about where the person came from. Only the lax auctions value
  * is passed on; a missing or any other attribute adds nothing.
  */
 export function signUpViaFields(via: string | undefined): Record<string, string> {

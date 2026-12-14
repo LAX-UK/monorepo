@@ -1,15 +1,13 @@
 import { faqGroups, faqItems } from "@/components/marketing/faq/faq-data";
 import { FaqFlatList } from "@/components/marketing/faq/faq-flat-list";
-import { LegalPage } from "@/components/marketing/legal-page";
-import {
-  MARKETING_HUB_BREADCRUMB_CLASS,
-  MarketingBreadcrumb,
-} from "@/components/marketing/marketing-breadcrumb";
-import { PolicyHubLayout } from "@/components/marketing/policy-hub-layout";
+import { InfoPage } from "@/components/marketing/info/info-page";
+import { InfoPageTitle } from "@/components/marketing/info/info-page-title";
 import { SITE_SEO_NAME } from "@/lib/brand";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, faqPageJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = metadataForStatic({
   title: "Frequently asked questions",
@@ -26,32 +24,35 @@ export default function FaqPage() {
     faqPageJsonLd(faqItems.map((item) => ({ question: item.title, answer: item.body }))),
   );
   return (
-    <PolicyHubLayout>
+    <InfoPage
+      title={
+        <InfoPageTitle
+          title="Frequently asked questions"
+          trail={[
+            { label: "Home", href: "/" },
+            { label: "FAQ", current: true },
+          ]}
+          actions={
+            <nav aria-label="Question groups" className="flex flex-wrap justify-center gap-2">
+              {faqGroups.map((group) => (
+                <ButtonLink
+                  key={group.id}
+                  Link={Link}
+                  variant="ghost"
+                  href={`#faq-group-${group.id}`}
+                >
+                  {group.title}
+                </ButtonLink>
+              ))}
+            </nav>
+          }
+        />
+      }
+    >
       <script type="application/ld+json" suppressHydrationWarning>
         {jsonLdText}
       </script>
-      <LegalPage
-        title="Frequently asked questions"
-        breadcrumb={
-          <MarketingBreadcrumb
-            items={[
-              { label: "Home", href: "/" },
-              { label: "FAQ", current: true },
-            ]}
-            className={MARKETING_HUB_BREADCRUMB_CLASS}
-          />
-        }
-        lastUpdated="21 April 2026"
-        kicker={null}
-        dividerUnderDate
-        embedded
-        toc={faqGroups.map((group) => ({
-          id: `faq-group-${group.id}`,
-          label: group.title,
-        }))}
-      >
-        <FaqFlatList groups={faqGroups} />
-      </LegalPage>
-    </PolicyHubLayout>
+      <FaqFlatList groups={faqGroups} />
+    </InfoPage>
   );
 }

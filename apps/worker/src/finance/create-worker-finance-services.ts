@@ -6,6 +6,7 @@ import {
   type BulkSettlementWithTransfersResult,
   type FinanceRuntimeEnv,
   PaymentRefundReconcileService,
+  type PayoutSendService,
   createXeroAccountingStack,
   ensureSoldLotInvoices,
 } from "@auction/finance-runtime";
@@ -56,6 +57,8 @@ export type WorkerFinanceServices = {
   handlers: IFinanceCronHandlers;
   accountingReplay: ReturnType<typeof createXeroAccountingStack>["accountingReplayCronService"];
   xeroStack: ReturnType<typeof createXeroAccountingStack>;
+  /** Sends a payout's transfers (the `payout-send` job); null where the payout runtime is not wired. */
+  payoutSend: Pick<PayoutSendService, "execute" | "isConfigured"> | null;
   ensureLotInvoice: (
     lotId: string,
   ) => Promise<import("@auction/finance-runtime").EnsureLotInvoiceResult>;
@@ -229,12 +232,26 @@ export function createWorkerFinanceServices(
       if (financeEnv.DISABLE_PAYOUT_SETTLEMENT) return { disabled: true as const };
       return await payoutSettlement.runtime.runPreparation();
     },
+    // Both finish sends already begun and never start one, so the automatic switch is not theirs.
+    runPayoutSendSweep: async () => {
+      if (financeEnv.DISABLE_PAYOUT_SETTLEMENT) return { disabled: true as const };
+      const recovery = payoutSettlement.runtime.sendRecovery;
+      if (!recovery) return { disabled: true as const };
+      return await recovery.sweep();
+    },
+    runPayoutSendReconcile: async () => {
+      if (financeEnv.DISABLE_PAYOUT_SETTLEMENT) return { disabled: true as const };
+      const recovery = payoutSettlement.runtime.sendRecovery;
+      if (!recovery) return { disabled: true as const };
+      return await recovery.reconcile();
+    },
   };
 
   return {
     handlers,
     accountingReplay: xeroStack.accountingReplayCronService,
     xeroStack,
+    payoutSend: payoutSettlement.runtime.send,
     ensureLotInvoice: (lotId) => lotInvoiceInitiation.ensureForLot(lotId),
   };
 }

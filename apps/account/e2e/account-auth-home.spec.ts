@@ -48,8 +48,8 @@ test.describe("Account Home for the demo collector @journey", () => {
     await expect(collection.locator("dd").filter({ hasText: /^\d+$/ }).first()).toBeVisible();
     await expect(collection.getByRole("heading", { name: "Works by product" })).toBeVisible();
 
-    const products = page.getByRole("region", { name: "Your LAX products" });
-    for (const name of ["LAX Bid", "LAX Shop", "lax.art"]) {
+    const products = page.getByRole("region", { name: "Your lax products" });
+    for (const name of ["lax bid", "lax shop", "lax art"]) {
       await expect(products.getByRole("link", { name: `Open ${name}` })).toBeVisible();
     }
     // The collector holds Bid works, so the Bid card carries a count of them.

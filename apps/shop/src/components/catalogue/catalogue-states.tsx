@@ -84,12 +84,12 @@ export function CatalogueEmpty({ artHref }: { artHref: string | null }) {
       titleAs="h2"
       motifSlot={<PlaceholderMotif label="New editions" />}
       title="New editions are on their way"
-      description="The gallery’s artists are preparing the next releases. Get one email when the next edition is published. Original works are on lax.art in the meantime."
+      description="The gallery’s artists are preparing the next releases. Get one email when the next edition is published. Original works are on lax art in the meantime."
       control={<ShopReleaseAlertsInline source="shop_catalogue" />}
       actions={
         artHref ? (
           <ShopStatusStateLink href={artHref} priority="primary">
-            See original works on lax.art
+            See original works on lax art
           </ShopStatusStateLink>
         ) : (
           <ShopStatusStateLink href={HELP_HREF}>Help and contact</ShopStatusStateLink>

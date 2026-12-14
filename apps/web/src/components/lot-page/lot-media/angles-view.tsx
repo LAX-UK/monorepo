@@ -50,7 +50,7 @@ export function AnglesView({
         <MediaImage
           key={current.src}
           src={current.src}
-          alt={current.alt ?? title}
+          alt={current.alt}
           label={NO_IMAGE_LABEL}
           sizes="(min-width: 1024px) 56vw, 100vw"
           priority={index === 0}

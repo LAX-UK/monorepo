@@ -1,7 +1,7 @@
 import type { WhiteLabelAssuranceFacts } from "./white-label-sign-in.ports.js";
 
 /**
- * Who may be signed in to LAX Auctions, in one place.
+ * Who may be signed in to lax auctions, in one place.
  *
  * - Staff accounts never get a platform token: staff don't bid as clients on Bid, and the
  *   white-label site must not become a way around that. Change this only on the owner's word.

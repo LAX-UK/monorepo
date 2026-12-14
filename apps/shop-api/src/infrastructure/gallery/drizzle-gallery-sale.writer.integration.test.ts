@@ -81,7 +81,7 @@ describe.skipIf(!hasShopIntegrationDb)("gallery print sale (Postgres)", { timeou
     return { db, artworkId: imported.artworkId, writer, eventsOf, lineOf, orderOf, editionOf };
   }
 
-  /** A client with no LAX account: a Reserved sale needs someone to chase for payment. */
+  /** A client with no lax account: a Reserved sale needs someone to chase for payment. */
   async function clientParty(db: ReturnType<typeof createShopDb>, label: string) {
     const [party] = await db
       .insert(shopParty)

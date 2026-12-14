@@ -21,10 +21,10 @@ These come from earlier owner decisions and every PR keeps them:
 | Section | Today | What can be clicked | Plan |
 |---|---|---|---|
 | Cover | Up to 3 slides. Slide 1 loads eagerly with `fetchpriority=high` | Buttons and the lot credit | Keep |
-| Live now / hang | Tabs for 2–3 live sales, or the hang (up to 12 works) | Each work | Keep |
+| Also live / hang | 2 or more live sales: "Also live" lists the sales the cover does not show as compact rows (see "Also live" below); one live sale: the hang (up to 12 works) | Each work, or each row | Also live |
 | Coming up (`home-sale-card.tsx`) | 1 sale is a feature card, 2–3 sales a row. Each has a 3:2 cover, date, title, meta, the action (Preview, View sale or Consign a work) and Remind me | Title text and the action only | H1, H2, H6 |
 | Lot rails | `HomeLotGrid` / `MarketingWorkCard`, 4–8 lots in the one frame | Picture (a hidden duplicate link) and title | H3 |
-| Recent results | Figures strip, then the 4 top sold lots | As lot cards | Keep, plus H3 |
+| Recent results | One sale result row: the latest (see below) | Whole row, and each top-lot tile | Rows replace the figures strip and lot cards |
 | Departments | Up to 12 tiles. The staff image first, then the latest sold lot. Departments with open lots come first | Picture (hidden duplicate) and name | H3, H8 |
 | Artists | Up to 4, portrait first | Picture and name | H3, H9 |
 | Selling, Alerts, Press | As approved | Buttons and headline | Keep; press gets H3 |
@@ -62,6 +62,68 @@ Evidence: Heydon Pickering (Inclusive Components, "Cards") and Adrian Roselli ("
   - Controls above the layer are at least 44×44px, with 8px clear space around them.
 - **H5 — accepted trade-off.** Card text cannot be selected by dragging. Lot pages keep their text selectable.
 
+### Recent results rows
+
+The most recent sale that ended within the last 90 days (`recentResultsDays`), with final results
+and at least one lot sold. One row keeps the home page light; every other sale is on Results
+through "All results". A sale with pending results or nothing sold is left out; if none
+qualify the section is hidden. Between seasons the window is the full twelve months and the
+subtitle is "The last twelve months at LAX Bid"; otherwise the subtitle is "Prices include buyer's
+premium". Heading "Recent results", link "All results".
+
+Each row is `ResultsSaleRow` (the Results page row) with its optional `row.strip`: sale title, the
+ended line and the Sold and Total figures on the left; the sale's top lots (max 4, from
+`resultsSummary.topLots`) as small square tiles on the one mat in the middle, picture whole, then
+the label under the picture, then the price (14px semibold, tabular, one line); a secondary "See
+results" cue on the right. The label is "Top lot" only on the lot the summary names as the sale's
+top lot (matched by id, not list position); every other tile reads "Lot N" (or the shortened title
+when a lot has no number). ATG sales have no prices and no ranking, so every tile shows its lot
+number. The whole row opens the sale's results (`CardLink`); each tile, label and price included,
+is one link to its lot and its own tab stop, with the lot title on hover ("Lot 4, Estuary,
+Evening, sold for £8,750"). Hover lifts the row and underlines its title; focus draws a 2px ring
+round the row. Ended lots offer no Quick look or heart.
+
+- Fewer than 4 sold lots: only the tiles that exist. No photographs: no strip, a text row.
+- If the sale's true top lot has no photograph, no tile says "Top lot".
+- A sale run on ATG: Sold but no Total; tiles show pictures without prices, and one note "Sold at
+  LAX Auctions" sits under the strip (not on each tile).
+- Desktop (1280px and up, `xl`): one horizontal row; the strip is four tiles about 132px wide with
+  a 16px gap (about 576px). Below 1280px the row stacks, and from 768px the strip keeps its desktop size (tiles about 132px, 16px gap) instead of stretching: the title and figures need about 360px
+  beside the strip and cue, which only fits from about 1240px.
+- Phone: title, figures, a 4-column tile strip with 8px gaps, then a "See results" line with a top
+  border and chevron. A seven-figure price steps down to 12px in a narrow tile and truncates as a
+  last resort; the full price stays in the link's accessible name. No sideways scrolling.
+- Between seasons a sold lot may appear both in Notable results and in a Recent results tile.
+  Accepted.
+- The Results page row is unchanged: it sets no `strip`.
+
+### Also live (approved 8 Dec 2026)
+
+With two or more live sales the cover leads with one, and "Also live" lists the others as compact rows. A row is a single line of content beside a small picture, so the section is short and the first lot card of "Bid now" starts within the second screen on a phone. It replaces the earlier row of tall live sale cards, each with its own lot strip. One live sale shows no "Also live"; the "In this sale" hang stays.
+
+- **Which sales.** The live sales the cover does not show, soonest close first, at most two. Sales the cover shows (the lead and any pinned slide) are left out.
+- **Heading link.** With more live sales than the cover and the rows hold the heading links to "All live sales (n)", the calendar's Live tab. With three or fewer there is no link.
+- **What a row shows,** in this order: the cover as a small 4:5 picture (76px wide on a phone, 120px from 768px), the neutral Live badge, the title (two lines at most; the row's one link, stretched over the row by `CardLink`), how the sale is held with its lot count (the words Coming up uses), the close line by the shared rule (`SaleCloseLine`, never reworded), the primary "View lots", and a second action by viewer and sale (the table below). A sale held in the room alone shows no clock: its line is "In the room now" or "In the room · Sat 12 Dec", by the same rule as its lot cards (`homeInRoomLine`), and no second action. The cover is shown whole on the mat, never cropped, and a long date wraps rather than being cut. A sale with no cover is the text alone. No lots, bid totals, Quick look or heart.
+- **Second action** (`liveCardAction`), first match wins:
+
+  | Viewer and sale | Second action |
+  |---|---|
+  | Staff | none |
+  | Sale run on ATG | "Bid on LAX Auctions" link |
+  | In-room-only sale | none |
+  | Registration declined | none |
+  | Registration pending | "Registration pending", a quiet line with a dot |
+  | Registration approved | "You’re registered", a quiet line with a dot |
+  | Anyone else | "Register to bid" text link to the sale page's register section |
+
+  The registration is read in the browser after the page renders (`useCoverViewer`), so the cached page is the same for everyone; until it is known the visitor's action shows.
+- **Sales run on ATG.** The close line and "Bid on LAX Auctions" come from the same helpers as the cover; the row uses no LAX Bid wording of its own.
+- **Layout.** Two rows sit side by side from 768px; one row takes the left half; on a phone they stack. Nothing scrolls sideways at 320px.
+- **All live sales on the cover.** If staff pin every live sale to the cover, there is no "Also live" and the hang is drawn.
+- **Lots.** The rows hold no lots, so the lots a live sale's strip used to take stay in the pool for "Bid now". Each lot still appears once on the page.
+- **Section order (live, 2 or more sales):** Also live, Bid now, For you, Coming up, Recent results, Departments, Selling, Alerts (`HOME_SECTION_ORDER`).
+- **Budget.** The rows are server components. The ticking close line and the second action are the client code the live cards already used; nothing is added.
+
 ## 3. Images
 
 - **H6 — lot preview strip** on Coming up cards. Built as a shared component in `@auction/marketing-ui`.
@@ -70,7 +132,7 @@ Evidence: Heydon Pickering (Inclusive Components, "Cards") and Adrian Roselli ("
   - **Layout:** a row card shows 4 thumbnails, plus a "+N" tile when the sale has more lots (N = lot count − 4). A feature card shows 5 from 768px.
   - **Thumbnails:** 1:1 boxes on the mat, picture whole (the one-frame look at thumbnail size), 6px gap, under the meta line.
   - **Images:** `alt=""` (they are part of the card link), lazy loaded, with `sizes="(min-width:1024px) 7vw, (min-width:640px) 12vw, 22vw"`.
-- **H7 — Notable results** (between seasons only, right after the cover). Built as a shared component.
+- **H7 — Notable results** (recent results and between seasons; right after the cover between seasons, after the sale's top lots in recent results). Built as a shared component.
   - **Data:** sold lots with published results from the last 365 days (`resultsBandDays`), by hammer price, at most 2 per department, 8 lots.
   - **When it shows:** only with 4 or more lots. 4–7 lots show one row of 4; 8 lots show two rows.
   - **Cards:** standard lot cards.
@@ -126,11 +188,25 @@ Evidence: Heydon Pickering (Inclusive Components, "Cards") and Adrian Roselli ("
 
 | State | Order after the cover and live/hang |
 |---|---|
-| live | forYou · inThisSale · comingUp (+strip) · recentResults · departments · selling · alerts |
-| justEnded | forYou · comingUp (+strip) · departments · artists · selling · alerts |
-| upcoming | forYou · highlightsFromNextSale · comingUp (+strip) · **departments** · recentResults · selling · alerts |
-| recentResults | forYou · topLotsOfSale · selling · departments · artists · alerts |
-| betweenSeasons | **notableResults** · recentResults · selling · departments · artists · fromLaxAndPress |
+| live | bidNow · forYou · comingUp (+strip) · recentResults · departments · selling · alerts |
+| justEnded | highlights · forYou · comingUp (+strip) · departments · artists · selling · alerts |
+| upcoming | highlights · forYou · comingUp (+strip) · **departments** · recentResults · selling · alerts |
+| recentResults | forYou · topLotsOfSale · **notableResults** · selling · departments · artists · alerts |
+| betweenSeasons | forYou · **notableResults** · recentResults · selling · departments · artists · fromLaxAndPress |
+
+The order is `HOME_SECTION_ORDER` in `@auction/domain`. The lots section (bidNow or highlights) is
+drawn from several sales and names each lot's sale when the lots come from more than one. While a
+sale is only coming up the page draws no hang: the lots section and the Coming up strips show its
+lots. A section with nothing to show is removed, never emptied.
+
+The lots pool is picked round robin across the sales: pinned sales first in pin order, then soonest first, with at most 3 lots per
+department while other departments still have lots. It is cut to whole rows of 4 up to 8 lots
+(dropped when fewer than 4 remain) and draws from at most 4 sales. A lot of an in-room-only sale
+(a delivery mode that takes no web bid) has no Bid button and no clock. Its card says "In the room
+now" while the sale's `inRoomNow` flag is set (room session live or paused), otherwise "In the room
+· Sat 12 Dec", the day worded as the lot page words it. A hybrid sale's lots keep their Bid button
+and clock. Ended lots and lots run on ATG get no room line. Known gap: the For you row reads lots
+without their sale, so it says "In the room" and never "In the room now".
 
 ## 7. Edge cases each PR proves with screenshots
 

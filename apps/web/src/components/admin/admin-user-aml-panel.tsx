@@ -15,6 +15,7 @@ import {
   StaffButton,
   StaffDate,
   StatusBadge,
+  TextLink,
 } from "@auction/staff-ui";
 import Link from "next/link";
 
@@ -105,14 +106,12 @@ export function AdminUserAmlPanel({ screenings }: { screenings: AdminAmlScreenin
     {
       label: "Veriff verification",
       value: (
-        <a
+        <TextLink
           href={`${VERIFF_STATION_BASE}/verifications/${latest.providerSessionId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline underline-offset-2"
+          external
         >
           Open in Veriff
-        </a>
+        </TextLink>
       ),
     },
     {

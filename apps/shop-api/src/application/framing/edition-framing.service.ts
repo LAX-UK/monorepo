@@ -78,7 +78,7 @@ function summary(facts: EditionFramingFacts) {
 }
 
 /**
- * Framing on an edition, in LAX Admin: reads how an edition is sold with respect to framing and
+ * Framing on an edition, in lax admin: reads how an edition is sold with respect to framing and
  * saves it whole (the mode, the artist's frame in words, the offered options and each edition's
  * own prices). A save is checked by the domain rules, audited with the settings before and after,
  * replayed for a repeated idempotency key, and refused if the settings changed since they were

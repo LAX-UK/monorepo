@@ -64,7 +64,7 @@ export function buildHelpGroups(links: Pick<AccountLinksVm, "support">): Setting
 }
 
 /**
- * Entry points to other LAX tools that belong to no category above: payout onboarding and the
+ * Entry points to other lax tools that belong to no category above: payout onboarding and the
  * admin tools a staff member can open.
  */
 export function buildLaunchGroups(input: {
@@ -75,13 +75,13 @@ export function buildLaunchGroups(input: {
     {
       id: "payouts",
       label: "Payout accounts",
-      footer: "Bank and tax details live on each LAX business product.",
+      footer: "Bank and tax details live on each lax business product.",
       rows: input.payoutLinks.map((link) => ({ title: link.label, href: link.href })),
     },
     {
       id: "lax-access",
-      label: "Your LAX access",
-      footer: "Your role on each tool is managed by a LAX admin.",
+      label: "Your lax access",
+      footer: "Your role on each tool is managed by an administrator at lax.",
       rows: input.staffPlatforms.map((platform) => ({
         title: platform.label,
         subtitle: "Staff access",

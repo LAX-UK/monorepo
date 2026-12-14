@@ -23,12 +23,12 @@ export const EDITION_PAGE_COPY = {
   },
   explainerTitle: "About limited editions",
   alsoAvailableTitle: "Also available",
-  originalLink: "See the original at lax.art",
+  originalLink: "See the original at lax art",
   aboutWorkTitle: "About the work and the print",
   moreAboutEdition: "More about this edition",
   workLabels: { medium: "Medium", paper: "Paper", sheetSize: "Sheet size", framing: "Framing" },
   artistTitle: "About the artist",
-  profileOnLaxArt: "Profile on lax.art",
+  profileOnLaxArt: "Profile on lax art",
 } as const;
 
 export function editionsByLabel(artistName: string, count: number): string {

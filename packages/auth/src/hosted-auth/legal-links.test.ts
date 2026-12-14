@@ -24,7 +24,7 @@ describe("hostedAgreementLinks", () => {
 });
 
 describe("hostedFooterLinks", () => {
-  it("links LAX Account's privacy notice and help, wherever the person came from", () => {
+  it("links lax account's privacy notice and help, wherever the person came from", () => {
     expect(hostedFooterLinks(capabilities)).toEqual({
       privacy: "https://lax.bid/privacy",
       help: "https://lax.bid/faq",

@@ -8,6 +8,7 @@ import {
   SHOP_COVER_FIXTURES,
 } from "./cover-fixtures.js";
 import { neutralCoverSlide } from "./cover-neutral.js";
+import { HEADER_BAND_FADE } from "./cover-slide.js";
 import { MarketingCover } from "./marketing-cover.js";
 
 const fixture = (list: readonly CoverFixture[], id: string): CoverFixture => {
@@ -276,6 +277,63 @@ describe("between seasons", () => {
   });
 });
 
+describe("phone order", () => {
+  const precedes = (a: Element | null, b: Element | null) =>
+    Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  function ordered(textFirstOnPhone: boolean) {
+    const base = fixture(BID_COVER_FIXTURES, "between").slides[0];
+    if (!base) throw new Error("fixture");
+    const { textFirstOnPhone: _flag, ...rest } = base;
+    const slide = textFirstOnPhone ? { ...rest, textFirstOnPhone } : rest;
+    const { container } = render(<MarketingCover label="Featured sales" slides={[slide]} />);
+    return {
+      heading: screen.getByRole("heading", { level: 1 }),
+      email: screen.getByRole("textbox", { name: "Your email address" }),
+      sell: screen.getByRole("link", { name: "Sell with LAX" }),
+      media: container.querySelector("[data-cover-media]"),
+    };
+  }
+
+  it("puts the type ahead of the picture in the markup when the slide asks for it", () => {
+    const { heading, email, sell, media } = ordered(true);
+    expect(media).not.toBeNull();
+    for (const node of [heading, email, sell]) expect(precedes(node, media)).toBe(true);
+  });
+
+  it("under a transparent header, starts the picture below the type and clears the header's fade", () => {
+    const base = fixture(BID_COVER_FIXTURES, "between").slides[0];
+    if (!base) throw new Error("fixture");
+    const { container } = render(
+      <MarketingCover
+        label="Featured sales"
+        headerSignal={<span data-testid="signal" />}
+        slides={[{ ...base, textFirstOnPhone: true }]}
+      />,
+    );
+    const root = container.querySelector("[data-cover-mode]");
+    expect(root?.className).toContain(`max-md:pt-[calc(var(--header-height)+${HEADER_BAND_FADE})]`);
+    expect(container.querySelector("[data-cover-media]")?.className).not.toContain(
+      "calc(340px+var(--header-height))",
+    );
+  });
+
+  it("ignores the flag for a type-only slide", () => {
+    const base = fixture(BID_COVER_FIXTURES, "no-images").slides[0];
+    if (!base) throw new Error("fixture");
+    const { container } = render(
+      <MarketingCover label="Featured sales" slides={[{ ...base, textFirstOnPhone: true }]} />,
+    );
+    expect(container.querySelector("[data-cover-media]")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  });
+
+  it("keeps the picture first otherwise", () => {
+    const { heading, media } = ordered(false);
+    expect(precedes(media, heading)).toBe(true);
+  });
+});
+
 /** A clock that follows the test's fake time, in place of the tab's real one. */
 function useFakeTimeClock() {
   replaceDefaultClockStore(
@@ -314,6 +372,58 @@ describe("the final-hour clock", () => {
       replaceDefaultClockStore(null);
       vi.useRealTimers();
     }
+  });
+
+  describe("a sale's close", () => {
+    const close = {
+      firstCloseAt: "2026-11-01T21:00:00Z",
+      zone: "Europe/London",
+      deliveryMode: "online" as const,
+      inRoomNow: false,
+      external: false,
+    };
+
+    function renderClose(startAt: string) {
+      vi.useFakeTimers();
+      useFakeTimeClock();
+      vi.setSystemTime(new Date(startAt));
+      const hour = fixture(BID_COVER_FIXTURES, "hour").slides[0];
+      if (!hour) throw new Error("fixture");
+      const slide = { ...hour, time: "Closes in 2 hours", timeTick: { close } };
+      render(<MarketingCover slides={[slide]} label="Featured sales" />);
+    }
+
+    it("starts counting seconds as the final hour begins, from the domain rule", () => {
+      try {
+        renderClose("2026-11-01T19:59:30Z");
+        expect(screen.getByText(/^Closes in 1 hour/)).toBeInTheDocument();
+        act(() => {
+          vi.advanceTimersByTime(31_000);
+        });
+        expect(screen.getByText("Closes in 59 minutes 59 seconds")).toBeInTheDocument();
+        act(() => {
+          vi.advanceTimersByTime(2_000);
+        });
+        expect(screen.getByText("Closes in 59 minutes 57 seconds")).toBeInTheDocument();
+      } finally {
+        replaceDefaultClockStore(null);
+        vi.useRealTimers();
+      }
+    });
+
+    it("moves on to lots closing now when the close passes, never closes now", () => {
+      try {
+        renderClose("2026-11-01T20:59:58Z");
+        act(() => {
+          vi.advanceTimersByTime(4_000);
+        });
+        expect(screen.getByText("Lots closing now")).toBeInTheDocument();
+        expect(screen.queryByText(/closes in 0/i)).toBeNull();
+      } finally {
+        replaceDefaultClockStore(null);
+        vi.useRealTimers();
+      }
+    });
   });
 
   it("stops at zero and is not a live region", () => {

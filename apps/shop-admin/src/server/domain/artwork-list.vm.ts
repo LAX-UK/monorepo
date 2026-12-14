@@ -73,8 +73,8 @@ export const SALE_STATE_LABELS: Record<AdminArtworkSaleState, string> = {
 };
 
 export const CHANNEL_LABELS: Record<AdminArtworkChannel, string> = {
-  shop: "LAX Shop",
-  art: "lax.art",
+  shop: "lax shop",
+  art: "lax art",
 };
 
 /** Reads the URL, dropping anything unrecognised so a hand-edited link still opens the list. */
@@ -256,14 +256,14 @@ export function summariseBulkVisibility(
   };
 }
 
-/** The storefronts a set of artworks sells on, for confirm copy: "LAX Shop", "lax.art" or both. */
+/** The storefronts a set of artworks sells on, for confirm copy: "lax shop", "lax art" or both. */
 function storefrontsOf(rows: ReadonlyArray<Pick<AdminArtworkListItem, "salesChannel">>): string {
   const channels = [...new Set(rows.map((row) => row.salesChannel))];
   const [only] = channels;
-  return channels.length === 1 && only ? CHANNEL_LABELS[only] : "LAX Shop and lax.art";
+  return channels.length === 1 && only ? CHANNEL_LABELS[only] : "lax shop and lax art";
 }
 
-/** An edition sold in LAX Shop is a release; originals and lax.art works are not. */
+/** An edition sold in lax shop is a release; originals and lax art works are not. */
 export function isEditionRelease(artwork: {
   salesChannel: AdminArtworkListItem["salesChannel"];
   run: unknown;

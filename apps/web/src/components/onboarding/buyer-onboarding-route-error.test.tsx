@@ -5,7 +5,7 @@ import { BuyerOnboardingRouteError } from "./buyer-onboarding-route-error";
 const reportRouteError = vi.fn();
 
 vi.mock("@/lib/observability/use-report-route-error", () => ({
-  useReportRouteError: (error: Error | undefined) => reportRouteError(error),
+  reportRouteError: (error: Error) => reportRouteError(error),
 }));
 
 describe("BuyerOnboardingRouteError", () => {
@@ -14,12 +14,14 @@ describe("BuyerOnboardingRouteError", () => {
     render(
       <BuyerOnboardingRouteError
         title="Couldn’t load your interests"
-        detail="Try again in a moment."
+        detail="Your progress is safe."
         reset={reset}
+        error={new Error("boom")}
       />,
     );
 
     expect(screen.getByRole("heading", { name: /couldn’t load your interests/i })).toBeVisible();
+    expect(screen.getByText("Your progress is safe.")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
     expect(reset).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("link", { name: /go to my bids/i })).toHaveAttribute("href", "/home");

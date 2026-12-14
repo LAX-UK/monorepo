@@ -184,7 +184,9 @@ test.describe("lot grids: one lot card, nothing on the picture @smoke", () => {
     for (const path of grids) {
       await page.goto(path);
       const cards = lotCards(page);
-      await expect(cards.first(), `${path} shows lot cards`).toBeVisible();
+      // The home page shows lot cards only in some states (Recent results is sale rows with
+      // small tiles), so it is checked for controls on pictures without having to show cards.
+      if (path !== "/") await expect(cards.first(), `${path} shows lot cards`).toBeVisible();
       await settled(page);
       // No control at all sits in a picture box: not the heart, not quick look.
       const inPicture = page.locator("[data-testid='lot-card-media'] button");

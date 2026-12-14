@@ -4,7 +4,7 @@ import type { SessionStore, StaffSessionRecord } from "../ports/session-store";
 const ACCESS_TOKEN_EXPIRY_SKEW_MS = 30_000;
 const DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 300;
 /**
- * Account signs in against the same Better Auth issuer as LAX Bid, which may omit
+ * Account signs in against the same Better Auth issuer as lax bid, which may omit
  * `refresh_token` or `id_token` from a refresh response; the previous ones are then kept.
  * ("shop" would reject such a response, as the Shop identity service always sends both.)
  */

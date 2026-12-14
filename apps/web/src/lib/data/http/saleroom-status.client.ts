@@ -22,6 +22,7 @@ export async function fetchSaleroomStatus(
       status: data.status,
       currentLotId: data.currentLotId ?? null,
       nextLotId: data.nextLotId ?? null,
+      currentLot: data.currentLot ?? null,
     };
   } catch {
     return null;

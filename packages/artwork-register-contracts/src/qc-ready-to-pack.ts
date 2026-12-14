@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 /**
- * Zoho CRM owns printing and framing jobs. When a job's quality check passes there, LAX Shop moves
+ * Zoho CRM owns printing and framing jobs. When a job's quality check passes there, lax shop moves
  * that order line's print to "quality check passed", the step before packing. The worker hears
- * Zoho's QC Passed and asks LAX Shop over the inventory machine route; LAX Shop owns the change.
+ * Zoho's QC Passed and asks lax shop over the inventory machine route; lax shop owns the change.
  */
 export const QC_READY_TO_PACK_SUBROUTE = "/zoho-qc-passed";
 
@@ -27,7 +27,7 @@ export const QC_READY_OUTCOMES = [
   "unmatched",
   /** The task is not at a step that can pass the check (queued, failed, cancelled). */
   "not_ready",
-  /** A frame sold with the print is still open in LAX Admin. */
+  /** A frame sold with the print is still open in lax admin. */
   "frame_open",
 ] as const;
 export type QcReadyOutcome = (typeof QC_READY_OUTCOMES)[number];

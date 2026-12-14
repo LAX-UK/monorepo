@@ -9,7 +9,7 @@ const works = (product: Product, count: number, status: Parameters<typeof item>[
   );
 
 describe("buildProductSummaries", () => {
-  it("counts editions for LAX Shop and mentions what is on its way", () => {
+  it("counts editions for lax shop and mentions what is on its way", () => {
     const rows = [...works("shop", 22), ...works("shop", 1, { status: "awaiting_shipment" })];
     expect(buildProductSummaries(rows).shop).toEqual({
       status: "counted",
@@ -17,7 +17,7 @@ describe("buildProductSummaries", () => {
     });
   });
 
-  it("counts works for LAX Bid with what to pay and what is consigned", () => {
+  it("counts works for lax bid with what to pay and what is consigned", () => {
     const rows = [
       ...works("bid", 3),
       ...works("bid", 1, { status: "awaiting_payment" }),

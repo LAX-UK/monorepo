@@ -33,7 +33,7 @@ async function useOrganisationInThisBrowser(context: BrowserContext, url: string
 
 async function expectActingFor(page: Page, organisationName: string) {
   await expect(page.getByTestId("account-switcher")).toContainText(organisationName);
-  await expect(page.getByText("We couldn't load your accounts")).toHaveCount(0);
+  await expect(page.getByText("We couldn’t load your accounts")).toHaveCount(0);
   expect(new URL(page.url()).pathname).not.toMatch(/no-access|restore-account|switch-account/);
 }
 

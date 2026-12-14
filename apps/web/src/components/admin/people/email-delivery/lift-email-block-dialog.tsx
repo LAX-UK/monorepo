@@ -248,7 +248,7 @@ export function LiftEmailBlockDialog({
               </Notice>
               <Notice tone="info" title="Alert emails stay off">
                 Lifting restores invoices, receipts and account email. New-sale and artist alerts
-                stay stopped until {who} turns them on in Settings › Alerts or LAX Account › Email
+                stay stopped until {who} turns them on in Settings › Alerts or lax account › Email
                 alerts.
               </Notice>
             </>

@@ -59,12 +59,12 @@ describe("alert email builders", () => {
     expect(email.idempotencyKey).toBe("alert-confirm:s9:42");
     expect(email.vars).toMatchObject({
       product: "shop",
-      subject: "Confirm your LAX Shop release alerts",
+      subject: "Confirm your lax shop release alerts",
     });
     expect(email.stream).toBeUndefined();
   });
 
-  it("builds the lax.art digest on the broadcast stream under the ledger's key", () => {
+  it("builds the lax art digest on the broadcast stream under the ledger's key", () => {
     const email = digestEmail(artDigest());
     expect(email).toMatchObject({
       template: "alert-digest",
@@ -72,14 +72,14 @@ describe("alert email builders", () => {
       idempotencyKey: "alert-digest:art:s1:2026-11-04",
     });
     expect(email.vars.subject).toBe("New work: Harbour light");
-    expect(email.vars.reason).toContain("lax.art");
+    expect(email.vars.reason).toContain("lax art");
     expect(email.vars.reason).toContain("artists you follow");
     expect(email.vars.groups[0]?.subgroups[0]?.items[0]?.url).toBe(
       "https://lax.art/artworks/harbour-light",
     );
   });
 
-  it("names the product and its company, so the From name and footer are lax.art's", async () => {
+  it("names the product and its company, so the From name and footer are lax art's", async () => {
     const email = digestEmail(artDigest());
     expect(emailProductFor("alert-digest", email.vars)).toBe("art");
     const rendered = await renderEmail("alert-digest", email.vars);
@@ -111,6 +111,6 @@ describe("alert email builders", () => {
     expect(emailProductFor("alert-digest", email.vars)).toBe("shop");
     const rendered = await renderEmail("alert-digest", email.vars);
     expect(rendered.text).toContain("London Art Exchange Ltd");
-    expect(email.vars.reason).toContain("LAX Shop");
+    expect(email.vars.reason).toContain("lax shop");
   });
 });

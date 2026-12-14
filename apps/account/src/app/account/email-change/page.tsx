@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /** The link carries a signed token: keep it out of search results and Referer headers. */
 export const metadata: Metadata = {
-  title: "Confirm your email change · LAX Account",
+  title: "Confirm your email change",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

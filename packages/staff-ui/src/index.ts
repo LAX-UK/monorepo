@@ -101,6 +101,8 @@ export type {
 } from "./display/settlement-breakdown.js";
 export { Notice } from "@auction/ui/lax";
 export { RecordImage } from "./display/record-image.js";
+export { StaffPicture, StaffPicturePlaceholder } from "./display/staff-picture.js";
+export { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 export { RecordThumbnail } from "./display/record-thumbnail.js";
 export { ImageGallery, type ImageGalleryItem } from "./display/image-gallery.js";
 export { StatGrid } from "./display/stat-grid.js";
@@ -155,6 +157,7 @@ export type {
 } from "./display/message-thread.js";
 export { RelativeTime } from "./display/relative-time.js";
 export { TextLink } from "./display/text-link.js";
+export { InlineTextLink } from "@auction/ui/lax";
 export { AttentionList } from "./display/attention-list.js";
 export { LinkList } from "./display/link-list.js";
 export type { LinkListItem } from "./display/link-list.js";
@@ -180,6 +183,8 @@ export {
 export { loadFailedTitle } from "./display/load-failed.js";
 export { RouteErrorState } from "./display/route-error-state.js";
 export type { RouteErrorStateProps } from "./display/route-error-state.js";
+export { DashboardEyebrow } from "@auction/ui/lax/dashboard-eyebrow";
+export type { DashboardEyebrowProps } from "@auction/ui/lax/dashboard-eyebrow";
 export { METRIC_STRIP_MAX, MetricStrip } from "./display/metric-strip.js";
 export {
   MetricCell,
@@ -188,7 +193,13 @@ export {
   SparklineSkeleton,
   metricChange,
 } from "@auction/ui/lax";
-export type { Metric, MetricCellItem, MetricComparison, MetricTone } from "@auction/ui/lax";
+export type {
+  Metric,
+  MetricCellItem,
+  MetricComparison,
+  MetricFigureSize,
+  MetricTone,
+} from "@auction/ui/lax";
 export { ProgressBar, type ProgressTone } from "./display/progress-bar.js";
 export type { AttentionStripItem } from "./display/attention-strip.js";
 
@@ -269,7 +280,7 @@ export { BulkActionBar } from "./data/bulk-action-bar.js";
 export { DateRangeFilter } from "./data/date-range-filter.js";
 export { daysBefore, londonToday, shiftDay } from "./data/date-ranges.js";
 export type { DateRangePreset, DayRange } from "./data/date-ranges.js";
-export { ListPageSkeleton } from "./data/list-page-skeleton.js";
+export { ListPageSkeleton, NeutralPageSkeleton } from "./data/list-page-skeleton.js";
 export {
   ActiveFilterChips,
   DataTableToolbar,
@@ -393,6 +404,7 @@ export { StaffFormDialog } from "./panels/staff-form-dialog.js";
 export type { StaffFormDialogProps } from "./panels/staff-form-dialog.js";
 export { StaffToaster } from "./panels/toaster.js";
 export { toastUndo } from "./panels/feedback.js";
+export { notify } from "@auction/ui/lax/notify";
 export {
   STAFF_STEP_UP_FAILED,
   StepUpDialog,

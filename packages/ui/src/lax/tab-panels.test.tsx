@@ -8,7 +8,7 @@ const items = [
     id: "a",
     label: "Sale A",
     detail: "Closes in 2 days",
-    name: "Sale A, closes in 2 days",
+    name: "Sale A",
     panel: <p>Panel A</p>,
   },
   { id: "b", label: "Sale B", panel: <p>Panel B</p> },
@@ -32,11 +32,30 @@ describe("Tabs", () => {
   it("names tabs, marks one selected and links each to its panel", () => {
     render(<Harness />);
     expect(screen.getByRole("tablist", { name: "Sales" })).toBeInTheDocument();
-    const tab = screen.getByRole("tab", { name: "Sale A, closes in 2 days" });
+    const tab = screen.getByRole("tab", { name: "Sale A" });
     expect(tab).toHaveAttribute("aria-selected", "true");
     expect(tab.getAttribute("aria-controls")).toBe(
-      screen.getByRole("tabpanel", { name: "Sale A, closes in 2 days" }).id,
+      screen.getByRole("tabpanel", { name: "Sale A" }).id,
     );
+  });
+
+  it("describes a tab by its detail without making the detail part of its name", () => {
+    render(<Harness />);
+    const tab = screen.getByRole("tab", { name: "Sale A" });
+    expect(tab).toHaveAccessibleDescription("Closes in 2 days");
+    expect(screen.getByRole("tab", { name: "Sale B" })).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("does not describe a tab that has no name by its own detail", () => {
+    render(
+      <Tabs
+        label="Sales"
+        value="a"
+        onValueChange={() => {}}
+        items={[{ id: "a", label: "Sale A", detail: "Closes in 2 days", panel: <p>A</p> }]}
+      />,
+    );
+    expect(screen.getByRole("tab")).not.toHaveAttribute("aria-describedby");
   });
 
   it("keeps every panel mounted but exposes only the active one", () => {
@@ -69,5 +88,21 @@ describe("Tabs", () => {
     render(<Harness trailing />);
     expect(screen.getByRole("tablist").querySelector("a")).toBeNull();
     expect(screen.getAllByText("All sales").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the focus ring whole and the line inside the bar's padding", () => {
+    render(<Harness trailing />);
+    const tablist = screen.getByRole("tablist", { name: "Sales" });
+    const scroller = tablist.closest("[data-scroll-row]");
+    expect(scroller).toHaveClass("-m-[4px]", "p-[4px]");
+    const line = scroller?.parentElement;
+    expect(line).toHaveClass("border-b");
+    expect(line?.parentElement).not.toHaveClass("border-b");
+  });
+
+  it("keeps the trailing link beside the tabs, outside the scrolling row", () => {
+    render(<Harness trailing />);
+    const link = screen.getByRole("link", { name: "All sales" });
+    expect(link.closest("[data-scroll-row]")).toBeNull();
   });
 });

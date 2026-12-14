@@ -2,6 +2,7 @@ import { FOCUS_RING } from "@auction/branding";
 import { cn } from "@auction/ui";
 import Link from "next/link";
 import { type ReactNode, useId } from "react";
+import { ArtistAvatarFrame } from "./artist-avatar-frame.js";
 import { MarketingReadMore } from "./marketing-read-more.js";
 
 export type MarketingArtistSummaryProps = {
@@ -9,7 +10,7 @@ export type MarketingArtistSummaryProps = {
   title: string;
   name: string;
   href: string;
-  /** Portrait rendered inside the 48px round frame; initials are shown when omitted. */
+  /** Portrait rendered inside the 48px round frame; the hatch with initials is shown when omitted. */
   avatar?: ReactNode;
   /** Trailing control beside the name, typically a Follow button. */
   action?: ReactNode;
@@ -24,15 +25,6 @@ export type MarketingArtistSummaryProps = {
   bioLines?: number;
   className?: string;
 };
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 /**
  * Artist card for detail pages: avatar, linked name, an action beside the name, a clamped bio
@@ -58,12 +50,7 @@ export function MarketingArtistSummary({
         {title}
       </h2>
       <div className="flex items-center gap-4">
-        <span
-          aria-hidden
-          className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-container font-label text-sm font-semibold text-on-surface-variant"
-        >
-          {avatar ?? initials(name)}
-        </span>
+        <ArtistAvatarFrame name={name} portrait={avatar} className="size-12" />
         <div className="flex min-w-0 flex-1 flex-col">
           <Link
             href={href}

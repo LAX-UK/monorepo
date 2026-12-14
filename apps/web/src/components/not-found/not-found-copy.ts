@@ -80,7 +80,7 @@ export const NOT_FOUND_COPY: Readonly<Record<NotFoundKind, NotFoundCopy>> = {
     search: false,
     links: [
       { href: "/login", label: "Sign in" },
-      { href: "/", label: "Go to the LAX Bid home page" },
+      { href: "/", label: "Go to the lax bid home page" },
     ],
   },
 };

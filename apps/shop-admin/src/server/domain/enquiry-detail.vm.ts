@@ -8,7 +8,7 @@ function origin(artPublicUrl: string | null): string | null {
 }
 
 /**
- * Where the enquiry came from, with a link to the public lax.art page when we know its address.
+ * Where the enquiry came from, with a link to the public lax art page when we know its address.
  * Only artworks and exhibitions have a page we can name from the slug alone; other contexts
  * (an artist, a venue) are shown as plain text rather than a guessed link.
  */

@@ -13,7 +13,7 @@ const base = {
   thumbnailUrl: null,
   whereItIs: {
     key: "draft_bid_lot",
-    chip: { label: "Draft lot in LAX Bid", tone: "info", marker: "hollow" },
+    chip: { label: "Draft lot in lax bid", tone: "info", marker: "hollow" },
   },
   available: true,
   suggested: true,
@@ -27,7 +27,7 @@ describe("draftWarning", () => {
     );
   });
 
-  it("still says it without a sale name, and for a lax.art draft", () => {
+  it("still says it without a sale name, and for a lax art draft", () => {
     expect(draftWarning({ ...base, draftLot: null })).toBe(
       "A draft lot is linked. It can't be published while a deal holds the artwork.",
     );
@@ -36,7 +36,7 @@ describe("draftWarning", () => {
         ...base,
         whereItIs: { key: "draft_lax_art", chip: base.whereItIs.chip },
       }),
-    ).toBe("A lax.art draft is linked. It can't be published while a deal holds the artwork.");
+    ).toBe("A lax art draft is linked. It can't be published while a deal holds the artwork.");
   });
 
   it("has nothing to say for an artwork with no draft", () => {

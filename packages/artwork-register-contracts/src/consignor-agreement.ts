@@ -2,15 +2,15 @@ import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
 
 /**
  * Consignor agreements for stock moves (register item ZI-5, option B of
- * docs/design/decision-pack-2026-11-17.md). A consignor is a client in LAX Admin; each agreement
- * says where LAX may offer that client's works (LAX Bid, lax.art, private sale), from and until
+ * docs/design/decision-pack-2026-11-17.md). A consignor is a client in lax admin; each agreement
+ * says where LAX may offer that client's works (lax bid, lax art, private sale), from and until
  * when, and optionally at what lowest price and commission. An agreement is replaced by a new
  * version, never edited in place, and retired rather than deleted. Each original in the register
  * names its consignor (a client, or "LAX owns this work"), changed only with a reason.
  *
  * These are the rules every caller shares: the limits (the database repeats them), whether an
  * agreement covers a place on a day, the lowest-price check and what a move does when nothing
- * covers it. The move dialogs ("Offer at auction" and "Offer on lax.art") read them through
+ * covers it. The move dialogs ("Offer at auction" and "Offer on lax art") read them through
  * `readMoveAgreement`.
  */
 
@@ -19,8 +19,8 @@ export const CONSIGNMENT_PLACES = ["lax_bid", "lax_art", "private_sale"] as cons
 export type ConsignmentPlace = (typeof CONSIGNMENT_PLACES)[number];
 
 export const CONSIGNMENT_PLACE_LABELS: Record<ConsignmentPlace, string> = {
-  lax_bid: "LAX Bid",
-  lax_art: "lax.art",
+  lax_bid: "lax bid",
+  lax_art: "lax art",
   private_sale: "Private sale",
 };
 
@@ -43,8 +43,8 @@ export const COMMISSION_BASIS_POINTS_MAX = 10_000;
 export const CONSIGNOR_CHECKBOX_FALLBACK_LAST_DAY = "2027-01-31";
 
 /**
- * Owner decision Q1: lax.art is a place on the agreement, but in the first release a move to
- * lax.art only shows the line; it does not block. Only these places block when not covered.
+ * Owner decision Q1: lax art is a place on the agreement, but in the first release a move to
+ * lax art only shows the line; it does not block. Only these places block when not covered.
  */
 export const BLOCKING_PLACES: readonly ConsignmentPlace[] = ["lax_bid"];
 
@@ -313,7 +313,7 @@ export type MoveAgreementCheck =
   | { outcome: "blocked"; reason: "no_consignor" | "not_covered" };
 
 /**
- * What a move does with the cover it read (owner decisions Q1 and Q2). lax.art never blocks in
+ * What a move does with the cover it read (owner decisions Q1 and Q2). lax art never blocks in
  * the first release. A work with no consignor set falls back to the checkbox up to and including
  * `CONSIGNOR_CHECKBOX_FALLBACK_LAST_DAY`, and blocks after it.
  */

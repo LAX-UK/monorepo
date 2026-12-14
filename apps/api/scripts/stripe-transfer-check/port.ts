@@ -18,7 +18,8 @@ export interface TransferView {
 export interface TransferRequest {
   readonly amount: number;
   readonly destination: string;
-  readonly sourceCharge: string;
+  /** Absent for the extra payment to a seller, which no charge funds. */
+  readonly sourceCharge?: string;
   readonly transferGroup: string;
   readonly idempotencyKey: string;
 }

@@ -31,7 +31,7 @@ export function OriginalPrintsFields({
     <div className="flex flex-col gap-5">
       <Field
         label="Shop title"
-        description="Shown on LAX Shop. It starts as the original's title."
+        description="Shown on lax shop. It starts as the original's title."
         error={errors.title}
         id={originalPrintsFieldId("title")}
         disabled={disabled}

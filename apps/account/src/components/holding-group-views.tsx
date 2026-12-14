@@ -10,12 +10,8 @@ import type { HoldingRowVm } from "@auction/lax-ecosystem";
 import { TableCell, TableRow } from "@auction/ui/components/table";
 import { HoldingGroupCard, HoldingGroupTableRows } from "./holding-group.client";
 import { InReviewNote, PaidCell, documentsSummary } from "./holding-row-parts";
-import {
-  CurrencyAmounts,
-  PortfolioStatusBadge,
-  ProductBadge,
-  WorkThumbnail,
-} from "./portfolio-parts";
+import { CurrencyAmounts, PortfolioStatusBadge, ProductBadge } from "./portfolio-parts";
+import { WorkThumbnail } from "./work-thumbnail.client";
 
 /** A copy's name in its group, linking to the copy's own page. */
 function CopyLink({ row }: { row: HoldingRowVm }) {

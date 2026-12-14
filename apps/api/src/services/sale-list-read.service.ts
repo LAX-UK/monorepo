@@ -5,6 +5,7 @@ import type {
   IPublicLotResultReader,
   ISaleChannelReader,
   ISaleRepository,
+  ISaleroomRunningReader,
 } from "@auction/persistence/interfaces";
 import type { LotSummary, Sale, StaffRoles } from "@auction/types";
 import {
@@ -19,9 +20,11 @@ import { mapLotToSummary } from "../lib/mappers.js";
 import { presentSalesWithLotsImages } from "../lib/media-presenters.js";
 import type { ReadableLot } from "../lib/public-lot-parties.js";
 import { presentLotsForPublic } from "../lib/public-lot-result.js";
+import { topLotsOf, withTopLots } from "../lib/results-summary-top-lots.js";
 import type { MediaAssetEnricher } from "./media-asset-enricher.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
 import type { ISaleResultsSummaryService } from "./sale-results-summary.service.js";
+import { withRoomSessions } from "./sale-room-session-tag.js";
 import {
   applySellingPlatforms,
   loadDraftOwnerships,
@@ -70,6 +73,8 @@ export class SaleListReadService implements ISaleListReadService {
     private readonly invoicedSalePrices: IInvoicedSalePriceReader | null = null,
     /** Builds the staff state facts for a staff read. */
     private readonly staffStateFacts: ISaleStaffStateFactsService | null = null,
+    /** Tells a sale running in the room from one whose close has stalled. Unset: no tag. */
+    private readonly roomSessions: ISaleroomRunningReader | null = null,
   ) {}
 
   /** The staff state facts of one sale, by the same build as a list row, so the two never differ. */
@@ -79,6 +84,12 @@ export class SaleListReadService implements ISaleListReadService {
     if (!this.staffStateFacts) return undefined;
     const ownerships = await loadDraftOwnerships(this.saleChannelReader, [sale]);
     return (await this.staffStateFacts.forSales([sale], ownerships)).get(sale.id);
+  }
+
+  /** The sale with `inRoomNow` set when its saleroom session is running, as a list row carries it. */
+  async withRoomSession<T extends Sale>(sale: T): Promise<T> {
+    const [tagged] = await withRoomSessions(this.roomSessions, [sale]);
+    return tagged ?? sale;
   }
 
   async listForPublicApi(
@@ -112,7 +123,10 @@ export class SaleListReadService implements ISaleListReadService {
     const listed = await this.saleRepo.list(queryFilter);
     // One ownership read serves the platform tags and, for staff, the state facts.
     const ownerships = await loadDraftOwnerships(this.saleChannelReader, listed);
-    const sales = applySellingPlatforms(ownerships, listed);
+    const sales = await withRoomSessions(
+      this.roomSessions,
+      applySellingPlatforms(ownerships, listed),
+    );
     if (sales.length === 0) return { data: [] };
     const staffReads =
       canPreview && this.staffStateFacts
@@ -147,9 +161,14 @@ export class SaleListReadService implements ISaleListReadService {
       previewsBySale.set(lot.saleId, arr);
     }
 
-    const rows = sales.map((sale) => ({
+    // Results come first so the top lots' pictures join the one batch with the previews.
+    const visible = sales.filter((sale) => canPreview || isPublicCatalogSale(sale));
+    const summaries = await (this.resultsSummaries?.summarise(visible) ??
+      new Map<string, SaleResultsSummary>());
+    const rows = visible.map((sale) => ({
       sale,
       lots: previewsBySale.get(sale.id) ?? [],
+      extras: topLotsOf(summaries.get(sale.id)),
     }));
 
     const presented = await presentSalesWithLotsImages(
@@ -158,10 +177,7 @@ export class SaleListReadService implements ISaleListReadService {
       this.mediaAssetEnricher,
     );
 
-    const visible = presented.filter(({ sale }) => canPreview || isPublicCatalogSale(sale));
-    const summaries = await (this.resultsSummaries?.summarise(visible.map(({ sale }) => sale)) ??
-      new Map<string, SaleResultsSummary>());
-    const data = visible.map(({ sale, lots }) => {
+    const data = presented.map(({ sale, lots, extras }) => {
       const visibleLots = canPreview ? lots : lots.filter((lot) => isPublicCatalogLot(lot, sale));
       return {
         sale,
@@ -173,7 +189,7 @@ export class SaleListReadService implements ISaleListReadService {
         previewLots: visibleLots.map((lot) =>
           mapLotToSummary(maskLotForPublicView(lot, viewer?.role, viewer?.staffRoles)),
         ),
-        resultsSummary: summaries.get(sale.id) ?? null,
+        resultsSummary: withTopLots(summaries.get(sale.id) ?? null, extras ?? []),
         ...spreadStaff(staffReads?.get(sale.id)),
       };
     });

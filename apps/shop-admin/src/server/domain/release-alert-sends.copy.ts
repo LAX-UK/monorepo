@@ -1,7 +1,7 @@
 import type { AdminReleaseAlertSendStatus } from "@auction/shop-contracts";
 
 /**
- * Every word of the release-alert send log in LAX Admin (docs/design/staff-gaps-delivery-zoho-
+ * Every word of the release-alert send log in lax admin (docs/design/staff-gaps-delivery-zoho-
  * alerts.md, LA-3: L1, L2 and L5), in one place so the screen, its tests and the browser gate read
  * the same sentences. Sentence case throughout. Counts only: no sentence names a subscriber (Q9).
  */

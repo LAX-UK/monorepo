@@ -103,7 +103,7 @@ describe("FilterSheet", () => {
     const onApply = vi.fn();
     render(<FilterSheet sections={sections} onApply={onApply} today="2026-10-24" />);
     fireEvent.click(screen.getByRole("button", { name: /Filter/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
     expect(screen.getByRole("checkbox", { name: /Pending/ })).not.toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onApply).not.toHaveBeenCalled();

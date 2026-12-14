@@ -1,6 +1,6 @@
 /**
  * The inline format of a paragraph: runs of text that are bold, italic, a link, or plain. It
- * matches the editorial block format that lax.art renders, so a paragraph edited here is saved
+ * matches the editorial block format that lax art renders, so a paragraph edited here is saved
  * exactly as before. Pure functions, so every conversion is testable without a browser.
  */
 export type RichTextMark = "bold" | "italic" | "link";

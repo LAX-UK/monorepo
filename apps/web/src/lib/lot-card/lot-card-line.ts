@@ -58,6 +58,8 @@ export type LotCardLineModel = {
   endsAt: string | null;
   /** The lot is run on ATG: the line already says where it stands, so no status badge repeats it. */
   external?: true;
+  /** The value names the partner's site ("On ATG"), so the card marks it with the outbound arrow. */
+  outbound?: true;
 };
 
 /**

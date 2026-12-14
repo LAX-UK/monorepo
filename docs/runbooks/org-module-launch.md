@@ -121,7 +121,7 @@ flowchart TD
 - `apps/web/src/components/layout/legal-entity-switcher.tsx`
 - `apps/web/src/components/layout/acting-as-banner.tsx`
 - `apps/web/src/components/shell/client-shell.tsx`
-- `apps/web/src/lib/shell/build-shell-config.ts`
+- `apps/web/src/lib/shell/build-client-shell-config.ts` and `build-staff-shell-config.ts`
 - `apps/web/src/app/(task)/onboarding/account/page.tsx`
 - `apps/web/src/components/auth/account-onboarding-form.tsx`
 - `apps/web/src/components/dashboard/dashboard-banner-stack.tsx`

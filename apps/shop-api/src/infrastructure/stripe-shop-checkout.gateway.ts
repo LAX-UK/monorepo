@@ -156,7 +156,7 @@ export function createStripeShopCheckoutGateway(options: {
               ...(input.orderReference ? { orderReference: input.orderReference } : {}),
             },
             ...(input.orderReference
-              ? { description: `LAX Shop order ${input.orderReference}` }
+              ? { description: `lax shop order ${input.orderReference}` }
               : {}),
             statement_descriptor_suffix: "LAX SHOP",
           },

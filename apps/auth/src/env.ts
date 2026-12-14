@@ -441,7 +441,7 @@ const envSchema = z
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message:
-              "IDENTITY_DELETION_ELIGIBILITY_PRODUCTS must include bid in NODE_ENV=production: every environment runs LAX Bid",
+              "IDENTITY_DELETION_ELIGIBILITY_PRODUCTS must include bid in NODE_ENV=production: every environment runs lax bid",
             path: ["IDENTITY_DELETION_ELIGIBILITY_PRODUCTS"],
           });
         }

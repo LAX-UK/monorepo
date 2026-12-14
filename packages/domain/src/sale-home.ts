@@ -29,6 +29,47 @@ export function featuredLotsRefusal(
   return null;
 }
 
+/** A change to a sale's ordered featured lots. */
+export type FeaturedLotsChange =
+  | { kind: "replace"; lotIds: readonly string[] }
+  | { kind: "add"; lotId: string }
+  | { kind: "remove"; lotId: string };
+
+export type FeaturedLotsOutcome =
+  | { ok: true; lotIds: string[] }
+  | { ok: false; refusal: FeaturedLotsRefusal };
+
+/**
+ * The featured list after a change, or why it is refused. "replace" checks every id.
+ * "add" checks only the lot it adds (in the sale, room under the cap); entries already stored
+ * are kept, stale ones included, and count toward the cap. Adding a lot already featured changes
+ * nothing. "remove" never refuses.
+ */
+export function featuredLotsChange(
+  current: readonly string[],
+  change: FeaturedLotsChange,
+  lotIdsInSale: ReadonlySet<string>,
+): FeaturedLotsOutcome {
+  switch (change.kind) {
+    case "replace": {
+      const refusal = featuredLotsRefusal(change.lotIds, lotIdsInSale);
+      return refusal ? { ok: false, refusal } : { ok: true, lotIds: [...change.lotIds] };
+    }
+    case "add": {
+      if (current.includes(change.lotId)) return { ok: true, lotIds: [...current] };
+      if (!lotIdsInSale.has(change.lotId)) {
+        return { ok: false, refusal: { code: "not_in_sale", lotId: change.lotId } };
+      }
+      if (current.length >= SALE_FEATURED_LOTS_MAX) {
+        return { ok: false, refusal: { code: "too_many", max: SALE_FEATURED_LOTS_MAX } };
+      }
+      return { ok: true, lotIds: [...current, change.lotId] };
+    }
+    case "remove":
+      return { ok: true, lotIds: current.filter((id) => id !== change.lotId) };
+  }
+}
+
 export type HomePinsRefusal =
   | { code: "too_many"; max: number }
   | { code: "duplicate"; saleId: string }

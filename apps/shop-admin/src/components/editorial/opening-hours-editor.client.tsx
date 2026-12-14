@@ -165,8 +165,8 @@ export function OpeningHoursEditor({
       ) : null}
       <p className="text-staff-sm text-staff-muted">
         {rows.length === 0
-          ? "No opening hours are shown on lax.art."
-          : `Shown on lax.art as: ${rows.map((row) => `${row.label} ${row.hours}`).join("; ")}`}
+          ? "No opening hours are shown on lax art."
+          : `Shown on lax art as: ${rows.map((row) => `${row.label} ${row.hours}`).join("; ")}`}
       </p>
     </fieldset>
   );

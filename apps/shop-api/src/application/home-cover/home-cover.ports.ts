@@ -44,7 +44,7 @@ export interface HomeCoverUnitOfWork {
 }
 
 /**
- * The pictures a cover may be made from: those already on the Shop's media (uploaded in LAX Admin
+ * The pictures a cover may be made from: those already on the Shop's media (uploaded in lax admin
  * or on a Shop edition). Any other key reads as unknown, so a cover can never publish a file that
  * was not put there for the public.
  */

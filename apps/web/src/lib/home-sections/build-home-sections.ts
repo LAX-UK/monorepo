@@ -1,13 +1,15 @@
 import { buildAlerts } from "@/lib/home-sections/alerts";
 import { buildHomeArtists } from "@/lib/home-sections/artists";
 import { buildComingUp } from "@/lib/home-sections/coming-up";
-import { buildDepartments, departmentKeyOf } from "@/lib/home-sections/departments";
+import { buildDepartments } from "@/lib/home-sections/departments";
 import type { ArtistNames } from "@/lib/home-sections/lot-card";
 import { catalogueOrder, soldOrder } from "@/lib/home-sections/lot-order";
+import { type LotPoolKind, buildLotPoolSection } from "@/lib/home-sections/lot-pool-section";
 import { type LotRailKind, buildLotRail } from "@/lib/home-sections/lot-rail";
 import { buildNotableResults } from "@/lib/home-sections/notable-results";
 import { buildPress } from "@/lib/home-sections/press";
 import { buildResultsBand } from "@/lib/home-sections/results-band";
+import { lotIdsOf } from "@/lib/home-sections/sale-picture";
 import { buildSelling } from "@/lib/home-sections/selling";
 import type { HomeSections } from "@/lib/home-sections/types";
 import type { SaleListRow } from "@/lib/sale-list-row";
@@ -29,10 +31,10 @@ export type HomeSectionsSource = {
   /** Lots read for each sale the page draws from. */
   lotsBySale: ReadonlyMap<string, readonly Lot[]>;
   /** The lots the lot-bearing sections were given, after each lot was placed once. */
-  placed: { rail: readonly Lot[]; notable: readonly Lot[]; results: readonly Lot[] };
+  placed: { rail: readonly Lot[]; notable: readonly Lot[] };
   /** Ids of every lot the page placed (the cover and each allocated slot), so no card repeats one. */
   claimedLotIds?: ReadonlySet<string>;
-  /** Lots read for the coming-up sales, for their preview strips (never read per card). */
+  /** Lots read only for the Coming up pictures and the lots section (never read per card). */
   comingUpLots?: ReadonlyMap<string, readonly Lot[]>;
   artistNames: ArtistNames;
   categories: readonly Category[];
@@ -65,19 +67,31 @@ function railBuilder<K extends LotRailKind>(kind: K): Builder<K> {
   };
 }
 
+function poolBuilder<K extends LotPoolKind>(kind: K): Builder<K> {
+  return (source) =>
+    buildLotPoolSection({
+      kind,
+      lots: source.placed.rail,
+      rows: source.rows,
+      liveSaleIds: source.state.liveSaleIds,
+      artistNames: source.artistNames,
+      now: source.now,
+      treatments: source.treatments ?? {},
+    });
+}
+
 const resultsBand: Builder<"recentResults"> = (source) => {
-  const row = rowOf(source, source.state.resultsBandSaleIds[0]);
+  const betweenSeasons = source.state.state === "betweenSeasons";
   return buildResultsBand({
-    row,
-    lots: source.placed.results,
-    saleLots: row ? (source.lotsBySale.get(row.sale.id) ?? []) : [],
-    artistNames: source.artistNames,
-    subtitle:
-      source.state.state === "betweenSeasons"
-        ? "The last twelve months at LAX Bid"
-        : "Prices include buyer’s premium",
+    // Between seasons the band reaches back the full twelve months; otherwise 90 days.
+    rows: (betweenSeasons
+      ? source.state.resultsBandSaleIds
+      : source.state.recentResultsSaleIds
+    ).flatMap((id) => rowOf(source, id) ?? []),
+    subtitle: betweenSeasons
+      ? "The last twelve months at lax bid"
+      : "Prices include buyer’s premium",
     now: source.now,
-    treatments: source.treatments ?? {},
   });
 };
 
@@ -100,7 +114,7 @@ function lotsOf(source: HomeSectionsSource, id: string): readonly Lot[] {
 
 /**
  * The sale coming up whose highlights the selling band may show: the lead when it is scheduled,
- * else the next scheduled one. Never a live sale: the band captions these "Coming up at LAX Bid".
+ * else the next scheduled one. Never a live sale: the band captions these "Coming up at lax bid".
  */
 function comingUpSellingSaleId(source: HomeSectionsSource): string | undefined {
   const lead = rowOf(source, source.state.leadSaleId)?.sale;
@@ -154,27 +168,34 @@ const comingUp: Builder<"comingUp"> = (source) =>
   buildComingUp(source.rows, source.state.comingUpSaleIds, source.now, {
     lotsBySale: new Map([...source.lotsBySale, ...(source.comingUpLots ?? [])]),
     claimed: source.claimedLotIds ?? new Set(),
-    departmentOf: departmentKeyOf(source.categories),
   });
 
-/** The lots the Coming up strips show: the Departments tiles must not repeat their pictures. */
-function stripLotIds(source: HomeSectionsSource): ReadonlySet<string> {
+/**
+ * The lots the page has placed (the lots sections, the Coming up and Also live pictures):
+ * the Departments tiles must not repeat their pictures.
+ */
+function shownLotIds(source: HomeSectionsSource): ReadonlySet<string> {
   const rows = source.state.sections.includes("comingUp") ? (comingUp(source)?.rows ?? []) : [];
-  return new Set(rows.flatMap((row) => row.strip?.lots.map((lot) => lot.id) ?? []));
+  return new Set([
+    ...lotIdsOf(rows.map((row) => row.picture)),
+    ...source.placed.rail.map((lot) => lot.id),
+    ...(source.claimedLotIds ?? []),
+  ]);
 }
 
 const departments: Builder<"departments"> = (source) => {
-  const stripIds = stripLotIds(source);
+  const shown = shownLotIds(source);
   return buildDepartments(
     source.categories,
-    [...source.lotsBySale.values()].flat().filter((lot) => !stripIds.has(lot.id)),
+    [...source.lotsBySale.values()].flat().filter((lot) => !shown.has(lot.id)),
   );
 };
 
 /** One builder per section: a section is added here, not in an if-chain. */
 const BUILDERS: { [K in HomeSectionId]: Builder<K> } = {
-  inThisSale: railBuilder("inThisSale"),
-  highlightsFromNextSale: railBuilder("highlightsFromNextSale"),
+  bidNow: poolBuilder("bidNow"),
+  highlights: poolBuilder("highlights"),
+  forYou: () => true,
   topLotsOfSale: railBuilder("topLotsOfSale"),
   comingUp,
   notableResults,

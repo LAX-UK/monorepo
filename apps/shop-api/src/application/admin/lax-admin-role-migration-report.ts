@@ -5,7 +5,7 @@ import {
 } from "@auction/shop-domain";
 import { laxStaffRoleOption } from "@auction/types";
 
-/** A pending invitation that gives LAX Admin roles once it is accepted. */
+/** A pending invitation that gives lax admin roles once it is accepted. */
 export type PendingLaxAdminInvitation = {
   readonly email: string;
   readonly roles: readonly string[];
@@ -48,17 +48,17 @@ export function planLaxAdminRoleMigrationReport(
 export function formatLaxAdminRoleMigrationReport(input: LaxAdminRoleMigrationReportInput): string {
   const plan = planLaxAdminRoleMigrationReport(input);
   const lines: string[] = [
-    "# LAX Admin roles: dry run",
+    "# lax admin roles: dry run",
     "",
     `Environment: ${input.environment}. Read on ${input.generatedAt.toISOString()}; nothing was changed.`,
     "",
     "## Summary",
     "",
-    `- Active LAX Admin staff: ${plan.changes.length}`,
+    `- Active lax admin staff: ${plan.changes.length}`,
     `- People who gain capabilities: ${plan.peopleWithGains}`,
     `- People who lose capabilities: ${plan.peopleWithLosses}`,
     `- Staff whose access was already removed (no roles after): ${input.disabled}`,
-    `- Pending invitations with LAX Admin roles: ${input.invitations.length}`,
+    `- Pending invitations with lax admin roles: ${input.invitations.length}`,
     "",
     "Each person keeps the role they hold today as their first assignment. Catalogue editors also get Editor, which now holds the stories, exhibitions and pages work their role gave them, so their capabilities stay the same.",
     "",
@@ -66,7 +66,7 @@ export function formatLaxAdminRoleMigrationReport(input: LaxAdminRoleMigrationRe
     "",
   ];
   if (plan.changes.length === 0) {
-    lines.push("No active LAX Admin staff.", "");
+    lines.push("No active lax admin staff.", "");
   } else {
     lines.push(
       "| Person | Role now | Roles after | Gains (needs approval) | Losses |",
@@ -87,7 +87,7 @@ export function formatLaxAdminRoleMigrationReport(input: LaxAdminRoleMigrationRe
   if (input.invitations.length === 0) {
     lines.push("None.", "");
   } else {
-    lines.push("| Invited | LAX Admin roles on acceptance |", "| --- | --- |");
+    lines.push("| Invited | lax admin roles on acceptance |", "| --- | --- |");
     for (const invitation of input.invitations) {
       lines.push(`| ${cell(invitation.email)} | ${cell(roles(invitation.roles))} |`);
     }

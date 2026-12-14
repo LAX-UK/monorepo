@@ -24,8 +24,10 @@ export type SaleHeroVM = {
   isLive: boolean;
   /** An ATG-run sale whose lots are open, closing or closed: its pill, in place of the status. */
   statePill?: AtgSalePill;
+  /** A sale run on ATG whose pill does not name the platform: the "Bidding on ATG" chip's words. */
+  platformMarker?: string;
   /**
-   * A sale run on ATG: bids, clocks and live counts are on LAX Auctions, so the hero shows no
+   * A sale run on ATG: bids, clocks and live counts are on the partner's site, so the hero shows no
    * "Opens in", "Closes in" or live count, only how many lots the sale has.
    */
   external?: { lotsLabel: string | null };
@@ -33,7 +35,7 @@ export type SaleHeroVM = {
   itemsLabel: string;
   /** Lots in the sale, withdrawn included. */
   lotCount: number;
-  /** The sale's format in words: "Online", "In-person" or "Hybrid". */
+  /** The sale's format in words: "Online", "In the room" or "In the room and online". */
   formatLabel: string;
   /** Where it happens; null for an online sale, whose format says so. */
   placeLabel: string | null;
@@ -52,10 +54,9 @@ export type SaleHeroVM = {
   leftColumnLabel: "Preview opens" | null;
   /** Sidebar label for `biddingStartsShort` — scheduled sales only. */
   rightColumnLabel: "Bidding starts" | null;
-  /** Optional precomputed count of lots that are currently live within this
-   * sale. When present and the sale is live, the hero kicker reads
-   * "· {liveLotsCount} lots"; when omitted, the existing
-   * "· {itemsLabel}" copy is preserved.
+  /** The sale's count of lots open for bidding now, counted by the API for the whole sale. When
+   * present and the sale is live, the hero kicker reads "· {n} open lots"; when omitted (count
+   * unknown, never zero) the kicker says nothing of it.
    */
   liveLotsCount?: number;
   /** Optional aggregated estimate total for the sale (e.g. "£8.4M"). When
@@ -66,6 +67,8 @@ export type SaleHeroVM = {
   /** Masked registered bidder count when API provides it. */
   registeredBidderCount?: number;
   deliveryMode: Sale["deliveryMode"];
+  /** The sale's saleroom session is live or paused. */
+  inRoomNow?: boolean;
 };
 
 export type SaleLotCardVM = {

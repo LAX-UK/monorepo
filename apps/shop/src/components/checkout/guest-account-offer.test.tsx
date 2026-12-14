@@ -12,6 +12,6 @@ describe("GuestAccountOffer (CSW-111)", () => {
     expect(action.getAttribute("href")).toContain(encodeURIComponent("guest@example.com"));
     expect(screen.queryByText(/create your lax account/i)).toBeNull();
     // The sentence above the button is prose and still says what the account is.
-    expect(screen.getByRole("region").textContent).toContain("Create a LAX account with");
+    expect(screen.getByRole("region").textContent).toContain("Create a lax account with");
   });
 });

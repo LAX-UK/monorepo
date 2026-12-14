@@ -60,14 +60,12 @@ export function HomeForYou({
 
   if (!userId) return null;
   if (load.status !== "loaded") {
-    return expectRow ? (
-      <div aria-hidden data-home-section="forYou" className={FOR_YOU_RESERVED_HEIGHT} />
-    ) : null;
+    return expectRow ? <div aria-hidden className={FOR_YOU_RESERVED_HEIGHT} /> : null;
   }
   if (!load.row) return null;
   const { department, lots } = load.row;
   return (
-    <div data-home-section="forYou" data-testid="home-for-you">
+    <div data-testid="home-for-you">
       <MarketingForYouRow
         department={department}
         changeInterestsHref={bidSettingsHref("interests")}

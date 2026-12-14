@@ -51,7 +51,7 @@ describe.skipIf(!hasShopIntegrationDb)("Featured on home against the database", 
       clock: { now: () => new Date() },
     });
 
-    // A print on sale, a print with nothing on sale, and an original on lax.art.
+    // A print on sale, a print with nothing on sale, and an original on lax art.
     const onSale = await importTestArtwork(db, "foh-on-sale");
     await grantLaxSaleAuthority(db, onSale.artworkId, 1);
     const soldOut = await importTestArtwork(db, "foh-sold-out");
@@ -59,7 +59,7 @@ describe.skipIf(!hasShopIntegrationDb)("Featured on home against the database", 
     const original = await createPublishedArtworkImportWriter(db, "off").importArtwork({
       importKey: `integration:foh-original:${suffix}`,
       slug: `foh-original-${suffix}`,
-      title: "Original on lax.art",
+      title: "Original on lax art",
       description: null,
       primaryImageUrl: "https://example.test/original.jpg",
       artistSlug: `foh-original-artist-${suffix}`,

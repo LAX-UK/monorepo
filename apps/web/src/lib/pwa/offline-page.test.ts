@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { LAX_MARK } from "@auction/branding";
+import { BID_MARK } from "@auction/branding";
 import { GLOBAL_ERROR_PAGE_COLORS } from "@auction/ui/lax/global-error-page-colors";
 import { describe, expect, it } from "vitest";
 import {
@@ -43,11 +43,11 @@ describe("the offline page", () => {
   it("is a British English page with one main, the title, the sentence and Try again", () => {
     const doc = parse(renderOfflinePage());
     expect(doc.documentElement.getAttribute("lang")).toBe("en-GB");
-    expect(doc.title).toBe("You’re offline · LAX Bid");
+    expect(doc.title).toBe("You’re offline · lax bid");
     expect(doc.querySelectorAll("main")).toHaveLength(1);
     expect(doc.querySelector("main h1")?.textContent).toBe(OFFLINE_PAGE_COPY.title);
     expect(doc.querySelector("main p")?.textContent).toBe(
-      "LAX Bid needs a connection to show this page. Check yours, then try again.",
+      "lax bid needs a connection to show this page. Check yours, then try again.",
     );
     // An empty href is the address the page stands in for, so Try again reloads it without script.
     const retry = doc.querySelector("main a");
@@ -56,11 +56,12 @@ describe("the offline page", () => {
     expect(doc.querySelector("script")).toBeNull();
   });
 
-  it("draws the plain LAX mark, hidden from assistive tech", () => {
+  it("draws Bid's own mark, hidden from assistive tech", () => {
     const svg = parse(renderOfflinePage()).querySelector("svg");
     expect(svg?.getAttribute("aria-hidden")).toBe("true");
-    expect(svg?.getAttribute("viewBox")).toBe(LAX_MARK.viewBox);
-    expect(svg?.querySelectorAll("path")).toHaveLength(LAX_MARK.ink.length + LAX_MARK.mist.length);
+    expect(svg?.getAttribute("viewBox")).toBe(BID_MARK.viewBox);
+    expect(svg?.getAttribute("width")).toBe("60");
+    expect(svg?.querySelectorAll("path")).toHaveLength(BID_MARK.ink.length + BID_MARK.mist.length);
   });
 
   it("carries Montserrat and Outfit inline, the same files the app self-hosts", () => {

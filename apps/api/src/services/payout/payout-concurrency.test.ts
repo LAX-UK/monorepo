@@ -65,6 +65,7 @@ function makeFakeRepo(initial: Payout) {
     },
     hasLineInUnallocatedDispute: async () => false,
     hasLinePaidOutsideStripe: async () => false,
+    hasLineTransfers: async () => false,
     insertLine: async (input: Omit<PayoutLine, "id" | "createdAt">) => {
       await tick();
       const line = { ...input, id: `line-${lines.length + 1}`, createdAt: new Date() };

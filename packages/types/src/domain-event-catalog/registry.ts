@@ -238,6 +238,8 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "lot.withdrawal_requested",
   "email.block_lifted",
   "enquiry_routing.changed",
+  "page_cover.cleared",
+  "page_cover.set",
   "private_sale_deal.created",
   "private_sale_deal.stage_changed",
   "private_sale_deal.terms_changed",
@@ -301,6 +303,9 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "payment_group.settlement_refused",
   "payout.bill_due",
   "payout.clawback_required",
+  "payout.disbursement_created",
+  "payout.disbursement_failed",
+  "payout.disbursement_outcome_unknown",
   "payout.disbursement_reversed",
   "payout.line_deferred",
   "payout.line_returned",
@@ -308,6 +313,8 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "payout.prepared",
   "payout.recovery_recorded",
   "payout.reversed",
+  "payout.seller_bank_payout_failed",
+  "payout.send_requested",
   "payout.settlement_created",
   "payout.transfer_block_resolved",
   "payout.transfer_blocked",
@@ -371,6 +378,8 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "saleroom.display.overlay_set",
   "saleroom.display.paired",
   "saleroom.display.revoked",
+  "saleroom.sale_past_planned_end",
+  "saleroom.session_left_open",
   "source_of_funds.document_downloaded",
   "source_of_funds.document_reviewed",
   "source_of_funds.document_uploaded",
@@ -490,6 +499,27 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   },
   "sale.cancelled": {
     consumers: ["notification_fanout", "zoho_artwork_listing"],
+    piiClassification: "none",
+  },
+  /**
+   * An onsite or hybrid sale past its planned end with lots still open and no room running. Room
+   * sales never close lots by the clock. Written by the worker's sweep once per planned end time; the
+   * fan-out emails staff who manage auctions and the ops inbox. Ids, a sale title, a count and a
+   * time only.
+   */
+  "saleroom.sale_past_planned_end": {
+    producers: ["apps/worker"],
+    consumers: ["notification_fanout"],
+    piiClassification: "none",
+  },
+  /**
+   * A live or paused room session with no activity for 2 hours after its sale should have ended.
+   * Written by the worker's sweep at most once a day per session; the fan-out emails staff who
+   * manage auctions and the ops inbox. Ids, a sale title and times only.
+   */
+  "saleroom.session_left_open": {
+    producers: ["apps/worker"],
+    consumers: ["notification_fanout"],
     piiClassification: "none",
   },
   "sale_registration.decided": { consumers: ["notification_fanout"], piiClassification: "none" },
@@ -759,6 +789,11 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   },
   "payment.requires_manual_review": { consumers: ["notification_fanout"] },
   "payout.clawback_required": { consumers: ["notification_fanout"] },
+  /**
+   * Pay was pressed (or the send was queued again): the worker sends the payout's transfers. The
+   * request that pressed pay has already returned.
+   */
+  "payout.send_requested": { consumers: ["payout_send"] },
   "payout.transfer_blocked": { consumers: ["notification_fanout"] },
   "payout.transfer_failed": { consumers: ["payout_transfer_failed_notify"] },
   "payout.transfer_initiated": { consumers: ["notification_fanout"] },

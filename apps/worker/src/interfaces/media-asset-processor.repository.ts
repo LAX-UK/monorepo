@@ -4,6 +4,8 @@ export interface IMediaAssetProcessorRepository {
     width: number;
     height: number;
     blurDataURL: string;
+    /** Null when the colour could not be read; an earlier colour is then kept. */
+    dominantHex: string | null;
   }): Promise<void>;
 
   /**

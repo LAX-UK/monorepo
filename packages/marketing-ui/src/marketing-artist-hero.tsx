@@ -1,6 +1,7 @@
 import { cn } from "@auction/ui";
 import type { ReactNode } from "react";
-import { MarketingPageTitle } from "./marketing-page-title.js";
+import { MediaBand } from "./page-title/media-band.js";
+import { PlainTitle } from "./page-title/plain-title.js";
 
 export type MarketingArtistHeroProps = {
   name: string;
@@ -18,7 +19,9 @@ export type MarketingArtistHeroProps = {
   crossLinks?: ReactNode;
   /**
    * Portrait image filling its frame (absolutely positioned, `object-cover`). The column is
-   * left out entirely when there is no portrait, so the page never shows an empty frame.
+   * left out when there is no portrait, and collapses when the `<img>` inside it is removed
+   * because it failed to load, so a failed portrait looks like no portrait. It must contain an
+   * `<img>`.
    */
   portrait?: ReactNode;
   /** `compact` for product views of an artist (Shop editions); `default` for full profiles. */
@@ -75,17 +78,17 @@ export function MarketingArtistHero({
             {crossLinks ? <div className="w-full max-w-sm text-left">{crossLinks}</div> : null}
           </div>
         ) : null,
-      ...(className ? { className } : {}),
     };
     return backdrop ? (
-      <MarketingPageTitle
-        variant="media"
-        image={{ src: backdrop.src, ...(backdrop.alt ? { alt: backdrop.alt } : {}) }}
-        {...(backdrop.priority ? { priority: true } : {})}
-        {...content}
+      <MediaBand
+        content={content}
+        // The backdrop sits behind the name, so it is empty unless staff describe it.
+        image={{ src: backdrop.src, alt: backdrop.alt ?? "" }}
+        priority={backdrop.priority}
+        className={className}
       />
     ) : (
-      <MarketingPageTitle {...content} />
+      <PlainTitle content={content} className={className} />
     );
   }
 
@@ -98,16 +101,17 @@ export function MarketingArtistHero({
         "grid gap-8 md:items-center md:gap-12 lg:gap-16",
         portrait
           ? compact
-            ? "md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"
-            : "md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+            ? "md:has-[[data-artist-portrait]_img]:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"
+            : "md:has-[[data-artist-portrait]_img]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
           : undefined,
         className,
       )}
     >
       {portrait ? (
         <div
+          data-artist-portrait=""
           className={cn(
-            "relative aspect-[4/5] w-full overflow-hidden bg-surface-container-low",
+            "relative hidden aspect-[4/5] w-full overflow-hidden bg-surface-container-low has-[img]:block",
             compact ? "max-w-[14rem] md:max-w-[20rem]" : "max-w-[18rem] md:max-w-none",
           )}
         >

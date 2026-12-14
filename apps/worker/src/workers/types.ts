@@ -97,4 +97,6 @@ export type WorkerBootstrapDeps = {
   heartbeat: (queue: string) => Promise<void>;
   reportWorkerJobFailure: (queue: string, job: { id?: string } | undefined, err: Error) => void;
   financeCronDispatch: import("../finance/finance-cron-dispatch.js").FinanceCronDispatchContext;
+  /** Sends one payout's transfers for the `payout-send` queue; absent where the worker cannot. */
+  payoutSendJob?: import("../finance/payout-send-job.js").PayoutSendJob | undefined;
 };

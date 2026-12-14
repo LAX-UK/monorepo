@@ -8,6 +8,7 @@ import type { SaleHeroVM } from "@/components/sections/saleroom/view-models";
 import type { SaleFormatExplainerContext } from "@/lib/sale-format-explainer";
 import type { PublicSaleroomSessionStatus } from "@/lib/saleroom/public-session-status";
 import type { SaleDeliveryMode } from "@auction/types";
+import { MarkerChip } from "@auction/ui/lax/marker-chip";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { OfficialTime } from "@auction/ui/time";
 
@@ -60,12 +61,15 @@ export function SaleroomHeroMetaRow({
           </span>
         ) : null}
       </div>
-      <SaleFormatLine
-        deliveryMode={deliveryMode}
-        place={hero.placeLabel}
-        withExplainer
-        explainerContext={explainerContext}
-      />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <SaleFormatLine
+          deliveryMode={deliveryMode}
+          place={hero.placeLabel}
+          withExplainer
+          explainerContext={explainerContext}
+        />
+        {hero.platformMarker ? <MarkerChip outbound>{hero.platformMarker}</MarkerChip> : null}
+      </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-body text-sm text-on-surface-variant">
         {hero.startTime ? (
           <OfficialTime instant={hero.startTime} officialZone={hero.timeZone} placement="inline">

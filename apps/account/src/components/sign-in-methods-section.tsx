@@ -79,7 +79,7 @@ export function SignInMethodsSection({
     <AccountSection
       id="sign-in-methods"
       title="How you sign in"
-      description="The ways you can sign in to LAX. Keep at least one you can always use."
+      description="The ways you can sign in to lax. Keep at least one you can always use."
     >
       {flash ? (
         // The notice that asks to sign in again is always about adding a way in.

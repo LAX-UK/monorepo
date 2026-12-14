@@ -35,6 +35,7 @@ export type SoldLotFacts = {
   /** The payout the sale is on, or `null` while it is on none. */
   payoutStatus:
     | "scheduled"
+    | "sending"
     | "in_transit"
     | "paid"
     | "failed"
@@ -46,6 +47,7 @@ export type SoldLotFacts = {
 
 const BY_PAYOUT: Record<NonNullable<SoldLotFacts["payoutStatus"]>, SoldLotPayoutStage> = {
   scheduled: "in_payout",
+  sending: "in_payout",
   in_transit: "in_payout",
   paid: "paid_out",
   failed: "payout_problem",

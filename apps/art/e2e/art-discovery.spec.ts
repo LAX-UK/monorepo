@@ -6,7 +6,7 @@ const editorialEnabled = process.env.ART_EDITORIAL_ENABLED === "true";
 /** From `art-originals-seed.ts`; carries every spec group, provenance and exhibition history. */
 const SEEDED_ORIGINAL_SLUG = "tidal-forms";
 
-test.describe("lax.art discovery", () => {
+test.describe("lax art discovery", () => {
   test.beforeEach(() => {
     test.skip(!artE2eEnabled, artE2eSkipReason);
   });
@@ -90,7 +90,7 @@ test.describe("lax.art discovery", () => {
 
     await openDrawer();
     await drawer.getByRole("radio", { name: "Title (A–Z)" }).check();
-    await drawer.getByRole("button", { name: "Apply" }).click();
+    await drawer.getByRole("button", { name: /^Show results/ }).click();
     await expect(page).toHaveURL(/sort=title/);
   });
 

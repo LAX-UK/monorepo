@@ -54,7 +54,7 @@ export type ArtHeaderNavArtist = { name: string; href: string; imageUrl: string 
 /** Catalogue data behind the desktop mega menus; null when it could not be loaded in time. */
 export type ArtHeaderNavData = {
   artists: readonly ArtHeaderNavArtist[];
-  /** Object types that currently have works on lax.art. */
+  /** Object types that currently have works on lax art. */
   objectTypes: readonly ArtworkObjectType[];
 };
 
@@ -101,7 +101,7 @@ function artistsSection(
   };
 }
 
-/** Every work on lax.art is an original, so the menu browses by medium; none means a plain link. */
+/** Every work on lax art is an original, so the menu browses by medium; none means a plain link. */
 function artworksSection(
   base: Omit<ArtNavItem, "active">,
   objectTypes: readonly ArtworkObjectType[],

@@ -123,11 +123,32 @@ const PROBES: Probes = {
       ]),
     ),
   staffOpsRecipientReader: (r) => ({ listRecipients: () => r.listRecipients() }),
+  saleroomSessionOpenSweepReader: (r) => ({
+    listCandidates: () => r.listCandidates({ endedBefore: now, idleBefore: earlier, limit: 1 }),
+    lockSession: () => r.lockSession(NIL),
+    alertedOn: () => r.alertedOn(NIL, "2026-01-01"),
+  }),
+  salePastPlannedEndReader: (r) => ({
+    listCandidates: () => r.listCandidates({ endedBefore: now, limit: 1 }),
+    lockSale: () => r.lockSale(NIL, now),
+    alerted: () => r.alerted(NIL, now),
+  }),
   complianceRecipientReader: (r) => ({ listRecipients: () => r.listRecipients() }),
   mediaAssetProcessorRepo: (r) => ({
     upsertProcessed: () =>
-      r.upsertProcessed({ key: "probe", width: 1, height: 1, blurDataURL: "probe" }),
+      r.upsertProcessed({
+        key: "probe",
+        width: 1,
+        height: 1,
+        blurDataURL: "probe",
+        dominantHex: "#000000",
+      }),
     listUnmeasuredExternalLotPictures: () => r.listUnmeasuredExternalLotPictures(1, []),
+  }),
+  mediaAssetDominantColourStore: (r) => ({
+    listMissing: () => r.listMissing(null, 1),
+    countMissing: () => r.countMissing(),
+    setDominantHex: () => r.setDominantHex("probe", "#000000"),
   }),
   coverAnalysisJobRepo: (r) => ({
     listPending: () => r.listPending(1),

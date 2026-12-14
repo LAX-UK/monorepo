@@ -1,10 +1,13 @@
 import type { BulkOperation } from "@/lib/admin/bulk-ops/types";
+import { notify } from "@/lib/ui/notify";
 import { StaffTooltipProvider } from "@auction/staff-ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StaffBulkOperations } from "./staff-bulk-operations";
 
 const refresh = vi.fn();
+const { reportRouteError } = vi.hoisted(() => ({ reportRouteError: vi.fn() }));
+vi.mock("@/lib/observability/use-report-route-error", () => ({ reportRouteError }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 vi.mock("@/lib/ui/notify", () => ({
   notify: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), action: vi.fn() },
@@ -41,6 +44,24 @@ describe("StaffBulkOperations", () => {
     // The confirm stays open underneath, so Cancel returns to it.
     expect(screen.getByText("Publish all?")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("says it could not confirm the result, refreshes, and returns focus, when the request throws", async () => {
+    run.mockRejectedValue(new Error("network"));
+    renderOps({ id: "publish", label: "Publish", confirm: "Publish all?", run });
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Publish" }).at(-1) as HTMLElement);
+    await waitFor(() =>
+      expect(notify.error).toHaveBeenCalledWith(
+        "We could not confirm the result. Refresh and check before trying again.",
+      ),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(reportRouteError).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Publish" })),
+    );
   });
 
   it("asks for the reason through the kit confirm and sends it", async () => {

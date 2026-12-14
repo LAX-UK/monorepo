@@ -38,9 +38,8 @@ const SOLD = { status: "ended" as const, winnerId: "u1" };
 describe("hangKind", () => {
   it.each([
     ["live", "inSale"],
-    ["upcoming", "inSale"],
-    ["justEnded", "recentlySold"],
-    ["recentResults", "recentlySold"],
+    ["justEnded", "soldInSale"],
+    ["recentResults", "soldInSale"],
     ["betweenSeasons", "recentlySold"],
   ] as const)("titles the %s state as %s", (s, kind) => {
     expect(hangKind(s)).toBe(kind);
@@ -75,12 +74,9 @@ describe("in this sale", () => {
     expect(hang?.works).toHaveLength(8);
   });
 
-  it("offers a preview of an upcoming sale", () => {
+  it("hangs nothing while a sale is only coming up", () => {
     const entry = saleWith(6, { status: "scheduled" }, { status: "scheduled" });
-    const plan = planHomeHang(state({ state: "upcoming" }), [entry]);
-    const hang = buildHomeHang(plan, plan?.candidates ?? [], NOW);
-    expect(hang?.title).toBe("In this sale");
-    expect(hang?.seeAll.label).toBe("Preview all 6 lots");
+    expect(planHomeHang(state({ state: "upcoming" }), [entry])).toBeNull();
   });
 
   it("leads with the lead sale's featured lots in staff order, then its top lots", () => {
@@ -132,8 +128,8 @@ describe("recently sold", () => {
       const plan = planHomeHang(state({ state: name, leadSaleId: "sep" }), [entry]);
       const hang = buildHomeHang(plan, plan?.candidates ?? [], NOW);
       expect(hang).toMatchObject({
-        kind: "recentlySold",
-        title: "Recently sold",
+        kind: "soldInSale",
+        title: "Sold in this sale",
         scaleNote: false,
         seeAll: { label: "See the results" },
       });
@@ -155,6 +151,7 @@ describe("recently sold", () => {
       [sep, oct],
     );
     const hang = buildHomeHang(plan, plan?.candidates ?? [], NOW);
+    expect(hang).toMatchObject({ kind: "recentlySold", title: "Recently sold" });
     expect(hang?.summary).toBe("From the last two sales · prices include buyer’s premium");
     expect(hang?.seeAll).toMatchObject({ href: "/archive", label: "All results" });
     const eyebrows = hang?.works.map((w) => w.label.eyebrow);

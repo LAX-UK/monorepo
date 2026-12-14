@@ -22,11 +22,11 @@ export type AdminStaffDetailBundle = {
   canModerate: boolean;
   canModerateStaff: boolean;
   /**
-   * Holds a LAX Admin role now. Fails closed: when the roles could not be read the account is
+   * Holds a lax admin role now. Fails closed: when the roles could not be read the account is
    * treated as a holder, so staff-only actions stay hidden.
    */
   holdsLaxAdminRole: boolean;
-  /** The LAX Admin roles for the roles section; null when they could not be read. */
+  /** The lax admin roles for the roles section; null when they could not be read. */
   laxAdminRoles: LaxAdminRolesOverview | null;
   emailChange: EmailChangeAccess;
 };
@@ -37,7 +37,7 @@ export const loadAdminStaffDetail = cache(
     const user = await loadAdminUserDetail(userId);
     const laxAdminRoles = await getServerLaxAdminRoles(userId).catch(() => null);
     const holdsAssignment = (laxAdminRoles?.assignments.length ?? 0) > 0;
-    // Someone with LAX Admin roles only is staff too: their roles are managed on this record.
+    // Someone with lax admin roles only is staff too: their roles are managed on this record.
     if (user.role !== "staff" && !holdsAssignment) {
       redirect(`/admin/clients/${userId}`);
     }

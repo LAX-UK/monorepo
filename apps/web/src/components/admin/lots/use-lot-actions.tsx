@@ -43,7 +43,7 @@ export type LotActionTarget = {
   /** Why publishing is blocked (e.g. no photos), when it is. */
   publishBlockedReason?: string | null;
   /**
-   * The artwork register record behind the lot, with whether it can go back to lax.art. Left out
+   * The artwork register record behind the lot, with whether it can go back to lax art. Left out
    * for a lot with no record, and wherever the lot page's check is not at hand (list rows).
    */
   laxArtReturn?: { title: string; stockCode: string; canReturn: boolean; reasons: string[] } | null;
@@ -170,10 +170,10 @@ export function useLotActions(
     (lot: LotActionTarget) => {
       laxArtOutcome.current = null;
       ask({
-        title: `Return ${lot.title} to lax.art?`,
+        title: `Return ${lot.title} to lax art?`,
         description:
-          "If the artwork has a lax.art listing, it is reopened as a draft, and nothing goes live until you publish it in LAX Admin. If it was never listed there, only the LAX register is updated and no draft is made. This lot stays here as it is.",
-        confirmLabel: "Return to lax.art",
+          "If the artwork has a lax art listing, it is reopened as a draft, and nothing goes live until you publish it in lax admin. If it was never listed there, only the LAX register is updated and no draft is made. This lot stays here as it is.",
+        confirmLabel: "Return to lax art",
         run: async () => {
           const result = await adminReturnLotToLaxArtResultAction(lot.id);
           if (!result.ok) return result;
@@ -259,7 +259,7 @@ export function useLotActions(
         const { canReturn, reasons } = lot.laxArtReturn;
         actions.push({
           id: "return-to-lax-art",
-          label: "Return to lax.art…",
+          label: "Return to lax art…",
           onSelect: () => returnToLaxArt(lot),
           ...(canReturn ? {} : { disabledReason: reasons[0] ?? "This lot cannot go back yet" }),
         });

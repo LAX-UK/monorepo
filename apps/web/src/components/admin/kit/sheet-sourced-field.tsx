@@ -9,7 +9,7 @@ export function SheetSourcedField() {
       id="sourced-field"
       densities={["staff"]}
       title="Value from another system"
-      description="A read-only field for a value another system owns, such as a lax.art artwork's details that come from Zoho. The mark says where it comes from; the value stays at full contrast and takes no focus, because it is changed at its source."
+      description="A read-only field for a value another system owns, such as a lax art artwork's details that come from Zoho. The mark says where it comes from; the value stays at full contrast and takes no focus, because it is changed at its source."
     >
       {() => (
         <div className="flex flex-col gap-4">

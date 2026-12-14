@@ -44,7 +44,7 @@ function pinPlace(view: CoverView, pinned: boolean): string {
   const current = view.pins.find((pin) => pin.saleId === view.saleId);
   const place = current?.position ?? view.pins.length + 1;
   return pinned
-    ? `Position ${place} of ${SALE_HOME_PINS_MAX}. Live sales lead, then this order.`
+    ? `Position ${place} of ${SALE_HOME_PINS_MAX}. Live sales lead the hero, then this order. Pinned sales also come first in the lots under the hero.`
     : "Not pinned. The home hero leads with the live sale, then the next one.";
 }
 

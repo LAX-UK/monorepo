@@ -35,6 +35,15 @@ describe("summarizeSettlementReadiness", () => {
     expect(s.missingTransferRefCount).toBe(1);
   });
 
+  it("counts a sending payout as in flight, without a payout-level transfer ref to miss", () => {
+    const s = summarizeSettlementReadiness([
+      row({ id: "a", status: "sending", stripeTransferId: null }),
+      row({ id: "b", status: "paid", stripeTransferId: "tr_1" }),
+    ]);
+    expect(s.inFlightCount).toBe(1);
+    expect(s.missingTransferRefCount).toBe(0);
+  });
+
   it("dedupes blocker payouts", () => {
     const s = summarizeSettlementReadiness([
       row({ id: "x", status: "failed", failureReason: "x" }),

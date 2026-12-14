@@ -12,7 +12,7 @@ import { Suspense } from "react";
 
 export const metadata = metadataForPrivate(
   "Set a password",
-  "Choose a password for faster sign-in on LAX Bid.",
+  "Choose a password for faster sign-in on lax bid.",
 );
 
 export default async function ActivateSetPasswordPage({

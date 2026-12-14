@@ -82,7 +82,7 @@ async function appWithNoCapabilities() {
   return { app, routes };
 }
 
-describe("every LAX Admin route checks a capability", () => {
+describe("every lax admin route checks a capability", () => {
   it("refuses a staff member with no capability on every route not open to all staff", async () => {
     const { app, routes } = await appWithNoCapabilities();
     expect(routes.length).toBeGreaterThan(90);

@@ -24,7 +24,7 @@ export type DataExportCallResult<T> =
  */
 export type DataExportCurrent = { view: SubjectExportView | null; retryAfter: string | null };
 
-/** The person's data download as LAX Identity runs it. Account only asks and shows. */
+/** The person's data download as lax Identity runs it. Account only asks and shows. */
 export type DataExportGateway = {
   /** The latest request (null when there has never been one) and the rate-limit date, if any. */
   readCurrent(actor: IdentityActor): Promise<DataExportCallResult<DataExportCurrent>>;

@@ -38,7 +38,7 @@ describe("shop deletion eligibility service", () => {
     });
   });
 
-  it("names pending payouts and links to lax.art payouts", async () => {
+  it("names pending payouts and links to lax art payouts", async () => {
     const [blocker] = await service({ pendingPayouts: 1 }).service.listBlockers("s");
     expect(blocker).toEqual({
       code: SHOP_DELETION_BLOCKER_CODES.pendingPayouts,
@@ -89,7 +89,7 @@ describe("shop deletion eligibility service", () => {
     expect(many?.message).toContain("2 payment disputes are still open");
   });
 
-  it("falls back to the Shop origin for lax.art pages when no separate art origin is set", async () => {
+  it("falls back to the Shop origin for lax art pages when no separate art origin is set", async () => {
     const shop = "https://shop.example";
     const [blocker] = await service(
       { pendingPayouts: 1 },

@@ -38,7 +38,7 @@ describe("LAX staff platforms", () => {
     });
   });
 
-  it("opens Bid admin for any Bid staff role and LAX Admin for any Shop role", () => {
+  it("opens Bid admin for any Bid staff role and lax admin for any Shop role", () => {
     for (const role of userStaffRoles) {
       expect(staffToolsFromGrants([{ product: "bid", role }])).toEqual(["bid-admin"]);
     }
@@ -71,7 +71,7 @@ describe("LAX staff platforms", () => {
     ).toEqual({ ok: false, message: "Bid role chosen twice (Specialist)" });
   });
 
-  it("allows several Bid roles, in role order, beside a LAX Admin role", () => {
+  it("allows several Bid roles, in role order, beside a lax admin role", () => {
     expect(
       normalizeLaxStaffGrants([
         { product: "shop", role: "broker" },
@@ -88,7 +88,7 @@ describe("LAX staff platforms", () => {
     });
   });
 
-  it("allows several LAX Admin roles, in role order", () => {
+  it("allows several lax admin roles, in role order", () => {
     expect(
       normalizeLaxStaffGrants([
         { product: "shop", role: "editor" },

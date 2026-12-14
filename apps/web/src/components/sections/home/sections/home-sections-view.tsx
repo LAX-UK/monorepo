@@ -1,6 +1,6 @@
 import { MarketingSection } from "@/components/marketing/marketing-section";
 import { visibleHomeSections } from "@/lib/home-sections/build-home-sections";
-import type { HomeLotRail, HomeSections } from "@/lib/home-sections/types";
+import type { HomeLotPool, HomeSections } from "@/lib/home-sections/types";
 import type { CoverAlertsOutcome } from "@/lib/marketing-cover/cover-alerts-outcome";
 import type { HomeSectionId, HomeState, HomeStateResult } from "@auction/domain";
 import type { ReactNode } from "react";
@@ -8,7 +8,9 @@ import { HomeAlertsBand } from "./home-alerts-band";
 import { HomeArtistsSection } from "./home-artists";
 import { HomeComingUpSection } from "./home-coming-up";
 import { HomeDepartmentsSection } from "./home-departments";
+import { HomeForYou } from "./home-for-you";
 import { HomeLotGrid, type HomeLotWatch } from "./home-lot-grid";
+import { HomeLotsSection } from "./home-lots-section";
 import { HomeNotableResultsSection } from "./home-notable-results";
 import { HomePressSection } from "./home-press";
 import { HomeResultsBandSection } from "./home-results-band";
@@ -22,7 +24,7 @@ type Render<K extends HomeSectionId> = (
 ) => ReactNode;
 
 function lotRail(id: string) {
-  return (rail: HomeLotRail, _state: HomeState, watch: HomeLotWatch): ReactNode => (
+  return (rail: HomeLotPool, _state: HomeState, watch: HomeLotWatch): ReactNode => (
     <MarketingSection
       id={`home-${id}`}
       heading={rail.heading}
@@ -36,14 +38,19 @@ function lotRail(id: string) {
 
 /** One renderer per section, so a new section is a new entry here and in the builders. */
 const RENDERERS: { [K in HomeSectionId]: Render<K> } = {
-  inThisSale: lotRail("in-this-sale"),
-  highlightsFromNextSale: lotRail("next-sale"),
+  bidNow: (rail, _state, watch) => <HomeLotsSection id="home-bid-now" rail={rail} watch={watch} />,
+  highlights: (rail, _state, watch) => (
+    <HomeLotsSection id="home-highlights" rail={rail} watch={watch} />
+  ),
+  forYou: (_forYou, _state, watch) => (
+    <HomeForYou watchedLotIds={watch.watchedLotIds} canParticipate={watch.canParticipate} />
+  ),
   topLotsOfSale: lotRail("top-lots"),
   comingUp: (comingUp, _state, watch) => (
     <HomeComingUpSection comingUp={comingUp} signedIn={watch.isAuthenticated} />
   ),
   notableResults: (rail, _state, watch) => <HomeNotableResultsSection rail={rail} watch={watch} />,
-  recentResults: (band, _state, watch) => <HomeResultsBandSection band={band} watch={watch} />,
+  recentResults: (band) => <HomeResultsBandSection band={band} />,
   departments: (departments) => <HomeDepartmentsSection departments={departments} />,
   artists: (artists) => <HomeArtistsSection artists={artists} />,
   selling: (selling) => <HomeSellingBand selling={selling} />,
@@ -75,9 +82,14 @@ export function HomeSectionsView({
 }) {
   const visible = visibleHomeSections(homeState, sections);
   if (visible.length === 0) return null;
+  // "For you" is drawn in the browser and may draw nothing: it alone gives the page no bottom space.
+  const hasStaticSection = visible.some((id) => id !== "forYou");
   return (
     // data-home-state lets the speed gate (scripts/ci/home-lighthouse) see which state a page is in.
-    <div className="pb-16 md:pb-24" data-home-state={homeState.state}>
+    <div
+      className={hasStaticSection ? "pb-16 md:pb-24" : undefined}
+      data-home-state={homeState.state}
+    >
       {visible.map((id) => {
         const render = RENDERERS[id] as Render<HomeSectionId>;
         return (

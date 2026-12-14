@@ -169,7 +169,7 @@ describe("artwork list", () => {
     fireEvent.click(screen.getByRole("button", { name: "Publish…" }));
     expect(bulkArtworkVisibility).not.toHaveBeenCalled();
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("goes on LAX Shop now");
+    expect(dialog).toHaveTextContent("goes on lax shop now");
     fireEvent.click(within(dialog).getByRole("button", { name: "Publish artwork" }));
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Published 1 artwork"));
     expect(bulkArtworkVisibility).toHaveBeenCalledWith(

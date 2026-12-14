@@ -77,7 +77,7 @@ function inboundRun(run: SyncRunSummary | null): AdminZohoSyncHealth["inbound"][
 }
 
 /**
- * LAX Admin's Sync health tab: whether Zoho and LAX are keeping up with each other. Reads the
+ * lax admin's Sync health tab: whether Zoho and LAX are keeping up with each other. Reads the
  * sync's own records and the delivery ledger; nothing here changes either.
  */
 export class ZohoSyncHealthService {

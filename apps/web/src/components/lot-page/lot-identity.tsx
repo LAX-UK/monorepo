@@ -10,6 +10,8 @@ type Props = {
   factsLine: string | null;
   /** The state the lot wears when LAX does not run it. */
   badgeOverride?: LotBadgeCopy;
+  /** Where the lot is bid on, when the badge does not say so. */
+  platformMarker?: string;
 };
 
 /**
@@ -17,10 +19,21 @@ type Props = {
  * page), the title as the largest type on the page, and the catalogue line. Long titles wrap
  * in full.
  */
-export function LotIdentity({ lotNumber, title, artist, factsLine, badgeOverride }: Props) {
+export function LotIdentity({
+  lotNumber,
+  title,
+  artist,
+  factsLine,
+  badgeOverride,
+  platformMarker,
+}: Props) {
   return (
     <header>
-      <LotEyebrow lotNumber={lotNumber} {...(badgeOverride ? { badgeOverride } : {})} />
+      <LotEyebrow
+        lotNumber={lotNumber}
+        {...(badgeOverride ? { badgeOverride } : {})}
+        {...(platformMarker ? { platformMarker } : {})}
+      />
       {artist ? (
         <p className="m-0 mt-4 mb-1 text-lax-16 leading-6 font-medium">
           <Link

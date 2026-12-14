@@ -9,7 +9,8 @@ import { formatArtistLifespan } from "@/lib/artists/lifespan-presenter";
 import type { ArtistProfileLinkContext } from "@/lib/marketing/catalog-links";
 import { artistProfileHref } from "@/lib/marketing/catalog-links";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
-import { MARKETING_ARTIST_GRID_CLASS } from "@auction/marketing-ui/marketing-artist-card";
+import { MARKETING_ARTIST_GRID_CLASS } from "@auction/marketing-ui/marketing-artist-grid";
+import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-initials";
 import type { PublicArtistDirectoryRow } from "@auction/types";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
@@ -143,7 +144,7 @@ export function ArtistBrowseCard({
                 <ArtistPortraitFrame
                   src={artist.portraitUrl}
                   alt={isBrand ? "" : altText}
-                  label={isBrand ? artist.displayName : "Artist portrait"}
+                  monogram={marketingArtistInitials(artist.displayName)}
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   imgClassName="lax-card-zoom"
                 />
@@ -155,15 +156,6 @@ export function ArtistBrowseCard({
                       {kindBadge}
                     </StatusBadge>
                   ) : null}
-                </div>
-                <div className="pointer-events-auto absolute bottom-3 right-3 z-10">
-                  <ArtistWatchHeart
-                    artistId={artist.id}
-                    artistName={artist.displayName}
-                    initialWatching={watchSet.has(artist.id)}
-                    isAuthenticated={isAuthenticated}
-                    loginNextPath={href}
-                  />
                 </div>
               </div>
               <div className="space-y-2 p-5">
@@ -187,15 +179,27 @@ export function ArtistBrowseCard({
                 artistName={artist.displayName}
                 className="text-xs"
               />
-              <Link
-                href={href}
-                className={cn(
-                  "rounded-sm font-label text-xs text-on-surface-variant hover:text-link hover:underline",
-                  FOCUS_RING,
-                )}
-              >
-                View profile
-              </Link>
+              <div className="flex items-center gap-1">
+                <Link
+                  href={href}
+                  className={cn(
+                    "rounded-sm font-label text-xs text-on-surface-variant hover:text-link hover:underline",
+                    FOCUS_RING,
+                  )}
+                >
+                  View profile
+                </Link>
+                <span className="-my-3 -mr-3 flex">
+                  <ArtistWatchHeart
+                    artistId={artist.id}
+                    artistName={artist.displayName}
+                    initialWatching={watchSet.has(artist.id)}
+                    isAuthenticated={isAuthenticated}
+                    loginNextPath={href}
+                    appearance="quiet"
+                  />
+                </span>
+              </div>
             </div>
           </li>
         );
@@ -242,7 +246,7 @@ export function ArtistBrowseList({
                 <MediaImage
                   src={a.portraitUrl}
                   alt={`Portrait of ${a.displayName}`}
-                  label={a.displayName.slice(0, 1).toUpperCase()}
+                  monogram={marketingArtistInitials(a.displayName)}
                   shape="circle"
                   sizes="48px"
                 />

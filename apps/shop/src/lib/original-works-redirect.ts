@@ -1,4 +1,4 @@
-/** The category that used to list original works; its page now redirects to lax.art. */
+/** The category that used to list original works; its page now redirects to lax art. */
 export const ORIGINAL_WORKS_CATEGORY_SLUG = "originals";
 
 /** Shop sends no one to this category: its page is a redirect, so lists of categories leave it out. */
@@ -7,7 +7,7 @@ export function isOriginalWorksCategory(category: { slug: string }): boolean {
 }
 
 /**
- * Original works are sold on lax.art. Shop URLs that used to list them move there permanently.
+ * Original works are sold on lax art. Shop URLs that used to list them move there permanently.
  * Returns null for any other request.
  */
 export function resolveOriginalWorksRedirect(requestUrl: URL, artBaseUrl: URL | null): URL | null {

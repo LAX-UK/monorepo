@@ -40,7 +40,7 @@ function hubLinks(current: LaxArtPolicySlug | null) {
   ];
 }
 
-/** One of London Art Exchange Ltd's policies, read from the source LAX Shop shares. */
+/** One of London Art Exchange Ltd's policies, read from the source lax shop shares. */
 export function ArtPolicyPageView({ slug }: { slug: LaxArtPolicySlug }) {
   const visibility = loadArtPolicyVisibility(slug);
   if (visibility === "hidden") notFound();

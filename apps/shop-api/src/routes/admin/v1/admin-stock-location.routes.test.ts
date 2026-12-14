@@ -359,7 +359,7 @@ describe("move requests", () => {
     });
   });
 
-  it("needs an Idempotency-Key, as other LAX Admin writes do", async () => {
+  it("needs an Idempotency-Key, as other lax admin writes do", async () => {
     const { response, stockLocations } = await move(
       { registerIds: [REGISTER_ID], locationId: LOCATION_ID },
       { authorization: `Bearer ${TOKEN}` },

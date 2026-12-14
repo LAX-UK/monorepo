@@ -47,7 +47,7 @@ export function shopAdminLoginErrorView(
         code,
         title: "No shop staff access",
         message:
-          "You’re signed in, but this LAX account hasn’t been granted shop admin access. Ask a shop administrator to add you, or switch to your staff account.",
+          "You’re signed in, but this lax account hasn’t been granted shop admin access. Ask a shop administrator to add you, or switch to your staff account.",
         showRetrySignIn: false,
         showUseDifferentAccount: true,
       };

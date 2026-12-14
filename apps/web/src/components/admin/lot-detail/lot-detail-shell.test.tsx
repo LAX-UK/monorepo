@@ -208,9 +208,9 @@ describe("LotDetailShell selling badge", () => {
     expect(badge()?.querySelector("[data-tone=danger]")).not.toBeNull();
   });
 
-  it("shows lax.bid for a lot in a sale selling on lax.bid, without a link", () => {
+  it("shows lax bid for a lot in a sale selling on lax bid, without a link", () => {
     renderWith({ saleId: "sale_1", sale: laxSale, lot: pushed });
-    expect(badge()).toHaveTextContent("lax.bid");
+    expect(badge()).toHaveTextContent("lax bid");
     expect(within(badge() as HTMLElement).queryByRole("link")).toBeNull();
   });
 

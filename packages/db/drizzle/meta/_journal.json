@@ -2969,6 +2969,27 @@
       "when": 1815480000000,
       "tag": "0431_payout_reversals_and_recoveries",
       "breakpoints": true
+    },
+    {
+      "idx": 424,
+      "version": "7",
+      "when": 1815566400000,
+      "tag": "0432_payout_send_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 425,
+      "version": "7",
+      "when": 1815652800000,
+      "tag": "0433_page_cover",
+      "breakpoints": true
+    },
+    {
+      "idx": 426,
+      "version": "7",
+      "when": 1815739200000,
+      "tag": "0434_media_dominant_colour",
+      "breakpoints": true
     }
   ]
 }

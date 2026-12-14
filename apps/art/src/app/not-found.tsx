@@ -1,5 +1,8 @@
+import { artPrivatePageTitle } from "@/lib/art-private-page-metadata";
 import { MarketingNotFound } from "@auction/marketing-ui";
 import Link from "next/link";
+
+export const metadata = artPrivatePageTitle("Page not found");
 
 export default function ArtNotFound() {
   return (

@@ -5,7 +5,7 @@ import type { ArtGalleryTeamVm } from "@/lib/gallery-team/art-gallery-team.vm";
 import { MarketingGalleryTeamBand } from "@auction/marketing-ui";
 
 /**
- * The shared gallery team band on lax.art: one primary action into the private enquiry, with the
+ * The shared gallery team band on lax art: one primary action into the private enquiry, with the
  * page's topic and subject carried in, then the gallery's direct lines.
  */
 export function ArtGalleryTeamBand({

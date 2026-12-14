@@ -61,3 +61,4 @@ export * from "./collection-desk.js";
 export * from "./collection-settings.js";
 export * from "./collection-storage.js";
 export * from "./utf8-base64url.js";
+export * from "./page-cover.js";

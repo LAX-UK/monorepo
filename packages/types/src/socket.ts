@@ -32,11 +32,16 @@ export type BidUpdateEvent = {
   reserveMet?: boolean | undefined;
 };
 
-export type LotEndedNoSaleReason = "reserve_not_met" | "no_bids" | "clerk_passed";
+export type LotEndedNoSaleReason = "reserve_not_met" | "no_bids" | "clerk_passed" | "sale_ended";
 
 export type LotEndedOutcome = "sold" | "no_sale";
 
-export type LotEndedTrigger = "timed" | "clerk_hammer" | "clerk_no_sale" | "early_close";
+export type LotEndedTrigger =
+  | "timed"
+  | "clerk_hammer"
+  | "clerk_no_sale"
+  | "onsite_sale_end"
+  | "early_close";
 
 /**
  * What an anonymous `lot_ended` frame carries in `winnerId` and `bidId` when the lot sold: a word,

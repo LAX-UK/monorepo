@@ -1,5 +1,5 @@
 /**
- * What a person still has in flight in LAX Shop and lax.art, as counts. The counts are facts
+ * What a person still has in flight in lax shop and lax art, as counts. The counts are facts
  * about rows; what they mean for account deletion, and how it is worded, is decided by the
  * deletion-eligibility service.
  */

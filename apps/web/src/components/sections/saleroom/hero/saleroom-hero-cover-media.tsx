@@ -1,6 +1,7 @@
 "use client";
 
 import { MediaImage } from "@/components/ui/media-image";
+import { PLACEHOLDER_LABELS } from "@auction/ui/components/media-placeholder-labels";
 
 type Props = {
   coverImage: string | null;
@@ -14,7 +15,7 @@ export function SaleroomHeroCoverMedia({ coverImage, title, blurDataURL = null }
       <MediaImage
         src={coverImage}
         alt={`Cover for ${title}`}
-        label={title.slice(0, 1).toUpperCase()}
+        label={PLACEHOLDER_LABELS.saleCover}
         priority
         sizes="(max-width: 1024px) 100vw, 50vw"
         className="size-full"

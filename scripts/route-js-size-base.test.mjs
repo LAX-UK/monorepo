@@ -48,6 +48,7 @@ test("the self-check runs when a PR changes what a size build depends on", () =>
     "apps/web/next.config.ts",
     "apps/shop-admin/next.config.mjs",
     "packages/observability/src/next-size-build.ts",
+    "packages/observability/src/next-package-imports.ts",
   ]) {
     assert.equal(touchesSizeBuild(file), true, file);
   }

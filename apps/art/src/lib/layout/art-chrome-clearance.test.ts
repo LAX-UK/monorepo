@@ -22,7 +22,7 @@ function filesMatching(pattern: RegExp): string[] {
   return FILES.filter(({ text }) => pattern.test(text)).map(({ file }) => file);
 }
 
-describe("lax.art bottom clearance", () => {
+describe("lax art bottom clearance", () => {
   it("reserves --lax-bottom-bar-space once, in the root layout", () => {
     expect(filesMatching(/<MarketingBottomBarSpace\b/)).toEqual(["app/layout.tsx"]);
     // Nothing else reads the variable to pad itself; the shared classes do that.
@@ -47,20 +47,20 @@ describe("lax.art bottom clearance", () => {
   });
 });
 
-describe("lax.art footer surface", () => {
+describe("lax art footer surface", () => {
   const css = FILES.find(({ file }) => file === "app/base.css")?.text ?? "";
 
   const darkAt = css.indexOf("html.dark {");
 
   it("uses the shared footer surface in the light theme", () => {
     const light = css.slice(0, darkAt);
-    expect(light).toMatch(/--color-footer-bg:\s*#ededef;/);
+    expect(light).not.toMatch(/--(color|lax)-footer-bg/);
     expect(css).not.toContain("#f8f8f8");
   });
 
-  it("uses the shared footer surface in the dark theme", () => {
+  it("sets its own footer surface in the dark theme only", () => {
     const dark = css.slice(darkAt);
-    expect(dark).toMatch(/--color-footer-bg:\s*#1b1d1d;/);
+    expect(dark).toMatch(/--lax-footer-bg:\s*#1b1d1d;/);
     expect(css).not.toContain("#0d0f0f");
   });
 });

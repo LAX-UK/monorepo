@@ -62,7 +62,7 @@ export type HostedAuthFlow = {
   loginHint: string | null;
   context: HostedContext | null;
   /**
-   * LAX Account asked for a fresh sign-in (`prompt=login`) before a sensitive change, so the page
+   * lax account asked for a fresh sign-in (`prompt=login`) before a sensitive change, so the page
    * says "Confirm it's you" instead of starting a new sign-in.
    */
   reauth: boolean;
@@ -183,7 +183,7 @@ export function parseHostedAuthFlow(
 }
 
 /**
- * Selling and LAX Auctions are read only for a real Bid sign-in: the registered Bid client with an authorize request
+ * Selling and lax auctions are read only for a real Bid sign-in: the registered Bid client with an authorize request
  * that can resume (a registered redirect URI, PKCE and state). Anything else, and any word other
  * than a listed one, leaves the page without a context line.
  */
@@ -223,7 +223,7 @@ export function continuationHref(path: string, flow: HostedAuthFlow): string {
 }
 
 /**
- * The link between sign-in and sign-up. A page that shows a trusted context (LAX Auctions) keeps
+ * The link between sign-in and sign-up. A page that shows a trusted context (lax auctions) keeps
  * the whole request on this link, so the next page still knows why the person is there; any other
  * page carries only the client hint, exactly as every auxiliary link does.
  */

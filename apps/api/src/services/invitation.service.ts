@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { LAX_PRODUCT_NAMES } from "@auction/branding";
 import type { IEmailService } from "@auction/email";
 import type {
   IUserInvitationRepository,
@@ -106,7 +107,7 @@ const ROLE_LIST = new Intl.ListFormat("en-GB", { style: "long", type: "conjuncti
 /** One email row per platform: its roles by name, and what the role does when there is one. */
 function emailGrantRows(grants: readonly LaxStaffGrant[]) {
   if (grants.length === 0) {
-    return [{ platform: "London Art Exchange", role: "Client account" }];
+    return [{ platform: LAX_PRODUCT_NAMES.bid, role: "Client account" }];
   }
   return LAX_STAFF_PLATFORMS.flatMap((platform) => {
     const options = grants

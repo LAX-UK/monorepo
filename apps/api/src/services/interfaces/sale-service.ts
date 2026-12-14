@@ -38,7 +38,13 @@ export interface ISaleReadService {
     viewerUserId: string | undefined,
     viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined },
   ): Promise<{
-    data: { sale: Sale; lots: PublicCatalogueLot[]; viewer: { isFollowing: boolean } };
+    data: {
+      sale: Sale;
+      lots: PublicCatalogueLot[];
+      viewer: { isFollowing: boolean };
+      /** Lots open for bidding now, counted in the database; set for a live sale only. */
+      openLotCount?: number;
+    };
   } | null>;
 
   listSalesForPublicApi(

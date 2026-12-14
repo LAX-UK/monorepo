@@ -77,13 +77,13 @@ const PAGE_SIZE = 100;
 /** 100 pages of 100: past this we block rather than guess. */
 const MAX_PAGES = 100;
 
-function destinationId(destination: unknown): string | null {
+export function destinationId(destination: unknown): string | null {
   if (typeof destination === "string") return destination;
   const id = (destination as { id?: unknown } | null | undefined)?.id;
   return typeof id === "string" ? id : null;
 }
 
-function isFullyReversed(t: ExistingTransferLike): boolean {
+export function isFullyReversed(t: ExistingTransferLike): boolean {
   if (t.reversed === true) return true;
   return (
     typeof t.amount === "number" &&
@@ -93,8 +93,8 @@ function isFullyReversed(t: ExistingTransferLike): boolean {
   );
 }
 
-/** Reads every page of a listing. Returns `complete: false` if the page cap was reached. */
-async function listAll(
+/** Reads every page of a listing (shared with the per-line decision). Returns `complete: false` if the page cap was reached. */
+export async function listAllTransfers(
   client: ConnectTransferListClient,
   base: Omit<TransferListParams, "limit" | "starting_after">,
 ): Promise<{ transfers: ExistingTransferLike[]; complete: boolean }> {
@@ -132,7 +132,7 @@ export async function decideConnectTransfer(
   client: ConnectTransferListClient,
   input: ConnectTransferDecisionInput,
 ): Promise<ConnectTransferDecision> {
-  const grouped = await listAll(client, { transfer_group: input.transferGroup });
+  const grouped = await listAllTransfers(client, { transfer_group: input.transferGroup });
   let candidates = grouped.transfers;
   let complete = grouped.complete;
 
@@ -140,7 +140,7 @@ export async function decideConnectTransfer(
     input.createdAfterUnix === undefined ||
     input.createdAfterUnix < TRANSFER_GROUP_MANDATORY_FROM_UNIX;
   if (mayHaveLegacyTransfer && complete && !candidates.some((t) => !isFullyReversed(t))) {
-    const legacy = await listAll(client, {
+    const legacy = await listAllTransfers(client, {
       destination: input.destinationAccountId,
       ...(input.createdAfterUnix !== undefined ? { created: { gte: input.createdAfterUnix } } : {}),
     });

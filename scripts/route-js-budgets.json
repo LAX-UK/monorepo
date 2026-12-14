@@ -44,19 +44,19 @@
       "ignore": [],
       "groups": {
         "public": {
-          "budgetKb": 571,
+          "budgetKb": 508,
           "match": []
         },
         "product": {
-          "budgetKb": 606,
+          "budgetKb": 541,
           "match": ["^/(artworks|merchandise)/\\[slug\\]$"]
         },
         "checkout": {
-          "budgetKb": 605,
+          "budgetKb": 546,
           "match": ["^/(basket|checkout)"]
         },
         "account": {
-          "budgetKb": 571,
+          "budgetKb": 509,
           "match": [
             "^/(account|login|register|signed-out|session-expired|sign-in-error|orders/guest)"
           ]
@@ -69,15 +69,15 @@
       "ignore": [],
       "groups": {
         "public": {
-          "budgetKb": 579,
+          "budgetKb": 496,
           "match": []
         },
         "product": {
-          "budgetKb": 575,
+          "budgetKb": 483,
           "match": ["^/(artworks|artists)/\\[slug\\]$"]
         },
         "account": {
-          "budgetKb": 573,
+          "budgetKb": 485,
           "match": ["^/(account|login|register|signed-out|session-expired|sign-in-error)"]
         }
       },
@@ -88,7 +88,7 @@
       "ignore": [],
       "groups": {
         "account": {
-          "budgetKb": 375,
+          "budgetKb": 340,
           "match": []
         }
       },

@@ -102,7 +102,7 @@ describe("Confirm it's you", () => {
   const person = { email: "collector@lax.bid" };
   const all = { password: true, passkey: true, providers: ["google"] as const, staff: false };
 
-  it("is how a fresh sign-in asked for by LAX Account is recognised, and nothing else", () => {
+  it("is how a fresh sign-in asked for by lax account is recognised, and nothing else", () => {
     expect(view(reauth).flow.reauth).toBe(true);
     expect(view(shop).flow.reauth).toBe(false);
     expect(view(reauth.replace("&prompt=login", "")).flow.reauth).toBe(false);
@@ -272,7 +272,7 @@ describe("Add a passkey page", () => {
   it("explains what a passkey is and where it is saved, with the exact design copy", () => {
     const text = textOf(html);
     expect(text).toContain("Add a passkey");
-    expect(text).toContain("saved by your device or password manager, never by LAX");
+    expect(text).toContain("saved by your device or password manager, never by lax");
     expect(text).toContain("iCloud Keychain, Google Password Manager");
     expect(text).toContain("Create a passkey");
     expect(text).toContain("Cancel");
@@ -294,7 +294,7 @@ describe("Add a passkey page", () => {
     expect(textOf(html)).toContain("This browser can't create passkeys");
     expect(html).toContain('id="passkey-name"');
     expect(textOf(html)).toContain("So you can tell your passkeys apart in Security.");
-    expect(textOf(html)).toContain("Save and go back to LAX Account");
+    expect(textOf(html)).toContain("Save and go back to lax account");
   });
 
   it("lets the script hide the note about syncing when the browser cannot make passkeys", () => {
@@ -322,7 +322,7 @@ describe("expired page", () => {
     );
     const text = textOf(html);
     expect(text).toContain("This link has expired");
-    expect(text).toContain("Go back to LAX Account and try again.");
+    expect(text).toContain("Go back to lax account and try again.");
     expect(html).toContain('id="passkey-back"');
     expect(html).not.toContain("passkey-create");
   });

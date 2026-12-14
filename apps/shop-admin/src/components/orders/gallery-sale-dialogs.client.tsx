@@ -164,7 +164,7 @@ export function CancelGallerySaleDialog({
         }}
         tone="danger"
         title={`Cancel the reserved sale ${sale.orderNumber}?`}
-        description="The print goes back on sale online and in the gallery. Any deposit taken is refunded outside LAX Admin."
+        description="The print goes back on sale online and in the gallery. Any deposit taken is refunded outside lax admin."
         confirmLabel="Cancel reserved sale"
         cancelLabel="Keep reservation"
         loading={action.pending}

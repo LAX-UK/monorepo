@@ -31,7 +31,7 @@ export function parseArtistLetter(value: string | string[] | undefined): string 
 }
 
 /**
- * The lax.art artist directory: search, A–Z, featured and sort as query links, A–Z by name
+ * The lax art artist directory: search, A–Z, featured and sort as query links, A–Z by name
  * unless "Recently added" is chosen, 24 artists a page.
  */
 export async function composeArtistsPage(

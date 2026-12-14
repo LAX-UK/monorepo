@@ -15,7 +15,7 @@ const OLD = "2026-01-01T00:00:00.000Z";
 
 const art = {
   id: "art" as const,
-  label: "lax.art",
+  label: "lax art",
   href: "https://art.test",
   current: false,
   external: true,
@@ -156,7 +156,7 @@ describe("with nothing on sale", () => {
       primary: null,
       release: null,
       browseRows: [],
-      emptyAction: { label: "See original works on lax.art", href: "https://art.test" },
+      emptyAction: { label: "See original works on lax art", href: "https://art.test" },
     });
     expect(vm.hero.lead).toMatch(/^Every edition has found a home/);
     expect(vm.layout.sections).toEqual(["hero", "release-alerts", "product-doors", "gallery-team"]);
@@ -329,8 +329,8 @@ describe("the home page's band sequence", () => {
 });
 
 describe("product doors", () => {
-  it("opens lax.art first, then LAX Bid, and leaves out a product without a link", () => {
-    const bid = { ...art, id: "bid" as const, label: "LAX Bid", href: "https://bid.test" };
+  it("opens lax art first, then lax bid, and leaves out a product without a link", () => {
+    const bid = { ...art, id: "bid" as const, label: "lax bid", href: "https://bid.test" };
     expect(buildShopProductDoors([bid, art]).map((door) => [door.product, door.href])).toEqual([
       ["art", "https://art.test"],
       ["bid", "https://bid.test"],

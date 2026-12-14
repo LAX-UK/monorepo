@@ -2,6 +2,7 @@ import type { Database } from "@auction/db";
 import {
   DrizzleConsignmentStatusCountsReader,
   DrizzlePayoutsDueReader,
+  DrizzleSaleroomRunningReader,
   DrizzleSoldWorksReader,
   DrizzleUpcomingSaleWorksReader,
 } from "@auction/persistence/repositories";
@@ -21,6 +22,7 @@ export function createOrganisationHomeServices(input: { db: Database }): Organis
         upcomingSaleWorks: new DrizzleUpcomingSaleWorksReader(input.db),
         soldWorks: new DrizzleSoldWorksReader(input.db),
         payoutsDue: new DrizzlePayoutsDueReader(input.db),
+        saleroomRunning: new DrizzleSaleroomRunningReader(input.db),
       },
     }),
   };

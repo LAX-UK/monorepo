@@ -343,7 +343,7 @@ describe("express checkout routes", () => {
       );
     });
 
-    it("are told to sign in when the wallet's email has a LAX account", async () => {
+    it("are told to sign in when the wallet's email has a lax account", async () => {
       const { service } = expressService();
       const deps = guest();
       vi.mocked(deps.service.placeOrder).mockResolvedValueOnce({ kind: "sign_in_required" });

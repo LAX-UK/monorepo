@@ -71,7 +71,12 @@ export function SaleScheduleStep({
         title="Format and venue"
         description="How the sale runs and, for a saleroom, where it is and its live stream."
       >
-        <DeliveryModeField form={form} isDraft={isDraft} deliveryMode={deliveryMode} />
+        <DeliveryModeField
+          form={form}
+          isDraft={isDraft}
+          deliveryMode={deliveryMode}
+          runsOnAtg={timeZoneFixedByAtg}
+        />
 
         {isSaleroom ? (
           <>

@@ -59,7 +59,7 @@ describe("MetricStrip", () => {
     expect(within(strip).getByText("Up 12% vs previous 30 days")).toHaveClass("sr-only");
   });
 
-  it("draws the trend only where there is one, coloured by the metric's tone", () => {
+  it("draws the trend only where there is one, in ink whatever the tone", () => {
     const { container } = render(
       <MetricStrip
         label="Lots summary"
@@ -72,11 +72,32 @@ describe("MetricStrip", () => {
       />,
     );
     const cells = container.querySelectorAll("[data-metric-cell]");
-    expect(cells[0]?.querySelectorAll("svg[data-tone='attention']").length).toBeGreaterThan(0);
+    expect(cells[0]?.querySelectorAll("svg.text-lax-fg").length).toBeGreaterThan(0);
     expect(cells[1]?.querySelector("svg")).toBeNull();
     // A missing number shows a dash and no chart.
     expect(cells[2]).toHaveTextContent("—No data");
     expect(cells[2]?.querySelector("svg")).toBeNull();
+  });
+
+  it("passes figureSize to its cells, so the Overview strip can use the 24px step", () => {
+    const items = [{ id: "a", label: "Lots", value: "7" }];
+    const { container, rerender } = render(
+      <MetricStrip label="Lots summary" period="All lots" items={items} figureSize="display" />,
+    );
+    expect(container.querySelector("dd span.font-semibold")?.className).toContain(
+      "@min-[12rem]:text-lax-24",
+    );
+    rerender(<MetricStrip label="Lots summary" period="All lots" items={items} />);
+    expect(container.querySelector("dd span.font-semibold")?.className).not.toMatch(
+      /(^| )@min-\[12rem\]:text-lax-24/,
+    );
+  });
+
+  it("holds the display size in the loading placeholders", () => {
+    const { container } = render(
+      <MetricStrip label="Summary" period="Last 7 days" items={[]} loading figureSize="display" />,
+    );
+    expect(container.querySelector("[data-metric-cell] .mb-2")).not.toBeNull();
   });
 
   it("holds the strip's shape with placeholders while loading", () => {
@@ -132,6 +153,17 @@ describe("Sparkline", () => {
   it("draws nothing for fewer than two points", () => {
     const { container } = render(<Sparkline values={[3]} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("draws the line, area and end dot from the ink colour", () => {
+    const { container } = render(<Sparkline values={[1, 3, 2, 5]} />);
+    const svg = container.querySelector("svg");
+    const line = svg?.querySelector("path[stroke]");
+    expect(svg?.getAttribute("class")).toContain("text-lax-fg");
+    expect(line?.getAttribute("stroke")).toBe("currentColor");
+    expect(line?.getAttribute("stroke-width")).toBe("1.5");
+    expect(svg?.querySelector("circle")?.getAttribute("fill")).toBe("currentColor");
+    expect(svg?.querySelector("stop")?.getAttribute("stop-color")).toBe("currentColor");
   });
 });
 

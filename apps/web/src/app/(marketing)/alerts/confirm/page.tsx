@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
   "Confirm sale alerts",
-  "Confirm your LAX Bid sale alerts.",
+  "Confirm your lax bid sale alerts.",
 );
 
 /**

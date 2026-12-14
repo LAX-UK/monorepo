@@ -48,8 +48,8 @@ describe("laxOgImage", () => {
   );
 
   it("names the card after the lockup, or the page and product", () => {
-    expect(laxOgImage("art").alt).toBe("lax.art");
-    expect(laxOgImage("shop", { title: "Prints" }).alt).toBe("Prints · LAX Shop");
+    expect(laxOgImage("art").alt).toBe("lax art");
+    expect(laxOgImage("shop", { title: "Prints" }).alt).toBe("Prints · lax shop");
   });
 
   it("sets the title and description as text", () => {

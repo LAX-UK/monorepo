@@ -11,7 +11,7 @@ import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
  *  - the UK price is what checkout charges (`FULFILMENT_SURCHARGE_PENCE`) and the UK time is the
  *    window the edition page and checkout show (`loadCheckoutDeliveryTimes`);
  *  - the other regions' lead times and prices, and the countries we do not deliver to, are the
- *    delivery-regions API's (the data LAX Admin edits);
+ *    delivery-regions API's (the data lax admin edits);
  *  - the address, hours and contact are the gallery's, from the branding package.
  * The policy's legal text is not touched and is not repeated here.
  */

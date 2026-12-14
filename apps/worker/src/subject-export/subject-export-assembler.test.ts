@@ -145,7 +145,7 @@ describe("the happy path", () => {
     );
     expect(bids).toMatchObject({
       schema: "lax.subject-export/bid/bids@1",
-      product: "LAX Bid",
+      product: "lax bid",
       controller: "London Auction Xchange LTD",
       generatedAt: NOW.toISOString(),
     });
@@ -239,10 +239,10 @@ describe("an environment that runs only some products", () => {
       "bid",
     ]);
     const summary = text(entries["lax-data-2026-11-02/Your LAX data.html"]);
-    expect(summary).toContain("This copy covers LAX Account and LAX Bid.");
+    expect(summary).toContain("This copy covers lax account and lax bid.");
     expect(summary).not.toContain('id="sec-shop"');
     const readme = text(entries["lax-data-2026-11-02/README.txt"]);
-    expect(readme).toContain("It covers LAX Account and LAX Bid.");
+    expect(readme).toContain("It covers lax account and lax bid.");
     expect(readme).not.toContain("shop/");
   });
 });

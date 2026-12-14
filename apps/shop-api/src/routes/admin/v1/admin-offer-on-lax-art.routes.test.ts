@@ -103,7 +103,7 @@ const headers = (key?: string) => ({
 });
 const url = `/admin/v1/artwork-register/${REGISTER_ID}/lax-art-offer`;
 
-describe("Offer on lax.art capabilities", () => {
+describe("Offer on lax art capabilities", () => {
   for (const role of ALL_ROLES) {
     const canCheck = CAN_CHECK.includes(role);
     it(`${canCheck ? "lets" : "stops"} ${role} check a record`, async () => {
@@ -129,7 +129,7 @@ describe("Offer on lax.art capabilities", () => {
   }
 });
 
-describe("Offer on lax.art routes", () => {
+describe("Offer on lax art routes", () => {
   it("answers the check with what the dialog shows", async () => {
     const { app } = await buildApp("catalogue_editor");
     const response = await app.inject({ method: "GET", url, headers: headers() });

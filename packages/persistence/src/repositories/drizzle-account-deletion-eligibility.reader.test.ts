@@ -27,6 +27,7 @@ describe("DrizzleAccountDeletionEligibilityReader.hasOpenPayoutForEntities", () 
       "failed",
       "in_transit",
       "scheduled",
+      "sending",
       "transfer_blocked",
     ]);
   });

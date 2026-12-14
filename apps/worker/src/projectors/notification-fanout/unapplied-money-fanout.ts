@@ -30,23 +30,23 @@ const SITUATION: Record<UnappliedMoneyReason, string> = {
   private_sale_payment_not_applied:
     "Money arrived for a private sale deal that could not take it: its checkout had been ended, or the deal was already paid another way. Return it or apply it.",
   shop_order_paid_after_close:
-    "A Shop buyer paid after their order had closed and its prints were released. Nothing was refunded. Open the order in LAX Admin, then refund the buyer or reinstate the order.",
+    "A Shop buyer paid after their order had closed and its prints were released. Nothing was refunded. Open the order in lax admin, then refund the buyer or reinstate the order.",
   shop_order_amount_mismatch:
-    "A Shop buyer paid an amount that is not their order's total. Nothing was applied: the order was closed, its prints released and its basket restored. Open the order in LAX Admin, then refund the buyer or put the order right.",
+    "A Shop buyer paid an amount that is not their order's total. Nothing was applied: the order was closed, its prints released and its basket restored. Open the order in lax admin, then refund the buyer or put the order right.",
   shop_order_session_mismatch:
-    "A Shop buyer paid in a payment session that is not the one their order was opened with. Nothing was applied: the order is still waiting for payment and no stock changed. Open the order in LAX Admin, then refund the buyer or put the order right.",
+    "A Shop buyer paid in a payment session that is not the one their order was opened with. Nothing was applied: the order is still waiting for payment and no stock changed. Open the order in lax admin, then refund the buyer or put the order right.",
   shop_order_edition_state_invalid:
-    "A Shop buyer paid, but the print held for their order was no longer reserved for it (it may have gone to another order). Nothing was applied: the order was closed and its basket restored. Open the order in LAX Admin, then refund the buyer or find them the print.",
+    "A Shop buyer paid, but the print held for their order was no longer reserved for it (it may have gone to another order). Nothing was applied: the order was closed and its basket restored. Open the order in lax admin, then refund the buyer or find them the print.",
   shop_order_paid_twice:
-    "A Shop order that was already paid received a second payment, in a different payment session. Nothing was applied to the order. Open the order in LAX Admin and refund the second payment.",
+    "A Shop order that was already paid received a second payment, in a different payment session. Nothing was applied to the order. Open the order in lax admin and refund the second payment.",
   shop_original_paid_twice:
-    "An original sold in LAX Shop that was already paid received a second payment, through its payment link. Nothing was applied to the sale. Find the sale in Shop Admin › Sales and refund the second payment in Stripe.",
+    "An original sold in lax shop that was already paid received a second payment, through its payment link. Nothing was applied to the sale. Find the sale in Shop Admin › Sales and refund the second payment in Stripe.",
   shop_order_paid_while_paused:
-    "A Shop buyer paid for an artwork that Zoho says is Sold or Reserved, while its sale was paused. Nothing was applied or fulfilled: the order was closed, its prints released and its basket restored. Open the order in LAX Admin, then refund the buyer. If staff have said the artwork is not sold, contact the buyer so they can buy it again.",
+    "A Shop buyer paid for an artwork that Zoho says is Sold or Reserved, while its sale was paused. Nothing was applied or fulfilled: the order was closed, its prints released and its basket restored. Open the order in lax admin, then refund the buyer. If staff have said the artwork is not sold, contact the buyer so they can buy it again.",
   shop_order_not_found:
     "A Shop payment arrived for an order that does not exist here. There is no order to open: find the buyer from the Stripe payment shown, then refund them.",
   shop_order_paid_not_confirmed:
-    "Stripe shows a Shop buyer's checkout as paid, but the payment could not be read or confirmed, so it was not applied. The order was closed and its prints released. The amount shown is the order's total, not necessarily what Stripe took. Open the order in LAX Admin, check the payment in Stripe, then refund the buyer or reinstate the order.",
+    "Stripe shows a Shop buyer's checkout as paid, but the payment could not be read or confirmed, so it was not applied. The order was closed and its prints released. The amount shown is the order's total, not necessarily what Stripe took. Open the order in lax admin, check the payment in Stripe, then refund the buyer or reinstate the order.",
   transfer_applied_to_other_invoice:
     "A bank transfer sent with one invoice's payment reference was applied to a different invoice of the same buyer.",
   books_payment_recorded_by_hand:
@@ -62,6 +62,14 @@ const SITUATION: Record<UnappliedMoneyReason, string> = {
     "Stripe took back part of a transfer to a seller, but it could not be recorded against the payout. The money is back with us. Find the payout from the Stripe transfer and put its figures right.",
   payout_reversal_unmatched:
     "Stripe took back part of a transfer to a seller who owes nothing it could clear. The money is back with us and is held on no payout. Decide whether it goes back to the seller or clears a debt.",
+  payout_send_stalled:
+    "A seller's payout has been sending for longer than a send takes, and sending it again did not finish it. Some transfers may already exist. Open the payout and check it against Stripe before doing anything else.",
+  payout_outcome_unknown:
+    "A transfer to a seller was asked for, but Stripe's answer was never confirmed and the transfer cannot be found. It may have been made. Check the payout in Stripe before paying it again.",
+  payout_late_transfer:
+    "Stripe made a transfer to a seller that LAX had recorded as refused or never sent. The money has gone to the seller. If the lot was paid by another transfer too, the seller may have been paid twice: check the payout in Stripe.",
+  seller_bank_payout_failed:
+    "A seller's own bank returned a payout from their Stripe account. The money is back in their Stripe balance. Check their bank details with them.",
 };
 
 /** What one alert says: the money, the situation and where to look. */
@@ -72,7 +80,7 @@ export type UnappliedMoneyAlert = {
   paymentId: string | null;
   /** The private sale deal the money belongs to (PS-0012), when it is a deal's. */
   dealReference: string | null;
-  /** The Shop order the money was paid for, when it is one's: its id, for the link to LAX Admin. */
+  /** The Shop order the money was paid for, when it is one's: its id, for the link to lax admin. */
   shopOrderId: string | null;
   reference: string;
   /** Full wording for money applied to a different invoice than its reference names; else null. */
@@ -112,8 +120,8 @@ export async function fanoutUnappliedMoney(options: {
   adminEmailAddress?: string | undefined;
   webOrigin?: string | undefined;
   /**
-   * LAX Admin's public address: a Shop order's task links to its page there, never to Bid admin.
-   * Without it the alert still names LAX Admin and the order, and carries no link.
+   * lax admin's public address: a Shop order's task links to its page there, never to Bid admin.
+   * Without it the alert still names lax admin and the order, and carries no link.
    */
   laxAdminUrl?: string | undefined;
   eventId: number;
@@ -121,7 +129,7 @@ export async function fanoutUnappliedMoney(options: {
 }): Promise<void> {
   const { alert } = options;
   const origin = (value: string | undefined) => value?.replace(/\/$/, "") ?? "";
-  // A Shop order's task is handled in LAX Admin, on its own origin, never in Bid admin.
+  // A Shop order's task is handled in lax admin, on its own origin, never in Bid admin.
   const base = alert.shopOrderId ? origin(options.laxAdminUrl) : origin(options.webOrigin);
   const path = alert.shopOrderId
     ? laxAdminRoutes.orders.order(alert.shopOrderId)
@@ -137,7 +145,7 @@ export async function fanoutUnappliedMoney(options: {
     { listRecipients: () => options.staffOpsRecipientReader.listRecipients(FINANCE_ACCESS) },
     options.adminEmailAddress,
   );
-  // A Shop order with no LAX Admin address has no link to give, and a payment for an order that
+  // A Shop order with no lax admin address has no link to give, and a payment for an order that
   // does not exist has no page to open at all.
   const hasNoPageToOpen =
     alert.situation === "shop_order_not_found" || (alert.shopOrderId !== null && !base);

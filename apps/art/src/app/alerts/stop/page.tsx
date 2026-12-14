@@ -21,7 +21,7 @@ const BROWSE = (
   </ArtStatusStateLink>
 );
 
-/** Where a lax.art email's stop link lands. Works without signing in. */
+/** Where a lax art email's stop link lands. Works without signing in. */
 export default async function StopArtAlertsPage({ searchParams }: Props) {
   const params = await searchParams;
   const token = first(params.token);
@@ -57,7 +57,7 @@ export default async function StopArtAlertsPage({ searchParams }: Props) {
         layout="page"
         titleAs="h1"
         title="Emails stopped"
-        description={`We will not email ${preview.preview.maskedEmail} about new work on lax.art. You can turn them back on by following an artist again.`}
+        description={`We will not email ${preview.preview.maskedEmail} about new work on lax art. You can turn them back on by following an artist again.`}
         actions={BROWSE}
       />
     );
@@ -67,7 +67,7 @@ export default async function StopArtAlertsPage({ searchParams }: Props) {
         variant="empty"
         layout="page"
         titleAs="h1"
-        title={`Stop lax.art emails to ${preview.preview.maskedEmail}?`}
+        title={`Stop lax art emails to ${preview.preview.maskedEmail}?`}
         description="You will no longer get an email when an artist you follow has new work."
         actions={
           <form method="post" action={`/alerts/unsubscribe?token=${encodeURIComponent(token)}`}>

@@ -5,7 +5,7 @@ import { GALLERY_MEDIA_PLACEHOLDER_LABEL } from "@/components/gallery/parts/gall
 import { MediaImage } from "@/components/ui/media-image";
 import { useOverlayTone } from "@/components/ui/overlay-tone-context";
 import { overlayPillClasses, overlayToneProps } from "@/lib/ui/overlay-tone-classes";
-import type { GalleryImage } from "@auction/types";
+import type { NamedGalleryImage } from "@auction/types";
 import {
   Carousel,
   type CarouselApi,
@@ -44,7 +44,7 @@ export function isNeighbour(slide: number, current: number, count: number): bool
   return distance === 1 || distance === count - 1;
 }
 
-function galleryImageMediaProps(img: GalleryImage, priority: boolean) {
+function galleryImageMediaProps(img: NamedGalleryImage, priority: boolean) {
   const props: {
     blurDataURL?: string;
     width?: number;
@@ -66,6 +66,7 @@ export function GalleryHero({ setCarouselApi, className }: Props) {
     return (
       <MediaImage
         src={null}
+        // alt: stand-in for a lot with no picture; there is nothing to describe
         alt=""
         label={GALLERY_MEDIA_PLACEHOLDER_LABEL}
         tone="auto"
@@ -94,7 +95,7 @@ export function GalleryHero({ setCarouselApi, className }: Props) {
               <CarouselItem key={`${img.src}__${i}`} className="h-full basis-full pl-0">
                 <MediaImage
                   src={img.src}
-                  alt={img.alt ?? ""}
+                  alt={img.alt}
                   label={GALLERY_MEDIA_PLACEHOLDER_LABEL}
                   priority={i === index}
                   {...(isNeighbour(i, index, images.length) ? { loading: "eager" as const } : {})}
@@ -124,7 +125,7 @@ function SingleHero({
   onExpand,
   className,
 }: {
-  image: GalleryImage;
+  image: NamedGalleryImage;
   onExpand: () => void;
   className?: string;
 }) {
@@ -133,7 +134,7 @@ function SingleHero({
       <div className={cn("group relative min-h-0 flex-1", className)}>
         <MediaImage
           src={image.src}
-          alt={image.alt ?? ""}
+          alt={image.alt}
           label={GALLERY_MEDIA_PLACEHOLDER_LABEL}
           priority
           {...galleryImageMediaProps(image, true)}

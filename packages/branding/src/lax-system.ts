@@ -12,6 +12,25 @@ export const LAX_RADIUS = {
   card: { px: 12, use: "Cards and dialogs" },
 } as const;
 
+/** Breakpoint widths in rem, as `--lax-bp-<name>`. A phone is below `md`. */
+export const LAX_BREAKPOINTS = {
+  sm: "40rem",
+  md: "48rem",
+  lg: "64rem",
+  xl: "80rem",
+} as const;
+
+/** Stacking layers, lowest to highest, as `--lax-z-<name>`. */
+export const LAX_LAYERS = {
+  base: "0",
+  raised: "10",
+  sticky: "40",
+  chrome: "50",
+  overlay: "60",
+  floating: "70",
+  toast: "80",
+} as const;
+
 /** Control heights in px, as `--lax-control-<step>`. */
 export const LAX_CONTROL_HEIGHT = {
   sm: { px: 32, use: "Compact: staff toolbars, filters and table actions" },
@@ -32,6 +51,8 @@ export const LAX_TYPE_SCALE = {
   20: { lineHeight: 28 },
   24: { lineHeight: 32 },
   28: { lineHeight: 36 },
+  32: { lineHeight: 40 },
+  40: { lineHeight: 48 },
 } as const;
 
 /** Elevation levels, as `--lax-shadow-<level>`; level 0 is flat with a hairline. */

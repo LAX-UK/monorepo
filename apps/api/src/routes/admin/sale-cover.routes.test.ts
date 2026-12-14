@@ -1,5 +1,5 @@
 import type { CoverAnalysisRecord, MediaAssetRecord } from "@auction/persistence/interfaces";
-import { normalizeStaffRoles } from "@auction/types";
+import { FEATURED_LOTS_FULL, normalizeStaffRoles } from "@auction/types";
 import type { StaffRoles } from "@auction/types";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -12,6 +12,7 @@ const SALE = "b2e48c7a-1f09-4d35-8a6e-5d3c9f7e2b14";
 const OTHER_SALE = "6d1f0a52-8b3c-4e97-a4d6-2c9e7b1f5a08";
 const LOT = "0b8f7a31-4c52-4f0e-9d63-1a7c2e5b9d40";
 const LOT_ELSEWHERE = "c4d2e6f8-3a1b-4c5d-8e7f-9a0b1c2d3e4f";
+const LOT_DRAFT = "9e1d3b57-2a64-4c80-b5f1-7d0e8a2c4b63";
 const USER = "user-1";
 
 type Session = { role: string; staffRoles: StaffRoles | undefined };
@@ -83,6 +84,10 @@ function setup() {
         call("PUT", `/sales/${saleId}/cover/${slot}`, body),
       clearSlot: (slot: string, saleId = SALE) => call("DELETE", `/sales/${saleId}/cover/${slot}`),
       home: (body: unknown, saleId = SALE) => call("PATCH", `/sales/${saleId}/home`, body),
+      feature: (lotId: string, saleId = SALE) =>
+        call("PUT", `/sales/${saleId}/featured-lots/${lotId}`),
+      unfeature: (lotId: string, saleId = SALE) =>
+        call("DELETE", `/sales/${saleId}/featured-lots/${lotId}`),
       pins: (body: unknown) => call("PUT", "/home-pins", body),
       sellingImage: () => call("GET", "/home-selling-image"),
       setSellingImage: (body: unknown) => call("PUT", "/home-selling-image", body),
@@ -387,6 +392,116 @@ describe("home fields", () => {
     const person = as(salesManager);
     expect((await person.home({ subtitle: "x".repeat(161) })).status).toBe(400);
     expect((await person.home({})).status).toBe(400);
+  });
+});
+
+const lotUuid = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+
+describe("featured lots one at a time", () => {
+  it("features a lot last in the order and says where it stands", async () => {
+    const { as, covers } = setup();
+    const second = lotUuid(2);
+    covers.addLot(second, { saleId: SALE, images: [] });
+    const person = as(salesManager);
+    expect(await body(await person.feature(LOT))).toEqual({
+      data: { featuredLotIds: [LOT], rank: 1 },
+    });
+    expect(await body(await person.feature(second))).toEqual({
+      data: { featuredLotIds: [LOT, second], rank: 2 },
+    });
+    expect(covers.sales.get(SALE)?.featuredLotIds).toEqual([LOT, second]);
+  });
+
+  it("treats featuring a featured lot as done", async () => {
+    const { as, covers } = setup();
+    const person = as(salesManager);
+    await person.feature(LOT);
+    const again = await person.feature(LOT);
+    expect(again.status).toBe(200);
+    expect((await body(again)).data).toEqual({ featuredLotIds: [LOT], rank: 1 });
+    expect(covers.sales.get(SALE)?.featuredLotIds).toEqual([LOT]);
+  });
+
+  it("stops featuring a lot, and leaves a lot that is not featured alone", async () => {
+    const { as, covers } = setup();
+    const person = as(salesManager);
+    await person.feature(LOT);
+    expect(await body(await person.unfeature(LOT))).toEqual({ data: { featuredLotIds: [] } });
+    expect((await person.unfeature(LOT)).status).toBe(200);
+    expect(covers.sales.get(SALE)?.featuredLotIds).toEqual([]);
+  });
+
+  it("refuses a lot from another sale and an unknown sale", async () => {
+    const { as } = setup();
+    const person = as(salesManager);
+    const elsewhere = await person.feature(LOT_ELSEWHERE);
+    expect(elsewhere.status).toBe(422);
+    expect((await body(elsewhere)).code).toBe("lot_not_in_sale");
+    const unknown = await person.feature(LOT, lotUuid(99));
+    expect(unknown.status).toBe(404);
+    expect((await body(unknown)).code).toBe("sale_not_found");
+    expect((await person.unfeature(LOT, lotUuid(99))).status).toBe(404);
+  });
+
+  it("refuses a thirteenth lot with the shared message", async () => {
+    const { as, covers } = setup();
+    const person = as(salesManager);
+    for (let i = 1; i <= 13; i++) covers.addLot(lotUuid(i), { saleId: SALE, images: [] });
+    for (let i = 1; i <= 12; i++) expect((await person.feature(lotUuid(i))).status).toBe(200);
+    const res = await person.feature(lotUuid(13));
+    expect(res.status).toBe(422);
+    expect(await body(res)).toMatchObject({
+      code: "featured_lots_invalid",
+      error: FEATURED_LOTS_FULL,
+    });
+    expect(FEATURED_LOTS_FULL).toBe("12 is the most. Remove one to add another.");
+  });
+
+  it("lets a sales manager change it and keeps others out", async () => {
+    const { as } = setup();
+    expect((await as(salesManager).feature(LOT)).status).toBe(200);
+    for (const session of [readOnly, cataloguer, client]) {
+      const person = as(session);
+      expect((await person.feature(LOT)).status).toBe(403);
+      expect((await person.unfeature(LOT)).status).toBe(403);
+    }
+  });
+
+  it("allows featuring a lot in a draft sale", async () => {
+    const { as, covers } = setup();
+    covers.addLot(LOT_DRAFT, { saleId: OTHER_SALE, images: [] });
+    expect((await as(salesManager).feature(LOT_DRAFT, OTHER_SALE)).status).toBe(200);
+  });
+});
+
+describe("featured lots from the Cover tab", () => {
+  it("saves a new list when it started from the stored one", async () => {
+    const { as, covers } = setup();
+    const person = as(salesManager);
+    await person.feature(LOT);
+    const res = await person.home({ featuredLotIds: [], expectedFeaturedLotIds: [LOT] });
+    expect(res.status).toBe(200);
+    expect(covers.sales.get(SALE)?.featuredLotIds).toEqual([]);
+  });
+
+  it("refuses with 409 and changes nothing when the list changed elsewhere", async () => {
+    const { as, covers } = setup();
+    const person = as(salesManager);
+    await person.feature(LOT);
+    const res = await person.home({
+      subtitle: "New subtitle",
+      featuredLotIds: [],
+      expectedFeaturedLotIds: [],
+    });
+    expect(res.status).toBe(409);
+    expect((await body(res)).code).toBe("featured_lots_changed");
+    expect(covers.sales.get(SALE)).toMatchObject({ featuredLotIds: [LOT], subtitle: null });
+  });
+
+  it("accepts the expected list only with a new list", async () => {
+    const { as } = setup();
+    const res = await as(salesManager).home({ subtitle: "x", expectedFeaturedLotIds: [] });
+    expect(res.status).toBe(400);
   });
 });
 

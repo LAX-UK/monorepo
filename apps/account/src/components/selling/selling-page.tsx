@@ -1,5 +1,6 @@
 import { AccountPageHeader } from "@/components/account-ui";
 import { AccountUnavailable } from "@/components/account-unavailable";
+import type { ProductHrefs } from "@/components/product-name";
 import { type SellingPageContext, loadSellingPage } from "@/server/application/load-selling";
 import { getLaxAccountContainer } from "@/server/container";
 import type { SellingTool } from "@/server/domain/selling/selling-access";
@@ -51,15 +52,22 @@ export function SellingPageHeader({
   tool,
   title,
   description,
+  productHrefs,
 }: {
   ready: Ready;
   tool: SellingTool;
   title: ReactNode;
   description: string;
+  /** Where each product lives; with it, the first mention of a product in the description links. */
+  productHrefs?: ProductHrefs;
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <AccountPageHeader title={title} description={description} />
+      <AccountPageHeader
+        title={title}
+        description={description}
+        {...(productHrefs ? { productHrefs } : {})}
+      />
       <SellingTabs tabs={buildSellingTabs(ready.access, tool)} />
     </div>
   );

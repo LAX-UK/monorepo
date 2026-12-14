@@ -6,12 +6,16 @@ Both tools are built on `@auction/staff-ui` and look and behave the same.
 - **Who it is for:** staff who work in these tools all day, such as fulfilment, finance, catalogue,
   editorial, compliance and auction operations. They are experts and repeat the same tasks hundreds
   of times. The design should be calm, dense, keyboard-first and predictable.
-- **Fixed constraints:** Outfit for the interface and Montserrat for page titles only. Primary buttons are
+- **Fixed constraints:** Outfit for the interface and Montserrat for page titles and headline figures in metric cells. Primary buttons are
   neutral ink (black in light mode). Product accents appear only on the tool tile and the
   active-nav bar.
 - **Kit:** `packages/staff-ui` (`@auction/staff-ui`). Each rule records what the kit provides.
   When a kit change meets or breaks a rule, update the rule's **Kit** line and the summary below
   in the same pull request.
+- **Kit sheet:** the reviewable sheet of every kit component is at `/kit` in LAX Admin and
+  `/admin/kit/staff` in Bid admin. Its files are `page.kit.tsx`, so it is a route only in `next dev` and in
+  builds with `LAX_STAFF_KIT_PAGES=1`, which only the test image builds set. Production builds and
+  CI route-size builds contain no kit page, so no other route changes size because of it.
 
 ## How to use this document
 
@@ -319,7 +323,7 @@ table scrolls horizontally.**
   - **One "Display" button** at the end of the row holds how the list is shown: columns, rows
     (comfortable 44px or compact 36px), rows per page (25, 50, 100) and "Reset to default".
     There is no separate Columns button and no density icons.
-  - **Applied filters** show as removable chips, with "Clear all" when there are two or more.
+  - **Applied filters** show as removable chips, with "Reset all" when there are two or more.
   - Range filters (amount, date) use presets plus two fields.
   - Filter state lives in the URL.
 - **Why:** this is the Polaris IndexFilters pattern. A query builder only pays off for analysts,
@@ -757,12 +761,13 @@ independent and heavy.**
 - **Kit:** `MET` (`Field error`, plus the `aria-invalid` border on the field box).
 - **Sources:** [govuk-error-message] [wcag-use-of-color]
 
-**FRM-4. Error summary on submit for any form with more than 3 fields.**
+**FRM-4. Error summary on submit for any form with two or more fields.**
 
 - **Rule:**
   - The summary sits at the top and **receives focus**.
   - It lists each error as a link to its field. The messages match the inline ones exactly.
   - Show it even when there is only one error.
+  - A form with a single field has no summary: its message sits under the field and the field takes focus.
 - **Why:** the GOV.UK pattern. Keyboard and screen-reader users land on the problem.
 - **Check:**
   - Submit a long form with two errors: focus moves to the summary.
@@ -1270,7 +1275,7 @@ on `:focus-visible` only.**
 | **13/20** | Default UI text: tables, menus, nav |
 | 14/20 | Form values, panel body, section titles |
 | 16/24 | Panel and dialog titles (Outfit, semibold) |
-| 20/28 | Page titles (Montserrat, the only Montserrat in the tools) |
+| 20/28 | Page titles and headline figures in metric cells (Montserrat, the only Montserrat in the tools) |
 
 - **Rule:**
   - Weights are 400, 500 and 600 only.
@@ -1501,7 +1506,7 @@ badge text.**
 - **Kit:** `MET`. `MetricStrip`: at most four metrics in one bordered row, the period stated
   above it. Each cell has a label with an optional 14px icon, the value, and only when the data
   exists a change chip (arrow, percentage and a spoken sentence, so colour is never the only cue)
-  and a sparkline, coloured by the metric's tone (neutral, positive, attention, critical). A
+  and a sparkline in ink; tone on the change chip, icon and top bar (neutral, positive, attention, critical). A
   metric with `href` makes the whole cell the link to the list behind it. `StatGrid` uses the same
   cell on record pages.
 - **Sources:** [polaris-details] [wcag-use-of-color]

@@ -61,6 +61,8 @@ export const listPayoutsQuerySchema = z.object({
   status: z.enum(payoutStatuses).optional(),
   /** Admin list search: a payout reference, the start of a payout id, or a seller name. */
   search: z.string().trim().max(100).optional(),
+  /** Admin list: only payouts still sending that were flagged for staff (`needsAttention=true`). */
+  needsAttention: z.literal("true").optional(),
   periodStart: z.coerce.date().optional(),
   periodEnd: z.coerce.date().optional(),
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),

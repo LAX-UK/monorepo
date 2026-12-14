@@ -816,7 +816,7 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
       sourceId: row.registerId,
       kind: "register_lot_mismatch" as const,
       domain: "catalogue" as const,
-      title: "Register says this artwork is in a LAX Bid sale, but the lot isn't live",
+      title: "Register says this artwork is in a lax bid sale, but the lot isn't live",
       subtitle: `${row.stockCode} · ${row.title} · ${registerLotMismatchState(row.lotStatus)}`,
       href: adminWorkItemHref("register_lot_mismatch", {
         subjectId: row.lotStatus === null ? null : row.lotId,

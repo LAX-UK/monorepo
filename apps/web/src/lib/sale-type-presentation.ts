@@ -1,4 +1,9 @@
 import { LONDON_TIME_ZONE, formatDate } from "@auction/datetime";
+import {
+  SALE_FORMAT_WORDS,
+  type SaleFormatIcon,
+  saleFormatOneLine,
+} from "@auction/domain/sale-words";
 import type { Sale, SaleDeliveryMode } from "@auction/types";
 import {
   formatAntiSnipingClosingRuleParagraph,
@@ -11,7 +16,7 @@ export type SaleTypePresentation = {
   title: string;
   tagline: string;
   description: string;
-  iconName: "Laptop" | "MapPin";
+  iconName: SaleFormatIcon;
   howToTakePart: Array<{
     stepKey: ParticipationStepKey;
     title: string;
@@ -65,11 +70,11 @@ export function getOnlineCloseStepDescription(saleEndDate?: Date | string | null
 const PRESENTATION_STRATEGY: Record<SaleDeliveryMode, SaleTypePresentation> = {
   online: {
     key: "online",
-    label: "Online",
-    title: "Online auction",
-    tagline: "Bid online from anywhere",
+    label: SALE_FORMAT_WORDS.online.label,
+    title: SALE_FORMAT_WORDS.online.title,
+    tagline: saleFormatOneLine("online"),
     description: `This is a digital-only timed auction. Bidding takes place entirely online. Each lot has its own closing time, often staggered in catalogue order. Set a confidential maximum bid and the platform bids the minimum increment needed to keep you leading, when auto-bid is enabled for the lot. ${ANTI_SNIPE_RULE}`,
-    iconName: "Laptop",
+    iconName: SALE_FORMAT_WORDS.online.icon,
     howToTakePart: [
       {
         stepKey: "register",
@@ -92,11 +97,11 @@ const PRESENTATION_STRATEGY: Record<SaleDeliveryMode, SaleTypePresentation> = {
   },
   onsite: {
     key: "onsite",
-    label: "In-person",
-    title: "In-person auction",
-    tagline: "Attend the physical saleroom",
+    label: SALE_FORMAT_WORDS.onsite.label,
+    title: SALE_FORMAT_WORDS.onsite.title,
+    tagline: saleFormatOneLine("onsite"),
     description: `This is a live saleroom event at the listed venue. ${getOnsiteNoWebBiddingNote()}`,
-    iconName: "MapPin",
+    iconName: SALE_FORMAT_WORDS.onsite.icon,
     howToTakePart: [
       {
         stepKey: "attendLive",
@@ -126,12 +131,12 @@ const PRESENTATION_STRATEGY: Record<SaleDeliveryMode, SaleTypePresentation> = {
   },
   hybrid: {
     key: "hybrid",
-    label: "Hybrid",
-    title: "Hybrid auction",
-    tagline: "Bid online or in the saleroom",
+    label: SALE_FORMAT_WORDS.hybrid.label,
+    title: SALE_FORMAT_WORDS.hybrid.title,
+    tagline: saleFormatOneLine("hybrid"),
     description:
-      "This sale supports online timed bidding and in-room participation. Register to bid on the website, or collect a paddle at reception and bid live in the saleroom. Telephone and absentee instructions are also available before lots open.",
-    iconName: "Laptop",
+      "This sale supports online bidding and in-room participation. Register to bid on the website, or collect a paddle at reception and bid live in the saleroom. Telephone and absentee instructions are also available before lots open.",
+    iconName: SALE_FORMAT_WORDS.hybrid.icon,
     howToTakePart: [
       {
         stepKey: "register",
@@ -180,7 +185,7 @@ export function getSaleTypePresentation(
   return PRESENTATION_STRATEGY[mode] ?? PRESENTATION_STRATEGY.onsite;
 }
 
-/** Canonical delivery-mode label (Online / In-person). */
+/** Canonical delivery-mode label (Online / In the room / In the room and online). */
 export function getSaleDeliveryModeLabel(mode: SaleDeliveryMode): string {
   return getSaleTypePresentation(mode).label;
 }

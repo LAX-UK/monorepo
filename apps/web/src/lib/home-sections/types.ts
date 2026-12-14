@@ -1,4 +1,6 @@
+import type { SalePicture } from "@/lib/home-sections/sale-picture";
 import type { LotCardLineModel } from "@/lib/lot-card/lot-card-line";
+import type { ResultsRowVM } from "@/lib/marketing/results-page.vm";
 import type { DepartmentDisplayStyle, HomeSectionId, HomeSellingSource } from "@auction/domain";
 import type { LotStatus } from "@auction/types";
 
@@ -11,6 +13,8 @@ export type HomeLotCard = {
   title: string;
   artistName: string | null;
   imageUrl: string | null;
+  /** What the picture shows, for the quick look that enlarges it; the card itself is named by its title. */
+  imageAlt: string;
   /** How the lot's department shows its picture on a card. */
   displayStyle: DepartmentDisplayStyle;
   /** Whether a person can still follow the lot: it is live or coming up, not sold or ended. */
@@ -27,6 +31,10 @@ export type HomeLotCard = {
   timeZone?: string;
   /** Set when the lot's sale is in-room only: it takes no web bid, so the card offers none. */
   inRoomOnly?: true;
+  /** What a room sale's card prints in place of a clock; set together with `inRoomOnly`. */
+  inRoomLine?: string;
+  /** The lot's sale, named under the card when lots from several sales share a section. */
+  saleTitle?: string;
   /** "Lot 4": the card's "Lot N" line, which carries the save heart. */
   lotLabel: string;
   /** "Estimate £4,000 – £6,000"; null when staff set none. */
@@ -34,6 +42,9 @@ export type HomeLotCard = {
   /** The price and clock the card prints: the same line as every other lot card. */
   line: LotCardLineModel;
 };
+
+/** The lots section drawn from several sales; its link to more is optional. */
+export type HomeLotPool = Omit<HomeLotRail, "seeAll"> & { seeAll?: HomeLink };
 
 export type HomeLotRail = {
   heading: string;
@@ -43,64 +54,52 @@ export type HomeLotRail = {
 };
 
 /** A sale's staff-chosen cover as a card shows it: the file and the point that stays in frame. */
-export type HomeCardImage = { src: string; alt: string; focal: { x: number; y: number } };
+export type HomeCardImage = {
+  src: string;
+  alt: string;
+  focal: { x: number; y: number };
+  /** Width over height of the file, so a card can size what it asks the server for. */
+  aspect: number;
+};
 
-/** The line under the date: static text, counting every second in the final hour. */
+/**
+ * What the date line does not say: how long to go, worded without its lead dot (the row draws
+ * it). Counts every second in the final hour.
+ */
 export type HomeComingUpTime = { text: string; tick?: { endsAt: string; template: string } };
 
-/** One lot picture in a card's preview strip. */
-export type HomeStripLot = { id: string; src: string };
-
-/** A sale card's lot preview strip (spec H6): the pictures, and how many more lots there are. */
-export type HomeLotStrip = { lots: HomeStripLot[]; moreCount: number };
-
+/** One sale in Coming up, as the shared sale row draws it. */
 export type HomeComingUpRow = {
   id: string;
   href: string;
-  /** "10 Nov", or "Mar 2027" for a sale that is far off. */
-  dateMain: string;
-  /** "Tue · 18:00 GMT", or "Opens Tue 9 Mar". */
-  dateSub: string;
+  /** "Sun 13 Dec, 10:00 GMT", the one date style, with the year when it is not this year's. */
+  when: string;
+  /** The start as an ISO instant, for the date's `<time>`. */
+  startsAt: string;
   title: string;
-  /** "In the room, London · 6 lots". */
+  /** "In the room · London · 6 lots". */
   meta: string;
-  /** How the sale is held: "Online", "In the room, London". */
-  typeLabel: string;
-  /** "6 lots"; null while the catalogue is empty. */
-  lotsLabel: string | null;
-  /** The sale's cover; null when staff set none, and the card then stands on plain surface. */
-  image: HomeCardImage | null;
-  /** "Opens Tue 10 Nov, 18:00 GMT · in 2 days"; null when the sale has no start. */
+  /** The sale's cover, else its lead lot, else none (the row then draws the placeholder). */
+  picture: SalePicture;
+  /**
+   * How long to go: nothing beyond a week; days and hours within it; seconds in the final hour;
+   * "Opening now" once the start has passed. `null` for a sale run on the partner platform.
+   */
   time: HomeComingUpTime | null;
-  action: HomeLink;
-  /** A few of the sale's lots; null unless the catalogue is out and enough lots have a photo. */
-  strip?: HomeLotStrip | null;
+  /** Where "Consign a work" leads, for a sale with no lots yet and a consignment deadline ahead. */
+  consign: HomeLink | null;
 };
-
-/** One sale is a wide feature card; two or three are a row of cards. */
-export type HomeComingUpLayout = "feature" | "row";
 
 export type HomeComingUp = {
   rows: HomeComingUpRow[];
-  layout: HomeComingUpLayout;
   seeAll: HomeLink;
-};
-
-export type HomeResultsFacts = {
-  saleTitle: string;
-  /** "Ended Thu 15 Oct · online". */
-  endedLabel: string;
-  sold: { value: string; note: string };
-  /** Null for a sale run on ATG: no money total is shown. */
-  total: { value: string; note: string } | null;
-  topLot: { value: string; note: string | null } | null;
 };
 
 export type HomeResultsBand = {
   subtitle: string;
   seeAll: HomeLink;
-  facts: HomeResultsFacts;
-  lots: HomeLotCard[];
+  /** The latest sale only (see HOME_RESULTS_ROWS_MAX); it carries its price strip. */
+  rows: ResultsRowVM[];
 };
 
 export type HomeDepartment = {
@@ -149,8 +148,10 @@ export type HomeAlertThumbnail = { src: string };
 export type HomeAlerts = { thumbnails: HomeAlertThumbnail[] };
 
 export type HomeSections = {
-  inThisSale?: HomeLotRail;
-  highlightsFromNextSale?: HomeLotRail;
+  bidNow?: HomeLotPool;
+  highlights?: HomeLotPool;
+  /** Where the "For you" row sits: it draws itself, so there is nothing to carry. */
+  forYou?: true;
   topLotsOfSale?: HomeLotRail;
   comingUp?: HomeComingUp;
   notableResults?: HomeLotRail;

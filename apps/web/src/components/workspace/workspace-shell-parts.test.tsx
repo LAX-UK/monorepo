@@ -42,7 +42,7 @@ describe("WorkspaceNavList", () => {
     expect(screen.getByRole("link", { name: /^Notifications/ }).textContent).toBe("Notifications");
   });
 
-  it("labels each group by its heading, and opens LAX Account as another product", () => {
+  it("labels each group by its heading, and opens lax account as another product", () => {
     render(
       <WorkspaceNavList
         sections={getClientNavSections(owner)}
@@ -56,8 +56,8 @@ describe("WorkspaceNavList", () => {
     expect(
       within(screen.getByRole("list", { name: "Organisation" })).getAllByRole("link"),
     ).toHaveLength(2);
-    expect(screen.getByRole("link", { name: /LAX Account/ })).toHaveAccessibleName(
-      /opens LAX Account/,
+    expect(screen.getByRole("link", { name: /lax account/ })).toHaveAccessibleName(
+      /opens lax account/,
     );
     expect(screen.getByRole("link", { name: /^Notifications/ })).toHaveTextContent("3");
   });
@@ -172,6 +172,6 @@ describe("WorkspaceSearch", () => {
     );
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "Hockney" } });
-    expect(await screen.findByText("Search isn't available right now")).toBeInTheDocument();
+    expect(await screen.findByText("Search isn’t available right now")).toBeInTheDocument();
   });
 });

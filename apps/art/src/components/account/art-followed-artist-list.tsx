@@ -2,7 +2,8 @@ import { ArtArtistFollowButton } from "@/components/favorites/art-artist-follow-
 import { ArtMediaImage } from "@/components/media/art-media-image";
 import type { CatalogueArtistCardVm } from "@/lib/catalogue/catalogue-artist-card.vm";
 import type { ArtFavoriteAuth } from "@/lib/favorites/favorite-auth";
-import { MarketingFollowRow, marketingArtistInitials } from "@auction/marketing-ui";
+import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-initials";
+import { MarketingFollowRow } from "@auction/marketing-ui/marketing-follow-row";
 
 /** Followed artists, one row each (Figma 867:15613). */
 export function ArtFollowedArtistList({

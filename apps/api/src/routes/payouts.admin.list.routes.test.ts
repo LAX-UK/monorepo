@@ -84,4 +84,24 @@ describe("admin payout routes — list page", () => {
       expect.objectContaining({ search: "PO-2026-3FA9C1D2", limit: 25, offset: 0 }),
     );
   });
+
+  it("narrows the list to flagged payouts only when asked", async () => {
+    const { app, payouts } = mountApp();
+    payouts.adminListPage.mockResolvedValue({
+      rows: [],
+      total: 0,
+      offset: 0,
+      limit: 25,
+      summary: {},
+    });
+
+    await app.request("/admin/payouts?needsAttention=true");
+    expect(payouts.adminListPage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ needsAttention: true }),
+    );
+    await app.request("/admin/payouts");
+    expect(payouts.adminListPage.mock.lastCall?.[0]).not.toHaveProperty("needsAttention");
+    const refused = await app.request("/admin/payouts?needsAttention=maybe");
+    expect(refused.status).toBe(400);
+  });
 });

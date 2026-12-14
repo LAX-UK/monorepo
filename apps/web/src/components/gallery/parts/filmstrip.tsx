@@ -46,6 +46,7 @@ export function Filmstrip({ className }: { className?: string }) {
             >
               <MediaImage
                 src={img.src}
+                // alt: thumbnail inside a button already named "Show image n of N"
                 alt=""
                 label={GALLERY_MEDIA_PLACEHOLDER_LABEL}
                 sizes="72px"

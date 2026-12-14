@@ -117,6 +117,12 @@ describe("the LAX system scales match their documentation", () => {
     }
   });
 
+  it("has the display steps 32/40 and no off-grid step above 28", () => {
+    expect(Object.keys(LAX_TYPE_SCALE).map(Number)).toEqual(expect.arrayContaining([32, 40]));
+    expect(root.get("--lax-text-32--line")).toBe("40px");
+    expect(root.get("--lax-text-40--line")).toBe("48px");
+  });
+
   it("keeps every line height on the 4px grid", () => {
     const heights = [...root].filter(([name]) => /^--lax-text-\d+--/.test(name));
     expect(heights.length).toBeGreaterThan(8);
@@ -143,7 +149,7 @@ describe("the LAX system scales match their documentation", () => {
 
   it("grows client controls to the touch height on phones and touch screens", () => {
     expect(css).toMatch(
-      /@media \(max-width: 47\.99rem\), \(pointer: coarse\) \{\s*\[data-lax-density="client"\] \{\s*--lax-density-control: var\(--lax-control-lg\);/,
+      /@media \(width < 48rem\), \(pointer: coarse\) \{\s*\[data-lax-density="client"\] \{\s*--lax-density-control: var\(--lax-control-lg\);/,
     );
     expect(LAX_DENSITY.client.controlOnTouch).toBe(LAX_CONTROL_HEIGHT.lg.px);
   });
@@ -152,7 +158,7 @@ describe("the LAX system scales match their documentation", () => {
 describe("every colour is one light and dark pair, declared once", () => {
   const colours = [...root].filter(
     ([name]) =>
-      !/radius|control-(sm|md|lg)|text|shadow|focus-(width|offset)|motion|ease/.test(name),
+      !/radius|control-(sm|md|lg)|text|shadow|focus-(width|offset)|motion|ease|-bp-|-z-/.test(name),
   );
 
   it("declares each colour as light-dark() or as an alias of another LAX token", () => {
@@ -187,6 +193,27 @@ describe("contrast in light and dark", () => {
         LAX_MIN_CONTRAST.text,
       );
     }
+  });
+
+  it.each(SCHEMES)("footer text and muted text read at 4.5:1 on the footer fill (%s)", (scheme) => {
+    for (const text of ["footer-fg", "footer-muted"]) {
+      expect(contrast(token(text, scheme), token("footer-bg", scheme))).toBeGreaterThanOrEqual(
+        LAX_MIN_CONTRAST.text,
+      );
+    }
+  });
+
+  it.each(SCHEMES)("the footer fill is the grey it always was (%s)", (scheme) => {
+    const hex = (c: Rgba) =>
+      `#${c
+        .slice(0, 3)
+        .map((v) =>
+          Math.round(v * 255)
+            .toString(16)
+            .padStart(2, "0"),
+        )
+        .join("")}`;
+    expect(hex(token("footer-bg", scheme))).toBe(scheme === "light" ? "#ededef" : "#0d0f0f");
   });
 
   it.each(each(SURFACES))("the control edge keeps 3:1 on %s (%s)", (surface, scheme) => {
@@ -278,6 +305,18 @@ describe("contrast in light and dark", () => {
     )("%s on %s (%s)", (_tone, surface, scheme, fg, bg) => {
       const fill = over(token(bg, scheme), token(surface, scheme));
       expect(contrast(token(fg, scheme), fill)).toBeGreaterThanOrEqual(LAX_MIN_CONTRAST.text);
+    });
+
+    it.each(
+      (["neutral", "warning"] as const).flatMap((tone) =>
+        SURFACES.flatMap((surface) => SCHEMES.map((scheme) => [tone, surface, scheme] as const)),
+      ),
+    )("the %s dot keeps 3:1 on %s and on its tint (%s)", (tone, surface, scheme) => {
+      const dot = token(`${tone}-dot`, scheme);
+      const bare = token(surface, scheme);
+      const tint = over(token(`${tone}-bg`, scheme), bare);
+      expect(contrast(dot, bare)).toBeGreaterThanOrEqual(LAX_MIN_CONTRAST.nonText);
+      expect(contrast(dot, tint)).toBeGreaterThanOrEqual(LAX_MIN_CONTRAST.nonText);
     });
 
     it.each(each(SURFACES))("danger as text reads at 4.5:1 on %s (%s)", (surface, scheme) => {

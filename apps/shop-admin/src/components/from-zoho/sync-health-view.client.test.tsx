@@ -126,7 +126,7 @@ describe("Sync health tab", () => {
   it("draws no Failed jobs link when Bid admin is not reachable for this person", () => {
     view(HEALTHY, null);
     expect(screen.queryByRole("link", { name: /Failed for good/ })).toBeNull();
-    expect(screen.getByText("Waiting in Failed jobs in LAX Bid admin")).toBeTruthy();
+    expect(screen.getByText("Waiting in Failed jobs in Bid admin")).toBeTruthy();
   });
 
   it("says a failing token is why nothing syncs, as an alert", () => {
@@ -185,7 +185,7 @@ describe("drift lists", () => {
           stockCode: "LAX-ORI-AR-TM-26-0001",
           title: "Harbour at dusk",
           artistName: "Ada Rowe",
-          place: "On lax.art",
+          place: "On lax art",
           foundAt: T,
         },
       ],
@@ -197,7 +197,7 @@ describe("drift lists", () => {
     for (const link of screen.getAllByRole("link", { name: "Harbour at dusk" })) {
       expect(link.getAttribute("href")).toBe(`/from-zoho/${IDS[0]}`);
     }
-    expect(screen.getAllByText("On lax.art").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("On lax art").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Back to Sync health" })).toBeTruthy();
   });
 

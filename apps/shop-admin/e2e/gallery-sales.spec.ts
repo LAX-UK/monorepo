@@ -11,7 +11,7 @@ import {
 } from "./support/page-session.js";
 
 /*
- * Gallery print sales in LAX Admin (docs/design/zoho-catalogue-master.md, 2.3) against the running
+ * Gallery print sales in lax admin (docs/design/zoho-catalogue-master.md, 2.3) against the running
  * stack: an Administrator records a print sold in the gallery from "Record a sale made outside the
  * shop", once to a walk-in paid in full on the card terminal and once to a client who has not paid
  * in full yet; LAX allocates a print each time, as at checkout. The reserved sale is then paid in
@@ -75,7 +75,7 @@ async function requireGallerySales(page: Page) {
   test.skip(true, "Gallery sales are off here (SHOP_GALLERY_SALES_ENABLED).");
 }
 
-test.describe("LAX Admin gallery print sales @a11y", () => {
+test.describe("lax admin gallery print sales @a11y", () => {
   test.setTimeout(180_000);
   test.skip(
     !e2eEnabled || !account,

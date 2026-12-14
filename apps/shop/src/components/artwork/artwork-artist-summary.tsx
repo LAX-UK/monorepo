@@ -10,9 +10,9 @@ import {
 } from "@auction/marketing-ui";
 
 /**
- * "About the artist" on the shared summary, as on lax.art: a 48px portrait (or initials), the name
+ * "About the artist" on the shared summary, as on lax art: a 48px portrait (or initials), the name
  * linking to Shop's editions by them, a two-line bio and two actions. No Follow. Without a bio the
- * name and actions stand alone; without lax.art configured the profile action is left out.
+ * name and actions stand alone; without lax art configured the profile action is left out.
  */
 export function ArtworkArtistSummary({ artist }: { artist: ArtworkArtistVm }) {
   return (
@@ -29,6 +29,7 @@ export function ArtworkArtistSummary({ artist }: { artist: ArtworkArtistVm }) {
             avatar: (
               <ShopMediaImage
                 src={artist.portraitUrl}
+                // alt: portrait beside the artist's printed name
                 alt=""
                 monogram={marketingArtistInitials(artist.name)}
                 label={SHOP_MEDIA_LABELS.artistPortrait}

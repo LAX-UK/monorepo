@@ -1,9 +1,14 @@
 import {
   allocateHomePageLots,
   claimedLotIds,
+  hangIsDrawn,
   homePinnedSaleIds,
-  planComingUpStripReads,
+  lotPoolSaleIds,
+  pinnedFirst,
+  placedPoolTrace,
+  planComingUpPictureReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
+import type { LotPoolTrace } from "@/lib/home-sections/lot-pool";
 import type { Lot } from "@auction/types";
 import { describe, expect, it } from "vitest";
 
@@ -40,7 +45,7 @@ const baseLot = (overrides: Partial<Lot> = {}): Lot => ({
 const lots = (n: number, prefix = "lot") =>
   Array.from({ length: n }, (_, i) => baseLot({ id: `${prefix}-${i}` }));
 const ids = (xs: Lot[]) => xs.map((l) => l.id);
-const sizes = { railLimit: 8, railMin: 4, railRow: 4, resultsLimit: 4, resultsMin: 2 };
+const sizes = { railLimit: 8, railMin: 4, railRow: 4 };
 
 describe("allocateHomePageLots", () => {
   it("reserves the hero's lots first, so nothing below repeats them", () => {
@@ -92,33 +97,13 @@ describe("allocateHomePageLots", () => {
 
   it("hides the rail, and releases its lots, when fewer than the minimum remain", () => {
     const pool = lots(4);
-    const { rail, results } = allocateHomePageLots({
+    const { rail } = allocateHomePageLots({
       ...sizes,
       hangLots: pool.slice(0, 2),
       hangLimit: 12,
       railLots: pool,
-      resultsLots: pool,
     });
     expect(rail).toEqual([]);
-    expect(ids(results)).toEqual(["lot-2", "lot-3"]);
-  });
-
-  it("gives the results band lots the rail did not use, up to its limit", () => {
-    const rail = lots(8, "rail");
-    const sold = lots(10, "sold");
-    const placed = allocateHomePageLots({
-      ...sizes,
-      railLots: rail,
-      resultsLots: [...rail, ...sold],
-    });
-    expect(ids(placed.results)).toEqual(["sold-0", "sold-1", "sold-2", "sold-3"]);
-  });
-
-  it("rounds the rail down to whole rows and gives the rest to the results band", () => {
-    const pool = lots(6);
-    const { rail, results } = allocateHomePageLots({ ...sizes, railLots: pool, resultsLots: pool });
-    expect(ids(rail)).toEqual(["lot-0", "lot-1", "lot-2", "lot-3"]);
-    expect(ids(results)).toEqual(["lot-4", "lot-5"]);
   });
 
   it("respects the hang limit", () => {
@@ -127,7 +112,7 @@ describe("allocateHomePageLots", () => {
   });
 
   it("is empty when the page has no candidates", () => {
-    expect(allocateHomePageLots(sizes)).toEqual({ hang: [], rail: [], notable: [], results: [] });
+    expect(allocateHomePageLots(sizes)).toEqual({ hang: [], rail: [], notable: [] });
   });
 });
 
@@ -147,32 +132,6 @@ describe("homePinnedSaleIds", () => {
 
 describe("notable results in the lot pool", () => {
   const notableSizes = { notableLimit: 8, notableMin: 4, notableRow: 4 };
-
-  it("leaves the results band its lots, so the best of the last sale are not in both", () => {
-    const pool = lots(30, "n");
-    const { notable, results } = allocateHomePageLots({
-      ...sizes,
-      ...notableSizes,
-      notableLots: pool.slice(0, 12),
-      resultsLots: pool.slice(0, 10),
-      resultsMin: 4,
-    });
-    expect(ids(results)).toEqual(["n-0", "n-1", "n-2", "n-3"]);
-    expect(ids(notable)).toEqual(["n-4", "n-5", "n-6", "n-7", "n-8", "n-9", "n-10", "n-11"]);
-  });
-
-  it("keeps nothing back for a results band that cannot fill its four cards", () => {
-    const pool = lots(10, "n");
-    const { notable, results } = allocateHomePageLots({
-      ...sizes,
-      ...notableSizes,
-      notableLots: pool,
-      resultsLots: pool.slice(0, 2),
-      resultsMin: 4,
-    });
-    expect(results).toEqual([]);
-    expect(ids(notable)).toHaveLength(8);
-  });
 
   it("claims nothing with fewer than four, and never repeats a lot of the rail or hero", () => {
     const pool = lots(8, "n");
@@ -195,7 +154,7 @@ describe("notable results in the lot pool", () => {
 
 describe("claimedLotIds", () => {
   it("claims the cover's lots and every slot the allocation filled, the notable results too", () => {
-    const pool = lots(14);
+    const pool = lots(12);
     const hero = [pool[0] as Lot];
     const placed = allocateHomePageLots({
       ...sizes,
@@ -203,8 +162,7 @@ describe("claimedLotIds", () => {
       hangLots: pool.slice(1, 4),
       hangLimit: 3,
       railLots: pool.slice(4, 8),
-      resultsLots: pool.slice(8, 10),
-      notableLots: pool.slice(10, 14),
+      notableLots: pool.slice(8, 12),
       notableLimit: 4,
       notableMin: 4,
       notableRow: 4,
@@ -214,22 +172,133 @@ describe("claimedLotIds", () => {
   });
 });
 
-describe("planComingUpStripReads", () => {
+describe("planComingUpPictureReads", () => {
   const state = { sections: ["comingUp"], comingUpSaleIds: ["a", "b", "c", "d"] };
 
   it("reads the strip sales only while Coming up shows", () => {
-    expect(planComingUpStripReads({ ...state, sections: ["selling"] }, [])).toEqual([]);
+    expect(planComingUpPictureReads({ ...state, sections: ["selling"] }, [])).toEqual([]);
   });
 
   it("reads at most the section's maximum, and never a sale the page already reads", () => {
-    expect(planComingUpStripReads(state, [])).toEqual(["a", "b", "c"]);
-    expect(planComingUpStripReads(state, new Set(["b"]))).toEqual(["a", "c"]);
+    expect(planComingUpPictureReads(state, [])).toEqual(["a", "b", "c", "d"]);
+    expect(planComingUpPictureReads(state, new Set(["b"]))).toEqual(["a", "c", "d"]);
+    expect(
+      planComingUpPictureReads({ ...state, comingUpSaleIds: ["a", "b", "c", "d", "e"] }, []),
+    ).toEqual(["a", "b", "c", "d"]);
   });
 
   it("reads a sale once", () => {
-    expect(planComingUpStripReads({ ...state, comingUpSaleIds: ["a", "a", "b"] }, [])).toEqual([
+    expect(planComingUpPictureReads({ ...state, comingUpSaleIds: ["a", "a", "b"] }, [])).toEqual([
       "a",
       "b",
+    ]);
+  });
+});
+
+describe("allocateHomePageLots with a pool drawn after the hang", () => {
+  it("hands the pool the ids the hero and the hang took, and keeps its lots out of the notable results", () => {
+    const pool = lots(14);
+    let seen: string[] = [];
+    const placed = allocateHomePageLots({
+      ...sizes,
+      heroLots: [pool[0] as Lot],
+      hangLots: pool.slice(1, 4),
+      hangLimit: 12,
+      railLots: (claimed) => {
+        seen = [...claimed].sort();
+        return pool.filter((lot) => !claimed.has(lot.id)).slice(0, 4);
+      },
+    });
+    expect(seen).toEqual(["lot-0", "lot-1", "lot-2", "lot-3"]);
+    expect(ids(placed.rail)).toEqual(["lot-4", "lot-5", "lot-6", "lot-7"]);
+  });
+});
+
+describe("lotPoolSaleIds", () => {
+  const state = {
+    sections: ["bidNow"],
+    liveSaleIds: ["l1", "l2", "l3", "l4", "l5"],
+    comingUpSaleIds: ["c1", "c2"],
+  };
+
+  it("draws the live state from the soonest-closing sales, at most four", () => {
+    expect(lotPoolSaleIds(state, [])).toEqual(["l1", "l2", "l3", "l4"]);
+  });
+
+  it("draws highlights from the coming sales", () => {
+    expect(lotPoolSaleIds({ ...state, sections: ["highlights"] }, [])).toEqual(["c1", "c2"]);
+  });
+
+  it("reads nothing in a state without a lots section", () => {
+    expect(lotPoolSaleIds({ ...state, sections: ["selling"] }, [])).toEqual([]);
+  });
+
+  it("takes a pinned live sale first even when it closes last, inside the four", () => {
+    const six = { ...state, liveSaleIds: ["l1", "l2", "l3", "l4", "l5", "l6"] };
+    expect(lotPoolSaleIds(six, ["l6"])).toEqual(["l6", "l1", "l2", "l3"]);
+  });
+
+  it("orders several pinned live sales by pin order, then the rest as ordered", () => {
+    expect(lotPoolSaleIds(state, ["l4", "l2"])).toEqual(["l4", "l2", "l1", "l3"]);
+  });
+
+  it("draws highlights pinned-first from the coming sales", () => {
+    expect(lotPoolSaleIds({ ...state, sections: ["highlights"] }, ["c2"])).toEqual(["c2", "c1"]);
+  });
+
+  it("ignores a pinned sale of the other kind in each pool", () => {
+    expect(lotPoolSaleIds({ ...state, sections: ["highlights"] }, ["l3"])).toEqual(["c1", "c2"]);
+    expect(lotPoolSaleIds(state, ["c2"])).toEqual(["l1", "l2", "l3", "l4"]);
+  });
+});
+
+describe("hangIsDrawn", () => {
+  it("is drawn for one live sale", () => {
+    expect(hangIsDrawn({ state: "live", liveSaleIds: ["a"] }, [], ["a"])).toBe(true);
+  });
+});
+
+describe("pinnedFirst", () => {
+  const ordered = ["a", "b", "c", "d"];
+
+  it("keeps the order when nothing is pinned", () => {
+    expect(pinnedFirst(ordered, [])).toEqual(ordered);
+  });
+
+  it("ignores pins that are not in the list", () => {
+    expect(pinnedFirst(ordered, ["x", "y"])).toEqual(ordered);
+  });
+
+  it("puts pins first in pin order, not list order", () => {
+    expect(pinnedFirst(ordered, ["c", "a"])).toEqual(["c", "a", "b", "d"]);
+  });
+
+  it("places an id repeated in either list once", () => {
+    expect(pinnedFirst(["a", "b", "b"], ["b", "b"])).toEqual(["b", "a"]);
+  });
+});
+
+describe("placedPoolTrace", () => {
+  const trace: LotPoolTrace = {
+    taken: new Map([
+      ["lot-0", { saleId: "s", featuredRank: 1, passedOverForBalance: false }],
+      ["lot-1", { saleId: "s", passedOverForBalance: false }],
+      ["lot-2", { saleId: "s", featuredRank: 2, passedOverForBalance: false }],
+      ["lot-3", { saleId: "s", passedOverForBalance: true }],
+    ]),
+    leftOut: [{ saleId: "s", lotId: "lot-9", featuredRank: 3, reason: { kind: "notReached" } }],
+  };
+
+  it("keeps every reason when the rail shows what the pool took", () => {
+    expect(placedPoolTrace(trace, lots(4))).toEqual(trace);
+  });
+
+  it("drops the lots the allocation did not place, and reports a dropped featured lot as trimmed", () => {
+    const placed = placedPoolTrace(trace, lots(2));
+    expect([...placed.taken.keys()]).toEqual(["lot-0", "lot-1"]);
+    expect(placed.leftOut).toEqual([
+      { saleId: "s", lotId: "lot-9", featuredRank: 3, reason: { kind: "notReached" } },
+      { saleId: "s", lotId: "lot-2", featuredRank: 2, reason: { kind: "rowTrim" } },
     ]);
   });
 });

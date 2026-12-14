@@ -21,6 +21,7 @@ import {
   StaffButton,
   StaffDate,
   StatusBadge,
+  TextLink,
   Timeline,
   londonToday,
 } from "@auction/staff-ui";
@@ -34,7 +35,7 @@ export type ConsignorSectionState =
   | { kind: "failed" };
 
 const TITLE = "Consignor";
-/** The anchor a "Set consignor" link elsewhere in LAX Admin opens the record at. */
+/** The anchor a "Set consignor" link elsewhere in lax admin opens the record at. */
 const ANCHOR = "consignor";
 const DESCRIPTION = "Who consigned this work to LAX. Changes are kept in its history.";
 
@@ -142,9 +143,9 @@ function ConsignorValue({ consignor }: { consignor: AdminArtworkConsignor }) {
   if (!current) return <span className="text-staff-muted">{CONSIGNOR_NOT_SET}</span>;
   const href = consignorHref(current.consignor);
   return href ? (
-    <Link href={href} className="font-medium text-staff-fg underline-offset-2 hover:underline">
+    <TextLink href={href} Link={Link}>
       {consignorName(current.consignor)}
-    </Link>
+    </TextLink>
   ) : (
     <span className="font-medium text-staff-fg">{consignorName(current.consignor)}</span>
   );
@@ -168,12 +169,9 @@ function agreementItems(
             <span className="flex flex-wrap items-center gap-2">
               <StatusBadge tone="warning">No agreement</StatusBadge>
               {href ? (
-                <Link
-                  href={href}
-                  className="text-staff-sm text-staff-fg underline underline-offset-2"
-                >
+                <TextLink href={href} Link={Link}>
                   Add one on the client's page
-                </Link>
+                </TextLink>
               ) : null}
             </span>
           ),

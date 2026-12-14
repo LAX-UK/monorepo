@@ -2,9 +2,12 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveSentryOrg } from "@auction/observability";
+import { optimizedPackageImports } from "@auction/observability/next-package-imports";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
+import { staffKitPageExtensions } from "@auction/observability/next-staff-kit";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
+import { lowerSharedChunkSize } from "./src/lib/build/shared-chunk-size";
 import { laxAccountOrigin } from "./src/lib/lax-account-url";
 import { LAX_MEDIA_HOSTS } from "./src/lib/media/bid-image-hosts";
 import {
@@ -30,9 +33,18 @@ if (
 }
 
 const nextConfig: NextConfig = {
+  // The staff kit pages (`kit/page.kit.tsx`) are routes only in dev and in builds with
+  // LAX_STAFF_KIT_PAGES=1 (the test image); deploy and size builds have none.
+  pageExtensions: staffKitPageExtensions(),
   output: "standalone",
   outputFileTracingRoot: workspaceRoot,
   poweredByHeader: false,
+  // TEMPORARY, with the hydration diagnostic in instrumentation-client.ts. `env` values are always
+  // inlined, so builds for any other origin (and builds with no origin, such as the route
+  // JavaScript size check) drop the diagnostic branch entirely.
+  env: {
+    HYDRATION_DIAGNOSTIC: process.env.NEXT_PUBLIC_WEB_ORIGIN === "https://test.lax.bid" ? "1" : "0",
+  },
   reactStrictMode: true,
   transpilePackages: [
     "@auction/api",
@@ -128,19 +140,13 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    optimizePackageImports: [
-      "lucide-react",
-      "@auction/ui",
-      "@auction/ui/lax",
-      "@auction/ui/time",
-      "@auction/marketing-ui",
-      "@auction/staff-ui",
-    ],
+    optimizePackageImports: optimizedPackageImports("web"),
   },
   webpack(config, { isServer, dev }) {
     // CI size-measurement builds only: settles webpack ties in a fixed order (see the plugin).
     addSizeBuildDeterminism(config, { isServer, dev });
     if (!isServer && !dev) {
+      lowerSharedChunkSize(config);
       addShellRoutesChunk(config);
       addToShellRoutesChunk(config, "shellSession", SHELL_SESSION_MODULES);
       addToShellRoutesChunk(config, "routeError", ROUTE_ERROR_MODULES);
@@ -159,7 +165,7 @@ const nextConfig: NextConfig = {
 
 /**
  * The route map and marketing chrome helpers are imported by the root layout, so every page
- * already loads them. Below webpack's 20 KB split threshold they were otherwise copied into the
+ * already loads them. Below the split threshold (`SHARED_CHUNK_MIN_SIZE`) they were otherwise copied into the
  * root layout and again into several shared chunks a page loads alongside it (account pages
  * carried three copies of `client-routes.ts`). One forced chunk ships them once.
  */
@@ -184,8 +190,8 @@ function addShellRoutesChunk(config: { optimization?: { splitChunks?: unknown } 
 /**
  * The session, consent, theme and bottom-bar modules the root layout and every group layout share
  * (auth session provider, consent context, theme cookie, the bottom tab bar and its button). They
- * sat in one shared chunk only while some page also used all of them: just over webpack's 20 KB
- * split threshold. When the lot page stopped reading the session in the browser (CO-7: the page is
+ * sat in one shared chunk only while some page also used all of them: just over the split
+ * threshold (`SHARED_CHUNK_MIN_SIZE`, then 20 KB). When the lot page stopped reading the session in the browser (CO-7: the page is
  * cached, the viewer comes from `/api/lots/:id/me`), that chunk fell apart and the modules were
  * copied into the root layout and again into the group layouts' chunk, about 6 KB more on every
  * public page. The forced shell chunk ships them once, whatever the pages use.
@@ -202,24 +208,24 @@ const SHELL_SESSION_MODULES = [
 ];
 
 /**
- * What the root error boundary renders (the route error page: copy, illustration, typography and
- * its error report), which every page loads with its frame. The group error boundaries render the
- * same page; they shared one chunk only while the button sat in it too, and with the button in
- * the shell chunk it fell under the split threshold and was copied into each boundary. The forced
- * shell chunk ships it once.
+ * What the root error boundary renders (the kit's route error state, its wording and its error
+ * report), which every page loads with its frame. The group error boundaries render the same page;
+ * below webpack's split threshold these modules would be copied into each boundary. The forced
+ * shell chunk ships them once.
  */
 const ROUTE_ERROR_MODULES = [
   /[\\/]apps[\\/]web[\\/]src[\\/]components[\\/]app[\\/]app-route-error\.tsx$/,
-  /[\\/]apps[\\/]web[\\/]src[\\/]components[\\/](?:illustrations[\\/]empty-state-illustrations|ui[\\/]typography|marketing[\\/]marketing-section-subheading)\.tsx$/,
-  /[\\/]apps[\\/]web[\\/]src[\\/]lib[\\/](?:auth[\\/]session-lookup-error|observability[\\/]use-report-route-error|ui[\\/]empty-state-copy)\.ts$/,
-  /[\\/]packages[\\/]ui[\\/]dist[\\/]components[\\/](?:typography|ui[\\/]lax-illustration)\.js$/,
+  /[\\/]apps[\\/]web[\\/]src[\\/]lib[\\/](?:auth[\\/]session-lookup-error|observability[\\/]use-report-route-error)\.ts$/,
+  /[\\/]packages[\\/]ui[\\/]dist[\\/]lax[\\/](?:route-error-state|error-copy|button-link|empty-state)\.js$/,
+  /[\\/]packages[\\/]ui[\\/]dist[\\/](?:lib[\\/]use-report-once|components[\\/]ui[\\/]lax-illustration)\.js$/,
+  /[\\/]packages[\\/]branding[\\/]dist[\\/]product-names\.js$/,
 ];
 
 /**
  * The kit primitives the root layout renders on every page: the LAX button and its variants, both
  * tooltips, the density context, the shared LAX class strings and `cn`. The account frame and the
  * account error boundaries render them too, and they shared one chunk with those only while the
- * rest of that chunk kept it over the 20 KB split threshold. When the overlay motion took dead
+ * rest of that chunk kept it over the split threshold (`SHARED_CHUNK_MIN_SIZE`, then 20 KB). When the overlay motion took dead
  * animation classes out of the kit, the chunks regrouped and these modules were copied into the
  * account frame and each error boundary again (3 to 9 KB more on account pages). The forced shell
  * chunk ships them once.

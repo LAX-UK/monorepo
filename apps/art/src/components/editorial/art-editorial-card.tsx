@@ -78,7 +78,7 @@ export function ArtEditorialCard({
               <ArtMediaImage
                 src={card.imageUrl}
                 alt=""
-                label={card.kicker ?? "lax.art"}
+                label={card.kicker ?? "lax art"}
                 sizes={sizes ?? (layout === "stacked" ? SIZES[aspect] : SIZES[layout])}
                 priority={priority}
                 className="absolute inset-0 size-full"

@@ -41,7 +41,7 @@ function app(
 const ask = (instance: ReturnType<typeof app>["instance"], payload: unknown, headers = machine) =>
   instance.inject({ method: "POST", url: URL, headers, payload: payload as object });
 
-describe("internal inventory route: look up lax.art listings", () => {
+describe("internal inventory route: look up lax art listings", () => {
   it("is closed until the credential is configured", async () => {
     const { instance } = app({ clientId: undefined, clientSecret: undefined });
     const response = await ask(instance, { zohoProductIds: [LISTING.zohoProductId] });

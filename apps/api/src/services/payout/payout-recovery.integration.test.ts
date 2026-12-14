@@ -151,10 +151,26 @@ describe.skipIf(!HAS_DB)("transfer reversals and recoveries (integration)", () =
     return id;
   }
 
-  async function transfer(payoutId: string, amountMinor: number, id = `tr_${randomUUID()}`) {
+  /**
+   * A Stripe transfer of the payout. A payout paid one transfer per sale has one for each line, so a
+   * second transfer on the same payout names its own line.
+   */
+  async function transfer(
+    payoutId: string,
+    amountMinor: number,
+    id = `tr_${randomUUID()}`,
+    lineId?: string,
+  ) {
     const [row] = await db
       .insert(payoutDisbursement)
-      .values({ payoutId, method: "stripe", status: "created", amountMinor, stripeTransferId: id })
+      .values({
+        payoutId,
+        method: "stripe",
+        status: "created",
+        amountMinor,
+        stripeTransferId: id,
+        ...(lineId ? { lineId } : {}),
+      })
       .returning();
     return { disbursementId: row?.id ?? "", stripeTransferId: id };
   }
@@ -346,8 +362,21 @@ describe.skipIf(!HAS_DB)("transfer reversals and recoveries (integration)", () =
       const seller = await newSeller();
       await openPayoutOwing(seller, "300.00");
       const paid = await newPayout(seller, "paid", "30.00");
-      const one = await transfer(paid, 1_000);
-      const two = await transfer(paid, 2_000);
+      const lines = await db
+        .insert(payoutLine)
+        .values(
+          ["first", "second"].map((which) => ({
+            payoutId: paid,
+            paymentId: null,
+            amount: "10.00",
+            kind: "adjustment" as const,
+            createdByUserId: userId,
+            note: `${which} sale`,
+          })),
+        )
+        .returning({ id: payoutLine.id });
+      const one = await transfer(paid, 1_000, undefined, lines[0]?.id);
+      const two = await transfer(paid, 2_000, undefined, lines[1]?.id);
 
       const firstFull = await service.recordTransferReversals({
         stripeTransferId: one.stripeTransferId,

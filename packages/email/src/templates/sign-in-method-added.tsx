@@ -14,11 +14,11 @@ export default function SignInMethodAddedEmail({
   return (
     <SecurityNotice
       {...vars}
-      preview={`${named} was added as a way to sign in to your LAX Account.`}
+      preview={`${named} was added as a way to sign in to your lax account.`}
       title="A way to sign in was added"
     >
       <TextBlock>
-        {named} was added to your LAX Account. You can now use it to sign in, alongside the methods
+        {named} was added to your lax account. You can now use it to sign in, alongside the methods
         you already had.
       </TextBlock>
     </SecurityNotice>

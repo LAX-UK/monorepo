@@ -28,20 +28,20 @@ const label = (slug: keyof typeof SHOP_POLICY_SOURCES) =>
 
 /**
  * Help and contact: the live contact details and links only, with no copy of its own. Account and
- * lax.art addresses depend on the deployment, so the page is built per request.
+ * lax art addresses depend on the deployment, so the page is built per request.
  */
 export function buildShopHelpDocument(input: {
   ordersHref: string;
   accountHref: string;
   artBaseUrl: URL | null;
-  /** lax.bid, where the full international delivery terms are; null when it is not configured. */
+  /** lax bid, where the full international delivery terms are; null when it is not configured. */
   bidBaseUrl?: URL | null;
 }): LegalPolicyDocument<"help"> {
   const complaints = LAX_ART_POLICIES.complaints;
   return {
     slug: "help",
     title: "Help and contact",
-    summary: "How to contact LAX Shop, with links to your orders and our policies.",
+    summary: "How to contact lax shop, with links to your orders and our policies.",
     sections: [
       {
         id: "contact-us",
@@ -59,7 +59,7 @@ export function buildShopHelpDocument(input: {
         blocks: [
           {
             type: "list",
-            items: [`[Your orders](${input.ordersHref})`, `[LAX Account](${input.accountHref})`],
+            items: [`[Your orders](${input.ordersHref})`, `[lax account](${input.accountHref})`],
           },
         ],
       },

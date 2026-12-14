@@ -34,7 +34,7 @@ describe.skipIf(!hasShopIntegrationDb)("foundation catalogue seed", () => {
     await ownerPool.end();
   });
 
-  it("seeds lax.art originals on the art sales channel with a medium (idempotent)", async () => {
+  it("seeds lax art originals on the art sales channel with a medium (idempotent)", async () => {
     const db = createShopDb(shopPool);
     const importWriter = createPublishedArtworkImportWriter(db, "off");
     const authorityWriter = createDrizzleSaleAuthorityWriter(db, "off");
@@ -79,7 +79,7 @@ describe.skipIf(!hasShopIntegrationDb)("foundation catalogue seed", () => {
     expect(featured.every((row) => row.position < 8)).toBe(true);
   });
 
-  it("links one on-sale and one sold-out Shop edition to a lax.art original (idempotent)", async () => {
+  it("links one on-sale and one sold-out Shop edition to a lax art original (idempotent)", async () => {
     const db = createShopDb(shopPool);
     const importWriter = createPublishedArtworkImportWriter(db, "off");
     const authorityWriter = createDrizzleSaleAuthorityWriter(db, "off");

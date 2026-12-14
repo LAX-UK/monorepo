@@ -23,4 +23,8 @@ export type IFinanceCronHandlers = {
   runBulkPayoutSettlement(): Promise<unknown>;
   /** Adds what has cleared to each seller's open payout; moves no money (worker only). */
   runPayoutPreparation(): Promise<unknown>;
+  /** Finishes payouts whose send stopped part-way (worker only). */
+  runPayoutSendSweep(): Promise<unknown>;
+  /** Settles seller transfers whose outcome was never confirmed (worker only). */
+  runPayoutSendReconcile(): Promise<unknown>;
 };

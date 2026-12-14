@@ -6,21 +6,21 @@ import type {
 import type { AdminLaxArtListing } from "@auction/shop-contracts";
 
 /**
- * What "Offer on lax.art" needs from Shop. The register belongs to neither product; the artist
+ * What "Offer on lax art" needs from Shop. The register belongs to neither product; the artist
  * directory, the listings and the draft writer are Shop's own tables behind these ports.
  */
 
 export type MatchedArtist = { artistId: string; displayName: string };
 
 export interface LaxArtArtistDirectory {
-  /** The lax.art artist that carries this Zoho artist code, archived or not. */
+  /** The lax art artist that carries this Zoho artist code, archived or not. */
   findByZohoArtistCode(code: string): Promise<(MatchedArtist & { archived: boolean }) | null>;
 }
 
 export interface LaxArtListingReader {
-  /** The lax.art listing made from this register record, draft or live. */
+  /** The lax art listing made from this register record, draft or live. */
   findByZohoProductId(zohoProductId: string): Promise<AdminLaxArtListing | null>;
-  /** The Zoho Product id a lax.art artwork was made from; null for an unlinked artwork. */
+  /** The Zoho Product id a lax art artwork was made from; null for an unlinked artwork. */
   findZohoProductId(artworkId: string): Promise<string | null>;
 }
 

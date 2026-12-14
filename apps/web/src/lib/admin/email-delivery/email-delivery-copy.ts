@@ -71,10 +71,10 @@ export const SEND_STATUS: Record<EmailSendStatus, { label: string; tone: StaffSt
 };
 
 export const PRODUCT_LABEL: Record<EmailSendView["product"], string> = {
-  bid: "LAX Bid",
-  shop: "LAX Shop",
-  art: "lax.art",
-  account: "LAX Account",
+  bid: "lax bid",
+  shop: "lax shop",
+  art: "lax art",
+  account: "lax account",
 };
 
 export const EVENT_COPY: Record<EmailSendEvent["type"], { title: string; tone: StaffStatusTone }> =

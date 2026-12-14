@@ -20,6 +20,8 @@ export type AccountLoadErrorProps = {
   retryHref?: string;
   /** `h1` when the failure is the whole page, so the page still has its one main heading. */
   headingLevel?: "h1" | "h2";
+  /** `hero` when the failure is the whole page; `quiet` inside a list's card on a page that still works. */
+  variant?: "hero" | "quiet";
 };
 
 /**
@@ -33,6 +35,7 @@ export function AccountLoadError({
   onRetry,
   retryHref,
   headingLevel = "h2",
+  variant = "hero",
 }: AccountLoadErrorProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -40,7 +43,7 @@ export function AccountLoadError({
   return (
     <div role="alert">
       <DashboardEmptyState
-        variant="hero"
+        variant={variant}
         headingLevel={headingLevel}
         illustration="error"
         title={title}

@@ -21,7 +21,7 @@ export type UnlinkedOriginal = z.infer<typeof unlinkedOriginalSchema>;
 export type UnlinkedOriginalsView = z.infer<typeof unlinkedOriginalsViewSchema>;
 
 /**
- * Why the report could not be shown: LAX Bid did not answer (the request failed, or a gateway in
+ * Why the report could not be shown: lax bid did not answer (the request failed, or a gateway in
  * front of it gave up), or it answered with an error.
  */
 export type UnlinkedOriginalsLoadFailure = "unreachable" | "server_error";
@@ -30,7 +30,7 @@ export type UnlinkedOriginalsLoad =
   | { ok: true; view: UnlinkedOriginalsView }
   | { ok: false; reason: UnlinkedOriginalsLoadFailure };
 
-/** Statuses a gateway gives when LAX Bid itself did not answer in time. */
+/** Statuses a gateway gives when lax bid itself did not answer in time. */
 const GATEWAY_NO_ANSWER = new Set([502, 503, 504]);
 
 /** The report and the switch, or why they could not be read, so the page says which. */

@@ -6,6 +6,7 @@ import { LotPriceBlock } from "@/components/lot-page/lot-price-block";
 import { LotWayfinding } from "@/components/lot-page/lot-wayfinding";
 import type { WithdrawnLotPageData } from "@/lib/lot-page/load-withdrawn-lot.server";
 import { buildLotDetails, lotFactsLine } from "@/lib/lot-page/lot-details";
+import { lotImageAlts } from "@/lib/lot-page/lot-image-alts";
 import { buildWithdrawnLotView } from "@/lib/lot-page/withdrawn-lot";
 import { toGalleryImages } from "@auction/types";
 import { LaxDensityProvider } from "@auction/ui/lax/density";
@@ -34,7 +35,11 @@ export function WithdrawnLotPage({ data, now }: { data: WithdrawnLotPageData; no
             <div className="grid gap-6 pb-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-14">
               <LotMedia
                 title={lot.title}
-                images={toGalleryImages(lot.images, undefined, lot.title, lot.imageAssets)}
+                images={toGalleryImages(
+                  lot.images,
+                  lotImageAlts(lot, artist?.name),
+                  lot.imageAssets,
+                )}
               />
               <div className="min-w-0 lg:sticky lg:top-[calc(var(--header-offset,var(--header-height,4rem))+1.5rem)]">
                 <LotIdentity

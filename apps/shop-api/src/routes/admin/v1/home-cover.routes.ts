@@ -21,7 +21,7 @@ import {
 const PICTURE_LIMIT = 15;
 
 /**
- * The picture that leads the Shop home's first screen, in LAX Admin. Every staff member can read
+ * The picture that leads the Shop home's first screen, in lax admin. Every staff member can read
  * it, which only shows what the home already shows; choosing, saving and removing it publishes, so
  * those need `editorial.publish`.
  */

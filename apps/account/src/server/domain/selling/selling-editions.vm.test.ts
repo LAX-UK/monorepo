@@ -133,7 +133,7 @@ describe("buildEditionsPage", () => {
     });
   });
 
-  it("shows the seller LAX's reason for a declined request beside their own note", () => {
+  it("shows the seller lax's reason for a declined request beside their own note", () => {
     const page = buildEditionsPage(
       [edition()],
       [

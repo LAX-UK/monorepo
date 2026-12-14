@@ -6,10 +6,10 @@ import type { RegisteredOidcClientId } from "./clients.js";
  * safe to bundle into the browser.
  */
 export const DEVICE_LIST_PRODUCTS = [
-  { name: "LAX Account", clientId: "lax-account-web" },
-  { name: "LAX Bid", clientId: "lax-bid-web" },
-  { name: "LAX Shop", clientId: "lax-shop-web" },
-  { name: "lax.art", clientId: "lax-art-web" },
+  { name: "lax account", clientId: "lax-account-web" },
+  { name: "lax bid", clientId: "lax-bid-web" },
+  { name: "lax shop", clientId: "lax-shop-web" },
+  { name: "lax art", clientId: "lax-art-web" },
 ] as const satisfies readonly { name: string; clientId: RegisteredOidcClientId }[];
 
 /**

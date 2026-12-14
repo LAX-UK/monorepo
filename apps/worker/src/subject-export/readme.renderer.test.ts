@@ -15,7 +15,7 @@ const readme = renderReadme({
 
 describe("README.txt", () => {
   it("says which products the copy covers", () => {
-    expect(readme).toContain("It covers LAX Account, LAX Bid, LAX Shop and lax.art.");
+    expect(readme).toContain("It covers lax account, lax bid, lax shop and lax art.");
   });
 
   it("describes only the products the copy was collected from", () => {
@@ -24,7 +24,7 @@ describe("README.txt", () => {
       exportId: "11111111-1111-4111-8111-111111111111",
       products: ["account", "bid"],
     });
-    expect(bidOnly).toContain("It covers LAX Account and LAX Bid.");
+    expect(bidOnly).toContain("It covers lax account and lax bid.");
     expect(bidOnly).toContain("bid/bids.json");
     expect(bidOnly).not.toContain("shop/");
     expect(bidOnly).not.toContain("LAX SHOP AND LAX.ART");

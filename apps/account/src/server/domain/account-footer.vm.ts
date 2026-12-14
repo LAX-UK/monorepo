@@ -2,12 +2,12 @@ import type { SupportLinksVm } from "@/server/domain/account-links";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import {
   COOKIE_SETTINGS_HASH,
-  FOOTER_LEGAL,
   type MarketingFooterColumn,
+  buildFooterLegalColumn,
 } from "@auction/marketing-ui";
 
 /**
- * The columns of LAX Account's footer, in the order every LAX footer uses: the other products,
+ * The columns of lax account's footer, in the order every lax footer uses: the other products,
  * help, then the legal links. Account is not listed among the products, since the person is on it.
  * Help and legal links are left out where the policies' home is not configured.
  */
@@ -21,30 +21,28 @@ export function buildAccountFooterColumns(
     .filter((product) => !product.current)
     .map(({ label, href }) => ({ label, href }));
   if (otherProducts.length > 0) {
-    columns.push({ id: "lax-products", title: "LAX products", links: otherProducts });
+    columns.push({ id: "lax-products", title: "lax products", links: otherProducts });
   }
 
   if (support) {
-    columns.push(
-      {
-        id: "help",
-        title: "Help",
-        links: [
-          { label: "Help centre", href: support.helpCentre },
-          { label: "Contact us", href: support.contact },
-        ],
-      },
-      {
-        id: "legal",
-        title: FOOTER_LEGAL.columnTitle,
-        links: [
-          { label: FOOTER_LEGAL.terms, href: support.terms },
-          { label: FOOTER_LEGAL.privacy, href: support.privacyPolicy },
-          // Account sets no optional cookies; the link opens the shared dialog that says so.
-          { label: FOOTER_LEGAL.cookiePreferences, href: COOKIE_SETTINGS_HASH },
-        ],
-      },
-    );
+    columns.push({
+      id: "help",
+      title: "Help",
+      links: [
+        { label: "Help centre", href: support.helpCentre },
+        { label: "Contact us", href: support.contact },
+      ],
+    });
+    // Account's policies are lax bid's documents. Account sets no optional cookies; the
+    // settings link opens the shared dialog that says so.
+    const legal = buildFooterLegalColumn("bid", {
+      index: support.legalIndex,
+      terms: support.terms,
+      privacy: support.privacyPolicy,
+      cookies: support.cookies,
+      cookiePreferences: COOKIE_SETTINGS_HASH,
+    });
+    if (legal) columns.push(legal);
   }
 
   return columns;

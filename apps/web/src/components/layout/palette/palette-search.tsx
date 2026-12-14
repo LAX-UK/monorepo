@@ -2,10 +2,9 @@
 
 import { CommandInput } from "@auction/ui/components/command";
 
-type PaletteVariant = "marketing" | "dashboard" | "admin";
+type PaletteVariant = "marketing" | "dashboard";
 
 const PLACEHOLDERS: Record<PaletteVariant, string> = {
-  admin: "Search pages, lots, payments, clients…",
   marketing: "Search lots…",
   dashboard: "Search your account…",
 };
@@ -16,7 +15,7 @@ type Props = {
   variant?: PaletteVariant;
 };
 
-export function PaletteSearch({ value, onValueChange, variant = "admin" }: Props) {
+export function PaletteSearch({ value, onValueChange, variant = "marketing" }: Props) {
   return (
     <div className="border-b border-border-hairline px-1">
       <CommandInput

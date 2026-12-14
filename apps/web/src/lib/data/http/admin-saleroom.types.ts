@@ -23,9 +23,22 @@ export type AdminSaleroomEventRow = {
   occurredAt: string;
 };
 
+/**
+ * A live or paused room session whose sale should have ended and where nothing has happened for
+ * 2 hours or more. Staff are prompted to close it; the API never closes it.
+ */
+export type AdminSaleroomLeftOpen = {
+  /** Whole hours since anything happened in the room. */
+  idleHours: number;
+  /** The sale's planned end (ISO), which has passed. */
+  saleEndTime: string;
+};
+
 export type AdminSaleroomSessionSnapshot = {
   session: AdminSaleroomSessionRow | null;
   events: AdminSaleroomEventRow[];
+  /** Null when the session is not left open (or the API predates the field). */
+  leftOpen: AdminSaleroomLeftOpen | null;
 };
 
 export type AdminSaleroomSessionStatusRow = {

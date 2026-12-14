@@ -148,7 +148,7 @@ async function claimArtistCode(
     .limit(1);
   if (holder) {
     throw new LaxArtArtistRefusedError(
-      `Zoho artist code ${code} belongs to another lax.art artist. Choose that artist.`,
+      `Zoho artist code ${code} belongs to another lax art artist. Choose that artist.`,
     );
   }
   await session

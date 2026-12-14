@@ -68,7 +68,7 @@ function accountCreatedAt(created: Record<string, unknown>): Date {
   return parsed;
 }
 
-/** The "joined via LAX Auctions" event, for an account created from the LAX Auctions pages. */
+/** The "joined via lax auctions" event, for an account created from the lax auctions pages. */
 function laxAuctionsJoinedRecord(events: IdentityEventPublisher): NewUserRecord {
   return {
     isDue: ({ context, oauthState }) => signUpViaLaxAuctions(context, oauthState),
@@ -92,7 +92,7 @@ const wrappedSym = Symbol("auction.auth.userCreationRecordsWrapped");
  * all commit, or none does. Better Auth runs `user.create.after` hooks only once the insert has
  * committed, so a record written there could fail on its own and leave an account without it.
  * The records are the Terms and Privacy notice the person was shown and, for a sign-up from the
- * LAX Auctions pages, the "joined via LAX Auctions" event. Each commits atomically with the user
+ * lax auctions pages, the "joined via lax auctions" event. Each commits atomically with the user
  * row, by design.
  *
  * Every way an account is created (email sign-up, Google or Apple sign-in) goes through Better

@@ -27,6 +27,7 @@ import {
   formatWhen,
 } from "@auction/datetime";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { Lot, Sale, SaleDayMedia, WithSaleZone } from "@auction/types";
 import { toLotCardTimingVM, toSaleCardTimingVM, toSaleCountdownEndIso } from "@auction/validators";
 import {
@@ -194,6 +195,7 @@ export function mapSaleToHeroVM(
       ? { registeredBidderCount: opts.registeredBidderCount }
       : {}),
     deliveryMode: sale.deliveryMode,
+    ...(sale.inRoomNow ? { inRoomNow: true } : {}),
   };
 }
 
@@ -229,7 +231,7 @@ export function mapLotToCardVM(
     : { label: "Result", value: cardLine.label };
   // Server-rendered relative phrase used as a non-ticking secondary line.
   // Important: scheduled lots count down to start (opens-in), active lots to end (closes-in).
-  // An ATG-run lot has no LAX clock: its real closing time is on LAX Auctions.
+  // An ATG-run lot has no LAX clock: its real closing time is on ATG.
   const isAtg = isAtgRunLot(lot);
   const closingShort = isAtg
     ? null
@@ -245,7 +247,7 @@ export function mapLotToCardVM(
     lotLabel: lot.lotNumber != null ? `Lot ${lot.lotNumber}` : null,
     title: lot.title,
     imageUrl: lot.images[0] ?? null,
-    imageAlt: lot.title,
+    imageAlt: artworkAlt({ title: lot.title, medium: lot.medium }),
     displayStyle: lotMediaTreatment(lot, opts.treatments ?? {}).style,
     estimateValue: estimate,
     currentBidLabel: price.label,

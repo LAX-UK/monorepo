@@ -17,24 +17,43 @@ export type HomeLotWatch = {
 
 const HOME_LOT_SIZES = "(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw";
 
+/**
+ * The details read top-down under the title and only the action sits at the foot, so a card with
+ * a short line leaves no gap under its title. The shared card pins its whole foot to the bottom.
+ */
+const DETAILS_FROM_TOP =
+  "[&_.lot-card-foot]:self-stretch [&_[data-testid=lot-card-action]]:mt-auto";
+
 /** A home rail lot as the one lot card: heart on the "Lot N" line, quick look on hover. */
 export function HomeLot({
   lot,
   watch,
   sizes = HOME_LOT_SIZES,
+  showSale = false,
 }: {
   lot: HomeLotCard;
   watch: HomeLotWatch;
   /** The picture's `sizes`, for a grid that is not the rails' three columns on a tablet. */
   sizes?: string;
+  /** Names the lot's sale under its figures: for a section whose lots come from several sales. */
+  showSale?: boolean;
 }) {
   return (
     <LotCard
+      className={DETAILS_FROM_TOP}
       href={lot.href}
       title={lot.title}
       lotLabel={lot.lotLabel}
       mediaStyle={lot.displayStyle}
-      media={<MediaImage src={lot.imageUrl} alt={lot.title} label="Lot artwork" sizes={sizes} />}
+      media={
+        <MediaImage
+          src={lot.imageUrl}
+          // alt: inside a card whose title link names the lot
+          alt=""
+          label="Lot artwork"
+          sizes={sizes}
+        />
+      }
       save={
         lot.watchable && !lot.line.external ? (
           <MarketingWatchlistHeart
@@ -63,6 +82,16 @@ export function HomeLot({
       meta={
         <>
           <LotCardFigures estimate={lot.estimate} model={lot.line} />
+          {lot.inRoomLine ? (
+            <p className="m-0 font-label text-xs font-medium leading-4 text-on-surface-variant">
+              {lot.inRoomLine}
+            </p>
+          ) : null}
+          {showSale && lot.saleTitle ? (
+            <p className="m-0 mt-1 line-clamp-1 border-t border-outline-variant/40 pt-1.5 font-body text-xs leading-4 text-on-surface-variant">
+              {lot.saleTitle}
+            </p>
+          ) : null}
           <LotCardBidderState lotId={lot.id} lotHref={lot.href} lotTitle={lot.title} />
         </>
       }

@@ -14,7 +14,7 @@ const view = (over: Partial<AtgSaleSyncView>) =>
 
 describe("actionHint", () => {
   it("says where the sale stands at each stage", () => {
-    expect(actionHint(view({ sellingPlatform: "lax" }))).toMatch(/Published on lax\.bid/);
+    expect(actionHint(view({ sellingPlatform: "lax" }))).toMatch(/Published on lax bid/);
     expect(actionHint(view({ remoteStatus: "closed" }))).toMatch(/auction is closed/);
     expect(actionHint(view({ linked: false, remoteStatus: null }))).toMatch(/Pushing creates/);
     expect(actionHint(view({}))).toMatch(/^Live on ATG/);

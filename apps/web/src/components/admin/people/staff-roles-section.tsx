@@ -205,7 +205,7 @@ export function StaffRolesSection(props: {
   );
 }
 
-/** The same person's LAX Admin roles, managed from the same staff record. */
+/** The same person's lax admin roles, managed from the same staff record. */
 export function LaxAdminRolesSection(props: {
   person: Person;
   overview: LaxAdminRolesOverview | null;
@@ -218,10 +218,10 @@ export function LaxAdminRolesSection(props: {
       actions={LAX_ADMIN_ACTIONS}
       copy={{
         id: "lax-admin-roles",
-        title: "LAX Admin roles",
+        title: "lax admin roles",
         description:
-          "What they can do in LAX Admin: the permissions of every role added together. Changes apply within a minute.",
-        empty: (name) => `No LAX Admin roles. ${name} cannot sign in to LAX Admin.`,
+          "What they can do in lax admin: the permissions of every role added together. Changes apply within a minute.",
+        empty: (name) => `No lax admin roles. ${name} cannot sign in to lax admin.`,
       }}
     />
   );

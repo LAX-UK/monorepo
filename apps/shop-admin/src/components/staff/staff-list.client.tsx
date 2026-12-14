@@ -58,19 +58,19 @@ function filterQuery(state: StaffState): string {
 const VIEW_EMPTY: Record<string, { title: string; description: string }> = {
   all: {
     title: "No staff yet",
-    description: "People given a LAX Admin role in Bid admin appear here.",
+    description: "People given a lax admin role in Bid admin appear here.",
   },
   active: {
     title: "No one can sign in",
-    description: "Staff who can sign in to LAX Admin appear here.",
+    description: "Staff who can sign in to lax admin appear here.",
   },
   disabled: {
     title: "No one has had access removed",
-    description: "When someone's last LAX Admin role ends they appear here.",
+    description: "When someone's last lax admin role ends they appear here.",
   },
 };
 
-/** Managing staff needs the LAX Admin settings capability, which only Administrators hold. */
+/** Managing staff needs the lax admin settings capability, which only Administrators hold. */
 const MANAGE_STAFF = "settings.write";
 
 /** A link to manage staff in Bid admin, shown only to people who may manage staff. */
@@ -110,7 +110,7 @@ const BidAdminLink: StaffLinkComponent = ({ href, children, className }) => (
 );
 
 /**
- * Who can sign in to LAX Admin, on the staff list template: views by access with counts, search
+ * Who can sign in to lax admin, on the staff list template: views by access with counts, search
  * by name or email, a role filter (and team views by role), A to Z on the server and 50 a page.
  * Roles are given and removed in Bid admin, so this list only reads them: each row shows a
  * person's roles and any that end or have not started, and there is no panel. For those who
@@ -217,7 +217,7 @@ export function StaffList({
     <>
       <ListPage<StaffMemberRow>
         title="Staff"
-        description="Everyone who can sign in to LAX Admin, their roles and when they were last active. Roles are managed in Bid admin."
+        description="Everyone who can sign in to lax admin, their roles and when they were last active. Roles are managed in Bid admin."
         Link={list.Link}
         listKey={STAFF_LIST_KEY}
         secondaryActions={<ManageInBidAdmin href={bidStaffUrl} size="sm" />}

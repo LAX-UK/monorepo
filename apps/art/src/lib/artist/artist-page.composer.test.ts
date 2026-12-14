@@ -33,7 +33,7 @@ describe("composeArtistPage", () => {
     const result = await composeArtistPage(services, "flora-powers", SITE_URL);
 
     if (result.kind !== "ok") throw new Error("expected ok");
-    // lax.art lists originals only: available works, then sold works as the artist's record.
+    // lax art lists originals only: available works, then sold works as the artist's record.
     expect(services.catalogue.listArtworks).toHaveBeenCalledTimes(2);
     expect(services.catalogue.listArtworks).toHaveBeenCalledWith({
       artistSlugs: ["flora-powers"],
@@ -219,7 +219,7 @@ describe("composeArtistPage", () => {
     services.catalogue.getArtist.mockResolvedValue(artist);
     services.catalogue.listArtworks.mockImplementation(availableOnly);
     services.ecosystem.crossProductLinks.mockReturnValue([
-      { id: "bid", label: "LAX Bid", href: "https://bid.example/", current: false, external: true },
+      { id: "bid", label: "lax bid", href: "https://bid.example/", current: false, external: true },
     ]);
 
     const result = await composeArtistPage(services, "flora-powers", SITE_URL);
@@ -255,7 +255,7 @@ describe("composeArtistPage", () => {
     services.ecosystem.crossProductLinks.mockReturnValue([
       {
         id: "shop",
-        label: "LAX Shop",
+        label: "lax shop",
         href: "https://shop.example/",
         current: false,
         external: true,
@@ -272,7 +272,7 @@ describe("composeArtistPage", () => {
     expect(services.catalogue.listShopEditionsByArtist).toHaveBeenCalledWith("flora-powers", 1);
     expect(some.vm.crossLinks).toEqual([
       expect.objectContaining({
-        label: "Editions by Flora Powers in LAX Shop",
+        label: "Editions by Flora Powers in lax shop",
         href: "https://shop.example/artists/flora-powers",
       }),
     ]);
@@ -294,8 +294,8 @@ describe("composeArtistPage", () => {
     services.catalogue.getArtist.mockResolvedValue({ ...artist, bio: null, shortBio: null });
     await expect(composeArtistMetadata(services.catalogue, "flora-powers")).resolves.toEqual({
       kind: "ok",
-      title: "Flora Powers | lax.art",
-      description: "Discover works by Flora Powers at lax.art.",
+      title: "Flora Powers · lax art",
+      description: "Discover works by Flora Powers at lax art.",
       canonicalPath: "/artists/flora-powers",
     });
   });
@@ -316,12 +316,12 @@ describe("composeArtistPage", () => {
     const services = fakeArtServices();
     services.catalogue.getArtist.mockResolvedValue({
       ...artist,
-      seoTitle: "Flora Powers Paintings | lax.art",
+      seoTitle: "Flora Powers Paintings · lax art",
       seoDescription: "Browse original paintings by Flora Powers.",
     });
     await expect(composeArtistMetadata(services.catalogue, "flora-powers")).resolves.toEqual({
       kind: "ok",
-      title: "Flora Powers Paintings | lax.art",
+      title: "Flora Powers Paintings · lax art",
       description: "Browse original paintings by Flora Powers.",
       canonicalPath: "/artists/flora-powers",
     });

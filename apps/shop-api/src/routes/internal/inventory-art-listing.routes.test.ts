@@ -34,7 +34,7 @@ function app(
   return { instance, reopen };
 }
 
-describe("internal inventory route: reopen a lax.art listing", () => {
+describe("internal inventory route: reopen a lax art listing", () => {
   it("is closed until the credential is configured", async () => {
     const { instance } = app(undefined, {});
     const response = await instance.inject({
@@ -95,7 +95,7 @@ describe("internal inventory route: reopen a lax.art listing", () => {
       vi.fn(async () => ({
         ok: false as const,
         status: 409 as const,
-        refusal: { error: "no_listing" as const, message: "There is no lax.art record yet." },
+        refusal: { error: "no_listing" as const, message: "There is no lax art record yet." },
       })) as never,
     );
     const response = await instance.inject({
@@ -107,7 +107,7 @@ describe("internal inventory route: reopen a lax.art listing", () => {
     expect(response.statusCode).toBe(409);
     expect(response.json()).toEqual({
       error: "no_listing",
-      message: "There is no lax.art record yet.",
+      message: "There is no lax art record yet.",
     });
   });
 });

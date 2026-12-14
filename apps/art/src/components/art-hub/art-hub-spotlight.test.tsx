@@ -1,10 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ArtHubSpotlight } from "./art-hub-spotlight";
-
-vi.mock("@/components/media/art-media-image", () => ({
-  ArtMediaImage: ({ alt }: { alt: string }) => <img alt={alt} />,
-}));
 
 const artist = {
   slug: "flora-powers",
@@ -35,5 +31,14 @@ describe("ArtHubSpotlight card link", () => {
 
   it("reads the name once: the portrait has no alt inside the card link", () => {
     expect(html()).not.toContain("Portrait of Flora Powers");
+  });
+});
+
+describe("ArtHubSpotlight without a portrait", () => {
+  it("shows the initials on the round hatch", () => {
+    const out = renderToStaticMarkup(<ArtHubSpotlight artists={[{ ...artist, imageUrl: null }]} />);
+    expect(out).toContain("rounded-full");
+    expect(out).toContain(">FP<");
+    expect(out).toContain("Image placeholder pattern");
   });
 });

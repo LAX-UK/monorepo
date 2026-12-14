@@ -4,11 +4,11 @@ import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { withdrawSaleRequestAction } from "@/server/application/selling-actions.server";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
-import { Button } from "@auction/ui/lax";
+import { Button, FieldError } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-/** Withdraws a request LAX has not answered yet, after a confirmation. */
+/** Withdraws a request lax has not answered yet, after a confirmation. */
 export function WithdrawRequestButton({
   requestId,
   artworkTitle,
@@ -49,9 +49,9 @@ export function WithdrawRequestButton({
         Withdraw
       </Button>
       {error ? (
-        <p role="alert" className="basis-full text-sm text-error">
-          {error}
-        </p>
+        <div className="basis-full">
+          <FieldError announce>{error}</FieldError>
+        </div>
       ) : null}
       <StepUpDialog
         stepUp={stepUp}
@@ -61,7 +61,7 @@ export function WithdrawRequestButton({
             if (!pending) setConfirming(open);
           },
           title: "Withdraw this request?",
-          body: `LAX won't review your request for ${artworkTitle}. You can send a new one at any time.`,
+          body: `lax won't review your request for ${artworkTitle}. You can send a new one at any time.`,
           confirmLabel: "Withdraw request",
           cancelLabel: "Keep request",
           tone: "warning",

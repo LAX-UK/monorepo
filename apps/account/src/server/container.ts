@@ -5,6 +5,8 @@ import { startAccountLogin } from "./application/start-account-login";
 import { createVisitorSignInGuard } from "./application/visitor-sign-in-guard";
 import type { LaxAccountConfig } from "./config";
 import { loadLaxAccountConfig } from "./config";
+import { buildOfferedProductHrefs } from "./domain/account-products.vm";
+import { type OfferedProducts, resolveOfferedProducts } from "./domain/offered-products";
 import { createAccountTokenEndpoint } from "./infrastructure/account-token-endpoint";
 import { createExchangeResourceTokenProvider } from "./infrastructure/exchange-resource-token-provider";
 import { createIssuerAccountIdentityGateway } from "./infrastructure/issuer-account-identity-gateway";
@@ -29,6 +31,10 @@ import type { SessionStore } from "./ports/session-store";
 
 export type LaxAccountContainer = {
   config: LaxAccountConfig;
+  /** The products live in this environment, resolved once from the explicit setting. */
+  offered: OfferedProducts;
+  /** The home page of each offered product, for copy that links a product's first mention. */
+  productHrefs: ReturnType<typeof buildOfferedProductHrefs>;
   cookies: AccountCookiePolicy;
   sessions: SessionStore;
   /** Per-visitor budgets for the sign-in routes. */
@@ -57,6 +63,7 @@ function createSessionStore(config: LaxAccountConfig): SessionStore {
 }
 
 export function createLaxAccountContainer(config: LaxAccountConfig): LaxAccountContainer {
+  const offered = resolveOfferedProducts(config.offeredProducts);
   const sessions = createSessionStore(config);
   const tokens = createExchangeResourceTokenProvider({
     // A shorter limit than sign-in's: a slow issuer must not stall a page that reads products.
@@ -66,6 +73,8 @@ export function createLaxAccountContainer(config: LaxAccountConfig): LaxAccountC
   });
   return {
     config,
+    offered,
+    productHrefs: buildOfferedProductHrefs(config, offered.products),
     cookies: accountCookiePolicy(config.publicOrigin),
     sessions,
     visitorSignIn: createVisitorSignInGuard(
@@ -78,17 +87,27 @@ export function createLaxAccountContainer(config: LaxAccountConfig): LaxAccountC
     identity: createIssuerAccountIdentityGateway(config),
     dataExports: createIssuerDataExportGateway(config),
     portfolio: createProductPortfolioGateway({
+      offered: offered.sources,
       apiUrls: {
         ...(config.bidApiUrl ? { bid: config.bidApiUrl } : {}),
-        ...(config.shopApiUrl ? { shop: config.shopApiUrl } : {}),
+        ...(offered.sources.includes("shop") && config.shopApiUrl
+          ? { shop: config.shopApiUrl }
+          : {}),
       },
       tokens,
     }),
-    selling: createShopSellingGateway({ apiUrl: config.shopApiUrl, tokens }),
+    // Shop not offered means no API to ask: its reads answer "off".
+    selling: createShopSellingGateway({
+      apiUrl: offered.sources.includes("shop") ? config.shopApiUrl : undefined,
+      tokens,
+    }),
     alerts: createProductAlertPreferencesGateway({
+      offered: offered.sources,
       apiUrls: {
         ...(config.bidApiUrl ? { bid: config.bidApiUrl } : {}),
-        ...(config.shopApiUrl ? { shop: config.shopApiUrl } : {}),
+        ...(offered.sources.includes("shop") && config.shopApiUrl
+          ? { shop: config.shopApiUrl }
+          : {}),
       },
       tokens,
     }),

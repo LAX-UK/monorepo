@@ -60,7 +60,7 @@ function present(row: DeliveryQuoteStaffRow): AdminDeliveryQuote {
 }
 
 /**
- * LAX Admin › Orders › Delivery quotes. Every staff member who can open orders reads the list;
+ * lax admin › Orders › Delivery quotes. Every staff member who can open orders reads the list;
  * sending a price and carrier, or turning a request down, needs `order.write`.
  */
 export async function registerAdminDeliveryQuoteRoutes(

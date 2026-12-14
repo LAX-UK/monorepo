@@ -8,7 +8,7 @@ import { type ActingContext, ViewerCapabilitiesProvider } from "@/lib/auth/capab
 import type { SessionUser } from "@/lib/data/contracts";
 import type { AccountChrome } from "@/lib/navigation/account-switcher-model";
 import type { ClientNavScope } from "@/lib/navigation/client-nav-model";
-import { buildShellConfig } from "@/lib/shell/build-shell-config";
+import { buildClientShellConfig } from "@/lib/shell/build-client-shell-config";
 import { ShellChromeProvider } from "@/lib/shell/shell-chrome-context";
 import { ShellConfigProvider } from "@/lib/shell/shell-config-context";
 import { AccountArea } from "@auction/marketing-ui/account/index";
@@ -34,9 +34,8 @@ export function ClientWebsiteFrame({ user, navScope, account, acting, banner, ch
   // Shared page parts (mobile titles, tooltips) read the client shell's config
   // and chrome; the same builder as the workspace keeps them identical.
   const config = useMemo(
-    () =>
-      buildShellConfig({ user, role: "client", clientNavScope: navScope, clientAccount: account }),
-    [user, navScope, account],
+    () => buildClientShellConfig({ clientNavScope: navScope, clientAccount: account }),
+    [navScope, account],
   );
   return (
     <ClientLayoutProvider layout="website">

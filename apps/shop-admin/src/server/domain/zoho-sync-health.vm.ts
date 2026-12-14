@@ -21,7 +21,7 @@ function olderThanHours(iso: string, now: string, hours: number): boolean {
   return Date.parse(now) - Date.parse(iso) > hours * HOUR_MS;
 }
 
-/** Where Failed jobs lives in LAX Bid admin. */
+/** Where Failed jobs lives in Bid admin. */
 export const FAILED_JOBS_PATH = "/admin/failed-jobs";
 
 /** The link to Failed jobs; null when Bid cannot say where its admin is, or the person cannot open it. */
@@ -136,7 +136,7 @@ export function outboundFigures(
         outbound.deadLettered > 0
           ? failedJobs
             ? "Open Failed jobs to retry or discard"
-            : "Waiting in Failed jobs in LAX Bid admin"
+            : "Waiting in Failed jobs in Bid admin"
           : "Nothing has given up",
       ...(outbound.deadLettered > 0 ? { tone: "attention" as const } : {}),
       ...(outbound.deadLettered > 0 && failedJobs ? { href: failedJobs } : {}),

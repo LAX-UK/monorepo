@@ -11,7 +11,7 @@ import {
 } from "./support/page-session.js";
 
 /*
- * Stock location in LAX Admin (docs/design/stock-location.md) against the running stack: an
+ * Stock location in lax admin (docs/design/stock-location.md) against the running stack: an
  * Administrator keeps the list (add, rename, retire, restore), moves an artwork from its record and
  * a selection from All artworks, and the pages pass axe in both themes; the Locations tab fits a
  * 375px phone; a read-only role sees the list and the record with nothing to change or move; a
@@ -94,7 +94,7 @@ async function openLocations(page: Page) {
 
 const rowOf = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });
 
-test.describe("LAX Admin stock locations @a11y", () => {
+test.describe("lax admin stock locations @a11y", () => {
   test.setTimeout(120_000);
   test.skip(
     !e2eEnabled || !account,

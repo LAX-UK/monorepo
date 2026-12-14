@@ -36,7 +36,7 @@ function dynamicContent(page: Page): Locator[] {
 }
 
 for (const variant of variants) {
-  test.describe(`LAX Admin pages, ${variant.id} @visual`, () => {
+  test.describe(`lax admin pages, ${variant.id} @visual`, () => {
     test.describe.configure({ mode: "serial" });
     test.setTimeout(120_000);
     test.skip(

@@ -1,6 +1,7 @@
 import {
   replaceHomePinsBodySchema,
   saleCoverSlotParamsSchema,
+  saleFeaturedLotParamsSchema,
   saleHomeParamsSchema,
   setHomeSellingImageBodySchema,
   setSaleCoverSlotBodySchema,
@@ -22,6 +23,8 @@ type SaleCover = Pick<
   | "setSlot"
   | "clearSlot"
   | "updateHome"
+  | "featureLot"
+  | "unfeatureLot"
   | "replaceHomePins"
   | "homeSellingImage"
   | "setHomeSellingImage"
@@ -96,6 +99,34 @@ export function attachAdminSaleCoverRoutes(platform: AdminHono, cover: SaleCover
       const result = await cover.updateHome(c.req.valid("param").saleId, c.req.valid("json"));
       return result.match(
         (home) => c.json({ data: home }),
+        (error) => failure(c, error),
+      );
+    },
+  );
+
+  platform.put(
+    "/sales/:saleId/featured-lots/:lotId",
+    requireSalesAccess,
+    zValidator("param", saleFeaturedLotParamsSchema),
+    async (c) => {
+      const { saleId, lotId } = c.req.valid("param");
+      const result = await cover.featureLot(saleId, lotId);
+      return result.match(
+        (featured) => c.json({ data: featured }),
+        (error) => failure(c, error),
+      );
+    },
+  );
+
+  platform.delete(
+    "/sales/:saleId/featured-lots/:lotId",
+    requireSalesAccess,
+    zValidator("param", saleFeaturedLotParamsSchema),
+    async (c) => {
+      const { saleId, lotId } = c.req.valid("param");
+      const result = await cover.unfeatureLot(saleId, lotId);
+      return result.match(
+        (featured) => c.json({ data: featured }),
         (error) => failure(c, error),
       );
     },

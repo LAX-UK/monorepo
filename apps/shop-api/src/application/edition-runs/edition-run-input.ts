@@ -81,7 +81,7 @@ export function mainRunSpec(input: AdminMainRunInput, linkedToOriginal: boolean)
       };
     case "open":
       if (fields.ratio) return { type: "open", ratio: { ...fields.ratio } };
-      // LAX Admin sent the artist's percent before open runs had a collector share.
+      // lax admin sent the artist's percent before open runs had a collector share.
       if (fields.defaultArtistPct !== undefined) {
         return { type: "open", ratio: openRatioFromArtistPct(fields.defaultArtistPct) };
       }
@@ -131,7 +131,7 @@ export function editionFactsInput(input: AdminEditionFacts): Omit<EditionFacts, 
 }
 
 /**
- * A batch as staff asked for it: how many prints. LAX Admin from before the cumulative
+ * A batch as staff asked for it: how many prints. lax admin from before the cumulative
  * apportionment sent the split instead; its total is taken and apportioned like any other batch,
  * so no batch can step off the ratio.
  */

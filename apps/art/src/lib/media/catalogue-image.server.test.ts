@@ -6,7 +6,7 @@ afterEach(() => {
 });
 
 describe("artCatalogueImageSrcResolver", () => {
-  it("keeps lax.art seed images relative and loads Shop seed images from Shop", () => {
+  it("keeps lax art seed images relative and loads Shop seed images from Shop", () => {
     vi.stubEnv("SHOP_STOREFRONT_URL", "https://test-shop.lax.bid");
     vi.stubEnv("LAX_ART_PUBLIC_URL", "https://test-art.lax.bid");
     const resolve = artCatalogueImageSrcResolver();

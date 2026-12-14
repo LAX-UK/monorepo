@@ -20,7 +20,7 @@ type AtgSaleFields = Pick<
 type AtgPhaseFields = AtgSaleFields & Pick<Sale, "startTime" | "endTime" | "atgBiddingClosed">;
 
 /**
- * A sale run on ATG is an online sale to every visitor: it is bid on at LAX Auctions, never in a
+ * A sale run on ATG is an online sale to every visitor: it is bid on at ATG, never in a
  * saleroom, so LAX's in-person, preview and visit UI must not apply to it whatever format the LAX
  * record carries. Public reads only; staff screens show the record as it is.
  */

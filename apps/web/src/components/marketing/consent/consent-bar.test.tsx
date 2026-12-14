@@ -55,7 +55,7 @@ describe("ConsentBar", () => {
     const buttons = names.map((name) => screen.getByRole("button", { name }));
     const classes = buttons.map((button) => button.className);
     expect(new Set(classes).size).toBe(1);
-    expect(buttons[0]?.className).toContain("border-lax-line-strong");
+    expect(buttons[0]?.className).toContain("border-lax-control-edge");
     expect(buttons[0]?.className).not.toContain("bg-lax-ink");
   });
 

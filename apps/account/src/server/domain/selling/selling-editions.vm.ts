@@ -1,5 +1,11 @@
 import { formatDate } from "@/lib/format-date";
 import type { PortalSaleAuthority, PortalSaleAuthorityRequest } from "@auction/shop-contracts";
+import type { StatusBadgeShape } from "@auction/ui/lax/status-badge";
+import {
+  type AccountStatusTone,
+  REQUEST_OUTCOME_STATUSES,
+  presentRequestOutcome,
+} from "./selling-status-maps";
 
 /**
  * A seller can ask for 0 up to the prints they hold in the run that are not sold or reserved.
@@ -21,7 +27,7 @@ export const SALE_REQUEST_NOTE_MAX = 500;
 /**
  * Shop's counts for one artwork, in the words a seller uses. Shop counts the editions listed for
  * sale and not yet taken (`authorisedCount`) apart from the ones sold or reserved
- * (`committedCount`), so what LAX approved is the two together and what can sell now is the
+ * (`committedCount`), so what lax approved is the two together and what can sell now is the
  * listed ones: approved minus sold or reserved.
  */
 export function editionCounts(
@@ -55,7 +61,7 @@ export type EditionRowVm = {
   availableNow: number;
   lastApprovedOn: string | null;
   /**
-   * The small line under the title: when LAX last approved, or "Not approved yet" only when
+   * The small line under the title: when lax last approved, or "Not approved yet" only when
    * nothing is approved. Null when editions are approved but Shop gave no date, so the row never
    * contradicts its own count.
    */
@@ -76,12 +82,14 @@ export type EditionRowVm = {
 export type RequestHistoryVm = {
   requestId: string;
   title: string;
-  outcome: "Approved" | "Declined" | "Withdrawn";
-  tone: "success" | "danger" | "neutral";
+  /** "Approved", "Declined" or "Withdrawn", from the request outcome map. */
+  outcome: string;
+  tone: AccountStatusTone;
+  shape?: StatusBadgeShape;
   /** "Asked for 5 available · sent 12 Oct 2026 · answered 14 Oct 2026". */
   detail: string;
   note: string | null;
-  /** Why LAX declined the request, in their words; null otherwise. */
+  /** Why lax declined the request, in their words; null otherwise. */
   declineReason: string | null;
 };
 
@@ -92,15 +100,9 @@ export type EditionsPageVm = {
     availableNow: number;
     soldOrReserved: number;
     artworks: number;
-    /** Requests LAX has not answered yet. */
+    /** Requests lax has not answered yet. */
     pendingRequests: number;
   };
-};
-
-const OUTCOMES: Record<string, Pick<RequestHistoryVm, "outcome" | "tone">> = {
-  approved: { outcome: "Approved", tone: "success" },
-  rejected: { outcome: "Declined", tone: "danger" },
-  cancelled: { outcome: "Withdrawn", tone: "neutral" },
 };
 
 function latestPendingByArtwork(requests: readonly PortalSaleAuthorityRequest[]) {
@@ -183,23 +185,28 @@ export function buildEditionsPage(
   });
 
   const history = requests
-    .filter((request) => request.status !== "pending" && OUTCOMES[request.status])
+    .filter(
+      (request) =>
+        request.status !== "pending" && Object.hasOwn(REQUEST_OUTCOME_STATUSES, request.status),
+    )
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
     .map((request): RequestHistoryVm => {
-      const outcome = OUTCOMES[request.status] as Pick<RequestHistoryVm, "outcome" | "tone">;
+      const { label, tone, shape } = presentRequestOutcome(request.status);
       const parts = [
         `Asked for ${request.requestedCount} available to sell`,
         `sent ${formatDate(request.createdAt)}`,
       ];
       if (request.handledAt) {
         parts.push(
-          `${outcome.outcome === "Withdrawn" ? "withdrawn" : "answered"} ${formatDate(request.handledAt)}`,
+          `${request.status === "cancelled" ? "withdrawn" : "answered"} ${formatDate(request.handledAt)}`,
         );
       }
       return {
         requestId: request.requestId,
         title: request.artworkTitle,
-        ...outcome,
+        outcome: label,
+        tone,
+        ...(shape ? { shape } : {}),
         detail: parts.join(" · "),
         note: cleanNote(request.note),
         declineReason:

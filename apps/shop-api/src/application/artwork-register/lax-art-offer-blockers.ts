@@ -11,7 +11,7 @@ import {
 export const DRAFT_PROBE: OfferPlaceRef = { kind: "shop_artwork", id: "new-lax-art-draft" };
 
 /**
- * Why an original cannot go on lax.art now, most important first. A print never takes this path.
+ * Why an original cannot go on lax art now, most important first. A print never takes this path.
  * `checkOfferable` names the first reason; Zoho's Reserved is added beside a place that holds the
  * artwork, because staff need both to act (the lot comes down, and Zoho is set back to Available).
  */

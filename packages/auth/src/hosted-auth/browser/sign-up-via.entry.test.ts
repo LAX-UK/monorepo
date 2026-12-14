@@ -79,7 +79,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("sign-up page script", () => {
-  it("sends the LAX Auctions marker in the email body and the social additionalData", async () => {
+  it("sends the lax auctions marker in the email body and the social additionalData", async () => {
     const form = stubPage(
       "signup-root",
       { legalProduct: "bid", signUpVia: "lax_auctions" },

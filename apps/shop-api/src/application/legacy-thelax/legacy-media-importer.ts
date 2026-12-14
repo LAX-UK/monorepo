@@ -93,11 +93,16 @@ export function createLegacyMediaImporter(deps: LegacyMediaImporterDeps): Legacy
     try {
       image = await deps.imageNormalizer.normalize(fetched, sniffed as ImageFormat);
       const dimensions = await deps.imageProbe.analyze(image.bytes);
-      probed = { ...dimensions, blurDataUrl: await deps.imageProbe.makeLqip(image.bytes) };
+      probed = {
+        ...dimensions,
+        blurDataUrl: await deps.imageProbe.makeLqip(image.bytes),
+      };
     } catch {
       stats.failed.push(url.href);
       return null;
     }
+    // The colour is only a loading hint: a miss imports the picture without it.
+    const dominantHex = await deps.imageProbe.dominantHex(image.bytes);
     await deps.storage.putObject(key, image.bytes, image.contentType);
     if (!existing) {
       await deps.assets.insertPending({
@@ -111,6 +116,7 @@ export function createLegacyMediaImporter(deps: LegacyMediaImporterDeps): Legacy
     await deps.assets.markActive({
       key,
       ...probed,
+      dominantHex,
       alt: alt?.trim() ? alt.trim().slice(0, ALT_MAX_LENGTH) : null,
     });
     stats.imported += 1;

@@ -5,6 +5,7 @@ import type { AdminExpectedGuestRow } from "@/lib/data/http/admin-expected-guest
 import {
   type DataColumn,
   DataTableToolbar,
+  InlineTextLink,
   PersonCell,
   StaffDate,
   type StaffLinkComponent,
@@ -116,12 +117,12 @@ export function ExpectedGuestsPanel({
         description={
           <>
             RSVPs from{" "}
-            <NextLink
+            <InlineTextLink
               href={`/admin/event-rsvps/${encodeURIComponent(eventSlug)}`}
-              className="underline underline-offset-2"
+              Link={NextLink}
             >
               {eventTitle}
-            </NextLink>
+            </InlineTextLink>
             : {items.length} expected, {stats.galaCheckedIn} at the gala, {stats.salePresent}{" "}
             checked in, {stats.paddled} with a paddle.
           </>

@@ -91,7 +91,7 @@ describe("LogDataRequestDialog", () => {
     });
     fireEvent.click(within(dialog()).getByRole("button", { name: "Find account" }));
     expect(
-      await within(dialog()).findByText(/No LAX account has that email address/),
+      await within(dialog()).findByText(/No lax account has that email address/),
     ).toBeInTheDocument();
   });
 

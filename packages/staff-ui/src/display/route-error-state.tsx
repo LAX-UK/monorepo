@@ -25,7 +25,7 @@ export type RouteErrorStateProps = {
    * new callback on a re-render does not report the same error again.
    */
   report?: (error: Error & { digest?: string }) => void;
-  /** The staff tool's overview: "/admin" in Bid admin, "/overview" in LAX Admin. */
+  /** The staff tool's overview: "/admin" in Bid admin, "/overview" in lax admin. */
   backHref: string;
   /** The app's link component (e.g. `next/link`); a plain anchor when left out. */
   Link?: React.ElementType;

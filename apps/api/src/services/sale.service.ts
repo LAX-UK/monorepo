@@ -128,7 +128,12 @@ export class SaleService implements ISaleService {
     viewerUserId: string | undefined,
     viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined },
   ): Promise<{
-    data: { sale: Sale; lots: PublicCatalogueLot[]; viewer: { isFollowing: boolean } };
+    data: {
+      sale: Sale;
+      lots: PublicCatalogueLot[];
+      viewer: { isFollowing: boolean };
+      openLotCount?: number;
+    };
   } | null> {
     return getSaleDetailForPublicApi(this.deps, saleId, viewerUserId, viewer);
   }

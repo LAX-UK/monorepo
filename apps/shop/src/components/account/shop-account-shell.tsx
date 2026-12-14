@@ -31,7 +31,7 @@ const noticeTone: Record<ShopAccountNoticeVariant, ShopNoticeTone> = {
   warning: "warning",
 };
 
-/** Full-width account page: breadcrumbs and title, then the hand-off to LAX Account settings. */
+/** Full-width account page: breadcrumbs and title, then the hand-off to lax account settings. */
 export function ShopAccountShell({
   title,
   breadcrumbs,
@@ -53,7 +53,7 @@ export function ShopAccountShell({
             {showAccountSettings ? (
               <Button asChild variant="secondaryOutline" className="shop-account__settings">
                 <a href={laxAccountUrl()}>
-                  LAX Account settings
+                  lax account settings
                   <MarketingArrowUpRightIcon aria-hidden />
                 </a>
               </Button>

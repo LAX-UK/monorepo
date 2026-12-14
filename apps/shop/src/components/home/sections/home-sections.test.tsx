@@ -72,7 +72,7 @@ describe("home sections", () => {
     expect(screen.getAllByTestId("shop-edition-card")).toHaveLength(2);
   });
 
-  it("features one artist with their editions and their lax.art profile", () => {
+  it("features one artist with their editions and their lax art profile", () => {
     const artists = buildHomeArtists({
       artists: [artist("flora-powers", "Flora Powers")],
       total: 1,
@@ -83,7 +83,7 @@ describe("home sections", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Flora Powers" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Editions by Flora Powers" })).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "Read the profile on lax.art" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Read the profile on lax art" }).getAttribute("href"),
     ).toBe("https://art.test/artists/flora-powers");
   });
 

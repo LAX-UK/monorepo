@@ -246,7 +246,7 @@ export function FilterSheet({
                 onClick={clearAll}
                 {...(draftActive ? {} : { disabledReason: "No filters are on" })}
               >
-                Clear all
+                Reset all
               </StaffButton>
               <div className="ml-auto flex items-center gap-2">
                 <StaffButton type="button" variant="secondary" onClick={() => setOpen(false)}>

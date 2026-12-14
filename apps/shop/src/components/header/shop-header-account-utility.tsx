@@ -8,7 +8,7 @@ import type { AccountChromeState } from "@auction/lax-ecosystem";
 import { MarketingAccountEntry, type MarketingHeaderTone } from "@auction/marketing-ui";
 import { usePathname } from "next/navigation";
 
-/** Shop's own page in the shared account menu; LAX Account and Sign out follow it. */
+/** Shop's own page in the shared account menu; lax account and Sign out follow it. */
 const SHOP_ACCOUNT_ITEMS = [{ href: SHOP_ORDERS_HREF, label: "Your orders" }] as const;
 
 type ShopHeaderAccountUtilityProps = {

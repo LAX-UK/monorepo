@@ -56,7 +56,10 @@ export function SaleFormatExplainerPanel({ context, className }: PanelProps) {
                   •
                 </span>
                 <span>
-                  <strong className="font-medium text-on-surface">{step.title}:</strong>{" "}
+                  <strong className="font-medium text-on-surface">
+                    {step.title}
+                    {step.continues ? "" : ":"}
+                  </strong>{" "}
                   {step.description}
                 </span>
               </li>

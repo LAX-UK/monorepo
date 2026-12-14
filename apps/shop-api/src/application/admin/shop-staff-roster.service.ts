@@ -12,7 +12,7 @@ import type {
   ShopStaffRosterTransaction,
 } from "../ports/shop-staff-roster.js";
 
-/** A requested LAX Admin role change broke a roster rule; nothing was written. */
+/** A requested lax admin role change broke a roster rule; nothing was written. */
 export class ShopStaffRoleRefused extends Error {
   constructor(
     readonly reason: Exclude<StaffRoleAssignmentRefusal, "duplicate" | "not_assigned">,
@@ -61,8 +61,8 @@ function snapshot(a: ShopStaffRoleAssignmentRecord) {
 }
 
 /**
- * Gives, removes and records the end of LAX Admin roles. Every change is checked with the role
- * rules Bid admin uses (one engine, LAX Admin's table), written with its audit entry, and keeps
+ * Gives, removes and records the end of lax admin roles. Every change is checked with the role
+ * rules Bid admin uses (one engine, lax admin's table), written with its audit entry, and keeps
  * the staff record's primary role in step, all in one roster transaction.
  */
 export class ShopStaffRosterService {

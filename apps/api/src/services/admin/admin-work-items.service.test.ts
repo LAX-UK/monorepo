@@ -418,7 +418,7 @@ describe("AdminWorkItemsService", () => {
         sourceId: "register-1",
         kind: "register_lot_mismatch",
         domain: "catalogue",
-        title: "Register says this artwork is in a LAX Bid sale, but the lot isn't live",
+        title: "Register says this artwork is in a lax bid sale, but the lot isn't live",
       }),
     ]);
     const service = new AdminWorkItemsService(createReader({ listRegisterLotMismatches }));

@@ -256,7 +256,11 @@ export type LotCardTimingVM = {
 };
 
 /** Catalogue lot with timing normalized once at the VM boundary — safe for client render. */
-export type CatalogLotVM = Omit<Lot, "startTime" | "endTime"> & LotCardTimingVM;
+export type CatalogLotVM = Omit<Lot, "startTime" | "endTime"> &
+  LotCardTimingVM & {
+    /** The alt text of each of the lot's pictures, written on the server (`artworkImageAlts`). */
+    imageAlts: string[];
+  };
 
 /** Wire/RSC lot payload — date fields may be ISO strings or null. */
 export type SerializedLot = Omit<

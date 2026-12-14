@@ -19,7 +19,7 @@ const invalidInput = {
 
 const offerPath = (registerId: string) => `artwork-register/${registerId}/lax-art-offer`;
 
-/** Whether a From Zoho record can go on lax.art now, and what the dialog needs to show. */
+/** Whether a From Zoho record can go on lax art now, and what the dialog needs to show. */
 export async function getLaxArtOfferAssessment(
   registerId: string,
 ): Promise<AdminMutationResult<AdminLaxArtOfferAssessment>> {
@@ -41,7 +41,7 @@ export async function getLaxArtOfferAssessment(
   }
 }
 
-/** Makes the lax.art draft from the record. Asking again with the same key returns the same draft. */
+/** Makes the lax art draft from the record. Asking again with the same key returns the same draft. */
 export async function offerOnLaxArt(input: {
   registerId: string;
   body: AdminLaxArtOfferBody;

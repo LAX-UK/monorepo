@@ -2,15 +2,12 @@ import { buildAccountFooterColumns } from "@/server/domain/account-footer.vm";
 import type { SupportLinksVm } from "@/server/domain/account-links";
 import type { AccountNavItemVm } from "@/server/domain/account-nav.vm";
 import type { BackToProductVm } from "@/server/domain/origin-product";
-import {
-  FOCUS_RING,
-  MARKETING_PAGE_GUTTER_X,
-  legalOperatorSentence,
-  siteCopyrightYear,
-} from "@auction/branding";
+import { FOCUS_RING, legalOperatorSentence, siteCopyrightYear } from "@auction/branding";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import {
   EssentialCookiesDialog,
+  FOOTER_LEGAL,
   LaxFamilyBar,
   LaxLockup,
   MarketingBottomBarSpace,
@@ -25,31 +22,22 @@ import { AccountNav } from "./account-nav.client";
 import { AccountThemeToggle } from "./account-theme-toggle.client";
 import type { AccountViewer } from "./account-viewer";
 import { BackToProductLink } from "./back-to-product-link";
-
-/**
- * The page widths, defined once. `narrow` is the column for forms and settings (Personal details,
- * Security, Privacy, Help, email change, delete account); `wide` is for pages that lay out cards or
- * tables side by side (Home, Portfolio, Money). `centred` is the single column used when there is
- * no menu (the error page and a signed-out 404).
- */
-export const PAGE_WIDTH = {
-  narrow: "max-w-3xl",
-  wide: "max-w-5xl",
-  centred: "mx-auto max-w-2xl",
-} as const;
-export type PageWidth = "narrow" | "wide";
-
-/** Widest the header and page may grow on a large screen. */
-const CONTAINER_MAX = "max-w-[1440px]";
-/** The page gutters every LAX product uses: 16px, then 24px from 768px and 40px from 1024px. */
-const GUTTER = MARKETING_PAGE_GUTTER_X;
-const CONTAINER = `mx-auto w-full ${CONTAINER_MAX} ${GUTTER}`;
+import {
+  ACCOUNT_BODY_GAP,
+  ACCOUNT_BODY_PADDING_Y,
+  ACCOUNT_CONTAINER,
+  ACCOUNT_HEADER_HEIGHT,
+  ACCOUNT_MENU_WIDTH,
+  ACCOUNT_PAGE_GAP,
+  PAGE_WIDTH,
+  type PageWidth,
+} from "./page-layout";
 
 export type AccountFrameProps = {
   /** The signed-in person; null on pages a signed-out visitor can reach. */
   viewer: AccountViewer | null;
   nav: AccountNavItemVm[];
-  /** The LAX top bar: the products, then LAX Account (current). */
+  /** The lax top bar: the products, then lax account (current). */
   products: LaxFamilyLinkVm[];
   support: SupportLinksVm | null;
   /** The way back to the product the visitor came from; null when none is known. */
@@ -61,7 +49,7 @@ export type AccountFrameProps = {
 };
 
 /**
- * The shell every page after sign-in wears, in the pattern of the other LAX products: the LAX top
+ * The shell every page after sign-in wears, in the pattern of the other lax products: the lax top
  * bar, a compact lockup, a theme toggle and the avatar menu across the top, and the menu down the
  * left on desktop (a sheet opened from the header or the tab bar's More on a phone).
  */
@@ -79,9 +67,9 @@ export function AccountFrame({
   return (
     <div className="flex min-h-screen flex-col bg-page-bg">
       <header className="border-b border-border-hairline bg-surface">
-        <div className={`${CONTAINER} flex flex-col`}>
+        <div className={`${ACCOUNT_CONTAINER} flex flex-col`}>
           <LaxFamilyBar links={products} />
-          <div className="flex h-16 items-center gap-4 lg:h-[72px]">
+          <div className={`flex ${ACCOUNT_HEADER_HEIGHT} items-center gap-4`}>
             <a href="/" className="flex min-h-11 shrink-0 items-center rounded-sm">
               <LaxLockup kind="account" className="block text-logo-ink h-8 w-auto sm:h-10" />
             </a>
@@ -104,19 +92,19 @@ export function AccountFrame({
         </div>
       </header>
       {backToProduct ? (
-        <nav aria-label="Back to product" className={`${CONTAINER} pt-4`}>
+        <nav aria-label="Back to product" className={`${ACCOUNT_CONTAINER} pt-4`}>
           <BackToProductLink product={backToProduct} />
         </nav>
       ) : null}
-      <div className={`${CONTAINER} flex flex-1 gap-10 lg:gap-14`}>
+      <div className={`${ACCOUNT_CONTAINER} flex flex-1 ${ACCOUNT_BODY_GAP}`}>
         {showMenu ? (
-          <aside className="hidden w-60 shrink-0 py-8 lg:block">
+          <aside className={`hidden ${ACCOUNT_MENU_WIDTH} shrink-0 py-8 lg:block`}>
             <AccountNav items={nav} className="sticky top-8" />
           </aside>
         ) : null}
         <main
           id="main"
-          className={`flex w-full min-w-0 flex-1 flex-col gap-8 py-8 sm:py-10 ${
+          className={`flex w-full min-w-0 flex-1 flex-col ${ACCOUNT_PAGE_GAP} ${ACCOUNT_BODY_PADDING_Y} ${
             showMenu ? PAGE_WIDTH[width] : PAGE_WIDTH.centred
           }`}
         >
@@ -128,7 +116,7 @@ export function AccountFrame({
         logo={
           <a
             href="/"
-            aria-label="LAX Account home"
+            aria-label="lax account home"
             className={`inline-flex rounded-sm ${FOCUS_RING}`}
           >
             <LaxLockup kind="account" className="block text-logo-ink h-9 w-auto" />
@@ -140,18 +128,18 @@ export function AccountFrame({
       {/* The one place content reserves the docked tab bar's height (--lax-bottom-bar-space). */}
       <MarketingBottomBarSpace />
       {showMenu ? <AccountBottomTabBar items={nav} /> : null}
-      <EssentialCookiesDialog productName="LAX Account" />
+      <EssentialCookiesDialog productName={LAX_PRODUCT_NAMES.account} />
     </div>
   );
 }
 
-/** Who provides LAX Account, in the words every page of it uses. */
+/** Who provides lax account, in the words every page of it uses. */
 function accountCopyright(): string {
-  return `© ${siteCopyrightYear()} LAX. ${legalOperatorSentence("account")}`;
+  return `© ${siteCopyrightYear()} lax. ${legalOperatorSentence("account")}`;
 }
 
 /**
- * The compact footer for the sign-in panel, which has no room for the full one: who provides LAX
+ * The compact footer for the sign-in panel, which has no room for the full one: who provides lax
  * Account, then privacy and help (Bid publishes the policies that cover it).
  */
 export function AccountFooter({ support }: { support: SupportLinksVm | null }) {
@@ -164,7 +152,7 @@ export function AccountFooter({ support }: { support: SupportLinksVm | null }) {
             href={support.privacyPolicy}
             className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-on-surface"
           >
-            Privacy
+            {FOOTER_LEGAL.privacy}
           </a>
           <a
             href={support.helpCentre}

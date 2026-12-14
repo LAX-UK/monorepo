@@ -3,7 +3,7 @@ export type SecurityHeader = { key: string; value: string };
 /** Where Stripe's embedded Connect components load their script and frames from. */
 const STRIPE_CONNECT_SCRIPT_ORIGINS = ["https://connect-js.stripe.com", "https://js.stripe.com"];
 
-/** Same value as LAX Bid's pages: two years, covering every subdomain, preload-eligible. */
+/** Same value as lax bid's pages: two years, covering every subdomain, preload-eligible. */
 const HSTS = "max-age=63072000; includeSubDomains; preload";
 
 /** The page that shows Stripe's payout setup, the one place Stripe is allowed. */
@@ -19,7 +19,7 @@ export const STRIPE_CONNECT_PATH = "/account/selling/payouts";
  * never calls another origin (sign-in is a full-page redirect to the issuer, so `form-action`
  * is left unrestricted because it also governs redirects after a form post, such as sign-out).
  * The one exception is images: the portfolio shows each work's picture from the product that
- * owns it, so `img-src` lists only the configured LAX media origins, and the page drops any
+ * owns it, so `img-src` lists only the configured lax media origins, and the page drops any
  * image URL outside them.
  * The payouts page is the other exception: it shows Stripe's own payout setup forms, so with
  * `stripeConnect` it also allows Stripe's script, frames, images and API, and nothing else does.

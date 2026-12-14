@@ -34,6 +34,7 @@ export function createDrizzleRegisterMediaAssetStore(db: Database): RegisterMedi
           width: asset.width,
           height: asset.height,
           blurDataUrl: asset.blurDataUrl,
+          dominantHex: asset.dominantHex,
           createdBySubjectId: ZOHO_SYNC_ACTOR,
         })
         .onConflictDoNothing();

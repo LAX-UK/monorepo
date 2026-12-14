@@ -10,7 +10,7 @@ export type OfferedArtwork = {
 };
 
 /**
- * One place at a time for originals on lax.art. Every call is a no-op for an artwork with no
+ * One place at a time for originals on lax art. Every call is a no-op for an artwork with no
  * register entry, so nothing changes until the register is filled.
  *
  * Every call takes the Shop transaction it runs in: the register lives in the same database, so the
@@ -21,19 +21,19 @@ export type OfferedArtwork = {
  */
 export interface OriginalOfferRegister {
   assertCanPublish(session: ShopPhaseDbSession, artwork: OfferedArtwork): Promise<void>;
-  /** Checks again and records the original as offered on lax.art. */
+  /** Checks again and records the original as offered on lax art. */
   recordPublished(
     session: ShopPhaseDbSession,
     artwork: OfferedArtwork,
     actor: string,
   ): Promise<void>;
-  /** The original left lax.art without selling (unpublished or archived). */
+  /** The original left lax art without selling (unpublished or archived). */
   recordWithdrawn(
     session: ShopPhaseDbSession,
     artwork: OfferedArtwork,
     actor: string,
   ): Promise<void>;
-  /** The original sold on lax.art. */
+  /** The original sold on lax art. */
   recordSold(session: ShopPhaseDbSession, artwork: OfferedArtwork, actor: string): Promise<void>;
 }
 

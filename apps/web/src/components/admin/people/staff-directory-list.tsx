@@ -66,7 +66,7 @@ export function staffActionTarget(row: StaffDirectoryRow): PersonActionTarget {
     staffRoles: row.staffRoles,
     suspended: row.suspended,
     twoFactorEnabled: row.twoFactor === true,
-    // Everyone listed here is staff by role, so the LAX Admin flag changes nothing.
+    // Everyone listed here is staff by role, so the lax admin flag changes nothing.
     holdsLaxAdminRole: false,
   };
 }

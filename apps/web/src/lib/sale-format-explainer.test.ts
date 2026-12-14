@@ -1,3 +1,4 @@
+import { SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 import { describe, expect, it } from "vitest";
 import {
   type SaleFormatExplainerContext,
@@ -13,6 +14,18 @@ describe("resolveSaleFormatExplainer", () => {
     expect(vm.title).toBe("Online auction");
     expect(vm.steps.every((s) => s.title !== "Attend and bid live")).toBe(true);
     expect(vm.steps.every((s) => s.title !== "Bid online or in the room")).toBe(true);
+  });
+
+  it("words the tagline from the format, naming the venue of a room sale", () => {
+    expect(resolveSaleFormatExplainer({ deliveryMode: "online" }).tagline).toBe(
+      "Timed. Each lot closes at its own time.",
+    );
+    expect(resolveSaleFormatExplainer({ deliveryMode: "onsite", venue: "London" }).tagline).toBe(
+      "Live with an auctioneer in London. Bid in person, by telephone or with an absentee bid.",
+    );
+    expect(resolveSaleFormatExplainer({ deliveryMode: "hybrid" }).tagline).toBe(
+      "Live with an auctioneer. Bid in the room, or live online as each lot is offered.",
+    );
   });
 
   it("online close step includes sale end date when provided", () => {
@@ -123,10 +136,24 @@ describe("resolveSaleFormatExplainer", () => {
 
 describe("saleFormatExplainerAriaLabel", () => {
   it("returns mode-specific label", () => {
-    expect(saleFormatExplainerAriaLabel("online")).toBe("About this online auction format");
-    expect(saleFormatExplainerAriaLabel("onsite")).toBe("About this in-person auction format");
-    expect(saleFormatExplainerAriaLabel("hybrid")).toBe("About this hybrid auction format");
+    expect(saleFormatExplainerAriaLabel("online")).toBe("About this sale format: Online");
+    expect(saleFormatExplainerAriaLabel("onsite")).toBe("About this sale format: In the room");
+    expect(saleFormatExplainerAriaLabel("hybrid")).toBe(
+      "About this sale format: In the room and online",
+    );
   });
+});
+
+const atgSale = (overrides: Partial<Parameters<typeof saleFormatExplainerContextFromSale>[0]>) => ({
+  deliveryMode: "online" as const,
+  endTime: new Date("2026-12-13"),
+  streamUrl: null,
+  allowOnlineBidsBeforeGoLive: false,
+  status: "draft" as const,
+  sellingPlatform: "atg" as const,
+  atgDistribution: "public_marketplace" as const,
+  atgAuctionState: "live" as const,
+  ...overrides,
 });
 
 describe("saleFormatExplainerContextFromSale", () => {
@@ -136,11 +163,83 @@ describe("saleFormatExplainerContextFromSale", () => {
       endTime: new Date("2026-07-01"),
       streamUrl: "https://stream.example.com",
       allowOnlineBidsBeforeGoLive: false,
+      status: "scheduled" as const,
     };
     const ctx: SaleFormatExplainerContext = saleFormatExplainerContextFromSale(sale);
     expect(ctx.deliveryMode).toBe("hybrid");
     expect(ctx.saleEndTime).toEqual(sale.endTime);
     expect(ctx.streamUrl).toBe(sale.streamUrl);
     expect(ctx.allowOnlineBidsBeforeGoLive).toBe(false);
+    expect(ctx.platform).toBe("lax");
+  });
+
+  it("reads a sale run on the partner platform as an online ATG sale, whatever its LAX format", () => {
+    const ctx = saleFormatExplainerContextFromSale(atgSale({ deliveryMode: "hybrid" }));
+    expect(ctx.platform).toBe("atg");
+    expect(ctx.deliveryMode).toBe("online");
+  });
+
+  it("keeps an ATG sale that is not public on the LAX words", () => {
+    const ctx = saleFormatExplainerContextFromSale(atgSale({ atgDistribution: "private_test" }));
+    expect(ctx.platform).toBe("lax");
+  });
+
+  it("keeps a test ATG sale on the LAX words", () => {
+    // isTest is not in the context's field list; the full sale object carries it at run time.
+    const testSale = { ...atgSale({}), isTest: true };
+    const ctx = saleFormatExplainerContextFromSale(testSale);
+    expect(ctx.platform).toBe("lax");
+  });
+});
+
+describe("format by platform", () => {
+  const LAX_OWN_RULES = [/maximum bid/i, /30[- ]second/i, /extend/i, /approv/i, /final 2 minutes/i];
+  const modes = ["online", "onsite", "hybrid"] as const;
+
+  it.each(modes)("LAX %s keeps its own text", (deliveryMode) => {
+    const lax = resolveSaleFormatExplainer({ deliveryMode, platform: "lax" });
+    expect(lax).toEqual(resolveSaleFormatExplainer({ deliveryMode }));
+  });
+
+  it.each(modes)("ATG overrides the %s format with the partner text", (deliveryMode) => {
+    const vm = resolveSaleFormatExplainer({ deliveryMode, platform: "atg" });
+    expect(vm.mode).toBe("online");
+    expect(vm.title).toBe(`Online auction on ${SALE_PLATFORM_WORDS.atg.name}`);
+  });
+
+  it("ATG text introduces the partner, its company and the site, as the design words it", () => {
+    const { name, company, host, firstMention } = SALE_PLATFORM_WORDS.atg;
+    const vm = resolveSaleFormatExplainer({ deliveryMode: "online", platform: "atg" });
+    expect(vm.tagline).toBe(`Listed here; bidding runs on ${firstMention}.`);
+    expect(vm.description).toBe(
+      `${name} is ${company}, the company behind the-saleroom. It runs the bidding for this sale on ${host}.`,
+    );
+    expect(vm.steps.map((step) => step.title)).toEqual([
+      "Sign in",
+      "Register for this sale",
+      "Bid there.",
+    ]);
+  });
+
+  it("ATG text says results are shown here after the sale", () => {
+    const vm = resolveSaleFormatExplainer({ deliveryMode: "online", platform: "atg" });
+    expect(vm.steps.at(-1)?.description).toMatch(/Results appear here after the sale\./);
+  });
+
+  it("ATG text carries none of the LAX own-rules phrases", () => {
+    const vm = resolveSaleFormatExplainer({ deliveryMode: "online", platform: "atg" });
+    const text = [
+      vm.tagline,
+      vm.description,
+      ...vm.steps.flatMap((s) => [s.title, s.description]),
+      ...vm.footnotes,
+    ].join(" ");
+    for (const phrase of LAX_OWN_RULES) expect(text).not.toMatch(phrase);
+  });
+
+  it("ATG text promises nothing about approval, payment or collection", () => {
+    const vm = resolveSaleFormatExplainer({ deliveryMode: "online", platform: "atg" });
+    const text = [vm.description, ...vm.steps.map((s) => s.description)].join(" ");
+    expect(text).not.toMatch(/approv|pay|collect|invoice/i);
   });
 });

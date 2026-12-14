@@ -21,7 +21,7 @@ export {
 } from "../components/ui/status-badge.js";
 export { isLongMetricValue } from "./metric-cell.js";
 export { metricChange } from "./metric-change.js";
-export { sparklinePoints, sparklineToneClass } from "./sparkline.js";
+export { sparklinePoints } from "./sparkline.js";
 export { returnFocusTarget } from "./return-focus-target.js";
 export { shortcutKeyCaps } from "./shortcut-key-caps.js";
 export { fieldBox, readOnlyBox, tooltipClass } from "./styles.js";

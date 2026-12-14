@@ -19,7 +19,9 @@ import {
   formatUploadMaxSize,
   isImageFileName,
 } from "@/lib/upload-limits";
+import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 import { Surface } from "@auction/ui/components/surface";
+import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 import { Button } from "@auction/ui/lax/button";
 import { ConfirmDialog } from "@auction/ui/lax/confirm-dialog";
 import { Notice } from "@auction/ui/lax/notice";
@@ -39,6 +41,28 @@ type PerTypeUploadState = {
   progress: number;
   error: string | null;
 };
+
+function SofPreview({ src, type }: { src: string; type: string }) {
+  const { failed, ref, onError } = useImageFailed(src);
+  return (
+    <div className="relative h-28 w-full max-w-xs overflow-hidden rounded-lg border border-lax-line bg-lax-sunken">
+      {failed ? (
+        <MediaPlaceholder title={`Preview of ${type}`} />
+      ) : (
+        <Image
+          ref={ref}
+          src={src}
+          alt={`Preview of ${type}`}
+          fill
+          unoptimized
+          onError={onError}
+          className="object-contain p-2"
+          sizes="320px"
+        />
+      )}
+    </div>
+  );
+}
 
 export function SofComplianceClient({ initial }: Props) {
   const router = useRouter();
@@ -236,18 +260,7 @@ export function SofComplianceClient({ initial }: Props) {
                           <StatusBadge tone="warning">Still needed</StatusBadge>
                         ) : null}
                       </div>
-                      {previewUrl ? (
-                        <div className="relative h-28 w-full max-w-xs overflow-hidden rounded-lg border border-lax-line bg-lax-sunken">
-                          <Image
-                            src={previewUrl}
-                            alt={`Preview of ${type}`}
-                            fill
-                            unoptimized
-                            className="object-contain p-2"
-                            sizes="320px"
-                          />
-                        </div>
-                      ) : null}
+                      {previewUrl ? <SofPreview src={previewUrl} type={type} /> : null}
                       {activeDoc?.fileName ? (
                         <p className="font-body text-xs text-lax-muted">{activeDoc.fileName}</p>
                       ) : null}

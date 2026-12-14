@@ -197,7 +197,7 @@ describe("buildAdminNavGroups", () => {
           "Venues",
           "Pages",
           "Help centre",
-          "lax.art home",
+          "lax art home",
           "Featured on home",
           "Enquiries",
         ],

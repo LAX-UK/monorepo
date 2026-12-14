@@ -134,10 +134,10 @@ export function ApplicationSentView({
         <div className="flex flex-wrap justify-center gap-3">
           {accountHref ? (
             <Button asChild size="lg" className="min-h-11 font-label">
-              <a href={accountHref}>Follow it in LAX Account</a>
+              <a href={accountHref}>Follow it in lax account</a>
             </Button>
           ) : null}
-          <SecondaryLink href="/">Back to lax.art</SecondaryLink>
+          <SecondaryLink href="/">Back to lax art</SecondaryLink>
         </div>
       }
     />
@@ -163,7 +163,7 @@ export function ApplicationStatusView({
       <div className="flex flex-wrap gap-3">
         {accountHref ? (
           <Button asChild size="lg" className="min-h-11 font-label">
-            <a href={accountHref}>Follow it in LAX Account</a>
+            <a href={accountHref}>Follow it in lax account</a>
           </Button>
         ) : null}
         <SecondaryLink href={FOR_ARTISTS_PATH}>About representation</SecondaryLink>
@@ -181,8 +181,8 @@ export function ApplicationAcceptedView({ application }: { application: MyArtist
           Welcome to the gallery
         </h2>
         <p className="m-0 text-base leading-relaxed text-on-surface">
-          Your artist portal is open in your LAX Account. The gallery team will be in touch about
-          your profile on lax.art and the works to show first.
+          Your artist portal is open in your lax account. The gallery team will be in touch about
+          your profile on lax art and the works to show first.
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
@@ -228,7 +228,7 @@ export function ApplicationDeclinedView({
   );
 }
 
-/** Applying needs a LAX Account, so a visitor signs in (or creates one) and comes straight back. */
+/** Applying needs a lax account, so a visitor signs in (or creates one) and comes straight back. */
 export function ApplicationSignInView({
   loginHref,
   registerHref,
@@ -243,7 +243,7 @@ export function ApplicationSignInView({
       titleAs="h2"
       layout="page"
       title="Sign in to apply"
-      description="You apply with your LAX Account, so your answers are saved and you can follow your application. Creating an account takes a minute."
+      description="You apply with your lax account, so your answers are saved and you can follow your application. Creating an account takes a minute."
       actions={
         <>
           <ArtStatusStateLink href={loginHref} priority="primary">

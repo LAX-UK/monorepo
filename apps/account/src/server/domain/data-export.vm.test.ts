@@ -43,7 +43,7 @@ const READY = {
 describe("buildDataExportRowSubtitle", () => {
   it("follows the state", () => {
     expect(buildDataExportRowSubtitle(null, NOW)).toBe(
-      "A copy of the information LAX holds about you",
+      "A copy of the information lax holds about you",
     );
     expect(buildDataExportRowSubtitle(view(), NOW)).toBe("Preparing, we'll email you");
     expect(buildDataExportRowSubtitle(view({ status: "delayed" }), NOW)).toBe(
@@ -171,9 +171,9 @@ describe("buildDataExportPageVm", () => {
     });
     if (vm.kind !== "preparing") throw new Error("expected preparing");
     expect(vm.products.map((p) => [p.name, p.state, p.label])).toEqual([
-      ["LAX Account", "done", "Done"],
-      ["LAX Bid", "collecting", "Collecting"],
-      ["LAX Shop and lax.art", "waiting", "Waiting"],
+      ["lax account", "done", "Done"],
+      ["lax bid", "collecting", "Collecting"],
+      ["lax shop and lax art", "waiting", "Waiting"],
     ]);
   });
 
@@ -292,7 +292,7 @@ describe("buildDataExportPageVm", () => {
 });
 
 describe("coveredDataExportProducts", () => {
-  it("covers Account and Bid only where Account links to neither LAX Shop nor lax.art", () => {
+  it("covers Account and Bid only where Account links to neither lax shop nor lax art", () => {
     expect(coveredDataExportProducts({})).toEqual(["account", "bid"]);
   });
 

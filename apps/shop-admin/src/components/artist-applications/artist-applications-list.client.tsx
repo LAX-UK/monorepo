@@ -200,7 +200,7 @@ export function ArtistApplicationsList({
     <>
       <ListPage<AdminArtistApplicationListItem>
         title="Artist applications"
-        description="Artists applying to join the gallery from lax.art. Pick one up, look at the work, and accept, decline or ask the artist for more."
+        description="Artists applying to join the gallery from lax art. Pick one up, look at the work, and accept, decline or ask the artist for more."
         Link={list.Link}
         listKey="lax-admin.artist-applications"
         views={list.views}
@@ -252,7 +252,7 @@ export function ArtistApplicationsList({
             ? {
                 illustration: "plinth",
                 title: "No new applications",
-                description: "Applications artists send from lax.art arrive here.",
+                description: "Applications artists send from lax art arrive here.",
               }
             : state.view === "waiting"
               ? {

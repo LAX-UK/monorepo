@@ -54,7 +54,8 @@ function ArchiveHeroCardInner({
         <AdaptiveMediaFrameContainer className="relative aspect-[16/10] overflow-hidden bg-surface-container-low">
           <AdaptiveFrameImage
             src={img}
-            alt={`${a.title} — past auction`}
+            // alt: the link this picture sits in is named by the lot title printed over it
+            alt=""
             objectFit="cover"
             label="Lot artwork"
             className="absolute inset-0 size-full"

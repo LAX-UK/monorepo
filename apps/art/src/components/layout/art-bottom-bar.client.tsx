@@ -28,7 +28,7 @@ type ArtBottomBarProps = {
   viewer?: { displayName: string; email: string } | null;
 };
 
-/** lax.art's docked tab bar below 768px: Home, Artworks, Search, Favourites, Account. */
+/** lax art's docked tab bar below 768px: Home, Artworks, Search, Favourites, Account. */
 export function ArtBottomBar({
   pending = false,
   signedOut,

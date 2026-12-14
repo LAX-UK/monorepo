@@ -1,3 +1,5 @@
+import { SALE_FORMAT_STAFF_WORDS } from "@auction/domain/sale-staff-words";
+import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
 import type { SaleDeliveryMode } from "@auction/types";
 import type { SaleSetupStepId } from "./sale-setup-step-ids";
 
@@ -84,15 +86,17 @@ export function deliveryModeExplanation(mode: SaleDeliveryMode): string {
   return "Live event at a venue. All lots share this sale’s opening and closing times.";
 }
 
+/**
+ * Under the format field: the wording bidders see for the chosen format. A sale ATG runs always
+ * reads as online on the public pages, whatever its format here.
+ */
+export function deliveryModePublicHint(mode: SaleDeliveryMode, runsOnAtg = false): string {
+  const shown = runsOnAtg ? "online" : mode;
+  return `Bidders see this sale as “${SALE_FORMAT_WORDS[shown].label}”.`;
+}
+
 export function deliveryModeLabel(mode: SaleDeliveryMode): string {
-  switch (mode) {
-    case "online":
-      return "Online (interactive bidding)";
-    case "hybrid":
-      return "Hybrid (in-room + live online bidding)";
-    case "onsite":
-      return "Onsite (read-only marketing)";
-  }
+  return SALE_FORMAT_STAFF_WORDS[mode].staffSetup;
 }
 
 export function saleSavedMessage(nextStep: SaleSetupStepId): string {

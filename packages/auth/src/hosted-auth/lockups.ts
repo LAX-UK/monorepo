@@ -1,7 +1,7 @@
 import type { HostedNamedProduct } from "./brand.js";
 
 /**
- * The LAX Account and product lockups, the sign-in painting and the brand typefaces served by the
+ * The lax account and product lockups, the sign-in painting and the brand typefaces served by the
  * issuer. They are byte-for-byte copies of `packages/branding/public` and `packages/branding/fonts`;
  * `packages/branding/tests/hosted-auth-assets.test.ts` fails when they drift. This package
  * may not import `@auction/branding`, so the files are vendored rather than referenced.
@@ -30,7 +30,7 @@ type ProductLockup = { light: string; dark: string; aspect: number };
 
 /**
  * The products one account opens, as their own lockups (each keeps its accent). Bid uses its
- * compact lockup so all three marks sit at one height, as on LAX Account.
+ * compact lockup so all three marks sit at one height, as on lax account.
  */
 export const HOSTED_PRODUCT_LOCKUPS: Readonly<Record<HostedNamedProduct, ProductLockup>> = {
   bid: { light: "lax-bid-compact.svg", dark: "lax-bid-compact-dark.svg", aspect: 765 / 281.06 },
@@ -47,12 +47,12 @@ export const HOSTED_LOCKUP_FILES: readonly string[] = [
 
 export const HOSTED_IMAGE_ASSET_DIR = "images";
 export const HOSTED_IMAGE_BASE_PATH = "/hosted-auth/images";
-/** The gallery painting beside the sign-in panel, the same one LAX Account shows. */
+/** The gallery painting beside the sign-in panel, the same one lax account shows. */
 export const HOSTED_GALLERY_IMAGE = "signin-gallery.webp";
 /**
  * Where the square painting sits when the column crops it (background-position). Sideways crops
  * are the common case on a wide window, so this keeps the woman with the orange bag and the
- * framed pictures in view; the same value is in LAX Account's `SignInSplit`.
+ * framed pictures in view; the same value is in lax account's `SignInSplit`.
  */
 export const HOSTED_GALLERY_POSITION = "58% 40%";
 

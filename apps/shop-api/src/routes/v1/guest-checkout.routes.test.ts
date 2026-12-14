@@ -171,7 +171,7 @@ describe("guest checkout routes", () => {
     expect(deps.service.checkEmail).not.toHaveBeenCalled();
   });
 
-  it("refuses an order for an email with a LAX account", async () => {
+  it("refuses an order for an email with a lax account", async () => {
     const deps = guestDeps({
       placeOrder: vi.fn(async () => ({ kind: "sign_in_required" as const })),
     });

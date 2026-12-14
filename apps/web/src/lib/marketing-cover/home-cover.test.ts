@@ -124,7 +124,23 @@ describe("home cover by state", () => {
 
   it("live: counts the final hour second by second", () => {
     const { cover } = build([sale("a", { endTime: hours(0.5) })], { a: [lot("l1")] });
-    expect(cover.slides[0]?.timeTick?.template).toContain("{time}");
+    expect(cover.slides[0]?.timeTick).toEqual({
+      close: expect.objectContaining({ inRoomNow: false }),
+    });
+  });
+
+  it("live: a hybrid sale whose room is running says so, however long ago its close was due", () => {
+    const { cover } = build(
+      [sale("a", { endTime: hours(-480), deliveryMode: "hybrid", inRoomNow: true })],
+      { a: [lot("l1")] },
+    );
+    expect(cover.slides[0]?.time).toBe("In the room now");
+    expect(cover.slides[0]?.timeTick).toBeUndefined();
+  });
+
+  it("live: an online sale past its first close says lots are closing now", () => {
+    const { cover } = build([sale("a", { endTime: hours(-480) })], { a: [lot("l1")] });
+    expect(cover.slides[0]?.time).toBe("Lots closing now");
   });
 
   it("just ended: leads with the ended sale, results wording and a sell link", () => {
@@ -180,7 +196,8 @@ describe("home cover by state", () => {
     const [slide] = cover.slides;
     expect(slide?.alert?.action).toBe("/api/alerts/notify");
     expect(slide?.seasons?.map((r) => r.label)).toEqual(["Consign by", "February"]);
-    expect(slide?.credit?.text).toContain("Recently sold");
+    expect(slide?.credit?.text).toBeTruthy();
+    expect(slide?.credit?.text).not.toContain("Recently sold");
     expect(cover.lots.map((l) => l.id)).toEqual(["sold"]);
     expect(cover.leadSale).toBeNull();
   });

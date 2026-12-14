@@ -13,7 +13,7 @@ export type SentCopy = {
 };
 
 /**
- * The copy a request already has: the secure download LAX Account built, ready since the moment
+ * The copy a request already has: the secure download lax account built, ready since the moment
  * the history records. Null when none was built, so the dialog says nothing it does not know.
  */
 export function sentCopyOf(
@@ -28,7 +28,7 @@ export function sentCopyOf(
   const live = file.expiresAt !== null && new Date(file.expiresAt).getTime() > now.getTime();
   return {
     on: formatMoment(ready.at),
-    how: "A secure download in LAX Account",
+    how: "A secure download in lax account",
     downloads: file.downloadCount,
     until: live && file.expiresAt ? formatMoment(file.expiresAt) : null,
   };

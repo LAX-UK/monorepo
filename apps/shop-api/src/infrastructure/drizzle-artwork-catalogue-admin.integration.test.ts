@@ -221,7 +221,7 @@ describe.skipIf(!hasShopIntegrationDb)("artwork catalogue administration", () =>
       idempotencyKey: key(),
     });
     expect(published.state).toBe("live");
-    // A LAX Shop artwork: nothing on lax.art changes, so it is not asked to refresh.
+    // A lax shop artwork: nothing on lax art changes, so it is not asked to refresh.
     expect(published.refreshesArt).toBe(false);
     const onStorefront = requireDefined(
       await storefront.getPublicArtworkBySlug(artwork.slug),
@@ -503,7 +503,7 @@ describe.skipIf(!hasShopIntegrationDb)("artwork catalogue administration", () =>
         calls.push(`check:${artwork.id}`);
         if (artwork.id === blocked.artworkId) {
           throw new ShopDomainError(
-            "This artwork is in a LAX Bid sale. Withdraw the lot there first.",
+            "This artwork is in a lax bid sale. Withdraw the lot there first.",
           );
         }
       },
@@ -528,7 +528,7 @@ describe.skipIf(!hasShopIntegrationDb)("artwork catalogue administration", () =>
         actorSubjectId: ACTOR,
         idempotencyKey: key(),
       }),
-    ).rejects.toThrow("is in a LAX Bid sale");
+    ).rejects.toThrow("is in a lax bid sale");
     expect((await detailOf(blocked.artworkId)).state).toBe("draft");
 
     const { results } = await writer.applyBulkVisibility({
@@ -542,7 +542,7 @@ describe.skipIf(!hasShopIntegrationDb)("artwork catalogue administration", () =>
       {
         artworkId: blocked.artworkId,
         outcome: "refused",
-        message: "This artwork is in a LAX Bid sale. Withdraw the lot there first.",
+        message: "This artwork is in a lax bid sale. Withdraw the lot there first.",
       },
     ]);
 
@@ -727,10 +727,10 @@ describe.skipIf(!hasShopIntegrationDb)("artwork catalogue administration", () =>
       actorSubjectId: ACTOR,
       idempotencyKey: key(),
     });
-    // lax.art lists the edition on the original's page, so it is asked to refresh.
+    // lax art lists the edition on the original's page, so it is asked to refresh.
     expect(published.refreshesArt).toBe(true);
 
-    // The original is still a draft: Shop does not link to a page lax.art does not show.
+    // The original is still a draft: Shop does not link to a page lax art does not show.
     const beforeOriginalLive = requireDefined(
       await storefront.getPublicArtworkBySlug(edition.slug),
       "edition",

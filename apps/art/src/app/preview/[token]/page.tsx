@@ -3,6 +3,7 @@ import { ArtEditorialStatus } from "@/components/editorial/art-editorial-status"
 import { EditorialBlockRenderer } from "@/components/editorial/editorial-block-renderer";
 import { artServices } from "@/lib/art-services.server";
 import { composePreviewPage } from "@/lib/editorial/editorial-pages.composer";
+import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { cn } from "@auction/ui";
 import { Alert, AlertDescription } from "@auction/ui/components/alert";
@@ -12,7 +13,7 @@ import { notFound } from "next/navigation";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Draft preview | lax.art",
+  title: artPageTitle("Draft preview"),
   robots: { index: false, follow: false, nocache: true },
   referrer: "no-referrer",
 };

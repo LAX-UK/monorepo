@@ -36,12 +36,12 @@ describe("artworkSectionLine", () => {
           ...artwork,
           whereItIs: {
             key: "lax_art",
-            chip: { label: "On lax.art", tone: "success", marker: "filled" },
+            chip: { label: "On lax art", tone: "success", marker: "filled" },
           },
         },
       }),
     );
-    expect(line.lead).toBe("On lax.art");
+    expect(line.lead).toBe("On lax art");
     expect(line.note).toBe("The register shows this artwork somewhere other than this deal.");
   });
 

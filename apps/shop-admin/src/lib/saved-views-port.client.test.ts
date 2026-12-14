@@ -22,7 +22,7 @@ const lastCall = () => {
   return { url, init, headers: init.headers as Record<string, string> };
 };
 
-describe("the LAX Admin saved views port", () => {
+describe("the lax admin saved views port", () => {
   const port = createSavedViewsPort("lax-admin.orders");
 
   it("loads one list's views through the staff proxy", async () => {

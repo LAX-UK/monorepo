@@ -55,7 +55,7 @@ export type OfferRegisterAtAuctionCommand = OfferAtAuctionTerms & { registerId: 
 
 const MAX_IMAGES = 20;
 
-/** Where an artwork stands for a move: its register record, and the lax.art listing if it has one. */
+/** Where an artwork stands for a move: its register record, and the lax art listing if it has one. */
 type MoveSubject = { entry: ArtworkRegisterEntry; original: OriginalForMove | null };
 
 const NOT_IN_REGISTER: LockMessage = {
@@ -66,16 +66,16 @@ const NOT_IN_REGISTER: LockMessage = {
 };
 
 /**
- * LAX Shop's half of "Offer at auction". It starts from an original's lax.art page or from its
+ * lax shop's half of "Offer at auction". It starts from an original's lax art page or from its
  * record in the artwork register; both reach the same steps. It checks the original may move, asks
- * LAX Bid for a draft lot in the chosen sale, and only then takes a live lax.art listing down. The
- * draft lot comes first because it changes nothing a buyer can see: if LAX Bid is down or refuses,
+ * lax bid for a draft lot in the chosen sale, and only then takes a live lax art listing down. The
+ * draft lot comes first because it changes nothing a buyer can see: if lax bid is down or refuses,
  * the listing stays up. If taking the listing down fails after the lot exists, asking again finds
  * that same lot and finishes the job, so nothing is duplicated or stranded. A record with no
- * lax.art listing has nothing to take down: the lot is filled from Zoho's details. Publishing the
- * draft in LAX Bid is what records the artwork as offered there.
+ * lax art listing has nothing to take down: the lot is filled from Zoho's details. Publishing the
+ * draft in lax bid is what records the artwork as offered there.
  *
- * The move reads the consignor's agreement for LAX Bid: it is refused when no agreement covers
+ * The move reads the consignor's agreement for lax bid: it is refused when no agreement covers
  * it, or, after the transition period, when no consignor is set; until then a work with no
  * consignor needs the old checkbox. History keeps the agreement version the move read.
  */
@@ -88,7 +88,7 @@ export class OriginalMoveService {
       auction: AuctionOfferGateway;
       /** The consignor agreement each move reads, and is refused without. */
       agreements: Pick<MoveAgreementService, "read">;
-      /** Takes the listing off lax.art and records the withdrawal in the register. */
+      /** Takes the listing off lax art and records the withdrawal in the register. */
       withdrawFromLaxArt: (input: { artworkId: string; actorSubjectId: string }) => Promise<void>;
       resolveImageUrl: (value: string | null | undefined) => string | null;
       now?: () => Date;
@@ -112,12 +112,12 @@ export class OriginalMoveService {
     return this.assessSubject({ entry, original });
   }
 
-  /** The same check for a record in the register, whether or not lax.art lists it. */
+  /** The same check for a record in the register, whether or not lax art lists it. */
   async assessRegister(registerId: string): Promise<AdminAuctionOfferAssessment> {
     return this.assessSubject(await this.subjectOfRegister(registerId));
   }
 
-  /** The sales that can take a new lot; `connected` is false while LAX Bid is not set up here. */
+  /** The sales that can take a new lot; `connected` is false while lax bid is not set up here. */
   async listSales(): Promise<{ connected: boolean; sales: AdminAuctionSaleOption[] }> {
     try {
       return { connected: true, sales: await this.viaBid(() => this.deps.auction.listSales()) };
@@ -137,7 +137,7 @@ export class OriginalMoveService {
     return this.move({ entry, original }, command);
   }
 
-  /** Offers a register record at auction, with or without a lax.art listing. */
+  /** Offers a register record at auction, with or without a lax art listing. */
   async offerRegisterAtAuction(
     command: OfferRegisterAtAuctionCommand,
   ): Promise<AdminOfferAtAuctionResponse> {
@@ -193,7 +193,7 @@ export class OriginalMoveService {
 
   private async assessSubject(subject: MoveSubject): Promise<AdminAuctionOfferAssessment> {
     const blockers = OriginalMoveService.blockersOf(subject);
-    // The lot LAX Bid already holds is shown, not asked for again; an outage hides it, no more.
+    // The lot lax bid already holds is shown, not asked for again; an outage hides it, no more.
     const { state } = subject.entry.offer;
     const mayHoldDraft = blockers.length === 0 || state === "held" || state === "withdrawn";
     const [draftLot, agreement] = await Promise.all([
@@ -236,7 +236,7 @@ export class OriginalMoveService {
   }
 
   /**
-   * What lax.art says about the artwork where it has a listing; Zoho's details otherwise. A Bid
+   * What lax art says about the artwork where it has a listing; Zoho's details otherwise. A Bid
    * item is filled from Zoho's facts through LAX's prefill and category map (design 2.4, 5).
    */
   private contentOf({ entry, original }: MoveSubject): DraftLotContent {
@@ -318,7 +318,7 @@ export class OriginalMoveService {
         if (error instanceof ShopDomainError) throw error;
         throw new ShopApiError(
           SHOP_API_ERROR_CODES.INTERNAL,
-          `The draft lot is ready in ${sale.title}, but the artwork could not be taken off lax.art. Try again: the same lot is reused.`,
+          `The draft lot is ready in ${sale.title}, but the artwork could not be taken off lax art. Try again: the same lot is reused.`,
           502,
         );
       }
@@ -354,7 +354,7 @@ export class OriginalMoveService {
     };
   }
 
-  /** LAX Bid's refusals reach staff in its own words; an outage is a retryable failure. */
+  /** lax bid's refusals reach staff in its own words; an outage is a retryable failure. */
   private async viaBid<T>(call: () => Promise<T>): Promise<T> {
     try {
       return await call();
@@ -365,7 +365,7 @@ export class OriginalMoveService {
       if (error instanceof InventoryPeerUnavailableError) {
         throw new ShopApiError(
           SHOP_API_ERROR_CODES.INTERNAL,
-          "LAX Bid could not be reached. Try again in a moment.",
+          "lax bid could not be reached. Try again in a moment.",
           502,
         );
       }

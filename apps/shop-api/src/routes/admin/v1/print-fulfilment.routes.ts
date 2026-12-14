@@ -40,7 +40,7 @@ function actor(request: FastifyRequest) {
 const idOf = (request: FastifyRequest) => (request.params as { id: string }).id;
 
 /**
- * Packing in LAX Admin: an order's pick list, confirming the print in hand, sending another print
+ * Packing in lax admin: an order's pick list, confirming the print in hand, sending another print
  * in its place, the certificates still to send, the artist's written authority behind them and
  * approving hors commerce proofs for sale. Thin: each route checks access and hands one command
  * to its use case.

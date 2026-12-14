@@ -47,7 +47,8 @@ describe("BuyerInterestsForm", () => {
     const skipButton = screen.getByRole("button", { name: /skip personalization/i });
     expect(skipButton).toHaveAttribute("name", "skip");
     // The kit's ghost and primary buttons, both at 44px.
-    expect(skipButton).toHaveClass("bg-transparent", "h-lax-control-lg");
+    expect(skipButton).toHaveClass("h-lax-control-lg");
+    expect(skipButton).not.toHaveClass("bg-lax-ink");
     const continueButton = screen.getByRole("button", { name: "Continue" });
     expect(continueButton).toHaveAttribute("type", "submit");
     expect(continueButton).toHaveClass("bg-lax-ink", "h-lax-control-lg");

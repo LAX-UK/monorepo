@@ -14,7 +14,7 @@ export type ArtArtworkGridProps = {
   className?: string;
 };
 
-/** The shared LAX works grid, so lax.art, Shop and Bid lay works out the same way. */
+/** The shared LAX works grid, so lax art, Shop and Bid lay works out the same way. */
 export const ART_ARTWORK_GRID_CLASS = MARKETING_WORK_GRID_CLASS;
 
 export function ArtArtworkGrid({

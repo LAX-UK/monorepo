@@ -52,7 +52,7 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
 
 const json = (value: unknown) => JSON.stringify(value);
 
-/** One list's saved views, stored through LAX Admin's staff proxy to shop-api. */
+/** One list's saved views, stored through lax admin's staff proxy to shop-api. */
 export function createSavedViewsPort(listKey: string): SavedViewsPort {
   return {
     async load() {

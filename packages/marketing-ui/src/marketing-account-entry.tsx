@@ -1,6 +1,7 @@
 "use client";
 
 import { FOCUS_RING } from "@auction/branding";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import { cn } from "@auction/ui";
 import {
   DropdownMenu,
@@ -57,9 +58,11 @@ export type MarketingAccountEntryProps = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   className?: string;
+  /** Signed in: the menu's width class (default 16rem), for a product body that needs more room. */
+  width?: string;
 };
 
-const DEFAULT_INTRO = "One LAX Account for lax.art, LAX Shop and LAX Bid";
+const DEFAULT_INTRO = `One ${LAX_PRODUCT_NAMES.account} for ${LAX_PRODUCT_NAMES.art}, ${LAX_PRODUCT_NAMES.shop} and ${LAX_PRODUCT_NAMES.bid}`;
 
 /**
  * The header's single account control. Signed out it is a person icon and "Account" that opens a
@@ -84,6 +87,7 @@ export function MarketingAccountEntry({
   open,
   onOpenChange,
   className,
+  width = "w-[min(100vw-2rem,16rem)]",
 }: MarketingAccountEntryProps) {
   const onDark = headerTone === "on-dark";
   const text = onDark ? "text-hero-foreground" : "text-on-surface";
@@ -154,7 +158,7 @@ export function MarketingAccountEntry({
   return (
     <DropdownMenu {...menuProps}>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[min(100vw-2rem,16rem)] p-0">
+      <DropdownMenuContent align="end" className={`p-0 ${width}`}>
         {viewer ? (
           menu ? (
             <MarketingAccountMenuRows

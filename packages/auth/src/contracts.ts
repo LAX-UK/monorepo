@@ -3,7 +3,7 @@ export const AUTH_ROUTE_PATH = "/api/auth";
 /** Better Auth paths (relative to AUTH_ROUTE_PATH) that must not be exposed. */
 export const DISABLED_AUTH_ENDPOINT_PATHS = [
   /**
-   * The mobile number is added and changed only through LAX Account's own routes, which require a
+   * The mobile number is added and changed only through lax account's own routes, which require a
    * recent sign-in. The plugin stays mounted for its user fields, but none of its endpoints are
    * served: they would change the verified number under any live session.
    */
@@ -13,7 +13,7 @@ export const DISABLED_AUTH_ENDPOINT_PATHS = [
   "/phone-number/reset-password",
   "/sign-in/phone-number",
   /**
-   * Adding and removing a Google or Apple sign-in goes only through LAX Account's one-time hand-off
+   * Adding and removing a Google or Apple sign-in goes only through lax account's one-time hand-off
    * (a ticket, a recent sign-in, one security email). Better Auth's own endpoints would let any
    * live session link a provider account with a different email, or an ID token, with none of
    * that. The issuer's hand-off calls the same code directly, which these paths do not block.
@@ -21,7 +21,7 @@ export const DISABLED_AUTH_ENDPOINT_PATHS = [
   "/link-social",
   "/unlink-account",
   /**
-   * A passkey is listed, named and removed only through LAX Account's own routes, which keep the
+   * A passkey is listed, named and removed only through lax account's own routes, which keep the
    * last-method rule, end other sessions on removal and send the one security email. The plugin's
    * endpoints would skip all of that. (Creating and signing in are the plugin's own.)
    */
@@ -35,7 +35,7 @@ export const DISABLED_AUTH_ENDPOINT_PATHS = [
    */
   "/token",
   /**
-   * Other sessions are ended only by LAX Account's own routes, and the password is changed only
+   * Other sessions are ended only by lax account's own routes, and the password is changed only
    * by its identity job; no screen calls Better Auth's versions. Left mounted, a call made soon
    * after an unfinished sign-in could end every session of the user, the new one included.
    */
@@ -58,7 +58,7 @@ export const AUTH_RATE_LIMIT_POLICY = {
   sessionReadWindowSec: 60,
   sessionReadMax: 3_000,
   /**
-   * Calls that fail client authentication, or carry no client credentials, to LAX Account's
+   * Calls that fail client authentication, or carry no client credentials, to lax account's
    * server routes (`/lax/account-*`). Authenticated calls are budgeted per client and grant
    * below, so this per-address ceiling only bounds unauthenticated floods and secret guessing.
    */

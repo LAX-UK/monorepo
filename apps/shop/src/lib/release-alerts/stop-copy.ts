@@ -26,7 +26,7 @@ const RELEASES: StopCopy = {
   metadataTitle: "Stop release alerts",
   invalidBody: "It may be incomplete. Open the link from the release alert email again.",
   confirmLead: (email) => `Stop release alerts to ${email}?`,
-  confirmBody: "You will no longer get an email when LAX Shop releases a new edition.",
+  confirmBody: "You will no longer get an email when lax shop releases a new edition.",
   button: "Stop alerts",
   doneLead: "Release alerts stopped",
   doneBody: (email) => ({

@@ -32,7 +32,7 @@ describe("auctionOfferBlockers", () => {
     expect(reasons(live, listing())).toEqual([]);
   });
 
-  it("refuses a lax.art state that no linked listing explains", () => {
+  it("refuses a lax art state that no linked listing explains", () => {
     const live = entry({ offer: { state: "lax_art", ref: { kind: "shop_artwork", id: "a" } } });
     expect(reasons(live, null)).toEqual(["live_on_lax_art"]);
   });
@@ -41,7 +41,7 @@ describe("auctionOfferBlockers", () => {
     expect(reasons(entry({ kind: "print" }), null)).toEqual(["print"]);
   });
 
-  it("refuses an artwork sold through LAX, in the gallery, or marked sold on lax.art", () => {
+  it("refuses an artwork sold through LAX, in the gallery, or marked sold on lax art", () => {
     const sold = (ref: { kind: "bid_lot" | "gallery_sale"; id: string }) =>
       entry({ offer: { state: "sold", ref } });
     expect(reasons(sold({ kind: "bid_lot", id: "l" }), null)).toEqual(["sold_through_lax"]);
@@ -65,7 +65,7 @@ describe("auctionOfferBlockers", () => {
     ).toEqual(["in_private_sale"]);
   });
 
-  it("refuses while a buyer holds the original on lax.art", () => {
+  it("refuses while a buyer holds the original on lax art", () => {
     expect(reasons(entry(), listing({ openOriginalSale: true }))).toEqual(["buyer_holds"]);
   });
 

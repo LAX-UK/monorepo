@@ -9,6 +9,7 @@ import { venueMetaLines } from "@/lib/editorial/editorial-page-title.vm";
 import { composeVenuePage, venueHref } from "@/lib/editorial/editorial-pages.composer";
 import { buildArtGalleryTeam } from "@/lib/gallery-team/art-gallery-team.vm";
 import { notFoundOrUnavailable } from "@/lib/seo/page-status";
+import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { MarketingPageTitle, MarketingSubNav, resolveBandSequence } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: VenuePageProps): Promise<Meta
   if (result.status !== "ok") notFoundOrUnavailable(result.status, "Venue");
   const { venue, addressLine } = result.data;
   return {
-    title: `${venue.name} | Visit | lax.art`,
+    title: artPageTitle(`${venue.name} · Visit`),
     description: addressLine
       ? `Opening hours, directions and private viewings at ${venue.name}, ${addressLine}.`
       : `Opening hours and private viewings at ${venue.name}.`,

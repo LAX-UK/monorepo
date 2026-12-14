@@ -1,6 +1,9 @@
 import { BidHeroSignal } from "@/components/layout/bid-hero-signal";
+import type { MegaMenuSection } from "@/components/layout/header-nav-config";
 import { SiteHeader } from "@/components/layout/site-header";
 import type { BidAttention } from "@/hooks/use-bid-attention";
+import { getMarketingMegaMenuSections } from "@/lib/marketing/mega-menu-catalog";
+import { BID_MARK } from "@auction/branding/bid-mark";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
@@ -81,7 +84,7 @@ vi.mock("@/components/marketing/chrome-icon-button", async () => {
 const FAMILY: LaxFamilyLinkVm[] = [
   { id: "art", label: "lax.art", href: "https://lax.art", current: false },
   { id: "bid", label: "lax.bid", href: "/", current: true },
-  { id: "account", label: "LAX Account", href: "https://account.lax.art", current: false },
+  { id: "account", label: "lax account", href: "https://account.lax.art", current: false },
 ];
 
 const GUEST: BidAttention = {
@@ -110,13 +113,15 @@ beforeEach(() => {
 });
 
 describe("SiteHeader", () => {
-  it("uses the Bid lockup: bare mark below 400px, mark and .BID tag from 400px (28px), the full lockup from 1024px (40px)", () => {
+  it("uses the Bid lockup: Bid's bare mark below 400px, mark and .BID tag from 400px (28px), the full lockup from 1024px (40px)", () => {
     render(<SiteHeader familyLinks={FAMILY} />);
-    const lockups = screen.getAllByRole("img", { hidden: true, name: /LAX Bid|^LAX$/ });
+    const lockups = screen.getAllByRole("img", { hidden: true, name: "LAX Bid" });
     expect(lockups).toHaveLength(3);
     const [mark, phone, desktop] = lockups;
     expect(mark?.getAttribute("class")).toContain("h-7");
     expect(mark?.getAttribute("class")).toContain("min-[400px]:hidden");
+    // Bid's own mark (the A holds the gavel), not the plain LAX mark.
+    expect(mark?.getAttribute("viewBox")).toBe(BID_MARK.viewBox);
     expect(phone?.getAttribute("class")).toContain("h-7");
     expect(phone?.getAttribute("class")).toContain("hidden");
     expect(phone?.getAttribute("class")).toContain("min-[400px]:block");
@@ -125,7 +130,7 @@ describe("SiteHeader", () => {
     expect(desktop?.getAttribute("class")).toContain("lg:block");
     // Not the gavel-only short mark image.
     expect(document.querySelector('img[src*="logo-short"]')).toBeNull();
-    expect(screen.getByRole("link", { name: "LAX Bid home" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "lax bid home" })).toHaveAttribute("href", "/");
   });
 
   it("makes the main row the slim 56px bar up to a tablet and 72px on a desktop", () => {
@@ -357,5 +362,29 @@ describe("SiteHeader first paint", () => {
   it("lets go of the mark once the page's scripts have run, so the header's own state governs", () => {
     render(<SiteHeader familyLinks={FAMILY} />);
     expect(screen.getByRole("banner")).not.toHaveAttribute("data-hero-pending");
+  });
+
+  it("hands the featured artists to the Artists section as its aside, and leaves the others plain", () => {
+    const tiles = [
+      {
+        id: "a1",
+        name: "Ines Calder",
+        href: "/artists/ines-calder",
+        picture: { source: "none" as const, url: null },
+        subline: "British · b. 1971",
+      },
+    ];
+    const element = SiteHeader({ nav: getMarketingMegaMenuSections(), menuArtists: tiles });
+    const nav = (element.props as { nav: MegaMenuSection[] }).nav;
+    for (const section of nav) {
+      if (section.id === "artists") expect(section.aside).toBeDefined();
+      else expect(section.aside).toBeUndefined();
+    }
+  });
+
+  it("leaves the Artists section as the plain list when there are no featured artists", () => {
+    const element = SiteHeader({ nav: getMarketingMegaMenuSections() });
+    const nav = (element.props as { nav: MegaMenuSection[] }).nav;
+    expect(nav.find((section) => section.id === "artists")?.aside).toBeUndefined();
   });
 });

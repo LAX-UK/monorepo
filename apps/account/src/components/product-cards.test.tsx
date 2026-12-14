@@ -5,11 +5,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ProductCards } from "./product-cards";
 
-const PRODUCTS = buildAccountProducts({
-  bidPublicUrl: "https://lax.bid",
-  shopPublicUrl: "https://shop.lax.bid",
-  laxArtPublicUrl: "https://lax.art",
-});
+const PRODUCTS = buildAccountProducts(
+  {
+    bidPublicUrl: "https://lax.bid",
+    shopPublicUrl: "https://shop.lax.bid",
+    laxArtPublicUrl: "https://lax.art",
+  },
+  ["bid", "shop", "art"],
+);
 
 const shopEdition = (id: string, status: "owned" | "awaiting_shipment" = "owned") =>
   item({ product: "shop", id, status });
@@ -32,7 +35,7 @@ describe("ProductCards", () => {
     const html = renderToStaticMarkup(<ProductCards products={PRODUCTS} summaries={null} />);
     expect(html.match(/lax-skeleton/g)).toHaveLength(3);
     expect(html).not.toContain("animate-pulse");
-    expect(html).toContain('alt="LAX Shop"');
+    expect(html).toContain('alt="lax shop"');
     expect(html).not.toContain("Discover original art.");
   });
 
@@ -44,9 +47,9 @@ describe("ProductCards", () => {
         retryHref="/account"
       />,
     );
-    expect(html).toContain("We couldn&#x27;t load LAX Shop just now.");
-    expect(html).toContain("We couldn&#x27;t load lax.art just now.");
-    expect(html).not.toContain("We couldn&#x27;t load LAX Bid");
+    expect(html).toContain("We couldn&#x27;t load lax shop just now.");
+    expect(html).toContain("We couldn&#x27;t load lax art just now.");
+    expect(html).not.toContain("We couldn&#x27;t load lax bid");
     expect(html).toContain("1 work");
     expect(html.match(/href="\/account"/g)).toHaveLength(2);
   });
@@ -55,8 +58,8 @@ describe("ProductCards", () => {
     const html = renderToStaticMarkup(
       <ProductCards products={PRODUCTS} summaries={buildProductSummaries([])} />,
     );
-    expect(html).toContain("Your LAX products");
-    for (const name of ["lax.art", "LAX Shop", "LAX Bid"]) {
+    expect(html).toContain("Your lax products");
+    for (const name of ["lax art", "lax shop", "lax bid"]) {
       expect(html).toContain(`alt="${name}"`);
       expect(html).toContain(`aria-label="Open ${name}"`);
     }

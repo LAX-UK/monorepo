@@ -34,7 +34,7 @@ const WRITE_ERRORS = {
 type Deps = Pick<AdminRoutesDeps, "artworkConsignors" | "staffReader" | "stepUpMaxAuthAgeSeconds">;
 
 /**
- * The Consignor field on a From Zoho record in LAX Admin (ZI-5, decision pack 17 November 2026,
+ * The Consignor field on a From Zoho record in lax admin (ZI-5, decision pack 17 November 2026,
  * section 1, option B).
  *
  * - Reading: `artwork_register.read` for the record, and `consignor_agreement.read` for who
@@ -44,7 +44,7 @@ type Deps = Pick<AdminRoutesDeps, "artworkConsignors" | "staffReader" | "stepUpM
  * - Originals only: a print has no consignor, so reading it is a 404 and setting it a 409.
  * - Setting or changing: `consignor_agreement.manage` (Administrators and Catalogue editors), with
  *   a recent sign-in (`SHOP_ADMIN_STEP_UP_PATHS` lists the consignor path), an `Idempotency-Key`
- *   and the LAX Admin audit row in the same transaction as the change.
+ *   and the lax admin audit row in the same transaction as the change.
  */
 export async function registerAdminArtworkConsignorRoutes(app: FastifyInstance, deps: Deps) {
   const service = deps.artworkConsignors;

@@ -11,7 +11,7 @@ import {
 import { totpCode } from "./helpers/totp";
 
 /**
- * Plan X-05 (and I-11, I-12 for the Account half): two-step set-up from LAX Account, the code
+ * Plan X-05 (and I-11, I-12 for the Account half): two-step set-up from lax account, the code
  * challenge on the next sign-in, and backup codes. R-AA1: a backup code works once.
  *
  * The person is made for the run and removed after it, so the shared check accounts never get a

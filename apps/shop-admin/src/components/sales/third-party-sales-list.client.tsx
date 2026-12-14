@@ -59,7 +59,7 @@ function ApproveFeeDialog({
           if (!open) onClose();
         }}
         title={`Approve the ${amount} ${fee.label.toLowerCase()} fee on ${label}?`}
-        description="The fee is approved for this sale. An approved fee cannot be changed or withdrawn from LAX Admin."
+        description="The fee is approved for this sale. An approved fee cannot be changed or withdrawn from lax admin."
         confirmLabel={`Approve ${amount} fee`}
         loading={action.pending}
         onConfirm={async () => {

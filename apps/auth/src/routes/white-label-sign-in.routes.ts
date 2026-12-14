@@ -18,7 +18,7 @@ export type WhiteLabelSignInRouteOptions = {
   service: Pick<WhiteLabelSignInService, "authorise" | "logout">;
   rateLimit: MiddlewareHandler;
   log: Log;
-  /** Where a refused request is sent: a page that explains it and links back to LAX Auctions. */
+  /** Where a refused request is sent: a page that explains it and links back to lax auctions. */
   invalidLinkUrl: string;
 };
 

@@ -97,7 +97,7 @@ export function CustodyChoice({
 /**
  * The run of prints: LAX standard (the default), a custom limited run with its allocation, or an
  * open edition with its ratio and first batch; then the proofs kept. Used by step 1 of the create
- * flow and by the editor while the run can still change. `original` is the "Original on lax.art"
+ * flow and by the editor while the run can still change. `original` is the "Original on lax art"
  * picker, which buyer prints depend on.
  */
 export function RunFields({

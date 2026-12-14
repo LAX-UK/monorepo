@@ -69,7 +69,7 @@ describe.skipIf(!hasShopIntegrationDb)("Shop alert retention prune (DB, as shop_
         .where(inArray(shopAlertSubscriber.id, ids))
     ).map((r) => r.id);
 
-  it("prunes Shop and lax.art rows by the rules and never an active subscriber", async () => {
+  it("prunes Shop and lax art rows by the rules and never an active subscriber", async () => {
     const { db, add, store } = await setup();
     const active = await add("shop", { confirmedAt: ago(150) });
     const activeArt = await add("art", { confirmedAt: ago(150) });

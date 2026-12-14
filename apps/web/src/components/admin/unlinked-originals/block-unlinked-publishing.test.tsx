@@ -39,7 +39,7 @@ describe("BlockUnlinkedPublishing", () => {
     await waitFor(() => expect(setBlock).toHaveBeenCalledWith(true));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(success).toHaveBeenCalledWith(
-      "Unlinked originals can no longer be published in LAX Bid",
+      "Unlinked originals can no longer be published in lax bid",
     );
   });
 

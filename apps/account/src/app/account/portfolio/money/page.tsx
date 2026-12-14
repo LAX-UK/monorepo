@@ -5,6 +5,8 @@ import { AccountUnavailable } from "@/components/account-unavailable";
 import { PortfolioMoney } from "@/components/portfolio-money";
 import { PortfolioNotices } from "@/components/portfolio-notices";
 import { loadMoneyEntries } from "@/server/application/load-portfolio-data";
+import { getLaxAccountContainer } from "@/server/container";
+import { acrossProducts, productNamesSentence } from "@/server/domain/offered-products";
 import { buildSourceNotices } from "@/server/domain/portfolio-composition";
 import { buildMoneyPage } from "@/server/domain/portfolio-money-page.vm";
 import { type PortfolioSearchParams, parseMoneyQuery } from "@/server/domain/portfolio-query";
@@ -15,7 +17,7 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Money · LAX Account" };
+export const metadata: Metadata = { title: "Money" };
 
 /** Totals per business and currency, then every payment line in a ledger. Read-only. */
 export default async function PortfolioMoneyPage({
@@ -30,12 +32,15 @@ export default async function PortfolioMoneyPage({
 
   const filter = parseMoneyQuery(params);
   const page = buildMoneyPage(loaded.rows, filter, loaded.complete);
+  const { offered, productHrefs } = getLaxAccountContainer();
+  const { products } = offered;
 
   return (
     <AccountShell width="wide">
       <AccountPageHeader
         title="Money"
-        description="Payments, payouts and refunds across LAX Bid, LAX Shop and lax.art."
+        description={`Payments, payouts and refunds ${acrossProducts(products)}.`}
+        productHrefs={productHrefs}
       />
       <PortfolioNotices
         notices={buildSourceNotices(loaded, "money")}
@@ -47,7 +52,7 @@ export default async function PortfolioMoneyPage({
           className={EMPTY_STATE}
           headingLevel="h2"
           title="No money to show yet"
-          description="Payments, payouts and refunds from LAX Bid, LAX Shop and lax.art appear here."
+          description={`Payments, payouts and refunds from ${productNamesSentence(products)} appear here.`}
         />
       ) : page.money.isEmpty ? null : (
         <PortfolioMoney
@@ -55,6 +60,7 @@ export default async function PortfolioMoneyPage({
           filter={filter}
           action={PORTFOLIO_ROUTES.money}
           totalCount={loaded.rows.length}
+          productHrefs={productHrefs}
         />
       )}
     </AccountShell>

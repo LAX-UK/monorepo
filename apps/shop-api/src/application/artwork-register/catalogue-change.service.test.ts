@@ -99,7 +99,7 @@ describe("CatalogueChangeService.changesFor", () => {
     expect(await matching.service.changesFor(entry())).toEqual([]);
   });
 
-  it("reads a lot LAX Bid cannot answer for as matching, never as an error", async () => {
+  it("reads a lot lax bid cannot answer for as matching, never as an error", async () => {
     const { service } = build();
     const failing = new CatalogueChangeService({
       register: { findById: async () => entry() },
@@ -124,7 +124,7 @@ describe("CatalogueChangeService.changesFor", () => {
 });
 
 describe("CatalogueChangeService.update", () => {
-  it("brings a draft lax.art listing up to date and says which fields changed", async () => {
+  it("brings a draft lax art listing up to date and says which fields changed", async () => {
     const { service, updateDraft } = build({ listing: listingFacts(false) });
     const result = await service.update({
       registerId: REGISTER_ID,
@@ -140,7 +140,7 @@ describe("CatalogueChangeService.update", () => {
   it("says so when the listing has been published since the page was drawn", async () => {
     const { service, updateDraft } = build({ listing: listingFacts(false) });
     updateDraft.mockRejectedValueOnce(
-      new CatalogueCopyRefusedError("This listing is live on lax.art."),
+      new CatalogueCopyRefusedError("This listing is live on lax art."),
     );
     await expect(
       service.update({ registerId: REGISTER_ID, copy: "lax_art", actorSubjectId: "u1" }),
@@ -179,7 +179,7 @@ describe("CatalogueChangeService.update", () => {
     ["scheduled", { status: "scheduled" as const }],
     ["live", { status: "active" as const, saleStatus: "active" }],
     ["upcoming sale", { saleStatus: "scheduled" }],
-  ])("never changes a %s Bid lot, and never asks LAX Bid to", async (_name, patch) => {
+  ])("never changes a %s Bid lot, and never asks lax bid to", async (_name, patch) => {
     const { service, updateLotCatalogue, audit } = build({ lot: lotFacts(patch) });
     await expect(
       service.update({ registerId: REGISTER_ID, copy: "bid_lot", actorSubjectId: "u1" }),
@@ -202,7 +202,7 @@ describe("CatalogueChangeService.update", () => {
     expect(audit.append).not.toHaveBeenCalled();
   });
 
-  it("passes on LAX Bid's refusal in its own words", async () => {
+  it("passes on lax bid's refusal in its own words", async () => {
     const { service, updateLotCatalogue } = build({ lot: lotFacts() });
     updateLotCatalogue.mockRejectedValueOnce(
       new InventoryPeerRefusedError({ error: "lot_not_draft", message: "Not a draft." }, 409),
@@ -222,6 +222,6 @@ describe("CatalogueChangeService.update", () => {
     ).rejects.toThrow();
     await expect(
       build().service.update({ registerId: REGISTER_ID, copy: "bid_lot", actorSubjectId: "u1" }),
-    ).rejects.toThrow("no lot in LAX Bid");
+    ).rejects.toThrow("no lot in lax bid");
   });
 });

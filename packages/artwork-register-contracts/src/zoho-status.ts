@@ -61,6 +61,6 @@ export function zohoStatusByOfferState(withdrawnShows: boolean): Record<OfferSta
 
 /**
  * Zoho OAuth token refreshes that fail in a row before the connection counts as failing: the
- * worker logs its alert on this one and LAX Admin's Sync health tab shows its notice.
+ * worker logs its alert on this one and lax admin's Sync health tab shows its notice.
  */
 export const ZOHO_TOKEN_FAILING_STREAK = 2;

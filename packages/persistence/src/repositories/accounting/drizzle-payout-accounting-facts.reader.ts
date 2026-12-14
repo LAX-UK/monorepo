@@ -159,6 +159,7 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
         stripeFeePence: pence(payout.stripeFee),
         netPence: pence(payout.netAmount),
         stripeTransferId: payout.stripeTransferId,
+        paidMethod: payout.paidMethod,
         processedAt: payout.processedAt,
       })
       .from(payout)
@@ -229,7 +230,11 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
     }
     const paid =
       row.status === "paid" && row.processedAt !== null
-        ? { paidOn: londonDay(row.processedAt), throughStripe: row.stripeTransferId !== null }
+        ? {
+            paidOn: londonDay(row.processedAt),
+            // A payout paid by one transfer per sale line carries no transfer ID of its own.
+            throughStripe: row.stripeTransferId !== null || row.paidMethod === "stripe",
+          }
         : null;
     return ready({
       payoutId: row.id.toLowerCase(),

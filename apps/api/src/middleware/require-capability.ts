@@ -47,6 +47,8 @@ import {
   MARKETING_EVENTS_REPLAY_ACCESS,
   MLRO_DECISION_ACCESS,
   ONBOARDING_QUEUES_ACCESS,
+  PAGE_COVERS_ACCESS,
+  PAGE_COVERS_READ_ACCESS,
   PAYMENT_MANUAL_REVIEW_WRITE_ACCESS,
   PLATFORM_ADMIN_ACCESS,
   PRIVATE_SALE_DEALS_MANAGE_ACCESS,
@@ -71,6 +73,7 @@ import {
   VENUES_ACCESS,
   VENUES_READ_ACCESS,
   WITHDRAWAL_DECISION_ACCESS,
+  canAccessFinanceAdminRoutes,
   canAccessPlatformAdminRoutes,
   normalizeUserRoleOrClient,
   roleHasCapability,
@@ -122,6 +125,22 @@ export const requirePlatformShell = createMiddleware<{
   const role = normalizeUserRoleOrClient(c.get("userRole"));
   const staff = c.get("userStaffRoles");
   if (!canAccessPlatformAdminRoutes(role, staff)) {
+    return c.json({ error: "Forbidden" }, 403);
+  }
+  await next();
+});
+
+/**
+ * Admin shell gate: a staff session that reaches the platform shell or the finance shell.
+ * Staff with no active roles reach neither. For per-person screens that the service narrows
+ * further (for example saved list views) and that must work from both shells.
+ */
+export const requireAdminShell = createMiddleware<{
+  Variables: { userId?: string; userRole?: string; userStaffRoles?: StaffRoles | undefined };
+}>(async (c, next) => {
+  const role = normalizeUserRoleOrClient(c.get("userRole"));
+  const staff = c.get("userStaffRoles");
+  if (!canAccessPlatformAdminRoutes(role, staff) && !canAccessFinanceAdminRoutes(role, staff)) {
     return c.json({ error: "Forbidden" }, 403);
   }
   await next();
@@ -240,6 +259,9 @@ export const requireSavedRepliesManage = createRequireAccess(
   CONSIGNMENT_SAVED_REPLIES_MANAGE_ACCESS,
 );
 export const requireCategoriesRead = createRequireAccess(CATEGORIES_READ_ACCESS);
+/** The cover pictures of the Bid content pages: opened by catalogue editors and read-only staff. */
+export const requirePageCoversRead = createRequireAccess(PAGE_COVERS_READ_ACCESS);
+export const requirePageCoversWrite = createRequireAccess(PAGE_COVERS_ACCESS);
 export const requireConditionReportsRead = createRequireAccess(CONDITION_REPORTS_READ_ACCESS);
 export const requireQrCodesRead = createRequireAccess(QR_CODES_READ_ACCESS);
 

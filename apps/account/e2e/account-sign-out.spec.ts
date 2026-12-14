@@ -10,7 +10,7 @@ import {
 } from "./helpers/throwaway-person";
 
 /**
- * Plan X-02 (sign-out half) and I-07 for LAX Account: Sign out in the avatar menu ends this
+ * Plan X-02 (sign-out half) and I-07 for lax account: Sign out in the avatar menu ends this
  * browser's sign-in, the next Account page asks to sign in again, and a sign-out request from
  * another origin is refused. The person is made for the run, so no seeded session is ended.
  */

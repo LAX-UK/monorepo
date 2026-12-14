@@ -185,9 +185,9 @@ describe.skipIf(!url)(
           "staff:u2",
         );
 
-        await expect(lockFor(tx).offer(onShop.id, deal, "staff:u1")).rejects.toThrow(/lax\.art/);
+        await expect(lockFor(tx).offer(onShop.id, deal, "staff:u1")).rejects.toThrow(/lax art/);
         await expect(lockFor(tx).offer(inLot.id, deal, "staff:u1")).rejects.toThrow(
-          /LAX Bid|Bid sale/,
+          /lax bid|Bid sale/,
         );
         expect((await registers.findById(onShop.id))?.offer.state).toBe("lax_art");
         expect((await registers.findById(inLot.id))?.offer.state).toBe("bid_sale");

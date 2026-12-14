@@ -112,10 +112,14 @@ export const lotRealtimeLotEndedSchema = z.object({
   status: z.string(),
   noSale: z.boolean().optional(),
   outcome: z.enum(["sold", "no_sale"]).optional(),
-  noSaleReason: z.enum(["reserve_not_met", "no_bids", "clerk_passed", "voided"]).optional(),
+  noSaleReason: z
+    .enum(["reserve_not_met", "no_bids", "clerk_passed", "sale_ended", "voided"])
+    .optional(),
   reserveMet: z.boolean().optional(),
   hadBids: z.boolean().optional(),
-  trigger: z.enum(["timed", "clerk_hammer", "clerk_no_sale", "early_close"]).optional(),
+  trigger: z
+    .enum(["timed", "clerk_hammer", "clerk_no_sale", "onsite_sale_end", "early_close"])
+    .optional(),
 });
 
 export type LotRealtimeLotEnded = z.infer<typeof lotRealtimeLotEndedSchema>;

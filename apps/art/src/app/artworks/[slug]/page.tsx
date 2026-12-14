@@ -85,7 +85,7 @@ export default async function ArtworkDetailPage({ params, searchParams }: Artwor
           >
             <div className="flex flex-col gap-2 max-md:order-1">
               <div className="flex items-start justify-between gap-4">
-                <h1 className="min-w-0 break-words font-headline text-2xl font-normal leading-tight text-on-surface lg:text-[1.75rem]">
+                <h1 className="min-w-0 break-words font-headline text-2xl font-normal leading-tight text-on-surface lg:text-lax-28">
                   {vm.title}
                 </h1>
                 <div className="-mr-0.5 -mt-1 hidden shrink-0 items-center md:flex">

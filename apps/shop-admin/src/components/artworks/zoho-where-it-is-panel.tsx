@@ -8,11 +8,11 @@ import { StaffButton, WhereItIsSection, formatStaffDateTime, useStaffCan } from 
 import { ArrowUpRight, ExternalLink } from "@auction/staff-ui/icons";
 import Link from "next/link";
 
-const LIVE_CHIP = { label: "On lax.art", tone: "success", marker: "filled" } as const;
-const DRAFT_CHIP = { label: "Draft on lax.art", tone: "info", marker: "hollow" } as const;
+const LIVE_CHIP = { label: "On lax art", tone: "success", marker: "filled" } as const;
+const DRAFT_CHIP = { label: "Draft on lax art", tone: "info", marker: "hollow" } as const;
 
 /**
- * Where an original is when it is not linked to Zoho: only on lax.art, with no register behind it.
+ * Where an original is when it is not linked to Zoho: only on lax art, with no register behind it.
  * Same section and words as a linked artwork, and it says what is missing: the one-place lock does
  * not cover it. Linking is offered by the notice above the page.
  */
@@ -26,7 +26,7 @@ export function UnlinkedWherePanel({
   return (
     <WhereItIsSection
       chip={live ? LIVE_CHIP : DRAFT_CHIP}
-      lead={live ? "Live on lax.art" : "Draft on lax.art"}
+      lead={live ? "Live on lax art" : "Draft on lax art"}
       {...(live && publishedAt ? { trail: ` since ${formatStaffDateTime(publishedAt)}` } : {})}
       note="Not linked to Zoho, so the one-place lock doesn't cover it."
     />
@@ -34,8 +34,8 @@ export function UnlinkedWherePanel({
 }
 
 /**
- * Where a linked lax.art artwork is, in the rail of its page: the same section and words as on its
- * From Zoho record. Publishing and taking it off lax.art are what move it; the section only says
+ * Where a linked lax art artwork is, in the rail of its page: the same section and words as on its
+ * From Zoho record. Publishing and taking it off lax art are what move it; the section only says
  * where it is, and links to the record behind it for people who can open the register.
  */
 export function ZohoWherePanel({
@@ -82,7 +82,7 @@ export function ZohoWherePanel({
                     asChild
                   >
                     <a href={lotHref} target="_blank" rel="noopener noreferrer">
-                      Open lot in LAX Bid
+                      Open lot in lax bid
                       <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </StaffButton>

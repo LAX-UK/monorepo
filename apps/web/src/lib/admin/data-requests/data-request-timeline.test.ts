@@ -7,9 +7,9 @@ describe("dataRequestTimeline", () => {
     const events = dataRequestTimeline(downloadRecord.timeline);
     expect(events.map((event) => event.title)).toEqual([
       "Deadline alert sent (tier 1)",
-      "LAX Bid collected",
-      "LAX Account collected",
-      "Requested in LAX Account",
+      "lax bid collected",
+      "lax account collected",
+      "Requested in lax account",
     ]);
     expect(events[1]?.detail).toBe("12 categories · 1,032 records");
     expect(events[3]?.detail).toBe("Safari on iPhone");
@@ -18,7 +18,7 @@ describe("dataRequestTimeline", () => {
   it("names who acted on a manual request", () => {
     const events = dataRequestTimeline(manualRecord.timeline);
     expect(events.map((event) => event.title)).toEqual([
-      "LAX Bid marked gathered by Hana Ito",
+      "lax bid marked gathered by Hana Ito",
       "Notes edited by Hana Ito",
       "Logged by Hana Ito",
     ]);

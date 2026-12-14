@@ -3,8 +3,10 @@
  *   1. Component size cap for .tsx under apps/web/src/components and features/
  *      — warn >400 lines, fail >550 (tests excluded).
  *   2. Fetch boundary — global fetch() only in *.client.ts, *.server.ts, lib/data/http/**
+ *   3. No app imports the deprecated @auction/ui/components/empty-state (use
+ *      @auction/ui/lax/empty-state).
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -133,6 +135,28 @@ for (const file of listWebSources(webSrc)) {
       `${rel}: references issuer credential endpoints — primary sign-in must use Bid BFF /api/auth/login`,
     );
   }
+}
+
+/** @type {string[]} */
+const deprecatedEmptyStateViolations = [];
+const appsDir = join(root, "apps");
+for (const app of readdirSync(appsDir)) {
+  const appSrc = join(appsDir, app, "src");
+  if (!existsSync(appSrc) || !statSync(appSrc).isDirectory()) continue;
+  for (const file of listWebSources(appSrc)) {
+    if (/from\s+["']@auction\/ui\/components\/empty-state["']/.test(readFileSync(file, "utf8"))) {
+      deprecatedEmptyStateViolations.push(relative(root, file).replace(/\\/g, "/"));
+    }
+  }
+}
+
+if (deprecatedEmptyStateViolations.length > 0) {
+  failed = true;
+  console.error("Deprecated empty-state imports:\n");
+  for (const v of deprecatedEmptyStateViolations) {
+    console.error(`  ${v}`);
+  }
+  console.error("\nImport EmptyState from @auction/ui/lax/empty-state instead.");
 }
 
 if (embeddedCredentialViolations.length > 0) {

@@ -162,6 +162,9 @@ const LABELS: Record<string, string> = {
 
   "invoice.raised": "Invoice raised",
 
+  "page_cover.set": "Page picture set",
+  "page_cover.cleared": "Page picture removed",
+
   "payment.created": "Payment created",
   "payment.authorized": "Payment authorised",
   "payment.captured": "Payment captured",
@@ -206,6 +209,11 @@ const LABELS: Record<string, string> = {
   "payout.line_deferred": "Lot moved to the next payout",
   "payout.line_returned": "Lot moved back into the payout",
   "payout.bill_due": "Payout ready to bill",
+  "payout.send_requested": "Payout sending started",
+  "payout.seller_bank_payout_failed": "Seller's bank returned a payout",
+  "payout.disbursement_created": "Transfer to the seller created",
+  "payout.disbursement_failed": "Transfer to the seller refused",
+  "payout.disbursement_outcome_unknown": "Transfer to the seller not confirmed",
   "payout.send_now_requested": "Send now requested",
   "payout.send_now_refused": "Send now refused",
   "payout.transfer_initiated": "Payout transfer started",
@@ -278,6 +286,8 @@ const LABELS: Record<string, string> = {
   "saleroom.display.revoked": "Saleroom display removed",
   "saleroom.display.overlay_set": "Saleroom overlay shown",
   "saleroom.display.overlay_clear": "Saleroom overlay cleared",
+  "saleroom.session_left_open": "Saleroom session left open",
+  "saleroom.sale_past_planned_end": "Room sale past its planned end",
 
   "shop.artwork.created": "Artwork created",
   "shop.artwork.updated": "Artwork updated",
@@ -337,7 +347,7 @@ const LABELS: Record<string, string> = {
   "user.sign_in_method_removed": "Sign-in method removed",
   "user.unconfirmed_password_removed": "Unconfirmed password removed",
   "user.social_link_refused_staff": "Google or Apple sign-in refused for staff",
-  "user.lax_auctions_joined": "Joined via LAX Auctions",
+  "user.lax_auctions_joined": "Joined via lax auctions",
   "user.session_revoked": "Session signed out",
   "user.suspended": "Account suspended",
   "user.deletion_requested": "Account deletion requested",

@@ -5,6 +5,7 @@ import { ArtMediaImage } from "@/components/media/art-media-image";
 import { artServices } from "@/lib/art-services.server";
 import { composeVisitPage } from "@/lib/editorial/editorial-pages.composer";
 import { buildArtGalleryTeam } from "@/lib/gallery-team/art-gallery-team.vm";
+import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import {
   MarketingCardReveal,
@@ -16,7 +17,7 @@ import { cn } from "@auction/ui";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Visit | lax.art",
+  title: artPageTitle("Visit"),
   description: "Opening hours, addresses and private viewings at London Art Exchange galleries.",
   alternates: { canonical: "/visit" },
 };

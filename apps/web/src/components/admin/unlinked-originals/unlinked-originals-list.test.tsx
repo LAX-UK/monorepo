@@ -14,7 +14,7 @@ const items = [
 ] as const;
 
 describe("UnlinkedOriginalsList", () => {
-  it("lists live originals from both products, opening a lot and not a lax.art artwork", () => {
+  it("lists live originals from both products, opening a lot and not a lax art artwork", () => {
     render(<UnlinkedOriginalsList items={items} counts={{ bid: 1, laxArt: 1 }} />);
     expect(screen.getByRole("link", { name: /harbour at dusk/i }).getAttribute("href")).toBe(
       "/admin/lots/lot-1",
@@ -22,8 +22,8 @@ describe("UnlinkedOriginalsList", () => {
     expect(screen.getByText("Tidal Margin 4")).toBeTruthy();
     expect(screen.getByText("Aidan Phelan")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /tidal margin/i })).toBeNull();
-    expect(screen.getByText("LAX Bid")).toBeTruthy();
-    expect(screen.getByText("lax.art")).toBeTruthy();
+    expect(screen.getByText("lax bid")).toBeTruthy();
+    expect(screen.getByText("lax art")).toBeTruthy();
   });
 
   it("says nothing needs linking when every live original has a record", () => {

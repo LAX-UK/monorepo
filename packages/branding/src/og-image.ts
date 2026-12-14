@@ -20,6 +20,7 @@
 import { BRAND_FONTS, BRAND_SURFACES, type LaxBrandProduct } from "./brand-identity.js";
 import { laxLockup, laxLockupSvg } from "./lockup/lockup.js";
 import { productPageTitle } from "./page-metadata.js";
+import { LAX_PRODUCT_NAMES } from "./product-names.js";
 
 /** Card size, 1.91:1, the size every social network crops to. */
 export const LAX_OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
@@ -70,7 +71,7 @@ export type LaxOgImageOptions = {
 export type LaxOgImage = {
   size: typeof LAX_OG_IMAGE_SIZE;
   contentType: typeof LAX_OG_IMAGE_CONTENT_TYPE;
-  /** The image's text alternative: "Prints · LAX Shop", or the lockup's name. */
+  /** The image's text alternative: "Prints · lax shop", or the lockup's name. */
   alt: string;
   element: LaxOgNode;
 };
@@ -93,7 +94,7 @@ function lockupNode(product: LaxBrandProduct, height: number): LaxOgNode {
       src: svgDataUri(laxLockupSvg(product, "light")),
       width,
       height,
-      alt: lockup.label,
+      alt: LAX_PRODUCT_NAMES[product],
       style: { width, height },
     },
   };
@@ -152,7 +153,7 @@ export function laxOgImage(product: LaxBrandProduct, options: LaxOgImageOptions 
   return {
     size: LAX_OG_IMAGE_SIZE,
     contentType: LAX_OG_IMAGE_CONTENT_TYPE,
-    alt: title ? productPageTitle(product, title) : laxLockup(product).label,
+    alt: title ? productPageTitle(product, title) : LAX_PRODUCT_NAMES[product],
     element,
   };
 }

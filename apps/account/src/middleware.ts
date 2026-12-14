@@ -5,7 +5,7 @@ import type { NextRequest } from "next/server";
 const envUrl = (value: string | undefined) => value?.trim().replace(/\/+$/, "") || undefined;
 
 /**
- * Remembers which LAX product the visitor came from, for the length of the browser session, so
+ * Remembers which lax product the visitor came from, for the length of the browser session, so
  * the header can offer a way back. The cookie holds a product id and nothing else. It runs on the
  * Edge runtime, so it reads the product URLs from the environment and imports only pure modules.
  */

@@ -169,7 +169,7 @@ export function TwoStepPolicyPanel({
               ? impact.affected.length > 0
                 ? `Everyone who acts for ${organisationName} will need two-step verification. These people don't have it on yet:`
                 : "Everyone already has it on. New members will be asked to turn it on when they join."
-              : "Members will be able to turn two-step off in their own LAX Account."
+              : "Members will be able to turn two-step off in their own lax account."
           }
           footer={
             <>

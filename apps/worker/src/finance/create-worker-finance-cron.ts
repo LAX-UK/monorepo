@@ -80,6 +80,12 @@ export function createWorkerFinanceCronHandlers(
     runPayoutPreparation: async () => {
       throw new Error("finance_services_required_for_local_payout_preparation");
     },
+    runPayoutSendSweep: async () => {
+      throw new Error("finance_services_required_for_local_payout_send_sweep");
+    },
+    runPayoutSendReconcile: async () => {
+      throw new Error("finance_services_required_for_local_payout_send_reconcile");
+    },
   };
 }
 

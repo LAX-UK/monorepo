@@ -229,7 +229,7 @@ describe("NotificationsInboxBoard", () => {
 
     it("says the list could not load when the reader did not answer", () => {
       renderBoard(parseInboxQuery({}), reader(true));
-      expect(screen.getByText("We couldn't load this list.")).toBeInTheDocument();
+      expect(screen.getByText("We couldn’t load this list")).toBeInTheDocument();
       expect(screen.queryByText("Nothing needs you")).toBeNull();
     });
 
@@ -324,7 +324,7 @@ describe("NotificationsInboxBoard", () => {
 
     it("says the list could not load when the money could not be read", () => {
       renderBoard(parseInboxQuery({}), { account, rows: [], failed: true });
-      expect(screen.getByText("We couldn't load this list.")).toBeInTheDocument();
+      expect(screen.getByText("We couldn’t load this list")).toBeInTheDocument();
       expect(screen.queryByText("Nothing needs you")).toBeNull();
     });
   });

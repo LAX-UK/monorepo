@@ -4,9 +4,9 @@ import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["art-general-enquiry-alert"];
 
-export const subject = ({ topicLabel }: Vars) => `New lax.art enquiry: ${topicLabel}`;
+export const subject = ({ topicLabel }: Vars) => `New lax art enquiry: ${topicLabel}`;
 
-/** Staff alert for lax.art contact, viewing, advisory and selling enquiries. */
+/** Staff alert for lax art contact, viewing, advisory and selling enquiries. */
 export default function ArtGeneralEnquiryAlertEmail({
   topicLabel,
   buyerEmail,
@@ -19,7 +19,7 @@ export default function ArtGeneralEnquiryAlertEmail({
   return (
     <Layout
       category="alert"
-      eyebrow="lax.art enquiry"
+      eyebrow="lax art enquiry"
       preview={`${topicLabel} enquiry from ${buyerEmail}.`}
       title={topicLabel}
     >

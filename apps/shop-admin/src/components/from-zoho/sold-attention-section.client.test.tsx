@@ -34,7 +34,7 @@ const ITEM: AdminSoldAttentionItem = {
   title: "Sold in the gallery: check for an open checkout or invoice",
   body: "Blue Door was marked Sold in Zoho. Any checkout or invoice still open for it is held, not cancelled.",
   actions: [
-    { kind: "open_lax_art", label: "Open the lax.art artwork" },
+    { kind: "open_lax_art", label: "Open the lax art artwork" },
     { kind: "open_in_zoho", label: "Open in Zoho" },
     { kind: "dealt_with", label: "Dealt with" },
   ],
@@ -56,10 +56,10 @@ function show(capabilities: string[]) {
 }
 
 describe("SoldAttentionSection: a work sold in the gallery", () => {
-  it("links to the lax.art artwork and Zoho, and confirms Dealt with", async () => {
+  it("links to the lax art artwork and Zoho, and confirms Dealt with", async () => {
     dealtWith.mockResolvedValue({ ok: true, data: { id: ITEM.id, registerId: ITEM.registerId } });
     show(["artwork_register.read", "artwork_register.review"]);
-    expect(screen.getByRole("link", { name: "Open the lax.art artwork" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open the lax art artwork" })).toHaveAttribute(
       "href",
       `/artworks/${ITEM.placeRefId}`,
     );

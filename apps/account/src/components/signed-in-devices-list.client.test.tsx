@@ -14,18 +14,41 @@ const { SignedInDevicesList } = await import("./signed-in-devices-list.client");
 
 afterEach(cleanup);
 
+const CONFIRM = {
+  title: "Sign out?",
+  body: "That device will be signed out of lax account and lax bid.",
+  confirmLabel: "Sign out",
+  loadingLabel: "Signing out…",
+};
+
+const OTHERS_CONFIRM = {
+  ...CONFIRM,
+  title: "Sign out everywhere else?",
+  confirmLabel: "Sign out everywhere else",
+};
+
 const row = (id: string, isCurrent = false): SessionRowVm => ({
   id,
   deviceLabel: `Chrome on macOS ${id}`,
   deviceKind: "laptop",
   activity: "Last active 2 hours ago · United Kingdom",
-  signedIn: "Signed in Mon 9 Nov · LAX Bid",
+  signedIn: "Signed in Mon 9 Nov · lax bid",
   isCurrent,
+  signOutConfirm: CONFIRM,
 });
 
 function renderList(otherCount: number) {
   const others = Array.from({ length: otherCount }, (_, i) => row(`d${i + 1}`));
-  render(<SignedInDevicesList sessions={{ current: row("now", true), others }} returnTo="/x" />);
+  render(
+    <SignedInDevicesList
+      sessions={{
+        current: row("now", true),
+        others,
+        signOutOthersConfirm: others.length > 0 ? OTHERS_CONFIRM : null,
+      }}
+      returnTo="/x"
+    />,
+  );
 }
 
 describe("SignedInDevicesList", () => {
@@ -75,6 +98,28 @@ describe("SignedInDevicesList", () => {
       expect(screen.getByRole("status").textContent).toBe("Chrome on macOS d1 is signed out."),
     );
     expect(actions.signOutDeviceAction).toHaveBeenCalledWith("d1");
+  });
+
+  it("keeps one live region mounted before and after the message, with the notice inside", async () => {
+    actions.signOutDeviceAction.mockResolvedValue({ status: "ok", message: "ignored" });
+    renderList(2);
+    const live = screen.getByRole("status");
+    expect(live.textContent).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Sign out Chrome on macOS d1" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(live.textContent).toBe("Chrome on macOS d1 is signed out."));
+    expect(screen.getAllByRole("status")).toEqual([live]);
+    expect(live.querySelector('[data-tone="success"]')).not.toBeNull();
+  });
+
+  it("shows a failed sign-out in the dialog as a field error", async () => {
+    actions.signOutDeviceAction.mockResolvedValue({ status: "error", message: "Try again." });
+    renderList(2);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out Chrome on macOS d1" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Try again.");
+    expect(alert.className).toContain("lax-field-error");
   });
 
   it("says one other device, or everywhere else, once the others are signed out", async () => {

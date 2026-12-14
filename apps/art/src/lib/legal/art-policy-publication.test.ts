@@ -12,7 +12,7 @@ const releases = Object.fromEntries(
   LAX_ART_POLICY_ORDER.map((slug) => [slug, slug === "reviews" ? draft : approved]),
 ) as Record<(typeof LAX_ART_POLICY_ORDER)[number], typeof approved | typeof draft>;
 
-describe("lax.art policy publication", () => {
+describe("lax art policy publication", () => {
   it("treats the launch host or a prod image as production", () => {
     expect(
       isArtProductionDeployment({ storefrontHost: "www.thelax.art", deployEnv: undefined }),

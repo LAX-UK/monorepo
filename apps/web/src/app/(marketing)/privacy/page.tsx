@@ -180,14 +180,14 @@ const marketingUses = [
   "event invitations",
   "editorial updates",
   "platform announcements",
-  "selected marketing communications relating to LAX Bid and its associated services",
+  "selected marketing communications relating to lax bid and its associated services",
 ] as const;
 
 const legitimateInterests = [
   "operating a secure auction platform",
   "preventing fraud and misuse",
   "verifying bidders and sellers",
-  "protecting buyers, sellers, and LAX Bid",
+  "protecting buyers, sellers, and lax bid",
   "managing disputes and legal claims",
   "improving the platform",
   "maintaining business records",
@@ -265,8 +265,8 @@ export default function PrivacyPage() {
           experience.
         </p>
         <p>
-          You sign in to {SITE_NAME} with your LAX Account. {legalOperatorSentence("account")} This
-          notice covers LAX Bid and the account details LAX Bid uses.
+          You sign in to {SITE_NAME} with your lax account. {legalOperatorSentence("account")} This
+          notice covers lax bid and the account details lax bid uses.
         </p>
         <p>For the purposes of UK data protection law, the data controller is:</p>
         <address className="not-italic">
@@ -374,7 +374,7 @@ export default function PrivacyPage() {
           register (such as your name, contact details and address), your bids and the result of
           each lot are shared between us and ATG so the sale can run and purchases can be invoiced
           and completed. ATG uses that information in line with its own privacy policy, available on
-          its website. If you sign in to auctions.lax.bid with your LAX account, we pass ATG your
+          its website. If you sign in to auctions.lax.bid with your lax account, we pass ATG your
           name, email address, phone number and country so you don&apos;t have to enter them again.
         </p>
 

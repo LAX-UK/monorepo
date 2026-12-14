@@ -28,8 +28,8 @@ function slotOf(request: FastifyRequest): AdminHomeFeatureSlot {
 }
 
 /**
- * Featured on home in LAX Admin: the prints, artists and categories the Shop home features (the
- * artists also feature on lax.art). Every staff member can read the lists, which only show what
+ * Featured on home in lax admin: the prints, artists and categories the Shop home features (the
+ * artists also feature on lax art). Every staff member can read the lists, which only show what
  * is already public; choosing and saving them publishes, so it needs `editorial.publish`.
  */
 export async function registerAdminHomeFeatureRoutes(

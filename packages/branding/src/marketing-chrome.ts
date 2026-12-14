@@ -38,8 +38,11 @@ export const MARKETING_PAGE_GUTTER_X = "px-4 md:px-6 lg:px-10";
 /** Centered full-width column with standard horizontal gutters. */
 export const MARKETING_PAGE_GUTTER = `mx-auto w-full ${MARKETING_PAGE_GUTTER_X}`;
 
+/** Widest the marketing column grows. */
+export const MARKETING_PAGE_MAX_WIDTH = "max-w-[var(--container-max,1440px)]";
+
 /** Outer marketing column. */
-export const MARKETING_PAGE_SHELL = `${MARKETING_PAGE_GUTTER} max-w-[var(--container-max,1440px)]`;
+export const MARKETING_PAGE_SHELL = `${MARKETING_PAGE_GUTTER} ${MARKETING_PAGE_MAX_WIDTH}`;
 
 /** Inner reading / catalogue column. */
 export const MARKETING_PAGE_INNER = `${MARKETING_PAGE_GUTTER} max-w-[var(--container-inner,1376px)]`;

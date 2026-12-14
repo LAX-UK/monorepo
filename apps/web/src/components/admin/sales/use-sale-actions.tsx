@@ -34,7 +34,49 @@ export type SaleActionTarget = {
   atgRefusal: string | null;
   /** Why publishing is blocked (setup not finished), when it is. */
   publishBlockedReason?: string | null;
+  /**
+   * Lots that have not been offered yet (see `countLotsNotOffered`), when the surface already
+   * knows them. The End sale box says what becomes of them; a list row does not know, so it
+   * leaves the line out.
+   */
+  lotsNotOffered?: number;
+  /**
+   * The lot on the block now, when the room has one: `number` is its lot number (null when it has
+   * none). The End sale box says it closes unsold too. Absent when no lot is on the block.
+   */
+  lotOnBlock?: { number: string | number | null } | null;
 };
+
+/**
+ * Lots the room has not offered yet: scheduled, or open for bids (mid-room the lots still to come
+ * are open, not scheduled) but not the one on the block now.
+ */
+export function countLotsNotOffered(
+  lots: readonly { id: string; status: string }[],
+  onBlockLotId: string | null,
+): number {
+  return lots.filter(
+    (lot) => (lot.status === "scheduled" || lot.status === "active") && lot.id !== onBlockLotId,
+  ).length;
+}
+
+/**
+ * The End sale box's line about those lots; empty when there are none. Only the clerk's hammer
+ * sells a lot in the room, so every lot not offered by then closes unsold, whatever bids it holds.
+ */
+export function lotsNotOfferedNote(count: number | undefined): string {
+  if (!count || count < 1) return "";
+  return count === 1
+    ? "1 lot has not been offered yet. It will close unsold. "
+    : `${formatStaffNumber(count)} lots have not been offered yet. They will close unsold. `;
+}
+
+/** The End sale box's line about the lot on the block; empty when there is none. */
+export function lotOnBlockNote(lotOnBlock: SaleActionTarget["lotOnBlock"]): string {
+  if (!lotOnBlock) return "";
+  const who = lotOnBlock.number == null ? "The lot" : `Lot ${lotOnBlock.number}`;
+  return `${who} is on the block and will also close unsold. `;
+}
 
 /** Codes the API gives when a sale's lots changed under a publish, or a lot opened before an unpublish. */
 const SALE_LOTS_CHANGED_CODE = "sale_lots_changed";
@@ -117,8 +159,7 @@ export function useSaleActions(
     (sale: SaleActionTarget) =>
       ask({
         title: `End ${sale.title}?`,
-        description:
-          "The saleroom closes and every lot still open ends now. Results go to buyers and sellers. This cannot be undone.",
+        description: `${lotsNotOfferedNote(sale.lotsNotOffered)}${lotOnBlockNote(sale.lotOnBlock)}The saleroom closes and every lot still open ends now. Results go to buyers and sellers. This cannot be undone.`,
         confirmLabel: "End sale",
         tone: "danger",
         reason: {

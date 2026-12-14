@@ -165,7 +165,7 @@ describe("createShopApiApp", () => {
     const app = createShopApiApp({ deps: createMinimalShopApiTestDeps(), logger: false });
     await app.ready();
     const document = app.swagger();
-    expect(document.info?.title).toBe("LAX Shop API");
+    expect(document.info?.title).toBe("lax shop API");
     const docsUi = await app.inject({ method: "GET", url: "/docs" });
     expect(docsUi.statusCode).toBe(200);
     await app.close();

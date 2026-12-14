@@ -132,7 +132,7 @@ export function createDrizzleEditionRunRepository(db: Database): EditionRunRepos
           !artwork.sourceOriginalArtworkId
         ) {
           throw new ShopDomainError(
-            "Buyer prints need an original on lax.art. Link the original or set buyers to 0",
+            "Buyer prints need an original on lax art. Link the original or set buyers to 0",
           );
         }
         // A different ratio on an open run starts a new ratio period: new prints are then

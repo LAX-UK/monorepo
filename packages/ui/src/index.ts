@@ -1,15 +1,19 @@
 export { cn } from "./lib/utils.js";
 export {
+  MINUS_SIGN,
   MONEY_RANGE_SEPARATOR,
   formatEstimateRange,
   formatGbp,
+  formatMajorMoney,
+  formatMoney,
   formatGbpWhole,
   formatPenceAsPounds,
   formatPriceRange,
   parsePounds,
   parsePoundsToPence,
 } from "./lib/money.js";
-export type { ParsedPence } from "./lib/money.js";
+export type { MoneyOptions, ParsedPence } from "./lib/money.js";
+export { formatLaxDay, formatLaxDayWithYear, formatLaxWhen } from "./lib/date-presets.js";
 export { readCookie } from "./lib/read-cookie.js";
 export { TAP_AREA } from "./lib/tap-area.js";
 export { Alert, AlertDescription, AlertTitle, alertVariants } from "./components/ui/alert.js";
@@ -31,7 +35,6 @@ export { LiveBadge } from "./components/ui/live-badge.js";
 export type { LiveBadgeProps } from "./components/ui/live-badge.js";
 export { PasswordInput } from "./components/ui/password-input.js";
 export { SectionHeader } from "./components/ui/section-header.js";
-export { StatTile } from "./components/ui/stat-tile.js";
 export {
   Dialog,
   DialogClose,
@@ -421,12 +424,6 @@ export { Combobox } from "./components/ui/combobox.js";
 export type { ComboboxOption, ComboboxProps } from "./components/ui/combobox.js";
 export { AsyncCombobox } from "./components/ui/async-combobox.js";
 export type { AsyncComboboxHit, AsyncComboboxProps } from "./components/ui/async-combobox.js";
-export { RelationPicker } from "./components/ui/relation-picker.js";
-export type {
-  RelationItem,
-  RelationPickerProps,
-  RelationSearchPage,
-} from "./components/ui/relation-picker.js";
 export { FileUploadTrigger } from "./components/ui/file-upload-trigger.js";
 export type { FileUploadTriggerProps } from "./components/ui/file-upload-trigger.js";
 export { UploadProgress } from "./components/ui/upload-progress.js";

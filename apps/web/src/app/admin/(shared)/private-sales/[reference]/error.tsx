@@ -1,9 +1,5 @@
 "use client";
 
-import { createCatalogListRouteError } from "@/components/admin/catalog/create-catalog-list-route-error";
+import { createAdminRouteError } from "@/components/admin/create-admin-segment-route-error";
 
-export default createCatalogListRouteError({
-  title: "Private sale",
-  listHref: "/admin/private-sales",
-  listLabel: "Back to private sales",
-});
+export default createAdminRouteError({ label: "Private sale" });

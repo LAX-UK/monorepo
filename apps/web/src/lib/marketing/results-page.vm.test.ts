@@ -42,6 +42,8 @@ const final = (overrides: Partial<Extract<SaleResultsSummary, { state: "final" }
     currency: "GBP",
     totalWithPremium: "186400.00",
     topLot: { lotId: "l2", priceWithPremium: "42000.00" },
+    topLots: [],
+    soldAtLaxAuctions: false,
     endedAt: "2026-10-15T20:00:00Z",
     ...overrides,
   }) satisfies SaleResultsSummary;

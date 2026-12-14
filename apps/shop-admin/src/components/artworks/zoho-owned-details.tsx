@@ -30,7 +30,7 @@ export type ZohoOwnedValues = {
 };
 
 /**
- * The part of a linked lax.art artwork that Zoho owns: title, artist, year, medium and size. Each
+ * The part of a linked lax art artwork that Zoho owns: title, artist, year, medium and size. Each
  * value is marked "From Zoho" and is not an input, because a change in Zoho reaches this page
  * within seconds. The web address is LAX's, and fixed once the artwork is published. LAX's own
  * fields (description, how it is sold, search listing) follow as ordinary inputs in `children`.
@@ -51,7 +51,7 @@ export function ZohoOwnedDetails({
   return (
     <FormSection
       title="Details"
-      description="What the work is comes from Zoho. Write about it for lax.art buyers below."
+      description="What the work is comes from Zoho. Write about it for lax art buyers below."
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-staff-sm text-staff-muted">

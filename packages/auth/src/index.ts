@@ -93,6 +93,7 @@ export {
   HOSTED_IMAGE_ASSET_DIR,
   HOSTED_IMAGE_BASE_PATH,
   HOSTED_GALLERY_IMAGE,
+  HOSTED_COPY,
   buildHostedErrorHtml,
   buildHostedLinkErrorHtml,
   knownLinkErrorCode,

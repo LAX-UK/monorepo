@@ -2,11 +2,12 @@ import type { Payout } from "@auction/types";
 import type { DomainEventPublishInput } from "../domain-event-sink-port.js";
 
 /**
- * The statuses a payout reaches when it stops taking lines through a transfer step. A payout is
+ * The statuses a payout reaches when it stops taking lines: `sending` when pay is pressed, or one
+ * of the others through the single-transfer step. A payout is
  * billed to the books once, when it first reaches one of them (a payout paid by hand is billed by
  * its `payout.paid` event, which carries the bill).
  */
-const BILL_DUE_STATUSES = ["in_transit", "failed", "transfer_blocked"] as const;
+const BILL_DUE_STATUSES = ["sending", "in_transit", "failed", "transfer_blocked"] as const;
 type BillDueStatus = (typeof BILL_DUE_STATUSES)[number];
 
 function isBillDueStatus(status: string): status is BillDueStatus {

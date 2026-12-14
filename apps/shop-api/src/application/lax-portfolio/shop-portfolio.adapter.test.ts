@@ -125,7 +125,7 @@ describe("buildShopPortfolioItems: editions", () => {
     expect(item?.status).toBe("owned");
   });
 
-  it("uses the order's channel for the product and links to lax.art without a resell action", () => {
+  it("uses the order's channel for the product and links to lax art without a resell action", () => {
     const [item] = itemsFor({
       editions: [
         edition({ purchase: purchase({ channel: "art" }), work: work({ channel: "art" }) }),
@@ -279,7 +279,7 @@ describe("buildShopPortfolioItems: originals, pending orders and sales", () => {
     expect(item?.paid.lines).toEqual([{ kind: "price", amount: 1_200_000, currency: "GBP" }]);
   });
 
-  it("offers payment of an unpaid original through the lax.art collection", () => {
+  it("offers payment of an unpaid original through the lax art collection", () => {
     const [item] = itemsFor({ originals: [original({ status: "invoiced" })] });
     expect(item?.actions[0]).toEqual({ kind: "pay", href: "https://lax.art/account/collection" });
   });

@@ -107,7 +107,7 @@ export function ClientSection({ enquiry }: { enquiry: EnquiryView }) {
             label: "Account",
             value: enquiry.userId ? (
               <>
-                LAX account
+                lax account
                 <span className="block text-staff-muted">Signed in when they sent it</span>
               </>
             ) : (

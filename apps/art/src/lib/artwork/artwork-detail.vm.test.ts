@@ -125,7 +125,7 @@ describe("artworkPromise", () => {
 });
 
 describe("ARTWORK_FAQS", () => {
-  it("sends selling to LAX Bid, never a consignment", () => {
+  it("sends selling to lax bid, never a consignment", () => {
     const selling = ARTWORK_FAQS.find((faq) => faq.id === "selling");
     expect(selling?.answer).toMatch(/does not take works on consignment/);
     expect(selling?.link?.href).toBe("/how-to-sell");

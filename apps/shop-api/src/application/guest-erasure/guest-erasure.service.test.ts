@@ -117,7 +117,7 @@ describe("GuestErasureService", () => {
       allowed: false,
       blockedReason: "claimed",
       blockedMessage:
-        "This guest now has a LAX account. Their data is erased by closing that account.",
+        "This guest now has a lax account. Their data is erased by closing that account.",
       blockingOrderReferences: [],
       availableFrom: null,
     });

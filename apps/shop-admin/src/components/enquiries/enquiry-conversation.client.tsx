@@ -257,7 +257,7 @@ export function EnquiryConversation({
                     : []),
                   {
                     label: "Account",
-                    value: detail.sender.type === "member" ? "LAX Account member" : "Guest",
+                    value: detail.sender.type === "member" ? "lax account member" : "Guest",
                   },
                 ]}
               />
@@ -287,7 +287,7 @@ export function EnquiryConversation({
                                   label: "Public page",
                                   value: (
                                     <TextLink href={artworkLink.href} external>
-                                      View on lax.art
+                                      View on lax art
                                     </TextLink>
                                   ),
                                 },

@@ -20,7 +20,7 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Download your data · LAX Account" };
+export const metadata: Metadata = { title: "Download your data" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -53,8 +53,8 @@ export default async function DownloadYourDataPage({
         title="Download your data"
         description={
           vm.kind === "ready_to_request" || vm.kind === "expired"
-            ? "Get a copy of the information LAX holds about you. We'll prepare it and email you when it's ready, usually within minutes."
-            : "A copy of the information LAX holds about you."
+            ? "Get a copy of the information lax holds about you. We'll prepare it and email you when it's ready, usually within minutes."
+            : "A copy of the information lax holds about you."
         }
         backHref={ACCOUNT_ROUTES.privacy}
         backLabel="Privacy"

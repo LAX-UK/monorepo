@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { LaxAvatar, laxAvatarInitials } from "./lax-avatar.js";
 
@@ -52,5 +52,27 @@ describe("LaxAvatar", () => {
     );
     expect(container.querySelector("img")).toHaveAttribute("src", "/ana.jpg");
     expect(container.querySelector("img")).toHaveAttribute("alt", "");
+  });
+
+  it("falls back to the initials when the photo cannot load", () => {
+    const { container } = render(<LaxAvatar person={{ ...person, avatarUrl: "/gone.jpg" }} />);
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("[data-slot=lax-avatar]")).toHaveTextContent("AS");
+  });
+
+  it("falls back to the initials when the photo failed before hydration", () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "complete");
+    Object.defineProperty(HTMLImageElement.prototype, "complete", {
+      configurable: true,
+      get: () => true,
+    });
+    try {
+      const { container } = render(<LaxAvatar person={{ ...person, avatarUrl: "/gone.jpg" }} />);
+      expect(container.querySelector("img")).toBeNull();
+      expect(container.querySelector("[data-slot=lax-avatar]")).toHaveTextContent("AS");
+    } finally {
+      if (original) Object.defineProperty(HTMLImageElement.prototype, "complete", original);
+    }
   });
 });

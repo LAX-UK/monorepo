@@ -19,7 +19,7 @@ const routes = [
   "/search?q=art",
 ] as const;
 
-test.describe("lax.art viewport audit @a11y", () => {
+test.describe("lax art viewport audit @a11y", () => {
   for (const viewport of viewports) {
     for (const route of routes) {
       test(`no horizontal overflow on ${route} at ${viewport.width}px`, async ({

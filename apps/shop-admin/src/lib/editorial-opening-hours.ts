@@ -1,5 +1,5 @@
 /**
- * Venue opening hours are stored as a JSON list of `{ label, hours }` rows that lax.art prints
+ * Venue opening hours are stored as a JSON list of `{ label, hours }` rows that lax art prints
  * as written, for example `{ "label": "Tue – Sat", "hours": "10:00 – 18:00" }` or
  * `{ "label": "Mon", "hours": "Closed" }`. The editor works per weekday and collapses runs of
  * identical days back into one row, so a venue saved here stays compact on the public page.
@@ -79,7 +79,7 @@ function rowsOf(stored: unknown): OpeningHoursRow[] | null {
     return rows;
   }
   if (stored && typeof stored === "object") {
-    // The map form `{ "Tue – Sat": "10:00 – 18:00" }` is also accepted by lax.art.
+    // The map form `{ "Tue – Sat": "10:00 – 18:00" }` is also accepted by lax art.
     const rows: OpeningHoursRow[] = [];
     for (const [label, hours] of Object.entries(stored)) {
       if (typeof hours !== "string") return null;

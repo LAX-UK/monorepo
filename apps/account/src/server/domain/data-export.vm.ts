@@ -7,7 +7,7 @@ import {
 } from "@auction/identity-contracts";
 import type { LaxAccountConfig } from "../config";
 
-export const DEFAULT_DATA_EXPORT_SUBTITLE = "A copy of the information LAX holds about you";
+export const DEFAULT_DATA_EXPORT_SUBTITLE = "A copy of the information lax holds about you";
 
 const LARGE_FILE_BYTES = 25_000_000;
 
@@ -70,8 +70,8 @@ const PROGRESS_LABEL: Record<DataExportProductVm["state"], string> = {
 };
 
 /**
- * The products a copy covers in this environment: LAX Account and LAX Bid always, and LAX Shop
- * and lax.art when Account links to either (one Shop API answers for both). It is the rule the
+ * The products a copy covers in this environment: lax account and lax bid always, and lax shop
+ * and lax art when Account links to either (one Shop API answers for both). It is the rule the
  * product cards use, so the page never lists a product the environment does not run. The
  * worker's SUBJECT_EXPORT_PRODUCTS must name the same products.
  */

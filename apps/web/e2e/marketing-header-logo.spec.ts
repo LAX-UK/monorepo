@@ -11,7 +11,7 @@ test.describe("marketing header logo @a11y", () => {
     await page.goto("/search");
     await page.waitForLoadState("domcontentloaded");
 
-    // The header lockup is inline SVG; below 1024px the visible one is the compact LAX Bid mark.
+    // The header lockup is inline SVG; below 1024px the visible one is the compact lax bid mark.
     const logo = page.getByTestId("bid-header-lockup").first().locator("svg.lax-lockup:visible");
     await expect(logo).toHaveCount(1);
     await expect(logo).toBeVisible();

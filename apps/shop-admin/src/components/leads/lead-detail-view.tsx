@@ -21,14 +21,12 @@ import {
   Section,
   StaffDate,
   StatusBadge,
+  TextLink,
   Timeline,
   formatGbp,
   formatStaffDate,
 } from "@auction/staff-ui";
 import Link from "next/link";
-
-const linkClass =
-  "staff-focus rounded-staff-xs text-staff-sm font-medium text-staff-fg underline decoration-staff-line-strong underline-offset-4 hover:decoration-staff-fg";
 
 /**
  * One guest lead: who they are, what they agreed to, where they are in the CRM, and every order
@@ -79,9 +77,9 @@ export function LeadDetailView({
                     className="flex items-center justify-between gap-3 px-4 py-3"
                   >
                     <div className="min-w-0">
-                      <Link href={`/orders/${order.orderId}`} className={linkClass}>
+                      <TextLink href={`/orders/${order.orderId}`} Link={Link}>
                         {orderNumber(order.orderId, order.reference)}
-                      </Link>
+                      </TextLink>
                       <p className="m-0 text-staff-xs text-staff-muted">
                         {ORDER_STATUS_LABELS[order.status as AdminOrderStatus] ?? order.status} ·{" "}
                         <StaffDate value={order.paidAt ?? order.createdAt} />
@@ -108,12 +106,12 @@ export function LeadDetailView({
                     className="flex items-center justify-between gap-3 px-4 py-3"
                   >
                     <div className="min-w-0">
-                      <Link
+                      <TextLink
                         href={`/enquiries/${enquiry.kind}/${enquiry.enquiryId}`}
-                        className={linkClass}
+                        Link={Link}
                       >
                         {enquiry.subject}
-                      </Link>
+                      </TextLink>
                       <p className="m-0 text-staff-xs text-staff-muted tabular-nums">
                         {enquiry.reference}
                       </p>

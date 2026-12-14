@@ -1,4 +1,7 @@
-import { ConnectTransferInitiationService } from "@auction/finance-runtime";
+import {
+  ConnectTransferInitiationService,
+  type PayoutTransferConfirmation,
+} from "@auction/finance-runtime";
 import type {
   IConnectTransferRepository,
   ITransactionRunner,
@@ -34,10 +37,12 @@ export class ConnectTransferService {
     connectTransferRepository: IConnectTransferRepository,
     payoutRepository?: IPayoutRepository,
     domainEventSink?: IDomainEventSink,
+    transferConfirmation?: Pick<PayoutTransferConfirmation, "recordTransferCreated">,
   ) {
     this.webhookService = new ConnectTransferWebhookService(
       transactionRunner,
       payoutService,
+      transferConfirmation,
       async (stripeTransferId) => {
         const all = await stripeFactory
           .require()

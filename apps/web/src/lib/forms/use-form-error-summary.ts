@@ -1,6 +1,7 @@
 "use client";
 
 import type { ErrorSummaryItem } from "@auction/ui/lax/error-summary";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { useEffect } from "react";
 import type { FieldErrors, FieldValues, UseFormReturn } from "react-hook-form";
 
@@ -40,14 +41,15 @@ export function useErrorPageTitle(hasErrors: boolean): void {
 /**
  * The error summary of a form: after the first submit, its invalid fields in page order, a key
  * that changes with every failed submit (so the summary takes focus once per attempt), and the
- * "Error: " page title. Errors clear as each field is fixed, because the summary reads live state.
+ * "Error: " page title. A one-field form has no summary (its message is under the field). Errors clear as each field is fixed, because the summary reads live state.
  */
 export function useFormErrorSummary<TFieldValues extends FieldValues>(
   form: UseFormReturn<TFieldValues>,
   fieldIds: Readonly<Partial<Record<keyof TFieldValues & string, string>>>,
 ): { errors: ErrorSummaryItem[]; focusKey: number } {
   const { errors, isSubmitted, submitCount } = form.formState;
+  const { summaryOf } = useFormErrors({ fieldCount: Object.keys(fieldIds).length });
   const items = isSubmitted ? summaryItems(errors, fieldIds) : [];
   useErrorPageTitle(items.length > 0);
-  return { errors: items, focusKey: submitCount };
+  return { errors: [...summaryOf(items)], focusKey: submitCount };
 }

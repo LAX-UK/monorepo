@@ -58,7 +58,7 @@ export function describeCertificate(
     case "none":
       return { status: "none", note: null };
     case "issue_digital":
-      return { status: "pending_confirmation", note: "Issued to LAX Account when you confirm" };
+      return { status: "pending_confirmation", note: "Issued to lax account when you confirm" };
     case "issue_with_print":
       return { status: "pending_confirmation", note: "Pack the certificate with the print" };
     case "to_send":

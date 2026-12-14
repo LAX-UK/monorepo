@@ -35,13 +35,13 @@ describe("get public artwork", () => {
     expect(await handlerFor(null)("demo")).toBeNull();
   });
 
-  it("opens an original on lax.art and never through Shop", async () => {
+  it("opens an original on lax art and never through Shop", async () => {
     const get = handlerFor(original);
     expect(await get("demo", "art")).toBe(original);
     expect(await get("demo", "shop")).toBeNull();
   });
 
-  it("does not open an editioned work on lax.art", async () => {
+  it("does not open an editioned work on lax art", async () => {
     const editioned = { ...original, rarity: "limited_edition" as const };
     expect(await handlerFor(editioned)("demo", "art")).toBeNull();
   });

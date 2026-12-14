@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchSocketTicket, resolveSocketHandshakeAuth } from "./socket-auth.client";
+import {
+  fetchSocketTicket,
+  resolveSocketHandshakeAuth,
+  setSocketTicketsOffered,
+} from "./socket-auth.client";
 
 describe("fetchSocketTicket", () => {
   const fetchMock = vi.fn();
@@ -114,5 +118,16 @@ describe("resolveSocketHandshakeAuth", () => {
 
     await expect(resolveSocketHandshakeAuth()).resolves.toEqual({ ticket: "ticket-abc" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for no ticket while the page has no session", async () => {
+    vi.stubGlobal("window", {} as Window);
+    setSocketTicketsOffered(false);
+    try {
+      await expect(resolveSocketHandshakeAuth()).resolves.toEqual({});
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      setSocketTicketsOffered(true);
+    }
   });
 });

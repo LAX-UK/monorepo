@@ -1,6 +1,7 @@
 import { ShopMediaImage } from "@/components/media/shop-media-image";
 import { ShopStatusState, ShopStatusStateLink } from "@/components/shop-status-state";
 import { fetchPublicArtists } from "@/lib/shop-api.server";
+import { shopPageTitle } from "@/lib/shop-page-title";
 import {
   MarketingArtistCard,
   MarketingArtistDirectory,
@@ -18,15 +19,15 @@ type ArtistsIndexPageProps = {
   searchParams: Promise<ArtistsSearchParams>;
 };
 
-const DESCRIPTION = "Artists with limited editions and prints in LAX Shop.";
+const DESCRIPTION = "Artists with limited editions and prints in lax shop.";
 
 export async function generateMetadata({ searchParams }: ArtistsIndexPageProps): Promise<Metadata> {
   const query = parseMarketingArtistDirectoryQuery(await searchParams);
   const filtered = Boolean(query.q || query.show || query.sort || query.cursor);
   return {
     title: query.letter
-      ? `Artists: ${query.letter.toUpperCase()} | LAX Shop`
-      : "Artists | LAX Shop",
+      ? shopPageTitle(`Artists: ${query.letter.toUpperCase()}`)
+      : shopPageTitle("Artists"),
     description: DESCRIPTION,
     alternates: { canonical: query.letter ? `/artists?letter=${query.letter}` : "/artists" },
     ...(filtered ? { robots: { index: false, follow: true } } : {}),

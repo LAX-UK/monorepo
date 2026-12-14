@@ -30,7 +30,7 @@ describe("GET /api/auth/step-up-complete", () => {
     const html = await page().text();
     expect(html).toContain("<h1>You can close this window</h1>");
     expect(html).not.toMatch(/confirmed/i);
-    expect(html).toContain('<a href="/account">Back to LAX Account</a>');
+    expect(html).toContain('<a href="/account">Back to lax account</a>');
   });
 
   it("loads the signed-out script for the signed-out answer, and ignores any other status", async () => {
@@ -38,7 +38,7 @@ describe("GET /api/auth/step-up-complete", () => {
     expect(signedOut).toContain(
       '<script src="/api/auth/step-up-complete/script?status=signed_out" defer></script>',
     );
-    expect(signedOut).toContain("You're signed out of LAX Account.");
+    expect(signedOut).toContain("You're signed out of lax account.");
     const other = await page("?status=%3Cscript%3E").text();
     expect(other).toContain('<script src="/api/auth/step-up-complete/script" defer></script>');
     expect(other).not.toContain("%3Cscript");

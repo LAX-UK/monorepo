@@ -4,7 +4,7 @@ import { buildSellingRoutes } from "./how-to-sell.vm";
 
 const bid: LaxProductLinkVm = {
   id: "bid",
-  label: "LAX Bid",
+  label: "lax bid",
   href: "https://bid.test/",
   current: false,
   external: true,
@@ -12,7 +12,7 @@ const bid: LaxProductLinkVm = {
 const laxAccountUrl = (page: string) => `https://account.test/${page}`;
 
 describe("buildSellingRoutes", () => {
-  it("sends collectors to Sell with LAX on LAX Bid and artists to For artists", () => {
+  it("sends collectors to Sell with LAX on lax bid and artists to For artists", () => {
     expect(
       buildSellingRoutes({ crossProductLinks: [bid], laxAccountUrl }).map((route) => [
         route.id,
@@ -25,14 +25,14 @@ describe("buildSellingRoutes", () => {
     ]);
   });
 
-  it("never offers a consignment on lax.art itself", () => {
+  it("never offers a consignment on lax art itself", () => {
     const collector = buildSellingRoutes({ crossProductLinks: [bid], laxAccountUrl }).find(
       (route) => route.id === "collector",
     );
     expect(collector?.action.href.startsWith("https://bid.test")).toBe(true);
   });
 
-  it("leaves the collector route out when LAX Bid is not configured", () => {
+  it("leaves the collector route out when lax bid is not configured", () => {
     expect(
       buildSellingRoutes({ crossProductLinks: [], laxAccountUrl }).map((route) => route.id),
     ).toEqual(["artist"]);

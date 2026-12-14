@@ -2,7 +2,7 @@ import { AccountSection, ListCard, ListCardRow } from "./account-ui";
 
 export type CardLinkItem = { key: string; title: string; description?: string; href: string };
 
-/** A headed list of whole-row links; the launch links to other LAX tools use it. */
+/** A headed list of whole-row links; the launch links to other lax tools use it. */
 export function CardLinkSection({
   id,
   heading,

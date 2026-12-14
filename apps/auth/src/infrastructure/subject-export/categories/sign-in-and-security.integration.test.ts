@@ -120,7 +120,7 @@ describe.skipIf(!DATABASE_URL)("sign-in and security export: devices", () => {
     expect(laptop).toMatchObject({
       device: "Chrome on macOS",
       country: "GB",
-      products: ["LAX Account", "LAX Bid"],
+      products: ["lax account", "lax bid"],
       lastActiveAt: day(1).toISOString(),
     });
   });
@@ -135,7 +135,7 @@ describe.skipIf(!DATABASE_URL)("sign-in and security export: devices", () => {
     expect(records.map((record) => record.id).sort()).toEqual([LAPTOP, PHONE].sort());
     expect(JSON.stringify(records)).not.toContain("lax-art");
     expect(await sessionsOf(BEN)).toEqual([
-      expect.objectContaining({ id: BENS, country: "FR", products: ["lax.art"] }),
+      expect.objectContaining({ id: BENS, country: "FR", products: ["lax art"] }),
     ]);
   });
 

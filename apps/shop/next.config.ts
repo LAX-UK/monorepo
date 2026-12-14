@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveSentryOrg } from "@auction/observability";
+import { optimizedPackageImports } from "@auction/observability/next-package-imports";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
@@ -24,6 +25,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ["@auction/ui", "@auction/marketing-ui", "@auction/shop-portal"],
+  experimental: {
+    optimizePackageImports: optimizedPackageImports("shop"),
+  },
   webpack(config, { isServer, dev }) {
     // CI size-measurement builds only: settles webpack ties in a fixed order (see the plugin).
     addSizeBuildDeterminism(config, { isServer, dev });
@@ -49,13 +53,14 @@ const nextConfig: NextConfig = {
 /**
  * The shared kit empty state, its drawings and the status actions. The root layout already loads
  * them (marketing-ui's alert-link page renders the kit state) and every route `error.tsx`
- * renders them too. Each boundary is its own entry, and below webpack's 20 KB split threshold the
+ * renders them too, through the kit's route error state. Each boundary is its own entry, and below webpack's 20 KB split threshold the
  * modules were copied into the layout chunk and again into each boundary's chunk. One forced chunk
  * ships them once (the same fix as Bid's `shell-routes` chunk in apps/web/next.config.ts).
  * Shop's own boundary pieces (the error state and the status actions) go with them.
  */
 const EMPTY_STATE_MODULES = [
-  /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]lax[\\/]empty-state\.(?:js|tsx)$/,
+  /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]lax[\\/](?:empty-state|route-error-state|button-link)\.(?:js|tsx)$/,
+  /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/](?:lax[\\/]error-copy|lib[\\/]use-report-once)\.(?:js|ts)$/,
   /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]components[\\/]ui[\\/]lax-illustration\.(?:js|tsx?)$/,
   /[\\/]packages[\\/]marketing-ui[\\/](?:dist|src)[\\/]marketing-status-state\.(?:js|tsx)$/,
   // What they import that every page already loads with its frame: `cn` and the focus ring.

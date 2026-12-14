@@ -214,7 +214,7 @@ describe("visibilityConfirmCopy", () => {
   it("names the artwork, the storefront and the action for one row", () => {
     const copy = visibilityConfirmCopy("unpublish", [{ title: "Dusk", salesChannel: "art" }]);
     expect(copy.title).toBe("Unpublish “Dusk”?");
-    expect(copy.description).toContain("leaves lax.art");
+    expect(copy.description).toContain("leaves lax art");
     expect(copy.confirmLabel).toBe("Unpublish artwork");
     expect(copy.tone).toBe("default");
   });
@@ -225,7 +225,7 @@ describe("visibilityConfirmCopy", () => {
       { title: "Dawn", salesChannel: "shop" },
     ]);
     expect(copy.title).toBe("Archive 2 artworks?");
-    expect(copy.description).toContain("LAX Shop and lax.art");
+    expect(copy.description).toContain("lax shop and lax art");
     expect(copy.confirmLabel).toBe("Archive 2 artworks");
     expect(copy.tone).toBe("danger");
   });
@@ -235,7 +235,7 @@ describe("release alert choice", () => {
   const edition = { salesChannel: "shop" as const, run: {} };
   const original = { salesChannel: "art" as const, run: null };
 
-  it("treats only an edition sold in LAX Shop as a release", () => {
+  it("treats only an edition sold in lax shop as a release", () => {
     expect(isEditionRelease(edition)).toBe(true);
     expect(isEditionRelease(original)).toBe(false);
     expect(isEditionRelease({ salesChannel: "art", run: {} })).toBe(false);

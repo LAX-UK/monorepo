@@ -1,6 +1,7 @@
 "use client";
 
 import { usePayoutMoneyActions } from "@/components/admin/payouts/payout-money-actions";
+import { PayoutNeedsAttentionBadge } from "@/components/admin/payouts/payout-needs-attention-badge";
 import { PayoutQuickView } from "@/components/admin/payouts/payout-quick-view";
 import { usePayoutSendNow } from "@/components/admin/payouts/payout-send-now";
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
@@ -87,7 +88,9 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
   const money = usePayoutMoneyActions(capabilities);
   const sendNow = usePayoutSendNow();
   const q = typeof search.q === "string" ? search.q : "";
-  const filtered = Boolean(search.status || search.legalEntityId || q);
+  const filtered = Boolean(
+    search.status || search.legalEntityId || q || props.view === "needs_attention",
+  );
 
   const columns = useMemo<DataColumn<PayoutsStaffRow>[]>(
     () => [
@@ -123,12 +126,15 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
         mobile: "badge",
         truncate: false,
         cell: (row) => (
-          <StatusBadge
-            tone={row.statusPresentation.tone}
-            live={row.statusPresentation.live ?? false}
-          >
-            {row.statusPresentation.label}
-          </StatusBadge>
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <StatusBadge
+              tone={row.statusPresentation.tone}
+              live={row.statusPresentation.live ?? false}
+            >
+              {row.statusPresentation.label}
+            </StatusBadge>
+            <PayoutNeedsAttentionBadge row={row} showSince={props.view === "needs_attention"} />
+          </span>
         ),
       },
       {
@@ -184,7 +190,7 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
         cell: (row) => <StaffDate value={row.paidAt} />,
       },
     ],
-    [panelHref],
+    [panelHref, props.view],
   );
 
   const activeFilters = payoutsFilterChips(search, props.sellerFilterName).map((chip) => ({
@@ -247,10 +253,17 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
               }
             : null
         }
-        empty={{
-          title: "No payouts yet",
-          description: "Payouts appear here when a settlement is run for a seller.",
-        }}
+        empty={
+          props.view === "needs_attention"
+            ? {
+                title: "Nothing needs attention",
+                description: "No payout is waiting on a transfer Stripe hasn't confirmed.",
+              }
+            : {
+                title: "No payouts yet",
+                description: "Payouts appear here when a settlement is run for a seller.",
+              }
+        }
         noResults={{ noun: "payouts" }}
         table={{
           label: "Payouts",

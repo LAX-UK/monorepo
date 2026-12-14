@@ -73,7 +73,7 @@ function SalesTable({ rows }: { rows: SaleRowVm[] }) {
     <div className={cn(CARD, "hidden overflow-hidden md:block")}>
       <Table>
         <TableCaption className="sr-only">
-          Each edition you sold, newest first, with what LAX pays you for it.
+          Each edition you sold, newest first, with what lax pays you for it.
         </TableCaption>
         <TableHeader>
           <TableRow className={ROW}>
@@ -87,7 +87,7 @@ function SalesTable({ rows }: { rows: SaleRowVm[] }) {
               Sale price
             </TableHead>
             <TableHead scope="col" className={cn(EDGE, "h-11 text-right")}>
-              LAX fees
+              lax fees
             </TableHead>
             <TableHead scope="col" className={cn(EDGE, "h-11 text-right")}>
               Net to you
@@ -116,7 +116,11 @@ function SalesTable({ rows }: { rows: SaleRowVm[] }) {
                 {formatPence(row.netPence)}
               </TableCell>
               <TableCell className={CELL}>
-                <SellingStatus label={row.payout.label} tone={row.payout.tone} />
+                <SellingStatus
+                  label={row.payout.label}
+                  tone={row.payout.tone}
+                  {...(row.payout.shape ? { shape: row.payout.shape } : {})}
+                />
               </TableCell>
             </TableRow>
           ))}
@@ -148,10 +152,15 @@ function SalesList({ rows }: { rows: SaleRowVm[] }) {
           <dl className="grid grid-cols-2 gap-x-4 text-xs text-on-surface-variant">
             <dt>Sale price</dt>
             <dd className={MONEY}>{formatPence(row.salePricePence)}</dd>
-            <dt>LAX fees</dt>
+            <dt>lax fees</dt>
             <dd className={MONEY}>{formatPence(row.feesPence)}</dd>
           </dl>
-          <SellingStatus label={row.payout.label} tone={row.payout.tone} className="self-start" />
+          <SellingStatus
+            label={row.payout.label}
+            tone={row.payout.tone}
+            {...(row.payout.shape ? { shape: row.payout.shape } : {})}
+            className="self-start"
+          />
         </li>
       ))}
     </ul>
@@ -167,7 +176,7 @@ export function SellingSales({ page }: { page: SalesPageVm }) {
         className={EMPTY_STATE}
         headingLevel="h2"
         title="No sales yet"
-        description="When an edition you sell is bought, it appears here with the LAX fees and what you are paid."
+        description="When an edition you sell is bought, it appears here with the lax fees and what you are paid."
         actions={<TextLink href={SELLING_ROUTES.payouts}>Check your payout setup</TextLink>}
       />
     );
@@ -208,7 +217,7 @@ export function SellingSales({ page }: { page: SalesPageVm }) {
               {...(page.periodRange ? { hint: page.periodRange } : {})}
             />
             <SellingStat label="Sale price" value={formatPence(summary.salePricePence)} />
-            <SellingStat label="LAX fees" value={formatPence(summary.feesPence)} />
+            <SellingStat label="lax fees" value={formatPence(summary.feesPence)} />
             <SellingStat
               label="Net to you"
               value={formatPence(summary.netPence)}
@@ -222,7 +231,7 @@ export function SellingSales({ page }: { page: SalesPageVm }) {
         </>
       )}
       <p className="text-sm text-on-surface-variant">
-        Every payment across LAX, including what you pay, is in{" "}
+        Every payment across lax, including what you pay, is in{" "}
         <a
           href={PORTFOLIO_ROUTES.money}
           className="underline underline-offset-4 hover:text-on-surface"

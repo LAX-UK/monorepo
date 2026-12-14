@@ -36,7 +36,7 @@ function lockOver(entry: Partial<ArtworkRegisterEntry> | null) {
 }
 
 describe("createRegisterOriginalOffers", () => {
-  it("looks up the entry by the artwork's Zoho Product id and records the offer on lax.art", async () => {
+  it("looks up the entry by the artwork's Zoho Product id and records the offer on lax art", async () => {
     const { register, lock } = lockOver({});
     await createRegisterOriginalOffers(lock).recordPublished(session, original, "staff:u1");
     expect(register.findByZohoProductId).toHaveBeenCalledWith("5001");
@@ -58,7 +58,7 @@ describe("createRegisterOriginalOffers", () => {
     expect(register.moveOffer).not.toHaveBeenCalled();
   });
 
-  it("does nothing for an edition or an artwork not sold on lax.art", async () => {
+  it("does nothing for an edition or an artwork not sold on lax art", async () => {
     const { register, lock } = lockOver({});
     const offers = createRegisterOriginalOffers(lock);
     await offers.recordPublished(session, { ...original, runKind: "limited" }, "staff:u1");
@@ -79,7 +79,7 @@ describe("createRegisterOriginalOffers", () => {
     const refusal = createRegisterOriginalOffers(lock).assertCanPublish(session, original);
     await expect(refusal).rejects.toBeInstanceOf(ShopDomainError);
     await expect(refusal).rejects.toThrow(
-      "This artwork is in a LAX Bid sale. Withdraw the lot there first.",
+      "This artwork is in a lax bid sale. Withdraw the lot there first.",
     );
     expect(new ArtworkOfferedElsewhereError("offered_elsewhere", "bid_sale").code).toBe(
       "artwork_offered_elsewhere",

@@ -4,7 +4,7 @@ import { buildShopFooterVm } from "./shop-footer.vm.js";
 
 const bid: LaxProductLinkVm = {
   id: "bid",
-  label: "LAX Bid",
+  label: "lax bid",
   href: "https://bid.example/",
   current: false,
   external: true,
@@ -12,7 +12,7 @@ const bid: LaxProductLinkVm = {
 
 const art: LaxProductLinkVm = {
   id: "art",
-  label: "lax.art",
+  label: "lax art",
   href: "https://art.example/",
   current: false,
   external: true,
@@ -48,7 +48,7 @@ describe("buildShopFooterVm", () => {
     expect(vm.columns[2]?.links).toEqual([{ label: "Cookie settings", href: "#cookie-settings" }]);
   });
 
-  it("orders shop, account, products, then the policies and lax.art's legal index", () => {
+  it("orders shop, account, products, then the policies and lax art's legal index", () => {
     const vm = buildShopFooterVm({
       crossProductLinks: [bid, art],
       accountState: { kind: "guest" },
@@ -98,7 +98,7 @@ describe("buildShopFooterVm", () => {
     expect(vm.columns[1]?.links).toEqual([{ label: "Account status", href: "/account/disabled" }]);
   });
 
-  it("links signed-in buyers to their orders and LAX Account, with no collection link", () => {
+  it("links signed-in buyers to their orders and lax account, with no collection link", () => {
     const account = buildShopFooterVm({
       crossProductLinks: [],
       accountState: { kind: "authenticated" },
@@ -106,7 +106,7 @@ describe("buildShopFooterVm", () => {
     }).columns[1];
     expect(account?.links).toEqual([
       { label: "Your orders", href: "/account/orders" },
-      { label: "LAX Account", href: "http://localhost:3040/account" },
+      { label: "lax account", href: "http://localhost:3040/account" },
     ]);
   });
 

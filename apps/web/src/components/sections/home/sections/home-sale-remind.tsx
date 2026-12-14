@@ -1,18 +1,20 @@
 "use client";
 
+import type { SaleFollowNames } from "@/components/sections/saleroom/sale-follow-names";
 import { SaleroomFollowToggle } from "@/components/sections/saleroom/saleroom-follow-toggle";
 import { fetchSaleFollowing } from "@/lib/data/http/sale-follow.client";
 import { useEffect, useState } from "react";
 
-type Props = { saleId: string; saleHref: string; signedIn: boolean };
+type Props = { saleId: string; names: SaleFollowNames; saleHref: string; signedIn: boolean };
 
 /**
- * "Remind me" on a coming-up sale: the sale page's own follow control, so a reminder is the
- * same thing wherever it is set. The home page is cached for everyone, so whether this person
- * already follows is read in the browser; signed out, the control leads to sign in and back.
+ * "Remind me" on a coming-up sale: the sale page's own follow control, quiet (ghost, small) so
+ * it sits in a sale row, and named for its sale. The home page is cached for everyone, so
+ * whether this person already follows is read in the browser (the toggle restarts from
+ * the answer when it arrives); signed out, the control leads to sign in and back.
  */
-export function HomeSaleRemind({ saleId, saleHref, signedIn }: Props) {
-  const [following, setFollowing] = useState<boolean | null>(signedIn ? null : false);
+export function HomeSaleRemind({ saleId, names, saleHref, signedIn }: Props) {
+  const [following, setFollowing] = useState(false);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -25,13 +27,16 @@ export function HomeSaleRemind({ saleId, saleHref, signedIn }: Props) {
 
   return (
     <SaleroomFollowToggle
-      // Remount once the real state is known, so the toggle starts from it.
+      // Remount once the answer arrives, so the toggle starts from it.
       key={String(following)}
       saleId={saleId}
-      initialFollowing={following === true}
+      initialFollowing={following}
       isAuthenticated={signedIn}
       loginNextPath={saleHref}
       label="Remind me"
+      variant="ghost"
+      size="sm"
+      names={names}
     />
   );
 }

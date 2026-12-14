@@ -87,7 +87,7 @@ function ShareButton({ url, title }: { url: string; title: string }) {
 
 /**
  * Watch and share, side by side with full labels. Hidden where the lot is no longer in a sale.
- * A lot run on ATG is not watched here (its clock and bids are on LAX Auctions): Share alone.
+ * A lot run on ATG is not watched here (its clock and bids are on ATG): Share alone.
  */
 export function LotSecondaryActions({
   lotId,

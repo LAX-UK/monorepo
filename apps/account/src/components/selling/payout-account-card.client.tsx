@@ -4,7 +4,7 @@ import { CARD, CARD_PADDING, CARD_TITLE } from "@/components/account-ui";
 import { createPayoutSessionAction } from "@/server/application/selling-actions.server";
 import type { PayoutAccountVm } from "@/server/domain/selling/selling-payouts.vm";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/lax";
+import { Button, Notice } from "@auction/ui/lax";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { readCssColor } from "@auction/ui/lib/read-css-color";
 import { type StripeConnectInstance, loadConnectAndInitialize } from "@stripe/connect-js/pure";
@@ -17,8 +17,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
 /**
- * The bank account LAX pays sales into, as a status card. The button opens Stripe's own setup
- * or management forms inside the card; Stripe holds the bank details, never LAX Account.
+ * The bank account lax pays sales into, as a status card. The button opens Stripe's own setup
+ * or management forms inside the card; Stripe holds the bank details, never lax account.
  */
 export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
   const router = useRouter();
@@ -103,11 +103,7 @@ export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
           {action.label}
         </Button>
       ) : null}
-      {error ? (
-        <p role="alert" className="text-sm text-error">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="danger" alert title={error} /> : null}
     </section>
   );
 }

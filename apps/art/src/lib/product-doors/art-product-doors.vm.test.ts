@@ -26,7 +26,7 @@ const promo = (
 describe("buildArtProductDoors", () => {
   const links = [link("bid", "https://bid.test"), link("shop", "https://shop.test")];
 
-  it("puts LAX Shop before LAX Bid and links each to its storefront", () => {
+  it("puts lax shop before lax bid and links each to its storefront", () => {
     const doors = buildArtProductDoors([...links].reverse());
 
     expect(doors).toEqual([
@@ -34,7 +34,7 @@ describe("buildArtProductDoors", () => {
         product: "shop",
         title: "Limited editions from our artists",
         promise: expect.stringContaining("Editions and prints"),
-        actionLabel: "Visit LAX Shop",
+        actionLabel: "Visit lax shop",
         href: "https://shop.test",
         imageUrl: null,
       },
@@ -42,7 +42,7 @@ describe("buildArtProductDoors", () => {
         product: "bid",
         title: "Art and collectibles at auction",
         promise: expect.stringContaining("Live and timed sales"),
-        actionLabel: "Visit LAX Bid",
+        actionLabel: "Visit lax bid",
         href: "https://bid.test",
         imageUrl: null,
       },
@@ -54,7 +54,7 @@ describe("buildArtProductDoors", () => {
     expect(`${shop?.title} ${shop?.promise}`.toLowerCase()).not.toContain("original");
   });
 
-  it("leaves out a product the directory did not resolve and never shows lax.art itself", () => {
+  it("leaves out a product the directory did not resolve and never shows lax art itself", () => {
     const doors = buildArtProductDoors([
       link("art", "https://art.test"),
       link("shop", "https://shop.test"),
@@ -71,7 +71,7 @@ describe("buildArtProductDoors", () => {
       product: "bid",
       title: "CMS headline",
       promise: "CMS body",
-      actionLabel: "Visit LAX Bid",
+      actionLabel: "Visit lax bid",
       href: "https://bid.test",
       imageUrl: "https://cdn.test/promo.jpg",
     });

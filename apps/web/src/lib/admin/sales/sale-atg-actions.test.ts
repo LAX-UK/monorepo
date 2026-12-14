@@ -122,7 +122,7 @@ describe("saleSetupIsOnAtg", () => {
     );
   });
 
-  it("is not on ATG once the auction ended unsold: it is a draft to finish for lax.bid", () => {
+  it("is not on ATG once the auction ended unsold: it is a draft to finish for lax bid", () => {
     expect(saleSetupIsOnAtg(linked("closed", { atgClosedAt: "2026-12-05T10:00:00.000Z" }))).toBe(
       false,
     );

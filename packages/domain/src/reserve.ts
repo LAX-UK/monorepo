@@ -5,9 +5,14 @@ export type ReserveStatus =
   | { kind: "below"; hasReserve: true }
   | { kind: "met"; hasReserve: true };
 
-export type NoSaleReason = "reserve_not_met" | "no_bids" | "clerk_passed" | "voided";
+export type NoSaleReason = "reserve_not_met" | "no_bids" | "clerk_passed" | "sale_ended" | "voided";
 
-export type LotEndedTrigger = "timed" | "clerk_hammer" | "clerk_no_sale" | "early_close";
+export type LotEndedTrigger =
+  | "timed"
+  | "clerk_hammer"
+  | "clerk_no_sale"
+  | "onsite_sale_end"
+  | "early_close";
 
 /** True when a positive reserve price is configured on the lot. */
 export function hasConfiguredReserve(reservePrice: string | null | undefined): boolean {
@@ -49,6 +54,8 @@ export function deriveNoSaleReason(input: {
   voided?: boolean;
 }): NoSaleReason {
   if (input.voided) return "voided";
+  // The sale was ended by staff with the lot still open: nobody passed it, the room is over.
+  if (input.trigger === "onsite_sale_end") return "sale_ended";
   if (input.trigger === "clerk_no_sale") return "clerk_passed";
   if (!input.hadBids) return "no_bids";
   if (input.reserveStatus.kind === "below") return "reserve_not_met";

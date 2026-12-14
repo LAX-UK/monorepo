@@ -9,7 +9,7 @@ import {
   HERO_VIDEO_URL_REQUIRED,
   isValidHeroPresentationState,
 } from "../sale-hero-presentation-policy.js";
-import { getSaleModeCapabilities } from "../sale-mode-policy.js";
+import { DEFAULT_SALE_DELIVERY_MODE, getSaleModeCapabilities } from "../sale-mode-policy.js";
 import { isAllowedStreamUrl } from "../stream-embed.js";
 import { saleTimeZoneSchema } from "./time-zone.js";
 
@@ -323,13 +323,13 @@ export function refineSaleCreateBody(
   data: z.infer<typeof saleCreateBodySchema>,
   ctx: z.RefinementCtx,
 ) {
-  refineByMode(data, ctx, "onsite");
+  refineByMode(data, ctx, DEFAULT_SALE_DELIVERY_MODE);
   refineHeroPresentation(data, ctx, true);
   refinePreviewStartTime(data, ctx);
 }
 
 export function refineSaleUpdateBody(data: Record<string, unknown>, ctx: z.RefinementCtx) {
-  refineByMode(data as Parameters<typeof refineByMode>[0], ctx, "onsite");
+  refineByMode(data as Parameters<typeof refineByMode>[0], ctx, DEFAULT_SALE_DELIVERY_MODE);
   refineHeroPresentation(data as Parameters<typeof refineHeroPresentation>[0], ctx, false);
   refinePreviewStartTime(data as Parameters<typeof refinePreviewStartTime>[0], ctx);
 }

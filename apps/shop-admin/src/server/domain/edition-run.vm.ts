@@ -20,7 +20,7 @@ import {
 import type { StaffStatusTone, StatItem } from "@auction/staff-ui";
 
 /*
- * How a run reads for staff in LAX Admin: its short list label, its one-line summary, the open
+ * How a run reads for staff in lax admin: its short list label, its one-line summary, the open
  * edition stock counts and the notices for its locked states. Pure, so tested without rendering.
  */
 

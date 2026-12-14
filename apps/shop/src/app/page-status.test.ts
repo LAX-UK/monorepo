@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 /**
  * A `loading.tsx` above a page starts the response streaming with 200 before the page can call
  * `notFound()`, so a missing record would answer 200 with a "not found" body (a soft 404). Public
- * slug routes therefore render outside every loading boundary, as lax.art's do (CSW-44).
+ * slug routes therefore render outside every loading boundary, as lax art's do (CSW-44).
  *
  * The signed-in account area is left out: its pages are private and never indexed, and its order
  * page keeps its skeleton.

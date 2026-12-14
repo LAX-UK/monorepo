@@ -13,13 +13,13 @@ const HREFS = {
 };
 
 describe("buildLaxFamilyLinks", () => {
-  it("lists the products in the bar's order, then LAX Account, named as the family writes them", () => {
+  it("lists the products in the bar's order, then lax account, named as the family writes them", () => {
     const links = buildLaxFamilyLinks({ current: "shop", hrefs: HREFS });
     expect(links.map((link) => link.label)).toEqual([
-      "lax.art",
-      "LAX Shop",
-      "lax.bid",
-      "LAX Account",
+      "lax art",
+      "lax shop",
+      "lax bid",
+      "lax account",
     ]);
   });
 

@@ -1,11 +1,13 @@
 import { atgLotLine } from "@/lib/catalog/atg-lot-line";
+import { COUNTDOWN_DATE_BEYOND_MS } from "@/lib/format-countdown";
 import { lotChargeCurrency } from "@/lib/format-currency";
 import { formatHangMoney } from "@/lib/hang/hang-money";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotWasSold } from "@/lib/lot/lot-outcome";
-import { LONDON_TIME_ZONE, formatMoment } from "@auction/datetime";
+import { formatWhen } from "@auction/datetime";
 import {
   type BuyerPremiumSaleTerms,
+  formatTimeLeft,
   lotHeadlineLabel,
   lotPriceHasBids,
   minorUnitsToMoneyString,
@@ -27,6 +29,8 @@ export type HangLabelModel = {
 
 export type HangLabelContext = {
   sale: Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers"> | null;
+  /** The sale's zone: every date on the label ("Closes", "Opens") is written in it. */
+  timeZone: string;
   now: Date;
   /** Add "Shown framed" when the photograph shows a frame we have no size for. */
   shownFramed?: boolean;
@@ -71,9 +75,22 @@ function endedLabel(lot: Lot, ctx: HangLabelContext, currency: string): PriceAnd
   return { price: { value }, notes: [], live: undefined };
 }
 
+/**
+ * When a lot closes, by the same time rule as a sale's close: "Closes in 2 days 3 hours" within a
+ * week, the shared date ("Closes Thu 12 Nov, 04:49 GMT", in the sale's zone) beyond it. A label
+ * is drawn once and does not tick, so it counts to the minute: a seconds value would freeze. A
+ * close that has passed is not "Closes 17 Nov": the lot is still open, and nothing is told.
+ */
+function closeNotes(endTime: Date, now: Date, zone: string): string[] {
+  const msLeft = endTime.getTime() - now.getTime();
+  if (msLeft <= 0) return [];
+  if (msLeft <= COUNTDOWN_DATE_BEYOND_MS) return [`Closes in ${formatTimeLeft(msLeft)}`];
+  return [`Closes ${formatWhen(endTime, zone, now)}`];
+}
+
 function biddingLabel(lot: Lot, ctx: HangLabelContext, currency: string): PriceAndNotes {
   const live = { lotId: lot.id, currency };
-  const closes = `Closes ${formatMoment(lot.endTime, LONDON_TIME_ZONE, ctx.now, { inSentence: true })}`;
+  const closes = closeNotes(lot.endTime, ctx.now, ctx.timeZone);
   if (lot.status === "active") {
     return {
       price: {
@@ -83,7 +100,7 @@ function biddingLabel(lot: Lot, ctx: HangLabelContext, currency: string): PriceA
           currency,
         ),
       },
-      notes: [closes],
+      notes: closes,
       live,
     };
   }
@@ -96,9 +113,8 @@ function biddingLabel(lot: Lot, ctx: HangLabelContext, currency: string): PriceA
           qualifier: lotHeadlineLabel("scheduled", false),
           value: formatHangMoney(lot.startingPrice, currency),
         },
-    notes: [
-      `Opens ${formatMoment(lot.startTime, LONDON_TIME_ZONE, ctx.now, { inSentence: true })}`,
-    ],
+    // The same shared style and zone as "Closes".
+    notes: [`Opens ${formatWhen(lot.startTime, ctx.timeZone, ctx.now)}`],
     live: undefined,
   };
 }

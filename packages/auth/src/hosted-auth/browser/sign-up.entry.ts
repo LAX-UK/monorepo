@@ -8,7 +8,7 @@ import { hostedAuth, inputValue, submitButton } from "./window-auth.js";
 const auth = hostedAuth();
 bindSocialCallbackError(auth);
 // What the page tells the issuer about the new account, for the email form and the Google/Apple
-// buttons alike: the statement it showed and, on LAX Auctions, where the person came from.
+// buttons alike: the statement it showed and, on lax auctions, where the person came from.
 const signUpFields = () => ({
   ...signUpLegalAcceptanceFields(),
   ...signUpViaFields(document.getElementById("signup-root")?.dataset.signUpVia),

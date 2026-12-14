@@ -777,9 +777,9 @@ export const SUBJECT_EXPORT_PRODUCT_INFO: {
     readonly controllers: readonly SubjectExportControllerId[];
   };
 } = {
-  account: { name: "LAX Account", controllers: ["london-auction-xchange", "london-art-exchange"] },
-  bid: { name: "LAX Bid", controllers: ["london-auction-xchange"] },
-  shop: { name: "LAX Shop and lax.art", controllers: ["london-art-exchange"] },
+  account: { name: "lax account", controllers: ["london-auction-xchange", "london-art-exchange"] },
+  bid: { name: "lax bid", controllers: ["london-auction-xchange"] },
+  shop: { name: "lax shop and lax art", controllers: ["london-art-exchange"] },
 };
 
 /** The versioned schema name written into every file, e.g. `lax.subject-export/bid/bids@1`. */

@@ -1,6 +1,11 @@
 import type { Sale } from "@auction/types";
 import type { CreateSaleInput as ValidatorCreateSale } from "@auction/validators";
-import { englishOnlyAdminLotAuctionTypeViolation, newSaleBuyerPremium } from "@auction/validators";
+import {
+  DEFAULT_SALE_DELIVERY_MODE,
+  englishOnlyAdminLotAuctionTypeViolation,
+  newSaleBuyerPremium,
+  saleModeAuctionTypeViolation,
+} from "@auction/validators";
 import { LotError } from "../../lib/errors.js";
 import { resolveLotTimingForSale } from "../../lib/lot-sale-timing.js";
 import { publishSaleEvent, recordLotLifecycle, txRepos } from "./sale-mutation-context.js";
@@ -14,6 +19,11 @@ export async function createSale(
 ): Promise<Sale> {
   if (input.endTime <= input.startTime) {
     throw new LotError("endTime must be after startTime");
+  }
+  const deliveryMode = input.deliveryMode ?? DEFAULT_SALE_DELIVERY_MODE;
+  for (const row of input.lots ?? []) {
+    const formatMsg = saleModeAuctionTypeViolation(deliveryMode, row.auctionType);
+    if (formatMsg) throw new LotError(formatMsg, 422);
   }
   const createdByLegalEntityId = await deps.resolvePlatformCatalogLegalEntityId();
   if (!createdByLegalEntityId) {

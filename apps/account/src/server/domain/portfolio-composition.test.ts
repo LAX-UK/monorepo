@@ -16,6 +16,14 @@ describe("composeSources", () => {
     });
   });
 
+  it("leaves a product that is not offered out of the notices and the count", () => {
+    const composed = composeSources<string>({
+      bid: ok(["b1"]),
+      shop: { status: "not_offered" },
+    });
+    expect(composed).toEqual({ rows: ["b1"], unavailable: [], partial: [], complete: true });
+  });
+
   it("keeps the other product's rows when one is down, and is not complete", () => {
     const composed = composeSources<string>({ bid: down, shop: ok(["s1"]) });
     expect(composed.rows).toEqual(["s1"]);
@@ -42,7 +50,7 @@ describe("buildSourceNotices", () => {
   it("names the product that is unavailable and says totals leave it out", () => {
     const [notice] = buildSourceNotices({ unavailable: ["bid"], partial: [] }, "items");
     expect(notice?.text).toBe(
-      "LAX Bid items are unavailable right now. Counts and totals on this page leave them out.",
+      "lax bid items are unavailable right now. Counts and totals on this page leave them out.",
     );
   });
 
@@ -51,19 +59,19 @@ describe("buildSourceNotices", () => {
     expect(notices).toHaveLength(1);
     expect(notices[0]?.id.startsWith("unavailable")).toBe(true);
     expect(notices[0]?.text).toBe(
-      "We can't reach LAX Bid or LAX Shop and lax.art right now. Their items are unavailable, and counts and totals on this page leave them out.",
+      "We can't reach lax bid or lax shop and lax art right now. Their items are unavailable, and counts and totals on this page leave them out.",
     );
   });
 
   it("describes money separately from items", () => {
     const [notice] = buildSourceNotices({ unavailable: ["shop"], partial: [] }, "money");
-    expect(notice?.text).toContain("LAX Shop and lax.art money details are unavailable");
+    expect(notice?.text).toContain("lax shop and lax art money details are unavailable");
   });
 
   it("carries a partial answer as a note", () => {
     const [notice] = buildSourceNotices({ unavailable: [], partial: ["bid"] }, "items");
     expect(notice?.text).toBe(
-      "Some LAX Bid items are not shown yet, so this may not be everything.",
+      "Some lax bid items are not shown yet, so this may not be everything.",
     );
   });
 

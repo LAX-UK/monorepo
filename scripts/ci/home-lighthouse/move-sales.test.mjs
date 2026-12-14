@@ -31,15 +31,40 @@ test("soft-deleted sales never take a slot", async () => {
   assert.match(select.text, /deleted_at is null/);
 });
 
-test("a move changes sale status and dates only; pictures are set once, before the stack starts", async () => {
+test("a move changes sale status and dates, and lot status; pictures are set once, before the stack starts", async () => {
   const client = fakeClient(["a", "b"]);
   await moveSalesTo(client, "live", now);
   const updates = client.queries.filter(({ text }) => text.startsWith("update"));
-  assert.equal(updates.length, 2);
-  for (const { text } of updates) {
+  const sales = updates.filter(({ text }) => text.startsWith("update sale"));
+  assert.equal(sales.length, 2);
+  for (const { text } of sales) {
     assert.match(text, /^update sale set status = \$2, start_time = \$3, end_time = \$4 where/);
-    assert.doesNotMatch(text, /images/);
   }
+  for (const { text } of updates) assert.doesNotMatch(text, /images/);
+});
+
+test("a coming sale's lots become scheduled and an ended sale's ended; withdrawn, voided and draft stay", async () => {
+  const coming = fakeClient(["a", "b", "c"]);
+  await moveSalesTo(coming, "upcoming", now);
+  // upcoming: the first sale is coming, the second ended long ago, the rest are coming.
+  const lots = coming.queries.filter(({ text }) => text.startsWith("update lot"));
+  assert.deepEqual(
+    lots.map(({ params }) => params),
+    [
+      ["a", "scheduled"],
+      ["b", "ended"],
+      ["c", "scheduled"],
+    ],
+  );
+  for (const { text } of lots) {
+    assert.match(text, /status not in \('draft', 'cancelled', 'voided'\)/);
+  }
+});
+
+test("an active sale's lots keep the seed's statuses, which carry their close times", async () => {
+  const client = fakeClient(["a"]);
+  await moveSalesTo(client, "live", now);
+  assert.equal(client.queries.filter(({ text }) => text.startsWith("update lot")).length, 0);
 });
 
 test("a failed update rolls the whole move back", async () => {

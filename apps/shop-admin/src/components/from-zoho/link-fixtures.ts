@@ -6,7 +6,7 @@ import type {
   AdminZohoLinkedRow,
 } from "@auction/shop-contracts";
 
-/** Report rows for the Link lax.art component tests. */
+/** Report rows for the Link lax art component tests. */
 
 export const idOf = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -107,7 +107,7 @@ export function row(
     listing: {
       artworkId: idOf(n),
       slug: `work-${n}`,
-      title: `lax.art work ${n}`,
+      title: `lax art work ${n}`,
       artistName: "Ada Rowe",
       artistCode: "AR",
       stockCode: null,
@@ -129,7 +129,7 @@ export function linkedRow(n: number, patch: Partial<AdminZohoLinkedRow> = {}): A
     listing: {
       artworkId: idOf(n),
       slug: `work-${n}`,
-      title: `lax.art work ${n}`,
+      title: `lax art work ${n}`,
       artistName: "Ada Rowe",
       published: true,
       imageUrl: null,

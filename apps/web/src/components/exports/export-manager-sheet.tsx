@@ -2,7 +2,6 @@
 
 import { ExportJobRow } from "@/components/exports/export-job-row";
 import { useExportJobs } from "@/components/exports/export-jobs-provider";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import {
   Sheet,
   SheetContent,
@@ -10,6 +9,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@auction/ui/components/sheet";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { useEffect } from "react";
 
 type Props = {
@@ -39,7 +39,6 @@ export function ExportManagerSheet({ open, onOpenChange }: Props) {
             <p className="font-body text-sm text-warning-on-surface">{jobsLoadError}</p>
           ) : jobs.length === 0 ? (
             <EmptyState
-              variant="plain"
               size="compact"
               headingLevel="h3"
               illustration="ledger"

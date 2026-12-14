@@ -1,7 +1,7 @@
 import type { PrintIdentity, ReadEditionSnapshot } from "@auction/shop-domain";
 
 /**
- * Raw facts behind a person's LAX portfolio and money for Shop and lax.art. They follow the
+ * Raw facts behind a person's LAX portfolio and money for Shop and lax art. They follow the
  * same ownership rules as the owner-portal reads (the person's own party plus a linked artist
  * party) but add what those reads leave out: who made the work, its image, what was paid and
  * how far fulfilment has got. All amounts are integer pence in GBP.

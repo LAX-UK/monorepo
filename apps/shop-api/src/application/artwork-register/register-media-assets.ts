@@ -13,6 +13,7 @@ export type NewActiveMediaAsset = {
   width: number;
   height: number;
   blurDataUrl: string;
+  dominantHex: string | null;
 };
 
 /** What the registrar needs from the database; Shop owns the media table, so it is written here. */
@@ -31,7 +32,7 @@ export type RegisterMediaAssetsDeps = {
 
 /**
  * Gives every picture the Zoho sync stored a media record (size and a blurred placeholder), the
- * way an uploaded artwork image has, so lax.art shows it the same way. A picture whose file is not
+ * way an uploaded artwork image has, so lax art shows it the same way. A picture whose file is not
  * in storage yet, or cannot be read, is skipped and tried again on the next pass.
  */
 export async function registerMissingMediaAssets(deps: RegisterMediaAssetsDeps): Promise<number> {
@@ -51,6 +52,7 @@ export async function registerMissingMediaAssets(deps: RegisterMediaAssetsDeps):
       }
       const { width, height } = await deps.probe.analyze(bytes);
       const blurDataUrl = await deps.probe.makeLqip(bytes);
+      const dominantHex = await deps.probe.dominantHex(bytes);
       await deps.store.insertActive({
         key,
         contentType: head.contentType,
@@ -58,6 +60,7 @@ export async function registerMissingMediaAssets(deps: RegisterMediaAssetsDeps):
         width,
         height,
         blurDataUrl,
+        dominantHex,
       });
       registered += 1;
     } catch {

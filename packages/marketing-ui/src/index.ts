@@ -57,7 +57,11 @@ export {
 } from "./media/default-media-src-resolver.js";
 export { MediaImage, type MediaImageProps } from "./media/media-image.js";
 export { NEXT_IMAGE_QUALITY, nextImageSrcSet } from "./media/next-image-src-set.js";
-export { ResponsiveImg, type ResponsiveImgProps } from "./media/responsive-img.js";
+export {
+  ResponsiveImg,
+  type ResponsiveImgFailure,
+  type ResponsiveImgProps,
+} from "./media/responsive-img.js";
 export { MediaImageServer, type MediaImageServerProps } from "./media/media-image.server.js";
 export {
   CARD_LINK_CARD,
@@ -152,6 +156,7 @@ export {
   type LaxAvatarPerson,
   type LaxAvatarSize,
 } from "./lax-avatar.js";
+export { ArtistAvatarFrame } from "./artist-avatar-frame.js";
 export { accountMenuLabel } from "./account-display-name.js";
 export {
   MarketingAttentionStrip,
@@ -160,6 +165,7 @@ export {
 } from "./marketing-attention-strip.js";
 export { LaxFamilyMenuLinks, type LaxFamilyMenuLinksProps } from "./lax-family-menu-links.js";
 export { LaxLockup, type LaxLockupProps } from "./lax-lockup.js";
+export { LaxMark, type LaxMarkKind, type LaxMarkProps } from "./lax-mark.js";
 export { LaxLogo, type LaxLogoProps } from "./lax-logo.js";
 export { MarketingHero, type MarketingHeroProps } from "./marketing-hero.js";
 export { MarketingViewAllLink } from "./marketing-view-all-link.js";
@@ -235,6 +241,11 @@ export {
   headerChromeClassName,
   useHeaderChrome,
 } from "./header/use-header-chrome.js";
+export {
+  MarketingHeader,
+  type MarketingHeaderProps,
+  type MarketingHeaderState,
+} from "./header/marketing-header.js";
 export { computeMegaMenuContentShift } from "./header/compute-mega-menu-content-shift.js";
 export {
   MarketingHeaderMegaNav,
@@ -445,12 +456,13 @@ export {
 export {
   MarketingArtistCard,
   type MarketingArtistCardProps,
+} from "./marketing-artist-card.js";
+export { MarketingArtistInitials, marketingArtistInitials } from "./marketing-artist-initials.js";
+export {
   MarketingArtistGrid,
   type MarketingArtistGridProps,
   MARKETING_ARTIST_GRID_CLASS,
-  MarketingArtistInitials,
-  marketingArtistInitials,
-} from "./marketing-artist-card.js";
+} from "./marketing-artist-grid.js";
 export {
   MarketingArtistFeature,
   type MarketingArtistFeatureProps,
@@ -478,6 +490,7 @@ export {
 export {
   LOT_PREVIEW_STRIP_SIZES,
   LotPreviewStrip,
+  LotPreviewThumb,
   lotPreviewStripLimit,
   type LotPreviewStripItem,
   type LotPreviewStripProps,
@@ -569,6 +582,7 @@ export {
 export {
   MarketingPageTitle,
   type MarketingPageTitleChip,
+  type MarketingPageTitleCredit,
   type MarketingPageTitleProps,
 } from "./marketing-page-title.js";
 export {
@@ -697,6 +711,11 @@ export {
   resolveBandSequence,
 } from "./marketing-band-sequence.js";
 export { MarketingFeatureCard, type MarketingFeatureCardProps } from "./marketing-feature-card.js";
+export {
+  MarketingRuledSteps,
+  type MarketingRuledStep,
+  type MarketingRuledStepsProps,
+} from "./marketing-ruled-steps.js";
 export { MarketingStepCard, type MarketingStepCardProps } from "./marketing-step-card.js";
 export {
   MarketingAudioPlayer,

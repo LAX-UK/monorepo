@@ -75,6 +75,7 @@ export function ArtArtworkGallery({ images, stageRatio = null, priority = false 
               >
                 <ArtMediaImage
                   src={image.url}
+                  // alt: thumbnail inside a button already named "Show image n of N"
                   alt=""
                   aspect={[5, 6]}
                   sizes="5rem"

@@ -112,7 +112,7 @@
 }
 
 /* The workspace dialog's side placement is a panel from the right edge on wide screens. */
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
   [data-lax-motion="dialog"][data-placement="side"] {
     --lax-slide-x: 100%;
     --lax-anim-in: lax-slide-in var(--lax-motion-panel) var(--lax-ease-emphasize);

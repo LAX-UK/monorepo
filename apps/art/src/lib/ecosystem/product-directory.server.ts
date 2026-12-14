@@ -50,7 +50,7 @@ export function loadArtCrossProductFooterLinks(): LaxProductLinkVm[] {
   return buildCrossProductFooterLinks(resolved.config);
 }
 
-/** LAX Account's home, with the same default as Bid and Shop when the origin is not set. */
+/** lax account's home, with the same default as Bid and Shop when the origin is not set. */
 function artLaxAccountHref(): string {
   return `${resolveLaxAccountOrigin(
     process.env.NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN,
@@ -58,7 +58,7 @@ function artLaxAccountHref(): string {
   )}/account`;
 }
 
-/** The LAX top bar's links on lax.art: the products, then LAX Account. */
+/** The LAX top bar's links on lax art: the products, then lax account. */
 export function loadArtFamilyLinks(): LaxFamilyLinkVm[] {
   const resolved = resolveProductDirectoryConfig(artDirectoryInput());
   if (!resolved.ok) return [];

@@ -25,7 +25,7 @@ function createWorkerParityStack(opts: {
     violatesAntiShilling: ReturnType<typeof vi.fn>;
   } | null;
   saleroomSessionLookup?: {
-    isLotUnderLiveClerkSession: ReturnType<typeof vi.fn>;
+    isLotClosedByRoomOnly: ReturnType<typeof vi.fn>;
     shouldSkipAntiSnipeForLot: ReturnType<typeof vi.fn>;
     shouldEnforceOnBlockGateForLot: ReturnType<typeof vi.fn>;
   } | null;
@@ -155,7 +155,7 @@ describe("worker lifecycle parity (shared lot-lifecycle-app stack)", () => {
     } as unknown as IBidRepository;
 
     const saleroomSessionLookup = {
-      isLotUnderLiveClerkSession: vi.fn().mockResolvedValue(true),
+      isLotClosedByRoomOnly: vi.fn().mockResolvedValue(true),
       shouldSkipAntiSnipeForLot: vi.fn().mockResolvedValue(true),
       shouldEnforceOnBlockGateForLot: vi.fn().mockResolvedValue(false),
     };
@@ -163,7 +163,7 @@ describe("worker lifecycle parity (shared lot-lifecycle-app stack)", () => {
     const service = createWorkerParityStack({ lots, bids, saleroomSessionLookup });
     await service.runTransitions(new Date());
 
-    expect(saleroomSessionLookup.isLotUnderLiveClerkSession).toHaveBeenCalledWith("a1");
+    expect(saleroomSessionLookup.isLotClosedByRoomOnly).toHaveBeenCalledWith("a1");
     expect(lots.findByIdForUpdate).not.toHaveBeenCalled();
   });
 

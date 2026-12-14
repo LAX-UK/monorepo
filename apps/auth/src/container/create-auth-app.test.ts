@@ -132,7 +132,7 @@ describe("auth HTTP app composition", () => {
     expect(paths).toContain("/hosted-auth/favicons/favicon-32x32.png");
   });
 
-  it("renders the LAX Account frame and Shop chip for a validated Shop authorization query", async () => {
+  it("renders the lax account frame and Shop chip for a validated Shop authorization query", async () => {
     const app = buildApp();
     const query =
       "response_type=code&client_id=lax-shop-web&redirect_uri=http://localhost:3010/auth/callback&scope=openid&state=abc&nonce=def&code_challenge=challenge&code_challenge_method=S256";
@@ -140,9 +140,7 @@ describe("auth HTTP app composition", () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain("/hosted-auth/lockups/lax-account.svg");
-    expect(html).toContain(
-      'to buy at <span class="product-name product-name--shop">LAX Shop</span>',
-    );
+    expect(html).toContain('to buy at <span data-product="shop">lax shop</span>');
     expect(html).toContain("/hosted-auth/favicons/favicon.ico");
     expect(html).toContain("Sign in");
     expect(html).toContain("field-control");
@@ -154,17 +152,17 @@ describe("auth HTTP app composition", () => {
     expect(html).not.toContain('params.get("callbackURL")');
   });
 
-  it("renders the same LAX Account frame for Bid, naming Bid as the destination", async () => {
+  it("renders the same lax account frame for Bid, naming Bid as the destination", async () => {
     const app = buildApp();
     const response = await app.request("https://auth.test/login?client_id=lax-bid-web");
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain("/hosted-auth/lockups/lax-account.svg");
-    expect(html).toContain('to bid at <span class="product-name product-name--bid">LAX Bid</span>');
+    expect(html).toContain('to bid at <span data-product="bid">lax bid</span>');
     expect(html).toContain('class="brand-logo only-dark"');
     expect(html).toContain("/hosted-auth/lockups/lax-account-dark.svg");
     expect(html).toContain("product-back-link");
-    expect(html).toContain("Back to LAX Bid");
+    expect(html).toContain("Back to lax bid");
   });
 
   it("serves lockups and self-hosted fonts from the issuer", async () => {
@@ -201,6 +199,20 @@ describe("auth HTTP app composition", () => {
     });
     expect(xhr.headers.get("content-type")).toContain("application/json");
     expect(await xhr.json()).toHaveProperty("error");
+  });
+
+  it("answers a browser navigation to an unknown path with the hosted 404 page, others with JSON", async () => {
+    const app = buildApp(null);
+    const url = "https://auth.test/no-such-page";
+    const nav = await app.request(url, {
+      headers: { accept: "text/html,application/xhtml+xml", "sec-fetch-mode": "navigate" },
+    });
+    expect(nav.status).toBe(404);
+    expect(nav.headers.get("content-type")).toContain("text/html");
+    expect(await nav.text()).toContain("We can’t find that page");
+    const api = await app.request(url, { headers: { accept: "application/json" } });
+    expect(api.status).toBe(404);
+    expect(await api.json()).toEqual({ error: "not_found" });
   });
 
   it("serves vendored LAX favicons for hosted auth HTML", async () => {

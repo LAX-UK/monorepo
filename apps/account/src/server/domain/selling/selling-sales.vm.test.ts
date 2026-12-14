@@ -99,9 +99,9 @@ describe("buildSalesPage", () => {
     expect(
       page.rows.map((row) => [row.channel, row.edition, row.soldOn, row.payout.label]),
     ).toEqual([
-      ["lax.art", null, "Tue 20 Oct 2026", "Waiting for refund period to end"],
-      ["LAX Shop", "Edition 7", "Thu 10 Sep 2026", "Paid Fri 18 Sep 2026"],
-      ["Sold outside LAX", "Edition 7", "Wed 1 Apr 2026", "Due Fri 2 Oct 2026"],
+      ["lax art", null, "Tue 20 Oct 2026", "Waiting for refund period to end"],
+      ["lax shop", "Edition 7", "Thu 10 Sep 2026", "Paid Fri 18 Sep 2026"],
+      ["Sold outside lax", "Edition 7", "Wed 1 Apr 2026", "Due Fri 2 Oct 2026"],
     ]);
     expect(page.summary).toEqual({
       count: 3,
@@ -140,13 +140,13 @@ describe("salesStatementCsv", () => {
     const csv = salesStatementCsv(buildSalesPage(SALES, PAYOUTS, "all", NOW).rows);
     const lines = csv.trimEnd().split("\r\n");
     expect(lines[0]).toBe(
-      "Date sold,Artwork,Edition,Where it sold,Sale price (GBP),LAX fees (GBP),Net to you (GBP),Payout",
+      "Date sold,Artwork,Edition,Where it sold,Sale price (GBP),lax fees (GBP),Net to you (GBP),Payout",
     );
     expect(lines[1]).toBe(
-      `2026-10-20,"'=HYPERLINK(""x""), ""Salt""",,lax.art,100.00,20.00,80.00,Waiting for refund period to end`,
+      `2026-10-20,"'=HYPERLINK(""x""), ""Salt""",,lax art,100.00,20.00,80.00,Waiting for refund period to end`,
     );
     expect(lines[2]).toBe(
-      "2026-09-10,Harbour Print,Edition 7,LAX Shop,850.00,170.00,680.00,Paid Fri 18 Sep 2026",
+      "2026-09-10,Harbour Print,Edition 7,lax shop,850.00,170.00,680.00,Paid Fri 18 Sep 2026",
     );
   });
 });

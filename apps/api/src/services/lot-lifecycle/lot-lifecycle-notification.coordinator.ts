@@ -114,7 +114,9 @@ export class LotLifecycleNotificationCoordinator {
         {
           userId: uid,
           payload: notificationRowToPayload(
-            this.notificationFactory.createLost(params.lot, uid, legalEntityId),
+            params.winnerId
+              ? this.notificationFactory.createLost(params.lot, uid, legalEntityId)
+              : this.notificationFactory.createUnsold(params.lot, uid, legalEntityId),
           ),
           idempotencyKey: `lot_lost:${params.lot.id}:${uid}`,
         },

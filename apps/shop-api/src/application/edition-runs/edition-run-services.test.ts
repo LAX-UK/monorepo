@@ -88,7 +88,7 @@ describe("CreateEditionRun", () => {
         spec: { type: "custom_limited", size: 24, allocation: { buyer: 6, artist: 14, lax: 4 } },
       }),
     ).rejects.toThrow(
-      "Buyer prints need an original on lax.art. Link the original or set buyers to 0",
+      "Buyer prints need an original on lax art. Link the original or set buyers to 0",
     );
     expect(
       await newRun(
@@ -364,7 +364,7 @@ describe("Open editions: the collector's share", () => {
     storageLocation: null,
   });
 
-  it("stores the ratio staff chose, 10 / 10 / 4 by default in LAX Admin", async () => {
+  it("stores the ratio staff chose, 10 / 10 / 4 by default in lax admin", async () => {
     const context = setup();
     await newRun(context, "open", {
       spec: { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } },

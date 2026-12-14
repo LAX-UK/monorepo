@@ -5,7 +5,7 @@ import { LotCardFigures } from "./lot-card-figures";
 const model = (over: object) =>
   ({
     label: "Bidding",
-    value: "On LAX Auctions",
+    value: "On ATG",
     time: "none",
     startsAt: null,
     endsAt: null,
@@ -16,7 +16,7 @@ describe("LotCardFigures", () => {
   it("puts the estimate first, then the price line", () => {
     const { container } = render(<LotCardFigures estimate="£4,500 – £6,500" model={model({})} />);
     const text = container.textContent ?? "";
-    expect(text.indexOf("Estimate")).toBeLessThan(text.indexOf("On LAX Auctions"));
+    expect(text.indexOf("Estimate")).toBeLessThan(text.indexOf("On ATG"));
   });
 
   it("leads with the hammer of a sold lot run on ATG, then the estimate", () => {

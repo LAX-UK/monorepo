@@ -6,7 +6,7 @@ import {
 } from "@/lib/favorites/art-favorites-actions.server";
 import type { ArtFavoriteAuth } from "@/lib/favorites/favorite-auth";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ArtArtistFollowButton } from "./art-artist-follow-button.client";
 
@@ -19,7 +19,7 @@ export type ArtArtistFollowControlProps = {
   /** The person stopped all alerts; known on page load, so the line is right before any press. */
   initialStopped?: boolean;
   auth: ArtFavoriteAuth;
-  /** LAX Account's Email alerts page, where these emails are managed. */
+  /** lax account's Email alerts page, where these emails are managed. */
   manageHref: string;
   className?: string;
 };
@@ -27,7 +27,7 @@ export type ArtArtistFollowControlProps = {
 /**
  * The Follow button with what following means for email: while you follow, a line says emails
  * arrive and where to manage them, or that they are off with a way to turn them on. Stopping
- * the emails never needs an unfollow; Manage opens LAX Account, where each product's alerts live.
+ * the emails never needs an unfollow; Manage opens lax account, where each product's alerts live.
  */
 export function ArtArtistFollowControl({
   slug,
@@ -108,7 +108,7 @@ export function ArtArtistFollowControl({
             <>
               You stopped all alerts, so we won&apos;t email you about this artist.{" "}
               <a href={manageHref} className={link}>
-                Turn alerts back on in LAX Account
+                Turn alerts back on in lax account
               </a>
             </>
           ) : (
@@ -116,10 +116,10 @@ export function ArtArtistFollowControl({
               Emails about followed artists are off.{" "}
               <Button
                 type="button"
-                variant="underline"
+                variant="link"
                 onClick={turnOn}
                 disabled={pending}
-                className="inline h-auto min-h-11 p-0 text-inherit"
+                className="inline"
               >
                 {pending ? "Turning on…" : "Turn on"}
               </Button>

@@ -73,7 +73,12 @@ export default async function StoryPage({ params }: StoryPageProps) {
     <article className="flex flex-col pb-10 lg:pb-16">
       <ArtJsonLd data={storyJsonLd(story, loadArtStorefrontBaseUrl())} />
       {heroImage ? (
-        <ArtMediaPageTitle variant="media" image={{ src: heroImage }} priority {...title} />
+        <ArtMediaPageTitle
+          variant="media"
+          image={{ src: heroImage, alt: "" /* alt: mood picture behind the story title */ }}
+          priority
+          {...title}
+        />
       ) : (
         <MarketingPageTitle {...title} />
       )}

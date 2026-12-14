@@ -30,6 +30,7 @@ export function paymentStatusToBadgeVariant(status: PaymentStatus): StatusBadgeV
 
 export const payoutStatusLabel: Record<PayoutStatus, string> = {
   scheduled: "Scheduled",
+  sending: "Sending",
   in_transit: "In transit",
   paid: "Paid",
   failed: "Failed",
@@ -63,9 +64,14 @@ export type PayoutFailureReason = {
   code: string;
 };
 
+const PART_SENT_REASON = /^stripe_transfer_failed:\s*partial_send\s+-\s+(.+)$/s;
+
 /** Maps a stored failure reason to staff copy, falling back to a generic sentence for unknown codes. */
 export function presentPayoutFailureReason(raw: string): PayoutFailureReason {
   const code = raw.trim();
+  const partial = PART_SENT_REASON.exec(code);
+  // A send that stopped part-way says in its own words what was sent and what was not.
+  if (partial?.[1]) return { text: partial[1], code };
   const key = code.split(":")[0]?.trim().toLowerCase() ?? "";
   const text = Object.hasOwn(payoutFailureReasonLabel, key)
     ? (payoutFailureReasonLabel[key] as string)
@@ -77,6 +83,7 @@ export function payoutStatusToBadgeVariant(status: PayoutStatus | string): Statu
   switch (status) {
     case "paid":
       return "success";
+    case "sending":
     case "in_transit":
       return "info";
     case "scheduled":

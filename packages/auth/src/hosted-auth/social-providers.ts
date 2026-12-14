@@ -1,6 +1,6 @@
 import { SOCIAL_PROVIDER_MARK_PATHS } from "@auction/identity-contracts";
 
-/** Inline SVG marks, drawn from the paths shared with LAX Account. */
+/** Inline SVG marks, drawn from the paths shared with lax account. */
 
 export type SocialProviderId = "google" | "apple";
 

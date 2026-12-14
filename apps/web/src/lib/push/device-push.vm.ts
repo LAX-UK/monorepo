@@ -20,7 +20,7 @@ export function devicePushView(
   if (!snapshot.supported) {
     return {
       status: "Not available",
-      detail: "This browser can't show app alerts. They still arrive in LAX Bid and by email.",
+      detail: "This browser can't show app alerts. They still arrive in lax bid and by email.",
       action: null,
     };
   }
@@ -34,17 +34,17 @@ export function devicePushView(
   if (snapshot.hasBrowserSubscription && snapshot.permission === "granted") {
     return {
       status: "On",
-      detail: "The App alerts above also reach this device when LAX Bid is closed.",
+      detail: "The App alerts above also reach this device when lax bid is closed.",
       action: "turn_off",
     };
   }
   return {
     status: "Off",
     detail: options.needsHomeScreen
-      ? "Add LAX Bid to your home screen first, then turn this on (needed on iPhone)."
+      ? "Add lax bid to your home screen first, then turn this on (needed on iPhone)."
       : snapshot.hasServerSubscription
         ? "On for another device. Turn it on here to get alerts on this one too."
-        : "Turn on to get the App alerts above on this device when LAX Bid is closed.",
+        : "Turn on to get the App alerts above on this device when lax bid is closed.",
     action: "turn_on",
   };
 }

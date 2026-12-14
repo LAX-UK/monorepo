@@ -21,7 +21,7 @@ export const SHOP_HOME_CONTENT = {
     emptyLeadSoldOut:
       "Every edition has found a home for now. The gallery’s artists are preparing the next releases.",
     emptyLeadFirst: "The gallery’s artists are preparing the first releases.",
-    emptyArtLabel: "See original works on lax.art",
+    emptyArtLabel: "See original works on lax art",
     emptyHelpLabel: "Ask the gallery",
   },
   newEditions: {
@@ -31,9 +31,9 @@ export const SHOP_HOME_CONTENT = {
   artists: {
     title: "Artists",
     subtitle: "The gallery’s artists with editions in the Shop.",
-    laxArtLabel: "Read their full stories on lax.art",
+    laxArtLabel: "Read their full stories on lax art",
     soloEyebrow: "The artist",
-    profileLabel: "Read the profile on lax.art",
+    profileLabel: "Read the profile on lax art",
   },
   collections: {
     title: "Start a collection",
@@ -45,14 +45,14 @@ export const SHOP_HOME_CONTENT = {
     art: {
       title: "Original works and the artists’ stories",
       promise: "Originals, exhibitions and full artist profiles, from our Marylebone gallery.",
-      actionLabel: "Visit lax.art",
-      /** lax.art has no door art of its own yet, so Shop shows the gallery drawing. */
+      actionLabel: "Visit lax art",
+      /** lax art has no door art of its own yet, so Shop shows the gallery drawing. */
       imageUrl: galleryIllustrationUrl,
     },
     bid: {
       title: "Art and collectibles at auction",
       promise: "Live and timed sales you can follow and bid in from anywhere.",
-      actionLabel: "Visit LAX Bid",
+      actionLabel: "Visit lax bid",
     },
   },
 } as const;

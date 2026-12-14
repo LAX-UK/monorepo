@@ -40,7 +40,7 @@ export function guestErasureMenuReason(
     case "already_erased":
       return "Already erased";
     case "claimed":
-      return "This guest now has a LAX account";
+      return "This guest now has a lax account";
     case "open_order":
       return `Available once ${which} is complete`;
     case "open_refund":

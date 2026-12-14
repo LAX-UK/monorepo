@@ -1,10 +1,13 @@
 import { formatDate } from "@/lib/format-date";
 import type { PortalPayout } from "@auction/shop-contracts";
+import type { StatusBadgeShape } from "@auction/ui/lax/status-badge";
 
 export type PayoutStatusVm = {
   /** "Paid Fri 18 Sep 2026", "Due Fri 2 Oct 2026", "Waiting for refund period to end". */
   label: string;
   tone: "success" | "info" | "warning" | "neutral";
+  /** The cue where the tone's default would say the wrong thing (a cancelled payout is over). */
+  shape?: StatusBadgeShape;
   /** Whether the money has reached the seller, is still to come, or will not be paid. */
   stage: "paid" | "to_come" | "cancelled";
 };
@@ -33,8 +36,8 @@ export function describePayoutStatus(
     case "pending_refund_period":
       return { label: "Waiting for refund period to end", tone: "warning", stage: "to_come" };
     case "cancelled":
-      return { label: "Cancelled", tone: "neutral", stage: "cancelled" };
+      return { label: "Cancelled", tone: "neutral", shape: "check", stage: "cancelled" };
     default:
-      return { label: "Status not known", tone: "neutral", stage: "to_come" };
+      return { label: "Status not known", tone: "warning", stage: "to_come" };
   }
 }

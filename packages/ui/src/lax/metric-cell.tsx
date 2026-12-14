@@ -31,7 +31,8 @@ export type Metric = {
   icon?: React.ReactNode;
   /**
    * What the number means for the person reading it: `attention` and `critical` mark work waiting
-   * or something wrong, `positive` good news. Colours the icon, the trend line and a top accent.
+   * or something wrong, `positive` good news. Colours the icon and a top accent, and is spoken for `attention` and `critical`;
+   * the trend line stays in ink.
    */
   tone?: MetricTone;
   comparison?: MetricComparison;
@@ -71,6 +72,12 @@ const accentTone: Partial<Record<MetricTone, string>> = {
   critical: "bg-lax-danger-dot",
 };
 
+/** What a flagged metric says to a screen reader, so its top bar is never the only signal. */
+const toneWord: Partial<Record<MetricTone, string>> = {
+  attention: "Needs attention",
+  critical: "Critical",
+};
+
 const hintTone = {
   positive: "text-lax-success-fg",
   negative: "text-lax-danger-fg",
@@ -88,6 +95,37 @@ const COMPACT_TREND_HEIGHT = 16;
  * the cell keeps them under the value, as it does when narrow. The figure is never shortened.
  */
 const LONG_VALUE_LENGTH = 12;
+
+/**
+ * The figure's size step. Montserrat figures are wide (about 6.65px per px of size for
+ * "£261,900.00"), so every step starts small and grows only when its cell has room for the
+ * figure plus the padding the cell actually has, so the figure is never wider than its room, even
+ * two across at 375px. Staff cells pad 16px a side. Client cells pad 16px on phones and 24px from
+ * 640px up, and their steps follow it. `display` (24px) is for the staff Overview strip only;
+ * record pages and lists keep `default` (20px). Client pages grow on to 28px.
+ */
+export type MetricFigureSize = "default" | "display";
+
+const CLIENT = "in-data-[lax-density=client]";
+
+/** Staff cells (32px padding): 20px from 10.5rem, which is 133px of figure plus the padding. */
+const staffFigure = "text-lax-16 @min-[10.5rem]:text-lax-20";
+/**
+ * Client cells on phones (32px padding): the staff 20px, then 24px from 12rem and 28px from
+ * 13.5rem.
+ */
+const clientPhoneFigure = `${CLIENT}:max-sm:@min-[12rem]:text-lax-24 ${CLIENT}:max-sm:@min-[13.5rem]:text-lax-28`;
+/**
+ * Client cells from 640px (48px padding): 16px until 11.5rem, then 20px, 24px from 13rem and 28px
+ * from 14.75rem. The first rule undoes the staff 20px for cells between 10.5rem and 11.5rem.
+ */
+const clientWideFigure = `${CLIENT}:sm:@min-[10.5rem]:text-lax-16 ${CLIENT}:sm:@min-[11.5rem]:text-lax-20 ${CLIENT}:sm:@min-[13rem]:text-lax-24 ${CLIENT}:sm:@min-[14.75rem]:text-lax-28`;
+const clientFigure = `${clientPhoneFigure} ${clientWideFigure}`;
+
+const figureSize: Record<MetricFigureSize, string> = {
+  default: `${staffFigure} ${clientFigure}`,
+  display: `${staffFigure} @min-[12rem]:text-lax-24 ${clientFigure}`,
+};
 
 export function isLongMetricValue(value: React.ReactNode | null | undefined): boolean {
   return typeof value === "string" && value.length >= LONG_VALUE_LENGTH;
@@ -127,16 +165,19 @@ export function MetricDelta({
  * the value; when there is a change or a trend they sit on the right, the chip above a small line
  * chart. Narrow cells (phones, four across a sidebar layout) stack the chip under the value and
  * drop the chart, so a number is never squeezed. With `href` the whole cell links to the list
- * behind the number. In the client workspace the cell is a figure: 28/36 at 600 with 20px by 24px of
- * padding, since it is the only figure surface clients see.
+ * behind the number. The figure is Montserrat semibold: 20px in staff cells (24px for the Overview
+ * strip) and up to 28px in the client workspace, where the cell has 20px by 24px of padding
+ * since it is the only figure surface clients see.
  */
 export function MetricCell({
   item,
   Link,
+  size = "default",
   className,
 }: {
   item: MetricCellItem;
   Link?: LinkComponent | undefined;
+  size?: MetricFigureSize;
   className?: string;
 }) {
   const tone = item.tone ?? "neutral";
@@ -149,7 +190,7 @@ export function MetricCell({
   const accent = accentTone[tone];
   const valueText = missing ? (
     item.emptyText ? (
-      <span className="block text-lax-14 font-medium whitespace-normal text-lax-fg in-data-[lax-density=client]:text-lax-16">
+      <span className="block font-lax text-lax-14 font-medium tracking-normal whitespace-normal text-lax-fg in-data-[lax-density=client]:text-lax-16">
         {item.emptyText}
       </span>
     ) : (
@@ -178,7 +219,7 @@ export function MetricCell({
       <dl
         className={cn(
           "h-full content-start gap-x-3 px-4 py-3",
-          "in-data-[lax-density=client]:px-6 in-data-[lax-density=client]:py-5",
+          "in-data-[lax-density=client]:px-6 in-data-[lax-density=client]:max-sm:px-4 in-data-[lax-density=client]:py-5",
           comparison || trend
             ? // Narrow: the change and trend follow the value, on its line when they fit and on
               // the next when they do not. Wide: they take a column of their own on the right.
@@ -199,6 +240,7 @@ export function MetricCell({
           <span className="min-w-0 truncate" title={item.label}>
             {item.label}
           </span>
+          {toneWord[tone] ? <span className="sr-only">{toneWord[tone]}</span> : null}
           {linked ? (
             <ChevronRight
               aria-hidden
@@ -210,11 +252,11 @@ export function MetricCell({
           <span
             title={typeof item.value === "string" && !linked ? item.value : undefined}
             className={cn(
-              "block font-semibold whitespace-nowrap text-lax-fg tabular-nums",
+              "block font-lax-display font-semibold tracking-[-0.01em] whitespace-nowrap text-lax-fg tabular-nums lining-nums",
               // A long figure steps down in a narrow cell instead of running past its edge.
               stackBeside
                 ? "text-lax-13 @min-[12rem]:text-lax-14 @min-[13rem]:text-lax-16 @min-[18rem]:text-lax-20"
-                : "text-lax-16 @min-[10rem]:text-lax-20 in-data-[lax-density=client]:@min-[10rem]:text-lax-28 in-data-[lax-density=client]:tracking-[-0.01em]",
+                : figureSize[size],
             )}
           >
             {linked && item.href && Link ? (
@@ -259,7 +301,6 @@ export function MetricCell({
               <>
                 <Sparkline
                   values={trend}
-                  tone={tone}
                   width={COMPACT_TREND_WIDTH}
                   height={COMPACT_TREND_HEIGHT}
                   className={cn("ml-auto", !stackBeside && "@min-[15rem]:hidden")}
@@ -267,7 +308,6 @@ export function MetricCell({
                 {stackBeside ? null : (
                   <Sparkline
                     values={trend}
-                    tone={tone}
                     width={TREND_WIDTH}
                     height={TREND_HEIGHT}
                     className="hidden @min-[15rem]:block"
@@ -283,7 +323,13 @@ export function MetricCell({
 }
 
 /** A metric cell's placeholder at its final size, including the trend's box. */
-export function MetricCellSkeleton({ trend = true }: { trend?: boolean }) {
+export function MetricCellSkeleton({
+  trend = true,
+  size = "default",
+}: {
+  trend?: boolean;
+  size?: MetricFigureSize;
+}) {
   return (
     <div data-metric-cell="" className="@container min-w-0">
       <div
@@ -294,7 +340,7 @@ export function MetricCellSkeleton({ trend = true }: { trend?: boolean }) {
       >
         <div className="flex flex-col">
           <Skeleton className="my-0.5 h-3 w-20" />
-          <Skeleton className="mt-1.5 mb-1 h-5 w-28" />
+          <Skeleton className={cn("mt-1.5 h-5 w-28", size === "display" ? "mb-2" : "mb-1")} />
         </div>
         {trend ? (
           <div className="hidden flex-col items-end gap-0.5 @min-[15rem]:flex">

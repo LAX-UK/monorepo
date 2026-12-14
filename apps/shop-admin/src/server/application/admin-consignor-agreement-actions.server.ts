@@ -11,7 +11,7 @@ import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 import { fetchAdminJson } from "./load-admin-data";
 
 /*
- * LAX Admin's calls for a consignor's agreements on their client page. Adding, replacing and
+ * lax admin's calls for a consignor's agreements on their client page. Adding, replacing and
  * retiring need a recent sign-in; uploading the signed file does not, since it changes nothing
  * until an agreement names it. shop-api checks the capability, the client and every rule again.
  */

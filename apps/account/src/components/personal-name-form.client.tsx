@@ -6,6 +6,7 @@ import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { renameAccountAction } from "@/server/application/account-identity-actions.server";
 import { Button, Field, TextInput } from "@auction/ui/lax";
+import { Notice, NoticeLive } from "@auction/ui/lax/notice-live";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -18,6 +19,8 @@ type PersonalNameFormProps = {
   /** The person's name now; null when they have not set one. */
   initialName: string | null;
   maxLength: number;
+  /** The products the name is shared with here, as a phrase: "lax bid and lax shop". */
+  products: string;
   /** Where to come back to after a fresh sign-in, which renaming may require. */
   returnTo: string;
 };
@@ -26,7 +29,12 @@ type PersonalNameFormProps = {
  * Editable name (Personal details). Saving needs a recent sign-in; when the issuer says it is
  * too old the person confirms it's them and the name is saved again.
  */
-export function PersonalNameForm({ initialName, maxLength, returnTo }: PersonalNameFormProps) {
+export function PersonalNameForm({
+  initialName,
+  maxLength,
+  returnTo,
+  products,
+}: PersonalNameFormProps) {
   const inputId = useId();
   const [value, setValue] = useState(initialName ?? "");
   const [state, setState] = useState<FormState>({ kind: "idle" });
@@ -70,9 +78,7 @@ export function PersonalNameForm({ initialName, maxLength, returnTo }: PersonalN
         <Field
           id={inputId}
           label="Name"
-          description={
-            <ProductText text="Your name is shared with LAX Bid, LAX Shop and lax.art." />
-          }
+          description={<ProductText text={`Your name is shared with ${products}.`} />}
           error={state.kind === "error" ? state.message : null}
           announce
         >
@@ -87,9 +93,11 @@ export function PersonalNameForm({ initialName, maxLength, returnTo }: PersonalN
             }}
           />
         </Field>
-        <div aria-live="polite">
-          {state.kind === "saved" ? <p className="text-sm text-success">{state.message}</p> : null}
-        </div>
+        <NoticeLive>
+          {state.kind === "saved" ? (
+            <Notice inLiveRegion tone="success" title={state.message} />
+          ) : null}
+        </NoticeLive>
         <Button
           type="submit"
           variant="primary"

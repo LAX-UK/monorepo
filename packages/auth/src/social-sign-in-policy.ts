@@ -28,7 +28,7 @@ export const SOCIAL_SIGN_IN_ERROR_CODES = {
 
 /** What is known about the existing LAX account a provider sign-in meets. */
 export type SocialSubject = {
-  /** Holds a staff access marker in LAX Bid or LAX Admin. */
+  /** Holds a staff access marker in lax bid or lax admin. */
   isStaff: boolean;
   /** Two-step verification (authenticator app or backup codes) is switched on. */
   twoFactorEnabled: boolean;

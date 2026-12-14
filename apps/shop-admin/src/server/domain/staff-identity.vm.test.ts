@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readIdTokenIdentity, staffDisplayName } from "./staff-identity.vm";
+import { overviewTitle, readIdTokenIdentity, staffDisplayName } from "./staff-identity.vm";
 
 function token(claims: Record<string, unknown>): string {
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -27,5 +27,17 @@ describe("staffDisplayName", () => {
     expect(staffDisplayName({ name: "Ada", email: "a@x" }, "Finance")).toBe("Ada");
     expect(staffDisplayName({ name: null, email: "a@x" }, "Finance")).toBe("a@x");
     expect(staffDisplayName({ name: null, email: null }, "Finance")).toBe("Finance");
+  });
+});
+
+describe("overviewTitle", () => {
+  it("greets by first name", () => {
+    expect(overviewTitle({ name: "Ruth Alder", email: "r@x" })).toBe("Good day, Ruth");
+    expect(overviewTitle({ name: "  Ruth  ", email: null })).toBe("Good day, Ruth");
+  });
+
+  it("falls back to Overview without a name, never using the email", () => {
+    expect(overviewTitle({ name: null, email: "ruth@x" })).toBe("Overview");
+    expect(overviewTitle({ name: "   ", email: null })).toBe("Overview");
   });
 });

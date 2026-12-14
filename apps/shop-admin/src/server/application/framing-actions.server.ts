@@ -10,7 +10,7 @@ import type { AdminMutationResult } from "./admin-mutation-result";
 import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 
 /*
- * LAX Admin's calls for the framing catalogue: add an option, save one, offer or pause one.
+ * lax admin's calls for the framing catalogue: add an option, save one, offer or pause one.
  * shop-api applies every rule again.
  */
 

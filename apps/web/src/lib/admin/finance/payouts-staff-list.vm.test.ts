@@ -7,6 +7,8 @@ import {
   activePayoutsView,
   formatPayoutAmount,
   parseSignedPounds,
+  payoutCanRetryTransfer,
+  payoutNeedsAttention,
   payoutPanelHref,
   payoutPeriod,
   payoutsAttention,
@@ -30,6 +32,7 @@ const summary: AdminPayoutListSummary = {
   reversed: 1,
   clawbackPending: 1,
   transferBlocked: 2,
+  needsAttention: 2,
   totalNet: "1234.5",
   readiness: {
     inFlightCount: 15,
@@ -166,11 +169,12 @@ describe("payouts staff list view model", () => {
       "All",
       "Scheduled",
       "Paid",
+      "Needs attention",
       "Held sales",
       "Paid under the old rule",
     ]);
     expect(payoutsViews({ status: "paid" })[0]?.href).toBe("/admin/payouts");
-    expect(payoutsViews({})[3]?.href).toBe("/admin/payouts?view=held");
+    expect(payoutsViews({})[4]?.href).toBe("/admin/payouts?view=held");
     expect(payoutsViews({ view: "held" })[2]?.href).toBe("/admin/payouts?status=paid");
     // A status the attention strip links to still filters the list.
     expect(activePayoutsView({ status: "failed" })).toBe("failed");
@@ -209,6 +213,7 @@ describe("payouts staff list view model", () => {
     const items = payoutsAttention({}, summary, 2);
     expect(items.map((item) => [item.count, item.label, item.href])).toEqual([
       [3, "payouts failed", "/admin/payouts?status=failed"],
+      [2, "payouts need attention", "/admin/payouts?view=needs_attention"],
       [2, "payouts blocked, need review", "/admin/payouts?status=transfer_blocked"],
       [1, "payout needs funds recovered", "/admin/payouts?status=clawback_pending"],
       [4, "payouts have settlement blockers", "/admin/payouts/settlement"],
@@ -297,5 +302,93 @@ describe("payoutPeriod", () => {
       sortPayoutsStaffRows(rows, { columnId: "paid", direction }).map((item) => item.id);
     expect(ids("desc")).toEqual(["c", "a", "b"]);
     expect(ids("asc")).toEqual(["a", "c", "b"]);
+  });
+});
+
+describe("payout retry and needs-attention rules", () => {
+  const sending = {
+    status: "sending" as const,
+    sendNeedsAttentionAt: null as string | null,
+    sendStalled: false,
+    sendWaitingOnStripe: false,
+  };
+
+  it("retries a failed payout", () => {
+    expect(payoutCanRetryTransfer({ status: "failed" })).toBe(true);
+  });
+
+  it("retries a sending payout only when it has stalled with nothing waiting on Stripe", () => {
+    expect(payoutCanRetryTransfer(sending)).toBe(false);
+    expect(payoutCanRetryTransfer({ ...sending, sendStalled: true })).toBe(true);
+    expect(
+      payoutCanRetryTransfer({ ...sending, sendStalled: true, sendWaitingOnStripe: true }),
+    ).toBe(false);
+    expect(payoutCanRetryTransfer({ ...sending, sendWaitingOnStripe: true })).toBe(false);
+  });
+
+  it("never retries a payout in any other state, whatever the send facts say", () => {
+    for (const status of [
+      "scheduled",
+      "in_transit",
+      "paid",
+      "reversed",
+      "clawback_pending",
+      "transfer_blocked",
+    ] as const) {
+      expect(
+        payoutCanRetryTransfer({ status, sendStalled: true, sendWaitingOnStripe: false }),
+      ).toBe(false);
+      expect(payoutNeedsAttention({ status, sendNeedsAttentionAt: "2026-12-08T10:00:00Z" })).toBe(
+        false,
+      );
+    }
+  });
+
+  it("flags only a sending payout the reconcile marked", () => {
+    expect(payoutNeedsAttention({ status: "sending", sendNeedsAttentionAt: null })).toBe(false);
+    expect(
+      payoutNeedsAttention({ status: "sending", sendNeedsAttentionAt: "2026-12-08T10:00:00Z" }),
+    ).toBe(true);
+  });
+
+  it("maps a flagged payout with an unknown transfer to Needs attention, dated, with no Retry", () => {
+    const [flagged] = toPayoutsStaffRows([
+      {
+        ...row,
+        status: "sending",
+        sendNeedsAttentionAt: "2026-12-08T10:00:00.000Z",
+        sendWaitingOnStripe: true,
+        sendStalled: true,
+        sendUnsentMinor: 0,
+      },
+    ]);
+    expect(flagged).toMatchObject({
+      needsAttention: true,
+      needsAttentionSince: "Tue 8 Dec, 10:00 GMT",
+      waitingOnStripe: true,
+      stalled: true,
+      canRetryTransfer: false,
+      canMarkPaid: false,
+    });
+  });
+
+  it("maps a stalled send to a Retry for the amount no transfer covers", () => {
+    const [stalled] = toPayoutsStaffRows([
+      { ...row, status: "sending", sendStalled: true, sendUnsentMinor: 94_300 },
+    ]);
+    expect(stalled).toMatchObject({
+      needsAttention: false,
+      needsAttentionSince: null,
+      canRetryTransfer: true,
+      retryAmount: "£943.00",
+    });
+  });
+
+  it("offers the Needs attention view, and links the attention strip to it", () => {
+    expect(payoutsViews({}).find((view) => view.id === "needs_attention")).toMatchObject({
+      label: "Needs attention",
+      href: "/admin/payouts?view=needs_attention",
+    });
+    expect(activePayoutsView({ view: "needs_attention" })).toBe("needs_attention");
   });
 });

@@ -44,7 +44,7 @@ export async function loadSaleroomClerkPage({
       saleTitle: "Sale",
       deliveryMode: "online",
       saleStatus: "draft",
-      saleroom: { session: null, events: [] },
+      saleroom: { session: null, events: [], leftOpen: null },
       lots: [],
       telephoneBookings: [],
       paddleRoster: [],
@@ -57,7 +57,7 @@ export async function loadSaleroomClerkPage({
   const [saleroomResult, telephoneBookings, paddleRoster] = await Promise.all([
     getAdminSaleroomSession(saleId).catch((e): AdminSaleroomSessionSnapshot => {
       saleroomLoadError = e instanceof Error ? e.message : "Could not load the saleroom session.";
-      return { session: null, events: [] };
+      return { session: null, events: [], leftOpen: null };
     }),
     getAdminTelephoneBookings(saleId).catch(() => {
       loadWarnings.push("Telephone bookings could not be loaded.");

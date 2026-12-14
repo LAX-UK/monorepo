@@ -22,7 +22,7 @@ import { activeZohoTab, parseZohoQueueQuery, zohoQueueHref } from "./zoho-regist
 const A = "11111111-1111-4111-8111-111111111111";
 const R = "22222222-2222-4222-8222-222222222222";
 
-describe("the Link lax.art tab in the queue's URL", () => {
+describe("the Link lax art tab in the queue's URL", () => {
   it("is addressed as ?tab=link and is not the default", () => {
     expect(parseZohoQueueQuery({ tab: "link" })).toEqual({ tab: "link" });
     expect(activeZohoTab({ tab: "link" })).toBe("link");
@@ -114,7 +114,7 @@ describe("planBulkLink", () => {
     const plan = planBulkLink([
       row(1),
       row(2, { candidates: [candidate(2, { comparison: DIFFERENT })] }),
-      row(3, { candidates: [candidate(3, { refusal: "This artwork is in a LAX Bid sale." })] }),
+      row(3, { candidates: [candidate(3, { refusal: "This artwork is in a lax bid sale." })] }),
     ]);
     expect(plan.links).toHaveLength(2);
     expect(plan.withDifferences).toBe(1);
@@ -143,10 +143,10 @@ describe("what a link says about itself", () => {
 
   it("counts the changes and says where the artwork goes", () => {
     expect(linkFootnote({ comparison: DIFFERENT, published: true, whereItIs: "Not offered" })).toBe(
-      "2 fields change to Zoho's values. The web address stays the same. It becomes On lax.art in the register.",
+      "2 fields change to Zoho's values. The web address stays the same. It becomes On lax art in the register.",
     );
     expect(linkFootnote({ comparison: SAME, published: false, whereItIs: "Not offered" })).toBe(
-      "lax.art and Zoho already agree. The web address stays the same. It stays a draft. The register shows it as On lax.art when it is published.",
+      "lax art and Zoho already agree. The web address stays the same. It stays a draft. The register shows it as On lax art when it is published.",
     );
     expect(
       linkFootnote({

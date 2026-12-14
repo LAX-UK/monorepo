@@ -51,7 +51,7 @@ export const ZOHO_QUEUE_TAB_LABEL: Record<ZohoQueueTab, string> = {
   all: "All artworks",
   locations: "Locations",
   codes: "Codes",
-  link: "Link lax.art",
+  link: "Link lax art",
   check: "Last check",
   health: "Sync health",
 };
@@ -71,16 +71,16 @@ export type ZohoQueueQuery = {
    */
   consignor?: string;
   page?: string;
-  /** Link lax.art: the part of the report shown (Matched when absent). */
+  /** Link lax art: the part of the report shown (Matched when absent). */
   view?: Exclude<ZohoLinkView, "matched">;
-  /** Link lax.art: words in the title, artist or stock code. */
+  /** Link lax art: words in the title, artist or stock code. */
   q?: string;
-  /** Link lax.art: only rows matched by this rule. */
+  /** Link lax art: only rows matched by this rule. */
   matched?: ZohoLinkRule;
-  /** Link lax.art: only live or only draft listings. */
+  /** Link lax art: only live or only draft listings. */
   on?: "live" | "draft";
   /**
-   * Link lax.art: the order of the rows (by title when absent). All artworks: by Zoho's price
+   * Link lax art: the order of the rows (by title when absent). All artworks: by Zoho's price
    * across every page (newest Zoho edit when absent).
    */
   sort?: "artist" | AdminRegisterAllSort;
@@ -203,7 +203,7 @@ export function zohoQueueApiQuery(query: ZohoQueueQuery): Record<string, string>
     place: query.place,
     location: query.location,
     consignor: query.consignor,
-    // Only the All list is ordered by the server; Link lax.art orders its report itself.
+    // Only the All list is ordered by the server; Link lax art orders its report itself.
     sort: query.sort === "artist" ? undefined : query.sort,
     page: query.page,
   };
@@ -264,8 +264,8 @@ type OfferPresentation = { label: string; tone: RegisterTone };
 
 const OFFER_STATE: Record<string, OfferPresentation> = {
   held: { label: "Not offered", tone: "neutral" },
-  lax_art: { label: "On lax.art", tone: "success" },
-  bid_sale: { label: "In a LAX Bid sale", tone: "info" },
+  lax_art: { label: "On lax art", tone: "success" },
+  bid_sale: { label: "In a lax bid sale", tone: "info" },
   private_sale: { label: "In a private sale", tone: "info" },
   sold: { label: "Sold", tone: "neutral" },
   withdrawn: { label: "Withdrawn", tone: "warning" },
@@ -468,8 +468,8 @@ const LISTING_FAILURE_LABEL: Record<string, string> = {
   NO_PERMISSION: "The LAX integration may not write these fields",
   OAUTH_SCOPE_MISMATCH: "The LAX integration may not write these fields",
   TOO_MANY_REQUESTS: "Zoho was busy",
-  lax_art_unavailable: "lax.art could not be reached",
-  lax_art_refused: "lax.art refused the request",
+  lax_art_unavailable: "lax art could not be reached",
+  lax_art_refused: "lax art refused the request",
 };
 
 export function listingFailureLabel(code: string): string {
@@ -481,7 +481,7 @@ export function failedDeliveriesNote(count: number): string | null {
   if (count === 0) return null;
   const updates = count === 1 ? "1 update to Zoho" : `${count} updates to Zoho`;
   const they = count === 1 ? "It is" : "They are";
-  return `${updates} stopped after ${count === 1 ? "its" : "their"} retries. ${they} waiting in Failed jobs in LAX Bid admin.`;
+  return `${updates} stopped after ${count === 1 ? "its" : "their"} retries. ${they} waiting in Failed jobs in Bid admin.`;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -569,16 +569,16 @@ function describeEvent(
     case "offer_moved":
       return { title: `Moved from ${stateOf(payload.from)} to ${stateOf(payload.to)}` };
     case "lax_art_draft_created":
-      return { title: "lax.art draft created", tone: "success" };
+      return { title: "lax art draft created", tone: "success" };
     case "zoho_link_linked":
       return {
-        title: "Linked to a lax.art artwork",
+        title: "Linked to a lax art artwork",
         ...(typeof payload.slug === "string" ? { detail: `lax.art/${payload.slug}` } : {}),
         tone: "success",
       };
     case "zoho_link_unlinked":
       return {
-        title: "Link to the lax.art artwork removed",
+        title: "Link to the lax art artwork removed",
         ...(typeof payload.reason === "string" ? { detail: `Reason: ${payload.reason}` } : {}),
         tone: "warning",
       };
@@ -587,8 +587,8 @@ function describeEvent(
         title: "Sold in the gallery, per Zoho",
         detail:
           payload.laxArtListingId !== undefined
-            ? // Recorded when the sale is; LAX Shop unpublishes the listing on its next run.
-              "Zoho's Status became Sold. lax.art listing to be taken off sale."
+            ? // Recorded when the sale is; lax shop unpublishes the listing on its next run.
+              "Zoho's Status became Sold. lax art listing to be taken off sale."
             : "Zoho's Status became Sold.",
         tone: "info",
       };
@@ -613,21 +613,21 @@ function describeEvent(
 const text = (value: unknown): string | null =>
   typeof value === "string" && value.trim() !== "" ? value : null;
 
-/** A draft lot made for an offer at auction, or a return to lax.art; the actor says who confirmed. */
+/** A draft lot made for an offer at auction, or a return to lax art; the actor says who confirmed. */
 function describeMove(
   payload: Record<string, unknown>,
 ): Pick<TimelineEvent, "title" | "detail" | "tone"> {
   if (payload.direction === "to_lax_art") {
     return {
-      title: "Returned to lax.art as a draft",
-      detail: "From a LAX Bid lot",
+      title: "Returned to lax art as a draft",
+      detail: "From a lax bid lot",
       tone: "success",
     };
   }
   const parts = [
     payload.consignorAgreed === true ? "Consignor agreement confirmed" : null,
     text(payload.saleTitle),
-    payload.withdrawnFromLaxArt === true ? "Taken off lax.art" : null,
+    payload.withdrawnFromLaxArt === true ? "Taken off lax art" : null,
   ].filter((part): part is string => part !== null);
   return {
     title: "Draft lot created",
@@ -719,21 +719,21 @@ export function setInLaxLine(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Offering an artwork on lax.art.
+// Offering an artwork on lax art.
 
 export const LAX_ART_ARTWORK_PATH = "/artworks";
 
 export type LaxArtOfferAvailability =
-  /** A print: prints are sold in runs on LAX Shop, so no offer is drawn at all. */
+  /** A print: prints are sold in runs on lax shop, so no offer is drawn at all. */
   | { kind: "hidden" }
-  /** The record already has a lax.art listing: open it. */
+  /** The record already has a lax art listing: open it. */
   | { kind: "open"; href: string }
   /** Staff can offer it now. */
   | { kind: "offer" }
   /** The register or Zoho holds it; the action stays, disabled, and says why. */
   | { kind: "blocked"; reason: string };
 
-/** What the record's "Offer on lax.art…" action does for this artwork. */
+/** What the record's "Offer on lax art…" action does for this artwork. */
 export function laxArtOfferAvailability(
   detail: Pick<AdminRegisterDetail, "kind" | "laxArt" | "offerBlockers">,
 ): LaxArtOfferAvailability {
@@ -751,7 +751,7 @@ export function laxArtOfferAvailability(
 // Offering an artwork at auction.
 
 export type AuctionOfferAvailability =
-  /** A print: prints are sold in runs on LAX Shop, so no offer is drawn at all. */
+  /** A print: prints are sold in runs on lax shop, so no offer is drawn at all. */
   | { kind: "hidden" }
   /** Staff can offer it now. */
   | { kind: "offer" }
@@ -766,7 +766,7 @@ export function auctionOfferAvailability(
   if (detail.whereItIs.key === "draft_bid_lot") {
     return {
       kind: "blocked",
-      reason: "A draft lot is already in LAX Bid. Open it there to finish and publish it.",
+      reason: "A draft lot is already in lax bid. Open it there to finish and publish it.",
     };
   }
   if (detail.auctionBlockers.length > 0) {

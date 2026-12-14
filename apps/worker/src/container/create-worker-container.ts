@@ -22,6 +22,7 @@ import { DrizzleWebhookEventRepository } from "@auction/persistence/repositories
 import {
   DEAD_LETTER_QUEUE_NAME,
   LOT_LIFECYCLE_QUEUE_NAME,
+  PAYOUT_SEND_QUEUE_NAME,
   QUEUE_REGISTRY,
   type QueueName,
   ZOHO_CATALOGUE_SYNC_QUEUE_NAME,
@@ -43,6 +44,7 @@ import { type WorkerEnv, loadWorkerEnv } from "../env.js";
 import { createWorkerFinanceCronHandlers } from "../finance/create-worker-finance-cron.js";
 import { createWorkerFinanceServices } from "../finance/create-worker-finance-services.js";
 import type { FinanceCronDispatchContext } from "../finance/finance-cron-dispatch.js";
+import { createPayoutSendJob } from "../finance/payout-send-job.js";
 import { createCrmSyncService } from "../integrations/crm/create-crm-sync-stack.js";
 import {
   createXeroLiveExecutorPortsFromStack,
@@ -84,6 +86,8 @@ import { UnsoldFollowUpOpener } from "../projectors/unsold-follow-up.js";
 import { DrizzleLaxAuctionsMergeAccountReader } from "../repositories/drizzle-lax-auctions-merge-account.reader.js";
 import { DrizzleWebPublicCacheReader } from "../repositories/drizzle-web-public-cache.reader.js";
 import { RetentionHoldAlerts } from "../retention/kyc-retention-hold-alert.js";
+import { DomainEventSalePastPlannedEndAlerts } from "../saleroom/sale-past-planned-end-alerts.js";
+import { DomainEventSaleroomSessionOpenAlerts } from "../saleroom/saleroom-session-open-alerts.js";
 import { ShopIdentityProjectionService } from "../services/shop-identity-projection.service.js";
 import { registerAccountingWorkers } from "../workers/register-accounting-workers.js";
 import { registerAlertWorkers } from "../workers/register-alert-workers.js";
@@ -98,6 +102,7 @@ import { registerMediaWorkers } from "../workers/register-media-workers.js";
 import { registerPayoutWorkers } from "../workers/register-payout-workers.js";
 import { registerPurgeWorkers } from "../workers/register-purge-workers.js";
 import { registerReofferWorkers } from "../workers/register-reoffer-workers.js";
+import { registerSaleroomWorkers } from "../workers/register-saleroom-workers.js";
 import { registerSubjectExportWorker } from "../workers/register-subject-export-worker.js";
 import { registerWebhookWorker } from "../workers/register-webhook-worker.js";
 import { registerZohoCatalogueWorker } from "../workers/register-zoho-catalogue-worker.js";
@@ -145,6 +150,7 @@ export type WorkerContainer = {
   complianceWorkers: ReturnType<typeof registerComplianceWorkers>;
   collectionWorkers: ReturnType<typeof registerCollectionWorkers>;
   reofferWorkers: ReturnType<typeof registerReofferWorkers>;
+  saleroomWorkers: ReturnType<typeof registerSaleroomWorkers>;
   purgeWorkers: ReturnType<typeof registerPurgeWorkers>;
   alertWorkers: ReturnType<typeof registerAlertWorkers>;
   accountingWorkers: ReturnType<typeof registerAccountingWorkers>;
@@ -155,6 +161,8 @@ export type WorkerContainer = {
   zohoListingWorkers: ReturnType<typeof registerZohoListingWorker>;
   zohoCatalogueWorkers: ReturnType<typeof registerZohoCatalogueWorker>;
   deadLetterQueue: Queue;
+  /** Where payout send requests are queued, one job for each. */
+  payoutSendQueue: Queue;
   /** Live catalogue sync only: where LAX-side changes queue a re-check of holds. */
   zohoCatalogueRecheckQueue: Queue | null;
   projectorRunner: ReturnType<typeof createProjectorRunner>;
@@ -233,7 +241,9 @@ export function createWorkerContainer(): WorkerContainer {
       "ClamAV is not configured: Source-of-Funds document uploads will NOT be malware-scanned",
     );
   }
-  const imageProcessor = new SharpImageProcessor();
+  const imageProcessor = new SharpImageProcessor((err) =>
+    log.warn({ err }, "picture main colour could not be read; stored without it"),
+  );
   const publicUploadBase =
     env.STORAGE_DRIVER === "s3" && env.S3_BUCKET && env.S3_REGION
       ? (env.S3_PUBLIC_BASE_URL ?? `https://${env.S3_BUCKET}.s3.${env.S3_REGION}.amazonaws.com`)
@@ -296,6 +306,14 @@ export function createWorkerContainer(): WorkerContainer {
           financeServices: workerFinanceServices,
         })
       : null;
+  // Payout sends run on their own queue: the projector feeds it, the worker below sends from it.
+  const payoutSendJob = workerFinanceServices?.payoutSend
+    ? createPayoutSendJob({
+        send: workerFinanceServices.payoutSend,
+        paused: () => env.DISABLE_PAYOUT_SETTLEMENT,
+      })
+    : undefined;
+  const payoutSendQueue = new Queue(PAYOUT_SEND_QUEUE_NAME, queueOpts(PAYOUT_SEND_QUEUE_NAME));
   const financeCronDispatch: FinanceCronDispatchContext = {
     env,
     log,
@@ -398,6 +416,7 @@ export function createWorkerContainer(): WorkerContainer {
     heartbeat,
     reportWorkerJobFailure,
     financeCronDispatch,
+    payoutSendJob,
     lifecycleExecutor,
   };
 
@@ -571,6 +590,20 @@ export function createWorkerContainer(): WorkerContainer {
       ? (lotId) => workerFinanceServices.ensureLotInvoice(lotId)
       : null,
   });
+  const saleroomWorkers = registerSaleroomWorkers(deps, {
+    reader: repositories.saleroomSessionOpenSweepReader,
+    alerts: new DomainEventSaleroomSessionOpenAlerts(
+      repositories.transactionRunner,
+      repositories.saleroomSessionOpenSweepReader,
+      repositories.domainEventSink,
+    ),
+    salePastPlannedEndReader: repositories.salePastPlannedEndReader,
+    salePastPlannedEndAlerts: new DomainEventSalePastPlannedEndAlerts(
+      repositories.transactionRunner,
+      repositories.salePastPlannedEndReader,
+      repositories.domainEventSink,
+    ),
+  });
   const purgeWorkers = registerPurgeWorkers(deps, {
     retentionHoldAlerts: new RetentionHoldAlerts({
       emailService: emailWorkers.emailOutboxService,
@@ -649,6 +682,7 @@ export function createWorkerContainer(): WorkerContainer {
       ...complianceWorkers.errorHandlers,
       ...collectionWorkers.errorHandlers,
       ...reofferWorkers.errorHandlers,
+      ...saleroomWorkers.errorHandlers,
       ...purgeWorkers.errorHandlers,
       ...alertWorkers.errorHandlers,
       ...accountingWorkers.errorHandlers,
@@ -694,8 +728,12 @@ export function createWorkerContainer(): WorkerContainer {
     ...(isMarketingEventsEnabled(env) ? [heartbeat("marketing-events")] : []),
     heartbeat("collection-reminders"),
     heartbeat("reoffer-sweep"),
+    heartbeat("saleroom-session-open-sweep"),
     heartbeat("payout-statements"),
     heartbeat("payout-preparation"),
+    heartbeat("payout-send"),
+    heartbeat("payout-send-sweep"),
+    heartbeat("payout-send-reconcile"),
     heartbeat("legal-entity-archive"),
     heartbeat("impersonation-sweeper"),
     ...(env.CRON_INTERNAL_SECRET
@@ -768,6 +806,22 @@ export function createWorkerContainer(): WorkerContainer {
         name: env.COLLECTION_ORGANIZER_NAME,
       },
       payoutTransferFailedNotifyReader: repositories.payoutTransferFailedNotifyReader,
+      ...(payoutSendJob
+        ? {
+            payoutSendFeed: {
+              gate: () => payoutSendJob.gate(),
+              // One job for each request, named by its event so a later request for the same
+              // payout is never dropped as a duplicate of one still on the queue.
+              enqueue: async ({ payoutId, eventId }) => {
+                await payoutSendQueue.add(
+                  "payout-send",
+                  { payoutId, eventId },
+                  { jobId: `payout-send-${eventId}` },
+                );
+              },
+            },
+          }
+        : {}),
       clearArtistBlocksRepo: repositories.clearArtistBlocksRepo,
       zohoCampaignsOptOutLiftRepo: repositories.zohoCampaignsOptOutLiftRepo,
       ensurePersonalLegalEntity: repositories.ensurePersonalLegalEntity,
@@ -860,6 +914,7 @@ export function createWorkerContainer(): WorkerContainer {
     complianceWorkers,
     collectionWorkers,
     reofferWorkers,
+    saleroomWorkers,
     purgeWorkers,
     alertWorkers,
     accountingWorkers,
@@ -870,6 +925,7 @@ export function createWorkerContainer(): WorkerContainer {
     atgSyncWorkers,
     subjectExportWorkers,
     deadLetterQueue,
+    payoutSendQueue,
     zohoCatalogueRecheckQueue,
     projectorRunner,
     lotLifecycleConsumer,
@@ -906,6 +962,7 @@ export async function shutdownWorkerContainer(
         container.complianceWorkers.close(),
         container.collectionWorkers.close(),
         container.reofferWorkers.close(),
+        container.saleroomWorkers.close(),
         container.purgeWorkers.close(),
         container.alertWorkers.close(),
         container.accountingWorkers.close(),
@@ -917,6 +974,7 @@ export async function shutdownWorkerContainer(
         container.subjectExportWorkers.close(),
         container.lotLifecycleConsumer?.close(),
         container.deadLetterQueue.close(),
+        container.payoutSendQueue.close(),
         container.zohoCatalogueRecheckQueue?.close(),
         container.projectorRunner.stop(),
       ]),

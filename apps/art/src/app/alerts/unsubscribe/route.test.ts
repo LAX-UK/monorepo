@@ -12,7 +12,7 @@ beforeEach(() => stopAlerts.mockReset());
 
 const url = "https://lax.art/alerts/unsubscribe?token=abc.def";
 
-describe("lax.art /alerts/unsubscribe", () => {
+describe("lax art /alerts/unsubscribe", () => {
   it("answers a GET with a 303 to the stop page and changes nothing", () => {
     const res = GET(new NextRequest(url));
     expect(res.status).toBe(303);

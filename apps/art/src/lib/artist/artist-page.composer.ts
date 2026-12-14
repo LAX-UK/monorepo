@@ -62,9 +62,9 @@ export type ArtistPageVm = {
   stories: EditorialCardVm[];
   /** Press coverage that features the artist. */
   press: ArtHubPressRowVm[];
-  /** "Editions by {artist} in LAX Shop" when the Shop has editions by them (one artist list). */
+  /** "Editions by {artist} in lax shop" when the Shop has editions by them (one artist list). */
   crossLinks: MarketingArtistCrossLink[];
-  /** LAX Bid's "Sell with LAX" for collectors who own a work; lax.art takes no consignments. */
+  /** lax bid's "Sell with LAX" for collectors who own a work; lax art takes no consignments. */
   sellHref: string | null;
   sectionTabs: ArtistSectionTab[];
   /** Sold works sit on a cream band unless the gallery team band would then touch it. */
@@ -87,8 +87,8 @@ const SOLD_WORKS_LIMIT = 4;
 const PRESS_LIMIT = 5;
 
 /**
- * "Editions by {artist} in LAX Shop" when the Shop has live editions by the artist. LAX Shop and
- * lax.art read the same artist list, so the slug is the same artist in both.
+ * "Editions by {artist} in lax shop" when the Shop has live editions by the artist. lax shop and
+ * lax art read the same artist list, so the slug is the same artist in both.
  */
 async function loadShopEditionsLink(
   services: { catalogue: ArtCataloguePort; ecosystem: ArtEcosystemPort },
@@ -104,7 +104,7 @@ async function loadShopEditionsLink(
   return [
     {
       id: "shop",
-      label: `Editions by ${artist.name} in LAX Shop`,
+      label: `Editions by ${artist.name} in lax shop`,
       description: "Limited editions and prints",
       href: new URL(`/artists/${encodeURIComponent(slug)}`, shop).toString(),
     },
@@ -165,7 +165,7 @@ export async function composeArtistPage(
     followedArtists: true,
     followEmails: true,
   });
-  // lax.art lists originals only: available works first, then sold works as the artist's record.
+  // lax art lists originals only: available works first, then sold works as the artist's record.
   const [artist, works, sold, relations] = await Promise.allSettled([
     services.catalogue.getArtist(slug),
     services.catalogue.listArtworks({
@@ -268,7 +268,7 @@ export async function composeArtistMetadata(
   if (!artist) return { kind: "not_found" };
   const description =
     seoMetadataDescription(artist, artist.shortBio ?? artist.bio) ??
-    `Discover works by ${artist.name} at lax.art.`;
+    `Discover works by ${artist.name} at lax art.`;
   return {
     kind: "ok",
     title: seoMetadataTitle(artist, artist.name),

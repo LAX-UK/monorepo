@@ -12,8 +12,11 @@ import type { ISaleModeLookup } from "../interfaces/sale-mode.lookup.js";
 export class DrizzleSaleModeLookup implements ISaleModeLookup {
   constructor(private readonly db: Database) {}
 
-  async findSaleModeForLot(lotId: string): Promise<SaleDeliveryMode | null> {
-    const rows = await this.db
+  async findSaleModeForLot(
+    lotId: string,
+    executor: Database = this.db,
+  ): Promise<SaleDeliveryMode | null> {
+    const rows = await executor
       .select({ deliveryMode: sale.deliveryMode })
       .from(lot)
       .leftJoin(sale, eq(sale.id, lot.saleId))

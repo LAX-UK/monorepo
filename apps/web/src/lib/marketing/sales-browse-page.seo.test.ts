@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { salesBrowsePageMetadata } from "./sales-browse-page.seo";
+import { buildSalesBrowsePageJsonLd, salesBrowsePageMetadata } from "./sales-browse-page.seo";
 
 /** The canonical address's path and query (the origin depends on the environment). */
 function canonicalPath(meta: Metadata): string {
@@ -14,6 +14,13 @@ describe("salesBrowsePageMetadata", () => {
   });
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it("titles the page Auctions, as the page heading and breadcrumb do", () => {
+    expect(salesBrowsePageMetadata({}).title).toBe("Auctions");
+    const { crumbText } = buildSalesBrowsePageJsonLd({ loadFailed: false, filteredSales: [] });
+    expect(crumbText).toContain('"name":"Auctions"');
+    expect(crumbText).not.toContain("Calendar");
   });
 
   it("keeps the unfiltered calendar indexable, with canonical /sales", () => {

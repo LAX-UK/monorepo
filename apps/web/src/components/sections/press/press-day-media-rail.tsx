@@ -2,6 +2,7 @@ import { MarketingSectionHeader } from "@/components/marketing/marketing-section
 import { RailArrows } from "@/components/marketing/rail/rail-arrows";
 import { ScrollRegion } from "@/components/marketing/rail/scroll-region";
 import type { PressDayMediaSaleVM } from "@/components/sections/press/mappers";
+import { MediaImage } from "@/components/ui/media-image";
 import { SITE_NAME, SITE_PRESS_EMAIL } from "@/lib/brand";
 import {
   FOCUS_RING,
@@ -10,9 +11,9 @@ import {
   MARKETING_PROSE_LINK,
 } from "@/lib/marketing/chrome";
 import { MarketingCardReveal } from "@auction/marketing-ui/motion/index";
+import { PLACEHOLDER_LABELS } from "@auction/ui/components/media-placeholder-labels";
 import { DisplayHeading } from "@auction/ui/components/typography";
 import { cn } from "@auction/ui/lib/utils";
-import Image from "next/image";
 import Link from "next/link";
 
 const RAIL_ID = "press-day-media-rail";
@@ -33,19 +34,13 @@ function DayMediaCard({ item }: { item: PressDayMediaSaleVM }) {
       )}
     >
       <div className="relative aspect-[16/10] bg-surface-container-low">
-        {item.coverImageUrl ? (
-          <Image
-            src={item.coverImageUrl}
-            alt={`Auction day photo from ${item.title}`}
-            fill
-            className={cn("object-cover", MARKETING_CARD_MEDIA_HOVER)}
-            sizes="(max-width: 1024px) 100vw, 33vw"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center font-body text-sm text-on-surface-variant">
-            {item.dayImageCount} media items
-          </div>
-        )}
+        <MediaImage
+          src={item.coverImageUrl}
+          alt={`Auction day photo from ${item.title}`}
+          label={PLACEHOLDER_LABELS.auctionDayPhotos}
+          sizes="(max-width: 1024px) 100vw, 33vw"
+          imgClassName={cn("object-cover", MARKETING_CARD_MEDIA_HOVER)}
+        />
       </div>
       <div className="flex flex-col gap-1 p-4">
         <p className="font-headline text-base font-semibold text-on-surface group-hover:text-link">

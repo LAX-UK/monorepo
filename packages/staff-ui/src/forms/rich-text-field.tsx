@@ -55,7 +55,7 @@ function selectionInside(root: HTMLElement | null): Range | null {
 /**
  * A paragraph editor for bold, italic and links: the text as it will read, a toolbar above it and
  * the usual shortcuts (Ctrl or Cmd with B and I). It reads and writes the editorial run format
- * directly, so what is saved is exactly what lax.art renders. Enter adds a line break (a new
+ * directly, so what is saved is exactly what lax art renders. Enter adds a line break (a new
  * paragraph is a new block), pasted text is plain, and a link is only kept with an address that
  * passes `isSafeHref`.
  */

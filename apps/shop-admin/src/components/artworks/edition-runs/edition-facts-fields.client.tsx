@@ -72,7 +72,7 @@ const STAMPS: ReadonlyArray<Option<FactsFormValues["stamp"]>> = [
 const NOT_STATED = "@none";
 const FORMS = [
   { value: "paper", label: "Paper" },
-  { value: "digital", label: "Digital, in LAX Account" },
+  { value: "digital", label: "Digital, in lax account" },
   { value: "both", label: "Paper and digital" },
 ] as const;
 const ARRIVALS = [

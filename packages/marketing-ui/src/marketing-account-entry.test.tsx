@@ -56,7 +56,7 @@ describe("MarketingAccountEntry signed out", () => {
     render(<MarketingAccountEntry viewer={null} {...SIGNED_OUT} />);
     open(screen.getByRole("button", { name: "Account menu" }));
     expect(
-      screen.getByText("One LAX Account for lax.art, LAX Shop and LAX Bid"),
+      screen.getByText("One lax account for lax art, lax shop and lax bid"),
     ).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Sign in" })).toHaveAttribute("href", "/login");
     expect(screen.getByRole("menuitem", { name: "Create account" })).toHaveAttribute(
@@ -118,6 +118,27 @@ describe("MarketingAccountEntry signed in", () => {
     expect(screen.queryByText("Sign in")).toBeNull();
   });
 
+  it("gives a product's own menu body the width its product asks for", () => {
+    render(
+      <MarketingAccountEntry
+        viewer={viewer}
+        {...SIGNED_OUT}
+        width="w-[min(100vw-2rem,22rem)]"
+        menuItems={<DropdownMenuItem>My bids</DropdownMenuItem>}
+      />,
+    );
+    open(screen.getByRole("button", { name: /Account menu/ }));
+    // A body wider than the shared menu's 16rem would be clipped (the menu hides overflow).
+    expect(screen.getByRole("menu").className).toContain("22rem");
+    expect(screen.getByRole("menu").className).not.toContain("16rem");
+  });
+
+  it("keeps the shared 16rem width by default", () => {
+    render(<MarketingAccountEntry viewer={viewer} {...SIGNED_OUT} menuItems={<span>Rows</span>} />);
+    open(screen.getByRole("button", { name: /Account menu/ }));
+    expect(screen.getByRole("menu").className).toContain("16rem");
+  });
+
   it("falls back to the email name and shows the attention dot on request", () => {
     render(
       <MarketingAccountEntry
@@ -155,8 +176,8 @@ describe("MarketingAccountEntry shared menu", () => {
       { href: "/account/favourites", label: "Favourites" },
     ],
     productLinks: [
-      { id: "art", href: "https://lax.art", label: "lax.art", current: true },
-      { id: "shop", href: "https://shop.example", label: "LAX Shop" },
+      { id: "art", href: "https://lax.art", label: "lax art", current: true },
+      { id: "shop", href: "https://shop.example", label: "lax shop" },
     ],
     laxAccountHref: "https://account.example/account",
     logoutHref: "/api/auth/logout",
@@ -167,25 +188,25 @@ describe("MarketingAccountEntry shared menu", () => {
     open(screen.getByRole("button", { name: "Account menu, Ana Silva" }));
   }
 
-  it("shows who is signed in, the product's pages, other products, LAX Account, then Sign out", () => {
+  it("shows who is signed in, the product's pages, other products, lax account, then Sign out", () => {
     openMenu();
     expect(screen.getByText("Ana Silva")).toBeInTheDocument();
     expect(screen.getByText("ana@example.com")).toBeInTheDocument();
     expect(screen.getByText("LAX products")).toBeInTheDocument();
     const names = screen.getAllByRole("menuitem").map((item) => item.textContent);
-    expect(names).toEqual(["Enquiries", "Favourites", "LAX Shop", "LAX Account", "Sign out"]);
+    expect(names).toEqual(["Enquiries", "Favourites", "lax shop", "lax account", "Sign out"]);
   });
 
-  it("links LAX Account with the same label in every product", () => {
+  it("links lax account with the same label in every product", () => {
     openMenu();
-    expect(LAX_ACCOUNT_MENU_LABEL).toBe("LAX Account");
-    expect(screen.getByRole("menuitem", { name: "LAX Account" })).toHaveAttribute(
+    expect(LAX_ACCOUNT_MENU_LABEL).toBe("lax account");
+    expect(screen.getByRole("menuitem", { name: "lax account" })).toHaveAttribute(
       "href",
       "https://account.example/account",
     );
   });
 
-  it("keeps LAX Account and Sign out when the product has no pages of its own", () => {
+  it("keeps lax account and Sign out when the product has no pages of its own", () => {
     render(
       <MarketingAccountEntry
         viewer={viewer}
@@ -195,7 +216,7 @@ describe("MarketingAccountEntry shared menu", () => {
     );
     open(screen.getByRole("button", { name: "Account menu, Ana Silva" }));
     const names = screen.getAllByRole("menuitem").map((item) => item.textContent);
-    expect(names).toEqual(["LAX Account", "Sign out"]);
+    expect(names).toEqual(["lax account", "Sign out"]);
     expect(screen.queryByText("LAX products")).toBeNull();
   });
 

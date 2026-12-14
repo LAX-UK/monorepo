@@ -26,7 +26,7 @@ export const ALERT_ROW_COPY = {
     label: "Registrations and limits",
     description: "When you can bid in a sale, or staff change a limit",
   },
-  "new-sales": { label: "New sales", description: "When LAX Bid announces a sale" },
+  "new-sales": { label: "New sales", description: "When lax bid announces a sale" },
   artists: { label: "Artists you follow", description: "New lots that match each artist's alert" },
   searches: { label: "Saved searches", description: "New lots that match a search with email on" },
 } as const;

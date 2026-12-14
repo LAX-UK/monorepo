@@ -27,3 +27,10 @@ export function formatLotClock(iso: string, zone: string): string {
   const date = toDate(iso);
   return date ? formatTimeWithZone(date, zone) : "";
 }
+
+/** The sale day of an in-room lot as the lot page words it: "Today" on the day, else "Sat 12 Dec". */
+export function formatInRoomDay(iso: string, now: Date, zone: string): string {
+  const date = toDate(iso);
+  if (!date) return "";
+  return dayKey(date, zone) === dayKey(now, zone) ? "Today" : formatLotDay(iso, now, zone);
+}

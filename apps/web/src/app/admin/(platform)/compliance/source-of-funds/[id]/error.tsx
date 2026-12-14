@@ -1,20 +1,5 @@
 "use client";
 
-import { SofCaseDetailErrorShell } from "@/components/admin/compliance-sof-board/sof-case-detail-error-shell";
-import { Suspense } from "react";
+import { createAdminRouteError } from "@/components/admin/create-admin-segment-route-error";
 
-export default function AdminSofCaseError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
-  return (
-    <Suspense
-      fallback={<SofCaseDetailErrorShell error={error} reset={reset} listStatus="pending" />}
-    >
-      <SofCaseDetailErrorShell error={error} reset={reset} />
-    </Suspense>
-  );
-}
+export default createAdminRouteError({ label: "Source of Funds" });

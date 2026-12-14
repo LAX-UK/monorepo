@@ -4,8 +4,8 @@ import type { StaffAccess, StaffPermission } from "@auction/staff-ui";
 const KNOWN = new Set<string>(SHOP_STAFF_CAPABILITIES);
 
 /**
- * The signed-in person's LAX Admin permissions for the staff kit: the capabilities the session
- * says their roles give together, which are what shop-api checks. A permission LAX Admin does
+ * The signed-in person's lax admin permissions for the staff kit: the capabilities the session
+ * says their roles give together, which are what shop-api checks. A permission lax admin does
  * not know is refused, never assumed.
  */
 export function laxStaffAccess(

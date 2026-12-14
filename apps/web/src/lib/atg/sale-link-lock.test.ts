@@ -10,9 +10,7 @@ describe("saleLinkLockReason", () => {
       /cancelled/,
     );
   });
-  it("locks a sale lax.bid runs", () => {
-    expect(saleLinkLockReason({ sellingPlatform: "lax", saleCancelled: false })).toMatch(
-      /lax\.bid/,
-    );
+  it("locks a sale lax bid runs", () => {
+    expect(saleLinkLockReason({ sellingPlatform: "lax", saleCancelled: false })).toMatch(/lax bid/);
   });
 });

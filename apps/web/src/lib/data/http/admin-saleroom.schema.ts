@@ -2,6 +2,7 @@ import { parseSessionDisplayOverlay } from "@/features/saleroom/lib/display-over
 import type { AdminPaddleRosterEntry } from "@/lib/data/http/admin-paddle.types";
 import type {
   AdminSaleroomEventRow,
+  AdminSaleroomLeftOpen,
   AdminSaleroomSessionRow,
   AdminSaleroomSessionSnapshot,
   AdminSaleroomSessionStatusRow,
@@ -56,6 +57,14 @@ const adminSaleroomSessionRowSchema = z.preprocess(toObjectRecord, z.record(z.un
   }),
 );
 
+function parseLeftOpen(raw: unknown): AdminSaleroomLeftOpen | null {
+  if (!isIndexableObject(raw)) return null;
+  const saleEndTime = parseIsoOrNull(raw.saleEndTime);
+  const idleHours = Number(raw.idleHours);
+  if (!saleEndTime || !Number.isFinite(idleHours)) return null;
+  return { idleHours, saleEndTime };
+}
+
 export const adminSaleroomSessionSnapshotSchema = z
   .preprocess(toObjectRecord, z.record(z.unknown()))
   .transform((row): AdminSaleroomSessionSnapshot => {
@@ -73,7 +82,7 @@ export const adminSaleroomSessionSnapshotSchema = z
         occurredAt: parseIsoOrNull(eventRow.occurredAt) ?? "",
       };
     });
-    return { session, events };
+    return { session, events, leftOpen: parseLeftOpen(row.leftOpen) };
   }) as z.ZodType<AdminSaleroomSessionSnapshot>;
 
 const saleroomSessionStatuses = ["none", "pending", "live", "paused", "ended"] as const;

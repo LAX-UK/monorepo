@@ -6,11 +6,35 @@ const names = [
   "staff-role-expired",
   "staff-role-changed",
   "marketing-enquiry-alert",
+  "saleroom-session-open-admin-notice",
+  "sale-past-planned-end-admin-notice",
 ] as const;
 
 type AdminTemplateName = (typeof names)[number];
 
 type AdminTemplateVars = {
+  /** A saleroom session still open after its sale should have ended; sent to staff and the ops inbox. */
+  "saleroom-session-open-admin-notice": {
+    recipientFirstName?: string | null;
+    saleTitle: string;
+    /** Whole hours since anything happened in the room. */
+    idleHours: number;
+    /** The sale's planned end, already formatted in London time. */
+    saleEndDisplay: string;
+    sessionStatus: "live" | "paused";
+    /** The clerk console, where the session is closed. */
+    consoleUrl: string;
+  };
+  /** A room sale past its planned end with lots still open; sent to staff and the ops inbox. */
+  "sale-past-planned-end-admin-notice": {
+    recipientFirstName?: string | null;
+    saleTitle: string;
+    openLots: number;
+    /** The sale's planned end, already formatted in London time. */
+    saleEndDisplay: string;
+    /** The clerk console, where the room is run or the sale ended. */
+    consoleUrl: string;
+  };
   /** A contact form message, sent to the staff enquiry inbox. */
   "marketing-enquiry-alert": {
     topicLabel: string;
@@ -48,7 +72,7 @@ type AdminTemplateVars = {
     endedOnDisplay: string;
     /** Administrators only: where to review staff access. */
     adminStaffAccessUrl?: string | null;
-    /** The admin the role belongs to ("Bid", "LAX Admin"); Bid when absent. */
+    /** The admin the role belongs to ("Bid", "lax admin"); Bid when absent. */
     productLabel?: string;
   };
   /** A staff role was given or removed; sent to the person and to the admin's administrators. */
@@ -59,7 +83,7 @@ type AdminTemplateVars = {
     /** Whose role changed; shown to administrators. */
     staffName: string;
     roleLabel: string;
-    /** The admin the role belongs to ("LAX Admin"). */
+    /** The admin the role belongs to ("lax admin"). */
     productLabel: string;
     /** Who made the change. */
     changedByName?: string | null;
@@ -81,6 +105,8 @@ export const adminTemplates = {
     "staff-role-expired": "live",
     "staff-role-changed": "live",
     "marketing-enquiry-alert": "snapshot",
+    "saleroom-session-open-admin-notice": "live",
+    "sale-past-planned-end-admin-notice": "live",
   },
 } satisfies TemplateDomainSlice<AdminTemplateName, AdminTemplateVars>;
 

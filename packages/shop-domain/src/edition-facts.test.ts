@@ -245,7 +245,7 @@ describe("describeEditionFacts: the facts block", () => {
     ],
     [
       laxDigital,
-      "Digital certificate of authenticity issued by London Art Exchange Ltd on the artist's written authority, in your LAX Account",
+      "Digital certificate of authenticity issued by London Art Exchange Ltd on the artist's written authority, in your lax account",
     ],
     [
       { ...publisherLater, arrives: { kind: "separately", withinWeeks: 1 } },
@@ -253,7 +253,7 @@ describe("describeEditionFacts: the facts block", () => {
     ],
     [
       { ...artistPaper, form: "both" },
-      "Paper and digital certificate of authenticity from the artist, sent with your print, with a digital copy in your LAX Account",
+      "Paper and digital certificate of authenticity from the artist, sent with your print, with a digital copy in your lax account",
     ],
     [{ kind: "none" }, "No certificate of authenticity"],
   ] as Array<[Certificate, string]>)("words the certificate %j", (certificate, expected) => {

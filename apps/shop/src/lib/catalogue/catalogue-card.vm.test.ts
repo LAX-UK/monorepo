@@ -23,8 +23,7 @@ describe("catalogue card view models", () => {
       }),
     ).toMatchObject({
       href: "/artworks/work",
-      imageAlt: "Work by Artist",
-      status: { label: "Sold out", tone: "neutral" },
+      status: { label: "Sold out", tone: "neutral", shape: "check" },
       dimensions: "40 × 50 cm",
       metaLine: "Limited edition of 24 · Sold out",
       editionLine: "Limited edition of 24",

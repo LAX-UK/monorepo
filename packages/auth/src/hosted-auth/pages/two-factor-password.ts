@@ -23,7 +23,7 @@ export function buildHostedTwoFactorPasswordHtml(
   person: { email: string } = { email: "" },
   requiredBy: "staff" | "org" | null = null,
 ): string {
-  const asker = requiredBy === "staff" ? "LAX asks staff for" : "Your organisation asks for";
+  const asker = requiredBy === "staff" ? "lax asks staff for" : "Your organisation asks for";
   return buildHostedAuthHtml({
     title: "Set a password to continue",
     description: `${asker} ${HOSTED_COPY.twoStep.name}. Set a password (we'll email you a link), then add an ${HOSTED_COPY.twoStep.app}.`,

@@ -167,7 +167,7 @@ describe("payoutDetailVm", () => {
     expect(vm.lines[1]).toMatchObject({
       work: "Refund to a buyer",
       sale: null,
-      receive: "-£50.00",
+      receive: "\u2212£50.00",
     });
     expect(vm.statementHref).toBe("/legal-entities/le-1/payouts/5b400001-0000/statement");
   });

@@ -87,7 +87,7 @@ Use the telephone line selector when a confirmed/in-progress booking exists for 
 
 - **Hammer (sold)** — settles the current lot using normal bid rules; cancels that lot's scheduled jobs.
 - **No sale** — ends the lot without a winner.
-- **Close session** — ends the saleroom session and finalizes any still-active lots on the sale.
+- **Close session** — ends the saleroom session. It is offered only once every lot is done (or the sale has ended); while lots are open, use **Pause** for a break, or **End sale** in the sale's admin page to finish early. End sale closes every lot not hammered in the room as unsold, whatever bids it holds.
 
 ## Error codes
 
@@ -108,6 +108,35 @@ Use the telephone line selector when a confirmed/in-progress booking exists for 
 | `bid_limit_exceeded` | Over registration/booking cap | Get limit raised or lower bid |
 | `paddle_not_registered` | Registration not approved | Approve registration first |
 | `rate_limited` | Too many assign/check-in attempts | Wait and retry |
+
+## Room session left open
+
+**Symptom.** An email "This room session is still open" (to staff who hold `auction.manage` and the ops inbox), and a banner "This room session is still open" on the clerk console and on the sale page in Bid admin.
+
+**Who sees it.** The banner shows to everyone who can run the saleroom (`auction.manage`, `saleroom.operate` or `platform.admin.full`) because they can close the session, while the email goes only to staff with `auction.manage` and the ops inbox.
+
+**What it means.** The sale's room session is **live** or **paused**, the sale's planned end time has passed, and nothing has happened in the room (no opened, advanced, hammer, no-sale, pause, resume or close event) for 2 hours or more. While a session is live or paused the timed close skips the sale's lots, so any lot still open stays open until the sale is ended. Nothing closes the session for you.
+
+**What to do.**
+
+1. Open the clerk console (**Admin → Saleroom → [sale]**) or the sale page and check whether the room really is finished.
+2. If it is, and lots are still open, use **End sale** on the sale page: every lot not hammered closes unsold and the room closes with the sale. If every lot is done, use **Close session** in the banner (the same button and confirmation as in the console's session controls).
+3. If the room is still running, carry on: the banner goes away on the console as soon as the live feed shows anything happening in the room (and on the sale page at the next refresh), and nothing is closed.
+4. If the lots should not end (the sale was extended), move the sale's end time first in **Edit sale**, then leave the session open.
+
+**How often.** The worker's `saleroom-session-open-sweep` looks every 15 minutes and sends at most one alert per session per UTC day while the session stays open. The alert is a domain event `saleroom.session_left_open`, visible in the audit log. A sweep that fails shows in **Failed jobs** (`saleroom-session-open-sweep`) and its heartbeat goes stale; the next run tries again.
+
+**Not alerted.** Pending and ended sessions, sessions whose sale has not reached its planned end, and sessions with an event in the last 2 hours.
+
+## Room sale past its planned end
+
+**Symptom.** An email "<Sale> is past its planned end with lots still open" (to staff who hold `auction.manage` and the ops inbox).
+
+**What it means.** Onsite and hybrid sales never close lots by the clock; only the room does (hammer, no sale, End sale, or Close session once every lot is done). Lots are still activated at the sale start so absentee and online bids can be placed before the room opens. Open lots are active lots, and scheduled lots already due to start. When the planned end passes with lots still open and no live or paused session, nothing closes them, so staff are told.
+
+**What to do.** Open the clerk console (**Admin → Saleroom → [sale]**) and run the room, or use **End sale** if the room is finished. If the sale was only running late, move the end time in **Edit sale**.
+
+**How often.** The same 15-minute `saleroom-session-open-sweep` raises it once per planned end time (moving the end time makes it a new overrun), as the domain event `saleroom.sale_past_planned_end`. A live or paused session is covered by the left-open alert above instead.
 
 ## Bid feed lag
 

@@ -20,7 +20,7 @@ import {
 import { presentAdminDeliveryRegions } from "../../../presenters/delivery-regions.presenter.js";
 
 /**
- * Delivery regions in LAX Admin › Settings. Every staff member can read them (the delivery page
+ * Delivery regions in lax admin › Settings. Every staff member can read them (the delivery page
  * shows the same to buyers); changing them needs `settings.write`.
  */
 export async function registerAdminDeliveryRegionRoutes(

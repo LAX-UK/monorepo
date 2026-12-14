@@ -141,7 +141,7 @@ describe("the queue's URL state", () => {
       sort: "-zohoPrice",
       page: "2",
     });
-    // The price order belongs to All artworks; Link lax.art keeps its own.
+    // The price order belongs to All artworks; Link lax art keeps its own.
     expect(parseZohoQueueQuery({ tab: "link", sort: "zohoPrice" })).toEqual({ tab: "link" });
     expect(parseZohoQueueQuery({ tab: "all", sort: "artist" })).toEqual({ tab: "all" });
     expect(zohoQueueApiQuery({ tab: "all", sort: "zohoPrice", page: "2" })).toEqual({
@@ -203,7 +203,7 @@ describe("offer states and values", () => {
 
   it("shows conflict values the way staff say them", () => {
     expect(presentConflictValue("kind", "print")).toBe("Print");
-    expect(presentConflictValue("offerState", "lax_art")).toBe("On lax.art");
+    expect(presentConflictValue("offerState", "lax_art")).toBe("On lax art");
     expect(presentConflictValue("stockCode", "LAX-ORI-PH-GAC-26-0099")).toBe(
       "LAX-ORI-PH-GAC-26-0099",
     );
@@ -284,7 +284,7 @@ describe("conflictDecisionCopy", () => {
       confirmLabel: "Keep LAX value",
     });
     expect(conflictDecisionCopy(conflict, "kept_lax").description).toContain(
-      "LAX will set Zoho back to On lax.art",
+      "LAX will set Zoho back to On lax art",
     );
   });
 
@@ -329,7 +329,7 @@ describe("a Status conflict", () => {
 describe("setInLaxLine", () => {
   it("says where it is set and what LAX will send back to Zoho", () => {
     expect(setInLaxLine({ field: "offerState", laxValue: "lax_art" })).toBe(
-      "Where it is offered is set in LAX. LAX will set Zoho back to On lax.art.",
+      "Where it is offered is set in LAX. LAX will set Zoho back to On lax art.",
     );
     expect(setInLaxLine({ field: "sourceOriginalId", laxValue: null })).toBe(
       "Made from is set in LAX. LAX will clear it in Zoho.",
@@ -391,10 +391,10 @@ describe("buildRegisterTimeline", () => {
     expect(moved).toMatchObject({
       title: "Draft lot created",
       actor: "Lena Hart",
-      detail: "Consignor agreement confirmed · Winter Modern and Contemporary · Taken off lax.art",
+      detail: "Consignor agreement confirmed · Winter Modern and Contemporary · Taken off lax art",
     });
     expect(plain).toMatchObject({ detail: "Consignor agreement confirmed" });
-    expect(back).toMatchObject({ title: "Returned to lax.art as a draft" });
+    expect(back).toMatchObject({ title: "Returned to lax art as a draft" });
     expect(writeback).toMatchObject({
       title: "Status set in Zoho",
       detail: "Zoho Status is now In Auction",
@@ -451,8 +451,8 @@ describe("buildRegisterTimeline", () => {
       "Updated from Zoho: medium, size",
       "Zoho changed the stock code; LAX kept its own until someone decides",
       "Kept the LAX value for the stock code",
-      "Moved from Not offered to On lax.art",
-      "lax.art draft created",
+      "Moved from Not offered to On lax art",
+      "lax art draft created",
     ]);
     expect(titles[2]).toMatchObject({
       detail: "Zoho now has LAX-ORI-PH-GAC-26-0099",
@@ -491,7 +491,7 @@ describe("laxArtOfferAvailability", () => {
       laxArtOfferAvailability({
         ...original,
         laxArt,
-        offerBlockers: [{ message: "This artwork is live on lax.art.", link: null }],
+        offerBlockers: [{ message: "This artwork is live on lax art.", link: null }],
       }),
     ).toEqual({ kind: "open", href: "/artworks/a1" });
   });
@@ -501,13 +501,13 @@ describe("laxArtOfferAvailability", () => {
       laxArtOfferAvailability({
         ...original,
         offerBlockers: [
-          { message: "This artwork is in a LAX Bid sale.", link: null },
+          { message: "This artwork is in a lax bid sale.", link: null },
           { message: "Zoho shows this artwork as reserved.", link: null },
         ],
       }),
     ).toEqual({
       kind: "blocked",
-      reason: "This artwork is in a LAX Bid sale. Zoho shows this artwork as reserved.",
+      reason: "This artwork is in a lax bid sale. Zoho shows this artwork as reserved.",
     });
   });
 });
@@ -541,7 +541,7 @@ describe("the LAX listing check", () => {
   it("counts the writes that stopped, in the singular and the plural", () => {
     expect(failedDeliveriesNote(0)).toBeNull();
     expect(failedDeliveriesNote(1)).toBe(
-      "1 update to Zoho stopped after its retries. It is waiting in Failed jobs in LAX Bid admin.",
+      "1 update to Zoho stopped after its retries. It is waiting in Failed jobs in Bid admin.",
     );
     expect(failedDeliveriesNote(3)).toContain("3 updates to Zoho stopped after their retries.");
   });
@@ -555,7 +555,7 @@ describe("auctionOfferAvailability", () => {
     whereItIs: place("not_offered"),
   };
 
-  it("offers an original that can be offered, with or without a lax.art draft", () => {
+  it("offers an original that can be offered, with or without a lax art draft", () => {
     expect(auctionOfferAvailability(original)).toEqual({ kind: "offer" });
     expect(auctionOfferAvailability({ ...original, whereItIs: place("draft_lax_art") })).toEqual({
       kind: "offer",
@@ -585,7 +585,7 @@ describe("auctionOfferAvailability", () => {
     const result = auctionOfferAvailability({ ...original, whereItIs: place("draft_bid_lot") });
     expect(result).toMatchObject({ kind: "blocked" });
     expect(result.kind === "blocked" ? result.reason : "").toMatch(
-      /draft lot is already in LAX Bid/,
+      /draft lot is already in lax bid/,
     );
   });
 });
@@ -604,7 +604,7 @@ describe("soldAttentionActionHref", () => {
     zohoProductId: "z-1",
   });
 
-  it("sends Unpublish from lax.art to the artwork in LAX Admin", () => {
+  it("sends Unpublish from lax art to the artwork in lax admin", () => {
     expect(soldAttentionActionHref(item("lax_art", "art-1"), "unpublish_lax_art", links)).toEqual({
       href: "/artworks/art-1",
       external: false,

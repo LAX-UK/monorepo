@@ -16,7 +16,7 @@ export type GalleryTeamVm = {
   body: string;
   /** Who replies and how soon, under the action. */
   note: string;
-  /** The same view of the gallery as lax.art's band, so both read as one place. */
+  /** The same view of the gallery as lax art's band, so both read as one place. */
   imageUrl: string;
   /** Phone, email, address with a map link and, when published, the opening hours. */
   details: MarketingGalleryTeamDetail[];

@@ -3,10 +3,10 @@
 import * as React from "react";
 import type { StaffProductId } from "../shell/staff-products.js";
 
-/** The product a staff surface belongs to, for its accent: navy for Bid, none for LAX Admin. */
+/** The product a staff surface belongs to, for its accent: navy for Bid, none for lax admin. */
 export type StaffProductAccent = "bid" | "lax-admin";
 
-/** The accent a staff tool carries: navy for Bid admin, none (ink) for LAX Admin. */
+/** The accent a staff tool carries: navy for Bid admin, none (ink) for lax admin. */
 export function staffProductAccent(product: StaffProductId): StaffProductAccent {
   return product === "bid-admin" ? "bid" : "lax-admin";
 }

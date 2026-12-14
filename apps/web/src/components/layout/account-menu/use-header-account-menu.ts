@@ -21,7 +21,7 @@ export type HeaderAccountMenuState =
 /**
  * The header account menu for the signed-in person. Clients get their pages from the client nav
  * model, with safe defaults (a personal buyer) until their facts load; staff keep the admin
- * area and LAX Account only, and never load client facts.
+ * area and lax account only, and never load client facts.
  */
 export function useHeaderAccountMenu(user: SessionUser): HeaderAccountMenuState {
   const isClient = usesBidAsClient(user);

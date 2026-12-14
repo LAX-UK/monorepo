@@ -13,7 +13,7 @@ const SUMMARY: Record<EditionFramingIssueReason, string> = {
   override_invalid: "has a price for this edition that is not allowed",
 };
 
-/** An edition's framing refused as a whole; names each field at fault so LAX Admin can mark it. */
+/** An edition's framing refused as a whole; names each field at fault so lax admin can mark it. */
 export class EditionFramingRejectedError extends ShopApiError {
   readonly issues: readonly EditionFramingIssue[];
 

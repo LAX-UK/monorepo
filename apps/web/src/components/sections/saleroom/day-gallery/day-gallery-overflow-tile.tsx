@@ -42,6 +42,7 @@ export function DayGalleryOverflowTile({
       {backgroundSrc ? (
         <MediaImage
           src={backgroundSrc}
+          // alt: blurred backdrop behind the "+N more" words, inside a named button
           alt=""
           label="More auction day media"
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"

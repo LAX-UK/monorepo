@@ -129,7 +129,7 @@ export function ContinueDataRequestDialog({
             icon={<ArrowRight className="size-4" />}
             title={`${request.reference} leaves the Open view`}
           >
-            It shows as continued manually. The person's LAX Account page keeps saying it's taking
+            It shows as continued manually. The person's lax account page keeps saying it's taking
             longer, with the same date.
           </Effect>
         </ul>

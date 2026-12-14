@@ -2,7 +2,8 @@ import { buildAccountNav, buildProductBar } from "@/server/domain/account-nav.vm
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { AccountFrame, PAGE_WIDTH } from "./account-frame";
+import { AccountFrame } from "./account-frame";
+import { PAGE_WIDTH } from "./page-layout";
 
 // Radix's popover and dialog run positioning and focus-trap loops that stall the test runner when
 // they mount. These stand-ins render the content as if open, so the tests read what each one holds.
@@ -56,6 +57,8 @@ const support = {
   contact: "https://lax.bid/contact",
   terms: "https://lax.bid/terms",
   privacyPolicy: "https://lax.bid/privacy",
+  legalIndex: "https://lax.bid/legal",
+  cookies: "https://lax.bid/cookies",
 };
 const viewer = {
   displayName: "Ada Lovelace",
@@ -82,10 +85,10 @@ describe("AccountFrame signed in", () => {
 
   it("shows the product bar with Account as the current product", () => {
     expect(html).toContain('aria-label="LAX family"');
-    for (const label of ["lax.art", "LAX Shop", "lax.bid", "LAX Account"]) {
+    for (const label of ["lax art", "lax shop", "lax bid", "lax account"]) {
       expect(html).toContain(label);
     }
-    expect(html).toMatch(/aria-current="true"[^>]*>LAX Account</);
+    expect(html).toMatch(/aria-current="true"[^>]*>lax account</);
   });
 
   it("wears the Account Centre lockup, a theme toggle and the avatar menu", () => {
@@ -99,7 +102,7 @@ describe("AccountFrame signed in", () => {
 
   it("draws one phone tab bar: Home, Portfolio, Money and More, hidden from 768px", () => {
     expect(html.split('data-testid="account-bottom-tab-bar"')).toHaveLength(2);
-    expect(html).toContain('aria-label="LAX Account shortcuts"');
+    expect(html).toContain('aria-label="lax account shortcuts"');
     expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>.*?More<\/span>/);
     expect(html).toContain("md:hidden");
     expect(html).toContain('data-testid="bottom-bar-space"');
@@ -136,19 +139,29 @@ describe("AccountFrame signed in", () => {
     expect(html).toContain('aria-label="Open menu"');
     const sheet = html.slice(html.indexOf('data-testid="menu-sheet"'));
     expect(sheet).toContain("Personal details");
-    expect(sheet).toContain("lax.bid");
+    expect(sheet).toContain("lax bid");
     expect(sheet).toContain("Sign out");
   });
 
   it("wears the shared footer: the lockup, the other products, help, legal and who provides it", () => {
     expect(html).toContain("Page body");
     const footer = html.slice(html.indexOf('aria-labelledby="marketing-footer-heading"'));
-    expect(footer).toContain('aria-label="LAX Account home"');
-    for (const heading of ["LAX products", "Help", "Legal"]) expect(footer).toContain(heading);
+    expect(footer).toContain('aria-label="lax account home"');
+    for (const heading of ["lax products", "Help", "Legal"]) expect(footer).toContain(heading);
     expect(footer).toContain('href="https://lax.bid/privacy"');
     expect(footer).toContain('href="https://lax.bid/faq"');
     expect(footer).toContain('href="https://lax.bid/terms"');
-    expect(footer).toContain("LAX Account is provided by London Auction Xchange LTD");
+    expect(footer).toContain('href="https://lax.bid/legal"');
+    expect(footer).toContain('href="https://lax.bid/cookies"');
+    for (const name of [
+      "Legal and policies",
+      "Terms",
+      "Privacy notice",
+      "Cookie policy",
+      "Cookie settings",
+    ])
+      expect(footer).toContain(name);
+    expect(footer).toContain("lax account is provided by London Auction Xchange LTD");
   });
 });
 
@@ -212,11 +225,11 @@ describe("AccountFrame back to product", () => {
     const html = renderToStaticMarkup(
       <AccountFrame
         {...base}
-        backToProduct={{ id: "shop", label: "Back to LAX Shop", href: "https://shop.lax.bid" }}
+        backToProduct={{ id: "shop", label: "Back to lax shop", href: "https://shop.lax.bid" }}
       />,
     );
     expect(html).toContain('href="https://shop.lax.bid"');
-    expect(html).toContain("Back to LAX Shop");
+    expect(html).toContain("Back to lax shop");
   });
 
   it("shows nothing when no product is known", () => {

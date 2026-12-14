@@ -183,6 +183,33 @@ describe("LotLifecycleNotificationCoordinator", () => {
     );
   });
 
+  it("tells bidders a lot did not sell when it closes with no winner, and stages no win", async () => {
+    const lot = baseLot();
+    const stageDispatch = vi.fn().mockResolvedValue(undefined);
+    const coordinator = createNotificationCoordinatorStack({
+      repos: createFactory({} as ILotRepository, {} as IBidRepository),
+      notificationOutbox: { stageDispatch },
+    });
+
+    await coordinator.stageLotCloseNotificationsInTransaction({
+      lot,
+      winnerId: null,
+      bid: {
+        listDistinctBidderAccounts: vi
+          .fn()
+          .mockResolvedValue([{ userId: "u1", legalEntityId: null }]),
+      } as unknown as IBidRepository,
+      tx: {} as never,
+    });
+
+    const staged = stageDispatch.mock.calls.map(([input]) => input);
+    expect(staged.some((s) => s.payload.type === "lot_won")).toBe(false);
+    const bidderNotice = staged.find((s) => s.userId === "u1");
+    expect(bidderNotice.idempotencyKey).toBe(`lot_lost:${lot.id}:u1`);
+    expect(bidderNotice.payload.message).toBe(`The lot "${lot.title}" did not sell.`);
+    expect(bidderNotice.payload.message).not.toContain("Another bidder");
+  });
+
   it("tells the consignor the hammer price when the lot sells", async () => {
     const lot = baseLot({ reservePrice: "400.00", currentPrice: "500.00" });
     const stageDispatch = vi.fn().mockResolvedValue(undefined);

@@ -108,6 +108,21 @@ describe("SaleroomLotCard", () => {
     expect(container.querySelector(".pointer-events-none.absolute.inset-0")).toBeNull();
   });
 
+  it("draws a row with no picture as the hatched placeholder, without failing", () => {
+    const { container } = render(
+      <SaleroomLotCard
+        lot={{ ...lot, imageUrl: null }}
+        saleForLifecycle={hybridSaleForLifecycle}
+        layout="row"
+      />,
+    );
+
+    const thumb = container.querySelector(".size-24");
+    expect(thumb).toBeInTheDocument();
+    expect(thumb?.querySelector("img")).toBeNull();
+    expect(thumb?.querySelector("svg pattern")).toBeInTheDocument();
+  });
+
   it("clamps a long title to two lines and pins the price block to the bottom of the tile", () => {
     const { container } = render(
       <SaleroomLotCard

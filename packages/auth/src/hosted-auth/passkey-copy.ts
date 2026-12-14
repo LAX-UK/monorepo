@@ -12,7 +12,7 @@ export const PASSKEY_COPY = {
     /** Quiet line when the device prompt was closed or timed out. */
     cancelled: "No passkey was used. Try again, or sign in another way.",
     notRecognised:
-      "That passkey isn't linked to a LAX Account any more. Sign in another way, then add a new one in Security.",
+      "That passkey isn't linked to a lax account any more. Sign in another way, then add a new one in Security.",
     notVerified:
       "Your device didn't confirm it's you. Use a passkey that asks for your face, fingerprint or screen lock.",
     wrongPerson:
@@ -52,16 +52,16 @@ export const PASSKEY_COPY = {
   },
   add: {
     title: "Add a passkey",
-    lead: "A passkey lets you sign in to LAX with your face, fingerprint or screen lock. It's saved by your device or password manager, never by LAX, and it only works on LAX's real sign-in page.",
+    lead: "A passkey lets you sign in to lax with your face, fingerprint or screen lock. It's saved by your device or password manager, never by lax, and it only works on the real lax sign-in page.",
     syncNote:
       "If your passkeys sync (iCloud Keychain, Google Password Manager and most password managers), it will work on your other devices too.",
     create: "Create a passkey",
     waiting: "Waiting for your device…",
     cancel: "Cancel",
-    backToAccount: "Back to LAX Account",
+    backToAccount: "Back to lax account",
     cancelled: "No passkey was created. Try again when you're ready.",
     alreadyOnDevice:
-      "This device already has a passkey for your LAX Account. You can use it to sign in.",
+      "This device already has a passkey for your lax account. You can use it to sign in.",
     notVerified:
       "Your device didn't confirm it's you, so the passkey wasn't saved. Use a device with a screen lock, or a password manager that asks for one.",
     unsupported:
@@ -70,14 +70,14 @@ export const PASSKEY_COPY = {
     rateLimited: "Too many attempts. Wait a few minutes and try again.",
     unavailable: "We couldn't save your passkey just now. Try again in a moment.",
     expiredTitle: "This link has expired",
-    expired: "Go back to LAX Account and try again.",
+    expired: "Go back to lax account and try again.",
     savedTitle: "Passkey added",
     savedLead: "Next time, choose your passkey when you sign in.",
     nameLabel: "Name",
     nameHint: "So you can tell your passkeys apart in Security.",
     nameRequired: "Enter a name for this passkey.",
     nameTooLong: "Use 40 characters or fewer.",
-    save: "Save and go back to LAX Account",
+    save: "Save and go back to lax account",
     saving: "Saving…",
     renameFailed:
       "We couldn't save that name. Your passkey is saved; you can rename it in Security.",
@@ -92,6 +92,6 @@ export const PASSKEY_COPY = {
   twoStepSetup: {
     orgOffer:
       "Your organisation asks for two-step verification. Add a passkey, or add a password and an authenticator app.",
-    addPasskey: "Add a passkey in LAX Account",
+    addPasskey: "Add a passkey in lax account",
   },
 } as const;

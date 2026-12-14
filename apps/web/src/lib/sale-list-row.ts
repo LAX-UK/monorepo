@@ -1,6 +1,7 @@
 import { atgPublicSale } from "@/lib/catalog/atg-catalog-display";
+import { parseGalleryImages } from "@/lib/data/http/gallery-image.schema";
 import { parseLot, parseSale } from "@/lib/data/http/parse";
-import type { SaleResultsSummary } from "@auction/domain";
+import type { SaleResultTopLot, SaleResultsSummary } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 
 /** Public catalogue sales list row: sale metadata + preview lots + total lot count. */
@@ -31,6 +32,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+/** One of the summary's top lots; a row with no id is dropped rather than guessed. */
+function parseTopLot(raw: unknown): SaleResultTopLot | null {
+  if (!isRecord(raw) || typeof raw.lotId !== "string" || raw.lotId === "") return null;
+  const price = isRecord(raw.price) ? raw.price : null;
+  const imageAssets = parseGalleryImages(raw.imageAssets);
+  return {
+    lotId: raw.lotId,
+    lotNumber: typeof raw.lotNumber === "number" ? raw.lotNumber : null,
+    title: typeof raw.title === "string" ? raw.title : "",
+    images: Array.isArray(raw.images)
+      ? raw.images.filter((src): src is string => typeof src === "string")
+      : [],
+    ...(imageAssets ? { imageAssets } : {}),
+    // Null stays null: a lot of a sale run on ATG has no LAX price.
+    price:
+      price && typeof price.amountMinor === "number"
+        ? {
+            amountMinor: price.amountMinor,
+            currency: typeof price.currency === "string" ? price.currency : "GBP",
+          }
+        : null,
+  };
+}
+
 /** Read the API's `resultsSummary`; anything that is not a known shape is treated as absent. */
 export function parseResultsSummary(raw: unknown): SaleResultsSummary | null {
   if (!isRecord(raw)) return null;
@@ -38,18 +63,29 @@ export function parseResultsSummary(raw: unknown): SaleResultsSummary | null {
     return { state: "finalising", pendingLotCount: Number(raw.pendingLotCount ?? 0) };
   }
   if (raw.state !== "final") return null;
-  const top = isRecord(raw.topLot) ? raw.topLot : null;
+  // Without a close time or currency the figures cannot be shown honestly.
+  if (typeof raw.endedAt !== "string" || raw.endedAt === "") return null;
+  if (typeof raw.currency !== "string" || raw.currency === "") return null;
+  const top =
+    isRecord(raw.topLot) && typeof raw.topLot.lotId === "string" && raw.topLot.lotId !== ""
+      ? raw.topLot
+      : null;
   return {
     state: "final",
     lotCount: Number(raw.lotCount ?? 0),
     soldCount: Number(raw.soldCount ?? 0),
-    currency: typeof raw.currency === "string" ? raw.currency : "GBP",
+    currency: raw.currency,
     // Null stays null: a sale run on ATG has no LAX-priced total, which is not "£0".
     totalWithPremium: raw.totalWithPremium == null ? null : String(raw.totalWithPremium),
     topLot: top
       ? { lotId: String(top.lotId ?? ""), priceWithPremium: String(top.priceWithPremium ?? "0") }
       : null,
-    endedAt: String(raw.endedAt ?? ""),
+    // Older payloads carry neither field: no lots listed, and not an ATG sale.
+    topLots: Array.isArray(raw.topLots)
+      ? raw.topLots.map(parseTopLot).filter((lot): lot is SaleResultTopLot => lot !== null)
+      : [],
+    soldAtLaxAuctions: raw.soldAtLaxAuctions === true,
+    endedAt: raw.endedAt,
   };
 }
 

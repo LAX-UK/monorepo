@@ -4,10 +4,9 @@ import {
   HOME_STATE_WINDOWS,
   type HomeSaleFacts,
   type HomeViewer,
-  defaultLiveTab,
   homeSaleHasSoldLots,
   homeStates,
-  liveTabSaleIds,
+  liveCardSaleIds,
   pruneEmptyHomeSections,
   resolveHomeState,
   resolveHomeViewerSwaps,
@@ -100,9 +99,22 @@ describe("just ended (72h)", () => {
 });
 
 describe("section order", () => {
+  it("puts notable results after the sale's top lots when recent results lead", () => {
+    expect(HOME_SECTION_ORDER.recentResults).toEqual([
+      "forYou",
+      "topLotsOfSale",
+      "notableResults",
+      "selling",
+      "departments",
+      "artists",
+      "alerts",
+    ]);
+  });
+
   it("puts departments after coming up in the upcoming state", () => {
     expect(HOME_SECTION_ORDER.upcoming).toEqual([
-      "highlightsFromNextSale",
+      "highlights",
+      "forYou",
       "comingUp",
       "departments",
       "recentResults",
@@ -111,8 +123,14 @@ describe("section order", () => {
     ]);
   });
 
+  it("puts the lots section before For you when live and leads the just-ended state with highlights", () => {
+    expect(HOME_SECTION_ORDER.live.slice(0, 2)).toEqual(["bidNow", "forYou"]);
+    expect(HOME_SECTION_ORDER.justEnded[0]).toBe("highlights");
+  });
+
   it("leads the quiet season with notable results, right after the cover", () => {
     expect(HOME_SECTION_ORDER.betweenSeasons).toEqual([
+      "forYou",
       "notableResults",
       "recentResults",
       "selling",
@@ -231,6 +249,26 @@ describe("results band: the newest sale with something sold", () => {
     expect(resolve([sold("a", 100 * DAY, 0)]).resultsBandSaleIds).toEqual([]);
   });
 
+  it("lists the recent results sales: ended within 90 days, at least one sold, newest first", () => {
+    const r = resolve([
+      sold("new", 10 * DAY, 3),
+      sold("nothing", 20 * DAY, 0),
+      sold("settling", 30 * DAY, null),
+      sold("edge", 90 * DAY, 2),
+      sold("old", 90 * DAY + 1, 5),
+      sold("year", 200 * DAY, 7),
+    ]);
+    expect(r.recentResultsSaleIds).toEqual(["new", "edge"]);
+    expect(r.resultsBandSaleIds).toEqual(["new", "edge", "old", "year"]);
+  });
+
+  it("has no recent results sales between seasons when every sale is older than 90 days", () => {
+    const r = resolve([sold("a", 100 * DAY, 4), sold("b", 200 * DAY, 2)]);
+    expect(r.state).toBe("betweenSeasons");
+    expect(r.recentResultsSaleIds).toEqual([]);
+    expect(r.resultsBandSaleIds).toEqual(["a", "b"]);
+  });
+
   it("leads between seasons with the newest sale that sold, else the newest at all", () => {
     expect(resolve([sold("a", 100 * DAY, 0), sold("b", 150 * DAY, 2)]).leadSaleId).toBe("b");
     expect(resolve([sold("a", 100 * DAY, 0)]).leadSaleId).toBe("a");
@@ -304,7 +342,7 @@ describe("pruneEmptyHomeSections", () => {
   it("drops empty sections and keeps the order", () => {
     expect(
       pruneEmptyHomeSections(HOME_SECTION_ORDER.live, (s) => s !== "comingUp" && s !== "alerts"),
-    ).toEqual(["inThisSale", "recentResults", "departments", "selling"]);
+    ).toEqual(["bidNow", "forYou", "recentResults", "departments", "selling"]);
   });
 });
 
@@ -331,21 +369,8 @@ describe("live sales for the Live now tabs", () => {
     expect(resolve([scheduled("s", DAY)]).liveSaleIds).toEqual([]);
   });
 
-  it("gives at most three tabs, soonest close first", () => {
-    expect(liveTabSaleIds(["a", "b", "c", "d"], "a")).toEqual(["a", "b", "c"]);
-  });
-
-  it("keeps a late-closing lead by giving it the last tab", () => {
-    expect(liveTabSaleIds(["a", "b", "c", "d"], "d")).toEqual(["a", "b", "d"]);
-  });
-
-  it("opens a visitor on the lead sale", () => {
-    expect(defaultLiveTab(["a", "b"], "b")).toBe("b");
-  });
-
-  it("opens a registered bidder on the sale they are in, else the lead", () => {
-    expect(defaultLiveTab(["a", "b", "c"], "a", new Set(["c"]))).toBe("c");
-    expect(defaultLiveTab(["a", "b", "c"], "a", new Set(["x"]))).toBe("a");
-    expect(defaultLiveTab(["a", "b", "c"], "a", new Set(["b", "c"]))).toBe("b");
+  it("gives at most three cards, soonest close first", () => {
+    expect(liveCardSaleIds(["a", "b", "c", "d"])).toEqual(["a", "b", "c"]);
+    expect(liveCardSaleIds(["a", "b"])).toEqual(["a", "b"]);
   });
 });

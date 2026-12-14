@@ -7,19 +7,19 @@
  * produces the code. Never write "authenticator" as a noun on its own.
  */
 export const HOSTED_COPY = {
-  accountName: "LAX Account",
-  /** The one-account promise, as LAX Account words it. */
-  oneAccountTitle: "One account for all of LAX",
+  accountName: "lax account",
+  /** The one-account promise, as lax account words it. */
+  oneAccountTitle: "One account for all of lax",
   oneAccountLead: "Sign in once to manage your details, security and works across",
-  /** The product names the promise lists, each set in its own product's colour. */
-  oneAccountProducts: { bid: "LAX Bid", shop: "LAX Shop", art: "lax.art" },
-  /** Quiet line under the heading when the person came from a product: "to continue to LAX Bid". */
+  /** The product names the promise lists, each set in plain text. */
+  oneAccountProducts: { bid: "lax bid", shop: "lax shop", art: "lax art" },
+  /** Quiet line under the heading when the person came from a product: "to continue to lax bid". */
   continueTo: "to continue to",
   /** The page headings: the account is named in words, whichever product the person came from. */
-  titles: { signIn: "Sign in to LAX Account", signUp: "Create your LAX Account" },
+  titles: { signIn: "Sign in to lax account", signUp: "Create your lax account" },
   /**
    * The quiet line under the heading, naming what the account is for: the words around the product
-   * name ("to bid at" + "LAX Bid"). Selling is Bid with a sell intent. No product, no line.
+   * name ("to bid at" + "lax bid"). Selling is Bid with a sell intent. No product, no line.
    */
   contextLines: {
     bid: { before: "to bid at", after: "" },
@@ -34,17 +34,17 @@ export const HOSTED_COPY = {
    * drifts from the registry.
    */
   accountOperators:
-    "LAX Account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
-  footer: { privacy: "Privacy", help: "Help" },
+    "lax account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
+  footer: { privacy: "Privacy notice", help: "Help" },
   /** Sign-in and sign-up cross-links and the create button, naming the service in words. */
   accountLinks: {
-    noAccount: "Don't have a LAX Account?",
-    haveAccount: "Already have a LAX Account?",
+    noAccount: "Don't have a lax account?",
+    haveAccount: "Already have a lax account?",
     create: "Create account",
     creating: "Creating account…",
   },
   signUpAgreement: {
-    lead: "By creating a LAX Account you agree to the",
+    lead: "By creating a lax account you agree to the",
     terms: "Terms",
     privacy: "Privacy notice",
   },
@@ -56,12 +56,12 @@ export const HOSTED_COPY = {
   },
   theme: { toDark: "Switch to dark theme", toLight: "Switch to light theme" },
   products: {
-    bid: "LAX Bid",
-    /** The white-label auction site: Bid's family, so it wears Bid's colour. */
-    auctions: "LAX Auctions",
-    shop: "LAX Shop",
-    shopAdmin: "LAX Shop Admin",
-    art: "lax.art",
+    bid: "lax bid",
+    /** The white-label auction site: Bid's family, so its name matches Bid's. */
+    auctions: "lax auctions",
+    shop: "lax shop",
+    shopAdmin: "lax shop admin",
+    art: "lax art",
   },
   twoStep: {
     name: "two-step verification",

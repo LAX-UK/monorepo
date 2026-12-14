@@ -26,10 +26,10 @@ const LITERAL = /\bduration-\d+\b|(?:animation|transition)[^;\n]*\b\d+(?:\.\d+)?
 const KNOWN_LITERALS: string[] = [];
 
 /**
- * LAX Admin moves less (docs/design/motion.md, MO11): rows never stagger or enter, and its panels,
+ * lax admin moves less (docs/design/motion.md, MO11): rows never stagger or enter, and its panels,
  * drawers and tab content take their timing from the kit's staff tokens, not literals.
  */
-describe("LAX Admin motion", () => {
+describe("lax admin motion", () => {
   it("has no row stagger, row enter animation or local tab fade", () => {
     expect(files.filter((f) => STAGGER.test(readFileSync(f, "utf8"))).map(rel)).toEqual([]);
   });

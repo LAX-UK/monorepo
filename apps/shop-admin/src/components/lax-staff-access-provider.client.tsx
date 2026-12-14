@@ -5,7 +5,7 @@ import { StaffAccessProvider } from "@auction/staff-ui";
 import { type ReactNode, useMemo } from "react";
 
 /**
- * Gives every kit action in LAX Admin the signed-in person's capabilities, so an action they may
+ * Gives every kit action in lax admin the signed-in person's capabilities, so an action they may
  * never take is left out on every page, from the same capabilities shop-api checks.
  */
 export function LaxStaffAccessProvider({

@@ -22,7 +22,7 @@ import { createGallerySaleListingsRunner } from "./gallery-sale-listings.runner.
 const NOW = new Date("2026-11-15T10:00:00.000Z");
 
 describe.skipIf(!hasShopIntegrationDb)(
-  "gallery sale takes lax.art listings off sale (Postgres)",
+  "gallery sale takes lax art listings off sale (Postgres)",
   () => {
     let shopPool: pg.Pool;
     let ownerPool: pg.Pool;
@@ -129,7 +129,7 @@ describe.skipIf(!hasShopIntegrationDb)(
       expect(await published(db, artworkId)).toBe(true);
     });
 
-    it("lets LAX Admin (as shop_app) mark the item dealt with and reopen, putting nothing back on sale; money stays paused until the reopen", async () => {
+    it("lets lax admin (as shop_app) mark the item dealt with and reopen, putting nothing back on sale; money stays paused until the reopen", async () => {
       const { db, register, entry, artworkId } = await linkedListing("Sold");
       const owner = new DrizzleSoldAttentionStore(createDbFromPool(ownerPool));
       await owner.raise({

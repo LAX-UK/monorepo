@@ -32,7 +32,7 @@ describe("GET /account/selling/sales/statement.csv", () => {
     );
   });
 
-  it("sends a LAX Shop outage to the statement unavailable page, never a bare text page", async () => {
+  it("sends a lax shop outage to the statement unavailable page, never a bare text page", async () => {
     loadSalesSection.mockResolvedValue({ status: "unavailable" });
     const res = await get();
     expect(res.status).toBe(303);

@@ -26,8 +26,8 @@ describe("bidLotUrl", () => {
 
 describe("blockerLink", () => {
   it("links a Bid sale to its lot, in a new tab", () => {
-    expect(blockerLink(blocker("bid_lot", "Open lot in LAX Bid"), assessment, links)).toEqual({
-      label: "Open lot in LAX Bid",
+    expect(blockerLink(blocker("bid_lot", "Open lot in lax bid"), assessment, links)).toEqual({
+      label: "Open lot in lax bid",
       href: `https://bid.example/admin/lots/${LOT}`,
       external: true,
     });
@@ -41,7 +41,7 @@ describe("blockerLink", () => {
     expect(blockerLink(blocker("zoho_record"), assessment, NO_OFFER_LINKS)).toBeNull();
   });
 
-  it("links Zoho and the lax.art artwork", () => {
+  it("links Zoho and the lax art artwork", () => {
     expect(blockerLink(blocker("zoho_record"), assessment, links)).toMatchObject({
       href: "https://crm.example/p/1",
       external: true,

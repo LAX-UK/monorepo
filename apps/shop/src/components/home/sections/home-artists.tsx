@@ -136,7 +136,7 @@ function ArtistsBody({ artists }: { artists: HomeArtistsVm }) {
 /**
  * The artists with editions on sale, on the shared artist card and laid out for their count: one
  * artist is a feature, two a pair, three or four a row, five to eight a rail. Each leads to the
- * artist's editions in the Shop; their full stories are on lax.art.
+ * artist's editions in the Shop; their full stories are on lax art.
  */
 export function HomeArtistsSection({ artists }: { artists: HomeArtistsVm | null }) {
   if (!artists) return null;

@@ -100,7 +100,7 @@ describe("deviceProductNames", () => {
         "ws-mobile",
         "lax-account-web",
       ]),
-    ).toEqual(["LAX Account", "LAX Bid", "lax.art"]);
+    ).toEqual(["lax account", "lax bid", "lax art"]);
     expect(deviceProductNames([])).toEqual([]);
   });
 });

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  LAX_PRODUCT_NAMES,
   LEGAL_ENTITIES,
   legalEntitiesFor,
   legalEntityFacts,
@@ -22,13 +21,13 @@ describe("LAX legal entities", () => {
       "London Art Exchange Ltd",
     ]);
     expect(legalOperatorSentence("account")).toBe(
-      "LAX Account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
+      "lax account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
     );
   });
 
   it("states one operator for single-company products", () => {
-    expect(legalOperatorSentence("bid")).toBe("LAX Bid is operated by London Auction Xchange LTD.");
-    expect(legalOperatorSentence("art")).toBe("lax.art is operated by London Art Exchange Ltd.");
+    expect(legalOperatorSentence("bid")).toBe("lax bid is operated by London Auction Xchange LTD.");
+    expect(legalOperatorSentence("art")).toBe("lax art is operated by London Art Exchange Ltd.");
   });
 
   it("writes a copyright line per product", () => {
@@ -74,9 +73,5 @@ describe("LAX legal entities", () => {
     expect(facts.companyNumber).toBe("12874213");
     expect(facts.registeredIn).toBe("England and Wales");
     expect(facts.vatNumber).toBeNull();
-  });
-
-  it("writes the gallery as lax.art", () => {
-    expect(LAX_PRODUCT_NAMES.art).toBe("lax.art");
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { staffRoleLabel, staffRolesLabel } from "./staff-role-label.vm";
 
 describe("staffRoleLabel", () => {
-  it("names each LAX Admin role in sentence case", () => {
+  it("names each lax admin role in sentence case", () => {
     expect(staffRoleLabel("account_manager")).toBe("Account manager");
     expect(staffRoleLabel("shop_admin")).toBe("Administrator");
     expect(staffRoleLabel("read_only")).toBe("Read-only");

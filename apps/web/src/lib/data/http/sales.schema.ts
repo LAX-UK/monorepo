@@ -2,7 +2,7 @@ import { atgPublicSale } from "@/lib/catalog/atg-catalog-display";
 import { lotSchema } from "@/lib/data/http/lot.schema";
 import { isWithdrawnLotRow, toObjectRecord } from "@/lib/data/http/object-guards";
 import { saleSchema } from "@/lib/data/http/sale.schema";
-import { parseSaleListRowApiPayload } from "@/lib/sale-list-row";
+import { parseResultsSummary, parseSaleListRowApiPayload } from "@/lib/sale-list-row";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import type { SaleResultsSummary } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
@@ -19,6 +19,8 @@ export type SaleShell = {
   viewer?: SaleViewerState;
   /** Server-computed results of an ended sale; null while the sale has none yet. */
   resultsSummary: SaleResultsSummary | null;
+  /** Lots open for bidding now, counted by the API; absent when unknown (never read as zero). */
+  openLotCount?: number;
 };
 
 /** What the catalogue shows of a withdrawn lot: its number and title, nothing else. */
@@ -80,30 +82,27 @@ const viewerStateSchema = z
   .object({ isFollowing: z.unknown().optional() })
   .transform((v): SaleViewerState => ({ isFollowing: Boolean(v.isFollowing) }));
 
-const resultsSummarySchema = z.discriminatedUnion("state", [
-  z.object({ state: z.literal("finalising"), pendingLotCount: z.coerce.number() }),
-  z.object({
-    state: z.literal("final"),
-    lotCount: z.coerce.number(),
-    soldCount: z.coerce.number(),
-    currency: z.string(),
-    totalWithPremium: z.string().nullable(),
-    topLot: z.object({ lotId: z.string(), priceWithPremium: z.string() }).nullable(),
-    endedAt: z.string(),
-  }),
-]);
-
 export const saleShellDataSchema = z
   .object({
     sale: z.unknown(),
     viewer: viewerStateSchema.optional(),
     resultsSummary: z.unknown().optional(),
+    openLotCount: z.unknown().optional(),
   })
   .transform((data): SaleShell => {
     const sale = atgPublicSale(saleSchema.parse(data.sale));
-    const parsed = resultsSummarySchema.safeParse(data.resultsSummary);
-    const resultsSummary = parsed.success ? parsed.data : null;
-    return data.viewer ? { sale, viewer: data.viewer, resultsSummary } : { sale, resultsSummary };
+    const resultsSummary = parseResultsSummary(data.resultsSummary);
+    const count = data.openLotCount;
+    const openLotCount =
+      typeof count === "number" && Number.isInteger(count) && count >= 0
+        ? { openLotCount: count }
+        : {};
+    return {
+      sale,
+      ...(data.viewer ? { viewer: data.viewer } : {}),
+      resultsSummary,
+      ...openLotCount,
+    };
   }) as z.ZodType<SaleShell>;
 
 function toWithdrawnRow(value: unknown): WithdrawnCatalogueRow | null {

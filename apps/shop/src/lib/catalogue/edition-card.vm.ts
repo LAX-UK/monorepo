@@ -27,7 +27,6 @@ export type EditionCardVm = {
   /** "Editions by {artist}" on Shop. */
   artistHref: string;
   imageUrl: string | null;
-  imageAlt: string;
   /** "Giclée print · Edition of 30 · Hand-signed": one line, from the lead version. */
   factsLine: string | null;
   /** "£340", or "From £95 · 3 versions"; null when sold out (the status takes its place) or unpriced. */
@@ -112,7 +111,6 @@ export function toWorkCardVm(group: EditionWorkGroup, now: Date): EditionCardVm 
     artistName: lead.artistName,
     artistHref: `/artists/${encodeURIComponent(lead.artistSlug)}`,
     imageUrl: lead.imageUrl,
-    imageAlt: `${lead.title} by ${lead.artistName}`,
     factsLine: editionFactsLine(lead),
     priceLabel: priceLabelFor(group),
     versionCount: group.versions.length,

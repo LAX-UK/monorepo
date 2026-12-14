@@ -12,19 +12,23 @@ import { LotOnBlockPanel } from "@/features/saleroom/components/clerk-console/lo
 import { LotRunwayPanel } from "@/features/saleroom/components/clerk-console/lot-runway-panel";
 import { SaleroomActivityLog } from "@/features/saleroom/components/clerk-console/saleroom-activity-log";
 import { TelephoneLinesPanel } from "@/features/saleroom/components/clerk-console/telephone-lines-panel";
+import { RoomSessionOpenBanner } from "@/features/saleroom/components/room-session-open-banner";
 import { SaleroomLiveShell } from "@/features/saleroom/components/saleroom-live-shell";
 import { useClerkConsoleModel } from "@/features/saleroom/hooks/use-clerk-console-model";
 import { useClerkLotRosterSync } from "@/features/saleroom/hooks/use-clerk-lot-roster-sync";
 import { useClerkPaddleRoster } from "@/features/saleroom/hooks/use-clerk-paddle-roster";
 import { clerkLotSnapshot } from "@/features/saleroom/lib/clerk-commands.client";
+import { clerkPhaseHasLotsToOffer } from "@/features/saleroom/lib/clerk-live-phase";
 import { ClerkRoomRecheckContext } from "@/features/saleroom/lib/clerk-room-recheck";
 import { useClerkLotLiveBidState } from "@/hooks/use-clerk-lot-live-price";
+import type { AdminSaleroomLeftOpen } from "@/lib/data/http/admin-saleroom.types";
 import type {
   AdminPaddleRosterEntry,
   AdminSaleroomSessionSnapshot,
   AdminTelephoneBookingRow,
 } from "@/lib/data/http/admin.server";
 import { mapAdminSaleroomSnapshotToSessionStatus } from "@/lib/saleroom/map-admin-saleroom-snapshot";
+import { isSaleroomSessionActive } from "@/lib/saleroom/public-session-status";
 import { notify } from "@/lib/ui/notify";
 import type { Lot, SaleDeliveryMode, SaleroomDisplayOverlay } from "@auction/types";
 import { useRouter } from "next/navigation";
@@ -68,7 +72,10 @@ function ClerkConsoleInner({
   activityLog,
   liveFeed,
   resyncFromServer,
+  leftOpen,
 }: Omit<Props, "initial"> & {
+  /** From the server render; shown only while the live session is still live or paused. */
+  leftOpen: AdminSaleroomLeftOpen | null;
   session: ReturnType<
     typeof import("@/features/saleroom/hooks/use-staff-saleroom-live").useStaffSaleroomLive
   >["session"];
@@ -84,6 +91,14 @@ function ClerkConsoleInner({
   initialDisplayOverlay?: SaleroomDisplayOverlay | null;
 }) {
   const router = useRouter();
+  // The left-open facts were read when the page rendered. The console starts with an empty live
+  // feed, so any room event in it is newer than that read: the room is in use, or its status
+  // changed, and the banner no longer holds.
+  const initialSessionStatus = useRef(sessionStatusOf(session)).current;
+  const roomMoved = liveFeed.length > 0 || sessionStatusOf(session) !== initialSessionStatus;
+  // The room is closed while this page is open (the sale was ended elsewhere): the props still
+  // carry the sale's status from the render, so read the page again to show the sale as ended.
+  const roomClosedHere = sessionStatusOf(session) === "ended" && initialSessionStatus !== "ended";
   const {
     lots: syncedLots,
     hammeredLotIds,
@@ -142,6 +157,10 @@ function ClerkConsoleInner({
   }, [applyLotSnapshot, currentLotId, saleId]);
 
   useEffect(() => {
+    if (roomClosedHere) router.refresh();
+  }, [roomClosedHere, router]);
+
+  useEffect(() => {
     if (!actionError) return;
     notify.error(actionError);
   }, [actionError]);
@@ -182,12 +201,23 @@ function ClerkConsoleInner({
         showActionBar={model.showActionBar}
         slots={{
           alerts: (
-            <ClerkConsoleAlertsPanel
-              alerts={model.feedback.alerts}
-              {...(model.feedback.registrationsHref
-                ? { registrationsHref: model.feedback.registrationsHref }
-                : {})}
-            />
+            <>
+              {leftOpen && !roomMoved && isSaleroomSessionActive(model.action.sessionStatus) ? (
+                <RoomSessionOpenBanner
+                  saleId={saleId}
+                  leftOpen={leftOpen}
+                  lotsStillOpen={clerkPhaseHasLotsToOffer(model.session.livePhase)}
+                  surface="console"
+                  onClosed={() => void resyncFromServer()}
+                />
+              ) : null}
+              <ClerkConsoleAlertsPanel
+                alerts={model.feedback.alerts}
+                {...(model.feedback.registrationsHref
+                  ? { registrationsHref: model.feedback.registrationsHref }
+                  : {})}
+              />
+            </>
           ),
           sessionBar: (
             <ClerkSessionBar
@@ -246,7 +276,9 @@ function ClerkConsoleInner({
               )}
             />
           ),
-          tools: (
+          tools: model.phaseLayout.readOnly ? (
+            <SaleroomActivityLog entries={model.session.activityLog} panelVariant="bordered" />
+          ) : (
             <ClerkSecondaryToolsRail
               phase={model.session.livePhase}
               phaseLayout={model.phaseLayout}
@@ -276,7 +308,10 @@ function ClerkConsoleInner({
               }}
             />
           ),
-          phoneView: (
+          // An ended sale has no current lot to follow: its record is the activity.
+          phoneView: model.phaseLayout.readOnly ? (
+            <SaleroomActivityLog entries={model.session.activityLog} panelVariant="bordered" />
+          ) : (
             <ClerkReadOnlyView
               currentLot={model.lot.currentLot}
               liveBid={model.lot.liveBid}
@@ -306,6 +341,7 @@ export function SaleroomClerkConsole(props: Props) {
       {({ session, activityLog, liveFeed, resyncFromServer }) => (
         <ClerkConsoleInner
           {...props}
+          leftOpen={props.initial.leftOpen}
           initialDisplayOverlay={initialDisplayOverlay}
           session={session}
           activityLog={activityLog}
@@ -315,4 +351,8 @@ export function SaleroomClerkConsole(props: Props) {
       )}
     </SaleroomLiveShell>
   );
+}
+
+function sessionStatusOf(session: { status: string }): string {
+  return session.status;
 }

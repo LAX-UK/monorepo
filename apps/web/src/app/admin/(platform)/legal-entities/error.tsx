@@ -1,9 +1,5 @@
 "use client";
 
-import { createPeopleListRouteError } from "@/components/admin/people/create-people-list-route-error";
+import { createAdminRouteError } from "@/components/admin/create-admin-segment-route-error";
 
-export default createPeopleListRouteError({
-  title: "Legal entities",
-  backHref: "/admin/legal-entities",
-  backLabel: "Back to legal entities",
-});
+export default createAdminRouteError({ label: "Legal entities" });

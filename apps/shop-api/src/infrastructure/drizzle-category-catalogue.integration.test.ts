@@ -117,7 +117,7 @@ describe.skipIf(!ownerUrl || !shopUrl)("drizzle category catalogue", () => {
     const art = await repository.listPublicCategories({ limit: 50, salesChannel: "art" });
     expect(pick(art.items)).toEqual([[artOnly.slug, 1]]);
 
-    // Without a channel (lax.art's request) the listing is unchanged: every category, all links.
+    // Without a channel (lax art's request) the listing is unchanged: every category, all links.
     const all = await repository.listPublicCategories({ limit: 50 });
     expect(pick(all.items)).toEqual([
       [editions.slug, 2],

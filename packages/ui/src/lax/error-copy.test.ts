@@ -37,10 +37,10 @@ describe("error state copy", () => {
   });
 
   it("names each product the way branding writes it", () => {
-    expect(errorPageDescription("art")).toBe("We couldn’t load lax.art. Try again in a moment.");
-    expect(homePageLinkLabel("bid")).toBe("Go to the LAX Bid home page");
-    expect(homePageLinkLabel("shop")).toBe("Go to the LAX Shop home page");
-    expect(homePageLinkLabel("art")).toBe("Go to the lax.art home page");
-    expect(homePageLinkLabel("account")).toBe("Go to the LAX Account home page");
+    expect(errorPageDescription("art")).toBe("We couldn’t load lax art. Try again in a moment.");
+    expect(homePageLinkLabel("bid")).toBe("Go to the lax bid home page");
+    expect(homePageLinkLabel("shop")).toBe("Go to the lax shop home page");
+    expect(homePageLinkLabel("art")).toBe("Go to the lax art home page");
+    expect(homePageLinkLabel("account")).toBe("Go to the lax account home page");
   });
 });

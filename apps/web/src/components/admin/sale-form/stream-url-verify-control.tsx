@@ -4,7 +4,7 @@ import {
   type StreamUrlVerifyPayload,
   verifyStreamUrlAction,
 } from "@/lib/actions/stream-url-verify";
-import { Notice, StaffButton } from "@auction/staff-ui";
+import { Notice, StaffButton, StaffPicture } from "@auction/staff-ui";
 import { parseStreamEmbedUrl } from "@auction/validators";
 import { type RefObject, useCallback, useEffect, useRef, useState, useTransition } from "react";
 
@@ -176,10 +176,12 @@ export function StreamUrlVerifyControl({
             title={result.title ? `"${result.title}"` : "Stream link verified"}
           >
             {result.thumbnailUrl ? (
-              <img
+              <StaffPicture
                 src={result.thumbnailUrl}
                 alt=""
-                className="mt-1 h-12 w-20 rounded-staff-xs object-cover"
+                decorative
+                className="mt-1 h-12 w-20 rounded-staff-xs"
+                imgClassName="object-cover"
               />
             ) : null}
           </Notice>

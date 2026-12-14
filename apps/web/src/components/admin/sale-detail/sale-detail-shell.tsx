@@ -4,7 +4,11 @@ import { SellingPlatformBadge } from "@/components/admin/atg/selling-platform-ba
 import { AdminQrCodeButton } from "@/components/admin/qr-code/admin-qr-code-button";
 import { SaleDetailReadinessProvider } from "@/components/admin/sale-detail/sale-detail-readiness-context";
 import { SaleDetailSectionNav } from "@/components/admin/sale-detail/sale-detail-section-nav";
-import { type SaleActionTarget, useSaleActions } from "@/components/admin/sales/use-sale-actions";
+import {
+  type SaleActionTarget,
+  countLotsNotOffered,
+  useSaleActions,
+} from "@/components/admin/sales/use-sale-actions";
 import { useSaleAtgActions } from "@/components/admin/sales/use-sale-atg-actions";
 import { ListRecordPager } from "@/components/admin/staff/list-record-pager";
 import { StaffEditableTitle } from "@/components/admin/staff/staff-editable-title";
@@ -13,6 +17,7 @@ import {
   pushPaletteRecent,
   togglePalettePinned,
 } from "@/components/layout/palette/palette-cookie-client";
+import { RoomSessionOpenBanner } from "@/features/saleroom/components/room-session-open-banner";
 import { adminUpdateSaleTitleFieldAction } from "@/lib/actions/admin/field-updates";
 import type { CatalogReadinessResult } from "@/lib/admin/catalog-readiness";
 import {
@@ -35,6 +40,7 @@ import {
   saleEditLink,
 } from "@/lib/admin/sales/sale-detail-page.vm";
 import { staffStatus } from "@/lib/admin/staff-kit-status";
+import type { AdminSaleroomLeftOpen } from "@/lib/data/http/admin-saleroom.types";
 import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
 import { SALEROOM_ACCESS, SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
@@ -77,10 +83,14 @@ type Props = {
   overviewAttentionCount?: number;
   /** The state badge from the one staff rule, as the Sales list shows it; the stored status when absent. */
   stateStatus?: StatusPresentation | null;
-  /** Where the sale sells (lax.bid or ATG), from the shared ownership rule. */
+  /** Where the sale sells (lax bid or ATG), from the shared ownership rule. */
   selling?: AtgSaleSellingSummary | null;
   /** What the ATG actions depend on while ATG owns the sale, for every role that can see it. */
   atg?: SaleAtgActionFacts | null;
+  /** Set while the sale's room session is still open after it should have ended. */
+  roomSessionLeftOpen?: AdminSaleroomLeftOpen | null;
+  /** The lot on the block in the sale's room, when there is one. */
+  roomCurrentLotId?: string | null;
   linkedEventSlug?: string | null;
   linkedEventTitle?: string | null;
   /** Previous and Next through the list the sale was opened from. */
@@ -107,6 +117,8 @@ export function SaleDetailShell({
   overviewAttentionCount = 0,
   selling = null,
   atg = null,
+  roomSessionLeftOpen = null,
+  roomCurrentLotId = null,
   stateStatus = null,
   linkedEventSlug = null,
   linkedEventTitle = null,
@@ -164,11 +176,17 @@ export function SaleDetailShell({
   const saleActions = useSaleActions({ canManageSales }, { afterDelete, onConnectRequired });
   const atgActions = useSaleAtgActions();
 
+  // The lot on the block closes unsold at End sale only while it is open for bids.
+  const onBlockLot = roomCurrentLotId
+    ? lots.find((l) => l.id === roomCurrentLotId && l.status === "active")
+    : undefined;
   const target: SaleActionTarget = {
     id: saleId,
     title: sale.title,
     status: sale.status,
     saleroom: isSaleroom,
+    lotsNotOffered: countLotsNotOffered(lots, roomCurrentLotId),
+    lotOnBlock: onBlockLot ? { number: onBlockLot.lotNumber ?? null } : null,
     canDelete: bundle.deleteEligibility?.canDelete === true,
     atgRefusal: atg?.refusal ?? null,
     publishBlockedReason: connectRequired
@@ -197,7 +215,7 @@ export function SaleDetailShell({
   const overflow: OverflowAction[] = [
     {
       id: "view",
-      label: atg ? "View on lax.bid" : "View on site",
+      label: atg ? "View on lax bid" : "View on site",
       icon: ExternalLink,
       onSelect: () => window.open(publicHref, "_blank", "noopener"),
     },
@@ -333,21 +351,36 @@ export function SaleDetailShell({
         overflow={<OverflowMenu label="More sale actions" Link={NextLink} actions={overflow} />}
         editRequires={SALES_ACCESS}
         notice={
-          notice ? (
-            <Notice
-              tone={notice.tone}
-              title={notice.title}
-              alert={notice.tone === "danger"}
-              actions={
-                notice.action ? (
-                  <StaffButton asChild size="sm" variant="secondary">
-                    <Link href={notice.action.href}>{notice.action.label}</Link>
-                  </StaffButton>
-                ) : null
-              }
-            >
-              {notice.body}
-            </Notice>
+          roomSessionLeftOpen || notice ? (
+            <>
+              {roomSessionLeftOpen ? (
+                <RoomSessionOpenBanner
+                  saleId={saleId}
+                  leftOpen={roomSessionLeftOpen}
+                  lotsStillOpen={
+                    sale.status !== "ended" &&
+                    lots.some((l) => l.status === "scheduled" || l.status === "active")
+                  }
+                  surface="sale"
+                />
+              ) : null}
+              {notice ? (
+                <Notice
+                  tone={notice.tone}
+                  title={notice.title}
+                  alert={notice.tone === "danger"}
+                  actions={
+                    notice.action ? (
+                      <StaffButton asChild size="sm" variant="secondary">
+                        <Link href={notice.action.href}>{notice.action.label}</Link>
+                      </StaffButton>
+                    ) : null
+                  }
+                >
+                  {notice.body}
+                </Notice>
+              ) : null}
+            </>
           ) : null
         }
         tabs={<SaleDetailSectionNav saleId={saleId} groups={navGroups} />}

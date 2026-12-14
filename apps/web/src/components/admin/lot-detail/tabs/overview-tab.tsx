@@ -57,6 +57,8 @@ type Props = {
   /** The lot's re-offer story; left out for a lot that cannot have one. */
   reoffers?: LotReofferBundle | null;
   reofferAccess?: { canAct: boolean; canRecordAnswer: boolean };
+  /** What the lot's first photo shows, written on the server. */
+  photoAlt: string;
   /** The seller's side of a sold lot; left out before it sells. */
   sellerProceeds?: LotSellerProceedsPage | null;
 };
@@ -72,6 +74,7 @@ const IN_HEADER_OR_NUMBERS = new Set(["reserve", "hammer", "type", "sale", "arti
 export function LotOverviewTab({
   lotId,
   auction,
+  photoAlt,
   context,
   bidCount,
   activityEvents = [],
@@ -118,7 +121,6 @@ export function LotOverviewTab({
   );
 
   const issues = toIssueItems(vm.attentionRows.filter((row) => !row.id.startsWith("readiness-")));
-  const imageAlts = auction.marketingDetails.imageAlts ?? [];
   const keep = (row: { id: string }) => !IN_HEADER_OR_NUMBERS.has(row.id);
 
   const lotFacts = { status: auction.status, hasWinner: auction.winnerId != null };
@@ -145,8 +147,8 @@ export function LotOverviewTab({
           </StaffButton>
         }
       >
-        {auction.images.length > 0 ? (
-          <RecordImage src={auction.images[0] ?? ""} alt={imageAlts[0] ?? auction.title} />
+        {auction.images[0] ? (
+          <RecordImage src={auction.images[0]} alt={photoAlt} />
         ) : (
           <EmptyState
             size="compact"

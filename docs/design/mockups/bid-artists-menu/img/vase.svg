@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
+<title>Illustrative ceramic vase (invented)</title>
+<path d="M118 20h64v40c0 18 48 46 58 120 10 80-30 160-90 200-60-40-100-120-90-200 10-74 58-102 58-120z" fill="#3f6f86"/>
+<path d="M92 210c40 18 76 18 116 0" stroke="#e6d9b8" stroke-width="10" fill="none"/>
+<path d="M98 250c36 16 68 16 104 0" stroke="#e6d9b8" stroke-width="6" fill="none"/>
+<rect x="112" y="14" width="76" height="14" rx="6" fill="#2f5568"/>
+</svg>

@@ -1,13 +1,13 @@
 import type { ArtworkRegisterEntry } from "@auction/artwork-register-contracts";
 import type { ArtistForCode, LinkListingFacts } from "../artwork-register/zoho-link-differences.js";
 
-/** A lax.art listing made from a register record, as far as "Zoho changed" needs it. */
+/** A lax art listing made from a register record, as far as "Zoho changed" needs it. */
 export type LaxArtCatalogueCopy = {
   artworkId: string;
-  /** Live on lax.art. A published listing is never changed from Zoho. */
+  /** Live on lax art. A published listing is never changed from Zoho. */
   published: boolean;
   facts: LinkListingFacts;
-  /** The lax.art artist that carries the record's Zoho artist code, if any. */
+  /** The lax art artist that carries the record's Zoho artist code, if any. */
   artistForCode: ArtistForCode;
 };
 

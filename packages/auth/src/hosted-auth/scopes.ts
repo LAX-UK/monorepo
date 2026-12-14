@@ -3,11 +3,11 @@ const SCOPE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   profile: "See your name",
   email: "See your email address",
   offline_access: "Keep you signed in",
-  "shop.admin": "Use LAX Admin",
+  "shop.admin": "Use lax admin",
 };
 
 /** Shown for any scope without a description, so a raw scope string never reaches the page. */
-export const UNKNOWN_SCOPE_DESCRIPTION = "Use other parts of your LAX Account";
+export const UNKNOWN_SCOPE_DESCRIPTION = "Use other parts of your lax account";
 
 /** One line per distinct permission, in request order; every unrecognised scope shares a single line. */
 export function describeHostedScopes(scopes: readonly string[]): string[] {

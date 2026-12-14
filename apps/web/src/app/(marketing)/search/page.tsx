@@ -1,12 +1,8 @@
 import { ViewItemListTracker } from "@/components/analytics/view-item-list-tracker";
 import { CatalogLotViewClient } from "@/components/marketing/catalog-lot-view-client";
+import { DataPageTitle } from "@/components/marketing/data-page-title";
 import { MarketingBidPromoCta } from "@/components/marketing/marketing-bid-promo-cta";
-import {
-  MARKETING_HUB_BREADCRUMB_CLASS,
-  MarketingBreadcrumb,
-} from "@/components/marketing/marketing-breadcrumb";
 import { MarketingCatalogHubShell } from "@/components/marketing/marketing-catalog-hub-shell";
-import { MarketingPageHero } from "@/components/marketing/marketing-page-hero";
 import { RecentlyViewedRail } from "@/components/marketing/recently-viewed-rail";
 import {
   SearchCatalogPendingProvider,
@@ -25,6 +21,7 @@ import { getServerCategoryReader } from "@/lib/data/http/categories.server";
 import { getServerMySavedSearches } from "@/lib/data/http/saved-searches.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerWatchedLotIdSet } from "@/lib/data/http/watchlist.server";
+import { departmentBrowseRedirect } from "@/lib/departments/department-browse-redirect";
 import { toCatalogLotVMs } from "@/lib/lot/to-catalog-lot-vm";
 import { catalogViewCarryParams } from "@/lib/marketing/catalog-links";
 import { loadSearchFallback } from "@/lib/marketing/load-search-fallback";
@@ -46,11 +43,13 @@ import { breadcrumbJsonLd, itemListJsonLd, jsonLdScript } from "@/lib/seo/struct
 import { lotPath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import { buildLotMediaTreatmentIndex } from "@auction/domain";
+import { showResultsLabel } from "@auction/marketing-ui/filter-sheet-results-label";
 import type { Lot } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { EmptyState } from "@auction/ui/lax/empty-state";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { permanentRedirect } from "next/navigation";
 
 const PAGE_SIZE = 24;
 
@@ -128,6 +127,8 @@ export default async function SearchPage({ searchParams }: PageProps) {
     getServerWatchedLotIdSet(),
   ]);
   const categories = catReader ? await catReader.listWithPublishedLots().catch(() => []) : [];
+  const departmentPage = departmentBrowseRedirect(sp, categories);
+  if (departmentPage) permanentRedirect(departmentPage);
   const treatments = buildLotMediaTreatmentIndex(categories);
 
   const layoutView = await resolveMarketingLayoutView({
@@ -288,10 +289,10 @@ export default async function SearchPage({ searchParams }: PageProps) {
   });
   const resultCountLabel =
     filtered.length === 0
-      ? "Show results"
+      ? showResultsLabel()
       : hasNext
-        ? `Show ${filtered.length}+ results`
-        : `Show ${filtered.length} results`;
+        ? showResultsLabel(filtered.length, { capped: true })
+        : showResultsLabel(filtered.length);
   const lotCatalogLinkParams = catalogViewCarryParams(layoutView);
   const hasActiveFilters = activeFilterCount > 0;
   const clearFiltersHref = `/search?${buildSearchQs({
@@ -320,34 +321,25 @@ export default async function SearchPage({ searchParams }: PageProps) {
           </script>
         }
         hero={
-          <MarketingPageHero
-            breadcrumb={
-              <MarketingBreadcrumb
-                items={[
-                  { label: "Home", href: "/" },
-                  { label: "Search", current: true },
-                ]}
-                className={MARKETING_HUB_BREADCRUMB_CLASS}
-              />
-            }
+          <DataPageTitle
             title="Search lots"
-            titleSize="section"
-            className="pb-6 pt-0 md:pb-8"
-            description="Browse lots open for bidding by title, medium, and category. Watch lots to follow them in Watching."
+            trail={[
+              { label: "Home", href: "/" },
+              { label: "Search", current: true },
+            ]}
+            subtitle="Browse lots open for bidding by title, medium, and category. Watch lots to follow them in Watching."
             meta={
-              !loadError ? (
-                <p className="font-label text-xs font-medium text-on-surface-variant">
-                  {endingWindow
-                    ? searchEndingLabel(endingWindow)
-                    : statusFilter
-                      ? searchStatusLabel(statusFilter)
-                      : exactTotal != null
-                        ? trimmed
-                          ? `${exactTotal} lots matching “${trimmed}”`
-                          : `${exactTotal} ${exactTotal === 1 ? "lot" : "lots"}`
-                        : resultSummaryLabel(trimmed, filtered.length, hasNext)}
-                </p>
-              ) : null
+              loadError
+                ? null
+                : endingWindow
+                  ? searchEndingLabel(endingWindow)
+                  : statusFilter
+                    ? searchStatusLabel(statusFilter)
+                    : exactTotal != null
+                      ? trimmed
+                        ? `${exactTotal} lots matching “${trimmed}”`
+                        : `${exactTotal} ${exactTotal === 1 ? "lot" : "lots"}`
+                      : resultSummaryLabel(trimmed, filtered.length, hasNext)
             }
           />
         }

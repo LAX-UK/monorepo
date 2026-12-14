@@ -59,7 +59,7 @@ export function ShopFooter({
     <MarketingFooter
       headingId="shop-footer-heading"
       logo={
-        <Link href="/" className={cn("inline-flex", FOCUS_RING)} aria-label="LAX Shop home">
+        <Link href="/" className={cn("inline-flex", FOCUS_RING)} aria-label="lax shop home">
           <LaxLogo kind="shop-exchange" className="shop-footer__logo" />
         </Link>
       }

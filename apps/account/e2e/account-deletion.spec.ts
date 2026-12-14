@@ -40,7 +40,7 @@ test.describe("Account deletion request and cancel @journey", () => {
     await signInAccount(page, person, DELETE);
 
     await test.step("the page offers a data download first, then the typed confirmation", async () => {
-      await expect(page.getByRole("heading", { name: "Delete your LAX account" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Delete your lax account" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Delete my account" })).toBeDisabled();
     });
 
@@ -68,7 +68,7 @@ test.describe("Account deletion request and cancel @journey", () => {
     await test.step("keeping the account cancels the deletion", async () => {
       await page.goto(DELETE);
       await page.getByRole("button", { name: "Cancel deletion" }).click();
-      await expect(page.getByRole("heading", { name: "Delete your LAX account" })).toBeVisible({
+      await expect(page.getByRole("heading", { name: "Delete your lax account" })).toBeVisible({
         timeout: 30_000,
       });
       await page.goto("/account");

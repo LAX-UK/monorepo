@@ -8,7 +8,7 @@ import type { BidCoverLot } from "./bid-cover.adapter";
 function priceLine(lot: Lot, sale: Sale, now: Date): string | null {
   // A lot run on ATG has no LAX price to credit.
   if (isAtgRunLot(lot)) return null;
-  const { price } = hangLabelModel(lot, { sale, now });
+  const { price } = hangLabelModel(lot, { sale, timeZone: sale.timeZone, now });
   if (!price?.qualifier) return null;
   return `${price.qualifier.toLowerCase()} ${price.value}`;
 }
@@ -25,7 +25,7 @@ export function toBidCoverLot(lot: Lot, sale: Sale, now: Date, field: string): B
   return {
     id: lot.id,
     href: lotPath(lot),
-    label: hangLabelModel(lot, { sale, now }).eyebrow,
+    label: hangLabelModel(lot, { sale, timeZone: sale.timeZone, now }).eyebrow,
     title: lot.title,
     priceLine: priceLine(lot, sale, now),
     image:

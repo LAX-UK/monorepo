@@ -23,7 +23,7 @@ function setup() {
   return { h, alerts, warn, emailsOn };
 }
 
-describe("following an artist on lax.art", () => {
+describe("following an artist on lax art", () => {
   it("switches emails on at once for a verified account, with the follow wording as consent", async () => {
     const { h, alerts, emailsOn } = setup();
     await alerts.onFollowed("sub-1", "followed");

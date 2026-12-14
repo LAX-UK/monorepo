@@ -43,7 +43,8 @@ export function ShopEditionFeature({
         >
           <ShopWorkMat
             src={card.imageUrl}
-            alt={card.imageAlt}
+            // alt: inside a card whose title link names the work
+            alt=""
             sizes="(min-width: 48rem) 40vw, 90vw"
             priority={priority}
             className="shop-home-feature__mat"

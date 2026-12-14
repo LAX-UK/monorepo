@@ -8,10 +8,12 @@ import { getAdminPayoutsPage } from "@/lib/data/http/admin-payouts.reader";
 import type { AdminPayoutListSummary } from "@/lib/data/http/admin-payouts.shared";
 import type { AdminPayoutRow } from "@/lib/data/http/admin.server";
 import { parseStaffPageSize } from "@auction/staff-ui";
-import { type PayoutStatus, payoutStatuses } from "@auction/types";
+import { type PayoutStatus, isPayoutStatus } from "@auction/types";
 
 export type PayoutsListQuery = AdminListQueryBase & {
   status?: PayoutStatus | undefined;
+  /** Only sending payouts the reconcile flagged (a transfer unknown for a day). */
+  needsAttention?: boolean | undefined;
   /** Narrows the list to one seller, from a link on the legal entity. */
   legalEntityId?: string | undefined;
 };
@@ -23,10 +25,6 @@ export type PayoutsListResult = {
   limit: number;
   summary: AdminPayoutListSummary;
 };
-
-function isPayoutStatus(value: string | undefined): value is PayoutStatus {
-  return value !== undefined && (payoutStatuses as readonly string[]).includes(value);
-}
 
 export const payoutsListController: IAdminListController<AdminPayoutRow, PayoutsListQuery> & {
   fetchPage(query: PayoutsListQuery): Promise<PayoutsListResult>;
@@ -41,6 +39,7 @@ export const payoutsListController: IAdminListController<AdminPayoutRow, Payouts
       limit: parseStaffPageSize(firstString(sp.limit)),
       status: isPayoutStatus(status) ? status : undefined,
       legalEntityId: legalEntityId || undefined,
+      needsAttention: firstString(sp.view) === "needs_attention" ? true : undefined,
     };
   },
   exportFilters(query) {
@@ -52,6 +51,7 @@ export const payoutsListController: IAdminListController<AdminPayoutRow, Payouts
       offset: query.offset,
       ...(query.status ? { status: query.status } : {}),
       ...(query.legalEntityId ? { legalEntityId: query.legalEntityId } : {}),
+      ...(query.needsAttention ? { needsAttention: true } : {}),
       ...(query.q ? { search: query.q } : {}),
     });
     return {

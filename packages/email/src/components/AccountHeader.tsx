@@ -9,7 +9,7 @@ import {
 import { Img, Section } from "@react-email/components";
 
 /**
- * Header for mail sent by LAX Account: the Account lockup instead of the London Art Exchange
+ * Header for mail sent by lax account: the Account lockup instead of the London Art Exchange
  * wordmark, because a security notice comes from the account, not from one product. It is not
  * a link, so the only link a reader is steered towards is the one to secure the account.
  */

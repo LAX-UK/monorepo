@@ -22,7 +22,7 @@ function Actions() {
   );
 }
 
-describe("LAX Admin kit actions", () => {
+describe("lax admin kit actions", () => {
   it("leaves out every action for a Read-only person", () => {
     render(
       <LaxStaffAccessProvider capabilities={capsOf("read_only")} roleLabel="Read-only">
@@ -44,7 +44,7 @@ describe("LAX Admin kit actions", () => {
     expect(screen.queryByRole("button", { name: "Add artwork" })).toBeNull();
   });
 
-  it("refuses a permission LAX Admin does not know, and accepts any one of several", () => {
+  it("refuses a permission lax admin does not know, and accepts any one of several", () => {
     const access = laxStaffAccess(capsOf("operations"), "Operations");
     expect(access.can("platform.admin.full")).toBe(false);
     expect(access.can({ anyOf: ["refund.write", "fulfilment.write"] })).toBe(true);

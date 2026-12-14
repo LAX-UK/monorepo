@@ -76,7 +76,7 @@ export default async function ConfirmReleaseAlertsPage({ searchParams }: Props) 
           <div>
             <p className="shop-unsubscribe__lead">Release alerts are on</p>
             <p className="shop-unsubscribe__body">
-              We will email you when LAX Shop releases a new edition. Every email has a link to stop
+              We will email you when lax shop releases a new edition. Every email has a link to stop
               alerts.
             </p>
           </div>
@@ -95,7 +95,7 @@ export default async function ConfirmReleaseAlertsPage({ searchParams }: Props) 
           <input type="hidden" name="token" value={token} />
           <p className="shop-unsubscribe__lead">Get an email for each new edition?</p>
           <p className="shop-unsubscribe__body">
-            Confirm and we will email you when LAX Shop releases a new edition. Until you do, we
+            Confirm and we will email you when lax shop releases a new edition. Until you do, we
             will not send you anything else.
           </p>
           <div className="shop-unsubscribe__actions">

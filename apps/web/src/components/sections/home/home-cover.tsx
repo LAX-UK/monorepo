@@ -2,15 +2,14 @@
 
 import { BidHeroSignal } from "@/components/layout/bid-hero-signal";
 import { type BidViewerSale, withBidViewer } from "@/lib/marketing-cover/bid-cover.adapter";
-import type { BidCoverViewer } from "@/lib/marketing-cover/bid-cover.adapter";
-import { fetchCoverViewer } from "@/lib/marketing-cover/cover-viewer.client";
 import { HOME_COVER_LABEL, HOME_COVER_LINKS } from "@/lib/marketing-cover/home-cover-links";
+import { useCoverViewer } from "@/lib/marketing-cover/use-cover-viewer";
 import { bidCoverSrcSet } from "@/lib/media/bid-image-src-set";
 import { reportImageFallback } from "@/lib/observability/report-image-fallback";
 import type { CoverSlide } from "@auction/marketing-ui/cover/cover-types";
 import { MarketingCover } from "@auction/marketing-ui/cover/marketing-cover";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 type Props = {
   /** The slides as an anonymous visitor sees them; the page itself is the same for everyone. */
@@ -19,20 +18,6 @@ type Props = {
   leadSale: (BidViewerSale & { id: string }) | null;
   signedIn: boolean;
 };
-
-/** Where the signed-in person stands with the lead sale, read once the page is on screen. */
-function useCoverViewer(saleId: string | null, signedIn: boolean): BidCoverViewer {
-  const [viewer, setViewer] = useState<BidCoverViewer>("anonymous");
-  useEffect(() => {
-    if (!signedIn || !saleId) return;
-    const controller = new AbortController();
-    void fetchCoverViewer(saleId, controller.signal).then((next) => {
-      if (!controller.signal.aborted) setViewer(next);
-    });
-    return () => controller.abort();
-  }, [saleId, signedIn]);
-  return viewer;
-}
 
 /**
  * The home cover. The server draws it for everyone; for a signed-in person the status line and

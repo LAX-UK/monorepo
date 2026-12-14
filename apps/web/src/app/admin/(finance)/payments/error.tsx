@@ -1,9 +1,5 @@
 "use client";
 
-import { createCatalogListRouteError } from "@/components/admin/catalog/create-catalog-list-route-error";
+import { createAdminRouteError } from "@/components/admin/create-admin-segment-route-error";
 
-export default createCatalogListRouteError({
-  title: "Payments",
-  listHref: "/admin/payments",
-  listLabel: "Back to payments",
-});
+export default createAdminRouteError({ label: "Payments" });

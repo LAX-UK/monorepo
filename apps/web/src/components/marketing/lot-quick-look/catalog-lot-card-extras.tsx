@@ -16,7 +16,7 @@ type Viewer = {
 /** The save heart and quick look label of a search (catalogue grid) lot card. */
 export function catalogLotCardExtras(lot: CatalogLotVM, viewer: Viewer): LotCardExtras {
   return {
-    // Watching a lot run on ATG does nothing here: its clock and bids are on LAX Auctions.
+    // Watching a lot run on ATG does nothing here: its clock and bids are on ATG.
     save: isAtgRunLot(lot) ? null : (
       <MarketingWatchlistHeart
         lotId={lot.id}

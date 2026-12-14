@@ -177,13 +177,13 @@ describe("help article editor", () => {
     );
   });
 
-  it("asks before publishing, names the question and says what changes on lax.art", async () => {
+  it("asks before publishing, names the question and says what changes on lax art", async () => {
     setHelpArticlePublication.mockResolvedValue({ ok: true, data: { version: NEW_VERSION } });
     renderEditor();
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/Publish “How do I pay\?”/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/appear in the Help centre on lax\.art/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/appear in the Help centre on lax art/)).toBeInTheDocument();
     expect(setHelpArticlePublication).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Publish question" }));
     await waitFor(() =>

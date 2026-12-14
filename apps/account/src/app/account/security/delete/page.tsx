@@ -11,7 +11,7 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Delete your account · LAX Account" };
+export const metadata: Metadata = { title: "Delete your account" };
 
 /**
  * Delete your account. Every visit asks Identity, which asks each product what the person still
@@ -29,7 +29,7 @@ export default async function DeleteAccountPage() {
     <AccountShell showDeletionBanner={false}>
       <AccountPageHeader
         title="Delete your account"
-        description="This permanently removes your LAX account and everything in it."
+        description="This permanently removes your lax account and everything in it."
         backHref={ACCOUNT_ROUTES.security}
         backLabel="Security"
       />

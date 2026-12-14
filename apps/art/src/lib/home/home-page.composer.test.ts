@@ -194,7 +194,7 @@ describe("composeArtHomePage sections", () => {
       data: venueDetail("marylebone"),
     });
     services.ecosystem.crossProductLinks.mockReturnValue([
-      { id: "bid", label: "LAX.bid", href: "https://bid.test", current: false, external: true },
+      { id: "bid", label: "lax bid", href: "https://bid.test", current: false, external: true },
     ]);
 
     const vm = await composeArtHomePage(services);
@@ -409,10 +409,10 @@ describe("composeArtHomePage editorial", () => {
 });
 
 describe("composeArtHomePage promo placements", () => {
-  it("dresses the LAX Bid door from home_promo_bid and keeps the directory link", async () => {
+  it("dresses the lax bid door from home_promo_bid and keeps the directory link", async () => {
     const services = fakeArtServices();
     services.ecosystem.crossProductLinks.mockReturnValue([
-      { id: "bid", label: "LAX Bid", href: "https://bid.test", current: false, external: true },
+      { id: "bid", label: "lax bid", href: "https://bid.test", current: false, external: true },
     ]);
     services.editorial.home.mockResolvedValue({
       status: "ok",
@@ -440,7 +440,7 @@ describe("composeArtHomePage promo placements", () => {
         product: "bid",
         title: "Live auctions",
         promise: "Bid on works.",
-        actionLabel: "Visit LAX Bid",
+        actionLabel: "Visit lax bid",
         href: "https://bid.test",
         imageUrl: "https://cdn.test/bid.jpg",
       }),
@@ -450,7 +450,7 @@ describe("composeArtHomePage promo placements", () => {
   it("keeps the static copy when the editorial read is disabled", async () => {
     const services = fakeArtServices();
     services.ecosystem.crossProductLinks.mockReturnValue([
-      { id: "bid", label: "LAX Bid", href: "https://bid.test", current: false, external: true },
+      { id: "bid", label: "lax bid", href: "https://bid.test", current: false, external: true },
     ]);
     services.editorial.home.mockResolvedValue({ status: "disabled" });
 
@@ -605,7 +605,7 @@ describe("composeArtHomePage Featured stories", () => {
       status: "ok",
       data: {
         placements: [
-          placement("home_stories", 0, { refSlug: "welcome", headline: "Welcome to lax.art" }),
+          placement("home_stories", 0, { refSlug: "welcome", headline: "Welcome to lax art" }),
         ],
       },
     });

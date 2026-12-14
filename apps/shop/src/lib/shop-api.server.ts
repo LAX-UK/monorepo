@@ -171,7 +171,7 @@ export async function fetchPublicArtworkCatalogue(): Promise<PublicArtworkList> 
 
 /**
  * Looks an artwork up in one sales channel. The Shop channel only ever returns limited editions;
- * the `art` channel is used to recognise an original that now lives on lax.art.
+ * the `art` channel is used to recognise an original that now lives on lax art.
  */
 export async function fetchPublicArtworkBySlug(
   slug: string,
@@ -238,7 +238,7 @@ export async function fetchPublicCategories(input?: {
 
 /**
  * Where the Shop delivers and how long it takes, as staff keep it. Read on every request: the API
- * never caches it, so a change in LAX Admin shows at once.
+ * never caches it, so a change in lax admin shows at once.
  */
 export async function fetchPublicDeliveryRegions(): Promise<PublicDeliveryRegions> {
   const response = await shopApiFetch("/v1/delivery-regions", SLUG_LOOKUP);
@@ -270,7 +270,7 @@ export async function fetchPublicCategoryBySlug(
   return readValidatedJson(response, parsePublicCategorySummary, "category detail");
 }
 
-/** Artists with editions in the Shop; artists with only originals live on lax.art. */
+/** Artists with editions in the Shop; artists with only originals live on lax art. */
 export async function fetchPublicArtists(input: {
   limit?: number;
   cursor?: string;

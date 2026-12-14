@@ -4,12 +4,13 @@ import { AppRouteError } from "@/components/app/app-route-error";
 import { AccountsUnavailable } from "@/components/layout/account-switcher/accounts-unavailable";
 import { useAccountHomeLink } from "@/components/layout/account-switcher/use-account-home-link";
 import { isAccountsUnavailableError } from "@/lib/legal-entity/accounts-unavailable-error";
-import { ROUTE_ERROR_PRESETS } from "@/lib/ui/empty-state-copy";
 
 type DashboardRouteErrorProps = {
   error: Error & { digest?: string };
   reset: () => void;
   title?: string;
+  /** Replaces the standard sentence, for a failure the page can explain. */
+  description?: string;
 };
 
 /**
@@ -20,7 +21,8 @@ type DashboardRouteErrorProps = {
 export default function DashboardRouteError({
   error,
   reset,
-  title = ROUTE_ERROR_PRESETS.dashboard.title,
+  title,
+  description,
 }: DashboardRouteErrorProps) {
   const home = useAccountHomeLink();
   if (isAccountsUnavailableError(error)) {
@@ -30,7 +32,8 @@ export default function DashboardRouteError({
     <AppRouteError
       error={error}
       reset={reset}
-      title={title}
+      {...(title ? { title } : {})}
+      {...(description ? { description } : {})}
       homeHref={home.href}
       homeLabel={home.label}
     />

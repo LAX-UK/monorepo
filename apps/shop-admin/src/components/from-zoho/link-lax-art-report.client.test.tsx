@@ -109,7 +109,7 @@ beforeEach(() => {
   }
 });
 
-describe("Link lax.art report: the parts", () => {
+describe("Link lax art report: the parts", () => {
   it("is a list with a control for Matched, Needs a choice, No match and Linked, each with its count", () => {
     show(FULL);
     const control = screen.getByRole("group", { name: "Part of the report" });
@@ -127,7 +127,7 @@ describe("Link lax.art report: the parts", () => {
 
   it("shows the headline numbers, with how many are linked of all", () => {
     show(FULL);
-    const stats = screen.getByRole("region", { name: "Link lax.art" });
+    const stats = screen.getByRole("region", { name: "Link lax art" });
     expect(within(stats).getByText("ready to confirm")).toBeInTheDocument();
     expect(stats).toHaveTextContent("of 6");
     expect(stats).toHaveTextContent("Nothing is linked until you confirm");
@@ -138,14 +138,14 @@ describe("Matched", () => {
   it("is a table with a Matched on column, the record, and whether it differs", () => {
     show(FULL);
     const table = screen.getByRole("grid");
-    for (const heading of ["lax.art listing", "Zoho record", "Matched on", "Differences"]) {
+    for (const heading of ["lax art listing", "Zoho record", "Matched on", "Differences"]) {
       expect(within(table).getByRole("columnheader", { name: heading })).toBeInTheDocument();
     }
     expect(within(table).getByText("Stock code")).toBeInTheDocument();
     expect(within(table).getAllByText("Artist and title").length).toBeGreaterThan(0);
     expect(within(table).getByText("2 differences")).toBeInTheDocument();
     expect(within(table).getAllByText("Same").length).toBe(2);
-    expect(within(table).getByText("Ben Ilsley · Live on lax.art")).toBeInTheDocument();
+    expect(within(table).getByText("Ben Ilsley · Live on lax art")).toBeInTheDocument();
   });
 
   it("selects rows and offers Link N… in the bulk bar, then confirms them together", async () => {
@@ -171,7 +171,7 @@ describe("Matched", () => {
     fireEvent.click(boxes[2] as HTMLElement);
     expect(screen.getAllByText(/2.*selected/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Link 2…" }));
-    expect(await screen.findByText("Link 2 lax.art listings to Zoho?")).toBeInTheDocument();
+    expect(await screen.findByText("Link 2 lax art listings to Zoho?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Link 2 listings" }));
     expect(await screen.findByText("Linking finished")).toBeInTheDocument();
     expect(linkMany).toHaveBeenCalledWith([
@@ -195,7 +195,7 @@ describe("Matched", () => {
       within(screen.getByRole("grid")).getAllByText("Zoho title 1")[0] as HTMLElement,
     );
     expect(
-      await screen.findByText("Harbour at dusk · Ben Ilsley · Live on lax.art"),
+      await screen.findByText("Harbour at dusk · Ben Ilsley · Live on lax art"),
     ).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "What linking changes" })).toBeInTheDocument();
   });
@@ -280,7 +280,7 @@ describe("Linked", () => {
 describe("when every original is linked", () => {
   it("says so in the empty state", () => {
     show(report({ linked: LINKED }));
-    expect(screen.getByText("Every lax.art original is linked to Zoho")).toBeInTheDocument();
+    expect(screen.getByText("Every lax art original is linked to Zoho")).toBeInTheDocument();
   });
 });
 

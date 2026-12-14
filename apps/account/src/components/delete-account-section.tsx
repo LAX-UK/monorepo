@@ -98,7 +98,7 @@ export function DeleteAccountSection({ vm, pagePath }: DeleteAccountSectionProps
           {vm.groups.map((group) => (
             <div key={group.product} className="flex flex-col gap-3">
               <h3 className="text-sm font-medium text-on-surface-variant">
-                {withProductNames(group.label, "inherit")}
+                {withProductNames(group.label)}
               </h3>
               <ListCard>
                 {group.blockers.map((blocker) => (
@@ -145,7 +145,7 @@ export function DeleteAccountSection({ vm, pagePath }: DeleteAccountSectionProps
         <section aria-labelledby="deletion-heading" className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <h2 id="deletion-heading" className={SECTION_TITLE}>
-              Delete your LAX account
+              Delete your lax account
             </h2>
             <p className="text-sm text-on-surface-variant">
               Nothing is in the way of deleting your account. Here's what happens next.

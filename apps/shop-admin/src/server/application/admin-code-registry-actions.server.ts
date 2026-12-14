@@ -5,7 +5,7 @@ import type { AdminMutationResult } from "./admin-mutation-result";
 import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 
 /*
- * LAX Admin's calls for the code registries (design zoho-catalogue-master 10.2): an Administrator
+ * lax admin's calls for the code registries (design zoho-catalogue-master 10.2): an Administrator
  * adds an artist, collection or maker code, with a recent sign-in. There is no rename or remove.
  * shop-api checks the capability, the sign-in and the shared code rules again.
  */

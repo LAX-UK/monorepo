@@ -23,6 +23,7 @@ import type { MyArtistApplication } from "@auction/shop-contracts";
 import type { ArtistApplicationStep } from "@auction/shop-domain";
 import { WizardNav, WizardProgress } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
+import { Button as LinkButton } from "@auction/ui/lax/button";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApplicationAboutStep } from "./application-about-step";
@@ -328,16 +329,14 @@ export function ArtistApplicationForm({
       />
 
       <div className="-mt-4 flex justify-center">
-        <Button
+        <LinkButton
           type="button"
-          variant="underline"
-          size="inline"
-          className="px-2 text-sm font-medium text-on-surface-variant hover:text-on-surface"
+          variant="link"
           onClick={() => void saveForLater()}
           disabled={pending}
         >
           Save and finish later
-        </Button>
+        </LinkButton>
       </div>
     </div>
   );

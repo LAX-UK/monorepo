@@ -164,7 +164,10 @@ export class BidService implements IBidPlacerWithIdempotency {
         : null,
     );
 
-    this.earlyCloseHandler = new EarlyCloseHandler(opts.lotLifecycleRecording ?? null);
+    this.earlyCloseHandler = new EarlyCloseHandler(
+      opts.lotLifecycleRecording ?? null,
+      opts.saleModeLookup ?? null,
+    );
 
     this.idempotentExecutor = new IdempotentBidExecutor(
       this,

@@ -19,7 +19,7 @@ export const DATA_REQUEST_ERROR_COPY: Readonly<Record<DataRequestError, string>>
   already_continued: "This download has already been continued manually.",
   received_in_future: "The date can't be in the future.",
   date_before_received: "The date can't be before the request was received.",
-  account_not_found: "That LAX account no longer exists.",
+  account_not_found: "That lax account no longer exists.",
   product_not_in_scope: "That product isn't part of this request.",
   product_already_gathered: "A product that is already gathered can't be removed from the request.",
   contact_not_editable: "This person's contact details can't be edited.",

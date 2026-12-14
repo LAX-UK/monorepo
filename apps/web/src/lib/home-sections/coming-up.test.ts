@@ -1,5 +1,5 @@
 import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
-import { buildComingUp, comingUpLayout } from "@/lib/home-sections/coming-up";
+import { buildComingUp } from "@/lib/home-sections/coming-up";
 import { saleListRow } from "@/lib/sale-list-row";
 import { describe, expect, it } from "vitest";
 
@@ -8,7 +8,7 @@ const scheduled = (id: string, over: Parameters<typeof hangSale>[0], lotCount = 
   saleListRow(hangSale({ id, status: "scheduled", ...over }), [], lotCount);
 
 describe("buildComingUp", () => {
-  it("lists the near sale by day and the far sale by month", () => {
+  it("words each sale's start as the one date line, with its title and how it is held", () => {
     const rows = [
       scheduled("near", {
         title: "Winter evening sale",
@@ -16,20 +16,31 @@ describe("buildComingUp", () => {
         deliveryMode: "onsite",
         locationCity: "London",
       }),
-      scheduled("far", {
-        title: "Spring Modern British",
-        startTime: new Date("2027-03-09T19:00:00.000Z"),
-      }),
     ];
-    const list = buildComingUp(rows, ["near", "far"], now);
-    expect(list?.rows[0]).toMatchObject({
-      dateMain: "10 Nov",
-      dateSub: "Tue · 18:00 GMT",
-      meta: "In the room, London · 6 lots",
-      action: { label: "Preview" },
+    expect(buildComingUp(rows, ["near"], now)?.rows[0]).toMatchObject({
+      when: "Tue 10 Nov, 18:00 GMT",
+      startsAt: "2026-11-10T18:00:00.000Z",
+      title: "Winter evening sale",
+      meta: "In the room · London · 6 lots",
+      consign: null,
     });
-    expect(list?.rows[1]).toMatchObject({ dateMain: "9 Mar 2027", dateSub: "Tue · 19:00 GMT" });
-    expect(list?.rows[1]?.time).toBeNull();
+  });
+
+  it("names the year only when the sale is not this year", () => {
+    const rows = [
+      scheduled("dec", { startTime: new Date("2026-12-24T10:00:00.000Z") }),
+      scheduled("jan", { startTime: new Date("2027-01-25T10:00:00.000Z") }),
+    ];
+    const list = buildComingUp(rows, ["dec", "jan"], now);
+    expect(list?.rows.map((r) => r.when)).toEqual([
+      "Thu 24 Dec, 10:00 GMT",
+      "Mon 25 Jan 2027, 10:00 GMT",
+    ]);
+  });
+
+  it("dates a sale in London time across the clock change", () => {
+    const summer = [scheduled("s", { startTime: new Date("2027-06-10T09:00:00.000Z") })];
+    expect(buildComingUp(summer, ["s"], now)?.rows[0]?.when).toBe("Thu 10 Jun 2027, 10:00 BST");
   });
 
   it("offers to consign to a sale that has no lots yet and a deadline ahead", () => {
@@ -44,27 +55,16 @@ describe("buildComingUp", () => {
       ),
     ];
     const row = buildComingUp(rows, ["s"], now)?.rows[0];
-    expect(row?.action).toEqual({ href: "/sell", label: "Consign a work" });
+    expect(row?.consign).toEqual({ href: "/sell", label: "Consign a work" });
     expect(row?.meta).toBe("Online · consignments close 15 Jan 2027");
   });
 
-  it("shows at most three sales, in the order given, and ignores unknown ids", () => {
-    const rows = ["a", "b", "c", "d", "e"].map((id) =>
+  it("shows at most four sales, in the order given, and ignores unknown ids", () => {
+    const rows = ["a", "b", "c", "d", "e", "f"].map((id) =>
       scheduled(id, { startTime: new Date("2026-11-10T18:00:00.000Z") }),
     );
-    const list = buildComingUp(rows, ["a", "x", "b", "c", "d", "e"], now);
-    expect(list?.rows.map((row) => row.id)).toEqual(["a", "b", "c"]);
-  });
-
-  it("lays one sale out as a feature card and two or three as a row", () => {
-    expect(comingUpLayout(1)).toBe("feature");
-    expect(comingUpLayout(2)).toBe("row");
-    expect(comingUpLayout(3)).toBe("row");
-    const rows = ["a", "b"].map((id) =>
-      scheduled(id, { startTime: new Date("2026-11-10T18:00:00.000Z") }),
-    );
-    expect(buildComingUp(rows, ["a"], now)?.layout).toBe("feature");
-    expect(buildComingUp(rows, ["a", "b"], now)?.layout).toBe("row");
+    const list = buildComingUp(rows, ["a", "x", "b", "c", "d", "e", "f"], now);
+    expect(list?.rows.map((row) => row.id)).toEqual(["a", "b", "c", "d"]);
   });
 
   it("counts down in the final hour and words the time left within a week", () => {
@@ -77,60 +77,38 @@ describe("buildComingUp", () => {
     expect(near?.time?.tick).toBeUndefined();
   });
 
-  it("says Live now once the start has passed and nothing the date block already says", () => {
+  it("says Opening now once the start has passed and nothing beyond a week", () => {
     const started = [scheduled("p", { startTime: new Date("2026-11-01T11:00:00.000Z") })];
-    expect(buildComingUp(started, ["p"], now)?.rows[0]?.time).toEqual({ text: "Live now" });
+    expect(buildComingUp(started, ["p"], now)?.rows[0]?.time).toEqual({ text: "Opening now" });
     const far = [scheduled("f", { startTime: new Date("2026-12-01T12:00:00.000Z") })];
     expect(buildComingUp(far, ["f"], now)?.rows[0]?.time).toBeNull();
   });
 
-  it("gives each card its own sale's date and time line", () => {
+  it("says nothing of the time left for a sale run on the partner platform", () => {
+    const atg = [
+      scheduled("atg", {
+        startTime: new Date("2026-11-03T12:00:00.000Z"),
+        sellingPlatform: "atg",
+        atgAuctionState: "live",
+      }),
+    ];
+    const row = buildComingUp(atg, ["atg"], now)?.rows[0];
+    expect(row?.time).toBeNull();
+    expect(row?.when).toBe("Tue 3 Nov, 12:00 GMT");
+  });
+
+  it("gives each row its own sale's date and time line", () => {
     const rows = [
       scheduled("a", { startTime: new Date("2026-11-03T12:00:00.000Z") }),
       scheduled("b", { startTime: new Date("2026-11-04T18:00:00.000Z") }),
       scheduled("c", { startTime: new Date("2027-03-09T19:00:00.000Z") }),
     ];
     const list = buildComingUp(rows, ["a", "b", "c"], now);
-    expect(list?.rows.map((r) => [r.id, r.dateMain, r.time?.text ?? null])).toEqual([
-      ["a", "3 Nov", "Opens in 2 days"],
-      ["b", "4 Nov", "Opens in 3 days 6 hours"],
-      ["c", "9 Mar 2027", null],
+    expect(list?.rows.map((r) => [r.id, r.when, r.time?.text ?? null])).toEqual([
+      ["a", "Tue 3 Nov, 12:00 GMT", "Opens in 2 days"],
+      ["b", "Wed 4 Nov, 18:00 GMT", "Opens in 3 days 6 hours"],
+      ["c", "Tue 9 Mar 2027, 19:00 GMT", null],
     ]);
-  });
-
-  it("carries the staff-chosen cover and its focal point, or none", () => {
-    const withCover = saleListRow(
-      hangSale({
-        id: "c",
-        status: "scheduled",
-        startTime: new Date("2026-11-10T18:00:00.000Z"),
-        coverSlotAssets: {
-          default: {
-            src: "https://cdn.test/c.jpg",
-            width: 3000,
-            height: 2000,
-            focal: { x: 0.3, y: 0.6 },
-            zoom: 1,
-            alt: "A harbour",
-            side: "left",
-            analysisStatus: "ready",
-          },
-        } as never,
-      }),
-      [],
-      6,
-    );
-    const list = buildComingUp(
-      [withCover, scheduled("n", { startTime: new Date("2026-11-11T18:00:00.000Z") })],
-      ["c", "n"],
-      now,
-    );
-    expect(list?.rows[0]?.image).toEqual({
-      src: "https://cdn.test/c.jpg",
-      alt: "A harbour",
-      focal: { x: 0.3, y: 0.6 },
-    });
-    expect(list?.rows[1]?.image).toBeNull();
   });
 
   it("is hidden with no sale to show", () => {
@@ -138,48 +116,74 @@ describe("buildComingUp", () => {
   });
 });
 
-describe("buildComingUp strips", () => {
-  const lotsOf = (n: number, over: Record<string, unknown> = {}) =>
+describe("buildComingUp pictures", () => {
+  const lotsOf = (n: number, withPhoto = true) =>
     Array.from({ length: n }, (_, i) =>
       hangLot({
-        id: `${over.prefix ?? "x"}${i}`,
+        id: `x${i}`,
         saleId: "a",
-        lotNumber: i,
+        lotNumber: i + 1,
         status: "scheduled",
-        categoryId: `d${i}`,
+        images: withPhoto ? [`/x${i}.jpg`] : [],
       }),
     );
-  const row = (id: string) =>
-    scheduled(id, { startTime: new Date("2026-11-10T18:00:00.000Z") }, 20);
+  const row = (id: string, over: Parameters<typeof hangSale>[0] = {}) =>
+    scheduled(id, { startTime: new Date("2026-11-10T18:00:00.000Z"), ...over }, 20);
 
-  it("gives each card a strip from its own lots, with the +N for a row", () => {
+  it("takes the sale's lead lot, from its own lots, when it has no cover", () => {
     const list = buildComingUp([row("a"), row("b")], ["a", "b"], now, {
-      lotsBySale: new Map([["a", lotsOf(6)]]),
+      lotsBySale: new Map([["a", lotsOf(3)]]),
     });
-    expect(list?.rows[0]?.strip?.lots).toHaveLength(4);
-    expect(list?.rows[0]?.strip?.moreCount).toBe(16);
-    expect(list?.rows[1]?.strip).toBeNull();
+    expect(list?.rows[0]?.picture).toMatchObject({ kind: "lot", lotId: "x0" });
+    expect(list?.rows[1]?.picture).toEqual({ kind: "none" });
   });
 
-  it("takes the claimed lots out of the pool", () => {
-    const lots = lotsOf(5);
+  it("prefers the sale's cover, at its focal point", () => {
+    const covered = row("a", {
+      coverSlotAssets: {
+        default: {
+          src: "/c.jpg",
+          alt: "",
+          focal: { x: 0.2, y: 0.8 },
+          width: 1600,
+          height: 1000,
+          zoom: 1,
+          side: "left",
+          analysisStatus: "ready",
+          colours: null,
+          scrim: {},
+        },
+      },
+    });
+    const list = buildComingUp([covered], ["a"], now, {
+      lotsBySale: new Map([["a", lotsOf(3)]]),
+    });
+    expect(list?.rows[0]?.picture).toEqual({
+      kind: "cover",
+      src: "/c.jpg",
+      focal: { x: 0.2, y: 0.8 },
+      aspect: 1.6,
+    });
+  });
+
+  it("leaves out the lots the page has placed", () => {
     const list = buildComingUp([row("a")], ["a"], now, {
-      lotsBySale: new Map([["a", lots]]),
+      lotsBySale: new Map([["a", lotsOf(3)]]),
       claimed: new Set(["x0", "x1"]),
     });
-    expect(list?.rows[0]?.strip).toBeNull();
+    expect(list?.rows[0]?.picture).toMatchObject({ kind: "lot", lotId: "x2" });
   });
 
-  it("shows no strip when the sale's lot read is missing, not one from its sales-list preview", () => {
-    const preview = scheduled("a", { startTime: new Date("2026-11-10T18:00:00.000Z") }, 20);
-    const withPreview = { ...preview, lots: lotsOf(6) };
-    const list = buildComingUp([withPreview], ["a"], now, { lotsBySale: new Map() });
-    expect(list?.rows[0]?.strip).toBeNull();
-    expect(buildComingUp([withPreview], ["a"], now)?.rows[0]?.strip).toBeNull();
-  });
-
-  it("a sale with no lots has no strip", () => {
-    const empty = scheduled("e", { startTime: new Date("2026-11-10T18:00:00.000Z") }, 0);
-    expect(buildComingUp([empty], ["e"], now)?.rows[0]?.strip).toBeNull();
+  it("is the hatch when no free lot has a photograph, or the lot read is missing", () => {
+    const none = { kind: "none" };
+    expect(
+      buildComingUp([row("a")], ["a"], now, { lotsBySale: new Map([["a", lotsOf(3, false)]]) })
+        ?.rows[0]?.picture,
+    ).toEqual(none);
+    const preview = { ...row("a"), lots: lotsOf(6) };
+    expect(
+      buildComingUp([preview], ["a"], now, { lotsBySale: new Map() })?.rows[0]?.picture,
+    ).toEqual(none);
+    expect(buildComingUp([preview], ["a"], now)?.rows[0]?.picture).toEqual(none);
   });
 });

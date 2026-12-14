@@ -335,7 +335,7 @@ async function reserveOriginal(db: Database): Promise<StepOutcome> {
     .limit(1);
   if (!artwork) {
     return {
-      missing: `reserved original: no lax.art original "${DEMO_RESERVED_ORIGINAL_SLUG}" (seeded by seed:catalogue)`,
+      missing: `reserved original: no lax art original "${DEMO_RESERVED_ORIGINAL_SLUG}" (seeded by seed:catalogue)`,
     };
   }
   const [seeded] = await db

@@ -14,7 +14,14 @@ import { createPrintsFromOriginal } from "@/server/application/edition-run-actio
 import { presentArtworkState } from "@/server/domain/artwork-list.vm";
 import { printsCreatedLine } from "@/server/domain/edition-run.vm";
 import type { AdminArtworkDetail } from "@auction/shop-contracts";
-import { MappedStatusBadge, Notice, StaffButton, StaffDialog, toast } from "@auction/staff-ui";
+import {
+  MappedStatusBadge,
+  Notice,
+  StaffButton,
+  StaffDialog,
+  TextLink,
+  toast,
+} from "@auction/staff-ui";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -129,12 +136,9 @@ export function CreatePrintsDialog({
             <ul className="mt-1 flex flex-col gap-1">
               {linked.map((print) => (
                 <li key={print.artworkId} className="flex flex-wrap items-center gap-x-2">
-                  <Link
-                    href={`/artworks/${print.artworkId}`}
-                    className="staff-focus rounded-staff-xs font-medium text-staff-fg underline underline-offset-2"
-                  >
+                  <TextLink href={`/artworks/${print.artworkId}`} Link={Link}>
                     {print.title}
-                  </Link>
+                  </TextLink>
                   <MappedStatusBadge status={print.state} present={presentArtworkState} />
                   <span>{print.size === 1 ? "1 print" : `${print.size} prints`}</span>
                 </li>

@@ -95,6 +95,19 @@ export const payout = pgTable(
      * the payout is billed again under a new reference. Raised only by the reviewed backfill.
      */
     billVersion: integer("bill_version").notNull().default(1),
+    /**
+     * When staff last pressed pay or retry and the payout went to `sending` (migration 0432); a
+     * sweeper reads it to find a send that stopped. Kept after the payout leaves `sending`: a payout that has it went through the per-line send.
+     */
+    sendRequestedAt: timestamp("send_requested_at", { mode: "date", withTimezone: true }),
+    /** When the sweep last queued a stalled send again, and how many times (migration 0432). */
+    sendRequeuedAt: timestamp("send_requeued_at", { mode: "date", withTimezone: true }),
+    sendRequeueCount: integer("send_requeue_count").notNull().default(0),
+    /** When a transfer had been unknown for a day (migration 0432); reset when `sending` is entered. */
+    sendNeedsAttentionAt: timestamp("send_needs_attention_at", {
+      mode: "date",
+      withTimezone: true,
+    }),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

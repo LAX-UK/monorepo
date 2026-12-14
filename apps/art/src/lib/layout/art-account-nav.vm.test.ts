@@ -8,11 +8,11 @@ import {
 } from "./art-account-nav.vm.js";
 
 describe("art account navigation view model", () => {
-  it("lists lax.art's own pages only, never the collection, for the desktop menu", () => {
+  it("lists lax art's own pages only, never the collection, for the desktop menu", () => {
     expect(ART_ACCOUNT_LINKS.map((link) => link.label)).toEqual(["Enquiries", "Favourites"]);
   });
 
-  it("gives the shared account menu the overview, then lax.art's own pages", () => {
+  it("gives the shared account menu the overview, then lax art's own pages", () => {
     expect(buildArtAccountMenuItems("/account")).toEqual([
       { href: "/account", label: "My account" },
       { href: "/account/enquiries", label: "Enquiries" },

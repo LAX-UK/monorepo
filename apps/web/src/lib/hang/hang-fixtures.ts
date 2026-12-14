@@ -43,6 +43,7 @@ export function hangSale(overrides: Partial<Sale> = {}): Sale {
     categoryId: null,
     categoryIds: [],
     deliveryMode: "online",
+    timeZone: "Europe/London",
     allowOnlineBidsBeforeGoLive: false,
     streamUrl: null,
     heroPresentation: "cover",

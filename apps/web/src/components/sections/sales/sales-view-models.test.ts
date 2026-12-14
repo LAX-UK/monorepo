@@ -201,6 +201,43 @@ describe("ATG-owned sales on calendar cards", () => {
     expect(mapSaleToFeaturedAuctionCardVM(rows(finished)).statePill?.label).toBe("Bidding closed");
   });
 
+  it("names the platform in a chip on every card, except while the pill already says it", () => {
+    const base = makeSale({
+      status: "draft",
+      sellingPlatform: "atg",
+      atgDistribution: "public_marketplace",
+      atgAuctionState: "live",
+      startTime: new Date(Date.now() - 10 * 86_400_000),
+      endTime: new Date(Date.now() + 86_400_000),
+    });
+    const upcoming = {
+      ...base,
+      startTime: new Date(Date.now() + 86_400_000),
+      endTime: new Date(Date.now() + 5 * 86_400_000),
+    };
+    const closing = { ...base, endTime: new Date(Date.now() - 3_600_000) };
+    const ended = { ...base, atgAuctionState: "ended" as const };
+    const markerOf = (sale: typeof base) => {
+      const row = saleListRow(sale, []);
+      return [
+        mapSaleToCalendarGridCardVM(row, { showRegisterButton: false }).platformMarker,
+        mapSaleToAuctionRowVM(row, { showRegisterButton: false }).platformMarker,
+        mapSaleToFeaturedAuctionCardVM(row).platformMarker,
+      ];
+    };
+    expect(markerOf(base)).toEqual([undefined, undefined, undefined]);
+    for (const sale of [upcoming, closing, ended]) {
+      expect(markerOf(sale)).toEqual(["Bidding on ATG", "Bidding on ATG", "Bidding on ATG"]);
+    }
+  });
+
+  it("gives a sale LAX runs no chip: its own bidding is unlabelled", () => {
+    const row = saleListRow(makeSale({ status: "active" }), []);
+    expect(
+      mapSaleToCalendarGridCardVM(row, { showRegisterButton: false }).platformMarker,
+    ).toBeUndefined();
+  });
+
   it("gives a sale still taking bids the neutral Live pill, with no clock to follow", () => {
     const live = makeSale({
       status: "draft",
@@ -211,7 +248,7 @@ describe("ATG-owned sales on calendar cards", () => {
       endTime: new Date(Date.now() + 86_400_000),
     });
     expect(mapSaleToAgendaItemVM(saleListRow(live, [])).statePill).toEqual({
-      label: "Live on LAX Auctions",
+      label: "Live on ATG",
       dot: true,
     });
   });

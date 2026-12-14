@@ -16,7 +16,6 @@ const CARD: CatalogueArtworkCardVm = {
   artistName: "Mara Quill",
   artistHref: "/dev/work-card?opened=artist",
   imageUrl: "/art/home/hero-gallery.webp",
-  imageAlt: "",
   metaLine: "2021 · Oil on linen · 90 × 120 cm",
   priceLabel: "£4,800",
   enquireHref: "/dev/work-card?opened=enquire",
@@ -24,7 +23,7 @@ const CARD: CatalogueArtworkCardVm = {
 };
 
 /**
- * The lax.art artwork card on fixture data, for the browser test and the screenshots. Development
+ * The lax art artwork card on fixture data, for the browser test and the screenshots. Development
  * and test runs only: a production build answers 404 unless started with `CARD_FIXTURE_REVIEW=1`.
  */
 export default function WorkCardFixturePage() {

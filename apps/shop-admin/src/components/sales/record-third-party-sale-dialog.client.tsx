@@ -452,7 +452,7 @@ export function RecordThirdPartySaleDialog({
           !gallery
             ? "A sale made through a partner outside the shop. Finance approves its fee afterwards."
             : kind === "gallery"
-              ? "A print sold in the gallery. It becomes a LAX Shop order with its invoice and VAT, as online."
+              ? "A print sold in the gallery. It becomes a lax shop order with its invoice and VAT, as online."
               : "A sale made through a partner outside the shop. Finance approves its fee afterwards."
         }
         submitLabel={gallery && kind === "gallery" ? "Record gallery sale" : "Record sale"}

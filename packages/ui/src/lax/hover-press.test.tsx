@@ -20,7 +20,7 @@ const PRESSED = [
   "ghost",
   "liveJoin",
 ] as const;
-const TEXT = ["link", "tertiary", "ctaLink", "underline", "chevron"] as const;
+const TEXT = ["link", "tertiary", "ctaLink", "chevron"] as const;
 
 describe("press scale on the public button", () => {
   for (const variant of PRESSED) {

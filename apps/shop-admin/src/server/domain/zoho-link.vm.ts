@@ -20,7 +20,7 @@ export const LINK_RULE_LABEL: Record<LinkRule, string> = {
 
 /** Why a row has no match, and what staff can do about it. */
 export const NO_MATCH_REASON_LABEL: Record<NoMatchReason, string> = {
-  stock_code_unknown: "The stock code on lax.art is not in Zoho",
+  stock_code_unknown: "The stock code on lax art is not in Zoho",
   artist_has_no_zoho_code:
     "The artist has no Zoho artist code, and a title alone is never enough to match",
   no_record_for_artist_and_title: "No Zoho record has this artist and title",
@@ -94,15 +94,15 @@ export function linkFootnote(input: {
   const changed = input.comparison.filter((row) => row.changes).length;
   const first =
     changed === 0
-      ? "lax.art and Zoho already agree."
+      ? "lax art and Zoho already agree."
       : `${changed} ${changed === 1 ? "field changes" : "fields change"} to Zoho's values.`;
   const place =
     input.published === true
       ? input.whereItIs === "Not offered"
-        ? "It becomes On lax.art in the register."
-        : "It is live on lax.art."
+        ? "It becomes On lax art in the register."
+        : "It is live on lax art."
       : input.published === false
-        ? "It stays a draft. The register shows it as On lax.art when it is published."
+        ? "It stays a draft. The register shows it as On lax art when it is published."
         : "";
   return [first, "The web address stays the same.", place].filter(Boolean).join(" ");
 }

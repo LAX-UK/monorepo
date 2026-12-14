@@ -6,8 +6,8 @@ import { montserrat, outfit } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "LAX Admin", template: "%s · LAX Admin" },
-  description: "Staff administration for lax.art and LAX Shop",
+  title: { default: "lax admin", template: "%s · lax admin" },
+  description: "Staff administration for lax art and lax shop",
   icons: laxFaviconMetadataIcons(),
   robots: { index: false, follow: false },
 };

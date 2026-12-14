@@ -12,12 +12,12 @@ import type { StaffNameReader } from "../ports/staff-name.reader.js";
 import { presentRegisterEvent, recentMovesOf, staffIdsOf } from "./register-event.presenter.js";
 import { presentWhereItIs } from "./where-it-is.presenter.js";
 
-/** LAX Bid's draft lot for a record. Asking can fail; the page then reads as if there were none. */
+/** lax bid's draft lot for a record. Asking can fail; the page then reads as if there were none. */
 export type ZohoLinkBidDrafts = {
   findDraftLot(registerId: string): Promise<AdminBidLotRef | null>;
 };
 
-/** Where the lax.art listing no longer matches Zoho. Asking can fail; the page then shows no change. */
+/** Where the lax art listing no longer matches Zoho. Asking can fail; the page then shows no change. */
 export type ZohoLinkCatalogueChanges = {
   laxArtChange(entry: ArtworkRegisterEntry): Promise<AdminCatalogueChange | null>;
 };
@@ -34,7 +34,7 @@ const HISTORY_LIMIT = 100;
 const RECENT_MOVES = 3;
 
 /**
- * The Zoho record behind a lax.art artwork, for its page: the stock code, Zoho's status and where
+ * The Zoho record behind a lax art artwork, for its page: the stock code, Zoho's status and where
  * the artwork is. An artwork with no record, or whose record is gone, has no link.
  */
 export class ArtworkZohoLinkService {
@@ -98,7 +98,7 @@ export class ArtworkZohoLinkService {
 }
 
 /**
- * The artwork reader with the Zoho record behind each lax.art original added to its detail. The
+ * The artwork reader with the Zoho record behind each lax art original added to its detail. The
  * list is untouched: the link is only read for the one artwork on a page.
  */
 export function withZohoLinks(

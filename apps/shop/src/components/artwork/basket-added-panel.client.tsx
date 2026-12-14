@@ -54,6 +54,7 @@ export function BasketAddedPanel({
           <div className="shop-added-panel__thumb">
             <ShopMediaImage
               src={item.imageUrl}
+              // alt: thumbnail beside the item's printed title and price
               alt=""
               label={SHOP_MEDIA_LABELS.artwork}
               sizes="4.5rem"

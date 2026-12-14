@@ -1,6 +1,7 @@
 import type { AppShellNavItem } from "@/components/layout/app-shell-nav-item";
 import { inboxNavCount } from "@/lib/admin/consignment-inbox/inbox-presenters";
 import { dataRequestsNavCount } from "@/lib/admin/data-requests/data-requests.vm";
+import { PAGE_PICTURES_PATH } from "@/lib/admin/page-covers/page-pictures-path";
 import { STAFF_ACCESS_REVIEW_PATH } from "@/lib/admin/people/staff-access-review.vm";
 import {
   type AdminNavCounts,
@@ -31,6 +32,7 @@ import {
   LOTS_READ_ACCESS,
   LOT_FULFILMENT_ACCESS,
   ONBOARDING_QUEUES_ACCESS,
+  PAGE_COVERS_READ_ACCESS,
   PLATFORM_ADMIN_ACCESS,
   PRIVATE_SALE_DEALS_READ_ACCESS,
   PURCHASE_PROBLEMS_ACCESS,
@@ -63,6 +65,7 @@ import {
   Handshake,
   History,
   House,
+  Images,
   Inbox,
   KeyRound,
   Link2Off,
@@ -552,6 +555,13 @@ function buildStaffNavGroupSpecs(
           label: "Home page",
           icon: House,
           requirement: SALES_READ_ACCESS,
+        },
+        {
+          id: "page-pictures",
+          href: PAGE_PICTURES_PATH,
+          label: "Page pictures",
+          icon: Images,
+          requirement: PAGE_COVERS_READ_ACCESS,
         },
         {
           id: "unlinked-originals",

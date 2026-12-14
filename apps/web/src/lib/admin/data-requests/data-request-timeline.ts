@@ -46,7 +46,7 @@ const join = (parts: Array<string | null>) => parts.filter(Boolean).join(" · ")
 
 /** One row per audit event the screen knows; an unknown event reads as a generic line, not a gap. */
 const EVENTS: Readonly<Record<string, EventSpec>> = {
-  "data_export.requested": { title: () => "Requested in LAX Account" },
+  "data_export.requested": { title: () => "Requested in lax account" },
   "data_export.product_collected": {
     title: (detail) => `${productName(detail)} collected`,
     note: (detail) => {

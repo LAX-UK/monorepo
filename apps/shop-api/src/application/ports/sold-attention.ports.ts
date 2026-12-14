@@ -42,7 +42,7 @@ export interface GallerySaleReopener {
   >;
 }
 
-/** One row in LAX Admin's audit log. */
+/** One row in lax admin's audit log. */
 export type SoldAttentionAudit = (row: {
   actorSubjectId: string;
   capability: string;
@@ -53,7 +53,7 @@ export type SoldAttentionAudit = (row: {
   afterJson?: Record<string, unknown>;
 }) => Promise<void>;
 
-/** The lot numbers LAX Bid gave its lots, for the words "lot 12". */
+/** The lot numbers lax bid gave its lots, for the words "lot 12". */
 export interface LotNumberReader {
   numbersFor(lotIds: readonly string[]): Promise<ReadonlyMap<string, number>>;
 }

@@ -1,4 +1,5 @@
 import type { saleroomEvent, saleroomSession } from "@auction/db/schema";
+import type { SaleroomSessionLeftOpen } from "@auction/domain";
 import type { Result } from "neverthrow";
 
 export type SaleroomServiceError = { message: string; status: number; code?: string };
@@ -13,6 +14,12 @@ export type SaleroomLotSnapshot = {
 export type SaleroomSessionSnapshot = {
   session: typeof saleroomSession.$inferSelect | null;
   events: (typeof saleroomEvent.$inferSelect)[];
+  /**
+   * Set when the session is live or paused, its sale's planned end has passed and nothing has
+   * happened in the room for 2 hours or more (`saleroomSessionLeftOpen`); null otherwise. Staff
+   * are shown a prompt to close the session; it is never closed automatically.
+   */
+  leftOpen: SaleroomSessionLeftOpen | null;
 };
 
 export type PublicSaleroomSessionStatus = {
@@ -20,6 +27,8 @@ export type PublicSaleroomSessionStatus = {
   currentLotId: string | null;
   /** Next advanceable lot in run order; present when session is live/paused. */
   nextLotId?: string | null;
+  /** The lot on the block, named for the public page; present when session is live/paused. */
+  currentLot?: { id: string; lotNumber: number | null; title: string } | null;
 };
 
 export type SaleroomSessionStatusRow = PublicSaleroomSessionStatus & {

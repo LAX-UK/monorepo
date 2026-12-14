@@ -9,12 +9,25 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./product-names": {
+      "types": "./dist/product-names.d.ts",
+      "default": "./dist/product-names.js"
+    },
+    "./lax-mark": {
+      "types": "./dist/lockup/lax-mark.d.ts",
+      "default": "./dist/lockup/lax-mark.js"
+    },
+    "./bid-mark": {
+      "types": "./dist/lockup/bid-mark.d.ts",
+      "default": "./dist/lockup/bid-mark.js"
+    },
     "./og-fonts": {
       "types": "./dist/og-fonts.d.ts",
       "default": "./dist/og-fonts.js"
     },
     "./brand-primitives.css": "./public/brand-primitives.css",
     "./lax-system.css": "./public/lax-system.css",
+    "./lax-radius.css": "./public/lax-radius.css",
     "./favicons/*": "./public/favicons/*",
     "./og-fonts/*": "./og-fonts/*",
     "./images/*": "./public/images/*",

@@ -5,15 +5,15 @@ import type { HostedAuthCapabilities } from "./view.js";
 /** The terms and privacy notice a person agrees to when they create an account. */
 export type HostedAgreementLinks = { terms: string; privacy: string };
 
-/** The footer's links, which are LAX Account's own whichever product sent the person. */
+/** The footer's links, which are lax account's own whichever product sent the person. */
 export type HostedFooterLinks = { privacy: string; help: string };
 
 type OriginKey = "bidOrigin" | "shopOrigin" | "artOrigin";
 type PublishedDocuments = { origin: OriginKey; terms: string; privacy: string };
 
 /**
- * LAX Account's policies are the ones LAX Bid publishes (London Auction Xchange LTD), as Account's
- * own footer links them. LAX Shop and lax.art publish London Art Exchange Ltd's policies on their
+ * lax account's policies are the ones lax bid publishes (London Auction Xchange LTD), as Account's
+ * own footer links them. lax shop and lax.art publish London Art Exchange Ltd's policies on their
  * own sites. Each product's documents name its own company (legal entities in @auction/branding).
  */
 const ACCOUNT_DOCUMENTS: PublishedDocuments = {

@@ -36,7 +36,7 @@ function buildHomeSalesQuery(params: HomeSaleListQuery): Record<string, string> 
 /**
  * The lots a home section may draw from. A lot of a sale run on ATG is a LAX draft; it is read by
  * its display status (open or ended) so it joins the rails and rows, and it keeps its ATG tag so
- * its card shows the LAX Auctions line, never a LAX price, clock or watch.
+ * its card shows the ATG line, never a LAX price, clock or watch.
  */
 export async function fetchHomeLots(params: ListLotsParams): Promise<Lot[]> {
   const qs = new URLSearchParams(buildLotListQuery(params));

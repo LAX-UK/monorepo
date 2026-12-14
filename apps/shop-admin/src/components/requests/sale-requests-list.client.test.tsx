@@ -111,7 +111,7 @@ describe("the sale limit requests list", () => {
     renderList();
     choose("Vessel Study", /Decline/);
     const dialog = await screen.findByRole("dialog", { name: "Decline Theo Marsh’s request?" });
-    expect(dialog).toHaveTextContent("Theo Marsh sees this in LAX Account.");
+    expect(dialog).toHaveTextContent("Theo Marsh sees this in lax account.");
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Decline request" }));
     expect(within(dialog).getByText("Enter the reason the owner will see.")).toBeInTheDocument();

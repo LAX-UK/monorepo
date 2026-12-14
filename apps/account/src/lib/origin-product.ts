@@ -1,9 +1,9 @@
 /**
- * Which LAX product a visitor came from. Dependency-free on purpose: the middleware runs on the
+ * Which lax product a visitor came from. Dependency-free on purpose: the middleware runs on the
  * Edge runtime and imports this module, so it must not pull in config, branding or Node APIs.
  */
 
-/** The LAX product the visitor arrived from (`bid`, `shop` or `art`); a session cookie. */
+/** The lax product the visitor arrived from (`bid`, `shop` or `art`); a session cookie. */
 export const ORIGIN_PRODUCT_COOKIE = "lax-account-origin-product";
 
 /** The products a visitor can arrive from; each one's origin comes from configuration. */

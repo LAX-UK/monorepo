@@ -11,17 +11,19 @@ export class DrizzleMediaAssetProcessorRepository implements IMediaAssetProcesso
     width: number;
     height: number;
     blurDataURL: string;
+    dominantHex: string | null;
   }): Promise<void> {
-    const { key, width, height, blurDataURL } = input;
+    const { key, width, height, blurDataURL, dominantHex } = input;
     await this.db
       .insert(mediaAsset)
-      .values({ key, width, height, blurDataURL })
+      .values({ key, width, height, blurDataURL, dominantHex })
       .onConflictDoUpdate({
         target: mediaAsset.key,
         set: {
           width,
           height,
           blurDataURL,
+          dominantHex: sql`coalesce(excluded.dominant_hex, ${mediaAsset.dominantHex})`,
           processedAt: new Date(),
         },
       });

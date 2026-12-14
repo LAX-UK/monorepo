@@ -243,6 +243,7 @@ export type ContainerPlatformSlice = Pick<
   | "payoutSettlementService"
   | "payoutMaintenanceService"
   | "stripeConnectService"
+  | "payoutSender"
   | "organizationOnboardingFlowService"
   | "legalEntityLifecycleAdminService"
   | "paymentRefundReconcileService"

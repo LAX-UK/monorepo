@@ -3,15 +3,15 @@ import type { LaxAccountDestination } from "@auction/lax-ecosystem/lax-account-o
 /** Where retired pages now live, resolved by the caller from this deployment's settings. */
 export type RetiredArtRouteDestinations = {
   laxAccountUrl: (destination: LaxAccountDestination) => string;
-  /** LAX Shop's base URL; null when Shop is not configured here. */
+  /** lax shop's base URL; null when Shop is not configured here. */
   shopBaseUrl: URL | null;
 };
 
 type RetiredArtRoute = (destinations: RetiredArtRouteDestinations) => string;
 
 /**
- * lax.art pages that moved to another product. Prints are editions, sold in LAX Shop; the
- * collection and payouts are LAX Account pages. Answered in middleware, before rendering, so each
+ * lax art pages that moved to another product. Prints are editions, sold in lax shop; the
+ * collection and payouts are lax account pages. Answered in middleware, before rendering, so each
  * is a real permanent redirect rather than a page that streams and then navigates.
  */
 const RETIRED_ART_ROUTES: Readonly<Record<string, RetiredArtRoute>> = {
@@ -32,7 +32,7 @@ export function resolveRetiredArtRoute(
 }
 
 /**
- * A lax.art location whose page has moved on resolves to that page's new home, query kept, so a
+ * A lax art location whose page has moved on resolves to that page's new home, query kept, so a
  * legacy URL mapped to a retired page still takes a single hop. Other locations are unchanged.
  */
 export function followRetiredArtRoute(

@@ -135,7 +135,7 @@ describe("CatalogueLiveApply: a LAX Shop refusal is a hold, never an overwrite",
     expect(zoho.upsertLedger).not.toHaveBeenCalled();
     expect(zoho.updatePrintRun).toHaveBeenCalledWith(run.id, {
       LAX_Sync_State: "Held",
-      LAX_Sync_Issue: expect.stringContaining("LAX Shop cannot apply this"),
+      LAX_Sync_Issue: expect.stringContaining("lax shop cannot apply this"),
     });
   });
 

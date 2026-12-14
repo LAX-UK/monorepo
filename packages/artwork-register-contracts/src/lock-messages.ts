@@ -1,7 +1,7 @@
 /**
  * The words staff read when an offer is refused. Each message names the place (and the sale and
  * lot when known), says the one thing to do, and carries the link that gets them there. The
- * contract owns the wording so LAX Admin, LAX Bid and the APIs all say the same thing.
+ * contract owns the wording so lax admin, lax bid and the APIs all say the same thing.
  */
 
 export const LOCK_REASONS = [
@@ -45,8 +45,8 @@ export type OfferPlaceDetail = {
 };
 
 const LINKS: Record<LockReason, LockMessage["link"]> = {
-  live_on_lax_art: { label: "Open on lax.art", target: "lax_art_listing" },
-  in_bid_sale: { label: "Open lot in LAX Bid", target: "bid_lot" },
+  live_on_lax_art: { label: "Open on lax art", target: "lax_art_listing" },
+  in_bid_sale: { label: "Open lot in lax bid", target: "bid_lot" },
   in_private_sale: { label: "Open private sale", target: "private_sale" },
   sold_through_lax: { label: "Where it was sold", target: "sold_place" },
   sold_in_gallery: { label: "Open in Zoho", target: "zoho_record" },
@@ -71,9 +71,9 @@ function bidSaleWhere(detail: OfferPlaceDetail | undefined): string {
 function textFor(reason: LockReason, detail: OfferPlaceDetail | undefined): string {
   switch (reason) {
     case "live_on_lax_art":
-      return "This artwork is live on lax.art. Take it off lax.art first, or use Offer at auction to move it.";
+      return "This artwork is live on lax art. Take it off lax art first, or use Offer at auction to move it.";
     case "in_bid_sale":
-      return `This artwork is in a LAX Bid sale${bidSaleWhere(detail)}. Withdraw the lot there first.`;
+      return `This artwork is in a lax bid sale${bidSaleWhere(detail)}. Withdraw the lot there first.`;
     case "in_private_sale":
       return "This artwork is in a private sale. Withdraw it there first.";
     case "sold_through_lax":
@@ -87,11 +87,11 @@ function textFor(reason: LockReason, detail: OfferPlaceDetail | undefined): stri
     case "not_linked":
       return "Link this artwork to its Zoho record before publishing.";
     case "print":
-      return "Prints are sold in runs on LAX Shop, not on lax.art or at auction.";
+      return "Prints are sold in runs on lax shop, not on lax art or at auction.";
     case "restricted_material":
       return "Zoho shows restricted material on this item. An Administrator must clear it in LAX before it can be offered at auction.";
     case "bid_item_not_on_lax_art":
-      return "Watches, jewellery and objects are offered at auction or in a private sale, not on lax.art.";
+      return "Watches, jewellery and objects are offered at auction or in a private sale, not on lax art.";
     case "consignor_agreement_missing":
       return "Attach the consignor agreement first.";
   }

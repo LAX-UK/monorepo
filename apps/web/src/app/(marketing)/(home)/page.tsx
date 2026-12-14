@@ -1,8 +1,7 @@
 import { getHomeData } from "@/components/sections/home/get-home-data";
 import { HomeCover } from "@/components/sections/home/home-cover";
+import { HomeAlsoLiveSection } from "@/components/sections/home/home-hang/home-also-live-section";
 import { HomeHangSection } from "@/components/sections/home/home-hang/home-hang-section";
-import { HomeLiveNowSection } from "@/components/sections/home/home-hang/home-live-now-section";
-import { HomeForYou } from "@/components/sections/home/sections/home-for-you";
 import { HomeSectionsView } from "@/components/sections/home/sections/home-sections-view";
 import { HOME_PAGE_FRAME, HomeSkeleton } from "@/components/sections/home/skeletons/home-skeleton";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/brand";
@@ -44,7 +43,7 @@ async function MarketingHomeContent({ alerts }: { alerts: string | undefined }) 
     sections,
     upcomingSales,
     hang,
-    liveNow,
+    alsoLive,
     isAuthenticated,
     canParticipate,
     watchedLotIds,
@@ -85,12 +84,15 @@ async function MarketingHomeContent({ alerts }: { alerts: string | undefined }) 
         </script>
       ) : null}
       <HomeCover slides={cover.slides} leadSale={cover.leadSale} signedIn={isAuthenticated} />
-      {liveNow ? (
-        <HomeLiveNowSection liveNow={liveNow} signedIn={isAuthenticated} />
+      {alsoLive ? (
+        <HomeAlsoLiveSection
+          alsoLive={alsoLive}
+          signedIn={isAuthenticated}
+          canParticipate={canParticipate}
+        />
       ) : (
         <HomeHangSection hang={hang} />
       )}
-      <HomeForYou watchedLotIds={watchedLotIds} canParticipate={canParticipate} />
       <HomeSectionsView
         homeState={homeState}
         sections={sections}

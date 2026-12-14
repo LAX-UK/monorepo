@@ -11,7 +11,7 @@ export type SellerProbe = "yes" | "no" | "unknown";
 export type SellerAccess = {
   /** Has editions approved for sale, or has asked to sell some. */
   editions: SellerProbe;
-  /** Is paid by LAX for sales: a seller, or someone with sales or payouts on record. */
+  /** Is paid by lax for sales: a seller, or someone with sales or payouts on record. */
   payouts: SellerProbe;
   /** Is linked to an artist profile. */
   artist: SellerProbe;
@@ -78,9 +78,9 @@ const TOOL_ROLE: Record<SellingTool, keyof SellerAccess> = {
  * not a refusal, so that page shows its own "No application yet" state instead.
  */
 export const SELLING_TOOL_AUDIENCE: Record<Exclude<SellingTool, "application">, string> = {
-  editions: "This page is for people LAX has approved to sell editions on LAX Shop.",
-  sales: "This page is for sellers LAX pays for their sales.",
-  payouts: "This page is for sellers LAX pays for their sales.",
+  editions: "This page is for people lax has approved to sell editions on lax shop.",
+  sales: "This page is for sellers lax pays for their sales.",
+  payouts: "This page is for sellers lax pays for their sales.",
   artworks: "This page is for artists the gallery represents.",
 };
 

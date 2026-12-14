@@ -26,7 +26,7 @@ export type ShopSectionProps = {
 
 /**
  * A titled page section, built from the family's shared header and "View all" link exactly as
- * lax.art builds its sections: "View all" sits on the title's baseline at every width. The h2
+ * lax art builds its sections: "View all" sits on the title's baseline at every width. The h2
  * labels the region for landmarks and heading order.
  */
 export function ShopSection({

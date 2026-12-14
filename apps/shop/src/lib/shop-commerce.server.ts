@@ -92,7 +92,7 @@ export async function listShopOrders(): Promise<ShopFetchResult<OrderSummary[]>>
 }
 
 /**
- * The shopper's LAX Account saved addresses for checkout. Any failure reads as an empty book, so
+ * The shopper's lax account saved addresses for checkout. Any failure reads as an empty book, so
  * checkout always offers the address form.
  */
 export async function fetchShopSavedAddresses(): Promise<SavedDeliveryAddress[]> {

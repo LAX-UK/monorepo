@@ -2,7 +2,6 @@
 
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import {
-  COUNTDOWN_DATE_BEYOND_MS,
   countdownTiles,
   formatCountdownAnnounce,
   formatCountdownAriaLabel,
@@ -18,7 +17,7 @@ import { useActiveSaleCountdownEndIso } from "@/lib/sale/use-active-sale-countdo
 import { opensLine } from "@/lib/time/opens-line";
 import { useCountdownTick } from "@/lib/time/use-clock";
 import { LONDON_TIME_ZONE, formatWhen } from "@auction/datetime";
-import type { SaleDeliveryMode } from "@auction/types";
+import { type SaleCloseSpec, saleCloseLine } from "@auction/domain";
 import { LiveDot } from "@auction/ui/components/live-dot";
 import { LabelCaps } from "@auction/ui/components/typography";
 import { cn } from "@auction/ui/lib/utils";
@@ -34,7 +33,11 @@ type Props = {
   secondaryLine?: string | null;
   className?: string;
   status?: string;
-  deliveryMode?: SaleDeliveryMode;
+  /**
+   * How the sale words its close: the zone it quotes, how it is delivered, whether its room is
+   * running. `firstCloseAt` is replaced by the end this panel follows.
+   */
+  closeSpec: SaleCloseSpec;
   endTime?: Date | string;
 };
 
@@ -85,9 +88,10 @@ export function MarketingCountdownPanel({
   secondaryLine,
   className,
   status,
-  deliveryMode,
+  closeSpec,
   endTime,
 }: Props) {
+  const { deliveryMode, zone } = closeSpec;
   const reduced = useReducedMotion();
   const isActiveSaleroomCountdown =
     status === "active" && deliveryMode != null && isSaleroomDeliveryMode(deliveryMode);
@@ -115,6 +119,13 @@ export function MarketingCountdownPanel({
   }, [nowMs, endMs]);
 
   const ended = msLeft === 0 && nowMs != null;
+  // An active sale past its first close is not over: other lots may still be closing. The close
+  // rule words it ("Lots closing now"); only an opening or a past sale reads as ended.
+  const closing =
+    showLiveDot && nowMs != null && Number.isFinite(endMs)
+      ? saleCloseLine({ ...closeSpec, firstCloseAt: new Date(endMs), now: new Date(nowMs) })
+      : null;
+  const closeIsWords = closing != null && closing.kind !== "countdown";
   const tiles = countdownTiles(msLeft ?? 0);
   const tone: CountdownTone = msLeft != null ? countdownTone(msLeft) : "calm";
 
@@ -130,9 +141,11 @@ export function MarketingCountdownPanel({
   const [liveMessage, setLiveMessage] = useState("");
   useEffect(() => {
     if (secondsRemaining == null || ended) return;
+    // Past the first close an active sale is not announced as ended; the line itself says so.
+    if (secondsRemaining <= 0 && showLiveDot) return;
     const msg = secondsRemaining <= 0 ? "Sale ended" : `${label}: ${bucket}`;
     setLiveMessage((prev) => (prev === msg ? prev : msg));
-  }, [bucket, ended, label, secondsRemaining]);
+  }, [bucket, ended, label, secondsRemaining, showLiveDot]);
 
   const placeholder = msLeft == null && !ended;
 
@@ -140,31 +153,31 @@ export function MarketingCountdownPanel({
     return null;
   }
 
-  // Something that has not opened, or that closes beyond a week, is told by the time rule, not by
-  // ticking segments: a date beyond a week, then days and hours, hours and minutes, minutes. Before the clock is known the
-  // date is always true.
-  const beyondAWeek = msLeft != null && msLeft > COUNTDOWN_DATE_BEYOND_MS;
+  // Something that has not opened, or a close told in words (a date beyond a week, "Lots closing
+  // now", "In the room now"), is a line, not ticking segments. Before the clock is known the date
+  // is always true.
   if (
-    (!showLiveDot || beyondAWeek) &&
-    !ended &&
+    (!showLiveDot || closeIsWords) &&
+    (!ended || closeIsWords) &&
     Number.isFinite(endMs) &&
     effectiveEndIso != null
   ) {
     const target = new Date(endMs);
+    // Until the clock is known, only the date is certain: the server draws "Opens <date>", never
+    // "Opens in <date>".
     const line =
-      nowMs != null
-        ? opensLine(target, new Date(nowMs), label.replace(/ in$/, ""))
-        : {
-            label: label.replace(/ in$/, ""),
-            value: formatWhen(target, LONDON_TIME_ZONE, new Date()),
-          };
+      nowMs == null
+        ? { label: "Opens", value: formatWhen(target, zone, new Date()) }
+        : closing
+          ? { label: "", value: closing.text }
+          : opensLine(target, new Date(nowMs), "Opens", zone);
     return (
       <div className={cn("text-left", className)}>
         <p className="font-body text-base text-on-surface">
-          <span className="text-on-surface-variant">{line.label} </span>
+          {line.label ? <span className="text-on-surface-variant">{line.label} </span> : null}
           <time
             dateTime={effectiveEndIso}
-            aria-label={`${line.label} ${line.value}`}
+            aria-label={`${line.label} ${line.value}`.trim()}
             className="font-semibold tabular-nums"
             suppressHydrationWarning
           >
@@ -179,7 +192,7 @@ export function MarketingCountdownPanel({
   }
 
   if (reduced && Number.isFinite(endMs) && effectiveEndIso != null) {
-    const formatted = formatWhen(toDisplayDate(effectiveEndIso), LONDON_TIME_ZONE, new Date());
+    const formatted = formatWhen(toDisplayDate(effectiveEndIso), zone, new Date());
     return (
       <div className={cn("text-left", className)}>
         <LabelCaps className="inline-flex items-center gap-2 text-on-surface-variant">

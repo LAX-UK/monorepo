@@ -2,6 +2,7 @@
 @import "@auction/branding/brand-primitives.css" layer(base);
 @import "@auction/branding/lax-system.css" layer(base);
 @import "@auction/ui/lax-theme.css";
+@import "@auction/branding/lax-radius.css";
 @import "../styles/tokens-dark.css" layer(base);
 @import "../styles/tokens-motion.css" layer(base);
 @import "@auction/marketing-ui/marketing-header.css";
@@ -48,7 +49,6 @@
   --color-accent-gold: #d4af37;
   /** Web accent: blue in light mode; the `.dark` root override maps brand accent to gold. */
   --color-accent-blue: #2b7fff;
-  --color-accent-brand: var(--color-accent-blue);
   --color-lot-orange: #e17100;
   --color-live-red: #e83030;
   --color-success: var(--lax-success-fg);
@@ -56,7 +56,6 @@
   --color-outline-soft: color-mix(in srgb, var(--color-brand-light-gray) 60%, white);
   --color-footer-soft: #ededef;
   --color-page-bg: #ffffff;
-  --color-footer-bg: #ededef;
   --color-divider: var(--color-brand-light-gray);
   --color-nav-border: #e6e8eb;
   --color-nav-text: var(--color-brand-obsidian);
@@ -201,25 +200,8 @@
   --color-disabled-border: var(--lax-disabled-border);
   --color-hero-foreground: #ffffff;
 
-  /*
-   * One radius scale: 6px for controls (buttons, fields, menus, chips), 12px for cards and
-   * dialogs, full for pills and avatars. The size-named steps map onto it: xs, sm, md and bare
-   * `rounded` are controls, 2xl is a card.
-   * Still outside the scale, pending a decision because they shape established cards: lg and xl
-   * (8px: lot, sale and sell-journey cards) and shell-card (16px).
-   */
-  --radius-control: var(--lax-radius-control);
-  --radius-card: var(--lax-radius-card);
-  --radius-pill: var(--lax-radius-pill);
-  --radius: var(--radius-control);
-  --radius-xs: var(--radius-control);
-  --radius-sm: var(--radius-control);
-  --radius-md: var(--radius-control);
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.5rem;
-  --radius-2xl: var(--radius-card);
   /** Dashboard shell chrome (Figma Admin Dashboard) */
-  --radius-shell-card: 1rem;
+  --radius-shell-card: var(--radius-card);
   --color-shell-page-bg: var(--lax-page);
   --color-shell-sidebar: var(--lax-side);
   --color-shell-search-bg: #f5f5f5;
@@ -332,12 +314,9 @@
   /* Top inset for full-bleed pages; always clears the fixed header. */
   --section-pt: calc(var(--header-height) + 3rem);
   --section-pt-tight: calc(var(--header-height) + 1.5rem);
-  --text-display-lg: clamp(2.25rem, 4vw + 1rem, 3.75rem);
-  --text-display-md: clamp(1.75rem, 2vw + 1rem, 2.5rem);
   --text-display-sm: clamp(1.5rem, 1.4vw + 0.9rem, 1.875rem);
   --text-display-hero: clamp(2.5rem, 5vw + 1rem, 4.5rem);
   --text-display-kpi: 2.25rem;
-  --text-title-section: 2.5rem;
   --font-feature-tabular: "tnum" 1, "ss01" 1;
   --text-legal-h2: 1.125rem;
   /* Mobile-first shell */
@@ -354,12 +333,12 @@
   --shell-gutter-lg: 3.5rem;
 
   /* Stacking — site chrome vs overlays vs toasts */
-  --z-site-chrome: 50;
-  --z-sticky: 40;
-  --z-overlay: 60;
+  --z-site-chrome: var(--lax-z-chrome);
+  --z-sticky: var(--lax-z-sticky);
+  --z-overlay: var(--lax-z-overlay);
   /** Portaled selects, popovers, and menus above sheets/dialogs (--z-overlay). */
-  --z-floating: 70;
-  --z-toast: 70;
+  --z-floating: var(--lax-z-floating);
+  --z-toast: var(--lax-z-toast);
 
   /* Fixed bottom chrome heights */
   --bottom-chrome-tab: var(--bottom-nav-height, 4rem);
@@ -406,7 +385,7 @@
   }
 
   /* The phone card clears the home indicator when no bar sits under it in the dock. */
-  @media (max-width: 767px) {
+  @media (width < 48rem) {
     [data-cookie-dock]:has([data-cookie-dock-slot]:empty) [data-cookie-banner] {
       margin-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
     }
@@ -465,6 +444,12 @@
   outline: var(--lax-focus-width, 2px) solid var(--lax-focus) !important;
   outline-offset: var(--lax-focus-offset, 2px) !important;
   box-shadow: none !important;
+}
+
+/* Controls drawn over a photo take the ring from the image-aware tone, so it stays visible on
+   dark and light artwork alike. */
+[data-bid-site] [data-overlay-tone]:is(a, button, [role="button"]):focus-visible {
+  outline-color: var(--overlay-fg) !important;
 }
 
 /* Links in running text are ink and underlined, so they read as links without relying on colour.

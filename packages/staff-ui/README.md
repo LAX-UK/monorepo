@@ -1,7 +1,7 @@
 # @auction/staff-ui
 
 The LAX staff design system: one set of tokens, one shell and one set of components for
-**LAX Admin** (`apps/shop-admin`) and **Bid admin** (`apps/web/src/app/admin`). Each tool keeps its
+**lax admin** (`apps/shop-admin`) and **Bid admin** (`apps/web/src/app/admin`). Each tool keeps its
 own pages and permissions; they look and behave the same.
 
 The rules both tools are audited against, and which of them the kit meets, are in the
@@ -75,7 +75,7 @@ Every colour is a `light-dark()` pair, so one declaration serves both themes; th
   Labels always name the state; colour is never the only cue. `danger` is red text, `danger-solid`
   the fill behind white text.
 - **Product accent**: identity only (product mark, active-nav bar). Navy for Bid admin (#091f5b in
-  light mode, its dark-surface value #a5b7e9 in dark mode); neutral ink for LAX Admin, which has no
+  light mode, its dark-surface value #a5b7e9 in dark mode); neutral ink for lax admin, which has no
   accent yet. Buttons, links, focus, selection and the file dropzone stay neutral in both products
   (LAX colour rule, `docs/DESIGN_SYSTEM.md`). `StaffShell` sets `data-staff-product` on itself, its
   phone drawer and, through `useStaffLayer`, every layer the kit portals (menus, dialogs, sheets,
@@ -207,6 +207,15 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
   see it yet, filled = they can, tick = sold). The words come from the artwork register contract;
   the kit only draws the chip and facts it is given. `SourcedField` and `SourceMark` show a value
   another system owns ("From Zoho"): read-only, full contrast, changed at its source.
+- **Pictures**: `CellThumbnail` (32px, in a list row, or through `PrimaryCell thumbnail`),
+  `RecordThumbnail` (56px, beside a title), `RecordImage` (4:3 in a panel) and `ImageGallery`
+  (square tiles and a viewer) are all built on `StaffPicture`, which keeps one rule: a record with
+  no picture (`src: null`) and a picture that cannot load, including one that failed before the
+  page hydrated, show the same shared hatch (`MediaPlaceholder`) with no label, in the same box,
+  never a crossed-out icon, an empty box or the browser's broken-image glyph. Staff frames carry
+  no label, so `title` or `alt` is what assistive tech hears. Pass `src: null`, not `""`. The
+  hatch's look belongs to `MediaPlaceholder`; do not restyle it here. People are the exception:
+  `StaffAvatar` shows initials.
 - **Panels**: `DetailPanel` (side sheet, full screen below 640px with the footer in view; asks
   before closing over unsaved changes; `queue` and `fullPage` for work queues), `useQueuePanel`,
   `StaffDialog`,

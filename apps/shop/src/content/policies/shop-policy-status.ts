@@ -8,7 +8,7 @@ import {
 export { isProductionDeployEnv } from "@auction/marketing-ui";
 
 /**
- * Shop's policy pages. LAX Shop and lax.art are both run by London Art Exchange Ltd, so each
+ * Shop's policy pages. lax shop and lax art are both run by London Art Exchange Ltd, so each
  * page publishes that company's policy from the shared source in `@auction/marketing-ui`.
  * Release state is kept apart from the page text so links (footer, checkout) can check it
  * without loading the content; a page in "draft" shows a banner off production and 404s on it.

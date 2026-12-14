@@ -26,7 +26,7 @@ export type PackLine = {
   orderLineId: string;
   orderId: string;
   orderReference: string;
-  /** A LAX account, or `guest:<id>` for a guest order. */
+  /** A lax account, or `guest:<id>` for a guest order. */
   buyerIdentitySubjectId: string;
   /** A guest buyer's email; null for an account (resolved when mailing) or an erased guest. */
   buyerFallbackEmail: string | null;

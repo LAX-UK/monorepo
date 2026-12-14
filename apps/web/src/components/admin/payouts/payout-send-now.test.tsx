@@ -47,7 +47,12 @@ const payout: PayoutsStaffRow = {
   canMarkPaid: true,
   canAdjust: true,
   canReverse: false,
+  needsAttention: false,
+  needsAttentionSince: null,
+  waitingOnStripe: false,
+  stalled: false,
   canRetryTransfer: false,
+  retryAmount: "£480.00",
   canResolveBlocked: false,
 };
 
@@ -56,6 +61,7 @@ const OPEN: SendNowPreview = {
   netAmount: "480.00",
   currency: "GBP",
   destination: "Stripe account ending 4821",
+  transfers: 3,
 };
 
 const closed = (code: string, message: string): SendNowPreview => ({
@@ -225,7 +231,7 @@ describe("the Send now confirm dialog", () => {
     expect(facts.getByText("Seller")).toBeVisible();
     expect(facts.getByText("Amount")).toBeVisible();
     expect(facts.getByText("£480.00")).toBeVisible();
-    expect(facts.getByText("Stripe · 1 transfer, from its buyer's payment")).toBeVisible();
+    expect(facts.getByText("3 transfers, each from its buyer's payment")).toBeVisible();
     expect(facts.getByText("Stripe account ending 4821")).toBeVisible();
     expect(
       facts.getByText("Money that has left can only come back by reversing a transfer."),

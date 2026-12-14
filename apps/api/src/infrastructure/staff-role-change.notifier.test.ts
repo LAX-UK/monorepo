@@ -46,7 +46,7 @@ function setup(laxAdmins: StaffNoticeRecipient[]) {
 }
 
 describe("StaffRoleChangeNotifier", () => {
-  it("tells the person and each LAX Admin administrator, in the product and by email", async () => {
+  it("tells the person and each lax admin administrator, in the product and by email", async () => {
     const { notifier, administrators, dispatch, enqueue } = setup([GRACE, ALAN]);
 
     await notifier.notifyChanged(given, NOW);
@@ -55,15 +55,15 @@ describe("StaffRoleChangeNotifier", () => {
     expect(dispatch).toHaveBeenCalledWith("ada", {
       type: "staff_role_changed",
       legalEntityId: null,
-      title: "You have the Editor role on LAX Admin",
+      title: "You have the Editor role on lax admin",
       message:
-        "You were given the Editor role on LAX Admin until 30 November 2026. It applies the next time you load a page.",
+        "You were given the Editor role on lax admin until 30 November 2026. It applies the next time you load a page.",
     });
     expect(dispatch).toHaveBeenCalledWith("grace", {
       type: "staff_role_changed_admin",
       legalEntityId: null,
       title: "A staff role was given",
-      message: "Ada Lovelace was given the Editor role on LAX Admin until 30 November 2026.",
+      message: "Ada Lovelace was given the Editor role on lax admin until 30 November 2026.",
     });
     expect(dispatch).toHaveBeenCalledTimes(3);
     const vars = new Map(enqueue.mock.calls.map(([c]) => [c.to, c.vars]));
@@ -95,7 +95,7 @@ describe("StaffRoleChangeNotifier", () => {
     expect(toAda[0]?.[1]).toMatchObject({
       type: "staff_role_changed",
       legalEntityId: null,
-      title: "Your Editor role on LAX Admin was removed",
+      title: "Your Editor role on lax admin was removed",
     });
   });
 });

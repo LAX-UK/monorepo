@@ -7,6 +7,17 @@ describe("deriveClerkLivePhase", () => {
     expect(deriveClerkLivePhase("ended", { betweenLots: true }, null)).toBe("setup");
   });
 
+  it("returns ended for a closed room on a sale that has ended", () => {
+    expect(deriveClerkLivePhase("ended", { betweenLots: true }, null, false, true)).toBe("ended");
+    expect(deriveClerkLivePhase("none", { betweenLots: false }, null, false, true)).toBe("ended");
+  });
+
+  it("keeps a room still open on an ended sale closable, as concluded", () => {
+    expect(deriveClerkLivePhase("live", { betweenLots: false }, "lot-1", false, true)).toBe(
+      "concluded",
+    );
+  });
+
   it("returns paused when session is paused with lots remaining", () => {
     expect(deriveClerkLivePhase("paused", { betweenLots: false }, "lot-1")).toBe("paused");
   });

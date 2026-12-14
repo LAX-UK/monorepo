@@ -17,8 +17,8 @@ function shopAdminUrl(): string | null {
 }
 
 /**
- * The staff tools offered in Bid admin's product switcher: Bid admin, plus LAX Admin when its
- * address is configured and the Bid API says this person holds a Shop staff role. LAX Admin
+ * The staff tools offered in Bid admin's product switcher: Bid admin, plus lax admin when its
+ * address is configured and the Bid API says this person holds a Shop staff role. lax admin
  * applies its own permissions when it opens.
  */
 export async function loadStaffProducts(): Promise<StaffProduct[]> {

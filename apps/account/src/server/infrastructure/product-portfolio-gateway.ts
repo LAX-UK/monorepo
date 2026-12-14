@@ -24,12 +24,15 @@ export const PRODUCT_READ_TIMEOUT_MS = 4_000;
 type ParsedBody<Row> = { rows: readonly Row[]; partial?: boolean | undefined } | null;
 
 /**
- * Calls each product's portfolio routes with its own audience-bound token, in parallel. Every
- * failure (no URL configured, token refused, timeout, error status, body off-contract) becomes
+ * Calls each product's portfolio routes with its own audience-bound token, in parallel. A source
+ * the environment does not offer is `not_offered`. Every failure of an offered one (no URL
+ * configured, token refused, timeout, error status, body off-contract) becomes
  * `unavailable` for that product alone; nothing is logged beyond the product and a reason, and
  * never a token or a body.
  */
 export function createProductPortfolioGateway(deps: {
+  /** The sources this environment offers; any other reads as `not_offered`, without a call. */
+  offered: readonly PortfolioSourceId[];
   apiUrls: Partial<Record<PortfolioSourceId, string>>;
   tokens: ResourceTokenProvider;
   fetchImpl?: typeof fetch;
@@ -44,8 +47,10 @@ export function createProductPortfolioGateway(deps: {
     pathOf: (descriptor: (typeof PORTFOLIO_SOURCE_DESCRIPTORS)[PortfolioSourceId]) => string,
     parse: (body: unknown) => ParsedBody<Row>,
   ): Promise<SourceResult<Row>> {
+    if (!deps.offered.includes(source)) return { status: "not_offered" };
     const descriptor = PORTFOLIO_SOURCE_DESCRIPTORS[source];
     const baseUrl = deps.apiUrls[source];
+    // An offered source with no URL is a misconfiguration, so it is reported as an outage.
     if (!baseUrl) {
       console.warn("account_portfolio_source_unconfigured", { source });
       return { status: "unavailable" };

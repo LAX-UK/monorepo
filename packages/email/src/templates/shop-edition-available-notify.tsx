@@ -18,16 +18,16 @@ export default function ShopEditionAvailableNotifyEmail({
     <Layout
       category="auction"
       eyebrow="Edition alert"
-      preview={`An edition of ${work} is available again in LAX Shop.`}
+      preview={`An edition of ${work} is available again in lax shop.`}
       title={`${artworkTitle} is available again`}
-      footerReason="You asked LAX Shop to email you once if an edition of this work became available again. This is that email; we will not write about it again."
+      footerReason="You asked lax shop to email you once if an edition of this work became available again. This is that email; we will not write about it again."
       {...(unsubscribeUrl
         ? { unsubscribeUrl, unsubscribeLabel: "Stop back in stock alerts to this address" }
         : {})}
       {...(manageUrl ? { manage: { href: manageUrl, label: "Manage your alerts" } } : {})}
     >
       <TextBlock>
-        An edition of {work} can be bought again in LAX Shop. Editions are sold to whoever checks
+        An edition of {work} can be bought again in lax shop. Editions are sold to whoever checks
         out first.
       </TextBlock>
       <Button href={artworkUrl}>View the edition</Button>

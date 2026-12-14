@@ -1,5 +1,7 @@
+import { reportLotFormValidationFailure } from "@/components/admin/lot-form/use-lot-form-submit";
 import { AdminLotForm } from "@/components/admin/lot-form/wizard";
 import type { AdminLotFormValues } from "@/lib/forms/schemas/admin-lot-form";
+import { ROOM_SALE_HAMMER_ONLY_MESSAGE } from "@auction/validators";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -76,5 +78,27 @@ describe("AdminLotForm validation", () => {
     await waitFor(() => expect(screen.queryByRole("link", { name: "Enter a title" })).toBeNull());
     expect(title).toHaveFocus();
     expect(title).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("sends a Buy now lot in a hybrid sale back to the Lot type step on a failed create", () => {
+    const setError = vi.fn();
+    const wizardGoTo = vi.fn();
+    const onValidationBanner = vi.fn();
+    const message = ROOM_SALE_HAMMER_ONLY_MESSAGE;
+    reportLotFormValidationFailure(
+      { setError, setFocus: vi.fn(), getValues: vi.fn() } as never,
+      [{ code: "custom", message, path: ["auctionType"] }],
+      {
+        mode: "create",
+        lotStepFields: [["title", "description", "auctionType"], ["saleId"], ["startingPrice"]],
+        editTabFields: {} as never,
+        wizardGoTo,
+        tabGoTo: vi.fn(),
+        onValidationBanner,
+      },
+    );
+    expect(setError).toHaveBeenCalledWith("auctionType", expect.objectContaining({ message }));
+    expect(wizardGoTo).toHaveBeenCalledWith(0);
+    expect(onValidationBanner).toHaveBeenCalledWith(expect.stringContaining("Identity"), 0);
   });
 });

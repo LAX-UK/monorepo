@@ -147,16 +147,16 @@ describe("the exhibitions list", () => {
     const published = within(rowOf("Summer Show"));
     expect(published.queryByRole("menuitem", { name: "Open details" })).toBeNull();
     expect(published.getByRole("menuitem", { name: "Edit" })).toBeInTheDocument();
-    expect(published.getByRole("menuitem", { name: "Preview on lax.art" })).toBeInTheDocument();
+    expect(published.getByRole("menuitem", { name: "Preview on lax art" })).toBeInTheDocument();
     expect(published.getByRole("menuitem", { name: /Unpublish/ })).toBeInTheDocument();
     expect(within(rowOf("Winter Film")).getByRole("menuitem", { name: /^Publish/ })).toBeVisible();
   });
 
-  it("asks before publishing, says what changes on lax.art, then publishes", async () => {
+  it("asks before publishing, says what changes on lax art, then publishes", async () => {
     renderList();
     fireEvent.click(within(rowOf("Winter Film")).getByRole("menuitem", { name: /^Publish/ }));
     const dialog = await screen.findByRole("dialog", { name: "Publish “Winter Film”?" });
-    expect(dialog).toHaveTextContent("lax.test/exhibitions/winter-film goes live on lax.art");
+    expect(dialog).toHaveTextContent("lax.test/exhibitions/winter-film goes live on lax art");
     expect(setEditorialPublication).not.toHaveBeenCalled();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Publish exhibition" }));
@@ -169,11 +169,11 @@ describe("the exhibitions list", () => {
     });
   });
 
-  it("states that unpublishing takes the page off lax.art", async () => {
+  it("states that unpublishing takes the page off lax art", async () => {
     renderList();
     fireEvent.click(within(rowOf("Summer Show")).getByRole("menuitem", { name: /Unpublish/ }));
     const dialog = await screen.findByRole("dialog", { name: "Unpublish “Summer Show”?" });
-    expect(dialog).toHaveTextContent("stops showing on lax.art");
+    expect(dialog).toHaveTextContent("stops showing on lax art");
     expect(within(dialog).getByRole("button", { name: "Unpublish exhibition" })).toBeVisible();
   });
 

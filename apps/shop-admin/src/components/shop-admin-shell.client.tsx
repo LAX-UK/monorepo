@@ -100,7 +100,7 @@ function toStaffNav(groups: AdminNavGroup[]): StaffNavGroup[] {
 }
 
 /**
- * Binds the staff shell to LAX Admin: the Next router, the session's nav, the theme cookie and
+ * Binds the staff shell to lax admin: the Next router, the session's nav, the theme cookie and
  * sign out. The pathname comes from the client router, not the request, because the staff layout
  * persists across client navigations and would otherwise keep highlighting the first page.
  */
@@ -124,7 +124,7 @@ export function ShopAdminShell({
   const staffNav = useMemo(() => toStaffNav(navGroups), [navGroups]);
   const navigate = useCallback((href: string) => router.push(href), [router]);
   const current = products.find((product) => product.id === "lax-admin") ?? products[0];
-  if (!current) throw new Error("LAX Admin must be in the product list");
+  if (!current) throw new Error("lax admin must be in the product list");
 
   return (
     <StaffShell

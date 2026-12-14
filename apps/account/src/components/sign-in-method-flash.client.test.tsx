@@ -57,7 +57,7 @@ describe("SignInMethodFlash", () => {
   it("announces a problem as an alert, and takes focus", () => {
     show("already_linked_elsewhere");
     const notice = screen.getByRole("alert");
-    expect(notice.textContent).toContain("already linked to another LAX Account");
+    expect(notice.textContent).toContain("already linked to another lax account");
     expect(document.activeElement).toBe(notice);
   });
 

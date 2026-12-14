@@ -49,7 +49,7 @@ const ANSWER_STEPS: Record<EnquirySubjectKind, MarketingEnquiryStep> = {
   },
   selling: {
     title: "We point you to the right route",
-    body: "Collectors sell through LAX Bid's Sell with LAX; artists apply to be represented.",
+    body: "Collectors sell through lax bid's Sell with LAX; artists apply to be represented.",
   },
   exhibition: {
     title: "We answer your questions",
@@ -91,7 +91,7 @@ export function buildEnquiryConfirmation(input: {
             kind: "account",
             label: "Create account",
             href: input.registerHref ?? "/register",
-            note: "With a LAX Account you can save works, follow artists and keep your enquiries in one place.",
+            note: "With a lax account you can save works, follow artists and keep your enquiries in one place.",
           },
   };
 }

@@ -2,8 +2,10 @@ import {
   atgCatalogState,
   atgDisplaySale,
   atgHeroFacts,
+  atgSalePhase,
   atgSalePill,
 } from "@/lib/catalog/atg-catalog-display";
+import { atgPhaseMarker } from "@/lib/catalog/atg-public-copy";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import type { SaleLotsPage, SaleShell } from "@/lib/data/http/sales.server";
 import { type SaleHangVM, buildSaleHang } from "@/lib/hang/sale-hang";
@@ -65,6 +67,8 @@ import type { PublicSaleroomSessionStatus } from "@/lib/saleroom/public-session-
 import { salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type { LotMediaTreatmentIndex } from "@auction/domain";
+import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
+import { showResultsLabel } from "@auction/marketing-ui/filter-sheet-results-label";
 import type { Lot, Sale } from "@auction/types";
 import {
   formatPostalAddressLines,
@@ -211,7 +215,10 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
   const basePath = salePath(bundle.sale);
   const shareUrl = `${base}${basePath}`;
 
-  const liveLotsCount = lotsPage.items.filter((l) => l.status === "active").length;
+  // Lots open for bids now, as the API counted them for the whole sale. Unknown reads as none, and
+  // none is never shown. The public sale page is cached (PUBLIC_PAGE_REVALIDATE_SECONDS), so the
+  // count shown in the hero and the mobile summary bar can lag by up to that window.
+  const liveLotsCount = shell.openLotCount ?? 0;
   const allLotsLoaded = query.isCatalogLoadAll && lotsPage.items.length >= lotsPage.total;
   const estimatedTotalLabel = allLotsLoaded
     ? aggregateSaleEstimateTotal(lotsPage.items, {
@@ -231,20 +238,22 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
       ? { registeredBidderCount }
       : {}),
   });
-  // Lots of an ATG sale close one by one on LAX Auctions, so once they have started closing the
+  // Lots of an ATG sale close one by one on ATG, so once they have started closing the
   // page shows no "Closes in" clock of its own.
   const atgHero = atgHeroFacts(bundle.sale);
   const atgPill = atgSalePill(bundle.sale, now);
+  const atgMarker = atgPhaseMarker(atgSalePhase(bundle.sale, now));
   const heroVM = atgHero
     ? {
         ...heroBase,
         endTime: null,
-        // A sale run on ATG is an online timed sale whatever its LAX record says: never "In-person".
-        formatLabel: "Online",
+        // A sale run on ATG is an online timed sale whatever its LAX record says: never "In the room".
+        formatLabel: SALE_FORMAT_WORDS.online.label,
         placeLabel: null,
         deliveryMode: "online" as const,
         external: atgHero,
         ...(atgPill ? { statePill: atgPill } : {}),
+        ...(atgMarker ? { platformMarker: atgMarker } : {}),
       }
     : heroBase;
   const dayGalleryVM = mapSaleToDayGalleryVM(bundle.sale);
@@ -426,7 +435,7 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
     catalogSearchFilterCapped,
     hasCatalogNarrowing,
     countLabel,
-    resultCountLabel: shownCount === 1 ? "Show 1 lot" : `Show ${shownCount} lots`,
+    resultCountLabel: showResultsLabel(shownCount),
     calendarBackHref,
     locationLine,
     directionsUrl,

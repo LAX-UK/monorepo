@@ -7,7 +7,7 @@ import { config, middleware } from "./middleware";
 const runsMiddleware = (url: string) =>
   unstable_doesMiddlewareMatch({ config, nextConfig: {}, url });
 
-describe("LAX Admin middleware matcher", () => {
+describe("lax admin middleware matcher", () => {
   it.each([
     "/favicon.ico",
     "/favicons/favicon.ico",

@@ -56,14 +56,14 @@ describe("hosted two-factor setup page", () => {
     const html = await response.text();
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(html).toContain("setup-enable-btn");
-    expect(html).not.toContain("LAX Shop Admin and other staff tools");
+    expect(html).not.toContain("lax shop admin and other staff tools");
   });
 
   it("keeps the staff explanation for shop-admin", async () => {
     const response = await appWithSession({ user: { twoFactorEnabled: false } }).request(
       "/two-factor/setup?client_id=lax-shop-admin",
     );
-    expect(await response.text()).toContain("LAX Shop Admin and other staff tools");
+    expect(await response.text()).toContain("lax shop admin and other staff tools");
   });
 });
 
@@ -97,13 +97,13 @@ describe("hosted set-a-password page (a policy asks for two-step and there is no
     expect(html.toLowerCase()).not.toContain("passkey");
   });
 
-  it("speaks for LAX when it is a staff requirement", async () => {
+  it("speaks for lax when it is a staff requirement", async () => {
     const html = await (
       await appWithSession(session).request(
         "/two-factor/password?client_id=lax-shop-admin&required_by=staff",
       )
     ).text();
-    expect(html).toContain("LAX asks staff for two-step verification.");
+    expect(html).toContain("lax asks staff for two-step verification.");
     expect(html).not.toContain("Your organisation asks");
   });
 
@@ -134,7 +134,7 @@ describe("hosted two-factor manage page", () => {
       { required: true, sources: [{ scope: "org", legalEntityId: "e1" }, { scope: "staff" }] },
     ).request(managePath);
     const html = await response.text();
-    expect(html).toContain("Required by LAX staff policy and your organisation");
+    expect(html).toContain("Required by lax staff policy and your organisation");
     expect(html).not.toContain("manage-disable");
   });
 
@@ -229,7 +229,7 @@ describe("account chooser for an explicit sign-in or sign-up visit", () => {
 const reauthQuery =
   "response_type=code&client_id=lax-account-web&redirect_uri=https://test-account.lax.bid/api/auth/callback&scope=openid&state=s&nonce=n&code_challenge=c&code_challenge_method=S256&prompt=login&max_age=300";
 
-describe("hosted Confirm it's you page (LAX Account asked for a fresh sign-in)", () => {
+describe("hosted Confirm it's you page (lax account asked for a fresh sign-in)", () => {
   const session = { user: { id: "u1", email: "collector@lax.bid", name: "Collector" } };
   const withPasskeys = { ...capabilities, passkeysEnabled: true };
 
@@ -324,7 +324,7 @@ describe("hosted Confirm it's you page (LAX Account asked for a fresh sign-in)",
     expect(html).toContain("<h1>Confirm it&#39;s you</h1>");
     expect(html).toContain("Before you sign out another device, we need you to sign in again.");
     expect(html).not.toContain("Create account");
-    expect(html).not.toContain("Sign in to LAX Account</h1>");
+    expect(html).not.toContain("Sign in to lax account</h1>");
   });
 });
 

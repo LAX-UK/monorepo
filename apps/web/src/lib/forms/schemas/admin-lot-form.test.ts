@@ -171,6 +171,60 @@ describe("buildAdminLotFormSchema", () => {
   });
 });
 
+describe("lot type in a room sale", () => {
+  const roomSale = (deliveryMode: "hybrid" | "online") =>
+    new Map([
+      [
+        saleId,
+        {
+          id: saleId,
+          deliveryMode,
+          startTime: new Date("2026-06-01T10:00:00Z"),
+          endTime: new Date("2026-06-07T18:00:00Z"),
+        },
+      ],
+    ]);
+  const values = { ...base, auctionType: "buy_it_now" as const, buyNowPrice: "100.00" };
+  const window = { startTime: "2026-06-01T11:00", endTime: "2026-06-03T18:00" };
+
+  it("refuses Buy now on the lot type field when the sale is hybrid", () => {
+    const parsed = buildAdminLotFormSchema(roomSale("hybrid")).safeParse({ ...values, ...window });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      const issue = parsed.error.issues.find((i) => i.path[0] === "auctionType");
+      expect(issue?.message).toContain("onsite or hybrid sale");
+    }
+  });
+
+  it("saves an unrelated edit of a lot already saved as Buy now in a hybrid sale", () => {
+    const saved = { auctionType: "buy_it_now" as const, saleId };
+    const parsed = buildAdminLotFormSchema(roomSale("hybrid"), saved).safeParse({
+      ...values,
+      ...window,
+      title: "Renamed",
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("still refuses changing a saved lot to Buy now, or moving it into the hybrid sale", () => {
+    const toBuyNow = buildAdminLotFormSchema(roomSale("hybrid"), {
+      auctionType: "english",
+      saleId,
+    }).safeParse({ ...values, ...window });
+    expect(toBuyNow.success).toBe(false);
+    const moved = buildAdminLotFormSchema(roomSale("hybrid"), {
+      auctionType: "buy_it_now",
+      saleId: null,
+    }).safeParse({ ...values, ...window });
+    expect(moved.success).toBe(false);
+  });
+
+  it("allows Buy now when the sale is online", () => {
+    const parsed = buildAdminLotFormSchema(roomSale("online")).safeParse({ ...values, ...window });
+    expect(parsed.success).toBe(true);
+  });
+});
+
 describe("formValuesToImageAltsPatch", () => {
   it("trims alts and preserves image order", () => {
     expect(

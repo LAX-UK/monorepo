@@ -116,7 +116,7 @@ describe("sessions", () => {
       ),
     ).toMatchObject({
       country: "GB",
-      products: ["LAX Account", "lax.art"],
+      products: ["lax account", "lax art"],
       lastActiveAt: d(3).toISOString(),
     });
   });

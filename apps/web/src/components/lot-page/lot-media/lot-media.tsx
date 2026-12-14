@@ -2,7 +2,7 @@
 
 import { type LotMediaLayout, lotMediaPlan } from "@/lib/lot-page/lot-media-plan";
 import type { DepartmentDisplayStyle } from "@auction/domain";
-import type { GalleryImage } from "@auction/types";
+import type { NamedGalleryImage } from "@auction/types";
 import dynamic from "next/dynamic";
 import { type ComponentType, useState } from "react";
 import { AnglesView } from "./angles-view";
@@ -28,7 +28,7 @@ const VIEWS: Record<LotMediaLayout, ComponentType<LotMediaViewProps>> = {
 
 type Props = {
   title: string;
-  images: GalleryImage[];
+  images: NamedGalleryImage[];
   /** The lot's department style; a wall work by default. */
   displayStyle?: DepartmentDisplayStyle;
   /** Two pictures are the two faces of one piece (coins and medals). */

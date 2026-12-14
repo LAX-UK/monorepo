@@ -9,7 +9,7 @@ const artwork = {
 };
 
 describe("enquiryContextLinks", () => {
-  it("links an artwork to its public lax.art page", () => {
+  it("links an artwork to its public lax art page", () => {
     expect(
       enquiryContextLinks({ artwork, contextSlug: null, topic: "artwork" }, "https://lax.art/"),
     ).toEqual([

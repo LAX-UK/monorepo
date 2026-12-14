@@ -154,7 +154,7 @@ describe("admin edition run routes", () => {
         batch: { quantity: 20, custodyStatus: "unprinted", storageLocation: null },
       }),
     );
-    // LAX Admin from the release before sent the split: only its total is used.
+    // lax admin from the release before sent the split: only its total is used.
     const legacy = await app.inject({
       method: "POST",
       url: `/admin/v1/artworks/${ARTWORK}/stock-batches`,

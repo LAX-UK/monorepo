@@ -51,7 +51,7 @@ export type BulkLinkViewProps = {
 
 /**
  * Confirming Matched rows together. It says in three lines what will happen (how many are linked,
- * whose details Zoho replaces, which listings become On lax.art), offers the before and after of
+ * whose details Zoho replaces, which listings become On lax art), offers the before and after of
  * each listing that changes, and afterwards reports what happened to each. Only Matched rows are
  * ever linked from here.
  */
@@ -84,7 +84,7 @@ export function BulkLinkView({
       title={
         outcomes
           ? "Linking finished"
-          : `Link ${plural(count, "lax.art listing", "lax.art listings")} to Zoho?`
+          : `Link ${plural(count, "lax art listing", "lax art listings")} to Zoho?`
       }
       description={
         outcomes
@@ -145,7 +145,7 @@ export function BulkLinkView({
               {summary.changed.length > 0 ? (
                 <SummaryRow
                   icon={<Pencil />}
-                  title={`Zoho's details replace lax.art's on ${plural(summary.changed.length, "listing", "listings")}`}
+                  title={`Zoho's details replace lax art's on ${plural(summary.changed.length, "listing", "listings")}`}
                 >
                   {summary.changed
                     .map((item) => `${item.row.listing.title}: ${item.fields}.`)
@@ -153,14 +153,14 @@ export function BulkLinkView({
                   Web addresses stay the same.
                 </SummaryRow>
               ) : (
-                <SummaryRow icon={<Pencil />} title="lax.art and Zoho already agree">
+                <SummaryRow icon={<Pencil />} title="lax art and Zoho already agree">
                   Nothing changes except the link. Web addresses stay the same.
                 </SummaryRow>
               )}
               {summary.live > 0 ? (
                 <SummaryRow
                   icon={<Globe />}
-                  title={`${plural(summary.live, "live listing becomes", "live listings become")} On lax.art in the register`}
+                  title={`${plural(summary.live, "live listing becomes", "live listings become")} On lax art in the register`}
                 >
                   {summary.drafts > 0
                     ? `${summary.drafts === 1 ? "The draft stays a draft." : "The drafts stay drafts."}`

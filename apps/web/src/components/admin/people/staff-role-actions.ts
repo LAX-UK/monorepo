@@ -2,7 +2,7 @@ import type { ActionResult } from "@/lib/forms/form-result";
 
 /**
  * The two role changes the staff record makes on one admin (ISP: nothing else). The roles
- * section and the add-role dialog take one, so they work the same for Bid admin and LAX Admin.
+ * section and the add-role dialog take one, so they work the same for Bid admin and lax admin.
  */
 export type StaffRoleActions<R extends string> = {
   assign(

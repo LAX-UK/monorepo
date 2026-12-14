@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { HOME_STATE_WINDOWS, resolveHomeState } from "../../../packages/domain/dist/index.js";
 import { HOME_STATES } from "./budget.mjs";
-import { planHomeState } from "./state-plan.mjs";
+import { lotStatusFor, planHomeState } from "./state-plan.mjs";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -71,4 +71,10 @@ test("the plan follows the real windows: a sale just inside justEndedHours still
 
 test("an unknown state is refused", () => {
   assert.throws(() => planHomeState("nope", ids, now), /Unknown home state/);
+});
+
+test("lots follow their sale: coming lots are scheduled, ended lots ended, an active sale keeps its own", () => {
+  assert.equal(lotStatusFor("scheduled"), "scheduled");
+  assert.equal(lotStatusFor("ended"), "ended");
+  assert.equal(lotStatusFor("active"), null);
 });

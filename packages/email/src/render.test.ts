@@ -10,7 +10,7 @@ describe("renderEmail", () => {
       submissionUrl: "https://lax.bid/selling/consignments/abc",
       unsubscribeUrl: "https://lax.bid/unsubscribe",
     });
-    expect(rendered.subject).toBe("An update on your LAX Bid consignment");
+    expect(rendered.subject).toBe("An update on your lax bid consignment");
     expect(rendered.html).toContain("Your specialist confirmed what happens next");
     expect(rendered.text).toContain("will be relisted with a reserve of £4,000.");
     expect(rendered.html).toContain("https://lax.bid/selling/consignments/abc");
@@ -24,21 +24,21 @@ describe("renderEmail", () => {
       buyerEmail: "ada@example.com",
     };
     const art = await renderEmail("shop-artwork-enquiry-alert", { ...vars, storefront: "art" });
-    expect(art.subject).toBe("New lax.art artwork enquiry");
-    expect(art.html).toContain("lax.art enquiry");
+    expect(art.subject).toBe("New lax art artwork enquiry");
+    expect(art.html).toContain("lax art enquiry");
 
     const legacy = await renderEmail("shop-artwork-enquiry-alert", vars);
-    expect(legacy.subject).toBe("New Shop artwork enquiry");
+    expect(legacy.subject).toBe("New lax shop artwork enquiry");
   });
 
-  it("renders lax.art general enquiry alerts with topic and context", async () => {
+  it("renders lax art general enquiry alerts with topic and context", async () => {
     const rendered = await renderEmail("art-general-enquiry-alert", {
       topicLabel: "Private viewing",
       buyerEmail: "ada@example.com",
       message: "Saturday morning?",
       contextSlug: "lax-marylebone",
     });
-    expect(rendered.subject).toBe("New lax.art enquiry: Private viewing");
+    expect(rendered.subject).toBe("New lax art enquiry: Private viewing");
     expect(rendered.text).toContain("Regarding: lax-marylebone");
     expect(rendered.text).toContain("Saturday morning?");
   });
@@ -92,7 +92,7 @@ describe("renderEmail", () => {
       userName: "Ada",
     });
 
-    expect(rendered.subject).toBe("Verify your LAX Account email");
+    expect(rendered.subject).toBe("Verify your lax account email");
     expect(rendered.html).toContain("Verify your email");
     expect(rendered.text).toContain("Confirm this email address");
   });
@@ -105,7 +105,7 @@ describe("renderEmail", () => {
       expirationMinutes: 15,
     });
 
-    expect(rendered.subject).toBe("Your LAX Account sign-in link");
+    expect(rendered.subject).toBe("Your lax account sign-in link");
     expect(rendered.html).toContain("Sign in to your account");
     expect(rendered.html).toContain("Sign in");
     expect(rendered.text).toContain(signInUrl);
@@ -142,7 +142,7 @@ describe("renderEmail", () => {
       actionUrl: "https://lax.bid/organisations/invitations/accept/tok",
     });
     expect(rendered.subject).toBe("You've been given access to Acme Gallery");
-    expect(rendered.text).toContain("Acme Gallery on LAX Bid");
+    expect(rendered.text).toContain("Acme Gallery on lax bid");
     expect(rendered.text).toContain("Accept and sign in");
   });
 
@@ -206,7 +206,7 @@ describe("renderEmail", () => {
       artworkTitle: "Warm Basket",
       amountPence: 3000,
     });
-    expect(rendered.subject).toBe("Your LAX Shop cancellation is confirmed");
+    expect(rendered.subject).toBe("Your lax shop cancellation is confirmed");
     expect(rendered.text).toContain("cancelled Warm Basket from your order LAX-S-10482");
     expect(rendered.text).toContain("refunding £30.00 to your original payment method");
     expect(rendered.text).toContain("We will email you again when the refund has been issued");
@@ -317,7 +317,7 @@ describe("renderEmail", () => {
       orderUrl: "https://shop.lax.art/orders/guest/token",
       expiresOn: "29 November 2026",
     });
-    expect(link.subject).toBe("Your link to your LAX Shop order");
+    expect(link.subject).toBe("Your link to your lax shop order");
     expect(link.text).toContain("until 29 November 2026");
   });
 
@@ -356,7 +356,7 @@ describe("renderEmail", () => {
     });
     expect(rendered.subject).toBe("Reed Study is available again");
     expect(rendered.text).toContain("An edition of Reed Study by Elias Moore can be bought again");
-    expect(rendered.text).toContain("You asked LAX Shop to email you once");
+    expect(rendered.text).toContain("You asked lax shop to email you once");
     expect(rendered.text).not.toContain("relates to your order or your account");
     expect(rendered.html).toContain("Stop back in stock alerts to this address");
     expect(rendered.html).toContain(
@@ -384,7 +384,7 @@ describe("renderEmail", () => {
       expirationHours: 48,
       unsubscribeUrl: "https://shop.lax.art/release-alerts/unsubscribe?token=def",
     });
-    expect(rendered.subject).toBe("Confirm your LAX Shop release alerts");
+    expect(rendered.subject).toBe("Confirm your lax shop release alerts");
     expect(rendered.text).toContain("The link works for 48 hours.");
     expect(rendered.html).toContain("https://shop.lax.art/release-alerts/confirm?token=abc");
     expect(rendered.html).toContain("Never email this address about release alerts");
@@ -399,7 +399,7 @@ describe("renderEmail", () => {
       unsubscribeUrl: "https://shop.lax.art/release-alerts/unsubscribe?token=def",
     });
     expect(rendered.subject).toBe("New edition: Reed Study");
-    expect(rendered.text).toContain("Reed Study by Elias Moore has been released in LAX Shop");
+    expect(rendered.text).toContain("Reed Study by Elias Moore has been released in lax shop");
     expect(rendered.html).toContain("https://shop.lax.art/artworks/reed-study");
     expect(rendered.html).toContain("Stop release alerts to this address");
   });
@@ -447,12 +447,12 @@ describe("renderEmail", () => {
     expect(rendered.text).toContain("support@lax.bid");
   });
 
-  it("shows the LAX Account lockup and names both companies on LAX Account mail", async () => {
+  it("shows the lax account lockup and names both companies on lax account mail", async () => {
     const rendered = await renderEmail("welcome", { userName: "Ada" });
     expect(rendered.html).toMatch(/https?:\/\/.+\/email\/lax-account-lockup\.png/);
     expect(rendered.html).not.toContain("lax-logo.png");
     expect(rendered.text).toContain(
-      "LAX Account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
+      "lax account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
     );
   });
 
@@ -461,7 +461,7 @@ describe("renderEmail", () => {
       verificationUrl: "https://account.lax.bid/verify",
       product: "shop",
     });
-    expect(shop.text).toContain("LAX Shop is operated by London Art Exchange Ltd.");
+    expect(shop.text).toContain("lax shop is operated by London Art Exchange Ltd.");
     expect(shop.text).not.toContain("London Auction Xchange LTD");
 
     const bid = await renderEmail("reset-password", {
@@ -470,7 +470,7 @@ describe("renderEmail", () => {
       expirationMinutes: 60,
       product: "bid",
     });
-    expect(bid.text).toContain("LAX Bid is operated by London Auction Xchange LTD.");
+    expect(bid.text).toContain("lax bid is operated by London Auction Xchange LTD.");
   });
 
   it("names each product's own company on product mail", async () => {
@@ -492,7 +492,7 @@ describe("renderEmail", () => {
     expect(shop.text).toContain("London Art Exchange Ltd. All rights reserved.");
     expect(shop.text).not.toContain("London Auction Xchange LTD");
     expect(shop.html).toContain("/email/lax-shop-lockup.png");
-    expect(shop.html).toContain('alt="LAX Shop"');
+    expect(shop.html).toContain('alt="lax shop"');
     expect(shop.html).not.toContain("lax-logo.png");
 
     const art = await renderEmail("art-general-enquiry-alert", {
@@ -500,7 +500,7 @@ describe("renderEmail", () => {
       buyerEmail: "ada@example.com",
       message: "Saturday?",
     });
-    expect(art.text).toContain("lax.art is operated by London Art Exchange Ltd.");
+    expect(art.text).toContain("lax art is operated by London Art Exchange Ltd.");
   });
 
   it("renders payout transfer failed with fact card fields", async () => {

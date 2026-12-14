@@ -29,7 +29,7 @@ export function lotQuickLookFromRailCard(
     title: card.title,
     subtitle: card.artistName ?? "",
     imageUrl: card.imageUrl,
-    imageAlt: card.title,
+    imageAlt: card.imageAlt,
     status: external ? "ended" : (live?.status ?? "scheduled"),
     ...(!external && !live ? { pending: true as const } : {}),
     ...(endTime && !external ? { endTime } : {}),
@@ -40,6 +40,7 @@ export function lotQuickLookFromRailCard(
       ? {
           currentBidLabel: card.atgLine.label,
           currentBidValue: card.atgLine.value,
+          ...(card.atgLine.outbound ? { currentBidOutbound: true as const } : {}),
           external: true as const,
         }
       : live
@@ -63,7 +64,8 @@ export function lotQuickLookFromLot(
     // Never invented: lots are not all art, so with no medium there is no subtitle.
     subtitle: lot.medium?.trim() ?? "",
     imageUrl: lot.images[0] ?? null,
-    imageAlt: lot.title,
+    imageAlt: lot.imageAlts[0] ?? lot.title,
+    imageAlts: lot.imageAlts,
     status: lot.status,
     ...(lot.startTime ? { startTime: lot.startTime } : {}),
     ...(lot.endTime ? { endTime: lot.endTime } : {}),
@@ -109,6 +111,7 @@ export function lotQuickLookFromSaleLotCard(lot: SaleLotCardVM): LotQuickLookVM 
     ...(pending
       ? {}
       : { currentBidLabel: lot.currentBidLabel, currentBidValue: lot.currentBidValue }),
+    ...(lot.cardLine.outbound ? { currentBidOutbound: true as const } : {}),
     ...(lot.cardLine.external ? { external: true as const } : {}),
   };
 }

@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
 import { lot, sale } from "@auction/db/schema";
-import { and, asc, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import type {
   ConsignmentReadScope,
   IUpcomingSaleWorksReader,
@@ -17,7 +17,7 @@ const OPEN_LOT_STATUSES = ["scheduled", "active"] as const;
 const COVER_IMAGES = 3;
 const UPCOMING_SALE_STATUSES = ["scheduled", "active"] as const;
 
-/** The organisation's works in sales that have not ended, grouped by sale and currency. */
+/** The organisation's works in sales that are live or have not ended, grouped by sale and currency. */
 export class DrizzleUpcomingSaleWorksReader implements IUpcomingSaleWorksReader {
   constructor(private readonly db: Database) {}
 
@@ -34,6 +34,8 @@ export class DrizzleUpcomingSaleWorksReader implements IUpcomingSaleWorksReader 
         title: sale.title,
         startsAt: sale.startTime,
         endsAt: sale.endTime,
+        timeZone: sale.timeZone,
+        deliveryMode: sale.deliveryMode,
         saleStatus: sale.status,
         images: sql<
           string[]
@@ -52,10 +54,21 @@ export class DrizzleUpcomingSaleWorksReader implements IUpcomingSaleWorksReader 
           inArray(lot.status, [...OPEN_LOT_STATUSES]),
           inArray(sale.status, [...UPCOMING_SALE_STATUSES]),
           isNull(sale.deletedAt),
-          gt(sale.endTime, now),
+          // A live sale stays on the dashboard past its first close: its lots close in turn and
+          // the room may overrun. Only a scheduled sale that never started drops by the clock.
+          or(eq(sale.status, "active"), gt(sale.endTime, now)),
         ),
       )
-      .groupBy(sale.id, sale.title, sale.startTime, sale.endTime, sale.status, lotCurrencySql)
+      .groupBy(
+        sale.id,
+        sale.title,
+        sale.startTime,
+        sale.endTime,
+        sale.timeZone,
+        sale.deliveryMode,
+        sale.status,
+        lotCurrencySql,
+      )
       .orderBy(asc(sale.startTime), asc(sale.id))
       .limit(limit);
     return rows.map((row) => ({
@@ -63,6 +76,8 @@ export class DrizzleUpcomingSaleWorksReader implements IUpcomingSaleWorksReader 
       title: row.title,
       startsAt: row.startsAt,
       endsAt: row.endsAt,
+      timeZone: row.timeZone,
+      deliveryMode: row.deliveryMode,
       live: row.saleStatus === "active",
       images: row.images,
       currency: row.currency,

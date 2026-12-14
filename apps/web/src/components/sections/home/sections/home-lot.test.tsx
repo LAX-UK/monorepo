@@ -35,9 +35,43 @@ describe("HomeLot watch heart", () => {
     expect(screen.getByTestId("watch-heart")).toBeInTheDocument();
   });
 
-  it("hides the heart on a lot run on LAX Auctions, whatever the card says", () => {
+  it("hides the heart on a lot run on ATG, whatever the card says", () => {
     const line = { ...card().line, external: true as const };
     render(<HomeLot lot={card({ watchable: true, line })} watch={watch} />);
     expect(screen.queryByTestId("watch-heart")).not.toBeInTheDocument();
+  });
+});
+
+describe("HomeLot sale line", () => {
+  it("names the sale under the price when the section mixes sales", () => {
+    render(<HomeLot lot={card({ saleTitle: "Winter Evening Sale" })} watch={watch} showSale />);
+    expect(screen.getByText("Winter Evening Sale")).toBeInTheDocument();
+  });
+
+  it("leaves the sale out when the section draws from one sale", () => {
+    render(<HomeLot lot={card({ saleTitle: "Winter Evening Sale" })} watch={watch} />);
+    expect(screen.queryByText("Winter Evening Sale")).toBeNull();
+  });
+
+  it("draws no line when the lot carries none", () => {
+    render(<HomeLot lot={card()} watch={watch} showSale />);
+    expect(screen.queryByText("Winter Evening Sale")).toBeNull();
+  });
+});
+
+describe("HomeLot room line", () => {
+  it("prints the line the card carries for a room sale's lot", () => {
+    render(
+      <HomeLot
+        lot={card({ inRoomOnly: true, inRoomLine: "In the room · Sat 12 Dec" })}
+        watch={watch}
+      />,
+    );
+    expect(screen.getByText("In the room · Sat 12 Dec")).toBeInTheDocument();
+  });
+
+  it("says nothing of the room for an online lot", () => {
+    render(<HomeLot lot={card()} watch={watch} />);
+    expect(screen.queryByText(/In the room/)).toBeNull();
   });
 });

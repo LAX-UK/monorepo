@@ -18,6 +18,7 @@ import {
   loadShopPolicyVisibility,
 } from "@/lib/policies/shop-policy-publication.server";
 import { NOINDEX_ROBOTS } from "@/lib/seo/shop-indexing";
+import { shopPageTitle } from "@/lib/shop-page-title";
 import { isShopFramingEnabled } from "@/lib/shop-runtime-flags";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -38,7 +39,7 @@ export function shopPolicyMetadata(slug: ShopPolicySlug): Metadata {
   const document = documentFor(slug);
   const visibility = loadShopPolicyVisibility(slug);
   return {
-    title: `${document.title} | LAX Shop`,
+    title: shopPageTitle(document.title),
     description: document.summary,
     alternates: { canonical: SHOP_POLICY_PATHS[slug] },
     ...(visibility === "published" ? {} : { robots: NOINDEX_ROBOTS }),

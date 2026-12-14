@@ -121,7 +121,7 @@ export function isIssuerActionUrl(url: string, issuer: string): boolean {
 }
 
 /**
- * Calls the issuer's account routes as LAX Account, for the person who owns the access token.
+ * Calls the issuer's account routes as lax account, for the person who owns the access token.
  * Tokens travel in the request body, never a URL, and nothing here logs them. Every failure
  * (network, timeout, refusal, unexpected body) is `unavailable`, except the issuer's explicit
  * "sign in again", which callers turn into a fresh sign-in, and its named refusals (`rejected`),

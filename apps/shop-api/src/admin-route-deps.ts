@@ -116,10 +116,10 @@ export type AdminRoutesDeps = {
   /** The From Zoho Sync health tab: sync runs, queue, token and where Zoho and LAX disagree. */
   zohoSyncHealth: ZohoSyncHealthService;
   zohoMirror: ZohoMirrorStatusService;
-  /** Offer on lax.art: check a From Zoho record and make the lax.art draft from it. */
+  /** Offer on lax art: check a From Zoho record and make the lax art draft from it. */
   offerOnLaxArt: Pick<OfferOnLaxArtService, "assess" | "offer">;
   catalogueChange: Pick<CatalogueChangeService, "update">;
-  /** Link lax.art: match originals made before the register to their Zoho records, and link them. */
+  /** Link lax art: match originals made before the register to their Zoho records, and link them. */
   zohoLink: Pick<
     ZohoLinkService,
     | "count"
@@ -181,7 +181,7 @@ export type AdminRoutesDeps = {
   createMerchandiseProduct: ReturnType<typeof createCreateMerchandiseProductHandler>;
   merchandiseCatalogue: MerchandiseCatalogueWriter;
   artworkCatalogue: ArtworkCatalogueWriter;
-  /** Offering an original at auction in LAX Bid. */
+  /** Offering an original at auction in lax bid. */
   inventoryMoves: Pick<
     OriginalMoveService,
     "assess" | "assessRegister" | "listSales" | "offerAtAuction" | "offerRegisterAtAuction"
@@ -196,7 +196,7 @@ export type AdminRoutesDeps = {
   /** Packing: the pick list, confirming the print in hand, swaps and certificates. */
   printFulfilment: PrintFulfilmentServices;
   artistCatalogue: ArtistCatalogueWriter;
-  /** Refreshes lax.art after catalogue writes that change what it serves. */
+  /** Refreshes lax art after catalogue writes that change what it serves. */
   artCache: ArtCacheInvalidator;
   /** Featured on home: the prints, artists and categories the home pages feature. */
   homeFeatures: HomeFeaturesService;
@@ -208,7 +208,7 @@ export type AdminRoutesDeps = {
   editionFraming: EditionFramingService;
   /** Where the Shop delivers: regions, lead times, fixed prices and countries not delivered to. */
   deliveryRegions: DeliveryRegionsService;
-  /** LAX Admin › Orders › Delivery quotes: send a price and carrier, or turn a request down. */
+  /** lax admin › Orders › Delivery quotes: send a price and carrier, or turn a request down. */
   deliveryQuotes: DeliveryQuoteStaffService;
   /** Whether buyers can pay for delivery outside the UK yet; staff are told when they cannot. */
   exportPaymentEnabled: boolean;

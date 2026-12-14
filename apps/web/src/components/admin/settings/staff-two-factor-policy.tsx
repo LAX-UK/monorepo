@@ -60,7 +60,7 @@ export function StaffTwoFactorPolicy({
   return (
     <Section
       title="Two-step verification"
-      description="Applies to everyone with a staff role in Bid admin and LAX Admin."
+      description="Applies to everyone with a staff role in Bid admin and lax admin."
     >
       <div className="flex flex-col gap-4">
         {error ? (

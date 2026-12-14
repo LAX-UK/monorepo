@@ -2,7 +2,7 @@ import type { LaxProductLinkVm } from "@auction/lax-ecosystem";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 
-/** One LAX Shop edition made from the original on this page ("Editions available in LAX Shop"). */
+/** One lax shop edition made from the original on this page ("Editions available in lax shop"). */
 export type ShopEditionLinkVm = {
   slug: string;
   title: string;
@@ -19,7 +19,7 @@ export type ShopEditionLinkVm = {
 
 export const SHOP_EDITIONS_LIMIT = 4;
 
-/** LAX Shop's base URL from the product directory, or null when Shop is not configured here. */
+/** lax shop's base URL from the product directory, or null when Shop is not configured here. */
 export function shopBaseUrl(links: readonly LaxProductLinkVm[]): URL | null {
   const shop = links.find((link) => link.id === "shop");
   if (!shop) return null;
@@ -37,7 +37,7 @@ function editionLine(edition: PublicArtworkSummary): string {
 }
 
 /**
- * Editions on LAX Shop for the original, linked to their Shop pages. Empty when Shop has no URL in
+ * Editions on lax shop for the original, linked to their Shop pages. Empty when Shop has no URL in
  * this environment, so the section is left out rather than linking nowhere.
  */
 export function buildShopEditionLinks(

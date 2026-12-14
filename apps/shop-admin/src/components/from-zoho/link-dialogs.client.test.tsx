@@ -50,7 +50,7 @@ beforeEach(() => {
   for (const mock of [search, preview, link, linkMany, unlink, toastSuccess]) mock.mockReset();
 });
 
-const SUBTITLE = "Harbour at dusk · Ben Ilsley · Live on lax.art";
+const SUBTITLE = "Harbour at dusk · Ben Ilsley · Live on lax art";
 const changed = candidate(1, { comparison: DIFFERENT });
 const taken = candidate(2, {
   refusal: "This record is already linked to ‘Harbour, early light’.",
@@ -171,10 +171,10 @@ describe("Link to Zoho record: what it will change", () => {
     />
   );
 
-  it("shows lax.art now beside Zoho after linking, with the changed rows highlighted", () => {
+  it("shows lax art now beside Zoho after linking, with the changed rows highlighted", () => {
     const { container } = wrap(ready(changed));
     const table = screen.getByRole("table", { name: "What linking changes" });
-    expect(within(table).getByRole("columnheader", { name: "lax.art now" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "lax art now" })).toBeInTheDocument();
     expect(
       within(table).getByRole("columnheader", { name: "From Zoho, after linking" }),
     ).toBeInTheDocument();
@@ -186,7 +186,7 @@ describe("Link to Zoho record: what it will change", () => {
     wrap(ready(changed));
     expect(
       screen.getByText(
-        "2 fields change to Zoho's values. The web address stays the same. It becomes On lax.art in the register.",
+        "2 fields change to Zoho's values. The web address stays the same. It becomes On lax art in the register.",
       ),
     ).toBeInTheDocument();
   });
@@ -196,7 +196,7 @@ describe("Link to Zoho record: what it will change", () => {
     expect(screen.getByText(/It stays a draft/)).toBeInTheDocument();
   });
 
-  it("says nothing changes when lax.art and Zoho already agree", () => {
+  it("says nothing changes when lax art and Zoho already agree", () => {
     wrap(ready(candidate(1, { comparison: SAME })));
     expect(screen.getByText(/lax.art and Zoho already agree\./)).toBeInTheDocument();
   });
@@ -221,7 +221,7 @@ describe("Link to Zoho record: what it will change", () => {
   });
 
   it("shows the register's refusal and offers Try again", () => {
-    wrap(ready(changed, { error: "Another lax.art artwork was linked to this record." }));
+    wrap(ready(changed, { error: "Another lax art artwork was linked to this record." }));
     expect(screen.getByText("Not linked")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
@@ -294,7 +294,7 @@ describe("Link to Zoho record: the dialog", () => {
   });
 
   it("keeps the dialog open and says why when the link is refused", async () => {
-    link.mockResolvedValue({ ok: false, kind: "conflict", message: "Held in a LAX Bid sale." });
+    link.mockResolvedValue({ ok: false, kind: "conflict", message: "Held in a lax bid sale." });
     const onLinked = vi.fn();
     wrap(
       <LinkToZohoDialog
@@ -307,7 +307,7 @@ describe("Link to Zoho record: the dialog", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /Link to LAX-ORI/ }));
-    expect(await screen.findByText(/Held in a LAX Bid sale/)).toBeInTheDocument();
+    expect(await screen.findByText(/Held in a lax bid sale/)).toBeInTheDocument();
     expect(onLinked).not.toHaveBeenCalled();
   });
 });
@@ -330,12 +330,12 @@ describe("Link several listings", () => {
 
   it("says in three lines what will happen", () => {
     wrap(<BulkLinkView {...props} />);
-    expect(screen.getByText("Link 3 lax.art listings to Zoho?")).toBeInTheDocument();
+    expect(screen.getByText("Link 3 lax art listings to Zoho?")).toBeInTheDocument();
     expect(screen.getByText("3 listings linked")).toBeInTheDocument();
-    expect(screen.getByText("Zoho's details replace lax.art's on 2 listings")).toBeInTheDocument();
+    expect(screen.getByText("Zoho's details replace lax art's on 2 listings")).toBeInTheDocument();
     expect(screen.getByText(/Harbour at dusk: title and year\./)).toBeInTheDocument();
     expect(
-      screen.getByText("2 live listings become On lax.art in the register"),
+      screen.getByText("2 live listings become On lax art in the register"),
     ).toBeInTheDocument();
     expect(screen.getByText("The draft stays a draft.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Link 3 listings" })).toBeInTheDocument();
@@ -354,7 +354,7 @@ describe("Link several listings", () => {
 
   it("says when nothing changes except the link", () => {
     wrap(<BulkLinkView {...props} matched={[rows[1] as (typeof rows)[number]]} />);
-    expect(screen.getByText("lax.art and Zoho already agree")).toBeInTheDocument();
+    expect(screen.getByText("lax art and Zoho already agree")).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
   });
 
@@ -469,14 +469,14 @@ describe("removing a link", () => {
       ok: false,
       kind: "conflict",
       message:
-        "This artwork is in a LAX Bid sale. Withdraw the lot there before removing the link.",
+        "This artwork is in a lax bid sale. Withdraw the lot there before removing the link.",
     });
     const onUnlinked = open();
     fireEvent.change(screen.getByLabelText(/Why is the link being removed/), {
       target: { value: "Mistake" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Remove link" }));
-    expect(await screen.findByText(/in a LAX Bid sale/)).toBeInTheDocument();
+    expect(await screen.findByText(/in a lax bid sale/)).toBeInTheDocument();
     expect(onUnlinked).not.toHaveBeenCalled();
   });
 });

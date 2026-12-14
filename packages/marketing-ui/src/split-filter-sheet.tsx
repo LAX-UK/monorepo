@@ -29,6 +29,12 @@ import {
   useEffect,
   useRef,
 } from "react";
+import {
+  FILTER_SHEET_CANCEL,
+  FILTER_SHEET_CLEAR_ALL,
+  FILTER_SHEET_SHOW_RESULTS,
+  FILTER_SHEET_TITLE,
+} from "./filter-sheet-copy.js";
 import { useSplitOverlayOpenLg } from "./hooks/use-split-overlay-open.js";
 
 export type SplitFilterSheetFooterProps = {
@@ -42,9 +48,9 @@ export type SplitFilterSheetFooterProps = {
 
 export function SplitFilterSheetFooter({
   onReset,
-  resetLabel = "Reset",
+  resetLabel = FILTER_SHEET_CLEAR_ALL,
   onApply,
-  applyLabel = "Apply",
+  applyLabel = FILTER_SHEET_SHOW_RESULTS,
   applyDisabled,
   applyDisabledHint,
 }: SplitFilterSheetFooterProps) {
@@ -198,17 +204,17 @@ export function SplitFilterSheet({
   variant = "default",
   open,
   onOpenChange,
-  title = "Filters",
+  title = FILTER_SHEET_TITLE,
   description,
   trigger,
   children,
   onApply,
-  applyLabel = "Apply",
+  applyLabel = FILTER_SHEET_SHOW_RESULTS,
   applyDisabled,
   applyDisabledHint,
   onReset,
-  resetLabel = "Reset",
-  cancelLabel = "Cancel",
+  resetLabel = FILTER_SHEET_CLEAR_ALL,
+  cancelLabel = FILTER_SHEET_CANCEL,
   mobileApplyLabel,
   className,
 }: SplitFilterSheetProps) {

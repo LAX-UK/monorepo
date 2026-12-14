@@ -104,7 +104,7 @@ export function ApproveRequestDialog({
 }
 
 /**
- * Decline a sale limit request with a reason the owner reads in LAX Account. Declining cannot
+ * Decline a sale limit request with a reason the owner reads in lax account. Declining cannot
  * be undone; the owner can send a new request.
  */
 export function DeclineRequestDialog({
@@ -129,7 +129,7 @@ export function DeclineRequestDialog({
         loading={action.pending}
         reason={{
           label: "Reason",
-          description: `${request.ownerDisplayName} sees this in LAX Account. Say what would change the answer.`,
+          description: `${request.ownerDisplayName} sees this in lax account. Say what would change the answer.`,
           maxLength: SALE_AUTHORITY_NOTE_MAX_LENGTH,
           missingMessage: "Enter the reason the owner will see.",
         }}

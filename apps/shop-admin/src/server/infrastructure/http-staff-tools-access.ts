@@ -6,7 +6,7 @@ const TOKEN_EXCHANGE_GRANT = "urn:ietf:params:oauth:grant-type:token-exchange";
 const ID_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:id_token";
 const ACCESS_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:access_token";
 
-/** The only scope LAX Admin asks Bid for: it opens the staff tools route and nothing else. */
+/** The only scope lax admin asks Bid for: it opens the staff tools route and nothing else. */
 export const STAFF_TOOLS_READ_SCOPE = "lax.staff.tools.read";
 
 const KNOWN_TOOLS: readonly StaffToolId[] = ["bid-admin", "lax-admin"];
@@ -47,7 +47,7 @@ function readFailedJobSources(payload: unknown): string[] {
  * ID token is exchanged (RFC 8693) for a token bound to the Bid API with the read-only
  * `lax.staff.tools.read` scope, and the Bid API answers only about the token's subject. Any
  * failure, whether unconfigured, refused, slow or malformed, answers "unavailable" rather than
- * throwing, so a Bid outage can never break a LAX Admin page.
+ * throwing, so a Bid outage can never break a lax admin page.
  */
 export function createHttpStaffToolsAccess(options: HttpStaffToolsAccessOptions): StaffToolsAccess {
   const doFetch = options.fetch ?? globalThis.fetch;

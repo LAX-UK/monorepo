@@ -167,7 +167,7 @@ describe("OfferAtAuctionDialog", () => {
     open(register);
     expect(
       await screen.findByText(
-        "Offer Blue room in a LAX Bid sale. It starts as a draft lot with Zoho's title, images and details.",
+        "Offer Blue room in a lax bid sale. It starts as a draft lot with Zoho's title, images and details.",
       ),
     ).toBeInTheDocument();
   });
@@ -188,8 +188,8 @@ describe("OfferAtAuctionDialog", () => {
       blocked(
         [
           {
-            message: "This artwork is in a LAX Bid sale.",
-            link: { label: "Open lot in LAX Bid", target: "bid_lot" },
+            message: "This artwork is in a lax bid sale.",
+            link: { label: "Open lot in lax bid", target: "bid_lot" },
           },
         ],
         { holdingLotId: LOT_ID },
@@ -197,7 +197,7 @@ describe("OfferAtAuctionDialog", () => {
     );
     sales.mockResolvedValue(oneSale);
     open(register, { bidAdminUrl: "https://bid.example/admin", zohoUrl: null });
-    const link = await screen.findByRole("link", { name: /Open lot in LAX Bid/ });
+    const link = await screen.findByRole("link", { name: /Open lot in lax bid/ });
     expect(link).toHaveAttribute("href", `https://bid.example/admin/lots/${LOT_ID}`);
     expect(link).toHaveAttribute("target", "_blank");
   });
@@ -207,8 +207,8 @@ describe("OfferAtAuctionDialog", () => {
       blocked(
         [
           {
-            message: "This artwork is in a LAX Bid sale.",
-            link: { label: "Open lot in LAX Bid", target: "bid_lot" },
+            message: "This artwork is in a lax bid sale.",
+            link: { label: "Open lot in lax bid", target: "bid_lot" },
           },
         ],
         { holdingLotId: LOT_ID },
@@ -216,41 +216,41 @@ describe("OfferAtAuctionDialog", () => {
     );
     sales.mockResolvedValue(oneSale);
     open(register);
-    expect(await screen.findByText(/in a LAX Bid sale/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Open lot in LAX Bid/ })).not.toBeInTheDocument();
+    expect(await screen.findByText(/in a lax bid sale/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Open lot in lax bid/ })).not.toBeInTheDocument();
   });
 
   it("explains when no sale is open for new lots", async () => {
     assess.mockResolvedValue(eligible);
     sales.mockResolvedValue({ ok: true, data: { connected: true, sales: [] } });
     open();
-    expect(await screen.findByText("No LAX Bid sale is open for new lots")).toBeInTheDocument();
-    expect(screen.getByText("Create a sale in LAX Bid first, then come back.")).toBeInTheDocument();
+    expect(await screen.findByText("No lax bid sale is open for new lots")).toBeInTheDocument();
+    expect(screen.getByText("Create a sale in lax bid first, then come back.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Offer at auction" })).not.toBeInTheDocument();
   });
 
-  it("says so when LAX Bid is not connected to LAX Admin", async () => {
+  it("says so when lax bid is not connected to lax admin", async () => {
     assess.mockResolvedValue(eligible);
     sales.mockResolvedValue({ ok: true, data: { connected: false, sales: [] } });
     open();
     expect(
       await screen.findByText(
-        "LAX Bid isn't connected to LAX Admin yet, so artworks can't be offered at auction from here.",
+        "lax bid isn't connected to lax admin yet, so artworks can't be offered at auction from here.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Offer at auction" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
 
-  it("offers a retry when LAX Bid cannot be read", async () => {
+  it("offers a retry when lax bid cannot be read", async () => {
     assess.mockResolvedValue(eligible);
     sales.mockResolvedValue({
       ok: false,
       kind: "failed",
-      message: "Could not load LAX Bid sales.",
+      message: "Could not load lax bid sales.",
     });
     open();
-    expect(await screen.findByText("Could not load LAX Bid sales.")).toBeInTheDocument();
+    expect(await screen.findByText("Could not load lax bid sales.")).toBeInTheDocument();
     sales.mockResolvedValue(oneSale);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByLabelText("Starting price")).toBeInTheDocument();
@@ -280,22 +280,22 @@ describe("OfferAtAuctionDialog", () => {
     expect(offer).not.toHaveBeenCalled();
   });
 
-  it("tells staff a live listing comes off lax.art", async () => {
+  it("tells staff a live listing comes off lax art", async () => {
     assess.mockResolvedValue(eligible);
     sales.mockResolvedValue(oneSale);
     open();
-    expect(await screen.findByText("This takes the artwork off lax.art")).toBeInTheDocument();
+    expect(await screen.findByText("This takes the artwork off lax art")).toBeInTheDocument();
   });
 
-  it("tells staff a lax.art draft stays a draft, and takes nothing off lax.art", async () => {
+  it("tells staff a lax art draft stays a draft, and takes nothing off lax art", async () => {
     assess.mockResolvedValue({
       ok: true,
       data: { ...fromZoho.data, laxArtDraft: true },
     });
     sales.mockResolvedValue(oneSale);
     open(register);
-    expect(await screen.findByText("The lax.art draft stays a draft")).toBeInTheDocument();
-    expect(screen.queryByText("This takes the artwork off lax.art")).not.toBeInTheDocument();
+    expect(await screen.findByText("The lax art draft stays a draft")).toBeInTheDocument();
+    expect(screen.queryByText("This takes the artwork off lax art")).not.toBeInTheDocument();
   });
 
   it("notes a draft lot that already exists", async () => {
@@ -371,7 +371,7 @@ describe("OfferAtAuctionDialog", () => {
     expect(await screen.findByText("Draft lot created in Winter sale")).toBeInTheDocument();
     expect(refresh).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open lot in LAX Bid/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Open lot in lax bid/ })).toHaveAttribute(
       "href",
       `https://bid.example/admin/lots/${LOT_ID}`,
     );
@@ -393,7 +393,7 @@ describe("OfferAtAuctionDialog", () => {
     open();
     await fillAndSubmit();
     expect(await screen.findByText("Draft lot created in Winter sale")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Open lot in LAX Bid/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Open lot in lax bid/ })).not.toBeInTheDocument();
   });
 
   it("says the lot was ready when a retry finds the one made before", async () => {
@@ -477,7 +477,7 @@ describe("OfferAtAuctionDialog and the consignor agreement", () => {
     open();
     expect(
       await screen.findByText(
-        `Covered by agreement with Example Gallery Ltd, signed ${formatStaffDate("2026-03-03")}, LAX Bid and lax.art, until ${formatStaffDate("2027-03-02")}.`,
+        `Covered by agreement with Example Gallery Ltd, signed ${formatStaffDate("2026-03-03")}, lax bid and lax art, until ${formatStaffDate("2027-03-02")}.`,
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("checkbox", { name: /consignor agreed/ })).toBeNull();
@@ -495,13 +495,13 @@ describe("OfferAtAuctionDialog and the consignor agreement", () => {
   });
 
   it.each([
-    ["none", { agreement: null }, "No agreement covers LAX Bid for Example Gallery Ltd."],
+    ["none", { agreement: null }, "No agreement covers lax bid for Example Gallery Ltd."],
     [
       "expired",
       {
         agreement: { ...withAgreement({}).data.consignorAgreement.agreement, endsOn: "2026-10-31" },
       },
-      "No agreement covers LAX Bid for Example Gallery Ltd.",
+      "No agreement covers lax bid for Example Gallery Ltd.",
     ],
     [
       "not_started",
@@ -511,7 +511,7 @@ describe("OfferAtAuctionDialog and the consignor agreement", () => {
           startsOn: "2026-12-01",
         },
       },
-      "No agreement covers LAX Bid for Example Gallery Ltd.",
+      "No agreement covers lax bid for Example Gallery Ltd.",
     ],
     [
       "retired",
@@ -521,7 +521,7 @@ describe("OfferAtAuctionDialog and the consignor agreement", () => {
           retiredOn: "2026-10-01",
         },
       },
-      "No agreement covers LAX Bid for Example Gallery Ltd.",
+      "No agreement covers lax bid for Example Gallery Ltd.",
     ],
   ])("blocks the move when the agreement is %s, with Add agreement", async (state, over, line) => {
     assess.mockResolvedValue(withAgreement({ state, outcome: "blocked", ...over }));
@@ -548,7 +548,7 @@ describe("OfferAtAuctionDialog and the consignor agreement", () => {
     );
     open();
     expect(
-      await screen.findByText("No agreement covers LAX Bid for this work's consignor."),
+      await screen.findByText("No agreement covers lax bid for this work's consignor."),
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Add agreement" })).toBeNull();
   });

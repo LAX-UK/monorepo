@@ -99,7 +99,7 @@ async function holdViewerRead(page: Page, answer: "server" | "snapshot") {
   return release;
 }
 
-test.describe("lax.art account chrome while the visitor is read @smoke", () => {
+test.describe("lax art account chrome while the visitor is read @smoke", () => {
   test.skip(!artE2eEnabled, artE2eSkipReason);
 
   for (const viewport of VIEWPORTS) {

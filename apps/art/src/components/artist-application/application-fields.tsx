@@ -19,7 +19,7 @@ type Common = {
   className?: string;
 };
 
-/** A one-line answer on the lax.art underline field, with its label, hint and error. */
+/** A one-line answer on the lax art underline field, with its label, hint and error. */
 export function ApplicationTextField({
   field,
   label,

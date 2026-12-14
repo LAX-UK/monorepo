@@ -64,6 +64,7 @@ export default async function Image({ params }: Props) {
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={imageUrl}
+            // alt: social share image, drawn to a picture and never read aloud
             alt=""
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />

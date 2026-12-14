@@ -2,12 +2,16 @@
 
 import { PageHeader } from "@auction/staff-ui";
 import type { LaxDensity } from "@auction/ui/lax/density-attributes";
+import { SheetArtistMenu } from "./sheet-artist-menu";
 import { SheetButtons } from "./sheet-buttons";
+import { SheetChoices } from "./sheet-choices";
 import { SheetFigures, SheetNotices, SheetToasts } from "./sheet-feedback";
 import { SheetFields } from "./sheet-fields";
 import { SheetDensitiesProvider } from "./sheet-frame";
 import { SheetListToolbar, SheetOverlays } from "./sheet-lists";
-import { SheetMenus } from "./sheet-menus";
+import { SheetMenuChoices, SheetMenus } from "./sheet-menus";
+import { SheetPanels } from "./sheet-panels";
+import { SheetRuledSteps } from "./sheet-ruled-steps";
 import { SheetEmptyStates, SheetPresets, SheetToggles } from "./sheet-settings";
 import { SheetSourcedField } from "./sheet-sourced-field";
 import { SheetStatus } from "./sheet-status";
@@ -39,18 +43,23 @@ export function LaxComponentSheet({
         <SheetButtons />
         <SheetStatus />
         <SheetMenus />
+        <SheetMenuChoices />
         <SheetTabs />
         <SheetFields />
+        <SheetChoices />
         <SheetNotices />
         <SheetFigures />
         <SheetToasts />
         <SheetListToolbar />
         <SheetOverlays />
+        <SheetPanels />
         <SheetPresets />
         <SheetToggles />
         <SheetEmptyStates />
         <SheetWhereItIs />
+        <SheetArtistMenu />
         <SheetSourcedField />
+        <SheetRuledSteps />
       </div>
     </SheetDensitiesProvider>
   );

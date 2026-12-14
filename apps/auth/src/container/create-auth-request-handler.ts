@@ -324,7 +324,7 @@ function twoFactorRequiredByPolicyResponse(): Response {
     {
       code: TWO_FACTOR_REQUIRED_BY_POLICY,
       message:
-        "Two-step verification is required for your LAX staff or organisation access, so it can't be turned off.",
+        "Two-step verification is required for your lax staff or organisation access, so it can't be turned off.",
     },
     { status: 403 },
   );

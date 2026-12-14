@@ -36,7 +36,7 @@ async function isTopmostAt(page: Page, selector: string, point: Point) {
  * Real clicks, which jsdom cannot make: they need layout and hit-testing to show whether the
  * title link's layer, or a control raised above it, receives the pointer.
  */
-test.describe("lax.art artwork card card link @optin", () => {
+test.describe("lax art artwork card card link @optin", () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!e2eEnabled, skipReason);
     await page.setViewportSize({ width: 1440, height: 900 });

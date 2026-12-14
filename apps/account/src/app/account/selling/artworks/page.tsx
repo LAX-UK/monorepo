@@ -1,7 +1,8 @@
 import { AccountShell } from "@/components/account-shell";
+import { ArtistSectionsLoading } from "@/components/loading/selling-loadings";
 import { ArtistArtworksList, ArtistSalesList } from "@/components/selling/selling-artworks";
 import { SellingPageHeader, openSellingPage } from "@/components/selling/selling-page";
-import { SellingListSkeleton, SellingLoadError } from "@/components/selling/selling-parts";
+import { SellingLoadError } from "@/components/selling/selling-parts";
 import { loadArtistSection } from "@/server/application/load-selling-sections";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
 import type { SessionHandle } from "@/server/ports/portfolio-gateway";
@@ -10,7 +11,7 @@ import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Your artworks · LAX Account" };
+export const metadata: Metadata = { title: "Your artworks" };
 
 async function ArtistSection({ handle }: { handle: SessionHandle }) {
   const loaded = await loadArtistSection(handle);
@@ -30,7 +31,7 @@ async function ArtistSection({ handle }: { handle: SessionHandle }) {
   );
 }
 
-/** For artists: their works on LAX and every recorded sale of them. */
+/** For artists: their works on lax and every recorded sale of them. */
 export default async function SellingArtworksPage() {
   const opened = await openSellingPage("artworks");
   if ("instead" in opened) return opened.instead;
@@ -40,16 +41,9 @@ export default async function SellingArtworksPage() {
         ready={opened.ready}
         tool="artworks"
         title="Your artworks"
-        description="Your works listed on LAX, and every recorded sale of them, including resales."
+        description="Your works listed on lax, and every recorded sale of them, including resales."
       />
-      <Suspense
-        fallback={
-          <div className="flex flex-col gap-8">
-            <SellingListSkeleton label="Loading your artworks" />
-            <SellingListSkeleton rows={2} label="Loading sales of your work" />
-          </div>
-        }
-      >
+      <Suspense fallback={<ArtistSectionsLoading />}>
         <ArtistSection handle={opened.ready.handle} />
       </Suspense>
     </AccountShell>

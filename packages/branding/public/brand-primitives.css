@@ -53,6 +53,12 @@
   --status-warning-ink-on-dark: #f2c46d;
   --status-danger-ink: #a8261b;
   --status-danger-ink-on-dark: #f6a49c;
+  /* Display type: page and section titles, fluid from a 375px phone to a wide desktop. The same
+     three sizes in every product (DISPLAY_TYPE_SCALE in display-type.ts); an app must not set
+     them again. */
+  --text-display-lg: clamp(2rem, 4.2vw, 3.75rem);
+  --text-display-md: clamp(1.5rem, 3vw, 2rem);
+  --text-title-section: clamp(1.5rem, 2.8vw, 2.5rem);
   --font-primary: Montserrat, Helvetica, Arial, sans-serif;
   --font-secondary: Outfit, Montserrat, Helvetica, Arial, sans-serif;
 }

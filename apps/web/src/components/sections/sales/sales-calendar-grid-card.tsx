@@ -7,6 +7,7 @@ import { SaleCardTitle } from "@/components/sections/sales/card/sale-card-title"
 import type { SaleAction } from "@/components/sections/sales/card/types";
 import type { CalendarGridCardVM } from "@/components/sections/sales/sales-view-models";
 import { MarketingCardReveal } from "@auction/marketing-ui/motion/index";
+import { MarkerChip } from "@auction/ui/lax/marker-chip";
 import { cn } from "@auction/ui/lib/utils";
 
 type Props = {
@@ -77,6 +78,7 @@ export function SalesCalendarGridCard({ vm, index = 0 }: Props) {
                 {metaLine}
               </p>
             ) : null}
+            {vm.platformMarker ? <MarkerChip outbound>{vm.platformMarker}</MarkerChip> : null}
           </div>
 
           <div className="mt-auto hidden w-full md:block">

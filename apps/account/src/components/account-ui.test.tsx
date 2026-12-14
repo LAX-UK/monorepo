@@ -20,6 +20,27 @@ describe("AccountPageHeader", () => {
     expect(html).not.toContain("href=");
   });
 
+  it("links the first mention of each product in the description when it is given their addresses", () => {
+    const html = renderToStaticMarkup(
+      <AccountPageHeader
+        title="Money"
+        description="Payments across lax bid and lax shop, then lax bid again."
+        productHrefs={{ bid: "https://lax.bid", shop: "https://shop.lax.art" }}
+      />,
+    );
+    expect(html.match(/<a /g)).toHaveLength(2);
+    expect(html).toContain('<a href="https://lax.bid"');
+    expect(html).toContain('href="https://shop.lax.art"');
+  });
+
+  it("keeps the names plain without addresses", () => {
+    const html = renderToStaticMarkup(
+      <AccountPageHeader title="Money" description="Payments across lax bid and lax shop." />,
+    );
+    expect(html).not.toContain("<a ");
+    expect(html).toContain('data-product="bid"');
+  });
+
   it("names where back goes on a page below another", () => {
     const html = renderToStaticMarkup(
       <AccountPageHeader

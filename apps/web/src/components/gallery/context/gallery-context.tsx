@@ -2,12 +2,12 @@
 
 import type { GalleryCarouselApi } from "@/components/gallery/engine/use-gallery-carousel";
 import { useGalleryFocusReturn } from "@/components/gallery/hooks/use-gallery-focus-return";
-import type { GalleryImage } from "@auction/types";
+import type { NamedGalleryImage } from "@auction/types";
 import { type ReactNode, createContext, useCallback, useContext, useMemo, useState } from "react";
 
 export type GalleryContextValue = {
   title: string;
-  images: GalleryImage[];
+  images: NamedGalleryImage[];
   index: number;
   setIndex: (i: number) => void;
   carousel: GalleryCarouselApi;
@@ -31,7 +31,7 @@ export function useGalleryContext(): GalleryContextValue {
 
 type ProviderProps = {
   title: string;
-  images: GalleryImage[];
+  images: NamedGalleryImage[];
   carousel: GalleryCarouselApi;
   children: ReactNode;
 };

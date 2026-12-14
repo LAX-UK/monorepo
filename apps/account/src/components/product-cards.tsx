@@ -6,7 +6,7 @@ import { CARD, SECTION_TITLE } from "./account-ui";
 import { PRODUCT_LOCKUPS } from "./product-lockups";
 
 /**
- * One account, every LAX product in family order, each shown by its own lockup (which keeps the
+ * One account, every lax product in family order, each shown by its own lockup (which keeps the
  * product's own colours) with a button that names it. On a phone a card is one row with a
  * chevron and the whole row opens the product. Cards link out only; they make no claim about
  * past use. Each card says what the person holds there, or invites them when they hold nothing;
@@ -26,7 +26,7 @@ export function ProductCards({
   return (
     <section aria-labelledby="your-products-heading" className="flex flex-col gap-4">
       <h2 id="your-products-heading" className={SECTION_TITLE}>
-        Your LAX products
+        Your lax products
       </h2>
       <ul className="grid gap-3 sm:grid-cols-3 sm:gap-4">
         {products.map((product) => {

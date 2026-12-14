@@ -47,7 +47,7 @@ export function ArtStatusState({
   const headingLevel = titleAs ?? (isPage ? undefined : "p");
   const live = announcement ?? (variant === "error" ? "polite" : "none");
   const role = live === "none" ? undefined : LIVE_ROLES[live];
-  // The kit's error variant always announces itself assertively; lax.art errors are polite, so
+  // The kit's error variant always announces itself assertively; lax art errors are polite, so
   // an error is drawn askew and the wrapper owns the live region.
   const state = (
     <EmptyState

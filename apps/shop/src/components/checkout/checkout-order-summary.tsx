@@ -2,13 +2,13 @@
 
 import { OrderSummaryTotals } from "@/components/basket/basket-summary";
 import { CheckoutTermsNotice } from "@/components/checkout/checkout-terms-notice";
+import { ShopMediaImage } from "@/components/media/shop-media-image";
 import { CHECKOUT_BAR_COPY } from "@/content/checkout-copy";
 import { presentBasketLine, presentBasketSummary } from "@/lib/basket/basket-view.vm";
 import { MarketingStickyActionBar } from "@auction/marketing-ui";
 import type { BasketView, ShopFulfilmentOption } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 import { cn } from "@auction/ui";
-import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
 
@@ -29,7 +29,13 @@ function CheckoutSummaryLines({ basket }: { basket: BasketView }) {
         return (
           <li key={vm.lineId} className="shop-checkout__summary-line">
             <div className="shop-checkout__summary-thumb" aria-hidden>
-              {vm.imageUrl ? <Image src={vm.imageUrl} alt="" fill sizes="3.5rem" /> : null}
+              <ShopMediaImage
+                src={vm.imageUrl}
+                alt=""
+                sizes="3.5rem"
+                className="absolute inset-0"
+                imgClassName="object-contain"
+              />
             </div>
             <div className="shop-checkout__summary-text">
               <p className="shop-checkout__summary-name">

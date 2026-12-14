@@ -1,11 +1,12 @@
 import { AccountShell } from "@/components/account-shell";
+import { ApplicationSectionLoading } from "@/components/loading/selling-loadings";
 import {
   APPLICATION_PAGE_DESCRIPTION,
   APPLICATION_PAGE_TITLE,
   SellingApplication,
 } from "@/components/selling/selling-application";
 import { SellingPageHeader, openSellingPage } from "@/components/selling/selling-page";
-import { SellingListSkeleton, SellingLoadError } from "@/components/selling/selling-parts";
+import { SellingLoadError } from "@/components/selling/selling-parts";
 import { loadApplicationSection } from "@/server/application/load-selling-sections";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
 import type { SessionHandle } from "@/server/ports/portfolio-gateway";
@@ -14,7 +15,7 @@ import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Your artist application · LAX Account" };
+export const metadata: Metadata = { title: "Your artist application" };
 
 async function ApplicationSection({ handle }: { handle: SessionHandle }) {
   const loaded = await loadApplicationSection(handle);
@@ -41,7 +42,7 @@ export default async function SellingApplicationPage() {
         title={APPLICATION_PAGE_TITLE}
         description={APPLICATION_PAGE_DESCRIPTION}
       />
-      <Suspense fallback={<SellingListSkeleton rows={1} label="Loading your application" />}>
+      <Suspense fallback={<ApplicationSectionLoading />}>
         <ApplicationSection handle={opened.ready.handle} />
       </Suspense>
     </AccountShell>

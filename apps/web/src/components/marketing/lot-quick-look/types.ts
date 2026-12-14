@@ -30,6 +30,8 @@ export type LotQuickLookVM = {
   subtitle: string;
   imageUrl: string | null;
   imageAlt: string;
+  /** The alt text of each picture in `images`, for the full-screen viewer; one per picture. */
+  imageAlts?: string[];
   /** The lot's status; a placeholder while `pending`, so never stated then. */
   status: LotStatus;
   /**
@@ -46,6 +48,8 @@ export type LotQuickLookVM = {
   estimateValue?: string;
   currentBidLabel?: string;
   currentBidValue?: string;
+  /** The bid line names the partner's site ("On ATG"), so it carries the outbound arrow. */
+  currentBidOutbound?: true;
   medium?: string | null;
   images?: string[];
   dimensions?: string | null;
@@ -60,7 +64,7 @@ export type LotQuickLookVM = {
   resultPending?: true;
   /** A lot of an in-room-only sale: never offered a web Bid. */
   inRoom?: true;
-  /** A lot run on ATG: no Bid and no Watch here; those are on LAX Auctions. */
+  /** A lot run on ATG: no Bid and no Watch here; those are on ATG. */
   external?: true;
 };
 

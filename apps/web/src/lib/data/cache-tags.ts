@@ -5,6 +5,8 @@ export const CATALOGUE_ARTISTS_TAG = "catalogue-artists";
 export const CATALOGUE_HOME_TAG = "catalogue-home";
 export const CATALOGUE_MEGA_MENU_TAG = "catalogue-mega-menu";
 export const CATALOGUE_PRESS_TAG = "catalogue-press";
+/** The cover pictures staff choose for the Sell, About and Private sales pages. */
+export const PAGE_COVERS_TAG = "page-covers";
 
 /*
  * Per-item tags for the public sale and lot pages. Every session-free read behind those pages

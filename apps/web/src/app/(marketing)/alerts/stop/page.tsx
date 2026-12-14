@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
   "Stop sale alerts",
-  "Stop LAX Bid alert emails.",
+  "Stop lax bid alert emails.",
 );
 
 /** The topic as the page names it: in a list ("saved searches") or as a modifier ("saved search"). */

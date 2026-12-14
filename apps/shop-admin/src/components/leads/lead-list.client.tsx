@@ -205,7 +205,7 @@ export function LeadList({
   return (
     <ListPage<AdminLeadSummary>
       title="Leads"
-      description="People who checked out or enquired without a LAX account. A lead moves to Joined LAX when they open an account with the same email."
+      description="People who checked out or enquired without a lax account. A lead moves to Joined LAX when they open an account with the same email."
       Link={ListLink}
       listKey="leads"
       {...releaseAlertMetricStrip(releaseAlerts)}
@@ -282,7 +282,7 @@ export function LeadList({
         illustration: "plinth",
         title: "No leads yet",
         description:
-          "Leads appear when someone checks out as a guest or sends an enquiry without a LAX account.",
+          "Leads appear when someone checks out as a guest or sends an enquiry without a lax account.",
       }}
       noResults={{ noun: "leads" }}
       table={{

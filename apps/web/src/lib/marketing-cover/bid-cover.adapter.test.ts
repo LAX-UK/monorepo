@@ -121,7 +121,7 @@ describe("toBidCoverSlide", () => {
     const slide = toBidCoverSlide(sale(), context);
     expect(slide.badge).toBe("Live");
     expect(slide.badgeLive).toBe(true);
-    expect(slide.time).toBe("Lots close from Tue 3 Nov, 21:00 GMT · 2 days 5 hours left");
+    expect(slide.time).toBe("Closes in 2 days 5 hours");
     expect(slide.media.map((m) => m.kind)).toEqual(["photo", "plate"]);
     expect(slide.credit).toEqual({
       text: "Lot 4 · Estuary, Evening (detail) · current bid £7,000",
@@ -129,7 +129,7 @@ describe("toBidCoverSlide", () => {
     });
     expect(slide.primary).toEqual({ label: "View lots", href: "/sales/sale-1" });
     expect(slide.link).toEqual({ label: "Register to bid", href: "/register" });
-    expect(slide.fact).toBe("Online, timed · 8 lots");
+    expect(slide.fact).toBe("Online · 8 lots");
   });
 
   it("uses the subtitle as the one line of fact", () => {

@@ -78,9 +78,9 @@ export function AtgClosePrompt({ view, saleEndTime, busy, onClose, now }: Props)
         </>
       ) : null}
       {ready
-        ? "Until you close it, lax.bid says bidding has closed and results are to follow. "
+        ? "Until you close it, lax bid says bidding has closed and results are to follow. "
         : `${checkLine(advice)} `}
-      Closing shows the results on lax.bid and starts settlement. Closing can't be undone.
+      Closing shows the results on lax bid and starts settlement. Closing can't be undone.
     </Notice>
   );
 }

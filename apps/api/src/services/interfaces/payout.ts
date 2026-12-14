@@ -114,6 +114,8 @@ export type AdminListPayoutsFilter = ListPayoutsFilter & {
   legalEntityId?: string;
   /** A payout reference (PO-YYYY-XXXXXXXX), the start of a payout id, or a seller name. */
   search?: string;
+  /** Only payouts still sending that the reconcile flagged (a transfer unknown for a day). */
+  needsAttention?: boolean;
 };
 
 export type CreateSettlementInput = {

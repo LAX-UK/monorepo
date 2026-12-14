@@ -6,11 +6,9 @@ html {
 /* Dark theme: semantic tokens derived from Brand Identity v1.0 */
 html.dark {
   color-scheme: dark;
-  --color-accent-brand: var(--color-accent-gold);
   /* Marketing surfaces in dark */
   --color-page-bg: #121414;
   --color-surface-paper: var(--brand-paper-on-dark);
-  --color-footer-bg: #0d0f0f;
   --color-footer-soft: #0d0f0f;
   --color-nav-border: #333534;
   --color-hero-cream: #1e2020;
@@ -73,7 +71,7 @@ html.dark {
   --color-secondary-fixed: #8e8d8d;
   --color-inverse-primary: var(--color-brand-midnight);
   --color-background: #121414;
-  --color-link: color-mix(in srgb, var(--color-brand-midnight) 45%, white);
+  --color-link: var(--brand-accent-bid-on-dark);
   --color-product-accent: var(--color-link);
 
   --color-warning: oklch(0.78 0.12 85);

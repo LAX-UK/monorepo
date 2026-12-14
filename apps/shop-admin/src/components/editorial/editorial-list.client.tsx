@@ -52,7 +52,7 @@ const KIND_FILTER_LABELS: Partial<Record<EditorialEntityKind, string>> = {
  * One editorial entity on the staff list template: a view per publication status with counts,
  * search by title or address, a kind filter where the entity has kinds, sorting by title or
  * last update, 50 rows a page, and a row that opens the item's page. Publish and
- * unpublish ask first and say what changes on lax.art. The API returns every row, so all of it
+ * unpublish ask first and say what changes on lax art. The API returns every row, so all of it
  * runs over the full set.
  */
 export function EditorialList({
@@ -186,7 +186,7 @@ export function EditorialList({
     }
     const url = buildEditorialPreviewUrl(artPublicUrl, result.data.token);
     if (!url) {
-      toast.error("The lax.art address is not set up here, so a preview link cannot be opened.");
+      toast.error("The lax art address is not set up here, so a preview link cannot be opened.");
       return;
     }
     toast.success(`Preview of “${row.title}” is ready`, {
@@ -208,7 +208,7 @@ export function EditorialList({
     {
       id: "preview",
       requires: "editorial.write",
-      label: "Preview on lax.art",
+      label: "Preview on lax art",
       icon: LinkIcon,
       onSelect: () => void createPreview(row),
     },

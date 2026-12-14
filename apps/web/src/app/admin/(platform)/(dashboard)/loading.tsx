@@ -12,10 +12,14 @@ const COLUMNS = ["Item", "Priority", "Area", "Owner", "Due"].map((header) => ({
 export default function PersonalDashboardLoading() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true">
-      <PageHeader
-        title="Overview"
-        description="The work waiting on you, then the numbers and what changed."
-      />
+      <div className="flex flex-col gap-1">
+        {/* The masthead date's height, so the page does not shift when the date arrives. */}
+        <Skeleton className="h-4 w-36" />
+        <PageHeader
+          title="Overview"
+          description="The work waiting on you, then the numbers and what changed."
+        />
+      </div>
       <Section title="Your work" bodyClassName="p-0">
         <DataTable
           label="Your work, loading"
@@ -31,6 +35,7 @@ export default function PersonalDashboardLoading() {
         period={<Skeleton className="h-3 w-40" />}
         items={[]}
         loading
+        figureSize="display"
       />
     </div>
   );

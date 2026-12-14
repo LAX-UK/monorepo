@@ -133,7 +133,7 @@ describe("atgLotNeutralState", () => {
     );
     expect(state.phase).toBeNull();
     expect(state.result).toEqual({ kind: "open" });
-    expect(state.badge).toMatchObject({ label: "On LAX Auctions", tone: "neutral", dot: false });
+    expect(state.badge).toMatchObject({ label: "On ATG", tone: "neutral", dot: false });
   });
 
   it("keeps the lot's result when it has one, and Closed when it has none", () => {

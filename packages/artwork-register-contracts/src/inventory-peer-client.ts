@@ -29,7 +29,7 @@ export type InventoryPeerClient = {
 };
 
 /**
- * One way for LAX Admin and LAX Bid to ask each other to do their half of a move. Both products
+ * One way for lax admin and lax bid to ask each other to do their half of a move. Both products
  * hold the same credential pair and send it in headers, the way their other machine routes work.
  */
 export function createInventoryPeerClient(config: InventoryPeerClientConfig): InventoryPeerClient {

@@ -33,7 +33,7 @@ const study = {
   thumbnailUrl: null,
   whereItIs: {
     key: "draft_bid_lot",
-    chip: { label: "Draft lot in LAX Bid", tone: "info", marker: "hollow" },
+    chip: { label: "Draft lot in lax bid", tone: "info", marker: "hollow" },
   },
   available: true,
   suggested: false,
@@ -45,14 +45,14 @@ const lotLocked = {
   title: "Tide Study III",
   whereItIs: {
     key: "bid_sale",
-    chip: { label: "In a LAX Bid sale", tone: "info", marker: "filled" },
+    chip: { label: "In a lax bid sale", tone: "info", marker: "filled" },
   },
   available: false,
   lock: {
     reason: "in_bid_sale",
     message:
-      "This artwork is in a LAX Bid sale (Winter Modern, lot 14). Withdraw the lot there first.",
-    link: { label: "Open lot in LAX Bid", target: "bid_lot", href: "/admin/lots/lot-14" },
+      "This artwork is in a lax bid sale (Winter Modern, lot 14). Withdraw the lot there first.",
+    link: { label: "Open lot in lax bid", target: "bid_lot", href: "/admin/lots/lot-14" },
   },
 } as const;
 void chip;
@@ -79,7 +79,7 @@ function renderSection(deal = dealRecord()) {
 }
 
 describe("DealArtworkSection: a linked artwork", () => {
-  it("shows the artwork, where it is, since when, and the facts with its record in LAX Admin", () => {
+  it("shows the artwork, where it is, since when, and the facts with its record in lax admin", () => {
     const { region } = renderSection();
     expect(within(region).getByText("Evening Tide")).toBeInTheDocument();
     expect(within(region).getByText(/Hannah Cole · LAX-ORI-HC-24-0042/)).toBeInTheDocument();
@@ -340,7 +340,7 @@ describe("DealArtworkDialog", () => {
     const title = await within(dialog).findByText("That artwork can't be held for this deal");
     const notice = title.closest("[role=alert]") as HTMLElement;
     expect(within(notice).getByText(lotLocked.lock.message)).toBeInTheDocument();
-    expect(within(notice).getByRole("link", { name: /Open lot in LAX Bid/ })).toHaveAttribute(
+    expect(within(notice).getByRole("link", { name: /Open lot in lax bid/ })).toHaveAttribute(
       "href",
       "/admin/lots/lot-14",
     );

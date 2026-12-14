@@ -62,6 +62,7 @@ describe("TabNav that scrolls", () => {
     const nav = screen.getByRole("navigation", { name: "Bidders" });
     expect(nav.querySelectorAll("a")).toHaveLength(2);
     expect(nav.className).toContain("overflow-x-auto");
+    expect(nav).toHaveClass("-m-[4px]", "p-[4px]");
     expect(screen.queryByRole("button", { name: /More/ })).toBeNull();
   });
 });
@@ -222,9 +223,22 @@ describe("TabNav that folds into More", () => {
         return this.tagName === "NAV" ? navWidth : 0;
       },
     });
+    // The nav keeps 4px of padding a side for the focus ring (Tailwind is not loaded in jsdom).
+    const realComputedStyle = window.getComputedStyle.bind(window);
+    const computed = vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
+      const style = realComputedStyle(element, pseudo);
+      if (element.tagName !== "NAV") return style;
+      return new Proxy(style, {
+        get: (target, key) =>
+          key === "paddingLeft" || key === "paddingRight"
+            ? "4px"
+            : Reflect.get(target, key, target),
+      });
+    });
     try {
       run();
     } finally {
+      computed.mockRestore();
       if (offset) Object.defineProperty(HTMLElement.prototype, "offsetWidth", offset);
       if (client) Object.defineProperty(HTMLElement.prototype, "clientWidth", client);
     }
@@ -245,6 +259,17 @@ describe("TabNav that folds into More", () => {
       const more = screen.getByRole("button", { name: "More views, 2" });
       expect(more.closest("li")).toHaveClass("shrink-0");
       expect(screen.queryByRole("link", { name: /Needs a decision/ })).toBeNull();
+    });
+  });
+
+  it("keeps room for the focus ring inside the clipping nav", () => {
+    withLayout(400, () => {
+      render(<TabNav items={sections} activeId="new" label="Views" Link={Link} />);
+      expect(screen.getByRole("navigation", { name: "Views" })).toHaveClass(
+        "overflow-hidden",
+        "-m-[4px]",
+        "p-[4px]",
+      );
     });
   });
 

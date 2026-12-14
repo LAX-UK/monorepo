@@ -57,7 +57,7 @@ function actorOptions(facets: AdminAuditFacets): EntityOption[] {
 }
 
 /**
- * The LAX Admin audit log on the staff list template: who did what to which record and when,
+ * The lax admin audit log on the staff list template: who did what to which record and when,
  * newest first (switchable on the server), a filter sheet for person, record, action and dates
  * held in the URL with a chip for each, and the full event in a panel linked from the URL
  * (`?event=`), stepped through with J and K; Back closes it. Actions, records and people read as words; the platform's own work shows as
@@ -234,7 +234,7 @@ export function AuditLogList({
     <>
       <ListPage<AuditRow>
         title="Audit log"
-        description="Who did what in LAX Admin, and when. Open an event to see exactly what changed."
+        description="Who did what in lax admin, and when. Open an event to see exactly what changed."
         Link={list.Link}
         listKey="lax-admin.audit"
         search={list.search}

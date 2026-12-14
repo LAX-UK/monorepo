@@ -152,7 +152,8 @@ function CatalogLotCard({
         media={
           <AdaptiveFrameImage
             src={lot.images[0]}
-            alt={lot.title}
+            // alt: inside a card whose title link names the lot
+            alt=""
             objectFit={fit}
             sizes={sizes}
             label="Lot artwork"
@@ -242,6 +243,7 @@ export function CatalogLotListView({
                 image={
                   <MediaImage
                     src={img}
+                    // alt: the row's title link names the lot
                     alt=""
                     label="Lot artwork"
                     className="absolute inset-0 size-full"

@@ -17,11 +17,11 @@ describe("whereItIsLine", () => {
   it("names the sale a draft lot or a lot in a sale is in, when LAX Bid said", () => {
     const bidLot = { lotId: "lot-1", saleTitle: "Winter sale" };
     expect(whereItIsLine(place({ key: "draft_bid_lot", bidLot }), {})).toMatchObject({
-      lead: "Draft lot in LAX Bid",
+      lead: "Draft lot in lax bid",
       trail: " · Winter sale",
     });
     expect(whereItIsLine(place({ key: "bid_sale", bidLot }), {})).toMatchObject({
-      lead: "In a LAX Bid sale",
+      lead: "In a lax bid sale",
       trail: " · Winter sale",
     });
     expect(whereItIsLine(place({ key: "bid_sale" }), {}).trail).toBe("");
@@ -31,7 +31,7 @@ describe("whereItIsLine", () => {
     expect(whereItIsLine(place({ key: "not_offered" }), {})).toEqual({
       lead: "Not offered",
       trail: " anywhere",
-      note: "It can go on lax.art or into a LAX Bid sale. Only one place at a time.",
+      note: "It can go on lax art or into a lax bid sale. Only one place at a time.",
     });
   });
 
@@ -39,7 +39,7 @@ describe("whereItIsLine", () => {
     const line = whereItIsLine(place({ key: "draft_lax_art" }), {
       draftCreatedAt: "2026-11-04T10:42:00.000Z",
     });
-    expect(line.lead).toBe("Draft on lax.art");
+    expect(line.lead).toBe("Draft on lax art");
     expect(line.trail).toBe(` · created ${formatStaffDateTime("2026-11-04T10:42:00.000Z")}`);
     expect(line.note).toContain("Buyers can't see it yet");
   });
@@ -47,7 +47,7 @@ describe("whereItIsLine", () => {
   it("says since when an artwork has been live on lax.art", () => {
     const line = whereItIsLine(place({ key: "lax_art", since: "2026-11-02T15:20:00.000Z" }), {});
     expect(line).toMatchObject({
-      lead: "Live on lax.art",
+      lead: "Live on lax art",
       trail: ` since ${formatStaffDateTime("2026-11-02T15:20:00.000Z")}`,
     });
   });
@@ -83,8 +83,8 @@ describe("whereItIsLine", () => {
   it("points a print to LAX Shop whatever the place says", () => {
     expect(whereItIsLine(place({ key: "not_offered" }), { isPrint: true })).toEqual({
       lead: "Prints are sold in runs",
-      trail: " on LAX Shop",
-      note: "They are not offered on lax.art or at auction.",
+      trail: " on lax shop",
+      note: "They are not offered on lax art or at auction.",
     });
   });
 });

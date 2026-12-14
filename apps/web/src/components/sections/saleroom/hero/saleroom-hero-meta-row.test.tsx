@@ -28,6 +28,25 @@ function renderRow(liveSession: PublicSaleroomSessionStatus | null) {
   );
 }
 
+describe("SaleroomHeroMetaRow platform chip", () => {
+  it("shows the chip beside the format line when the hero carries one", () => {
+    render(
+      <SaleroomHeroMetaRow
+        hero={{ ...hero, platformMarker: "Bidding on ATG" }}
+        liveTrailing=""
+        deliveryMode="online"
+        liveSession={null}
+      />,
+    );
+    expect(screen.getByText("Bidding on ATG")).toBeTruthy();
+  });
+
+  it("shows no chip for a sale LAX runs", () => {
+    renderRow(null);
+    expect(screen.queryByText(/Bidding on/)).toBeNull();
+  });
+});
+
 describe("SaleroomHeroMetaRow status badge", () => {
   it("says Live now while the saleroom is live, never Opens …", () => {
     renderRow({ status: "live", currentLotId: "lot-1" });

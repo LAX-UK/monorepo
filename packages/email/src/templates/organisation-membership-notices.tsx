@@ -31,7 +31,7 @@ export function OrganisationMembershipEndedNoticeEmail(vars: MembershipEndedVars
       <TextBlock>Hi {recipientFirstName || "there"},</TextBlock>
       <TextBlock>
         An owner or admin of <strong>{entityName}</strong> removed you from the organisation, so you
-        can no longer bid, sell or see its pages in LAX Bid. Bids you already placed for it stay in
+        can no longer bid, sell or see its pages in lax bid. Bids you already placed for it stay in
         their sales.
       </TextBlock>
       {stopped.length > 0 ? (
@@ -45,7 +45,7 @@ export function OrganisationMembershipEndedNoticeEmail(vars: MembershipEndedVars
         left them.
       </TextBlock>
       <Button href={bidUrl} tone="subtle">
-        Open LAX Bid
+        Open lax bid
       </Button>
       <HelpBlock email={supportContactEmail} />
     </Layout>

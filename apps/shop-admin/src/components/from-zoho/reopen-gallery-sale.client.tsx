@@ -81,7 +81,7 @@ export function GallerySaleNotice({ detail }: { detail: AdminRegisterDetail }) {
         <div className="flex flex-col gap-3">
           <p>
             Zoho&apos;s Status is the record of this sale, so LAX shows the artwork as sold and
-            takes it off sale. No lax.art payment for it can complete while it is recorded as sold
+            takes it off sale. No lax art payment for it can complete while it is recorded as sold
             here; anything still open for it is listed in Needs decision.
           </p>
           {canReopen && waitReason ? <p>{waitReason}</p> : null}

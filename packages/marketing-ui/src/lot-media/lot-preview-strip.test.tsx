@@ -87,4 +87,50 @@ describe("LotPreviewStrip", () => {
     expect(lotPreviewStripLimit("row")).toBe(4);
     expect(lotPreviewStripLimit("feature")).toBe(5);
   });
+
+  it("renders an unlinked strip as bare grid items, with no wrapper around a tile", () => {
+    const { container } = render(<LotPreviewStrip variant="feature" items={items(5)} />);
+    const strip = container.firstElementChild as HTMLElement;
+    expect(strip.className).toBe("m-0 grid gap-[6px] grid-cols-4 md:grid-cols-5");
+    expect(strip.getAttribute("aria-hidden")).toBe("true");
+    const children = [...strip.children];
+    expect(children).toHaveLength(5);
+    for (const child of children) expect(child).toHaveAttribute("data-lot-preview-thumb");
+    expect(children[4]?.className).toContain("hidden md:block");
+    expect(strip.querySelector("a")).toBeNull();
+    expect(strip.querySelector(".z-10")).toBeNull();
+  });
+
+  it("leaves the +N tile of an unlinked row strip as it was, with no aria-hidden of its own", () => {
+    const { container } = render(<LotPreviewStrip variant="row" items={items(4)} moreCount={3} />);
+    const more = container.querySelector("[data-lot-preview-more]") as HTMLElement;
+    expect(more.hasAttribute("aria-hidden")).toBe(false);
+    expect(more.parentElement).toBe(container.firstElementChild);
+  });
+
+  it("makes a tile its own link, and no longer hides the strip, when given a Link", () => {
+    const Link = ({
+      href,
+      children,
+      ...rest
+    }: { href: string; children: React.ReactNode } & Record<string, unknown>) => (
+      <a href={href} {...rest}>
+        {children}
+      </a>
+    );
+    const linked = items(4).map((item) => ({
+      ...item,
+      link: { href: `/lot/${item.id}`, label: `Lot ${item.id}` },
+    }));
+    const { container, getAllByRole } = render(
+      <LotPreviewStrip variant="row" items={linked} Link={Link} />,
+    );
+    expect(container.firstElementChild).not.toHaveAttribute("aria-hidden");
+    expect(getAllByRole("link").map((a) => a.getAttribute("aria-label"))).toEqual([
+      "Lot l0",
+      "Lot l1",
+      "Lot l2",
+      "Lot l3",
+    ]);
+  });
 });

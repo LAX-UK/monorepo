@@ -17,7 +17,7 @@ const openSite = (href: string) => window.open(href, "_blank", "noopener,norefer
 
 /**
  * One row's `…` menu on the Sales list. A sale ATG owns is shaped by who can act on it: the row is
- * the link to its page, setup leads to publishing on lax.bid so it is not offered, its public
+ * the link to its page, setup leads to publishing on lax bid so it is not offered, its public
  * site is named for what it is, and the ATG actions follow. Every other sale keeps the menu it
  * has always had.
  */
@@ -42,7 +42,7 @@ export function saleRowActions({
       lots,
       {
         id: "site",
-        label: "View on lax.bid",
+        label: "View on lax bid",
         onSelect: () => openSite(row.publicHref),
       },
       ...atgActions,

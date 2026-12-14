@@ -1,3 +1,4 @@
+import type { SaleCloseSpec } from "@auction/domain";
 import type { CoverScrimSetting, UnitPoint, UnitRect } from "@auction/types";
 import type { ElementType, ReactNode } from "react";
 
@@ -64,7 +65,10 @@ export type CoverCredit = { text: string; href?: string };
  * A time that counts down in the final hour. `template` holds `{time}` where the clock goes
  * ("Lots close from 21:00 GMT · {time} left"); the page shows the static `time` until it wakes up.
  */
-export type CoverTimeTick = { endsAt: string; template: string };
+export type CoverTimeTick =
+  | { endsAt: string; template: string }
+  /** A sale's close: the line is worded and kept current by the domain close-line rule. */
+  | { close: SaleCloseSpec };
 
 /** An email field before the primary action, which becomes its submit button. */
 export type CoverAlert = {
@@ -109,6 +113,12 @@ export type CoverSlide = {
   /** A sale set to video: the cover stays as its poster and the film plays only when pressed. */
   film?: CoverFilm;
   credit?: CoverCredit;
+  /**
+   * Below 768px the type comes before the picture, in the markup as well as on screen, so the
+   * reading and tab order match what is seen. Wider screens look the same; the markup order
+   * applies at every width.
+   */
+  textFirstOnPhone?: boolean;
   media: readonly CoverMedia[];
 };
 

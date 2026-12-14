@@ -23,7 +23,7 @@ const artworkIdOf = (request: FastifyRequest) =>
   (request.params as { artworkId: string }).artworkId;
 
 /**
- * Framing on an edition, in LAX Admin: how it is sold, which catalogue options it offers and its
+ * Framing on an edition, in lax admin: how it is sold, which catalogue options it offers and its
  * own price for each. Reading needs `catalogue.read`; saving needs `catalogue.write`, and setting
  * an edition's own price also needs `artwork_price.write`, since it is money.
  */

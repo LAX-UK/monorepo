@@ -13,7 +13,7 @@ const locked: EntityOption = {
   id: "a2",
   label: "Tide Study III",
   description: "Hannah Cole",
-  disabledReason: "This artwork is live on lax.art. Take it off lax.art first.",
+  disabledReason: "This artwork is live on lax art. Take it off lax art first.",
   group: "Can't be held now",
 };
 
@@ -51,7 +51,7 @@ describe("EntityPicker", () => {
     open();
     const option = screen.getByRole("option", { name: /Tide Study III/ });
     expect(option).toHaveAttribute("aria-disabled", "true");
-    const reason = within(option).getByText(/live on lax\.art/);
+    const reason = within(option).getByText(/live on lax art/);
     expect(option.getAttribute("aria-describedby")).toBe(reason.closest("p")?.id);
     fireEvent.click(option);
     expect(change).not.toHaveBeenCalled();

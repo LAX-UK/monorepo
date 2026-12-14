@@ -8,6 +8,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./masthead": {
+      "types": "./dist/masthead-date.d.ts",
+      "default": "./dist/masthead-date.js"
     }
   },
   "scripts": {

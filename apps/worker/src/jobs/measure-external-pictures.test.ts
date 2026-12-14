@@ -43,10 +43,49 @@ describe("measureExternalPicturesJob", () => {
 
     expect(result).toEqual({ measured: 1, failed: 1 });
     expect(upsertProcessed).toHaveBeenCalledWith(
-      expect.objectContaining({ key: "https://images.example.com/ok.png", width: 40, height: 30 }),
+      expect.objectContaining({
+        key: "https://images.example.com/ok.png",
+        width: 40,
+        height: 30,
+        blurDataURL: expect.stringMatching(/^data:image\/webp;base64,/),
+        dominantHex: "#336699",
+      }),
     );
     expect([...failed]).toEqual(["https://images.example.com/gone.png"]);
 
     expect(listUnmeasuredExternalLotPictures).toHaveBeenCalledWith(10, []);
+  });
+
+  it("measures a picture whose colour cannot be read and stores it without one", async () => {
+    const bytes = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: "#336699" },
+    })
+      .png()
+      .toBuffer();
+    const upsertProcessed = vi.fn(async () => undefined);
+    const repo: IMediaAssetProcessorRepository = {
+      upsertProcessed,
+      listUnmeasuredExternalLotPictures: vi.fn(async () => ["https://images.example.com/a.png"]),
+    };
+    const processor = new SharpImageProcessor();
+    vi.spyOn(processor, "dominantHex").mockResolvedValue(null);
+    const failed = new Set<string>();
+
+    const result = await measureExternalPicturesJob({
+      repo,
+      processor,
+      log,
+      failed,
+      fetching: {
+        fetchImpl: (async () => new Response(new Uint8Array(bytes))) as unknown as typeof fetch,
+        resolveHost: async () => ["151.101.1.1"],
+      },
+    });
+
+    expect(result).toEqual({ measured: 1, failed: 0 });
+    expect(upsertProcessed).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "https://images.example.com/a.png", dominantHex: null }),
+    );
+    expect(failed.size).toBe(0);
   });
 });

@@ -5,7 +5,10 @@ import { artistCardCaption } from "@/lib/artists/artist-card-caption";
 import { artistKindMeta } from "@/lib/artists/kind-presenter";
 import type { ArtistProfileLinkContext } from "@/lib/marketing/catalog-links";
 import { artistProfileHref } from "@/lib/marketing/catalog-links";
-import { MarketingArtistCard } from "@auction/marketing-ui/marketing-artist-card";
+import {
+  MarketingArtistCard,
+  marketingArtistInitials,
+} from "@auction/marketing-ui/marketing-artist-card";
 import { marketingArtistFactsLine } from "@auction/marketing-ui/marketing-artist-facts";
 import type { PublicArtistDirectoryRow } from "@auction/types";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
@@ -40,17 +43,20 @@ export function ArtistDirectoryCard({
       ? artistKindMeta(artist.kind).badge
       : null;
   const portraitSrc = artist.portraitUrl ?? artist.heroImageUrl;
-  const textOnly = !portraitSrc && !artist.workImageUrl;
 
+  // The flex wrapper's negative margins centre the 44px tap area on the name's first line
+  // (20px compact, 24px, 28px from md) without growing the row, as `.lot-card-save` does.
   const heart = (
-    <ArtistWatchHeart
-      artistId={artist.id}
-      artistName={artist.displayName}
-      initialWatching={watching}
-      isAuthenticated={isAuthenticated}
-      loginNextPath={href}
-      {...(textOnly ? { surface: "inline" as const } : {})}
-    />
+    <span className={cn("flex", isCompact ? "-my-3 -mr-3" : "-my-2.5 -mr-3 md:-my-2")}>
+      <ArtistWatchHeart
+        artistId={artist.id}
+        artistName={artist.displayName}
+        initialWatching={watching}
+        isAuthenticated={isAuthenticated}
+        loginNextPath={href}
+        appearance="quiet"
+      />
+    </span>
   );
 
   return (
@@ -72,7 +78,7 @@ export function ArtistDirectoryCard({
                 <ArtistPortraitFrame
                   src={portraitSrc}
                   alt={isBrand ? "" : `Portrait of ${artist.displayName}`}
-                  label={isBrand ? artist.displayName : "Artist portrait"}
+                  monogram={marketingArtistInitials(artist.displayName)}
                   sizes={
                     isCompact ? "200px" : "(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
                   }
@@ -106,7 +112,8 @@ export function ArtistDirectoryCard({
             </>
           ) : null
         }
-        {...(textOnly ? { action: heart } : { overlayAction: heart })}
+        action={heart}
+        actionPlacement="inline"
       />
     </li>
   );

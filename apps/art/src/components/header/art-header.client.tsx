@@ -136,7 +136,7 @@ export function ArtHeaderClient({
               <Link
                 href="/"
                 className={cn("min-w-[76px] shrink-0 rounded-sm", FOCUS_RING)}
-                aria-label="lax.art home"
+                aria-label="lax art home"
               >
                 <ArtLockup />
               </Link>

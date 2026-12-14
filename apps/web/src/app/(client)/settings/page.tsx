@@ -34,9 +34,9 @@ function SectionLoading({ label }: { label: string }) {
 /**
  * Bid settings: Bidding, Alerts and Appearance (and Interests for a person on their own), each at
  * its own address (`/settings#alerts`). Each section loads on its own, so a slow or failed one
- * never holds up or breaks the rest. Name, email and sign-in are in LAX Account.
+ * never holds up or breaks the rest. Name, email and sign-in are in lax account.
  *
- * Links in older emails ask for `?tab=security`; they now go to the same place in LAX Account.
+ * Links in older emails ask for `?tab=security`; they now go to the same place in lax account.
  */
 export default async function SettingsPage({
   searchParams,
@@ -53,7 +53,7 @@ export default async function SettingsPage({
   return (
     <DashboardListPage
       title="Bid settings"
-      description={`How bidding and alerts work for ${organisation ?? "you"}. Your name, email and sign-in are in LAX Account.`}
+      description={`How bidding and alerts work for ${organisation ?? "you"}. Your name, email and sign-in are in lax account.`}
     >
       <SetMobileShellTitle title="Bid settings" />
       <div className="max-w-[960px]">

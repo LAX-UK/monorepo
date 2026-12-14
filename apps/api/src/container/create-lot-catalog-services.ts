@@ -318,6 +318,7 @@ export function createLotCatalogServices(
     repos.publicLotResultReader,
     repos.invoicedSalePriceReader,
     saleStaffStateFacts,
+    repos.saleroomRunningReader,
   );
   const pressArchiveReadService = new PressArchiveReadService(
     new SalePressArchiveRepository(saleRepo),

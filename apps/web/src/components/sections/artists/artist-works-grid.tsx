@@ -58,7 +58,7 @@ function ArtistWork({
   const href = lotPath(lot);
   const line = lotCardLineModel(lot, new Date());
   const owned = Boolean(currentUserId && lot.sellerId === currentUserId);
-  // A lot run on ATG is watched on LAX Auctions, not here.
+  // A lot run on ATG is watched on ATG, not here.
   const watchable = !isAtgRunLot(lot) && (lot.status === "active" || lot.status === "scheduled");
   return (
     <LotCard
@@ -69,7 +69,8 @@ function ArtistWork({
       media={
         <MediaImage
           src={lot.images[0]}
-          alt={lot.title}
+          // alt: inside a card whose title link names the lot
+          alt=""
           label="Lot artwork"
           sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
         />

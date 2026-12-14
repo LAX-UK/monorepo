@@ -27,6 +27,7 @@ import { artworkJsonLd } from "@/lib/seo/art-structured-data";
 import { seoMetadataDescription, seoMetadataTitle } from "@/lib/seo/seo-metadata";
 import { GALLERY_CONTACT, type JsonLd } from "@auction/branding";
 import { marketingArtistFactsLine, marketingRailHasEnough } from "@auction/marketing-ui";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type {
   PublicArtistDetail,
   PublicArtworkDetail,
@@ -122,7 +123,7 @@ export type ArtworkDetailVm = {
   specialistContact: ArtworkSpecialistContactVm;
   /** Null hides the artist block (the artist read failed or returned nothing). */
   artist: ArtworkArtistVm | null;
-  /** LAX Shop editions made from this original; empty hides "Editions available in LAX Shop". */
+  /** lax shop editions made from this original; empty hides "Editions available in lax shop". */
   shopEditions: ShopEditionLinkVm[];
   saved: boolean;
   favoriteAuth: ArtFavoriteAuth;
@@ -279,7 +280,7 @@ export async function composeArtworkDetailPage(
 }
 
 /**
- * Editions of an original on LAX Shop. Optional, like the artist block: a failed read, or a Shop
+ * Editions of an original on lax shop. Optional, like the artist block: a failed read, or a Shop
  * URL that is not configured, leaves the section out instead of failing the page.
  */
 async function loadShopEditions(
@@ -331,17 +332,24 @@ async function loadRelatedArtworks(
 }
 
 function buildGalleryImages(artwork: PublicArtworkDetail): ArtworkGalleryImageVm[] {
-  const fromList = (artwork.images ?? [])
-    .filter((image) => image.url)
-    .map((image) => ({
-      url: image.url,
-      alt: image.alt ?? `${artwork.title} by ${artwork.artistName}`,
-    }));
-  if (fromList.length > 0) return fromList;
-  if (artwork.imageUrl) {
-    return [{ url: artwork.imageUrl, alt: `${artwork.title} by ${artwork.artistName}` }];
-  }
-  return [];
+  const listed = (artwork.images ?? []).filter((image) => image.url);
+  const pictures =
+    listed.length > 0
+      ? listed.map((image) => ({ url: image.url, staffAlt: image.alt }))
+      : artwork.imageUrl
+        ? [{ url: artwork.imageUrl, staffAlt: null }]
+        : [];
+  return pictures.map(({ url, staffAlt }, i) => ({
+    url,
+    alt: artworkAlt({
+      title: artwork.title,
+      artist: artwork.artistName,
+      year: artwork.yearCreated,
+      medium: artwork.medium,
+      staffAlt,
+      position: { index: i + 1, count: pictures.length },
+    }),
+  }));
 }
 
 export type ArtworkDetailMetadataVm =
@@ -367,7 +375,7 @@ export async function composeArtworkDetailMetadata(
       title: seoMetadataTitle(artwork, artwork.title),
       description:
         seoMetadataDescription(artwork, artwork.description) ??
-        `${artwork.title} by ${artwork.artistName} at lax.art.`,
+        `${artwork.title} by ${artwork.artistName} at lax art.`,
       canonicalPath: artworkHref(artwork.slug),
       imageUrl: artwork.imageUrl,
     };

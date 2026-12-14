@@ -1,5 +1,5 @@
 /**
- * The one date style for LAX Account, in London time whatever the viewer's zone, so server and
+ * The one date style for lax account, in London time whatever the viewer's zone, so server and
  * browser always agree:
  *  - date and time: "Thu 12 Nov, 04:49 GMT" (the year follows when it is not the current year);
  *  - date only: "Tue 29 Sep 2026";

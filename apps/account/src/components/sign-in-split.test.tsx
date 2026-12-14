@@ -7,6 +7,8 @@ const support = {
   contact: "https://lax.bid/contact",
   terms: "https://lax.bid/terms",
   privacyPolicy: "https://lax.bid/privacy",
+  legalIndex: "https://lax.bid/legal",
+  cookies: "https://lax.bid/cookies",
 };
 
 describe("SignInSplit", () => {
@@ -20,7 +22,7 @@ describe("SignInSplit", () => {
     expect(html).toContain("<h1>We couldn&#x27;t sign you in</h1>");
     expect(html).toContain('aria-label="Switch to dark theme"');
     expect(html).toContain(
-      "LAX Account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
+      "lax account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
     );
     expect(html).toContain('href="https://lax.bid/privacy"');
     expect(html).toContain('href="https://lax.bid/faq"');

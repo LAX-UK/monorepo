@@ -1,7 +1,7 @@
 import type { ShopStaffRole } from "@auction/shop-domain";
 import type { StaffRoleAssignment } from "@auction/types";
 
-/** One LAX Admin role a person holds for a period, with who gave it, when and why. */
+/** One lax admin role a person holds for a period, with who gave it, when and why. */
 export type ShopStaffRoleAssignmentRecord = StaffRoleAssignment<ShopStaffRole> & {
   readonly id: string;
   readonly subjectId: string;

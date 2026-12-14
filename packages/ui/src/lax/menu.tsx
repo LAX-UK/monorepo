@@ -64,6 +64,12 @@ const itemClass = [
   "[&>svg]:size-4 [&>svg]:text-lax-muted",
 ].join(" ");
 
+/**
+ * Items with a check or dot keep a 32px start inset at both densities. The client density sets its
+ * horizontal padding under a variant, which outranks a plain `pl-8`; the important flag wins.
+ */
+const indicatorItemClass = "pl-8!";
+
 export function MenuItem({
   className,
   tone = "default",
@@ -121,7 +127,7 @@ export function MenuCheckboxItem({
 }: React.ComponentPropsWithoutRef<typeof DropdownMenuCheckboxItem>) {
   return (
     <DropdownMenuCheckboxItem
-      className={cn(itemClass, "pl-8 [&>span>span>svg]:size-4", className)}
+      className={cn(itemClass, indicatorItemClass, "[&>span>span>svg]:size-4", className)}
       {...props}
     />
   );
@@ -138,7 +144,8 @@ export function MenuRadioItem({
     <DropdownMenuRadioItem
       className={cn(
         itemClass,
-        "pl-8 [&>span>span>svg]:size-2 [&>span>span>svg]:fill-current",
+        indicatorItemClass,
+        "[&>span>span>svg]:size-2 [&>span>span>svg]:fill-current",
         className,
       )}
       {...props}

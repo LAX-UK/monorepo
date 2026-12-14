@@ -72,7 +72,7 @@ type Props = {
   canManage: boolean;
   /** Another ATG action is running: the choices wait for it. */
   busy: boolean;
-  /** Why the sale's state keeps these settings as they are (cancelled, on lax.bid, closed). */
+  /** Why the sale's state keeps these settings as they are (cancelled, on lax bid, closed). */
   lockedReason?: string | undefined;
   /** Called with the queued push job when a linked sale was re-pushed. */
   onSaved: (pushJobId: string | null) => void;

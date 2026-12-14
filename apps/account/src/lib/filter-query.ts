@@ -17,9 +17,9 @@ export type FilterFieldVm = {
 
 export type ActiveFilterChip = {
   name: string;
-  /** What the chip says, for example "LAX Bid". */
+  /** What the chip says, for example "lax bid". */
   text: string;
-  /** The group it belongs to, so a screen reader hears "Remove Product filter: LAX Bid". */
+  /** The group it belongs to, so a screen reader hears "Remove Product filter: lax bid". */
   group: string;
 };
 

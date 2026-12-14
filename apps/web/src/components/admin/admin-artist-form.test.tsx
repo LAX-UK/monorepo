@@ -82,6 +82,14 @@ describe("AdminArtistForm", () => {
     expect(createMock).not.toHaveBeenCalled();
   });
 
+  it("tells staff the Featured flag fills the Artists menu, and to mix departments", () => {
+    render(<AdminArtistForm mode="create" defaultValues={blank} />);
+    expect(screen.getByRole("checkbox", { name: /Featured/ })).toBeInTheDocument();
+    expect(
+      screen.getByText("Shown in the Artists menu. Pick a mix across departments."),
+    ).toBeInTheDocument();
+  });
+
   it("clears the error as soon as the name is typed", async () => {
     render(<AdminArtistForm mode="create" defaultValues={blank} />);
     fireEvent.click(screen.getByRole("button", { name: "Create artist" }));

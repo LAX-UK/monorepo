@@ -2,7 +2,7 @@
 
 import { MediaImage } from "@/components/ui/media-image";
 import { MediaPlaceholder } from "@/components/ui/media-placeholder";
-import type { GalleryImage } from "@auction/types";
+import type { NamedGalleryImage } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import { Maximize2, ZoomIn } from "lucide-react";
@@ -12,7 +12,7 @@ export const NO_IMAGE_LABEL = "No image yet";
 /** What every presentation of a lot's pictures is given by the container. */
 export type LotMediaViewProps = {
   title: string;
-  images: GalleryImage[];
+  images: NamedGalleryImage[];
   index: number;
   onIndexChange: (index: number) => void;
   /** Opens the full-screen viewer, with zoom, at a picture (the current one by default). */
@@ -65,7 +65,7 @@ export function LotMediaStrip({
   label,
   fit,
 }: {
-  images: GalleryImage[];
+  images: NamedGalleryImage[];
   index: number;
   onSelect: (index: number) => void;
   label: string | null;
@@ -92,6 +92,7 @@ export function LotMediaStrip({
             <span className="relative block size-full">
               <MediaImage
                 src={image.src}
+                // alt: thumbnail inside a button already named by its position
                 alt=""
                 sizes="64px"
                 className="overflow-visible"

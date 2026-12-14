@@ -1,6 +1,7 @@
 import { artistHref } from "@/lib/catalogue/catalogue-artwork-card.vm";
 import type { ArtHeaderNavData } from "@/lib/layout/art-nav.vm";
 import type { ArtCataloguePort } from "@/lib/ports";
+import { resolveWithin } from "@auction/marketing-ui/resolve-within";
 
 export const ART_HEADER_NAV_ARTIST_LIMIT = 8;
 
@@ -43,15 +44,5 @@ export async function composeArtHeaderNav(
   catalogue: HeaderNavCatalogue,
   timeoutMs: number = ART_HEADER_NAV_TIMEOUT_MS,
 ): Promise<ArtHeaderNavData | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), timeoutMs);
-  });
-  try {
-    return await Promise.race([loadHeaderNav(catalogue), timeout]);
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+  return resolveWithin<ArtHeaderNavData | null>(loadHeaderNav(catalogue), timeoutMs, null);
 }

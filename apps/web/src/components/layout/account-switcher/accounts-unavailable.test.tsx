@@ -14,10 +14,10 @@ describe("AccountsUnavailable", () => {
   it("says the accounts could not be loaded, names no account, and offers to try again", () => {
     render(<AccountsUnavailable retry={{ kind: "refresh" }} />);
     expect(
-      screen.getByRole("heading", { level: 1, name: "We couldn't load your accounts" }),
+      screen.getByRole("heading", { level: 1, name: "We couldn’t load your accounts" }),
     ).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain(
-      "you're still using the account you chose",
+      "you’re still using the account you chose",
     );
     expect(screen.queryByText(/personal/i)).toBeNull();
     expect(screen.getByRole("link", { name: "Contact us" }).getAttribute("href")).toMatch(
@@ -52,6 +52,6 @@ describe("DashboardRouteError", () => {
       digest: new AccountsUnavailableError("timeout").digest,
     });
     render(<DashboardRouteError error={fromServer} reset={() => {}} />);
-    expect(screen.getByRole("heading", { name: "We couldn't load your accounts" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "We couldn’t load your accounts" })).toBeTruthy();
   });
 });

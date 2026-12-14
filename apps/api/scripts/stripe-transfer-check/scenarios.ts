@@ -70,9 +70,10 @@ async function transfer(
   context: ScenarioContext,
   scenario: string,
   label: string,
-  sourceCharge: string,
+  sourceCharge: string | undefined,
   amount: number,
   control = false,
+  idempotencyLabel?: string,
 ): Promise<TransferView | undefined> {
   const { port, recorder, transfers } = context;
   const id = `${scenario}.${label}.transfer`;
@@ -82,8 +83,10 @@ async function transfer(
       scenario,
       kind: "probe",
       control,
-      description: `Transfer for ${label} with the charge as its source`,
-      request: { amount, sourceCharge: label },
+      description: sourceCharge
+        ? `Transfer for ${label} with the charge as its source`
+        : `Transfer for ${label} with no source charge`,
+      request: { amount, sourceCharge: sourceCharge ? label : "none" },
     },
     () =>
       port.createTransfer({
@@ -91,7 +94,10 @@ async function transfer(
         destination: recorder.accountId,
         sourceCharge,
         transferGroup: `${recorder.runId}:${scenario}`,
-        idempotencyKey: recorder.idempotencyKey(id),
+        // A replay of an earlier request names that request's label, so Stripe answers it as one.
+        idempotencyKey: recorder.idempotencyKey(
+          idempotencyLabel ? `${scenario}.${idempotencyLabel}.transfer` : id,
+        ),
       }),
     describeTransfer,
   );
@@ -243,6 +249,76 @@ const partialThenSecondReversal: Scenario = {
   },
 };
 
+/**
+ * A seller payout sends one transfer per sale. One line refused leaves the others sent, and the
+ * refused line goes again under a new key once what was wrong is put right.
+ */
+const refusedLineThenRetry: Scenario = {
+  name: "refused-line-then-retry",
+  async run(context) {
+    const sales = [
+      { label: "sale-1", amount: 5_000 },
+      { label: "sale-2", amount: 7_500 },
+      { label: "sale-3", amount: 12_000 },
+    ];
+    const charges: { label: string; chargeId: string; amount: number }[] = [];
+    for (const sale of sales) {
+      const chargeId = await charge(context, this.name, sale.label, sale.amount);
+      if (chargeId) charges.push({ ...sale, chargeId });
+    }
+    for (const sale of charges) {
+      // The second sale is asked for more than its charge can fund, and is refused.
+      const amount = sale.label === "sale-2" ? sale.amount + 1 : sale.amount;
+      await transfer(context, this.name, sale.label, sale.chargeId, amount);
+    }
+    const second = charges.find((sale) => sale.label === "sale-2");
+    if (second) {
+      await transfer(context, this.name, "sale-2-retry", second.chargeId, second.amount);
+    }
+  },
+};
+
+/**
+ * A lost answer: the same request repeated under the same key is answered as the first one, so one
+ * transfer exists. A lookup by transfer group then finds that one transfer.
+ */
+const lostResponseThenLookup: Scenario = {
+  name: "lost-response-then-lookup",
+  async run(context) {
+    const chargeId = await charge(context, this.name, "sale", CHARGE);
+    if (!chargeId) return;
+    await transfer(context, this.name, "first-ask", chargeId, CHARGE);
+    await transfer(context, this.name, "same-ask-again", chargeId, CHARGE, false, "first-ask");
+    const { port, recorder } = context;
+    await recorder.run(
+      {
+        id: `${this.name}.lookup.list`,
+        scenario: this.name,
+        kind: "probe",
+        description: "List the transfers sent to the account, as a lookup by group does",
+        request: {},
+      },
+      () => port.listTransfers(recorder.accountId),
+      (all) => ({
+        count: all.length,
+        inGroup: all.filter((t) => t.transferGroup === `${recorder.runId}:${this.name}`).length,
+      }),
+    );
+  },
+};
+
+/**
+ * The extra payment to a seller has no source charge, so it is paid from the platform's own balance.
+ * Asked for more than that balance holds, Stripe refuses it, and the refusal carries the code the
+ * send matches on.
+ */
+const extraTransferBalanceInsufficient: Scenario = {
+  name: "extra-transfer-balance-insufficient",
+  async run(context) {
+    await transfer(context, this.name, "extra-payment", undefined, 90_000_000_000);
+  },
+};
+
 /** Run in this order. Add a scenario by appending it here. */
 export const SCENARIOS: readonly Scenario[] = [
   exactCharge,
@@ -253,6 +329,9 @@ export const SCENARIOS: readonly Scenario[] = [
   pendingFunds,
   multiSalePayout,
   partialThenSecondReversal,
+  refusedLineThenRetry,
+  lostResponseThenLookup,
+  extraTransferBalanceInsufficient,
 ];
 
 export async function runScenarios(

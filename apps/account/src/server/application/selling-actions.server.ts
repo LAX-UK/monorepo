@@ -52,12 +52,12 @@ function toResult(
       }
       return {
         status: "error",
-        message: "LAX couldn't accept that request. Refresh the page and try again.",
+        message: "lax couldn't accept that request. Refresh the page and try again.",
       };
   }
 }
 
-/** Asks LAX to change how many editions of one artwork the person can sell. */
+/** Asks lax to change how many editions of one artwork the person can sell. */
 export async function requestSaleChangeAction(input: {
   artworkId: string;
   requestedCount: number;
@@ -83,12 +83,12 @@ export async function requestSaleChangeAction(input: {
     revalidatePath(SELLING_ROUTES.editions);
   }
   return toResult(result, {
-    ok: "Request sent. LAX's answer will show on this page.",
+    ok: "Request sent. lax's answer will show on this page.",
     conflict: "You already have a request waiting for this artwork.",
   });
 }
 
-/** Withdraws a request LAX has not answered yet. */
+/** Withdraws a request lax has not answered yet. */
 export async function withdrawSaleRequestAction(requestId: string): Promise<AccountActionResult> {
   if (!z.string().uuid().safeParse(requestId).success) {
     return { status: "error", message: "That request could not be found." };
@@ -102,7 +102,7 @@ export async function withdrawSaleRequestAction(requestId: string): Promise<Acco
   }
   return toResult(result, {
     ok: "Request withdrawn.",
-    conflict: "LAX has already answered this request, so it can't be withdrawn.",
+    conflict: "lax has already answered this request, so it can't be withdrawn.",
     notFound: "That request could not be found.",
   });
 }

@@ -4,7 +4,7 @@ import { permanentRedirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-/** Enquiries are tracked conversations on lax.art. */
+/** Enquiries are tracked conversations on lax art. */
 export default function ShopAccountEnquiriesRedirect() {
   const art = loadShopCrossProductFooterLinks().find((link) => link.id === "art");
   permanentRedirect(retiredShopAccountPageDestination("enquiries", art?.href ?? null));

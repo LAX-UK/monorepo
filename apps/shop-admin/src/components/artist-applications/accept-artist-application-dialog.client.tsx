@@ -74,7 +74,7 @@ export function AcceptArtistApplicationDialog({
       onOpenChange={onOpenChange}
       size="md"
       title={`Accept ${target.title}?`}
-      description="This makes them a gallery artist: it creates their artist profile, opens the artist portal to the LAX Account they applied with, and emails them a welcome. It cannot be undone from here."
+      description="This makes them a gallery artist: it creates their artist profile, opens the artist portal to the lax account they applied with, and emails them a welcome. It cannot be undone from here."
       initialFocusRef={cancelRef}
       footer={
         <>
@@ -100,7 +100,7 @@ export function AcceptArtistApplicationDialog({
         ) : null}
         <Field
           label="Profile address"
-          description="Where the artist's page will live on lax.art. Lower-case words joined by hyphens."
+          description="Where the artist's page will live on lax art. Lower-case words joined by hyphens."
           error={fieldError}
           disabled={loading}
         >

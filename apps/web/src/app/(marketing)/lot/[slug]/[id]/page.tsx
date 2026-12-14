@@ -24,6 +24,7 @@ import { NOT_FOUND_COPY } from "@/components/not-found/not-found-copy";
 import { OnlineVideoStreamPanel } from "@/components/sections/artwork/online/online-video-stream-panel";
 import { SaleroomLiveLotBanner } from "@/components/sections/saleroom/saleroom-live-lot-banner";
 import { isStrictBidEligibilityEnabled } from "@/lib/bid/strict-bid-eligibility-rollout.server";
+import { atgPhaseMarker } from "@/lib/catalog/atg-public-copy";
 import { LiveConnectivityNoticeProvider } from "@/lib/connection/live-connectivity-notice";
 import { RealtimeHealthProvider } from "@/lib/connection/realtime-health-provider";
 import { LotRealtimeProvider } from "@/lib/context/lot-realtime-provider";
@@ -134,6 +135,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
 
   const atgLotState = vm.atgLot;
   const atgReadOnlyCatalog = atgLotState !== null;
+  const atgLotMarker = atgLotState ? atgPhaseMarker(atgLotState.phase) : null;
 
   // Every sale, in-room-only ones included, draws the lot template. Only a lot whose sale could
   // not be loaded has nothing to draw it from.
@@ -299,6 +301,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                               ? {
                                   external: {
                                     badge: atgLotState.badge,
+                                    ...(atgLotMarker ? { marker: atgLotMarker } : {}),
                                     panel: (
                                       <AtgExternalBiddingPanel
                                         sale={saleBundle?.sale}

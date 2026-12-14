@@ -36,7 +36,7 @@ describe("formatBackupCodesFile", () => {
       new Date("2026-10-23T23:30:00.000Z"),
     );
     expect(text.split("\n")).toEqual([
-      "LAX Account backup codes",
+      "lax account backup codes",
       "Created Sat 24 Oct 2026",
       "",
       "Each code works once, in place of the code from your authenticator app.",

@@ -47,7 +47,7 @@ test.describe("Shop V1 phase 1 smoke", () => {
     }
   });
 
-  test("seller tools leave Shop for LAX Account's Selling area", async ({ page }) => {
+  test("seller tools leave Shop for lax account's Selling area", async ({ page }) => {
     requirePhase1E2e();
     const moved: Array<[string, RegExp]> = [
       ["/account/sale-limits", /\/account\/selling\/editions$/],

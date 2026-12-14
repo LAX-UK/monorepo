@@ -253,7 +253,7 @@ export function batchSummaryText(input: {
 }
 
 export type RunFormContext = {
-  /** Whether the artwork is linked to an original on lax.art; buyer prints need one. */
+  /** Whether the artwork is linked to an original on lax art; buyer prints need one. */
   linkedToOriginal: boolean;
   /**
    * Open editions: the linked original has sold, so new batches give the collector their part.
@@ -274,7 +274,7 @@ export function openBuyerHint(context: RunFormContext, buyerPart?: number): stri
 }
 
 const BUYER_NEEDS_ORIGINAL =
-  "Buyer prints need an original on lax.art. Link the original or set buyers to 0";
+  "Buyer prints need an original on lax art. Link the original or set buyers to 0";
 
 /**
  * Every problem with the run step, keyed by field, in the wording staff see beside the field and

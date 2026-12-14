@@ -21,8 +21,9 @@ export type SaleModeCapabilities = {
   readonly bidChannels: SaleBidChannelVisibility;
   /**
    * Whether staff end the sale. Saleroom sales (onsite and hybrid) are run by the clerk: their
-   * lots follow the room, online bids are one more channel, and a lot sells at the hammer. Staff
-   * end them when the room is done; lots not hammered by then close unsold. Online sales end on
+   * lots follow the room, online bids are one more channel, and a lot sells only at the clerk's
+   * hammer. The clerk closes the room once every lot is done; to finish early staff end the sale,
+   * and every lot not hammered by then closes unsold, whatever bids it holds. Online sales end on
    * their own once every lot has closed. Every mode also ends on its own when all lots close.
    */
   readonly endsManually: boolean;
@@ -36,6 +37,9 @@ export type SaleBidChannelVisibility = {
   /** Telephone and absentee operator bids. */
   readonly phone: boolean;
 };
+
+/** The mode a sale gets when none is chosen (the column default). */
+export const DEFAULT_SALE_DELIVERY_MODE: SaleDeliveryMode = "onsite";
 
 const SALE_MODE_CAPABILITIES: Record<SaleDeliveryMode, SaleModeCapabilities> = {
   online: {

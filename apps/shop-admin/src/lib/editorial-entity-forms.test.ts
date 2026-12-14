@@ -40,11 +40,11 @@ describe("buildPagePayload", () => {
 
   it("trims SEO overrides and rejects an over-long SEO title", () => {
     const ok = buildPagePayload(
-      { slug: "faq", title: "FAQ", seoTitle: "  FAQ | lax.art ", seoDescription: " Answers. " },
+      { slug: "faq", title: "FAQ", seoTitle: "  FAQ | lax art ", seoDescription: " Answers. " },
       blocks,
     );
     expect(ok.ok && ok.payload).toMatchObject({
-      seoTitle: "FAQ | lax.art",
+      seoTitle: "FAQ | lax art",
       seoDescription: "Answers.",
     });
     const tooLong = buildPagePayload(
@@ -98,7 +98,7 @@ describe("venue form", () => {
     });
   });
 
-  it("writes the weekly hours as the list of rows lax.art reads", () => {
+  it("writes the weekly hours as the list of rows lax art reads", () => {
     const days = emptyWeek();
     for (const index of [0, 1]) days[index] = { state: "open", opens: "10:00", closes: "18:00" };
     days[6] = { state: "closed", opens: "", closes: "" };

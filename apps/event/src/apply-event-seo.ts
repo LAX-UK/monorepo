@@ -1,11 +1,10 @@
 import { formatWeekdayDate } from "@auction/datetime";
 import { ASSETS, EVENT_ORIGIN, eventAssetPath } from "./config.js";
 import type { OnsiteEventPublicConfig } from "./rsvp-api.js";
+import { SITE_NAME } from "./site-name.js";
 
-const SITE_NAME = "LAX — London Auction Exchange";
 const GENERIC_TITLE = "LAX Event";
-const GENERIC_DESCRIPTION =
-  "Strictly by invitation. RSVP for an exclusive LAX — London Auction Exchange evening.";
+const GENERIC_DESCRIPTION = `Strictly by invitation. RSVP for an exclusive ${SITE_NAME} evening.`;
 
 function buildDescription(config?: OnsiteEventPublicConfig): string {
   if (!config?.title) return GENERIC_DESCRIPTION;
@@ -27,8 +26,7 @@ function resolveHeroImage(config?: OnsiteEventPublicConfig): string {
 }
 
 const HUB_TITLE = "LAX — Upcoming Events";
-const HUB_DESCRIPTION =
-  "Strictly by invitation. Browse upcoming LAX — London Auction Exchange onsite and hybrid evenings.";
+const HUB_DESCRIPTION = `Strictly by invitation. Browse upcoming ${SITE_NAME} onsite and hybrid evenings.`;
 const HUB_INVITE_TITLE = "Upcoming LAX Events — RSVP";
 
 /** Hub landing SEO for event.lax.bid/ */

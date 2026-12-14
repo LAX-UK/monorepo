@@ -51,7 +51,7 @@ export function emailChangeBlockedReason(
   person: { id: string; role: string },
 ): string | null {
   if (person.id === access.viewerId) {
-    return "Change your own address from LAX Account";
+    return "Change your own address from lax account";
   }
   if (person.role === "staff" && !access.canChangeStaff) {
     return "Only an Administrator can change a staff member's email";

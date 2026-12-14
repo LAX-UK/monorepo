@@ -37,7 +37,7 @@ const request = () =>
     headers: { origin: "https://account.lax.test" },
   });
 
-describe("LAX Account sign-out", () => {
+describe("lax account sign-out", () => {
   beforeEach(() => {
     cookieJar.values.clear();
     cookieJar.set.mockClear();

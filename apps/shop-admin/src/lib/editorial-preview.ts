@@ -1,4 +1,4 @@
-/** Returns the lax.art draft preview URL, or null when the storefront origin is not configured. */
+/** Returns the lax art draft preview URL, or null when the storefront origin is not configured. */
 export function buildEditorialPreviewUrl(
   artPublicUrl: string | null | undefined,
   token: string,

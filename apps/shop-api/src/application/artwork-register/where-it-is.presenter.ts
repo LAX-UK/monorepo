@@ -22,14 +22,14 @@ function bidLotOf(
 
 /**
  * Where an original is, for the record page and the artwork page. The register records an offer
- * only at publish, so a draft comes from the linked lax.art listing; the withdrawn date and the
+ * only at publish, so a draft comes from the linked lax art listing; the withdrawn date and the
  * place it was withdrawn from come from the history.
  */
 export function presentWhereItIs(input: {
   entry: Pick<ArtworkRegisterEntry, "offer">;
   events: readonly RegisterEventRecord[];
   laxArt: AdminLaxArtListing | null;
-  /** The draft lot LAX Bid holds for the record, when it has one. */
+  /** The draft lot lax bid holds for the record, when it has one. */
   bidDraft?: AdminBidLotRef | null;
   now: Date;
 }): AdminWhereItIs {

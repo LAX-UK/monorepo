@@ -95,7 +95,7 @@ beforeEach(() => {
 describe("the Agreements section", () => {
   it("shows each agreement's places, state, dates, lowest price and commission", () => {
     show([agreement()]);
-    const item = within(screen.getByRole("listitem", { name: "LAX Bid and lax.art" }));
+    const item = within(screen.getByRole("listitem", { name: "lax bid and lax art" }));
     expect(item.getByText("In force")).toBeInTheDocument();
     expect(item.getByText(/to .*2 Mar 2027/)).toBeInTheDocument();
     expect(item.getByText("£2,000.00")).toBeInTheDocument();
@@ -202,7 +202,7 @@ describe("adding an agreement", () => {
     putWithProgress.mockResolvedValue(undefined);
     addConsignorAgreement.mockResolvedValue({ ok: true, data: agreement() });
     const dialog = await openAdd();
-    fireEvent.click(dialog.getByRole("checkbox", { name: "LAX Bid" }));
+    fireEvent.click(dialog.getByRole("checkbox", { name: "lax bid" }));
     fireEvent.click(dialog.getByRole("checkbox", { name: "Private sale" }));
     fireEvent.change(dialog.getByLabelText("Starts"), { target: { value: "3/3/2026" } });
     fireEvent.blur(dialog.getByLabelText("Starts"));
@@ -258,8 +258,8 @@ describe("replacing and retiring", () => {
       await screen.findByRole("dialog", { name: "Replace agreement, version 1" }),
     );
     expect(dialog.getByText("The signed file of version 1")).toBeInTheDocument();
-    expect(dialog.getByRole("checkbox", { name: "LAX Bid" })).toBeChecked();
-    fireEvent.click(dialog.getByRole("checkbox", { name: "lax.art" }));
+    expect(dialog.getByRole("checkbox", { name: "lax bid" })).toBeChecked();
+    fireEvent.click(dialog.getByRole("checkbox", { name: "lax art" }));
     fireEvent.click(dialog.getByRole("button", { name: "Save new version" }));
     await waitFor(() => expect(replaceConsignorAgreement).toHaveBeenCalledOnce());
     expect(replaceConsignorAgreement.mock.calls[0]?.[0]).toMatchObject({
@@ -398,7 +398,7 @@ describe("replacing and retiring", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retire…" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Retire this agreement?" }));
     expect(
-      dialog.getByText(/no longer covers LAX Bid and lax.art for Ivo Marren/),
+      dialog.getByText(/no longer covers lax bid and lax art for Ivo Marren/),
     ).toBeInTheDocument();
     fireEvent.click(dialog.getByRole("button", { name: "Retire agreement" }));
     await waitFor(() =>

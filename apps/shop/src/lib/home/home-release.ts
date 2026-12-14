@@ -42,7 +42,7 @@ function releaseFacts(item: PublicArtworkSummary, photos: HomePhotographs): Feat
 }
 
 /**
- * The release in the first screen, by the shop-domain rule LAX Admin's Featured on home also
+ * The release in the first screen, by the shop-domain rule lax admin's Featured on home also
  * shows: the first staff-placed edition that can lead, otherwise the newest one on sale. An
  * edition without a photograph that can be shown never leads: the next one does, and with none
  * the cover is type.

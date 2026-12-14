@@ -10,7 +10,12 @@ vi.mock("@/server/application/account-identity-actions.server", () => ({
 
 const render = (initialName: string | null) =>
   renderToStaticMarkup(
-    <PersonalNameForm initialName={initialName} maxLength={200} returnTo="/account/profile" />,
+    <PersonalNameForm
+      initialName={initialName}
+      maxLength={200}
+      returnTo="/account/profile"
+      products="lax bid, lax shop and lax art"
+    />,
   );
 
 describe("PersonalNameForm", () => {
@@ -30,7 +35,7 @@ describe("PersonalNameForm", () => {
 
   it("says where the name is used", () => {
     expect(textOf(render("Ada"))).toContain(
-      "Your name is shared with LAX Bid, LAX Shop and lax.art.",
+      "Your name is shared with lax bid, lax shop and lax art.",
     );
   });
 });

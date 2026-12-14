@@ -248,7 +248,7 @@ export function ArtworkEditor({
   companionOf?: CompanionOf | null;
   permissions: ArtworkEditorPermissions;
   currentYear: number;
-  /** Arrived from "Offer on lax.art": tell the person what to do next. */
+  /** Arrived from "Offer on lax art": tell the person what to do next. */
   arrivedFromZoho?: boolean;
   /** The Zoho Product's page, for "Open in Zoho" on a linked artwork. */
   zohoUrl?: string | null;
@@ -553,7 +553,7 @@ export function ArtworkEditor({
   }
 
   const visibility = record ? artworkVisibilityActions(record) : null;
-  // Only an edition sold in the Shop is a release; originals and lax.art works are not.
+  // Only an edition sold in the Shop is a release; originals and lax art works are not.
   const offersReleaseAlert = record !== null && isEditionRelease(record) && permissions.write;
   // The money field resets its text whenever `value` differs from what it last parsed, so it is
   // fed its own reading of the text; the form's stricter rules apply on validation.
@@ -601,7 +601,7 @@ export function ArtworkEditor({
         ]
       : [];
 
-  // Originals on lax.art can move to a LAX Bid sale; editions are sold in runs, not at auction.
+  // Originals on lax art can move to a lax bid sale; editions are sold in runs, not at auction.
   const auctionActions =
     record && record.salesChannel === "art" && run === null && permissions.write
       ? [
@@ -615,7 +615,7 @@ export function ArtworkEditor({
         ]
       : [];
 
-  // An original put on lax.art before the register is not linked to its Zoho record, so the
+  // An original put on lax art before the register is not linked to its Zoho record, so the
   // one-place lock and moves do not protect it. Linking needs the same permissions as the report.
   const isOriginalOnLaxArt = record?.salesChannel === "art" && run === null;
   const unlinkedOriginal = Boolean(record && isOriginalOnLaxArt && !zohoLink);
@@ -843,7 +843,7 @@ export function ArtworkEditor({
           {mode === "create" && !companion ? (
             <FormSection
               title="What are you adding?"
-              description="Prints sell on LAX Shop; an original is shown on lax.art and sold by enquiry."
+              description="Prints sell on lax shop; an original is shown on lax art and sold by enquiry."
             >
               <StaffRadioGroup
                 aria-label="What are you adding?"
@@ -862,7 +862,7 @@ export function ArtworkEditor({
                   htmlFor="artwork-kind-original"
                   control={<StaffRadio id="artwork-kind-original" value="original" />}
                   label="Original"
-                  description="A unique work on lax.art, sold by enquiry. It has no edition price."
+                  description="A unique work on lax art, sold by enquiry. It has no edition price."
                 />
               </StaffRadioGroup>
               {values.editionRun === "original" ? (
@@ -875,7 +875,7 @@ export function ArtworkEditor({
                     </StaffButton>
                   }
                 >
-                  Find it in From Zoho and choose Offer on lax.art.
+                  Find it in From Zoho and choose Offer on lax art.
                 </Notice>
               ) : null}
             </FormSection>
@@ -897,7 +897,7 @@ export function ArtworkEditor({
                 original={
                   companion ? null : (
                     <Field
-                      label="Original on lax.art"
+                      label="Original on lax art"
                       optional={!runErrors.original}
                       description="The original these prints were made from. Buyer prints go to its buyer."
                       error={runErrors.original}
@@ -961,14 +961,14 @@ export function ArtworkEditor({
               <Field
                 label="Description"
                 optional
-                description="Shown on lax.art. Kept in LAX; Zoho doesn't hold it."
+                description="Shown on lax art. Kept in LAX; Zoho doesn't hold it."
                 error={errors.description}
                 id={artworkFieldId("description")}
               >
                 <TextArea
                   rows={6}
                   value={values.description}
-                  placeholder="Write about the work for lax.art buyers: what it shows, how it was made, why it matters."
+                  placeholder="Write about the work for lax art buyers: what it shows, how it was made, why it matters."
                   onChange={(event) => update({ description: event.target.value })}
                 />
               </Field>
@@ -1144,14 +1144,14 @@ export function ArtworkEditor({
                 <KeyValueList
                   items={[
                     {
-                      label: "Original on lax.art",
+                      label: "Original on lax art",
                       value: values.sourceOriginalTitle ?? "None linked",
                     },
                   ]}
                 />
               ) : (
                 <Field
-                  label="Original on lax.art"
+                  label="Original on lax art"
                   optional
                   description="The original this edition was made from. Once both are live, the edition's page links to the original and the original's page lists this edition."
                   id="artwork-source-original"
@@ -1571,7 +1571,7 @@ export function ArtworkEditor({
           open
           onOpenChange={setLinkingToZoho}
           artworkId={record.artworkId}
-          subtitle={`${record.title} · ${record.artist.displayName} · ${live ? "Live on lax.art" : "Draft on lax.art"}`}
+          subtitle={`${record.title} · ${record.artist.displayName} · ${live ? "Live on lax art" : "Draft on lax art"}`}
           published={live}
           onLinked={() => router.refresh()}
         />

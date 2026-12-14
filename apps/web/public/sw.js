@@ -2,7 +2,7 @@ const DEFAULT_ICON = "/favicons/android-chrome-192x192.png";
 /** The page shown for a page opened with no connection; built from src/lib/pwa/offline-page.ts. */
 const OFFLINE_URL = "/offline.html";
 const OFFLINE_CACHE_PREFIX = "lax-bid-offline-";
-const OFFLINE_CACHE = `${OFFLINE_CACHE_PREFIX}v1`;
+const OFFLINE_CACHE = `${OFFLINE_CACHE_PREFIX}v2`;
 const DEFAULT_BADGE = "/favicons/favicon-32x32.png";
 
 function parsePushPayload(event) {

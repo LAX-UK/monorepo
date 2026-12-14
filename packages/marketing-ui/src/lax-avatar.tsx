@@ -1,4 +1,7 @@
+"use client";
+
 import { cn } from "@auction/ui";
+import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 import type { MarketingHeaderTone } from "./header/header-chrome-tone.js";
 
 export type LaxAvatarPerson = {
@@ -47,6 +50,8 @@ export function LaxAvatar({
   tone?: MarketingHeaderTone;
   className?: string;
 }) {
+  // People are initials, never the hatch: a photo that cannot load falls back to them.
+  const photo = useImageFailed(person.avatarUrl);
   return (
     <span
       aria-hidden
@@ -58,8 +63,14 @@ export function LaxAvatar({
         className,
       )}
     >
-      {person.avatarUrl ? (
-        <img src={person.avatarUrl} alt="" className="size-full object-cover" />
+      {person.avatarUrl && !photo.failed ? (
+        <img
+          ref={photo.ref}
+          src={person.avatarUrl}
+          alt=""
+          className="size-full object-cover"
+          onError={photo.onError}
+        />
       ) : (
         laxAvatarInitials(person.displayName, person.email)
       )}

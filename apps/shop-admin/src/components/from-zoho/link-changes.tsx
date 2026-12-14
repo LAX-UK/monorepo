@@ -2,7 +2,7 @@ import { changeRows, linkFootnote } from "@/server/domain/zoho-link.vm";
 import type { AdminZohoLinkComparison } from "@auction/shop-contracts";
 import { ChangesTable } from "@auction/staff-ui";
 
-export const BEFORE_HEADING = "lax.art now";
+export const BEFORE_HEADING = "lax art now";
 export const AFTER_HEADING = "From Zoho, after linking";
 
 /** The before and after table of one link, in the words every link dialog uses. */
@@ -33,7 +33,7 @@ export function LinkChanges({
   whereItIs,
 }: {
   comparison: readonly AdminZohoLinkComparison[];
-  /** Whether the lax.art listing is live; null when this page does not know. */
+  /** Whether the lax art listing is live; null when this page does not know. */
   published: boolean | null;
   /** Where the register has the artwork now, in words. */
   whereItIs: string;

@@ -3,6 +3,7 @@ import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { salePath } from "@/lib/seo/url";
+import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { Lot, PublicLotView, Sale, WithSaleZone } from "@auction/types";
 import { resolveLotHref, sortSaleLotsForNav } from "./shared";
 
@@ -10,6 +11,8 @@ export type LotRailCardVM = {
   id: string;
   href: string;
   imageUrl: string | null;
+  /** What the picture shows, for the quick look that enlarges it. */
+  imageAlt: string;
   lotNumber: number | null;
   title: string;
   /** The lot's artist, or `null` when it is not known. The consignor is never shown here. */
@@ -17,9 +20,9 @@ export type LotRailCardVM = {
   estimateLine: string | null;
   /**
    * A lot run on ATG: where it is bid on or its ATG result. Such a card shows this line in place
-   * of any price, and has no Bid, Watch or closing clock: those are on LAX Auctions.
+   * of any price, and has no Bid, Watch or closing clock: those are on ATG.
    */
-  atgLine?: { label: string; value: string };
+  atgLine?: { label: string; value: string; outbound?: true };
   /**
    * The lot's sale, so the browser can read its live state (CO-7). The card carries no bid state
    * (price, label, status, close, result): the rail is built from cached reads, and the browser
@@ -48,7 +51,7 @@ export type LotRelatedRailVM = {
 
 function atgLineOf(
   lot: Lot,
-): { atgLine: { label: string; value: string } } | Record<string, never> {
+): { atgLine: { label: string; value: string; outbound?: true } } | Record<string, never> {
   const line = atgLotLine(lot);
   return line ? { atgLine: line } : {};
 }
@@ -68,6 +71,7 @@ function lotToRailCard(
     id: lot.id,
     href: resolveLotHref(lot, catalogLinkParams),
     imageUrl: lot.images[0] ?? null,
+    imageAlt: artworkAlt({ title: lot.title, artist: artistName, medium: lot.medium }),
     lotNumber: lot.lotNumber,
     title: lot.title,
     artistName,

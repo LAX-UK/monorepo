@@ -1,9 +1,5 @@
 "use client";
 
-import { createStaffPageError } from "@/components/admin/staff/create-staff-page-error";
+import { createAdminRouteError } from "@/components/admin/create-admin-segment-route-error";
 
-export default createStaffPageError({
-  title: "Thread",
-  backHref: "/admin/inbox",
-  backLabel: "Back to the inbox",
-});
+export default createAdminRouteError({ label: "Thread" });

@@ -34,7 +34,7 @@ const google = (blockedReason: string | null) =>
     blockedReason,
     confirm: {
       title: "Remove Google sign-in?",
-      body: "You'll no longer be able to sign in to LAX with Google.",
+      body: "You'll no longer be able to sign in to lax with Google.",
       confirmLabel: "Remove Google",
     },
   }) as const;
@@ -148,22 +148,25 @@ describe("SignInMethodsSection", () => {
 
   describe("with passkeys off in this environment", () => {
     const account = (available: { passkey: boolean }, passkeys: unknown[]) =>
-      buildSignInMethodsSection({
-        status: "ok",
-        value: {
-          hasPassword: true,
-          social: [
-            {
-              provider: "google",
-              linkedAt: "2026-10-01T09:00:00.000Z",
-              providerEmail: "ada@example.com",
-              hidden: false,
-            },
-          ],
-          passkeys: passkeys as never,
-          available: { google: true, apple: false, ...available },
+      buildSignInMethodsSection(
+        {
+          status: "ok",
+          value: {
+            hasPassword: true,
+            social: [
+              {
+                provider: "google",
+                linkedAt: "2026-10-01T09:00:00.000Z",
+                providerEmail: "ada@example.com",
+                hidden: false,
+              },
+            ],
+            passkeys: passkeys as never,
+            available: { google: true, apple: false, ...available },
+          },
         },
-      });
+        "lax account and lax bid",
+      );
 
     it("draws the Security card exactly as it was before passkeys, whatever the account holds", () => {
       const held = [

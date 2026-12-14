@@ -176,7 +176,7 @@ describe("buildLotPageViewModel for a lot run on ATG", () => {
     const vm = build({ auction: atgLot, saleBundle: null });
     expect(vm.atgLot).not.toBeNull();
     expect(vm.atgLot?.phase).toBeNull();
-    expect(vm.atgLot?.badge.label).toBe("On LAX Auctions");
+    expect(vm.atgLot?.badge.label).toBe("On ATG");
     expect(vm.atgLot?.lot).toMatchObject({ id: "lot-1", result: { kind: "open" } });
   });
 

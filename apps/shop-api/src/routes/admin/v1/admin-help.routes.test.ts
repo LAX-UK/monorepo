@@ -227,7 +227,7 @@ describe("admin help routes", () => {
     await app.close();
   });
 
-  it("tells lax.art to drop its cache after a committed help write", async () => {
+  it("tells lax art to drop its cache after a committed help write", async () => {
     const invalidator = {
       invalidateCatalogue: vi.fn(async () => {}),
       invalidateEditorial: vi.fn(async () => {}),

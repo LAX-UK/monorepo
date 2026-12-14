@@ -11,7 +11,7 @@ const [lightRules = "", darkRules = ""] = css.split("html.dark {");
 
 type Scheme = "light" | "dark";
 
-/** A LAX token's value in one scheme: `--lax-x: light-dark(#light, #dark)`. */
+/** A lax token's value in one scheme: `--lax-x: light-dark(#light, #dark)`. */
 function laxToken(name: string, scheme: Scheme): string {
   const match = laxSystem.match(
     new RegExp(`${name}:\\s*light-dark\\((#[0-9a-fA-F]{6}),\\s*(#[0-9a-fA-F]{6})\\)`),
@@ -23,13 +23,13 @@ function laxToken(name: string, scheme: Scheme): string {
 
 /**
  * The hex a token resolves to in one scheme. Dark rules override the light ones; a token Account
- * aliases to the LAX system (`var(--lax-…)`) takes that token's value for the scheme.
+ * aliases to the lax system (`var(--lax-…)`) takes that token's value for the scheme.
  */
 function token(scheme: Scheme, name: string): string {
   const declared = (rules: string) =>
     rules.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6}|var\\(--lax-[a-z-]+\\))`))?.[1];
   const value = (scheme === "dark" ? declared(darkRules) : undefined) ?? declared(lightRules);
-  if (!value) throw new Error(`${name} is not a hex value or a LAX alias`);
+  if (!value) throw new Error(`${name} is not a hex value or a lax alias`);
   return value.startsWith("var(") ? laxToken(value.slice(4, -1), scheme) : value;
 }
 

@@ -111,6 +111,7 @@ function GridThumb({
         active && "ring-2 ring-primary ring-offset-2",
       )}
     >
+      {/* alt: thumbnail inside a button already named "Show image n of N" */}
       <MediaImage src={image.src} alt="" label={GALLERY_MEDIA_PLACEHOLDER_LABEL} sizes="120px" />
     </Button>
   );

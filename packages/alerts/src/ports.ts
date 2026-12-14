@@ -146,7 +146,7 @@ export type DigestMessage = {
   /** Null for a visitor, who has no account to manage alerts in. */
   manageUrl: string | null;
   audience: "account" | "visitor";
-  /** The zone the person's LAX Account has saved, so times can be shown on their clock too. */
+  /** The zone the person's lax account has saved, so times can be shown on their clock too. */
   viewerZone: string | null;
   /** Where the person changes that zone; null where the product has no Account page for it. */
   changeZoneUrl: string | null;
@@ -183,7 +183,7 @@ export interface InAppTopicLookup {
   topicsOn(subjectId: string): Promise<readonly AlertTopic[]>;
 }
 
-/** Where each account holder's LAX Account says they are; visitors have none. */
+/** Where each account holder's lax account says they are; visitors have none. */
 export interface SubscriberZoneLookup {
   /** The saved zone of the account, or null when it has none. */
   zoneOf(subjectId: string): Promise<string | null>;

@@ -1,6 +1,6 @@
 import { cityName, gmtOffsetLabel, normaliseViewerZone } from "@auction/datetime";
 
-/** What the person's LAX Account time zone is, as the Personal details section shows it. */
+/** What the person's lax account time zone is, as the Personal details section shows it. */
 export type TimeZonePreferenceVm =
   /** Follows the device. `zone` is the one it reported on the last visit, or null before it has. */
   | { mode: "automatic"; zone: string | null }

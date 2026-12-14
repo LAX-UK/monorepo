@@ -19,6 +19,7 @@ import {
   StaffButton,
   StaffDate,
   TextArea,
+  TextLink,
   UnsavedChangesDialog,
   formatStaffMoney,
   useUnsavedChanges,
@@ -31,9 +32,6 @@ import {
   PurchaseProblemWriteFailureNotice,
 } from "./purchase-problem-write-failure";
 import { type PurchaseProblemWriteResult, failureOf } from "./use-purchase-problem-writes";
-
-const LINK_CLASS =
-  "staff-focus rounded-staff-xs font-medium text-staff-fg underline underline-offset-2 decoration-staff-line-strong hover:decoration-staff-fg";
 
 /** What the buyer reported: the reason they chose and their own words. */
 export function ReportSection({ problem }: { problem: PurchaseProblemView }) {
@@ -68,9 +66,9 @@ export function PurchaseSection({
           {
             label: "Lot",
             value: links.lot ? (
-              <Link href={adminRoutes.lot(problem.lot.id)} className={LINK_CLASS}>
+              <TextLink href={adminRoutes.lot(problem.lot.id)} Link={Link}>
                 {lotName}
-              </Link>
+              </TextLink>
             ) : (
               lotName
             ),
@@ -80,9 +78,9 @@ export function PurchaseSection({
                 {
                   label: "Sale",
                   value: problem.lot.saleId ? (
-                    <Link href={adminRoutes.sale.detail(problem.lot.saleId)} className={LINK_CLASS}>
+                    <TextLink href={adminRoutes.sale.detail(problem.lot.saleId)} Link={Link}>
                       {problem.lot.saleTitle}
-                    </Link>
+                    </TextLink>
                   ) : (
                     problem.lot.saleTitle
                   ),
@@ -98,9 +96,9 @@ export function PurchaseSection({
           {
             label: "Payment",
             value: links.payment ? (
-              <Link href={adminRoutes.payments.panel(problem.payment.id)} className={LINK_CLASS}>
+              <TextLink href={adminRoutes.payments.panel(problem.payment.id)} Link={Link}>
                 {paymentStateLabel(problem.payment.status)}
-              </Link>
+              </TextLink>
             ) : (
               paymentStateLabel(problem.payment.status)
             ),
@@ -154,9 +152,9 @@ export function PutRightSection({
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {items.map((item) => (
           <li key={item.id} className="text-staff-sm">
-            <Link href={item.href} className={LINK_CLASS}>
+            <TextLink href={item.href} Link={Link}>
               {item.label}
-            </Link>
+            </TextLink>
             <span className="text-staff-muted"> · {item.hint}</span>
           </li>
         ))}

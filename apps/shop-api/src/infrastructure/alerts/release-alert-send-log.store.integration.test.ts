@@ -497,7 +497,7 @@ describe.skipIf(!hasShopIntegrationDb)("ReleaseAlertSendLogStore (integration)",
       expect(await row("sent")).toMatchObject({ status: "sent", matched: 5 });
     });
 
-    it("leaves out works announced as lax.art originals, whatever their flags say now", async () => {
+    it("leaves out works announced as lax art originals, whatever their flags say now", async () => {
       const original = await artwork("original");
       await release(db, original, ago(HOUR), [], { kind: "art_original" });
       const listed = (await store().list({ limit: 50 })).items.map((i) => i.artworkId);
@@ -551,7 +551,7 @@ describe.skipIf(!hasShopIntegrationDb)("ReleaseAlertSendLogStore (integration)",
       });
     });
 
-    it("finds nothing for a work with no release, or one announced as a lax.art original", async () => {
+    it("finds nothing for a work with no release, or one announced as a lax art original", async () => {
       expect(await store().find(await artwork("never-published"))).toBeNull();
       const original = await artwork("original-one");
       await release(db, original, ago(HOUR), [], { kind: "art_original" });

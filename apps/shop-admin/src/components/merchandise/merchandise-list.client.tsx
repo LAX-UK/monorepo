@@ -46,8 +46,8 @@ function ArchiveProductDialog({
         title={`${archive ? "Archive" : "Restore"} “${product.title}”?`}
         description={
           archive
-            ? "The product is removed from LAX Shop straight away: it leaves the catalogue, its page is not found and shoppers holding it in a basket can no longer check out with it. Orders already placed are not affected and nothing is deleted. You can restore it later."
-            : "The product returns to LAX Shop straight away, with its variants that are on sale, and can be bought again."
+            ? "The product is removed from lax shop straight away: it leaves the catalogue, its page is not found and shoppers holding it in a basket can no longer check out with it. Orders already placed are not affected and nothing is deleted. You can restore it later."
+            : "The product returns to lax shop straight away, with its variants that are on sale, and can be bought again."
         }
         confirmLabel={archive ? "Archive product" : "Restore product"}
         tone={archive ? "danger" : "default"}
@@ -181,7 +181,7 @@ export function MerchandiseList({
     <>
       <ListPage<MerchandiseListRow>
         title="Products"
-        description="Merchandise sold on LAX Shop, with its variants, prices and stock."
+        description="Merchandise sold on lax shop, with its variants, prices and stock."
         Link={list.Link}
         listKey="lax-admin.merchandise"
         {...(newProduct ? { primaryAction: newProduct } : {})}
@@ -210,7 +210,7 @@ export function MerchandiseList({
                 : "No products yet",
           description:
             state.view === "all"
-              ? "Create a product to start selling merchandise on LAX Shop."
+              ? "Create a product to start selling merchandise on lax shop."
               : "Products appear here as they are put on sale or archived.",
           ...(newProduct && state.view === "all" ? { action: newProduct } : {}),
         }}

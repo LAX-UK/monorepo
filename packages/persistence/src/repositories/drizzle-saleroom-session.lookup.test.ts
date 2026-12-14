@@ -76,10 +76,26 @@ describe("DrizzleSaleroomSessionLookup", () => {
     await expect(lookup.shouldEnforceOnBlockGateForLot("lot-1")).resolves.toBe(true);
   });
 
-  it("isLotUnderLiveClerkSession mirrors anti-snipe skip for live saleroom", async () => {
+  it.each([
+    ["onsite", null, true],
+    ["hybrid", null, true],
+    ["hybrid", "pending", true],
+    ["hybrid", "live", true],
+    ["online", null, false],
+  ])(
+    "isLotClosedByRoomOnly for %s sale with session %s is %s",
+    async (deliveryMode, sessionStatus, expected) => {
+      const lookup = new DrizzleSaleroomSessionLookup(
+        mockDb({ deliveryMode, sessionStatus }) as never,
+      );
+      await expect(lookup.isLotClosedByRoomOnly("lot-1")).resolves.toBe(expected);
+    },
+  );
+
+  it("isLotClosedByRoomOnly is false for a lot with no sale", async () => {
     const lookup = new DrizzleSaleroomSessionLookup(
-      mockDb({ deliveryMode: "hybrid", sessionStatus: "paused" }) as never,
+      mockDb({ deliveryMode: null, sessionStatus: null }) as never,
     );
-    await expect(lookup.isLotUnderLiveClerkSession("lot-1")).resolves.toBe(true);
+    await expect(lookup.isLotClosedByRoomOnly("lot-1")).resolves.toBe(false);
   });
 });

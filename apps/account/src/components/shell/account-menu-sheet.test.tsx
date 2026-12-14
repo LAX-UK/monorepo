@@ -38,6 +38,8 @@ const support = {
   contact: "https://lax.bid/contact",
   terms: "https://lax.bid/terms",
   privacyPolicy: "https://lax.bid/privacy",
+  legalIndex: "https://lax.bid/legal",
+  cookies: "https://lax.bid/cookies",
 };
 const viewer = {
   displayName: "Ada Lovelace",
@@ -154,7 +156,7 @@ describe("AccountMenuSheet", () => {
       return frames.length;
     });
     renderMenu(
-      <nav aria-label="LAX Account shortcuts" data-testid="tab-bar">
+      <nav aria-label="lax account shortcuts" data-testid="tab-bar">
         <button type="button" onClick={openAccountMenu}>
           More
         </button>

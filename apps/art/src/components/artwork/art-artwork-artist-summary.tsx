@@ -28,6 +28,7 @@ export function ArtArtworkArtistSummary({
             avatar: (
               <ArtMediaImage
                 src={artist.portraitUrl}
+                // alt: portrait beside the artist's printed name
                 alt=""
                 aspect={[1, 1]}
                 sizes="3rem"

@@ -95,7 +95,7 @@ describe("alert emails", () => {
     });
   });
 
-  it("renders the Bid confirmation as LAX Bid mail naming its company", async () => {
+  it("renders the Bid confirmation as lax bid mail naming its company", async () => {
     const { sent, email } = recordingEmail();
     await new OutboxAlertMailer({ email }).sendConfirmation({
       product: "bid",
@@ -109,7 +109,7 @@ describe("alert emails", () => {
     });
     const first = sent[0] as EmailEnqueueInput<"alert-confirm">;
     const rendered = await renderEmail("alert-confirm", first.vars);
-    expect(rendered.subject).toBe("Confirm your LAX Bid sale alerts");
+    expect(rendered.subject).toBe("Confirm your lax bid sale alerts");
     expect(rendered.text).toContain("https://lax.bid/alerts/confirm?t=C");
     expect(rendered.text).toContain("48 hours");
     expect(rendered.text).toContain("Never email this address about sale alerts");
@@ -131,7 +131,7 @@ describe("alert emails", () => {
     expect(rendered.text).toContain("https://lax.bid/settings#alerts");
     expect(rendered.text).toContain("Stop these emails");
     expect(rendered.text).toContain(
-      "You get this because you asked LAX Bid for alerts about new sales. At most one email a day.",
+      "You get this because you asked lax bid for alerts about new sales. At most one email a day.",
     );
     expect(rendered.text).not.toContain("artists you follow");
     // The only group is the whole email, so its heading would repeat the title.
@@ -168,13 +168,13 @@ describe("alert emails", () => {
   it("names the company of the product that sends it", async () => {
     const shop = await renderEmail("alert-confirm", {
       product: "shop",
-      subject: "Confirm your LAX Shop release alerts",
+      subject: "Confirm your lax shop release alerts",
       title: "Confirm your release alerts",
       intro: "Confirm.",
       buttonLabel: "Confirm release alerts",
       confirmUrl: "https://lax.art/alerts/confirm?t=C",
       expirationHours: 48,
-      sourceName: "LAX Shop release alerts form",
+      sourceName: "lax shop release alerts form",
       unsubscribeUrl: "https://lax.art/alerts/unsubscribe?t=S",
       listUnsubscribeUrl: "https://lax.art/alerts/unsubscribe?t=S",
       stopLabel: "Never email this address about release alerts",
@@ -220,7 +220,7 @@ describe("alert emails", () => {
     expect(rendered.subject).toBe("New sale: Modern British and Irish Art, and 2 lots for you");
     expect(rendered.html).toContain("New sale: Modern British and Irish Art");
     expect(rendered.text).toContain(
-      "You get this because you asked LAX Bid for alerts about new sales, artists you follow and saved searches. At most one email a day.",
+      "You get this because you asked lax bid for alerts about new sales, artists you follow and saved searches. At most one email a day.",
     );
     for (const heading of ["New sales", "Artists you follow", "Your saved searches"]) {
       expect(rendered.html).toContain(`>${heading}<`);

@@ -75,7 +75,7 @@ const MISSING_COLUMN: DataColumn<AdminRegisterArtworkSummary> = {
  * Artworks that came in from Zoho and are not offered anywhere yet, on the staff list template:
  * what each one still lacks, filters for artist and for one missing part, and a link to each
  * record. Catalogue details are changed in Zoho; each row's "…" menu offers the artwork on
- * lax.art or at auction from here.
+ * lax art or at auction from here.
  */
 export function NewFromZohoList({
   query,
@@ -87,7 +87,7 @@ export function NewFromZohoList({
   query: ZohoQueueQuery;
   page: AdminRegisterNewList;
   zohoUrlTemplate?: string | null;
-  /** lax.art originals not linked to Zoho yet; the Link lax.art tab shows while there are any. */
+  /** lax art originals not linked to Zoho yet; the Link lax art tab shows while there are any. */
   unlinked?: number;
   /** Where Bid admin lives, for a person who can open it. */
   bidAdminUrl?: string | null;

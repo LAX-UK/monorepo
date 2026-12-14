@@ -41,7 +41,7 @@ const basePath = (target: AuctionOfferTarget) =>
     ? `artworks/${target.artworkId}`
     : `artwork-register/${target.registerId}`;
 
-/** Whether an original can move to a LAX Bid sale now, and the reasons when it cannot. */
+/** Whether an original can move to a lax bid sale now, and the reasons when it cannot. */
 export async function getAuctionOfferAssessment(
   target: AuctionOfferTarget,
 ): Promise<AdminMutationResult<AdminAuctionOfferAssessment>> {
@@ -49,9 +49,9 @@ export async function getAuctionOfferAssessment(
   return read(`${basePath(target)}/auction-offer`, "Could not check this artwork. Try again.");
 }
 
-/** LAX Bid sales that can take a new lot. */
+/** lax bid sales that can take a new lot. */
 export async function listAuctionSales(): Promise<AdminMutationResult<AdminAuctionSales>> {
-  return read("inventory/auction-sales", "Could not load LAX Bid sales. Try again.");
+  return read("inventory/auction-sales", "Could not load lax bid sales. Try again.");
 }
 
 /** Makes the draft lot. Asking again for the same sale returns the lot that is already there. */

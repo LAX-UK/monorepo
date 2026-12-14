@@ -1,4 +1,4 @@
-import type { LinkComponent } from "@auction/ui/lax";
+import { TextLink as LaxTextLink, type LinkComponent } from "@auction/ui/lax";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TextLink } from "./text-link.js";
@@ -10,17 +10,21 @@ const RouterLink: LinkComponent = ({ href, children, ...rest }) => (
 );
 
 describe("TextLink", () => {
+  it("is the LAX text link, not a second one", () => {
+    expect(TextLink).toBe(LaxTextLink);
+  });
+
   it("opens another site in a new tab and says so", () => {
     render(
       <TextLink href="https://lax.art/artworks/night-garden" external>
-        View on lax.art
+        View on lax art
       </TextLink>,
     );
-    const link = screen.getByRole("link", { name: "View on lax.art (opens in a new tab)" });
+    const link = screen.getByRole("link", { name: "View on lax art (opens in a new tab)" });
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(link.querySelector("svg")).not.toBeNull();
-    expect(link.className).toContain("underline");
+    expect(link.className).toContain("underline-offset-4");
   });
 
   it("uses the app's router link for in-app pages, without the external icon", () => {

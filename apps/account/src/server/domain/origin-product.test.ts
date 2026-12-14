@@ -48,11 +48,11 @@ describe("buildBackToProduct", () => {
   it("labels each product and links to its configured origin", () => {
     expect(buildBackToProduct("bid", config)).toEqual({
       id: "bid",
-      label: "Back to LAX Bid",
+      label: "Back to lax bid",
       href: "https://lax.bid",
     });
-    expect(buildBackToProduct("shop", config)?.label).toBe("Back to LAX Shop");
-    expect(buildBackToProduct("art", config)?.label).toBe("Back to lax.art");
+    expect(buildBackToProduct("shop", config)?.label).toBe("Back to lax shop");
+    expect(buildBackToProduct("art", config)?.label).toBe("Back to lax art");
   });
 
   it("shows nothing for an unknown, tampered or unconfigured value", () => {

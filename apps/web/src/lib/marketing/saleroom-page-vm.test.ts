@@ -179,13 +179,18 @@ function build(input: {
   withdrawn?: SaleLotsPage["withdrawn"];
   total?: number;
   resultsSummary?: SaleShell["resultsSummary"];
+  openLotCount?: number;
   now?: Date;
 }) {
   const sale = { ...baseSale, ...input.sale };
   const lots = input.lots ?? [baseLot];
   const withdrawn = input.withdrawn ?? [];
   return buildSaleroomPageVM({
-    shell: { sale, resultsSummary: input.resultsSummary ?? null },
+    shell: {
+      sale,
+      resultsSummary: input.resultsSummary ?? null,
+      ...(input.openLotCount !== undefined ? { openLotCount: input.openLotCount } : {}),
+    },
     lotsPage: {
       items: lots,
       withdrawn,
@@ -292,6 +297,8 @@ describe("sale page states", () => {
         currency: "GBP",
         totalWithPremium: "250000.00",
         topLot: { lotId: "lot-2", priceWithPremium: "42000.00" },
+        topLots: [],
+        soldAtLaxAuctions: false,
         endedAt: "2026-01-10T18:00:00.000Z",
       },
     });
@@ -347,7 +354,7 @@ describe("withdrawn lots in the catalogue", () => {
       lots: manyLots(2),
       withdrawn: [{ id: "w9", lotNumber: 9, title: "Winter orchard" }],
     });
-    expect(vm.resultCountLabel).toBe("Show 3 lots");
+    expect(vm.resultCountLabel).toBe("Show results (3)");
   });
 });
 
@@ -363,8 +370,34 @@ describe("sale hero", () => {
     const online = build({ sale: { deliveryMode: "online" } }).heroVM;
     expect([online.formatLabel, online.placeLabel]).toEqual(["Online", null]);
     const onsite = build({ sale: { deliveryMode: "onsite", locationCity: "Cheltenham" } }).heroVM;
-    expect([onsite.formatLabel, onsite.placeLabel]).toEqual(["In-person", "Cheltenham"]);
+    expect([onsite.formatLabel, onsite.placeLabel]).toEqual(["In the room", "Cheltenham"]);
     expect(onsite.dateLine).not.toContain("Cheltenham");
+  });
+});
+
+describe("sale hero lot counts", () => {
+  const lotsIn = (statuses: Lot["status"][]): Lot[] =>
+    statuses.map((status, i) => ({ ...baseLot, id: `lot-${i + 1}`, lotNumber: i + 1, status }));
+
+  it("takes the lots open for bids from the API, apart from the total, which includes withdrawn rows", () => {
+    const vm = build({
+      lots: lotsIn(["active", "ended"]),
+      withdrawn: [{ id: "w6", lotNumber: 6, title: "Winter orchard" }],
+      openLotCount: 4,
+    });
+    expect(vm.heroVM.liveLotsCount).toBe(4);
+    expect(vm.heroVM.lotCount).toBe(3);
+  });
+
+  it("shows the API's count when the page holds part of a long catalogue", () => {
+    const vm = build({ lots: lotsIn(["active", "active"]), total: 90, openLotCount: 61 });
+    expect(vm.heroVM.liveLotsCount).toBe(61);
+  });
+
+  it("omits the count when the API gave none: unknown is never shown as zero", () => {
+    const vm = build({ lots: lotsIn(["active", "active"]), total: 90 });
+    expect(vm.heroVM.liveLotsCount).toBeUndefined();
+    expect(vm.liveLotsCount).toBe(0);
   });
 });
 
@@ -395,24 +428,36 @@ describe("sale hero of a sale run on ATG", () => {
   const open = new Date("2026-01-12T12:00:00Z");
 
   it.each([
-    ["before opening", early, {}, undefined],
-    ["open", open, {}, { label: "Live on LAX Auctions", dot: true }],
-    ["closing", new Date("2026-01-15T12:00:00Z"), {}, { label: "Closing now", dot: true }],
+    ["before opening", early, {}, undefined, "Bidding on ATG"],
+    ["open", open, {}, { label: "Live on ATG", dot: true }, undefined],
+    [
+      "closing",
+      new Date("2026-01-15T12:00:00Z"),
+      {},
+      { label: "Closing now", dot: true },
+      "Bidding on ATG",
+    ],
     [
       "finished",
       new Date("2026-01-15T12:00:00Z"),
       { atgBiddingClosed: true },
       { label: "Bidding closed", dot: false },
+      "Bidding on ATG",
     ],
-  ])("%s: no LAX clock, the count of lots, and the right pill", (_phase, now, extra, pill) => {
-    const hero = build({ sale: { ...atgSale, ...extra }, now }).heroVM;
-    expect(hero.endTime).toBeNull();
-    expect(hero.external).toEqual({ lotsLabel: "· 151 lots" });
-    expect(hero.statePill).toEqual(pill);
-  });
+  ])(
+    "%s: no LAX clock, the count of lots, the right pill and a chip only where the pill is silent",
+    (_phase, now, extra, pill, marker) => {
+      const hero = build({ sale: { ...atgSale, ...extra }, now }).heroVM;
+      expect(hero.endTime).toBeNull();
+      expect(hero.external).toEqual({ lotsLabel: "· 151 lots" });
+      expect(hero.statePill).toEqual(pill);
+      expect(hero.platformMarker).toBe(marker);
+    },
+  );
 
   it("is not external for a sale LAX runs", () => {
     expect(build({}).heroVM.external).toBeUndefined();
+    expect(build({}).heroVM.platformMarker).toBeUndefined();
   });
 
   it("has no overview unless the sale has something to say", () => {

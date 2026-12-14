@@ -3,8 +3,8 @@
 import { useStaffCatalogueImage } from "@/components/artworks/staff-catalogue-image-provider.client";
 import { editorialFieldId } from "@/components/editorial/editorial-field-parts.client";
 import { type ShopMediaKind, uploadShopMediaFile } from "@/lib/shop-media-upload.client";
-import { Field, FileDropzone, StaffButton, useStaffCan } from "@auction/staff-ui";
-import { ImageIcon, Trash2 } from "@auction/staff-ui/icons";
+import { Field, FileDropzone, StaffButton, StaffPicture, useStaffCan } from "@auction/staff-ui";
+import { Trash2 } from "@auction/staff-ui/icons";
 import { type ReactNode, useState } from "react";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
@@ -91,13 +91,13 @@ export function EditorialImageField({
       <div className="flex flex-col gap-3">
         {value ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-staff-lg border border-staff-line px-3 py-2.5">
-            <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-staff-sm border border-staff-line bg-staff-sunken">
-              {picture ? (
-                <img src={picture} alt="" className="size-full object-cover" />
-              ) : (
-                <ImageIcon aria-hidden className="size-5 text-staff-subtle" />
-              )}
-            </span>
+            <StaffPicture
+              src={picture}
+              alt=""
+              decorative
+              className="size-12 shrink-0 rounded-staff-sm border border-staff-line bg-staff-sunken"
+              imgClassName="object-cover"
+            />
             <p className="min-w-[6rem] flex-1 text-staff-sm font-medium text-staff-fg">Image set</p>
             <StaffButton
               type="button"

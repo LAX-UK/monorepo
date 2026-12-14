@@ -203,7 +203,7 @@ describe("Offer at auction from a From Zoho record: routes", () => {
 
   it.each([
     ["a From Zoho record", url],
-    ["a lax.art original", `/admin/v1/artworks/${ARTWORK_ID}/auction-offer`],
+    ["a lax art original", `/admin/v1/artworks/${ARTWORK_ID}/auction-offer`],
   ])(
     "hides the consignor, the agreement and the lowest price from Read-only, for %s",
     async (_name, checkUrl) => {
@@ -223,7 +223,7 @@ describe("Offer at auction from a From Zoho record: routes", () => {
 
   it.each([
     ["a From Zoho record", url],
-    ["a lax.art original", `/admin/v1/artworks/${ARTWORK_ID}/auction-offer`],
+    ["a lax art original", `/admin/v1/artworks/${ARTWORK_ID}/auction-offer`],
   ])(
     "keeps the lowest price for someone who can make the move, for %s",
     async (_name, checkUrl) => {
@@ -234,7 +234,7 @@ describe("Offer at auction from a From Zoho record: routes", () => {
     },
   );
 
-  it("refreshes lax.art when a live listing was taken down", async () => {
+  it("refreshes lax art when a live listing was taken down", async () => {
     const { app, offerRegisterAtAuction, invalidateCatalogue } = await buildApp("shop_admin");
     offerRegisterAtAuction.mockResolvedValueOnce({ ...done, withdrawnFromLaxArt: true });
     await app.inject({ method: "POST", url: offerUrl, headers, payload: body });

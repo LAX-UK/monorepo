@@ -22,10 +22,10 @@ const render = (rows: PortalSaleAuthority[]) =>
   renderToStaticMarkup(<SellingEditions page={buildEditionsPage(rows, [])} />);
 
 describe("EditionsPageTitle", () => {
-  it("says the editions are sold on LAX Shop, with the name in Shop's colour", () => {
+  it("says the editions are sold on lax shop, with the name in Shop's colour", () => {
     const html = renderToStaticMarkup(<EditionsPageTitle />);
     expect(html).toContain("Editions you can sell on");
-    expect(html).toMatch(/<span[^>]*data-product="shop"[^>]*>LAX Shop<\/span>/);
+    expect(html).toMatch(/<span[^>]*data-product="shop"[^>]*>lax shop<\/span>/);
   });
 });
 

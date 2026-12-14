@@ -36,7 +36,8 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 /**
  * Files a size build depends on beyond app source: the CI settings, turbo's task config, the
  * measuring scripts, each app's Next config and the size-build plugin it adds
- * (`packages/observability/src/next-size-build.ts`), the toolchain and the dependency lockfile. A
+ * (`packages/observability/src/next-size-build.ts`), the packages each app optimises
+ * (`next-package-imports.ts` beside it), the toolchain and the dependency lockfile. A
  * PR that changes one of them also runs the self-check (the head built a second time through the
  * base route, which must change no route).
  */
@@ -48,6 +49,7 @@ export function touchesSizeBuild(file) {
     file === "pnpm-lock.yaml" ||
     file === ".nvmrc" ||
     file === "packages/observability/src/next-size-build.ts" ||
+    file === "packages/observability/src/next-package-imports.ts" ||
     /^scripts\/route-js-[^/]+$/.test(file) ||
     /^apps\/[^/]+\/next\.config\.[cm]?[jt]s$/.test(file)
   );

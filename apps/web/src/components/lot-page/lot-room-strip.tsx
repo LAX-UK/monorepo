@@ -21,6 +21,7 @@ export function LotRoomStrip({ strip }: { strip: RoomStripView }) {
       {strip.thumbnail ? (
         <MediaImage
           src={strip.thumbnail.src}
+          // alt: decoration; the strip's words name the lot
           alt=""
           sizes="40px"
           className="hidden h-12 w-10 shrink-0 overflow-hidden rounded-sm sm:block"

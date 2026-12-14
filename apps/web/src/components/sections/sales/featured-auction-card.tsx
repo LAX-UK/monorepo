@@ -46,7 +46,11 @@ export function FeaturedAuctionCard({ vm, index = 0 }: Props) {
             />
 
             <SaleCardTitle mode="embedded" title={vm.title} className="line-clamp-2" />
-            <SaleCardMeta itemsLabel={vm.itemsLabel} locationLabel={vm.locationLabel} />
+            <SaleCardMeta
+              itemsLabel={vm.itemsLabel}
+              locationLabel={vm.locationLabel}
+              platformMarker={vm.platformMarker}
+            />
           </div>
         </SaleCardGrid>
       </MarketingCardReveal>

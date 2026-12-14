@@ -25,18 +25,18 @@ import {
 export type CatalogueChangeDeps = {
   register: Pick<ArtworkRegisterRecords, "findById">;
   laxArt: LaxArtCatalogueCopyStore;
-  /** LAX Bid's lot catalogue. Asking can fail; the page then reads as if the lot matched. */
+  /** lax bid's lot catalogue. Asking can fail; the page then reads as if the lot matched. */
   bid: Pick<AuctionOfferGateway, "findLotCatalogue" | "updateLotCatalogue">;
   resolveImageUrl: (value: string | null | undefined) => string | null;
-  /** Where an update to a Bid lot is recorded: the lax.art update records itself in its own transaction. */
+  /** Where an update to a Bid lot is recorded: the lax art update records itself in its own transaction. */
   audit: ShopAdminAuditWriter;
 };
 
 /**
  * "Zoho changed since it was listed". Zoho owns an artwork's title, artist, medium, size, year
- * and pictures; the register follows Zoho, but the lax.art listing and the Bid lot made from the
+ * and pictures; the register follows Zoho, but the lax art listing and the Bid lot made from the
  * record keep what they took. This shows where those copies differ and, for a draft only, brings
- * them up to date in one step. A published lax.art listing and a lot in a live or upcoming sale
+ * them up to date in one step. A published lax art listing and a lot in a live or upcoming sale
  * are never changed here, however the request is made: staff decide.
  */
 export class CatalogueChangeService {
@@ -62,7 +62,7 @@ export class CatalogueChangeService {
     return { copy: input.copy, updated };
   }
 
-  /** The lax.art listing's change, for the artwork's own page. */
+  /** The lax art listing's change, for the artwork's own page. */
   async laxArtChange(entry: ArtworkRegisterEntry): Promise<AdminCatalogueChange | null> {
     const copy = await this.deps.laxArt.read(entry.zohoProductId);
     return copy ? (laxArtCatalogueChange(copy, entry)?.change ?? null) : null;
@@ -92,11 +92,11 @@ export class CatalogueChangeService {
 
   private async updateBidLot(entry: ArtworkRegisterEntry, actorSubjectId: string) {
     const lot = await this.deps.bid.findLotCatalogue(entry.id);
-    if (!lot) throw new ShopDomainError("This artwork has no lot in LAX Bid.");
-    // Checked here as well as in LAX Bid, so the refusal reads the same wherever it is made.
+    if (!lot) throw new ShopDomainError("This artwork has no lot in lax bid.");
+    // Checked here as well as in lax bid, so the refusal reads the same wherever it is made.
     if (!bidLotIsDraft(lot)) {
       throw new ShopDomainError(
-        "This lot is in a sale that is live or coming up, so it is not changed from Zoho. Edit the lot in LAX Bid if it should match.",
+        "This lot is in a sale that is live or coming up, so it is not changed from Zoho. Edit the lot in lax bid if it should match.",
       );
     }
     const imageUrls = zohoImageUrls(entry, this.deps.resolveImageUrl);

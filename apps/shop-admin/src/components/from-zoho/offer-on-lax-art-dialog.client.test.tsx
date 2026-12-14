@@ -84,7 +84,7 @@ describe("OfferOnLaxArtDialog", () => {
     assess.mockReturnValue(new Promise(() => undefined));
     open();
     expect(screen.getByRole("status", { name: "Checking this artwork" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Create lax.art draft" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create lax art draft" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
   });
 
@@ -121,7 +121,7 @@ describe("OfferOnLaxArtDialog", () => {
     expect(await screen.findByText("Missing in Zoho")).toBeInTheDocument();
     expect(screen.getByText("None in Zoho")).toBeInTheDocument();
     expect(screen.getByText(/Still missing in Zoho: image, size\./)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Create lax.art draft" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Create lax art draft" })).toBeEnabled();
   });
 
   it("makes the draft with the choices, shows a toast and opens it", async () => {
@@ -132,7 +132,7 @@ describe("OfferOnLaxArtDialog", () => {
     });
     open();
     fireEvent.click(await screen.findByRole("radio", { name: /Price on application/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Create lax.art draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create lax art draft" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/artworks/${ARTWORK_ID}?arrived=zoho`));
     expect(offer).toHaveBeenCalledWith({
       registerId: REGISTER_ID,
@@ -143,7 +143,7 @@ describe("OfferOnLaxArtDialog", () => {
       },
       idempotencyKey: expect.any(String),
     });
-    expect(toastSuccess).toHaveBeenCalledWith("lax.art draft created");
+    expect(toastSuccess).toHaveBeenCalledWith("lax art draft created");
   });
 
   it("asks for the artist when none matches, in a summary and beside the field", async () => {
@@ -151,11 +151,11 @@ describe("OfferOnLaxArtDialog", () => {
     open();
     await screen.findByText("Oil on linen");
     expect(
-      screen.getByText(/No lax.art artist has Zoho artist code AR\. Choose one, and AR is saved/),
+      screen.getByText(/No lax art artist has Zoho artist code AR\. Choose one, and AR is saved/),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Create lax.art draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create lax art draft" }));
     expect(await screen.findByText("There is a problem")).toBeInTheDocument();
-    expect(screen.getAllByText("Choose the lax.art artist for Ada Rowe.")).toHaveLength(2);
+    expect(screen.getAllByText("Choose the lax art artist for Ada Rowe.")).toHaveLength(2);
     expect(offer).not.toHaveBeenCalled();
   });
 
@@ -167,7 +167,7 @@ describe("OfferOnLaxArtDialog", () => {
       message: "That slug is already used by another artwork.",
     });
     open();
-    fireEvent.click(await screen.findByRole("button", { name: "Create lax.art draft" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Create lax art draft" }));
     expect(
       await screen.findAllByText(
         "This web address is used by another artwork. Change it to continue.",
@@ -186,7 +186,7 @@ describe("OfferOnLaxArtDialog", () => {
         data: { artworkId: ARTWORK_ID, slug: "ada-rowe-tidal-margin-iv", created: false },
       });
     open();
-    fireEvent.click(await screen.findByRole("button", { name: "Create lax.art draft" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Create lax art draft" }));
     expect(
       await screen.findByText("The draft could not be created. Your choices are kept. Try again."),
     ).toBeInTheDocument();
@@ -213,12 +213,12 @@ describe("OfferOnLaxArtDialog", () => {
       message: "This artwork is in a private sale. Withdraw it there first.",
     });
     open();
-    fireEvent.click(await screen.findByRole("button", { name: "Create lax.art draft" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Create lax art draft" }));
     expect(
       await screen.findByText("This artwork is in a private sale. Withdraw it there first."),
     ).toBeInTheDocument();
-    expect(screen.getByText("This artwork can't go on lax.art yet")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Create lax.art draft" })).not.toBeInTheDocument();
+    expect(screen.getByText("This artwork can't go on lax art yet")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create lax art draft" })).not.toBeInTheDocument();
   });
 
   it("lists every reason an artwork cannot be offered, and offers only Close", async () => {
@@ -227,7 +227,7 @@ describe("OfferOnLaxArtDialog", () => {
         eligible: false,
         blockers: [
           {
-            message: "This artwork is in a LAX Bid sale. Withdraw the lot there first.",
+            message: "This artwork is in a lax bid sale. Withdraw the lot there first.",
             link: null,
           },
           {
@@ -239,9 +239,9 @@ describe("OfferOnLaxArtDialog", () => {
       }),
     );
     open();
-    expect(await screen.findByText(/in a LAX Bid sale/)).toBeInTheDocument();
+    expect(await screen.findByText(/in a lax bid sale/)).toBeInTheDocument();
     expect(screen.getByText(/shows this artwork as reserved/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Create lax.art draft" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create lax art draft" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
   });
 
@@ -264,9 +264,9 @@ describe("OfferOnLaxArtDialog", () => {
       withData({ existing: { artworkId: ARTWORK_ID, slug: "s", published: false } }),
     );
     open();
-    fireEvent.click(await screen.findByRole("button", { name: "Open on lax.art" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open on lax art" }));
     expect(push).toHaveBeenCalledWith(`/artworks/${ARTWORK_ID}?arrived=zoho`);
-    expect(screen.queryByRole("button", { name: "Create lax.art draft" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create lax art draft" })).not.toBeInTheDocument();
   });
 });
 
@@ -280,7 +280,7 @@ describe("OfferOnLaxArtDialog and the consignor agreement", () => {
     for (const fn of [assess, offer, push, toastSuccess]) fn.mockReset();
   });
 
-  it("shows the agreement in force for lax.art", async () => {
+  it("shows the agreement in force for lax art", async () => {
     // Loaded here: staff-ui imports sonner, which is mocked with a variable declared below.
     const { formatStaffDate } = await import("@auction/staff-ui");
     assess.mockResolvedValue(
@@ -301,12 +301,12 @@ describe("OfferOnLaxArtDialog and the consignor agreement", () => {
     open();
     expect(
       await screen.findByText(
-        `Covered by agreement with Example Gallery Ltd, signed ${formatStaffDate("2026-03-03")}, lax.art, with no end date.`,
+        `Covered by agreement with Example Gallery Ltd, signed ${formatStaffDate("2026-03-03")}, lax art, with no end date.`,
       ),
     ).toBeInTheDocument();
   });
 
-  it("warns, without blocking, when no agreement covers lax.art", async () => {
+  it("warns, without blocking, when no agreement covers lax art", async () => {
     assess.mockResolvedValue(
       agreementLine({
         state: "none",
@@ -316,13 +316,13 @@ describe("OfferOnLaxArtDialog and the consignor agreement", () => {
     );
     open();
     expect(
-      await screen.findByText("No agreement covers lax.art for Example Gallery Ltd."),
+      await screen.findByText("No agreement covers lax art for Example Gallery Ltd."),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add agreement" })).toHaveAttribute(
       "href",
       `/clients/${PARTY_ID}#agreements`,
     );
-    expect(screen.getByRole("button", { name: "Create lax.art draft" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Create lax art draft" })).toBeEnabled();
   });
 
   it("says when no consignor is set, without asking for a checkbox", async () => {
@@ -346,7 +346,7 @@ describe("OfferOnLaxArtDialog and the consignor agreement", () => {
   it("shows no line when LAX owns the work", async () => {
     assess.mockResolvedValue(ready);
     open();
-    await screen.findByRole("button", { name: "Create lax.art draft" });
+    await screen.findByRole("button", { name: "Create lax art draft" });
     expect(screen.queryByText(/agreement/i)).not.toBeInTheDocument();
   });
 });

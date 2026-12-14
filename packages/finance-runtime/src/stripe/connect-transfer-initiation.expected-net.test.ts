@@ -30,6 +30,7 @@ function setup(netAmount: string) {
     updateStatusIfCurrent: vi.fn().mockResolvedValue({ ...payout, status: "in_transit" }),
     listLines: vi.fn().mockResolvedValue([]),
     hasLinePaidOutsideStripe: vi.fn().mockResolvedValue(false),
+    hasLineTransfers: async () => false,
     hasLineInUnallocatedDispute: vi.fn().mockResolvedValue(false),
   };
   const service = new ConnectTransferInitiationService(

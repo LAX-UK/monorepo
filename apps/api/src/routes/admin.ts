@@ -6,6 +6,7 @@ import { createAdminIdempotency } from "../middleware/admin-idempotency.js";
 import { createDangerousStaffActionGate } from "../middleware/dangerous-staff-action-gate.js";
 import { createRequireAuth } from "../middleware/require-auth.js";
 import {
+  requireAdminShell,
   requireFinanceAccess,
   requirePlatformShell,
   requireSaleroomOperate,
@@ -54,6 +55,7 @@ import {
   attachAdminOpsDashboardRoutes,
 } from "./admin/ops-dashboard.routes.js";
 import { attachAdminAttentionRoutes, attachAdminOpsRoutes } from "./admin/ops.routes.js";
+import { attachAdminPageCoverRoutes } from "./admin/page-covers.routes.js";
 import {
   attachAdminPaymentsListRoutes,
   attachAdminPaymentsManualReviewRoutes,
@@ -128,6 +130,7 @@ export function createAdminRoutes(
   attachAdminConditionReportsRoutes(platform, container);
   attachAdminSaleRegistrationsRoutes(platform, container);
   attachAdminSaleCoverRoutes(platform, container.admin.saleCover);
+  attachAdminPageCoverRoutes(platform, container.admin.pageCovers);
   attachAdminSaleroomRoutes(platform, container, guards);
 
   // Hono merges a sub-app's handlers into the parent router, so `subApp.use("*", mw)`
@@ -167,7 +170,6 @@ export function createAdminRoutes(
   attachAdminLaxAdminRolesRoutes(platform, container.admin.laxAdminRoles, guards);
   attachAdminTwoFactorResetRoutes(platform, container.admin.twoFactorReset, guards);
   attachAdminStaffEmailChangeRoutes(platform, container.admin.staffEmailChange, guards);
-  attachAdminSavedViewRoutes(platform, container.admin.savedViews);
 
   attachAdminLegalEntityLifecycleRoutes(platform, container.admin.legalEntityLifecycle, guards);
   attachAdminLegalEntityBuyerAgentRoutes(platform, container.admin.buyerAgentAuthorisations);
@@ -206,6 +208,12 @@ export function createAdminRoutes(
   finance.use("/metrics/finance-issues", requireFinanceAccess);
   finance.use("/payments/:id/xero-sync", requireFinanceAccess);
   finance.use("/integrations/xero/*", requireFinanceAccess);
+
+  // Saved list views: any staff member keeps their own views for the lists they can open (the
+  // service checks each list), including finance-only staff who fail the platform shell.
+  finance.use("/saved-views", requireAdminShell);
+  finance.use("/saved-views/*", requireAdminShell);
+  attachAdminSavedViewRoutes(finance, container.admin.savedViews);
 
   // Payments are a finance screen: finance fails the platform shell, so these mount here.
   // Each route carries its own capability guard.

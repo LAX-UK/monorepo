@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@auction/branding": "workspace:*",
     "@auction/datetime": "workspace:*",
     "@auction/types": "workspace:*"
   },

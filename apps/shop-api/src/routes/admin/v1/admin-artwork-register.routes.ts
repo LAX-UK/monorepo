@@ -31,7 +31,7 @@ import { consignorClientScope, requireClientPartyReadAccess } from "./admin-clie
 const READ_ERRORS = { 403: ShopApiErrorBodySchema, 404: ShopApiErrorBodySchema };
 
 /**
- * The From Zoho queue in LAX Admin: artworks that came in from Zoho and are not offered yet,
+ * The From Zoho queue in lax admin: artworks that came in from Zoho and are not offered yet,
  * conflicts between Zoho and LAX, the latest nightly check and one artwork's record. Reading
  * needs `artwork_register.read`; deciding a conflict needs `artwork_register.review`.
  *

@@ -12,6 +12,10 @@ import {
 import { TimesZoneNote } from "@/components/admin/forms/times-zone-note";
 import { categoryPickerOptions } from "@/lib/admin/catalog/category-picker-options";
 import {
+  lotAuctionTypeAvailability,
+  lotAuctionTypeRestrictionReason,
+} from "@/lib/admin/lot-catalogue";
+import {
   artistOption,
   searchArtistOptions,
   searchLegalEntityOptions,
@@ -178,10 +182,16 @@ export function EditableLotRowForm({
             {...f}
             name="auctionType"
             label="Lot type"
+            description={lotAuctionTypeRestrictionReason(ctx.deliveryMode) ?? undefined}
             disabled={locked || englishOnlyAuctionsLocked}
             options={auctionTypeOptions.map((type) => ({
               value: type,
               label: lotAuctionTypeLabel(type),
+              ...lotAuctionTypeAvailability(
+                ctx.deliveryMode,
+                type,
+                isSaved ? row.auctionType : null,
+              ),
             }))}
           />
           <StaffMoneyField {...f} name="startingPrice" label="Starting price" disabled={locked} />

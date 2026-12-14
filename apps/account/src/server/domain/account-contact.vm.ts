@@ -69,12 +69,12 @@ export function phoneEntryLabel(phone: string | null, phoneVerified: boolean): s
 
 export const REMOVE_PHONE_CONFIRM = {
   title: "Remove your phone number?",
-  body: "We'll delete the number from your LAX Account and email you to let you know. You can add a number again at any time.",
+  body: "We'll delete the number from your lax account and email you to let you know. You can add a number again at any time.",
   confirmLabel: "Remove number",
 } as const;
 
 const REJECTION_MESSAGES: Record<AccountContactError, string> = {
-  email_taken: "That email address is already used by another LAX account.",
+  email_taken: "That email address is already used by another lax account.",
   same_email: "That is already your email address.",
   none_in_progress: "There is no email change waiting to be confirmed.",
   invalid_token: "This link isn't valid. Start the change again from Personal details.",
@@ -82,7 +82,7 @@ const REJECTION_MESSAGES: Record<AccountContactError, string> = {
     "This link is out of date because the change was cancelled or replaced. Start again from Personal details.",
   expired: "This link has expired. Start the change again from Personal details.",
   no_phone: "There is no phone number on your account to remove.",
-  phone_taken: "That phone number is already used by another LAX account.",
+  phone_taken: "That phone number is already used by another lax account.",
   invalid_phone:
     "That doesn't look like a valid phone number. Include your country code, for example +44 7700 900123.",
   invalid_code: "That code isn't right. Check the message and try again.",

@@ -135,12 +135,12 @@ describe("OfferOnLaxArtService.assess", () => {
     expect(assessment.missing).toEqual(["image", "size"]);
   });
 
-  it("refuses a print in words that point to LAX Shop", async () => {
+  it("refuses a print in words that point to lax shop", async () => {
     const { service } = build({ found: entry({ kind: "print", sourceOriginalId: ARTIST_ID }) });
     const assessment = await service.assess(REGISTER_ID);
     expect(assessment.eligible).toBe(false);
     expect(assessment.blockers[0]?.message).toBe(
-      "Prints are sold in runs on LAX Shop, not on lax.art or at auction.",
+      "Prints are sold in runs on lax shop, not on lax art or at auction.",
     );
   });
 
@@ -154,7 +154,7 @@ describe("OfferOnLaxArtService.assess", () => {
     const assessment = await service.assess(REGISTER_ID);
     expect(assessment.eligible).toBe(false);
     expect(assessment.blockers.map((blocker) => blocker.message)).toEqual([
-      "This artwork is in a LAX Bid sale. Withdraw the lot there first.",
+      "This artwork is in a lax bid sale. Withdraw the lot there first.",
       "Zoho shows this artwork as reserved. Offer it once Zoho shows it as available.",
     ]);
   });
@@ -269,7 +269,7 @@ describe("OfferOnLaxArtService.offer", () => {
 describe("OfferOnLaxArtService and the consignor agreement", () => {
   const client = { kind: "client", partyId: CONSIGNOR_PARTY_ID } as const;
 
-  it("shows the agreement for lax.art in the assessment", async () => {
+  it("shows the agreement for lax art in the assessment", async () => {
     const { service } = build({
       agreements: moveAgreementsOver({
         consignor: client,
@@ -287,7 +287,7 @@ describe("OfferOnLaxArtService and the consignor agreement", () => {
     });
   });
 
-  it("does not block when no agreement covers lax.art, and records what it read", async () => {
+  it("does not block when no agreement covers lax art, and records what it read", async () => {
     const { service, createDraft } = build({
       agreements: moveAgreementsOver({
         consignor: client,

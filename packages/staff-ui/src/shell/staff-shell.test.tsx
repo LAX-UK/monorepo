@@ -80,7 +80,14 @@ const { StaffShell } = await import("./staff-shell.js");
 const { STAFF_NAV_COOKIE } = await import("./nav-cookie.js");
 const { PlainLink } = await import("@auction/ui/lax");
 
-const product = { id: "lax-admin" as const, name: "LAX Admin", description: "Shop", href: "/" };
+const product = {
+  id: "lax-admin" as const,
+  name: "lax admin",
+  markName: "Admin",
+  mark: "lax" as const,
+  description: "Shop",
+  href: "/",
+};
 
 function renderShell(
   pathname = "/orders/123",
@@ -207,7 +214,7 @@ describe("StaffShell", () => {
     const names = Array.from(column.querySelectorAll("[data-staff-nav-reveal]")).map(
       (el) => el.textContent,
     );
-    expect(names).toEqual(expect.arrayContaining(["LAX Admin", "Shop", "Overview", "Orders", "3"]));
+    expect(names).toEqual(expect.arrayContaining(["Admin", "Shop", "Overview", "Orders", "3"]));
   });
 
   it("opens search with ⌘K and Ctrl+K and goes to a page from it", async () => {
@@ -248,11 +255,18 @@ describe("StaffShell", () => {
   it("opens the nav drawer from the menu button on small screens", () => {
     renderShell();
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
-    expect(screen.getByTestId("sheet")).toHaveTextContent("LAX Admin navigation");
+    expect(screen.getByTestId("sheet")).toHaveTextContent("lax admin navigation");
   });
 
   it("carries Bid's product into the phone drawer, so its active-nav bar is navy there too", () => {
-    const bid = { id: "bid-admin" as const, name: "Bid admin", description: "Bid", href: "/admin" };
+    const bid = {
+      id: "bid-admin" as const,
+      name: "Bid admin",
+      markName: "Bid admin",
+      mark: "bid" as const,
+      description: "Bid",
+      href: "/admin",
+    };
     renderShell("/orders/123", vi.fn(), { current: bid });
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
     const drawer = screen.getByTestId("drawer");
@@ -264,7 +278,7 @@ describe("StaffShell", () => {
     );
   });
 
-  it("marks LAX Admin's drawer as LAX Admin, which has no accent", () => {
+  it("marks lax admin's drawer as lax admin, which has no accent", () => {
     renderShell();
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
     expect(screen.getByTestId("drawer")).toHaveAttribute("data-staff-product", "lax-admin");

@@ -1,7 +1,7 @@
 import { SHOP_HOME_CONTENT } from "@/content/home/shop-home-content";
 import { type MarketingProductDoorVm, MarketingProductDoors } from "@auction/marketing-ui";
 
-/** "Across LAX": lax.art and LAX Bid, as every LAX product shows its siblings. */
+/** "Across LAX": lax art and lax bid, as every LAX product shows its siblings. */
 export function ShopProductDoors({ doors }: { doors: readonly MarketingProductDoorVm[] }) {
   return (
     <MarketingProductDoors

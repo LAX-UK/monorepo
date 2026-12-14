@@ -5,7 +5,7 @@ const ATG_ADMIN_ERROR_MESSAGES: Record<string, string> = {
   not_linked: "Push this sale to ATG before using that action.",
   sale_cancelled: "Cancelled sales cannot be pushed to ATG.",
   sale_on_lax:
-    "This sale is published on lax.bid. Unpublish it on the sale overview before pushing to ATG.",
+    "This sale is published on lax bid. Unpublish it on the sale overview before pushing to ATG.",
   sale_not_found: "Sale not found.",
   lot_not_linked: "That lot is not linked to ATG.",
   public_confirmation_required:

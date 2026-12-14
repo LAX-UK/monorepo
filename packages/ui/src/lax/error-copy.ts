@@ -1,4 +1,5 @@
-import { LAX_PRODUCT_NAMES, type LaxBrandProduct } from "@auction/branding";
+import type { LaxBrandProduct } from "@auction/branding";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 
 /**
  * The one wording for error, not-found and unavailable states in every client product (CSW-48).

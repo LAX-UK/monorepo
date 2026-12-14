@@ -32,6 +32,7 @@ import type {
   IOnsiteEventRepository,
   IOnsiteEventRsvpRepository,
   IPaddleRepository,
+  IPageCoverRepository,
   IPlatformCatalogLegalEntityReader,
   IPublicLotResultReader,
   IQrCodeAnalyticsReader,
@@ -56,6 +57,7 @@ import type {
   ISaleroomLiveSessionCounter,
   ISaleroomOnBlockReader,
   ISaleroomPausedReader,
+  ISaleroomRunningReader,
   ISaleroomSessionLookup,
   ISubmissionDocumentRepository,
   ITelephoneBidBookingRepository,
@@ -91,6 +93,7 @@ import {
   DrizzleOnsiteEventRepository,
   DrizzleOnsiteEventRsvpRepository,
   DrizzlePaddleRepository,
+  DrizzlePageCoverRepository,
   DrizzlePlatformCatalogLegalEntityReader,
   DrizzlePublicLotResultReader,
   DrizzleQrCodeAnalyticsReader,
@@ -113,6 +116,7 @@ import {
   DrizzleSaleroomLiveSessionCounter,
   DrizzleSaleroomOnBlockReader,
   DrizzleSaleroomPausedReader,
+  DrizzleSaleroomRunningReader,
   DrizzleSaleroomSessionLookup,
   DrizzleSubmissionDocumentRepository,
   DrizzleTelephoneBidBookingRepository,
@@ -186,11 +190,14 @@ export type CatalogRepositories = {
   saleCoverRepository: ISaleCoverRepository;
   /** Staff choices for the home page that belong to no sale. */
   bidHomeSettings: IBidHomeSettings;
+  /** The cover pictures staff chose for the Bid content pages. */
+  pageCoverRepository: IPageCoverRepository;
   qrCodeScanPersister: IQrCodeScanPersister;
   saleroomOnBlockReader: ISaleroomOnBlockReader;
   platformCatalogLegalEntityReader: IPlatformCatalogLegalEntityReader;
   saleroomLiveSessionCounter: ISaleroomLiveSessionCounter;
   saleroomPausedReader: ISaleroomPausedReader;
+  saleroomRunningReader: ISaleroomRunningReader;
   absenteeBidRepository: IAbsenteeBidRepository;
 };
 
@@ -249,11 +256,13 @@ export function createCatalogRepositories(db: Database): CatalogRepositories {
   const coverAnalysisReader = new DrizzleCoverAnalysisReader(db);
   const saleCoverRepository = new DrizzleSaleCoverRepository(db);
   const bidHomeSettings = new DrizzleBidHomeSettings(db);
+  const pageCoverRepository = new DrizzlePageCoverRepository(db);
   const qrCodeScanPersister = new DrizzleQrCodeScanPersister(db);
   const saleroomOnBlockReader = new DrizzleSaleroomOnBlockReader(db);
   const platformCatalogLegalEntityReader = new DrizzlePlatformCatalogLegalEntityReader(db);
   const saleroomLiveSessionCounter = new DrizzleSaleroomLiveSessionCounter(db);
   const saleroomPausedReader = new DrizzleSaleroomPausedReader(db);
+  const saleroomRunningReader = new DrizzleSaleroomRunningReader(db);
   const absenteeBidRepository = new DrizzleAbsenteeBidRepository(db);
 
   return {
@@ -311,11 +320,13 @@ export function createCatalogRepositories(db: Database): CatalogRepositories {
     coverAnalysisReader,
     saleCoverRepository,
     bidHomeSettings,
+    pageCoverRepository,
     qrCodeScanPersister,
     saleroomOnBlockReader,
     platformCatalogLegalEntityReader,
     saleroomLiveSessionCounter,
     saleroomPausedReader,
+    saleroomRunningReader,
     absenteeBidRepository,
   };
 }

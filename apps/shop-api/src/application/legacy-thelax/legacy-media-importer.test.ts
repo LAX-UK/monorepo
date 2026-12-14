@@ -11,6 +11,7 @@ const HTML = Buffer.from("<html>not an image</html>");
 const probe: ImageProbePort = {
   analyze: async () => ({ width: 800, height: 600 }),
   makeLqip: async () => "data:image/webp;base64,abc",
+  dominantHex: async () => "#336699",
 };
 
 const normalizer: ImageNormalizerPort = {
@@ -116,5 +117,24 @@ describe("createLegacyMediaImporter", () => {
         resized: true,
       },
     ]);
+  });
+
+  it("imports a picture whose main colour cannot be read, without a colour", async () => {
+    const storage = createFakeObjectStorage();
+    const assets = createMemoryShopMediaAssetRepository();
+    const importer = createLegacyMediaImporter({
+      fetcher: { fetch: async () => JPEG },
+      storage,
+      assets,
+      imageProbe: { ...probe, dominantHex: async () => null },
+      imageNormalizer: normalizer,
+      actor: "legacy-thelax-import",
+    });
+    const key = await importer.importImage(url, "artwork_image", null);
+    expect(key).not.toBeNull();
+    expect(await assets.findByKey(key as string)).toMatchObject({
+      status: "active",
+      dominantHex: null,
+    });
   });
 });

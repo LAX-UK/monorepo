@@ -54,7 +54,7 @@ describe("who may change an email", () => {
 
   it("never lets anyone change their own address here", () => {
     const admin = emailChangeAccessFor({ id: "a", role: "staff", staffRoles: ["administrator"] });
-    expect(emailChangeBlockedReason(admin, { id: "a", role: "staff" })).toMatch(/LAX Account/);
+    expect(emailChangeBlockedReason(admin, { id: "a", role: "staff" })).toMatch(/lax account/);
   });
 
   it("offers a KYC match only after an approved identity check", () => {

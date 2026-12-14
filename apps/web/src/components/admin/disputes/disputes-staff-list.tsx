@@ -22,6 +22,7 @@ import {
   StaffDate,
   StatusBadge,
   TableSearch,
+  TextLink,
 } from "@auction/staff-ui";
 import type { DisputeDeskCounts, DisputeDeskView } from "@auction/types";
 import Link from "next/link";
@@ -153,12 +154,12 @@ export function DisputesStaffList(props: DisputesStaffListProps) {
   const copy = EMPTY_VIEW_COPY[view];
   const emptyAction =
     view === "needs_allocation" || view === "open" ? (
-      <Link
+      <TextLink
         href={disputesListHref(search, { view: "closed", q: null, reason: null })}
-        className="staff-focus rounded-staff-xs text-staff-sm font-medium text-staff-fg underline underline-offset-2"
+        Link={Link}
       >
         View closed cases
-      </Link>
+      </TextLink>
     ) : undefined;
 
   return (

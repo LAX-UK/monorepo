@@ -134,7 +134,7 @@ export default async function BasketPage() {
           </ShopAuthLink>
         </Button>
         <p className="shop-basket__summary-note">
-          Sign in or create a LAX Account to pay. Your basket is kept and you come back to checkout.
+          Sign in or create a lax account to pay. Your basket is kept and you come back to checkout.
         </p>
       </>
     );

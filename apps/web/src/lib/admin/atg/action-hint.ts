@@ -3,7 +3,7 @@ import type { AtgSaleSyncView } from "@auction/types";
 /** The one sentence under the ATG tab's title: where the sale is and what staff can do next. */
 export function actionHint(view: AtgSaleSyncView): string {
   if (view.sellingPlatform === "lax") {
-    return "Published on lax.bid. Unpublish it on the sale overview to move bidding to ATG.";
+    return "Published on lax bid. Unpublish it on the sale overview to move bidding to ATG.";
   }
   if (view.remoteStatus === "closed") {
     return "The ATG auction is closed, so nothing more can be sent. Results keep updating for 7 days after closing.";

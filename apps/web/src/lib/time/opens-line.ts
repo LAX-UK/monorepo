@@ -8,6 +8,9 @@ import { LONDON_TIME_ZONE, formatDayMonth, formatWeekday, formatWhen } from "@au
 /** Beyond this, a moment is told as a date, not as a countdown. */
 export const OPENS_COUNTDOWN_WITHIN_MS = COUNTDOWN_DATE_BEYOND_MS;
 
+/** What is opening. A close is worded by `saleCloseLine`, which has no "now" to print. */
+export type OpensPrefix = "Opens" | "Preview opens";
+
 export type OpensLine = {
   /** "Opens in" for a countdown, "Opens" before a date. */
   label: string;
@@ -17,13 +20,18 @@ export type OpensLine = {
 /**
  * When something opens, by the time rule: beyond a week the date ("Opens Fri 27 Nov, 20:19 GMT");
  * within a week days and hours ("Opens in 2 days 14 hours"); within a day hours and minutes; seconds
- * only in the final hour. Also serves "Closes" through `prefix`.
+ * only in the final hour. Only for something opening: how a sale closes is `saleCloseLine`.
  */
-export function opensLine(target: Date, now: Date, prefix = "Opens"): OpensLine {
+export function opensLine(
+  target: Date,
+  now: Date,
+  prefix: OpensPrefix = "Opens",
+  zone: string = LONDON_TIME_ZONE,
+): OpensLine {
   const ms = target.getTime() - now.getTime();
   if (ms <= 0) return { label: prefix, value: "now" };
   if (ms > OPENS_COUNTDOWN_WITHIN_MS) {
-    return { label: prefix, value: formatWhen(target, LONDON_TIME_ZONE, now) };
+    return { label: prefix, value: formatWhen(target, zone, now) };
   }
   return { label: `${prefix} in`, value: formatCountdownForDisplay(ms) };
 }
@@ -34,7 +42,7 @@ export function opensLine(target: Date, now: Date, prefix = "Opens"): OpensLine 
  */
 export function closingChipText(msLeft: number, end: Date): string {
   if (msLeft > OPENS_COUNTDOWN_WITHIN_MS) {
-    return `Closes ${shortMoment(end, new Date(end.getTime() - msLeft))}`;
+    return `Lots close from ${shortMoment(end, new Date(end.getTime() - msLeft))}`;
   }
   return formatCountdownShort(msLeft);
 }

@@ -180,7 +180,7 @@ export function guestErasureBlockMessage(decision: GuestErasureDecision): string
     case "already_erased":
       return "This guest's personal data has already been erased.";
     case "claimed":
-      return "This guest now has a LAX account. Their data is erased by closing that account.";
+      return "This guest now has a lax account. Their data is erased by closing that account.";
     case "open_order":
       return `Available once ${orders} is delivered, collected or cancelled.`;
     case "open_refund":

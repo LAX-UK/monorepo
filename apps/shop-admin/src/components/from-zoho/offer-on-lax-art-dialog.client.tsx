@@ -152,7 +152,7 @@ const SALE_OPTIONS: ReadonlyArray<{
   {
     value: "for_sale",
     label: "Enquiries",
-    description: 'Shows "Enquire" on lax.art. Staff agree the price with the buyer.',
+    description: 'Shows "Enquire" on lax art. Staff agree the price with the buyer.',
   },
   {
     value: "price_on_application",
@@ -179,7 +179,7 @@ export function OfferOnLaxArtDialogView({
   onOpenExisting,
 }: OfferOnLaxArtViewProps) {
   const ready = loaded.phase === "ready" ? loaded.assessment : null;
-  // lax.art shows the agreement but never waits for it in the first release.
+  // lax art shows the agreement but never waits for it in the first release.
   const agreementLine = ready
     ? moveAgreementLine(ready.consignorAgreement, ready.registerId)
     : null;
@@ -196,7 +196,7 @@ export function OfferOnLaxArtDialogView({
             loaded.assessment.existing && onOpenExisting(loaded.assessment.existing.artworkId)
           }
         >
-          Open on lax.art
+          Open on lax art
         </StaffButton>
       </>
     ) : (
@@ -211,7 +211,7 @@ export function OfferOnLaxArtDialogView({
         ) : null}
         {ready ? (
           <StaffButton type="submit" form={FORM_ID} variant="primary" loading={saving}>
-            {formError ? "Try again" : "Create lax.art draft"}
+            {formError ? "Try again" : "Create lax art draft"}
           </StaffButton>
         ) : null}
       </>
@@ -222,8 +222,8 @@ export function OfferOnLaxArtDialogView({
       open={open}
       onOpenChange={onOpenChange}
       size="md"
-      title="Offer on lax.art"
-      description={`Creates a lax.art draft from Zoho's details. Nothing is public until you publish it.`}
+      title="Offer on lax art"
+      description={`Creates a lax art draft from Zoho's details. Nothing is public until you publish it.`}
       footer={footer}
     >
       {loaded.phase === "loading" ? (
@@ -240,7 +240,7 @@ export function OfferOnLaxArtDialogView({
         </Notice>
       ) : loaded.phase === "blocked" ? (
         <div className="flex flex-col gap-3">
-          <Notice tone="warning" title="This artwork can't go on lax.art yet">
+          <Notice tone="warning" title="This artwork can't go on lax art yet">
             <ul className="list-disc pl-5">
               {loaded.assessment.blockers.map((blocker) => (
                 <li key={blocker.message}>{blocker.message}</li>
@@ -249,8 +249,8 @@ export function OfferOnLaxArtDialogView({
           </Notice>
         </div>
       ) : loaded.phase === "existing" ? (
-        <Notice tone="info" title="This artwork already has a lax.art draft">
-          {title} was put on lax.art a moment ago. Open it to write the description and publish.
+        <Notice tone="info" title="This artwork already has a lax art draft">
+          {title} was put on lax art a moment ago. Open it to write the description and publish.
         </Notice>
       ) : ready ? (
         <form
@@ -271,19 +271,19 @@ export function OfferOnLaxArtDialogView({
           <ZohoFacts assessment={ready} />
           {agreementLine ? <MoveAgreementNotice line={agreementLine} /> : null}
           <Field
-            label="lax.art artist"
+            label="lax art artist"
             id={offerOnLaxArtFieldId("artistId")}
             error={showErrors ? errors.artistId : undefined}
             description={
               ready.matchedArtist && values.artistId === ready.matchedArtist.artistId
                 ? `Linked to Zoho artist code ${ready.artistCode}`
-                : `No lax.art artist has Zoho artist code ${ready.artistCode}. Choose one, and ${ready.artistCode} is saved on that artist for next time.`
+                : `No lax art artist has Zoho artist code ${ready.artistCode}. Choose one, and ${ready.artistCode} is saved on that artist for next time.`
             }
           >
             <ArtistPicker
               value={values.artistId}
               selectedName={values.artistName}
-              placeholder="Choose a lax.art artist"
+              placeholder="Choose a lax art artist"
               invalid={Boolean(showErrors && errors.artistId)}
               disabled={saving}
               onChange={(artist) => onValuesChange((current) => withArtist(current, artist, title))}
@@ -350,8 +350,8 @@ export function OfferOnLaxArtDialogView({
 }
 
 /**
- * "Offer on lax.art" for a From Zoho record. It checks the record (and says why not when it
- * cannot go on lax.art), shows Zoho's facts read-only, and asks only what LAX decides: the lax.art
+ * "Offer on lax art" for a From Zoho record. It checks the record (and says why not when it
+ * cannot go on lax art), shows Zoho's facts read-only, and asks only what LAX decides: the lax art
  * artist, how it is sold and the web address. Creating the draft opens it. The same request key is
  * kept across retries, so a retry after a dropped connection returns the draft already made.
  */
@@ -450,7 +450,7 @@ export function OfferOnLaxArtDialog({
         }) as const,
     );
     if (result.ok) {
-      toast.success("lax.art draft created");
+      toast.success("lax art draft created");
       openDraft(result.data.artworkId);
       return;
     }

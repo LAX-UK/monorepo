@@ -135,8 +135,8 @@ describe("composeArtHubPage", () => {
       artworkCount: 2,
     });
     services.ecosystem.crossProductLinks.mockReturnValue([
-      { id: "bid", label: "LAX.bid", href: "https://lax.bid" },
-      { id: "shop", label: "LAX Shop", href: "https://shop.example" },
+      { id: "bid", label: "lax bid", href: "https://lax.bid" },
+      { id: "shop", label: "lax shop", href: "https://shop.example" },
     ]);
 
     const result = await composeArtHubPage(services);

@@ -20,7 +20,7 @@ export const DEAL_ERROR_COPY: Readonly<Record<string, string>> = {
   not_ready: "Mark the enquiry in progress before turning it into a deal.",
   already_converted: "This enquiry is already a deal.",
   account_required:
-    "The sender has no LAX account yet. Invite them to create one, then convert the enquiry.",
+    "The sender has no lax account yet. Invite them to create one, then convert the enquiry.",
   work_required: "Enter the reference of the work this buyer is asking about, such as C-1042.",
   work_not_found: "No work has that reference.",
   artwork_choice_required: "Choose an artwork from the register, or say why it is not there.",

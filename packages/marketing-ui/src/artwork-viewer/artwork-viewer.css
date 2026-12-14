@@ -1,0 +1,33 @@
+/*
+ * Artwork viewer: the next or previous picture slides in from the side it came from. It runs on
+ * the enter token, which is 0ms under reduced motion, so there it simply appears.
+ */
+@keyframes viewer-enter-next {
+  from {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0);
+  }
+}
+
+@keyframes viewer-enter-previous {
+  from {
+    opacity: 0;
+    transform: translate3d(-32px, 0, 0);
+  }
+}
+
+[data-viewer-enter="next"] {
+  animation: viewer-enter-next var(--lax-motion-enter) var(--lax-ease-out) both;
+}
+
+[data-viewer-enter="previous"] {
+  animation: viewer-enter-previous var(--lax-motion-enter) var(--lax-ease-out) both;
+}
+
+/* The full-screen dialog (the viewer) only fades: in on the enter token, out on the exit token.
+   Its opening can instead be a view transition (marked on the root), which then supplies the
+   motion. */
+[data-lax-motion="dialog"][data-placement="full"] {
+  --lax-anim-in: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out);
+  --lax-anim-out: lax-fade-out var(--lax-motion-exit) var(--lax-ease-in) forwards;
+}

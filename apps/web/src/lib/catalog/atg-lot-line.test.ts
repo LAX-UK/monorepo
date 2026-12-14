@@ -9,7 +9,8 @@ describe("atgLotLine", () => {
   it("says where to bid while the lot is open, and Closed once ATG has ended it", () => {
     expect(atgLotLine({ atgSaleState: "live", atgClosed: false })).toEqual({
       label: "Bidding",
-      value: "On LAX Auctions",
+      value: "On ATG",
+      outbound: true,
     });
     expect(atgLotLine({ atgSaleState: "live", atgClosed: true })).toEqual({
       label: "Bidding",
@@ -27,7 +28,7 @@ describe("atgLotLine", () => {
       },
       now,
     );
-    expect(line).toEqual({ label: "On LAX Auctions", value: "Opens Sun 29 Nov" });
+    expect(line).toEqual({ label: "On ATG", value: "Opens Sun 29 Nov" });
     expect(
       atgLotLine(
         { atgSaleState: "live", atgClosed: false, startTime: new Date("2026-11-27T09:00:00Z") },
@@ -48,7 +49,7 @@ describe("atgLotLine", () => {
         } as Parameters<typeof atgLotLine>[0],
         now,
       ),
-    ).toEqual({ label: "On LAX Auctions", value: "Opens Sun 29 Nov" });
+    ).toEqual({ label: "On ATG", value: "Opens Sun 29 Nov" });
   });
 
   it("shows the hammer of a sold lot, labelled hammer", () => {

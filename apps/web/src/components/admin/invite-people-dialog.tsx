@@ -259,7 +259,7 @@ export function InvitePeopleDialog({
               <ChoiceRow
                 htmlFor={roleRadioIds.client}
                 label="Client"
-                description="Creates a LAX account with the link we send. Existing accounts do not need an invitation."
+                description="Creates a lax account with the link we send. Existing accounts do not need an invitation."
                 disabled={submitting}
                 control={<StaffRadio id={roleRadioIds.client} value="client" />}
               />
@@ -276,7 +276,7 @@ export function InvitePeopleDialog({
             <Field
               label="Platform access"
               id={accessId}
-              description="One LAX account works on every platform. Choose where this person gets staff access and their roles there. People who already have an account can accept after signing in."
+              description="One lax account works on every platform. Choose where this person gets staff access and their roles there. People who already have an account can accept after signing in."
               error={grantsIssue?.target === "access" ? grantsIssue.message : null}
               disabled={submitting}
             >

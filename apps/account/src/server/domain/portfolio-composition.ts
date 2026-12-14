@@ -22,6 +22,7 @@ export function composeSources<Row>(results: SourceResults<Row>): ComposedRows<R
   const partial: PortfolioSourceId[] = [];
   for (const source of PORTFOLIO_SOURCES) {
     const result = results[source];
+    if (result.status === "not_offered") continue;
     if (result.status === "unavailable") {
       unavailable.push(source);
       continue;

@@ -40,7 +40,7 @@ function renderCard(canManageAtg: boolean, patch: Partial<SaleAtgCardModel> = {}
 describe("SaleAtgCard", () => {
   it("gives staff who manage ATG every action and links its notes to the ATG tab", () => {
     renderCard(true);
-    expect(screen.getByRole("link", { name: "Open on LAX Auctions" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open on lax auctions" })).toHaveAttribute(
       "href",
       "https://auctions.example/sale/modern-prints",
     );
@@ -56,7 +56,7 @@ describe("SaleAtgCard", () => {
     expect(screen.getByText("Bidding closed")).toBeInTheDocument();
     expect(screen.getByText("265")).toBeInTheDocument();
     expect(screen.getByText("Close it on ATG")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open on LAX Auctions" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open on lax auctions" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Open ATG sync" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Check ATG now" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close on ATG" })).not.toBeInTheDocument();
@@ -70,7 +70,7 @@ describe("SaleAtgCard", () => {
     });
     expect(screen.queryByRole("button", { name: "Check ATG now" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close on ATG" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Open on LAX Auctions" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open on lax auctions" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open ATG sync" })).toBeInTheDocument();
   });
 

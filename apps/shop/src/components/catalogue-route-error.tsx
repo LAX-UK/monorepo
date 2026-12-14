@@ -1,35 +1,31 @@
 "use client";
 
 import { ShopRouteErrorState } from "@/components/shop-route-error-state";
-import { ShopStatusStateAction, ShopStatusStateLink } from "@/components/shop-status-state-actions";
 
 type CatalogueRouteErrorProps = {
-  title?: string;
+  error: Error & { digest?: string };
   reset: () => void;
+  title?: string;
   browseHref?: string;
   browseLabel?: string;
 };
 
 export function CatalogueRouteError({
-  title = "Catalogue temporarily unavailable",
+  error,
   reset,
-  browseHref = "/artworks",
-  browseLabel = "Browse artworks",
+  title,
+  browseHref,
+  browseLabel,
 }: CatalogueRouteErrorProps) {
   return (
     <div className="shop-home-shell">
       <main id="main-content" className="shop-home">
         <ShopRouteErrorState
-          title={title}
-          description="We could not load this collection. Try again or continue browsing elsewhere in the shop."
-          actions={
-            <>
-              <ShopStatusStateAction priority="primary" onClick={reset}>
-                Try again
-              </ShopStatusStateAction>
-              <ShopStatusStateLink href={browseHref}>{browseLabel}</ShopStatusStateLink>
-            </>
-          }
+          error={error}
+          reset={reset}
+          {...(title ? { title } : {})}
+          {...(browseHref ? { homeHref: browseHref } : {})}
+          {...(browseLabel ? { homeLabel: browseLabel } : {})}
         />
       </main>
     </div>

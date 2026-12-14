@@ -26,7 +26,7 @@ describe("favourites tabs", () => {
 });
 
 describe("buildArtAccountDestinations", () => {
-  it("gives a plain collector lax.art's own pages and LAX Account, never Collection or Payouts", () => {
+  it("gives a plain collector lax art's own pages and lax account, never Collection or Payouts", () => {
     const rows = buildArtAccountDestinations({
       capabilities: { receivesPayouts: "no" },
       laxAccountUrl,
@@ -39,7 +39,7 @@ describe("buildArtAccountDestinations", () => {
     expect(rows.map((row) => row.href)).not.toContain("/account/collection");
   });
 
-  it("adds Payouts in LAX Account for a payee only", () => {
+  it("adds Payouts in lax account for a payee only", () => {
     const rows = buildArtAccountDestinations({
       capabilities: { receivesPayouts: "yes" },
       laxAccountUrl,

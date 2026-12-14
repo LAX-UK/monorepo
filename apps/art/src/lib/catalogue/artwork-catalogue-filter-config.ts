@@ -16,7 +16,7 @@ export type ArtworkFilterOption<T extends string = string> = {
 
 /**
  * Drawer order follows Figma 541:6507 (Sort, Artist), then the facets with data. Figma's
- * Department and Rarity sections are left out: lax.art lists originals only.
+ * Department and Rarity sections are left out: lax art lists originals only.
  */
 export const ARTWORK_FILTER_GROUPS = [
   { value: "sort", title: "Sort by" },

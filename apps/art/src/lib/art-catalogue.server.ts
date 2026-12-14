@@ -126,7 +126,7 @@ export async function fetchArtChannelArtworks(
 }
 
 /**
- * LAX Shop editions made from an original ("Editions available in LAX Shop"). Read from the Shop
+ * lax shop editions made from an original ("Editions available in lax shop"). Read from the Shop
  * channel, so only live editions come back, each with its edition size and Available or Sold out.
  */
 export async function fetchShopEditionsOfOriginal(
@@ -145,7 +145,7 @@ export async function fetchShopEditionsOfOriginal(
   return readValidatedJson(response, parsePublicArtworkList, "shop editions");
 }
 
-/** LAX Shop editions by an artist, read from the Shop channel so only live editions return. */
+/** lax shop editions by an artist, read from the Shop channel so only live editions return. */
 export async function fetchShopEditionsByArtist(
   artistSlug: string,
   limit: number,
@@ -178,7 +178,7 @@ export async function fetchArtChannelArtworkBySlug(
   return readValidatedJson(response, parsePublicArtworkDetail, "artwork detail");
 }
 
-/** Works behind each filter option on lax.art, with the other filters applied. */
+/** Works behind each filter option on lax art, with the other filters applied. */
 export async function fetchArtChannelArtworkFacets(
   input: ArtArtworkListQuery,
 ): Promise<PublicArtworkFacetCounts> {

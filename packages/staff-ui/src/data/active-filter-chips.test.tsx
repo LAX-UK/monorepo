@@ -22,21 +22,21 @@ describe("ActiveFilterChips", () => {
     expect(within(chips).queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("offers Clear all only when more than one filter can be removed", () => {
+  it("offers Reset all only when more than one filter can be removed", () => {
     const onClearAll = vi.fn();
     const locked = { id: "source", label: "Source: Xero", locked: true as const };
     const removable = (id: string) => ({ id, label: id, onRemove: () => {} });
     const { rerender } = render(
       <ActiveFilterChips filters={[locked, removable("q")]} onClearAll={onClearAll} />,
     );
-    expect(screen.queryByRole("button", { name: "Clear all" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset all" })).not.toBeInTheDocument();
     rerender(
       <ActiveFilterChips
         filters={[locked, removable("q"), removable("d")]}
         onClearAll={onClearAll}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
     expect(onClearAll).toHaveBeenCalledOnce();
   });
 });

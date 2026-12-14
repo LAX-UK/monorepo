@@ -14,7 +14,7 @@ import {
 import { formatPenceAsPounds, formatStaffNumber } from "@auction/staff-ui";
 
 /*
- * LAX Admin › Settings › Delivery regions, in words. The rules are the domain's, run as staff type
+ * lax admin › Settings › Delivery regions, in words. The rules are the domain's, run as staff type
  * and again by shop-api on save; this file only says them in plain sentences and lays out the rows.
  */
 

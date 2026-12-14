@@ -124,7 +124,7 @@ describe("removeStaffRoleBlock", () => {
   });
 });
 
-describe("LAX Admin roles", () => {
+describe("lax admin roles", () => {
   function laxHeld(
     role: LaxShopStaffRole,
     pending: "assign" | "remove" | null = null,
@@ -140,14 +140,14 @@ describe("LAX Admin roles", () => {
     };
   }
 
-  it("names LAX Admin roles and offers the ones not held", () => {
+  it("names lax admin roles and offers the ones not held", () => {
     expect(staffRoleChip(laxHeld("shop_admin"), NOW, LAX).label).toBe("Administrator");
     const options = addableStaffRoleOptions([laxHeld("catalogue_editor")], LAX).map((o) => o.value);
     expect(options).toContain("editor");
     expect(options).not.toContain("catalogue_editor");
   });
 
-  it("explains each LAX Admin forbidden pair before saving", () => {
+  it("explains each lax admin forbidden pair before saving", () => {
     expect(addStaffRoleIssue([laxHeld("broker")], "finance", null, NOW, LAX)).toEqual({
       field: "role",
       message:
@@ -160,17 +160,17 @@ describe("LAX Admin roles", () => {
     expect(addStaffRoleIssue([laxHeld("catalogue_editor")], "editor", null, NOW, LAX)).toBeNull();
   });
 
-  it("shows a change LAX Admin has not applied yet, and blocks another one", () => {
+  it("shows a change lax admin has not applied yet, and blocks another one", () => {
     const chip = staffRoleChip(laxHeld("editor", "assign"), NOW, LAX);
-    expect(chip).toMatchObject({ meta: "Waiting for LAX Admin to add it", pending: "assign" });
+    expect(chip).toMatchObject({ meta: "Waiting for lax admin to add it", pending: "assign" });
     expect(removeStaffRoleBlock([laxHeld("editor", "assign")], "editor", 1, NOW, LAX)).toBe(
-      "LAX Admin has not applied the last change to this role yet.",
+      "lax admin has not applied the last change to this role yet.",
     );
     // A role on its way out no longer counts against a new one.
     expect(addStaffRoleIssue([laxHeld("broker", "remove")], "finance", null, NOW, LAX)).toBeNull();
   });
 
-  it("keeps the last LAX Admin Administrator", () => {
+  it("keeps the last lax admin Administrator", () => {
     expect(removeStaffRoleBlock([laxHeld("shop_admin")], "shop_admin", 0, NOW, LAX)).toBe(
       "The only administrator can't lose the role. Give someone else the administrator role first.",
     );

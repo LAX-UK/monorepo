@@ -7,6 +7,7 @@ import {
   DrizzleDomainEventDeliveryRepository,
   DrizzleEmailBlockRepository,
   DrizzleExportJobRepository,
+  DrizzlePayoutSendRepository,
   DrizzlePersonEmailDeliveryReader,
 } from "@auction/persistence/repositories";
 import { bindEmailAddressReactivationQueue } from "@auction/queues";
@@ -226,6 +227,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     mediaAssetEnricher,
     saleCoverRepository: repos.saleCoverRepository,
     bidHomeSettings: repos.bidHomeSettings,
+    pageCoverRepository: repos.pageCoverRepository,
     coverAnalysisReader: repos.coverAnalysisReader,
     amlService,
     amlScreeningReader,
@@ -248,6 +250,8 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     telephoneBidBookingService,
     redis,
     payoutSendNowClaims: new RedisIdempotencyStore(redis),
+    payoutSender: platform.payoutSender,
+    payoutSendRepository: new DrizzlePayoutSendRepository(db),
     findLotById: async (lotId) => {
       const lot = await repoFactory.root.lot.findById(lotId);
       if (!lot?.saleId) return null;

@@ -67,7 +67,7 @@ function save(app: Awaited<ReturnType<typeof buildApp>>["app"], slot: string, id
 }
 
 describe("admin home feature routes", () => {
-  it("lets editors save the artists, audited, and refreshes lax.art", async () => {
+  it("lets editors save the artists, audited, and refreshes lax art", async () => {
     const { app, store, invalidateCatalogue } = await buildApp("editor");
     const response = await save(app, "featured_artists", [artistId(1), artistId(0)]);
     expect(response.statusCode).toBe(200);

@@ -1,3 +1,4 @@
+import { LONGEST_TRANSFER_STEP_MS } from "@auction/domain";
 import { PAYOUT_SETTLEMENT_QUEUE_NAME } from "@auction/queues";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -14,6 +15,7 @@ type FakeQueue = {
 };
 const captured = vi.hoisted(() => ({
   processors: {} as Record<string, Processor>,
+  options: {} as Record<string, Record<string, unknown> | undefined>,
   queues: [] as FakeQueue[],
   removeRepeatableImpl: null as null | (() => Promise<boolean>),
 }));
@@ -28,8 +30,9 @@ vi.mock("bullmq", () => ({
     }
   },
   Worker: class {
-    constructor(queue: string, processor: Processor) {
+    constructor(queue: string, processor: Processor, opts?: Record<string, unknown>) {
       captured.processors[queue] = processor;
+      captured.options[queue] = opts;
     }
     on = vi.fn();
     close = vi.fn(async () => {});
@@ -42,12 +45,17 @@ vi.mock("../lib/payout-automatic-run-metrics.js", () => ({
 }));
 vi.mock("../jobs/bulk-payout-settlement.js", () => ({ runBulkPayoutSettlementJob: runJob }));
 
-import { registerPayoutWorkers } from "./register-payout-workers.js";
+import {
+  PAYOUT_SEND_JOB_BUDGET_MS,
+  PAYOUT_SEND_LOCK_DURATION_MS,
+  registerPayoutWorkers,
+} from "./register-payout-workers.js";
 
 function register(
   automatic: boolean,
   cronSecret: string | null = "x".repeat(32),
   dispatch: unknown = { id: "dispatch" },
+  payoutSendJob?: unknown,
 ) {
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const heartbeat = vi.fn(async () => {});
@@ -62,6 +70,7 @@ function register(
     sentryMonitorSlugs: {},
     heartbeat,
     financeCronDispatch: dispatch,
+    payoutSendJob,
   } as never;
   registerPayoutWorkers(deps);
   const queue = captured.queues.find((q) => q.name === PAYOUT_SETTLEMENT_QUEUE_NAME);
@@ -236,6 +245,99 @@ describe("registerPayoutWorkers weekly settlement", () => {
       const { log } = register(false, "x".repeat(32), { handlers: null });
       await captured.processors["payout-preparation"]?.(job);
       expect(log.warn).toHaveBeenCalledWith(expect.stringContaining("runs through the API"));
+    });
+  });
+
+  describe("the send recovery jobs", () => {
+    const recovered = (result: unknown) => ({
+      handlers: {
+        runPayoutSendSweep: vi.fn(async () => result),
+        runPayoutSendReconcile: vi.fn(async () => result),
+      },
+    });
+    const job = { name: "x" };
+
+    it("registers both on queues of their own, every five minutes, never on the settlement queue", () => {
+      const { queue } = register(false);
+      for (const name of ["payout-send-sweep", "payout-send-reconcile"]) {
+        const own = captured.queues.find((q) => q.name === name);
+        expect(own?.add).toHaveBeenCalledWith(
+          name,
+          {},
+          expect.objectContaining({ repeat: { pattern: "*/5 * * * *", tz: "UTC" } }),
+        );
+        expect(queue?.add).not.toHaveBeenCalledWith(name, {}, expect.anything());
+      }
+    });
+
+    it("runs the sweep and the check with their own heartbeats", async () => {
+      const dispatch = recovered({ found: 1, failed: 0 });
+      const { heartbeat } = register(false, "x".repeat(32), dispatch);
+      await captured.processors["payout-send-sweep"]?.(job);
+      await captured.processors["payout-send-reconcile"]?.(job);
+      expect(dispatch.handlers.runPayoutSendSweep).toHaveBeenCalledOnce();
+      expect(dispatch.handlers.runPayoutSendReconcile).toHaveBeenCalledOnce();
+      expect(heartbeat).toHaveBeenCalledWith("payout-send-sweep");
+      expect(heartbeat).toHaveBeenCalledWith("payout-send-reconcile");
+      expect(runJob).not.toHaveBeenCalled();
+    });
+
+    it("does not call a pass healthy when anything failed", async () => {
+      const dispatch = recovered({ failed: 1 });
+      const { heartbeat } = register(false, "x".repeat(32), dispatch);
+      await expect(captured.processors["payout-send-sweep"]?.(job)).rejects.toThrow(
+        /payout-send-sweep_failed_for_1_items/,
+      );
+      expect(heartbeat).not.toHaveBeenCalledWith("payout-send-sweep");
+    });
+
+    it("skips, with a warning and no heartbeat, while payout settlement is switched off", async () => {
+      const dispatch = recovered({ disabled: true });
+      const { heartbeat, log } = register(false, "x".repeat(32), dispatch);
+      await captured.processors["payout-send-reconcile"]?.(job);
+      expect(log.warn).toHaveBeenCalledWith(expect.stringContaining("switched off"));
+      expect(heartbeat).not.toHaveBeenCalledWith("payout-send-reconcile");
+    });
+  });
+
+  describe("the payout send job", () => {
+    const job = { name: "payout-send", data: { payoutId: "p1", eventId: 7 } };
+
+    it("runs one payout's send within its budget, on a queue of its own, with a heartbeat", async () => {
+      const run = vi.fn(async () => ({ state: "settled" }));
+      const { heartbeat } = register(false, "x".repeat(32), { id: "d" }, { run });
+      await captured.processors["payout-send"]?.(job as never);
+      expect(run).toHaveBeenCalledWith("p1", PAYOUT_SEND_JOB_BUDGET_MS);
+      expect(heartbeat).toHaveBeenCalledWith("payout-send");
+      expect(runJob).not.toHaveBeenCalled();
+    });
+
+    it("keeps the job's lock longer than its budget plus the longest a transfer step can take", () => {
+      register(false, "x".repeat(32), { id: "d" }, { run: vi.fn() });
+      expect(PAYOUT_SEND_LOCK_DURATION_MS).toBeGreaterThan(
+        PAYOUT_SEND_JOB_BUDGET_MS + LONGEST_TRANSFER_STEP_MS,
+      );
+      expect(captured.options["payout-send"]).toMatchObject({
+        lockDuration: PAYOUT_SEND_LOCK_DURATION_MS,
+      });
+    });
+
+    it("fails the job, without a heartbeat, when the worker may not send, so it is tried again and shown", async () => {
+      const run = vi.fn(async () => {
+        throw new Error("payout_send_paused");
+      });
+      const { heartbeat } = register(false, "x".repeat(32), { id: "d" }, { run });
+      await expect(captured.processors["payout-send"]?.(job as never)).rejects.toThrow(
+        "payout_send_paused",
+      );
+      expect(heartbeat).not.toHaveBeenCalledWith("payout-send");
+    });
+
+    it("fails loudly on a worker that has no send at all", async () => {
+      register(false, "x".repeat(32));
+      await expect(captured.processors["payout-send"]?.(job as never)).rejects.toThrow(
+        "payout_send_not_available_on_this_worker",
+      );
     });
   });
 });

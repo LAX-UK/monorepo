@@ -28,6 +28,7 @@ export const AUDIT_LOG_VIEW_PREFIXES: Readonly<Record<AuditLogView, readonly str
     "artist.",
     "artwork_register.",
     "category.",
+    "page_cover.",
     "venue.",
     "condition_report.",
     "item_submission.",

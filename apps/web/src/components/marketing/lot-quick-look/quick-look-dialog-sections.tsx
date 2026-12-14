@@ -110,6 +110,7 @@ function QuickLookImageStrip({
           >
             <MediaImage
               src={src}
+              // alt: thumbnail inside a button already named "Show image n"
               alt=""
               label="Lot artwork thumbnail"
               className="size-full"

@@ -41,7 +41,7 @@ export type ShopLegalMenuLink = { label: string; href: string; current: boolean 
 
 /**
  * Every London Art Exchange Ltd policy for the menu beside a policy page: Shop's own pages, and
- * the rest (and the legal index) on lax.art when its address is known.
+ * the rest (and the legal index) on lax art when its address is known.
  */
 export function buildShopLegalMenu(input: {
   current: ShopPolicySlug | null;

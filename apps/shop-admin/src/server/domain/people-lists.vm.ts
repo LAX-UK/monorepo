@@ -7,7 +7,7 @@ import { STAFF_ROLES, type StaffRoleValue } from "./staff-directory.vm";
 import { defineWorkList } from "./work-list.vm";
 
 /*
- * The people lists in LAX Admin: clients, staff and the audit log. Each one's views, filters,
+ * The people lists in lax admin: clients, staff and the audit log. Each one's views, filters,
  * sorts and the param that opens a record in its panel; the first sort key is the API's default.
  */
 

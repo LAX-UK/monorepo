@@ -65,6 +65,7 @@ export function LotPhotoDialog({ open, onOpenChange, lots, onChoose, busy = fals
                 >
                   <MediaImage
                     src={key}
+                    // alt: thumbnail inside a button already named "Photo n of the lot"
                     alt=""
                     label={`Photo ${index + 1}`}
                     imgClassName="size-full object-cover"

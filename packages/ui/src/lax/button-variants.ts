@@ -1,13 +1,25 @@
 import { cva } from "class-variance-authority";
 
 /**
- * The look of the LAX system button, for the staff tools and the client workspace. Five variants: primary
- * (one per view, a flat ink fill), secondary, ghost (toolbars, rows), danger (the final
- * destructive confirm, red fill) and danger-secondary (a destructive action that opens that
- * confirm). Sizes: sm 32, md 36 and lg 44; the label follows the density (13px staff, 14px
- * client), and in the client workspace every size grows to 44px on a phone. Icons are 16px in
- * every size so they centre on the same optical line as the label.
+ * The look of the LAX system button, for the staff tools and the client workspace. Six variants:
+ * primary (one per view, a flat ink fill), secondary (an edge at 3:1, no fill, no shadow), ghost
+ * (toolbars, rows), danger (the final destructive confirm, red fill), danger-secondary (a
+ * destructive action that opens that confirm) and link (a text action, underlined). Sizes: sm 32,
+ * md 36 and lg 44; the label follows the density (13px staff, 14px client), and in the client
+ * workspace every size grows to 44px on a phone. Icons are 16px in every size so they centre on
+ * the same optical line as the label.
  */
+/** A disabled label: the grey token, set for both the native and the `aria-disabled` states. */
+const DISABLED_FG = "disabled:text-lax-disabled-fg aria-disabled:text-lax-disabled-fg";
+
+/** The outlined look shared by `secondary` and `danger-secondary`; each adds its own edge colour. */
+const OUTLINED = [
+  "border font-semibold!",
+  "hover:lax-overlay-hover active:lax-overlay-pressed",
+  `disabled:border-lax-line aria-disabled:border-lax-line ${DISABLED_FG}`,
+  "disabled:bg-none aria-disabled:bg-none",
+];
+
 export const buttonVariants = cva(
   [
     "relative inline-flex shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap",
@@ -26,32 +38,28 @@ export const buttonVariants = cva(
         primary: [
           "bg-lax-ink text-lax-on-ink",
           "hover:bg-lax-ink-hover active:bg-lax-ink-pressed",
-          "disabled:bg-lax-line disabled:text-lax-disabled-fg aria-disabled:bg-lax-line aria-disabled:text-lax-disabled-fg aria-disabled:opacity-100",
+          `disabled:bg-lax-line aria-disabled:bg-lax-line aria-disabled:opacity-100 ${DISABLED_FG}`,
         ],
         secondary: [
-          "border border-lax-line-strong bg-lax-surface text-lax-fg shadow-lax-xs",
-          "hover:lax-overlay-hover active:lax-overlay-pressed",
-          "disabled:border-lax-line disabled:bg-lax-sunken disabled:text-lax-disabled-fg disabled:shadow-none",
-          "aria-disabled:border-lax-line aria-disabled:bg-lax-sunken aria-disabled:text-lax-disabled-fg aria-disabled:shadow-none",
-          "disabled:bg-none aria-disabled:bg-none",
-          "data-[state=open]:lax-overlay-pressed",
+          ...OUTLINED,
+          "border-lax-control-edge text-lax-fg data-[state=open]:lax-overlay-pressed",
         ],
         ghost: [
-          "bg-transparent text-lax-fg",
+          "text-lax-fg",
           "hover:bg-lax-hover active:bg-lax-pressed data-[state=open]:bg-lax-pressed",
-          "disabled:bg-transparent disabled:text-lax-disabled-fg aria-disabled:bg-transparent aria-disabled:text-lax-disabled-fg",
+          `disabled:bg-transparent aria-disabled:bg-transparent ${DISABLED_FG}`,
         ],
         danger: [
           "bg-lax-danger-solid text-lax-on-danger",
           "hover:bg-lax-danger-solid-hover active:bg-lax-danger-solid-pressed",
-          "disabled:bg-lax-line disabled:text-lax-disabled-fg aria-disabled:bg-lax-line aria-disabled:text-lax-disabled-fg aria-disabled:opacity-100",
+          `disabled:bg-lax-line aria-disabled:bg-lax-line aria-disabled:opacity-100 ${DISABLED_FG}`,
         ],
-        "danger-secondary": [
-          "border border-lax-line-strong bg-lax-surface text-lax-danger shadow-lax-xs",
-          "hover:lax-overlay-hover active:lax-overlay-pressed",
-          "disabled:border-lax-line disabled:bg-lax-sunken disabled:text-lax-disabled-fg disabled:shadow-none",
-          "aria-disabled:border-lax-line aria-disabled:bg-lax-sunken aria-disabled:text-lax-disabled-fg aria-disabled:shadow-none",
-          "disabled:bg-none aria-disabled:bg-none",
+        "danger-secondary": [...OUTLINED, "border-lax-danger text-lax-danger"],
+        /** A text action: an underlined label with no box, 14px, 44px to touch on a coarse pointer. */
+        link: [
+          "rounded-lax-badge text-lax-14 text-lax-fg underline decoration-1 underline-offset-4",
+          "hover:decoration-2 active:animate-none!",
+          `${DISABLED_FG} disabled:no-underline aria-disabled:no-underline`,
         ],
       },
       size: {
@@ -66,6 +74,10 @@ export const buttonVariants = cva(
         "icon-lg": "size-lax-control-lg",
       },
     },
+    compoundVariants: [
+      // The link is text-shaped: whatever the size, no fixed height or padding.
+      { variant: "link", class: "h-auto! px-0!" },
+    ],
     defaultVariants: { variant: "secondary", size: "md" },
   },
 );

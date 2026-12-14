@@ -7,8 +7,8 @@ import {
   type OrganisationOnlyPage,
   organisationOnlyView,
 } from "@/lib/organisations/organisation-only-page.vm";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import Link from "next/link";
 import { useMemo } from "react";
 import { AccountSwitchLink } from "./account-switch-link";
@@ -32,14 +32,13 @@ export function OrganisationOnlyOffer({ page }: { page: OrganisationOnlyPage }) 
   const { action } = view;
   return (
     <EmptyState
-      size="page"
-      variant="plain"
+      layout="page"
       headingLevel="h1"
       illustration="frame"
       title={view.title}
       description={view.description}
-      action={
-        <div className="flex flex-wrap items-center justify-center gap-3">
+      actions={
+        <div className="flex flex-wrap items-center gap-3">
           {action.kind === "switch" ? (
             <ButtonLink variant="primary" Link={AccountSwitchLink} href={hopUrl(action.href)}>
               {action.label}

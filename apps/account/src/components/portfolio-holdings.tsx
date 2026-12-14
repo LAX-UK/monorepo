@@ -37,13 +37,9 @@ import {
   amountsOf,
   documentsSummary,
 } from "./holding-row-parts";
-import {
-  CurrencyAmounts,
-  PortfolioStatusBadge,
-  ProductBadge,
-  WorkThumbnail,
-} from "./portfolio-parts";
+import { CurrencyAmounts, PortfolioStatusBadge, ProductBadge } from "./portfolio-parts";
 import { ProductText } from "./product-name";
+import { WorkThumbnail } from "./work-thumbnail.client";
 
 type FilterOptions = ReturnType<typeof holdingsFilterOptions>;
 

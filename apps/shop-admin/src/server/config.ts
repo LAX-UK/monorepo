@@ -21,8 +21,8 @@ const configSchema = z.object({
   artPublicUrl: z.string().url().optional(),
   shopStorefrontUrl: z.string().url().optional(),
   /**
-   * Bid API's internal address, where LAX Admin asks which staff tools the signed-in person can
-   * open. Unset leaves the product switcher on LAX Admin alone.
+   * Bid API's internal address, where lax admin asks which staff tools the signed-in person can
+   * open. Unset leaves the product switcher on lax admin alone.
    */
   bidApiInternalUrl: z.string().url().optional(),
   /**

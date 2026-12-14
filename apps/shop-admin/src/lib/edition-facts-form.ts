@@ -183,7 +183,7 @@ export function certificateNeedsAuthority(values: FactsFormValues): boolean {
   return values.certificate === "included" && values.issuer === "lax";
 }
 
-/** A digital certificate is issued to LAX Account, so when it arrives is not asked. */
+/** A digital certificate is issued to lax account, so when it arrives is not asked. */
 export function certificateNeedsArrival(values: FactsFormValues): boolean {
   return values.certificate === "included" && values.form !== null && values.form !== "digital";
 }

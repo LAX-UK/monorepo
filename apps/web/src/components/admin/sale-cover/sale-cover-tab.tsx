@@ -63,6 +63,8 @@ export function SaleCoverTab({ saleId, saleTitle, saleStatus, view, lots, canEdi
     patchHome,
     discard,
     save,
+    featuredChangedElsewhere,
+    reloadFeatured,
   } = useCoverDraft({ saleId, view, lots });
   const [selected, setSelected] = useState<SaleCoverSlotName>("default");
 
@@ -132,6 +134,20 @@ export function SaleCoverTab({ saleId, saleTitle, saleStatus, view, lots, canEdi
                 />
               </div>
             </Section>
+
+            {featuredChangedElsewhere ? (
+              <Notice
+                tone="warning"
+                title="The featured lots were changed elsewhere since you opened this page."
+                actions={
+                  <StaffButton variant="secondary" size="sm" onClick={reloadFeatured}>
+                    Reload featured lots
+                  </StaffButton>
+                }
+              >
+                Reload to see them; your other changes are kept until you leave.
+              </Notice>
+            ) : null}
 
             <FeaturedLotsEditor
               lots={lots}

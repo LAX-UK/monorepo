@@ -3,7 +3,7 @@ import "server-only";
 import { VIEWER_ZONE_COOKIE, type ViewerZone, resolveViewerZone } from "@auction/datetime";
 
 /**
- * Where a person's "Always use" zone comes from: the city they fixed in LAX Account. Signed out,
+ * Where a person's "Always use" zone comes from: the city they fixed in lax account. Signed out,
  * or following their device, the port knows nothing, so the cookie (the device's own reading)
  * decides.
  */
@@ -15,7 +15,7 @@ export const noAccountTimeZone: AccountTimeZonePort = {
   alwaysUseZone: async () => null,
 };
 
-/** The signed-in person's LAX Account choice; only "Always use" overrides what the device says. */
+/** The signed-in person's lax account choice; only "Always use" overrides what the device says. */
 export function accountTimeZoneFor(
   timeZone: { mode: "automatic" | "fixed"; zone: string | null } | undefined,
 ): AccountTimeZonePort {
@@ -27,7 +27,7 @@ export function accountTimeZoneFor(
 type CookieReader = { get(name: string): { value: string } | undefined };
 
 /**
- * The zone to show this request's visitor their own time in: LAX Account "Always use", then the
+ * The zone to show this request's visitor their own time in: lax account "Always use", then the
  * `lax_tz` cookie, then unknown. UTC, `Etc/*` and invalid names count as unknown.
  */
 export async function loadViewerZone(

@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
   "Unlinked originals",
-  "Live originals with no Zoho record, and the switch that stops LAX Bid publishing more.",
+  "Live originals with no Zoho record, and the switch that stops lax bid publishing more.",
 );
 
 export default async function AdminUnlinkedOriginalsPage() {
@@ -21,7 +21,7 @@ export default async function AdminUnlinkedOriginalsPage() {
   return (
     <FormPage
       title="Unlinked originals"
-      description="Originals that are live without a Zoho record, and the switch that stops LAX Bid publishing more."
+      description="Originals that are live without a Zoho record, and the switch that stops lax bid publishing more."
     >
       {view ? (
         <>

@@ -177,7 +177,7 @@ describe("the exhibition editor for Read-only", () => {
   });
 });
 
-describe("the lax.art home slots for Read-only", () => {
+describe("the lax art home slots for Read-only", () => {
   const placements = [
     {
       id: "p1",

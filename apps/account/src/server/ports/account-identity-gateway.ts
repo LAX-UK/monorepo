@@ -49,7 +49,7 @@ export type IdentityCallResult<T> =
 /** The signed-in person's tokens: the access token names the person, `sid` names the sign-in. */
 export type IdentityActor = { accessToken: string; sid: string };
 
-/** The issuer-owned identity data LAX Account shows and edits. */
+/** The issuer-owned identity data lax account shows and edits. */
 export type AccountIdentityGateway = {
   /** The person's current name, or null when the issuer could not answer. */
   readName(actor: IdentityActor): Promise<string | null>;

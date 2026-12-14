@@ -77,7 +77,7 @@ describe("art navigation view model", () => {
       ]);
     });
 
-    it("builds artwork columns from stocked media only: every work on lax.art is an original", () => {
+    it("builds artwork columns from stocked media only: every work on lax art is an original", () => {
       const artworks = buildArtMegaNavSections(DATA)[1];
       expect(artworks?.columns).toEqual([
         {

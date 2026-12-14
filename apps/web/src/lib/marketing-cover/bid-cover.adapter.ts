@@ -1,5 +1,6 @@
 import { bidCoverSrcSet } from "@/lib/media/bid-image-src-set";
 import { COVER_PLATE_MIN_LONG_SIDE } from "@auction/domain/cover";
+import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
 import { photoFromCover } from "@auction/marketing-ui/cover/cover-photo";
 import type {
   CoverFilm,
@@ -48,6 +49,10 @@ export type BidCoverSaleVM = {
   title: string;
   status: CoverSaleStatus;
   deliveryMode: SaleDeliveryMode;
+  /** The zone the sale quotes its times in. London when absent. */
+  timeZone?: string;
+  /** The saleroom session is live or paused: the sale reads "In the room now". */
+  inRoomNow?: true;
   startsAt: Date | null;
   endsAt: Date | null;
   lotCount: number;
@@ -59,7 +64,7 @@ export type BidCoverSaleVM = {
   /** A sale set to video: the film behind "Play film". Never started before it is pressed. */
   film?: CoverFilm | null;
   /**
-   * Run on ATG: bidding and registration happen on LAX Auctions, so the cover offers no "Register
+   * Run on ATG: bidding and registration happen on ATG, so the cover offers no "Register
    * to bid", shows no live indicator and credits its lot with no LAX price.
    */
   external?: true;
@@ -68,12 +73,6 @@ export type BidCoverSaleVM = {
    * closing or finished the cover has no "Lots close from" line either.
    */
   externalPill?: { label: string; closed: boolean };
-};
-
-const DELIVERY_LABEL: Record<SaleDeliveryMode, string> = {
-  online: "Online, timed",
-  onsite: "In the room",
-  hybrid: "In the room and online",
 };
 
 const BADGE: Record<CoverSaleStatus, string> = {
@@ -95,7 +94,8 @@ function lotsPhrase(count: number): string {
 /** One sentence: the subtitle if staff wrote one, otherwise how it is held and how many lots. */
 function factLine(sale: BidCoverSaleVM): string {
   return (
-    sale.subtitle?.trim() || `${DELIVERY_LABEL[sale.deliveryMode]} · ${lotsPhrase(sale.lotCount)}`
+    sale.subtitle?.trim() ||
+    `${SALE_FORMAT_WORDS[sale.deliveryMode].label} · ${lotsPhrase(sale.lotCount)}`
   );
 }
 
@@ -199,6 +199,9 @@ export function toBidCoverSlide(
     end: sale.endsAt,
     now: context.now,
     external: sale.external === true,
+    deliveryMode: sale.deliveryMode,
+    inRoomNow: sale.inRoomNow === true,
+    ...(sale.timeZone ? { timeZone: sale.timeZone } : {}),
   });
   const pill = sale.externalPill;
   const credit = creditFor(sale, photo);

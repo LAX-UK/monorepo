@@ -1,11 +1,8 @@
 import { AccountShell } from "@/components/account-shell";
+import { SellingStatsListLoading } from "@/components/loading/selling-loadings";
 import { EditionsPageTitle, SellingEditions } from "@/components/selling/selling-editions";
 import { SellingPageHeader, openSellingPage } from "@/components/selling/selling-page";
-import {
-  SellingListSkeleton,
-  SellingLoadError,
-  SellingStatsSkeleton,
-} from "@/components/selling/selling-parts";
+import { SellingLoadError } from "@/components/selling/selling-parts";
 import { loadEditionsSection } from "@/server/application/load-selling-sections";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
 import type { SessionHandle } from "@/server/ports/portfolio-gateway";
@@ -14,7 +11,9 @@ import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Editions you can sell on LAX Shop · LAX Account" };
+export const metadata: Metadata = {
+  title: "Editions you can sell on lax shop",
+};
 
 async function EditionsSection({ handle }: { handle: SessionHandle }) {
   const loaded = await loadEditionsSection(handle);
@@ -39,16 +38,9 @@ export default async function SellingEditionsPage() {
         ready={opened.ready}
         tool="editions"
         title={<EditionsPageTitle />}
-        description="How many editions of each artwork LAX has approved you to sell, and how many are available now."
+        description="How many editions of each artwork lax has approved you to sell, and how many are available now."
       />
-      <Suspense
-        fallback={
-          <div className="flex flex-col gap-8">
-            <SellingStatsSkeleton label="Loading your editions" />
-            <SellingListSkeleton label="Loading your editions" />
-          </div>
-        }
-      >
+      <Suspense fallback={<SellingStatsListLoading label="Loading your editions" />}>
         <EditionsSection handle={opened.ready.handle} />
       </Suspense>
     </AccountShell>

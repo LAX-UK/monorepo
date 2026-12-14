@@ -10,16 +10,21 @@ import { PortfolioNotices } from "./portfolio-notices";
 import { OrganisationsCard } from "./portfolio-overview-cards";
 
 const products = [
-  { id: "bid" as const, name: "LAX Bid", invitation: "", href: "https://lax.bid" },
-  { id: "shop" as const, name: "LAX Shop", invitation: "", href: "https://shop.lax.art" },
+  { id: "bid" as const, name: "lax bid", invitation: "", href: "https://lax.bid" },
+  { id: "shop" as const, name: "lax shop", invitation: "", href: "https://shop.lax.art" },
 ];
 
 describe("PortfolioEmptyState", () => {
   it("welcomes a new collector and links to each product", () => {
     const html = renderToStaticMarkup(
-      <PortfolioEmptyState kind="new_collector" products={products} payHref={null} />,
+      <PortfolioEmptyState
+        kind="new_collector"
+        products={products}
+        payHref={null}
+        offeredNames="lax bid and lax shop"
+      />,
     );
-    expect(textOf(html)).toContain("Works you buy on LAX Bid, LAX Shop or lax.art appear here");
+    expect(textOf(html)).toContain("Works you buy on lax bid and lax shop appear here");
     expect(html).toContain('href="https://lax.bid"');
     expect(html).toContain('href="https://shop.lax.art"');
   });
@@ -30,6 +35,7 @@ describe("PortfolioEmptyState", () => {
         kind="only_awaiting_payment"
         products={products}
         payHref="https://lax.bid/purchases/checkout/1"
+        offeredNames="lax bid"
       />,
     );
     expect(html).toContain("Pay now");
@@ -38,7 +44,12 @@ describe("PortfolioEmptyState", () => {
 
   it("tells a collector with no documents which are coming", () => {
     const html = renderToStaticMarkup(
-      <PortfolioEmptyState kind="no_documents" products={products} payHref={null} />,
+      <PortfolioEmptyState
+        kind="no_documents"
+        products={products}
+        payHref={null}
+        offeredNames="lax bid and lax shop"
+      />,
     );
     expect(html).toContain(NO_DOCUMENTS_NOTE);
   });
@@ -51,7 +62,7 @@ describe("PortfolioNotices", () => {
         notices={buildSourceNotices({ unavailable: ["bid"], partial: [] }, "items")}
       />,
     );
-    expect(textOf(html)).toContain("LAX Bid items are unavailable right now");
+    expect(textOf(html)).toContain("lax bid items are unavailable right now");
   });
 
   it("renders nothing when every product answered", () => {
@@ -70,7 +81,7 @@ describe("PortfolioAttention", () => {
     const html = renderToStaticMarkup(<PortfolioAttention rows={rows} />);
     expect(html).toContain("Needs your attention");
     expect(html).toContain('href="https://lax.bid/purchases/checkout/1"');
-    expect(textOf(html)).toContain("Opens LAX Bid");
+    expect(textOf(html)).toContain("Opens lax bid");
     expect(renderToStaticMarkup(<PortfolioAttention rows={[]} />)).toBe("");
   });
 });
@@ -80,6 +91,6 @@ describe("overview cards", () => {
     const html = renderToStaticMarkup(<OrganisationsCard href="https://lax.bid/organisations" />);
     expect(html).toContain("Your organisations");
     expect(html).toContain('href="https://lax.bid/organisations"');
-    expect(html).toContain("Open in LAX Bid");
+    expect(html).toContain("Open in lax bid");
   });
 });

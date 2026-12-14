@@ -14,7 +14,7 @@ export type RootErrorProps = {
 
 /** The wording both crash pages share, so they read the same. */
 export const ROOT_ERROR_COPY = {
-  title: "LAX Admin could not load",
+  title: "lax admin could not load",
   description: "Try again in a moment. If it keeps happening, sign in again.",
   retry: "Try again",
   signIn: "Sign in again",

@@ -1213,6 +1213,10 @@ export {
   type ActivityKind,
 } from "./organisation-activity.js";
 export {
+  OUTCOME_UNKNOWN_MESSAGE,
+  PAID_OUTSIDE_STRIPE_MESSAGE,
+} from "./payout-messages.js";
+export {
   PAID_OUTSIDE_STRIPE_REASON,
   PAY_BY_HAND_ADVICE,
   PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_LABEL,
@@ -1223,6 +1227,43 @@ export {
   type SendNowRefusal,
   type SendNowRefusalCode,
 } from "./payout-send-now.js";
+export {
+  EXTRA_TRANSFER_KIND,
+  LINE_TRANSFER_KIND,
+  extraTransferKey,
+  lineTransferKey,
+  lineTransferMetadata,
+  payoutTransferGroup,
+  planTransfers,
+  type PlanInput,
+  type PlanRefusalCode,
+  type PlanSale,
+  type PlannedTransfer,
+  type TransferMetadata,
+  type TransferPlan,
+} from "./payout-line-transfer.js";
+export { isBalanceInsufficient, isDefiniteStripeRefusal } from "./payout-stripe-refusal.js";
+export {
+  LONGEST_TRANSFER_STEP_MS,
+  PENDING_STALE_AFTER_MS,
+  SEND_STALLED_AFTER_MS,
+  STRIPE_TRANSFER_REQUEST_TIMEOUT_MS,
+  requeueDue,
+  UNKNOWN_ALERT_AFTER_MS,
+  UNKNOWN_NEEDS_ATTENTION_AFTER_MS,
+  judgeUnresolvedTransfer,
+  sendHasStalled,
+  type UnresolvedJudgement,
+  type UnresolvedLookup,
+  type UnresolvedTransferFacts,
+} from "./payout-send-recovery.js";
+export {
+  latestAttemptPerTarget,
+  settleSendOutcome,
+  type SendOutcome,
+  type SendOutcomeInput,
+  type SendTransferFact,
+} from "./payout-send-outcome.js";
 export {
   TRANSFER_OUTCOME_UNKNOWN_PREFIX,
   TRANSFER_REFUSED_PREFIX,
@@ -1269,13 +1310,12 @@ export {
   type HomeSellingSource,
 } from "./home-selling-images.js";
 export {
-  HOME_LIVE_TABS_MAX,
+  HOME_LIVE_CARDS_MAX,
   HOME_SECTION_ORDER,
   HOME_STATE_WINDOWS,
-  defaultLiveTab,
   homeStates,
   homeSaleHasSoldLots,
-  liveTabSaleIds,
+  liveCardSaleIds,
   pruneEmptyHomeSections,
   resolveHomeState,
   resolveHomeViewerSwaps,
@@ -1347,16 +1387,21 @@ export {
 } from "./sale-cover.js";
 export {
   canPinToHome,
+  featuredLotsChange,
   featuredLotsRefusal,
   homePinsRefusal,
+  type FeaturedLotsChange,
+  type FeaturedLotsOutcome,
   type FeaturedLotsRefusal,
   type HomePinsRefusal,
 } from "./sale-home.js";
 export {
   EXTERNAL_RESULTS_SETTLING_MS,
+  TOP_RESULT_LOTS_PER_SALE,
   saleHasResultsPhase,
   summariseSaleResults,
   type SaleResultLot,
+  type SaleResultTopLot,
   type SaleResultsSaleContext,
   type SaleResultsSummary,
 } from "./sale-results-summary.js";
@@ -1439,6 +1484,17 @@ export {
   type CountdownSurface,
   type CountingDisplay,
 } from "./time/countdown-policy.js";
+export {
+  saleCloseLine,
+  type SaleCloseLine,
+  type SaleCloseLineInput,
+} from "./time/sale-close-line.js";
+export {
+  saleCloseLineAt,
+  saleCloseLineWith,
+  saleCloseWakeMs,
+  type SaleCloseSpec,
+} from "./time/sale-close-line-rule.js";
 export {
   countdownTiles,
   formatCountdownClock,
@@ -1833,3 +1889,47 @@ export {
   recordLaxAuctionsJoined,
   recordLaxAuctionsSignIn,
 } from "./lax-auctions-use.js";
+export {
+  SALEROOM_SESSION_AGGREGATE,
+  SALEROOM_SESSION_IDLE_MS,
+  SALEROOM_SESSION_LEFT_OPEN_EVENT,
+  isSaleroomSessionLeftOpen,
+  saleroomSessionAlertDay,
+  saleroomSessionLeftOpen,
+  type SaleroomSessionLeftOpen,
+  type SaleroomSessionLeftOpenPayload,
+  type SaleroomSessionOpenFacts,
+} from "./saleroom-session-left-open.js";
+export {
+  SALE_AGGREGATE,
+  SALE_PAST_PLANNED_END_EVENT,
+  salePastPlannedEndWithOpenLots,
+  type SalePastPlannedEnd,
+  type SalePastPlannedEndFacts,
+  type SalePastPlannedEndPayload,
+} from "./sale-past-planned-end.js";
+export {
+  PAGE_COVER_FALLBACK,
+  PAGE_COVER_FALLBACKS,
+  PAGE_COVER_PHOTO_MIN_WIDTH,
+  isCreditableCoverLot,
+  pageCoverPictureIssue,
+  resolvePageCover,
+  type CoverCredit,
+  type CoverCreditLot,
+  type CoverFormatters,
+  type CoverImage,
+  type CoverPage,
+  type CoverSoldLot,
+  type PageCoverFallback,
+  type PageCoverPictureIssue,
+  type ResolvePageCoverInput,
+  type ResolvedPageCover,
+} from "./page-cover.js";
+export {
+  PAGE_TITLE_FIT,
+  pageTitleFit,
+  titleLineCount,
+  type PageTitleFit,
+  type PageTitleSize,
+} from "./page-title-fit.js";

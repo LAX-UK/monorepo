@@ -81,7 +81,7 @@ describe("an audit event", () => {
     });
     expect(detail.changes).toEqual([{ label: "Role", before: "Operations", after: "Finance" }]);
     expect(detail.facts).toEqual([
-      { label: "LAX account ID", value: "sub-9", copyValue: "sub-9" },
+      { label: "lax account ID", value: "sub-9", copyValue: "sub-9" },
       { label: "Reason", value: "Moved team" },
       { label: "Amount", value: "£125.00" },
     ]);

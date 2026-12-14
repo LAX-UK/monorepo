@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import * as React from "react";
-import { ScrollRow } from "../components/ui/scroll-row.js";
+import { FOCUS_RING_ROOM, ScrollRow } from "../components/ui/scroll-row.js";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
@@ -103,7 +103,7 @@ function ScrollingTabs({
   label: string;
 }) {
   return (
-    <ScrollRow as="nav" aria-label={label} className="flex-1">
+    <ScrollRow as="nav" aria-label={label} ringRoom className="flex-1">
       <ul className="flex w-max items-center gap-0.5">
         {tabs.map((view) => {
           const active = view.id === currentId;
@@ -119,6 +119,12 @@ function ScrollingTabs({
       </ul>
     </ScrollRow>
   );
+}
+
+/** The sideways padding the nav keeps for the focus ring; the tabs have the width inside it. */
+function ringRoomWidth(nav: HTMLElement): number {
+  const style = getComputedStyle(nav);
+  return (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
 }
 
 const tabClass = (active: boolean, squeeze = false) =>
@@ -185,7 +191,7 @@ export function OverflowTabs({
       if (!widths.current) return;
       const next = fitViewTabs(
         widths.current.values,
-        nav.clientWidth,
+        nav.clientWidth - ringRoomWidth(nav),
         activeIndex,
         undefined,
         moreWidth,
@@ -228,7 +234,11 @@ export function OverflowTabs({
   );
 
   return (
-    <nav aria-label={label} ref={navRef} className="min-w-0 flex-1 overflow-hidden">
+    <nav
+      aria-label={label}
+      ref={navRef}
+      className={cn("min-w-0 flex-1 overflow-hidden", FOCUS_RING_ROOM)}
+    >
       <ul ref={listRef} className="flex items-center gap-0.5">
         {visible.map((index) => {
           const view = tabs[index];
@@ -301,12 +311,7 @@ export function SecondaryTabNav({
   className?: string;
 }) {
   return (
-    <ScrollRow
-      as="nav"
-      aria-label={label}
-      // The scroll box clips; 4px of padding (cancelled by the margin) keeps the focus ring whole.
-      className={cn("-m-1 p-1", className)}
-    >
+    <ScrollRow as="nav" aria-label={label} ringRoom {...(className ? { className } : {})}>
       <ul className="flex w-max items-center gap-1">
         {items.map((item) => {
           const active = item.id === activeId;
@@ -449,7 +454,12 @@ export function SegmentedLinks({
   className?: string;
 }) {
   return (
-    <ScrollRow as="nav" aria-label={label} className={cn("rounded-lax-control", className)}>
+    <ScrollRow
+      as="nav"
+      aria-label={label}
+      ringRoom
+      className={cn("rounded-lax-control", className)}
+    >
       <div className={cn(segmentTrackClass(size), "w-max")}>
         {items.map((item) => (
           <Link

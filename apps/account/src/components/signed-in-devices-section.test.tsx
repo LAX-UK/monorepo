@@ -9,21 +9,30 @@ vi.mock("@/server/application/account-identity-actions.server", () => ({
   signOutOtherDevicesAction: vi.fn(),
 }));
 
+const CONFIRM = {
+  title: "Sign out?",
+  body: "That device will be signed out of lax account and lax bid.",
+  confirmLabel: "Sign out",
+  loadingLabel: "Signing out…",
+};
+
 const current = {
   id: "mac",
   deviceLabel: "Chrome on macOS",
   deviceKind: "laptop" as const,
   activity: "Active now · United Kingdom",
-  signedIn: "Signed in Mon 9 Nov · LAX Account, LAX Bid",
+  signedIn: "Signed in Mon 9 Nov · lax account, lax bid",
   isCurrent: true,
+  signOutConfirm: CONFIRM,
 };
 const phone = {
   id: "phone",
   deviceLabel: "Safari on iPhone",
   deviceKind: "phone" as const,
   activity: "Last active 2 hours ago · United Kingdom",
-  signedIn: "Signed in Sun 1 Nov · LAX Shop, lax.art",
+  signedIn: "Signed in Sun 1 Nov · lax shop, lax art",
   isCurrent: false,
+  signOutConfirm: CONFIRM,
 };
 
 const render = (section: DevicesSectionVm) =>
@@ -37,7 +46,10 @@ const render = (section: DevicesSectionVm) =>
 
 describe("SignedInDevicesSection", () => {
   it("labels this device, offers Sign out per other device and for all of them", () => {
-    const html = render({ status: "list", sessions: { current, others: [phone] } });
+    const html = render({
+      status: "list",
+      sessions: { current, others: [phone], signOutOthersConfirm: CONFIRM },
+    });
     expect(html).toContain('id="signed-in-devices"');
     expect(html).toContain("Where you&#x27;re signed in");
     expect(html).toContain("Chrome on macOS");
@@ -51,7 +63,10 @@ describe("SignedInDevicesSection", () => {
   });
 
   it("says so, and offers no bulk sign-out, when this is the only device", () => {
-    const html = render({ status: "list", sessions: { current, others: [] } });
+    const html = render({
+      status: "list",
+      sessions: { current, others: [], signOutOthersConfirm: null },
+    });
     expect(html).toContain("You&#x27;re not signed in anywhere else.");
     expect(html).not.toContain("Sign out everywhere else");
   });

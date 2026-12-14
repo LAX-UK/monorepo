@@ -26,6 +26,10 @@
       "types": "./dist/lax/text-link.d.ts",
       "default": "./dist/lax/text-link.js"
     },
+    "./lax/inline-text-link": {
+      "types": "./dist/lax/inline-text-link.d.ts",
+      "default": "./dist/lax/inline-text-link.js"
+    },
     "./lax/helpers": {
       "types": "./dist/lax/helpers.d.ts",
       "default": "./dist/lax/helpers.js"
@@ -451,6 +455,14 @@
       "types": "./dist/components/ui/toc-nav.d.ts",
       "default": "./dist/components/ui/toc-nav.js"
     },
+    "./hooks/use-image-failed": {
+      "types": "./dist/hooks/use-image-failed.d.ts",
+      "default": "./dist/hooks/use-image-failed.js"
+    },
+    "./components/media-placeholder-labels": {
+      "types": "./dist/components/ui/media-placeholder-labels.d.ts",
+      "default": "./dist/components/ui/media-placeholder-labels.js"
+    },
     "./hooks/use-focus-on-mount": {
       "types": "./dist/hooks/use-focus-on-mount.d.ts",
       "default": "./dist/hooks/use-focus-on-mount.js"
@@ -467,9 +479,29 @@
       "types": "./dist/lax/checkbox.d.ts",
       "default": "./dist/lax/checkbox.js"
     },
+    "./lax/radio-group": {
+      "types": "./dist/lax/radio-group.d.ts",
+      "default": "./dist/lax/radio-group.js"
+    },
+    "./lax/radio-option": {
+      "types": "./dist/lax/radio-option.d.ts",
+      "default": "./dist/lax/radio-option.js"
+    },
+    "./lax/dialog-dense": {
+      "types": "./dist/lax/dialog-dense.d.ts",
+      "default": "./dist/lax/dialog-dense.js"
+    },
+    "./lax/drawer-panel": {
+      "types": "./dist/lax/drawer-panel.d.ts",
+      "default": "./dist/lax/drawer-panel.js"
+    },
     "./lax/filter-chip": {
       "types": "./dist/lax/filter-chip.d.ts",
       "default": "./dist/lax/filter-chip.js"
+    },
+    "./lax/marker-chip": {
+      "types": "./dist/lax/marker-chip.d.ts",
+      "default": "./dist/lax/marker-chip.js"
     },
     "./lax/count-badge": {
       "types": "./dist/lax/count-badge.d.ts",
@@ -487,6 +519,10 @@
       "types": "./dist/lax/count.d.ts",
       "default": "./dist/lax/count.js"
     },
+    "./lax/dashboard-eyebrow": {
+      "types": "./dist/lax/dashboard-eyebrow.d.ts",
+      "default": "./dist/lax/dashboard-eyebrow.js"
+    },
     "./lax/density": {
       "types": "./dist/lax/density.d.ts",
       "default": "./dist/lax/density.js"
@@ -503,6 +539,10 @@
       "types": "./dist/lax/dialog.d.ts",
       "default": "./dist/lax/dialog.js"
     },
+    "./lax/full-screen-dialog": {
+      "types": "./dist/lax/full-screen-dialog.d.ts",
+      "default": "./dist/lax/full-screen-dialog.js"
+    },
     "./lax/drawer": {
       "types": "./dist/lax/drawer.d.ts",
       "default": "./dist/lax/drawer.js"
@@ -514,6 +554,14 @@
     "./lax/error-summary": {
       "types": "./dist/lax/error-summary.d.ts",
       "default": "./dist/lax/error-summary.js"
+    },
+    "./lax/form-errors-rule": {
+      "types": "./dist/lax/form-errors-rule.d.ts",
+      "default": "./dist/lax/form-errors-rule.js"
+    },
+    "./lax/use-form-errors": {
+      "types": "./dist/lax/use-form-errors.d.ts",
+      "default": "./dist/lax/use-form-errors.js"
     },
     "./lax/export-sheet": {
       "types": "./dist/lax/export-sheet.d.ts",
@@ -587,6 +635,30 @@
       "types": "./dist/lax/notice.d.ts",
       "default": "./dist/lax/notice.js"
     },
+    "./lax/empty-state-action": {
+      "types": "./dist/lax/empty-state-action.d.ts",
+      "default": "./dist/lax/empty-state-action.js"
+    },
+    "./lax/notice-live": {
+      "types": "./dist/lax/notice-live.d.ts",
+      "default": "./dist/lax/notice-live.js"
+    },
+    "./lax/dismissible-notice": {
+      "types": "./dist/lax/dismissible-notice.d.ts",
+      "default": "./dist/lax/dismissible-notice.js"
+    },
+    "./lax/notify": {
+      "types": "./dist/lax/notify.d.ts",
+      "default": "./dist/lax/notify.js"
+    },
+    "./lax/notify-core": {
+      "types": "./dist/lax/notify-core.d.ts",
+      "default": "./dist/lax/notify-core.js"
+    },
+    "./lax/page-skeleton": {
+      "types": "./dist/lax/page-skeleton.d.ts",
+      "default": "./dist/lax/page-skeleton.js"
+    },
     "./lax/preset-cards": {
       "types": "./dist/lax/preset-cards.d.ts",
       "default": "./dist/lax/preset-cards.js"
@@ -646,6 +718,22 @@
     "./lax/tooltip": {
       "types": "./dist/lax/tooltip.d.ts",
       "default": "./dist/lax/tooltip.js"
+    },
+    "./lib/date-presets": {
+      "types": "./dist/lib/date-presets.d.ts",
+      "default": "./dist/lib/date-presets.js"
+    },
+    "./lib/money-format": {
+      "types": "./dist/lib/money-format.d.ts",
+      "default": "./dist/lib/money-format.js"
+    },
+    "./lib/money-parse": {
+      "types": "./dist/lib/money-parse.d.ts",
+      "default": "./dist/lib/money-parse.js"
+    },
+    "./lib/money-gbp": {
+      "types": "./dist/lib/money-gbp.d.ts",
+      "default": "./dist/lib/money-gbp.js"
     },
     "./lib/money": {
       "types": "./dist/lib/money.d.ts",
@@ -719,6 +807,7 @@
   "devDependencies": {
     "@auction/config-ts": "workspace:*",
     "@playwright/test": "1.55.1",
+    "@tailwindcss/postcss": "^4.2.2",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@types/react": "^19.0.6",
@@ -726,6 +815,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "axe-core": "4.11.4",
     "jsdom": "^25.0.1",
+    "postcss": "^8.5.9",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.56.0",

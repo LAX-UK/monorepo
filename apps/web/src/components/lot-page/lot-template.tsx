@@ -16,8 +16,11 @@ import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { TooltipProvider } from "@auction/ui/lax/tooltip";
 import type { ReactNode } from "react";
 
-/** A lot sold on another platform: its own state badge and its panel, in place of the price block. */
-export type ExternalLotSlot = { badge: LotBadgeCopy; panel: ReactNode };
+/**
+ * A lot sold on another platform: its own state badge and its panel, in place of the price block.
+ * The marker is the "Bidding on ATG" chip, set only when the badge does not already name the platform.
+ */
+export type ExternalLotSlot = { badge: LotBadgeCopy; panel: ReactNode; marker?: string };
 
 export type LotTemplateProps = LotTemplateData & {
   /** The bid area of the price block: the bid button and the dialog it opens. */
@@ -94,6 +97,7 @@ export function LotTemplate({
                     artist={artist}
                     factsLine={factsLine}
                     {...(external ? { badgeOverride: external.badge } : {})}
+                    {...(external?.marker ? { platformMarker: external.marker } : {})}
                   />
                   {external ? (
                     <div className="mt-6">{external.panel}</div>

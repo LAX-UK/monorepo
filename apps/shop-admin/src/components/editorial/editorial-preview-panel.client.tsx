@@ -5,7 +5,7 @@ import { Copy, ExternalLink } from "@auction/staff-ui/icons";
 
 export type EditorialPreview = { token: string; expiresAt: string; url: string | null };
 
-/** A draft preview link. It opens lax.art in a new tab and works for anyone until it expires. */
+/** A draft preview link. It opens lax art in a new tab and works for anyone until it expires. */
 export function EditorialPreviewPanel({
   preview,
   onClose,
@@ -49,8 +49,8 @@ export function EditorialPreviewPanel({
       <p>Anyone with the link can view the draft until {formatStaffDateTime(preview.expiresAt)}.</p>
       {preview.url ? null : (
         <p>
-          The lax.art address is not set up here, so only the token is available. Open{" "}
-          <code>/preview/&lt;token&gt;</code> on lax.art.
+          The lax art address is not set up here, so only the token is available. Open{" "}
+          <code>/preview/&lt;token&gt;</code> on lax art.
         </p>
       )}
     </Notice>

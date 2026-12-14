@@ -20,7 +20,7 @@ describe("resolveOriginalArtworkUrl", () => {
     mocks.loadShopArtBaseUrl.mockReturnValue(new URL("https://art.example.test"));
   });
 
-  it("points an original at its lax.art page", async () => {
+  it("points an original at its lax art page", async () => {
     mocks.fetchPublicArtworkBySlug.mockResolvedValue({ slug: "string-study" });
     await expect(resolveOriginalArtworkUrl("string-study")).resolves.toBe(
       "https://art.example.test/artworks/string-study",
@@ -28,12 +28,12 @@ describe("resolveOriginalArtworkUrl", () => {
     expect(mocks.fetchPublicArtworkBySlug).toHaveBeenCalledWith("string-study", "art");
   });
 
-  it("returns null for a slug that is not on lax.art", async () => {
+  it("returns null for a slug that is not on lax art", async () => {
     mocks.fetchPublicArtworkBySlug.mockResolvedValue(null);
     await expect(resolveOriginalArtworkUrl("missing")).resolves.toBeNull();
   });
 
-  it("returns null when the lookup fails or lax.art is not configured", async () => {
+  it("returns null when the lookup fails or lax art is not configured", async () => {
     mocks.fetchPublicArtworkBySlug.mockRejectedValue(new Error("offline"));
     await expect(resolveOriginalArtworkUrl("string-study")).resolves.toBeNull();
     mocks.loadShopArtBaseUrl.mockReturnValue(null);

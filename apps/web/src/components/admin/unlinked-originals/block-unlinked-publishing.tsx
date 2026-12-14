@@ -7,8 +7,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 /**
- * Whether LAX Bid refuses to publish a lot that is not linked to its Zoho record. It starts off,
- * so nothing changes until staff turn it on; the matching switch for lax.art is in LAX Admin.
+ * Whether lax bid refuses to publish a lot that is not linked to its Zoho record. It starts off,
+ * so nothing changes until staff turn it on; the matching switch for lax art is in lax admin.
  * A failure stays in the section.
  */
 export function BlockUnlinkedPublishing({
@@ -35,8 +35,8 @@ export function BlockUnlinkedPublishing({
       }
       notify.success(
         next
-          ? "Unlinked originals can no longer be published in LAX Bid"
-          : "Unlinked originals can be published in LAX Bid again",
+          ? "Unlinked originals can no longer be published in lax bid"
+          : "Unlinked originals can be published in lax bid again",
       );
       router.refresh();
     });
@@ -50,7 +50,7 @@ export function BlockUnlinkedPublishing({
 
   return (
     <Section
-      title="Publishing in LAX Bid"
+      title="Publishing in lax bid"
       description="Originals come from Zoho. With the switch on, a lot made without its Zoho record is refused when staff publish it."
     >
       <div className="flex flex-col gap-4">

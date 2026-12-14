@@ -3,8 +3,8 @@ import type { ShopEditionLinkVm } from "@/lib/artwork/shop-editions.vm";
 import { marketingArtistInitials } from "@auction/marketing-ui";
 
 /**
- * "Editions available in LAX Shop": the limited editions made from this original, each linking to
- * its LAX Shop page. Shows the edition size and Available or Sold out, never a remaining count.
+ * "Editions available in lax shop": the limited editions made from this original, each linking to
+ * its lax shop page. Shows the edition size and Available or Sold out, never a remaining count.
  */
 export function ArtShopEditions({ editions }: { editions: readonly ShopEditionLinkVm[] }) {
   if (editions.length === 0) return null;
@@ -16,7 +16,7 @@ export function ArtShopEditions({ editions }: { editions: readonly ShopEditionLi
     >
       <div className="flex flex-col gap-1">
         <h2 id="shop-editions-heading" className="text-base font-medium text-on-surface">
-          Editions available in LAX Shop
+          Editions available in lax shop
         </h2>
         <p className="text-sm text-on-surface-variant">
           Limited edition prints of this work, sold online.
@@ -32,10 +32,11 @@ export function ArtShopEditions({ editions }: { editions: readonly ShopEditionLi
               <span className="relative block size-16 shrink-0 overflow-hidden bg-surface-container">
                 <ArtMediaImage
                   src={edition.imageUrl}
+                  // alt: the link's own text names the edition
                   alt=""
+                  monogram={marketingArtistInitials(edition.artistName)}
                   aspect={[1, 1]}
                   sizes="4rem"
-                  label={marketingArtistInitials(edition.artistName)}
                   className="absolute inset-0 size-full"
                   imgClassName="object-contain"
                 />

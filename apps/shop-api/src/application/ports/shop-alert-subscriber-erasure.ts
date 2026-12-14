@@ -3,7 +3,7 @@ export type ShopAlertErasureTx = unknown;
 
 /** What one erasure changed. Counts only; never any address. */
 export type ShopAlertErasureCounts = {
-  /** Alert engine subscribers deleted, for Shop and lax.art (topics, matches and digests go too). */
+  /** Alert engine subscribers deleted, for Shop and lax art (topics, matches and digests go too). */
   alertSubscribers: number;
   /** Subscribers kept as a suppression because the address complained about a mail. */
   suppressionsKept: number;
@@ -17,7 +17,7 @@ export type ShopAlertErasureTarget = {
 };
 
 /**
- * Erases the email-only alert subscriptions Shop and lax.art hold for an address. Runs in the
+ * Erases the email-only alert subscriptions Shop and lax art hold for an address. Runs in the
  * caller's transaction, so it commits or rolls back with the erasure around it. Safe to repeat.
  */
 export interface ShopAlertSubscriberErasure {

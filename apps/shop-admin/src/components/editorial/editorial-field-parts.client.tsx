@@ -238,7 +238,7 @@ export function SlugField({
     <EditorialTextField
       name="slug"
       label="Slug"
-      description="The address on lax.art: lowercase letters, numbers and single hyphens, such as summer-show-2026."
+      description="The address on lax art: lowercase letters, numbers and single hyphens, such as summer-show-2026."
       value={value}
       error={error}
       maxLength={120}
