@@ -99,7 +99,10 @@ describe("selectMenuAuctions order", () => {
     const result = selectMenuAuctions([done("old", 9 * D), done("new", 2 * D)], now);
     expect(result?.kind).toBe("results");
     expect(ids(result)).toEqual(["new", "old"]);
-    expect(result?.tiles[0]).toMatchObject({ line1: "Ended Sat 12 Dec", line2: "Top lot £8,750" });
+    expect(result?.tiles[0]).toMatchObject({
+      line1: "Ended Sat 12 Dec",
+      line2: "Top lot £8,750.00",
+    });
   });
 
   it("leaves finalising sales out of the results", () => {
@@ -184,20 +187,20 @@ describe("selectMenuAuctions department balance", () => {
       dept("a2", 2 * D, "c-art"),
       dept("a3", 3 * D, "c-art"),
       dept("a4", 4 * D, "c-art"),
-      dept("w1", 5 * D, "c-watch"),
-      dept("c1", 6 * D, "c-coin"),
+      dept("a5", 5 * D, "c-art"),
+      dept("a6", 6 * D, "c-art"),
+      dept("w1", 7 * D, "c-watch"),
+      dept("c1", 8 * D, "c-coin"),
     ];
-    expect(ids(selectMenuAuctions(rows, now, departments))).toEqual(
-      ["a1", "a2", "w1", "c1", "a3", "a4"].sort(
-        (x, y) => rows.findIndex((r) => r.sale.id === x) - rows.findIndex((r) => r.sale.id === y),
-      ),
-    );
-    const few = selectMenuAuctions(
-      [...rows.slice(0, 4), dept("w1", 5 * D, "c-watch")],
-      now,
-      departments,
-    );
-    expect(ids(few)).toEqual(["a1", "a2", "w1", "a3", "a4"].sort());
+    // Eight candidates for six places: without the cap the first six are all Paintings.
+    expect(ids(selectMenuAuctions(rows, now, departments))).toEqual([
+      "a1",
+      "a2",
+      "a3",
+      "a4",
+      "w1",
+      "c1",
+    ]);
   });
 
   it("takes two per department first, then fills the rest by date", () => {
@@ -234,8 +237,10 @@ describe("selectMenuAuctions department balance", () => {
       ...[1, 2, 3].map((n) => live(`l${n}`, n * H, { categoryIds: ["c-art"] })),
       dept("a4", D, "c-art"),
       dept("a5", 2 * D, "c-art"),
-      dept("w", 3 * D, "c-watch"),
+      dept("a6", 3 * D, "c-art"),
+      dept("w", 4 * D, "c-watch"),
     ];
+    // Three live Paintings sales stay; three places remain, and the cap holds Paintings to two.
     expect(ids(selectMenuAuctions(rows, now, departments))).toEqual([
       "l1",
       "l2",
@@ -248,14 +253,93 @@ describe("selectMenuAuctions department balance", () => {
 
   it("applies the cap to results too", () => {
     const rows = [
-      ...[1, 2, 3, 4].map((n) => done(`a${n}`, n * D, { categoryIds: ["c-art"] })),
-      done("w", 5 * D, { categoryIds: ["c-watch"] }),
+      ...[1, 2, 3, 4, 5, 6].map((n) => done(`a${n}`, n * D, { categoryIds: ["c-art"] })),
+      done("w", 7 * D, { categoryIds: ["c-watch"] }),
+      done("c", 8 * D, { categoryIds: ["c-coin"] }),
     ];
-    expect(ids(selectMenuAuctions(rows, now, departments))).toEqual(
-      ["a1", "a2", "w", "a3", "a4"].sort(
-        (x, y) => rows.findIndex((r) => r.sale.id === x) - rows.findIndex((r) => r.sale.id === y),
-      ),
+    expect(ids(selectMenuAuctions(rows, now, departments))).toEqual([
+      "a1",
+      "a2",
+      "a3",
+      "a4",
+      "w",
+      "c",
+    ]);
+  });
+});
+
+describe("selectMenuAuctions room and ATG sales", () => {
+  const atg = (id: string, over: Partial<Sale>) =>
+    saleListRow(
+      hangSale({
+        id,
+        title: id,
+        status: "draft",
+        sellingPlatform: "atg",
+        atgDistribution: "public_marketplace",
+        atgAuctionState: "live",
+        startTime: at(-D),
+        endTime: at(2 * D),
+        ...over,
+      }),
+      [],
     );
+
+  it("counts a scheduled room sale whose saleroom has opened before its start as live", () => {
+    const row = soon("room", 2 * H, { deliveryMode: "onsite", inRoomNow: true });
+    const result = selectMenuAuctions([row, soon("later", D)], now);
+    expect(result?.kind).toBe("mixed");
+    expect(ids(result)).toEqual(["room", "later"]);
+    expect(result?.tiles[0]).toMatchObject({ isLive: true, line1: "In the room now" });
+  });
+
+  it("keeps a room sale live past its planned end while lots sell", () => {
+    const row = live("room", -H, { deliveryMode: "onsite", inRoomNow: true });
+    const late = soon("late", -3 * H, {
+      deliveryMode: "onsite",
+      inRoomNow: true,
+      endTime: at(-H),
+    });
+    const result = selectMenuAuctions([row, late], now);
+    expect(result?.kind).toBe("live");
+    expect(ids(result)).toEqual(["room", "late"]);
+    expect(result?.tiles.every((t) => t.isLive)).toBe(true);
+  });
+
+  it("does not count a past-end room sale that is no longer in the room", () => {
+    expect(selectMenuAuctions([soon("gone", -3 * D, { endTime: at(-D) })], now)).toBeNull();
+  });
+
+  it("treats ATG bidding closed as a result, never live or coming up", () => {
+    const finished = atg("fin", { atgBiddingClosed: true, endTime: at(-D) });
+    expect(selectMenuAuctions([finished], now)).toBeNull();
+    const withResults: SaleListRow = {
+      ...finished,
+      resultsSummary: done("x", D).resultsSummary ?? null,
+    };
+    const result = selectMenuAuctions([withResults], now);
+    expect(result?.kind).toBe("results");
+    expect(result?.tiles[0]?.isLive).toBe(false);
+    // Anything live or coming up still beats results.
+    expect(ids(selectMenuAuctions([withResults, soon("s", D)], now))).toEqual(["s"]);
+  });
+
+  it("gives an ATG sale closing now no Live badge and no close line", () => {
+    const closing = atg("closing", { endTime: at(-H) });
+    expect(selectMenuAuctions([closing], now)).toBeNull();
+    const result = selectMenuAuctions([closing, soon("s", D)], now);
+    expect(ids(result)).toEqual(["s"]);
+    expect(result?.tiles.some((t) => t.isLive || /^Closes/.test(t.line1))).toBe(false);
+  });
+
+  it("shows no close line when the close rule has none, never an invented one", () => {
+    const tile = selectMenuAuctions(
+      [atg("a", { categoryIds: ["c-art"], endTime: at(2 * D) })],
+      now,
+      departments,
+    )?.tiles[0];
+    expect(tile?.isLive).toBe(true);
+    expect(tile?.line1).not.toMatch(/^Closes/);
   });
 });
 

@@ -1,16 +1,11 @@
-import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
+import { atgDisplaySale, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
 import { pickSalePicture, saleRowCover } from "@/lib/home-sections/sale-picture";
-import { coverTimeLeft } from "@/lib/marketing-cover/cover-time";
+import { coverDay, coverTimeLeft } from "@/lib/marketing-cover/cover-time";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { salePath } from "@/lib/seo/url";
 import { saleCloseView } from "@/lib/time/sale-close";
-import {
-  LONDON_TIME_ZONE,
-  formatDayMonth,
-  formatTimeWithZone,
-  formatWeekday,
-  formatWhen,
-} from "@auction/datetime";
+import { formatMoney } from "@/lib/ui/format";
+import { LONDON_TIME_ZONE, formatTimeWithZone, formatWhen } from "@auction/datetime";
 import { saleFormatHomeLine } from "@auction/domain/sale-words";
 import type { Sale } from "@auction/types";
 
@@ -58,7 +53,13 @@ export type MenuAuctions = {
 /** A department's display name by category id (built from the public categories). */
 export type MenuDepartmentLookup = ReadonlyMap<string, string>;
 
-type Candidate = { row: SaleListRow; sale: Sale; department: string | null };
+type Candidate = {
+  row: SaleListRow;
+  sale: Sale;
+  department: string | null;
+  /** An ATG sale whose end time has passed with lots still open: no Live badge, no tile. */
+  closing: boolean;
+};
 
 function departmentOf(sale: Sale, departments: MenuDepartmentLookup): string | null {
   const first = sale.categoryIds?.[0] ?? sale.categoryId;
@@ -82,24 +83,31 @@ function formatLine(sale: Sale, department: string | null): string | null {
   return [department, format].filter(Boolean).join(" · ") || null;
 }
 
+/**
+ * A sale is live from its instants (HM4): the LAX status says so, or its start has passed and its
+ * end has not, or its saleroom is open (`inRoomNow`), which keeps a room sale live before its
+ * planned start and past its planned end while lots sell.
+ */
 function isLive(sale: Sale, now: Date): boolean {
+  if (sale.status !== "active" && sale.status !== "scheduled") return false;
+  if (sale.inRoomNow === true) return true;
   if (sale.status === "active") return true;
-  return (
-    sale.status === "scheduled" &&
-    sale.startTime.getTime() <= now.getTime() &&
-    sale.endTime.getTime() > now.getTime()
-  );
+  return sale.startTime.getTime() <= now.getTime() && sale.endTime.getTime() > now.getTime();
 }
 
 function isComingUp(sale: Sale, now: Date): boolean {
-  return sale.status === "scheduled" && sale.startTime.getTime() > now.getTime();
+  return (
+    sale.status === "scheduled" &&
+    sale.inRoomNow !== true &&
+    sale.startTime.getTime() > now.getTime()
+  );
 }
 
-function liveLine(sale: Sale, now: Date): string {
-  const view = saleCloseView(sale, now);
-  if (view) return view.text;
-  // A sale run elsewhere has no LAX close line: say when it closes.
-  return `Closes ${formatWhen(sale.endTime, LONDON_TIME_ZONE, now)}`;
+/** The close line by the one close rule; a sale with none shows no close line, never an invented one. */
+function liveLines(c: Candidate, now: Date): Pick<MenuAuctionTile, "line1" | "line2"> {
+  const view = saleCloseView(c.sale, now);
+  const format = formatLine(c.sale, c.department);
+  return view ? { line1: view.text, line2: format } : { line1: format ?? "", line2: null };
 }
 
 /** "Closes in 2 hours 10 minutes" is the close rule's own wording; the tile keeps it as is. */
@@ -110,8 +118,7 @@ function liveTile(c: Candidate, now: Date): MenuAuctionTile {
     title: c.sale.title,
     picture: pictureFor(c.row, c.sale),
     isLive: true,
-    line1: liveLine(c.sale, now),
-    line2: formatLine(c.sale, c.department),
+    ...liveLines(c, now),
   };
 }
 
@@ -123,7 +130,7 @@ function comingUpLines(c: Candidate, now: Date): Pick<MenuAuctionTile, "line1" |
   const when = formatWhen(start, LONDON_TIME_ZONE, now);
   if (ms >= WEEK_MS) {
     if (/\b\d{4}\b/.test(when)) {
-      const day = `${formatWeekday(start, LONDON_TIME_ZONE)} ${formatDayMonth(start, LONDON_TIME_ZONE, now)}`;
+      const day = coverDay(start, now);
       const time = formatTimeWithZone(start, LONDON_TIME_ZONE);
       return { line1: day, line2: [time, c.department].filter(Boolean).join(" · ") };
     }
@@ -146,11 +153,11 @@ function comingUpTile(c: Candidate, now: Date): MenuAuctionTile {
 
 function resultTile(c: Candidate, now: Date): MenuAuctionTile {
   const summary = c.row.resultsSummary;
-  const ended = `Ended ${formatWeekday(c.sale.endTime, LONDON_TIME_ZONE)} ${formatDayMonth(c.sale.endTime, LONDON_TIME_ZONE, now)}`;
+  const ended = `Ended ${coverDay(c.sale.endTime, now)}`;
   let line2: string | null = null;
   if (summary?.state === "final") {
     line2 = summary.topLot?.priceWithPremium
-      ? `Top lot ${formatPounds(summary.topLot.priceWithPremium, summary.currency)}`
+      ? `Top lot ${formatMoney(summary.topLot.priceWithPremium, summary.currency)}`
       : `${summary.soldCount} of ${summary.lotCount} sold`;
   }
   return {
@@ -162,16 +169,6 @@ function resultTile(c: Candidate, now: Date): MenuAuctionTile {
     line1: ended,
     line2,
   };
-}
-
-function formatPounds(amount: string, currency: string): string {
-  const n = Number.parseFloat(amount);
-  if (Number.isNaN(n)) return amount;
-  return new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(n);
 }
 
 /**
@@ -217,18 +214,23 @@ export function selectMenuAuctions(
 ): MenuAuctions | null {
   const candidates: Candidate[] = rows.flatMap((row): Candidate[] => {
     if (row.sale.isTest) return [];
-    const sale = atgDisplaySale(row.sale, now);
-    return [{ row, sale, department: departmentOf(sale, departments) }];
+    // A sale run on ATG is read by its phase: bidding closed is a result, closing is not live.
+    const phase = atgSalePhase(row.sale, now);
+    const shown = atgDisplaySale(row.sale, now);
+    const sale = phase === "finished" ? { ...shown, status: "ended" as const } : shown;
+    return [
+      { row, sale, department: departmentOf(sale, departments), closing: phase === "closing" },
+    ];
   });
   const startMs = (c: Candidate) => c.sale.startTime.getTime();
   const endMs = (c: Candidate) => c.sale.endTime.getTime();
 
   const live = candidates
-    .filter((c) => isLive(c.sale, now))
+    .filter((c) => !c.closing && isLive(c.sale, now))
     .sort((a, b) => endMs(a) - endMs(b))
     .slice(0, MENU_AUCTION_LIMIT);
   const comingUp = candidates
-    .filter((c) => isComingUp(c.sale, now))
+    .filter((c) => !c.closing && isComingUp(c.sale, now))
     .sort((a, b) => startMs(a) - startMs(b))
     .slice(0, MENU_AUCTION_FETCH);
 
@@ -246,6 +248,7 @@ export function selectMenuAuctions(
   const finished = candidates
     .filter(
       (c) =>
+        !c.closing &&
         c.sale.status === "ended" &&
         c.row.resultsSummary?.state === "final" &&
         c.row.resultsSummary.lotCount > 0,
