@@ -31,10 +31,10 @@ function build(lots: Lot[], searchParams: Record<string, string> = {}, session =
 }
 
 describe("buildArtistPageVM works", () => {
-  it("has no works and opens on sale for an artist with no lots", () => {
+  it("has no works and opens on All for an artist with no lots", () => {
     const vm = build([]);
     expect(vm.works).toEqual({ onSale: [], results: [] });
-    expect(vm.activeWorksTab).toBe("on-sale");
+    expect(vm.activeWorksTab).toBe("all");
   });
 
   it("splits lots and opens the results tab from the address", () => {

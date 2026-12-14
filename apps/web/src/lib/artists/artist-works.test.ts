@@ -1,6 +1,11 @@
 import type { Lot } from "@auction/types";
 import { describe, expect, it } from "vitest";
-import { artistWorksTabItems, parseArtistWorksTab, splitArtistWorks } from "./artist-works";
+import {
+  allArtistWorks,
+  artistWorksTabItems,
+  parseArtistWorksTab,
+  splitArtistWorks,
+} from "./artist-works";
 
 const lot = (
   id: string,
@@ -55,28 +60,46 @@ describe("splitArtistWorks", () => {
 });
 
 describe("parseArtistWorksTab", () => {
-  it("defaults to on sale", () => {
-    expect(parseArtistWorksTab(undefined)).toBe("on-sale");
-    expect(parseArtistWorksTab("nonsense")).toBe("on-sale");
+  it("defaults to all", () => {
+    expect(parseArtistWorksTab(undefined)).toBe("all");
+    expect(parseArtistWorksTab("nonsense")).toBe("all");
   });
-  it("reads results, including from a repeated parameter", () => {
+  it("reads results and on-sale, including from a repeated parameter", () => {
     expect(parseArtistWorksTab("results")).toBe("results");
+    expect(parseArtistWorksTab("on-sale")).toBe("on-sale");
     expect(parseArtistWorksTab(["results", "x"])).toBe("results");
   });
 });
 
+describe("allArtistWorks", () => {
+  it("lists on-sale lots first, then results newest ended first", () => {
+    const works = splitArtistWorks([
+      lot("old", "ended", { winnerId: "u", endTime: "2024-01-01T00:00:00Z" }),
+      lot("live", "active"),
+      lot("new", "ended", { winnerId: "u", endTime: "2025-01-01T00:00:00Z" }),
+      lot("soon", "scheduled"),
+    ]);
+    expect(allArtistWorks(works).map((l) => l.id)).toEqual(["live", "soon", "new", "old"]);
+  });
+});
+
 describe("artistWorksTabItems", () => {
-  it("shows a count only above zero", () => {
+  it("orders All, On sale, Past results with real addresses and counts above zero", () => {
     const items = artistWorksTabItems({
       profilePath: "/artist/x/1",
-      works: { onSale: [], results: [lot("a", "ended"), lot("b", "ended")] },
+      works: { onSale: [lot("c", "active")], results: [lot("a", "ended"), lot("b", "ended")] },
     });
-    expect(items[0]).toEqual({ id: "on-sale", label: "On sale", href: "/artist/x/1#works" });
-    expect(items[1]).toMatchObject({
-      id: "results",
-      label: "Past results",
-      href: "/artist/x/1?tab=results#works",
-      count: 2,
+    expect(items).toEqual([
+      { id: "all", label: "All", href: "/artist/x/1#works", count: 3 },
+      { id: "on-sale", label: "On sale", href: "/artist/x/1?tab=on-sale#works", count: 1 },
+      { id: "results", label: "Past results", href: "/artist/x/1?tab=results#works", count: 2 },
+    ]);
+  });
+  it("leaves counts out at zero", () => {
+    const items = artistWorksTabItems({
+      profilePath: "/artist/x/1",
+      works: { onSale: [], results: [] },
     });
+    expect(items.every((i) => !("count" in i))).toBe(true);
   });
 });
