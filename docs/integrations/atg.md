@@ -248,9 +248,11 @@ by hand ([ATG manual settlement](../runbooks/atg-manual-settlement.md)).
 false and no hammer price while `GetSaleResults` already reports the outcome. Each poll therefore
 merges the results into the lot data before it is stored (`mergeSaleResults`), matching on the ATG
 lot id (on the lot number only when the result has no lot id and the number is unique). A lot is
-sold when either source says sold; hammer price and bid count come from the results row when it
-has a value, otherwise from `GetLots`. A results "not sold" never un-sells a lot that `GetLots`
-reports sold. The ATG tab, the public results and the register's sold step all read the merged
+sold when either source says sold, and a lot the results report sold also gets the sold status
+code. A results "not sold" ends a lot the list still shows open (status 0, 1 or none) but never
+un-sells a lot that `GetLots` reports sold. Hammer price (and the paddle shown on the tab) come
+only from a sold lot, because ATG's results carry the top bid as the hammer on not-sold lots; bid
+count comes from the results when present. A results row for an open lot changes nothing. The ATG tab, the public results and the register's sold step all read the merged
 `atg_lot_link` values; the paddle number is read from `results_snapshot`.
 
 Each poll also reads the auction itself (`GetAuctionById`) and stores what ATG reports in

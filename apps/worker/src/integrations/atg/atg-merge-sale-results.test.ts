@@ -1,6 +1,10 @@
+import { ATG_NOT_SOLD_LOT_STATUS_CODE, ATG_SOLD_LOT_STATUS_CODE } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import type { AtgRemoteLot, AtgSaleResult } from "./atg-gateway.js";
 import { mergeSaleResults } from "./atg-merge-sale-results.js";
+
+const SOLD = Number(ATG_SOLD_LOT_STATUS_CODE);
+const NOT_SOLD = Number(ATG_NOT_SOLD_LOT_STATUS_CODE);
 
 const lot = (atgLotId: string, over: Partial<AtgRemoteLot> = {}): AtgRemoteLot => ({
   atgLotId,
@@ -30,7 +34,45 @@ const result = (over: Partial<AtgSaleResult> = {}): AtgSaleResult => ({
 describe("mergeSaleResults", () => {
   it("marks a lot sold when only the results say so", () => {
     const [merged] = mergeSaleResults([lot("a")], [result()]);
-    expect(merged).toMatchObject({ sold: true, hammerPrice: 1200, numberOfBids: 4 });
+    expect(merged).toMatchObject({ sold: true, status: SOLD, hammerPrice: 1200, numberOfBids: 4 });
+  });
+
+  it("moves a lagging not-sold status to sold when the results say sold", () => {
+    const [merged] = mergeSaleResults([lot("a", { status: NOT_SOLD })], [result()]);
+    expect(merged).toMatchObject({ sold: true, status: SOLD });
+  });
+
+  it("ends an open lot as not sold when the results say so, without a hammer or paddle", () => {
+    for (const status of [0, 1, null]) {
+      const [merged] = mergeSaleResults(
+        [lot("a", { status })],
+        [result({ lotStatus: "NotSold", hammerPrice: 700, numberOfBids: 3 })],
+      );
+      expect(merged).toMatchObject({
+        sold: false,
+        status: NOT_SOLD,
+        hammerPrice: null,
+        numberOfBids: 3,
+      });
+    }
+  });
+
+  it("does not take a hammer from a not-sold row for a lot the list reports sold either", () => {
+    const [merged] = mergeSaleResults(
+      [lot("a", { sold: true, status: SOLD, hammerPrice: 900 })],
+      [result({ lotStatus: "NotSold", hammerPrice: 700 })],
+    );
+    expect(merged).toMatchObject({ sold: true, status: SOLD, hammerPrice: 900 });
+  });
+
+  it("leaves a lot open when its results row has another status", () => {
+    const [merged] = mergeSaleResults(
+      [lot("a", { status: 1 })],
+      [result({ lotStatus: "Offered", hammerPrice: 700 })],
+    );
+    expect(merged).toMatchObject({ sold: false, status: 1, hammerPrice: null });
+    const [nullStatus] = mergeSaleResults([lot("a", { status: 1 })], [result({ lotStatus: null })]);
+    expect(nullStatus).toMatchObject({ sold: false, status: 1 });
   });
 
   it("keeps a lot sold that only the lot list reports sold", () => {
@@ -49,9 +91,17 @@ describe("mergeSaleResults", () => {
     expect(merged).toMatchObject({ sold: true, hammerPrice: 900 });
   });
 
+  it("never downgrades a lot sold by status code alone", () => {
+    const [merged] = mergeSaleResults(
+      [lot("a", { sold: false, status: SOLD })],
+      [result({ lotStatus: "NotSold" })],
+    );
+    expect(merged).toMatchObject({ sold: true, status: SOLD });
+  });
+
   it("leaves an unsold lot unsold when the results say not sold", () => {
     const [merged] = mergeSaleResults([lot("a")], [result({ lotStatus: "NotSold" })]);
-    expect(merged?.sold).toBe(false);
+    expect(merged).toMatchObject({ sold: false, status: NOT_SOLD, hammerPrice: null });
   });
 
   it("prefers the results hammer and bid count, falling back to the lot list", () => {

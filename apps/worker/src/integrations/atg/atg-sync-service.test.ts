@@ -1,3 +1,4 @@
+import { ATG_NOT_SOLD_LOT_STATUS_CODE, ATG_SOLD_LOT_STATUS_CODE } from "@auction/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   testAtgConfig,
@@ -1720,6 +1721,16 @@ describe("AtgSyncService", () => {
           totalHammerPrice: 800,
           endTimeUtc: null,
         },
+        {
+          atgLotId: "atg-lot-2",
+          lotNumber: "2",
+          lotStatus: "NotSold",
+          numberOfBids: 2,
+          paddleNumber: "7",
+          hammerPrice: 300,
+          totalHammerPrice: 300,
+          endTimeUtc: null,
+        },
       ];
 
       await service.pollSale("sale-1");
@@ -1730,7 +1741,12 @@ describe("AtgSyncService", () => {
         hammerPrice: 800,
         numberOfBids: 5,
       });
-      expect(store.lotLinks.get("lot-2")).toMatchObject({ sold: false });
+      expect(store.lotLinks.get("lot-1")?.status).toBe(Number(ATG_SOLD_LOT_STATUS_CODE));
+      expect(store.lotLinks.get("lot-2")).toMatchObject({
+        sold: false,
+        status: Number(ATG_NOT_SOLD_LOT_STATUS_CODE),
+        hammerPrice: null,
+      });
       expect(moves).toEqual(["lot-1"]);
       expect(store.auctionLinks.get("sale-1")?.resultsSnapshot).toEqual(gateway.saleResults);
     });
