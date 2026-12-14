@@ -1,4 +1,5 @@
-import { ScrollRow, cn } from "@auction/ui";
+import { ScrollRow } from "@auction/ui";
+import { filterChipClass } from "@auction/ui/lax/filter-chip-class";
 import Link from "next/link";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -25,12 +26,13 @@ export function marketingAlphabetHref(basePath: string, letter: string | null): 
   return letter ? `${basePath}?letter=${letter.toLowerCase()}` : basePath;
 }
 
-const ITEM =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 font-body text-sm transition-colors motion-reduce:transition-none outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring";
-
 type Item = { key: string; label: string; letter: string | null; spoken?: string };
 
-/** “All” + A–Z first-letter filter as crawlable links; scrolls sideways on phones. */
+/**
+ * “All” + A–Z first-letter filter as crawlable links, drawn from the kit's filter chip states.
+ * One line at every width: it fits on a desktop, and on a phone it scrolls sideways under the
+ * `ScrollRow` fade with the active letter kept in view.
+ */
 export function MarketingAlphabetFilter({
   basePath,
   active,
@@ -55,8 +57,8 @@ export function MarketingAlphabetFilter({
   ];
 
   return (
-    <ScrollRow as="nav" aria-label={ariaLabel} className={cn("-mx-1", className)}>
-      <ul className="flex min-w-[max-content] gap-0.5 px-1 lg:min-w-0 lg:flex-wrap">
+    <ScrollRow as="nav" aria-label={ariaLabel} ringRoom {...(className ? { className } : {})}>
+      <ul className="flex w-max gap-0.5">
         {items.map((item) => {
           const isActive =
             item.letter === null
@@ -67,13 +69,15 @@ export function MarketingAlphabetFilter({
           const count = item.letter ? countFor(item.letter) : undefined;
           const empty = counts !== undefined && item.letter !== null && !count && !isActive;
           const spoken = item.spoken ?? item.label;
+          // “All” and “Other” are words, so they are pills; a letter or “#” is a cell.
+          const layout = item.letter === null || item.letter === "other" ? "pill" : "cell";
           if (empty) {
             return (
               <li key={item.key}>
                 <span
                   aria-disabled="true"
                   aria-label={`${spoken}, no names`}
-                  className={cn(ITEM, "cursor-default text-lax-disabled-fg")}
+                  className={filterChipClass({ unavailable: true, layout })}
                 >
                   {item.label}
                 </span>
@@ -86,12 +90,7 @@ export function MarketingAlphabetFilter({
                 href={href(item.letter)}
                 aria-current={isActive ? "page" : undefined}
                 {...(item.spoken ? { "aria-label": item.spoken } : {})}
-                className={cn(
-                  ITEM,
-                  isActive
-                    ? "bg-primary font-medium text-on-primary"
-                    : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface",
-                )}
+                className={filterChipClass({ selected: isActive, layout })}
               >
                 {item.label}
               </Link>

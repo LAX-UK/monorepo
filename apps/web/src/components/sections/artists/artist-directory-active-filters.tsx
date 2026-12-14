@@ -15,7 +15,11 @@ type Props = {
 /** Removable active filter chips for the artist directory (parity with search/sales). */
 export function ArtistDirectoryActiveFilters({ state, className }: Props) {
   const chips = buildArtistDirectoryActiveFilterChips(state);
-  const clearHref = artistDirectoryClearFiltersHref(state.canonicalPath, state.layoutView);
+  const clearHref = artistDirectoryClearFiltersHref(
+    state.canonicalPath,
+    state.layoutView,
+    state.letter,
+  );
 
   return (
     <CatalogActiveFilterChips

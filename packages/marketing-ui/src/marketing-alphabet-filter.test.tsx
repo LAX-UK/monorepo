@@ -42,13 +42,93 @@ describe("MarketingAlphabetFilter", () => {
     expect(screen.getByRole("link", { name: "A" })).toHaveAttribute("href", "/artists/letter/a");
     expect(screen.queryByRole("link", { name: "C" })).toBeNull();
     expect(screen.getByLabelText("C, no names")).toHaveAttribute("aria-disabled", "true");
-    // Greyed letters use the kit disabled colour (3:1), not a faded text opacity.
-    expect(screen.getByLabelText("C, no names")).toHaveClass("text-lax-disabled-fg");
+    // Letters with no names are quiet and dashed like an unavailable kit chip, not faded.
+    const empty = screen.getByLabelText("C, no names");
+    expect(empty).toHaveClass("border-dashed", "text-lax-subtle", "cursor-not-allowed");
+    expect(empty.tagName).toBe("SPAN");
+    expect(empty.className).not.toMatch(/opacity/);
     expect(screen.getByRole("link", { name: "Names starting with a number" })).toHaveAttribute(
       "href",
       "/artists/letter/0",
     );
     expect(screen.getByLabelText("Other names, no names")).toBeInTheDocument();
+  });
+});
+
+describe("MarketingAlphabetFilter on the kit", () => {
+  it("draws the selected letter with the ink edge, selected overlay and semibold, and a link", () => {
+    render(<MarketingAlphabetFilter basePath="/artists" active="f" />);
+    const selected = screen.getByRole("link", { name: "F" });
+    expect(selected).toHaveClass("border-lax-ink", "lax-overlay-selected", "font-semibold");
+    const other = screen.getByRole("link", { name: "G" });
+    expect(other).not.toHaveClass("border-lax-ink");
+    expect(other.className).toContain("hover:lax-overlay-hover");
+    expect(other.className).toContain("lax-focus");
+  });
+
+  it("draws letters as compact cells and All as a pill, with 44px touch targets", () => {
+    render(<MarketingAlphabetFilter basePath="/artists" active={null} includeOtherBuckets />);
+    const letter = screen.getByRole("link", { name: "A" });
+    expect(letter).toHaveClass("h-lax-control-md", "min-w-lax-control-md", "rounded-lax-control");
+    expect(letter).toHaveClass("lax-target");
+    const all = screen.getByRole("link", { name: "All" });
+    expect(all).toHaveClass("rounded-lax-pill", "border-lax-ink", "font-semibold");
+    expect(all).toHaveAttribute("aria-current", "page");
+    expect(all).toHaveClass("lax-target");
+  });
+
+  it("keeps the strip on one line and carries no legacy colour classes", () => {
+    const { container } = render(
+      <MarketingAlphabetFilter basePath="/artists" active="a" counts={[]} includeOtherBuckets />,
+    );
+    const list = container.querySelector("ul");
+    expect(list).toHaveClass("flex", "w-max");
+    expect(list?.className).not.toContain("flex-wrap");
+    expect(container.innerHTML).not.toMatch(
+      /text-on-surface|surface-container|bg-primary|text-lax-disabled-fg/,
+    );
+  });
+
+  it("is a labelled navigation landmark that scrolls as a ScrollRow", () => {
+    render(<MarketingAlphabetFilter basePath="/artists" active="a" ariaLabel="Jump to letter" />);
+    const nav = screen.getByRole("navigation", { name: "Jump to letter" });
+    expect(nav).toHaveAttribute("data-scroll-row");
+  });
+
+  it("links # and Other to their buckets and keeps the active one selected", () => {
+    const hrefFor = (letter: string | null) =>
+      letter
+        ? `/artists/letter/${letter === "#" ? "0" : letter}?sort=popular`
+        : "/artists?sort=popular";
+    render(
+      <MarketingAlphabetFilter
+        basePath="/artists"
+        active="other"
+        hrefFor={hrefFor}
+        counts={[
+          { letter: "other", count: 4 },
+          { letter: "#", count: 1 },
+        ]}
+        includeOtherBuckets
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Other names" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Names starting with a number" })).toHaveAttribute(
+      "href",
+      "/artists/letter/0?sort=popular",
+    );
+    expect(screen.getByRole("link", { name: "All" })).toHaveAttribute(
+      "href",
+      "/artists?sort=popular",
+    );
+  });
+
+  it("keeps the active letter linked even when the counts say it is empty", () => {
+    render(<MarketingAlphabetFilter basePath="/artists" active="q" counts={[]} />);
+    expect(screen.getByRole("link", { name: "Q" })).toHaveAttribute("aria-current", "page");
   });
 });
 
