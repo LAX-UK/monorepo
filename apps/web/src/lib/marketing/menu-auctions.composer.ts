@@ -25,7 +25,7 @@ export const OPEN_MENU_SALES_QUERY: ListSalesQuery = {
   limit: MENU_AUCTION_FETCH,
 };
 
-/** The latest ended sales, read only when nothing is live or coming up. */
+/** The latest ended sales, read only when nothing is live or coming up (results fill from these and the open read together). */
 export const ENDED_MENU_SALES_QUERY: ListSalesQuery = {
   status: "ended",
   sort: "endDesc",
@@ -42,9 +42,13 @@ async function loadMenuAuctions(
     departments().catch((): MenuDepartmentLookup => new Map()),
   ]);
   const current = selectMenuAuctions(open, now(), lookup);
-  if (current) return current;
+  if (current && current.kind !== "results") return current;
+  // Nothing is live or coming up. The open read can still hold ATG sales whose bidding has closed
+  // (results already), so results come from open and ended rows together, one row per sale id.
   const ended = await read(ENDED_MENU_SALES_QUERY);
-  return selectMenuAuctions(ended, now(), lookup);
+  const seen = new Set(open.map((row) => row.sale.id));
+  const merged = [...open, ...ended.filter((row) => !seen.has(row.sale.id))];
+  return selectMenuAuctions(merged, now(), lookup);
 }
 
 /**

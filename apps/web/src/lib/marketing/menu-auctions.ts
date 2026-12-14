@@ -1,10 +1,10 @@
 import { atgDisplaySale, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
+import { formatWholeMoney } from "@/lib/format-currency";
 import { pickSalePicture, saleRowCover } from "@/lib/home-sections/sale-picture";
 import { coverDay, coverTimeLeft } from "@/lib/marketing-cover/cover-time";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { salePath } from "@/lib/seo/url";
 import { saleCloseView } from "@/lib/time/sale-close";
-import { formatMoney } from "@/lib/ui/format";
 import { LONDON_TIME_ZONE, formatTimeWithZone, formatWhen } from "@auction/datetime";
 import { saleFormatHomeLine } from "@auction/domain/sale-words";
 import type { Sale } from "@auction/types";
@@ -157,7 +157,7 @@ function resultTile(c: Candidate, now: Date): MenuAuctionTile {
   let line2: string | null = null;
   if (summary?.state === "final") {
     line2 = summary.topLot?.priceWithPremium
-      ? `Top lot ${formatMoney(summary.topLot.priceWithPremium, summary.currency)}`
+      ? `Top lot ${formatWholeMoney(summary.topLot.priceWithPremium, summary.currency)}`
       : `${summary.soldCount} of ${summary.lotCount} sold`;
   }
   return {

@@ -101,7 +101,7 @@ describe("selectMenuAuctions order", () => {
     expect(ids(result)).toEqual(["new", "old"]);
     expect(result?.tiles[0]).toMatchObject({
       line1: "Ended Sat 12 Dec",
-      line2: "Top lot £8,750.00",
+      line2: "Top lot £8,750",
     });
   });
 
@@ -225,11 +225,21 @@ describe("selectMenuAuctions department balance", () => {
   });
 
   it("ignores another department's candidate beyond 30 days", () => {
+    // Seven candidates for six places. With the window, "w" (45 days out) does not count, so the
+    // cap is off and Paintings fills all six; without it the cap takes a1, a2, w first and the
+    // fill leaves a6 out.
     const rows = [
-      ...[1, 2, 3].map((n) => dept(`a${n}`, n * D, "c-art")),
+      ...[1, 2, 3, 4, 5, 6].map((n) => dept(`a${n}`, n * D, "c-art")),
       dept("w", 45 * D, "c-watch"),
     ];
-    expect(ids(selectMenuAuctions(rows, now, departments))).toEqual(["a1", "a2", "a3", "w"]);
+    expect(ids(selectMenuAuctions(rows, now, departments))).toEqual([
+      "a1",
+      "a2",
+      "a3",
+      "a4",
+      "a5",
+      "a6",
+    ]);
   });
 
   it("exempts live sales from the cap", () => {
@@ -333,13 +343,17 @@ describe("selectMenuAuctions room and ATG sales", () => {
   });
 
   it("shows no close line when the close rule has none, never an invented one", () => {
-    const tile = selectMenuAuctions(
-      [atg("a", { categoryIds: ["c-art"], endTime: at(2 * D) })],
-      now,
-      departments,
-    )?.tiles[0];
+    // An ATG sale that is not ATG-owned (status active, so its phase is not read) past its end:
+    // it is live by its status, and the close rule has no line for a past ATG close.
+    const row = atg("a", {
+      status: "active",
+      categoryIds: ["c-art"],
+      startTime: at(-3 * D),
+      endTime: at(-H),
+    });
+    const tile = selectMenuAuctions([row], now, departments)?.tiles[0];
     expect(tile?.isLive).toBe(true);
-    expect(tile?.line1).not.toMatch(/^Closes/);
+    expect(tile).toMatchObject({ line1: "Paintings · Online", line2: null });
   });
 });
 
