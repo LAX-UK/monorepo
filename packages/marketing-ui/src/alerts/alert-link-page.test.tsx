@@ -130,7 +130,7 @@ describe("AlertLinkPage stop", () => {
       />,
     );
     expect(
-      screen.getByRole("heading", { level: 1, name: "Stop LAX Bid alert emails?" }),
+      screen.getByRole("heading", { level: 1, name: "Stop lax bid alert emails?" }),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Only stop saved search emails" }));
     await waitFor(() =>

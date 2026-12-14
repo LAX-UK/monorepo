@@ -6,7 +6,7 @@ export type MemberLeaveRefusal = "read_only" | "personal_account" | "last_owner_
 
 export const MEMBER_LEAVE_REFUSAL_MESSAGE: Record<MemberLeaveRefusal, string> = {
   read_only: "You're viewing this organisation as LAX support, so changes are turned off.",
-  personal_account: "This is your own account. You can close it from LAX Account instead.",
+  personal_account: "This is your own account. You can close it from lax account instead.",
   last_owner_must_transfer:
     "You're the only owner. Make someone else an owner, or transfer ownership, before you leave.",
 };

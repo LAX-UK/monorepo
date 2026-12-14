@@ -38,7 +38,7 @@ export const TOPIC_CATALOGUE: Readonly<Record<AlertTopic, TopicDefinition>> = {
     subjectForOne: (title) => `New sale: ${title}`,
     subjectForMany: (count) => `${count} new sales on LAX Bid`,
     consentText:
-      "We'll email you when LAX Bid announces a new sale. At most one email a day. You can stop at any time.",
+      "We'll email you when lax bid announces a new sale. At most one email a day. You can stop at any time.",
     stopLabel: "Stop sale alerts to this address",
     seeAllPath: "/sales",
   },

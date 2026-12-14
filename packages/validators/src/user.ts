@@ -5,7 +5,7 @@ import { mediaReferenceSchema } from "./media.js";
 /** Whether live Identity security fields were available for this response. */
 export const securityStatusAvailableSchema = z.boolean();
 
-const PHONE_MANAGED_MESSAGE = "Phone is managed in LAX Account";
+const PHONE_MANAGED_MESSAGE = "Phone is managed in lax account";
 
 /** Bid profile patch — identity-owned phone is managed via LAX Account / auth, not bid_user_profile. */
 export const updateProfileSchema = z
