@@ -20,16 +20,28 @@ function endedAt(lot: Lot): number {
 }
 
 /**
+ * Whether a lot is a past result. ATG lots can stay stored as "draft" after their auction has
+ * closed; the API then only tags them with `atgSaleState: "ended"` / `atgClosed`.
+ */
+export function isArtistWorkResult(lot: Lot): boolean {
+  return lot.status === "ended" || lot.atgSaleState === "ended" || lot.atgClosed === true;
+}
+
+/**
  * Splits the artist's public lots, which the page loads as every lot the directory counts, into
  * what is on sale and the past results. An ended lot is a result whatever its outcome: a pending
  * one shows the state the lot card gives it, so the All tab holds exactly the lots counted on the
- * artist's directory card. Anything not ended (an upcoming lot of a live ATG sale, say) is on sale.
+ * artist's directory card. A lot of a closed ATG sale is a result too; anything else (an upcoming lot of a live ATG sale,
+ * say) is on sale. A lot returned twice is counted once.
  */
 export function splitArtistWorks(lots: readonly Lot[]): ArtistWorks {
   const onSale: Lot[] = [];
   const results: Lot[] = [];
+  const seen = new Set<string>();
   for (const lot of lots) {
-    if (lot.status === "ended") results.push(lot);
+    if (seen.has(lot.id)) continue;
+    seen.add(lot.id);
+    if (isArtistWorkResult(lot)) results.push(lot);
     else onSale.push(lot);
   }
   results.sort((a, b) => endedAt(b) - endedAt(a));

@@ -13,7 +13,13 @@ import {
 const lot = (
   id: string,
   status: string,
-  extra: { winnerId?: string | null; resultPending?: boolean; endTime?: string } = {},
+  extra: {
+    winnerId?: string | null;
+    resultPending?: boolean;
+    endTime?: string;
+    atgSaleState?: "live" | "ended";
+    atgClosed?: boolean;
+  } = {},
 ) => ({ id, status, winnerId: null, ...extra }) as unknown as Lot;
 
 describe("splitArtistWorks", () => {
@@ -54,14 +60,38 @@ describe("splitArtistWorks", () => {
     const lots = [
       lot("a", "active"),
       lot("s", "scheduled"),
-      lot("atg-draft", "draft"),
+      lot("atg-live", "draft", { atgSaleState: "live" }),
+      lot("atg-closed", "draft", { atgSaleState: "ended" }),
       lot("sold", "ended", { winnerId: "u" }),
       lot("unsold", "ended"),
       lot("pending", "ended", { resultPending: true }),
     ];
     const works = splitArtistWorks(lots);
     expect(allArtistWorks(works)).toHaveLength(lots.length);
-    expect(works.onSale.map((l) => l.id)).toEqual(["a", "s", "atg-draft"]);
+    expect(works.onSale.map((l) => l.id)).toEqual(["a", "s", "atg-live"]);
+    expect(works.results.map((l) => l.id)).toContain("atg-closed");
+    expect(works.onSale.length + works.results.length).toBe(lots.length);
+  });
+
+  it("treats a closed ATG draft lot as a past result, by sale state or closed flag", () => {
+    const works = splitArtistWorks([
+      lot("by-state", "draft", { atgSaleState: "ended", winnerId: "u" }),
+      lot("by-flag", "draft", { atgClosed: true }),
+      lot("live-open", "draft", { atgSaleState: "live", atgClosed: false }),
+    ]);
+    expect(works.results.map((l) => l.id).sort()).toEqual(["by-flag", "by-state"]);
+    expect(works.onSale.map((l) => l.id)).toEqual(["live-open"]);
+  });
+
+  it("lists a lot returned by both requests once", () => {
+    const works = splitArtistWorks([
+      lot("dup", "ended"),
+      lot("dup", "ended"),
+      lot("open", "active"),
+      lot("open", "active"),
+    ]);
+    expect(works.results.map((l) => l.id)).toEqual(["dup"]);
+    expect(works.onSale.map((l) => l.id)).toEqual(["open"]);
   });
 
   it("orders results by end time, newest first", () => {
