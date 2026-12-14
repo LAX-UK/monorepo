@@ -1,6 +1,7 @@
 import {
   type ArtistWorks,
   type ArtistWorksTab,
+  parseArtistWorksPage,
   parseArtistWorksTab,
   splitArtistWorks,
 } from "@/lib/artists/artist-works";
@@ -31,9 +32,11 @@ export type ArtistDetailPageVM = {
   id: string;
   registry: RegistryArtist;
   artistLots: Lot[];
-  /** The lots split into on sale and sold results, for the works tabs. */
+  /** The lots split into on sale and past results, for the works tabs. */
   works: ArtistWorks;
   activeWorksTab: ArtistWorksTab;
+  /** The page of the active tab, from `?page=` (1 when absent). */
+  worksPage: number;
   aliasesList: string[];
   session: SessionUser | null;
   watchedArtistIds: string[];
@@ -151,6 +154,7 @@ export function buildArtistPageVM(input: BuildArtistPageVMInput): ArtistDetailPa
     watchedLotIds,
     works: splitArtistWorks(artistLots),
     activeWorksTab: parseArtistWorksTab(input.searchParams.tab),
+    worksPage: parseArtistWorksPage(input.searchParams.page),
     aliasesList,
     session,
     watchedArtistIds,

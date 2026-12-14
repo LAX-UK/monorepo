@@ -175,6 +175,7 @@ export function ArtistDetailView({ vm, jsonLdText }: ArtistDetailViewProps) {
         profilePath={vm.profilePath}
         works={vm.works}
         activeTab={vm.activeWorksTab}
+        page={vm.worksPage}
         currentUserId={vm.currentUserId}
         watching={vm.watching}
         isAuthenticated={vm.isAuthed}
