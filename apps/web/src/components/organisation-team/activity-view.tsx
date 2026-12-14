@@ -223,7 +223,7 @@ export function ActivityView({
         </div>
       ) : null}
       <p className="text-lax-12 text-lax-muted">
-        Kept for 12 months. Each person&apos;s sign-ins and security are in their LAX Account.
+        Kept for 12 months. Each person&apos;s sign-ins and security are in their lax account.
       </p>
     </div>
   );

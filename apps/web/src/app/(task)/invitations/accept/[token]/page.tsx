@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
   "Accept invitation",
-  "Accept access to LAX products with your LAX Account.",
+  "Accept access to LAX products with your lax account.",
 );
 
 const UNAVAILABLE_COPY = {
@@ -50,7 +50,7 @@ export default async function AcceptStaffInvitationPage({
       <AuthLayout
         chrome="task"
         title="You've been given access"
-        description={`This invitation is for ${invitedEmail}. You use one LAX account on every platform.`}
+        description={`This invitation is for ${invitedEmail}. You use one lax account on every platform.`}
       >
         <div className="space-y-5">
           <ul className="m-0 grid list-none gap-2 p-0">

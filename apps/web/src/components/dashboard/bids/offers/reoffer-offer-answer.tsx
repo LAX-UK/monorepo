@@ -119,7 +119,7 @@ export function ReofferOfferAnswer({ reofferId, lotTitle, expectedTotalMinor }: 
         <label htmlFor={termsId} className="text-lax-14 text-lax-fg">
           I agree to buy this lot at the total shown, under the{" "}
           <Link href="/terms" className="underline underline-offset-2">
-            LAX Bid terms of sale
+            lax bid terms of sale
           </Link>
           .
         </label>

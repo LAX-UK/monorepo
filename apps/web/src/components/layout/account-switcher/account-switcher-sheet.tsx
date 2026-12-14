@@ -19,7 +19,7 @@ type Props = {
 
 const ROW = cn(SWITCHER_ROW, "min-h-11");
 
-/** The person's own rows under the accounts: LAX Account, then signing out. */
+/** The person's own rows under the accounts: lax account, then signing out. */
 function PersonRows({ onNavigate }: { onNavigate: () => void }) {
   const { logout, pending } = useLogout({ onBeforeNavigate: onNavigate });
   return (
@@ -42,7 +42,7 @@ function PersonRows({ onNavigate }: { onNavigate: () => void }) {
 
 /**
  * The account sheet on a phone: the same list as the desktop switcher (filter, dots,
- * invitations), with 60px account rows for thumbs, then LAX Account and Sign out. It rises from
+ * invitations), with 60px account rows for thumbs, then lax account and Sign out. It rises from
  * the bottom like the More sheet, through the kit's dialog.
  */
 export function AccountSwitcherSheet({ switcher, open, onOpenChange }: Props) {

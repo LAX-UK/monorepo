@@ -16,7 +16,7 @@ const HELP_LINKS: readonly MarketingFooterLink[] = [
 
 /**
  * The Account column follows the session: the ways in for a visitor, a client's everyday pages
- * once signed in, and LAX Account for staff, who have no client pages. Help stays in every state.
+ * once signed in, and lax account for staff, who have no client pages. Help stays in every state.
  */
 export function bidFooterAccountLinks(person: FooterAccountPerson): MarketingFooterLink[] {
   if (!person) {
@@ -29,6 +29,6 @@ export function bidFooterAccountLinks(person: FooterAccountPerson): MarketingFoo
   }
   const own: MarketingFooterLink[] = usesBidAsClient(person)
     ? ACCOUNT_PRIMARY_ENTRIES.map(({ href, label }) => ({ href, label }))
-    : [{ href: laxAccountHomeUrl(), label: "LAX Account" }];
+    : [{ href: laxAccountHomeUrl(), label: "lax account" }];
   return [...own, ...HELP_LINKS];
 }

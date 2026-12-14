@@ -54,7 +54,7 @@ export const ARTIST_DIRECTORY_PRESETS: ReadonlyArray<ArtistDirectoryPreset> = [
     label: "All",
     heroTitle: "Artists and makers",
     heroDescription:
-      "Explore the artists, makers, brands, marques, authors, mints, and producers behind LAX Bid auction lots.",
+      "Explore the artists, makers, brands, marques, authors, mints, and producers behind lax bid auction lots.",
     filter: {},
   },
   {
@@ -63,7 +63,7 @@ export const ARTIST_DIRECTORY_PRESETS: ReadonlyArray<ArtistDirectoryPreset> = [
     label: "Featured",
     heroTitle: "Featured artists",
     heroDescription:
-      "A curated spotlight on artists, makers, and brands the LAX Bid specialist team is following right now.",
+      "A curated spotlight on artists, makers, and brands the lax bid specialist team is following right now.",
     filter: { featuredOnly: true, featuredFirst: true },
   },
   {
@@ -81,7 +81,7 @@ export const ARTIST_DIRECTORY_PRESETS: ReadonlyArray<ArtistDirectoryPreset> = [
     label: "Historical and deceased",
     heroTitle: "Historical and deceased artists",
     heroDescription:
-      "Catalogue of historical and deceased artists with works appearing in LAX Bid auctions.",
+      "Catalogue of historical and deceased artists with works appearing in lax bid auctions.",
     filter: { historical: true },
   },
   {
@@ -90,7 +90,7 @@ export const ARTIST_DIRECTORY_PRESETS: ReadonlyArray<ArtistDirectoryPreset> = [
     label: "Artists",
     heroTitle: "Artists",
     heroDescription:
-      "Named human creators — painters, sculptors, photographers — with works in the LAX Bid catalogue.",
+      "Named human creators — painters, sculptors, photographers — with works in the lax bid catalogue.",
     filter: { kinds: ["artist"] },
   },
   {
@@ -99,7 +99,7 @@ export const ARTIST_DIRECTORY_PRESETS: ReadonlyArray<ArtistDirectoryPreset> = [
     label: "Makers and studios",
     heroTitle: "Makers and studios",
     heroDescription:
-      "Craftspeople, ateliers, and studios — furniture, ceramics, watchmaking and more — in the LAX Bid catalogue.",
+      "Craftspeople, ateliers, and studios — furniture, ceramics, watchmaking and more — in the lax bid catalogue.",
     filter: { kinds: ["maker"] },
   },
   {
@@ -108,7 +108,7 @@ export const ARTIST_DIRECTORY_PRESETS: ReadonlyArray<ArtistDirectoryPreset> = [
     label: "Brands",
     heroTitle: "Brands",
     heroDescription:
-      "Commercial brands and houses (Hermès, Cartier, etc.) represented across LAX Bid auctions.",
+      "Commercial brands and houses (Hermès, Cartier, etc.) represented across lax bid auctions.",
     filter: { kinds: ["brand"] },
   },
   {
@@ -117,7 +117,7 @@ export const ARTIST_DIRECTORY_PRESETS: ReadonlyArray<ArtistDirectoryPreset> = [
     label: "Marques",
     heroTitle: "Marques",
     heroDescription:
-      "Vehicle and luxury-goods marques — Ferrari, Patek Philippe, and others — represented in LAX Bid auctions.",
+      "Vehicle and luxury-goods marques — Ferrari, Patek Philippe, and others — represented in lax bid auctions.",
     filter: { kinds: ["marque"] },
   },
 ];
@@ -179,7 +179,7 @@ export function kindPreset(kind: ArtistKind): ArtistDirectoryPreset {
     heroTitle: config.pluralLabel,
     heroDescription: `Browse ${config.pluralLabel.toLowerCase()}${
       departments ? ` across ${departments}` : ""
-    } with works appearing in LAX Bid auctions.`,
+    } with works appearing in lax bid auctions.`,
     filter: { kinds: [kind] },
   };
 }
@@ -217,7 +217,7 @@ export function letterPreset(letter: string): ArtistDirectoryPreset {
     label: lower === "other" ? "•" : lower.toUpperCase(),
     heroTitle:
       lower === "other" ? "Names beginning with a symbol" : `Artists starting with ${display}`,
-    heroDescription: `Browse approved artists, makers, and brands whose name starts with ${display} on LAX Bid.`,
+    heroDescription: `Browse approved artists, makers, and brands whose name starts with ${display} on lax bid.`,
     filter: { letter: lower },
   };
 }
@@ -276,8 +276,8 @@ export function decadePreset(slug: string): ArtistDirectoryPreset | null {
     heroTitle: decade === "pre-1800" ? "Artists born before 1800" : `Artists born in the ${decade}`,
     heroDescription:
       decade === "pre-1800"
-        ? "Browse historical artists, makers, and brands born before 1800 with works appearing in LAX Bid auctions."
-        : `Browse artists, makers, and brands born in the ${decade} with works in the LAX Bid catalogue.`,
+        ? "Browse historical artists, makers, and brands born before 1800 with works appearing in lax bid auctions."
+        : `Browse artists, makers, and brands born in the ${decade} with works in the lax bid catalogue.`,
     filter: { decade },
   };
 }
@@ -347,7 +347,7 @@ export function nationalityPreset(slug: string): ArtistDirectoryPreset | null {
     canonicalPath: `/artists/nationality/${slug}`,
     label,
     heroTitle: `${label} artists`,
-    heroDescription: `Browse ${label} artists, makers, and brands with works appearing in LAX Bid auctions.`,
+    heroDescription: `Browse ${label} artists, makers, and brands with works appearing in lax bid auctions.`,
     filter: { nationality: label },
   };
 }

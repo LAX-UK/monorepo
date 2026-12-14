@@ -32,7 +32,7 @@ const SEPARATOR_CLASS: Record<AccountMenuVariant, string> = {
 
 /** Groups for the signed-in menu; safe defaults apply until the person's facts arrive. */
 export function useAccountMenuGroups(user: SessionUser, enabled: boolean): AccountMenuEntry[][] {
-  // Staff have no client facts to load: their menu is the admin area and LAX Account.
+  // Staff have no client facts to load: their menu is the admin area and lax account.
   const context = useAccountMenuContext(user.id, enabled && usesBidAsClient(user));
   return useMemo(() => {
     const facts: AccountMenuFacts = {

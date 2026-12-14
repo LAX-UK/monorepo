@@ -19,7 +19,7 @@ export type NavItem = {
   badge?: number;
   badgeTone?: NavBadgeTone;
   match?: (pathname: string) => boolean;
-  /** Leaves Bid for another LAX product (LAX Account), so it opens as a plain link. */
+  /** Leaves Bid for another LAX product (lax account), so it opens as a plain link. */
   external?: true;
   requirement?: CapabilityRequirement;
 };
@@ -70,7 +70,7 @@ export type ShellConfig = {
   navSections?: readonly NavSection[];
   /** Client only: the account in use, its switcher and the header strip. */
   clientAccount?: AccountChrome;
-  /** Client only: the LAX top bar (other products, LAX Account); staff shells have none. */
+  /** Client only: the LAX top bar (other products, lax account); staff shells have none. */
   familyLinks?: readonly LaxFamilyLinkVm[];
   pendingSubmissionCount?: number;
   pendingArtistCount?: number;

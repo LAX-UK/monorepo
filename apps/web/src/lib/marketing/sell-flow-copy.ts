@@ -25,13 +25,13 @@ export const SELL_PREREQUISITES = [
   "1+ photos of the item (3+ recommended: overall, detail, signature or markings)",
   "Title, description, dimensions, and medium — include artist or maker in the title or description",
   "Provenance or acquisition history, if available",
-  "A verified email on your LAX Account (required to send)",
+  "A verified email on your lax account (required to send)",
   `A ${PAYOUT_ACCOUNT} (set up after acceptance, not needed to start)`,
 ] as const;
 
 /** Opening paragraph of the step by step guide. */
 export const SELL_PAGE_INTRO =
-  "LAX Bid works with consignors to place fine art, watches, motor cars, design, and exceptional objects into carefully edited online timed sales and saleroom events in the room. Our specialists guide each consignment from first review through catalogue, sale, payment, and settlement.";
+  "lax bid works with consignors to place fine art, watches, motor cars, design, and exceptional objects into carefully edited online timed sales and saleroom events in the room. Our specialists guide each consignment from first review through catalogue, sale, payment, and settlement.";
 
 /** Acceptance criteria prose — heart of legacy “What we accept”. */
 export const SELL_PAGE_ACCEPTANCE =

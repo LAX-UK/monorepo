@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
   "Reset password",
-  "Choose a new password for your LAX Account.",
+  "Choose a new password for your lax account.",
 );
 
 export default async function ResetPasswordPage({

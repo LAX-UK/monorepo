@@ -33,9 +33,9 @@ describe("signInCallbackErrorReference", () => {
 describe("signInCallbackErrorMessage (CSW-112)", () => {
   const all = [...KNOWN, "unknown" as const].map(signInCallbackErrorMessage);
 
-  it("names LAX Account when the service is down, never LAX Identity", () => {
+  it("names lax account when the service is down, never LAX Identity", () => {
     expect(signInCallbackErrorMessage("server_error")).toBe(
-      "LAX Account isn’t responding right now. Try again in a moment.",
+      "lax account isn’t responding right now. Try again in a moment.",
     );
     expect(signInCallbackErrorMessage("temporarily_unavailable")).toBe(
       signInCallbackErrorMessage("server_error"),

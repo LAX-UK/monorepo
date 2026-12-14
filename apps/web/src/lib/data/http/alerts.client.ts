@@ -70,7 +70,7 @@ export async function setAlertTopic(
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
     return { ok: false, error: body?.error ?? "We couldn't save that. Try again in a moment." };
   } catch {
-    return { ok: false, error: "We couldn't reach LAX Bid. Check your connection and try again." };
+    return { ok: false, error: "We couldn't reach lax bid. Check your connection and try again." };
   }
 }
 

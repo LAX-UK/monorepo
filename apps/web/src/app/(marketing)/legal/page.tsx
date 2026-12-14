@@ -38,7 +38,7 @@ export default function LegalHubPage() {
         dividerUnderDate
         embedded
       >
-        <p>Key policies for collectors using LAX Bid. {legalOperatorSentence("bid")}</p>
+        <p>Key policies for collectors using lax bid. {legalOperatorSentence("bid")}</p>
         <LegalUL>
           {policyIndex.map((item) => (
             <li key={item.href}>

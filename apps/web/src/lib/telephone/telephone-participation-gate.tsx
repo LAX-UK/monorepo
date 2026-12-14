@@ -50,7 +50,7 @@ export function TelephoneParticipationGate({
 }: Props) {
   const loginHref = `/login?next=${encodeURIComponent(loginNextPath)}`;
   const kycHref = contextualIdentityOnboardingHref(loginNextPath, "telephone");
-  // The verified mobile number is kept in LAX Account.
+  // The verified mobile number is kept in lax account.
   const profileHref = laxAccountUrl("/account/profile");
 
   if (!isAuthenticated) {

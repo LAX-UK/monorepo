@@ -24,7 +24,7 @@ export function buildNotableResults(input: {
   if (input.lots.length < min) return null;
   return {
     heading: "Notable results",
-    subtitle: "The highest prices at LAX Bid in the last 12 months",
+    subtitle: "The highest prices at lax bid in the last 12 months",
     seeAll: { href: RECENT_RESULTS_HREF, label: "All results" },
     // The pool takes lots within a department's share first; the card order is by price.
     lots: [...input.lots]

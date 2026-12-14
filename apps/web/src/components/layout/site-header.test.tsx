@@ -84,7 +84,7 @@ vi.mock("@/components/marketing/chrome-icon-button", async () => {
 const FAMILY: LaxFamilyLinkVm[] = [
   { id: "art", label: "lax.art", href: "https://lax.art", current: false },
   { id: "bid", label: "lax.bid", href: "/", current: true },
-  { id: "account", label: "LAX Account", href: "https://account.lax.art", current: false },
+  { id: "account", label: "lax account", href: "https://account.lax.art", current: false },
 ];
 
 const GUEST: BidAttention = {
@@ -130,7 +130,7 @@ describe("SiteHeader", () => {
     expect(desktop?.getAttribute("class")).toContain("lg:block");
     // Not the gavel-only short mark image.
     expect(document.querySelector('img[src*="logo-short"]')).toBeNull();
-    expect(screen.getByRole("link", { name: "LAX Bid home" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "lax bid home" })).toHaveAttribute("href", "/");
   });
 
   it("makes the main row the slim 56px bar up to a tablet and 72px on a desktop", () => {

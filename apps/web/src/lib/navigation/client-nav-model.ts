@@ -77,7 +77,7 @@ type NavSpec = {
  * - `entries`: one link per entry;
  * - `one-link`: a single link named after the section, current anywhere under `prefix`;
  * - `hidden`: not in the sub-navigation (workspace-only sections).
- * External entries (LAX Account) never appear there: the band is for Bid's own pages.
+ * External entries (lax account) never appear there: the band is for Bid's own pages.
  */
 type SubNavShape = { kind: "entries" } | { kind: "one-link"; prefix: string } | { kind: "hidden" };
 
@@ -176,7 +176,7 @@ const CONSIGNMENTS: NavSpec = {
 };
 
 const COLLECTION: NavSpec = {
-  // An organisation's own works, shown as its Collection; a person's are in Purchases and LAX Account.
+  // An organisation's own works, shown as its Collection; a person's are in Purchases and lax account.
   audience: "organisation",
   item: () => ({
     id: "collection",
@@ -252,7 +252,7 @@ const BID_SETTINGS: NavSpec = {
   }),
 };
 
-/** Profile, security and addresses are managed in LAX Account, for every LAX product. */
+/** Profile, security and addresses are managed in lax account, for every LAX product. */
 const LAX_ACCOUNT: NavSpec = {
   audience: "both",
   item: () => ({

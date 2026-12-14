@@ -18,11 +18,11 @@ import { type ReactNode, useEffect, useMemo } from "react";
 
 type AccountTimeZone = { mode: "automatic" | "fixed"; zone: string | null };
 
-const SAVED_NOTE = "Saved to your LAX Account, so your emails use it too.";
+const SAVED_NOTE = "Saved to your lax account, so your emails use it too.";
 
 const REPORTED_KEY = "lax:reported-device-zone";
 
-/** The zone this tab already told LAX Account about: a throttled report is not sent again on every load. */
+/** The zone this tab already told lax account about: a throttled report is not sent again on every load. */
 function alreadyReportedThisSession(zone: string): boolean {
   try {
     return window.sessionStorage.getItem(REPORTED_KEY) === zone;
@@ -41,15 +41,15 @@ function rememberReportedThisSession(zone: string): void {
 
 /**
  * Where the time zone sheet saves, by who is looking. Signed out, the choice stays on this device
- * (the `lax_tz` cookie, the shared default). Signed in, it is saved to LAX Account, which also
+ * (the `lax_tz` cookie, the shared default). Signed in, it is saved to lax account, which also
  * uses it for emails, and the page is refreshed so the server draws the new zone. While the
- * person follows their device, each visit tells LAX Account which zone the device is in.
+ * person follows their device, each visit tells lax account which zone the device is in.
  */
 export function AccountZonePreference({
   timeZone,
   children,
 }: {
-  /** The signed-in person's LAX Account choice; null when signed out. */
+  /** The signed-in person's lax account choice; null when signed out. */
   timeZone: AccountTimeZone | null;
   children: ReactNode;
 }) {

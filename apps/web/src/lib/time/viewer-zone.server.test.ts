@@ -10,7 +10,7 @@ const account = (zone: string | null): AccountTimeZonePort => ({
 });
 
 describe("loadViewerZone", () => {
-  it("uses LAX Account 'Always use' first", async () => {
+  it("uses lax account 'Always use' first", async () => {
     expect(await loadViewerZone(cookies("Africa/Cairo"), account("America/New_York"))).toEqual({
       zone: "America/New_York",
       source: "account",

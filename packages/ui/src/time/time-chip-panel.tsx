@@ -1,10 +1,11 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import { type MomentDescription, type ViewerZoneSource, cityName } from "@auction/datetime";
 import { cn } from "../lib/utils.js";
 
 const SOURCE_NOTE: Readonly<Record<ViewerZoneSource, string>> = {
   device: "from this device",
   chosen: "chosen on this device",
-  account: "your choice in LAX Account",
+  account: `your choice in ${LAX_PRODUCT_NAMES.account}`,
 };
 
 const DAY_TAG = { next: "Next day", previous: "Previous day" } as const;

@@ -16,7 +16,7 @@ describe("parseSessionUser", () => {
     });
   });
 
-  it("reads the LAX Account time zone choice", () => {
+  it("reads the lax account time zone choice", () => {
     const base = { id: "u1", email: "client@example.com" };
     expect(
       parseSessionUser({ ...base, timeZone: { mode: "fixed", zone: "Asia/Tokyo" } }).timeZone,

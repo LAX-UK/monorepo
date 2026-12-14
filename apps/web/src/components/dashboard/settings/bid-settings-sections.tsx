@@ -38,7 +38,7 @@ export async function BiddingSettings({ user }: { user: SessionUser }) {
       description={
         organisation
           ? `Where ${organisation.name} stands to bid. It applies to every member who bids for it.`
-          : "Where you stand to bid on LAX Bid."
+          : "Where you stand to bid on lax bid."
       }
     >
       <BiddingCard rows={biddingRows(user.kycStatus, organisation, personalLimit)} />

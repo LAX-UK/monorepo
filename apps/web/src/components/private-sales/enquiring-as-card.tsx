@@ -9,7 +9,7 @@ import { NativeSelect } from "@auction/ui/lax/native-select";
 import { useState } from "react";
 
 /**
- * Who the enquiry is from, for a signed-in sender: their name and address from LAX Account, shown
+ * Who the enquiry is from, for a signed-in sender: their name and address from lax account, shown
  * once and not as fields to retype. Members of an organisation choose to enquire as themselves or
  * as the organisation, so a later deal starts with the right party.
  */
@@ -46,7 +46,7 @@ export function EnquiringAsCard({
           </span>
           <span className="block truncate text-lax-12 text-lax-muted">
             {organisation ? `${name} · ` : ""}
-            {email} · from your LAX Account
+            {email} · from your lax account
           </span>
         </p>
         {choices.length > 1 ? (

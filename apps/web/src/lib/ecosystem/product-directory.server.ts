@@ -55,7 +55,7 @@ export function loadBidCrossProductFooterLinks(): LaxProductLinkVm[] {
   return buildCrossProductFooterLinks(resolved.config);
 }
 
-/** The LAX top bar's links on Bid: the products, then LAX Account. */
+/** The LAX top bar's links on Bid: the products, then lax account. */
 export function loadBidFamilyLinks(): LaxFamilyLinkVm[] {
   const resolved = resolveProductDirectoryConfig(bidDirectoryInput());
   if (!resolved.ok) return [];

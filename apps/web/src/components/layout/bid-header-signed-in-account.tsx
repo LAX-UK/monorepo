@@ -25,7 +25,7 @@ import { MarketingAccountEntry } from "@auction/marketing-ui/marketing-account-e
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-/** A staff account's menu: other LAX products, the admin area, LAX Account, Sign out. */
+/** A staff account's menu: other LAX products, the admin area, lax account, Sign out. */
 function StaffMenuBody({
   groups,
   otherProducts,

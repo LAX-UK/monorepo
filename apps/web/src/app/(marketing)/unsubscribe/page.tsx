@@ -11,7 +11,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = metadataForPrivate(
   "Unsubscribe",
-  "Update your LAX Bid email preferences.",
+  "Update your lax bid email preferences.",
 );
 
 export default async function UnsubscribePage({

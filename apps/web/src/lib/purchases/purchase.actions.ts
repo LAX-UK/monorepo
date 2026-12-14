@@ -76,7 +76,7 @@ const SAVE_FAILED = "We couldn't save that address just now. Try again in a mome
 /**
  * Saves a new delivery address and hands it back for the picker: to the organisation's addresses
  * when `organisationId` is given (the API checks the member may add one), otherwise to the
- * member's LAX Account address book, so it is offered again on the next purchase.
+ * member's lax account address book, so it is offered again on the next purchase.
  */
 export async function saveDeliveryAddressAction(
   label: string,

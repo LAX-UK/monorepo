@@ -2,7 +2,7 @@ import { browserApiBase, browserFetch } from "@/lib/data/http/hc-browser";
 
 const jsonHeaders = { "Content-Type": "application/json" } as const;
 
-/** PUT /users/me/time-zone: always use one city in LAX Account. */
+/** PUT /users/me/time-zone: always use one city in lax account. */
 export async function saveAccountFixedZone(zone: string): Promise<boolean> {
   try {
     const res = await browserFetch(`${browserApiBase()}/users/me/time-zone`, {

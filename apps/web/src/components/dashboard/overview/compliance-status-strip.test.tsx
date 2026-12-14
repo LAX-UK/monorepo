@@ -106,7 +106,7 @@ describe("ComplianceStatusStrip", () => {
     expect(screen.queryByText("Verified")).not.toBeInTheDocument();
   });
 
-  it("sends address and email problems to LAX Account", () => {
+  it("sends address and email problems to lax account", () => {
     render(<ComplianceStatusStrip user={baseUser} addressesCount={0} kyc={null} />);
     expect(screen.getByRole("link", { name: /address/i })).toHaveAttribute(
       "href",

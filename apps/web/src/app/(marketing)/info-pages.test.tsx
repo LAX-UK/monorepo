@@ -10,6 +10,9 @@ vi.mock("@/components/marketing/contact-form", () => ({
 vi.mock("@/lib/page-covers/load-page-cover.server", () => ({
   loadPageCover: vi.fn(async () => ({ look: "plain" })),
 }));
+vi.mock("@/lib/ecosystem/product-copy-hrefs", () => ({
+  bidProductCopyHrefs: () => ({ art: "https://lax.art.test" }),
+}));
 vi.mock("@/components/private-sales/enquiry-host", () => ({
   EnquiryHost: () => <div data-testid="enquiry" />,
 }));
@@ -75,13 +78,20 @@ describe("Contact", () => {
 });
 
 describe("About", () => {
+  it("links the first mention of lax art, and never names lax bid as a link", async () => {
+    render((await AboutPage()) as ReactElement);
+    const link = screen.getByRole("link", { name: "lax art" });
+    expect(link).toHaveAttribute("href", "https://lax.art.test");
+    expect(screen.queryByRole("link", { name: "lax bid" })).toBeNull();
+  });
+
   it("keeps its wording, including the company history", async () => {
     render((await AboutPage()) as ReactElement);
     expectNoRail();
     expect(screen.getByRole("heading", { level: 1, name: "About lax bid" })).toBeInTheDocument();
     for (const name of [
       "Our foundation",
-      "Development of LAX Bid",
+      "Development of lax bid",
       "Positioning",
       "Registration",
       "Our team",

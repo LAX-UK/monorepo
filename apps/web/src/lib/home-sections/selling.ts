@@ -6,7 +6,7 @@ import type { Sale } from "@auction/types";
 /** The line under the pictures, saying where they come from when it is not obvious. */
 const CAPTION: Record<HomeSellingSource, string | null> = {
   sold: null,
-  comingUp: "Coming up at LAX Bid",
+  comingUp: "Coming up at lax bid",
   staff: null,
   placeholder: null,
 };
