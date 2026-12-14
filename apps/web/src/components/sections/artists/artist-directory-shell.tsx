@@ -6,6 +6,7 @@ import { MarketingPromoCta } from "@/components/marketing/marketing-promo-cta";
 import { ArtistDirectoryActiveFilters } from "@/components/sections/artists/artist-directory-active-filters";
 import { ArtistsDirectoryPagination } from "@/components/sections/artists/artists-directory-pagination";
 import { CatalogArtistViewClient } from "@/components/sections/artists/catalog-artist-view-client";
+import { artistDirectoryClearFiltersHref } from "@/lib/artists/directory-active-filters";
 import type { ArtistDirectoryPreset } from "@/lib/artists/directory-presets";
 import { artistDirectoryWithQuery } from "@/lib/artists/directory-url";
 import { loadArtistDirectoryPage } from "@/lib/artists/load-artist-directory-page";
@@ -74,6 +75,9 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
 
   const baseUrl = getSiteUrl();
   const canonicalUrl = `${baseUrl}${preset.canonicalPath}`;
+  const clearAllHref = preset.filter.letter
+    ? artistDirectoryClearFiltersHref(preset.canonicalPath, layoutView, preset.filter.letter)
+    : preset.canonicalPath;
   const crumbsLd = breadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Artists", path: "/artists" },
@@ -177,7 +181,7 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
       rail={
         <MarketingFilterLinkGroups
           groups={railGroups}
-          clearHref={preset.canonicalPath}
+          clearHref={clearAllHref}
           hasFilters={hasUserFilters}
           idPrefix="rail"
         />
@@ -192,14 +196,14 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
             <MarketingLinkFilterSheet
               activeCount={activeFilterCount}
               resultLabel={pagination.resultCountLabel}
-              resetHref={preset.canonicalPath}
+              resetHref={clearAllHref}
             >
               <MarketingFilterLinkGroups
                 groups={[
                   ...railGroups,
                   { id: "sort", title: "Sort by", links: sortLinks, selection: "single" as const },
                 ]}
-                clearHref={preset.canonicalPath}
+                clearHref={clearAllHref}
                 hasFilters={hasUserFilters}
                 idPrefix="sheet"
               />

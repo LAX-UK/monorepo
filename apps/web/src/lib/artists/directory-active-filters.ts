@@ -131,6 +131,9 @@ export function buildArtistDirectoryActiveFilterChips(
 export function artistDirectoryClearFiltersHref(
   canonicalPath: string,
   layoutView: CatalogLayoutView,
+  letter?: string,
 ): string {
-  return artistDirectoryWithQuery(canonicalPath, {}, { view: layoutView });
+  // The letter lives in the path, so "clear all" on a letter page must leave it for `/artists`.
+  const base = letter ? "/artists" : canonicalPath;
+  return artistDirectoryWithQuery(base, {}, { view: layoutView });
 }

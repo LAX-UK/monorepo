@@ -80,4 +80,30 @@ describe("artistDirectoryClearFiltersHref", () => {
       "/artists/featured?view=list",
     );
   });
+
+  it("drops the letter page path so Clear all lands on /artists", () => {
+    expect(artistDirectoryClearFiltersHref("/artists/letter/a", "list", "a")).toBe(
+      "/artists?view=list",
+    );
+  });
+
+  it("is unchanged when there is no letter", () => {
+    expect(artistDirectoryClearFiltersHref("/artists", "grid")).toBe("/artists?view=grid");
+  });
+});
+
+describe("letter chip", () => {
+  it("removal goes to /artists and keeps other filters", () => {
+    const chips = buildArtistDirectoryActiveFilterChips({
+      ...baseState,
+      canonicalPath: "/artists/letter/a",
+      letter: "a",
+      q: "monet",
+      searchParams: { q: "monet" },
+    });
+    const letter = chips.find((c) => c.key === "letter");
+    expect(letter?.removeHref).toContain("/artists?");
+    expect(letter?.removeHref).toContain("q=monet");
+    expect(letter?.removeHref).not.toContain("/letter/");
+  });
 });
