@@ -13,7 +13,7 @@ describe("buildSwitchConfirmation", () => {
     ).toEqual({
       title: "Open this as Northbank Gallery?",
       description:
-        "You're using LAX Bid as your personal account. The link you followed is for Northbank Gallery, where you're an admin.",
+        "You're using lax bid as your personal account. The link you followed is for Northbank Gallery, where you're an admin.",
       continueLabel: "Continue as Northbank Gallery",
       stayLabel: "Stay as Personal",
       tile: { kind: "organisation", initials: "NG" },
@@ -28,7 +28,7 @@ describe("buildSwitchConfirmation", () => {
     });
     expect(confirmation.title).toBe("Open this as Personal?");
     expect(confirmation.description).toBe(
-      "You're using LAX Bid as Northbank Gallery. The link you followed is for your personal account.",
+      "You're using lax bid as Northbank Gallery. The link you followed is for your personal account.",
     );
     expect(confirmation.stayLabel).toBe("Stay as Northbank Gallery");
     expect(confirmation.tile).toEqual({ kind: "personal", initials: "LF" });

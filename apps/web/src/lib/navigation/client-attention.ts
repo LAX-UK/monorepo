@@ -156,7 +156,7 @@ const CHIP_RULES: readonly ChipRule[] = [
     // speaks for a sale registration or identity check, which the sale page reports itself.
     kind: "payment-on-hold",
     applies: (a) => a.paymentsDue > 0 && a.paymentsHold,
-    // One phrase for a held purchase across LAX, "Payment on hold" (Purchases, Pay and LAX Account
+    // One phrase for a held purchase across LAX, "Payment on hold" (Purchases, Pay and lax account
     // Home say the same). A closed organisation is not on hold, so it says what is true instead.
     chip: (a) =>
       toPurchases(

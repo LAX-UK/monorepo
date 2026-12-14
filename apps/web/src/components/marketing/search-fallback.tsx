@@ -119,7 +119,7 @@ export function SearchNoMatches(props: Props) {
         <Group
           id="search-past-results"
           title={`Past results for “${q}”`}
-          note="Sold at LAX Bid. Prices include buyer’s premium."
+          note="Sold at lax bid. Prices include buyer’s premium."
           action={
             pastCount > pastLots.length ? (
               <Link

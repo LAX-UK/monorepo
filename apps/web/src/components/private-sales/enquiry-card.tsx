@@ -94,7 +94,7 @@ export function EnquiryCard({ initialPath, initialLookingFor = "", onAnother }: 
   const uploads = useEnquiryUploads({ signedIn, startDraft: draftToken });
   const summary = useFormErrorSummary(form, FIELD_IDS[path]);
 
-  // Who is asking comes from LAX Account for a signed-in sender.
+  // Who is asking comes from lax account for a signed-in sender.
   useEffect(() => {
     if (!user || isStaff) return;
     form.setValue("name", user.name?.trim() || user.email);

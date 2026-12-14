@@ -33,7 +33,7 @@ export function SiteFooter({ crossProductLinks = [] }: SiteFooterProps = {}) {
     <MarketingFooter
       headingId="bid-footer-heading"
       logo={
-        <Link href="/" className={cn("inline-flex", FOCUS_RING)} aria-label="LAX Bid home">
+        <Link href="/" className={cn("inline-flex", FOCUS_RING)} aria-label="lax bid home">
           <LaxLogo variant="footer" />
         </Link>
       }

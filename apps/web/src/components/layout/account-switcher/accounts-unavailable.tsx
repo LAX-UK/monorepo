@@ -23,7 +23,7 @@ const DESCRIPTION =
   "Nothing has changed: you’re still using the account you chose. Try again in a moment.";
 
 const SUPPORT_HREF = `mailto:${SITE_SUPPORT_EMAIL}?subject=${encodeURIComponent(
-  "I can’t load my accounts on LAX Bid",
+  "I can’t load my accounts on lax bid",
 )}`;
 
 function RefreshButton({ reset }: { reset?: (() => void) | undefined }) {

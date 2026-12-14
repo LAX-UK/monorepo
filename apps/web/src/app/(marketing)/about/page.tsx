@@ -8,10 +8,12 @@ import {
   SITE_HOUSE_NAME,
   SITE_NAME,
 } from "@/lib/brand";
+import { bidProductCopyHrefs } from "@/lib/ecosystem/product-copy-hrefs";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { loadPageCover } from "@/lib/page-covers/load-page-cover.server";
 import { policyHubPageJsonLd } from "@/lib/seo/jsonld";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
+import { ProductCopy } from "@auction/marketing-ui/product-copy/product-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -23,6 +25,7 @@ export const metadata: Metadata = metadataForStatic({
 
 export default async function AboutPage() {
   const cover = await loadPageCover("about");
+  const productCopyHrefs = bidProductCopyHrefs();
   return (
     <InfoPage
       title={
@@ -40,7 +43,7 @@ export default async function AboutPage() {
         {policyHubPageJsonLd({
           path: "/about",
           breadcrumbName: "About",
-          pageName: "About LAX Bid",
+          pageName: "About lax bid",
           description: `Learn about ${SITE_NAME}, the dedicated auction platform of ${SITE_COMPANY_NAME}.`,
         })}
       </script>
@@ -82,7 +85,7 @@ export default async function AboutPage() {
         </p>
       </InfoSection>
 
-      <InfoSection title="Development of LAX Bid" id="development">
+      <InfoSection title="Development of lax bid" id="development">
         <p>
           Planning for {SITE_NAME} commenced in 2024, marking a deliberate transition towards the
           establishment of a dedicated auction environment. This was not approached as an extension
@@ -91,9 +94,10 @@ export default async function AboutPage() {
         </p>
         <p>
           The development of {SITE_NAME} has followed a considered and extended timeline. As with
-          the LAX client platform, lax.art, which required over two years of design and
-          implementation, the auction platform has been built through a similarly rigorous process
-          of research, structural planning, and operational refinement.
+          the LAX client platform, <ProductCopy text="lax art" own="bid" hrefs={productCopyHrefs} />
+          , which required over two years of design and implementation, the auction platform has
+          been built through a similarly rigorous process of research, structural planning, and
+          operational refinement.
         </p>
         <p>
           Under the direction of Kylie James, this process has encompassed the development of

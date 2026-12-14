@@ -58,7 +58,7 @@ export function SalesCalendarEmpty({ vm }: Props) {
               <NewsletterSignupForm />
             </div>
             <p className="text-lax-12 leading-4 text-lax-muted">
-              The LAX Bid newsletter: new sales and results. Unsubscribe at any time.
+              The lax bid newsletter: new sales and results. Unsubscribe at any time.
             </p>
             {empty.offersRecentResults ? (
               <ButtonLink

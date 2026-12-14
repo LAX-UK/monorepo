@@ -11,7 +11,7 @@ type SiteHeaderProps = {
   nav?: MegaMenuSection[];
   chromeVariant?: SiteHeaderChromeVariant;
   laxProductLinks?: LaxProductLinkVm[];
-  /** The LAX top bar: the products, then LAX Account. */
+  /** The LAX top bar: the products, then lax account. */
   familyLinks?: LaxFamilyLinkVm[];
   /** The artists the Artists panel shows as pictures; none leaves it the plain list. */
   menuArtists?: readonly MenuArtistTile[];

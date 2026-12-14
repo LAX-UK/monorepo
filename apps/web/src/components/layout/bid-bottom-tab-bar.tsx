@@ -24,7 +24,7 @@ const ICONS = {
 };
 
 /**
- * LAX Bid's docked phone tab bar on the public pages. The signed-in account area has its own
+ * lax bid's docked phone tab bar on the public pages. The signed-in account area has its own
  * bar and checkout has its pay bar, so this renders nothing there (one bar at a time). On the live
  * lot page it steps aside while the lot's bid bar holds the shared bottom slot.
  */
@@ -53,7 +53,7 @@ export function BidBottomTabBar() {
       pathname={pathname}
       onSearch={openCommandPalette}
       accent="var(--color-product-accent)"
-      ariaLabel="LAX Bid shortcuts"
+      ariaLabel="lax bid shortcuts"
       data-testid="bid-bottom-tab-bar"
     />
   );

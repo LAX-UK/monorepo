@@ -71,7 +71,7 @@ describe("buildSelling", () => {
   it("says where the pictures come from only for the sale coming up", () => {
     const caption = (source: HomeSellingSource) =>
       buildSelling({ scheduledSales: [], images: { source, imageUrls: [] }, now }).caption;
-    expect(caption("comingUp")).toBe("Coming up at LAX Bid");
+    expect(caption("comingUp")).toBe("Coming up at lax bid");
     expect(caption("staff")).toBeNull();
     expect(caption("placeholder")).toBeNull();
   });

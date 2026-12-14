@@ -40,7 +40,7 @@ function Thumbnails({ items }: { items: readonly HomeAlertThumbnail[] }) {
 
 /**
  * The sale-alerts panel: the shared split feature in its compact row (the family's prompt
- * panel, as in LAX Shop), with three recent works at the start. Only the words, the form and
+ * panel, as in lax shop), with three recent works at the start. Only the words, the form and
  * the accent differ between products.
  */
 export function HomeAlertsPanel({ title, body, action, thumbnails }: Props) {

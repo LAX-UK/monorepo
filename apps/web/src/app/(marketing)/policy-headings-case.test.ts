@@ -108,7 +108,7 @@ describe("Bid policy headings are sentence case (CSW-107)", () => {
 
   it("flags a Title Case heading", () => {
     expect(titleCaseWords("Typical Lead Times")).toEqual(["Lead", "Times"]);
-    expect(titleCaseWords("About LAX Bid")).toEqual([]);
+    expect(titleCaseWords("About lax bid")).toEqual([]);
     expect(titleCaseWords("Part A — General conditions")).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@ import { buildBidFooterColumns } from "./footer-link-groups";
 
 const shop: LaxProductLinkVm = {
   id: "shop",
-  label: "LAX Shop",
+  label: "lax shop",
   href: "https://shop.example/",
   current: false,
   external: true,

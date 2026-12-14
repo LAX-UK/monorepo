@@ -162,7 +162,7 @@ describe("delivery address picker for an organisation", () => {
   it("adds to the member's own book when the role cannot add for the organisation", () => {
     renderPanel([STORE], { ...ORG, canAdd: false, loadFailed: false });
     open();
-    expect(screen.getByText(/LAX Account address book/)).toBeInTheDocument();
+    expect(screen.getByText(/lax account address book/)).toBeInTheDocument();
   });
 
   it("says when the organisation's addresses could not be read, and still offers the member's", () => {

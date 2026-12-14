@@ -206,9 +206,9 @@ export function AlertsSettings({
             <Link href={CLIENT_ROUTES.watching} className={NOTE_LINK}>
               Watching
             </Link>
-            . Alerts from LAX Shop and lax.art are in{" "}
+            . Alerts from lax shop and lax art are in{" "}
             <a href={laxAccountUrl("/account/alerts")} className={NOTE_LINK}>
-              LAX Account
+              lax account
             </a>
             .
           </p>

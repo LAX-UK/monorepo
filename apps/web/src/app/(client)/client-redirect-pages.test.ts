@@ -107,7 +107,7 @@ describe("/settings", () => {
     return redirectTarget(() => Page({ searchParams: Promise.resolve(query) }));
   }
 
-  it("sends old security links in emails to LAX Account", async () => {
+  it("sends old security links in emails to lax account", async () => {
     expect(await visit({ tab: "security" })).toBe(laxAccountUrl("/account/security"));
   });
 });
