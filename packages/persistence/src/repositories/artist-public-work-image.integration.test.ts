@@ -17,6 +17,8 @@ const artists = {
   upcoming: "b7c00000-0000-4000-8000-0000000000a1",
   sold: "b7c00000-0000-4000-8000-0000000000a2",
   unsoldOnly: "b7c00000-0000-4000-8000-0000000000a3",
+  hiddenOnly: "b7c00000-0000-4000-8000-0000000000a4",
+  hiddenAndPublic: "b7c00000-0000-4000-8000-0000000000a5",
 } as const;
 
 const day = (n: number) => new Date(Date.UTC(2026, 9, n, 12));
@@ -117,6 +119,31 @@ describe.skipIf(!HAS_DB)("artist work image (integration)", () => {
           row(artists.sold, "unsold-newest.jpg", { ...unsold, endTime: day(10) }),
           // Unsold only: no work at all on the home card.
           row(artists.unsoldOnly, "unsold.jpg", { ...unsold, endTime: day(10) }),
+          // Never public: a draft lot and a deleted lot give no picture, even when newest, and
+          // never beat a public lot's.
+          row(artists.hiddenOnly, "draft.jpg", {
+            status: "draft" as const,
+            saleId: null,
+            endTime: day(10),
+          }),
+          row(artists.hiddenOnly, "deleted.jpg", {
+            ...unsold,
+            endTime: day(10),
+            deletedAt: day(12),
+          }),
+          row(artists.hiddenAndPublic, "public-old.jpg", { ...unsold, endTime: day(10) }),
+          row(artists.hiddenAndPublic, "draft-newer.jpg", {
+            status: "draft" as const,
+            saleId: null,
+            endTime: day(10),
+            createdAt: day(20),
+          }),
+          row(artists.hiddenAndPublic, "deleted-newer.jpg", {
+            ...unsold,
+            endTime: day(10),
+            createdAt: day(21),
+            deletedAt: day(22),
+          }),
         ]);
 
         const reader = new DrizzleArtistProfileDirectoryReader(tx as unknown as Database);
@@ -130,6 +157,16 @@ describe.skipIf(!HAS_DB)("artist work image (integration)", () => {
 
         // The /artists directory keeps its own fallback: an unsold lot still gives a card image.
         expect(byId.get(artists.unsoldOnly)?.workImageUrl).toBe("unsold.jpg");
+
+        // The artist page reads the same rule for one artist: on sale first, then the newest
+        // public lot; draft and deleted lots never give a picture.
+        expect(await reader.findWorkImageUrl(artists.upcoming)).toBe("closes-next.jpg");
+        expect(await reader.findWorkImageUrl(artists.sold)).toBe("unsold-newest.jpg");
+        expect(await reader.findWorkImageUrl(artists.hiddenOnly)).toBeNull();
+        expect(await reader.findWorkImageUrl(artists.hiddenAndPublic)).toBe("public-old.jpg");
+        for (const id of Object.values(artists)) {
+          expect(await reader.findWorkImageUrl(id)).toBe(byId.get(id)?.workImageUrl ?? null);
+        }
         throw rollback;
       });
     } catch (err) {

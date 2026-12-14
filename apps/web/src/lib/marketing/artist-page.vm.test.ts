@@ -1,4 +1,4 @@
-import type { Lot, ArtistProfile as RegistryArtist } from "@auction/types";
+import type { Lot, PublicArtistProfile as RegistryArtist } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import { buildArtistPageVM } from "./artist-page.vm";
 
@@ -16,13 +16,18 @@ const registry = {
 const lot = (id: string, status: string, winnerId: string | null = null) =>
   ({ id, status, winnerId }) as unknown as Lot;
 
-function build(lots: Lot[], searchParams: Record<string, string> = {}, session = null) {
+function build(
+  lots: Lot[],
+  searchParams: Record<string, string> = {},
+  session = null,
+  artist: RegistryArtist = registry,
+) {
   return buildArtistPageVM({
     id: "artist-1",
     slug: "henry-lisle",
     searchParams,
     artistLots: lots,
-    registry,
+    registry: artist,
     aliases: [],
     session,
     watchedArtistIds: [],
@@ -48,5 +53,41 @@ describe("buildArtistPageVM works", () => {
     const vm = build([]);
     expect(vm.isAuthed).toBe(false);
     expect(vm.watching).toBe(false);
+  });
+});
+
+describe("buildArtistPageVM picture", () => {
+  const pictures = {
+    portraitUrl: "https://img/portrait.jpg",
+    heroImageUrl: "https://img/hero.jpg",
+    workImageUrl: "https://img/work.jpg",
+  };
+  const picture = (over: Partial<RegistryArtist>) =>
+    build([], {}, null, {
+      ...registry,
+      portraitUrl: null,
+      heroImageUrl: null,
+      workImageUrl: null,
+      ...over,
+    }).artistPicture;
+
+  it("uses the portrait, then the hero picture, then a work of the artist", () => {
+    expect(picture(pictures)).toEqual({ source: "portrait", url: pictures.portraitUrl });
+    expect(picture({ ...pictures, portraitUrl: null })).toEqual({
+      source: "hero",
+      url: pictures.heroImageUrl,
+    });
+    expect(picture({ ...pictures, portraitUrl: "  ", heroImageUrl: null })).toEqual({
+      source: "work",
+      url: pictures.workImageUrl,
+    });
+  });
+
+  it("has no picture when the artist has none, or the read carries no work image", () => {
+    expect(picture({})).toEqual({ source: "none", url: null });
+    expect(picture({ heroImageUrl: pictures.heroImageUrl })).toEqual({
+      source: "hero",
+      url: pictures.heroImageUrl,
+    });
   });
 });

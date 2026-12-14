@@ -12,13 +12,14 @@ import {
 import type { SessionUser } from "@/lib/data/contracts";
 import { portraitForPublicArtist } from "@/lib/data/http/artist.server";
 import { artistDirectoryBackHref } from "@/lib/marketing/catalog-links";
+import { type MenuArtistPicture, pickMenuArtistPicture } from "@/lib/marketing/menu-artists";
 import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";
 import { artistPath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type {
   Lot,
   PublicArtistDirectoryRow,
-  ArtistProfile as RegistryArtist,
+  PublicArtistProfile as RegistryArtist,
 } from "@auction/types";
 import { getCreatorKindConfig } from "@auction/types";
 
@@ -41,6 +42,8 @@ export type ArtistDetailPageVM = {
   artistTagline: string | null;
   artistBio: string | null;
   artistPortraitUrl: string | null;
+  /** The header's picture: portrait, then hero, then a work of the artist, then none. */
+  artistPicture: MenuArtistPicture;
   currentUserId: string | null;
   profilePath: string;
   profileUrl: string;
@@ -156,6 +159,7 @@ export function buildArtistPageVM(input: BuildArtistPageVMInput): ArtistDetailPa
     artistTagline,
     artistBio,
     artistPortraitUrl,
+    artistPicture: pickMenuArtistPicture(registry),
     currentUserId,
     profilePath,
     profileUrl,
