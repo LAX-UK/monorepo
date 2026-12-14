@@ -244,6 +244,15 @@ image/png)`) unless the media origin reports `image/jpeg` and a size under 10,00
 back to LAX bids, invoices, Xero or seller payouts in this release: finance settles ATG winners
 by hand ([ATG manual settlement](../runbooks/atg-manual-settlement.md)).
 
+**Sold and hammer after close.** After an auction closes, `GetLots` can keep returning `Sold`
+false and no hammer price while `GetSaleResults` already reports the outcome. Each poll therefore
+merges the results into the lot data before it is stored (`mergeSaleResults`), matching on the ATG
+lot id (on the lot number only when the result has no lot id and the number is unique). A lot is
+sold when either source says sold; hammer price and bid count come from the results row when it
+has a value, otherwise from `GetLots`. A results "not sold" never un-sells a lot that `GetLots`
+reports sold. The ATG tab, the public results and the register's sold step all read the merged
+`atg_lot_link` values; the paddle number is read from `results_snapshot`.
+
 Each poll also reads the auction itself (`GetAuctionById`) and stores what ATG reports in
 `atg_auction_link`: `remote_checked_at`, `remote_published`, `remote_approved`,
 `remote_status_code`, and the dates ATG holds (`remote_starts_at`, `remote_ends_at`) when its

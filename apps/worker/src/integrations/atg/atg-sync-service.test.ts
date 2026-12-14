@@ -1689,6 +1689,52 @@ describe("AtgSyncService", () => {
       expect(recordSold).toHaveBeenCalledWith("lot-1");
     });
 
+    it("takes sold and hammer from the sale results when the lot list still says unsold", async () => {
+      const state = new Set<string>();
+      const moves: string[] = [];
+      // Like the real register: a repeated record of the same lot changes nothing.
+      const recordSold = vi.fn(async (lotId: string) => {
+        if (state.has(lotId)) return { status: "unchanged" as const };
+        state.add(lotId);
+        moves.push(lotId);
+        return { status: "moved" as const };
+      });
+      service = new AtgSyncService({
+        gateway,
+        store,
+        imageInspector: images,
+        config: testAtgConfig,
+        now: () => NOW,
+        soldRegister: { recordSold },
+      });
+      await service.pushSale("sale-1");
+      gateway.remoteLots = [soldLot("atg-lot-1", false), soldLot("atg-lot-2", false)];
+      gateway.saleResults = [
+        {
+          atgLotId: "atg-lot-1",
+          lotNumber: "1",
+          lotStatus: "Sold",
+          numberOfBids: 5,
+          paddleNumber: "42",
+          hammerPrice: 800,
+          totalHammerPrice: 800,
+          endTimeUtc: null,
+        },
+      ];
+
+      await service.pollSale("sale-1");
+      await service.pollSale("sale-1");
+
+      expect(store.lotLinks.get("lot-1")).toMatchObject({
+        sold: true,
+        hammerPrice: 800,
+        numberOfBids: 5,
+      });
+      expect(store.lotLinks.get("lot-2")).toMatchObject({ sold: false });
+      expect(moves).toEqual(["lot-1"]);
+      expect(store.auctionLinks.get("sale-1")?.resultsSnapshot).toEqual(gateway.saleResults);
+    });
+
     it("keeps the stored results and reports when the register write fails", async () => {
       const onTickError = vi.fn();
       const recordSold = vi.fn(async () => {

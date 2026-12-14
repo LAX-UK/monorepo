@@ -27,6 +27,9 @@ No single person may both create an invoice and confirm its payment or release t
 
 1. Wait until every lot has ended on ATG, then click **Close on ATG** on the sale's ATG tab.
    The close job polls results once.
+   After close, the sold status and hammer price on the ATG tab come from both ATG's lot list and
+   its sale results (a lot is sold if either says so, and the results' hammer price wins), so the
+   tab is correct even when ATG's lot list lags. Still compare with the Toolbox export in step 3.
 2. Export the results from **Toolbox** (lot number, lot status, hammer price, paddle number,
    winning bidder). Save the export in the finance share for the sale as
    `atg-results-<ATG auction ID>-<YYYYMMDD>`. This file is the source of truth; never retype
