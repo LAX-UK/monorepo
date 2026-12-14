@@ -1,4 +1,4 @@
-import { lotWasSold } from "@/lib/lot/lot-outcome";
+import { lotOutcome } from "@/lib/lot/lot-outcome";
 import type { Lot } from "@auction/types";
 
 export type ArtistWorksTab = "on-sale" | "results";
@@ -6,18 +6,35 @@ export type ArtistWorksTab = "on-sale" | "results";
 export type ArtistWorks = {
   /** Lots open for bidding or scheduled to open. */
   onSale: Lot[];
-  /** Lots that ended with a buyer: the artist's sold results. */
+  /** Ended lots with a settled result, sold or unsold, newest ended first. */
   results: Lot[];
 };
 
-/** Splits an artist's public lots into what is on sale and what has sold. */
+/** An ended lot has a result to show once the hammer has settled it as sold or unsold. */
+function hasSettledResult(lot: Lot): boolean {
+  if (lot.status !== "ended") return false;
+  const outcome = lotOutcome(lot);
+  return outcome === "sold" || outcome === "unsold";
+}
+
+function endedAt(lot: Lot): number {
+  return new Date(lot.endTime).getTime() || 0;
+}
+
+/**
+ * Splits an artist's public lots into what is on sale and the past results. Results are every
+ * ended lot whose outcome is known, sold or unsold, newest first. A result still pending (the
+ * winner has not paid and the lot is being offered on) and lots that never ran, such as
+ * withdrawn ones, are left out.
+ */
 export function splitArtistWorks(lots: readonly Lot[]): ArtistWorks {
   const onSale: Lot[] = [];
   const results: Lot[] = [];
   for (const lot of lots) {
     if (lot.status === "active" || lot.status === "scheduled") onSale.push(lot);
-    else if (lot.status === "ended" && lotWasSold(lot)) results.push(lot);
+    else if (hasSettledResult(lot)) results.push(lot);
   }
+  results.sort((a, b) => endedAt(b) - endedAt(a));
   return { onSale, results };
 }
 
