@@ -11,30 +11,27 @@ import type { AlertDigestGroup, AlertTemplateVars } from "./templates/types/sale
 
 const CONFIRM_COPY = {
   bid: {
-    subject: "Confirm your lax bid sale alerts",
+    subject: `Confirm your ${LAX_PRODUCT_NAMES.bid} sale alerts`,
     title: "Confirm your sale alerts",
-    intro:
-      "Confirm that you want an email when lax bid announces a new sale. At most one email a day.",
+    intro: `Confirm that you want an email when ${LAX_PRODUCT_NAMES.bid} announces a new sale. At most one email a day.`,
     buttonLabel: "Confirm sale alerts",
-    sourceName: "lax bid sale alerts form",
+    sourceName: `${LAX_PRODUCT_NAMES.bid} sale alerts form`,
     stopLabel: "Never email this address about sale alerts",
   },
   shop: {
-    subject: "Confirm your lax shop release alerts",
+    subject: `Confirm your ${LAX_PRODUCT_NAMES.shop} release alerts`,
     title: "Confirm your release alerts",
-    intro:
-      "Confirm that you want an email when lax shop releases new editions. At most one email a day.",
+    intro: `Confirm that you want an email when ${LAX_PRODUCT_NAMES.shop} releases new editions. At most one email a day.`,
     buttonLabel: "Confirm release alerts",
-    sourceName: "lax shop release alerts form",
+    sourceName: `${LAX_PRODUCT_NAMES.shop} release alerts form`,
     stopLabel: "Never email this address about release alerts",
   },
   art: {
-    subject: "Confirm your lax art alerts",
+    subject: `Confirm your ${LAX_PRODUCT_NAMES.art} alerts`,
     title: "Confirm your alerts",
-    intro:
-      "Confirm that you want an email when new work arrives on lax art. At most one email a day.",
+    intro: `Confirm that you want an email when new work arrives on ${LAX_PRODUCT_NAMES.art}. At most one email a day.`,
     buttonLabel: "Confirm alerts",
-    sourceName: "lax art alerts form",
+    sourceName: `${LAX_PRODUCT_NAMES.art} alerts form`,
     stopLabel: "Never email this address about alerts",
   },
 } as const;
