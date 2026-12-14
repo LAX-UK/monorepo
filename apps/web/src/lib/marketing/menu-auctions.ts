@@ -1,0 +1,262 @@
+import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
+import { pickSalePicture, saleRowCover } from "@/lib/home-sections/sale-picture";
+import { coverTimeLeft } from "@/lib/marketing-cover/cover-time";
+import type { SaleListRow } from "@/lib/sale-list-row";
+import { salePath } from "@/lib/seo/url";
+import { saleCloseView } from "@/lib/time/sale-close";
+import {
+  LONDON_TIME_ZONE,
+  formatDayMonth,
+  formatTimeWithZone,
+  formatWeekday,
+  formatWhen,
+} from "@auction/datetime";
+import { saleFormatHomeLine } from "@auction/domain/sale-words";
+import type { Sale } from "@auction/types";
+
+/** Tiles the Auctions menu can show at its widest. */
+export const MENU_AUCTION_LIMIT = 6;
+/** Candidates read for the coming-up and results fills. */
+export const MENU_AUCTION_FETCH = 18;
+/** At most this many coming-up or results tiles per department while others have candidates. */
+export const MENU_AUCTION_DEPARTMENT_CAP = 2;
+/** How far ahead (coming up) or back (results) another department's candidate counts. */
+export const MENU_AUCTION_COMING_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+export const MENU_AUCTION_RESULTS_WINDOW_MS = 60 * 24 * 60 * 60 * 1000;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
+
+/** Where a tile's picture comes from: staff's cover, a lot on the work mat, or nothing (hatch). */
+export type MenuAuctionPicture =
+  | { kind: "cover"; src: string; focal: { x: number; y: number } }
+  | { kind: "work"; src: string }
+  | { kind: "none"; src: null };
+
+/** One sale in the Auctions menu, ready to draw. */
+export type MenuAuctionTile = {
+  id: string;
+  href: string;
+  title: string;
+  picture: MenuAuctionPicture;
+  /** Live sales carry the Live badge. */
+  isLive: boolean;
+  /** The first line under the title (date, or the close line for a live sale). */
+  line1: string;
+  /** The second line (time to go, or department and format); null when there is nothing to say. */
+  line2: string | null;
+};
+
+/** The state the row is in, which decides the heading and view-all link the panel draws. */
+export type MenuAuctionsKind = "live" | "mixed" | "coming-up" | "results";
+
+export type MenuAuctions = {
+  kind: MenuAuctionsKind;
+  tiles: MenuAuctionTile[];
+};
+
+/** A department's display name by category id (built from the public categories). */
+export type MenuDepartmentLookup = ReadonlyMap<string, string>;
+
+type Candidate = { row: SaleListRow; sale: Sale; department: string | null };
+
+function departmentOf(sale: Sale, departments: MenuDepartmentLookup): string | null {
+  const first = sale.categoryIds?.[0] ?? sale.categoryId;
+  return (first && departments.get(first)) || null;
+}
+
+function pictureFor(row: SaleListRow, sale: Sale): MenuAuctionPicture {
+  const picture = pickSalePicture({
+    cover: saleRowCover(sale),
+    lots: row.lots,
+    featuredLotIds: sale.featuredLotIds,
+    claimed: new Set(),
+  });
+  if (picture.kind === "cover") return { kind: "cover", src: picture.src, focal: picture.focal };
+  if (picture.kind === "lot") return { kind: "work", src: picture.src };
+  return { kind: "none", src: null };
+}
+
+function formatLine(sale: Sale, department: string | null): string | null {
+  const format = saleFormatHomeLine(sale.deliveryMode, null);
+  return [department, format].filter(Boolean).join(" · ") || null;
+}
+
+function isLive(sale: Sale, now: Date): boolean {
+  if (sale.status === "active") return true;
+  return (
+    sale.status === "scheduled" &&
+    sale.startTime.getTime() <= now.getTime() &&
+    sale.endTime.getTime() > now.getTime()
+  );
+}
+
+function isComingUp(sale: Sale, now: Date): boolean {
+  return sale.status === "scheduled" && sale.startTime.getTime() > now.getTime();
+}
+
+function liveLine(sale: Sale, now: Date): string {
+  const view = saleCloseView(sale, now);
+  if (view) return view.text;
+  // A sale run elsewhere has no LAX close line: say when it closes.
+  return `Closes ${formatWhen(sale.endTime, LONDON_TIME_ZONE, now)}`;
+}
+
+/** "Closes in 2 hours 10 minutes" is the close rule's own wording; the tile keeps it as is. */
+function liveTile(c: Candidate, now: Date): MenuAuctionTile {
+  return {
+    id: c.sale.id,
+    href: salePath(c.sale),
+    title: c.sale.title,
+    picture: pictureFor(c.row, c.sale),
+    isLive: true,
+    line1: liveLine(c.sale, now),
+    line2: formatLine(c.sale, c.department),
+  };
+}
+
+/** Dates beyond 7 days stay dates; a year not this one moves the time to line 2. */
+function comingUpLines(c: Candidate, now: Date): Pick<MenuAuctionTile, "line1" | "line2"> {
+  const start = c.sale.startTime;
+  const ms = start.getTime() - now.getTime();
+  const dept = formatLine(c.sale, c.department);
+  const when = formatWhen(start, LONDON_TIME_ZONE, now);
+  if (ms >= WEEK_MS) {
+    if (/\b\d{4}\b/.test(when)) {
+      const day = `${formatWeekday(start, LONDON_TIME_ZONE)} ${formatDayMonth(start, LONDON_TIME_ZONE, now)}`;
+      const time = formatTimeWithZone(start, LONDON_TIME_ZONE);
+      return { line1: day, line2: [time, c.department].filter(Boolean).join(" · ") };
+    }
+    return { line1: when, line2: dept };
+  }
+  const left = coverTimeLeft(ms);
+  return { line1: when, line2: left ? `Opens in ${left}` : dept };
+}
+
+function comingUpTile(c: Candidate, now: Date): MenuAuctionTile {
+  return {
+    id: c.sale.id,
+    href: salePath(c.sale),
+    title: c.sale.title,
+    picture: pictureFor(c.row, c.sale),
+    isLive: false,
+    ...comingUpLines(c, now),
+  };
+}
+
+function resultTile(c: Candidate, now: Date): MenuAuctionTile {
+  const summary = c.row.resultsSummary;
+  const ended = `Ended ${formatWeekday(c.sale.endTime, LONDON_TIME_ZONE)} ${formatDayMonth(c.sale.endTime, LONDON_TIME_ZONE, now)}`;
+  let line2: string | null = null;
+  if (summary?.state === "final") {
+    line2 = summary.topLot?.priceWithPremium
+      ? `Top lot ${formatPounds(summary.topLot.priceWithPremium, summary.currency)}`
+      : `${summary.soldCount} of ${summary.lotCount} sold`;
+  }
+  return {
+    id: c.sale.id,
+    href: salePath(c.sale),
+    title: c.sale.title,
+    picture: pictureFor(c.row, c.sale),
+    isLive: false,
+    line1: ended,
+    line2,
+  };
+}
+
+function formatPounds(amount: string, currency: string): string {
+  const n = Number.parseFloat(amount);
+  if (Number.isNaN(n)) return amount;
+  return new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(n);
+}
+
+/**
+ * Takes up to `room` candidates, in the order given, with at most `cap` per department while a
+ * candidate of another department lies inside the window; places the cap leaves empty fill by
+ * date. The result stays in the order given.
+ */
+function balanced(
+  ordered: readonly Candidate[],
+  room: number,
+  inWindow: (c: Candidate) => boolean,
+): Candidate[] {
+  if (room <= 0) return [];
+  const taken = new Set<Candidate>();
+  const perDepartment = new Map<string, number>();
+  const windowed = ordered.filter(inWindow);
+  for (const c of windowed) {
+    if (taken.size >= room) break;
+    const key = c.department ?? `none:${c.sale.id}`;
+    const count = perDepartment.get(key) ?? 0;
+    if (count >= MENU_AUCTION_DEPARTMENT_CAP) continue;
+    perDepartment.set(key, count + 1);
+    taken.add(c);
+  }
+  for (const c of ordered) {
+    if (taken.size >= room) break;
+    taken.add(c);
+  }
+  return ordered.filter((c) => taken.has(c));
+}
+
+/**
+ * The Auctions menu's tiles (design HM4, HM5, HM7): every live sale first (soonest close first,
+ * never dropped for balance), then coming-up sales (soonest start first) filling to
+ * {@link MENU_AUCTION_LIMIT}, and only when neither exists the latest sales with final results.
+ * Test sales, unpublished and cancelled sales are never shown. A sale run on ATG is read by its
+ * display status. `null` when there is nothing to show (the panel is the plain list).
+ */
+export function selectMenuAuctions(
+  rows: readonly SaleListRow[],
+  now: Date,
+  departments: MenuDepartmentLookup = new Map(),
+): MenuAuctions | null {
+  const candidates: Candidate[] = rows.flatMap((row): Candidate[] => {
+    if (row.sale.isTest) return [];
+    const sale = atgDisplaySale(row.sale, now);
+    return [{ row, sale, department: departmentOf(sale, departments) }];
+  });
+  const startMs = (c: Candidate) => c.sale.startTime.getTime();
+  const endMs = (c: Candidate) => c.sale.endTime.getTime();
+
+  const live = candidates
+    .filter((c) => isLive(c.sale, now))
+    .sort((a, b) => endMs(a) - endMs(b))
+    .slice(0, MENU_AUCTION_LIMIT);
+  const comingUp = candidates
+    .filter((c) => isComingUp(c.sale, now))
+    .sort((a, b) => startMs(a) - startMs(b))
+    .slice(0, MENU_AUCTION_FETCH);
+
+  if (live.length > 0 || comingUp.length > 0) {
+    const fill = balanced(comingUp, MENU_AUCTION_LIMIT - live.length, (c) => {
+      return startMs(c) - now.getTime() <= MENU_AUCTION_COMING_WINDOW_MS;
+    });
+    const tiles = [...live.map((c) => liveTile(c, now)), ...fill.map((c) => comingUpTile(c, now))];
+    if (tiles.length === 0) return null;
+    const kind: MenuAuctionsKind =
+      live.length > 0 ? (fill.length > 0 ? "mixed" : "live") : "coming-up";
+    return { kind, tiles };
+  }
+
+  const finished = candidates
+    .filter(
+      (c) =>
+        c.sale.status === "ended" &&
+        c.row.resultsSummary?.state === "final" &&
+        c.row.resultsSummary.lotCount > 0,
+    )
+    .sort((a, b) => endMs(b) - endMs(a))
+    .slice(0, MENU_AUCTION_FETCH);
+  const picked = balanced(
+    finished,
+    MENU_AUCTION_LIMIT,
+    (c) => now.getTime() - endMs(c) <= MENU_AUCTION_RESULTS_WINDOW_MS,
+  );
+  if (picked.length === 0) return null;
+  return { kind: "results", tiles: picked.map((c) => resultTile(c, now)) };
+}
