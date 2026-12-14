@@ -70,6 +70,15 @@ export class DrizzleArtistProfileDirectoryReader implements IArtistProfileDirect
     };
   }
 
+  async findWorkImageUrl(artistId: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ workImageUrl: representativeWorkImageExpr })
+      .from(artistProfile)
+      .where(eq(artistProfile.id, artistId))
+      .limit(1);
+    return row?.workImageUrl?.trim() || null;
+  }
+
   async findAliasesByArtistId(artistId: string): Promise<string[]> {
     const rows = await this.db
       .select({ alias: artistAlias.alias })
