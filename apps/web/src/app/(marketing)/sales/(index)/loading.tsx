@@ -17,7 +17,7 @@ export default async function SalesIndexLoading() {
   return (
     <MarketingCatalogHubShell
       hero={
-        <section className="pt-12 pb-8 sm:pt-16 sm:pb-10 lg:pt-20 lg:pb-0">
+        <section aria-hidden className="pt-12 pb-8 sm:pt-16 sm:pb-10 lg:pt-20 lg:pb-0">
           <div className="flex flex-col gap-8 sm:gap-10 lg:gap-12">
             <div className="space-y-3">
               <Skeleton className="h-10 w-48 sm:h-12 sm:w-64" />

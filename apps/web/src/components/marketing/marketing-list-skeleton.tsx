@@ -1,8 +1,10 @@
 import { MARKETING_CATALOG_LIST_SHELL } from "@/lib/marketing/chrome";
 import type { CatalogLayoutView } from "@/lib/preferences/view-cookie";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 import { cn } from "@auction/ui/lib/utils";
 
-const block = "lax-skeleton rounded bg-surface-container-high";
+/** Keeps the previous `rounded` default; the one grey comes from the lax `Skeleton`. */
+const block = "rounded";
 
 type Props = {
   view: CatalogLayoutView;
@@ -33,13 +35,13 @@ export function MarketingListSkeleton({
         <ul className="m-0 list-none divide-y divide-outline-variant/15 p-0 sm:rounded-xl">
           {keys.map((k) => (
             <li key={k} className="flex items-center gap-4 p-4 sm:gap-5 sm:p-5">
-              <div className={cn(block, "shrink-0", listThumbClassName)} aria-hidden />
+              <Skeleton className={cn(block, "shrink-0", listThumbClassName)} />
               <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <div className={cn(block, "h-5 w-3/4")} aria-hidden />
-                <div className={cn(block, "h-3 w-full max-w-md")} aria-hidden />
-                <div className={cn(block, "mt-2 h-3 w-24")} aria-hidden />
+                <Skeleton className={cn(block, "h-5 w-3/4")} />
+                <Skeleton className={cn(block, "h-3 w-full max-w-md")} />
+                <Skeleton className={cn(block, "mt-2 h-3 w-24")} />
               </div>
-              <div className={cn(block, "h-8 w-20 shrink-0 self-center")} aria-hidden />
+              <Skeleton className={cn(block, "h-8 w-20 shrink-0 self-center")} />
             </li>
           ))}
         </ul>
@@ -53,9 +55,9 @@ export function MarketingListSkeleton({
       <ul className={cn("mx-auto flex max-w-2xl list-none flex-col gap-10 p-0", className)}>
         {cardKeys.map((k) => (
           <li key={k} className="space-y-3">
-            <div className={cn(block, "w-full rounded-xl", cardAspectClassName)} aria-hidden />
-            <div className={cn(block, "h-6 w-full max-w-lg")} aria-hidden />
-            <div className={cn(block, "h-4 w-1/2 max-w-xs")} aria-hidden />
+            <Skeleton className={cn(block, "w-full rounded-xl", cardAspectClassName)} />
+            <Skeleton className={cn(block, "h-6 w-full max-w-lg")} />
+            <Skeleton className={cn(block, "h-4 w-1/2 max-w-xs")} />
           </li>
         ))}
       </ul>
@@ -72,9 +74,9 @@ export function MarketingListSkeleton({
     >
       {keys.map((k) => (
         <li key={k} className="space-y-3">
-          <div className={cn(block, "aspect-[4/5] w-full rounded-lg")} aria-hidden />
-          <div className={cn(block, "h-5 w-full max-w-sm")} aria-hidden />
-          <div className={cn(block, "h-3 w-1/3 max-w-[8rem]")} aria-hidden />
+          <Skeleton className={cn(block, "aspect-[4/5] w-full rounded-lg")} />
+          <Skeleton className={cn(block, "h-5 w-full max-w-sm")} />
+          <Skeleton className={cn(block, "h-3 w-1/3 max-w-[8rem]")} />
         </li>
       ))}
     </ul>

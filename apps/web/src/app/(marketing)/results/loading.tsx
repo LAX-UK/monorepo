@@ -17,8 +17,11 @@ export default function ResultsLoading() {
       <PageSkeleton label="Loading results">
         <ul className="flex min-h-[100svh] flex-col gap-4">
           {[0, 1, 2].map((key) => (
-            <li key={key}>
-              <Skeleton className="h-[22rem] rounded-lax-card md:h-40" />
+            <li
+              key={key}
+              className="h-[22rem] rounded-lax-card border border-lax-line bg-lax-surface p-4 md:h-40"
+            >
+              <Skeleton className="size-full rounded-lax-card" />
             </li>
           ))}
         </ul>

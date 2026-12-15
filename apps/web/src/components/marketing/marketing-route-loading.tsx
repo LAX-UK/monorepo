@@ -5,7 +5,7 @@ import { Skeleton } from "@auction/ui/lax/skeleton";
 import { cn } from "@auction/ui/lib/utils";
 
 /** The shell shown while a marketing page without a skeleton of its own loads. */
-export function MarketingRouteLoading() {
+export function MarketingRouteLoading({ label = "Loading page" }: { label?: string }) {
   return (
     <div
       className={cn(
@@ -14,7 +14,7 @@ export function MarketingRouteLoading() {
         MARKETING_PAGE_SHELL,
       )}
     >
-      <PageSkeleton label="Loading">
+      <PageSkeleton label={label}>
         <div className="space-y-10">
           <Skeleton className="aspect-[16/9] w-full rounded-lg" />
           <div className="space-y-3">

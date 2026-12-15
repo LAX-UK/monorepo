@@ -13,7 +13,7 @@ const LINE_KEYS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"] as const;
  * component itself: `LegalHub` imports `next/link`, which would add a client chunk to every policy
  * loading screen, and plain anchors also keep a loading screen from prefetching every policy.
  */
-export function PolicyHubLoadingShell() {
+export function PolicyHubLoadingShell({ label = "Loading page" }: { label?: string }) {
   return (
     <div className="bg-page-bg pt-[var(--header-height)] dark:bg-background">
       <div className="lax-legal-hub">
@@ -29,7 +29,7 @@ export function PolicyHubLoadingShell() {
           </ul>
         </nav>
         <div className="lax-legal-hub__main">
-          <PageSkeleton label="Loading">
+          <PageSkeleton label={label}>
             <div className="lax-legal min-h-dvh">
               <div className="lax-legal__header">
                 <Skeleton className="lax-legal__breadcrumb h-5 w-28 rounded-sm" />
