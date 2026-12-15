@@ -1,9 +1,8 @@
 import type { UnlinkedOriginal } from "@/lib/data/http/unlinked-originals.server";
 import { KeyValueList, Notice, Section, StatusBadge } from "@auction/staff-ui";
+import { formatCount } from "@auction/ui/lax/count";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-
-const COUNT = new Intl.NumberFormat("en-GB");
 
 const PRODUCT_LABEL: Record<UnlinkedOriginal["product"], string> = {
   bid: "lax bid",
@@ -69,8 +68,8 @@ export function UnlinkedOriginalsList({
       <div className="flex flex-col gap-4">
         <KeyValueList
           items={[
-            { label: "On lax bid", value: COUNT.format(counts.bid), numeric: true },
-            { label: "On lax art", value: COUNT.format(counts.laxArt), numeric: true },
+            { label: "On lax bid", value: formatCount(counts.bid), numeric: true },
+            { label: "On lax art", value: formatCount(counts.laxArt), numeric: true },
           ]}
         />
         {total === 0 ? (
@@ -88,7 +87,7 @@ export function UnlinkedOriginalsList({
         )}
         {total > shown ? (
           <p className="text-staff-xs text-staff-muted">
-            Showing the first {COUNT.format(shown)} of {COUNT.format(total)}. Link some and check
+            Showing the first {formatCount(shown)} of {formatCount(total)}. Link some and check
             again.
           </p>
         ) : null}

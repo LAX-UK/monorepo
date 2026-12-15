@@ -16,6 +16,7 @@ import { notify } from "@/lib/ui/notify";
 import {
   EnumSelect,
   Field,
+  FormErrorSummary,
   Notice,
   type OverflowAction,
   StaffButton,
@@ -23,9 +24,10 @@ import {
   TextInput,
 } from "@auction/staff-ui";
 import type { SaleDeliveryMode } from "@auction/types";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { PADDLE_NUMBER_RANGE_MESSAGE, paddleNumberSchema } from "@auction/validators";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState, useTransition } from "react";
+import { useCallback, useId, useRef, useState, useTransition } from "react";
 import {
   accountBlockers,
   defaultGuestEntityId,
@@ -55,13 +57,17 @@ function GuestStepDialog({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const paddleId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [entityId, setEntityId] = useState(() => (step ? defaultGuestEntityId(step.guest) : ""));
   const [paddle, setPaddle] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [attempted, setAttempted] = useState(false);
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const [busy, startTransition] = useTransition();
+  // Only the paddle number can fail, so the message stays under it (the one-field rule).
+  const { summaryOf } = useFormErrors({ fieldCount: 1 });
 
   const guest = step?.guest;
   const name = guest ? guestDisplayName(guest) : "";
@@ -77,7 +83,10 @@ function GuestStepDialog({
       const found = validate(paddle);
       setError(found);
       setAttempted(true);
-      if (found) return;
+      if (found) {
+        setFailedSubmits((count) => count + 1);
+        return;
+      }
     }
     const parsed = parseOptionalPaddle(paddle);
     const chosen = parsed.ok ? parsed.value : null;
@@ -153,6 +162,10 @@ function GuestStepDialog({
           submit();
         }}
       >
+        <FormErrorSummary
+          errors={summaryOf(error ? [{ fieldId: paddleId, message: error }] : [])}
+          focusKey={failedSubmits}
+        />
         {failure ? (
           <Notice tone="danger" alert title="That did not go through">
             {failure}
@@ -172,6 +185,7 @@ function GuestStepDialog({
         ) : null}
         {choosesPaddle ? (
           <Field
+            id={paddleId}
             label="Paddle number"
             description="A whole number from 100 to 99999 that no one else has held in this sale."
             optional

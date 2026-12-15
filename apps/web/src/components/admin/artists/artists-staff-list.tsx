@@ -32,6 +32,7 @@ import {
   TableSearch,
   recordHrefInList,
 } from "@auction/staff-ui";
+import { formatCount } from "@auction/ui/lax/count";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo } from "react";
@@ -52,8 +53,6 @@ export type ArtistsStaffListProps = {
   listError: string | null;
   filtered: boolean;
 };
-
-const count = new Intl.NumberFormat("en-GB");
 
 function text(search: ArtistsListSearch, key: string): string {
   const value = search[key];
@@ -125,7 +124,7 @@ export function ArtistsStaffList(props: ArtistsStaffListProps) {
         sortable: true,
         defaultSortDirection: "desc",
         mobile: "meta",
-        cell: (row) => count.format(row.lots),
+        cell: (row) => formatCount(row.lots),
       },
       {
         id: "updated",

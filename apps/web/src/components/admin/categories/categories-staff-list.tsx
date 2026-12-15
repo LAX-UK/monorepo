@@ -27,6 +27,7 @@ import {
   recordHrefInList,
   searchChipLabel,
 } from "@auction/staff-ui";
+import { formatCount } from "@auction/ui/lax/count";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo } from "react";
@@ -42,8 +43,6 @@ export type CategoriesStaffListProps = {
   listError: string | null;
   filtered: boolean;
 };
-
-const count = new Intl.NumberFormat("en-GB");
 
 /**
  * Bid's catalogue taxonomy on the staff list template: active or all categories with counts,
@@ -95,7 +94,7 @@ export function CategoriesStaffList(props: CategoriesStaffListProps) {
         width: "88px",
         numeric: true,
         mobile: "meta",
-        cell: (row) => count.format(row.lots),
+        cell: (row) => formatCount(row.lots),
       },
       {
         id: "sales",
@@ -106,7 +105,7 @@ export function CategoriesStaffList(props: CategoriesStaffListProps) {
         numeric: true,
         hideBelow: "md",
         mobile: "hidden",
-        cell: (row) => count.format(row.sales),
+        cell: (row) => formatCount(row.sales),
       },
       {
         id: "submissions",
@@ -117,7 +116,7 @@ export function CategoriesStaffList(props: CategoriesStaffListProps) {
         numeric: true,
         hideBelow: "lg",
         mobile: "hidden",
-        cell: (row) => count.format(row.submissions),
+        cell: (row) => formatCount(row.submissions),
       },
       {
         id: "updated",

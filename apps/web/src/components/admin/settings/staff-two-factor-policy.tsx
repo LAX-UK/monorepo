@@ -12,10 +12,9 @@ import {
   StaffSwitch,
   StatusBadge,
 } from "@auction/staff-ui";
+import { formatCount } from "@auction/ui/lax/count";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-
-const COUNT = new Intl.NumberFormat("en-GB");
 
 /**
  * Whether every LAX staff member must use two-step verification. The switch takes effect at once
@@ -94,11 +93,11 @@ export function StaffTwoFactorPolicy({
             },
             {
               label: "Staff with it on",
-              value: `${COUNT.format(enrolled)} of ${COUNT.format(members)}`,
+              value: `${formatCount(enrolled)} of ${formatCount(members)}`,
               numeric: true,
             },
             ...(notEnrolled > 0
-              ? [{ label: "Not set up yet", value: COUNT.format(notEnrolled), numeric: true }]
+              ? [{ label: "Not set up yet", value: formatCount(notEnrolled), numeric: true }]
               : []),
           ]}
         />
@@ -116,7 +115,7 @@ export function StaffTwoFactorPolicy({
         description={
           asking
             ? notEnrolled > 0
-              ? `${COUNT.format(notEnrolled)} staff without an authenticator will be asked to set one up at their next sign-in. Nobody is signed out now.`
+              ? `${formatCount(notEnrolled)} staff without an authenticator will be asked to set one up at their next sign-in. Nobody is signed out now.`
               : "Every staff member already uses it. New staff are asked to set it up at their first sign-in."
             : "Staff will be able to turn two-step verification off in their own security settings."
         }

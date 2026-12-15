@@ -6,7 +6,16 @@ import { DEAL_ACTION_COPY } from "@/lib/admin/private-sales/private-sales.vm";
 import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import type { DealBlocker, DealRecord } from "@/lib/data/http/admin-private-sales.schema";
 import type { ActionResult } from "@/lib/forms/form-result";
-import { Field, MoneyInput, Notice, StaffButton, StaffDialog, TextArea } from "@auction/staff-ui";
+import {
+  Field,
+  FormErrorSummary,
+  MoneyInput,
+  Notice,
+  StaffButton,
+  StaffDialog,
+  TextArea,
+} from "@auction/staff-ui";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import type { StaffDealAction } from "@auction/validators";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -54,6 +63,7 @@ export function DealActionDialog({
   const [reason, setReason] = useState("");
   const [amountMinor, setAmountMinor] = useState<number | null>(null);
   const [attempted, setAttempted] = useState(false);
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const stepUp = useAdminStepUp();
@@ -64,6 +74,7 @@ export function DealActionDialog({
     setReason("");
     setAmountMinor(null);
     setAttempted(false);
+    setFailedSubmits(0);
     setFailure(null);
   }, [open]);
 
@@ -72,10 +83,19 @@ export function DealActionDialog({
   const amount = "amount" in copy ? copy.amount : undefined;
   const amountMissing = amount?.required === true && (amountMinor === null || amountMinor <= 0);
   const amountError = attempted && amountMissing ? amount?.missing : undefined;
+  const { summaryOf } = useFormErrors({ fieldCount: (amount ? 1 : 0) + (copy.reason ? 1 : 0) });
+  // The summary lists the fields in the order they appear: amount, then reason.
+  const summary = [
+    ...(amountError ? [{ fieldId: `${ids}-amount`, message: amountError }] : []),
+    ...(reasonError ? [{ fieldId: `${ids}-reason`, message: reasonError }] : []),
+  ];
 
   async function proceed() {
     setAttempted(true);
-    if (reasonMissing || amountMissing) return;
+    if (reasonMissing || amountMissing) {
+      setFailedSubmits((count) => count + 1);
+      return;
+    }
     setFailure(null);
     setBusy(true);
     const result = await move(deal.reference, action, {
@@ -140,6 +160,7 @@ export function DealActionDialog({
           void proceed();
         }}
       >
+        <FormErrorSummary errors={summaryOf(summary)} focusKey={failedSubmits} />
         {failure ? (
           <FailureNotice
             failure={failure}

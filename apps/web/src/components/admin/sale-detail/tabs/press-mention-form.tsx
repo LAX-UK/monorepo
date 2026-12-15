@@ -6,6 +6,7 @@ import {
   EnumSelect,
   Field,
   FieldRow,
+  FormErrorSummary,
   Notice,
   StaffButton,
   StaffDialog,
@@ -13,7 +14,8 @@ import {
   TextInput,
 } from "@auction/staff-ui";
 import type { SalePressMentionType } from "@auction/types";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 export type PressFormState = {
   url: string;
@@ -92,8 +94,11 @@ type Props = {
  */
 export function PressMentionDialog({ open, onOpenChange, mode, initial, onSubmit }: Props) {
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const ids = useId();
+  const { summaryOf } = useFormErrors({ fieldCount: 4 });
   const [form, setForm] = useState<PressFormState>(initial);
   const [submitted, setSubmitted] = useState(false);
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
 
@@ -101,16 +106,25 @@ export function PressMentionDialog({ open, onOpenChange, mode, initial, onSubmit
     if (!open) return;
     setForm(initial);
     setSubmitted(false);
+    setFailedSubmits(0);
     setFailure(null);
   }, [open, initial]);
 
   const errors = submitted ? validatePressForm(form) : {};
+  // In the order the fields appear on the page.
+  const summary = (["url", "outletName", "headline", "excerpt"] as const).flatMap((key) => {
+    const message = errors[key];
+    return message ? [{ fieldId: `${ids}-${key}`, message }] : [];
+  });
   const patch = (next: Partial<PressFormState>) => setForm((prev) => ({ ...prev, ...next }));
 
   const submit = () => {
     setSubmitted(true);
     setFailure(null);
-    if (Object.keys(validatePressForm(form)).length > 0) return;
+    if (Object.keys(validatePressForm(form)).length > 0) {
+      setFailedSubmits((count) => count + 1);
+      return;
+    }
     startTransition(async () => {
       const result = await onSubmit(form);
       if (result.ok) onOpenChange(false);
@@ -153,12 +167,13 @@ export function PressMentionDialog({ open, onOpenChange, mode, initial, onSubmit
           submit();
         }}
       >
+        <FormErrorSummary errors={summaryOf(summary)} focusKey={failedSubmits} />
         {failure ? (
           <Notice tone="danger" alert title="That did not go through">
             {failure}
           </Notice>
         ) : null}
-        <Field label="Article address" error={errors.url} disabled={busy}>
+        <Field id={`${ids}-url`} label="Article address" error={errors.url} disabled={busy}>
           <TextInput
             type="url"
             inputMode="url"
@@ -168,7 +183,7 @@ export function PressMentionDialog({ open, onOpenChange, mode, initial, onSubmit
           />
         </Field>
         <FieldRow>
-          <Field label="Outlet" error={errors.outletName} disabled={busy}>
+          <Field id={`${ids}-outletName`} label="Outlet" error={errors.outletName} disabled={busy}>
             <TextInput
               value={form.outletName}
               maxLength={200}
@@ -182,7 +197,7 @@ export function PressMentionDialog({ open, onOpenChange, mode, initial, onSubmit
             />
           </Field>
         </FieldRow>
-        <Field label="Headline" error={errors.headline} disabled={busy}>
+        <Field id={`${ids}-headline`} label="Headline" error={errors.headline} disabled={busy}>
           <TextInput
             value={form.headline}
             maxLength={500}
@@ -197,6 +212,7 @@ export function PressMentionDialog({ open, onOpenChange, mode, initial, onSubmit
           />
         </Field>
         <Field
+          id={`${ids}-excerpt`}
           label="Excerpt"
           optional
           description={`A short quote or summary from the article. ${form.excerpt.length} of ${EXCERPT_MAX} characters.`}

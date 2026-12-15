@@ -8,15 +8,17 @@ import {
 import { notify } from "@/lib/ui/notify";
 import {
   Field,
+  FormErrorSummary,
   Notice,
   SegmentedControl,
   StaffButton,
   StaffDialog,
   TextInput,
 } from "@auction/staff-ui";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { PADDLE_NUMBER_RANGE_MESSAGE, paddleNumberSchema } from "@auction/validators";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 
 /** Who the paddle belongs to, whichever screen asks: just what the dialog shows and sends. */
 export type PaddleChangeTarget = {
@@ -56,14 +58,18 @@ function parsePaddle(text: string): number | null {
  */
 export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props) {
   const router = useRouter();
+  const paddleId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [mode, setMode] = useState<Mode>("auto");
   const [paddleNumber, setPaddleNumber] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [attempted, setAttempted] = useState(false);
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const [busy, startTransition] = useTransition();
 
+  // Only the paddle number can fail, so the message stays under it (the one-field rule).
+  const { summaryOf } = useFormErrors({ fieldCount: 1 });
   const { bidder } = target;
   const holdsPaddle = target.paddleNumber != null;
   const title = holdsPaddle ? "Change paddle" : "Assign paddle";
@@ -75,6 +81,7 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
     setError(null);
     setFailure(null);
     setAttempted(false);
+    setFailedSubmits(0);
   };
 
   const validate = (nextMode: Mode, text: string) =>
@@ -84,7 +91,10 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
     const found = validate(mode, paddleNumber);
     setError(found);
     setAttempted(true);
-    if (found) return;
+    if (found) {
+      setFailedSubmits((count) => count + 1);
+      return;
+    }
     setFailure(null);
     const chosen = mode === "manual" ? parsePaddle(paddleNumber) : null;
     startTransition(async () => {
@@ -142,6 +152,10 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
           submit();
         }}
       >
+        <FormErrorSummary
+          errors={summaryOf(error ? [{ fieldId: paddleId, message: error }] : [])}
+          focusKey={failedSubmits}
+        />
         {failure ? (
           <Notice tone="danger" alert title="That did not go through">
             {failure}
@@ -164,6 +178,7 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
           </p>
         ) : (
           <Field
+            id={paddleId}
             label="Paddle number"
             description="A whole number from 100 to 99999 that has not been used in this sale."
             error={error}

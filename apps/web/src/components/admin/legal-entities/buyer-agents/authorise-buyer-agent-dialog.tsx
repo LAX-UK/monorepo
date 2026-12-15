@@ -16,6 +16,7 @@ import {
   EnumSelect,
   Field,
   FieldRow,
+  FormErrorSummary,
   MoneyInput,
   Notice,
   SegmentedControl,
@@ -23,8 +24,9 @@ import {
   StaffDialog,
 } from "@auction/staff-ui";
 import type { BuyerAgentAuthorisationOverview } from "@auction/types";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 
 type Props = {
   legalEntityId: string;
@@ -53,6 +55,7 @@ export function AuthoriseBuyerAgentDialog({
   onOpenChange,
 }: Props) {
   const router = useRouter();
+  const ids = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const initial = (): AuthorisationDraft => ({
     ...EMPTY_AUTHORISATION_DRAFT,
@@ -63,10 +66,22 @@ export function AuthoriseBuyerAgentDialog({
   const [limitPence, setLimitPence] = useState<number | null>(null);
   const [errors, setErrors] = useState<AuthorisationDraftErrors>({});
   const [attempted, setAttempted] = useState(false);
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
   const stepUp = useAdminStepUp();
   const today = londonToday();
+  // The fields that can fail, in the order they appear (the sale only when one sale is chosen).
+  const { summaryOf } = useFormErrors({ fieldCount: draft.scope === "sale" ? 5 : 4 });
+  const summary = (
+    [
+      ["memberUserId", errors.memberUserId],
+      ["saleId", draft.scope === "sale" ? errors.saleId : undefined],
+      ["limit", errors.limit],
+      ["startDay", errors.startDay],
+      ["endDay", errors.endDay],
+    ] as const
+  ).flatMap(([key, message]) => (message ? [{ fieldId: `${ids}-${key}`, message }] : []));
 
   const update = (patch: Partial<AuthorisationDraft>) => {
     const next = { ...draft, ...patch };
@@ -80,6 +95,7 @@ export function AuthoriseBuyerAgentDialog({
     setLimitPence(null);
     setErrors({});
     setAttempted(false);
+    setFailedSubmits(0);
     setFailure(null);
   };
 
@@ -87,7 +103,10 @@ export function AuthoriseBuyerAgentDialog({
     const found = validateAuthorisationDraft(draft, today);
     setErrors(found);
     setAttempted(true);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      setFailedSubmits((count) => count + 1);
+      return;
+    }
     setFailure(null);
     startTransition(async () => {
       const result = await adminAuthoriseBuyerAgentAction(legalEntityId, draft);
@@ -131,12 +150,13 @@ export function AuthoriseBuyerAgentDialog({
           submit();
         }}
       >
+        <FormErrorSummary errors={summaryOf(summary)} focusKey={failedSubmits} />
         {failure ? (
           <Notice tone="danger" alert title="That did not go through">
             {failure}
           </Notice>
         ) : null}
-        <Field label="Buyer agent" error={errors.memberUserId}>
+        <Field id={`${ids}-memberUserId`} label="Buyer agent" error={errors.memberUserId}>
           <EnumSelect
             value={draft.memberUserId || null}
             onValueChange={(memberUserId) => update({ memberUserId })}
@@ -156,6 +176,7 @@ export function AuthoriseBuyerAgentDialog({
         />
         {draft.scope === "sale" ? (
           <Field
+            id={`${ids}-saleId`}
             label="Sale"
             error={errors.saleId}
             {...(sales.length === 0 ? { description: "No sales are open for bidding." } : {})}
@@ -174,6 +195,7 @@ export function AuthoriseBuyerAgentDialog({
           </Field>
         ) : null}
         <Field
+          id={`${ids}-limit`}
           label="Bid limit"
           optional
           description="The highest bid they can place, including auto-bids. Leave empty for no limit."
@@ -188,7 +210,13 @@ export function AuthoriseBuyerAgentDialog({
           />
         </Field>
         <FieldRow>
-          <Field label="Starts" optional description="Today if left empty." error={errors.startDay}>
+          <Field
+            id={`${ids}-startDay`}
+            label="Starts"
+            optional
+            description="Today if left empty."
+            error={errors.startDay}
+          >
             <DateInput
               value={draft.startDay || null}
               onValueChange={(day) => update({ startDay: day ?? "" })}
@@ -196,6 +224,7 @@ export function AuthoriseBuyerAgentDialog({
             />
           </Field>
           <Field
+            id={`${ids}-endDay`}
             label="Ends"
             optional
             description="Runs until revoked if left empty."

@@ -37,6 +37,7 @@ import {
   recordHrefInList,
   staffButtonVariants,
 } from "@auction/staff-ui";
+import { formatCount } from "@auction/ui/lax/count";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
@@ -191,7 +192,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
         numeric: true,
         hideBelow: "lg",
         mobile: "hidden",
-        cell: (row) => new Intl.NumberFormat("en-GB").format(row.lotCount),
+        cell: (row) => formatCount(row.lotCount),
       },
       {
         id: "starts",
