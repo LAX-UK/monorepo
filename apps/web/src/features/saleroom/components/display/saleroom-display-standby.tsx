@@ -48,18 +48,16 @@ export function SaleroomDisplayStandby({
         </div>
       ) : null}
 
-      <p className="text-5xl font-light tracking-tight text-lax-fg md:text-6xl">{headline}</p>
-      <p className="mt-4 max-w-xl text-xl text-lax-subtle">{subline}</p>
+      <p className="text-5xl font-light tracking-tight text-white/85 md:text-6xl">{headline}</p>
+      <p className="mt-4 max-w-xl text-xl text-white/50">{subline}</p>
 
       {catalogUrl ? (
-        <div className="mt-10 flex flex-col items-center gap-4 rounded-2xl border border-lax-line bg-lax-surface/70 px-8 py-6">
-          <p className="text-sm text-lax-subtle">Bid online</p>
+        <div className="mt-10 flex flex-col items-center gap-4 rounded-2xl border border-white/10 bg-neutral-900/70 px-8 py-6">
+          <p className="text-sm text-white/50">Bid online</p>
           <div data-lax-scheme="light" className="rounded-xl bg-lax-surface p-3">
             <QRCodeSVG value={catalogUrl} size={160} level="M" />
           </div>
-          <p className="max-w-xs text-sm text-lax-subtle">
-            Scan to view the catalogue and register
-          </p>
+          <p className="max-w-xs text-sm text-white/40">Scan to view the catalogue and register</p>
         </div>
       ) : null}
     </div>

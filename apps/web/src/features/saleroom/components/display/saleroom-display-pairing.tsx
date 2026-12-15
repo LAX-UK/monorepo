@@ -15,25 +15,22 @@ export function SaleroomDisplayPairing({ saleId, start, phase, message, onBegin 
   const approveUrl = `/admin/saleroom/${saleId}`;
 
   return (
-    <div
-      data-lax-scheme="dark"
-      className="flex min-h-dvh flex-col items-center justify-center bg-lax-canvas px-6 text-lax-fg"
-    >
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-neutral-950 px-6 text-white">
       {phase === "waiting" && start ? (
         <div className="max-w-lg text-center">
-          <p className="text-sm text-lax-subtle">Connect this display</p>
+          <p className="text-sm text-white/50">Connect this display</p>
           <p className="mt-6 text-6xl font-bold tracking-[0.35em]">{start.userCode}</p>
-          <p className="mt-6 text-lg text-lax-muted">
+          <p className="mt-6 text-lg text-white/60">
             Ask staff to enter this code in the clerk console for sale{" "}
-            <span className="font-mono text-lax-fg">{saleId.slice(0, 8)}…</span>
+            <span className="font-mono text-white/80">{saleId.slice(0, 8)}…</span>
           </p>
-          <p className="mt-4 text-sm text-lax-subtle">
+          <p className="mt-4 text-sm text-white/40">
             Clerk console:{" "}
             <a href={approveUrl} className="underline underline-offset-4">
               Open saleroom
             </a>
           </p>
-          <p className="mt-8 animate-pulse text-sm text-lax-subtle">Waiting for approval…</p>
+          <p className="mt-8 animate-pulse text-sm text-white/40">Waiting for approval…</p>
         </div>
       ) : phase === "expired" ? (
         <div className="text-center">
@@ -44,7 +41,7 @@ export function SaleroomDisplayPairing({ saleId, start, phase, message, onBegin 
         </div>
       ) : phase === "error" ? (
         <div className="text-center">
-          <p className="text-2xl text-lax-danger-fg">{message ?? "Something went wrong"}</p>
+          <p className="text-2xl text-red-300">{message ?? "Something went wrong"}</p>
           <Button type="button" variant="secondary" size="lg" onClick={onBegin} className="mt-6">
             Retry
           </Button>
@@ -52,7 +49,7 @@ export function SaleroomDisplayPairing({ saleId, start, phase, message, onBegin 
       ) : (
         <div className="text-center">
           <p className="text-3xl font-light">Venue display</p>
-          <p className="mt-3 text-lax-subtle">Pair this screen with the clerk console</p>
+          <p className="mt-3 text-white/50">Pair this screen with the clerk console</p>
           <Button
             type="button"
             variant="secondary"

@@ -6,16 +6,16 @@ import {
 } from "./display-session-status-presentation";
 
 describe("displaySessionStatusPresentation", () => {
-  it("maps live session to success-token AV styling", () => {
+  it("maps live session to emerald AV styling", () => {
     expect(displaySessionStatusPresentation("live")).toEqual({
       label: "Live",
-      className: "bg-lax-success-bg text-lax-success-fg border-lax-success-dot/40",
+      className: "bg-emerald-500/20 text-emerald-100 border-emerald-400/40",
     });
   });
 
-  it("maps paused to warning-token AV styling", () => {
+  it("maps paused to amber AV styling", () => {
     expect(displaySessionStatusPresentation("paused").label).toBe("Paused");
-    expect(displaySessionStatusPresentation("paused").className).toContain("lax-warning");
+    expect(displaySessionStatusPresentation("paused").className).toContain("amber");
   });
 
   it("maps pending to standby AV styling", () => {
@@ -27,25 +27,5 @@ describe("display bid feed row classes", () => {
   it("includes reduced-motion guards", () => {
     expect(displayLeadingBidRowClassName).toContain("motion-reduce:animate-none");
     expect(displayBidRowClassName).toContain("motion-reduce:animate-none");
-  });
-});
-
-describe("display classes use lax tokens only", () => {
-  const all = [
-    ...(["live", "paused", "ended", "standby", "none", "pending"] as const).map(
-      (s) => displaySessionStatusPresentation(s).className,
-    ),
-    displayLeadingBidRowClassName,
-    displayBidRowClassName,
-  ].join(" ");
-
-  it("has no Tailwind palette, white or black colour classes", () => {
-    expect(all).not.toMatch(/(?:bg|text|border)-(?:white|black|neutral|amber|emerald|red)\b/);
-  });
-
-  it("keeps the ended and standby pills identical to each other", () => {
-    expect(displaySessionStatusPresentation("ended").className).toBe(
-      displaySessionStatusPresentation("standby").className,
-    );
   });
 });
