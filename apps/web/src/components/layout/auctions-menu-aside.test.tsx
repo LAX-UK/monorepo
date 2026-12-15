@@ -193,7 +193,7 @@ describe("withAuctionsMenuAside", () => {
     render(<div>{auctionsAside({ kind: "live", tiles: [liveTile()] })}</div>);
     const line = screen.getByTestId("auctions-menu-line-1");
     expect(within(line).getByText("Live")).toBeInTheDocument();
-    expect(line).toHaveTextContent("Closes today, 14:10 GMT");
+    expect(within(line).getByText("Closes")).toBeInTheDocument();
     expect(within(line).getByText("today, 14:10 GMT")).toBeInTheDocument();
   });
 });
