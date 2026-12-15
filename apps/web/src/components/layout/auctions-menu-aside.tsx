@@ -1,4 +1,5 @@
 import type { MegaMenuSection } from "@/components/layout/header-nav-config";
+import { VISITOR_ALERTS_HREF } from "@/lib/marketing/mega-menu-catalog";
 import type {
   MenuAuctionPicture,
   MenuAuctionTile,
@@ -7,11 +8,13 @@ import type {
 } from "@/lib/marketing/menu-auctions";
 import { calendarSalesHref } from "@/lib/marketing/sales-calendar-params";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
+import { FOCUS_RING } from "@auction/branding";
 import { MarketingMegaMenuTileRow } from "@auction/marketing-ui/header/marketing-mega-menu-tile-row";
 import { MarketingMenuTile } from "@auction/marketing-ui/header/marketing-menu-tile";
 import { MenuTilePicture } from "@auction/marketing-ui/header/menu-tile-picture";
 import { nextImageSrcSet } from "@auction/marketing-ui/media/next-image-src-set";
 import { cn } from "@auction/ui/lib/utils";
+import Link from "next/link";
 
 /** The picture is fetched at 2x the menu tile's 152px frame. */
 const TILE_PICTURE_WIDTH = 384;
@@ -19,28 +22,16 @@ const TILE_PICTURE_WIDTH = 384;
 /** What the row says and where it leads, by what it holds (design 2.1). */
 const ROW_BY_KIND: Record<
   MenuAuctionsKind,
-  { heading: string; viewAllLabel: string; viewAllHref: () => string }
+  { heading: string; view?: { label: string; href: string } }
 > = {
   live: {
     heading: "Live now",
-    viewAllLabel: "View live auctions",
-    viewAllHref: () => calendarSalesHref({ tab: "live" }),
+    view: { label: "View live auctions", href: calendarSalesHref({ tab: "live" }) },
   },
-  mixed: {
-    heading: "Live and coming up",
-    viewAllLabel: "Auction calendar",
-    viewAllHref: () => "/sales",
-  },
-  "coming-up": {
-    heading: "Coming up",
-    viewAllLabel: "Auction calendar",
-    viewAllHref: () => "/sales",
-  },
-  results: {
-    heading: "Recent results",
-    viewAllLabel: "All results",
-    viewAllHref: () => "/results",
-  },
+  mixed: { heading: "Live and coming up", view: { label: "Auction calendar", href: "/sales" } },
+  "coming-up": { heading: "Coming up", view: { label: "Auction calendar", href: "/sales" } },
+  // No view-all: there is no departments index page to lead to (only /departments/<slug>).
+  departments: { heading: "Departments" },
 };
 
 /** Where the image route serves the picture from, or null when it cannot resize it. */
@@ -120,7 +111,7 @@ function AuctionTile({ tile }: { tile: MenuAuctionTile }) {
       title={tile.title}
       picture={node}
       onMat={onMat}
-      status={<FirstLine tile={tile} />}
+      status={tile.isLive || tile.line1 ? <FirstLine tile={tile} /> : undefined}
       lines={[tile.line2]}
       linkAttributes={{ "data-megamenu-link": "" }}
     />
@@ -128,22 +119,55 @@ function AuctionTile({ tile }: { tile: MenuAuctionTile }) {
 }
 
 /**
- * The Auctions panel's sale tiles, drawn on the server so the pictures add no code to the pages
- * that carry the header. The times are fixed moments, not countdowns, so cached text never goes stale and the panel adds no clock.
+ * The quiet line under the departments row: no sale is open, and the one thing to do about it.
+ * Muted like the tiles' own lines; the link is the menu's "Auction alerts" link.
+ */
+function QuietLine() {
+  return (
+    <p
+      className="m-0 flex flex-wrap items-baseline gap-x-2 font-body text-xs leading-4 text-on-surface-variant"
+      data-testid="auctions-menu-quiet-line"
+    >
+      <span>No sales open right now.</span>
+      <Link
+        href={VISITOR_ALERTS_HREF}
+        data-megamenu-link
+        className={cn(
+          "rounded-sm font-label font-semibold text-on-surface underline underline-offset-4 hover:no-underline",
+          FOCUS_RING,
+        )}
+      >
+        Get auction alerts
+      </Link>
+    </p>
+  );
+}
+
+/**
+ * The Auctions panel's tiles: sales while any are live or coming up, else the departments with
+ * the quiet line. Drawn on the server so the pictures add no code to the pages that carry the
+ * header. The times are fixed moments, not countdowns, so cached text never goes stale and the
+ * panel adds no clock.
  */
 export function AuctionsMenuAside({ auctions }: { auctions: MenuAuctions }) {
   const row = ROW_BY_KIND[auctions.kind];
-  return (
+  const tiles = (
     <MarketingMegaMenuTileRow
       heading={row.heading}
-      viewAllHref={row.viewAllHref()}
-      viewAllLabel={row.viewAllLabel}
+      {...(row.view ? { viewAllHref: row.view.href, viewAllLabel: row.view.label } : {})}
       testId="auctions-menu-tile-row"
     >
       {auctions.tiles.map((tile) => (
         <AuctionTile key={tile.id} tile={tile} />
       ))}
     </MarketingMegaMenuTileRow>
+  );
+  if (auctions.kind !== "departments") return tiles;
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      {tiles}
+      <QuietLine />
+    </div>
   );
 }
 

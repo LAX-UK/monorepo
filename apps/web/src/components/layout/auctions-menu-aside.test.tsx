@@ -1,5 +1,8 @@
 import { withAuctionsMenuAside } from "@/components/layout/auctions-menu-aside";
-import { getMarketingMegaMenuSections } from "@/lib/marketing/mega-menu-catalog";
+import {
+  VISITOR_ALERTS_HREF,
+  getMarketingMegaMenuSections,
+} from "@/lib/marketing/mega-menu-catalog";
 import type { MenuAuctionTile, MenuAuctions } from "@/lib/marketing/menu-auctions";
 import { LiveBadge } from "@auction/ui/components/live-badge";
 import { render, screen, within } from "@testing-library/react";
@@ -94,20 +97,67 @@ describe("withAuctionsMenuAside", () => {
     expect(screen.queryByText("Live")).toBeNull();
   });
 
-  it("results: 'Recent results' heading, all results link, ended line and top lot", () => {
-    render(
+  it("departments: heading, name-only tiles linking to the department pages, the quiet line", () => {
+    const { container } = render(
       <div>
         {auctionsAside({
-          kind: "results",
-          tiles: [tile({ line1: "Ended Thu 10 Dec", line2: "Top lot £8,750" })],
+          kind: "departments",
+          tiles: [
+            tile({
+              id: "d1",
+              href: "/departments/paintings",
+              title: "Paintings",
+              isLive: false,
+              line1: "",
+              line2: null,
+            }),
+            tile({
+              id: "d2",
+              href: "/departments/watches-clocks",
+              title: "Watches & clocks",
+              isLive: false,
+              line1: "",
+              line2: null,
+            }),
+          ],
         })}
       </div>,
     );
-    expect(screen.getByRole("heading", { name: "Recent results" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "All results" })).toHaveAttribute("href", "/results");
-    expect(screen.getByText("Ended Thu 10 Dec")).toBeInTheDocument();
-    expect(screen.getByText("Top lot £8,750")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Departments" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Paintings" })).toHaveAttribute(
+      "href",
+      "/departments/paintings",
+    );
+    expect(screen.getByRole("link", { name: "Watches & clocks" })).toHaveAttribute(
+      "href",
+      "/departments/watches-clocks",
+    );
+    // No index page exists, so there is no view-all link; no empty line under a tile either.
+    expect(screen.queryByRole("link", { name: "All departments" })).toBeNull();
+    expect(screen.queryByTestId("auctions-menu-line-1")).toBeNull();
+    expect(container.querySelectorAll("p")).toHaveLength(1);
     expect(screen.queryByText("Live")).toBeNull();
+    const quiet = screen.getByTestId("auctions-menu-quiet-line");
+    expect(quiet).toHaveTextContent("No sales open right now.");
+    expect(quiet).toHaveClass("text-on-surface-variant");
+    expect(within(quiet).getByRole("link", { name: "Get auction alerts" })).toHaveAttribute(
+      "href",
+      VISITOR_ALERTS_HREF,
+    );
+  });
+
+  it("the quiet line's link is the menu's Auction alerts link, and sale rows have no quiet line", () => {
+    const alerts = sections()
+      .find((s) => s.id === "auctions")
+      ?.items.find((item) => item.label === "Auction alerts");
+    expect(alerts?.href).toBe(VISITOR_ALERTS_HREF);
+    render(<div>{auctionsAside({ kind: "coming-up", tiles: [tile()] })}</div>);
+    expect(screen.queryByTestId("auctions-menu-quiet-line")).toBeNull();
+  });
+
+  it("never offers results", () => {
+    render(<div>{auctionsAside({ kind: "live", tiles: [liveTile()] })}</div>);
+    expect(screen.queryByText(/results/i)).toBeNull();
   });
 
   it("draws a cover over the hatch at its focal point and a lot whole on the mat", () => {
