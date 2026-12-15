@@ -1,23 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  isNewCoverage,
-  isPublicFile,
-  olderElementsImported,
-} from "./bid-public-kit-rule.mjs";
+import { isNewCoverage, isPublicFile, olderElementsImported } from "./bid-public-kit-rule.mjs";
 
 const oldButton = 'import { Button } from "@auction/ui/components/button";';
 
 test("rejects the older Button from its own path and from the package root", () => {
+  assert.deepEqual(olderElementsImported("components/marketing/a.tsx", oldButton), ["Button"]);
   assert.deepEqual(
-    olderElementsImported("components/marketing/a.tsx", oldButton),
-    ["Button"],
-  );
-  assert.deepEqual(
-    olderElementsImported(
-      "components/sections/a.tsx",
-      'import { Button, cn } from "@auction/ui";',
-    ),
+    olderElementsImported("components/sections/a.tsx", 'import { Button, cn } from "@auction/ui";'),
     ["Button"],
   );
 });
@@ -45,10 +35,7 @@ test("allows the kit, other shared helpers and the older Button outside the publ
     ),
     [],
   );
-  assert.deepEqual(
-    olderElementsImported("components/marketing/a.test.tsx", oldButton),
-    [],
-  );
+  assert.deepEqual(olderElementsImported("components/marketing/a.test.tsx", oldButton), []);
 });
 
 test("rejects the older Button in client, task and shared files", () => {
@@ -77,10 +64,7 @@ test("rejects every older element in client, task, component and lib files", () 
   }
   assert.deepEqual(olderElementsImported("components/admin/a.tsx", badge), []);
   assert.deepEqual(olderElementsImported("lib/admin/a.tsx", badge), []);
-  assert.deepEqual(
-    olderElementsImported("components/dashboard/a.test.tsx", badge),
-    [],
-  );
+  assert.deepEqual(olderElementsImported("components/dashboard/a.test.tsx", badge), []);
 });
 
 test("rejects each newly covered module and names its element", () => {
@@ -102,21 +86,9 @@ test("rejects each newly covered module and names its element", () => {
   };
   for (const [mod, [name, element]] of Object.entries(modules)) {
     const text = `import { ${name} } from "@auction/ui/components/${mod}";`;
-    assert.deepEqual(
-      olderElementsImported("components/marketing/a.tsx", text),
-      [element],
-      mod,
-    );
-    assert.deepEqual(
-      olderElementsImported("components/forms/a.tsx", text),
-      [element],
-      mod,
-    );
-    assert.deepEqual(
-      olderElementsImported("components/admin/a.tsx", text),
-      [],
-      mod,
-    );
+    assert.deepEqual(olderElementsImported("components/marketing/a.tsx", text), [element], mod);
+    assert.deepEqual(olderElementsImported("components/forms/a.tsx", text), [element], mod);
+    assert.deepEqual(olderElementsImported("components/admin/a.tsx", text), [], mod);
   }
   assert.deepEqual(
     olderElementsImported(
@@ -132,10 +104,7 @@ test("marks uses in the newly covered modules and folders", () => {
   assert.equal(isNewCoverage("components/forms/a.tsx", "Badge"), true);
   assert.equal(isNewCoverage("app/(client)/a/page.tsx", "Alert"), true);
   assert.equal(isNewCoverage("components/marketing/a.tsx", "Badge"), false);
-  assert.equal(
-    isNewCoverage("components/layout/header-search.tsx", "Input"),
-    false,
-  );
+  assert.equal(isNewCoverage("components/layout/header-search.tsx", "Input"), false);
 });
 
 test("never baselines the older Button, in any folder", () => {
@@ -159,25 +128,16 @@ test("the repro (LoadingButton and Button in an exports file) is still seen as B
     'import { Button } from "@auction/ui";',
     'import { Badge } from "@auction/ui/components/badge";',
   ].join("\n");
-  assert.deepEqual(
-    olderElementsImported("components/exports/export-confirm-sheet.tsx", text),
-    ["Badge", "Button"],
-  );
+  assert.deepEqual(olderElementsImported("components/exports/export-confirm-sheet.tsx", text), [
+    "Badge",
+    "Button",
+  ]);
 });
 
 test("leaves the staff tools and tests alone", () => {
-  assert.deepEqual(
-    olderElementsImported("components/admin/a.tsx", oldButton),
-    [],
-  );
-  assert.deepEqual(
-    olderElementsImported("app/admin/a/page.tsx", oldButton),
-    [],
-  );
-  assert.deepEqual(
-    olderElementsImported("components/auth/a.test.tsx", oldButton),
-    [],
-  );
+  assert.deepEqual(olderElementsImported("components/admin/a.tsx", oldButton), []);
+  assert.deepEqual(olderElementsImported("app/admin/a/page.tsx", oldButton), []);
+  assert.deepEqual(olderElementsImported("components/auth/a.test.tsx", oldButton), []);
 });
 
 test("covers the header chrome files, the shared folders and not the staff folders", () => {

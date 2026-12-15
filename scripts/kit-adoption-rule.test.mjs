@@ -1,79 +1,48 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  findingsFor,
-  isExempt,
-  openingTags,
-  stripComments,
-} from "./kit-adoption-rule.mjs";
+import { findingsFor, isExempt, openingTags, stripComments } from "./kit-adoption-rule.mjs";
 
 const f = (text, rel = "components/x.tsx", app = "web", read = () => null) =>
   findingsFor(rel, text, app, read);
 
 test("buttonVariants(): fails on a call, passes on Button", () => {
-  assert.deepEqual(
-    f(`<a className={buttonVariants({ variant: "primary" })} />`),
-    {
-      buttonVariants: 1,
-    },
-  );
+  assert.deepEqual(f(`<a className={buttonVariants({ variant: "primary" })} />`), {
+    buttonVariants: 1,
+  });
   assert.deepEqual(f(`<Button variant="primary">Go</Button>`), {});
   assert.deepEqual(f("const x = other.buttonVariants"), {});
 });
 
 test("hand-written button classes: fails on a, Link and button; passes on kit and on plain links", () => {
-  const hand =
-    "inline-flex h-10 items-center rounded-md bg-lax-accent px-4 text-lax-14";
+  const hand = "inline-flex h-10 items-center rounded-md bg-lax-accent px-4 text-lax-14";
   assert.deepEqual(f(`<a href="/x" className="${hand}">Go</a>`), {
     handButton: 1,
   });
+  assert.deepEqual(f(`<Link href="/x" className={cn("${hand}", open && "ring-2")}>Go</Link>`), {
+    handButton: 1,
+  });
   assert.deepEqual(
-    f(`<Link href="/x" className={cn("${hand}", open && "ring-2")}>Go</Link>`),
-    {
-      handButton: 1,
-    },
-  );
-  assert.deepEqual(
-    f(
-      `<button onClick={() => go()} className="inline-flex rounded border px-3 py-2">x</button>`,
-    ),
+    f(`<button onClick={() => go()} className="inline-flex rounded border px-3 py-2">x</button>`),
     {
       handButton: 1,
     },
   );
   assert.deepEqual(f(`<ButtonLink href="/x">Go</ButtonLink>`), {});
-  assert.deepEqual(
-    f(`<a href="/x" className="underline text-lax-fg">Go</a>`),
-    {},
-  );
-  assert.deepEqual(
-    f(`<a href="/x" className="inline-flex items-center gap-1">Go</a>`),
-    {},
-  );
+  assert.deepEqual(f(`<a href="/x" className="underline text-lax-fg">Go</a>`), {});
+  assert.deepEqual(f(`<a href="/x" className="inline-flex items-center gap-1">Go</a>`), {});
 });
 
 test("hand-rolled pill: fails on a small rounded-full bg chip; passes on a round avatar and StatusBadge", () => {
   assert.deepEqual(
-    f(
-      `<span className="rounded-full bg-lax-sunken px-2 py-0.5 text-lax-12">Live</span>`,
-    ),
+    f(`<span className="rounded-full bg-lax-sunken px-2 py-0.5 text-lax-12">Live</span>`),
     { handPill: 1 },
   );
-  assert.deepEqual(
-    f(`<li className="rounded-full bg-lax-sunken px-2 py-1 text-xs">x</li>`),
-    {
-      handPill: 1,
-    },
-  );
+  assert.deepEqual(f(`<li className="rounded-full bg-lax-sunken px-2 py-1 text-xs">x</li>`), {
+    handPill: 1,
+  });
   assert.deepEqual(f(`<StatusBadge status="live" />`), {});
-  assert.deepEqual(
-    f(`<span className="rounded-full bg-lax-sunken size-8" />`),
-    {},
-  );
-  assert.deepEqual(
-    f(`<span className="rounded-md bg-lax-sunken px-2 py-0.5 text-xs" />`),
-    {},
-  );
+  assert.deepEqual(f(`<span className="rounded-full bg-lax-sunken size-8" />`), {});
+  assert.deepEqual(f(`<span className="rounded-md bg-lax-sunken px-2 py-0.5 text-xs" />`), {});
 });
 
 test("older badge imports: fails on the badge family; passes on the lax StatusBadge", () => {
@@ -82,40 +51,28 @@ test("older badge imports: fails on the badge family; passes on the lax StatusBa
   );
   assert.equal(out.olderBadgeImport, 2);
   assert.equal(out.olderImport, 2);
-  assert.deepEqual(
-    f(`import { StatusBadge } from "@auction/ui/lax/status-badge";`),
-    {},
-  );
+  assert.deepEqual(f(`import { StatusBadge } from "@auction/ui/lax/status-badge";`), {});
 });
 
 test("text-[NNpx]: fails on arbitrary pixel sizes, with variants; passes on lax steps", () => {
   assert.deepEqual(f(`<p className="text-[10px] md:text-[13px]" />`), {
     pxText: 2,
   });
-  assert.deepEqual(
-    f(`<p className="text-lax-13 text-[var(--x)] w-[10px]" />`),
-    {},
-  );
+  assert.deepEqual(f(`<p className="text-lax-13 text-[var(--x)] w-[10px]" />`), {});
 });
 
 test("rounded-[Npx]: fails on arbitrary radii, also per corner; passes on lax steps", () => {
   assert.deepEqual(f(`<p className="rounded-[6px] md:rounded-tl-[4px]" />`), {
     pxRadius: 2,
   });
-  assert.deepEqual(
-    f(`<p className="rounded-lax-card rounded-full rounded-md" />`),
-    {},
-  );
+  assert.deepEqual(f(`<p className="rounded-lax-card rounded-full rounded-md" />`), {});
 });
 
 test("Tailwind palette colours: fails on slate-500, hover:red-600; passes on lax tokens and non-colour utilities", () => {
   assert.deepEqual(f(`<p className="text-slate-500 hover:bg-red-600/10" />`), {
     paletteColour: 2,
   });
-  assert.deepEqual(
-    f(`<p className="text-lax-muted bg-lax-danger-bg grid-cols-12 p-100" />`),
-    {},
-  );
+  assert.deepEqual(f(`<p className="text-lax-muted bg-lax-danger-bg grid-cols-12 p-100" />`), {});
 });
 
 test("brand-NNN colour scale: fails on brand-600; passes on brand tokens without a scale", () => {
@@ -126,16 +83,10 @@ test("brand-NNN colour scale: fails on brand-600; passes on brand tokens without
 });
 
 test("white/black utilities: fails on bg-white and text-black; passes on lax tokens and words", () => {
-  assert.deepEqual(
-    f(`<p className="bg-white text-black/80 dark:border-white" />`),
-    {
-      whiteBlack: 3,
-    },
-  );
-  assert.deepEqual(
-    f(`<p className="bg-lax-surface">white text-whitespace</p>`),
-    {},
-  );
+  assert.deepEqual(f(`<p className="bg-white text-black/80 dark:border-white" />`), {
+    whiteBlack: 3,
+  });
+  assert.deepEqual(f(`<p className="bg-lax-surface">white text-whitespace</p>`), {});
 });
 
 test("raw colours: fails on hex, rgb and hsl; passes on anchors, urls and var()", () => {
@@ -148,9 +99,7 @@ test("raw colours: fails on hex, rgb and hsl; passes on anchors, urls and var()"
     },
   );
   assert.deepEqual(
-    f(
-      `<a href="#add">x</a> <a href="/p#abcdef">y</a> color: "var(--lax-fg)" hsl(var(--x))`,
-    ),
+    f(`<a href="#add">x</a> <a href="/p#abcdef">y</a> color: "var(--lax-fg)" hsl(var(--x))`),
     {},
   );
 });
@@ -162,19 +111,13 @@ test("local formatting: fails on each form; passes on kit formatters", () => {
     ),
     { localFormat: 6 },
   );
-  assert.deepEqual(
-    f("formatMoney(n); formatCount(n); n.toFixed(1); d.toLocaleDateString()"),
-    {},
-  );
+  assert.deepEqual(f("formatMoney(n); formatCount(n); n.toFixed(1); d.toLocaleDateString()"), {});
 });
 
 test("spinners and Loading text: fails on each form; passes on Skeleton", () => {
-  assert.deepEqual(
-    f(`<Loader2 className="animate-spin" /> <Spinner /> <p>Loading…</p>`),
-    {
-      spinner: 4,
-    },
-  );
+  assert.deepEqual(f(`<Loader2 className="animate-spin" /> <Spinner /> <p>Loading…</p>`), {
+    spinner: 4,
+  });
   assert.deepEqual(f(`<Skeleton className="h-4" /> <p>Loaded</p>`), {});
 });
 
@@ -201,21 +144,11 @@ test("loading routes: fails without PageSkeleton, passes with it directly or thr
   };
   const read = (rel) => files[rel] ?? null;
   assert.deepEqual(
-    f(
-      `import { A } from "@/components/a"; export default A;`,
-      "app/x/loading.tsx",
-      "web",
-      read,
-    ),
+    f(`import { A } from "@/components/a"; export default A;`, "app/x/loading.tsx", "web", read),
     {},
   );
   assert.deepEqual(
-    f(
-      `import { A } from "@/components/zzz"; export default A;`,
-      "app/x/loading.tsx",
-      "web",
-      read,
-    ),
+    f(`import { A } from "@/components/zzz"; export default A;`, "app/x/loading.tsx", "web", read),
     {
       loadingRoute: 1,
     },
@@ -252,19 +185,13 @@ test("loading routes: follows imports at most four levels deep", () => {
 });
 
 test("older @auction/ui/components imports: fails on a module with a replacement; passes on one without", () => {
-  assert.deepEqual(
-    f(`import { Dialog } from "@auction/ui/components/dialog";`),
-    {
-      olderImport: 1,
-    },
-  );
+  assert.deepEqual(f(`import { Dialog } from "@auction/ui/components/dialog";`), {
+    olderImport: 1,
+  });
   assert.deepEqual(f(`import { Sheet } from "@auction/ui/components/sheet";`), {
     olderImport: 1,
   });
-  assert.deepEqual(
-    f(`import { Card } from "@auction/ui/components/card";`),
-    {},
-  );
+  assert.deepEqual(f(`import { Card } from "@auction/ui/components/card";`), {});
   assert.deepEqual(f(`import { Dialog } from "@auction/ui/lax";`), {});
 });
 
@@ -273,9 +200,7 @@ test('role="alert"/"status": fails without Notice; passes in a file that uses No
     roleAlert: 2,
   });
   assert.deepEqual(
-    f(
-      `import { Notice } from "@auction/ui/lax"; <Notice /><div role="status" />`,
-    ),
+    f(`import { Notice } from "@auction/ui/lax"; <Notice /><div role="status" />`),
     {},
   );
 });
@@ -290,10 +215,7 @@ test("forms: fails on 2+ fields with no summary; passes with a summary, one fiel
 });
 
 test("comments are ignored, URLs are not mistaken for comments", () => {
-  assert.equal(
-    stripComments("a // text-slate-500\nb /* bg-white */ c").includes("slate"),
-    false,
-  );
+  assert.equal(stripComments("a // text-slate-500\nb /* bg-white */ c").includes("slate"), false);
   assert.deepEqual(f("// bg-white\n/* text-[10px] */\nconst x = 1;"), {});
   assert.deepEqual(f(`const u = "https://x.test"; const c = "bg-white";`), {
     whiteBlack: 1,
@@ -319,19 +241,16 @@ test("exemptions: tests, fixtures, Open Graph images, declaration files and the 
 });
 
 test("openingTags: reads past => and > inside expressions", () => {
-  const tags = openingTags(`<a onClick={() => go(a > b)} className="x">t</a>`, [
-    "a",
-  ]);
+  const tags = openingTags(`<a onClick={() => go(a > b)} className="x">t</a>`, ["a"]);
   assert.equal(tags.length, 1);
   assert.ok(tags[0].tag.endsWith(`className="x">`));
 });
 
 test("counts the loading-button module and the older Button from the package root", () => {
   const f = (text) => findingsFor("components/x.tsx", text, "web");
-  assert.deepEqual(
-    f(`import { LoadingButton } from "@auction/ui/components/loading-button";`),
-    { olderImport: 1 },
-  );
+  assert.deepEqual(f(`import { LoadingButton } from "@auction/ui/components/loading-button";`), {
+    olderImport: 1,
+  });
   assert.deepEqual(f(`import { Button, cn } from "@auction/ui";`), {
     olderImport: 1,
   });

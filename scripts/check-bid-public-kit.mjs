@@ -13,19 +13,12 @@
  */
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import {
-  OLDER_ELEMENTS,
-  isNewCoverage,
-  olderElementsImported,
-} from "./bid-public-kit-rule.mjs";
+import { OLDER_ELEMENTS, isNewCoverage, olderElementsImported } from "./bid-public-kit-rule.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const WEB_SRC = path.join(ROOT, "apps/web/src");
 const ALLOWLIST = JSON.parse(
-  await readFile(
-    path.join(import.meta.dirname, "bid-public-kit-allowlist.json"),
-    "utf8",
-  ),
+  await readFile(path.join(import.meta.dirname, "bid-public-kit-allowlist.json"), "utf8"),
 );
 
 async function walk(dir, out = []) {
@@ -40,22 +33,15 @@ async function walk(dir, out = []) {
 const used = new Set();
 for (const file of await walk(WEB_SRC)) {
   const rel = path.relative(WEB_SRC, file).split(path.sep).join("/");
-  for (const element of olderElementsImported(
-    rel,
-    await readFile(file, "utf8"),
-  )) {
+  for (const element of olderElementsImported(rel, await readFile(file, "utf8"))) {
     used.add(`${rel}::${element}`);
   }
 }
 
 const BASELINE = JSON.parse(
-  await readFile(
-    path.join(import.meta.dirname, "kit-adoption-baseline.json"),
-    "utf8",
-  ),
+  await readFile(path.join(import.meta.dirname, "kit-adoption-baseline.json"), "utf8"),
 ).files;
-const baselineCount = (rel) =>
-  BASELINE[`apps/web/src/${rel}`]?.olderImport ?? 0;
+const baselineCount = (rel) => BASELINE[`apps/web/src/${rel}`]?.olderImport ?? 0;
 
 // Elements per file that the baseline may cover (never the older Button). The baseline counts
 // older imports per file, so it covers only as many elements as it has counted: a further older
@@ -63,13 +49,15 @@ const baselineCount = (rel) =>
 const coverable = {};
 for (const key of used) {
   const [rel, element] = key.split("::");
-  if (isNewCoverage(rel, element)) (coverable[rel] ??= []).push(element);
+  if (isNewCoverage(rel, element)) {
+    coverable[rel] = coverable[rel] ?? [];
+    coverable[rel].push(element);
+  }
 }
 const baselined = new Set();
 for (const [rel, elements] of Object.entries(coverable)) {
   elements.sort();
-  for (const element of elements.slice(0, baselineCount(rel)))
-    baselined.add(`${rel}::${element}`);
+  for (const element of elements.slice(0, baselineCount(rel))) baselined.add(`${rel}::${element}`);
 }
 
 const allowed = new Set(ALLOWLIST.entries);
@@ -87,15 +75,11 @@ for (const key of used) {
   perElement[element] = (perElement[element] ?? 0) + 1;
   if (allowed.has(key)) continue;
   if (baselined.has(key)) continue;
-  violations.push(
-    `${rel}: imports the older ${element} — use ${OLDER_ELEMENTS[element]}`,
-  );
+  violations.push(`${rel}: imports the older ${element} — use ${OLDER_ELEMENTS[element]}`);
 }
 for (const key of allowed) {
   if (!used.has(key))
-    violations.push(
-      `${key}: no longer needed — remove it from bid-public-kit-allowlist.json`,
-    );
+    violations.push(`${key}: no longer needed — remove it from bid-public-kit-allowlist.json`);
 }
 
 if (violations.length > 0) {
@@ -104,8 +88,6 @@ if (violations.length > 0) {
   process.exit(1);
 }
 const total = Object.values(perElement).reduce((a, b) => a + b, 0);
-console.log(
-  `bid public kit: ok (${total} older-element imports left to migrate)`,
-);
+console.log(`bid public kit: ok (${total} older-element imports left to migrate)`);
 for (const [element, n] of Object.entries(perElement).sort())
   console.log(`  ${element}: ${n} file${n === 1 ? "" : "s"}`);
