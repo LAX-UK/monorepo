@@ -40,36 +40,38 @@ export function SaleroomDisplayNextLotCard({ nextLot, variant = "default" }: Pro
     <section
       className={
         compact
-          ? "rounded-xl border border-white/10 bg-neutral-900/70 px-4 py-3"
-          : "rounded-2xl border border-white/10 bg-neutral-900/50 p-5"
+          ? "rounded-xl border border-lax-line bg-lax-surface/70 px-4 py-3"
+          : "rounded-2xl border border-lax-line bg-lax-surface/50 p-5"
       }
     >
-      <p className={compact ? "text-[10px] text-white/40" : "text-xs text-white/45"}>Up next</p>
+      <p className={compact ? "text-lax-2xs text-lax-subtle" : "text-xs text-lax-subtle"}>
+        Up next
+      </p>
       <div className={`flex items-center gap-3 ${compact ? "mt-2" : "mt-4 gap-4"}`}>
         <div
           className={
             compact
-              ? "relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-neutral-800"
-              : "relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-800"
+              ? "relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-lax-raised"
+              : "relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-lax-raised"
           }
         >
           <NextLotImage imageUrl={nextLot.imageUrl ?? null} title={nextLot.title} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className={compact ? "text-xs text-white/45" : "text-sm text-white/50"}>
+          <p className={compact ? "text-xs text-lax-subtle" : "text-sm text-lax-subtle"}>
             Lot {nextLot.lotNumber}
           </p>
           <p
             className={
               compact
-                ? "line-clamp-1 text-base font-semibold leading-snug text-white/85"
-                : "line-clamp-2 text-xl font-semibold leading-snug text-white/90"
+                ? "line-clamp-1 text-base font-semibold leading-snug text-lax-fg"
+                : "line-clamp-2 text-xl font-semibold leading-snug text-lax-fg"
             }
           >
             {nextLot.title}
           </p>
           {estimateLabel ? (
-            <p className={`text-white/50 ${compact ? "mt-0.5 text-xs" : "mt-1 text-sm"}`}>
+            <p className={`text-lax-subtle ${compact ? "mt-0.5 text-xs" : "mt-1 text-sm"}`}>
               Est. {estimateLabel}
             </p>
           ) : null}

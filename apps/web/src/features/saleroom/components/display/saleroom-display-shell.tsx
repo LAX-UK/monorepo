@@ -20,7 +20,10 @@ type Props = {
 
 function DisplayLoadingShell() {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-neutral-950 text-white/60">
+    <div
+      data-lax-scheme="dark"
+      className="flex min-h-dvh items-center justify-center bg-lax-canvas text-lax-muted"
+    >
       Loading display…
     </div>
   );
@@ -105,6 +108,7 @@ function SaleroomDisplayConnected({
         type="button"
         variant="ghost"
         size="sm"
+        data-lax-scheme="dark"
         onClick={onDisconnect}
         className="fixed right-4 bottom-4 z-50 opacity-0 hover:opacity-100 focus-visible:opacity-100"
       >

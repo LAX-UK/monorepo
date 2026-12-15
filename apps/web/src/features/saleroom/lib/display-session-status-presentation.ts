@@ -12,19 +12,19 @@ export type DisplaySessionStatusPresentation = {
 const DISPLAY_STATUS_MAP: Record<DisplaySessionStatus, DisplaySessionStatusPresentation> = {
   live: {
     label: "Live",
-    className: "bg-emerald-500/20 text-emerald-100 border-emerald-400/40",
+    className: "bg-lax-success-bg text-lax-success-fg border-lax-success-dot/40",
   },
   paused: {
     label: "Paused",
-    className: "bg-amber-500/20 text-amber-100 border-amber-400/40",
+    className: "bg-lax-warning-bg text-lax-warning-fg border-lax-warning-dot/40",
   },
   ended: {
     label: "Ended",
-    className: "bg-white/10 text-white/70 border-white/20",
+    className: "bg-lax-pressed text-lax-muted border-lax-line-strong",
   },
   standby: {
     label: "Standby",
-    className: "bg-white/10 text-white/70 border-white/20",
+    className: "bg-lax-pressed text-lax-muted border-lax-line-strong",
   },
 };
 
@@ -41,7 +41,7 @@ export function displaySessionStatusPresentation(
 
 /** Leading bid row on the AV board — emerald for legibility at distance. */
 export const displayLeadingBidRowClassName =
-  "motion-safe:animate-artwork-slide-up-fade flex items-center justify-between gap-4 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-5 py-4 motion-reduce:animate-none motion-reduce:opacity-100";
+  "motion-safe:animate-artwork-slide-up-fade flex items-center justify-between gap-4 rounded-xl border border-lax-success-dot/30 bg-lax-success-bg px-5 py-4 motion-reduce:animate-none motion-reduce:opacity-100";
 
 export const displayBidRowClassName =
-  "motion-safe:animate-artwork-slide-up-fade flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-neutral-950/40 px-5 py-4 motion-reduce:animate-none motion-reduce:opacity-100";
+  "motion-safe:animate-artwork-slide-up-fade flex items-center justify-between gap-4 rounded-xl border border-lax-line bg-lax-canvas/40 px-5 py-4 motion-reduce:animate-none motion-reduce:opacity-100";

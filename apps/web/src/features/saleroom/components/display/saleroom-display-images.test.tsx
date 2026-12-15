@@ -2,8 +2,9 @@ import type { SaleroomDisplayNextLot, SaleroomDisplaySnapshot } from "@auction/t
 /** @vitest-environment jsdom */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { SaleroomDisplayBoard } from "./saleroom-display-board";
+import { SaleroomDisplayBoard, SaleroomDisplayOverlay } from "./saleroom-display-board";
 import { SaleroomDisplayNextLotCard } from "./saleroom-display-next-lot";
+import { SaleroomDisplayPairing } from "./saleroom-display-pairing";
 import { SaleroomDisplayStandby } from "./saleroom-display-standby";
 
 const nextLot: SaleroomDisplayNextLot = {
@@ -91,5 +92,49 @@ describe("room display pictures", () => {
     fireEvent.error(container.querySelector("img") as HTMLImageElement);
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getByText("Between lots")).toBeInTheDocument();
+  });
+
+  it("keeps the projector dark whatever the page theme: board, pairing and overlays carry the dark scheme", () => {
+    const board = renderBoard("/lot.jpg");
+    expect((board.container.firstElementChild as HTMLElement).dataset.laxScheme).toBe("dark");
+    board.unmount();
+
+    const pairing = render(
+      <SaleroomDisplayPairing saleId="s1" start={null} phase="idle" onBegin={() => {}} />,
+    );
+    expect((pairing.container.firstElementChild as HTMLElement).dataset.laxScheme).toBe("dark");
+    pairing.unmount();
+
+    const overlay = render(
+      <SaleroomDisplayOverlay
+        overlay={{ kind: "fair_warning" }}
+        flash={null}
+        betweenLots={false}
+        lastHammer={null}
+      />,
+    );
+    expect((overlay.container.firstElementChild as HTMLElement).dataset.laxScheme).toBe("dark");
+  });
+
+  it("draws the standby QR code on a white tile that does not follow the scheme", () => {
+    const { container } = render(
+      <SaleroomDisplayStandby
+        saleId="s1"
+        saleTitle="Sale"
+        coverImageUrl={null}
+        headline="Between lots"
+        subline="Stand by"
+      />,
+    );
+    const tile = container.querySelector("[data-lax-scheme='light']");
+    expect(tile).not.toBeNull();
+    expect(tile?.querySelector("svg")).not.toBeNull();
+  });
+
+  it("renders no Tailwind palette, white or black colour class on the board", () => {
+    const { container } = renderBoard("/lot.jpg");
+    expect(container.innerHTML).not.toMatch(
+      /(?:bg|text|border|ring)-(?:white|black|neutral-\d+|amber-\d+|emerald-\d+|red-\d+)/,
+    );
   });
 });

@@ -34,11 +34,11 @@ export function SaleroomDisplayClock({ sessionStartedAt, sessionStatus }: Props)
 
   return (
     <div className="text-right tabular-nums">
-      <p className="text-lg font-medium text-white/80 motion-safe:transition-opacity">
+      <p className="text-lg font-medium text-lax-fg motion-safe:transition-opacity">
         {formatClockTime(now)}
       </p>
       {showLiveSince && liveSinceLabel ? (
-        <p className="text-xs text-white/40">Live since {liveSinceLabel}</p>
+        <p className="text-xs text-lax-subtle">Live since {liveSinceLabel}</p>
       ) : null}
     </div>
   );
