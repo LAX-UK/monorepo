@@ -11,6 +11,8 @@ export type MenuTilePictureProps = {
    * 2x). Ignored when `fit` is `none`; a null address draws the placeholder.
    */
   src?: string | null;
+  /** A cover's focal point (0 to 1 on each axis), kept in view when the crop is tight. */
+  focal?: { x: number; y: number } | undefined;
   /** Initials for a person with no picture; they replace the label. */
   monogram?: string | undefined;
   /** The placeholder's standard label from `PLACEHOLDER_LABELS` (frames this wide show it). */
@@ -18,6 +20,10 @@ export type MenuTilePictureProps = {
   /** Names the thing for assistive tech when the placeholder has no label or initials. */
   title?: string | undefined;
 };
+
+function focalPercent(value: number): number {
+  return Math.round(Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0.5)) * 1000) / 10;
+}
 
 /**
  * The picture of a menu tile, with no client code. It is a CSS background rather than an `<img>`:
@@ -31,7 +37,7 @@ export type MenuTilePictureProps = {
  *
  * Returns the frame's contents; the card supplies the frame and the mat.
  */
-export function MenuTilePicture({ fit, src, monogram, label, title }: MenuTilePictureProps) {
+export function MenuTilePicture({ fit, src, focal, monogram, label, title }: MenuTilePictureProps) {
   const placeholder = <MediaPlaceholder fill monogram={monogram} label={label} title={title} />;
   if (fit === "none" || !src) return placeholder;
   const picture = (
@@ -39,7 +45,12 @@ export function MenuTilePicture({ fit, src, monogram, label, title }: MenuTilePi
       aria-hidden
       data-tile-picture={fit === "work" ? "contain" : "cover"}
       className={`absolute inset-0 bg-center bg-no-repeat ${fit === "work" ? "bg-contain" : "bg-cover"}`}
-      style={{ backgroundImage: `url("${src}")` }}
+      style={{
+        backgroundImage: `url("${src}")`,
+        ...(fit === "cover" && focal
+          ? { backgroundPosition: `${focalPercent(focal.x)}% ${focalPercent(focal.y)}%` }
+          : {}),
+      }}
     />
   );
   if (fit === "work") return picture;

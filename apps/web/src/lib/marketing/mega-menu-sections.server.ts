@@ -10,6 +10,8 @@ import {
   type MenuArtistDirectory,
   composeMenuArtists,
 } from "@/lib/marketing/menu-artists.composer";
+import type { MenuAuctions } from "@/lib/marketing/menu-auctions";
+import { loadCachedMenuAuctions } from "@/lib/marketing/menu-auctions.server";
 import { applyNavActivity } from "@/lib/marketing/nav-activity";
 import { loadNavActivity } from "@/lib/marketing/nav-activity.server";
 import { cache } from "react";
@@ -55,6 +57,8 @@ export type CachedMegaMenu = {
   sections: MegaMenuSection[];
   /** Empty when there is nothing to show; the Artists panel is then the plain list. */
   artists: MenuArtistTile[];
+  /** Null when there is nothing to show; the Auctions panel is then the plain list. */
+  auctions: MenuAuctions | null;
 };
 
 /**
@@ -62,7 +66,15 @@ export type CachedMegaMenu = {
  * point at an empty live list are left out, using what the catalogue holds this minute.
  */
 export const loadCachedMegaMenu = cache(async (): Promise<CachedMegaMenu> => {
-  const [activity, artists] = await Promise.all([loadNavActivity(), loadMenuArtistsOrNone()]);
+  const [activity, artists, auctions] = await Promise.all([
+    loadNavActivity(),
+    loadMenuArtistsOrNone(),
+    loadCachedMenuAuctions(),
+  ]);
   const base = applyNavActivity(getMarketingMegaMenuSections(), activity);
-  return { sections: rewriteMegaMenuForGuest(withFeaturedArtistLinks(base, artists)), artists };
+  return {
+    sections: rewriteMegaMenuForGuest(withFeaturedArtistLinks(base, artists)),
+    artists,
+    auctions,
+  };
 });

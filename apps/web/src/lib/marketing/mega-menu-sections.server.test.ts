@@ -12,6 +12,11 @@ vi.mock("@/lib/marketing/nav-activity.server", () => ({
   loadNavActivity: async () => ({ liveSales: true, endingSoon: true }),
 }));
 
+const loadCachedMenuAuctions = vi.fn();
+vi.mock("@/lib/marketing/menu-auctions.server", () => ({
+  loadCachedMenuAuctions: () => loadCachedMenuAuctions(),
+}));
+
 const fetchPublicArtistBrowse = vi.fn();
 vi.mock("@/lib/data/http/artist.reader", () => ({
   fetchPublicArtistBrowse: (...args: unknown[]) => fetchPublicArtistBrowse(...args),
@@ -22,6 +27,8 @@ import { loadCachedMegaMenu } from "./mega-menu-sections.server";
 describe("loadCachedMegaMenu", () => {
   beforeEach(() => {
     fetchPublicArtistBrowse.mockReset();
+    loadCachedMenuAuctions.mockReset();
+    loadCachedMenuAuctions.mockResolvedValue(null);
     vi.stubEnv("NEXT_PUBLIC_ENABLE_ARTISTS", "true");
   });
 
@@ -82,5 +89,13 @@ describe("loadCachedMegaMenu", () => {
     vi.stubEnv("NEXT_PUBLIC_ENABLE_ARTISTS", "false");
     await loadCachedMegaMenu();
     expect(fetchPublicArtistBrowse).not.toHaveBeenCalled();
+  });
+
+  it("hands the sale tiles to the header, or none when the menu has nothing to show", async () => {
+    fetchPublicArtistBrowse.mockResolvedValue({ rows: [] });
+    const menu = { kind: "coming-up" as const, tiles: [] };
+    loadCachedMenuAuctions.mockResolvedValueOnce(menu);
+    expect((await loadCachedMegaMenu()).auctions).toBe(menu);
+    expect((await loadCachedMegaMenu()).auctions).toBeNull();
   });
 });
