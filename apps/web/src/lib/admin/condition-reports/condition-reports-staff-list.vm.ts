@@ -14,6 +14,7 @@ import type {
   DataView as StaffDataView,
   StatusPresentation,
 } from "@auction/staff-ui";
+import { formatStaffNumber } from "@auction/staff-ui";
 
 export type ConditionReportsListSearch = Record<string, string | string[] | undefined>;
 
@@ -38,8 +39,6 @@ export type ConditionReportStaffRow = {
   /** Fulfilled or declined: nothing more for staff to do. */
   closed: boolean;
 };
-
-const count = new Intl.NumberFormat("en-GB");
 
 export function toConditionReportStaffRows(
   rows: readonly AdminConditionReportRequestRow[],
@@ -130,9 +129,9 @@ export function conditionReportsAttention(
 /** Headline numbers across every request; the total is the All requests tab's count. */
 export function conditionReportsMetrics(summary: AdminConditionReportListSummary): Metric[] {
   return [
-    { id: "open", label: "Open", value: count.format(summary.open) },
-    { id: "fulfilled", label: "Fulfilled", value: count.format(summary.fulfilled) },
-    { id: "declined", label: "Declined", value: count.format(summary.declined) },
+    { id: "open", label: "Open", value: formatStaffNumber(summary.open) },
+    { id: "fulfilled", label: "Fulfilled", value: formatStaffNumber(summary.fulfilled) },
+    { id: "declined", label: "Declined", value: formatStaffNumber(summary.declined) },
   ];
 }
 
@@ -172,8 +171,8 @@ export function conditionReportsEmpty(lens: ConditionReportLens): {
 
 /** "1–50 of 312 requests", with the singular for one. */
 export function conditionReportsRangeSummary(offset: number, shown: number, total: number) {
-  const range = `${count.format(offset + 1)}–${count.format(offset + shown)}`;
-  return `${range} of ${count.format(total)} ${total === 1 ? "request" : "requests"}`;
+  const range = `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)}`;
+  return `${range} of ${formatStaffNumber(total)} ${total === 1 ? "request" : "requests"}`;
 }
 
 /** The first view of the list: newest requests first. */

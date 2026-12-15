@@ -15,6 +15,7 @@ import {
   formatStaffDate,
   formatStaffDateTime,
   formatStaffMoney,
+  formatStaffNumber,
   parsePoundsToPence,
 } from "@auction/staff-ui";
 import { type PayoutStatus, payoutStatuses } from "@auction/types";
@@ -368,11 +369,10 @@ export function payoutsAttention(
 
 /** The summary over the payouts that match the current view and filters. */
 export function payoutsMetrics(summary: AdminPayoutListSummary): Metric[] {
-  const count = new Intl.NumberFormat("en-GB");
   const netPence = poundsToPenceOrNull(summary.totalNet) ?? 0;
   return [
-    { id: "scheduled", label: "Scheduled", value: count.format(summary.scheduled) },
-    { id: "in-transit", label: "In transit", value: count.format(summary.inTransit) },
+    { id: "scheduled", label: "Scheduled", value: formatStaffNumber(summary.scheduled) },
+    { id: "in-transit", label: "In transit", value: formatStaffNumber(summary.inTransit) },
     {
       id: "net",
       label: "Net payable",
@@ -381,7 +381,7 @@ export function payoutsMetrics(summary: AdminPayoutListSummary): Metric[] {
     {
       id: "attention",
       label: "Failed or clawback",
-      value: count.format(summary.failed + summary.clawbackPending),
+      value: formatStaffNumber(summary.failed + summary.clawbackPending),
     },
   ];
 }
@@ -421,7 +421,6 @@ export function parseSignedPounds(input: string): SignedPounds {
 
 /** "1–50 of 312 payouts". */
 export function payoutsRangeSummary(offset: number, shown: number, total: number): string {
-  const count = new Intl.NumberFormat("en-GB");
   const noun = total === 1 ? "payout" : "payouts";
-  return `${count.format(offset + 1)}–${count.format(offset + shown)} of ${count.format(total)} ${noun}`;
+  return `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)} of ${formatStaffNumber(total)} ${noun}`;
 }

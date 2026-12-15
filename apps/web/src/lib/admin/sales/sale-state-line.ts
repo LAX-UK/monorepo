@@ -6,7 +6,7 @@ import {
   atgDatesDiffer,
   saleStaffState,
 } from "@auction/domain";
-import { formatStaffDateTime } from "@auction/staff-ui";
+import { formatStaffDateTime, formatStaffNumber } from "@auction/staff-ui";
 import { ATG_RUNS_ON_HINT, type AtgAuctionType, type AtgDistribution } from "@auction/types";
 
 export type SaleSegmentTone = "default" | "muted" | "warning" | "danger";
@@ -39,12 +39,10 @@ export type SaleStateLineInput = {
   distribution?: AtgDistribution | undefined;
 };
 
-const count = new Intl.NumberFormat("en-GB");
-
 /** "1 lot", "12 lots", "No lots yet". */
 export function lotCountLabel(lots: number): string {
   if (lots === 0) return "No lots yet";
-  return `${count.format(lots)} ${lots === 1 ? "lot" : "lots"}`;
+  return `${formatStaffNumber(lots)} ${lots === 1 ? "lot" : "lots"}`;
 }
 
 const fact = (text: string): SaleSegment => ({ text, tone: "default" });
@@ -122,11 +120,13 @@ function atgLotsFact(state: StaffSaleState, facts: SaleStaffStateFacts): SaleSeg
   if (total === 0) return null;
   if (state.phase === "closing") {
     return fact(
-      `${count.format(facts.atgEndedLotCount ?? 0)} of ${count.format(total)} lots ended`,
+      `${formatStaffNumber(facts.atgEndedLotCount ?? 0)} of ${formatStaffNumber(total)} lots ended`,
     );
   }
   if (state.phase === "ended") {
-    return fact(`${count.format(facts.atgSoldLotCount ?? 0)} of ${count.format(total)} sold`);
+    return fact(
+      `${formatStaffNumber(facts.atgSoldLotCount ?? 0)} of ${formatStaffNumber(total)} sold`,
+    );
   }
   return { ...fact(lotCountLabel(total)), hideAtLg: true };
 }

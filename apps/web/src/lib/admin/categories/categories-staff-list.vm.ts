@@ -10,6 +10,7 @@ import {
   type StatusPresentation,
   decodeSort,
   encodeSort,
+  formatStaffNumber,
 } from "@auction/staff-ui";
 import type { AdminCategoriesListSummary, AdminCategory } from "@auction/types";
 
@@ -44,12 +45,10 @@ export type CategoriesStaffRow = {
   canDelete: boolean;
 };
 
-const count = new Intl.NumberFormat("en-GB");
-
 /** "Not used yet", "1 assignment", "14 assignments". */
 export function assignmentsLabel(assignments: number): string {
   if (assignments === 0) return "Not used yet";
-  return `${count.format(assignments)} ${assignments === 1 ? "assignment" : "assignments"}`;
+  return `${formatStaffNumber(assignments)} ${assignments === 1 ? "assignment" : "assignments"}`;
 }
 
 /** Rows in taxonomy order, so sub-categories sit under their parent within the page. */
@@ -177,15 +176,19 @@ export function categoriesMetrics(summary: AdminCategoriesListSummary): Metric[]
   const { lots, sales, submissions } = summary.usageTotals;
   const most = summary.mostUsedCategory;
   return [
-    { id: "active", label: "Active categories", value: count.format(summary.activeCount) },
-    { id: "archived", label: "Archived", value: count.format(summary.archivedCount) },
-    { id: "assignments", label: "Assignments", value: count.format(lots + sales + submissions) },
+    { id: "active", label: "Active categories", value: formatStaffNumber(summary.activeCount) },
+    { id: "archived", label: "Archived", value: formatStaffNumber(summary.archivedCount) },
+    {
+      id: "assignments",
+      label: "Assignments",
+      value: formatStaffNumber(lots + sales + submissions),
+    },
     ...(most ? [{ id: "most-used", label: "Most used", value: most.name }] : []),
   ];
 }
 
 /** "1–50 of 312 categories", with the singular for exactly one. */
 export function categoriesRangeSummary(offset: number, shown: number, total: number): string {
-  const range = `${count.format(offset + 1)}–${count.format(offset + shown)}`;
-  return `${range} of ${count.format(total)} ${total === 1 ? "category" : "categories"}`;
+  const range = `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)}`;
+  return `${range} of ${formatStaffNumber(total)} ${total === 1 ? "category" : "categories"}`;
 }

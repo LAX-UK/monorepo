@@ -11,6 +11,7 @@ import type {
   DataView as StaffDataView,
   StatusPresentation,
 } from "@auction/staff-ui";
+import { formatStaffNumber } from "@auction/staff-ui";
 import {
   type AdminArtistListRow,
   type AdminArtistStats,
@@ -49,11 +50,9 @@ export type ArtistsStaffRow = {
   publicHref: string | null;
 };
 
-const count = new Intl.NumberFormat("en-GB");
-
 export function lotCountLabel(lots: number): string {
   if (lots === 0) return "No lots yet";
-  return `${count.format(lots)} ${lots === 1 ? "lot" : "lots"}`;
+  return `${formatStaffNumber(lots)} ${lots === 1 ? "lot" : "lots"}`;
 }
 
 function isoOf(value: Date | string): string {
@@ -236,10 +235,10 @@ export function artistsAttention(
 /** Headline numbers across the registry, from the artist stats. */
 export function artistsMetrics(stats: AdminArtistStats): Metric[] {
   return [
-    { id: "total", label: "Artists", value: count.format(stats.total) },
-    { id: "pending", label: "Pending review", value: count.format(stats.pendingReview) },
-    { id: "makers", label: "Maker–sellers", value: count.format(stats.makerSellers) },
-    { id: "featured", label: "Featured", value: count.format(stats.featured) },
+    { id: "total", label: "Artists", value: formatStaffNumber(stats.total) },
+    { id: "pending", label: "Pending review", value: formatStaffNumber(stats.pendingReview) },
+    { id: "makers", label: "Maker–sellers", value: formatStaffNumber(stats.makerSellers) },
+    { id: "featured", label: "Featured", value: formatStaffNumber(stats.featured) },
   ];
 }
 
@@ -368,6 +367,6 @@ export function artistsSortState(sort: string | undefined) {
 
 /** "1–50 of 312 artists", or "1–1 of 1 artist". */
 export function artistsRangeSummary(offset: number, shown: number, total: number) {
-  const range = `${count.format(offset + 1)}–${count.format(offset + shown)}`;
-  return `${range} of ${count.format(total)} ${total === 1 ? "artist" : "artists"}`;
+  const range = `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)}`;
+  return `${range} of ${formatStaffNumber(total)} ${total === 1 ? "artist" : "artists"}`;
 }

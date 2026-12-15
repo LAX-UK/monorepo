@@ -15,6 +15,7 @@ import {
   type StatusPresentation,
   type TeamView,
   formatStaffMoney,
+  formatStaffNumber,
   metricChange,
   parsePoundsToPence,
   searchChipLabel,
@@ -383,11 +384,14 @@ export function manualReviewMetrics(summary: {
   financeHolds: number;
   complianceHolds: number;
 }): Metric[] {
-  const count = new Intl.NumberFormat("en-GB");
   return [
-    { id: "total", label: "Held payments", value: count.format(summary.total) },
-    { id: "finance", label: "Finance holds", value: count.format(summary.financeHolds) },
-    { id: "compliance", label: "Compliance holds", value: count.format(summary.complianceHolds) },
+    { id: "total", label: "Held payments", value: formatStaffNumber(summary.total) },
+    { id: "finance", label: "Finance holds", value: formatStaffNumber(summary.financeHolds) },
+    {
+      id: "compliance",
+      label: "Compliance holds",
+      value: formatStaffNumber(summary.complianceHolds),
+    },
   ];
 }
 
@@ -458,7 +462,6 @@ export function paymentsFilterChips(
 
 /** "1–50 of 312 payments". */
 export function paymentsRangeSummary(offset: number, shown: number, total: number): string {
-  const count = new Intl.NumberFormat("en-GB");
   const noun = total === 1 ? "payment" : "payments";
-  return `${count.format(offset + 1)}–${count.format(offset + shown)} of ${count.format(total)} ${noun}`;
+  return `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)} of ${formatStaffNumber(total)} ${noun}`;
 }

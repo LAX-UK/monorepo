@@ -16,6 +16,7 @@ import {
   onboardingTabCount,
 } from "@/lib/data/view-models/admin-onboarding-issues.vm";
 import type { Metric, DataView as StaffDataView, StatusPresentation } from "@auction/staff-ui";
+import { formatStaffNumber } from "@auction/staff-ui";
 
 export const ONBOARDING_STAFF_LIST_PATH = "/admin/onboarding-issues";
 
@@ -291,11 +292,10 @@ export function onboardingViews(
 export function onboardingMetrics(
   lens: AdminOnboardingIssuesLensSummary | null | undefined,
 ): Metric[] {
-  const count = new Intl.NumberFormat("en-GB");
   const metric = (id: string, label: string, value: number): Metric => ({
     id,
     label,
-    value: count.format(value),
+    value: formatStaffNumber(value),
   });
   if (!lens) return [];
   switch (lens.tab) {
@@ -354,7 +354,6 @@ export function onboardingEmptyCopy(
 
 /** "1–50 of 312 items". */
 export function onboardingRangeSummary(offset: number, shown: number, total: number): string {
-  const count = new Intl.NumberFormat("en-GB");
   const noun = total === 1 ? "item" : "items";
-  return `${count.format(offset + 1)}–${count.format(offset + shown)} of ${count.format(total)} ${noun}`;
+  return `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)} of ${formatStaffNumber(total)} ${noun}`;
 }
