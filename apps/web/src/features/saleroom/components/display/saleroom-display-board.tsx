@@ -247,7 +247,7 @@ const overlayRenderers: Record<OverlayKind, (props: OverlayProps) => ReactNode> 
     props.flash === "sold" ? (
       <div
         data-lax-scheme="dark"
-        className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-lax-success-dot/30 backdrop-blur-[2px]"
+        className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-lax-success-dot/20 backdrop-blur-[2px]"
       >
         <p className="text-7xl font-black text-lax-fg md:text-9xl">Sold</p>
         {props.lastHammer ? (
