@@ -8,6 +8,7 @@
  * apps/shop-admin (LAX Admin) is staff-only but follows the model too: no raw controls, no direct
  * lucide-react or Radix imports, and uploads go through FileUploadTrigger.
  */
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
@@ -244,7 +245,7 @@ let failed = false;
 const scaleWarnings = await collectScaleWarnings();
 if (scaleWarnings.length > 0) {
   console.warn(
-    `warning: ${scaleWarnings.length} arbitrary text size/radius value(s) in apps/web (not failing):\n`,
+    `warning: ${scaleWarnings.length} arbitrary text size/radius value(s) in apps/web (new ones fail the kit-adoption ratchet below):\n`,
   );
   for (const w of scaleWarnings) console.warn(`  ${w}`);
   console.warn("");
@@ -297,6 +298,14 @@ for (const surface of SURFACES) {
     console.error("");
   }
 }
+
+// Kit-adoption ratchet: counts of hand-built kit elements in every app can only go down.
+const kitAdoption = spawnSync(
+  process.execPath,
+  [path.join(import.meta.dirname, "check-kit-adoption.mjs")],
+  { stdio: "inherit" },
+);
+if (kitAdoption.status !== 0) failed = true;
 
 if (failed) process.exit(1);
 

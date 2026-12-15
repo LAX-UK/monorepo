@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
-import { loadBidDesignSystem, unresolvedColourUtilities } from "./check-colour-utilities.mjs";
+import {
+  loadBidDesignSystem,
+  loadDesignSystem,
+  paletteRaised,
+  tokenApps,
+  unresolvedColourUtilities,
+} from "./check-colour-utilities.mjs";
 
 describe("unresolvedColourUtilities", () => {
   let designSystem;
@@ -44,6 +50,51 @@ describe("unresolvedColourUtilities", () => {
   it("ignores words that only look like utilities", () => {
     assert.deepEqual(
       unresolvedColourUtilities(designSystem, ["to-pay", "to-do", "text-entry"]),
+      [],
+    );
+  });
+});
+
+describe("every app's own stylesheet", () => {
+  it("covers each app that has a globals.css", () => {
+    assert.deepEqual(tokenApps(), ["account", "shop-admin", "web"]);
+  });
+
+  it("flags a missing token against another app's design system", async () => {
+    const designSystem = await loadDesignSystem("shop-admin");
+    assert.deepEqual(unresolvedColourUtilities(designSystem, ["bg-not-a-token", "bg-lax-sunken"]), [
+      "bg-not-a-token",
+    ]);
+  });
+
+  it("does not read tab ids such as from-zoho-new as colours", async () => {
+    const designSystem = await loadDesignSystem("shop-admin");
+    assert.deepEqual(unresolvedColourUtilities(designSystem, ["from-zoho-new", "to-print"]), []);
+  });
+});
+
+describe("paletteRaised (--no-palette)", () => {
+  const baseline = { "apps/web/src/a.tsx": { brandScale: 2, paletteColour: 1 } };
+
+  it("fails on a new file, a higher count and each palette finding", () => {
+    assert.deepEqual(
+      paletteRaised(
+        {
+          "apps/web/src/a.tsx": { brandScale: 3, paletteColour: 1 },
+          "apps/art/src/b.tsx": { whiteBlack: 1, pxText: 4 },
+        },
+        baseline,
+      ),
+      ["apps/art/src/b.tsx: whiteBlack 0 -> 1", "apps/web/src/a.tsx: brandScale 2 -> 3"],
+    );
+  });
+
+  it("passes on equal or lower counts and on findings that are not palette ones", () => {
+    assert.deepEqual(
+      paletteRaised(
+        { "apps/web/src/a.tsx": { brandScale: 1 }, "apps/web/src/c.tsx": { pxText: 2 } },
+        baseline,
+      ),
       [],
     );
   });

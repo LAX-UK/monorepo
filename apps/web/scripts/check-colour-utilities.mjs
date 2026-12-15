@@ -1,12 +1,18 @@
 #!/usr/bin/env node
 /**
- * Fail CI when a colour utility in apps/web/src names a colour that does not exist.
+ * Fail CI when a colour utility in an app's src names a colour that does not exist.
  *
  * Tailwind drops a utility such as `bg-lax-surface-2` or `text-staff-success` without a word when
  * no `--color-*` token backs it, so the element silently loses its colour. This check loads Bid's
  * own Tailwind design system (`src/app/globals.css`), finds every colour utility in the source the
- * same way Tailwind does, and fails on any that compiles to no CSS.
+ * same way Tailwind does, and fails on any that compiles to no CSS. Each app loads its own
+ * `globals.css`, so the check runs for every app that has one (Bid, LAX Account, LAX Admin).
+ *
+ * `--no-palette` runs a second check instead: Tailwind palette scales (`slate-500`), the older
+ * `brand-NNN` scale and `white`/`black` utilities may not appear outside the kit-adoption baseline
+ * (scripts/kit-adoption-baseline.json), in any app. Counts may only go down.
  */
+import { existsSync, readdirSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -46,9 +52,20 @@ export const COLOUR_UTILITY_ROOTS = new Set([
 /**
  * Strings Tailwind's scanner reads as colour utilities that are never used as classes: tab ids
  * ("to-pay"), prose ("a to-do list"), a hotkey helper word ("text-entry") and the KPI `trendTone`
- * prop value "accent-gold", which the kit maps to `text-accent-gold` itself.
+ * prop value "accent-gold", which the kit maps to `text-accent-gold` itself. LAX Admin adds the
+ * "from-zoho-*" and "to-print" tab and filter ids.
  */
-export const NOT_CLASSES = new Set(["accent-gold", "text-entry", "to-do", "to-pay"]);
+export const NOT_CLASSES = new Set([
+  "accent-gold",
+  "from-zoho-all",
+  "from-zoho-decisions",
+  "from-zoho-locations",
+  "from-zoho-new",
+  "text-entry",
+  "to-do",
+  "to-pay",
+  "to-print",
+]);
 
 /**
  * Known misses that another change removes, as `file: candidate`. An entry that no longer matches
@@ -86,33 +103,98 @@ async function sourceFiles(dir, out = []) {
 }
 
 const APP_ROOT = path.resolve(import.meta.dirname, "..");
+const REPO_ROOT = path.resolve(APP_ROOT, "../..");
 const requireFromApp = createRequire(path.join(APP_ROOT, "package.json"));
 
-/** Bid's Tailwind design system, built from the same stylesheet the app ships. */
-export async function loadBidDesignSystem() {
+/**
+ * Apps whose `src/app/globals.css` defines the colour tokens their utilities resolve against
+ * (lax.art and Shop style with their own plain CSS, so they have none). A new app with a
+ * `globals.css` is picked up automatically.
+ */
+export function tokenApps() {
+  return readdirSync(path.join(REPO_ROOT, "apps"), { withFileTypes: true })
+    .filter(
+      (e) =>
+        e.isDirectory() && existsSync(path.join(REPO_ROOT, "apps", e.name, "src/app/globals.css")),
+    )
+    .map((e) => e.name)
+    .sort();
+}
+
+/** An app's Tailwind design system, built from the same stylesheet the app ships. */
+export async function loadDesignSystem(app = "web") {
   const { __unstable__loadDesignSystem } = requireFromApp("@tailwindcss/node");
-  const cssPath = path.join(APP_ROOT, "src/app/globals.css");
+  const cssPath = path.join(REPO_ROOT, "apps", app, "src/app/globals.css");
   return __unstable__loadDesignSystem(await readFile(cssPath, "utf8"), {
     base: path.dirname(cssPath),
   });
 }
 
+/** Bid's Tailwind design system. */
+export const loadBidDesignSystem = () => loadDesignSystem("web");
+
+/** The findings the palette mode ratchets. */
+export const PALETTE_FINDINGS = ["paletteColour", "brandScale", "whiteBlack"];
+
+/**
+ * Palette findings that are above the baseline.
+ * @param {Record<string, Record<string, number>>} current `{ file: { finding: count } }`
+ * @param {Record<string, Record<string, number>>} baseline same shape
+ * @returns {string[]} one line per file and finding that went up
+ */
+export function paletteRaised(current, baseline) {
+  const out = [];
+  for (const [file, found] of Object.entries(current)) {
+    for (const key of PALETTE_FINDINGS) {
+      const n = found[key] ?? 0;
+      const allowed = baseline[file]?.[key] ?? 0;
+      if (n > allowed) out.push(`${file}: ${key} ${allowed} -> ${n}`);
+    }
+  }
+  return out.sort();
+}
+
+async function noPalette() {
+  const { scan } = await import("../../../scripts/check-kit-adoption.mjs");
+  const baseline = JSON.parse(
+    await readFile(path.join(REPO_ROOT, "scripts/kit-adoption-baseline.json"), "utf8"),
+  ).files;
+  const raised = paletteRaised(await scan(), baseline);
+  if (raised.length > 0) {
+    console.error(
+      "Palette colours (slate-500, brand-600, bg-white …) are not allowed in new code:",
+    );
+    for (const r of raised) console.error(`  ${r}`);
+    console.error(
+      "Use a lax token, for example text-lax-muted, bg-lax-surface or bg-lax-danger-bg.",
+    );
+    process.exit(1);
+  }
+  console.log("palette colours: ok (none above the baseline)");
+}
+
 async function main() {
+  if (process.argv.includes("--no-palette")) return noPalette();
   const { Scanner } = requireFromApp("@tailwindcss/oxide");
-  const designSystem = await loadBidDesignSystem();
   const scanner = new Scanner({});
   const violations = [];
 
-  for (const file of await sourceFiles(path.join(APP_ROOT, "src"))) {
-    const content = await readFile(file, "utf8");
-    const found = scanner.getCandidatesWithPositions({
-      content,
-      extension: path.extname(file).slice(1),
-    });
-    const candidates = new Set(found.map((c) => c.candidate));
-    for (const candidate of unresolvedColourUtilities(designSystem, candidates)) {
-      const violation = `${path.relative(APP_ROOT, file)}: ${candidate}`;
-      if (!PENDING_FIXES.has(violation)) violations.push(violation);
+  for (const app of tokenApps()) {
+    const designSystem = await loadDesignSystem(app);
+    const appDir = path.join(REPO_ROOT, "apps", app);
+    for (const file of await sourceFiles(path.join(appDir, "src"))) {
+      const content = await readFile(file, "utf8");
+      const found = scanner.getCandidatesWithPositions({
+        content,
+        extension: path.extname(file).slice(1),
+      });
+      const candidates = new Set(found.map((c) => c.candidate));
+      for (const candidate of unresolvedColourUtilities(designSystem, candidates)) {
+        const rel = path.relative(appDir, file);
+        const violation = `${rel}: ${candidate}`;
+        if (app === "web" && PENDING_FIXES.has(violation)) continue;
+        violations.push(app === "web" ? violation : `apps/${app}/${violation}`);
+      }
     }
   }
 
