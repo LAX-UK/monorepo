@@ -1,5 +1,6 @@
 import { policyRoutes } from "@/components/marketing/policy-routes";
-import { Skeleton } from "@auction/ui/components/skeleton";
+import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 
 const LINE_KEYS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"] as const;
 
@@ -12,9 +13,9 @@ const LINE_KEYS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"] as const;
  * component itself: `LegalHub` imports `next/link`, which would add a client chunk to every policy
  * loading screen, and plain anchors also keep a loading screen from prefetching every policy.
  */
-export function PolicyHubLoadingShell() {
+export function PolicyHubLoadingShell({ label = "Loading page" }: { label?: string }) {
   return (
-    <div className="bg-page-bg pt-[var(--header-height)] dark:bg-background" aria-busy="true">
+    <div className="bg-page-bg pt-[var(--header-height)] dark:bg-background">
       <div className="lax-legal-hub">
         <nav aria-label="Policies and information" className="lax-legal-hub__nav">
           <ul className="lax-legal-hub__list">
@@ -28,18 +29,20 @@ export function PolicyHubLoadingShell() {
           </ul>
         </nav>
         <div className="lax-legal-hub__main">
-          <div className="lax-legal min-h-dvh">
-            <div className="lax-legal__header">
-              <Skeleton className="lax-legal__breadcrumb h-5 w-28 rounded-sm" />
-              <Skeleton className="h-9 w-2/3 max-w-md rounded-sm lg:h-[50px]" />
-              <Skeleton className="mt-3 h-5 w-40 rounded-sm" />
+          <PageSkeleton label={label}>
+            <div className="lax-legal min-h-dvh">
+              <div className="lax-legal__header">
+                <Skeleton className="lax-legal__breadcrumb h-5 w-28 rounded-sm" />
+                <Skeleton className="h-9 w-2/3 max-w-md rounded-sm lg:h-[50px]" />
+                <Skeleton className="mt-3 h-5 w-40 rounded-sm" />
+              </div>
+              <div className="max-w-3xl space-y-4">
+                {LINE_KEYS.map((key) => (
+                  <Skeleton key={key} className="h-5 w-full rounded-sm" />
+                ))}
+              </div>
             </div>
-            <div className="max-w-3xl space-y-4">
-              {LINE_KEYS.map((key) => (
-                <Skeleton key={key} className="h-5 w-full rounded-sm" />
-              ))}
-            </div>
-          </div>
+          </PageSkeleton>
         </div>
       </div>
     </div>

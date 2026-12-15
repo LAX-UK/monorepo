@@ -1,9 +1,11 @@
 import { MarketingListSkeleton } from "@/components/marketing/marketing-list-skeleton";
 import { MARKETING_CATALOG_PT, MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
+import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 import { cn } from "@auction/ui/lib/utils";
 
 /** The shell shown while a marketing page without a skeleton of its own loads. */
-export function MarketingRouteLoading() {
+export function MarketingRouteLoading({ label = "Loading page" }: { label?: string }) {
   return (
     <div
       className={cn(
@@ -11,16 +13,17 @@ export function MarketingRouteLoading() {
         MARKETING_CATALOG_PT,
         MARKETING_PAGE_SHELL,
       )}
-      aria-busy="true"
     >
-      <div className="space-y-10">
-        <div className="lax-skeleton aspect-[16/9] w-full rounded-lg bg-surface-container-high" />
-        <div className="space-y-3">
-          <div className="lax-skeleton h-8 w-72 rounded bg-surface-container-high" />
-          <div className="lax-skeleton h-4 w-full max-w-2xl rounded bg-surface-container-high" />
+      <PageSkeleton label={label}>
+        <div className="space-y-10">
+          <Skeleton className="aspect-[16/9] w-full rounded-lg" />
+          <div className="space-y-3">
+            <Skeleton className="h-8 w-72 max-w-full" />
+            <Skeleton className="h-4 w-full max-w-2xl" />
+          </div>
+          <MarketingListSkeleton view="grid" />
         </div>
-        <MarketingListSkeleton view="grid" />
-      </div>
+      </PageSkeleton>
     </div>
   );
 }
