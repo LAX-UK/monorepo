@@ -2,8 +2,10 @@ import { withArtistsMenuAside } from "@/components/layout/artists-menu-aside";
 import { withAuctionsMenuAside } from "@/components/layout/auctions-menu-aside";
 import type { MegaMenuSection } from "@/components/layout/header-nav-config";
 import { utilityNav } from "@/components/layout/header-nav-config";
+import { withResultsMenuAside } from "@/components/layout/results-menu-aside";
 import type { MenuArtistTile } from "@/lib/marketing/menu-artists";
 import type { MenuAuctions } from "@/lib/marketing/menu-auctions";
+import type { MenuResults } from "@/lib/marketing/menu-results";
 import type { LaxFamilyLinkVm, LaxProductLinkVm } from "@auction/lax-ecosystem";
 import { LaxFamilyBar } from "@auction/marketing-ui/lax-family-bar";
 import { BidHeaderLockup } from "./bid-header-lockup";
@@ -19,6 +21,8 @@ type SiteHeaderProps = {
   menuArtists?: readonly MenuArtistTile[];
   /** The sales the Auctions panel shows as pictures; none leaves it the plain list. */
   menuAuctions?: MenuAuctions | null;
+  /** The finished sales the Results panel shows as pictures; none leaves Results a plain link. */
+  menuResults?: MenuResults | null;
 };
 
 /**
@@ -32,6 +36,7 @@ export function SiteHeader({
   familyLinks = [],
   menuArtists = [],
   menuAuctions = null,
+  menuResults = null,
   nav,
   ...rest
 }: SiteHeaderProps) {
@@ -39,7 +44,12 @@ export function SiteHeader({
     <SiteHeaderChrome
       {...rest}
       {...(nav
-        ? { nav: withAuctionsMenuAside(withArtistsMenuAside(nav, menuArtists), menuAuctions) }
+        ? {
+            nav: withResultsMenuAside(
+              withAuctionsMenuAside(withArtistsMenuAside(nav, menuArtists), menuAuctions),
+              menuResults,
+            ),
+          }
         : {})}
       familyLinks={familyLinks}
       familyBar={<LaxFamilyBar links={familyLinks} helpLinks={utilityNav} tone="follow-header" />}
