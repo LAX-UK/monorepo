@@ -412,4 +412,32 @@ describe("SiteHeader first paint", () => {
     const nav = (plain.props as { nav: MegaMenuSection[] }).nav;
     expect(nav.find((section) => section.id === "auctions")?.aside).toBeUndefined();
   });
+
+  it("hands the results to the Results section as its aside, dropping its plain link, and leaves it a link with none", () => {
+    const results = {
+      tiles: [
+        {
+          id: "r1",
+          href: "/sales/a/r1",
+          title: "Sale",
+          picture: { kind: "none" as const, src: null },
+          line1: "Ended Thu 10 Dec",
+          line2: null,
+        },
+      ],
+    };
+    const withTiles = SiteHeader({ nav: getMarketingMegaMenuSections(), menuResults: results });
+    for (const section of (withTiles.props as { nav: MegaMenuSection[] }).nav) {
+      if (section.id === "results") {
+        expect(section.aside).toBeDefined();
+        expect(section.linkHref).toBeUndefined();
+      } else expect(section.aside).toBeUndefined();
+    }
+    const plain = SiteHeader({ nav: getMarketingMegaMenuSections() });
+    const results2 = (plain.props as { nav: MegaMenuSection[] }).nav.find(
+      (s) => s.id === "results",
+    );
+    expect(results2?.aside).toBeUndefined();
+    expect(results2?.linkHref).toBe("/results");
+  });
 });

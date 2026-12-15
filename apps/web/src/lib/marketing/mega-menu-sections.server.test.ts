@@ -17,6 +17,11 @@ vi.mock("@/lib/marketing/menu-auctions.server", () => ({
   loadCachedMenuAuctions: () => loadCachedMenuAuctions(),
 }));
 
+const loadCachedMenuResults = vi.fn();
+vi.mock("@/lib/marketing/menu-results.server", () => ({
+  loadCachedMenuResults: () => loadCachedMenuResults(),
+}));
+
 const fetchPublicArtistBrowse = vi.fn();
 vi.mock("@/lib/data/http/artist.reader", () => ({
   fetchPublicArtistBrowse: (...args: unknown[]) => fetchPublicArtistBrowse(...args),
@@ -29,6 +34,8 @@ describe("loadCachedMegaMenu", () => {
     fetchPublicArtistBrowse.mockReset();
     loadCachedMenuAuctions.mockReset();
     loadCachedMenuAuctions.mockResolvedValue(null);
+    loadCachedMenuResults.mockReset();
+    loadCachedMenuResults.mockResolvedValue(null);
     vi.stubEnv("NEXT_PUBLIC_ENABLE_ARTISTS", "true");
   });
 
@@ -97,5 +104,13 @@ describe("loadCachedMegaMenu", () => {
     loadCachedMenuAuctions.mockResolvedValueOnce(menu);
     expect((await loadCachedMegaMenu()).auctions).toBe(menu);
     expect((await loadCachedMegaMenu()).auctions).toBeNull();
+  });
+
+  it("hands the result tiles to the header, or none while there are no results", async () => {
+    fetchPublicArtistBrowse.mockResolvedValue({ rows: [] });
+    const menu = { tiles: [] };
+    loadCachedMenuResults.mockResolvedValueOnce(menu);
+    expect((await loadCachedMegaMenu()).results).toBe(menu);
+    expect((await loadCachedMegaMenu()).results).toBeNull();
   });
 });
