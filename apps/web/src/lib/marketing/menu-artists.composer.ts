@@ -4,7 +4,7 @@ import {
   type MenuArtistTile,
   selectMenuArtists,
 } from "@/lib/marketing/menu-artists";
-import { resolveWithin } from "@auction/marketing-ui/resolve-within";
+import { loadMenuTiles } from "@auction/marketing-ui/header/load-menu-asides";
 import type { PublicArtistDirectoryRow } from "@auction/types";
 
 /**
@@ -54,9 +54,10 @@ async function loadMenuArtists(directory: MenuArtistDirectory): Promise<MenuArti
  * The tiles for the Artists menu: none (the plain link list) on any failure and after the
  * timeout, so a slow or broken catalogue never holds up or breaks the header.
  */
-export function composeMenuArtists(
+export async function composeMenuArtists(
   directory: MenuArtistDirectory,
   timeoutMs: number = MENU_ARTISTS_TIMEOUT_MS,
 ): Promise<MenuArtistTile[]> {
-  return resolveWithin<MenuArtistTile[]>(loadMenuArtists(directory), timeoutMs, []);
+  const { artists } = await loadMenuTiles({ artists: () => loadMenuArtists(directory) }, timeoutMs);
+  return artists ?? [];
 }

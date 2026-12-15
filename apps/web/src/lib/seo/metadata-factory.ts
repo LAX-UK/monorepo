@@ -1,3 +1,4 @@
+import { artistKindMeta } from "@/lib/artists/kind-presenter";
 import {
   LAX_PRODUCT_NAMES,
   SITE_NAME,
@@ -13,7 +14,7 @@ import {
 import { truncateMetaDescription } from "@/lib/seo/meta-description";
 import { artistPath, lotPath, salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
-import type { Lot, Sale } from "@auction/types";
+import type { ArtistKind, Lot, Sale } from "@auction/types";
 import type { Metadata } from "next";
 
 const twitterCardBase = {
@@ -219,6 +220,31 @@ export function metadataForSeller(seller: { id: string; name: string }): Metadat
       url,
       title: ogTitle,
       description: `Seller profile — ${seller.name}`,
+      type: "profile",
+    }),
+  });
+}
+
+/**
+ * An artist, maker or brand profile. The tab title names the kind the registry holds
+ * ("Albrecht Dürer · Artist"), not the seller role the profile does not play.
+ */
+export function metadataForArtist(artist: {
+  id: string;
+  name: string;
+  kind?: ArtistKind | null | undefined;
+}): Metadata {
+  const base = getSiteUrl();
+  const url = `${base}${artistPath(artist)}`;
+  const kindLabel = artistKindMeta(artist.kind ?? "artist").label;
+  return withIndexingPolicy({
+    title: `${artist.name} · ${kindLabel}`,
+    description: `Works and auction results for ${artist.name}.`,
+    alternates: { canonical: url },
+    ...socialTextFields({
+      url,
+      title: `${artist.name} · ${SITE_NAME}`,
+      description: `${kindLabel} profile - ${artist.name}`,
       type: "profile",
     }),
   });

@@ -33,7 +33,7 @@ export function resolveCatalogueArtworkCardBadge(
   item: PublicArtworkSummary,
 ): ShopStatusPresentation | null {
   if (isCatalogueArtworkSoldOut(item)) {
-    return { label: "Sold out", tone: "neutral" };
+    return { label: "Sold out", tone: "neutral", shape: "check" };
   }
   return null;
 }

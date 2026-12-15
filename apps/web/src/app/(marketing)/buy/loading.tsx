@@ -1,1 +1,5 @@
-export { MarketingRouteLoading as default } from "@/components/marketing/marketing-route-loading";
+import { InfoPageLoadingShell } from "@/components/marketing/info/info-page-loading-shell";
+
+export default function Loading() {
+  return <InfoPageLoadingShell />;
+}

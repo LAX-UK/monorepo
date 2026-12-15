@@ -13,7 +13,7 @@ export function HomeArtistsSection({ artists }: { artists: readonly HomeArtistCa
     <MarketingSection
       id="home-artists"
       heading="Artists"
-      subtitle="With works on sale or recently sold at LAX Bid"
+      subtitle="With works on sale or recently sold at lax bid"
       action={{ href: "/artists", label: "Browse artists" }}
     >
       <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-7 p-0 md:grid-cols-4 md:gap-x-6">

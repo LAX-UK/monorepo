@@ -1,5 +1,6 @@
 import "server-only";
 
+import { loadArtistPublicLots } from "@/lib/artists/load-artist-public-lots";
 import { loadRelatedDirectoryArtists } from "@/lib/artists/related-directory-artists.server";
 import { getServerMyArtistWatchIds } from "@/lib/data/http/artist-watchlist.server";
 import { fetchPublicArtistAliases, fetchRegistryArtistById } from "@/lib/data/http/artist.server";
@@ -16,32 +17,8 @@ import type { Lot } from "@auction/types";
 import { notFound } from "next/navigation";
 
 async function loadArtistLots(artistId: string): Promise<Lot[]> {
-  const auctionReader = await getServerLotReader();
   try {
-    const [active, scheduled, ended] = await Promise.all([
-      auctionReader.list({
-        artistId,
-        status: "active",
-        limit: 24,
-        offset: 0,
-        sort: "endingAsc",
-      }),
-      auctionReader.list({
-        artistId,
-        status: "scheduled",
-        limit: 24,
-        offset: 0,
-        sort: "endingAsc",
-      }),
-      auctionReader.list({
-        artistId,
-        status: "ended",
-        limit: 24,
-        offset: 0,
-        sort: "endedDesc",
-      }),
-    ]);
-    return [...active, ...scheduled, ...ended];
+    return await loadArtistPublicLots(await getServerLotReader(), artistId);
   } catch {
     return [];
   }

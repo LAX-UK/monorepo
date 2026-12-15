@@ -13,7 +13,7 @@ export default function UnconfirmedPasswordRemovedEmail({
     <SecurityNotice
       {...vars}
       preview="We removed a password that was set before your email was confirmed."
-      title="We secured your LAX Account"
+      title="We secured your lax account"
     >
       <TextBlock>
         You signed in with {providerName} and confirmed your email. Before that, a password had been

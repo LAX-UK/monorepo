@@ -34,7 +34,7 @@ describe("alert matrix", () => {
     expect(alertCell(row("closing"), "email", values)).toMatchObject({ lockedReason: null });
   });
 
-  it("sets the alert inside LAX Bid and on devices with one App switch", () => {
+  it("sets the alert inside lax bid and on devices with one App switch", () => {
     const next = withAlertCell(DEFAULTS, row("outbid"), "app", true);
     expect([next.outbidInApp, next.outbidPush]).toEqual([true, true]);
     expect(alertCell(row("sale-ended"), "app", DEFAULTS)).toEqual({ kind: "none" });

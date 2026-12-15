@@ -12,6 +12,7 @@ import { fetchPublicArtistBrowse } from "@/lib/data/http/artist.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { resolveMarketingLayoutView } from "@/lib/preferences/resolve-marketing-layout-view.server";
 import type { CatalogLayoutView } from "@/lib/preferences/view-cookie";
+import { showResultsLabel } from "@auction/marketing-ui/filter-sheet-results-label";
 import type { PublicArtistDirectoryResult } from "@auction/types";
 
 const PAGE_SIZE = 24;
@@ -185,8 +186,7 @@ export async function loadArtistDirectoryPage(
   const rangeEnd = total > 0 ? Math.min(params.offset + rows.length, total) : 0;
   const countLabel =
     total > 0 ? `Showing ${rangeStart}–${rangeEnd} of ${total}` : "No artists match these filters.";
-  const resultCountLabel =
-    total > 0 ? `Show ${total} artist${total === 1 ? "" : "s"}` : "Show results";
+  const resultCountLabel = total > 0 ? showResultsLabel(total) : showResultsLabel();
 
   return {
     params,

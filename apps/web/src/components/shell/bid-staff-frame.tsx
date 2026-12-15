@@ -26,6 +26,7 @@ import { readThemeCookieFromDocument } from "@/lib/preferences/theme-cookie";
 import type { ShellConfig } from "@/lib/shell/contracts";
 import { ShellChromeProvider } from "@/lib/shell/shell-chrome-context";
 import { ShellConfigProvider } from "@/lib/shell/shell-config-context";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import {
   AccountMenu,
   type StaffCommand,
@@ -182,7 +183,7 @@ export function BidStaffFrame({
                   <StaffMenuItem asChild>
                     <a href={laxAccountUrl()}>
                       <UserRound aria-hidden />
-                      LAX Account
+                      {LAX_PRODUCT_NAMES.account}
                     </a>
                   </StaffMenuItem>
                 </AccountMenu>

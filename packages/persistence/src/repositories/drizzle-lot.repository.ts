@@ -189,7 +189,8 @@ export class DrizzleLotRepository implements ILotRepository {
       .select()
       .from(lot)
       .where(whereClause)
-      .orderBy(orderBy)
+      // The id breaks ties, so lots sharing a close time never repeat or skip between pages.
+      .orderBy(orderBy, asc(lot.id))
       .limit(filter.limit)
       .offset(filter.offset);
 

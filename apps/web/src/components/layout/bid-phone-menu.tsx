@@ -15,7 +15,7 @@ export type BidPhoneMenuProps = {
   pathname: string;
   searchParams: Pick<URLSearchParams, "get"> | null;
   sections: MegaMenuSection[];
-  /** The other LAX products and LAX Account, which the hidden top bar would show. */
+  /** The other LAX products and lax account, which the hidden top bar would show. */
   familyLinks?: readonly LaxFamilyLinkVm[];
   /** The menu button; focus returns here when the menu closes. */
   returnFocusRef?: RefObject<HTMLElement | null>;

@@ -385,6 +385,26 @@ function MarketingMegaMenuPanelContent({
       </Link>
     ) : null;
 
+  // Browse links beside server-drawn tiles: the links keep a fixed column, the tiles take the rest.
+  // Checked before `columns`, so a section can move its columns into `items` and add an aside.
+  if (section.aside) {
+    return (
+      <div
+        className={cn(
+          "header-megamenu__panel-content header-megamenu__shelf header-megamenu__with-aside",
+          MARKETING_PAGE_GUTTER_X,
+        )}
+      >
+        <div className="header-megamenu__browse">
+          <h3 className="font-label text-xs font-semibold text-on-surface-variant">Browse</h3>
+          <MegaMenuLinkList items={section.items} />
+          {viewAll}
+        </div>
+        {section.aside}
+      </div>
+    );
+  }
+
   // Column and featured-media panels span the shelf, so they sit in the page gutter rather
   // than under the trigger.
   if (section.columns) {
@@ -406,25 +426,6 @@ function MarketingMegaMenuPanelContent({
           ))}
         </div>
         {viewAll}
-      </div>
-    );
-  }
-
-  // Browse links beside server-drawn tiles: the links keep a fixed column, the tiles take the rest.
-  if (section.aside) {
-    return (
-      <div
-        className={cn(
-          "header-megamenu__panel-content header-megamenu__shelf header-megamenu__with-aside",
-          MARKETING_PAGE_GUTTER_X,
-        )}
-      >
-        <div className="header-megamenu__browse">
-          <h3 className="font-label text-xs font-semibold text-on-surface-variant">Browse</h3>
-          <MegaMenuLinkList items={section.items} />
-          {viewAll}
-        </div>
-        {section.aside}
       </div>
     );
   }

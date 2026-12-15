@@ -175,7 +175,7 @@ export type SessionUser = {
   /** True only when live Identity security fields were available for this response. */
   securityStatusAvailable?: boolean;
   /**
-   * From GET /users/me: the LAX Account time zone choice. Fixed: the chosen city. Automatic: the
+   * From GET /users/me: the lax account time zone choice. Fixed: the chosen city. Automatic: the
    * zone the person's device last reported, or null.
    */
   timeZone?: { mode: "automatic" | "fixed"; zone: string | null };

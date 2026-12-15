@@ -3,13 +3,14 @@ import {
   basketCheckoutBlockReasons,
   canProceedToCheckout,
 } from "@/lib/basket-checkout-eligibility";
+import { presentBasketViewSummary } from "@/lib/checkout/checkout-basket-summary";
 import {
   presentDeliveryLine,
   shiftDeliveryTimes,
 } from "@/lib/presenters/delivery-estimate.presenter";
 import type { BasketLine, BasketView } from "@auction/shop-contracts";
 import { describe, expect, it } from "vitest";
-import { presentBasketLine, presentBasketSummary } from "./basket-view.vm";
+import { basketLineTotalPence, presentBasketLine, presentBasketSummary } from "./basket-view.vm";
 
 const OAK = "00000000-0000-4000-8000-0000000000a1";
 
@@ -98,6 +99,33 @@ describe("the basket summary with framing", () => {
 
   it("is unchanged for lines without framing", () => {
     expect(presentBasketSummary([{ unitPricePence: 18000, quantity: 1 }]).subtotal).toBe("£180.00");
+  });
+
+  it("gives checkout the same totals from the lines shop-api sends", () => {
+    const fromLines = presentBasketViewSummary([
+      line,
+      { ...line, lineId: "x", framing: null, quantity: 1, unitPricePence: 5000 },
+    ]);
+    expect(fromLines.subtotal).toBe("£830.00");
+    expect(fromLines.total).toBe("£845.00");
+  });
+
+  it("leaves out a frame that is no longer offered, as the basket does", () => {
+    const paused = {
+      ...line,
+      framing: line.framing ? { ...line.framing, available: false } : null,
+    };
+    expect(presentBasketViewSummary([paused]).subtotal).toBe("£360.00");
+  });
+});
+
+describe("a line's total", () => {
+  it("adds framing for each print while it can be bought", () => {
+    expect(basketLineTotalPence(presentBasketLine(line), 2)).toBe(78000);
+  });
+
+  it("is the print alone without framing", () => {
+    expect(basketLineTotalPence(presentBasketLine({ ...line, framing: null }), 2)).toBe(36000);
   });
 });
 

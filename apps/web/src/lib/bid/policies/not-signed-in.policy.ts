@@ -11,7 +11,7 @@ export const notSignedInPolicy: BidPolicy = {
     return blockBid("not-signed-in", {
       tone: "info",
       title: "Sign in to bid",
-      detail: "Use your LAX account to place a bid on this lot.",
+      detail: "Use your lax account to place a bid on this lot.",
       action: {
         kind: "link",
         href: `/login?next=${next}`,

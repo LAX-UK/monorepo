@@ -64,4 +64,19 @@ describe("PageSkeleton", () => {
     render(<PageSkeleton className="max-w-3xl" />);
     expect(screen.getByRole("status")).toHaveClass("max-w-3xl");
   });
+
+  it("draws the page's own shape under the same single status", () => {
+    const { container } = render(
+      <PageSkeleton label="Loading security">
+        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-24 w-full" />
+      </PageSkeleton>,
+    );
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent(/^Loading security$/);
+    expect(status).toHaveAttribute("aria-busy", "true");
+    expect(status).toHaveAttribute("data-variant", "custom");
+    expect(container.querySelectorAll(".lax-skeleton")).toHaveLength(2);
+    expect(container.querySelector("[aria-hidden='true'] .lax-skeleton")).not.toBeNull();
+  });
 });

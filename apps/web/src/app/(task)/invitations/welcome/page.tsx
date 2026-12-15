@@ -34,7 +34,7 @@ export default async function StaffAccessWelcomePage({
       <AuthLayout
         chrome="task"
         title={links.length > 0 ? "You now have access" : "Invitation accepted"}
-        description="Your LAX account now works on these platforms. Sign-in carries over between them."
+        description="Your lax account now works on these platforms. Sign-in carries over between them."
       >
         <ul className="m-0 grid list-none gap-3 p-0">
           {links.map((link) => (

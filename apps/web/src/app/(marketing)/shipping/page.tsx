@@ -56,7 +56,7 @@ export default async function ShippingPage() {
           Overview
         </LegalH2>
         <p>
-          LAX Bid coordinates domestic and international shipping for purchased lots through
+          lax bid coordinates domestic and international shipping for purchased lots through
           specialist logistics providers experienced in the handling of fine art, editions,
           collectibles, and high-value objects.
         </p>
@@ -80,7 +80,7 @@ export default async function ShippingPage() {
         </p>
         <p>
           Following a successful purchase, the buyer may request a shipping quotation through the
-          LAX Bid team. Final quotes may include packing, handling, insurance, carrier charges,
+          lax bid team. Final quotes may include packing, handling, insurance, carrier charges,
           customs documentation, and any applicable administrative or third-party costs.
         </p>
         <p>
@@ -140,7 +140,7 @@ export default async function ShippingPage() {
           Lots are packed according to their category, medium, size, fragility, and destination.
         </p>
         <p>
-          Where required, LAX Bid may coordinate specialist packing, soft wrapping, framed-work
+          Where required, lax bid may coordinate specialist packing, soft wrapping, framed-work
           protection, crate preparation, or white-glove handling. Packing methods are determined on
           a case-by-case basis and may be reflected in the final shipping quotation.
         </p>
@@ -171,11 +171,11 @@ export default async function ShippingPage() {
           requirements are the responsibility of the buyer unless expressly stated otherwise.
         </p>
         <p>
-          LAX Bid may assist by providing relevant commercial invoices and available supporting
+          lax bid may assist by providing relevant commercial invoices and available supporting
           documentation. However, buyers are responsible for ensuring that the lot may be lawfully
           imported into the destination country.
         </p>
-        <p>Customs delays are outside the control of LAX Bid and may affect delivery timelines.</p>
+        <p>Customs delays are outside the control of lax bid and may affect delivery timelines.</p>
 
         <LegalH2 id="collection" className="scroll-mt-28">
           Collection in person
@@ -204,7 +204,7 @@ export default async function ShippingPage() {
           verification, documentation, or collection arrangements have been completed.
         </p>
         <p>
-          LAX Bid reserves the right to withhold release where payment, identity, ownership,
+          lax bid reserves the right to withhold release where payment, identity, ownership,
           compliance, or shipping details remain incomplete.
         </p>
 
@@ -222,7 +222,7 @@ export default async function ShippingPage() {
           </LegalUL>
         ) : null}
         <p>
-          Purchased lots should be collected or shipped within the timeframe stated by LAX Bid
+          Purchased lots should be collected or shipped within the timeframe stated by lax bid
           following payment.
         </p>
         {storageTerms.length === 0 ? (

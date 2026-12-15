@@ -37,6 +37,7 @@ export function SellingPayoutsList({ list }: { list: PayoutsListVm }) {
                   <SellingStatus
                     label={row.status.label}
                     tone={row.status.tone}
+                    {...(row.status.shape ? { shape: row.status.shape } : {})}
                     className="self-start"
                   />
                   <span className="text-xs text-on-surface-variant">

@@ -16,7 +16,7 @@ type NavItem = {
 
 /**
  * Only settings that belong to Bid. Name, email, password, two-step verification, sessions and
- * addresses are account-wide and live in LAX Account, reached by the one link below the list.
+ * addresses are account-wide and live in lax account, reached by the one link below the list.
  */
 const BID_SETTINGS: readonly NavItem[] = [
   {
@@ -88,8 +88,8 @@ export function SettingsInsetNav({ className }: SettingsInsetNavProps) {
       <InsetGroup label="Your account">
         <a href={laxAccountHomeUrl()} rel="noopener noreferrer" className="block">
           <ListRow
-            title="LAX Account"
-            subtitle="Manage your LAX Account: profile, security, addresses"
+            title="lax account"
+            subtitle="Manage your lax account: profile, security, addresses"
             trailing={<ArrowUpRight className="size-4 shrink-0 text-lax-muted" aria-hidden />}
           />
         </a>

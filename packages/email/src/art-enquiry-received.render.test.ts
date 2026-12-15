@@ -18,7 +18,7 @@ describe("enquiry acknowledgement", () => {
     expect(email.text).toContain("replies within one working day");
     expect(email.text).toContain("+44 800 208 4800");
     expect(email.html).toContain("https://lax.art/artworks/evening-thames");
-    // lax.art mail names London Art Exchange, never the Bid company.
+    // lax art mail names London Art Exchange, never the Bid company.
     expect(email.text).toContain("London Art Exchange Ltd");
     expect(email.text).not.toContain("London Auction Xchange");
   });

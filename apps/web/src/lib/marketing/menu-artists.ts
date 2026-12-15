@@ -28,10 +28,10 @@ export type MenuArtistTile = {
   subline: string | null;
 };
 
-type PictureFields = Pick<
-  PublicArtistDirectoryRow,
-  "portraitUrl" | "heroImageUrl" | "workImageUrl"
->;
+type PictureFields = Pick<PublicArtistDirectoryRow, "portraitUrl" | "heroImageUrl"> & {
+  /** Absent on the single-artist read of an artist with no public lot image. */
+  workImageUrl?: string | null | undefined;
+};
 type SublineFields = Pick<
   PublicArtistDirectoryRow,
   "kind" | "nationality" | "birthYear" | "deathYear"

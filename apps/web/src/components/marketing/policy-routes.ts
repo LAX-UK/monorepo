@@ -17,8 +17,8 @@ export type PolicyRoute = {
 export const policyRoutes: readonly PolicyRoute[] = [
   { href: "/about", label: "About", sidebarLabel: "About" },
   { href: "/legal", label: "Legal", sidebarLabel: "Legal hub", footerLabel: FOOTER_LEGAL.index },
-  { href: "/buy", label: "Buy", sidebarLabel: "Buying at LAX Bid" },
-  { href: "/sell", label: "Sell", sidebarLabel: "Selling with LAX Bid" },
+  { href: "/buy", label: "Buy", sidebarLabel: "Buying at lax bid" },
+  { href: "/sell", label: "Sell", sidebarLabel: "Selling with lax bid" },
   { href: "/contact", label: "Contact", sidebarLabel: "Contact" },
   { href: "/press", label: "Press", sidebarLabel: "Press & media" },
   { href: "/faq", label: "FAQ", sidebarLabel: "FAQ" },

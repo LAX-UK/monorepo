@@ -1,43 +1,33 @@
 import { CARD, CARD_PADDING } from "@/components/account-ui";
 import { formatMinorUnits } from "@/lib/format-money";
 import { cn } from "@auction/ui";
-import { Skeleton } from "@auction/ui/components/skeleton";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice } from "@auction/ui/lax/notice";
-export type SellingStatusTone = "success" | "info" | "warning" | "neutral" | "danger";
+import {
+  StatusBadge,
+  type StatusBadgeShape,
+  type StatusBadgeTone,
+} from "@auction/ui/lax/status-badge";
+/** Account never draws the pulsing live dot, so the `live` tone is not offered. */
+export type SellingStatusTone = Exclude<StatusBadgeTone, "live">;
 
-/**
- * Filled badges in Account's status colours. Text sits on the matching container in its
- * darkest readable colour, so every tone clears 4.5:1 in light and dark.
- */
-const STATUS_TONE: Record<SellingStatusTone, string> = {
-  success: "bg-success-container text-on-success-container",
-  info: "bg-info-container text-on-surface",
-  warning: "bg-warning-container text-on-surface",
-  neutral: "bg-surface-container-high text-on-surface-variant",
-  danger: "bg-error-container text-on-error-container",
-};
-
-/** A state in words, as a filled badge in one shape across the Selling pages. */
+/** A state in words, as the kit status badge in one shape across the Selling pages. */
 export function SellingStatus({
   label,
   tone,
+  shape,
   className,
 }: {
   label: string;
   tone: SellingStatusTone;
+  /** The cue; omitted, the kit draws the tone's default. */
+  shape?: StatusBadgeShape;
   className?: string;
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex w-fit shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs leading-5 font-medium whitespace-nowrap",
-        STATUS_TONE[tone],
-        className,
-      )}
-    >
+    <StatusBadge tone={tone} {...(shape ? { shape } : {})} {...(className ? { className } : {})}>
       {label}
-    </span>
+    </StatusBadge>
   );
 }
 
@@ -117,40 +107,5 @@ export function SellingStats({
     >
       {children}
     </dl>
-  );
-}
-
-/** Placeholder rows while a list loads, in the shape of the card that will replace them. */
-export function SellingListSkeleton({ rows = 3, label }: { rows?: number; label: string }) {
-  return (
-    <output aria-label={label} className={cn(CARD, "block divide-y divide-border-hairline")}>
-      {Array.from({ length: rows }, (_, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
-        <div key={index} className="flex items-center gap-4 px-4 py-5 sm:px-6">
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-4 w-2/5" />
-            <Skeleton className="h-3 w-3/5" />
-          </div>
-          <Skeleton className="h-11 w-28 rounded-md" />
-        </div>
-      ))}
-    </output>
-  );
-}
-
-export function SellingStatsSkeleton({ label }: { label: string }) {
-  return (
-    <output
-      aria-label={label}
-      className={cn(CARD, CARD_PADDING, "grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4")}
-    >
-      {Array.from({ length: 4 }, (_, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
-        <div key={index} className="flex flex-col gap-2">
-          <Skeleton className="h-3 w-20" />
-          <Skeleton className="h-7 w-24" />
-        </div>
-      ))}
-    </output>
   );
 }

@@ -72,7 +72,7 @@ type AdminTemplateVars = {
     endedOnDisplay: string;
     /** Administrators only: where to review staff access. */
     adminStaffAccessUrl?: string | null;
-    /** The admin the role belongs to ("Bid", "LAX Admin"); Bid when absent. */
+    /** The admin the role belongs to ("Bid", "lax admin"); Bid when absent. */
     productLabel?: string;
   };
   /** A staff role was given or removed; sent to the person and to the admin's administrators. */
@@ -83,7 +83,7 @@ type AdminTemplateVars = {
     /** Whose role changed; shown to administrators. */
     staffName: string;
     roleLabel: string;
-    /** The admin the role belongs to ("LAX Admin"). */
+    /** The admin the role belongs to ("lax admin"). */
     productLabel: string;
     /** Who made the change. */
     changedByName?: string | null;

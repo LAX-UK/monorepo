@@ -11,11 +11,11 @@ export default function BackupCodesRegeneratedEmail(
   return (
     <SecurityNotice
       {...vars}
-      preview="New backup codes were created for your LAX Account."
+      preview="New backup codes were created for your lax account."
       title="New backup codes created"
     >
       <TextBlock>
-        A new set of backup codes was created for your LAX Account. Your old backup codes no longer
+        A new set of backup codes was created for your lax account. Your old backup codes no longer
         work.
       </TextBlock>
     </SecurityNotice>

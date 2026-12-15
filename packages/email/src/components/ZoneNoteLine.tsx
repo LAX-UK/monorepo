@@ -2,12 +2,12 @@ import { COLORS, FONT_STACK_BODY } from "@auction/branding";
 import { Link, Text } from "@react-email/components";
 import type { ZoneNote } from "../templates/types/moment.js";
 
-/** "Sydney time comes from your LAX Account. Change time zone": under a local time. */
+/** "Sydney time comes from your lax account. Change time zone": under a local time. */
 export function ZoneNoteLine({ note }: { note: ZoneNote | null | undefined }) {
   if (!note) return null;
   return (
     <Text style={line}>
-      {note.city} time comes from your LAX Account.{" "}
+      {note.city} time comes from your lax account.{" "}
       <Link href={note.changeUrl} style={link}>
         Change time zone
       </Link>

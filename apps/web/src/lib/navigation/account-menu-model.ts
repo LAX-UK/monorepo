@@ -1,6 +1,7 @@
 import { usesBidAsClient } from "@/lib/auth/client-audience";
 import type { SessionUser } from "@/lib/data/contracts";
 import { laxAccountHomeUrl } from "@/lib/lax-account-url";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import {
   type UserRole,
   canAccessFinanceAdminRoutes,
@@ -14,7 +15,7 @@ export type AccountMenuEntry = {
   id: string;
   label: string;
   href: string;
-  /** Leaves Bid (the LAX Account origin), so it opens as a plain link. */
+  /** Leaves Bid (the lax account origin), so it opens as a plain link. */
   external?: true;
 };
 
@@ -61,12 +62,12 @@ function staffEntry(user: AccountMenuFacts["user"]): AccountMenuEntry | null {
 
 const LAX_ACCOUNT_ENTRY = (): AccountMenuEntry => ({
   id: "lax-account",
-  label: "LAX Account",
+  label: LAX_PRODUCT_NAMES.account,
   href: laxAccountHomeUrl(),
   external: true,
 });
 
-/** A staff account's menu: where they work, then LAX Account. */
+/** A staff account's menu: where they work, then lax account. */
 function buildStaffMenu(facts: AccountMenuFacts): AccountMenuEntry[][] {
   const admin = staffEntry(facts.user);
   return [...(admin ? [[admin]] : []), [LAX_ACCOUNT_ENTRY()]];
@@ -95,7 +96,7 @@ export function buildAccountMenu(facts: AccountMenuFacts): AccountMenuEntry[][] 
     });
   }
 
-  // Profile, security and addresses are managed in LAX Account; Bid keeps only its own settings.
+  // Profile, security and addresses are managed in lax account; Bid keeps only its own settings.
   const account: AccountMenuEntry[] = [
     LAX_ACCOUNT_ENTRY(),
     { id: "settings", label: "Bid settings", href: "/settings" },

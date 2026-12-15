@@ -123,7 +123,11 @@ export class CatalogArtistHttpApplicationService implements ICatalogArtistHttpAp
     if (!roleHasCapability(input.role, "artist.read", staff) && found.status !== "approved") {
       return notFoundJson();
     }
-    return okData(found);
+    const workImageUrl =
+      found.status === "approved" && !found.archived
+        ? await this.artistProfileService.getPublicWorkImageUrl(input.id)
+        : null;
+    return okData({ ...found, workImageUrl });
   }
 
   async create(input: { userId: string; body: CreateArtistInput }): Promise<CatalogHttpJson> {

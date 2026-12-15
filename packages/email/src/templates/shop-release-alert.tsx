@@ -17,14 +17,14 @@ export default function ShopReleaseAlertEmail({
     <Layout
       category="auction"
       eyebrow="New edition"
-      preview={`${work} is now available in LAX Shop.`}
+      preview={`${work} is now available in lax shop.`}
       title={artworkTitle}
-      footerReason="You asked LAX Shop to email you when a new edition is released."
+      footerReason="You asked lax shop to email you when a new edition is released."
       unsubscribeUrl={unsubscribeUrl}
       unsubscribeLabel="Stop release alerts to this address"
     >
       <TextBlock>
-        {work} has been released in LAX Shop. Editions are sold to whoever checks out first.
+        {work} has been released in lax shop. Editions are sold to whoever checks out first.
       </TextBlock>
       <Button href={artworkUrl}>View the edition</Button>
     </Layout>

@@ -8,6 +8,12 @@ import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import type { HomeSectionId, LotMediaTreatmentIndex } from "@auction/domain";
 import type { Category, PressArchiveEntry, PublicArtistDirectoryRow } from "@auction/types";
 
+/**
+ * Artists read for Home. Only those with a work on sale or sold are shown, so read the most the
+ * browse endpoint allows (featured first) to find up to `HOME_SECTION_LIMITS.artists.max`.
+ */
+const HOME_ARTISTS_FETCH_LIMIT = 48;
+
 /** What the departments, artists and press sections read, and only for the sections on the page. */
 export type HomeExtras = {
   categories: Category[];
@@ -43,7 +49,7 @@ export async function getHomeExtras(sections: readonly HomeSectionId[]): Promise
           async () =>
             (
               await fetchPublicArtistBrowse({
-                limit: HOME_SECTION_LIMITS.artists.max * 3,
+                limit: HOME_ARTISTS_FETCH_LIMIT,
                 featuredFirst: true,
               })
             ).rows,

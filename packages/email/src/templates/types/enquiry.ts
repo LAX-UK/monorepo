@@ -5,7 +5,7 @@ const names = ["bid-enquiry-received"] as const;
 type EnquiryTemplateName = (typeof names)[number];
 
 type EnquiryTemplateVars = {
-  /** The sender's copy of an enquiry sent on lax.bid: its reference and when to expect a reply. */
+  /** The sender's copy of an enquiry sent on lax bid: its reference and when to expect a reply. */
   "bid-enquiry-received": {
     /** What the sender quotes: E-1042. */
     reference: string;

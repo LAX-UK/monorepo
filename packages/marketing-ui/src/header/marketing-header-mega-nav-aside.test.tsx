@@ -168,4 +168,35 @@ describe("MarketingHeaderMegaNav aside", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveFocus();
   });
+
+  it("draws the aside, not the columns, when a section has both", () => {
+    render(
+      <MarketingHeaderMegaNav
+        sections={[
+          {
+            id: "editions",
+            label: "Editions",
+            items: [{ href: "/editions", label: "All editions" }],
+            columns: [
+              { id: "c", title: "Categories", items: [{ href: "/c/prints", label: "Prints" }] },
+            ],
+            aside: (
+              <a href="/c/aside" data-megamenu-link>
+                From the aside
+              </a>
+            ),
+          },
+        ]}
+        isSectionActive={() => false}
+        resetKey="/"
+        logo={null}
+        trailing={null}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Editions" }));
+    const shelf = panel();
+    expect(shelf.getByRole("link", { name: "From the aside" })).toBeInTheDocument();
+    expect(shelf.getByRole("link", { name: "All editions" })).toBeInTheDocument();
+    expect(shelf.queryByRole("link", { name: "Prints" })).toBeNull();
+  });
 });

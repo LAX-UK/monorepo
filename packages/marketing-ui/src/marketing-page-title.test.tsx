@@ -113,6 +113,20 @@ describe("MarketingPageTitle", () => {
     expect(screen.getByRole("button", { name: "Follow" })).toBeVisible();
   });
 
+  it("keeps the media variant's actions as direct flex items of the band", () => {
+    const { container } = render(
+      <MarketingPageTitle
+        variant="media"
+        title="Claude Monet"
+        image={{ src: "https://cdn.example.com/cover.jpg", alt: "" }}
+        actions={<button type="button">Follow</button>}
+      />,
+    );
+    const wrapper = screen.getByRole("button", { name: "Follow" }).parentElement;
+    expect(wrapper).toHaveClass("contents");
+    expect(wrapper?.parentElement).toBe(container.querySelector("header"));
+  });
+
   it("keeps the standard height by default and trims it when compact", () => {
     const { container, rerender } = render(<MarketingPageTitle title="Contact" />);
     const header = container.querySelector("header");
@@ -163,6 +177,13 @@ describe("MarketingPageTitle", () => {
       expect(container.querySelector("header")?.className).not.toContain("--header-height");
       rerender(<MarketingPageTitle {...photo} underHeader />);
       expect(container.querySelector("header")?.className).toContain("--header-height");
+    });
+
+    it("marks a band under the header, so the host's header can draw before its scripts run", () => {
+      const { container, rerender } = render(<MarketingPageTitle {...photo} />);
+      expect(container.querySelector("[data-cover-under-header]")).toBeNull();
+      rerender(<MarketingPageTitle {...photo} underHeader />);
+      expect(container.querySelector("header[data-cover-under-header]")).not.toBeNull();
     });
 
     it("shows a credit line, linked when it has an address", () => {

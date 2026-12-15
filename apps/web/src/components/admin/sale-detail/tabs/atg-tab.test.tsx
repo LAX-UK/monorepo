@@ -440,6 +440,61 @@ describe("SaleAtgTab", () => {
     expect(screen.getAllByText("42").length).toBeGreaterThan(0);
   });
 
+  it("shows a paddle and counts hammer only for sold lots, not for a not-sold results row", () => {
+    renderWithViewer(
+      <SaleAtgTab
+        saleId={SALE_ID}
+        saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
+        status={ENABLED}
+        view={view({
+          linked: true,
+          atgAuctionId: "a",
+          remoteStatus: "closed",
+          sellingPlatform: "atg",
+          results: [
+            {
+              atgLotId: "x1",
+              lotNumber: "1",
+              lotStatus: "Sold",
+              numberOfBids: 3,
+              paddleNumber: "42",
+              hammerPrice: 1500,
+              totalHammerPrice: 1500,
+              endTimeUtc: null,
+            },
+            {
+              atgLotId: "x2",
+              lotNumber: "2",
+              lotStatus: "NotSold",
+              numberOfBids: 2,
+              paddleNumber: "77",
+              hammerPrice: 300,
+              totalHammerPrice: 300,
+              endTimeUtc: null,
+            },
+          ],
+          lots: [
+            lot({
+              lotId: "l1",
+              atgLotId: "x1",
+              remoteStatus: "4",
+              sold: true,
+              hammerPrice: "1500.00",
+            }),
+            lot({ lotId: "l2", atgLotId: "x2", remoteStatus: "2", sold: false }),
+          ],
+        })}
+        canManage
+      />,
+    );
+
+    expect(screen.getAllByText("42").length).toBeGreaterThan(0);
+    expect(screen.queryByText("77")).not.toBeInTheDocument();
+    expect(screen.getByText("1 of 2 lots")).toBeInTheDocument();
+    expect(screen.queryByText(/1,800/)).not.toBeInTheDocument();
+  });
+
   it("hides the Result column when the status badge already says it for every lot", () => {
     renderWithViewer(
       <SaleAtgTab

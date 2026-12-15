@@ -33,7 +33,7 @@ const lot = (n: number) =>
 const watch = { isAuthenticated: false, watchedLotIds: [], canParticipate: true };
 const rail: HomeLotRail = {
   heading: "Notable results",
-  subtitle: "The highest prices at LAX Bid in the last 12 months",
+  subtitle: "The highest prices at lax bid in the last 12 months",
   seeAll: { href: "/results", label: "All results" },
   lots: [1, 2, 3, 4].map(lot),
 };

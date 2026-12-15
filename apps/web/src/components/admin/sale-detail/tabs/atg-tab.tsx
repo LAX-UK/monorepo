@@ -31,6 +31,7 @@ import {
   type AtgSaleResultRow,
   type AtgSaleSyncView,
   type AtgSyncAction,
+  atgLotOutcome,
   atgLotStatusLabel,
   atgReadinessBlockers,
 } from "@auction/types";
@@ -106,6 +107,12 @@ function lotResultText(lot: AtgLotSyncView): string | null {
   if (lot.lastError || atgLotStatusLabel(lot.remoteStatus)) return null;
   if (lot.sold === true) return "Sold";
   return lot.sold === false && lot.atgLotId ? "Not sold" : null;
+}
+
+/** The paddle of a sold lot; ATG's results can carry a paddle on a not-sold lot too (top bidder). */
+function paddleFor(lot: AtgLotSyncView, results: Map<string, AtgSaleResultRow>): string | null {
+  if (!lot.atgLotId || atgLotOutcome(lot) !== "sold") return null;
+  return results.get(lot.atgLotId)?.paddleNumber ?? null;
 }
 
 function lotPriceMinor(lot: AtgLotSyncView): number | null {
@@ -290,8 +297,7 @@ export function SaleAtgTab({
               width: "96px",
               hideBelow: "md",
               mobile: "hidden",
-              cell: (lot: AtgLotSyncView) =>
-                lot.atgLotId ? (resultMap.get(lot.atgLotId)?.paddleNumber ?? null) : null,
+              cell: (lot: AtgLotSyncView) => paddleFor(lot, resultMap),
             } satisfies DataColumn<AtgLotSyncView>,
           ]
         : []),

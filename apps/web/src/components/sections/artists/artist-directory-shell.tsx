@@ -1,18 +1,16 @@
 import { CatalogViewSwitcher } from "@/components/marketing/catalog-view-switcher";
-import {
-  MARKETING_HUB_BREADCRUMB_CLASS,
-  MarketingBreadcrumb,
-} from "@/components/marketing/marketing-breadcrumb";
+import { DataPageTitle } from "@/components/marketing/data-page-title";
 import { MarketingEmptyState } from "@/components/marketing/marketing-empty-state";
 import { MarketingListToolbar } from "@/components/marketing/marketing-list-toolbar";
 import { MarketingPromoCta } from "@/components/marketing/marketing-promo-cta";
 import { ArtistDirectoryActiveFilters } from "@/components/sections/artists/artist-directory-active-filters";
 import { ArtistsDirectoryPagination } from "@/components/sections/artists/artists-directory-pagination";
 import { CatalogArtistViewClient } from "@/components/sections/artists/catalog-artist-view-client";
+import { artistDirectoryClearFiltersHref } from "@/lib/artists/directory-active-filters";
 import type { ArtistDirectoryPreset } from "@/lib/artists/directory-presets";
 import { artistDirectoryWithQuery } from "@/lib/artists/directory-url";
 import { loadArtistDirectoryPage } from "@/lib/artists/load-artist-directory-page";
-import { MARKETING_CATALOG_PT } from "@/lib/marketing/chrome";
+import { MARKETING_CATALOG_PT, MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
 import { SELL_A_WORK_LABEL } from "@/lib/marketing/sell-flow-copy";
 import { breadcrumbJsonLd, itemListJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
 import { artistPath } from "@/lib/seo/url";
@@ -20,7 +18,6 @@ import { getSiteUrl } from "@/lib/site-url";
 import { MarketingAlphabetFilter } from "@auction/marketing-ui/marketing-alphabet-filter";
 import {
   MarketingDirectory,
-  MarketingDirectoryHeader,
   MarketingDirectorySearch,
 } from "@auction/marketing-ui/marketing-directory";
 import {
@@ -30,6 +27,7 @@ import {
 import { MarketingLinkFilterSheet } from "@auction/marketing-ui/marketing-link-filter-sheet";
 import { MarketingSortLinks } from "@auction/marketing-ui/marketing-sort-links";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 const SORT_OPTIONS = [
@@ -77,6 +75,9 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
 
   const baseUrl = getSiteUrl();
   const canonicalUrl = `${baseUrl}${preset.canonicalPath}`;
+  const clearAllHref = preset.filter.letter
+    ? artistDirectoryClearFiltersHref(preset.canonicalPath, layoutView, preset.filter.letter)
+    : preset.canonicalPath;
   const crumbsLd = breadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Artists", path: "/artists" },
@@ -145,30 +146,27 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
         </>
       }
       header={
-        <MarketingDirectoryHeader
-          breadcrumb={
-            <MarketingBreadcrumb
-              items={breadcrumbItems}
-              className={MARKETING_HUB_BREADCRUMB_CLASS}
-            />
-          }
-          title={preset.heroTitle}
-          description={preset.heroDescription}
-          search={
-            <MarketingDirectorySearch
-              action={preset.canonicalPath}
-              label="Search artists"
-              placeholder="Name or keyword"
-              defaultValue={q}
-              hidden={{
-                sort: sort !== "name_asc" ? sort : undefined,
-                view: layoutView,
-                nationality:
-                  nationalityFromQuery && !nationalityIsLocked ? nationalityFromQuery : undefined,
-              }}
-            />
-          }
-          letterBar={
+        <>
+          <DataPageTitle
+            title={preset.heroTitle}
+            trail={breadcrumbItems}
+            subtitle={preset.heroDescription}
+          />
+          <div className={cn(MARKETING_PAGE_SHELL, "flex flex-col gap-6 pb-6")}>
+            <div className="max-w-2xl">
+              <MarketingDirectorySearch
+                action={preset.canonicalPath}
+                label="Search artists"
+                placeholder="Name or keyword"
+                defaultValue={q}
+                hidden={{
+                  sort: sort !== "name_asc" ? sort : undefined,
+                  view: layoutView,
+                  nationality:
+                    nationalityFromQuery && !nationalityIsLocked ? nationalityFromQuery : undefined,
+                }}
+              />
+            </div>
             <MarketingAlphabetFilter
               basePath="/artists"
               active={preset.filter.letter}
@@ -177,13 +175,13 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
               includeOtherBuckets
               ariaLabel="Jump to letter"
             />
-          }
-        />
+          </div>
+        </>
       }
       rail={
         <MarketingFilterLinkGroups
           groups={railGroups}
-          clearHref={preset.canonicalPath}
+          clearHref={clearAllHref}
           hasFilters={hasUserFilters}
           idPrefix="rail"
         />
@@ -198,14 +196,14 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
             <MarketingLinkFilterSheet
               activeCount={activeFilterCount}
               resultLabel={pagination.resultCountLabel}
-              resetHref={preset.canonicalPath}
+              resetHref={clearAllHref}
             >
               <MarketingFilterLinkGroups
                 groups={[
                   ...railGroups,
                   { id: "sort", title: "Sort by", links: sortLinks, selection: "single" as const },
                 ]}
-                clearHref={preset.canonicalPath}
+                clearHref={clearAllHref}
                 hasFilters={hasUserFilters}
                 idPrefix="sheet"
               />
@@ -221,6 +219,7 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
             canonicalPath: preset.canonicalPath,
             searchParams: sp,
             layoutView,
+            ...(preset.filter.letter ? { letter: preset.filter.letter } : {}),
             ...(q ? { q } : {}),
             ...(nationalityFromQuery && !nationalityIsLocked ? { nationalityFromQuery } : {}),
             nationalityIsLocked,

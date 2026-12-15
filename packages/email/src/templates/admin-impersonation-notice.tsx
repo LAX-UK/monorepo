@@ -21,12 +21,12 @@ export default function AdminImpersonationNoticeEmail(
     <Layout
       category="admin"
       eyebrow="Account review"
-      preview={`LAX Bid support is reviewing ${entityName}.`}
+      preview={`lax bid support is reviewing ${entityName}.`}
       title="Account review"
     >
       <TextBlock>Hi {recipientFirstName || "there"},</TextBlock>
       <TextBlock>
-        {adminDisplayName} from LAX Bid support is reviewing your organisation account{" "}
+        {adminDisplayName} from lax bid support is reviewing your organisation account{" "}
         <strong>{entityName}</strong> as part of a support or investigation request.
       </TextBlock>
       <TextBlock>

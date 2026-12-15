@@ -14,6 +14,16 @@ import {
   mediaSrcResolverFrom,
 } from "./default-media-src-resolver.js";
 
+/**
+ * The host's stored-URL rules, for the page title's picture. It is read through this module on
+ * purpose: the context module then has one importer and the bundler folds it into this one. If
+ * the title imported the context itself, it would be a separate module in every route that shows
+ * a media image, and those routes would grow for a title they do not draw.
+ */
+export function useMediaSrcResolver() {
+  return useImageSrcResolver();
+}
+
 export type MediaImageProps = {
   src: string | null | undefined;
   alt: string;

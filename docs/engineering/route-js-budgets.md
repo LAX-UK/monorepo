@@ -381,6 +381,10 @@ the exact gzip start-up JavaScript of each page route in the PR against the same
 both built in that job, in the same checkout path, with the same settings. It is how a reviewer
 tells real growth from noise.
 
+The staff kit sheets (`kit/page.kit.tsx` in `apps/web` and `apps/shop-admin`) are not part of these
+builds: they are routes only in `next dev` and when `LAX_STAFF_KIT_PAGES=1` (set for the test images
+only; `ROUTE_JS_SIZE_BUILD=1` overrides it off), so they cannot move any other route's size.
+
 ### Size builds are deterministic
 
 Before, two builds of one commit could differ by a few tenths of a KB on a route, so a PR's table

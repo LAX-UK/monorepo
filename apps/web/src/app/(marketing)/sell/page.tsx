@@ -5,7 +5,9 @@ import { getLotMediaTreatments } from "@/lib/departments/lot-media-treatments.se
 import { loadRecentlySold } from "@/lib/marketing/load-recently-sold";
 import { SELL_FAQ_ITEMS } from "@/lib/marketing/sell-faq-items";
 import { SELL_HERO_TITLE } from "@/lib/marketing/sell-landing";
-import { SELL_SPECIALISTS } from "@/lib/marketing/sell-specialists";
+import { loadDepartmentPictures } from "@/lib/sell-pages/load-department-pictures.server";
+import { loadSellCover } from "@/lib/sell-pages/load-sell-cover.server";
+import { sellDepartmentTiles } from "@/lib/sell-pages/sell-tiles";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
 import type { Metadata } from "next";
@@ -17,9 +19,12 @@ export const metadata: Metadata = metadataForStatic({
 });
 
 export default async function SellPage() {
-  const [recentlySold, treatments] = await Promise.all([
-    loadRecentlySold(),
+  const sold = loadRecentlySold().then((result) => (result.ok ? result.value : []));
+  const [recentlySold, treatments, pictures, cover] = await Promise.all([
+    sold,
     getLotMediaTreatments(),
+    loadDepartmentPictures(),
+    loadSellCover(sold, SELL_HERO_TITLE),
   ]);
   const jsonLdText = jsonLdScript(
     breadcrumbJsonLd([
@@ -35,9 +40,10 @@ export default async function SellPage() {
       </script>
       <SellLegacyAnchorRedirect />
       <SellLandingView
-        recentlySold={recentlySold.ok ? recentlySold.value : []}
+        cover={cover}
+        tiles={sellDepartmentTiles(pictures.ok ? pictures.value : {})}
+        recentlySold={recentlySold}
         treatments={treatments}
-        specialists={SELL_SPECIALISTS}
         faqItems={SELL_FAQ_ITEMS}
       />
     </>

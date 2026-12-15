@@ -58,7 +58,7 @@ describe("menu sections, personal account", () => {
       "Sold & payouts",
       "Notifications",
       "Bid settings",
-      "LAX Account",
+      "lax account",
     ]);
   });
 
@@ -156,7 +156,7 @@ describe("menu sections, organisation roles", () => {
 });
 
 describe("menu links", () => {
-  it("links LAX Account to the Account origin as an external link", () => {
+  it("links lax account to the Account origin as an external link", () => {
     const entry = getClientNavItems(scope({ kind: "personal" })).find(
       (i) => i.id === "lax-account",
     );

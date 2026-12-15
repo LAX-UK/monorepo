@@ -49,7 +49,7 @@ export type {
 
 export type { SaleListRow } from "@/lib/sale-list-row";
 
-function buildSalesQuery(params: ListSalesQuery): Record<string, string> {
+export function buildSalesQuery(params: ListSalesQuery): Record<string, string> {
   const q: Record<string, string> = {
     limit: String(params.limit ?? 24),
     offset: String(params.offset ?? 0),

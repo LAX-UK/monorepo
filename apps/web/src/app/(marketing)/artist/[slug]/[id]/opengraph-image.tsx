@@ -1,6 +1,7 @@
 import { SITE_NAME } from "@/lib/brand";
 import { OG_BRAND } from "@/lib/brand/og-colors";
 import { fetchRegistryArtistById } from "@/lib/data/http/artist.server";
+import { pickMenuArtistPicture } from "@/lib/marketing/menu-artists";
 import { renderOgJpeg } from "@/lib/seo/og-image-response";
 
 export const runtime = "nodejs";
@@ -46,12 +47,16 @@ export default async function Image({ params }: Props) {
   let tagline = "";
   let subtitle = "";
   let portrait: string | null = null;
+  let isWork = false;
   const chips: string[] = [];
   try {
     const registry = await fetchRegistryArtistById(id).catch(() => null);
     if (registry) {
       name = registry.displayName;
-      portrait = registry.portraitUrl ?? null;
+      // Same picture order as the page: portrait, hero, then a work of the artist.
+      const picture = pickMenuArtistPicture(registry);
+      portrait = picture.url;
+      isWork = picture.source === "work";
       const lifespan = formatLifespan(
         Number.parseInt(registry.birthYear ?? "", 10) || null,
         Number.parseInt(registry.deathYear ?? "", 10) || null,
@@ -85,6 +90,7 @@ export default async function Image({ params }: Props) {
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: OG_BRAND.panel,
+          padding: isWork ? "7%" : 0,
         }}
       >
         {portrait ? (
@@ -92,7 +98,7 @@ export default async function Image({ params }: Props) {
           <img
             src={portrait}
             alt=""
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            style={{ width: "100%", height: "100%", objectFit: isWork ? "contain" : "cover" }}
           />
         ) : (
           <div style={{ display: "flex", fontSize: 220, color: OG_BRAND.muted, lineHeight: 1 }}>
