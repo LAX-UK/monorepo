@@ -2,6 +2,7 @@
 
 import { useSearchCatalogPending } from "@/components/marketing/search-catalog-client";
 import { SORT_OPTIONS, type SearchSortValue } from "@/components/marketing/search-sort-select";
+import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { RadioGroup } from "@auction/ui/lax/radio-group";
 import { RadioOption } from "@auction/ui/lax/radio-option";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -29,7 +30,7 @@ export function SearchSortSheetGroup({ value, onSelect }: Props) {
   const legendId = useId();
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" {...laxDensityAttributes("client")}>
       <p id={legendId} className="mb-2 font-label text-xs text-on-surface-variant">
         Sort by
       </p>

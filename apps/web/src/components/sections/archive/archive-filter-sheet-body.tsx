@@ -2,6 +2,7 @@
 
 import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip";
 import { type ArchiveSortMode, archiveSortLabel } from "@/lib/archive/build-archive-params";
+import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { FilterChip } from "@auction/ui/lax/filter-chip";
 import { RadioGroup } from "@auction/ui/lax/radio-group";
 import { RadioOption } from "@auction/ui/lax/radio-option";
@@ -91,7 +92,7 @@ export function ArchiveFilterSheetBody({ categories, years, onSelect, className 
         </div>
       ) : null}
 
-      <div className="space-y-2">
+      <div className="space-y-2" {...laxDensityAttributes("client")}>
         <p id={legendId} className="mb-2 font-label text-xs text-on-surface-variant">
           Sort by
         </p>
