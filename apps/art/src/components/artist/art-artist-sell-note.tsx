@@ -1,4 +1,5 @@
 import { MarketingArrowUpRightIcon } from "@auction/marketing-ui";
+import { TextLink } from "@auction/ui/lax/text-link";
 
 /**
  * lax art takes no consignments: a collector who owns a work by the artist sells it through LAX
@@ -15,14 +16,11 @@ export function ArtArtistSellNote({ artistName, href }: { artistName: string; hr
         <span className="font-medium text-on-surface">Own a work by {artistName}?</span> Sell it at
         auction with lax bid; a specialist values it and guides you to the sale.
       </p>
-      <a
-        href={href}
-        className="art-focus-ring inline-flex min-h-11 shrink-0 items-center gap-2 rounded-sm text-sm font-medium text-on-surface underline underline-offset-4 hover:decoration-2"
-      >
+      <TextLink href={href} className="min-h-11 shrink-0 gap-2">
         Sell with LAX
         <span className="sr-only"> on lax bid</span>
-        <MarketingArrowUpRightIcon className="size-4" />
-      </a>
+        <MarketingArrowUpRightIcon className="ml-2 inline size-4 align-text-bottom" />
+      </TextLink>
     </aside>
   );
 }
