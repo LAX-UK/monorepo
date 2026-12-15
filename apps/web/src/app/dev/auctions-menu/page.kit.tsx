@@ -90,6 +90,9 @@ const states: Record<string, MenuAuctions | null> = {
  * The header with the Auctions panel on fixture sales, for the screenshots: `?state=` is `mixed`
  * (live and coming up), `coming-up`, `results` or `before` (no tiles, today's plain list). Gated
  * like the other dev pages: a production build answers 404 unless `COVER_FIXTURE_REVIEW=1`.
+ * A `.kit.tsx` page, so it is a route only in dev and staff-kit builds: deploy and size builds
+ * have no such entry, whose header client components would otherwise regroup the shared chunks
+ * every page with the header loads.
  */
 export default async function Page({
   searchParams,
