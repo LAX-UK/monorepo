@@ -11,7 +11,7 @@ import { MarketingMegaMenuTileRow } from "@auction/marketing-ui/header/marketing
 import { MarketingMenuTile } from "@auction/marketing-ui/header/marketing-menu-tile";
 import { MenuTilePicture } from "@auction/marketing-ui/header/menu-tile-picture";
 import { nextImageSrcSet } from "@auction/marketing-ui/media/next-image-src-set";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 
 /** The picture is fetched at 2x the menu tile's 152px frame. */
 const TILE_PICTURE_WIDTH = 384;
