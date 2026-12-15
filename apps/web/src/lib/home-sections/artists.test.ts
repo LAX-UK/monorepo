@@ -16,7 +16,7 @@ function row(id: string, over: Partial<PublicArtistDirectoryRow>): PublicArtistD
 }
 
 describe("buildHomeArtists", () => {
-  it("shows the featured work, never the directory's fallback work, so the portrait is used instead", () => {
+  it("prefers the featured work, else the artist's representative work, else the portrait", () => {
     const cards = buildHomeArtists([
       row("a", { featuredWorkImageUrl: "/upcoming-a.jpg", workImageUrl: "/other-a.jpg" }),
       row("b", { workImageUrl: "/unsold-b.jpg" }),
@@ -25,10 +25,10 @@ describe("buildHomeArtists", () => {
     ]);
     expect(cards?.map((c) => c.workImageUrl)).toEqual([
       "/upcoming-a.jpg",
-      null,
+      "/unsold-b.jpg",
       null,
       "/sold-d.jpg",
     ]);
-    expect(cards?.[1]?.portraitUrl).toBe("/portrait-b.jpg");
+    expect(cards?.[2]?.portraitUrl).toBe("/portrait-c.jpg");
   });
 });
