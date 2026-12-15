@@ -6,6 +6,7 @@ import {
 } from "@auction/validators";
 import { type SQL, sql } from "drizzle-orm";
 import { lotResultPendingSql } from "../lib/lot-result-pending.sql.js";
+import { atgLotSoldSql } from "./atg-lot-link.sql.js";
 import { saleIsAtgOwnedSql, saleIsLiveOnAtgSql } from "./atg-public-catalog.sql.js";
 
 const publicBrowseLotStatusesSql = sql.join(
@@ -128,9 +129,20 @@ export function artistRepresentativeWorkImageSubquery() {
  * else the most recent sold lot. `null` when there is neither, so the card falls back to the
  * portrait; an unsold or result-pending (re-offered) lot is never the artist's work here. Lots
  * without an image are skipped.
+ *
+ * ATG-run sales keep the buyer on ATG, so their lots never get a `winner_id`. Those count by ATG's
+ * own result (`atgLotSoldSql`: the sold flag or ATG's sold status on the lot link, the rule the
+ * sale pages use); a draft lot of a sale live on ATG counts as on sale.
  */
 export function artistFeaturedWorkImageSubquery() {
-  const onSale = sql`lot.status in ('active', 'scheduled')`;
+  const atgSold = sql`exists (
+    select 1 from atg_lot_link ll
+    where ll.lot_id = lot.id and ${atgLotSoldSql(sql`ll.sold`, sql`ll.status`)}
+  )`;
+  const onSale = sql`(
+    lot.status in ('active', 'scheduled')
+    or (lot.status = 'draft' and lot.sale_id is not null and ${saleIsLiveOnAtgSql(sql`lot.sale_id`)})
+  )`;
   return sql<string | null>`(
     select lot.images[1]
     from lot
@@ -140,6 +152,7 @@ export function artistFeaturedWorkImageSubquery() {
       and (
         ${onSale}
         or (lot.status = 'ended' and lot.winner_id is not null and not ${lotResultPendingSql()})
+        or (lot.status in ('ended', 'draft') and ${atgSold})
       )
     order by (${onSale}) desc,
       (case when ${onSale} then lot.end_time end) asc,

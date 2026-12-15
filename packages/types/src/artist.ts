@@ -104,7 +104,10 @@ export type PublicArtistDirectoryRow = ArtistProfile & {
   resultCount: number;
   /** First image of a representative public lot, for cards of artists without a portrait. */
   workImageUrl: string | null;
-  /** The work a home card shows: the next lot on sale, else the latest sold lot; null if neither. */
+  /**
+   * The work a home card shows: the next lot on sale, else the latest sold lot (an ATG lot counts
+   * as sold by ATG's result, as its buyer stays on ATG); null if neither.
+   */
   featuredWorkImageUrl: string | null;
 };
 
