@@ -6,9 +6,11 @@ import {
   type MenuAuctions,
   type MenuDepartmentLookup,
   selectMenuAuctions,
+  selectMenuDepartments,
 } from "@/lib/marketing/menu-auctions";
 import { type SaleListRow, saleListRow } from "@/lib/sale-list-row";
-import type { Sale } from "@auction/types";
+import { DEPARTMENTS } from "@auction/domain";
+import type { Category, Sale } from "@auction/types";
 import { notFound } from "next/navigation";
 
 const NOW = new Date("2026-12-15T09:00:00.000Z");
@@ -21,9 +23,6 @@ const departments: MenuDepartmentLookup = new Map([
   ["c-print", "Prints"],
   ["c-wine", "Wine"],
   ["c-jewel", "Jewellery"],
-  ["c-furn", "Furniture"],
-  ["c-book", "Books"],
-  ["c-car", "Motor cars"],
 ]);
 
 const coverAsset = (n: string): NonNullable<Sale["coverSlotAssets"]> => ({
@@ -70,21 +69,6 @@ function row(spec: Spec): SaleListRow {
       : [];
   return saleListRow(sale, lots);
 }
-
-const ended = (spec: Spec, top: string): SaleListRow => ({
-  ...row(spec),
-  resultsSummary: {
-    state: "final",
-    lotCount: 50,
-    soldCount: 42,
-    currency: "GBP",
-    totalWithPremium: "50000.00",
-    topLot: { lotId: `${spec.id}-top`, priceWithPremium: top },
-    topLots: [],
-    soldAtLaxAuctions: true,
-    endedAt: spec.end,
-  },
-});
 
 const liveRows = [
   row({
@@ -143,55 +127,39 @@ const comingRows = [
     end: "2027-01-20T18:00:00Z",
   }),
 ];
-const resultRows = [
-  ended(
-    {
-      id: "r1",
-      title: "Autumn Furniture Sale",
-      category: "c-furn",
-      status: "ended",
-      start: "2026-12-04T10:00:00Z",
-      end: "2026-12-08T18:00:00Z",
-      picture: { cover: "c" },
-    },
-    "8750.00",
+/** Departments as the public categories: demo pictures on most (staff's picture), none on the rest. */
+const category = (slug: string, hero: string | null): Category => ({
+  id: `cat-${slug}`,
+  name: slug,
+  slug,
+  description: null,
+  archived: false,
+  sortOrder: 0,
+  parentId: null,
+  heroImageKey: hero,
+  createdAt: NOW,
+  updatedAt: NOW,
+});
+const demoPictures = ["a", "b", "c", "d", "e"];
+const departmentCategories = DEPARTMENTS.map((department, index) =>
+  category(
+    department.slug,
+    index < 10 ? img(demoPictures[index % demoPictures.length] ?? "a") : null,
   ),
-  ended(
-    {
-      id: "r2",
-      title: "Rare Books and Manuscripts",
-      category: "c-book",
-      status: "ended",
-      start: "2026-11-30T10:00:00Z",
-      end: "2026-12-03T18:00:00Z",
-      picture: { cover: "e" },
-    },
-    "3200.00",
-  ),
-  ended(
-    {
-      id: "r3",
-      title: "Classic Motor Cars",
-      category: "c-car",
-      status: "ended",
-      start: "2026-11-24T10:00:00Z",
-      end: "2026-11-28T18:00:00Z",
-      picture: { lot: "d" },
-    },
-    "41500.00",
-  ),
-];
+);
 
 const states: Record<string, MenuAuctions | null> = {
   mixed: selectMenuAuctions([...liveRows, ...comingRows], NOW, departments),
+  live: selectMenuAuctions(liveRows, NOW, departments),
   "coming-up": selectMenuAuctions(comingRows, NOW, departments),
-  results: selectMenuAuctions(resultRows, NOW, departments),
+  quiet: selectMenuDepartments(departmentCategories, []),
   before: null,
 };
 
 /**
  * The header with the Auctions panel on fixture sales, for the screenshots: `?state=` is `mixed`
- * (live and coming up), `coming-up`, `results` or `before` (no tiles, today's plain list). Gated
+ * (live and coming up), `live`, `coming-up`, `quiet` (no sale open: the departments, from demo pictures)
+ * or `before` (no tiles, today's plain list). Gated
  * like the other dev pages: a production build answers 404 unless `COVER_FIXTURE_REVIEW=1`.
  * A `.kit.tsx` page, so it is a route only in dev and staff-kit builds: deploy and size builds
  * have no such entry, whose header client components would otherwise regroup the shared chunks
