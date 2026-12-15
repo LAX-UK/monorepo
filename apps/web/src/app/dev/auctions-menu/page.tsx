@@ -9,7 +9,7 @@ const t = (o: Partial<MenuAuctionTile> & { id: string; title: string }): MenuAuc
   href: `/sales/fixture/${o.id}`,
   picture: { kind: "cover", src: img("a"), focal: { x: 0.5, y: 0.5 } },
   isLive: false,
-  line1: "Sat 19 Dec, 11:00 GMT",
+  line1: "Opens Sat 19 Dec, 11:00 GMT",
   line2: "Paintings · Online",
   ...o,
 });
@@ -20,7 +20,7 @@ const live = [
     title: "Watches and Clocks",
     isLive: true,
     picture: cover("b"),
-    line1: "Closes in 2 hours 10 minutes",
+    line1: "Closes today, 18:00 GMT",
     line2: "Watches & clocks · Online",
   }),
   t({
@@ -28,7 +28,7 @@ const live = [
     title: "Modern and Post-War Prints",
     isLive: true,
     picture: cover("c"),
-    line1: "Closes in 5 hours",
+    line1: "Closes Sat 19 Dec, 18:00 GMT",
     line2: "Prints · Online",
   }),
 ];

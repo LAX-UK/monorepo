@@ -92,6 +92,19 @@ function LiveTag() {
   );
 }
 
+/** Line 1: a live sale's badge then its close time; any other tile's date or opening time. */
+function firstLine(tile: MenuAuctionTile) {
+  if (!tile.isLive) return tile.line1;
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <LiveTag />
+      <span className="min-w-0 truncate" title={tile.line1}>
+        {tile.line1}
+      </span>
+    </span>
+  );
+}
+
 function AuctionTile({ tile }: { tile: MenuAuctionTile }) {
   const { node, onMat } = tilePicture(tile.picture, tile.title);
   return (
@@ -100,8 +113,7 @@ function AuctionTile({ tile }: { tile: MenuAuctionTile }) {
       title={tile.title}
       picture={node}
       onMat={onMat}
-      status={tile.isLive ? <LiveTag /> : undefined}
-      lines={[tile.line1, tile.line2]}
+      lines={[firstLine(tile), tile.line2]}
       linkAttributes={{ "data-megamenu-link": "" }}
     />
   );
@@ -109,7 +121,7 @@ function AuctionTile({ tile }: { tile: MenuAuctionTile }) {
 
 /**
  * The Auctions panel's sale tiles, drawn on the server so the pictures add no code to the pages
- * that carry the header. The times are the server's text at render: the panel adds no clock.
+ * that carry the header. The times are fixed moments, not countdowns, so cached text never goes stale and the panel adds no clock.
  */
 export function AuctionsMenuAside({ auctions }: { auctions: MenuAuctions }) {
   const row = ROW_BY_KIND[auctions.kind];

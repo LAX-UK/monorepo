@@ -376,26 +376,43 @@ describe("selectMenuAuctions line text", () => {
     });
   });
 
-  it("says Opens in days and hours within a week (3 days)", () => {
+  it("gives a fixed opening moment within a week, never a countdown (3 days)", () => {
     expect(line(3 * D + 10 * H)).toMatchObject({
-      line1: "Thu 17 Dec, 22:00 GMT",
-      line2: "Opens in 3 days 10 hours",
+      line1: "Opens Thu 17 Dec, 22:00 GMT",
+      line2: "Paintings · Online",
     });
   });
 
-  it("says Opens in hours within a day (2 hours)", () => {
-    expect(line(2 * H)).toMatchObject({ line2: "Opens in 2 hours" });
+  it("says Opens today with the time when it opens later today (2 hours)", () => {
+    expect(line(2 * H)).toMatchObject({
+      line1: "Opens today, 14:00 GMT",
+      line2: "Paintings · Online",
+    });
   });
 
-  it("says Opens in minutes and seconds in the final hour (42 minutes)", () => {
-    expect(line(42 * 60_000 + 9_000)?.line2).toBe("Opens in 42:09");
+  it("keeps the same fixed words in the final hour (42 minutes)", () => {
+    expect(line(42 * 60_000 + 9_000)?.line1).toBe("Opens today, 12:42 GMT");
   });
 
-  it("words a live close line server-side", () => {
-    const two = selectMenuAuctions([live("l", 2 * H + 10 * 60_000)], now)?.tiles[0];
-    expect(two?.line1).toBe("Closes in 2 hours 10 minutes");
+  it("never words a time left on any tile", () => {
+    const rows = [live("a", 2 * H), live("b", 42 * 60_000), live("c", 3 * D), soon("d", 5 * H)];
+    const lines = selectMenuAuctions(rows, now)?.tiles.flatMap((t) => [t.line1, t.line2]) ?? [];
+    expect(lines.filter((l) => l && /^(Closes|Opens) in |\bleft$/.test(l))).toEqual([]);
+  });
+
+  it("words a live close as a fixed time: today, or the day within a week", () => {
+    const today = selectMenuAuctions([live("l", 2 * H + 10 * 60_000)], now)?.tiles[0];
+    expect(today?.line1).toBe("Closes today, 14:10 GMT");
     const last = selectMenuAuctions([live("l", 42 * 60_000 + 9_000)], now)?.tiles[0];
-    expect(last?.line1).toBe("Closes in 42 minutes 9 seconds");
+    expect(last?.line1).toBe("Closes today, 12:42 GMT");
+    const later = selectMenuAuctions([live("l", 5 * D)], now)?.tiles[0];
+    expect(later?.line1).toBe("Closes Sat 19 Dec, 12:00 GMT");
+  });
+
+  it("keeps the close rule's own words beyond a week", () => {
+    expect(selectMenuAuctions([live("l", 9 * D)], now)?.tiles[0]?.line1).toBe(
+      "Lots close from Wed 23 Dec, 12:00 GMT",
+    );
   });
 
   it("gives the department and format on a live tile's second line", () => {
