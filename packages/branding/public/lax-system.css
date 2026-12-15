@@ -213,6 +213,29 @@
 }
 
 /*
+ * Focus rings never animate (motion.md, "Focus ring: never animated"). Tailwind's colour
+ * transitions include `outline-color`, so an element whose text colour differs from the ring
+ * colour would fade the ring in from the text colour. Every focusable element therefore carries
+ * the ring colour at rest: focusing then switches only the outline style, which is discrete, and
+ * the colour has nothing to transition. Zero specificity, so a ring that names its own colour
+ * (the image-aware tone on controls over artwork) wins and sets the same colour at rest itself.
+ */
+:where(
+    a[href],
+    button,
+    summary,
+    input,
+    select,
+    textarea,
+    [role="button"],
+    [role="tab"],
+    [role="menuitem"],
+    [tabindex]:not([tabindex="-1"])
+  ) {
+  outline-color: var(--lax-focus);
+}
+
+/*
  * Reduced motion (MO13), at token level, so every product gets it without a rule of its own. When
  * the device asks for less motion, every movement duration is zero: hover changes are instant and
  * nothing slides, lifts, zooms or reveals. The fade (a short opacity change, the one motion MO13
