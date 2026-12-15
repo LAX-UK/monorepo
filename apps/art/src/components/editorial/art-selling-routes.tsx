@@ -1,7 +1,6 @@
 import type { SellingRouteVm } from "@/lib/editorial/how-to-sell.vm";
 import { MarketingArrowUpRightIcon } from "@auction/marketing-ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
-import { cn } from "@auction/ui/lib/utils";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 
 /**
  * "How to sell": lax art does not take consignments, so the page offers the two ways to sell in
@@ -32,17 +31,16 @@ export function ArtSellingRoutes({ routes }: { routes: readonly SellingRouteVm[]
               <h3 className="font-headline text-lg font-medium text-on-surface">{route.title}</h3>
               <p className="text-sm text-on-surface-variant">{route.description}</p>
             </div>
-            <a
-              className={cn(
-                buttonVariants({ variant: index === 0 ? "primary" : "secondary", size: "lg" }),
-                "w-full justify-center gap-2 sm:w-fit",
-              )}
+            <ButtonLink
+              variant={index === 0 ? "primary" : "secondary"}
+              size="lg"
+              className="w-full justify-center gap-2 sm:w-fit"
               href={route.action.href}
             >
               {route.action.label}
               <span className="sr-only"> ({route.action.productName})</span>
               <MarketingArrowUpRightIcon className="size-4" />
-            </a>
+            </ButtonLink>
           </li>
         ))}
       </ul>

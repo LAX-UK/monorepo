@@ -8,9 +8,11 @@ import {
   MarketingMapPinIcon,
   MarketingPhoneIcon,
 } from "@auction/marketing-ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
+import { textLinkInlineClass } from "@auction/ui/lax/styles";
 
-const LINK = "art-focus-ring break-words rounded-sm underline underline-offset-4";
+const LINK = `${textLinkInlineClass} break-words`;
 
 /** Figma location detail `821:11603`: icon fact rows plus "View on Google Maps". */
 export function ArtVenueLocation({
@@ -45,9 +47,9 @@ export function ArtVenueLocation({
       icon: <MarketingPhoneIcon />,
       lines: venue.phone
         ? [
-            <a key="phone" href={telHref(venue.phone)} className={LINK}>
+            <InlineTextLink key="phone" href={telHref(venue.phone)} className="break-words">
               {venue.phone}
-            </a>,
+            </InlineTextLink>,
           ]
         : [],
     },
@@ -69,15 +71,16 @@ export function ArtVenueLocation({
     <div className="flex flex-col items-start gap-8">
       <MarketingFactColumns ariaLabel="Venue details" layout="list" facts={facts} />
       {mapsHref ? (
-        <a
-          className={buttonVariants({ variant: "secondary", size: "lg" })}
+        <ButtonLink
+          variant="secondary"
+          size="lg"
           href={mapsHref}
           target="_blank"
           rel="noreferrer noopener"
         >
           View on Google Maps
           <span className="sr-only"> (opens in a new tab)</span>
-        </a>
+        </ButtonLink>
       ) : null}
     </div>
   );
