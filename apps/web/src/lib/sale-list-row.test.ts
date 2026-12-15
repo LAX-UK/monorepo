@@ -239,3 +239,51 @@ describe("public sale rows of ATG-run sales", () => {
     );
   });
 });
+
+describe("parseSaleListRowApiPayload: ATG preview lots", () => {
+  const atgSale = {
+    id: "s1",
+    title: "Signs of the Times",
+    status: "scheduled",
+    deliveryMode: "online",
+    startTime: "2026-04-09T10:00:00Z",
+    endTime: "2026-04-16T18:00:00Z",
+    coverImages: [],
+    buyerPremiumRate: "0",
+    createdAt: "2026-04-09T10:00:00Z",
+    updatedAt: "2026-04-09T10:00:00Z",
+  };
+
+  const lot = (over: Record<string, unknown>) => ({
+    id: "l1",
+    lotNumber: 1,
+    title: "Lot",
+    status: "draft",
+    images: ["/l1.jpg"],
+    ...over,
+  });
+
+  it("reads draft lots of a live ATG sale by display status", () => {
+    const row = parseSaleListRowApiPayload({
+      sale: atgSale,
+      lots: [lot({ atgSaleState: "live" })],
+      lotCount: 1,
+    });
+    expect(row.lots[0]?.status).toBe("active");
+    expect(row.lots[0]?.images).toEqual(["/l1.jpg"]);
+  });
+
+  it("reads draft lots of an ended ATG sale as ended", () => {
+    const row = parseSaleListRowApiPayload({
+      sale: atgSale,
+      lots: [lot({ atgSaleState: "ended", atgSold: true })],
+      lotCount: 1,
+    });
+    expect(row.lots[0]?.status).toBe("ended");
+  });
+
+  it("leaves untagged draft lots as draft", () => {
+    const row = parseSaleListRowApiPayload({ sale: atgSale, lots: [lot({})], lotCount: 1 });
+    expect(row.lots[0]?.status).toBe("draft");
+  });
+});

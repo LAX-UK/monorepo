@@ -1,4 +1,4 @@
-import { atgPublicSale } from "@/lib/catalog/atg-catalog-display";
+import { atgDisplayListLot, atgPublicSale } from "@/lib/catalog/atg-catalog-display";
 import { parseGalleryImages } from "@/lib/data/http/gallery-image.schema";
 import { parseLot, parseSale } from "@/lib/data/http/parse";
 import type { SaleResultTopLot, SaleResultsSummary } from "@auction/domain";
@@ -97,7 +97,9 @@ export function parseSaleListRowApiPayload(row: unknown): SaleListRow {
     lotCount?: unknown;
     resultsSummary?: unknown;
   };
-  const lots = (o.lots ?? []).map(parseLot);
+  // Preview lots of a sale run on ATG are LAX drafts tagged with their ATG state. Read them by
+  // display status here, once, so every consumer (home, menu, rows) sees them as public lots.
+  const lots = (o.lots ?? []).map((raw) => atgDisplayListLot(parseLot(raw)));
   return {
     sale: atgPublicSale(parseSale(o.sale)),
     lots,
