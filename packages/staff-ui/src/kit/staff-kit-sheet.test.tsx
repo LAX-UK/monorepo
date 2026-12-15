@@ -59,7 +59,8 @@ describe("StaffKitSheet", () => {
     ).not.toBeNull();
   });
 
-  it("has no axe violations", async () => {
+  // Axe walks every section of the sheet; on a busy CI runner that takes longer than the 5 s default.
+  it("has no axe violations", { timeout: 20_000 }, async () => {
     const axe = (await import("axe-core")).default;
     const { container } = renderSheet();
     const results = await axe.run(container, {

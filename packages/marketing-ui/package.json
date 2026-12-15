@@ -158,6 +158,22 @@
       "types": "./dist/header/marketing-header-mega-nav.d.ts",
       "default": "./dist/header/marketing-header-mega-nav.js"
     },
+    "./header/load-menu-asides": {
+      "types": "./dist/header/load-menu-asides.d.ts",
+      "default": "./dist/header/load-menu-asides.js"
+    },
+    "./header/marketing-mega-menu-tile-row": {
+      "types": "./dist/header/marketing-mega-menu-tile-row.d.ts",
+      "default": "./dist/header/marketing-mega-menu-tile-row.js"
+    },
+    "./header/marketing-menu-tile": {
+      "types": "./dist/header/marketing-menu-tile.d.ts",
+      "default": "./dist/header/marketing-menu-tile.js"
+    },
+    "./header/menu-tile-picture": {
+      "types": "./dist/header/menu-tile-picture.d.ts",
+      "default": "./dist/header/menu-tile-picture.js"
+    },
     "./header/marketing-mega-menu-artist-row": {
       "types": "./dist/header/marketing-mega-menu-artist-row.d.ts",
       "default": "./dist/header/marketing-mega-menu-artist-row.js"
