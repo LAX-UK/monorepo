@@ -1,10 +1,12 @@
 "use client";
 
 import { ShopMediaImage } from "@/components/media/shop-media-image";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import { SHOP_MEDIA_LABELS } from "@/lib/media/shop-media-labels";
 import { MarketingCheckIcon } from "@auction/marketing-ui";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@auction/ui/components/sheet";
+import { Button } from "@auction/ui/lax/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import Link from "next/link";
 
 export type BasketAddedItem = {
   title: string;
@@ -73,17 +75,12 @@ export function BasketAddedPanel({
           <p className="shop-added-panel__price">{item.priceLabel}</p>
         </div>
         <div className="shop-added-panel__actions">
-          <ShopCommerceButton href="/basket" scale="standard" className="w-full">
+          <ButtonLink variant="primary" Link={Link} href="/basket" className="w-full">
             View basket
-          </ShopCommerceButton>
-          <ShopCommerceButton
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={() => onOpenChange(false)}
-          >
+          </ButtonLink>
+          <Button type="button" className="w-full" onClick={() => onOpenChange(false)}>
             Continue shopping
-          </ShopCommerceButton>
+          </Button>
         </div>
       </SheetContent>
     </Sheet>

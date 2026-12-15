@@ -1,11 +1,11 @@
 import { confirmEditionAlertUnsubscribe } from "@/app/actions/edition-alert-unsubscribe.actions";
 import { ShopAccountShell } from "@/components/account/shop-account-shell";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
-import { ShopNotice } from "@/components/shop-notice";
 import { ShopStatusStateLink } from "@/components/shop-status-state";
 import { previewEditionAlertUnsubscribe } from "@/lib/shop-edition-alerts.server";
 import { shopPrivatePageTitle } from "@/lib/shop-private-page-metadata";
 import { MarketingCheckIcon } from "@auction/marketing-ui";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Notice } from "@auction/ui/lax/notice";
 
 export const metadata = shopPrivatePageTitle("Stop edition alerts");
 
@@ -51,9 +51,9 @@ export default async function StopEditionAlertsPage({ searchParams }: Props) {
     return (
       <ShopAccountShell title={TITLE} breadcrumbs={BREADCRUMBS} showAccountSettings={false}>
         <div className="shop-unsubscribe">
-          <ShopNotice tone="error" title="We could not reach your alerts">
+          <Notice tone="danger" alert title="We could not reach your alerts">
             Nothing has changed yet. Try the link again in a moment.
-          </ShopNotice>
+          </Notice>
         </div>
       </ShopAccountShell>
     );
@@ -98,9 +98,9 @@ export default async function StopEditionAlertsPage({ searchParams }: Props) {
                 : `You have ${waitingCount} other alerts waiting, and they will stop too.`}
             </p>
             <div className="shop-unsubscribe__actions">
-              <ShopCommerceButton type="submit" variant="cta" scale="standard">
+              <button type="submit" className={buttonVariants({ variant: "primary" })}>
                 Stop alerts
-              </ShopCommerceButton>
+              </button>
             </div>
           </form>
         )}

@@ -1,7 +1,6 @@
 import { CatalogueList } from "@/components/catalogue-list";
 import { ShopEditionCard } from "@/components/catalogue/shop-edition-card";
 import { ShopEditionFeature } from "@/components/catalogue/shop-edition-feature";
-import { shopButtonClassName } from "@/components/shop-commerce-button";
 import { editionsLabel } from "@/lib/catalogue/catalogue-count-line";
 import type { CatalogueResultsVm } from "@/lib/catalogue/catalogue-page.composer";
 import { buildEditionCards } from "@/lib/catalogue/edition-card.vm";
@@ -11,7 +10,7 @@ import {
   MarketingCatalogView,
 } from "@auction/marketing-ui";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 
 /** Cards above the fold load their image first. */
@@ -80,11 +79,9 @@ export function CatalogueResults({
             {`Showing ${results.items.length} of ${editionsLabel(results.total)}`}
           </p>
           {/* The list grows in place, so the page keeps its scroll position. */}
-          <Button asChild variant="outline" className={shopButtonClassName("outline", "standard")}>
-            <Link href={results.loadMoreHref} scroll={false}>
-              Load more
-            </Link>
-          </Button>
+          <Link href={results.loadMoreHref} scroll={false} className={buttonVariants()}>
+            Load more
+          </Link>
         </nav>
       ) : null}
     </div>

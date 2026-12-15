@@ -125,60 +125,6 @@
   border-color: var(--color-primary);
 }
 
-/* Buttons. Height, padding and label size come from the kit's size scale (see
-   shop-commerce-button.tsx); these classes add Shop's shape and weight. */
-.shop-button {
-  height: auto;
-  border-radius: var(--radius-control);
-  font-family: var(--font-body);
-  letter-spacing: normal;
-  line-height: 1.25rem;
-  text-transform: none;
-}
-
-.shop-button--commerce {
-  font-weight: 600;
-}
-
-.shop-button--standard {
-  font-weight: 500;
-}
-
-.shop-button--primary:hover:not(:disabled, [aria-disabled="true"]) {
-  background-color: var(--color-cta-bg-hover);
-  opacity: 1;
-}
-
-.shop-button--primary:active:not(:disabled, [aria-disabled="true"]) {
-  background-color: var(--color-cta-bg-pressed);
-}
-
-.shop-button--secondary {
-  border: 1px solid var(--color-input-border);
-  background-color: var(--color-surface);
-  box-shadow: none;
-  color: var(--color-on-surface);
-}
-
-.shop-button--secondary:hover:not(:disabled, [aria-disabled="true"]) {
-  border-color: var(--color-control-border-hover);
-  background-color: var(--color-surface-container-low);
-}
-
-.shop-button--secondary:active:not(:disabled, [aria-disabled="true"]) {
-  background-color: var(--color-surface-container);
-}
-
-.shop-button:disabled,
-.shop-button[aria-disabled="true"] {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.shop-button[aria-busy="true"] {
-  cursor: progress;
-}
-
 /* Shared status-state actions (empty, error and not-found pages) use the standard button. */
 .marketing-status-state__action {
   min-height: var(--shop-button-standard-height);

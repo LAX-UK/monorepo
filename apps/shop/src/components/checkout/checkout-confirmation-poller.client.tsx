@@ -1,6 +1,8 @@
 "use client";
 
-import { ShopCommerceButton, ShopCommerceOutlineLink } from "@/components/shop-commerce-button";
+import { Button } from "@auction/ui/lax/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -58,19 +60,23 @@ export function CheckoutConfirmationPoller({
 
   const links = (
     <div className="flex flex-wrap gap-3">
-      <ShopCommerceButton type="button" onClick={() => router.refresh()}>
+      <Button variant="primary" size="lg" type="button" onClick={() => router.refresh()}>
         Check payment status
-      </ShopCommerceButton>
+      </Button>
       {guestOrderHref ? (
-        <ShopCommerceOutlineLink href={guestOrderHref}>View order</ShopCommerceOutlineLink>
+        <ButtonLink Link={Link} href={guestOrderHref}>
+          View order
+        </ButtonLink>
       ) : (
         <>
           {orderId ? (
-            <ShopCommerceOutlineLink href={`/account/orders/${orderId}`}>
+            <ButtonLink Link={Link} href={`/account/orders/${orderId}`}>
               View order
-            </ShopCommerceOutlineLink>
+            </ButtonLink>
           ) : null}
-          <ShopCommerceOutlineLink href="/account/orders">Order history</ShopCommerceOutlineLink>
+          <ButtonLink Link={Link} href="/account/orders">
+            Order history
+          </ButtonLink>
         </>
       )}
     </div>

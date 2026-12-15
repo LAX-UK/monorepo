@@ -1,7 +1,6 @@
 "use client";
 
 import { reportOrderProblem } from "@/app/actions/order-problem.actions";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import {
   ORDER_PROBLEM_DETAILS_MAX_LENGTH,
   ORDER_PROBLEM_FIELD_IDS,
@@ -17,6 +16,7 @@ import {
   MarketingFormField,
 } from "@auction/marketing-ui";
 import { RadioCardGroup, Textarea } from "@auction/ui";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -176,14 +176,9 @@ export function ShopOrderProblemForm({ orderId, orderName, orderHref, until, ret
       ) : null}
 
       <div className="shop-problem-form__actions">
-        <ShopCommerceButton
-          type="submit"
-          scale="standard"
-          disabled={pending}
-          aria-busy={pending || undefined}
-        >
+        <Button variant="primary" type="submit" disabled={pending} aria-busy={pending || undefined}>
           {pending ? "Sending…" : "Send report"}
-        </ShopCommerceButton>
+        </Button>
         <Link href={orderHref} className="shop-inline-link shop-focus-ring">
           Back to your order
         </Link>

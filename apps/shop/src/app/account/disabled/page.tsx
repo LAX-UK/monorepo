@@ -29,7 +29,7 @@ export default function ShopDisabledAccountPage() {
         href={`mailto:${SITE_SUPPORT_EMAIL}?subject=${encodeURIComponent("Disabled lax account")}`}
         label="Contact support"
       />
-      <ShopAccountLinkButton href="/" label="Return home" variant="outline" />
+      <ShopAccountLinkButton href="/" label="Return home" variant="secondary" />
     </ShopAccountShell>
   );
 }

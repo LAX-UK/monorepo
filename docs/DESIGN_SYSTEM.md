@@ -44,7 +44,7 @@ LAX products share identity, branding, and ecosystem contracts; each product kee
 | Layer | Bid (`apps/web`) | Shop (`apps/shop`) |
 |-------|------------------|---------------------|
 | Storefront / marketing shell | Custom sections + tokens ([marketing design language](./marketing-design-language.md)); shadcn where controls are needed | Figma-owned section layout in `home.css` + shared `@auction/marketing-ui` card chrome (hover, focus, reveal) |
-| Dense interaction (admin, forms, checkout) | `@auction/ui` (shadcn New York) default | Same primitives **selectively** on account, auth recovery, and future bag/checkout |
+| Dense interaction (admin, forms, checkout) | `@auction/ui` (shadcn New York) default | Shared LAX kit (`@auction/ui/lax` Button, Notice, StatusBadge) on account, auth recovery, basket and checkout; other `@auction/ui` primitives selectively |
 | Chrome | Auction mega-nav + saleroom | Product-owned header/footer + `@auction/lax-ecosystem` switcher |
 
 **Three-layer token contract** (DTCG-aligned):
@@ -61,7 +61,7 @@ LAX products share identity, branding, and ecosystem contracts; each product kee
 | Bag, checkout, filters (future) | shadcn + RHF per [Forms (RHF + Zod)](./FORMS.md) |
 | Placeholder `#` marketing links | No fake chrome until routes exist |
 | Missing catalogue media | `@auction/ui` `MediaPlaceholder` (diagonal hatch) via `@auction/marketing-ui` `MediaImage` / Shop wrappers |
-| Entity status chips | `@auction/ui` kit `StatusBadge` (LAX Bid, LAX Account; `DotStatusPill` stays for Shop and lax.art) + semantic tokens (`success`, `info`, `warning`, `danger`, `live-red`); registries emit **tones**, not ad hoc Tailwind colours |
+| Entity status chips | `@auction/ui` kit `StatusBadge` (LAX Bid, LAX Account; `DotStatusPill` stays for lax.art; Shop uses `StatusBadge`) + semantic tokens (`success`, `info`, `warning`, `danger`, `live-red`); registries emit **tones**, not ad hoc Tailwind colours |
 
 **Image placeholders (every product).** The hatch (`MediaPlaceholder`) is the one look for a picture that is missing or cannot load; its styling is never changed per surface.
 

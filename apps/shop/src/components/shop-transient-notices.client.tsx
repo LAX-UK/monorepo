@@ -1,30 +1,37 @@
 "use client";
 
-import { ShopNotice } from "@/components/shop-notice";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
 
 const MERGE_PARAM = "basketMerge";
 
-export function ShopTransientNotices() {
+type ShopTransientNoticesProps = {
+  /** The notice for a basket merged into the account, drawn on the server. */
+  merged: ReactNode;
+  /** The notice for a merge that failed, drawn on the server. */
+  failed: ReactNode;
+};
+
+/**
+ * Shows the basket-merge notice the sign-in hand-off asks for. It sits in the root layout, so the
+ * notices arrive as server-drawn elements (the kit's `Notice`, with its icons, adds no script):
+ * only the choice between them and the close live here.
+ */
+export function ShopTransientNotices({ merged, failed }: ShopTransientNoticesProps) {
+  const searchParams = useSearchParams();
+  const basketMerge = searchParams.get(MERGE_PARAM);
+
+  if (basketMerge === "merged") return merged;
+  if (basketMerge === "failed") return failed;
+  return null;
+}
+
+/** The close for a transient notice: drops the merge result from the address, which hides it. */
+export function ShopTransientNoticeClose() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
-  const basketMerge = searchParams.get(MERGE_PARAM);
-
-  if (!basketMerge) {
-    return null;
-  }
-
-  const message =
-    basketMerge === "merged"
-      ? "Your guest basket was merged into your signed-in account."
-      : basketMerge === "failed"
-        ? "We could not merge your guest basket after sign-in. Your items may still be on this device."
-        : null;
-
-  if (!message) {
-    return null;
-  }
 
   function dismiss() {
     const params = new URLSearchParams(searchParams.toString());
@@ -34,12 +41,8 @@ export function ShopTransientNotices() {
   }
 
   return (
-    <ShopNotice
-      tone={basketMerge === "failed" ? "error" : "success"}
-      className="shop-transient-notice mx-auto max-w-[var(--container-max,90rem)] rounded-none border-x-0 border-t-0"
-      onDismiss={dismiss}
-    >
-      <p className="m-0 text-sm">{message}</p>
-    </ShopNotice>
+    <button type="button" className={buttonVariants({ variant: "link" })} onClick={dismiss}>
+      Close
+    </button>
   );
 }

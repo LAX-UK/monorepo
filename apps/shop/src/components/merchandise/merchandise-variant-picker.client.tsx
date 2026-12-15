@@ -1,11 +1,11 @@
 "use client";
 
 import { addMerchandiseVariantToBasket } from "@/app/actions/basket.actions";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
-import { ShopNotice } from "@/components/shop-notice";
 import { commerceErrorMessage } from "@/lib/commerce-error-message";
 import type { PublicMerchandiseProductDetail } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
+import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -72,13 +72,19 @@ export function MerchandiseVariantPicker({ product }: Props) {
           })}
         </ul>
       </fieldset>
-      <ShopCommerceButton type="button" disabled={pending || !canAdd} onClick={addToBasket}>
+      <Button
+        variant="primary"
+        size="lg"
+        type="button"
+        disabled={pending || !canAdd}
+        onClick={addToBasket}
+      >
         Add to basket
-      </ShopCommerceButton>
+      </Button>
       {error ? (
-        <ShopNotice tone="error" title="Could not add to basket">
+        <Notice tone="danger" alert title="Could not add to basket">
           {error}
-        </ShopNotice>
+        </Notice>
       ) : null}
     </div>
   );

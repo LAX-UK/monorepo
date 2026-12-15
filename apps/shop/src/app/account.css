@@ -337,6 +337,17 @@
   }
 }
 
+.shop-account-skeleton__bar {
+  display: block;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-container-high);
+}
+
+.shop-account-skeleton__title {
+  width: min(18rem, 55%);
+  height: 2rem;
+}
+
 .shop-account-skeleton__crumb {
   width: 10rem;
   height: 0.75rem;

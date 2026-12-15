@@ -46,7 +46,9 @@ describe("merchandise loading", () => {
     const { container } = render(<MerchandiseLoading />);
     expect(screen.queryByText("Loading merchandise…")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Merchandise" })).toBeNull();
-    expect(container.querySelector(".shop-skeleton--catalogue[aria-busy='true']")).not.toBeNull();
+    expect(
+      container.querySelector("[role='status'][aria-busy='true'][data-variant='grid']"),
+    ).not.toBeNull();
     expect(screen.getAllByRole("main")).toHaveLength(1);
   });
 });

@@ -8,6 +8,7 @@ import type {
 } from "@/lib/artwork/artwork-framing.vm";
 import { RadioCardGroup } from "@auction/ui";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@auction/ui/components/sheet";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -45,14 +46,15 @@ export function ArtworkFramingGroup({
     <div className="shop-framing">
       <div className="shop-framing__heading">
         <h2 className="shop-framing__title">{FRAMING_COPY.heading}</h2>
-        <button
+        <Button
           type="button"
+          variant="link"
           className="shop-inline-link shop-focus-ring shop-framing__details-link"
           aria-haspopup="dialog"
           onClick={() => setDetailsOpen(true)}
         >
           {FRAMING_COPY.detailsLink}
-        </button>
+        </Button>
       </div>
       <p className="shop-framing__intro">{vm.intro}</p>
       <RadioCardGroup
