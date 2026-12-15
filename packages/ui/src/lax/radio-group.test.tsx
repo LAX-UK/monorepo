@@ -48,6 +48,18 @@ describe("RadioGroup", () => {
     expect(screen.getByRole("radio", { name: "Courier" })).toBeChecked();
   });
 
+  it("chooses from a click on the empty part of the row, outside the radio and the text", () => {
+    const onValueChange = vi.fn();
+    render(<Choices onValueChange={onValueChange} />);
+    const label = screen.getByText("Courier");
+    // The label's ::after covers the row (the row is its positioned parent); the radio sits above it.
+    expect(label.className).toContain("after:absolute after:inset-0");
+    expect(label.closest("div")?.className).toContain("relative");
+    fireEvent.click(label, { clientX: 300 });
+    expect(onValueChange).toHaveBeenCalledWith("courier");
+    expect(screen.getByRole("radio", { name: "Courier" })).toBeChecked();
+  });
+
   it("moves the choice with the arrow keys, wrapping at the ends", async () => {
     const onValueChange = vi.fn();
     render(<Choices onValueChange={onValueChange} />);
