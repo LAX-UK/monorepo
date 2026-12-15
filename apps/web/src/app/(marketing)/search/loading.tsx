@@ -3,6 +3,8 @@ import { MarketingCatalogToolbarSkeleton } from "@/components/marketing/marketin
 import { MarketingListSkeleton } from "@/components/marketing/marketing-list-skeleton";
 import { MARKETING_PAGE_INNER } from "@/lib/marketing/chrome";
 import { readSkeletonView } from "@/lib/preferences/skeleton-view.server";
+import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 import { cn } from "@auction/ui/lib/utils";
 
 export default async function SearchLoading() {
@@ -10,28 +12,28 @@ export default async function SearchLoading() {
 
   return (
     <MarketingCatalogHubShell
-      aria-busy="true"
-      aria-label="Loading search"
       hero={
         <header className={cn(MARKETING_PAGE_INNER, "flex flex-col gap-4 pb-6 pt-0 md:pb-8")}>
-          <div className="lax-skeleton space-y-3">
-            <div className="h-10 w-48 rounded bg-surface-container-high" />
-            <div className="h-4 w-full max-w-md rounded bg-surface-container-high" />
-            <div className="h-3 w-32 rounded bg-surface-container-high" />
+          <div className="space-y-3">
+            <Skeleton className="h-10 w-48" />
+            <Skeleton className="h-4 w-full max-w-md" />
+            <Skeleton className="h-3 w-32" />
           </div>
         </header>
       }
       toolbar={
-        <div className="mb-6 hidden lax-skeleton lg:block">
-          <div className="h-4 w-24 rounded bg-surface-container-high" />
-          <div className="mt-2 h-11 rounded border-b-2 border-border-hairline bg-surface-container-high/50" />
+        <div className="mb-6 hidden lg:block">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="mt-2 h-11 border-b-2 border-border-hairline" />
         </div>
       }
     >
-      <MarketingCatalogToolbarSkeleton />
-      <div className="mt-8">
-        <MarketingListSkeleton view={view} />
-      </div>
+      <PageSkeleton label="Loading search">
+        <MarketingCatalogToolbarSkeleton />
+        <div className="mt-8">
+          <MarketingListSkeleton view={view} />
+        </div>
+      </PageSkeleton>
     </MarketingCatalogHubShell>
   );
 }
