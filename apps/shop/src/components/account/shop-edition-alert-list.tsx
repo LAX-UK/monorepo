@@ -2,14 +2,12 @@
 
 import { stopEditionAlert } from "@/app/actions/artwork-interest.actions";
 import { ShopMediaImage } from "@/components/media/shop-media-image";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { SHOP_MEDIA_LABELS } from "@/lib/media/shop-media-labels";
-import { FOCUS_RING } from "@auction/branding";
 import { LONDON_TIME_ZONE, formatDate } from "@auction/datetime";
 import type { EditionAlert } from "@auction/shop-contracts";
-import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
 import { Notice } from "@auction/ui/lax/notice";
-import Link from "next/link";
 import { useState, useTransition } from "react";
 
 function AlertRow({ alert }: { alert: EditionAlert }) {
@@ -32,9 +30,7 @@ function AlertRow({ alert }: { alert: EditionAlert }) {
       </div>
       <div className="min-w-0">
         <p className="shop-alerts__title">
-          <Link href={href} className={cn("shop-inline-link", FOCUS_RING)}>
-            {alert.artworkTitle}
-          </Link>
+          <ShopInlineLink href={href}>{alert.artworkTitle}</ShopInlineLink>
         </p>
         <p className="shop-alerts__meta">
           {alert.artistName} · Asked on{" "}

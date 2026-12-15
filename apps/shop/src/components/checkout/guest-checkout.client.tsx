@@ -10,6 +10,7 @@ import {
   type ExpressCheckoutConfig,
   ExpressCheckoutRow,
 } from "@/components/checkout/express-checkout-row.client";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { SHOP_POLICY_PATHS } from "@/content/policies/shop-policy-status";
 import type { CheckoutDeliveryOptionVm } from "@/lib/checkout/checkout-delivery";
 import { GUEST_EMAIL_MESSAGES, GUEST_SIGN_IN_RETURN_PATH } from "@/lib/checkout/guest-checkout";
@@ -20,7 +21,6 @@ import { GUEST_MARKETING_CONSENT } from "@auction/shop-domain";
 import { Checkbox, Input } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
 import { Notice } from "@auction/ui/lax/notice";
-import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 type Props = {
@@ -277,10 +277,7 @@ function GuestEmailStep({
 
         <p id={privacyId} className="shop-guest-email__privacy">
           We use your email for this order and, if you ask, for news from lax shop. Read our{" "}
-          <Link href={SHOP_POLICY_PATHS.privacy} className="shop-inline-link shop-focus-ring">
-            privacy notice
-          </Link>
-          .
+          <ShopInlineLink href={SHOP_POLICY_PATHS.privacy}>privacy notice</ShopInlineLink>.
         </p>
       </form>
     </section>

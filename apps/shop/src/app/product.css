@@ -2,18 +2,6 @@
    Spacing, radius and type come from the tokens in base.css. Artwork images keep square
    corners; controls use --radius-control and panels --radius-card. */
 
-.shop-inline-link {
-  color: var(--color-link);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
-  border-radius: var(--radius-control);
-}
-
-.shop-inline-link:hover {
-  text-decoration-thickness: 2px;
-}
-
 /* Layout: one column on phones; gallery and summary side by side from 64rem. */
 .shop-product {
   display: grid;
@@ -186,21 +174,6 @@
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 0.25em;
-}
-
-.shop-buy__error {
-  padding: var(--shop-space-3) var(--shop-space-4);
-  border: 1px solid var(--color-error);
-  border-radius: var(--radius-control);
-  background: var(--color-error-container);
-  color: var(--color-on-error-container);
-  font-size: var(--shop-text-sm);
-  line-height: 1.5;
-}
-
-.shop-buy__error .shop-inline-link {
-  color: inherit;
-  font-weight: 600;
 }
 
 .shop-buy__facts {

@@ -1,5 +1,5 @@
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import type { HomeTrustVm } from "@/lib/home/home-trust";
-import Link from "next/link";
 
 /**
  * Four plain text columns under the first screen, divided by hairlines: delivery, collection,
@@ -13,12 +13,9 @@ export function HomeTrustStrip({ trust }: { trust: HomeTrustVm }) {
           <li key={column.id} className="shop-home-trust__item">
             <p className="shop-home-trust__title">{column.title}</p>
             {column.href ? (
-              <a
-                href={column.href}
-                className="shop-home-trust__line shop-inline-link shop-focus-ring"
-              >
+              <ShopInlineLink href={column.href} className="shop-home-trust__line">
                 {column.line}
-              </a>
+              </ShopInlineLink>
             ) : (
               <p className="shop-home-trust__line">{column.line}</p>
             )}
@@ -27,9 +24,7 @@ export function HomeTrustStrip({ trust }: { trust: HomeTrustVm }) {
       </ul>
       <p className="shop-home-trust__phone">
         {trust.phone.text} ·{" "}
-        <Link href={trust.phone.link.href} className="shop-inline-link shop-focus-ring">
-          {trust.phone.link.label}
-        </Link>
+        <ShopInlineLink href={trust.phone.link.href}>{trust.phone.link.label}</ShopInlineLink>
       </p>
     </section>
   );

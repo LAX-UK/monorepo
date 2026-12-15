@@ -44,10 +44,9 @@ export function CheckoutPriceChangeNotice({ changes, pending, error, onConfirm }
           ))}
         </ul>
         {error ? (
-          <div className="shop-checkout__server-error mt-2" role="alert">
-            <p className="shop-checkout__server-error-title">Prices could not be updated</p>
-            <p>{error}</p>
-          </div>
+          <Notice tone="danger" alert className="mt-2" title="Prices could not be updated">
+            {error}
+          </Notice>
         ) : null}
         <Button
           variant="secondary"

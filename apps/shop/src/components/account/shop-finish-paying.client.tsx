@@ -4,6 +4,7 @@ import { resumeCheckoutPayment } from "@/app/actions/resume-checkout.actions";
 import { ShopOrderThumbnail } from "@/components/account/shop-order-thumbnail";
 import type { ShopFinishPayingVm } from "@/lib/account/shop-orders.vm";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { useState, useTransition } from "react";
 
 /**
@@ -36,11 +37,7 @@ export function ShopFinishPaying({
         <p className="shop-finish-paying__time">
           <time dateTime={order.expiresAt}>{order.reservedLabel}</time>
         </p>
-        {error ? (
-          <p className="shop-finish-paying__error" role="alert">
-            {error}
-          </p>
-        ) : null}
+        {error ? <Notice tone="danger" alert className="mt-2" title={error} /> : null}
       </div>
       <Button
         variant="primary"

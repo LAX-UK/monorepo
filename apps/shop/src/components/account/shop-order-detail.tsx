@@ -3,6 +3,7 @@ import { ShopFinishPaying } from "@/components/account/shop-finish-paying.client
 import { ShopOrderInvoiceCard } from "@/components/account/shop-order-invoice-card";
 import { ShopOrderLines, ShopOrderTotals } from "@/components/account/shop-order-lines";
 import { ShopOrderTimeline } from "@/components/account/shop-order-timeline";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { ShopStatusBadge } from "@/components/shop-status-badge";
 import { SHOP_POLICY_PATHS } from "@/content/policies/shop-policy-status";
 import {
@@ -67,10 +68,8 @@ function OrderHelp({
             {problem.endedOn
               ? `The 14 days to cancel or report a problem ended on ${problem.endedOn}.`
               : "The 14 days to cancel or report a problem have ended."}{" "}
-            <Link href={SHOP_POLICY_PATHS.help} className="shop-inline-link shop-focus-ring">
-              Contact us
-            </Link>{" "}
-            if something is wrong.
+            <ShopInlineLink href={SHOP_POLICY_PATHS.help}>Contact us</ShopInlineLink> if something
+            is wrong.
           </p>
         ) : null}
       </div>

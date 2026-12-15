@@ -1,6 +1,7 @@
 import { ShopArtistCard as ArtistCard } from "@/components/artists/shop-artist-card";
 import { ShopSection } from "@/components/layout/shop-section";
 import { ShopMediaImage } from "@/components/media/shop-media-image";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { SHOP_HOME_CONTENT } from "@/content/home/shop-home-content";
 import type { CatalogueArtistCardVm } from "@/lib/catalogue/catalogue-artist-card.vm";
 import type { HomeArtistsVm, HomeSoloArtistVm } from "@/lib/home/home-artists";
@@ -15,6 +16,7 @@ import {
   marketingArtistInitials,
 } from "@auction/marketing-ui";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { TextLink } from "@auction/ui/lax/text-link";
 import Link from "next/link";
 
 const copy = SHOP_HOME_CONTENT.artists;
@@ -71,10 +73,10 @@ function SoloArtist({ solo }: { solo: HomeSoloArtistVm }) {
             {solo.editionsLink.label}
           </Link>
           {solo.profileHref ? (
-            <a href={solo.profileHref} className="shop-home-more shop-focus-ring">
+            <TextLink href={solo.profileHref} Link={Link}>
               {copy.profileLabel}
-              <MarketingArrowUpRightIcon className="shop-home-more__icon" />
-            </a>
+              <MarketingArrowUpRightIcon aria-hidden />
+            </TextLink>
           ) : null}
         </>
       }
@@ -151,9 +153,7 @@ export function HomeArtistsSection({ artists }: { artists: HomeArtistsVm | null 
         <>
           {copy.subtitle}{" "}
           {artists.laxArtHref ? (
-            <a href={artists.laxArtHref} className="shop-inline-link shop-focus-ring">
-              {copy.laxArtLabel}
-            </a>
+            <ShopInlineLink href={artists.laxArtHref}>{copy.laxArtLabel}</ShopInlineLink>
           ) : null}
         </>
       }

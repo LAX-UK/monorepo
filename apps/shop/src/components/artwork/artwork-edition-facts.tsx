@@ -1,9 +1,9 @@
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { EDITION_PAGE_COPY } from "@/content/artwork-edition-copy";
 import type { ArtworkFactsVm } from "@/lib/artwork/artwork-product-page.vm";
 import { FOCUS_RING } from "@auction/branding";
 import { MarketingArrowUpRightIcon, MarketingSpecList } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import Link from "next/link";
 
 /**
  * "About this edition", always open: the run, signature, number, certificate and any kept proofs
@@ -25,9 +25,7 @@ export function ArtworkEditionFacts({ facts }: { facts: ArtworkFactsVm }) {
           <ul className="shop-edition-facts__also-list">
             {facts.alsoAvailable.map((other) => (
               <li key={other.slug}>
-                <Link href={other.href} className={cn("shop-inline-link", FOCUS_RING)}>
-                  {other.label}
-                </Link>
+                <ShopInlineLink href={other.href}>{other.label}</ShopInlineLink>
                 {other.trailing ? (
                   <>
                     <span aria-hidden="true"> · </span>

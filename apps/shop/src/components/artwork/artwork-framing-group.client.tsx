@@ -1,6 +1,7 @@
 "use client";
 
 import { useFramingChoice } from "@/components/artwork/artwork-framing-context.client";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { FRAMING_COPY } from "@/content/framing-copy";
 import type {
   ArtworkFramingChoiceVm,
@@ -9,7 +10,6 @@ import type {
 import { RadioCardGroup } from "@auction/ui";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@auction/ui/components/sheet";
 import { Button } from "@auction/ui/lax/button";
-import Link from "next/link";
 import { useState } from "react";
 
 const UNFRAMED = "unframed";
@@ -49,7 +49,7 @@ export function ArtworkFramingGroup({
         <Button
           type="button"
           variant="link"
-          className="shop-inline-link shop-focus-ring shop-framing__details-link"
+          className="shop-framing__details-link"
           aria-haspopup="dialog"
           onClick={() => setDetailsOpen(true)}
         >
@@ -125,9 +125,7 @@ function FramingDetailsSheet({
         <p className="shop-framing-details__note">
           {FRAMING_COPY.detailsReturns}{" "}
           {returnsHref ? (
-            <Link href={returnsHref} className="shop-inline-link shop-focus-ring">
-              {FRAMING_COPY.returnsLink}
-            </Link>
+            <ShopInlineLink href={returnsHref}>{FRAMING_COPY.returnsLink}</ShopInlineLink>
           ) : null}
         </p>
       </SheetContent>

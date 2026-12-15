@@ -18,6 +18,7 @@ import {
   type ExpressCheckoutConfig,
   ExpressCheckoutRow,
 } from "@/components/checkout/express-checkout-row.client";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import {
   type CheckoutDeliveryChoice,
   type CheckoutDeliveryOptionVm,
@@ -45,6 +46,7 @@ import type { BasketView, SavedDeliveryAddress } from "@auction/shop-contracts";
 import { Checkbox, Input, RadioCardGroup } from "@auction/ui";
 import { NativeSelect } from "@auction/ui/lax";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useState, useTransition } from "react";
 
@@ -360,13 +362,7 @@ export function CheckoutForm({
               <h2 id="checkout-you-heading" className="shop-checkout__section-title">
                 Your details
               </h2>
-              <Button
-                type="button"
-                variant="link"
-                className="shop-inline-link shop-focus-ring"
-                disabled={busy}
-                onClick={guest.onChangeEmail}
-              >
+              <Button type="button" variant="link" disabled={busy} onClick={guest.onChangeEmail}>
                 Change email
               </Button>
             </div>
@@ -428,15 +424,14 @@ export function CheckoutForm({
                 Delivery address
               </h2>
               {savedAddresses.length > 0 && manageAddressesHref ? (
-                <a
+                <ShopInlineLink
                   href={manageAddressesHref}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="shop-inline-link shop-focus-ring"
                 >
                   Manage addresses
                   <span className="sr-only"> in lax account (opens in a new tab)</span>
-                </a>
+                </ShopInlineLink>
               ) : null}
             </div>
             {savedAddresses.length > 0 ? (
@@ -648,18 +643,20 @@ export function CheckoutForm({
               )}
             </div>
             {quoteOutcome?.kind === "not_delivered" ? (
-              <div className="shop-checkout__refusal" role="alert">
-                <h3 className="shop-checkout__refusal-title">
-                  We cannot deliver to {countryName(quoteOutcome.country)}
-                </h3>
-                <p>
-                  Export rules mean we do not ship there. You can still collect your print from our
-                  London gallery, or someone you trust can collect it for you.
-                </p>
-                <Button type="button" onClick={() => update({ choice: "collect_new_cavendish" })}>
-                  Collect from our London gallery instead
-                </Button>
-              </div>
+              <Notice
+                tone="warning"
+                alert
+                titleAs="h3"
+                title={`We cannot deliver to ${countryName(quoteOutcome.country)}`}
+                actions={
+                  <Button type="button" onClick={() => update({ choice: "collect_new_cavendish" })}>
+                    Collect from our London gallery instead
+                  </Button>
+                }
+              >
+                Export rules mean we do not ship there. You can still collect your print from our
+                London gallery, or someone you trust can collect it for you.
+              </Notice>
             ) : null}
           </section>
         ) : null}
@@ -688,10 +685,9 @@ export function CheckoutForm({
                 </output>
               ) : null}
               {serverError ? (
-                <div className="shop-checkout__server-error" role="alert">
-                  <p className="shop-checkout__server-error-title">Payment could not start</p>
-                  <p>{serverError}</p>
-                </div>
+                <Notice tone="danger" alert title="Payment could not start">
+                  {serverError}
+                </Notice>
               ) : null}
               <Button
                 variant="primary"
@@ -711,10 +707,9 @@ export function CheckoutForm({
           ) : quoting ? (
             <>
               {serverError ? (
-                <div className="shop-checkout__server-error" role="alert">
-                  <p className="shop-checkout__server-error-title">Your request was not sent</p>
-                  <p>{serverError}</p>
-                </div>
+                <Notice tone="danger" alert title="Your request was not sent">
+                  {serverError}
+                </Notice>
               ) : null}
               <Button
                 variant="primary"

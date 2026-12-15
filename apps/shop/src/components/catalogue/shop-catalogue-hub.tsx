@@ -1,7 +1,6 @@
-import { FOCUS_RING } from "@auction/branding";
 import { MarketingCatalogHubShell } from "@auction/marketing-ui";
 import { DisplayHeading } from "@auction/ui";
-import { cn } from "@auction/ui";
+import { TextLink } from "@auction/ui/lax/text-link";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -47,15 +46,13 @@ export function ShopCataloguePagerLink({
   href: string | { pathname: string; query?: Record<string, string> };
   children: ReactNode;
 }) {
+  const target =
+    typeof href === "string"
+      ? href
+      : `${href.pathname}${href.query ? `?${new URLSearchParams(href.query)}` : ""}`;
   return (
-    <Link
-      href={href}
-      className={cn(
-        "inline-flex min-h-11 items-center text-link underline underline-offset-4",
-        FOCUS_RING,
-      )}
-    >
+    <TextLink Link={Link} href={target} className="min-h-11 text-link">
       {children}
-    </Link>
+    </TextLink>
   );
 }

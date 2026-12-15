@@ -7,7 +7,6 @@ import {
 } from "@/lib/ecosystem/product-directory.server";
 import { fetchPublicArtistBySlug, fetchPublicArtworks } from "@/lib/shop-api.server";
 import { shopPageTitle } from "@/lib/shop-page-title";
-import { FOCUS_RING } from "@auction/branding";
 import {
   type MarketingArtistCrossLink,
   MarketingArtistCrossLinks,
@@ -19,7 +18,7 @@ import {
   marketingArtistFacts,
   marketingArtistInitials,
 } from "@auction/marketing-ui";
-import { cn } from "@auction/ui";
+import { TextLink } from "@auction/ui/lax/text-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -100,15 +99,9 @@ export default async function ArtistDetailPage({ params, searchParams }: ArtistD
   return (
     <MarketingDetailShell
       wayfinding={
-        <Link
-          href="/artists"
-          className={cn(
-            "inline-flex min-h-11 items-center rounded-sm font-body text-sm text-on-surface-variant hover:text-on-surface hover:underline",
-            FOCUS_RING,
-          )}
-        >
+        <TextLink Link={Link} href="/artists" className="min-h-11">
           ← Back to artists
-        </Link>
+        </TextLink>
       }
       wayfindingClassName="pt-6"
       shellClassName="flex flex-col gap-12 py-4 lg:gap-16"

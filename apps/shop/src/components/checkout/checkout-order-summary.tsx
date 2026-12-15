@@ -3,6 +3,7 @@
 import { OrderSummaryTotals } from "@/components/basket/basket-summary";
 import { CheckoutTermsNotice } from "@/components/checkout/checkout-terms-notice";
 import { ShopMediaImage } from "@/components/media/shop-media-image";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { CHECKOUT_BAR_COPY } from "@/content/checkout-copy";
 import { basketLineTotalPence, presentBasketLine } from "@/lib/basket/basket-view.vm";
 import { presentBasketViewSummary } from "@/lib/checkout/checkout-basket-summary";
@@ -10,7 +11,6 @@ import { MarketingStickyActionBar } from "@auction/marketing-ui";
 import type { BasketView, ShopFulfilmentOption } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 import { cn } from "@auction/ui";
-import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
 
 type Props = {
@@ -132,9 +132,7 @@ export function CheckoutStickySummaryBar({
         <span className="shop-checkout-bar__label">{CHECKOUT_BAR_COPY.total}</span>{" "}
         <span className="shop-checkout-bar__amount">{summary.total}</span>
       </p>
-      <a href="#checkout-summary-heading" className="shop-inline-link shop-focus-ring">
-        {CHECKOUT_BAR_COPY.review}
-      </a>
+      <ShopInlineLink href="#checkout-summary-heading">{CHECKOUT_BAR_COPY.review}</ShopInlineLink>
     </MarketingStickyActionBar>
   );
 }
@@ -157,9 +155,9 @@ export function CheckoutOrderSummary({ basket, fulfilment, showTermsNotice, acti
       <OrderSummaryTotals summary={summary} />
       {showTermsNotice ? <CheckoutTermsNotice /> : null}
       {action}
-      <Link href="/basket" className="shop-inline-link shop-focus-ring shop-checkout__back">
+      <ShopInlineLink href="/basket" className="shop-checkout__back">
         Back to basket
-      </Link>
+      </ShopInlineLink>
     </aside>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { cancelCheckoutOrderFormAction } from "@/app/actions/cancel-checkout.actions";
+import { Notice } from "@auction/ui/lax/notice";
 import { useEffect, useRef, useState } from "react";
 
 type Props = {
@@ -24,9 +25,7 @@ export function ShopCheckoutCancelEnhancer({ orderId }: Props) {
     });
   }, [orderId]);
 
-  return (
-    <output className="shop-basket__alert" aria-live="polite">
-      {cancelling ? "Cancelling checkout and releasing your reservation…" : null}
-    </output>
-  );
+  return cancelling ? (
+    <Notice tone="info" title="Cancelling checkout and releasing your reservation…" />
+  ) : null;
 }
