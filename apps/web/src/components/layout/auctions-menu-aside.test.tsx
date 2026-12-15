@@ -1,6 +1,7 @@
 import { withAuctionsMenuAside } from "@/components/layout/auctions-menu-aside";
 import { getMarketingMegaMenuSections } from "@/lib/marketing/mega-menu-catalog";
 import type { MenuAuctionTile, MenuAuctions } from "@/lib/marketing/menu-auctions";
+import { LiveBadge } from "@auction/ui/components/live-badge";
 import { render, screen, within } from "@testing-library/react";
 import { isValidElement } from "react";
 import { describe, expect, it } from "vitest";
@@ -158,5 +159,11 @@ describe("withAuctionsMenuAside", () => {
     const tiles = Array.from({ length: 8 }, (_, i) => tile({ id: `s${i}`, title: `Sale ${i}` }));
     render(<div>{auctionsAside({ kind: "coming-up", tiles })}</div>);
     expect(screen.getAllByRole("listitem")).toHaveLength(6);
+  });
+
+  it("draws the Live tag exactly as the shared LiveBadge does, without importing it", () => {
+    const shared = render(<LiveBadge />).container.innerHTML;
+    const { container } = render(<div>{auctionsAside({ kind: "live", tiles: [liveTile()] })}</div>);
+    expect(container.innerHTML).toContain(shared);
   });
 });

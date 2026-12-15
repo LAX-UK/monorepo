@@ -11,7 +11,7 @@ import { MarketingMegaMenuTileRow } from "@auction/marketing-ui/header/marketing
 import { MarketingMenuTile } from "@auction/marketing-ui/header/marketing-menu-tile";
 import { MenuTilePicture } from "@auction/marketing-ui/header/menu-tile-picture";
 import { nextImageSrcSet } from "@auction/marketing-ui/media/next-image-src-set";
-import { LiveBadge } from "@auction/ui/components/live-badge";
+import { cn } from "@auction/ui";
 
 /** The picture is fetched at 2x the menu tile's 152px frame. */
 const TILE_PICTURE_WIDTH = 384;
@@ -62,6 +62,36 @@ function tilePicture(picture: MenuAuctionPicture, title: string) {
   return { node: <MenuTilePicture fit="work" src={src} />, onMat: true };
 }
 
+const LIVE_TAG_CLASSES =
+  "inline-flex h-5 w-fit shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--lax-radius-badge,9999px)] pr-2 pl-1.5 align-middle font-label text-xs leading-4 font-medium bg-[var(--lax-neutral-bg,var(--color-surface-container-high))] text-[var(--lax-neutral-fg,var(--color-on-surface-variant))]";
+
+/**
+ * The live badge, drawn here with the same markup and classes as the shared `LiveBadge`. The
+ * shared badge's module also holds the check and alert icons, which are client components, and
+ * pulling them in would add their code to every page that carries the header. This is the live
+ * badge's dot cue only, so it adds nothing to the browser.
+ */
+function LiveTag() {
+  return (
+    <span className={cn(LIVE_TAG_CLASSES)} data-tone="neutral">
+      <span
+        className="inline-flex size-3.5 shrink-0 items-center justify-center"
+        aria-hidden
+        data-shape="dot"
+      >
+        <span
+          className={cn(
+            "size-1.5 rounded-full bg-current",
+            "bg-[var(--lax-live-dot,currentColor)]",
+            "lax-live-dot-pulse",
+          )}
+        />
+      </span>
+      <span className="inline-flex items-center">Live</span>
+    </span>
+  );
+}
+
 function AuctionTile({ tile }: { tile: MenuAuctionTile }) {
   const { node, onMat } = tilePicture(tile.picture, tile.title);
   return (
@@ -70,7 +100,7 @@ function AuctionTile({ tile }: { tile: MenuAuctionTile }) {
       title={tile.title}
       picture={node}
       onMat={onMat}
-      status={tile.isLive ? <LiveBadge /> : undefined}
+      status={tile.isLive ? <LiveTag /> : undefined}
       lines={[tile.line1, tile.line2]}
       linkAttributes={{ "data-megamenu-link": "" }}
     />
