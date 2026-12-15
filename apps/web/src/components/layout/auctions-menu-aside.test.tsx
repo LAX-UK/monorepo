@@ -13,7 +13,7 @@ function tile(overrides: Partial<MenuAuctionTile> = {}): MenuAuctionTile {
     title: "Old Masters and British Pictures",
     picture: { kind: "cover", src: "https://img.test/cover.jpg", focal: { x: 0.25, y: 0.6 } },
     isLive: false,
-    line1: "Sat 19 Dec, 11:00 GMT",
+    line1: "Opens Sat 19 Dec, 11:00 GMT",
     line2: "Paintings · Online",
     ...overrides,
   };
@@ -25,7 +25,7 @@ const liveTile = (overrides: Partial<MenuAuctionTile> = {}) =>
     href: "/sales/watches/l1",
     title: "Watches and Clocks",
     isLive: true,
-    line1: "Closes in 2 hours 10 minutes",
+    line1: "Closes today, 14:10 GMT",
     line2: "Watches & clocks · Online",
     ...overrides,
   });
@@ -64,7 +64,7 @@ describe("withAuctionsMenuAside", () => {
     expect(link).toHaveAttribute("href", "/sales/watches/l1");
     expect(link).toHaveAttribute("data-megamenu-link");
     expect(screen.getAllByText("Live")).toHaveLength(1);
-    expect(screen.getByText("Closes in 2 hours 10 minutes")).toBeInTheDocument();
+    expect(screen.getByText("today, 14:10 GMT")).toBeInTheDocument();
     expect(screen.getByText("Watches & clocks · Online")).toBeInTheDocument();
   });
 
@@ -165,5 +165,35 @@ describe("withAuctionsMenuAside", () => {
     const shared = render(<LiveBadge />).container.innerHTML;
     const { container } = render(<div>{auctionsAside({ kind: "live", tiles: [liveTile()] })}</div>);
     expect(container.innerHTML).toContain(shared);
+  });
+
+  it("never cuts line 1: no truncating class, the time is one unbreakable run", () => {
+    const { container } = render(
+      <div>
+        {auctionsAside({
+          kind: "mixed",
+          tiles: [liveTile({ line1: "Closes Sat 19 Dec, 18:00 GMT" }), tile()],
+        })}
+      </div>,
+    );
+    const lines = screen.getAllByTestId("auctions-menu-line-1");
+    expect(lines).toHaveLength(2);
+    for (const line of lines) {
+      expect(line.className).toContain("flex-wrap");
+      for (const el of [line, ...line.querySelectorAll("*")]) {
+        expect(el.className).not.toMatch(/truncate|line-clamp|text-ellipsis|overflow-hidden/);
+      }
+    }
+    expect(screen.getByText("Sat 19 Dec, 18:00 GMT")).toHaveClass("whitespace-nowrap");
+    expect(screen.getByText("Sat 19 Dec, 11:00 GMT")).toHaveClass("whitespace-nowrap");
+    expect(container.querySelector("[title]")).toBeNull();
+  });
+
+  it("renders the Live badge and the time together in one line-1 block", () => {
+    render(<div>{auctionsAside({ kind: "live", tiles: [liveTile()] })}</div>);
+    const line = screen.getByTestId("auctions-menu-line-1");
+    expect(within(line).getByText("Live")).toBeInTheDocument();
+    expect(line).toHaveTextContent("Closes today, 14:10 GMT");
+    expect(within(line).getByText("today, 14:10 GMT")).toBeInTheDocument();
   });
 });

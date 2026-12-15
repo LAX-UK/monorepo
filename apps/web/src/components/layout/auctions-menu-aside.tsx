@@ -92,16 +92,23 @@ function LiveTag() {
   );
 }
 
-/** Line 1: a live sale's badge then its close time; any other tile's date or opening time. */
-function firstLine(tile: MenuAuctionTile) {
-  if (!tile.isLive) return tile.line1;
+/**
+ * Line 1 never loses its time (design 2.1): there is no ellipsis. The Live badge and the time
+ * share the line while they fit; when they do not, the text drops under the badge, and a leading
+ * "Closes" or "Opens" drops above the time rather than cutting it, as the time itself never
+ * breaks across lines.
+ */
+function FirstLine({ tile }: { tile: MenuAuctionTile }) {
+  const [, lead, time] = /^((?:Closes|Opens) )?(.*)$/.exec(tile.line1) ?? [];
   return (
-    <span className="flex min-w-0 items-center gap-1.5">
-      <LiveTag />
-      <span className="min-w-0 truncate" title={tile.line1}>
-        {tile.line1}
-      </span>
-    </span>
+    <p
+      className="flex flex-wrap items-center gap-x-1 font-body text-xs leading-4 text-on-surface-variant"
+      data-testid="auctions-menu-line-1"
+    >
+      {tile.isLive ? <LiveTag /> : null}
+      {lead ? <span className="whitespace-nowrap">{lead.trim()}</span> : null}
+      <span className="min-w-0 whitespace-nowrap">{time}</span>
+    </p>
   );
 }
 
@@ -113,7 +120,8 @@ function AuctionTile({ tile }: { tile: MenuAuctionTile }) {
       title={tile.title}
       picture={node}
       onMat={onMat}
-      lines={[firstLine(tile), tile.line2]}
+      status={<FirstLine tile={tile} />}
+      lines={[tile.line2]}
       linkAttributes={{ "data-megamenu-link": "" }}
     />
   );

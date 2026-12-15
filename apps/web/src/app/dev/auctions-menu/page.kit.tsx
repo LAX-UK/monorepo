@@ -1,88 +1,191 @@
 import { SiteHeader } from "@/components/layout/site-header";
+import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
 import { isCoverFixtureReviewAvailable } from "@/lib/marketing-cover/cover-fixture-review";
 import { getMarketingMegaMenuSections } from "@/lib/marketing/mega-menu-catalog";
-import type { MenuAuctionTile, MenuAuctions } from "@/lib/marketing/menu-auctions";
+import {
+  type MenuAuctions,
+  type MenuDepartmentLookup,
+  selectMenuAuctions,
+} from "@/lib/marketing/menu-auctions";
+import { type SaleListRow, saleListRow } from "@/lib/sale-list-row";
+import type { Sale } from "@auction/types";
 import { notFound } from "next/navigation";
 
+const NOW = new Date("2026-12-15T09:00:00.000Z");
+const at = (iso: string) => new Date(iso);
 const img = (n: string) => `/demo/home-lighthouse/fixture-${n}.jpg`;
-const t = (o: Partial<MenuAuctionTile> & { id: string; title: string }): MenuAuctionTile => ({
-  href: `/sales/fixture/${o.id}`,
-  picture: { kind: "cover", src: img("a"), focal: { x: 0.5, y: 0.5 } },
-  isLive: false,
-  line1: "Opens Sat 19 Dec, 11:00 GMT",
-  line2: "Paintings · Online",
-  ...o,
+
+const departments: MenuDepartmentLookup = new Map([
+  ["c-art", "Paintings"],
+  ["c-watch", "Watches & clocks"],
+  ["c-print", "Prints"],
+  ["c-wine", "Wine"],
+  ["c-jewel", "Jewellery"],
+  ["c-furn", "Furniture"],
+  ["c-book", "Books"],
+  ["c-car", "Motor cars"],
+]);
+
+const coverAsset = (n: string): NonNullable<Sale["coverSlotAssets"]> => ({
+  default: {
+    src: img(n),
+    alt: "",
+    focal: { x: 0.5, y: 0.4 },
+    width: 1600,
+    height: 2000,
+    zoom: 1,
+    side: "left",
+    analysisStatus: "ready",
+    colours: null,
+    scrim: {},
+  },
 });
-const cover = (n: string) => ({ kind: "cover" as const, src: img(n), focal: { x: 0.5, y: 0.4 } });
-const live = [
-  t({
+
+type Spec = {
+  id: string;
+  title: string;
+  category: string;
+  start: string;
+  end: string;
+  status: Sale["status"];
+  /** "cover" draws staff's cover, "lot" a lot whole on the mat, none the hatch. */
+  picture?: { cover: string } | { lot: string };
+};
+
+/** A sale list row run through the same composer the header uses, so wording is the real wording. */
+function row(spec: Spec): SaleListRow {
+  const pic = spec.picture;
+  const sale = hangSale({
+    id: spec.id,
+    title: spec.title,
+    status: spec.status,
+    categoryIds: [spec.category],
+    startTime: at(spec.start),
+    endTime: at(spec.end),
+    ...(pic && "cover" in pic ? { coverSlotAssets: coverAsset(pic.cover) } : {}),
+  });
+  const lots =
+    pic && "lot" in pic
+      ? [hangLot({ id: `${spec.id}-lot`, saleId: spec.id, images: [img(pic.lot)] })]
+      : [];
+  return saleListRow(sale, lots);
+}
+
+const ended = (spec: Spec, top: string): SaleListRow => ({
+  ...row(spec),
+  resultsSummary: {
+    state: "final",
+    lotCount: 50,
+    soldCount: 42,
+    currency: "GBP",
+    totalWithPremium: "50000.00",
+    topLot: { lotId: `${spec.id}-top`, priceWithPremium: top },
+    topLots: [],
+    soldAtLaxAuctions: true,
+    endedAt: spec.end,
+  },
+});
+
+const liveRows = [
+  row({
     id: "l1",
     title: "Watches and Clocks",
-    isLive: true,
-    picture: cover("b"),
-    line1: "Closes today, 18:00 GMT",
-    line2: "Watches & clocks · Online",
+    category: "c-watch",
+    status: "active",
+    start: "2026-12-10T10:00:00Z",
+    end: "2026-12-15T18:00:00Z",
+    picture: { cover: "b" },
   }),
-  t({
+  row({
     id: "l2",
     title: "Modern and Post-War Prints",
-    isLive: true,
-    picture: cover("c"),
-    line1: "Closes Sat 19 Dec, 18:00 GMT",
-    line2: "Prints · Online",
+    category: "c-print",
+    status: "active",
+    start: "2026-12-12T10:00:00Z",
+    end: "2026-12-19T18:00:00Z",
+    picture: { cover: "c" },
   }),
 ];
-const coming = [
-  t({ id: "c1", title: "Old Masters and British Pictures", picture: cover("a") }),
-  t({
+const comingRows = [
+  row({
+    id: "c1",
+    title: "Old Masters and British Pictures",
+    category: "c-art",
+    status: "scheduled",
+    start: "2026-12-19T11:00:00Z",
+    end: "2026-12-21T18:00:00Z",
+    picture: { cover: "a" },
+  }),
+  row({
     id: "c2",
     title: "Fine Wine and Spirits",
-    picture: { kind: "work", src: img("d") },
-    line1: "Wed 23 Dec, 10:00 GMT",
-    line2: "Wine · Online",
+    category: "c-wine",
+    status: "scheduled",
+    start: "2026-12-23T10:00:00Z",
+    end: "2026-12-30T18:00:00Z",
+    picture: { lot: "d" },
   }),
-  t({
+  row({
     id: "c3",
     title: "Jewellery and Silver",
-    picture: cover("e"),
-    line1: "Sat 9 Jan, 11:00 GMT",
-    line2: "Jewellery · Online",
+    category: "c-jewel",
+    status: "scheduled",
+    start: "2026-12-28T11:00:00Z",
+    end: "2027-01-05T18:00:00Z",
+    picture: { cover: "e" },
   }),
-  t({
+  row({
     id: "c4",
     title: "Contemporary Art",
-    picture: { kind: "none", src: null },
-    line1: "Wed 13 Jan, 14:00 GMT",
-    line2: "Paintings · Online",
+    category: "c-art",
+    status: "scheduled",
+    start: "2027-01-13T14:00:00Z",
+    end: "2027-01-20T18:00:00Z",
   }),
 ];
-const results = [
-  t({
-    id: "r1",
-    title: "Autumn Furniture Sale",
-    picture: cover("c"),
-    line1: "Closed Tue 8 Dec",
-    line2: "Furniture · Online",
-  }),
-  t({
-    id: "r2",
-    title: "Rare Books and Manuscripts",
-    picture: cover("e"),
-    line1: "Closed Thu 3 Dec",
-    line2: "Books · Online",
-  }),
-  t({
-    id: "r3",
-    title: "Classic Motor Cars",
-    picture: cover("d"),
-    line1: "Closed Sat 28 Nov",
-    line2: "Motor cars · Online",
-  }),
+const resultRows = [
+  ended(
+    {
+      id: "r1",
+      title: "Autumn Furniture Sale",
+      category: "c-furn",
+      status: "ended",
+      start: "2026-12-04T10:00:00Z",
+      end: "2026-12-08T18:00:00Z",
+      picture: { cover: "c" },
+    },
+    "8750.00",
+  ),
+  ended(
+    {
+      id: "r2",
+      title: "Rare Books and Manuscripts",
+      category: "c-book",
+      status: "ended",
+      start: "2026-11-30T10:00:00Z",
+      end: "2026-12-03T18:00:00Z",
+      picture: { cover: "e" },
+    },
+    "3200.00",
+  ),
+  ended(
+    {
+      id: "r3",
+      title: "Classic Motor Cars",
+      category: "c-car",
+      status: "ended",
+      start: "2026-11-24T10:00:00Z",
+      end: "2026-11-28T18:00:00Z",
+      picture: { lot: "d" },
+    },
+    "41500.00",
+  ),
 ];
+
 const states: Record<string, MenuAuctions | null> = {
-  mixed: { kind: "mixed", tiles: [...live, ...coming].slice(0, 6) },
-  "coming-up": { kind: "coming-up", tiles: coming },
-  results: { kind: "results", tiles: results },
+  mixed: selectMenuAuctions([...liveRows, ...comingRows], NOW, departments),
+  "coming-up": selectMenuAuctions(comingRows, NOW, departments),
+  results: selectMenuAuctions(resultRows, NOW, departments),
   before: null,
 };
 
