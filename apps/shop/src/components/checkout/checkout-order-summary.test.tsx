@@ -1,5 +1,8 @@
 /** @vitest-environment jsdom */
-import { CheckoutSummaryDisclosure } from "@/components/checkout/checkout-order-summary";
+import {
+  CheckoutOrderSummary,
+  CheckoutSummaryDisclosure,
+} from "@/components/checkout/checkout-order-summary";
 import type { BasketLine, BasketView } from "@auction/shop-contracts";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -110,5 +113,29 @@ describe("checkout summary with framing", () => {
     expect(getAllByText("£315.00").length).toBeGreaterThan(0);
     // Plus UK insured delivery.
     expect(getAllByText("£330.00").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the totals byte-identical in the side summary, with the back link on the kit", () => {
+    const basket: BasketView = {
+      basketId: "00000000-0000-4000-8000-000000000009",
+      lines: [framed],
+      merchandiseSubtotalPence: 31500,
+      expiresAt: "2030-01-01T00:00:00.000Z",
+    };
+    const { container, getByRole } = render(
+      <CheckoutOrderSummary
+        basket={basket}
+        fulfilment="uk_insured_delivery"
+        showTermsNotice={false}
+        action={null}
+      />,
+    );
+    const text = container.textContent ?? "";
+    expect(text).toContain("£315.00");
+    expect(text).toContain("£330.00");
+    const back = getByRole("link", { name: "Back to basket" });
+    expect(back.getAttribute("href")).toBe("/basket");
+    expect(back.className).toContain("underline");
+    expect(back.className).not.toContain("shop-inline-link");
   });
 });

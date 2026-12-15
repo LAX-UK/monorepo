@@ -2,10 +2,9 @@ import { CatalogueGrid } from "@/components/catalogue-grid";
 import { ShopCataloguePagerLink } from "@/components/catalogue/shop-catalogue-hub";
 import { fetchPublicArtworks, fetchPublicCategoryBySlug } from "@/lib/shop-api.server";
 import { shopPageTitle } from "@/lib/shop-page-title";
-import { FOCUS_RING } from "@auction/branding";
 import { MarketingDetailShell } from "@auction/marketing-ui";
 import { DisplayHeading } from "@auction/ui";
-import { cn } from "@auction/ui";
+import { TextLink } from "@auction/ui/lax/text-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -58,12 +57,9 @@ export default async function CategoryDetailPage({
   return (
     <MarketingDetailShell
       wayfinding={
-        <Link
-          href="/categories"
-          className={cn("text-link underline underline-offset-4", FOCUS_RING)}
-        >
+        <TextLink Link={Link} href="/categories" className="text-link">
           ← Back to categories
-        </Link>
+        </TextLink>
       }
       wayfindingClassName="pt-6"
       shellClassName="flex flex-col gap-8 py-4"

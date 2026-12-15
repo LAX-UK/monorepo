@@ -3,6 +3,7 @@ import {
   ShopAccountLinkButton,
   ShopAccountShell,
 } from "@/components/account/shop-account-shell";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { callbackErrorMessage, callbackErrorReference } from "@/lib/auth/callback-error-message";
 import { shopPrivatePageTitle } from "@/lib/shop-private-page-metadata";
 import { SITE_SUPPORT_EMAIL } from "@auction/branding";
@@ -37,9 +38,9 @@ export default async function SignInErrorPage({ searchParams }: SignInErrorPageP
       <ShopAccountLinkButton href="/" label="Return home" variant="secondary" />
       <ShopAccountBodyText>
         Still stuck?{" "}
-        <a href={supportHref} className="font-medium text-link underline underline-offset-2">
+        <ShopInlineLink href={supportHref} className="font-medium">
           Contact support
-        </a>{" "}
+        </ShopInlineLink>{" "}
         and quote reference <code className="font-mono">{reference}</code>.
       </ShopAccountBodyText>
     </ShopAccountShell>

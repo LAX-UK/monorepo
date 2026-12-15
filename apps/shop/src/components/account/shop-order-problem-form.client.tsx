@@ -1,6 +1,7 @@
 "use client";
 
 import { reportOrderProblem } from "@/app/actions/order-problem.actions";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import {
   ORDER_PROBLEM_DETAILS_MAX_LENGTH,
   ORDER_PROBLEM_FIELD_IDS,
@@ -17,7 +18,7 @@ import {
 } from "@auction/marketing-ui";
 import { RadioCardGroup, Textarea } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
-import Link from "next/link";
+import { Notice } from "@auction/ui/lax/notice";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 type Props = {
@@ -58,9 +59,7 @@ export function ShopOrderProblemForm({ orderId, orderName, orderHref, until, ret
           <p className="shop-problem-done__text">
             We have your report about {orderName}. Our team will reply by email.
           </p>
-          <Link href={orderHref} className="shop-inline-link shop-focus-ring">
-            Back to {orderName}
-          </Link>
+          <ShopInlineLink href={orderHref}>Back to {orderName}</ShopInlineLink>
         </div>
       </div>
     );
@@ -73,10 +72,7 @@ export function ShopOrderProblemForm({ orderId, orderName, orderHref, until, ret
           <h2 className="shop-problem-done__title">This order can no longer be reported here</h2>
           <p className="shop-problem-done__text">
             The 14 days to cancel or report a problem have ended.{" "}
-            <Link href="/help" className="shop-inline-link shop-focus-ring">
-              Contact us
-            </Link>{" "}
-            if something is wrong.
+            <ShopInlineLink href="/help">Contact us</ShopInlineLink> if something is wrong.
           </p>
         </div>
       </div>
@@ -119,9 +115,7 @@ export function ShopOrderProblemForm({ orderId, orderName, orderHref, until, ret
         {returnsHref ? (
           <>
             {" "}
-            <Link href={returnsHref} className="shop-inline-link shop-focus-ring">
-              Returns and cancellations
-            </Link>
+            <ShopInlineLink href={returnsHref}>Returns and cancellations</ShopInlineLink>
           </>
         ) : null}
       </p>
@@ -169,19 +163,13 @@ export function ShopOrderProblemForm({ orderId, orderName, orderHref, until, ret
         )}
       </MarketingFormField>
 
-      {serverError ? (
-        <p className="shop-problem-form__error" role="alert">
-          {serverError}
-        </p>
-      ) : null}
+      {serverError ? <Notice tone="danger" alert title={serverError} /> : null}
 
       <div className="shop-problem-form__actions">
         <Button variant="primary" type="submit" disabled={pending} aria-busy={pending || undefined}>
           {pending ? "Sending…" : "Send report"}
         </Button>
-        <Link href={orderHref} className="shop-inline-link shop-focus-ring">
-          Back to your order
-        </Link>
+        <ShopInlineLink href={orderHref}>Back to your order</ShopInlineLink>
       </div>
     </form>
   );

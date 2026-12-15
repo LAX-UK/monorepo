@@ -1,4 +1,5 @@
 import { ShopWorkMat } from "@/components/media/shop-work-mat";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import type { EditionCardVm } from "@/lib/catalogue/edition-card.vm";
 import { MarketingBellIcon, MarketingSplitFeature } from "@auction/marketing-ui";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
@@ -53,9 +54,7 @@ export function ShopEditionFeature({
       }
       body={
         <div className="shop-home-feature__caption">
-          <Link href={card.artistHref} className="shop-inline-link shop-focus-ring">
-            {card.artistName}
-          </Link>
+          <ShopInlineLink href={card.artistHref}>{card.artistName}</ShopInlineLink>
           {card.factsLine ? <p className="shop-home-feature__facts">{card.factsLine}</p> : null}
           {status?.kind === "sold_out" ? (
             <p className="shop-edition-card__sold">

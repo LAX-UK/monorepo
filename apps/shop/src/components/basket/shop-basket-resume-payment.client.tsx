@@ -4,6 +4,7 @@ import { resumeCheckoutPayment } from "@/app/actions/resume-checkout.actions";
 import type { OrderSummary } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { useState, useTransition } from "react";
 
 type Props = {
@@ -18,40 +19,37 @@ export function ShopBasketResumePayment({ order }: Props) {
   const busy = pending || redirecting;
 
   return (
-    <output className="shop-basket__alert" aria-live="polite">
-      <div className="flex flex-col gap-2">
-        <p>
-          You have a checkout in progress ({formatGbpPence(order.totalPence)}). Resume secure
-          payment or cancel from Stripe to change your basket.
-        </p>
-        {error ? (
-          <p className="shop-basket__alert" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <Button
-          variant="primary"
-          size="lg"
-          type="button"
-          className="w-fit"
-          disabled={busy}
-          aria-busy={busy || undefined}
-          onClick={() => {
-            setError(null);
-            startTransition(async () => {
-              const result = await resumeCheckoutPayment(order.orderId);
-              if (result.kind === "error") {
-                setError(result.message);
-                return;
-              }
-              setRedirecting(true);
-              window.location.href = result.checkoutUrl;
-            });
-          }}
-        >
-          {busy ? "Opening payment…" : "Resume payment"}
-        </Button>
-      </div>
-    </output>
+    <div className="flex flex-col gap-2">
+      <Notice
+        tone="warning"
+        title={`You have a checkout in progress (${formatGbpPence(order.totalPence)})`}
+        actions={
+          <Button
+            variant="primary"
+            size="lg"
+            type="button"
+            disabled={busy}
+            aria-busy={busy || undefined}
+            onClick={() => {
+              setError(null);
+              startTransition(async () => {
+                const result = await resumeCheckoutPayment(order.orderId);
+                if (result.kind === "error") {
+                  setError(result.message);
+                  return;
+                }
+                setRedirecting(true);
+                window.location.href = result.checkoutUrl;
+              });
+            }}
+          >
+            {busy ? "Opening payment…" : "Resume payment"}
+          </Button>
+        }
+      >
+        Resume secure payment or cancel from Stripe to change your basket.
+      </Notice>
+      {error ? <Notice tone="danger" alert title={error} /> : null}
+    </div>
   );
 }

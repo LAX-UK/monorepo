@@ -1,5 +1,6 @@
 "use client";
 
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { OUTSIDE_UK_HELP_HREF } from "@/content/policies/outside-uk-help-href";
 import { countryName, holdUntilLabel } from "@/lib/checkout/outside-uk";
 import { ButtonLink } from "@auction/ui/lax/button-link";
@@ -61,9 +62,9 @@ export function DeliveryQuoteSent({ orderReference, country, holdUntil }: Props)
       <p className="shop-checkout__sent-note">
         If the quote is not paid by {holdUntilLabel(holdUntil)}, we release the print and you can
         ask again.{" "}
-        <Link href={OUTSIDE_UK_HELP_HREF} className="shop-inline-link shop-focus-ring">
+        <ShopInlineLink href={OUTSIDE_UK_HELP_HREF}>
           How delivery outside the UK works
-        </Link>
+        </ShopInlineLink>
       </p>
       <ButtonLink Link={Link} href="/" className="shop-checkout__sent-action">
         Continue shopping

@@ -1,7 +1,5 @@
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import type { ArtworkProductPageVm } from "@/lib/artwork/artwork-product-page.vm";
-import { FOCUS_RING } from "@auction/branding";
-import { cn } from "@auction/ui";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
@@ -28,9 +26,7 @@ export function ArtworkBuyColumn({
           {vm.year != null ? <span className="shop-edition-buy__year">, {vm.year}</span> : null}
         </h1>
         <p className="shop-product__artist">
-          <Link href={vm.artistHref} className={cn("shop-inline-link", FOCUS_RING)}>
-            {vm.artistName}
-          </Link>
+          <ShopInlineLink href={vm.artistHref}>{vm.artistName}</ShopInlineLink>
         </p>
         {vm.metaLine ? <p className="shop-edition-buy__meta">{vm.metaLine}</p> : null}
       </header>

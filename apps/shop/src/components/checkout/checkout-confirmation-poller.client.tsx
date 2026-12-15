@@ -2,6 +2,7 @@
 
 import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -85,11 +86,14 @@ export function CheckoutConfirmationPoller({
   if (slow) {
     return (
       <div className="shop-checkout__processing-status">
-        <output className="shop-basket__alert" aria-live="polite">
-          {pollingEnded
-            ? "We have stopped checking automatically. If you were charged, your order will appear in your orders."
-            : "If you were charged, your order will appear here. This page checks now and then."}
-        </output>
+        <Notice
+          tone={pollingEnded ? "warning" : "info"}
+          title={
+            pollingEnded
+              ? "We have stopped checking automatically. If you were charged, your order will appear in your orders."
+              : "If you were charged, your order will appear here. This page checks now and then."
+          }
+        />
         {pollingEnded ? links : null}
       </div>
     );
@@ -97,11 +101,14 @@ export function CheckoutConfirmationPoller({
 
   return (
     <div className="shop-checkout__processing-status">
-      <output className="shop-basket__alert" aria-live="polite">
-        {pollingEnded
-          ? "Payment is still processing. Check again, or look in your orders: if you were charged, your order will appear there."
-          : "Payment is processing. This page updates automatically."}
-      </output>
+      <Notice
+        tone={pollingEnded ? "warning" : "info"}
+        title={
+          pollingEnded
+            ? "Payment is still processing. Check again, or look in your orders: if you were charged, your order will appear there."
+            : "Payment is processing. This page updates automatically."
+        }
+      />
       {pollingEnded ? links : null}
     </div>
   );

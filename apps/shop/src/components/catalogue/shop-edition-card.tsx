@@ -2,6 +2,7 @@ import { ShopMediaImage } from "@/components/media/shop-media-image";
 import type { EditionCardVm } from "@/lib/catalogue/edition-card.vm";
 import { SHOP_MEDIA_LABELS } from "@/lib/media/shop-media-labels";
 import { MarketingBellIcon, MarketingWorkCard } from "@auction/marketing-ui";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import Link from "next/link";
 
 export type ShopEditionCardProps = {
@@ -16,9 +17,6 @@ export type ShopEditionCardProps = {
 };
 
 const DEFAULT_SIZES = "(min-width: 80rem) 22vw, (min-width: 48rem) 30vw, 50vw";
-
-const BADGE_CLASS =
-  "inline-flex items-center rounded-full bg-surface px-2.5 py-0.5 font-body text-xs font-medium leading-5 text-on-surface shadow-sm";
 
 /**
  * The Shop card for one work, on the shared LAX works card: the work whole on its mat, the title,
@@ -51,7 +49,7 @@ export function ShopEditionCard({
           imgClassName="object-contain"
         />
       }
-      {...(status ? { mediaBadge: <span className={BADGE_CLASS}>{status.label}</span> } : {})}
+      {...(status ? { mediaBadge: <StatusBadge tone="neutral">{status.label}</StatusBadge> } : {})}
       {...(hideArtist
         ? {}
         : {

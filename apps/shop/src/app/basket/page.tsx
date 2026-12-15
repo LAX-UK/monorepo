@@ -6,6 +6,7 @@ import { ExpressCheckoutRow } from "@/components/checkout/express-checkout-row.c
 import { ShopCatalogueStateRetryButton } from "@/components/home/shop-catalogue-state-retry.client";
 import { ShopAuthLink } from "@/components/shop-auth-link";
 import { ShopCommercePageShell } from "@/components/shop-commerce-page-shell";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { shopPageWayfinding } from "@/components/shop-page-header";
 import { ShopStatusState, ShopStatusStateLink } from "@/components/shop-status-state";
 import { SHOP_POLICY_PATHS } from "@/content/policies/shop-policy-status";
@@ -62,16 +63,14 @@ function BasketSummaryActions({
       <ul className="shop-basket__policies">
         {linkable.includes("delivery") ? (
           <li>
-            <Link href={SHOP_POLICY_PATHS.delivery} className="shop-inline-link shop-focus-ring">
+            <ShopInlineLink href={SHOP_POLICY_PATHS.delivery}>
               Delivery and collection
-            </Link>
+            </ShopInlineLink>
           </li>
         ) : null}
         {linkable.includes("returns") ? (
           <li>
-            <Link href={SHOP_POLICY_PATHS.returns} className="shop-inline-link shop-focus-ring">
-              14-day cancellation
-            </Link>
+            <ShopInlineLink href={SHOP_POLICY_PATHS.returns}>14-day cancellation</ShopInlineLink>
           </li>
         ) : null}
       </ul>

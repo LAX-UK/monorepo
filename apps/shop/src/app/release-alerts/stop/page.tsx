@@ -1,5 +1,6 @@
 import { stopReleaseAlertsFromEmail } from "@/app/actions/release-alerts.actions";
 import { ShopAccountShell } from "@/components/account/shop-account-shell";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { ShopStatusStateLink } from "@/components/shop-status-state";
 import { type StopCopy, stopCopy } from "@/lib/release-alerts/stop-copy";
 import { shopPrivatePageTitle } from "@/lib/shop-private-page-metadata";
@@ -72,9 +73,7 @@ export default async function StopReleaseAlertsPage({ searchParams }: Props) {
               <p className="shop-unsubscribe__lead">{copy.doneLead}</p>
               <p className="shop-unsubscribe__body">
                 {done.before}
-                <a href={done.linkHref} className="shop-inline-link shop-focus-ring">
-                  {done.linkLabel}
-                </a>
+                <ShopInlineLink href={done.linkHref}>{done.linkLabel}</ShopInlineLink>
                 {done.after}
               </p>
             </div>

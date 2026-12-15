@@ -8,6 +8,7 @@ import {
   marketingArtistInitials,
 } from "@auction/marketing-ui";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { TextLink } from "@auction/ui/lax/text-link";
 import Link from "next/link";
 
 /**
@@ -47,10 +48,10 @@ export function ArtworkArtistSummary({ artist }: { artist: ArtworkArtistVm }) {
             {artist.editionsLabel}
           </Link>
           {artist.laxArtHref ? (
-            <a href={artist.laxArtHref} className="shop-home-more shop-focus-ring">
+            <TextLink href={artist.laxArtHref} Link={Link}>
               {artist.laxArtLabel}
-              <MarketingArrowUpRightIcon className="shop-home-more__icon" />
-            </a>
+              <MarketingArrowUpRightIcon aria-hidden />
+            </TextLink>
           ) : null}
         </>
       }

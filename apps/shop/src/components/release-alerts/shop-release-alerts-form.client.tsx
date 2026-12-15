@@ -5,6 +5,7 @@ import {
   stopReleaseAlerts,
   subscribeReleaseAlerts,
 } from "@/app/actions/release-alerts.actions";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import type { ReleaseAlertViewer } from "@/lib/shop-release-alerts.server";
 import { FOCUS_RING } from "@auction/branding";
 import {
@@ -17,7 +18,6 @@ import { RELEASE_ALERT_CONSENT_TEXT } from "@auction/shop-domain";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
 import { Notice } from "@auction/ui/lax/notice";
-import Link from "next/link";
 import { type FormEvent, useId, useState, useTransition } from "react";
 
 type Props = {
@@ -245,10 +245,7 @@ export function ShopReleaseAlertsForm({ viewer, source, layout = "inline" }: Pro
           </div>
           <p id={consentId} className="shop-release-alerts__note">
             {RELEASE_ALERT_CONSENT_TEXT} We’ll ask you to confirm by email first. See our{" "}
-            <Link href="/privacy" className={cn("shop-inline-link", FOCUS_RING)}>
-              privacy notice
-            </Link>
-            .
+            <ShopInlineLink href="/privacy">privacy notice</ShopInlineLink>.
           </p>
         </form>
       )}

@@ -130,10 +130,6 @@
   gap: var(--shop-space-2) var(--shop-space-4);
 }
 
-.shop-checkout__section-head .shop-inline-link {
-  font-size: var(--shop-text-sm);
-}
-
 .shop-checkout__section-title {
   margin: 0;
   font-family: var(--font-headline, inherit);
@@ -278,44 +274,6 @@
   font-size: var(--shop-text-sm);
   line-height: 1.5;
   color: var(--color-on-surface-variant);
-}
-
-/* A refused destination: said plainly, with the way out beside it. */
-.shop-checkout__refusal {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--shop-space-3);
-  padding: var(--shop-space-5);
-  border: 1px solid var(--color-border-hairline);
-  border-radius: var(--radius-card);
-  background: var(--color-surface-container-low);
-}
-
-.shop-checkout__refusal > button,
-.shop-checkout__refusal > a {
-  max-width: 100%;
-  height: auto;
-  min-height: 2.75rem;
-  white-space: normal;
-  text-align: center;
-}
-
-.shop-checkout__refusal p {
-  margin: 0;
-  max-width: 60ch;
-  font-size: var(--shop-text-sm);
-  line-height: 1.5;
-  color: var(--color-on-surface-variant);
-}
-
-.shop-checkout__refusal-title {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: var(--shop-text-md);
-  font-weight: 600;
-  line-height: 1.5rem;
-  color: var(--color-on-surface);
 }
 
 /* The request is in: what was asked, what is held, and what happens next. */
@@ -514,25 +472,6 @@
   line-height: 1.25rem;
   text-align: center;
   color: var(--color-on-surface-variant);
-}
-
-.shop-checkout__server-error {
-  padding: var(--shop-space-3) var(--shop-space-4);
-  border: 1px solid var(--color-error);
-  border-left-width: 4px;
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  font-size: var(--shop-text-sm);
-  line-height: 1.25rem;
-  color: var(--color-on-surface);
-}
-
-.shop-checkout__server-error p {
-  margin: 0;
-}
-
-.shop-checkout__server-error-title {
-  font-weight: 600;
 }
 
 .shop-checkout__back {
@@ -784,10 +723,6 @@ a.shop-checkout-steps__link:hover .shop-checkout-steps__label {
   width: 100%;
   max-width: 72rem;
   margin-inline: auto;
-}
-
-.shop-basket__alert {
-  color: var(--color-warning);
 }
 
 .shop-basket__layout {

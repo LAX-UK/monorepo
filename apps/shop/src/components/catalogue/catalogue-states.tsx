@@ -3,6 +3,7 @@ import { CatalogueResultsRow } from "@/components/catalogue/catalogue-results";
 import { ShopCatalogueStateRetryButton } from "@/components/home/shop-catalogue-state-retry.client";
 import { ShopSection } from "@/components/layout/shop-section";
 import { ShopReleaseAlertsInline } from "@/components/release-alerts/shop-release-alerts-inline";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { ShopStatusState, ShopStatusStateLink } from "@/components/shop-status-state";
 import { buildCatalogueArtistCards } from "@/lib/catalogue/catalogue-artist-card.vm";
 import type {
@@ -12,7 +13,6 @@ import type {
 import { MarketingArtistGrid } from "@auction/marketing-ui";
 import type { PublicArtistSummary } from "@auction/shop-contracts";
 import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
-import Link from "next/link";
 
 const HELP_HREF = "/help";
 
@@ -140,11 +140,8 @@ export function CatalogueSearchEmpty({
       <p className="shop-catalogue-state__lead">
         {didYouMean ? (
           <>
-            Did you mean{" "}
-            <Link href={didYouMean.href} className="shop-inline-link shop-focus-ring">
-              {didYouMean.term}
-            </Link>
-            ? Or try an artist’s name or a title.
+            Did you mean <ShopInlineLink href={didYouMean.href}>{didYouMean.term}</ShopInlineLink>?
+            Or try an artist’s name or a title.
           </>
         ) : (
           "Check the spelling, or try an artist’s name or a title."
@@ -166,9 +163,7 @@ export function CatalogueSearchEmpty({
       {availableNow ? <AvailableNow suggestions={availableNow} /> : null}
       <p className="shop-catalogue-state__help">
         Looking for delivery, returns or an order?{" "}
-        <Link href={HELP_HREF} className="shop-inline-link shop-focus-ring">
-          Help and contact
-        </Link>
+        <ShopInlineLink href={HELP_HREF}>Help and contact</ShopInlineLink>
       </p>
     </div>
   );
