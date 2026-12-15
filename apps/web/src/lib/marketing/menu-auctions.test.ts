@@ -1,8 +1,15 @@
 import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
+import { buildDepartments } from "@/lib/home-sections/departments";
 import { type SaleListRow, saleListRow } from "@/lib/sale-list-row";
-import type { Sale } from "@auction/types";
+import { DEPARTMENTS } from "@auction/domain";
+import type { Category, Sale } from "@auction/types";
 import { describe, expect, it } from "vitest";
-import { type MenuDepartmentLookup, selectMenuAuctions } from "./menu-auctions";
+import {
+  type MenuDepartmentLookup,
+  departmentLookup,
+  selectMenuAuctions,
+  selectMenuDepartments,
+} from "./menu-auctions";
 
 const now = new Date("2026-12-14T12:00:00.000Z");
 const H = 3_600_000;
@@ -95,25 +102,13 @@ describe("selectMenuAuctions order", () => {
     expect(ids(result)).toEqual(["a", "b"]);
   });
 
-  it("falls back to recent results, latest first, only when nothing is live or coming up", () => {
-    const result = selectMenuAuctions([done("old", 9 * D), done("new", 2 * D)], now);
-    expect(result?.kind).toBe("results");
-    expect(ids(result)).toEqual(["new", "old"]);
-    expect(result?.tiles[0]).toMatchObject({
-      line1: "Ended Sat 12 Dec",
-      line2: "Top lot £8,750",
-    });
-  });
-
-  it("leaves finalising sales out of the results", () => {
+  it("never shows results: finished sales, final or finalising, give no tiles", () => {
+    expect(selectMenuAuctions([done("old", 9 * D), done("new", 2 * D)], now)).toBeNull();
     const finalising = {
       ...saleListRow(hangSale({ id: "f", status: "ended", endTime: at(-D) }), []),
       resultsSummary: { state: "finalising" as const, pendingLotCount: 3 },
     };
     expect(selectMenuAuctions([finalising], now)).toBeNull();
-  });
-
-  it("does not use results when something is coming up", () => {
     expect(ids(selectMenuAuctions([soon("s", D), done("r", D)], now))).toEqual(["s"]);
   });
 
@@ -260,22 +255,6 @@ describe("selectMenuAuctions department balance", () => {
       "w",
     ]);
   });
-
-  it("applies the cap to results too", () => {
-    const rows = [
-      ...[1, 2, 3, 4, 5, 6].map((n) => done(`a${n}`, n * D, { categoryIds: ["c-art"] })),
-      done("w", 7 * D, { categoryIds: ["c-watch"] }),
-      done("c", 8 * D, { categoryIds: ["c-coin"] }),
-    ];
-    expect(ids(selectMenuAuctions(rows, now, departments))).toEqual([
-      "a1",
-      "a2",
-      "a3",
-      "a4",
-      "w",
-      "c",
-    ]);
-  });
 });
 
 describe("selectMenuAuctions room and ATG sales", () => {
@@ -320,17 +299,14 @@ describe("selectMenuAuctions room and ATG sales", () => {
     expect(selectMenuAuctions([soon("gone", -3 * D, { endTime: at(-D) })], now)).toBeNull();
   });
 
-  it("treats ATG bidding closed as a result, never live or coming up", () => {
+  it("treats ATG bidding closed as over, never live or coming up, and never as a result", () => {
     const finished = atg("fin", { atgBiddingClosed: true, endTime: at(-D) });
     expect(selectMenuAuctions([finished], now)).toBeNull();
     const withResults: SaleListRow = {
       ...finished,
       resultsSummary: done("x", D).resultsSummary ?? null,
     };
-    const result = selectMenuAuctions([withResults], now);
-    expect(result?.kind).toBe("results");
-    expect(result?.tiles[0]?.isLive).toBe(false);
-    // Anything live or coming up still beats results.
+    expect(selectMenuAuctions([withResults], now)).toBeNull();
     expect(ids(selectMenuAuctions([withResults, soon("s", D)], now))).toEqual(["s"]);
   });
 
@@ -420,15 +396,6 @@ describe("selectMenuAuctions line text", () => {
       ?.tiles[0];
     expect(tile?.line2).toBe("Watches & clocks · Online");
   });
-
-  it("shows the sold count when the sale has no top lot price", () => {
-    const row = done("r", D, {}, 42);
-    const noPrice: SaleListRow =
-      row.resultsSummary?.state === "final"
-        ? { ...row, resultsSummary: { ...row.resultsSummary, topLot: null } }
-        : row;
-    expect(selectMenuAuctions([noPrice], now)?.tiles[0]?.line2).toBe("42 of 50 sold");
-  });
 });
 
 describe("selectMenuAuctions picture", () => {
@@ -467,5 +434,122 @@ describe("selectMenuAuctions picture", () => {
     const tile = selectMenuAuctions([soon("s", D, { title: "Old Masters" })], now)?.tiles[0];
     expect(tile?.title).toBe("Old Masters");
     expect(tile?.href).toMatch(/^\/sales\//);
+  });
+});
+
+const category = (slug: string, over: Partial<Category> = {}): Category => ({
+  id: `id-${slug}`,
+  name: slug,
+  slug,
+  description: null,
+  archived: false,
+  sortOrder: 0,
+  parentId: null,
+  heroImageKey: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  ...over,
+});
+const staffPictured = DEPARTMENTS.map((d) =>
+  category(d.slug, { heroImageKey: `staff/${d.slug}.jpg` }),
+);
+
+describe("departmentLookup", () => {
+  it("names categories by the department list, and skips archived and non-department ones", () => {
+    const lookup = departmentLookup([
+      category("watches-clocks"),
+      category("paintings", { archived: true }),
+      category("antiques"),
+    ]);
+    expect([...lookup.values()]).toEqual(["Watches & clocks"]);
+  });
+});
+
+describe("selectMenuDepartments", () => {
+  it("is Home's Departments, in Home's order, cut to six tiles", () => {
+    const home = buildDepartments(staffPictured, []);
+    const result = selectMenuDepartments(staffPictured, []);
+    expect(result?.kind).toBe("departments");
+    expect(result?.tiles.map((t) => t.title)).toEqual(home?.slice(0, 6).map((d) => d.name));
+    expect(result?.tiles).toHaveLength(6);
+  });
+
+  it("puts departments with open lots first, as Home does", () => {
+    const openLot = hangLot({
+      id: "o",
+      status: "active",
+      categoryId: "id-coins-medals",
+      categoryIds: ["id-coins-medals"],
+      images: ["/coin.jpg"],
+    });
+    const row = saleListRow(hangSale({ id: "s" }), [openLot]);
+    const result = selectMenuDepartments(staffPictured, [row]);
+    expect(result?.tiles[0]?.title).toBe("Coins & medals");
+  });
+
+  it("links each tile to its department page and shows the name only, with no invented count", () => {
+    const tile = selectMenuDepartments(staffPictured, [])?.tiles[0];
+    expect(tile).toMatchObject({
+      id: "id-paintings",
+      href: "/departments/paintings",
+      title: "Paintings",
+      isLive: false,
+      line1: "",
+      line2: null,
+    });
+  });
+
+  it("uses staff's picture to fill the frame, else a lot's photograph whole on the mat", () => {
+    const categories = [
+      category("paintings", { heroImageKey: "staff/paintings.jpg" }),
+      category("fine-prints"),
+      category("photography"),
+    ];
+    const lot = hangLot({
+      id: "p",
+      status: "ended",
+      categoryId: "id-fine-prints",
+      categoryIds: ["id-fine-prints"],
+      images: ["/print.jpg"],
+    });
+    const rows = [saleListRow(hangSale({ id: "s" }), [lot])];
+    expect(buildDepartments(categories, [lot])).toBeNull();
+    const more = [...categories, category("sculpture", { heroImageKey: "staff/s.jpg" })];
+    const tiles = selectMenuDepartments(more, rows)?.tiles;
+    expect(tiles?.map((t) => [t.title, t.picture.kind])).toEqual([
+      ["Paintings", "cover"],
+      ["Sculpture", "cover"],
+      ["Fine prints", "work"],
+    ]);
+  });
+
+  it("leaves out lots of test sales", () => {
+    const lot = hangLot({
+      id: "p",
+      status: "ended",
+      categoryId: "id-fine-prints",
+      categoryIds: ["id-fine-prints"],
+      images: ["/print.jpg"],
+    });
+    const rows = [saleListRow(hangSale({ id: "t", isTest: true }), [lot])];
+    const categories = [
+      category("paintings", { heroImageKey: "a.jpg" }),
+      category("fine-prints"),
+      category("sculpture", { heroImageKey: "b.jpg" }),
+      category("coins-medals", { heroImageKey: "c.jpg" }),
+    ];
+    expect(selectMenuDepartments(categories, rows)?.tiles.map((t) => t.title)).not.toContain(
+      "Fine prints",
+    );
+  });
+
+  it("is null when Home would not show the section (no pictures)", () => {
+    expect(
+      selectMenuDepartments(
+        DEPARTMENTS.map((d) => category(d.slug)),
+        [],
+      ),
+    ).toBeNull();
+    expect(selectMenuDepartments([], [])).toBeNull();
   });
 });

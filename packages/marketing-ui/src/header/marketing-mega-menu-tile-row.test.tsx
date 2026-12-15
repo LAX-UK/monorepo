@@ -36,6 +36,15 @@ describe("MarketingMegaMenuTileRow", () => {
     expect(viewAll.hasAttribute("data-megamenu-link")).toBe(true);
   });
 
+  it("draws no view-all link when the row has nowhere to lead", () => {
+    render(<MarketingMegaMenuTileRow heading="Departments">{tiles(2)}</MarketingMegaMenuTileRow>);
+    expect(screen.getByRole("heading", { name: "Departments" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("list", { name: "Departments" })).getAllByRole("link"),
+    ).toHaveLength(2);
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+  });
+
   it("shows 4 tiles at 1024px, 5 at 1280px and 6 at 1440px, and draws no more than 6", () => {
     const items = renderRow(9);
     expect(items).toHaveLength(6);

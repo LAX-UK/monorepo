@@ -23,8 +23,9 @@ export const TILE_VISIBILITY_CLASSES = [
 export type MarketingMegaMenuTileRowProps = {
   /** The row's heading, e.g. "Featured artists". It also names the list. */
   heading: string;
-  viewAllHref: string;
-  viewAllLabel: string;
+  /** The "view all" link beside the heading. Leave both out when the row has nowhere to lead. */
+  viewAllHref?: string;
+  viewAllLabel?: string;
   /** One element per tile, each with a stable `key`. Cards own their markup; the row owns layout. */
   children: ReactNode;
   /** Ties the list to its heading. Generated when left out, so rows on one page never share an id. */
@@ -59,16 +60,18 @@ export function MarketingMegaMenuTileRow({
         <h3 id={labelId} className="font-label text-xs font-semibold text-on-surface-variant">
           {heading}
         </h3>
-        <Link
-          href={viewAllHref}
-          data-megamenu-link
-          className={cn(
-            "rounded-sm font-label text-[13px] font-semibold leading-4 text-brand-900 underline-offset-4 transition-colors hover:underline motion-reduce:transition-none dark:text-on-surface",
-            FOCUS_RING,
-          )}
-        >
-          {viewAllLabel}
-        </Link>
+        {viewAllHref && viewAllLabel ? (
+          <Link
+            href={viewAllHref}
+            data-megamenu-link
+            className={cn(
+              "rounded-sm font-label text-[13px] font-semibold leading-4 text-brand-900 underline-offset-4 transition-colors hover:underline motion-reduce:transition-none dark:text-on-surface",
+              FOCUS_RING,
+            )}
+          >
+            {viewAllLabel}
+          </Link>
+        ) : null}
       </div>
       <ul aria-labelledby={labelId} className="flex gap-4 xl:gap-6">
         {tiles.slice(0, MEGA_MENU_TILE_ROW_MAX_TILES).map((tile, index) => (

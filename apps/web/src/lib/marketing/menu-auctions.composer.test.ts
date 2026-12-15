@@ -1,5 +1,7 @@
-import { hangSale } from "@/lib/hang/hang-fixtures";
-import { type SaleListRow, saleListRow } from "@/lib/sale-list-row";
+import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
+import { saleListRow } from "@/lib/sale-list-row";
+import { DEPARTMENTS } from "@auction/domain";
+import type { Category } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import {
   ENDED_MENU_SALES_QUERY,
@@ -10,7 +12,22 @@ import {
 
 const now = new Date("2026-12-14T12:00:00.000Z");
 const options = { now: () => now };
-const noDepartments = async () => new Map<string, string>();
+const noDepartments = async (): Promise<Category[]> => [];
+const category = (slug: string, over: Partial<Category> = {}): Category => ({
+  id: `id-${slug}`,
+  name: slug,
+  slug,
+  description: null,
+  archived: false,
+  sortOrder: 0,
+  parentId: null,
+  heroImageKey: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  ...over,
+});
+const withCategories = async () =>
+  DEPARTMENTS.map((d) => category(d.slug, { heroImageKey: `staff/${d.slug}.jpg` }));
 const upcoming = saleListRow(
   hangSale({
     id: "s",
@@ -41,61 +58,75 @@ describe("composeMenuAuctions", () => {
     expect(read).toHaveBeenLastCalledWith(ENDED_MENU_SALES_QUERY);
   });
 
-  it("builds results from open and ended rows together when nothing is live or coming up", async () => {
-    const final = (row: SaleListRow, endedAgo: number): SaleListRow => ({
-      ...row,
-      resultsSummary: {
-        state: "final",
-        lotCount: 50,
-        soldCount: 40,
-        currency: "GBP",
-        totalWithPremium: "50000.00",
-        topLot: { lotId: "l1", priceWithPremium: "8750.00" },
-        topLots: [],
-        soldAtLaxAuctions: true,
-        endedAt: new Date(now.getTime() - endedAgo).toISOString(),
-      },
-    });
+  it("shows departments, not results, when nothing is live or coming up", async () => {
     const day = 24 * 3_600_000;
-    // Bidding has closed at ATG, but its state is still live: the open read returns it.
-    const atgClosed = final(
-      saleListRow(
-        hangSale({
-          id: "atg",
-          status: "draft",
-          sellingPlatform: "atg",
-          atgDistribution: "public_marketplace",
-          atgAuctionState: "live",
-          atgBiddingClosed: true,
-          startTime: new Date(now.getTime() - 5 * day),
-          endTime: new Date(now.getTime() - day),
-        }),
-        [],
-      ),
-      day,
+    const finalRow = saleListRow(
+      hangSale({
+        id: "e1",
+        status: "ended",
+        startTime: new Date(now.getTime() - 5 * day),
+        endTime: new Date(now.getTime() - 2 * day),
+      }),
+      [],
     );
-    const ended = [2, 3, 4, 5, 6].map((n) =>
-      final(
-        saleListRow(
-          hangSale({
-            id: `e${n}`,
-            status: "ended",
-            startTime: new Date(now.getTime() - (n + 2) * day),
-            endTime: new Date(now.getTime() - n * day),
-          }),
-          [],
-        ),
-        n * day,
-      ),
-    );
-    // The ended read also lists the ATG sale (as an ended row would), which must not repeat.
     const read = vi.fn<MenuSalesReader>(async (query) =>
-      query === OPEN_MENU_SALES_QUERY ? [atgClosed] : [...ended, atgClosed],
+      query === OPEN_MENU_SALES_QUERY ? [] : [finalRow],
     );
-    const result = await composeMenuAuctions(read, noDepartments, options);
-    expect(result?.kind).toBe("results");
-    expect(result?.tiles.map((t) => t.id)).toEqual(["atg", "e2", "e3", "e4", "e5", "e6"]);
+    const result = await composeMenuAuctions(read, withCategories, options);
+    expect(result?.kind).toBe("departments");
+    expect(result?.tiles.map((t) => t.title)).toEqual([
+      "Paintings",
+      "Sculpture",
+      "Photography",
+      "Digital art",
+      "Mixed media",
+      "Drawings",
+    ]);
+    expect(result?.tiles.every((t) => !t.id.startsWith("e1"))).toBe(true);
     expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes a department's picture from an ended sale's lot when staff set none", async () => {
+    const lot = hangLot({
+      id: "l",
+      status: "ended",
+      categoryId: "id-paintings",
+      categoryIds: ["id-paintings"],
+      images: ["/lot.jpg"],
+    });
+    const ended = saleListRow(hangSale({ id: "e1", status: "ended" }), [lot]);
+    const read: MenuSalesReader = async (query) => (query === OPEN_MENU_SALES_QUERY ? [] : [ended]);
+    const categories = async () => [
+      category("paintings"),
+      category("sculpture", { heroImageKey: "s.jpg" }),
+      category("photography", { heroImageKey: "p.jpg" }),
+    ];
+    const result = await composeMenuAuctions(read, categories, options);
+    expect(result?.tiles[0]).toMatchObject({
+      title: "Paintings",
+      picture: { kind: "work", src: expect.stringContaining("lot.jpg") },
+    });
+  });
+
+  it("keeps departments with a staff picture when the ended read fails", async () => {
+    const read: MenuSalesReader = async (query) => {
+      if (query === OPEN_MENU_SALES_QUERY) return [];
+      throw new Error("down");
+    };
+    const result = await composeMenuAuctions(read, withCategories, options);
+    expect(result?.kind).toBe("departments");
+  });
+
+  it("returns none when nothing is open and no department has a picture", async () => {
+    const read: MenuSalesReader = async () => [];
+    expect(await composeMenuAuctions(read, noDepartments, options)).toBeNull();
+    const bare = async () => DEPARTMENTS.map((d) => category(d.slug));
+    expect(await composeMenuAuctions(read, bare, options)).toBeNull();
+  });
+
+  it("prefers sales over departments when any is live or coming up", async () => {
+    const read: MenuSalesReader = async () => [upcoming];
+    expect((await composeMenuAuctions(read, withCategories, options))?.kind).toBe("coming-up");
   });
 
   it("returns none when a read throws, and still builds tiles when departments fail", async () => {
@@ -105,7 +136,7 @@ describe("composeMenuAuctions", () => {
     expect(await composeMenuAuctions(down, noDepartments, options)).toBeNull();
     const result = await composeMenuAuctions(
       async () => [upcoming],
-      async () => {
+      async (): Promise<Category[]> => {
         throw new Error("down");
       },
       options,

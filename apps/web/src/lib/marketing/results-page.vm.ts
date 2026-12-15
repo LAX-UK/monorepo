@@ -67,7 +67,8 @@ export type ResultsRowVM = {
   strip?: ResultsStripVM;
 };
 
-function endedAt(row: SaleListRow): Date | null {
+/** When the sale closed: the results summary's time, else the sale's end. */
+export function endedAt(row: SaleListRow): Date | null {
   const summary = row.resultsSummary;
   const fromSummary = summary?.state === "final" ? toDate(summary.endedAt) : null;
   return fromSummary ?? toDate(row.sale.endTime);

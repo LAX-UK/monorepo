@@ -8,7 +8,7 @@ The lax bid Artists menu (`bid-artists-menu.md`, built in #2090–#2109) set the
 
 | Product | Menu | Tiles show | Fallback order |
 |---|---|---|---|
-| lax bid | **Auctions** | Sales: cover picture, title, Live badge or date | Live now → coming up → recent results |
+| lax bid | **Auctions** | Sales: cover picture, title, Live badge or date | Live now → coming up → departments (never results) |
 | lax bid | **Results** (becomes a menu) | Latest finished sales with their top lot | — |
 | lax bid | Artists | Unchanged (approved, built) | Featured → top-up |
 | lax bid | Sell | One promo tile (the Sell page cover) | Text only |
@@ -88,7 +88,9 @@ Common rules for every tile row (inherited from AM2, AM3, AM12, AM13):
 
 1. **Live now.** Public sales that are running at render time (`status = active`, or `scheduled` whose `startTime` has passed and `endTime` has not; `inRoomNow` sales count as live). Order: soonest close first. Every live sale gets a tile before anything else, up to 6.
 2. **Coming up.** Then public sales that have not started (`scheduled`, published, not test), soonest start first, filling the row to 6.
-3. **Recent results** (only when 1 and 2 are both empty). The latest finished sales with final results, as §2.2, so the panel never shows an empty row in a quiet week.
+3. **Departments** (only when 1 and 2 are both empty; owner decision, 15 Dec). In a quiet week the row shows the departments instead of sales: the same tiles, in the same order and with the same pictures as Home's Departments section (`buildDepartments`, `apps/web/src/lib/home-sections/departments.ts`: the staff picture, else the latest sold lot's, else the latest lot's; departments with open lots first, then the list's own order; a department with no picture is left out). The row takes the first 6, drawn 4 / 5 / 6 by width. Each tile is the department's picture, its name as the title, and no quiet lines (a per-department sales count is not read cheaply, so none is shown), linking to `/departments/<slug>`. Under the row sits one muted line, "No sales open right now.", then a "Get auction alerts" text link (the same address as the "Auction alerts" browse link). With fewer than 3 departments with a picture (Home's own minimum) there is no row and the panel is today's plain list.
+
+**The Auctions menu never shows results.** Results is its own item and gets its own picture menu (§2.2); the Auctions menu has no results state, tile or fallback.
 
 Test sales (`isTest`), unpublished and cancelled sales are never shown. ATG-run sales show like any other (their dates come from `atgDisplaySale`, as on the Results page).
 
@@ -99,7 +101,7 @@ Test sales (`isTest`), unpublished and cancelled sales are never shown. ATG-run 
 | Only live sales | Live now | "View live auctions" → `/sales?tab=live` |
 | Live, then coming up | Live and coming up | "Auction calendar" → `/sales` |
 | Only coming up | Coming up | "Auction calendar" → `/sales` |
-| Fallback | Recent results | "All results" → `/results` |
+| Neither (quiet week) | Departments | None for now: there is no departments index page (the routes are `/departments/<slug>` only). Add "All departments" when one exists |
 
 **Department balance (HM5).** lax bid sells art, watches, cars, jewellery, coins and more; a menu of six paintings reads art-only. Live sales are never dropped for balance (they are what the visitor came for). For the coming-up fill: candidates are read in date order (up to 18); **at most 2 tiles per department** while another department has a candidate in the next 30 days; the remaining places then fill by date. The department is a sale's first `categoryIds` entry (`DEPARTMENTS`, `packages/domain/src/departments.ts:36`). The tile shows the department on its second line, so the balance is visible.
 
@@ -116,7 +118,7 @@ Test sales (`isTest`), unpublished and cancelled sales are never shown. ATG-run 
 | Live | **Live** badge (approved neutral `LiveBadge`, `packages/ui/src/components/ui/live-badge.tsx`: neutral fill, red pulsing dot) then the close line: "Closes in 2 hours 10 minutes", ticking "Closes in 42:09" in the final hour (domain close-line rule, `useSaleCloseLine`). For a room sale running now: "In the room now" | Department · format ("Watches & clocks · Online") |
 | Coming up, more than 7 days | "Sat 19 Dec, 11:00 GMT" (`formatWhen`; year only when not this year). Line 1 never wraps: when the year shows and the line would not fit 152 px, the time moves to line 2 ("Mon 4 Jan 2027") | Department · format ("Paintings · Online"), or with the moved time "10:00 GMT · Coins & medals" |
 | Coming up, within 7 days | "Fri 18 Dec, 14:00 GMT" | "Opens in 3 days 10 hours" (`coverTimeLeft`), "Opens in 42:09" ticking in the final hour |
-| Results fallback | "Ended Thu 10 Dec" | "Top lot £8,750" or "42 of 50 sold" |
+| Departments (quiet week) | none | none |
 
 The badge sits **on the text line, not over the picture**: it never fights a cover for contrast, and the picture stays clean (approved rule: one frame, picture untouched). Times are London time with the zone, no chip (approved 10 Nov). Countdown words are the approved cover rule (CD5): date beyond 7 days, days and hours within a week, hours and minutes within a day, minutes and seconds in the final hour. See HM8 for how the ticking stays within the JavaScript budget.
 
@@ -229,7 +231,7 @@ packages/marketing-ui/src/header/
 | Adapter | App | Reads | Pure selector (unit-tested) |
 |---|---|---|---|
 | `menuArtists` (exists) | web | `/artists/browse` ×2 | `selectMenuArtists` |
-| `menuAuctions` | web | `GET /sales?statuses=active,scheduled&sort=startAsc&limit=18`, then, only if empty, ended | `selectMenuAuctions(rows, now)`: state, order, department cap |
+| `menuAuctions` | web | `GET /sales?statuses=active,scheduled&sort=startAsc&limit=18`, then, only if empty, ended (for department pictures) | `selectMenuAuctions(rows, now)`: state, order, department cap; `selectMenuDepartments(categories, rows)`: Home's `buildDepartments` |
 | `menuResults` | web | `GET /sales?status=ended&sort=endDesc&limit=18` | `selectMenuResults(rows)`: final only, top lot, department cap |
 | `menuSellPromo` | web | page covers (already cached) | — |
 | `artMenuExhibitions` | art | `listExhibitions("current"/"upcoming"/"past")` | `selectMenuExhibitions(current, upcoming, past)` |
@@ -267,7 +269,7 @@ packages/marketing-ui/src/header/
 | HM1 | One pattern for the family | **Browse links left, tile row right**, identical structure, sizes and states in lax bid, lax art and lax shop | A: per-product patterns (lax art keeps name list + one picture); B: full-width tile grid with links below |
 | HM2 | Which menus get pictures | Auctions, Results, Artists (bid); Exhibitions, Artists, Artworks (art); Editions, Artists (shop). Sell gets one promo tile. Utility, Art Hub, Collecting, Merchandise and all of lax account stay text | Pictures on every menu including Sell departments and Art Hub stories |
 | HM3 | Tile size and count | One 152 × 190 (4:5) frame for every tile kind, 4/5/6 at 1024/1280/1440, max 6 drawn | Landscape 3:2 tiles for sales and shows (232 × 155, 3/4/4): suits covers but breaks one family size |
-| HM4 | Auctions order | **Live now → coming up → recent results**; live never dropped; state from instants at render | Coming up only (no live); live only with text fallback |
+| HM4 | Auctions order | **Live now → coming up → departments**; never results (they live in the Results menu, §2.2); live never dropped; state from instants at render | Coming up only (no live); live only with text fallback |
 | HM5 | Department balance (bid) | Live exempt; coming up and results **max 2 per department** while another department has a candidate (30 days ahead / 60 days back); department shown on line 2 | No rule (date order only); staff-pinned order (Home pins) |
 | HM6 | Results in the header | **Becomes a menu** with Sale results / Sold lots and "Latest results" tiles | Keep the plain link (one click to `/results`) |
 | HM7 | Sale picture | Approved sale-picture rule: cover (phone slot, else default, at focal point) → lead lot on the mat → hatch | Lead lot always (consistent with Results, ignores staff's cover) |

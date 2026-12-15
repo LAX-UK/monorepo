@@ -1,9 +1,10 @@
 import { ArtEditorialLink } from "@/components/editorial/art-editorial-link";
 import { cn } from "@auction/ui";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
+import { textLinkInlineClass } from "@auction/ui/lax/styles";
 import type { ReactNode } from "react";
 
-export const CONTACT_LINK =
-  "art-focus-ring rounded-sm text-on-surface underline underline-offset-4 hover:no-underline";
+export const CONTACT_LINK = `${textLinkInlineClass} text-on-surface`;
 
 /** Email then phone as `mailto:` / `tel:` links, each only when known. */
 export function contactLinkLines({
@@ -27,9 +28,13 @@ export function contactLinkLines({
       : []),
     ...(phone
       ? [
-          <a key="phone" href={`tel:${phone.replace(/\s+/g, "")}`} className={CONTACT_LINK}>
+          <InlineTextLink
+            key="phone"
+            href={`tel:${phone.replace(/\s+/g, "")}`}
+            className="text-on-surface"
+          >
             {phone}
-          </a>,
+          </InlineTextLink>,
         ]
       : []),
   ];
