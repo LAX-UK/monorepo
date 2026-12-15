@@ -387,4 +387,29 @@ describe("SiteHeader first paint", () => {
     const nav = (element.props as { nav: MegaMenuSection[] }).nav;
     expect(nav.find((section) => section.id === "artists")?.aside).toBeUndefined();
   });
+
+  it("hands the sales to the Auctions section as its aside, and leaves it plain with none", () => {
+    const auctions = {
+      kind: "coming-up" as const,
+      tiles: [
+        {
+          id: "s1",
+          href: "/sales/a/s1",
+          title: "Sale",
+          picture: { kind: "none" as const, src: null },
+          isLive: false,
+          line1: "Sat 19 Dec, 11:00 GMT",
+          line2: null,
+        },
+      ],
+    };
+    const withTiles = SiteHeader({ nav: getMarketingMegaMenuSections(), menuAuctions: auctions });
+    for (const section of (withTiles.props as { nav: MegaMenuSection[] }).nav) {
+      if (section.id === "auctions") expect(section.aside).toBeDefined();
+      else expect(section.aside).toBeUndefined();
+    }
+    const plain = SiteHeader({ nav: getMarketingMegaMenuSections() });
+    const nav = (plain.props as { nav: MegaMenuSection[] }).nav;
+    expect(nav.find((section) => section.id === "auctions")?.aside).toBeUndefined();
+  });
 });

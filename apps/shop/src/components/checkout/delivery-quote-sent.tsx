@@ -1,8 +1,8 @@
 "use client";
 
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import { OUTSIDE_UK_HELP_HREF } from "@/content/policies/outside-uk-help-href";
 import { countryName, holdUntilLabel } from "@/lib/checkout/outside-uk";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
@@ -65,9 +65,9 @@ export function DeliveryQuoteSent({ orderReference, country, holdUntil }: Props)
           How delivery outside the UK works
         </Link>
       </p>
-      <ShopCommerceButton href="/" variant="outline" className="shop-checkout__sent-action">
+      <ButtonLink Link={Link} href="/" className="shop-checkout__sent-action">
         Continue shopping
-      </ShopCommerceButton>
+      </ButtonLink>
     </section>
   );
 }

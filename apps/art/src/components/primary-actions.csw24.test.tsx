@@ -29,9 +29,9 @@ const { ArtArtistFollowButton } = await import("./favorites/art-artist-follow-bu
 const { ArtGeneralEnquirySheet } = await import("./enquiry/art-general-enquiry-sheet.client");
 const { ArtSellingRoutes } = await import("./editorial/art-selling-routes");
 
-/** The flat primary on the cta tokens, not the older `default` look (bg-primary with a shadow). */
+/** The kit primary: the flat ink fill, not the older `default` look (bg-primary with a shadow). */
 function expectPrimary(el: HTMLElement) {
-  expect(el.className).toContain("bg-cta-bg");
+  expect(el.className).toContain("bg-lax-ink");
   expect(el.className).not.toContain("bg-primary");
   expect(el.className).not.toMatch(/(^|\s)shadow(\s|$)/);
 }
@@ -99,6 +99,6 @@ describe("lax art primaries are one look (CSW-24)", () => {
     );
     const [first, second] = Array.from(host.querySelectorAll("a"));
     expectPrimary(first as HTMLElement);
-    expect((second as HTMLElement).className).not.toContain("bg-cta-bg");
+    expect((second as HTMLElement).className).not.toContain("bg-lax-ink");
   });
 });

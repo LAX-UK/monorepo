@@ -3,7 +3,9 @@ import {
   enquiryConfirmationLead,
 } from "@/lib/enquiry/enquiry-confirmation.vm";
 import { MarketingEnquiryConfirmation } from "@auction/marketing-ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 import { type Ref, forwardRef } from "react";
 
@@ -39,16 +41,13 @@ export const ArtEnquiryConfirmation = forwardRef(function ArtEnquiryConfirmation
           {followUp.kind === "account" ? (
             <p className="m-0 text-sm leading-6 text-on-surface-variant">{followUp.note}</p>
           ) : null}
-          <Button asChild size="lg" className="min-h-11 w-full font-label">
-            <Link href={followUp.href}>{followUp.label}</Link>
-          </Button>
-          <Button
-            type="button"
-            variant="secondaryOutline"
-            size="lg"
-            className="min-h-11 w-full font-label"
-            onClick={onClose}
+          <Link
+            className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
+            href={followUp.href}
           >
+            {followUp.label}
+          </Link>
+          <Button variant="secondary" size="lg" className="w-full" type="button" onClick={onClose}>
             Continue browsing
           </Button>
         </>

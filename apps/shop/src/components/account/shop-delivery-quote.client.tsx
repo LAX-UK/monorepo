@@ -1,8 +1,8 @@
 "use client";
 
 import { acceptDeliveryQuote } from "@/app/actions/accept-delivery-quote.actions";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import type { ShopDeliveryQuoteVm } from "@/lib/account/shop-orders.vm";
+import { Button } from "@auction/ui/lax/button";
 import { useState, useTransition } from "react";
 
 /**
@@ -74,7 +74,9 @@ export function ShopDeliveryQuote({
         ) : null}
       </div>
       {quote.stage === "ready" && quote.canPay ? (
-        <ShopCommerceButton
+        <Button
+          variant="primary"
+          size="lg"
           type="button"
           className="shop-finish-paying__action"
           disabled={busy}
@@ -97,7 +99,7 @@ export function ShopDeliveryQuote({
             : pending
               ? "Accepting the quote…"
               : "Accept and pay"}
-        </ShopCommerceButton>
+        </Button>
       ) : null}
     </section>
   );

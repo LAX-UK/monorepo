@@ -1,11 +1,11 @@
 "use client";
 
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
-import { ShopNotice } from "@/components/shop-notice";
 import {
   type CheckoutPriceChange,
   checkoutPriceChangeText,
 } from "@/lib/checkout/checkout-price-recheck";
+import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { useEffect, useId, useRef } from "react";
 
 type Props = {
@@ -31,10 +31,7 @@ export function CheckoutPriceChangeNotice({ changes, pending, error, onConfirm }
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls; this names a notice.
     <div ref={ref} tabIndex={-1} role="group" aria-labelledby={titleId} className="outline-none">
-      <ShopNotice tone="warning">
-        <p id={titleId} className="shop-notice__title">
-          A price changed before payment
-        </p>
+      <Notice tone="warning" title={<span id={titleId}>A price changed before payment</span>}>
         <p>
           We did not start payment. Check the new prices, confirm them, then pay with the button
           below.
@@ -52,17 +49,17 @@ export function CheckoutPriceChangeNotice({ changes, pending, error, onConfirm }
             <p>{error}</p>
           </div>
         ) : null}
-        <ShopCommerceButton
+        <Button
+          variant="secondary"
           type="button"
-          variant="outline"
           className="mt-2"
           disabled={pending}
           aria-busy={pending || undefined}
           onClick={onConfirm}
         >
           {pending ? "Updating prices…" : "Confirm new prices"}
-        </ShopCommerceButton>
-      </ShopNotice>
+        </Button>
+      </Notice>
     </div>
   );
 }

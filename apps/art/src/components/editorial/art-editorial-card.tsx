@@ -7,7 +7,7 @@ import {
   MarketingEditorialCard,
   type MarketingEditorialCardProps,
 } from "@auction/marketing-ui";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 
 type ArtEditorialCardProps = {
   card: EditorialCardVm;
@@ -60,14 +60,16 @@ export function ArtEditorialCard({
       {...(card.actions?.length
         ? {
             actions: card.actions.map((action, index) => (
-              <Button
+              <ArtEditorialLink
                 key={action.href}
-                asChild
-                variant={index === 0 ? "primary" : "secondaryOutline"}
-                size="lg"
+                href={action.href}
+                className={buttonVariants({
+                  variant: index === 0 ? "primary" : "secondary",
+                  size: "lg",
+                })}
               >
-                <ArtEditorialLink href={action.href}>{action.label}</ArtEditorialLink>
-              </Button>
+                {action.label}
+              </ArtEditorialLink>
             )),
           }
         : {})}

@@ -25,7 +25,7 @@ describe("ShopBasketResumePayment", () => {
     render(<ShopBasketResumePayment order={order} />);
 
     const button = screen.getByRole("button", { name: "Resume payment" });
-    expect(button.className).toContain("shop-button--primary");
+    expect(button.className).toContain("bg-lax-ink");
     expect(button.getAttribute("aria-busy")).toBeNull();
 
     fireEvent.click(button);
@@ -35,7 +35,7 @@ describe("ShopBasketResumePayment", () => {
 
     settle({ kind: "error", message: "The payment could not be opened." });
     await screen.findByRole("alert");
-    expect(button.textContent).toBe("Resume payment");
-    expect(button).toHaveProperty("disabled", false);
+    await waitFor(() => expect(button.textContent).toBe("Resume payment"));
+    await waitFor(() => expect(button).toHaveProperty("disabled", false));
   });
 });

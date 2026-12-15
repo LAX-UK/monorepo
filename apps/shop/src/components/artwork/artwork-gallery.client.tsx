@@ -14,7 +14,7 @@ import {
   MarketingRulerIcon,
 } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 
 const SWIPE_THRESHOLD_PX = 48;

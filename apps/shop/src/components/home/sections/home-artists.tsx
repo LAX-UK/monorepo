@@ -1,7 +1,6 @@
 import { ShopArtistCard as ArtistCard } from "@/components/artists/shop-artist-card";
 import { ShopSection } from "@/components/layout/shop-section";
 import { ShopMediaImage } from "@/components/media/shop-media-image";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import { SHOP_HOME_CONTENT } from "@/content/home/shop-home-content";
 import type { CatalogueArtistCardVm } from "@/lib/catalogue/catalogue-artist-card.vm";
 import type { HomeArtistsVm, HomeSoloArtistVm } from "@/lib/home/home-artists";
@@ -15,6 +14,8 @@ import {
   MarketingHorizontalRail,
   marketingArtistInitials,
 } from "@auction/marketing-ui";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import Link from "next/link";
 
 const copy = SHOP_HOME_CONTENT.artists;
 
@@ -66,9 +67,9 @@ function SoloArtist({ solo }: { solo: HomeSoloArtistVm }) {
       count={solo.countLabel}
       actions={
         <>
-          <ShopCommerceButton href={solo.editionsLink.href} variant="outline" scale="standard">
+          <Link href={solo.editionsLink.href} className={buttonVariants()}>
             {solo.editionsLink.label}
-          </ShopCommerceButton>
+          </Link>
           {solo.profileHref ? (
             <a href={solo.profileHref} className="shop-home-more shop-focus-ring">
               {copy.profileLabel}

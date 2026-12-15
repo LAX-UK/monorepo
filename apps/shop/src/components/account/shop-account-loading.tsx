@@ -4,7 +4,7 @@ import { cn } from "@auction/ui";
 const ROWS = ["a", "b", "c", "d"] as const;
 
 function Bar({ className }: { className: string }) {
-  return <span className={cn("lax-skeleton shop-skeleton__bar", className)} />;
+  return <span className={cn("lax-skeleton shop-account-skeleton__bar", className)} />;
 }
 
 /** Account page skeleton: header, then order rows (list) or items and summary (detail). */
@@ -20,7 +20,7 @@ export function ShopAccountLoading({ variant }: { variant: "list" | "detail" }) 
           <div className="shop-account__header">
             <div className="flex flex-col gap-3">
               <Bar className="shop-account-skeleton__crumb" />
-              <Bar className="shop-skeleton__bar--title" />
+              <Bar className="shop-account-skeleton__title" />
             </div>
           </div>
           {variant === "list" ? (

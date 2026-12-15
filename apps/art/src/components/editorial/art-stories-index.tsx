@@ -13,7 +13,7 @@ import {
   MarketingSubNav,
 } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 
 const EMPTY_COPY: Record<StoriesTabId, string> = {
@@ -80,9 +80,12 @@ export async function ArtStoriesIndex({ tab }: { tab: StoriesTabId }) {
                   </div>
                 }
                 action={
-                  <Button asChild variant="secondaryOutline" size="lg">
-                    <Link href={episode.href}>Explore the episode</Link>
-                  </Button>
+                  <Link
+                    className={buttonVariants({ variant: "secondary", size: "lg" })}
+                    href={episode.href}
+                  >
+                    Explore the episode
+                  </Link>
                 }
                 {...(episode.imageUrl
                   ? {

@@ -1,6 +1,6 @@
 import { ArtEnquirySheet } from "@/components/enquiry/art-enquiry-sheet.client";
 import type { ArtworkEnquiryVm } from "@/lib/artwork/artwork-detail-page.composer";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
+import { Notice } from "@auction/ui/lax/notice";
 import type { ReactNode } from "react";
 
 export type ArtEnquiryPanelProps = {
@@ -27,11 +27,7 @@ export function ArtEnquiryPanel({ slug, title, enquiry, triggerLabel }: ArtEnqui
         />
       );
     case "account_unavailable":
-      return (
-        <Alert variant="warning">
-          <AlertDescription>{enquiry.message}</AlertDescription>
-        </Alert>
-      );
+      return <Notice tone="warning" title={enquiry.message} />;
     case "unavailable":
       return (
         <p className="text-sm text-on-surface-variant">

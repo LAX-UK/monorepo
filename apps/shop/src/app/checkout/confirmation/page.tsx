@@ -4,7 +4,6 @@ import { GuestAccountOffer } from "@/components/checkout/guest-account-offer";
 import { ShopCheckoutSteps } from "@/components/checkout/shop-checkout-steps";
 import { ShopOrderConfirmation } from "@/components/checkout/shop-order-confirmation";
 import { ShopCatalogueStateRetryButton } from "@/components/home/shop-catalogue-state-retry.client";
-import { ShopCommerceButton, ShopCommerceOutlineLink } from "@/components/shop-commerce-button";
 import { ShopCommercePageShell } from "@/components/shop-commerce-page-shell";
 import { shopPageWayfinding } from "@/components/shop-page-header";
 import { ShopStatusState, ShopStatusStateLink } from "@/components/shop-status-state";
@@ -25,6 +24,8 @@ import { gateShopAuthenticatedRoute, shopStorefrontLoginHref } from "@/lib/shop-
 import { loadShopViewerState } from "@/lib/shop-viewer-state.server";
 import { MarketingDetailShell } from "@auction/marketing-ui";
 import type { OrderSummary } from "@auction/shop-contracts";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -194,7 +195,9 @@ export default async function CheckoutConfirmationPage({ searchParams }: Confirm
       />
       {view.statusMessage ? <output className="block">{view.statusMessage}</output> : null}
       {view.retryPayment ? (
-        <ShopCommerceButton href="/basket">Return to basket</ShopCommerceButton>
+        <Link href="/basket" className={buttonVariants({ variant: "primary", size: "lg" })}>
+          Return to basket
+        </Link>
       ) : null}
       <section className="shop-order-panel" aria-labelledby="confirmation-order-heading">
         <h2 id="confirmation-order-heading" className="shop-order-panel__title">
@@ -204,10 +207,12 @@ export default async function CheckoutConfirmationPage({ searchParams }: Confirm
         <ShopOrderTotals totals={buildShopOrderTotals(order)} />
       </section>
       <div className="flex flex-wrap gap-3">
-        <ShopCommerceOutlineLink href={shopOrderHref(order.orderId)}>
+        <Link href={shopOrderHref(order.orderId)} className={buttonVariants()}>
           View order
-        </ShopCommerceOutlineLink>
-        <ShopCommerceOutlineLink href="/account/orders">Your orders</ShopCommerceOutlineLink>
+        </Link>
+        <Link href="/account/orders" className={buttonVariants()}>
+          Your orders
+        </Link>
       </div>
     </ConfirmationRouteShell>
   );
@@ -246,7 +251,9 @@ function GuestConfirmation({ order, email }: { order: OrderSummary; email: strin
       />
       {statusMessage ? <output className="block">{statusMessage}</output> : null}
       {view.kind === "order" && view.retryPayment ? (
-        <ShopCommerceButton href="/basket">Return to basket</ShopCommerceButton>
+        <Link href="/basket" className={buttonVariants({ variant: "primary", size: "lg" })}>
+          Return to basket
+        </Link>
       ) : null}
       <section className="shop-order-panel" aria-labelledby="confirmation-order-heading">
         <h2 id="confirmation-order-heading" className="shop-order-panel__title">
@@ -256,7 +263,9 @@ function GuestConfirmation({ order, email }: { order: OrderSummary; email: strin
         <ShopOrderTotals totals={buildShopOrderTotals(order)} />
       </section>
       <div className="flex flex-wrap gap-3">
-        <ShopCommerceOutlineLink href={GUEST_ORDER_PATH}>View order</ShopCommerceOutlineLink>
+        <Link href={GUEST_ORDER_PATH} className={buttonVariants()}>
+          View order
+        </Link>
       </div>
     </ConfirmationRouteShell>
   );

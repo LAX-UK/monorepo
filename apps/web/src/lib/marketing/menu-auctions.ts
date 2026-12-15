@@ -1,11 +1,11 @@
 import { atgDisplaySale, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
 import { formatWholeMoney } from "@/lib/format-currency";
 import { pickSalePicture, saleRowCover } from "@/lib/home-sections/sale-picture";
-import { coverDay, coverTimeLeft } from "@/lib/marketing-cover/cover-time";
+import { coverDay } from "@/lib/marketing-cover/cover-time";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { salePath } from "@/lib/seo/url";
-import { saleCloseView } from "@/lib/time/sale-close";
-import { LONDON_TIME_ZONE, formatTimeWithZone, formatWhen } from "@auction/datetime";
+import { lineForSpec, saleCloseSpec } from "@/lib/time/sale-close";
+import { LONDON_TIME_ZONE, dayKey, formatTimeWithZone, formatWhen } from "@auction/datetime";
 import { saleFormatHomeLine } from "@auction/domain/sale-words";
 import type { Sale } from "@auction/types";
 
@@ -36,9 +36,9 @@ export type MenuAuctionTile = {
   picture: MenuAuctionPicture;
   /** Live sales carry the Live badge. */
   isLive: boolean;
-  /** The first line under the title (date, or the close line for a live sale). */
+  /** The first line under the title: the close or opening time, or a date. A live tile's badge leads it. */
   line1: string;
-  /** The second line (time to go, or department and format); null when there is nothing to say. */
+  /** The second line (department and format, or a result); null when there is nothing to say. */
   line2: string | null;
 };
 
@@ -103,14 +103,31 @@ function isComingUp(sale: Sale, now: Date): boolean {
   );
 }
 
-/** The close line by the one close rule; a sale with none shows no close line, never an invented one. */
-function liveLines(c: Candidate, now: Date): Pick<MenuAuctionTile, "line1" | "line2"> {
-  const view = saleCloseView(c.sale, now);
-  const format = formatLine(c.sale, c.department);
-  return view ? { line1: view.text, line2: format } : { line1: format ?? "", line2: null };
+/**
+ * "today, 18:00 GMT" when the moment falls on today's date in `zone`, else "Sat 19 Dec, 18:00 GMT".
+ * Fixed times only (HM8): the panel can be open long after the page was drawn, and the pages that
+ * carry it are cached, so a countdown drawn here would be wrong by the time it is read.
+ */
+function momentText(at: Date, now: Date, zone: string): string {
+  if (dayKey(at, zone) === dayKey(now, zone)) return `today, ${formatTimeWithZone(at, zone)}`;
+  return formatWhen(at, zone, now);
 }
 
-/** "Closes in 2 hours 10 minutes" is the close rule's own wording; the tile keeps it as is. */
+/**
+ * The close line: the close rule's own words where they are a date or a state ("Lots close from
+ * Sat 26 Dec, 18:00 GMT", "In the room now"), and the close time instead of its countdown within
+ * seven days ("Closes today, 18:00 GMT"). A sale with no close line shows none, never an invented one.
+ */
+function liveLines(c: Candidate, now: Date): Pick<MenuAuctionTile, "line1" | "line2"> {
+  const spec = saleCloseSpec(c.sale);
+  const line = lineForSpec(spec, now);
+  const format = formatLine(c.sale, c.department);
+  if (!line) return { line1: format ?? "", line2: null };
+  const text =
+    line.kind === "countdown" ? `Closes ${momentText(c.sale.endTime, now, spec.zone)}` : line.text;
+  return { line1: text, line2: format };
+}
+
 function liveTile(c: Candidate, now: Date): MenuAuctionTile {
   return {
     id: c.sale.id,
@@ -122,22 +139,20 @@ function liveTile(c: Candidate, now: Date): MenuAuctionTile {
   };
 }
 
-/** Dates beyond 7 days stay dates; a year not this one moves the time to line 2. */
+/** Dates beyond 7 days stay dates; a year not this one moves the time to line 2. Within a week: "Opens Sat 19 Dec, 11:00 GMT". */
 function comingUpLines(c: Candidate, now: Date): Pick<MenuAuctionTile, "line1" | "line2"> {
   const start = c.sale.startTime;
-  const ms = start.getTime() - now.getTime();
   const dept = formatLine(c.sale, c.department);
-  const when = formatWhen(start, LONDON_TIME_ZONE, now);
-  if (ms >= WEEK_MS) {
-    if (/\b\d{4}\b/.test(when)) {
-      const day = coverDay(start, now);
-      const time = formatTimeWithZone(start, LONDON_TIME_ZONE);
-      return { line1: day, line2: [time, c.department].filter(Boolean).join(" · ") };
-    }
-    return { line1: when, line2: dept };
+  if (start.getTime() - now.getTime() < WEEK_MS) {
+    return { line1: `Opens ${momentText(start, now, LONDON_TIME_ZONE)}`, line2: dept };
   }
-  const left = coverTimeLeft(ms);
-  return { line1: when, line2: left ? `Opens in ${left}` : dept };
+  const when = formatWhen(start, LONDON_TIME_ZONE, now);
+  if (/\b\d{4}\b/.test(when)) {
+    const day = coverDay(start, now);
+    const time = formatTimeWithZone(start, LONDON_TIME_ZONE);
+    return { line1: day, line2: [time, c.department].filter(Boolean).join(" · ") };
+  }
+  return { line1: when, line2: dept };
 }
 
 function comingUpTile(c: Candidate, now: Date): MenuAuctionTile {

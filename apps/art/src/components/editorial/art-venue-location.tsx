@@ -8,7 +8,7 @@ import {
   MarketingMapPinIcon,
   MarketingPhoneIcon,
 } from "@auction/marketing-ui";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 
 const LINK = "art-focus-ring break-words rounded-sm underline underline-offset-4";
 
@@ -69,12 +69,15 @@ export function ArtVenueLocation({
     <div className="flex flex-col items-start gap-8">
       <MarketingFactColumns ariaLabel="Venue details" layout="list" facts={facts} />
       {mapsHref ? (
-        <Button asChild variant="secondaryOutline" size="lg">
-          <a href={mapsHref} target="_blank" rel="noreferrer noopener">
-            View on Google Maps
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        </Button>
+        <a
+          className={buttonVariants({ variant: "secondary", size: "lg" })}
+          href={mapsHref}
+          target="_blank"
+          rel="noreferrer noopener"
+        >
+          View on Google Maps
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
       ) : null}
     </div>
   );

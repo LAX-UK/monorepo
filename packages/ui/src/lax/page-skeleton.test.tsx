@@ -37,6 +37,14 @@ describe("PageSkeleton", () => {
     expect(status).toHaveAttribute("data-variant", "grid");
   });
 
+  it("keeps one grid column on phones unless baseColumns asks for two", () => {
+    const { container, rerender } = render(<PageSkeleton variant="grid" />);
+    expect(container.querySelector(".grid-cols-1")).not.toBeNull();
+    rerender(<PageSkeleton variant="grid" baseColumns={2} />);
+    expect(container.querySelector(".grid-cols-2")).not.toBeNull();
+    expect(container.querySelector(".grid-cols-1")).toBeNull();
+  });
+
   it("draws the toolbar only when asked", () => {
     const count = (toolbar: boolean) =>
       render(<PageSkeleton variant="table" toolbar={toolbar} />).container.querySelectorAll(

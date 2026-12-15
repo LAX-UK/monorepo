@@ -17,7 +17,7 @@ import {
   MarketingArtistPortraitFill,
   marketingArtistInitials,
 } from "@auction/marketing-ui";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 
 const TITLE = "Featured artists";
@@ -66,15 +66,15 @@ function SoloArtist({
       count={card.worksLabel}
       actions={
         <>
-          <Button asChild variant="secondaryOutline" size="lg">
-            <Link href={card.href}>{worksLinkLabel(card)}</Link>
-          </Button>
+          <Link className={buttonVariants({ variant: "secondary", size: "lg" })} href={card.href}>
+            {worksLinkLabel(card)}
+          </Link>
           <ArtArtistFollowButton
             slug={card.slug}
             name={card.name}
             initialFollowing={card.following}
             auth={favoriteAuth}
-            className="min-h-11 px-5 text-sm font-medium normal-case tracking-normal"
+            className="px-5"
           />
         </>
       }

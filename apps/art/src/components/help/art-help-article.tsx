@@ -11,7 +11,7 @@ import {
   BreadcrumbList,
   BreadcrumbSeparator,
 } from "@auction/ui/components/breadcrumb";
-import { Button } from "@auction/ui/components/button";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
 
 /** A single answer (Figma `923:13696`): question, answer, and the rest of its category beside it. */
@@ -52,11 +52,9 @@ export function ArtHelpArticle({ page }: { page: HelpArticlePageVm }) {
             <EditorialBlockRenderer body={body} className="max-w-none" />
             <div className="flex flex-col items-start gap-3">
               <p className="font-body text-base text-on-surface-variant">Still need help?</p>
-              <Button asChild variant="cta" size="lg">
-                <Link href="/contact" className="art-focus-ring">
-                  Contact us
-                </Link>
-              </Button>
+              <Link className={buttonVariants({ variant: "primary", size: "lg" })} href="/contact">
+                Contact us
+              </Link>
             </div>
           </div>
           {related.length > 0 ? (

@@ -2,14 +2,14 @@
 
 import { loadEditionFramingChoices, setBasketLineFraming } from "@/app/actions/basket.actions";
 import { FramingSwatch } from "@/components/artwork/artwork-framing-group.client";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
-import { ShopNotice } from "@/components/shop-notice";
 import { FRAMING_COPY, framingLeadLabel, framingOptionSummary } from "@/content/framing-copy";
 import { commerceErrorMessage } from "@/lib/commerce-error-message";
 import type { PublicEditionFraming } from "@auction/shop-contracts";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 import { RadioCardGroup } from "@auction/ui";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@auction/ui/components/sheet";
+import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { useEffect, useState, useTransition } from "react";
 
 const UNFRAMED = "unframed";
@@ -97,18 +97,18 @@ export function BasketChangeFramingSheet({
           </output>
         ) : null}
         {load.status === "failed" ? (
-          <ShopNotice tone="error" title="The framing could not be loaded">
+          <Notice tone="danger" alert title="The framing could not be loaded">
             <p>Close this and try again.</p>
-          </ShopNotice>
+          </Notice>
         ) : null}
         {framing && framing.kind !== "choose" ? (
-          <ShopNotice tone="warning" title={FRAMING_COPY.unavailable}>
+          <Notice tone="warning" title={FRAMING_COPY.unavailable}>
             <p>
               {framing.kind === "unavailable"
                 ? FRAMING_COPY.unavailableDetail
                 : "This edition does not offer framing to choose."}
             </p>
-          </ShopNotice>
+          </Notice>
         ) : null}
 
         {framing?.kind === "choose" ? (
@@ -144,13 +144,15 @@ export function BasketChangeFramingSheet({
         ) : null}
 
         {error ? (
-          <ShopNotice tone="error" title="The framing was not changed">
+          <Notice tone="danger" alert title="The framing was not changed">
             <p>{error}</p>
-          </ShopNotice>
+          </Notice>
         ) : null}
 
         <div className="shop-framing-details__actions">
-          <ShopCommerceButton
+          <Button
+            variant="primary"
+            size="lg"
             type="button"
             className="w-full"
             disabled={
@@ -163,16 +165,15 @@ export function BasketChangeFramingSheet({
             onClick={save}
           >
             {pending ? "Saving…" : "Save framing"}
-          </ShopCommerceButton>
-          <ShopCommerceButton
+          </Button>
+          <Button
             type="button"
-            variant="outline"
             className="w-full"
             disabled={pending}
             onClick={() => onOpenChange(false)}
           >
             Cancel
-          </ShopCommerceButton>
+          </Button>
         </div>
       </SheetContent>
     </Sheet>

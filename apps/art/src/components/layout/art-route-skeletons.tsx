@@ -1,7 +1,8 @@
 import { ART_ARTWORK_GRID_CLASS } from "@/components/catalogue/art-artwork-grid";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { cn } from "@auction/ui";
-import { Skeleton } from "@auction/ui/components/skeleton";
+import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 
 function LoadingRegion({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -30,10 +31,9 @@ export function ArtCardGridSkeleton({ count = 8 }: { count?: number }) {
 
 export function ArtCatalogueSkeleton({ label = "Loading artworks" }: { label?: string }) {
   return (
-    <LoadingRegion label={label}>
-      <Skeleton className="mb-8 h-9 w-48" />
-      <ArtCardGridSkeleton />
-    </LoadingRegion>
+    <div className={cn(MARKETING_PAGE_SHELL, "py-6 lg:py-10")}>
+      <PageSkeleton variant="grid" label={label} />
+    </div>
   );
 }
 

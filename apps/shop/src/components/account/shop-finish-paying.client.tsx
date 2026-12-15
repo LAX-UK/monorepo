@@ -2,8 +2,8 @@
 
 import { resumeCheckoutPayment } from "@/app/actions/resume-checkout.actions";
 import { ShopOrderThumbnail } from "@/components/account/shop-order-thumbnail";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import type { ShopFinishPayingVm } from "@/lib/account/shop-orders.vm";
+import { Button } from "@auction/ui/lax/button";
 import { useState, useTransition } from "react";
 
 /**
@@ -42,7 +42,9 @@ export function ShopFinishPaying({
           </p>
         ) : null}
       </div>
-      <ShopCommerceButton
+      <Button
+        variant="primary"
+        size="lg"
         type="button"
         className="shop-finish-paying__action"
         disabled={busy}
@@ -61,7 +63,7 @@ export function ShopFinishPaying({
         }}
       >
         {redirecting ? "Opening secure payment…" : pending ? "Opening payment…" : "Finish paying"}
-      </ShopCommerceButton>
+      </Button>
     </section>
   );
 }

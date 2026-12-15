@@ -18,6 +18,7 @@ import { EssentialCookiesDialog, MarketingBottomBarSpace } from "@auction/market
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { MarketingThemeScript } from "@auction/marketing-ui/theme/marketing-theme-script";
 import { CatalogueImageProvider } from "@auction/shop-portal/react";
+import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { montserrat, outfit } from "./fonts";
@@ -57,6 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="en"
+      {...laxDensityAttributes("client")}
       className={`${montserrat.variable} ${outfit.variable}`}
       suppressHydrationWarning
     >

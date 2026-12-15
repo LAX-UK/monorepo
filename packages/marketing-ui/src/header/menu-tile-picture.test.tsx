@@ -49,4 +49,14 @@ describe("MenuTilePicture", () => {
     render(<MenuTilePicture fit="none" monogram="JD" title="Jo Doe" />);
     expect(screen.getByText("JD")).toBeInTheDocument();
   });
+
+  it("keeps a cover's focal point in view, and clamps a point outside the frame", () => {
+    const { container } = render(
+      <div>
+        <MenuTilePicture fit="cover" src="/img/a.webp" focal={{ x: 0.25, y: 1.4 }} />
+      </div>,
+    );
+    const picture = container.querySelector("[data-tile-picture]") as HTMLElement;
+    expect(picture.style.backgroundPosition).toBe("25% 100%");
+  });
 });

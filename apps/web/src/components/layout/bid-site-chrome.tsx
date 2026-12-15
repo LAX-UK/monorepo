@@ -38,10 +38,8 @@ export async function BidSiteChrome({
   mainLandmark = false,
   children,
 }: BidSiteChromeProps) {
-  const [{ sections: nav, artists: menuArtists }, navActivity] = await Promise.all([
-    loadCachedMegaMenu(),
-    loadNavActivity(),
-  ]);
+  const [{ sections: nav, artists: menuArtists, auctions: menuAuctions }, navActivity] =
+    await Promise.all([loadCachedMegaMenu(), loadNavActivity()]);
   const laxProductLinks = loadBidProductDirectoryLinks();
   const crossProductFooterLinks = loadBidCrossProductFooterLinks();
   const familyLinks = loadBidFamilyLinks();
@@ -58,6 +56,7 @@ export async function BidSiteChrome({
                     <SiteHeader
                       nav={nav}
                       menuArtists={menuArtists}
+                      menuAuctions={menuAuctions}
                       laxProductLinks={laxProductLinks}
                       familyLinks={familyLinks}
                     />

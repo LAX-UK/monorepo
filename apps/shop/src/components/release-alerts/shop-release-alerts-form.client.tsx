@@ -5,8 +5,6 @@ import {
   stopReleaseAlerts,
   subscribeReleaseAlerts,
 } from "@/app/actions/release-alerts.actions";
-import { ShopCommerceButton } from "@/components/shop-commerce-button";
-import { ShopNotice } from "@/components/shop-notice";
 import type { ReleaseAlertViewer } from "@/lib/shop-release-alerts.server";
 import { FOCUS_RING } from "@auction/branding";
 import {
@@ -17,6 +15,8 @@ import {
 } from "@auction/marketing-ui";
 import { RELEASE_ALERT_CONSENT_TEXT } from "@auction/shop-domain";
 import { cn } from "@auction/ui";
+import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { type FormEvent, useId, useState, useTransition } from "react";
 
@@ -34,12 +34,12 @@ type Phase =
   | { kind: "on"; email: string; justNow: boolean; restarted?: boolean }
   | { kind: "stopped" };
 
-type Problem = { tone: "warning" | "error"; title: string; message: string };
+type Problem = { tone: "warning" | "danger"; title: string; message: string };
 
 function problemFor(result: Extract<ReleaseAlertSubscribeResult, { ok: false }>): Problem {
   return result.kind === "limited"
     ? { tone: "warning", title: "Too many requests", message: result.message }
-    : { tone: "error", title: "Release alerts not saved", message: result.message };
+    : { tone: "danger", title: "Release alerts not saved", message: result.message };
 }
 
 /**
@@ -100,7 +100,11 @@ export function ShopReleaseAlertsForm({ viewer, source, layout = "inline" }: Pro
     startTransition(async () => {
       const result = await stopReleaseAlerts();
       if (!result.ok) {
-        setProblem({ tone: "error", title: "Release alerts not stopped", message: result.message });
+        setProblem({
+          tone: "danger",
+          title: "Release alerts not stopped",
+          message: result.message,
+        });
         return;
       }
       setPhase({ kind: "stopped" });
@@ -154,8 +158,9 @@ export function ShopReleaseAlertsForm({ viewer, source, layout = "inline" }: Pro
 
       {phase.kind === "check-email" ? (
         <div className="shop-release-alerts__actions">
-          <button
+          <Button
             type="button"
+            variant="link"
             className={cn("shop-inline-link", FOCUS_RING)}
             onClick={() => {
               setPhase({ kind: "idle" });
@@ -163,33 +168,25 @@ export function ShopReleaseAlertsForm({ viewer, source, layout = "inline" }: Pro
             }}
           >
             Use a different address
-          </button>
+          </Button>
         </div>
       ) : phase.kind === "on" ? (
         <div className="shop-release-alerts__actions">
-          <ShopCommerceButton
-            type="button"
-            variant="outline"
-            scale="standard"
-            disabled={pending}
-            aria-busy={pending || undefined}
-            onClick={stop}
-          >
+          <Button type="button" disabled={pending} aria-busy={pending || undefined} onClick={stop}>
             {pending ? "Stopping…" : "Stop alerts"}
-          </ShopCommerceButton>
+          </Button>
         </div>
       ) : viewer.kind === "account" ? (
         <div className="shop-release-alerts__actions">
-          <ShopCommerceButton
+          <Button
+            variant="primary"
             type="button"
-            variant="cta"
-            scale="standard"
             disabled={pending}
             aria-busy={pending || undefined}
             onClick={() => subscribe(null)}
           >
             {pending ? "Saving…" : "Get release alerts"}
-          </ShopCommerceButton>
+          </Button>
           <p className="shop-release-alerts__note">
             We’ll email you at <span className="shop-release-alerts__email">{viewer.email}</span>.
           </p>
@@ -222,16 +219,15 @@ export function ShopReleaseAlertsForm({ viewer, source, layout = "inline" }: Pro
                 />
               )}
             </MarketingFormField>
-            <ShopCommerceButton
+            <Button
+              variant="primary"
               type="submit"
-              variant="cta"
-              scale="standard"
               disabled={pending}
               aria-busy={pending || undefined}
               className="shop-release-alerts__submit"
             >
               {pending ? "Sending…" : "Get release alerts"}
-            </ShopCommerceButton>
+            </Button>
           </div>
           {/* Left empty by people; bots that fill every field are dropped by the API. */}
           <div className="shop-release-alerts__trap" aria-hidden="true">
@@ -258,9 +254,9 @@ export function ShopReleaseAlertsForm({ viewer, source, layout = "inline" }: Pro
       )}
 
       {problem ? (
-        <ShopNotice tone={problem.tone} title={problem.title}>
+        <Notice tone={problem.tone} alert={problem.tone === "danger"} title={problem.title}>
           {problem.message}
-        </ShopNotice>
+        </Notice>
       ) : null}
     </div>
   );
