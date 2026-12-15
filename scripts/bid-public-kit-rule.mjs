@@ -9,7 +9,13 @@
  * or (for the first five) from the package root. The older Button is rejected in every other
  * non-admin file too. Tests are exempt.
  */
-const PUBLIC_PREFIXES = ["app/(marketing)/", "app/(client)/", "app/(task)/", "components/", "lib/"];
+const PUBLIC_PREFIXES = [
+  "app/(marketing)/",
+  "app/(client)/",
+  "app/(task)/",
+  "components/",
+  "lib/",
+];
 const PUBLIC_FILES = new Set([
   "components/layout/header-auth-chip.tsx",
   "components/layout/header-search.tsx",
@@ -18,7 +24,11 @@ const PUBLIC_FILES = new Set([
   "components/layout/logout-button.tsx",
 ]);
 /** The signed-in checkout belongs to the client workspace, not the public site. */
-const EXEMPT_PREFIXES = ["components/sections/checkout/", "components/admin/", "lib/admin/"];
+const EXEMPT_PREFIXES = [
+  "components/sections/checkout/",
+  "components/admin/",
+  "lib/admin/",
+];
 
 /**
  * The older Button is also barred from the rest of Bid's client, task and marketing code. Only the
@@ -50,7 +60,13 @@ export const OLDER_ELEMENTS = {
 };
 
 /** The older elements this rule covered before the whole public surface was added. */
-const ORIGINAL_ELEMENTS = new Set(["Button", "Badge", "Alert", "Tabs", "Input"]);
+const ORIGINAL_ELEMENTS = new Set([
+  "Button",
+  "Badge",
+  "Alert",
+  "Tabs",
+  "Input",
+]);
 const ORIGINAL_PREFIXES = [
   "app/(marketing)/",
   "components/marketing/",
@@ -59,10 +75,13 @@ const ORIGINAL_PREFIXES = [
 ];
 
 /**
- * Whether a use is in the newly covered scope (a module or a folder this rule did not cover
- * before). Those uses are accepted when the kit-adoption baseline lists the file.
+ * Whether a use may be accepted through the kit-adoption baseline instead of the allowlist. The
+ * older Button never is: it stays a hard ban in every non-admin file, as before the wider scope.
+ * Of the rest, only uses in the newly covered scope (a module or a folder this rule did not cover
+ * before) are baselined.
  */
 export function isNewCoverage(rel, element) {
+  if (element === "Button") return false;
   return (
     !ORIGINAL_ELEMENTS.has(element) ||
     !(ORIGINAL_PREFIXES.some((p) => rel.startsWith(p)) || PUBLIC_FILES.has(rel))
@@ -121,7 +140,9 @@ const ROOT_NAMES = {
 export function isPublicFile(rel) {
   if (/\.test\.tsx?$/.test(rel)) return false;
   if (EXEMPT_PREFIXES.some((p) => rel.startsWith(p))) return false;
-  return PUBLIC_FILES.has(rel) || PUBLIC_PREFIXES.some((p) => rel.startsWith(p));
+  return (
+    PUBLIC_FILES.has(rel) || PUBLIC_PREFIXES.some((p) => rel.startsWith(p))
+  );
 }
 
 /** Files where only the older Button is barred: every non-admin file that is not a test. */
@@ -171,5 +192,7 @@ export function olderElementsImported(rel, text) {
       }
     }
   }
-  return [...found].filter((element) => wholeKit || element === "Button").sort();
+  return [...found]
+    .filter((element) => wholeKit || element === "Button")
+    .sort();
 }

@@ -9,7 +9,8 @@
 
 /** Finding keys, in the order they are reported, with the message a developer sees. */
 export const FINDINGS = {
-  buttonVariants: "buttonVariants() outside the kit — use Button, ButtonLink or TextLink",
+  buttonVariants:
+    "buttonVariants() outside the kit — use Button, ButtonLink or TextLink",
   handButton:
     "hand-written button classes on a, Link or button — use Button, ButtonLink or TextLink",
   handPill: "hand-rolled pill — use StatusBadge, MappedStatusBadge or Count",
@@ -17,10 +18,12 @@ export const FINDINGS = {
     "older badge import — use StatusBadge, MappedStatusBadge or Count from @auction/ui/lax",
   pxText:
     "text-[NNpx] — use a text-lax-* step (text-lax-2xs, 12, 13, 14, 16, 18, 20, 24, 28, 32, 40)",
-  pxRadius: "rounded-[Npx] — use a rounded-lax-* step (badge, control, menu, card, pill)",
+  pxRadius:
+    "rounded-[Npx] — use a rounded-lax-* step (badge, control, menu, card, pill)",
   paletteColour:
     "Tailwind palette colour (slate-500, red-600 …) — use a lax token (text-lax-muted, bg-lax-danger-bg …)",
-  brandScale: "older brand-NNN colour scale — use a lax token (bg-lax-accent, text-lax-fg …)",
+  brandScale:
+    "older brand-NNN colour scale — use a lax token (bg-lax-accent, text-lax-fg …)",
   whiteBlack:
     "white/black utility — use a lax token (bg-lax-surface, text-lax-fg, text-lax-on-accent …)",
   rawColour: "raw hex/rgb/hsl colour — use a lax token or a CSS variable",
@@ -31,7 +34,8 @@ export const FINDINGS = {
     "loading.tsx does not reach PageSkeleton — render PageSkeleton (or a staff skeleton in admin)",
   olderImport:
     "older @auction/ui/components/* import that has a kit replacement — import the @auction/ui/lax one",
-  roleAlert: 'role="alert" / role="status" without Notice — use Notice or NoticeLive',
+  roleAlert:
+    'role="alert" / role="status" without Notice — use Notice or NoticeLive',
   formNoSummary:
     "form with 2+ fields and no error summary — use ErrorSummary with useFormErrors (or FormErrorSummary in staff)",
 };
@@ -46,7 +50,8 @@ export const EXEMPT_FILES = {
   // Open Graph images render through next/og, which cannot read CSS tokens: literal colours needed.
   "apps/web/src/lib/brand/og-colors.ts": "next/og needs literal colours",
   // Dark-mode audit tool: the white/black classes are the strings it looks for.
-  "apps/web/src/lib/theme/audit-dark-mode.ts": "audit tool names the classes it checks for",
+  "apps/web/src/lib/theme/audit-dark-mode.ts":
+    "audit tool names the classes it checks for",
 };
 
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -122,7 +127,10 @@ function isHandButton(tag) {
     has(tag, /(?<![\w-])rounded(?:-[\w[\]./]+)?(?![\w-])/) &&
     has(tag, /(?<![\w:-])(?:[a-z0-9-]+:)*px-[\w[\]./]+/) &&
     has(tag, /(?<![\w-])(?:[a-z0-9-]+:)*(?:bg-[\w[\]/(]|border(?![\w-]))/) &&
-    has(tag, /(?<![\w-])(?:[a-z0-9-]+:)*(?:h-[\w[\]./]+|min-h-[\w[\]./]+|py-[\w[\]./]+)/)
+    has(
+      tag,
+      /(?<![\w-])(?:[a-z0-9-]+:)*(?:h-[\w[\]./]+|min-h-[\w[\]./]+|py-[\w[\]./]+)/,
+    )
   );
 }
 
@@ -130,7 +138,10 @@ function isHandPill(tag) {
   return (
     has(tag, /(?<![\w-])rounded-full(?![\w-])/) &&
     has(tag, /(?<![\w-])(?:[a-z0-9-]+:)*p[xy]-[\w[\]./]+/) &&
-    has(tag, /(?<![\w-])(?:[a-z0-9-]+:)*(?:text-xs|text-\[\d+px\]|text-lax-(?:2xs|12))(?![\w-])/) &&
+    has(
+      tag,
+      /(?<![\w-])(?:[a-z0-9-]+:)*(?:text-xs|text-\[\d+px\]|text-lax-(?:2xs|12))(?![\w-])/,
+    ) &&
     has(tag, /(?<![\w-])(?:[a-z0-9-]+:)*bg-[\w[\]/(]/)
   );
 }
@@ -192,6 +203,7 @@ export const OLDER_MODULES = new Set([
   "live-badge",
   "lot-auction-type-pill",
   "button",
+  "loading-button",
   "input",
   "label",
   "password-input",
@@ -217,8 +229,21 @@ const BADGE_MODULES = new Set([
 /** `from "@auction/ui/components/x"` module names, one per import. */
 function olderModuleImports(text) {
   const out = [];
-  for (const m of text.matchAll(/\bfrom\s+["']@auction\/ui\/components\/([a-z-]+)["']/g)) {
+  for (const m of text.matchAll(
+    /\bfrom\s+["']@auction\/ui\/components\/([a-z-]+)["']/g,
+  )) {
     if (OLDER_MODULES.has(m[1])) out.push(m[1]);
+  }
+  // The older Button (and its helper) imported from the package root.
+  for (const m of text.matchAll(
+    /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["']@auction\/ui["']/g,
+  )) {
+    for (const n of m[1].split(",")) {
+      if (
+        /^(?:type\s+)?(?:Button|buttonVariants)(?:\s+as\s+\w+)?$/.test(n.trim())
+      )
+        out.push("button");
+    }
   }
   return out;
 }
@@ -226,7 +251,8 @@ function olderModuleImports(text) {
 const count = (text, re) => [...text.matchAll(re)].length;
 
 const SKELETON_NAME = /\bPageSkeleton\b/;
-const STAFF_SKELETON_NAME = /\b(?:ListPageSkeleton|DetailPageSkeleton|FormPageSkeleton)\b/;
+const STAFF_SKELETON_NAME =
+  /\b(?:ListPageSkeleton|DetailPageSkeleton|FormPageSkeleton)\b/;
 const IMPORT_SPEC = /\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
 const RESOLVE_EXT = ["", ".tsx", ".ts", "/index.tsx", "/index.ts"];
 
@@ -234,7 +260,8 @@ const RESOLVE_EXT = ["", ".tsx", ".ts", "/index.tsx", "/index.ts"];
 function localTarget(fromRel, spec) {
   let parts;
   if (spec.startsWith("@/")) parts = spec.slice(2).split("/");
-  else if (spec.startsWith(".")) parts = [...fromRel.split("/").slice(0, -1), ...spec.split("/")];
+  else if (spec.startsWith("."))
+    parts = [...fromRel.split("/").slice(0, -1), ...spec.split("/")];
   else return null;
   const out = [];
   for (const p of parts) {
@@ -258,7 +285,10 @@ function reachesSkeleton(rel, text, admin, read) {
   for (let depth = 0; depth <= 4 && frontier.length > 0; depth++) {
     const next = [];
     for (const [fileRel, fileText] of frontier) {
-      if (SKELETON_NAME.test(fileText) || (admin && STAFF_SKELETON_NAME.test(fileText)))
+      if (
+        SKELETON_NAME.test(fileText) ||
+        (admin && STAFF_SKELETON_NAME.test(fileText))
+      )
         return true;
       if (depth === 4) continue;
       for (const m of fileText.matchAll(IMPORT_SPEC)) {
@@ -326,14 +356,24 @@ export function findingsFor(rel, text, app, read = () => null) {
   add("olderImport", modules.length);
   add("olderBadgeImport", modules.filter((m) => BADGE_MODULES.has(m)).length);
 
-  add("pxText", count(src, /(?<![\w-])(?:[a-z0-9-]+:)*text-\[\d+(?:\.\d+)?px\]/g));
-  add("pxRadius", count(src, /(?<![\w-])(?:[a-z0-9-]+:)*rounded(?:-[a-z]{1,2})?-\[[^\]\s]+\]/g));
+  add(
+    "pxText",
+    count(src, /(?<![\w-])(?:[a-z0-9-]+:)*text-\[\d+(?:\.\d+)?px\]/g),
+  );
+  add(
+    "pxRadius",
+    count(
+      src,
+      /(?<![\w-])(?:[a-z0-9-]+:)*rounded(?:-[a-z]{1,2})?-\[[^\]\s]+\]/g,
+    ),
+  );
   add("paletteColour", count(src, PALETTE));
   add("brandScale", count(src, BRAND));
   add("whiteBlack", count(src, WHITE_BLACK));
   add(
     "rawColour",
-    [...src.matchAll(HEX)].filter((m) => isColourHex(m[0])).length + count(src, FUNC_COLOUR),
+    [...src.matchAll(HEX)].filter((m) => isColourHex(m[0])).length +
+      count(src, FUNC_COLOUR),
   );
 
   for (const re of LOCAL_FORMAT) add("localFormat", count(src, re));
@@ -347,12 +387,17 @@ export function findingsFor(rel, text, app, read = () => null) {
   }
 
   if (!/\bNotice(?:Live)?\b|\bDismissibleNotice\b/.test(src)) {
-    add("roleAlert", count(src, /\brole\s*=\s*(?:\{\s*)?["'](?:alert|status)["']/g));
+    add(
+      "roleAlert",
+      count(src, /\brole\s*=\s*(?:\{\s*)?["'](?:alert|status)["']/g),
+    );
   }
 
   if (
     /<form[\s>]/.test(src) &&
-    !/\b(?:ErrorSummary|FormErrorSummary|useFormErrors|useMarketingFormErrors)\b/.test(src) &&
+    !/\b(?:ErrorSummary|FormErrorSummary|useFormErrors|useMarketingFormErrors)\b/.test(
+      src,
+    ) &&
     openingTags(src, FIELD_TAG).length >= 2
   ) {
     add("formNoSummary", 1);
