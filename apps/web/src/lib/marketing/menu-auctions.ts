@@ -1,23 +1,24 @@
 import { atgDisplaySale, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
-import { formatWholeMoney } from "@/lib/format-currency";
+import { buildDepartments } from "@/lib/home-sections/departments";
 import { pickSalePicture, saleRowCover } from "@/lib/home-sections/sale-picture";
+import type { HomeDepartment } from "@/lib/home-sections/types";
 import { coverDay } from "@/lib/marketing-cover/cover-time";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { salePath } from "@/lib/seo/url";
 import { lineForSpec, saleCloseSpec } from "@/lib/time/sale-close";
 import { LONDON_TIME_ZONE, dayKey, formatTimeWithZone, formatWhen } from "@auction/datetime";
+import { DEPARTMENTS } from "@auction/domain";
 import { saleFormatHomeLine } from "@auction/domain/sale-words";
-import type { Sale } from "@auction/types";
+import type { Category, Lot, Sale } from "@auction/types";
 
 /** Tiles the Auctions menu can show at its widest. */
 export const MENU_AUCTION_LIMIT = 6;
-/** Candidates read for the coming-up and results fills. */
+/** Candidates read for the coming-up fill. */
 export const MENU_AUCTION_FETCH = 18;
-/** At most this many coming-up or results tiles per department while others have candidates. */
+/** At most this many coming-up tiles per department while others have candidates. */
 export const MENU_AUCTION_DEPARTMENT_CAP = 2;
-/** How far ahead (coming up) or back (results) another department's candidate counts. */
+/** How far ahead another department's coming-up candidate counts. */
 export const MENU_AUCTION_COMING_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
-export const MENU_AUCTION_RESULTS_WINDOW_MS = 60 * 24 * 60 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
@@ -36,14 +37,14 @@ export type MenuAuctionTile = {
   picture: MenuAuctionPicture;
   /** Live sales carry the Live badge. */
   isLive: boolean;
-  /** The first line under the title: the close or opening time, or a date. A live tile's badge leads it. */
+  /** The first line under the title: the close or opening time, or a date. A live tile's badge leads it. Empty on a department tile. */
   line1: string;
-  /** The second line (department and format, or a result); null when there is nothing to say. */
+  /** The second line (department and format); null when there is nothing to say. */
   line2: string | null;
 };
 
 /** The state the row is in, which decides the heading and view-all link the panel draws. */
-export type MenuAuctionsKind = "live" | "mixed" | "coming-up" | "results";
+export type MenuAuctionsKind = "live" | "mixed" | "coming-up" | "departments";
 
 export type MenuAuctions = {
   kind: MenuAuctionsKind;
@@ -166,26 +167,6 @@ function comingUpTile(c: Candidate, now: Date): MenuAuctionTile {
   };
 }
 
-function resultTile(c: Candidate, now: Date): MenuAuctionTile {
-  const summary = c.row.resultsSummary;
-  const ended = `Ended ${coverDay(c.sale.endTime, now)}`;
-  let line2: string | null = null;
-  if (summary?.state === "final") {
-    line2 = summary.topLot?.priceWithPremium
-      ? `Top lot ${formatWholeMoney(summary.topLot.priceWithPremium, summary.currency)}`
-      : `${summary.soldCount} of ${summary.lotCount} sold`;
-  }
-  return {
-    id: c.sale.id,
-    href: salePath(c.sale),
-    title: c.sale.title,
-    picture: pictureFor(c.row, c.sale),
-    isLive: false,
-    line1: ended,
-    line2,
-  };
-}
-
 /**
  * Takes up to `room` candidates, in the order given, with at most `cap` per department while a
  * candidate of another department lies inside the window; places the cap leaves empty fill by
@@ -216,11 +197,12 @@ function balanced(
 }
 
 /**
- * The Auctions menu's tiles (design HM4, HM5, HM7): every live sale first (soonest close first,
+ * The Auctions menu's sale tiles (design HM4, HM5): every live sale first (soonest close first,
  * never dropped for balance), then coming-up sales (soonest start first) filling to
- * {@link MENU_AUCTION_LIMIT}, and only when neither exists the latest sales with final results.
- * Test sales, unpublished and cancelled sales are never shown. A sale run on ATG is read by its
- * display status. `null` when there is nothing to show (the panel is the plain list).
+ * {@link MENU_AUCTION_LIMIT}. Test sales, unpublished and cancelled sales are never shown, and
+ * results never are (they belong to the Results menu). A sale run on ATG is read by its display
+ * status. `null` when no sale is live or coming up; the panel then shows the departments
+ * ({@link selectMenuDepartments}) or the plain list.
  */
 export function selectMenuAuctions(
   rows: readonly SaleListRow[],
@@ -229,7 +211,7 @@ export function selectMenuAuctions(
 ): MenuAuctions | null {
   const candidates: Candidate[] = rows.flatMap((row): Candidate[] => {
     if (row.sale.isTest) return [];
-    // A sale run on ATG is read by its phase: bidding closed is a result, closing is not live.
+    // A sale run on ATG is read by its phase: bidding closed is over, closing is not live.
     const phase = atgSalePhase(row.sale, now);
     const shown = atgDisplaySale(row.sale, now);
     const sale = phase === "finished" ? { ...shown, status: "ended" as const } : shown;
@@ -249,32 +231,58 @@ export function selectMenuAuctions(
     .sort((a, b) => startMs(a) - startMs(b))
     .slice(0, MENU_AUCTION_FETCH);
 
-  if (live.length > 0 || comingUp.length > 0) {
-    const fill = balanced(comingUp, MENU_AUCTION_LIMIT - live.length, (c) => {
-      return startMs(c) - now.getTime() <= MENU_AUCTION_COMING_WINDOW_MS;
-    });
-    const tiles = [...live.map((c) => liveTile(c, now)), ...fill.map((c) => comingUpTile(c, now))];
-    if (tiles.length === 0) return null;
-    const kind: MenuAuctionsKind =
-      live.length > 0 ? (fill.length > 0 ? "mixed" : "live") : "coming-up";
-    return { kind, tiles };
-  }
+  const fill = balanced(comingUp, MENU_AUCTION_LIMIT - live.length, (c) => {
+    return startMs(c) - now.getTime() <= MENU_AUCTION_COMING_WINDOW_MS;
+  });
+  const tiles = [...live.map((c) => liveTile(c, now)), ...fill.map((c) => comingUpTile(c, now))];
+  if (tiles.length === 0) return null;
+  const kind: MenuAuctionsKind =
+    live.length > 0 ? (fill.length > 0 ? "mixed" : "live") : "coming-up";
+  return { kind, tiles };
+}
 
-  const finished = candidates
-    .filter(
-      (c) =>
-        !c.closing &&
-        c.sale.status === "ended" &&
-        c.row.resultsSummary?.state === "final" &&
-        c.row.resultsSummary.lotCount > 0,
-    )
-    .sort((a, b) => endMs(b) - endMs(a))
-    .slice(0, MENU_AUCTION_FETCH);
-  const picked = balanced(
-    finished,
-    MENU_AUCTION_LIMIT,
-    (c) => now.getTime() - endMs(c) <= MENU_AUCTION_RESULTS_WINDOW_MS,
-  );
-  if (picked.length === 0) return null;
-  return { kind: "results", tiles: picked.map((c) => resultTile(c, now)) };
+/** A department's display name by category id, from the public categories and the one department list. */
+export function departmentLookup(categories: readonly Category[]): MenuDepartmentLookup {
+  const labels = new Map(DEPARTMENTS.map((department) => [department.slug, department.label]));
+  const lookup = new Map<string, string>();
+  for (const category of categories) {
+    const label = labels.get(category.slug);
+    if (label && !category.archived) lookup.set(category.id, label);
+  }
+  return lookup;
+}
+
+/** Staff's department picture fills the tile, centred; a lot's photograph sits whole on the mat. */
+function departmentTile(department: HomeDepartment): MenuAuctionTile {
+  return {
+    id: department.id,
+    href: department.href,
+    title: department.name,
+    picture:
+      department.imageSource === "staff"
+        ? { kind: "cover", src: department.imageUrl, focal: { x: 0.5, y: 0.5 } }
+        : { kind: "work", src: department.imageUrl },
+    isLive: false,
+    line1: "",
+    line2: null,
+  };
+}
+
+/**
+ * The quiet-week row: the departments as Home's Departments section picks and orders them
+ * (`buildDepartments`: the same picture rule, the same order), cut to {@link MENU_AUCTION_LIMIT}.
+ * Tiles carry the department's name only; there is no per-department count to read cheaply, so
+ * none is shown. `null` when Home would not show the section (too few departments with a picture).
+ */
+export function selectMenuDepartments(
+  categories: readonly Category[],
+  rows: readonly SaleListRow[],
+): MenuAuctions | null {
+  const lots: Lot[] = rows.filter((row) => !row.sale.isTest).flatMap((row) => row.lots);
+  const departments = buildDepartments(categories, lots);
+  if (!departments) return null;
+  return {
+    kind: "departments",
+    tiles: departments.slice(0, MENU_AUCTION_LIMIT).map(departmentTile),
+  };
 }

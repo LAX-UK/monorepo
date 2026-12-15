@@ -6,13 +6,12 @@ import { readJsonBody, readListEnvelope } from "@/lib/data/http/envelope";
 import { getServerApiBase } from "@/lib/data/http/hc-server";
 import { buildSalesQuery } from "@/lib/data/http/sales.reader";
 import { saleListRowSchema } from "@/lib/data/http/sales.schema";
-import type { MenuAuctions, MenuDepartmentLookup } from "@/lib/marketing/menu-auctions";
+import type { MenuAuctions } from "@/lib/marketing/menu-auctions";
 import {
-  type MenuDepartmentReader,
+  type MenuCategoryReader,
   type MenuSalesReader,
   composeMenuAuctions,
 } from "@/lib/marketing/menu-auctions.composer";
-import { DEPARTMENTS } from "@auction/domain";
 import { cache } from "react";
 
 /** A hung API call must not hold a socket open; the header's own wait is far shorter. */
@@ -31,8 +30,8 @@ const readMenuSales: MenuSalesReader = async (query) => {
   return readListEnvelope(body, saleListRowSchema, "GET /sales").rows;
 };
 
-/** Department names by category id, from the public categories (the five-minute menu window). */
-const readMenuDepartments: MenuDepartmentReader = async () => {
+/** The public categories (the five-minute menu window). */
+const readMenuCategories: MenuCategoryReader = async () => {
   const res = await catalogueFetch(
     `${getServerApiBase()}/categories`,
     CATALOGUE_FETCH_POLICIES.megaMenu,
@@ -40,17 +39,10 @@ const readMenuDepartments: MenuDepartmentReader = async () => {
   );
   if (!res.ok) throw new Error(`Menu categories request failed: ${res.status}`);
   const body = await readJsonBody(res);
-  const { rows } = readListEnvelope(body, categoryRowSchema, "GET /categories");
-  const labels = new Map(DEPARTMENTS.map((department) => [department.slug, department.label]));
-  const lookup: Map<string, string> = new Map();
-  for (const category of rows) {
-    const label = labels.get(category.slug);
-    if (label && !category.archived) lookup.set(category.id, label);
-  }
-  return lookup satisfies MenuDepartmentLookup;
+  return readListEnvelope(body, categoryRowSchema, "GET /categories").rows;
 };
 
 /** The Auctions menu's tiles, once per request; `null` means the plain link list. */
 export const loadCachedMenuAuctions = cache(
-  (): Promise<MenuAuctions | null> => composeMenuAuctions(readMenuSales, readMenuDepartments),
+  (): Promise<MenuAuctions | null> => composeMenuAuctions(readMenuSales, readMenuCategories),
 );

@@ -11,7 +11,8 @@ import { MarketingSuccessState } from "@auction/marketing-ui";
 import type { MyArtistApplication } from "@auction/shop-contracts";
 import { ARTIST_APPLICATION_REVIEW_WEEKS } from "@auction/shop-domain";
 import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { StatusBadge, type StatusBadgeTone } from "@auction/ui/lax/status-badge";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -19,21 +20,16 @@ export function formatApplicationDate(value: string | null): string | null {
   return value ? formatDate(new Date(value), "Europe/London", { month: "long" }) : null;
 }
 
-const TONE_DOT: Record<ArtistApplicationStatusTone, string> = {
-  neutral: "bg-on-surface-variant",
-  info: "bg-info",
-  attention: "bg-warning",
-  success: "bg-success",
+const STATUS_TONE: Record<ArtistApplicationStatusTone, StatusBadgeTone> = {
+  neutral: "neutral",
+  info: "info",
+  attention: "warning",
+  success: "success",
 };
 
 export function ApplicationStatusLabel({ status }: { status: string }) {
   const vm = presentArtistApplicationStatus(status);
-  return (
-    <span className="inline-flex items-center gap-2 font-label text-sm font-medium text-on-surface">
-      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", TONE_DOT[vm.tone])} />
-      {vm.label}
-    </span>
-  );
+  return <StatusBadge tone={STATUS_TONE[vm.tone]}>{vm.label}</StatusBadge>;
 }
 
 function Facts({ application }: { application: MyArtistApplication }) {
@@ -102,9 +98,9 @@ function Journey({ status }: { status: string }) {
 
 function SecondaryLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link className={buttonVariants({ variant: "secondary", size: "lg" })} href={href}>
+    <ButtonLink Link={Link} variant="secondary" size="lg" href={href}>
       {children}
-    </Link>
+    </ButtonLink>
   );
 }
 
@@ -133,9 +129,9 @@ export function ApplicationSentView({
       actions={
         <div className="flex flex-wrap justify-center gap-3">
           {accountHref ? (
-            <a className={buttonVariants({ variant: "primary", size: "lg" })} href={accountHref}>
+            <ButtonLink variant="primary" size="lg" href={accountHref}>
               Follow it in lax account
-            </a>
+            </ButtonLink>
           ) : null}
           <SecondaryLink href="/">Back to lax art</SecondaryLink>
         </div>
@@ -162,9 +158,9 @@ export function ApplicationStatusView({
       </p>
       <div className="flex flex-wrap gap-3">
         {accountHref ? (
-          <a className={buttonVariants({ variant: "primary", size: "lg" })} href={accountHref}>
+          <ButtonLink variant="primary" size="lg" href={accountHref}>
             Follow it in lax account
-          </a>
+          </ButtonLink>
         ) : null}
         <SecondaryLink href={FOR_ARTISTS_PATH}>About representation</SecondaryLink>
       </div>
@@ -186,9 +182,9 @@ export function ApplicationAcceptedView({ application }: { application: MyArtist
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
-        <a className={buttonVariants({ variant: "primary", size: "lg" })} href={ARTIST_PORTAL_PATH}>
+        <ButtonLink variant="primary" size="lg" href={ARTIST_PORTAL_PATH}>
           Open the artist portal
-        </a>
+        </ButtonLink>
       </div>
     </div>
   );
