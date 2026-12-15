@@ -6,7 +6,7 @@ import { composePreviewPage } from "@/lib/editorial/editorial-pages.composer";
 import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { cn } from "@auction/ui";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
+import { Notice } from "@auction/ui/lax/notice";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -45,12 +45,10 @@ export default async function EditorialPreviewPage({ params }: PreviewPageProps)
   const { preview, body } = result.data;
   return (
     <article className={cn(MARKETING_PAGE_SHELL, "flex flex-col gap-8 py-10")}>
-      <Alert variant="warning">
-        <AlertDescription>
-          Draft preview — this content is not published. The link expires 15 minutes after it was
-          issued.
-        </AlertDescription>
-      </Alert>
+      <Notice
+        tone="warning"
+        title="Draft preview — this content is not published. The link expires 15 minutes after it was issued."
+      />
       <ArtEditorialHeader
         title={preview.title}
         standfirst={preview.summary}
