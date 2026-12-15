@@ -26,7 +26,7 @@ export function currentTabId(tabs: readonly AppShellNavItem[], pathname: string)
 
 /**
  * What More lists: every menu entry that is not already a tab, in the menu's order, with the
- * account entries (Notifications, Bid settings, LAX Account) last.
+ * account entries (Notifications, Bid settings, lax account) last.
  */
 export function moreSheetSections(
   sections: readonly ClientNavSection[],

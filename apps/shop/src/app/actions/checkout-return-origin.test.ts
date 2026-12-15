@@ -5,6 +5,9 @@ const fetchShopCommerceCsrfForMutation = vi.fn();
 
 vi.mock("@/lib/shop-commerce-request.server", () => ({ shopCommerceRequest }));
 vi.mock("@/lib/shop-commerce-mutation.server", () => ({ fetchShopCommerceCsrfForMutation }));
+vi.mock("@/lib/checkout/checkout-price-recheck.server", () => ({
+  recheckCheckoutPrices: async () => [],
+}));
 vi.mock("@/lib/checkout/order-commerce-path.server", () => ({
   orderCommercePath: async (orderId: string, action: string) =>
     `/commerce/orders/${orderId}/${action}`,

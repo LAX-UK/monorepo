@@ -42,7 +42,7 @@ const SCOPE_FILE =
   /(?:^|-)(?:gallery(?!-team)|viewer)|(?:^|-)(?:artworks?|lots?|editions?|works?)(?:-[a-z]+)*?(?:-(?:cards?|lists?|rows?|grid|rail|views?|media|hero)|(?:\.client)?\.tsx$)/;
 /** Files that draw a work's picture through another name: the page title bands and the Art story renderer. */
 const SCOPE_NAMED =
-  /^(?:marketing-page-title|media-title|editorial-block-renderer)(?:\.client)?\.tsx$/;
+  /^(?:marketing-page-title|media-band|editorial-block-renderer)(?:\.client)?\.tsx$/;
 
 /** The sale-day photo lightbox shows photographs of the room, not a work. */
 const NOT_A_WORK = /^media-lightbox\.tsx$/;

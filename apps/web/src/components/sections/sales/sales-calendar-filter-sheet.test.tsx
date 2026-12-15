@@ -54,7 +54,7 @@ describe("SalesCalendarFilterSheet", () => {
     );
 
     clickFirstButton(/Filters/i);
-    clickFirstButton("Reset");
+    clickFirstButton("Reset all");
     expect(push).toHaveBeenCalledWith("/sales?tab=upcoming&view=list");
   });
 });

@@ -189,11 +189,12 @@ export default async function CheckoutConfirmationPage({ searchParams }: Confirm
   return (
     <ConfirmationRouteShell title={view.heading}>
       <CheckoutConfirmationPoller
-        active={order.status === "pending_payment"}
+        active={view.processing}
+        slow={view.slowPoll}
         orderId={order.orderId}
       />
       {view.statusMessage ? <output className="block">{view.statusMessage}</output> : null}
-      {order.status === "payment_failed" ? (
+      {view.retryPayment ? (
         <Link href="/basket" className={buttonVariants({ variant: "primary", size: "lg" })}>
           Return to basket
         </Link>
@@ -243,12 +244,13 @@ function GuestConfirmation({ order, email }: { order: OrderSummary; email: strin
   return (
     <ConfirmationRouteShell title={heading}>
       <CheckoutConfirmationPoller
-        active={order.status === "pending_payment"}
+        active={view.kind === "order" && view.processing}
+        slow={view.kind === "order" && view.slowPoll}
         orderId={order.orderId}
         guestOrderHref={GUEST_ORDER_PATH}
       />
       {statusMessage ? <output className="block">{statusMessage}</output> : null}
-      {order.status === "payment_failed" ? (
+      {view.kind === "order" && view.retryPayment ? (
         <Link href="/basket" className={buttonVariants({ variant: "primary", size: "lg" })}>
           Return to basket
         </Link>

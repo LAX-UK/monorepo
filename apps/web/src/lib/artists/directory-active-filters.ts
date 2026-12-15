@@ -11,6 +11,8 @@ export type ArtistDirectoryFilterState = {
   canonicalPath: string;
   searchParams: Record<string, string | string[] | undefined>;
   layoutView: CatalogLayoutView;
+  /** Active first-letter bucket (`a`–`z`, `#` or `other`), from the `/artists/letter/…` route. */
+  letter?: string;
   q?: string;
   nationalityFromQuery?: string;
   nationalityIsLocked: boolean;
@@ -25,6 +27,13 @@ const SORT_LABELS: Record<"popular" | "recent", string> = {
   recent: "Recently added",
 };
 
+function formatLetterLabel(letter: string): string {
+  const lower = letter.trim().toLowerCase();
+  if (lower === "#" || lower === "0" || /^[0-9]$/.test(lower)) return "Starts with a number";
+  if (lower === "other") return "Other names";
+  return `Starts with ${lower.toUpperCase()}`;
+}
+
 function formatDecadeLabel(decade: string): string {
   if (/^\d{4}s$/.test(decade)) return `Born ${decade}`;
   return decade;
@@ -38,6 +47,7 @@ export function buildArtistDirectoryActiveFilterChips(
     canonicalPath,
     searchParams,
     layoutView,
+    letter,
     q,
     nationalityFromQuery,
     nationalityIsLocked,
@@ -49,6 +59,16 @@ export function buildArtistDirectoryActiveFilterChips(
 
   const chips: ArtistDirectoryActiveFilterChip[] = [];
   const basePatch = { offset: null, view: layoutView } as const;
+
+  if (letter) {
+    // The letter lives in the path (`/artists/letter/a`); removing it returns to `/artists`
+    // with the other query params kept.
+    chips.push({
+      key: "letter",
+      label: formatLetterLabel(letter),
+      removeHref: artistDirectoryWithQuery("/artists", searchParams, basePatch),
+    });
+  }
 
   if (q) {
     chips.push({
@@ -111,6 +131,9 @@ export function buildArtistDirectoryActiveFilterChips(
 export function artistDirectoryClearFiltersHref(
   canonicalPath: string,
   layoutView: CatalogLayoutView,
+  letter?: string,
 ): string {
-  return artistDirectoryWithQuery(canonicalPath, {}, { view: layoutView });
+  // The letter lives in the path, so "clear all" on a letter page must leave it for `/artists`.
+  const base = letter ? "/artists" : canonicalPath;
+  return artistDirectoryWithQuery(base, {}, { view: layoutView });
 }

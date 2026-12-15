@@ -152,7 +152,7 @@ export function CollectionView({
       <ListEmpty
         illustration="frame"
         title="No works yet"
-        description={`Works ${organisation} buys through LAX Bid appear here.`}
+        description={`Works ${organisation} buys through lax bid appear here.`}
         {...(canBid
           ? {
               actions: (

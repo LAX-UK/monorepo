@@ -10,7 +10,7 @@ import type { Lot } from "@auction/types";
 export const SELL_LANDING_PATH = "/sell";
 export const SELL_HOW_TO_SELL_PATH = "/sell/how-to-sell";
 
-export const SELL_HERO_TITLE = "Sell with LAX Bid";
+export const SELL_HERO_TITLE = "Sell with lax bid";
 export const SELL_HERO_LEAD = "Free valuations from our specialists, and no obligation to sell.";
 export const SELL_TALK_LABEL = "Talk to a specialist";
 
@@ -74,7 +74,7 @@ export const SELL_FEES_POINTS = [
 export function sellTrustLine(): string {
   const entity = legalEntityFor("bid");
   const street = entity.registeredAddress.lines[0] ?? entity.registeredAddress.inline;
-  return `LAX Bid is run by ${entity.name}, ${street}. We check the identity of every buyer.`;
+  return `lax bid is run by ${entity.name}, ${street}. We check the identity of every buyer.`;
 }
 
 /** Questions from the FAQ's selling group shown on the page, in this order. */

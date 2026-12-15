@@ -12,8 +12,8 @@ const SIGN_IN_CALLBACK_ERROR_MESSAGES = {
   invalid_id_token: "We couldn’t confirm your sign-in. Try again.",
   missing_sid: "We couldn’t keep you signed in. Try again.",
   missing_refresh_token: "We couldn’t keep you signed in. Try again.",
-  server_error: "LAX Account isn’t responding right now. Try again in a moment.",
-  temporarily_unavailable: "LAX Account isn’t responding right now. Try again in a moment.",
+  server_error: "lax account isn’t responding right now. Try again in a moment.",
+  temporarily_unavailable: "lax account isn’t responding right now. Try again in a moment.",
 } as const satisfies Record<string, string>;
 
 /** A callback failure the products name; anything else is `"unknown"`. */

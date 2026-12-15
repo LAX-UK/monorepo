@@ -15,20 +15,48 @@ function row(id: string, over: Partial<PublicArtistDirectoryRow>): PublicArtistD
   } as PublicArtistDirectoryRow;
 }
 
+const featured = (id: string) => row(id, { featuredWorkImageUrl: `/work-${id}.jpg` });
+
 describe("buildHomeArtists", () => {
-  it("shows the featured work, never the directory's fallback work, so the portrait is used instead", () => {
-    const cards = buildHomeArtists([
-      row("a", { featuredWorkImageUrl: "/upcoming-a.jpg", workImageUrl: "/other-a.jpg" }),
-      row("b", { workImageUrl: "/unsold-b.jpg" }),
-      row("c", {}),
-      row("d", { featuredWorkImageUrl: "/sold-d.jpg" }),
-    ]);
+  it("includes artists with a featured work and keeps their portrait", () => {
+    const cards = buildHomeArtists([featured("a"), featured("b"), featured("c")]);
     expect(cards?.map((c) => c.workImageUrl)).toEqual([
-      "/upcoming-a.jpg",
-      null,
-      null,
-      "/sold-d.jpg",
+      "/work-a.jpg",
+      "/work-b.jpg",
+      "/work-c.jpg",
     ]);
-    expect(cards?.[1]?.portraitUrl).toBe("/portrait-b.jpg");
+    expect(cards?.[0]?.portraitUrl).toBe("/portrait-a.jpg");
+  });
+
+  it("excludes an artist whose ended lots all went unsold", () => {
+    const cards = buildHomeArtists([
+      row("unsold", { lotCount: 0, resultCount: 5, workImageUrl: "/unsold.jpg" }),
+      featured("a"),
+      featured("b"),
+      featured("c"),
+    ]);
+    expect(cards?.map((c) => c.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("excludes an artist with only a portrait and no work on sale or sold", () => {
+    const cards = buildHomeArtists([
+      row("portrait", { lotCount: 0, resultCount: 0 }),
+      featured("a"),
+      featured("b"),
+      featured("c"),
+    ]);
+    expect(cards?.map((c) => c.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("shows at most four, in directory order", () => {
+    const cards = buildHomeArtists(["a", "b", "c", "d", "e", "f"].map(featured));
+    expect(cards?.map((c) => c.id)).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("returns null below the minimum of three", () => {
+    expect(
+      buildHomeArtists([featured("a"), featured("b"), row("c", { resultCount: 3 })]),
+    ).toBeNull();
+    expect(buildHomeArtists([])).toBeNull();
   });
 });

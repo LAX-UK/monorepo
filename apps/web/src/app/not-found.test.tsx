@@ -46,7 +46,7 @@ describe("Bid task 404 (IDS-33, CSW-45)", () => {
     const links = within(main).getAllByRole("link");
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Sign in", "/login"],
-      ["Go to the LAX Bid home page", "/"],
+      ["Go to the lax bid home page", "/"],
     ]);
   });
 

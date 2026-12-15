@@ -5,7 +5,7 @@ import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 /**
- * LAX Bid's header lockup. Below 400px it is Bid's mark alone (the A holds the gavel), 28px; from
+ * lax bid's header lockup. Below 400px it is Bid's mark alone (the A holds the gavel), 28px; from
  * 400px to 1024px, where the bar is the slim 56px one, Bid's mark with the ".BID" tag; from 1024px
  * the full Bid lockup, 40px tall. The lockup takes its colour
  * from the text: on the page it follows the theme, and in a header that sits over a hero
@@ -16,7 +16,7 @@ export function BidHeaderLockup({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Link
       href="/"
-      aria-label="LAX Bid home"
+      aria-label="lax bid home"
       data-testid="bid-header-lockup"
       className={cn(
         "site-header-logo flex shrink-0 items-center rounded-sm text-logo-ink group-data-[header-tone=on-dark]/header:text-hero-foreground group-data-[header-tone=on-dark]/header:[--color-product-accent:currentColor]",

@@ -27,7 +27,7 @@ export async function fetchNotificationsInboxPage(
     if (signal?.aborted) return { ok: false, error: "Aborted" };
     return {
       ok: false,
-      error: "We couldn't reach LAX Bid. Check your connection and try again.",
+      error: "We couldn't reach lax bid. Check your connection and try again.",
     };
   }
 }
@@ -46,7 +46,7 @@ export async function patchNotificationRead(
     if (!res.ok) return { ok: false, error: "We couldn't mark it as read. Try again." };
     return { ok: true };
   } catch {
-    return { ok: false, error: "We couldn't reach LAX Bid. Check your connection and try again." };
+    return { ok: false, error: "We couldn't reach lax bid. Check your connection and try again." };
   }
 }
 
@@ -65,7 +65,7 @@ export async function patchNotificationsReadBulk(
   } catch {
     return {
       ok: false,
-      error: "We couldn't reach LAX Bid. Check your connection and try again.",
+      error: "We couldn't reach lax bid. Check your connection and try again.",
     };
   }
 }
@@ -81,7 +81,7 @@ export async function patchNotificationsReadAll(): Promise<
     if (!res.ok) return { ok: false, error: "We couldn't mark everything as read. Try again." };
     return { ok: true };
   } catch {
-    return { ok: false, error: "We couldn't reach LAX Bid. Check your connection and try again." };
+    return { ok: false, error: "We couldn't reach lax bid. Check your connection and try again." };
   }
 }
 
@@ -98,7 +98,7 @@ export async function deleteNotification(
     }
     return { ok: true };
   } catch {
-    return { ok: false, error: "We couldn't reach LAX Bid. Check your connection and try again." };
+    return { ok: false, error: "We couldn't reach lax bid. Check your connection and try again." };
   }
 }
 
@@ -145,6 +145,6 @@ export async function setOrganisationMuted(
     }
     return { ok: true };
   } catch {
-    return { ok: false, error: "We couldn't reach LAX Bid. Check your connection and try again." };
+    return { ok: false, error: "We couldn't reach lax bid. Check your connection and try again." };
   }
 }

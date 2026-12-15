@@ -1,5 +1,5 @@
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import {
   PLAIN_ACTIONS_CENTER,
   PLAIN_DENSITY,
@@ -11,7 +11,7 @@ import { TitleText, type TitleTextContent } from "./title-text.js";
 
 /**
  * The plain title: no picture, so no client code. Kept apart from the picture looks so a page
- * that only ever shows a plain title (or the legacy media band) does not pull the picture island
+ * that only ever shows a plain title does not pull the picture island
  * into its bundle.
  */
 export function PlainTitle({

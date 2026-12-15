@@ -38,14 +38,14 @@ const switcher: NonNullable<AccountChrome["switcher"]> = {
 };
 
 describe("AccountSwitcherSheet", () => {
-  it("lists the accounts, invitations, LAX Account and Sign out under one title", () => {
+  it("lists the accounts, invitations, lax account and Sign out under one title", () => {
     render(<AccountSwitcherSheet switcher={switcher} open onOpenChange={vi.fn()} />);
     const sheet = screen.getByRole("dialog", { name: "Switch account" });
     expect(
       within(sheet).getByRole("button", { name: /Northbank Gallery.*current account/ }),
     ).toHaveAttribute("aria-current", "true");
     expect(within(sheet).getByRole("link", { name: "Pending invitations (1)" })).toBeVisible();
-    expect(within(sheet).getByRole("link", { name: /LAX Account/ })).toBeVisible();
+    expect(within(sheet).getByRole("link", { name: /lax account/ })).toBeVisible();
     expect(within(sheet).getByRole("button", { name: "Sign out" })).toBeVisible();
   });
 });

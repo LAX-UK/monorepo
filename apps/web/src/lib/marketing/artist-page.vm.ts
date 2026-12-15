@@ -1,6 +1,7 @@
 import {
   type ArtistWorks,
   type ArtistWorksTab,
+  parseArtistWorksPage,
   parseArtistWorksTab,
   splitArtistWorks,
 } from "@/lib/artists/artist-works";
@@ -12,13 +13,14 @@ import {
 import type { SessionUser } from "@/lib/data/contracts";
 import { portraitForPublicArtist } from "@/lib/data/http/artist.server";
 import { artistDirectoryBackHref } from "@/lib/marketing/catalog-links";
+import { type MenuArtistPicture, pickMenuArtistPicture } from "@/lib/marketing/menu-artists";
 import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";
 import { artistPath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type {
   Lot,
   PublicArtistDirectoryRow,
-  ArtistProfile as RegistryArtist,
+  PublicArtistProfile as RegistryArtist,
 } from "@auction/types";
 import { getCreatorKindConfig } from "@auction/types";
 
@@ -30,9 +32,11 @@ export type ArtistDetailPageVM = {
   id: string;
   registry: RegistryArtist;
   artistLots: Lot[];
-  /** The lots split into on sale and sold results, for the works tabs. */
+  /** The lots split into on sale and past results, for the works tabs. */
   works: ArtistWorks;
   activeWorksTab: ArtistWorksTab;
+  /** The page of the active tab, from `?page=` (1 when absent). */
+  worksPage: number;
   aliasesList: string[];
   session: SessionUser | null;
   watchedArtistIds: string[];
@@ -41,6 +45,8 @@ export type ArtistDetailPageVM = {
   artistTagline: string | null;
   artistBio: string | null;
   artistPortraitUrl: string | null;
+  /** The header's picture: portrait, then hero, then a work of the artist, then none. */
+  artistPicture: MenuArtistPicture;
   currentUserId: string | null;
   profilePath: string;
   profileUrl: string;
@@ -148,6 +154,7 @@ export function buildArtistPageVM(input: BuildArtistPageVMInput): ArtistDetailPa
     watchedLotIds,
     works: splitArtistWorks(artistLots),
     activeWorksTab: parseArtistWorksTab(input.searchParams.tab),
+    worksPage: parseArtistWorksPage(input.searchParams.page),
     aliasesList,
     session,
     watchedArtistIds,
@@ -156,6 +163,7 @@ export function buildArtistPageVM(input: BuildArtistPageVMInput): ArtistDetailPa
     artistTagline,
     artistBio,
     artistPortraitUrl,
+    artistPicture: pickMenuArtistPicture(registry),
     currentUserId,
     profilePath,
     profileUrl,

@@ -5,14 +5,17 @@ import { StatusBadge } from "@auction/ui/lax/status-badge";
 export function ShopStatusBadge({
   label,
   tone,
+  shape,
   className,
 }: {
   label: string;
   tone: ShopStatusPresentation["tone"];
+  /** The cue; omitted, the kit draws the tone's default. */
+  shape?: ShopStatusPresentation["shape"];
   className?: string;
 }) {
   return (
-    <StatusBadge tone={tone} className={className}>
+    <StatusBadge tone={tone} {...(shape ? { shape } : {})} className={className}>
       {label}
     </StatusBadge>
   );

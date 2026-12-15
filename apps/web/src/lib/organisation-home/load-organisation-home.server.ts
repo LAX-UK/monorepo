@@ -90,7 +90,7 @@ function homeDescription(
   // The welcome card says welcome, so the line under the title does not say it again.
   if (model.firstSteps) {
     const steps = `These steps get ${organisationName} ready to bid and sell.`;
-    return welcomeCard ? steps : `Welcome to LAX Bid. ${steps}`;
+    return welcomeCard ? steps : `Welcome to lax bid. ${steps}`;
   }
   return followsSales
     ? `What needs ${organisationName} this week, and how its sales are going.`

@@ -33,7 +33,7 @@ export const AUCTIONS_NOTICES: Readonly<Record<AuctionsNoticeKind, NoticeCopy>> 
   staff: {
     title: "Staff accounts can't bid on LAX Auctions",
     description:
-      "You're signed in with a staff account. To bid, sign in with a personal LAX account.",
+      "You're signed in with a staff account. To bid, sign in with a personal lax account.",
     action: { kind: "use_another_account", label: "Use another account" },
   },
   account_deleting: {

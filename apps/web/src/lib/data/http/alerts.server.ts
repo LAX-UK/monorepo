@@ -5,7 +5,7 @@ import { getServerApiBase } from "@/lib/data/http/hc-server";
 import { publicApiHeaders } from "@/lib/data/http/public-api-headers.server";
 import { type OneClickOutcome, oneClickOutcomeOf } from "@/lib/http/one-click-unsubscribe-route";
 
-/** Where LAX Bid's alerts API lives. */
+/** Where lax bid's alerts API lives. */
 const base = () => `${getServerApiBase()}/alerts`;
 
 export type ConfirmLinkPreview =

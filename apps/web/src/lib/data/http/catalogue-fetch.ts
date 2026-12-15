@@ -21,6 +21,8 @@ export const CATALOGUE_FETCH_POLICIES = {
   home: revalidateFetchPolicy(60, [CATALOGUE_HOME_TAG]),
   artists: revalidateFetchPolicy(120, [CATALOGUE_ARTISTS_TAG]),
   megaMenu: revalidateFetchPolicy(300, [CATALOGUE_MEGA_MENU_TAG]),
+  /** The header's Auctions and Results menus: sales change by the clock, so a minute at most. */
+  megaMenuSales: revalidateFetchPolicy(60, [CATALOGUE_MEGA_MENU_TAG, CATALOGUE_SALES_TAG]),
   /** Whether the live and ending-soon lists hold anything: reused for a minute. */
   navActivity: revalidateFetchPolicy(60, [
     CATALOGUE_MEGA_MENU_TAG,

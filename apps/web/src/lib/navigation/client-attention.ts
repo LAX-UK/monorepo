@@ -1,6 +1,6 @@
 import { payHref } from "@/lib/pay/pay-links";
 import type { BidderAttentionGroup } from "@auction/domain";
-import { formatGbp } from "@auction/ui/lib/money";
+import { formatGbp } from "@auction/ui/lib/money-gbp";
 import { CLIENT_ROUTES } from "./client-routes";
 
 /**
@@ -156,7 +156,7 @@ const CHIP_RULES: readonly ChipRule[] = [
     // speaks for a sale registration or identity check, which the sale page reports itself.
     kind: "payment-on-hold",
     applies: (a) => a.paymentsDue > 0 && a.paymentsHold,
-    // One phrase for a held purchase across LAX, "Payment on hold" (Purchases, Pay and LAX Account
+    // One phrase for a held purchase across LAX, "Payment on hold" (Purchases, Pay and lax account
     // Home say the same). A closed organisation is not on hold, so it says what is true instead.
     chip: (a) =>
       toPurchases(

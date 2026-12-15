@@ -40,7 +40,11 @@ export function ShopOrderList({ rows }: { rows: readonly ShopOrderRowVm[] }) {
               ) : null}
             </td>
             <td className="shop-orders-table__status">
-              <ShopStatusBadge label={row.status.label} tone={row.status.tone} />
+              <ShopStatusBadge
+                label={row.status.label}
+                tone={row.status.tone}
+                shape={row.status.shape}
+              />
             </td>
           </tr>
         ))}

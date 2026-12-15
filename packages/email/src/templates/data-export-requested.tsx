@@ -15,8 +15,8 @@ export default function DataExportRequestedEmail(
       title="A copy of your data was requested"
     >
       <TextBlock>
-        A copy of the data LAX holds about you was requested from your LAX Account. We are preparing
-        it now and will email you again when it is ready to download from LAX Account.
+        A copy of the data LAX holds about you was requested from your lax account. We are preparing
+        it now and will email you again when it is ready to download from lax account.
       </TextBlock>
     </SecurityNotice>
   );

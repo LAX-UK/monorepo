@@ -21,7 +21,7 @@ type ThemeToggleProps = {
 };
 
 /** The LAX theme switch: the shared circular reveal from the pressed toggle
- * (`revealThemeFromToggle` in `@auction/marketing-ui`, the same code as LAX Shop and lax.art). It
+ * (`revealThemeFromToggle` in `@auction/marketing-ui`, the same code as lax shop and lax.art). It
  * marks `<html data-view-transition="theme">` while it runs and switches instantly without support
  * or under reduced motion (the in-app switch wins over the OS preference).
  *

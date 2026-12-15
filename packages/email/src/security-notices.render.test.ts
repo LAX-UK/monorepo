@@ -8,7 +8,7 @@ const BASE = {
   secureAccountUrl: "https://account.lax.bid/account/security",
 } as const;
 
-/** Every LAX Account security notice must say when, where from, and how to secure the account. */
+/** Every lax account security notice must say when, where from, and how to secure the account. */
 function expectSharedParts(rendered: { html: string; text: string }) {
   for (const body of [rendered.html, rendered.text]) {
     expect(body).toContain("23 October 2026 at 14:05 BST");
@@ -21,17 +21,17 @@ function expectSharedParts(rendered: { html: string; text: string }) {
   expect(rendered.html).toContain('alt="lax account"');
 }
 
-describe("LAX Account security emails", () => {
+describe("lax account security emails", () => {
   it("renders two-step verification turned on", async () => {
     const rendered = await renderEmail("2fa-enabled", BASE);
-    expect(rendered.subject).toBe("Two-step verification was turned on for your LAX Account");
+    expect(rendered.subject).toBe("Two-step verification was turned on for your lax account");
     expect(rendered.text).toContain("Two-step verification was turned on");
     expectSharedParts(rendered);
   });
 
   it("renders two-step verification turned off", async () => {
     const rendered = await renderEmail("2fa-disabled", BASE);
-    expect(rendered.subject).toBe("Two-step verification was turned off for your LAX Account");
+    expect(rendered.subject).toBe("Two-step verification was turned off for your lax account");
     expect(rendered.text).toContain("protected by your password alone");
     expectSharedParts(rendered);
   });
@@ -46,21 +46,21 @@ describe("LAX Account security emails", () => {
 
   it("renders backup codes regenerated and says the old codes stop working", async () => {
     const rendered = await renderEmail("backup-codes-regenerated", BASE);
-    expect(rendered.subject).toBe("New backup codes were created for your LAX Account");
+    expect(rendered.subject).toBe("New backup codes were created for your lax account");
     expect(rendered.text).toContain("Your old backup codes no longer work");
     expectSharedParts(rendered);
   });
 
   it("renders password changed", async () => {
     const rendered = await renderEmail("password-changed", BASE);
-    expect(rendered.subject).toBe("Your LAX Account password was changed");
-    expect(rendered.text).toContain("password for your LAX Account was changed");
+    expect(rendered.subject).toBe("Your lax account password was changed");
+    expect(rendered.text).toContain("password for your lax account was changed");
     expectSharedParts(rendered);
   });
 
   it("renders the new-device sign-in notice with the 90 day window", async () => {
     const rendered = await renderEmail("new-device-login", BASE);
-    expect(rendered.subject).toBe("New sign-in to your LAX Account");
+    expect(rendered.subject).toBe("New sign-in to your lax account");
     expect(rendered.text).toContain("last 90 days");
     expectSharedParts(rendered);
   });
@@ -81,14 +81,14 @@ describe("LAX Account security emails", () => {
 
   it("renders phone verified with the masked number", async () => {
     const rendered = await renderEmail("phone-verified", { ...BASE, maskedPhone: "+44 •••• 1234" });
-    expect(rendered.subject).toBe("A phone number was verified on your LAX Account");
+    expect(rendered.subject).toBe("A phone number was verified on your lax account");
     expect(rendered.text).toContain("+44 •••• 1234");
     expectSharedParts(rendered);
   });
 
   it("renders phone removed with the masked number", async () => {
     const rendered = await renderEmail("phone-removed", { ...BASE, maskedPhone: "+44 •••• 1234" });
-    expect(rendered.subject).toBe("The phone number on your LAX Account was removed");
+    expect(rendered.subject).toBe("The phone number on your lax account was removed");
     expect(rendered.text).toContain("+44 •••• 1234");
     expectSharedParts(rendered);
   });
@@ -99,7 +99,7 @@ describe("LAX Account security emails", () => {
       methodLabel: "Google",
       detail: "ada@example.com",
     });
-    expect(rendered.subject).toBe("A way to sign in was removed from your LAX Account");
+    expect(rendered.subject).toBe("A way to sign in was removed from your lax account");
     expect(rendered.text).toContain("Google (ada@example.com) was removed");
     expect(rendered.text).toContain("signed out");
     expectSharedParts(rendered);
@@ -111,7 +111,7 @@ describe("LAX Account security emails", () => {
         ...BASE,
         providerName: "Apple",
       } as never);
-      expect(rendered.subject).toBe("A way to sign in was removed from your LAX Account");
+      expect(rendered.subject).toBe("A way to sign in was removed from your lax account");
       expect(rendered.text).toContain("Apple was removed");
       expect(rendered.text).not.toContain("undefined");
       expectSharedParts(rendered);
@@ -127,7 +127,7 @@ describe("LAX Account security emails", () => {
         provider: "google",
         userName: "Ada",
       });
-      expect(rendered.subject).toBe("A way to sign in was added to your LAX Account");
+      expect(rendered.subject).toBe("A way to sign in was added to your lax account");
       expect(rendered.text).toContain("Hi Ada");
       expect(rendered.text).toContain("Google was added");
       expect(rendered.text).not.toContain("undefined");
@@ -138,7 +138,7 @@ describe("LAX Account security emails", () => {
         provider: "apple",
         userName: null,
       });
-      expect(rendered.subject).toBe("A way to sign in was removed from your LAX Account");
+      expect(rendered.subject).toBe("A way to sign in was removed from your lax account");
       expect(rendered.text).toContain("Hi there");
       expect(rendered.text).toContain("Apple was removed");
       expect(rendered.text).not.toContain("undefined");
@@ -167,7 +167,7 @@ describe("LAX Account security emails", () => {
       methodLabel: "Apple",
       detail: "relay@privaterelay.appleid.com",
     });
-    expect(rendered.subject).toBe("A way to sign in was added to your LAX Account");
+    expect(rendered.subject).toBe("A way to sign in was added to your lax account");
     expect(rendered.text).toContain("Apple (relay@privaterelay.appleid.com) was added");
     expectSharedParts(rendered);
     const bare = await renderEmail("sign-in-method-added", { ...BASE, methodLabel: "A passkey" });
@@ -179,7 +179,7 @@ describe("LAX Account security emails", () => {
       ...BASE,
       providerName: "Google",
     });
-    expect(rendered.subject).toBe("We secured your LAX Account");
+    expect(rendered.subject).toBe("We secured your lax account");
     expect(rendered.text).toContain("You signed in with Google and confirmed your email");
     expect(rendered.text).toContain("set on this account without the email being confirmed");
     expect(rendered.text).toContain("signed out every other device");
@@ -191,7 +191,7 @@ describe("LAX Account security emails", () => {
     const vars = { ...BASE, previousEmail: "old@example.com", newEmail: "new@example.com" };
     const previous = await renderEmail("email-changed", { ...vars, recipient: "previous" });
     const next = await renderEmail("email-changed", { ...vars, recipient: "new" });
-    expect(previous.subject).toBe("The email address on your LAX Account was changed");
+    expect(previous.subject).toBe("The email address on your lax account was changed");
     for (const rendered of [previous, next]) {
       expect(rendered.text).toContain("old@example.com");
       expect(rendered.text).toContain("new@example.com");
@@ -207,7 +207,7 @@ describe("LAX Account security emails", () => {
   });
 });
 
-describe("LAX Account data download emails", () => {
+describe("lax account data download emails", () => {
   it("renders the request notice with when and where it came from", async () => {
     const rendered = await renderEmail("data-export-requested", BASE);
     expect(rendered.subject).toBe("A copy of your data was requested");
@@ -215,7 +215,7 @@ describe("LAX Account data download emails", () => {
     expectSharedParts(rendered);
   });
 
-  it("renders the ready notice with a link to LAX Account and no file link", async () => {
+  it("renders the ready notice with a link to lax account and no file link", async () => {
     const rendered = await renderEmail("data-export-ready", {
       userName: "Ada",
       dataExportUrl: "https://account.lax.bid/account/privacy/download",
@@ -232,7 +232,7 @@ describe("LAX Account data download emails", () => {
   });
 });
 
-describe("LAX Account deletion emails", () => {
+describe("lax account deletion emails", () => {
   it("renders the request with the deletion date and how to cancel", async () => {
     const rendered = await renderEmail("account-deletion-requested", {
       ...BASE,
@@ -240,7 +240,7 @@ describe("LAX Account deletion emails", () => {
       graceDays: 30,
       cancelDeletionUrl: "https://account.lax.bid/account/security/delete",
     });
-    expect(rendered.subject).toBe("Your LAX Account is scheduled for deletion");
+    expect(rendered.subject).toBe("Your lax account is scheduled for deletion");
     for (const body of [rendered.html, rendered.text]) {
       expect(body).toContain("22 November 2026");
       expect(body).toContain("Cancel deletion");
@@ -252,7 +252,7 @@ describe("LAX Account deletion emails", () => {
 
   it("renders the cancellation", async () => {
     const rendered = await renderEmail("account-deletion-cancelled", BASE);
-    expect(rendered.subject).toBe("Deletion of your LAX Account was cancelled");
+    expect(rendered.subject).toBe("Deletion of your lax account was cancelled");
     expect(rendered.text).toContain("nothing will be erased");
     expectSharedParts(rendered);
   });
@@ -264,7 +264,7 @@ describe("LAX Account deletion emails", () => {
       daysLeft: 7,
       cancelDeletionUrl: "https://account.lax.bid/account/security/delete",
     });
-    expect(rendered.subject).toBe("Your LAX Account will be deleted next week");
+    expect(rendered.subject).toBe("Your lax account will be deleted next week");
     for (const body of [rendered.html, rendered.text]) {
       expect(body).toContain("2 December 2026");
       expect(body).toContain("https://account.lax.bid/account/security/delete");
@@ -284,7 +284,7 @@ describe("LAX Account deletion emails", () => {
       resolution: "Once these are settled we'll delete your account automatically.",
       cancelDeletionUrl: "https://account.lax.bid/account/security/delete",
     });
-    expect(rendered.subject).toBe("Your LAX Account deletion is on hold");
+    expect(rendered.subject).toBe("Your lax account deletion is on hold");
     for (const body of [rendered.html, rendered.text]) {
       expect(body).toContain("You have an unpaid invoice.");
       expect(body).toContain("A payout to you has not been paid yet.");
@@ -296,8 +296,8 @@ describe("LAX Account deletion emails", () => {
     const rendered = await renderEmail("account-deletion-completed", {
       erasedOnDisplay: "2 December 2026",
     });
-    expect(rendered.subject).toBe("Your LAX Account was deleted");
-    expect(rendered.text).toContain("we deleted your LAX Account on 2 December 2026");
+    expect(rendered.subject).toBe("Your lax account was deleted");
+    expect(rendered.text).toContain("we deleted your lax account on 2 December 2026");
     expect(rendered.text).not.toMatch(/Hi /);
   });
 });

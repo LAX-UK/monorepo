@@ -3,12 +3,16 @@ import { fileURLToPath } from "node:url";
 import { resolveSentryOrg } from "@auction/observability";
 import { optimizedPackageImports } from "@auction/observability/next-package-imports";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
+import { staffKitPageExtensions } from "@auction/observability/next-staff-kit";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
 const workspaceRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const nextConfig: NextConfig = {
+  // The staff kit pages (`kit/page.kit.tsx`) are routes only in dev and in builds with
+  // LAX_STAFF_KIT_PAGES=1 (the test image); deploy and size builds have none.
+  pageExtensions: staffKitPageExtensions(),
   output: "standalone",
   outputFileTracingRoot: workspaceRoot,
   poweredByHeader: false,

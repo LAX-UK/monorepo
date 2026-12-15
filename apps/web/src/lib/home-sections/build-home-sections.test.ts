@@ -160,7 +160,7 @@ describe("the selling band and the results band", () => {
     input.rows = [finalRow(winter, 2), finalRow(autumn, 2)];
     const band = buildHomeSections(input).recentResults;
     expect(band?.rows.map((r) => r.title)).toEqual(["winter"]);
-    expect(band?.subtitle).toBe("The last twelve months at LAX Bid");
+    expect(band?.subtitle).toBe("The last twelve months at lax bid");
   });
 
   it("tops the selling pictures up from the next newest sale with sold works", () => {
@@ -196,7 +196,7 @@ describe("the selling band and the results band", () => {
     expect(buildHomeSections(input).selling).toMatchObject({
       source: "comingUp",
       imageUrls: ["/n2.jpg", "/n1.jpg"],
-      caption: "Coming up at LAX Bid",
+      caption: "Coming up at lax bid",
     });
   });
 

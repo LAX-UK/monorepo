@@ -11,6 +11,7 @@ import { SheetDensitiesProvider } from "./sheet-frame";
 import { SheetListToolbar, SheetOverlays } from "./sheet-lists";
 import { SheetMenuChoices, SheetMenus } from "./sheet-menus";
 import { SheetPanels } from "./sheet-panels";
+import { SheetRuledSteps } from "./sheet-ruled-steps";
 import { SheetEmptyStates, SheetPresets, SheetToggles } from "./sheet-settings";
 import { SheetSourcedField } from "./sheet-sourced-field";
 import { SheetStatus } from "./sheet-status";
@@ -58,6 +59,7 @@ export function LaxComponentSheet({
         <SheetWhereItIs />
         <SheetArtistMenu />
         <SheetSourcedField />
+        <SheetRuledSteps />
       </div>
     </SheetDensitiesProvider>
   );

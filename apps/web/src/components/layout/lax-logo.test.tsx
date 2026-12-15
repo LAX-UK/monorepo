@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 describe("LaxLogo", () => {
-  it("names the product, LAX Bid, and no company, for screen readers", () => {
+  it("names the product, lax bid, and no company, for screen readers", () => {
     render(<LaxLogo />);
 
     const images = screen.getAllByRole("img");

@@ -241,6 +241,11 @@ export {
   headerChromeClassName,
   useHeaderChrome,
 } from "./header/use-header-chrome.js";
+export {
+  MarketingHeader,
+  type MarketingHeaderProps,
+  type MarketingHeaderState,
+} from "./header/marketing-header.js";
 export { computeMegaMenuContentShift } from "./header/compute-mega-menu-content-shift.js";
 export {
   MarketingHeaderMegaNav,
@@ -706,6 +711,11 @@ export {
   resolveBandSequence,
 } from "./marketing-band-sequence.js";
 export { MarketingFeatureCard, type MarketingFeatureCardProps } from "./marketing-feature-card.js";
+export {
+  MarketingRuledSteps,
+  type MarketingRuledStep,
+  type MarketingRuledStepsProps,
+} from "./marketing-ruled-steps.js";
 export { MarketingStepCard, type MarketingStepCardProps } from "./marketing-step-card.js";
 export {
   MarketingAudioPlayer,

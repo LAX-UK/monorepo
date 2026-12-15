@@ -47,7 +47,7 @@ export function loadStaffAccessLaunchLinks(
       label: platform.label,
       description: platform.description,
       href: admin ?? storefront ?? "/",
-      cta: admin ? "Open Shop Admin" : "Open LAX Shop",
+      cta: admin ? "Open Shop Admin" : "Open lax shop",
       external: true,
     };
   });

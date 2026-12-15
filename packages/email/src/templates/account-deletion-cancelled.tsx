@@ -11,11 +11,11 @@ export default function AccountDeletionCancelledEmail(
   return (
     <SecurityNotice
       {...vars}
-      preview="The request to delete your LAX Account was cancelled."
+      preview="The request to delete your lax account was cancelled."
       title="Account deletion cancelled"
     >
       <TextBlock>
-        The request to delete your LAX Account was cancelled. Your account and your details stay as
+        The request to delete your lax account was cancelled. Your account and your details stay as
         they were, and nothing will be erased.
       </TextBlock>
     </SecurityNotice>

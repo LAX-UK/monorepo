@@ -21,7 +21,7 @@ const vars: TemplateVarsByName["bid-invoice-issued"] = {
 describe("bid-invoice-issued", () => {
   it("says what is attached, the total and when it was paid, under the Books number", async () => {
     const { subject, text } = await renderEmail("bid-invoice-issued", vars);
-    expect(subject).toBe("Your invoice INV-000123 from LAX Bid");
+    expect(subject).toBe("Your invoice INV-000123 from lax bid");
     expect(text).toContain(
       "Your invoice for Lot 12 · Harbour at dusk is attached. Total £1,543.20. Paid on Thu 12 Nov, 14:05 GMT.",
     );
@@ -36,7 +36,7 @@ describe("bid-invoice-issued", () => {
     expect(text).not.toContain("Paid on");
   });
 
-  it("is LAX Bid mail and carries the stored copy by its key, not its bytes", () => {
+  it("is lax bid mail and carries the stored copy by its key, not its bytes", () => {
     expect(emailProductFor("bid-invoice-issued", vars)).toBe("bid");
     expect(storedEmailAttachments("bid-invoice-issued", vars)).toEqual([vars.storedAttachment]);
   });

@@ -30,7 +30,7 @@ export const EMAIL_LOGO_SRC_HEIGHT = 140;
 /** Display width in email HTML (height scales) */
 export const EMAIL_LOGO_DISPLAY_WIDTH = 160;
 
-/** LAX Account lockup (mark with ACCOUNT descriptor) in `apps/web/public/email/`, 280px wide. */
+/** lax account lockup (mark with ACCOUNT descriptor) in `apps/web/public/email/`, 280px wide. */
 export const EMAIL_ACCOUNT_LOCKUP_URL = `${EMAIL_SITE_URL}/email/lax-account-lockup.png`;
 export const EMAIL_ACCOUNT_LOCKUP_URL_2X = `${EMAIL_SITE_URL}/email/lax-account-lockup@2x.png`;
 /** Display size in email HTML; the source images are 280x78 and 560x156. */

@@ -41,7 +41,7 @@ export function PressCoverageList({ items, view, toolbar }: Props) {
           illustration="press"
           headingLevel="h3"
           title="No coverage yet"
-          description="Articles about LAX Bid sales will appear here."
+          description="Articles about lax bid sales will appear here."
           action={
             <ButtonLink Link={Link} variant="primary" href="/contact?intent=press">
               Contact the press office

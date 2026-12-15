@@ -89,7 +89,7 @@ const resultsBand: Builder<"recentResults"> = (source) => {
       : source.state.recentResultsSaleIds
     ).flatMap((id) => rowOf(source, id) ?? []),
     subtitle: betweenSeasons
-      ? "The last twelve months at LAX Bid"
+      ? "The last twelve months at lax bid"
       : "Prices include buyer’s premium",
     now: source.now,
   });
@@ -114,7 +114,7 @@ function lotsOf(source: HomeSectionsSource, id: string): readonly Lot[] {
 
 /**
  * The sale coming up whose highlights the selling band may show: the lead when it is scheduled,
- * else the next scheduled one. Never a live sale: the band captions these "Coming up at LAX Bid".
+ * else the next scheduled one. Never a live sale: the band captions these "Coming up at lax bid".
  */
 function comingUpSellingSaleId(source: HomeSectionsSource): string | undefined {
   const lead = rowOf(source, source.state.leadSaleId)?.sale;

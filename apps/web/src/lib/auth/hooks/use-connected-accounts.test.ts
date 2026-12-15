@@ -42,7 +42,7 @@ describe("useConnectedAccounts", () => {
 
     expect(result.current.state.google?.providerId).toBe("google");
     expect(result.current.state.apple).toBeNull();
-    // Linking and removing go through LAX Account's Security page and the issuer's hand-off.
+    // Linking and removing go through lax account's Security page and the issuer's hand-off.
     expect(result.current).not.toHaveProperty("linkSocial");
     expect(result.current).not.toHaveProperty("unlinkAccount");
   });

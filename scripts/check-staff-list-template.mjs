@@ -46,7 +46,7 @@ async function walk(dir, out = []) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) await walk(full, out);
-    else if (entry.name === "page.tsx") out.push(full);
+    else if (entry.name === "page.tsx" || entry.name === "page.kit.tsx") out.push(full);
   }
   return out;
 }

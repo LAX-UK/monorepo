@@ -69,7 +69,7 @@ function CookieBanner() {
         )}
       >
         <p className="mb-2 text-lax-13 leading-5 text-lax-muted md:mb-0 md:max-w-[760px] md:flex-1">
-          Essential cookies keep LAX Bid running; analytics cookies need your permission.{" "}
+          Essential cookies keep lax bid running; analytics cookies need your permission.{" "}
           <TextLink href="/cookies" Link={Link}>
             Cookie policy
           </TextLink>

@@ -278,7 +278,7 @@ describe("Shop commerce architecture SSOT", () => {
           assert.doesNotMatch(
             text,
             re,
-            `${rel} must use StatusBadge tones, not hand-rolled Tailwind status colours`,
+            `${rel} must use the kit StatusBadge tones, not hand-rolled Tailwind status colours`,
           );
         }
       }

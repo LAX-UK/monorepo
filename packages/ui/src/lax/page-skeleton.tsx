@@ -24,6 +24,12 @@ export type PageSkeletonProps = {
    */
   baseColumns?: 1 | 2;
   className?: string;
+  /**
+   * The page's own shape, drawn from `Skeleton` and laid out as the page will be (a settings page
+   * of sections and rows, say). It replaces the layout of `variant`; the status, the label and the
+   * hidden placeholders stay the same, so a page announces its loading once whatever it draws.
+   */
+  children?: React.ReactNode;
 };
 
 const CARDS = ["a", "b", "c", "d", "e", "f"] as const;
@@ -162,12 +168,18 @@ export function PageSkeleton({
   toolbar = false,
   baseColumns = 1,
   className,
+  children,
 }: PageSkeletonProps) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: <output> holds phrasing content only, and the layout is block content
-    <div role="status" aria-busy="true" data-variant={variant} className={className}>
+    <div
+      role="status"
+      aria-busy="true"
+      data-variant={children ? "custom" : variant}
+      className={className}
+    >
       <span className="sr-only">{label}</span>
-      <div aria-hidden>{LAYOUT[variant]({ toolbar, baseColumns })}</div>
+      <div aria-hidden>{children ?? LAYOUT[variant]({ toolbar, baseColumns })}</div>
     </div>
   );
 }

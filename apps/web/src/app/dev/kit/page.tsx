@@ -12,7 +12,7 @@ export const metadata: Metadata = metadataForPrivate(
 
 /**
  * The component sheet at the client density, for review without staff access. Development and
- * test runs only: a production build answers 404, and the staff sheet is at /admin/kit.
+ * test runs only: a production build answers 404, and the staff sheet is at /admin/kit/staff (built only in dev and test images, LAX_STAFF_KIT_PAGES=1).
  */
 export default function ClientKitReviewPage() {
   if (!isClientKitReviewAvailable(process.env.NODE_ENV)) notFound();

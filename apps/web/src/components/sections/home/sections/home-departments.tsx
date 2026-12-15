@@ -67,7 +67,7 @@ export function HomeDepartmentsSection({
                     </span>
                   </div>
                 </MarketingCardMedia>
-                <h3 className="m-0 mt-3 font-headline text-[15px] font-medium leading-[22px] text-on-surface md:text-base md:leading-6">
+                <h3 className="m-0 mt-3 font-headline text-lax-16 font-medium text-on-surface">
                   <CardLink href={department.href}>{department.name}</CardLink>
                 </h3>
               </article>

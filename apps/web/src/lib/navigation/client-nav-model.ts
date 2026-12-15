@@ -1,6 +1,7 @@
 import type { AppShellNavItem } from "@/components/layout/app-shell-nav-item";
 import { laxAccountHomeUrl } from "@/lib/lax-account-url";
 import { SELL_A_WORK_LABEL } from "@/lib/marketing/sell-flow-copy";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import { type EntityCapability, entityRoleCan } from "@auction/domain";
 import type { LegalEntityMemberRole } from "@auction/types";
 import {
@@ -76,7 +77,7 @@ type NavSpec = {
  * - `entries`: one link per entry;
  * - `one-link`: a single link named after the section, current anywhere under `prefix`;
  * - `hidden`: not in the sub-navigation (workspace-only sections).
- * External entries (LAX Account) never appear there: the band is for Bid's own pages.
+ * External entries (lax account) never appear there: the band is for Bid's own pages.
  */
 type SubNavShape = { kind: "entries" } | { kind: "one-link"; prefix: string } | { kind: "hidden" };
 
@@ -175,7 +176,7 @@ const CONSIGNMENTS: NavSpec = {
 };
 
 const COLLECTION: NavSpec = {
-  // An organisation's own works, shown as its Collection; a person's are in Purchases and LAX Account.
+  // An organisation's own works, shown as its Collection; a person's are in Purchases and lax account.
   audience: "organisation",
   item: () => ({
     id: "collection",
@@ -251,12 +252,12 @@ const BID_SETTINGS: NavSpec = {
   }),
 };
 
-/** Profile, security and addresses are managed in LAX Account, for every LAX product. */
+/** Profile, security and addresses are managed in lax account, for every LAX product. */
 const LAX_ACCOUNT: NavSpec = {
   audience: "both",
   item: () => ({
     id: "lax-account",
-    label: "LAX Account",
+    label: LAX_PRODUCT_NAMES.account,
     href: laxAccountHomeUrl(),
     icon: UserRound,
     match: () => false,

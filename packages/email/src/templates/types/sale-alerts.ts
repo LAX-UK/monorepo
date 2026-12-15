@@ -34,14 +34,14 @@ type AlertTemplateVars = {
   /** Double opt-in: the press that turns a request into a subscription. Sent at once. */
   "alert-confirm": {
     product: AlertEmailProduct;
-    /** "Confirm your LAX Bid sale alerts". */
+    /** "Confirm your lax bid sale alerts". */
     subject: string;
     title: string;
     intro: string;
     buttonLabel: string;
     confirmUrl: string;
     expirationHours: number;
-    /** Where the address was entered, for the footer: "the LAX Bid sale alerts form". */
+    /** Where the address was entered, for the footer: "the lax bid sale alerts form". */
     sourceName: string;
     /** Stops the alerts without signing in; the footer link. */
     unsubscribeUrl: string;
