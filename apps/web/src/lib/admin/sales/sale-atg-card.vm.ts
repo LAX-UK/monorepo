@@ -17,6 +17,7 @@ import {
   saleStaffState,
 } from "@auction/domain";
 import type { StatusPresentation } from "@auction/staff-ui";
+import { formatStaffNumber } from "@auction/staff-ui";
 import type { AtgAuctionType, SaleStatus } from "@auction/types";
 
 export type SaleAtgCardTone = "default" | "muted" | "warning" | "danger";
@@ -42,8 +43,6 @@ export type SaleAtgCardModel = {
   /** The ATG tab, for the actions and links that lead there. */
   atgTabHref: string;
 };
-
-const count = new Intl.NumberFormat("en-GB");
 
 type StoredSale = { status: SaleStatus; startTimeIso: string; endTimeIso: string | null };
 
@@ -118,7 +117,7 @@ function ownedRows(
     ];
   }
   if (state.phase === "ended") {
-    const sold = `${count.format(facts.atgSoldLotCount ?? 0)} of ${count.format(lots)} · settle by hand`;
+    const sold = `${formatStaffNumber(facts.atgSoldLotCount ?? 0)} of ${formatStaffNumber(lots)} · settle by hand`;
     return [
       row("sold", "Sold on ATG", sold),
       ...(checked ? [row("checked", "Last checked", checked)] : []),
@@ -134,7 +133,7 @@ function ownedRows(
   });
   const rows: SaleAtgCardRow[] = [
     lots > 0
-      ? row("lots", "Lots on ATG", count.format(lots))
+      ? row("lots", "Lots on ATG", formatStaffNumber(lots))
       : row("lots", "Lots on ATG", "No lots sent", "warning", tab),
   ];
   if (state.phase === "closing") {
@@ -142,7 +141,7 @@ function ownedRows(
       row(
         "ended",
         "Lots ended",
-        `${count.format(facts.atgEndedLotCount ?? 0)} of ${count.format(lots)}`,
+        `${formatStaffNumber(facts.atgEndedLotCount ?? 0)} of ${formatStaffNumber(lots)}`,
       ),
     );
   }

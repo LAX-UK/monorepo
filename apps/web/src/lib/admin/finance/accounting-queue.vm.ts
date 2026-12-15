@@ -5,6 +5,7 @@ import {
   type StatusPresentation,
   formatStaffDateTime,
   formatStaffMoney,
+  formatStaffNumber,
 } from "@auction/staff-ui";
 import {
   ACCOUNTING_CONTACT_ORDER_TEXT,
@@ -383,9 +384,8 @@ export const ACCOUNTING_EMPTY_COPY: Readonly<
 
 /** "1–50 of 312 documents". */
 export function accountingRangeSummary(offset: number, shown: number, total: number): string {
-  const count = new Intl.NumberFormat("en-GB");
   const noun = total === 1 ? "document" : "documents";
-  return `${count.format(offset + 1)}–${count.format(offset + shown)} of ${count.format(total)} ${noun}`;
+  return `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)} of ${formatStaffNumber(total)} ${noun}`;
 }
 
 export const ACCOUNTING_DESCRIPTION =

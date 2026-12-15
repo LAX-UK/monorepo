@@ -31,6 +31,7 @@ import {
   type DataView as StaffDataView,
   type StatusPresentation,
   formatStaffMoney,
+  formatStaffNumber,
 } from "@auction/staff-ui";
 import type { SaleStatus } from "@auction/types";
 import { isSaleroomDeliveryMode } from "@auction/validators";
@@ -38,8 +39,6 @@ import { isSaleroomDeliveryMode } from "@auction/validators";
 export const SALES_LIST_PATH = "/admin/sales";
 
 export type SalesListSearch = Record<string, string | string[] | undefined>;
-
-const count = new Intl.NumberFormat("en-GB");
 
 /** One sale as the staff list shows it; plain data, so it crosses to the client as is. */
 export type SalesStaffRow = {
@@ -233,13 +232,13 @@ function withHint(item: MetricCellItem, hint: string | null): MetricCellItem {
 
 /** "4 on ATG"; none at zero. */
 function onAtgHint(atgCount: number): string | null {
-  return atgCount > 0 ? `${count.format(atgCount)} on ATG` : null;
+  return atgCount > 0 ? `${formatStaffNumber(atgCount)} on ATG` : null;
 }
 
 /** "1 needs setup", "2 need setup"; none at zero. */
 function needsSetupHint(drafts: number): string | null {
   if (drafts === 0) return null;
-  return `${count.format(drafts)} ${drafts === 1 ? "needs" : "need"} setup`;
+  return `${formatStaffNumber(drafts)} ${drafts === 1 ? "needs" : "need"} setup`;
 }
 
 /**
@@ -257,7 +256,7 @@ export function salesMetrics(
       {
         id: "live",
         label: "Live",
-        value: count.format(summary.activeCount),
+        value: formatStaffNumber(summary.activeCount),
         href: salesListHref(search, { lens: "live", lifecycle: "live", status: null }),
       },
       onAtgHint(summary.atgActiveCount),
@@ -266,7 +265,7 @@ export function salesMetrics(
       {
         id: "upcoming",
         label: "Upcoming",
-        value: count.format(summary.upcomingCount),
+        value: formatStaffNumber(summary.upcomingCount),
         href: salesListHref(search, { lens: "upcoming", lifecycle: "upcoming", status: null }),
       },
       onAtgHint(summary.atgUpcomingCount),
@@ -275,7 +274,7 @@ export function salesMetrics(
       {
         id: "draft",
         label: "Drafts",
-        value: count.format(summary.draftCount),
+        value: formatStaffNumber(summary.draftCount),
         href: salesListHref(search, { lens: null, lifecycle: null, status: "draft" }),
       },
       needsSetupHint(summary.draftNeedsSetupCount),
@@ -322,7 +321,7 @@ export function salesSortState(sort: string | undefined) {
 
 /** "1–50 of 312 sales", or "1–50 sales" while the total is not known. */
 export function salesRangeSummary(offset: number, shown: number, total: number | undefined) {
-  const range = `${count.format(offset + 1)}–${count.format(offset + shown)}`;
+  const range = `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)}`;
   if (total === undefined) return `${range} sales`;
-  return `${range} of ${count.format(total)} ${total === 1 ? "sale" : "sales"}`;
+  return `${range} of ${formatStaffNumber(total)} ${total === 1 ? "sale" : "sales"}`;
 }

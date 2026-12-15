@@ -5,9 +5,13 @@ import type {
   AdminKpiTrendBundle,
 } from "@/lib/data/http/admin-kpi-trends.server";
 import type { AdminTodayMetricsPayload } from "@/lib/data/http/admin-ops-dashboard.types";
-import { METRIC_STRIP_MAX, type Metric, formatStaffMoney, metricChange } from "@auction/staff-ui";
-
-const COUNT = new Intl.NumberFormat("en-GB");
+import {
+  METRIC_STRIP_MAX,
+  type Metric,
+  formatStaffMoney,
+  formatStaffNumber,
+  metricChange,
+} from "@auction/staff-ui";
 
 type Input = {
   periodDays: AdminKpiPeriodDays;
@@ -34,7 +38,7 @@ function periodTrend(
     rise,
   });
   return {
-    value: COUNT.format(bundle.currentTotal),
+    value: formatStaffNumber(bundle.currentTotal),
     ...(days > 1 ? { trend: bundle.dailyCounts, trendLabel: `${what}, last ${days} days` } : {}),
     ...(change ? { comparison: change } : {}),
   };
@@ -72,7 +76,7 @@ export function dashboardMetrics({
             ? periodTrend(trends.liveLots, "Lots open for bidding each day", periodDays, "good")
             : {}),
           // The number is the lots live now; the trend is how many were open each day.
-          value: COUNT.format(metrics.liveLots),
+          value: formatStaffNumber(metrics.liveLots),
           tone: metrics.liveLots > 0 ? "positive" : "neutral",
           ...href,
         };
@@ -104,7 +108,7 @@ export function dashboardMetrics({
         return {
           id: tile.id,
           label: "Payments pending over 48 hours",
-          value: COUNT.format(metrics.stalePendingPayments),
+          value: formatStaffNumber(metrics.stalePendingPayments),
           tone: metrics.stalePendingPayments > 0 || attention ? "attention" : "neutral",
           ...href,
         };
@@ -120,7 +124,7 @@ export function dashboardMetrics({
         return {
           id: tile.id,
           label: "Bids per minute",
-          value: COUNT.format(bidsPerMinute),
+          value: formatStaffNumber(bidsPerMinute),
           ...href,
         };
       default:
