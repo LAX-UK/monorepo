@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
-    <a href={href} {...rest}>
+    <a href={href} data-next-link="" {...rest}>
       {children}
     </a>
   ),
@@ -33,5 +33,35 @@ describe("ShopInlineLink", () => {
     const link = screen.getByRole("link", { name: "Track" });
     expect(link.className).toContain("extra");
     expect(link.getAttribute("target")).toBe("_blank");
+  });
+
+  it("renders downloads as a plain anchor, not next/link", () => {
+    render(
+      <ShopInlineLink href="/orders/guest/invoice" download>
+        Download invoice (PDF)
+      </ShopInlineLink>,
+    );
+    const link = screen.getByRole("link", { name: "Download invoice (PDF)" });
+    expect(link.tagName).toBe("A");
+    expect(link.hasAttribute("download")).toBe(true);
+    expect(link.hasAttribute("data-next-link")).toBe(false);
+  });
+
+  it("renders mailto:, tel: and external URLs as plain anchors", () => {
+    render(
+      <>
+        <ShopInlineLink href="mailto:help@example.com">Mail</ShopInlineLink>
+        <ShopInlineLink href="tel:+441234">Call</ShopInlineLink>
+        <ShopInlineLink href="https://x.example">Out</ShopInlineLink>
+      </>,
+    );
+    for (const name of ["Mail", "Call", "Out"]) {
+      expect(screen.getByRole("link", { name }).hasAttribute("data-next-link")).toBe(false);
+    }
+  });
+
+  it("uses next/link for internal routes", () => {
+    render(<ShopInlineLink href="/help">Help</ShopInlineLink>);
+    expect(screen.getByRole("link", { name: "Help" }).hasAttribute("data-next-link")).toBe(true);
   });
 });
