@@ -1,8 +1,7 @@
 import { MediaImage } from "@/components/ui/media-image";
 import { MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
 import { MarketingGalleryTeamBand } from "@auction/marketing-ui/marketing-gallery-team-band";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
-import { cn } from "@auction/ui/lib/utils";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 type Props = {
@@ -37,12 +36,9 @@ export function DepartmentSellBand({ noun, sellHref, imageKey }: Props) {
             ) : null
           }
           actions={
-            <Link
-              href={sellHref}
-              className={cn(buttonVariants({ variant: "primary" }), "max-md:w-full")}
-            >
+            <ButtonLink href={sellHref} Link={Link} variant="primary" className="max-md:w-full">
               Sell {noun}
-            </Link>
+            </ButtonLink>
           }
         />
       </div>

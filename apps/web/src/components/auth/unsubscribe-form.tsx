@@ -4,6 +4,7 @@ import { TASK_PRIMARY_BUTTON } from "@/components/auth/primitives/task-primary-b
 import { AUTH_FOOTER_LINK_ROW } from "@/lib/auth/auth-link-classes";
 import { confirmUnsubscribe } from "@/lib/data/http/email-unsubscribe.client";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -15,12 +16,7 @@ export function UnsubscribeForm({ token }: { token: string }) {
   if (done) {
     return (
       <div className="flex flex-col gap-6">
-        <output
-          className="block rounded-sm border border-primary/30 bg-primary-container/15 px-4 py-3 font-footer-links text-sm text-on-surface"
-          aria-live="polite"
-        >
-          Your email preference has been updated.
-        </output>
+        <Notice tone="success" title="Your email preference has been updated." />
         <Button asChild {...TASK_PRIMARY_BUTTON}>
           <Link href="/settings#alerts" prefetch>
             Manage all preferences
@@ -32,11 +28,7 @@ export function UnsubscribeForm({ token }: { token: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {error ? (
-        <p className="font-footer-links text-sm text-error" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="danger" alert title={error} /> : null}
       <Button
         type="button"
         {...TASK_PRIMARY_BUTTON}

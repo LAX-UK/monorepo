@@ -27,7 +27,8 @@ export function buildArtworkPageAccordionBlocks(args: {
 }): AccordionBlock[] {
   const { lot, artist, documents = [] } = args;
   const premiumTerms = lotBuyerPremiumCopy(lot, args.premiumSale)?.terms ?? null;
-  const minNext = getMinNextBidAmount(lot, lot.currentPrice).toFixed(2);
+  // The details block formats the amount itself, so it gets the number and does no rounding here.
+  const minNext = String(getMinNextBidAmount(lot, lot.currentPrice));
   const reserveContext = resolveLotReserveContext(lot, lot.currentPrice);
   const saleEndLocal = formatWhen(new Date(lot.endTime), LONDON_TIME_ZONE, new Date());
 

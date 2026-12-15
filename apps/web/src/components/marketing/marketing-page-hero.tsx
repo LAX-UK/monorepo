@@ -58,7 +58,7 @@ export function MarketingPageHero(props: MarketingPageHeroProps) {
         <DisplayHeading
           as={titleAs}
           size="lg"
-          className="font-semibold text-white md:text-5xl md:leading-tight"
+          className="font-semibold text-hero-foreground md:text-5xl md:leading-tight"
         >
           {title}
         </DisplayHeading>
@@ -69,7 +69,7 @@ export function MarketingPageHero(props: MarketingPageHeroProps) {
     return (
       <header
         className={cn(
-          "relative min-h-[min(60vh,520px)] w-full overflow-hidden bg-brand-900",
+          "relative min-h-[min(60vh,520px)] w-full overflow-hidden bg-brand-obsidian",
           className,
         )}
       >
@@ -86,13 +86,13 @@ export function MarketingPageHero(props: MarketingPageHeroProps) {
         >
           <div className="mt-auto max-w-[760px]">
             {eyebrow ? (
-              <div className="fade-up mb-4 flex flex-wrap items-center gap-2 font-label text-xs font-medium text-white/55">
+              <div className="fade-up mb-4 flex flex-wrap items-center gap-2 font-label text-xs font-medium text-hero-foreground/55">
                 {eyebrow}
               </div>
             ) : null}
             <div className="mb-4">{titleNode}</div>
             {meta ? (
-              <div className="fade-up-d2 mb-7 flex flex-wrap gap-x-5 gap-y-2 font-body text-sm text-white/60">
+              <div className="fade-up-d2 mb-7 flex flex-wrap gap-x-5 gap-y-2 font-body text-sm text-hero-foreground/60">
                 {meta}
               </div>
             ) : null}

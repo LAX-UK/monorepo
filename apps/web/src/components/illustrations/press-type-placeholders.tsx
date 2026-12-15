@@ -18,7 +18,7 @@ function Frame({ children, className, ...props }: SVGProps<SVGSVGElement>) {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       preserveAspectRatio="xMidYMid slice"
-      className={cn("block h-full w-full text-brand-200 dark:text-brand-400", className)}
+      className={cn("block h-full w-full text-lax-control-edge", className)}
       aria-hidden
       {...props}
     >
@@ -306,7 +306,7 @@ export function PressMentionTypePlaceholder({
     >
       <Art {...props} />
       {normalizedLabel ? (
-        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-surface-container/90 to-transparent px-4 pb-3 pt-8 text-center font-label text-[10px] text-on-surface-variant/70">
+        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-surface-container/90 to-transparent px-4 pb-3 pt-8 text-center font-label text-lax-2xs text-on-surface-variant/70">
           {normalizedLabel}
         </span>
       ) : null}

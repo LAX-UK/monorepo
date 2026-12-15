@@ -11,6 +11,7 @@ import {
   pressFilterFormValuesToHubParams,
   pressHubParamsToFilterFormValues,
 } from "@/lib/marketing/press-params";
+import { useMarketingFormErrors } from "@auction/marketing-ui/use-marketing-form-errors";
 import { Button } from "@auction/ui/lax/button";
 import { Field } from "@auction/ui/lax/field";
 import { TextInput } from "@auction/ui/lax/input";
@@ -62,6 +63,9 @@ export function PressFilterForm({
     form.reset(pressHubParamsToFilterFormValues(initialParams));
   }, [initialParams, form]);
 
+  // Search is the one field that can fail (year and type are chosen from a list), so its message
+  // sits under it and focus goes to it.
+  const errors = useMarketingFormErrors({ q: inputId });
   const loadFailure = lazyResolverFailure(form.formState.errors);
   const isSheet = variant === "sheet";
   const resultCountLabel = resultCount != null ? formatPressArticleCount(resultCount) : null;
@@ -84,10 +88,14 @@ export function PressFilterForm({
           : "flex flex-col gap-3 lg:grid lg:w-full lg:grid-cols-[minmax(14rem,1fr)_10rem_10rem_auto] lg:items-end lg:gap-3",
         className,
       )}
-      onSubmit={form.handleSubmit((values) => {
-        router.push(buildPressHubQuery(pressFilterFormValuesToHubParams(values)));
-        onSubmitted?.();
-      })}
+      onSubmit={form.handleSubmit(
+        (values) => {
+          errors.fail({});
+          router.push(buildPressHubQuery(pressFilterFormValuesToHubParams(values)));
+          onSubmitted?.();
+        },
+        (invalid) => errors.fail(invalid.q?.message ? { q: invalid.q.message } : {}),
+      )}
       noValidate
     >
       <div className="flex min-w-0 flex-col gap-2">
@@ -96,10 +104,14 @@ export function PressFilterForm({
           optional
           quiet
           id={inputId}
-          error={form.formState.errors.q?.message ?? loadFailure}
-          announce={Boolean(loadFailure)}
+          error={errors.messages.q ?? loadFailure}
+          announce={errors.announce || Boolean(loadFailure)}
         >
-          <TextInput type="search" placeholder="Outlet, headline, sale…" {...form.register("q")} />
+          <TextInput
+            type="search"
+            placeholder="Outlet, headline, sale…"
+            {...form.register("q", { onChange: () => errors.clear("q") })}
+          />
         </Field>
         {resultCountLabel ? (
           <p className="text-lax-12 font-medium text-lax-muted tabular-nums" aria-live="polite">
