@@ -147,7 +147,7 @@ export function Combobox({
         </div>
         <CommandPrimitive.List
           data-lenis-prevent
-          className="max-h-64 overflow-y-auto overscroll-contain p-1"
+          className="max-h-64 overflow-y-auto overscroll-contain p-1 max-md:max-h-[60dvh]"
         >
           <CommandPrimitive.Empty className="px-3 py-6 text-center text-lax-ui text-lax-muted">
             {emptyLabel}
