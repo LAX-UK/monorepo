@@ -1,8 +1,9 @@
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { type Browser, type Page, chromium } from "@playwright/test";
 
 /**
@@ -119,17 +120,19 @@ export async function resolveAnimation(page: Page, id: string): Promise<Resolved
   }, id);
 }
 
-let kitBundle: string | undefined;
+const run = promisify(execFile);
+let kitBundle: Promise<string> | undefined;
 
 /**
  * The real kit Accordion and Collapsible with React and Radix, as one script (`mountDisclosure`).
- * Built in a child process because esbuild cannot run inside the jsdom environment.
+ * Built in a child process because esbuild cannot run inside the jsdom environment. The build
+ * is asynchronous so it does not block the worker, and its promise is cached.
  */
-export function disclosureBundle(): string {
-  kitBundle ??= execFileSync(process.execPath, [fromHere("./bundle-disclosure.mjs")], {
+export function disclosureBundle(): Promise<string> {
+  kitBundle ??= run(process.execPath, [fromHere("./bundle-disclosure.mjs")], {
     cwd: fromHere("../.."),
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
-  });
+  }).then((r) => r.stdout);
   return kitBundle;
 }

@@ -473,7 +473,7 @@ describe("disclosures in real Radix (kit Accordion and Collapsible, MC3)", () =>
       htmlAttributes: htmlAttributes(who, mode),
       reducedMotion: reducedFor(mode),
     });
-    await page.addScriptTag({ content: disclosureBundle() });
+    await page.addScriptTag({ content: await disclosureBundle() });
     await page.evaluate(
       ({ kind: k, open: o }) =>
         (
@@ -485,21 +485,41 @@ describe("disclosures in real Radix (kit Accordion and Collapsible, MC3)", () =>
     return page;
   };
 
-  /** What the browser is doing to the panel and its content, in the frame after the click. */
-  const afterClick = (page: Page, kind: string) =>
-    page.evaluate((k) => {
-      const panel = document.querySelector(`[data-probe="${k}"]`) as HTMLElement | null;
-      if (!panel) return null;
-      const nodes = [panel, ...Array.from(panel.children)] as HTMLElement[];
-      return {
-        opacity: nodes.map((n) => Number(getComputedStyle(n).opacity)),
-        running: nodes
-          .flatMap((n) => n.getAnimations())
-          .filter((a) => a instanceof CSSTransition)
-          .map((a) => (a as CSSTransition).transitionProperty)
-          .sort(),
-      };
-    }, kind);
+  /** What the browser is doing to the panel and its content, read in the current frame. */
+  const probe = (k: string) => {
+    const panel = document.querySelector(`[data-probe="${k}"]`) as HTMLElement | null;
+    if (!panel) return null;
+    const nodes = [panel, ...Array.from(panel.children)] as HTMLElement[];
+    return {
+      opacity: nodes.map((n) => Number(getComputedStyle(n).opacity)),
+      running: nodes
+        .flatMap((n) => n.getAnimations())
+        .filter((a) => a instanceof CSSTransition)
+        .map((a) => (a as CSSTransition).transitionProperty)
+        .sort(),
+    };
+  };
+
+  const afterClick = (page: Page, kind: string) => page.evaluate(probe, kind);
+
+  /**
+   * Clicks the trigger with animations slowed to 1% through the CDP Animation domain, so the
+   * read right after the click sees the fade mid-flight however slow the machine is. The rate
+   * is restored before this returns, so the fade can still finish.
+   */
+  const clickAndProbe = async (page: Page, kind: string) => {
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await cdp.send("Animation.enable");
+      await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.01 });
+      await page.click(`#${kind}-t`);
+      const now = await afterClick(page, kind);
+      await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+      return now;
+    } finally {
+      await cdp.detach();
+    }
+  };
 
   const settled = (page: Page, kind: string) =>
     page
@@ -520,8 +540,7 @@ describe("disclosures in real Radix (kit Accordion and Collapsible, MC3)", () =>
       const page = await realPage(kind, false);
       try {
         await page.focus(`#${kind}-t`);
-        await page.click(`#${kind}-t`);
-        const now = await afterClick(page, kind);
+        const now = await clickAndProbe(page, kind);
         expect(now, "panel mounted").not.toBeNull();
         expect(Math.min(...(now?.opacity ?? [1])), "opacity right after opening").toBeLessThan(1);
         expect(now?.running).toContain("opacity");
@@ -547,15 +566,37 @@ describe("disclosures in real Radix (kit Accordion and Collapsible, MC3)", () =>
     }, 30_000);
 
     it(`${kind}: closing is instant and reduced motion plays nothing`, async () => {
-      const page = await realPage(kind, false, { mode: "os-reduce" });
+      const closed = async (page: Page) =>
+        page.evaluate(
+          (k) => ({
+            mounted: document.querySelector(`[data-probe="${k}"]:not([hidden])`) !== null,
+            animations: document.getAnimations().length,
+          }),
+          kind,
+        );
+      const page = await realPage(kind, false);
       try {
         await page.focus(`#${kind}-t`);
         await page.click(`#${kind}-t`);
-        const now = await afterClick(page, kind);
+        await page.waitForSelector(`[data-probe="${kind}"]`);
+        await settled(page, kind);
+        await page.click(`#${kind}-t`);
+        await page.waitForSelector(`[data-probe="${kind}"]`, { state: "hidden", timeout: 2000 });
+        expect(await closed(page), "panel unmounted with nothing running").toEqual({
+          mounted: false,
+          animations: 0,
+        });
+      } finally {
+        await page.close();
+      }
+      const reduced = await realPage(kind, false, { mode: "os-reduce" });
+      try {
+        await reduced.focus(`#${kind}-t`);
+        const now = await clickAndProbe(reduced, kind);
         expect(now?.running).toEqual([]);
         expect(now?.opacity.every((o) => o === 1)).toBe(true);
       } finally {
-        await page.close();
+        await reduced.close();
       }
     }, 30_000);
 
@@ -567,8 +608,7 @@ describe("disclosures in real Radix (kit Accordion and Collapsible, MC3)", () =>
         const page = await realPage(kind, false, { mode });
         try {
           await page.focus(`#${kind}-t`);
-          await page.click(`#${kind}-t`);
-          const now = await afterClick(page, kind);
+          const now = await clickAndProbe(page, kind);
           expect(now?.running.includes("opacity"), mode).toBe(plays);
         } finally {
           await page.close();
@@ -580,8 +620,7 @@ describe("disclosures in real Radix (kit Accordion and Collapsible, MC3)", () =>
       const page = await realPage(kind, false, { who: "staff" });
       try {
         await page.focus(`#${kind}-t`);
-        await page.click(`#${kind}-t`);
-        const now = await afterClick(page, kind);
+        const now = await clickAndProbe(page, kind);
         expect(now?.running).toContain("opacity");
         expect(now?.running).not.toContain("translate");
       } finally {
@@ -593,8 +632,7 @@ describe("disclosures in real Radix (kit Accordion and Collapsible, MC3)", () =>
       const page = await realPage(kind, false, { tag: "aside" });
       try {
         await page.focus(`#${kind}-t`);
-        await page.click(`#${kind}-t`);
-        const now = await afterClick(page, kind);
+        const now = await clickAndProbe(page, kind);
         expect(now?.running).toEqual([]);
         expect(now?.opacity.every((o) => o === 1)).toBe(true);
       } finally {
