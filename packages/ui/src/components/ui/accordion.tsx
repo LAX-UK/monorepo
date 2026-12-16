@@ -5,7 +5,6 @@ import { Accordion as AccordionPrimitive } from "radix-ui";
 import type * as React from "react";
 
 import { cn } from "../../lib/utils.js";
-import { disclosurePanel } from "./disclosure-panel.js";
 
 function Accordion({ ...props }: React.ComponentProps<typeof AccordionPrimitive.Root>) {
   return <AccordionPrimitive.Root data-slot="accordion" {...props} />;
@@ -67,7 +66,6 @@ function AccordionContent({
     <AccordionPrimitive.Content
       data-slot="accordion-content"
       className="overflow-hidden text-sm"
-      {...disclosurePanel(props)}
       {...props}
     >
       <div className={cn("pt-0 pb-4", className)}>{children}</div>

@@ -3,8 +3,6 @@
 import { Collapsible as CollapsiblePrimitive } from "radix-ui";
 import type * as React from "react";
 
-import { disclosurePanel } from "./disclosure-panel.js";
-
 function Collapsible({ ...props }: React.ComponentProps<typeof CollapsiblePrimitive.Root>) {
   return <CollapsiblePrimitive.Root data-slot="collapsible" {...props} />;
 }
@@ -18,13 +16,7 @@ function CollapsibleTrigger({
 function CollapsibleContent({
   ...props
 }: React.ComponentProps<typeof CollapsiblePrimitive.CollapsibleContent>) {
-  return (
-    <CollapsiblePrimitive.CollapsibleContent
-      data-slot="collapsible-content"
-      {...disclosurePanel(props)}
-      {...props}
-    />
-  );
+  return <CollapsiblePrimitive.CollapsibleContent data-slot="collapsible-content" {...props} />;
 }
 
 export { Collapsible, CollapsibleTrigger, CollapsibleContent };

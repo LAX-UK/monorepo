@@ -13,7 +13,7 @@ const ITEMS = [
 ];
 
 describe("MarketingFaqAccordion", () => {
-  it("labels the section and opens an answer in place from its question", async () => {
+  it("labels the section and opens an answer in place from its question", () => {
     render(<MarketingFaqAccordion items={ITEMS} />);
     expect(screen.getByRole("heading", { name: "FAQs", level: 2 })).toBeInTheDocument();
     const trigger = screen.getByRole("button", { name: "Can I see the work in person?" });
@@ -21,11 +21,7 @@ describe("MarketingFaqAccordion", () => {
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Yes, by appointment.")).toBeInTheDocument();
-    // The closed answer is in the page; once it opens it is an ordinary, reachable panel.
-    expect(await screen.findByRole("link", { name: "Plan a visit" })).toHaveAttribute(
-      "href",
-      "/visit",
-    );
+    expect(screen.getByRole("link", { name: "Plan a visit" })).toHaveAttribute("href", "/visit");
   });
 
   it("renders nothing without questions", () => {

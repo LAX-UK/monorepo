@@ -60,14 +60,6 @@
   }
 }
 
-/* Disclosure panel (kit Accordion, Collapsible): fades in and rises 4px. */
-@keyframes lax-disclosure-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
 /* Sheets and side panels: from their own edge. */
 @keyframes lax-slide-in {
   from {
@@ -218,52 +210,40 @@
 }
 
 /*
- * Disclosures (kit Accordion and Collapsible, docs/design/motion-coverage.md MC3).
- * Every panel is in the page HTML and carries `hidden="until-found"`, so crawlers and find-in-page
- * see closed answers. The browser hides such a panel with `content-visibility: hidden`; an open one
- * is shown again here. Browsers that do not know the keyword treat it as plain `hidden`, so the
- * closed panel is hidden there too, and the open one gets its `display` back (zero specificity, so
- * a class on the panel still wins).
- *
- * Opening fades the panel in and lifts it 4px on the enter token while its height is taken at
- * once, nothing else moves. Closing is instant: a closed panel has no animation and no transition.
- * The kit sets `data-entered` on a panel that goes from closed to open (disclosure-panel.ts), so a
- * panel that is open in the server HTML never animates on load and a sibling does not replay. Staff pages
- * fade only; reduced motion removes the fade and the lift for every product.
+ * Disclosures (kit Accordion and Collapsible, docs/design/motion-coverage.md MC3), CSS only.
+ * Radix mounts the content when the item opens and unmounts it when it closes, so the content
+ * slot fades in and rises 4px over the enter token each time it mounts open. Its height is taken
+ * at once. Closing has no animation, so Radix removes the panel straight away. Radix itself holds
+ * back the animation of a panel that is open when its component first mounts. Staff pages fade
+ * only, at the staff timing the token already carries; reduced motion and Bid's force-reduce
+ * switch remove the fade and the lift for every product.
  */
-:where([data-lax-motion="disclosure"][data-state="open"]) {
-  display: block;
-}
-
-[data-lax-motion="disclosure"][data-state="open"] {
-  content-visibility: visible;
-}
-
-[data-lax-motion="disclosure"] {
-  --lax-anim-in: none;
-  --lax-anim-out: none;
-}
-
-[data-lax-motion="disclosure"][data-entered] {
-  --lax-anim-in: lax-disclosure-in var(--lax-motion-enter) var(--lax-ease-out);
-}
-
-:root:has([data-lax-density="staff"]) [data-lax-motion="disclosure"][data-entered] {
-  --lax-anim-in: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-reduce-motion="force-allow"]) [data-lax-motion="disclosure"],
-  :root:not([data-reduce-motion="force-allow"]) [data-lax-motion="disclosure"][data-entered] {
-    --lax-anim-in: none;
-    --lax-anim-out: none;
+@keyframes lax-disclosure-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }
 
-:root[data-reduce-motion="force-reduce"] [data-lax-motion="disclosure"],
-:root[data-reduce-motion="force-reduce"] [data-lax-motion="disclosure"][data-entered] {
-  --lax-anim-in: none;
-  --lax-anim-out: none;
+:is([data-slot="accordion-content"], [data-slot="collapsible-content"])[data-state="open"] {
+  animation: lax-disclosure-in var(--lax-motion-enter) var(--lax-ease-out);
+}
+
+:root:has([data-lax-density="staff"])
+  :is([data-slot="accordion-content"], [data-slot="collapsible-content"])[data-state="open"] {
+  animation-name: lax-fade-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="force-allow"])
+    :is([data-slot="accordion-content"], [data-slot="collapsible-content"])[data-state="open"] {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion="force-reduce"]
+  :is([data-slot="accordion-content"], [data-slot="collapsible-content"])[data-state="open"] {
+  animation: none;
 }
 
 /*

@@ -452,8 +452,10 @@ describe("tab content resolved in Chromium (docs/design/motion.md, MO13)", () =>
 });
 
 describe("disclosure panels resolved in Chromium (docs/design/motion-coverage.md, MC3)", () => {
+  // Accordion and Collapsible content is not portalled: it sits inside the page shell and takes
+  // the staff timings from it.
   const body = (who: Who) =>
-    `${shell(who)}<div data-probe="entered" data-lax-motion="disclosure" data-state="open" data-entered></div><div data-probe="resting" data-lax-motion="disclosure" data-state="open"></div><div data-probe="closed" data-lax-motion="disclosure" data-state="closed" hidden="until-found"></div>`;
+    `${shell(who).replace("></div>", ">")}<div data-probe="accordion" data-slot="accordion-content" data-state="open"></div><div data-probe="collapsible" data-slot="collapsible-content" data-state="open"></div><div data-probe="closed" data-slot="accordion-content" data-state="closed"></div></div>`;
   const cases: { who: Who; mode: Mode; name: string; duration: number; moves: boolean }[] = [
     { who: "public", mode: "none", name: "lax-disclosure-in", duration: 200, moves: true },
     { who: "account", mode: "none", name: "lax-disclosure-in", duration: 200, moves: true },
@@ -473,7 +475,7 @@ describe("disclosure panels resolved in Chromium (docs/design/motion-coverage.md
     },
   ];
   for (const c of cases) {
-    it(`${c.who}, motion preference ${c.mode}: an opened panel runs ${c.name} ${c.duration}ms; resting and closed panels do not animate`, async () => {
+    it(`${c.who}, motion preference ${c.mode}: an open panel runs ${c.name} ${c.duration}ms; a closed one does not animate`, async () => {
       const page = await pageWith(browser, {
         css: CSS,
         body: body(c.who),
@@ -482,14 +484,14 @@ describe("disclosure panels resolved in Chromium (docs/design/motion-coverage.md
           c.mode === "os-reduce" || c.mode === "force-allow-os-reduce" ? "reduce" : "no-preference",
       });
       try {
-        const entered = await resolveAnimation(page, "entered");
-        expect({ name: entered.name, duration: entered.duration }).toEqual({
-          name: c.name,
-          duration: c.duration,
-        });
-        expect(entered.moves).toBe(c.moves);
-        // An open panel that was never closed, and a closed one, carry no animation.
-        expect((await resolveAnimation(page, "resting")).name).toBe("none");
+        for (const probe of ["accordion", "collapsible"]) {
+          const opened = await resolveAnimation(page, probe);
+          expect({ name: opened.name, duration: opened.duration }).toEqual({
+            name: c.name,
+            duration: c.duration,
+          });
+          expect(opened.moves).toBe(c.moves);
+        }
         expect((await resolveAnimation(page, "closed")).name).toBe("none");
       } finally {
         await page.close();
