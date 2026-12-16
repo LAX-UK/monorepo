@@ -226,10 +226,10 @@ export type { StepperContextProps, StepperNavProps } from "./stepper-nav.js";
 export {
   COUNTDOWN_DATE_BEYOND_MS,
   COUNTDOWN_SECONDS_WITHIN_MS,
-  Countdown,
   countdownNextChangeMs,
   formatCountdown,
-} from "./countdown.js";
+} from "./countdown-format.js";
+export { Countdown } from "./countdown.js";
 export type { CountdownProps, CountdownUrgency } from "./countdown.js";
 export { Disclosure, DisclosureGroup, DisclosureItem } from "./disclosure.js";
 export type { DisclosureGroupProps, DisclosureItemProps, DisclosureProps } from "./disclosure.js";
