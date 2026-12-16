@@ -2,7 +2,6 @@ import type { SessionUser } from "@/lib/data/contracts";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { ShellDisplaySettings } from "./shell-display-settings";
 import { ShellUserMenu } from "./shell-user-menu";
 
 vi.mock("next/navigation", () => ({
@@ -188,45 +187,5 @@ describe("ShellUserMenu", () => {
       "data-tone",
       "neutral",
     );
-  });
-
-  describe("display settings", () => {
-    const staff: SessionUser = { ...user, role: "staff", staffRole: null };
-
-    it("are not drawn while the menu is closed", () => {
-      render(
-        <ShellUserMenu
-          user={staff}
-          role={"platform" as const}
-          displaySettings={<ShellDisplaySettings />}
-        />,
-      );
-      expect(screen.queryByText("Display settings")).toBeNull();
-      expect(screen.queryByRole("radiogroup")).toBeNull();
-    });
-
-    it("appear when the menu opens and a block is passed, with the density choices and dark mode", async () => {
-      render(
-        <ShellUserMenu
-          user={staff}
-          role={"platform" as const}
-          displaySettings={<ShellDisplaySettings />}
-        />,
-      );
-      fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
-
-      const group = await screen.findByRole("radiogroup");
-      expect(screen.getByText("Display settings")).toBeVisible();
-      expect(within(group).getByRole("radio", { name: "Comfortable" })).toBeChecked();
-      expect(within(group).getByRole("radio", { name: "Compact" })).not.toBeChecked();
-      expect(screen.getByRole("button", { name: "Dark mode" })).toBeVisible();
-    });
-
-    it("are left out of the client menu, which keeps its one dark mode row", () => {
-      render(<ShellUserMenu {...clientMenu} displaySettings={<ShellDisplaySettings />} />);
-      fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
-      expect(screen.queryByText("Display settings")).toBeNull();
-      expect(screen.getByText("Dark mode")).toBeVisible();
-    });
   });
 });

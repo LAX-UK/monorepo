@@ -21,7 +21,7 @@ import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
 import { ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const MENU_ID = "shell-account-menu";
 
@@ -50,15 +50,9 @@ type ShellUserMenuProps = {
    * the switcher; the sidebar's tile opens the same list.
    */
   account?: AccountChrome | null;
-  /**
-   * The display settings block for roles other than client (see `ShellDisplaySettings`). The caller
-   * passes it, so a shell that only draws the client menu does not carry the radio-group kit in its
-   * start-up JavaScript just for a block it never shows.
-   */
-  displaySettings?: ReactNode;
 };
 
-export function ShellUserMenu({ user, role, account = null, displaySettings }: ShellUserMenuProps) {
+export function ShellUserMenu({ user, role, account = null }: ShellUserMenuProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -198,8 +192,6 @@ export function ShellUserMenu({ user, role, account = null, displaySettings }: S
               {rolePillLabel}
             </StatusBadge>
           </div>
-
-          {isClient ? null : displaySettings}
 
           {isClient ? (
             // The client header has no theme toggle, so keep dark mode one click away.

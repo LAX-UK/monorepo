@@ -4,23 +4,10 @@ import { capsStyleInSource, elementsWithCapsStyle } from "@/test/label-case";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { MobileShellTitle } from "./mobile-shell-title";
-import { DensityTweakSection, ThemeTweakSection } from "./tweaks-popover";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/onboarding/organisation/step/details",
 }));
-vi.mock("./density-provider", () => ({
-  useDensityToggle: () => ({ density: "comfortable", toggleDensity: vi.fn() }),
-  useDashboardDensity: () => ({ setDensity: vi.fn() }),
-}));
-vi.mock("./theme-toggle", () => ({
-  ThemeToggle: () => (
-    <button type="button" aria-labelledby="tweaks-theme-label">
-      Toggle
-    </button>
-  ),
-}));
-
 /** Bid's shell and navigation chrome (TCM-14, CSW-108). */
 const SHELL_SOURCES = [
   "lib/layout/sidebar-nav-classes.ts",
@@ -29,7 +16,6 @@ const SHELL_SOURCES = [
   "components/layout/mobile-shell-title.tsx",
   "components/layout/staff-sidebar-pinned-recents.tsx",
   "components/layout/shell-user-menu.tsx",
-  "components/layout/tweaks-popover.tsx",
   "styles/tokens-motion.css",
 ];
 
@@ -58,24 +44,6 @@ describe("Bid shell and navigation labels are sentence case (TCM-14, CSW-108)", 
     );
     expect(screen.getByText("Settings", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Profile" })).toBeInTheDocument();
-    expect(elementsWithCapsStyle(container)).toEqual([]);
-  });
-
-  it("display settings keep their labelled controls, in sentence case", async () => {
-    const { TaskRouteHeaderTitle } = await import("@/components/task/task-route-header-title");
-    const { container } = render(
-      <>
-        <TaskRouteHeaderTitle />
-        <DensityTweakSection />
-        <ThemeTweakSection />
-      </>,
-    );
-    expect(screen.getByText("Organisation onboarding")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Density" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: /Dark mode/ })).toBeInTheDocument();
-    for (const radio of screen.queryAllByRole("radio")) {
-      expect(radio).toHaveAccessibleName();
-    }
     expect(elementsWithCapsStyle(container)).toEqual([]);
   });
 });
