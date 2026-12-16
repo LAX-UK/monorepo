@@ -42,14 +42,21 @@ describe("UnsoldLotChoicePanel", () => {
     });
     render(<UnsoldLotChoicePanel submissionId="s1" view={{ mode: "choose", reserveHint: hint }} />);
     fireEvent.click(screen.getByRole("button", { name: "Send to your specialist" }));
-    const notice = await screen.findByRole("alert");
-    expect(notice.textContent).toContain("Choose what happens next.");
-    expect(notice).toHaveAttribute("data-tone", "danger");
+    // The message is listed at the top of the form and shown under the choices, in the same words.
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts).toHaveLength(2);
+    const [summary, inline] = alerts;
+    expect(summary).toHaveAttribute("data-tone", "danger");
+    expect(summary?.textContent).toContain("There is a problem");
+    expect(summary?.textContent).toContain("Choose what happens next.");
+    expect(inline?.textContent).toBe("Choose what happens next.");
+    expect(requestUnsoldChoiceAction).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("radio", { name: /Have it returned/ }));
     fireEvent.click(screen.getByRole("button", { name: "Send to your specialist" }));
     await waitFor(() =>
       expect(screen.getByRole("alert").textContent).toContain("lower than your specialist"),
     );
+    expect(screen.getByRole("alert")).toHaveAttribute("data-tone", "danger");
     expect(requestUnsoldChoiceAction).toHaveBeenCalledWith("s1", {
       choice: "collect",
       reserve: null,

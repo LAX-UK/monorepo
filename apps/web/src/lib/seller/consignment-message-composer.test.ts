@@ -14,6 +14,11 @@ describe("composerSendState", () => {
     ).toBe(true);
   });
 
+  it("names the length limit in full, with a thousands separator", () => {
+    const state = composerSendState({ body: "x".repeat(4001), files: [] });
+    expect(state.sendBlockedReason).toBe("Keep the message under 4,000 characters");
+  });
+
   it("says why Send is off", () => {
     expect(composerSendState({ body: "  ", files: [] }).sendBlockedReason).toBe(
       "Write a message or attach a file",

@@ -155,4 +155,23 @@ describe("draftFromAuthorisation", () => {
       endDay: "2026-11-30",
     });
   });
+
+  it("reads amounts back as typed text, with no symbol and no shortened figures", () => {
+    const read = (bidLimit: string | null) =>
+      draftFromAuthorisation({
+        userId: "a",
+        saleId: null,
+        bidLimit,
+        totalLimit: null,
+        validFrom: "2026-10-01T00:00:00Z",
+        validUntil: null,
+        scheduled: false,
+      }).limit;
+    expect(read("2500.50")).toBe("2,500.5");
+    expect(read("2500.55")).toBe("2,500.55");
+    expect(read("150000.00")).toBe("150,000");
+    expect(read("12500000")).toBe("12,500,000");
+    expect(read(null)).toBe("");
+    expect(read("not a number")).toBe("");
+  });
 });
