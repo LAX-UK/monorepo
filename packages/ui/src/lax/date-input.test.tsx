@@ -13,6 +13,25 @@ describe("parseDay / formatDay", () => {
     expect(parseDay("24 Oct 2026")).toBe("2026-10-24");
     expect(parseDay(" 3 september 2026 ")).toBe("2026-09-03");
   });
+  it.each([
+    ["24 Oct 2026", "2026-10-24"],
+    ["24 october 2026", "2026-10-24"],
+    ["24/10/2026", "2026-10-24"],
+    ["24-10-2026", "2026-10-24"],
+    ["24.10.2026", "2026-10-24"],
+    ["24 10 2026", "2026-10-24"],
+    ["24 Oct, 2026", "2026-10-24"],
+    ["2026-10-24", "2026-10-24"],
+    ["1 Mar 2028", "2028-03-01"],
+  ])("reads %s as the staff forms do", (text, day) => {
+    expect(parseDay(text)).toBe(day);
+  });
+  it.each([["31 Feb 2026"], ["10/24/2026"], ["24 Oct"], ["tomorrow"], ["  "]])(
+    "refuses %s rather than guessing",
+    (text) => {
+      expect(parseDay(text)).toBeNull();
+    },
+  );
   it("rejects what is not a real day", () => {
     for (const bad of ["", "31/02/2026", "2026-13-01", "24 Foo 2026", "soon", "24/10/26"]) {
       expect(parseDay(bad)).toBeNull();
@@ -71,6 +90,18 @@ describe("DateInput", () => {
     expect(screen.getByTestId("value").textContent).toBe("null");
     fireEvent.blur(dateBox());
     expect(dateBox()).toHaveValue("31/02/2026");
+  });
+
+  it("treats a typed day outside min and max like unreadable text: no value, text kept", () => {
+    render(<DateExample initial="2026-10-24" min="2026-10-01" max="2026-10-31" />);
+    fireEvent.change(dateBox(), { target: { value: "2/11/2026" } });
+    expect(screen.getByTestId("value").textContent).toBe("null");
+    fireEvent.blur(dateBox());
+    expect(dateBox()).toHaveValue("2/11/2026");
+    fireEvent.change(dateBox(), { target: { value: "30/09/2026" } });
+    expect(screen.getByTestId("value").textContent).toBe("null");
+    fireEvent.change(dateBox(), { target: { value: "31/10/2026" } });
+    expect(screen.getByTestId("value").textContent).toBe("2026-10-31");
   });
 
   it("follows a value set from outside", () => {

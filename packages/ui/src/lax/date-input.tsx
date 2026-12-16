@@ -34,31 +34,30 @@ const MONTHS = [
 const pad = (n: number) => String(n).padStart(2, "0");
 
 function realDay(year: number, month: number, day: number): string | null {
-  const probe = new Date(year, month - 1, day);
-  if (probe.getFullYear() !== year || probe.getMonth() !== month - 1 || probe.getDate() !== day) {
-    return null;
-  }
-  return `${String(year).padStart(4, "0")}-${pad(month)}-${pad(day)}`;
+  if (year < 1000 || year > 9999 || month < 1 || month > 12 || day < 1) return null;
+  if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
+  return `${year}-${pad(month)}-${pad(day)}`;
 }
 
 /**
- * Reads a typed day: `2026-10-24`, `24/10/2026` (day first; `-` and `.` also split), or
- * `24 Oct 2026` (any month name from its first three letters). Null when it is not a real day.
+ * Reads a typed day, day before month, as the staff forms do: `2026-10-24`, `24/10/2026`
+ * (`/`, `-`, `.` or spaces split), `24 10 2026`, or `24 Oct 2026` (any month name from its first
+ * three letters; commas are ignored). Null when it is not a real day.
  */
 export function parseDay(text: string): string | null {
-  const t = text.trim();
-  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
-  if (m) return realDay(Number(m[1]), Number(m[2]), Number(m[3]));
-  m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t);
-  if (m) return realDay(Number(m[3]), Number(m[2]), Number(m[1]));
-  m = /^(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})$/.exec(t);
-  if (m) {
-    const month = MONTHS.findIndex(
-      (name) => name.toLowerCase() === m?.[2]?.slice(0, 3).toLowerCase(),
-    );
-    if (month >= 0) return realDay(Number(m[3]), month + 1, Number(m[1]));
-  }
-  return null;
+  const t = text.trim().toLowerCase().replace(/,/g, " ");
+  if (t === "") return null;
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
+  if (iso) return realDay(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  const parts = t.split(/[\s/.-]+/).filter(Boolean);
+  if (parts.length !== 3) return null;
+  const [dayText = "", monthText = "", yearText = ""] = parts;
+  const lower = MONTHS.map((name) => name.toLowerCase());
+  const month = /^\d+$/.test(monthText)
+    ? Number(monthText)
+    : lower.indexOf(monthText.slice(0, 3)) + 1;
+  if (!/^\d{1,2}$/.test(dayText) || !/^\d{4}$/.test(yearText) || month < 1) return null;
+  return realDay(Number(yearText), month, Number(dayText));
 }
 
 /** `2026-10-24` as "24 Oct 2026". */
@@ -172,6 +171,9 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
       onValueChange(day);
     };
 
+    // A typed day outside min/max reads as no value, like unreadable text; the text stays.
+    const inRange = (day: string) => (!min || day >= min) && (!max || day <= max);
+
     const selected = value ? toDate(value) : undefined;
     const matchers = [
       ...(min ? [{ before: toDate(min) }] : []),
@@ -190,11 +192,12 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
         value={text}
         onChange={(event) => {
           setText(event.target.value);
-          emit(parseDay(event.target.value));
+          const typed = parseDay(event.target.value);
+          emit(typed !== null && inRange(typed) ? typed : null);
         }}
         onBlur={(event) => {
           const day = parseDay(text);
-          if (day) setText(formatDay(day));
+          if (day && inRange(day)) setText(formatDay(day));
           onBlur?.(event);
         }}
         trailing={

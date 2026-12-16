@@ -74,7 +74,7 @@ export function Combobox({
 }: ComboboxProps) {
   const field = useField();
   const [open, setOpen] = React.useState(false);
-  const listId = React.useId();
+  const contentId = React.useId();
   const selected = options.find((option) => option.value === value);
   const isInvalid = invalid ?? field?.invalid ?? false;
   const isDisabled = disabled ?? field?.disabled ?? false;
@@ -93,7 +93,7 @@ export function Combobox({
           role="combobox"
           aria-expanded={open}
           aria-haspopup="listbox"
-          aria-controls={open ? listId : undefined}
+          aria-controls={open ? contentId : undefined}
           aria-label={ariaLabel}
           aria-invalid={isInvalid || undefined}
           aria-busy={ariaBusy}
@@ -120,6 +120,7 @@ export function Combobox({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        id={contentId}
         align="start"
         aria-label={searchLabel ?? placeholder}
         className={cn(
@@ -144,7 +145,6 @@ export function Combobox({
             />
           </div>
           <CommandPrimitive.List
-            id={listId}
             data-lenis-prevent
             className="max-h-64 overflow-y-auto overscroll-contain p-1"
           >

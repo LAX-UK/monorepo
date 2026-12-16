@@ -35,6 +35,15 @@ function Controlled({
 const trigger = () => screen.getByRole("combobox", { name: "Country" });
 
 describe("Combobox", () => {
+  it("points aria-controls at an element that exists, only while open", async () => {
+    render(<Controlled />);
+    expect(trigger()).not.toHaveAttribute("aria-controls");
+    fireEvent.click(trigger());
+    await waitFor(() => expect(trigger()).toHaveAttribute("aria-controls"));
+    const id = trigger().getAttribute("aria-controls") ?? "";
+    expect(document.getElementById(id)).not.toBeNull();
+  });
+
   it("shows the placeholder, then the chosen label, on a combobox trigger", () => {
     const { rerender } = render(<Controlled />);
     expect(trigger()).toHaveTextContent("Choose a country");

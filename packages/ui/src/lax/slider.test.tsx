@@ -87,6 +87,13 @@ describe("Slider", () => {
     expect(screen.getByRole("slider")).toHaveAttribute("aria-valuenow", "31");
   });
 
+  it("keeps aria-valuetext in step with the thumb when uncontrolled", () => {
+    render(<Slider defaultValue={[30]} thumbLabel="Price" getValueText={(v) => `£${String(v)}`} />);
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "£30");
+    fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "£31");
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(<Range />);
     expect(await axeViolations(container)).toEqual([]);

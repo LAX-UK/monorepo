@@ -39,12 +39,15 @@ export const Slider = React.forwardRef<React.ElementRef<typeof SliderPrimitive.R
       getValueText,
       invalid,
       disabled,
+      onValueChange,
       ...props
     },
     ref,
   ) => {
     const field = useField();
-    const thumbCount = (value ?? defaultValue ?? [min]).length;
+    const [inner, setInner] = React.useState<number[]>(() => defaultValue ?? [min]);
+    const current = value ?? inner;
+    const thumbCount = current.length;
     const isInvalid = invalid ?? field?.invalid ?? false;
     const isDisabled = disabled ?? field?.disabled ?? false;
     const labels = typeof thumbLabel === "string" ? [thumbLabel] : thumbLabel;
@@ -58,6 +61,10 @@ export const Slider = React.forwardRef<React.ElementRef<typeof SliderPrimitive.R
         {...(defaultValue !== undefined ? { defaultValue } : {})}
         min={min}
         max={max}
+        onValueChange={(next) => {
+          setInner(next);
+          onValueChange?.(next);
+        }}
         disabled={isDisabled}
         className={cn(
           "group/slider relative flex min-h-lax-control-lg w-full touch-none items-center select-none",
@@ -90,7 +97,7 @@ export const Slider = React.forwardRef<React.ElementRef<typeof SliderPrimitive.R
               {...(describedBy ? { "aria-describedby": describedBy } : {})}
               {...(getValueText
                 ? {
-                    "aria-valuetext": getValueText((value ?? defaultValue ?? [min])[index] ?? min),
+                    "aria-valuetext": getValueText(current[index] ?? min),
                   }
                 : {})}
               className={cn(
