@@ -59,6 +59,7 @@ export function OrgDocumentsStepClient({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [labelError, setLabelError] = useState<string | null>(null);
   const [otherLabel, setOtherLabel] = useState("");
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
 
@@ -70,6 +71,7 @@ export function OrgDocumentsStepClient({
     if (!file) return;
     const key = slotKey(slot);
     setError(null);
+    setLabelError(null);
     setUploadingKey(key);
     startTransition(async () => {
       try {
@@ -80,7 +82,7 @@ export function OrgDocumentsStepClient({
         const effectiveLabel =
           slot.kind === "other" ? slot.label?.trim() || otherLabel.trim() : undefined;
         if (slot.kind === "other" && !effectiveLabel) {
-          setError("Please enter a document label for this upload.");
+          setLabelError("Please enter a document label for this upload.");
           return;
         }
         const attach =
@@ -128,10 +130,18 @@ export function OrgDocumentsStepClient({
         <p className="text-sm text-on-surface-variant">{orgDocumentsStepIntro(subkind)}</p>
       </div>
       {showFreeformLabel ? (
-        <Field id="otherLabel" label={<>Document label (required for &quot;Other&quot; uploads)</>}>
+        <Field
+          id="otherLabel"
+          label={<>Document label (required for &quot;Other&quot; uploads)</>}
+          error={labelError}
+          announce
+        >
           <TextInput
             value={otherLabel}
-            onChange={(e) => setOtherLabel(e.target.value)}
+            onChange={(e) => {
+              setOtherLabel(e.target.value);
+              setLabelError(null);
+            }}
             placeholder="e.g. Partnership agreement"
           />
         </Field>

@@ -53,14 +53,19 @@ describe("OrgDocumentsStepClient", () => {
     expect(input).toHaveAttribute("placeholder", "e.g. Partnership agreement");
   });
 
-  it("asks for a label before attaching an 'other' upload, and says so in an announced notice", async () => {
+  it("asks for a label before attaching an 'other' upload, and shows it on the label field", async () => {
     actions.uploadObjectFile.mockResolvedValue({ uploadObjectId: "up-1" });
     const { container } = renderStep();
     pick(container, 1, new File(["x"], "a.pdf", { type: "application/pdf" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Please enter a document label for this upload.",
-    );
+    const error = await screen.findByText("Please enter a document label for this upload.");
+    const input = screen.getByLabelText(/Document label/);
+    expect(error).toHaveAttribute("id", "otherLabel-error");
+    expect(error).toHaveAttribute("role", "alert");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAttribute("aria-describedby", "otherLabel-error");
     expect(actions.postOrgOnboardingDocumentAction).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: "Lease" } });
+    expect(screen.queryByText("Please enter a document label for this upload.")).toBeNull();
   });
 
   it("refuses a file over 15MB without uploading it", async () => {

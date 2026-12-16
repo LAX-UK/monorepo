@@ -24,10 +24,20 @@ describe("OrgTypeStepClient", () => {
     complete.mockReset();
   });
 
-  it("asks for a choice before moving on, announced, without calling the server", () => {
+  it("puts the missing choice on the group: invalid, described by the error, focused", () => {
     render(<OrgTypeStepClient subkinds={SUBKINDS} fresh={false} />);
     submit();
-    expect(screen.getByRole("alert")).toHaveTextContent("Please choose an organisation type.");
+    const group = screen.getByRole("radiogroup", { name: "Organisation type" });
+    const error = screen.getByText("Please choose an organisation type.");
+    expect(error).toHaveAttribute("id", "org-type-error");
+    expect(group).toHaveAttribute("aria-invalid", "true");
+    expect(group).toHaveAttribute("aria-describedby", "org-type-error");
+    expect(group).toContainElement(document.activeElement as HTMLElement);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Dealer" }));
+    expect(screen.queryByText("Please choose an organisation type.")).not.toBeInTheDocument();
+    expect(group).not.toHaveAttribute("aria-invalid");
     expect(complete).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });

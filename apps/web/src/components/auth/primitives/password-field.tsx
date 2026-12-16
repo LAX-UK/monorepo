@@ -9,6 +9,10 @@ type RHFPasswordFieldProps<TFieldValues extends FieldValues> = {
   name: FieldPath<TFieldValues>;
   label: string;
   autoComplete?: string;
+  /** The control's id, so an error summary can link to it. */
+  id?: string;
+  /** Announce the error as it appears (default); off when an error summary announces it. */
+  announce?: boolean;
 };
 
 /**
@@ -20,13 +24,20 @@ export function RHFPasswordField<TFieldValues extends FieldValues>({
   name,
   label,
   autoComplete = "current-password",
+  id,
+  announce = true,
 }: RHFPasswordFieldProps<TFieldValues>) {
   return (
     <Controller
       control={control}
       name={name}
       render={({ field, fieldState }) => (
-        <Field label={label} error={fieldState.error?.message} announce>
+        <Field
+          label={label}
+          error={fieldState.error?.message}
+          announce={announce}
+          {...(id ? { id } : {})}
+        >
           <PasswordInput {...field} autoComplete={autoComplete} />
         </Field>
       )}
