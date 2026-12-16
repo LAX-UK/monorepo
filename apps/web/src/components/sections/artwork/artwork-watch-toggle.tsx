@@ -29,6 +29,11 @@ type Props = {
 const lotBtnClass =
   "box-border inline-flex h-11 min-w-0 w-full items-center justify-center gap-2 rounded-lax-badge border border-lax-line-hover bg-transparent px-3 sm:px-6 font-body text-base font-semibold leading-6 tracking-[0.8px] text-lax-fg hover:bg-transparent hover:opacity-90 dark:border-outline-variant/50 dark:text-on-surface";
 
+// The default look: signed-out and not-watching share one grey-filled secondary button.
+const defaultBtnBaseClass = "h-auto gap-2 rounded-md px-4 py-2 font-label text-xs font-bold";
+const defaultIdleBtnClass = `${defaultBtnBaseClass} bg-surface-container-high text-on-surface hover:bg-surface-container`;
+const defaultWatchingBtnClass = `${defaultBtnBaseClass} bg-primary-container/30 text-primary hover:bg-primary-container/30`;
+
 const stickyBarCtaClass =
   "h-auto shrink-0 rounded-sm bg-cta-bg px-5 py-3 font-label text-xs font-bold text-cta-on shadow-sm hover:bg-cta-bg/90 gap-2";
 
@@ -125,7 +130,7 @@ export function ArtworkWatchToggle({
         Link={Link}
         variant="secondary"
         icon={<LogIn className="shrink-0" aria-hidden />}
-        className="h-auto gap-2 rounded-md px-4 py-2 font-label text-xs font-bold"
+        className={defaultIdleBtnClass}
       >
         {signInLabel}
       </ButtonLink>
@@ -238,11 +243,7 @@ export function ArtworkWatchToggle({
         disabled={busy}
         aria-pressed={watching}
         onClick={handleToggle}
-        className={`h-auto gap-2 rounded-md px-4 py-2 font-label text-xs font-bold ${
-          watching
-            ? "bg-primary-container/30 text-primary hover:bg-primary-container/30"
-            : "bg-surface-container-high text-on-surface hover:bg-surface-container"
-        }`}
+        className={watching ? defaultWatchingBtnClass : defaultIdleBtnClass}
         loading={busy}
         icon={
           <span

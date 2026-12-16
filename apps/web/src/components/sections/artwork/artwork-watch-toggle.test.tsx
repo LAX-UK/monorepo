@@ -2,12 +2,12 @@ import { ArtworkWatchToggle } from "@/components/sections/artwork/artwork-watch-
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const toggleState = vi.hoisted(() => ({ busy: false }));
+const toggleState = vi.hoisted(() => ({ busy: false, watching: true }));
 const toggleSpy = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/watchlist/use-watchlist-toggle", () => ({
   useWatchlistToggle: () => ({
-    watching: true,
+    watching: toggleState.watching,
     busy: toggleState.busy,
     error: null,
     announce: null,
@@ -52,6 +52,35 @@ describe("ArtworkWatchToggle", () => {
     const link = screen.getByRole("link", { name: "Sign in to watch" });
     expect(link).toHaveAttribute("href", "/login?next=%2Flot%2F1");
     expect(link.className).toContain("rounded-md");
+  });
+
+  it("gives the default signed-out and not-watching looks the same variant and classes", () => {
+    toggleState.watching = false;
+    try {
+      const { unmount } = render(
+        <ArtworkWatchToggle
+          lotId="l1"
+          initialWatching={false}
+          isAuthenticated={false}
+          loginNextPath="/lot/1"
+        />,
+      );
+      const signedOut = screen.getByRole("link", { name: "Sign in to watch" }).className;
+      unmount();
+      render(
+        <ArtworkWatchToggle
+          lotId="l1"
+          initialWatching={false}
+          isAuthenticated
+          loginNextPath="/lot/1"
+        />,
+      );
+      const notWatching = screen.getByRole("button", { name: "Watch" }).className;
+      expect(signedOut).toBe(notWatching);
+      expect(signedOut).toContain("bg-surface-container-high");
+    } finally {
+      toggleState.watching = true;
+    }
   });
 
   it("renders list-action appearance with Stop watching label and lot title aria-label", () => {
