@@ -6,7 +6,7 @@ import * as React from "react";
 import { cn } from "../lib/utils.js";
 import { fieldRequiredAttributes } from "./field-required.js";
 import { useField } from "./field.js";
-import { Popover, PopoverContent, PopoverTrigger } from "./popover.js";
+import { ResponsivePicker } from "./responsive-picker.js";
 import { fieldBox } from "./styles.js";
 
 export type ComboboxOption = {
@@ -83,8 +83,20 @@ export function Combobox({
     compact && selected?.shortLabel ? selected.shortLabel : (selected?.label ?? placeholder);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <ResponsivePicker
+      open={open}
+      onOpenChange={setOpen}
+      contentId={contentId}
+      sheetTitle={searchLabel ?? ariaLabel ?? placeholder}
+      popoverLabel={searchLabel ?? placeholder}
+      popoverClassName={cn(
+        "overflow-hidden p-0",
+        contentClassName ??
+          (compact
+            ? "w-[min(20rem,calc(100vw-2rem))]"
+            : "w-[max(var(--radix-popover-trigger-width),14rem)]"),
+      )}
+      trigger={
         <button
           type="button"
           id={id ?? field?.controlId}
@@ -118,69 +130,57 @@ export function Combobox({
           </span>
           <ChevronsUpDown aria-hidden />
         </button>
-      </PopoverTrigger>
-      <PopoverContent
-        id={contentId}
-        align="start"
-        aria-label={searchLabel ?? placeholder}
-        className={cn(
-          "overflow-hidden p-0",
-          contentClassName ??
-            (compact
-              ? "w-[min(20rem,calc(100vw-2rem))]"
-              : "w-[max(var(--radix-popover-trigger-width),14rem)]"),
-        )}
+      }
+    >
+      <CommandPrimitive
+        data-slot="combobox"
+        label={searchLabel ?? placeholder}
+        className="flex flex-col"
       >
-        <CommandPrimitive
-          data-slot="combobox"
-          label={searchLabel ?? placeholder}
-          className="flex flex-col"
+        <div className="flex items-center gap-2 border-b border-lax-line px-3 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-lax-subtle">
+          <Search aria-hidden />
+          <CommandPrimitive.Input
+            data-slot="combobox-input"
+            placeholder={searchPlaceholder}
+            className="h-lax-control-lg min-w-0 flex-1 bg-transparent font-lax text-lax-field text-lax-fg outline-none placeholder:text-lax-subtle"
+          />
+        </div>
+        <CommandPrimitive.List
+          data-lenis-prevent
+          className="max-h-64 overflow-y-auto overscroll-contain p-1"
         >
-          <div className="flex items-center gap-2 border-b border-lax-line px-3 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-lax-subtle">
-            <Search aria-hidden />
-            <CommandPrimitive.Input
-              data-slot="combobox-input"
-              placeholder={searchPlaceholder}
-              className="h-lax-control-lg min-w-0 flex-1 bg-transparent font-lax text-lax-field text-lax-fg outline-none placeholder:text-lax-subtle"
-            />
-          </div>
-          <CommandPrimitive.List
-            data-lenis-prevent
-            className="max-h-64 overflow-y-auto overscroll-contain p-1"
-          >
-            <CommandPrimitive.Empty className="px-3 py-6 text-center text-lax-ui text-lax-muted">
-              {emptyLabel}
-            </CommandPrimitive.Empty>
-            {options.map((option) => (
-              <CommandPrimitive.Item
-                key={option.value}
-                data-slot="combobox-item"
-                value={`${option.label} ${option.keywords ?? ""}`.trim()}
-                {...(option.disabled ? { disabled: true } : {})}
-                onSelect={() => {
-                  onValueChange(option.value);
-                  setOpen(false);
-                }}
+          <CommandPrimitive.Empty className="px-3 py-6 text-center text-lax-ui text-lax-muted">
+            {emptyLabel}
+          </CommandPrimitive.Empty>
+          {options.map((option) => (
+            <CommandPrimitive.Item
+              key={option.value}
+              data-slot="combobox-item"
+              value={`${option.label} ${option.keywords ?? ""}`.trim()}
+              {...(option.disabled ? { disabled: true } : {})}
+              onSelect={() => {
+                onValueChange(option.value);
+                setOpen(false);
+              }}
+              className={cn(
+                "flex min-h-lax-control-md cursor-pointer items-center gap-2 rounded-lax-control px-2 py-1.5 font-lax text-lax-ui text-lax-fg",
+                "in-data-[lax-density=client]:px-3",
+                "data-[selected=true]:bg-lax-hover",
+                "data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-lax-disabled-fg",
+              )}
+            >
+              <Check
+                aria-hidden
                 className={cn(
-                  "flex min-h-lax-control-md cursor-pointer items-center gap-2 rounded-lax-control px-2 py-1.5 font-lax text-lax-ui text-lax-fg",
-                  "in-data-[lax-density=client]:px-3",
-                  "data-[selected=true]:bg-lax-hover",
-                  "data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-lax-disabled-fg",
+                  "size-4 shrink-0 text-lax-ink",
+                  option.value === value ? "opacity-100" : "opacity-0",
                 )}
-              >
-                <Check
-                  aria-hidden
-                  className={cn(
-                    "size-4 shrink-0 text-lax-ink",
-                    option.value === value ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <span className="min-w-0 flex-1 break-words">{option.label}</span>
-              </CommandPrimitive.Item>
-            ))}
-          </CommandPrimitive.List>
-        </CommandPrimitive>
-      </PopoverContent>
-    </Popover>
+              />
+              <span className="min-w-0 flex-1 break-words">{option.label}</span>
+            </CommandPrimitive.Item>
+          ))}
+        </CommandPrimitive.List>
+      </CommandPrimitive>
+    </ResponsivePicker>
   );
 }

@@ -6,7 +6,7 @@ import { Calendar } from "../components/ui/calendar.js";
 import { cn } from "../lib/utils.js";
 import { useField } from "./field.js";
 import { TextInput, type TextInputProps } from "./input.js";
-import { Popover, PopoverContent, PopoverTrigger } from "./popover.js";
+import { ResponsivePicker } from "./responsive-picker.js";
 
 /*
  * A date and a time are typed, not scrolled: both are text fields in the shared field box that
@@ -157,6 +157,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
     const field = useField();
     const [text, setText] = React.useState(() => (value ? formatDay(value) : ""));
     const [open, setOpen] = React.useState(false);
+    const calendarId = React.useId();
     const lastEmitted = React.useRef<string | null>(value);
     const isDisabled = disabled ?? field?.disabled ?? false;
 
@@ -202,12 +203,22 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
         }}
         trailing={
           noCalendar || field?.readOnly ? null : (
-            <Popover open={open} onOpenChange={setOpen}>
-              <PopoverTrigger asChild>
+            <ResponsivePicker
+              open={open}
+              onOpenChange={setOpen}
+              contentId={calendarId}
+              sheetTitle={props["aria-label"] ?? "Choose a date"}
+              popoverLabel="Calendar"
+              popoverAlign="end"
+              popoverClassName="w-auto p-3"
+              trigger={
                 <button
                   type="button"
                   data-slot="date-input-calendar-button"
                   aria-label="Choose from a calendar"
+                  aria-haspopup="dialog"
+                  aria-expanded={open}
+                  aria-controls={open ? calendarId : undefined}
                   disabled={isDisabled}
                   className={cn(
                     "lax-focus lax-target -mr-1.5 inline-grid size-7 shrink-0 place-items-center rounded-lax-control text-lax-muted",
@@ -217,8 +228,9 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
                 >
                   <CalendarDays aria-hidden />
                 </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" aria-label="Calendar" className="w-auto p-3">
+              }
+            >
+              <div className="flex justify-center p-3">
                 <LaxCalendar
                   mode="single"
                   selected={selected}
@@ -232,8 +244,8 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
                     setOpen(false);
                   }}
                 />
-              </PopoverContent>
-            </Popover>
+              </div>
+            </ResponsivePicker>
           )
         }
         {...props}

@@ -8,12 +8,15 @@ import { useLayerAttributes } from "./density.js";
 import { useReturnFocus } from "./return-focus.js";
 import { Scrim } from "./scrim.js";
 
-export type DrawerSide = "left" | "right";
+export type DrawerSide = "left" | "right" | "bottom";
 
 export type DrawerProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The edge the drawer slides from, at every width. */
+  /**
+   * The edge the drawer slides from, at every width. `bottom` is a full-width sheet with rounded
+   * top corners, a drag-handle strip and a body that scrolls within 85dvh.
+   */
   side?: DrawerSide;
   /**
    * The control that opens the drawer, rendered as-is. It is wired as the dialog's trigger, so it
@@ -32,7 +35,9 @@ export type DrawerProps = {
   /** A Close button in the top-right corner, after the footer in focus order. */
   showClose?: boolean;
   closeLabel?: string;
-  /** The drawer's width, as a width class. */
+  /** An id for the panel, for a trigger kept outside the drawer that points `aria-controls` at it. */
+  contentId?: string;
+  /** The drawer's width, as a width class. Ignored for the bottom side, which is full width. */
   widthClassName?: string;
   /**
    * The panel's surface classes (background, border colour, shadow, spacing), for a product that
@@ -44,8 +49,10 @@ export type DrawerProps = {
 };
 
 const SIDE: Record<DrawerSide, string> = {
-  left: "left-0 border-r",
-  right: "right-0 border-l",
+  left: "inset-y-0 left-0 h-full border-r",
+  right: "inset-y-0 right-0 h-full border-l",
+  bottom:
+    "inset-x-0 bottom-0 max-h-[85dvh] w-full rounded-t-lax-card border-t pb-[max(1.5rem,env(safe-area-inset-bottom))]",
 };
 
 /**
@@ -66,6 +73,7 @@ export function Drawer({
   footer,
   showClose = true,
   closeLabel = "Close",
+  contentId,
   widthClassName = "w-[min(85vw,22rem)]",
   className,
   overlayClassName,
@@ -81,15 +89,24 @@ export function Drawer({
           {...layer}
           data-lax-motion="sheet"
           data-side={side}
+          {...(contentId ? { id: contentId } : {})}
+          data-lenis-prevent
           onCloseAutoFocus={returnFocus}
           className={cn(
-            "fixed inset-y-0 z-[var(--z-overlay,60)] flex h-full flex-col gap-6 overflow-y-auto outline-none",
+            "fixed z-[var(--z-overlay,60)] flex flex-col gap-6 overflow-y-auto overscroll-contain outline-none",
             "border-lax-line bg-lax-raised p-6 text-lax-fg shadow-lax-lg",
             SIDE[side],
-            widthClassName,
+            side === "bottom" ? "pt-8" : widthClassName,
             className,
           )}
         >
+          {side === "bottom" ? (
+            <div
+              aria-hidden
+              data-slot="drawer-handle"
+              className="absolute inset-x-0 top-3 mx-auto h-1.5 w-9 rounded-full bg-lax-line-strong"
+            />
+          ) : null}
           {header}
           {children}
           {footer ? <div className="mt-auto">{footer}</div> : null}
