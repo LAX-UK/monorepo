@@ -29,6 +29,13 @@ describe("LotRoomStrip", () => {
     );
   });
 
+  it("keeps the words in one polite status region", () => {
+    render(<LotRoomStrip strip={STRIP} />);
+    const region = screen.getByRole("status");
+    expect(region).toHaveAttribute("aria-live", "polite");
+    expect(region).toHaveTextContent("Lot 9 is on the block now");
+  });
+
   it("offers the stream as a secondary button", () => {
     render(<LotRoomStrip strip={STRIP} />);
     expect(screen.getByRole("link", { name: "Watch the sale" })).toHaveAttribute(

@@ -4,13 +4,8 @@ import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip"
 import type { CalendarSalesUrlState } from "@/lib/marketing/sales-calendar-params";
 import { calendarSalesHrefFromState } from "@/lib/marketing/sales-calendar-params";
 import { getSaleDeliveryModeLabel } from "@/lib/sale-type-presentation";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@auction/ui/components/dropdown-menu";
 import { FilterChip } from "@auction/ui/lax/filter-chip";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@auction/ui/lax/menu";
 import Link from "next/link";
 
 type Category = { id: string; name: string };
@@ -46,85 +41,85 @@ export function SalesFilterChips({ state, categories }: Props) {
 
   return (
     <MarketingChipStrip aria-label="Quick filters">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <Menu>
+        <MenuTrigger asChild>
           <FilterChip menu selected={deliveryApplied} className="snap-start">
             {deliveryLabel}
           </FilterChip>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-44">
-          <DropdownMenuItem asChild>
+        </MenuTrigger>
+        <MenuContent align="start" className="min-w-44">
+          <MenuItem asChild>
             <Link
               href={calendarSalesHrefFromState(state, { deliveryMode: "all", page: undefined })}
             >
               All types
             </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
+          </MenuItem>
+          <MenuItem asChild>
             <Link
               href={calendarSalesHrefFromState(state, { deliveryMode: "online", page: undefined })}
             >
               {getSaleDeliveryModeLabel("online")}
             </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
+          </MenuItem>
+          <MenuItem asChild>
             <Link
               href={calendarSalesHrefFromState(state, { deliveryMode: "onsite", page: undefined })}
             >
               {getSaleDeliveryModeLabel("onsite")}
             </Link>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          </MenuItem>
+        </MenuContent>
+      </Menu>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <Menu>
+        <MenuTrigger asChild>
           <FilterChip menu selected={categoryApplied} className="snap-start">
             {categoryLabel}
           </FilterChip>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-48 max-h-72 overflow-y-auto">
-          <DropdownMenuItem asChild>
+        </MenuTrigger>
+        <MenuContent align="start" className="min-w-48 max-h-72 overflow-y-auto">
+          <MenuItem asChild>
             <Link
               href={calendarSalesHrefFromState(state, { categoryId: undefined, page: undefined })}
             >
               All categories
             </Link>
-          </DropdownMenuItem>
+          </MenuItem>
           {categories.map((c) => (
-            <DropdownMenuItem key={c.id} asChild>
+            <MenuItem key={c.id} asChild>
               <Link href={calendarSalesHrefFromState(state, { categoryId: c.id, page: undefined })}>
                 {c.name}
               </Link>
-            </DropdownMenuItem>
+            </MenuItem>
           ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </MenuContent>
+      </Menu>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <Menu>
+        <MenuTrigger asChild>
           <FilterChip menu selected={locationApplied} className="snap-start">
             {locationLabel}
           </FilterChip>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-44">
-          <DropdownMenuItem asChild>
+        </MenuTrigger>
+        <MenuContent align="start" className="min-w-44">
+          <MenuItem asChild>
             <Link href={calendarSalesHrefFromState(state, { location: "all", page: undefined })}>
               All locations
             </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
+          </MenuItem>
+          <MenuItem asChild>
             <Link href={calendarSalesHrefFromState(state, { location: "online", page: undefined })}>
               {getSaleDeliveryModeLabel("online")}
             </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
+          </MenuItem>
+          <MenuItem asChild>
             <Link href={calendarSalesHrefFromState(state, { location: "london", page: undefined })}>
               London
             </Link>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          </MenuItem>
+        </MenuContent>
+      </Menu>
     </MarketingChipStrip>
   );
 }

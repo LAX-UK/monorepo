@@ -6,6 +6,7 @@ import type { CataloguePreparingVM } from "@/lib/marketing/saleroom/sale-page-st
 import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { EmptyState } from "@auction/ui/lax/empty-state";
+import { NoticeLive } from "@auction/ui/lax/notice-live";
 import { Bell, BellRing } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -74,9 +75,9 @@ function NotifyAction({
         {following ? "We’ll email you when lots are online" : "Notify me when lots are online"}
       </Button>
       {failed ? (
-        <p role="alert" className="w-full text-sm text-lax-danger-fg">
-          That didn’t save. Try again in a moment.
-        </p>
+        <NoticeLive assertive className="w-full">
+          <p className="text-sm text-lax-danger-fg">That didn’t save. Try again in a moment.</p>
+        </NoticeLive>
       ) : null}
     </>
   );

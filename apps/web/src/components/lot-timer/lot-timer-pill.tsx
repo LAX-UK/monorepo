@@ -2,7 +2,6 @@
 
 import { useOverlayTone } from "@/components/ui/overlay-tone-context";
 import { overlayPillClasses, overlayToneProps } from "@/lib/ui/overlay-tone-classes";
-import { LiveDot } from "@auction/ui/components/live-dot";
 import { cn } from "@auction/ui/lib/utils";
 import { Clock } from "lucide-react";
 import type { ReactNode, Ref } from "react";
@@ -162,7 +161,13 @@ export function LotTimerPill({
           )}
           {...toneProps}
         >
-          <LiveDot size="sm" pulse={figma} />
+          <span
+            aria-hidden
+            className={cn(
+              "inline-block size-2 shrink-0 rounded-full bg-lax-live-dot",
+              figma && "lax-live-dot-pulse",
+            )}
+          />
           {figma ? (
             <span className={ENDING_SOON_COUNTDOWN} aria-hidden>
               {timer ? (

@@ -26,7 +26,6 @@ import { useCountdownTick } from "@/lib/time/use-clock";
 import { LONDON_TIME_ZONE, formatWhen } from "@auction/datetime";
 import type { Sale, SaleDeliveryMode } from "@auction/types";
 import { Countdown } from "@auction/ui/components/countdown";
-import { LiveDot } from "@auction/ui/components/live-dot";
 import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 
@@ -161,7 +160,10 @@ export function SaleMobileSummaryBar({
         return (
           <Button variant="primary" size="lg" asChild>
             <a href={streamUrl} target="_blank" rel="noopener noreferrer">
-              <LiveDot pulse className="h-2 w-2" />
+              <span
+                aria-hidden
+                className="lax-live-dot-pulse inline-block size-2 shrink-0 rounded-full bg-lax-live-dot"
+              />
               Watch live
             </a>
           </Button>
