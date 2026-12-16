@@ -2,8 +2,10 @@
 
 import { StepUpDialogShell } from "@/components/auth/step-up/step-up-dialog-shell";
 import { AUTH_ERROR_MESSAGES } from "@/lib/auth/auth-error-code";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
+import { useRef } from "react";
 
 export function SetupPasswordPromptDialog({
   open,
@@ -12,6 +14,7 @@ export function SetupPasswordPromptDialog({
   open: boolean;
   onCancel: () => void;
 }) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
   return (
     <StepUpDialogShell
       open={open}
@@ -23,18 +26,17 @@ export function SetupPasswordPromptDialog({
           password in security settings to use this action.
         </>
       }
-      descriptionId="setup-password-desc"
+      initialFocusRef={cancelRef}
       footer={
         <>
-          <Button type="button" size="default" asChild>
-            <Link href="/settings?tab=security#password-setup">Set up a password</Link>
-          </Button>
-          <Button type="button" variant="outline" size="default" onClick={onCancel}>
+          <Button ref={cancelRef} type="button" variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
+          <ButtonLink variant="primary" href="/settings?tab=security#password-setup" Link={Link}>
+            Set up a password
+          </ButtonLink>
         </>
       }
-      footerClassName="flex-col gap-2 sm:flex-col"
     />
   );
 }

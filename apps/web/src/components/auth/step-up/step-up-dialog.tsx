@@ -5,11 +5,14 @@ import {
   type IStepUpCoordinator,
   buildHostedReauthHref,
 } from "@/lib/auth/step-up/use-step-up-coordinator";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { useRef } from "react";
 import { SetupPasswordPromptDialog } from "./setup-password-prompt-dialog";
 
 export function StepUpDialog({ coordinator }: { coordinator: IStepUpCoordinator }) {
   const { state, cancel } = coordinator;
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   if (state.mode === "password") {
     return (
@@ -18,18 +21,17 @@ export function StepUpDialog({ coordinator }: { coordinator: IStepUpCoordinator 
         onOpenChange={(o) => !o && cancel()}
         title="Confirm with your password"
         description={state.error ?? "Sign in again with your password to continue."}
-        descriptionId="step-up-password-desc"
+        initialFocusRef={cancelRef}
         footer={
           <>
-            <Button type="button" size="default" asChild>
-              <a href={buildHostedReauthHref()}>Sign in again</a>
-            </Button>
-            <Button type="button" variant="outline" size="default" onClick={cancel}>
+            <Button ref={cancelRef} type="button" variant="secondary" onClick={cancel}>
               Cancel
             </Button>
+            <ButtonLink variant="primary" href={buildHostedReauthHref()}>
+              Sign in again
+            </ButtonLink>
           </>
         }
-        footerClassName="flex-col gap-2 sm:flex-col"
       />
     );
   }
