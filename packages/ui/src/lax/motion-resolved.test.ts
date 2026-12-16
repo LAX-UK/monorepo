@@ -580,12 +580,21 @@ describe("disclosures in real Radix (kit Accordion and Collapsible, MC3)", () =>
         await page.click(`#${kind}-t`);
         await page.waitForSelector(`[data-probe="${kind}"]`);
         await settled(page, kind);
-        await page.click(`#${kind}-t`);
-        await page.waitForSelector(`[data-probe="${kind}"]`, { state: "hidden", timeout: 2000 });
-        expect(await closed(page), "panel unmounted with nothing running").toEqual({
-          mounted: false,
-          animations: 0,
-        });
+        // Animations run at 1% while closing, so any exit animation or transition would keep the
+        // panel mounted far past the wait below; unmounting within it proves the close is instant.
+        const cdp = await page.context().newCDPSession(page);
+        try {
+          await cdp.send("Animation.enable");
+          await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.01 });
+          await page.click(`#${kind}-t`);
+          await page.waitForSelector(`[data-probe="${kind}"]`, { state: "hidden", timeout: 2000 });
+          expect(await closed(page), "panel unmounted with nothing running").toEqual({
+            mounted: false,
+            animations: 0,
+          });
+        } finally {
+          await cdp.detach();
+        }
       } finally {
         await page.close();
       }
