@@ -277,7 +277,7 @@ export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
         placeholder={placeholder}
         leading={<Clock aria-hidden />}
         className={cn("tabular-nums", className)}
-        boxClassName={boxClassName}
+        {...(boxClassName ? { boxClassName } : {})}
         value={text}
         onChange={(event) => {
           setText(event.target.value);

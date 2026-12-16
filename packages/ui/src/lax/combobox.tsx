@@ -130,12 +130,15 @@ export function Combobox({
               : "w-[max(var(--radix-popover-trigger-width),14rem)]"),
         )}
       >
-        <CommandPrimitive data-slot="combobox" className="flex flex-col">
+        <CommandPrimitive
+          data-slot="combobox"
+          label={searchLabel ?? placeholder}
+          className="flex flex-col"
+        >
           <div className="flex items-center gap-2 border-b border-lax-line px-3 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-lax-subtle">
             <Search aria-hidden />
             <CommandPrimitive.Input
               data-slot="combobox-input"
-              aria-label={searchLabel ?? placeholder}
               placeholder={searchPlaceholder}
               className="h-lax-control-lg min-w-0 flex-1 bg-transparent font-lax text-lax-field text-lax-fg outline-none placeholder:text-lax-subtle"
             />
@@ -153,7 +156,7 @@ export function Combobox({
                 key={option.value}
                 data-slot="combobox-item"
                 value={`${option.label} ${option.keywords ?? ""}`.trim()}
-                disabled={option.disabled}
+                {...(option.disabled ? { disabled: true } : {})}
                 onSelect={() => {
                   onValueChange(option.value);
                   setOpen(false);

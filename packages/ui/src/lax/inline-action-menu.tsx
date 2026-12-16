@@ -60,7 +60,7 @@ export function InlineActionMenu({ items, label, className }: InlineActionMenuPr
             <MenuItem
               key={`item-${item.label}-${index}`}
               tone={item.destructive ? "danger" : "default"}
-              disabled={item.disabled}
+              {...(item.disabled ? { disabled: true } : {})}
               {...(item.disabledReason ? { disabledReason: item.disabledReason } : {})}
               onSelect={() => {
                 requestAnimationFrame(item.onSelect);
