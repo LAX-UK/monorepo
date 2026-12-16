@@ -1,4 +1,3 @@
-import { formatMoney } from "@/lib/ui/format";
 import { LONDON_TIME_ZONE, formatDate } from "@auction/datetime";
 import type { BuyerAgentAuthorisationView } from "@auction/types";
 
@@ -17,10 +16,12 @@ export function formatDay(day: string): string {
 export function formatPounds(amount: string | number): string {
   const n = typeof amount === "number" ? amount : Number.parseFloat(amount);
   if (!Number.isFinite(n)) return "";
-  // The page's small money formatter, not the kit's: this module is on the lax bid Home route, and
-  // the kit's would add its currency formats to Home's start-up JavaScript.
-  const text = formatMoney(n, "GBP");
-  return Number.isInteger(n) ? text.replace(/\.00$/, "") : text;
+  return new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(n);
 }
 
 /** The state an authorisation is in, from the bidder's point of view. */

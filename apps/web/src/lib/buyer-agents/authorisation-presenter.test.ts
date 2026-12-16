@@ -95,6 +95,18 @@ describe("formatPounds and revokeConsequence", () => {
     expect(formatPounds("0.5")).toBe("£0.50");
   });
 
+  it("prints negative and negative-zero amounts exactly as main did: a hyphen-minus, even on zero", () => {
+    expect(formatPounds(-500)).toBe("-\u00a3500");
+    expect(formatPounds("-500.00")).toBe("-\u00a3500");
+    expect(formatPounds(-2500.5)).toBe("-\u00a32,500.50");
+    expect(formatPounds(-0)).toBe("-\u00a30");
+    expect(formatPounds("-0")).toBe("-\u00a30");
+    expect(formatPounds("-0.00")).toBe("-\u00a30");
+    expect(formatPounds(-0.004)).toBe("-\u00a30.00");
+    expect(formatPounds("-0.004")).toBe("-\u00a30.00");
+    expect(formatPounds(-500)).not.toContain("\u2212");
+  });
+
   it("gives nothing for an empty or invalid amount", () => {
     expect(formatPounds("")).toBe("");
     expect(formatPounds("abc")).toBe("");

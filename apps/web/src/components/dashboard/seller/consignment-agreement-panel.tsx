@@ -7,6 +7,7 @@ import { consignmentAgreementViewModel } from "@/lib/seller/consignment-agreemen
 import { notify } from "@/lib/ui/notify";
 import { agreementTermsComplete } from "@auction/domain";
 import type { ConsignmentAgreement } from "@auction/types";
+import { Label } from "@auction/ui/components/label";
 import { Surface } from "@auction/ui/components/surface";
 import { Button } from "@auction/ui/lax/button";
 import { Checkbox } from "@auction/ui/lax/checkbox";
@@ -203,14 +204,11 @@ export function ConsignmentAgreementPanel({
                 className="mt-0.5"
                 disabled={pending}
               />
-              <label
-                htmlFor={checkboxId}
-                className="font-body text-sm leading-snug font-medium text-lax-fg peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-              >
+              <Label htmlFor={checkboxId} className="font-body text-sm leading-snug text-lax-fg">
                 {accountKind === "organisation"
                   ? `I have read the conditions and accept the agreement for ${accountName}.`
                   : "I have read the conditions and accept the agreement."}
-              </label>
+              </Label>
             </div>
             {failure ? <Notice tone="danger" alert title={failure} /> : null}
             <Button
