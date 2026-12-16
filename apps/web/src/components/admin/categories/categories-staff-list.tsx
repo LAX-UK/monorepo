@@ -24,6 +24,7 @@ import {
   StaffDate,
   StatusBadge,
   TableSearch,
+  formatStaffNumber,
   recordHrefInList,
   searchChipLabel,
 } from "@auction/staff-ui";
@@ -42,8 +43,6 @@ export type CategoriesStaffListProps = {
   listError: string | null;
   filtered: boolean;
 };
-
-const count = new Intl.NumberFormat("en-GB");
 
 /**
  * Bid's catalogue taxonomy on the staff list template: active or all categories with counts,
@@ -95,7 +94,7 @@ export function CategoriesStaffList(props: CategoriesStaffListProps) {
         width: "88px",
         numeric: true,
         mobile: "meta",
-        cell: (row) => count.format(row.lots),
+        cell: (row) => formatStaffNumber(row.lots),
       },
       {
         id: "sales",
@@ -106,7 +105,7 @@ export function CategoriesStaffList(props: CategoriesStaffListProps) {
         numeric: true,
         hideBelow: "md",
         mobile: "hidden",
-        cell: (row) => count.format(row.sales),
+        cell: (row) => formatStaffNumber(row.sales),
       },
       {
         id: "submissions",
@@ -117,7 +116,7 @@ export function CategoriesStaffList(props: CategoriesStaffListProps) {
         numeric: true,
         hideBelow: "lg",
         mobile: "hidden",
-        cell: (row) => count.format(row.submissions),
+        cell: (row) => formatStaffNumber(row.submissions),
       },
       {
         id: "updated",

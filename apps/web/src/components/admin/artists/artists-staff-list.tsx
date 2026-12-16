@@ -30,6 +30,7 @@ import {
   StaffDate,
   StatusBadge,
   TableSearch,
+  formatStaffNumber,
   recordHrefInList,
 } from "@auction/staff-ui";
 import { Plus } from "lucide-react";
@@ -52,8 +53,6 @@ export type ArtistsStaffListProps = {
   listError: string | null;
   filtered: boolean;
 };
-
-const count = new Intl.NumberFormat("en-GB");
 
 function text(search: ArtistsListSearch, key: string): string {
   const value = search[key];
@@ -125,7 +124,7 @@ export function ArtistsStaffList(props: ArtistsStaffListProps) {
         sortable: true,
         defaultSortDirection: "desc",
         mobile: "meta",
-        cell: (row) => count.format(row.lots),
+        cell: (row) => formatStaffNumber(row.lots),
       },
       {
         id: "updated",

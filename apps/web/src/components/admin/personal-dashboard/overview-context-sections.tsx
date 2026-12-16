@@ -15,13 +15,13 @@ import {
   StaffButton,
   type StaffLinkComponent,
   StatusBadge,
+  formatStaffNumber,
   rowActionsColumn,
 } from "@auction/staff-ui";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 const NextLink: StaffLinkComponent = Link;
-const COUNT = new Intl.NumberFormat("en-GB");
 
 /** The lots that changed most recently, each linking to its lot. */
 export function RecentActivitySection({
@@ -220,11 +220,11 @@ export function SalesSection({
   const sessions = data.activeSaleroomSessions;
   const pulse = showPulse
     ? [
-        `${COUNT.format(bids.perMinute)} ${bids.perMinute === 1 ? "bid" : "bids"} a minute`,
+        `${formatStaffNumber(bids.perMinute)} ${bids.perMinute === 1 ? "bid" : "bids"} a minute`,
         ...(bids.sinceOpened > 0
-          ? [`${COUNT.format(bids.sinceOpened)} since you opened this page`]
+          ? [`${formatStaffNumber(bids.sinceOpened)} since you opened this page`]
           : []),
-        `${COUNT.format(sessions)} live ${sessions === 1 ? "session" : "sessions"}`,
+        `${formatStaffNumber(sessions)} live ${sessions === 1 ? "session" : "sessions"}`,
       ].join(" · ")
     : null;
   const saleroomLink = (

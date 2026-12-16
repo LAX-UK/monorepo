@@ -1,6 +1,7 @@
 "use client";
 
 import type { AdminKpiPeriodDays } from "@/lib/admin/admin-kpi-period";
+import { FilterChipLink } from "@auction/ui/lax/filter-chip";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -36,19 +37,9 @@ export function CatalogKpiPeriodToggle({ current, className }: Props) {
         const href = params.toString() ? `${pathname}?${params}` : pathname;
         const active = current === days;
         return (
-          <Link
-            key={days}
-            href={href}
-            aria-current={active ? "true" : undefined}
-            className={cn(
-              "inline-flex min-h-8 items-center rounded-full border px-3 font-label text-xs font-medium",
-              active
-                ? "border-on-surface bg-on-surface text-surface-container-lowest"
-                : "border-shell-stroke bg-surface-container-lowest text-on-surface-variant hover:border-on-surface-variant hover:text-on-surface",
-            )}
-          >
+          <FilterChipLink key={days} href={href} Link={Link} selected={active}>
             {periodTagLabel(days)}
-          </Link>
+          </FilterChipLink>
         );
       })}
     </fieldset>

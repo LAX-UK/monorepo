@@ -88,7 +88,12 @@ describe("SalePressTab", () => {
 
     fireEvent.click(screen.getAllByText("Add press link")[0] as HTMLElement);
     fireEvent.click(screen.getByText("Add link"));
-    expect(screen.getByText("Enter the article's web address.")).toBeInTheDocument();
+    // The three required fields are listed in the error summary and again under each field.
+    const summary = screen.getByRole("alert", { name: "There is a problem" });
+    expect(summary).toHaveTextContent("Enter the article's web address.");
+    expect(summary).toHaveTextContent("Enter the outlet that published it.");
+    expect(summary).toHaveTextContent("Enter the article's headline.");
+    expect(screen.getAllByText("Enter the article's web address.")).toHaveLength(2);
     expect(adminUpdateSaleResultAction).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText("Article address"), {

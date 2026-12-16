@@ -60,10 +60,14 @@ describe("DealActionDialog: recording a bank transfer", () => {
     renderDialog("record_bank_transfer", "invoiced");
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Record transfer" }));
-    expect(await within(dialog).findByText("Enter the amount that landed.")).toBeInTheDocument();
-    expect(
-      within(dialog).getByText("Give the bank's reference for the transfer."),
-    ).toBeInTheDocument();
+    // Both fields can fail, so each message is in the error summary and under its field.
+    const summary = await within(dialog).findByRole("alert", { name: "There is a problem" });
+    expect(summary).toHaveTextContent("Enter the amount that landed.");
+    expect(summary).toHaveTextContent("Give the bank's reference for the transfer.");
+    expect(within(dialog).getAllByText("Enter the amount that landed.")).toHaveLength(2);
+    expect(within(dialog).getAllByText("Give the bank's reference for the transfer.")).toHaveLength(
+      2,
+    );
     expect(move).not.toHaveBeenCalled();
   });
 
@@ -118,10 +122,13 @@ describe("DealActionDialog: recording a refund made at the bank", () => {
     renderDialog("record_bank_refund");
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Record refund" }));
-    expect(await within(dialog).findByText("Enter the amount you returned.")).toBeInTheDocument();
-    expect(
-      within(dialog).getByText("Give the bank's reference for the refund."),
-    ).toBeInTheDocument();
+    const summary = await within(dialog).findByRole("alert", { name: "There is a problem" });
+    expect(summary).toHaveTextContent("Enter the amount you returned.");
+    expect(summary).toHaveTextContent("Give the bank's reference for the refund.");
+    expect(within(dialog).getAllByText("Enter the amount you returned.")).toHaveLength(2);
+    expect(within(dialog).getAllByText("Give the bank's reference for the refund.")).toHaveLength(
+      2,
+    );
     expect(move).not.toHaveBeenCalled();
 
     fireEvent.change(within(dialog).getByRole("textbox", { name: /Amount returned/ }), {

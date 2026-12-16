@@ -8,6 +8,7 @@ import {
   FormActions,
   InlineTextLink,
   KeyValueList,
+  Notice,
   Section,
   StaffButton,
   TextInput,
@@ -81,9 +82,9 @@ function LockedLink({
     <Section title={TITLE} description={reason}>
       <KeyValueList items={[{ label: "Address", value: <SavedAddress url={url} /> }]} columns={1} />
       {failure ? (
-        <p role="alert" className="text-staff-sm text-staff-danger">
+        <Notice tone="danger" alert title="The link was not saved">
           {failure}
-        </p>
+        </Notice>
       ) : null}
       {url && canManage ? (
         <FormActions>
