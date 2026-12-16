@@ -85,7 +85,7 @@ export function VerifyIdentityClient({ initialStatus }: Props) {
         onPhaseChange={setPhase}
         onComplete={onComplete}
         // The page's one primary action: the launcher's primary Button, at the medium size.
-        buttonClassName="h-lax-control-md px-3.5 in-data-[lax-density=client]:px-4"
+        buttonSize="md"
       />
     </div>
   );

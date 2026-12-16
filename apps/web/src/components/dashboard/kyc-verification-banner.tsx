@@ -1,8 +1,8 @@
 import { KYC_BANNER_DESCRIPTION, isKycAwaitingDecision } from "@/components/kyc";
 import type { KycStatusSummaryDto } from "@/lib/data/dto/dashboard-dtos";
+import { formatMoney } from "@/lib/format-currency";
 import { dashboardIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
 import { Notice } from "@auction/ui/lax/notice";
-import { formatMajorMoney } from "@auction/ui/lib/money";
 import Link from "next/link";
 
 type Props = {
@@ -19,12 +19,11 @@ export function KycVerificationBanner({
   if (!summary.requiresKyc && !proactive) return null;
   const awaitingDecision = isKycAwaitingDecision(summary);
   const href = dashboardIdentityOnboardingHref();
-  const exposure = formatMajorMoney(summary.pendingExposure.total, {
-    currency: summary.pendingExposure.currency,
-  });
-  const threshold = formatMajorMoney(summary.thresholdAmount, {
-    currency: summary.thresholdCurrency,
-  });
+  const exposure = formatMoney(
+    summary.pendingExposure.total.toFixed(2),
+    summary.pendingExposure.currency,
+  );
+  const threshold = formatMoney(summary.thresholdAmount.toFixed(2), summary.thresholdCurrency);
   return (
     <Notice
       data-testid="kyc-banner"
