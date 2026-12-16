@@ -42,6 +42,11 @@ export type DrawerProps = {
    * `DrawerTitle`, which then only satisfies Radix.
    */
   labelledBy?: string;
+  /**
+   * The id of the element that describes the dialog. `null` says there is no description, for a
+   * panel whose title is enough; left out, a `DrawerDescription` in the header is used.
+   */
+  describedBy?: string | null;
   /** The drawer's width, as a width class. Ignored for the bottom side, which is full width. */
   widthClassName?: string;
   /**
@@ -80,6 +85,7 @@ export function Drawer({
   closeLabel = "Close",
   contentId,
   labelledBy,
+  describedBy,
   widthClassName = "w-[min(85vw,22rem)]",
   className,
   overlayClassName,
@@ -97,7 +103,8 @@ export function Drawer({
           data-side={side}
           {...(contentId ? { id: contentId } : {})}
           {...(labelledBy ? { "aria-labelledby": labelledBy } : {})}
-          data-lenis-prevent
+          {...(describedBy !== undefined ? { "aria-describedby": describedBy ?? undefined } : {})}
+          {...(side === "bottom" ? { "data-lenis-prevent": "" } : {})}
           onCloseAutoFocus={returnFocus}
           className={cn(
             "fixed z-[var(--z-overlay,60)] flex flex-col gap-6 overflow-y-auto overscroll-contain outline-none",

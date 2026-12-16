@@ -60,6 +60,17 @@ describe("Drawer side=bottom", () => {
   });
 });
 
+describe("Drawer side=right", () => {
+  it("keeps page smooth scrolling as before (no data-lenis-prevent)", () => {
+    render(
+      <Drawer open onOpenChange={() => {}} header={<DrawerTitle>Menu</DrawerTitle>}>
+        <p>Body</p>
+      </Drawer>,
+    );
+    expect(screen.getByRole("dialog", { name: "Menu" })).not.toHaveAttribute("data-lenis-prevent");
+  });
+});
+
 describe.each([
   ["Combobox", ComboHarness, "combobox", "Country"],
   ["DateInput", DateHarness, "button", "Choose from a calendar"],
@@ -120,6 +131,15 @@ describe("Combobox inside a Field", () => {
     );
   }
 
+  function DateFieldHarness() {
+    const [value, setValue] = useState<string | null>(null);
+    return (
+      <Field label="Closing date">
+        <DateInput value={value} onValueChange={setValue} />
+      </Field>
+    );
+  }
+
   it.each([true, false])("names the panel after the field label (desktop %s)", async (desktop) => {
     setViewport(desktop);
     render(<FieldHarness />);
@@ -128,6 +148,33 @@ describe("Combobox inside a Field", () => {
     fireEvent.click(trigger);
     const panel = document.getElementById(trigger.getAttribute("aria-controls") as string);
     expect(panel).toHaveAccessibleName("Country of residence");
+  });
+
+  it.each([true, false])(
+    "names the calendar after the field label (desktop %s)",
+    async (desktop) => {
+      setViewport(desktop);
+      render(<DateFieldHarness />);
+      const trigger = await screen.findByRole("button", { name: "Choose from a calendar" });
+      await waitFor(() => expect(trigger).not.toBeDisabled());
+      fireEvent.click(trigger);
+      const panel = document.getElementById(trigger.getAttribute("aria-controls") as string);
+      expect(panel).toHaveAccessibleName("Closing date");
+    },
+  );
+});
+
+describe("picker sheet", () => {
+  it("opens without a missing-description warning", async () => {
+    setViewport(false);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<ComboHarness />);
+    const trigger = await screen.findByRole("combobox", { name: "Country" });
+    await waitFor(() => expect(trigger).not.toBeDisabled());
+    fireEvent.click(trigger);
+    await screen.findByRole("dialog");
+    expect(warn.mock.calls.flat().join(" ")).not.toMatch(/Description/);
+    warn.mockRestore();
   });
 });
 

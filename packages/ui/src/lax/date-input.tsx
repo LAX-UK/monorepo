@@ -209,6 +209,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
               contentId={calendarId}
               sheetTitle={props["aria-label"] ?? "Choose a date"}
               popoverLabel="Calendar"
+              {...(!props["aria-label"] && field ? { labelledBy: field.labelId } : {})}
               popoverAlign="end"
               popoverClassName="w-auto p-3"
               trigger={

@@ -87,6 +87,7 @@ export function ResponsivePicker({
       header={<DrawerTitle className="sr-only">{sheetTitle}</DrawerTitle>}
       className="gap-0 p-0 pt-8 pb-[env(safe-area-inset-bottom)]"
       showClose={false}
+      describedBy={null}
       contentId={contentId}
       {...(labelledBy ? { labelledBy } : {})}
     >
