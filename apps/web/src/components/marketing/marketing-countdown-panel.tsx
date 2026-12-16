@@ -18,7 +18,6 @@ import { opensLine } from "@/lib/time/opens-line";
 import { useCountdownTick } from "@/lib/time/use-clock";
 import { LONDON_TIME_ZONE, formatWhen } from "@auction/datetime";
 import { type SaleCloseSpec, saleCloseLine } from "@auction/domain";
-import { LiveDot } from "@auction/ui/components/live-dot";
 import { LabelCaps } from "@auction/ui/components/typography";
 import { cn } from "@auction/ui/lib/utils";
 import { isSaleroomDeliveryMode, toDisplayDate } from "@auction/validators";
@@ -196,7 +195,12 @@ export function MarketingCountdownPanel({
     return (
       <div className={cn("text-left", className)}>
         <LabelCaps className="inline-flex items-center gap-2 text-on-surface-variant">
-          {showLiveDot ? <LiveDot pulse className="h-2 w-2" aria-hidden /> : null}
+          {showLiveDot ? (
+            <span
+              aria-hidden
+              className="lax-live-dot-pulse inline-block size-2 shrink-0 rounded-full bg-lax-live-dot"
+            />
+          ) : null}
           {label}
         </LabelCaps>
         <time
@@ -216,7 +220,12 @@ export function MarketingCountdownPanel({
   return (
     <div className={cn("text-left", className)}>
       <LabelCaps className="inline-flex items-center gap-2 text-on-surface-variant">
-        {showLiveDot ? <LiveDot pulse className="h-2 w-2" aria-hidden /> : null}
+        {showLiveDot ? (
+          <span
+            aria-hidden
+            className="lax-live-dot-pulse inline-block size-2 shrink-0 rounded-full bg-lax-live-dot"
+          />
+        ) : null}
         {label}
       </LabelCaps>
 

@@ -8,7 +8,6 @@ import { MenuAccountList } from "@/components/layout/account-switcher/menu-accou
 import { appShellRoleMeta } from "@/components/layout/app-shell-role-meta";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { DensityTweakSection, ThemeTweakSection } from "@/components/layout/tweaks-popover";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { useClickOutside } from "@/hooks/use-click-outside";
 import { useEscapeKey } from "@/hooks/use-escape-key";
@@ -193,18 +192,6 @@ export function ShellUserMenu({ user, role, account = null }: ShellUserMenuProps
               {rolePillLabel}
             </StatusBadge>
           </div>
-
-          {!isClient ? (
-            <div className="border-b border-shell-stroke px-4 py-4">
-              <p className="mb-3 font-label text-xs font-semibold text-on-surface">
-                Display settings
-              </p>
-              <div className="flex flex-col gap-5">
-                <DensityTweakSection />
-                <ThemeTweakSection />
-              </div>
-            </div>
-          ) : null}
 
           {isClient ? (
             // The client header has no theme toggle, so keep dark mode one click away.

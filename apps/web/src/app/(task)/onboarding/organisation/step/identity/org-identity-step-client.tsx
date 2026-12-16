@@ -19,6 +19,7 @@ import { WIZARD_COPY } from "@/lib/forms/wizard-copy";
 import { normalizeKycReturnUrl } from "@/lib/kyc";
 import { orgOnboardingStepHref } from "@/lib/legal-entity/org-onboarding-resume";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -102,11 +103,7 @@ export function OrgIdentityStepClient({ entityId, kycSummary }: Props) {
           />
         </>
       ) : null}
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="danger" alert title={error} /> : null}
       {!kycApproved ? (
         <p className="text-sm text-on-surface-variant">
           Complete identity verification above to unlock submission.

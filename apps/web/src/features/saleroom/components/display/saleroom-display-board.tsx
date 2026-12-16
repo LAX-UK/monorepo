@@ -90,7 +90,7 @@ export function SaleroomDisplayBoard({
   const estimateLabel = lot ? formatDisplayEstimate(lot.estimate) : null;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-neutral-950 text-white">
+    <div data-lax-scheme="dark" className="flex min-h-dvh flex-col bg-neutral-950 text-white">
       <header className="flex items-start justify-between gap-6 px-8 py-6">
         <div>
           <p className="text-sm text-white/50">Saleroom display</p>
@@ -220,13 +220,19 @@ type OverlayProps = {
 const overlayRenderers: Record<OverlayKind, (props: OverlayProps) => ReactNode> = {
   fair_warning: (props) =>
     props.overlay?.kind === "fair_warning" ? (
-      <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-amber-500/20 backdrop-blur-sm">
+      <div
+        data-lax-scheme="dark"
+        className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-amber-500/20 backdrop-blur-sm"
+      >
         <p className="animate-pulse text-6xl font-black text-amber-100 md:text-8xl">Fair warning</p>
       </div>
     ) : null,
   announcement: (props) =>
     props.overlay?.kind === "announcement" ? (
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 bg-neutral-900/90 px-8 py-6 text-center">
+      <div
+        data-lax-scheme="dark"
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 bg-neutral-900/90 px-8 py-6 text-center"
+      >
         <p className="text-2xl font-medium text-white md:text-3xl">
           {props.overlay.message ?? "Announcement"}
         </p>
@@ -234,7 +240,10 @@ const overlayRenderers: Record<OverlayKind, (props: OverlayProps) => ReactNode> 
     ) : null,
   sold: (props) =>
     props.flash === "sold" ? (
-      <div className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-emerald-600/30 backdrop-blur-[2px]">
+      <div
+        data-lax-scheme="dark"
+        className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-emerald-600/30 backdrop-blur-[2px]"
+      >
         <p className="text-7xl font-black text-white md:text-9xl">Sold</p>
         {props.lastHammer ? (
           <div className="mt-8 text-center">
@@ -253,13 +262,19 @@ const overlayRenderers: Record<OverlayKind, (props: OverlayProps) => ReactNode> 
     ) : null,
   passed: (props) =>
     props.flash === "passed" ? (
-      <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-neutral-700/50">
+      <div
+        data-lax-scheme="dark"
+        className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-neutral-700/50"
+      >
         <p className="text-6xl font-black text-white/90 md:text-8xl">Passed</p>
       </div>
     ) : null,
   idle: (props) =>
     props.betweenLots ? (
-      <div className="pointer-events-none fixed bottom-8 left-1/2 z-30 -translate-x-1/2 rounded-full bg-neutral-100/10 px-6 py-2 text-sm text-white/60">
+      <div
+        data-lax-scheme="dark"
+        className="pointer-events-none fixed bottom-8 left-1/2 z-30 -translate-x-1/2 rounded-full bg-neutral-100/10 px-6 py-2 text-sm text-white/60"
+      >
         Between lots
       </div>
     ) : null,

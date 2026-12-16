@@ -1,3 +1,4 @@
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import type { ShopOrderTimelineStep } from "@/lib/account/shop-orders.vm";
 import { MarketingArrowUpRightIcon, MarketingCheckIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
@@ -37,16 +38,16 @@ export function ShopOrderTimeline({ steps }: { steps: readonly ShopOrderTimeline
             ) : null}
             {step.detail ? <p className="shop-timeline__detail">{step.detail}</p> : null}
             {step.link ? (
-              <a
+              <ShopInlineLink
                 href={step.link.href}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="shop-inline-link shop-focus-ring shop-timeline__link"
+                className="shop-timeline__link"
               >
                 {step.link.label}
                 <MarketingArrowUpRightIcon className="shop-timeline__link-icon" aria-hidden />
                 <span className="sr-only"> on the carrier's website (opens in a new tab)</span>
-              </a>
+              </ShopInlineLink>
             ) : null}
           </div>
         </li>

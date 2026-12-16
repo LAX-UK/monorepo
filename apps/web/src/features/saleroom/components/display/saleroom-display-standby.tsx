@@ -54,7 +54,7 @@ export function SaleroomDisplayStandby({
       {catalogUrl ? (
         <div className="mt-10 flex flex-col items-center gap-4 rounded-2xl border border-white/10 bg-neutral-900/70 px-8 py-6">
           <p className="text-sm text-white/50">Bid online</p>
-          <div className="rounded-xl bg-white p-3 dark:bg-white">
+          <div data-lax-scheme="light" className="rounded-xl bg-lax-surface p-3">
             <QRCodeSVG value={catalogUrl} size={160} level="M" />
           </div>
           <p className="max-w-xs text-sm text-white/40">Scan to view the catalogue and register</p>

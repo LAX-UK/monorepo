@@ -18,6 +18,7 @@ import {
   type StatusPresentation,
   type TeamView,
   formatStaffMoney,
+  formatStaffNumber,
   metricChange,
   viewQuery,
 } from "@auction/staff-ui";
@@ -286,13 +287,12 @@ export function lotsMetrics(
   summary: AdminLotsListSummary,
   trends: LotsMetricTrends = {},
 ): Metric[] {
-  const count = new Intl.NumberFormat("en-GB");
   const hammer = Number.parseFloat(summary.totalHammerValue);
   return [
     {
       id: "live",
       label: "Live",
-      value: count.format(summary.liveCount),
+      value: formatStaffNumber(summary.liveCount),
       tone: summary.liveCount > 0 ? "positive" : "neutral",
       href: lotLensHref("live", {}),
       ...lotTrend(trends.live, "Lots open for bidding each day", "good"),
@@ -300,7 +300,7 @@ export function lotsMetrics(
     {
       id: "ending",
       label: "Ending in 24 hours",
-      value: count.format(summary.endingSoonCount),
+      value: formatStaffNumber(summary.endingSoonCount),
       tone: summary.endingSoonCount > 0 ? "attention" : "neutral",
       href: lotLensHref("ending", {}),
       ...lotTrend(trends.ended, "Lots ended each day", "neutral"),
@@ -308,7 +308,7 @@ export function lotsMetrics(
     {
       id: "draft",
       label: "Drafts",
-      value: count.format(summary.draftCount),
+      value: formatStaffNumber(summary.draftCount),
       href: lotLensHref("draft", {}),
       ...lotTrend(trends.added, "Lots added each day", "good"),
     },
@@ -333,10 +333,9 @@ export function lotsFilterChips(chips: readonly CatalogActiveFilterChip[]) {
 
 /** "1–50 of 312 lots", or "1–50 lots" while the total is not known. */
 export function lotsRangeSummary(offset: number, shown: number, total: number | undefined) {
-  const count = new Intl.NumberFormat("en-GB");
-  const range = `${count.format(offset + 1)}–${count.format(offset + shown)}`;
+  const range = `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)}`;
   if (total === undefined) return `${range} lots`;
-  return `${range} of ${count.format(total)} ${total === 1 ? "lot" : "lots"}`;
+  return `${range} of ${formatStaffNumber(total)} ${total === 1 ? "lot" : "lots"}`;
 }
 
 /** The server's default order: newest lots first. */

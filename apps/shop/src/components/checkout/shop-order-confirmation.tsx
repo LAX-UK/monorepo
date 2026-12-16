@@ -1,4 +1,5 @@
 import { ShopOrderLines, ShopOrderTotals } from "@/components/account/shop-order-lines";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import type { OrderConfirmationVm } from "@/lib/checkout/order-confirmation.vm";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
@@ -59,13 +60,13 @@ export function ShopOrderConfirmation({ confirmation }: { confirmation: OrderCon
           Keep browsing
         </Link>
         {confirmation.invoiceHref ? (
-          <a
+          <ShopInlineLink
             href={confirmation.invoiceHref}
             download
-            className="shop-inline-link shop-focus-ring shop-confirmed__invoice"
+            className="shop-confirmed__invoice"
           >
             Download invoice (PDF)
-          </a>
+          </ShopInlineLink>
         ) : null}
       </div>
     </div>

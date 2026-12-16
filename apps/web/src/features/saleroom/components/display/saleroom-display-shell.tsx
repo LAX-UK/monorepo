@@ -20,7 +20,10 @@ type Props = {
 
 function DisplayLoadingShell() {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-neutral-950 text-white/60">
+    <div
+      data-lax-scheme="dark"
+      className="flex min-h-dvh items-center justify-center bg-neutral-950 text-white/60"
+    >
       Loading display…
     </div>
   );

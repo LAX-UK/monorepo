@@ -9,6 +9,7 @@ import {
   type StatusPresentation,
   decodeSort,
   encodeSort,
+  formatStaffNumber,
 } from "@auction/staff-ui";
 
 export const VENUES_LIST_PATH = "/admin/venues";
@@ -38,8 +39,6 @@ export type VenuesStaffRow = {
   href: string;
   editHref: string;
 };
-
-const count = new Intl.NumberFormat("en-GB");
 
 /** A venue's page. */
 export function venueHref(id: string): string {
@@ -173,12 +172,12 @@ export function venuesFilterChips(
 
 /** "1–50 of 312 venues", with the singular for exactly one. */
 export function venuesRangeSummary(offset: number, shown: number, total: number): string {
-  const range = `${count.format(offset + 1)}–${count.format(offset + shown)}`;
-  return `${range} of ${count.format(total)} ${total === 1 ? "venue" : "venues"}`;
+  const range = `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)}`;
+  return `${range} of ${formatStaffNumber(total)} ${total === 1 ? "venue" : "venues"}`;
 }
 
 /** "120 people", for the panel; null when the capacity is not recorded. */
 export function capacityLabel(capacity: number | null): string | null {
   if (capacity === null) return null;
-  return `${count.format(capacity)} ${capacity === 1 ? "person" : "people"}`;
+  return `${formatStaffNumber(capacity)} ${capacity === 1 ? "person" : "people"}`;
 }

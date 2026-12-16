@@ -47,40 +47,6 @@
   color: var(--color-product-accent);
 }
 
-/* A quiet text action with an arrow, beside a primary button. */
-.shop-home-more {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--shop-space-2);
-  min-height: var(--shop-control-height);
-  border-radius: var(--radius-control);
-  font-family: var(--font-body);
-  font-size: var(--shop-text-md);
-  font-weight: 600;
-  color: var(--color-on-surface);
-  text-decoration: none;
-  text-underline-offset: 4px;
-}
-
-.shop-home-more:hover {
-  text-decoration: underline;
-}
-
-.shop-home-more__icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .shop-home-more__icon {
-    transition: transform var(--motion-duration-sm) ease;
-  }
-
-  .shop-home-more:hover .shop-home-more__icon {
-    transform: translateX(2px);
-  }
-}
-
 /* ── Split features: the first screen, a single new edition and a single artist ──────────────
    The shared split feature, on the plain page. Its media half holds one work (or portrait)
    whole on a 4:5 mat against the page edge, so a landscape work or a missing image never

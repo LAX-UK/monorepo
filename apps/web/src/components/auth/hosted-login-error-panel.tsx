@@ -3,6 +3,8 @@
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { isSafeNextPath } from "@/lib/auth/safe-next-path";
 import { SIGN_IN_KEPT_PARAM } from "@/lib/auth/sign-in-kept-param";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { TextLink } from "@auction/ui/lax/text-link";
 import Link from "next/link";
 
 const ERROR_COPY: Record<string, { title: string; description: string }> = {
@@ -71,22 +73,16 @@ export function HostedLoginErrorPanel({
       <AuthLayout chrome="task" title={copy.title} description={copy.description}>
         <div className="flex flex-col gap-4">
           {restored || errorCode === "reauth_subject_mismatch" ? (
-            <Link
-              href={continueHref}
-              className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
-            >
+            <ButtonLink href={continueHref} Link={Link} variant="primary" size="lg">
               Continue
-            </Link>
+            </ButtonLink>
           ) : null}
-          <Link
-            href={retryHref}
-            className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
-          >
+          <ButtonLink href={retryHref} Link={Link} variant="primary" size="lg">
             {reauth ? "Try step-up again" : "Try again"}
-          </Link>
-          <Link href={backHref} className="text-center text-sm text-muted-foreground underline">
+          </ButtonLink>
+          <TextLink href={backHref} Link={Link} className="justify-center">
             Back to sign-in
-          </Link>
+          </TextLink>
         </div>
       </AuthLayout>
     </main>

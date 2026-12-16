@@ -7,10 +7,19 @@ import {
   SAVED_REPLY_PLACEHOLDERS,
   SAVED_REPLY_TITLE_MAX_LENGTH,
 } from "@auction/domain";
-import { Field, Notice, StaffButton, StaffDialog, TextArea, TextInput } from "@auction/staff-ui";
+import {
+  Field,
+  FormErrorSummary,
+  Notice,
+  StaffButton,
+  StaffDialog,
+  TextArea,
+  TextInput,
+} from "@auction/staff-ui";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import type { SavedReplyView } from "@auction/validators";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState, useTransition } from "react";
+import { type FormEvent, useEffect, useId, useState, useTransition } from "react";
 
 type Props = {
   open: boolean;
@@ -27,9 +36,14 @@ const PLACEHOLDER_HINT = Object.values(SAVED_REPLY_PLACEHOLDERS).join(", ");
  */
 export function SavedReplyDialog({ open, onOpenChange, reply }: Props) {
   const router = useRouter();
+  const ids = useId();
+  const titleId = `${ids}-title`;
+  const bodyId = `${ids}-body`;
+  const { summaryOf } = useFormErrors({ fieldCount: 2 });
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [tried, setTried] = useState(false);
+  const [failedSaves, setFailedSaves] = useState(0);
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
 
@@ -38,6 +52,7 @@ export function SavedReplyDialog({ open, onOpenChange, reply }: Props) {
     setTitle(reply?.title ?? "");
     setBody(reply?.body ?? "");
     setTried(false);
+    setFailedSaves(0);
     setFailure(null);
   }, [open, reply]);
 
@@ -47,7 +62,10 @@ export function SavedReplyDialog({ open, onOpenChange, reply }: Props) {
   const save = (event: FormEvent) => {
     event.preventDefault();
     setTried(true);
-    if (!title.trim() || !body.trim()) return;
+    if (!title.trim() || !body.trim()) {
+      setFailedSaves((count) => count + 1);
+      return;
+    }
     setFailure(null);
     startSaving(async () => {
       const input = { title: title.trim(), body: body.trim() };
@@ -85,12 +103,19 @@ export function SavedReplyDialog({ open, onOpenChange, reply }: Props) {
       }
     >
       <form id="saved-reply-form" noValidate onSubmit={save} className="flex flex-col gap-4">
+        <FormErrorSummary
+          errors={summaryOf([
+            ...(titleError ? [{ fieldId: titleId, message: titleError }] : []),
+            ...(bodyError ? [{ fieldId: bodyId, message: bodyError }] : []),
+          ])}
+          focusKey={failedSaves}
+        />
         {failure ? (
           <Notice tone="danger" alert title="That was not saved">
             {failure}
           </Notice>
         ) : null}
-        <Field label="Title" error={titleError}>
+        <Field id={titleId} label="Title" error={titleError}>
           <TextInput
             value={title}
             maxLength={SAVED_REPLY_TITLE_MAX_LENGTH}
@@ -99,6 +124,7 @@ export function SavedReplyDialog({ open, onOpenChange, reply }: Props) {
           />
         </Field>
         <Field
+          id={bodyId}
           label="Reply"
           description={`Placeholders fill in from the thread: ${PLACEHOLDER_HINT}.`}
           error={bodyError}

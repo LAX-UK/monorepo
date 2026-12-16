@@ -12,6 +12,7 @@ import { notify } from "@/lib/ui/notify";
 import { RecordList, RecordRow } from "@auction/ui/components/record-row";
 import { Button } from "@auction/ui/lax/button";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@auction/ui/lax/menu";
+import { Notice } from "@auction/ui/lax/notice";
 import { Ellipsis, Mail, RotateCw, X } from "lucide-react";
 import { useState } from "react";
 import { MemberInitials } from "./member-initials";
@@ -122,13 +123,7 @@ export function PendingInvitations({ legalEntityId, rows }: Props) {
           </Menu>
         ) : null
       }
-      detail={
-        errors[row.id] ? (
-          <p role="alert" className="text-lax-12 font-medium text-lax-danger">
-            {errors[row.id]}
-          </p>
-        ) : null
-      }
+      detail={errors[row.id] ? <Notice tone="danger" alert title={errors[row.id]} /> : null}
     />
   );
 

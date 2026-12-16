@@ -158,7 +158,7 @@ export const faqGroups: FaqGroup[] = [
       {
         id: "consign-work",
         title: "How do I consign a work?",
-        body: "Choose Sell a work at /sell, sign in and complete the form, which takes about three minutes. Gather photos, title, dimensions and provenance before you begin. Estate and corporate collections use the same form: add collection details in your notes to our specialists.",
+        body: "Choose Sell a work, sign in and complete the form, which takes about three minutes. Gather photos, title, dimensions and provenance before you begin. Estate and corporate collections use the same form: add collection details in your notes to our specialists.",
       },
       {
         id: "submission-information",

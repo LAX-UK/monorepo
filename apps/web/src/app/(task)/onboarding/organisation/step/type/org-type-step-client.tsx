@@ -3,14 +3,16 @@
 import { postOrgOnboardingStepCompleteAction } from "@/app/(task)/onboarding/organisation/onboarding-actions";
 import { orgOnboardingStepHref } from "@/lib/legal-entity/org-onboarding-resume";
 import { orgSubkindDescription } from "@/lib/legal-entity/org-onboarding-subkind-descriptions";
-import { Label } from "@auction/ui/components/label";
-import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
 import { Button } from "@auction/ui/lax/button";
+import { FieldError } from "@auction/ui/lax/field";
 import { Notice } from "@auction/ui/lax/notice";
-import { cn } from "@auction/ui/lib/utils";
+import { RadioGroup } from "@auction/ui/lax/radio-group";
+import { RadioOption } from "@auction/ui/lax/radio-option";
 import type { PublicOrganisationSubkind } from "@auction/validators";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+
+const CHOICE_ERROR_ID = "org-type-error";
 
 type SubkindOption = { value: PublicOrganisationSubkind; label: string };
 
@@ -34,6 +36,9 @@ export function OrgTypeStepClient({
   const router = useRouter();
   const [subkind, setSubkind] = useState<PublicOrganisationSubkind | "">(initialSubkind ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [choiceError, setChoiceError] = useState<string | null>(null);
+  const [choiceErrorKey, setChoiceErrorKey] = useState(0);
+  const groupRef = useRef<HTMLDivElement | null>(null);
   const [pending, startTransition] = useTransition();
 
   const queryOpts = {
@@ -41,10 +46,17 @@ export function OrgTypeStepClient({
     ...(fresh ? { fresh: true } : {}),
   };
 
+  // One field, so the message sits on the group only; focus follows each failed submit.
+  useEffect(() => {
+    if (choiceErrorKey > 0) groupRef.current?.focus();
+  }, [choiceErrorKey]);
+
   const onContinue = () => {
     setError(null);
+    setChoiceError(null);
     if (!subkind) {
-      setError("Please choose an organisation type.");
+      setChoiceError("Please choose an organisation type.");
+      setChoiceErrorKey((k) => k + 1);
       return;
     }
     startTransition(async () => {
@@ -97,45 +109,30 @@ export function OrgTypeStepClient({
         </p>
       ) : null}
       <RadioGroup
+        ref={groupRef}
+        aria-labelledby="org-type-heading"
+        invalid={Boolean(choiceError)}
+        {...(choiceError ? { "aria-describedby": CHOICE_ERROR_ID } : {})}
         value={subkind}
         onValueChange={(v) => {
           if (subkindLocked) return;
+          setChoiceError(null);
           setSubkind(v as PublicOrganisationSubkind);
         }}
-        className="space-y-3"
       >
-        {subkinds.map((s) => {
-          const id = `sk-${s.value}`;
-          return (
-            <Label
-              key={s.value}
-              htmlFor={id}
-              className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-lg border border-outline-variant/40 p-4 transition-colors hover:bg-surface-container-low/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5",
-                subkindLocked && s.value !== initialSubkind && "cursor-not-allowed opacity-50",
-              )}
-            >
-              <RadioGroupItem
-                id={id}
-                value={s.value}
-                className="mt-0.5"
-                disabled={subkindLocked && s.value !== initialSubkind}
-              />
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="font-medium text-on-surface">{s.label}</span>
-                <span className="text-sm text-on-surface-variant">
-                  {orgSubkindDescription(s.value)}
-                </span>
-              </span>
-            </Label>
-          );
-        })}
+        {subkinds.map((s) => (
+          <RadioOption
+            key={s.value}
+            id={`sk-${s.value}`}
+            value={s.value}
+            label={s.label}
+            description={orgSubkindDescription(s.value)}
+            disabled={subkindLocked && s.value !== initialSubkind}
+          />
+        ))}
       </RadioGroup>
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {choiceError ? <FieldError id={CHOICE_ERROR_ID}>{choiceError}</FieldError> : null}
+      {error ? <Notice tone="danger" alert title={error} /> : null}
       <div className="flex flex-wrap gap-3">
         <Button type="button" variant="primary" size="lg" disabled={pending} onClick={onContinue}>
           {pending ? "Saving…" : "Continue"}
@@ -148,7 +145,9 @@ export function OrgTypeStepClient({
 function OrgTypeStepHeader() {
   return (
     <div className="space-y-2">
-      <h2 className="text-xl font-semibold">Organisation type</h2>
+      <h2 id="org-type-heading" className="text-xl font-semibold">
+        Organisation type
+      </h2>
       <p className="text-sm text-on-surface-variant">
         Choose the category that best describes your organisation. This determines document
         requirements for your application.

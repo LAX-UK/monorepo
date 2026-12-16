@@ -3,20 +3,9 @@
 import { useViewerCapabilities } from "@/lib/auth/capabilities";
 import { ExportApiError, previewExport } from "@/lib/exports/export-api";
 import { type ExportEntityType, canExport } from "@auction/exports";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@auction/ui/components/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@auction/ui/components/tooltip";
 import { Button } from "@auction/ui/lax/button";
-import { ChevronDown, Download, Loader2 } from "lucide-react";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@auction/ui/lax/menu";
+import { ChevronDown, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ExportConfirmSheet } from "./export-confirm-sheet";
 import { useExportJobs } from "./export-jobs-provider";
@@ -105,15 +94,12 @@ export function ExportButton({
       variant={variant}
       size="md"
       className={className}
-      disabled={disabled || loading}
-      aria-busy={loading}
+      loading={loading}
+      icon={<Download aria-hidden />}
+      disabled={disabled}
+      {...(disabled && disabledReason ? { disabledReason } : {})}
       aria-haspopup="menu"
     >
-      {loading ? (
-        <Loader2 className="size-4 animate-spin" aria-hidden />
-      ) : (
-        <Download className="size-4" aria-hidden />
-      )}
       {loading ? "Preparing…" : label}
       <ChevronDown className="size-3.5 opacity-70" aria-hidden />
     </Button>
@@ -128,34 +114,24 @@ export function ExportButton({
 
   return (
     <>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          {disabled && disabledReason ? (
-            <TooltipProvider delayDuration={400}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-flex">{trigger}</span>
-                </TooltipTrigger>
-                <TooltipContent>{disabledReason}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          ) : (
-            trigger
-          )}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            disabled={disabled}
-            onSelect={(e) => {
-              e.preventDefault();
-              if (disabled) return;
-              setConfirmOpen(true);
-            }}
-          >
-            CSV (.csv)
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {disabled ? (
+        trigger
+      ) : (
+        <Menu>
+          <MenuTrigger asChild>{trigger}</MenuTrigger>
+          <MenuContent align="end">
+            <MenuItem
+              disabled={loading}
+              onSelect={(e) => {
+                e.preventDefault();
+                setConfirmOpen(true);
+              }}
+            >
+              CSV (.csv)
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      )}
       <ExportConfirmSheet
         open={confirmOpen}
         onOpenChange={setConfirmOpen}

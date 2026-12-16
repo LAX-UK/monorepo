@@ -9,8 +9,9 @@ import type { FullBuyerOnboardingSource } from "@/lib/kyc/buyer-onboarding";
 import { BUYER_INTERESTS } from "@/lib/onboarding/buyer-interest-manifest";
 import { notify } from "@/lib/ui/notify";
 import { reconcileBuyerInterestSelection } from "@auction/domain";
-import { Checkbox } from "@auction/ui/components/checkbox";
 import { Button } from "@auction/ui/lax/button";
+import { Checkbox } from "@auction/ui/lax/checkbox";
+import { NoticeLive } from "@auction/ui/lax/notice-live";
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
@@ -102,10 +103,10 @@ export function BuyerInterestsForm({ next, source, categoryIdBySlug, initialCate
               htmlFor={controlId}
               // lax-card: the kit's card hover (packages/ui/src/lax/hover-press.css) lifts an
               // unchecked card 1px and zooms its picture; the border and shadow change at once.
-              className={`lax-card relative flex h-[190px] cursor-pointer flex-col overflow-hidden rounded-xl border bg-surface-container-lowest shadow-sm transition-colors duration-[var(--lax-motion-hover)] ease-[var(--lax-ease-out)] motion-reduce:transition-none sm:h-[clamp(170px,23vh,239px)] ${
+              className={`lax-card relative flex h-[190px] cursor-pointer flex-col overflow-hidden rounded-xl border bg-lax-surface text-lax-fg shadow-sm transition-colors duration-[var(--lax-motion-hover)] ease-[var(--lax-ease-out)] motion-reduce:transition-none sm:h-[clamp(170px,23vh,239px)] ${
                 checked
-                  ? "border-primary shadow-md ring-2 ring-primary ring-offset-2 ring-offset-surface"
-                  : "lax-card-lift border-shell-stroke hover:border-outline hover:shadow-md"
+                  ? "border-lax-ink shadow-md ring-2 ring-lax-ink ring-offset-2 ring-offset-lax-surface"
+                  : "lax-card-lift border-lax-line-strong/40 hover:border-lax-line-strong hover:shadow-md"
               }`}
             >
               <Checkbox
@@ -122,7 +123,7 @@ export function BuyerInterestsForm({ next, source, categoryIdBySlug, initialCate
                   })
                 }
               />
-              <div className="relative min-h-0 flex-1 overflow-hidden bg-surface-container">
+              <div className="relative min-h-0 flex-1 overflow-hidden bg-lax-sunken">
                 <MediaImage
                   src={interest.image}
                   alt=""
@@ -140,8 +141,8 @@ export function BuyerInterestsForm({ next, source, categoryIdBySlug, initialCate
                 aria-hidden
                 className={`absolute right-2.5 top-2.5 flex size-6 items-center justify-center border transition-colors ${
                   checked
-                    ? "border-primary bg-primary text-on-primary shadow-sm"
-                    : "border-white bg-black/10 shadow-sm backdrop-blur-[2px]"
+                    ? "border-lax-ink bg-lax-ink text-lax-on-ink shadow-sm"
+                    : "border-lax-thumb bg-lax-scrim/30 shadow-sm backdrop-blur-[2px]"
                 }`}
               >
                 {checked ? <Check className="size-4" /> : null}
@@ -150,9 +151,9 @@ export function BuyerInterestsForm({ next, source, categoryIdBySlug, initialCate
           );
         })}
       </fieldset>
-      <span className="sr-only" role="alert" aria-live="assertive">
+      <NoticeLive assertive className="sr-only">
         {actionState.error}
-      </span>
+      </NoticeLive>
       <BuyerInterestActions selectedCount={selected.size} />
     </form>
   );

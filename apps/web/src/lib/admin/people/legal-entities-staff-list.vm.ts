@@ -21,6 +21,7 @@ import {
   type StatusPresentation,
   decodeSort,
   encodeSort,
+  formatStaffNumber,
   recordHrefInList,
   searchChipLabel,
 } from "@auction/staff-ui";
@@ -209,16 +210,19 @@ export function legalEntitiesAttention(
 
 /** The directory-wide summary: it covers every legal entity, whatever the view. */
 export function legalEntitiesMetrics(summary: AdminLegalEntityListSummary): Metric[] {
-  const count = new Intl.NumberFormat("en-GB");
   return [
-    { id: "total", label: "Legal entities", value: count.format(summary.total) },
-    { id: "approved", label: "Approved", value: count.format(summary.byStatus.approved) },
+    { id: "total", label: "Legal entities", value: formatStaffNumber(summary.total) },
+    { id: "approved", label: "Approved", value: formatStaffNumber(summary.byStatus.approved) },
     {
       id: "review",
       label: "In review",
-      value: count.format(summary.byStatus.under_review + summary.byStatus.connect_pending),
+      value: formatStaffNumber(summary.byStatus.under_review + summary.byStatus.connect_pending),
     },
-    { id: "stripe", label: "Stripe requirements due", value: count.format(summary.stripeDueCount) },
+    {
+      id: "stripe",
+      label: "Stripe requirements due",
+      value: formatStaffNumber(summary.stripeDueCount),
+    },
   ];
 }
 
@@ -268,7 +272,6 @@ export function legalEntitiesFilterChips(
 
 /** "1–50 of 312 legal entities". */
 export function legalEntitiesRangeSummary(offset: number, shown: number, total: number): string {
-  const count = new Intl.NumberFormat("en-GB");
   const noun = total === 1 ? "legal entity" : "legal entities";
-  return `${count.format(offset + 1)}–${count.format(offset + shown)} of ${count.format(total)} ${noun}`;
+  return `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)} of ${formatStaffNumber(total)} ${noun}`;
 }

@@ -5,6 +5,7 @@ import { LONDON_TIME_ZONE, formatTime } from "@auction/datetime";
 import { londonZoneLabel } from "@auction/domain";
 import type { CollectionSlotView } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import { cn } from "@auction/ui/lib/utils";
 import { RadioGrid, type RadioGridItem } from "./radio-grid";
@@ -61,12 +62,12 @@ export function CollectTimePicker({
   }
   if (failed) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p role="alert" className="text-lax-14 text-lax-fg">
-          {COLLECT_COPY.time.loadFailed}
-        </p>
-        <Button onClick={onRetry}>{COLLECT_COPY.time.retry}</Button>
-      </div>
+      <Notice
+        tone="danger"
+        alert
+        title={COLLECT_COPY.time.loadFailed}
+        actions={<Button onClick={onRetry}>{COLLECT_COPY.time.retry}</Button>}
+      />
     );
   }
   if (!hasDay) return <p className="text-lax-14 text-lax-muted">{COLLECT_COPY.time.noDay}</p>;

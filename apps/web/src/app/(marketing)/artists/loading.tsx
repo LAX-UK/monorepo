@@ -8,7 +8,8 @@ import {
   MARKETING_PAGE_SHELL,
 } from "@/lib/marketing/chrome";
 import { readSkeletonView } from "@/lib/preferences/skeleton-view.server";
-import { Skeleton } from "@auction/ui/components/skeleton";
+import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 import { cn } from "@auction/ui/lib/utils";
 
 const CHIP_KEYS = ["chip-a", "chip-b", "chip-c", "chip-d", "chip-e"];
@@ -19,8 +20,6 @@ export default async function PublicArtistsDirectoryLoading() {
   return (
     <MarketingCatalogHubShell
       className="overflow-x-clip"
-      aria-busy="true"
-      aria-label="Loading artists"
       hero={
         <section className="border-b border-border-hairline bg-surface-container-lowest/40 py-8 sm:py-12 md:py-14">
           <div className={MARKETING_PAGE_SHELL}>
@@ -38,24 +37,26 @@ export default async function PublicArtistsDirectoryLoading() {
       }
     >
       <section className="py-8 sm:py-12 md:py-12">
-        <div className={MARKETING_CATALOG_FILTER_GRID}>
-          <div className={cn(MARKETING_CATALOG_FILTER_RAIL_SLOT, "space-y-6")}>
-            <Skeleton className="h-3 w-24" />
-            {RAIL_KEYS.map((k) => (
-              <Skeleton key={k} className="h-7 w-full" />
-            ))}
+        <PageSkeleton label="Loading artists">
+          <div className={MARKETING_CATALOG_FILTER_GRID}>
+            <div className={cn(MARKETING_CATALOG_FILTER_RAIL_SLOT, "space-y-6")}>
+              <Skeleton className="h-3 w-24" />
+              {RAIL_KEYS.map((k) => (
+                <Skeleton key={k} className="h-7 w-full" />
+              ))}
+            </div>
+            <div className={MARKETING_CATALOG_MAIN_COLUMN}>
+              <MarketingCatalogToolbarSkeleton showDesktopFilters={false} showDesktopSort />
+              <MarketingListSkeleton
+                view={view}
+                count={9}
+                gridClassName="grid-cols-1 gap-3 sm:grid-cols-2 md:gap-6 lg:grid-cols-3"
+                listThumbClassName="size-12 rounded-full"
+                cardAspectClassName="aspect-video"
+              />
+            </div>
           </div>
-          <div className={MARKETING_CATALOG_MAIN_COLUMN}>
-            <MarketingCatalogToolbarSkeleton showDesktopFilters={false} showDesktopSort />
-            <MarketingListSkeleton
-              view={view}
-              count={9}
-              gridClassName="grid-cols-1 gap-3 sm:grid-cols-2 md:gap-6 lg:grid-cols-3"
-              listThumbClassName="size-12 rounded-full"
-              cardAspectClassName="aspect-video"
-            />
-          </div>
-        </div>
+        </PageSkeleton>
       </section>
     </MarketingCatalogHubShell>
   );

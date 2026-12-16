@@ -210,6 +210,84 @@
 }
 
 /*
+ * Disclosures (kit Accordion and Collapsible, docs/design/motion-coverage.md MC3), CSS only.
+ * Radix mounts the content when its item opens and unmounts it when it closes, so a panel the
+ * user opens fades in and rises 4px over the enter token (a transition from `@starting-style`).
+ * The fade is on the content's children (`> *`), not on the content node itself: Radix sets an
+ * inline `transition-duration: 0s` on the content node when it mounts, so a transition declared
+ * there never plays. While the trigger has focus, this rule replaces any transition those
+ * children set themselves (no current use has one). Closing has no transition, so Radix removes
+ * the panel straight away. Staff pages fade only, at the staff
+ * timing the token already carries; reduced motion and Bid's force-reduce switch remove the fade
+ * and the lift for every product.
+ *
+ * Only a panel the user opens animates. A panel that is open in the server HTML paints before
+ * React hydrates, so it must not fade on load. CSS cannot tell such a panel from one opened by a
+ * click, so the transition is declared only while the item's own trigger holds focus, which is
+ * where a click or a key press leaves it (Safari does not focus a button on click, so there a
+ * click opens without the fade). The start of the fade is an `@starting-style`, which applies
+ * only to an element's first style (Radix mounting the panel) and not to one that is already
+ * open, so focus returning to the trigger of an open panel (Shift+Tab, arrowing across a
+ * multiple accordion, a second click) never replays it. The trigger must be a direct child of
+ * the item (Accordion: inside its heading), so a nested disclosure does not animate its parent.
+ *
+ * A panel the app keeps mounted with `forceMount` and toggles with `hidden` (the filter sidebar:
+ * `section[aria-label="Filters"]` on Bid's /sales, `aside[aria-label="Filters"]` in marketing-ui)
+ * is left out: Radix still flips its `data-state`, so it would fade although its options are
+ * always in the page. It is matched by element and label because a marker attribute would change
+ * the client bundle (Bid's sidebar is imported by a client component), which this CSS-only
+ * change must not do. A rail with another label is not excluded.
+ */
+:is([data-slot="accordion-content"], [data-slot="collapsible-content"]) {
+  --lax-disclosure-rise: 4px;
+  --lax-disclosure-transition: opacity var(--lax-motion-enter) var(--lax-ease-out), translate
+    var(--lax-motion-enter) var(--lax-ease-out);
+}
+
+:root:has([data-lax-density="staff"])
+  :is([data-slot="accordion-content"], [data-slot="collapsible-content"]) {
+  --lax-disclosure-rise: 0px;
+  --lax-disclosure-transition: opacity var(--lax-motion-enter) var(--lax-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="force-allow"])
+    :is([data-slot="accordion-content"], [data-slot="collapsible-content"]) {
+    --lax-disclosure-rise: 0px;
+    --lax-disclosure-transition: none;
+  }
+}
+
+:root[data-reduce-motion="force-reduce"]
+  :is([data-slot="accordion-content"], [data-slot="collapsible-content"]) {
+  --lax-disclosure-rise: 0px;
+  --lax-disclosure-transition: none;
+}
+
+:is(
+    [data-slot="accordion-item"]:has(> * > [data-slot="accordion-trigger"]:focus)
+      > [data-slot="accordion-content"],
+    [data-slot="collapsible"]:has(> [data-slot="collapsible-trigger"]:focus)
+      > [data-slot="collapsible-content"]
+  )[data-state="open"]:not(:is(section, aside)[aria-label="Filters"] *)
+  > * {
+  transition: var(--lax-disclosure-transition, none);
+}
+
+@starting-style {
+  :is(
+      [data-slot="accordion-item"]:has(> * > [data-slot="accordion-trigger"]:focus)
+        > [data-slot="accordion-content"],
+      [data-slot="collapsible"]:has(> [data-slot="collapsible-trigger"]:focus)
+        > [data-slot="collapsible-content"]
+    )[data-state="open"]:not(:is(section, aside)[aria-label="Filters"] *)
+    > * {
+    opacity: 0;
+    translate: 0 var(--lax-disclosure-rise, 0px);
+  }
+}
+
+/*
  * Toasts (Sonner). Sonner moves a toast with `--y` and fades it with `opacity`; its own timings
  * are 400ms and it slides in from the full height of the toast. Here a toast rises
  * `--lax-toast-rise` (8px) and fades, 200ms in and 140ms out. Toasts on a staff page rise nothing. The selectors repeat attributes to outrank the Sonner rules they replace, which are

@@ -63,7 +63,7 @@ describe("buildClientOverviewStats", () => {
     });
 
     expect(stats[0]).toMatchObject({ label: "Paid to date", hint: "Captured payments" });
-    expect(stats[0]?.value).toContain("4,000.00");
-    expect(stats[1]?.value).toContain("1,810.00");
+    expect(stats[0]?.value).toBe("£4,000.00");
+    expect(stats[1]?.value).toBe("£1,810.00");
   });
 });

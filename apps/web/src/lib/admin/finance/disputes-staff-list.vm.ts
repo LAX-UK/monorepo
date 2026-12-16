@@ -1,6 +1,6 @@
 import { buildListHref } from "@/lib/admin/admin-list-params";
 import { disputeDeadline } from "@auction/domain";
-import { staffShortDateFormat } from "@auction/staff-ui";
+import { formatStaffNumber, staffShortDateFormat } from "@auction/staff-ui";
 import {
   type FilterOption,
   type DataView as StaffDataView,
@@ -262,7 +262,6 @@ export const EMPTY_VIEW_COPY: Readonly<
 
 /** "1–50 of 312 disputes". */
 export function disputesRangeSummary(offset: number, shown: number, total: number): string {
-  const count = new Intl.NumberFormat("en-GB");
   const noun = total === 1 ? "dispute" : "disputes";
-  return `${count.format(offset + 1)}–${count.format(offset + shown)} of ${count.format(total)} ${noun}`;
+  return `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)} of ${formatStaffNumber(total)} ${noun}`;
 }

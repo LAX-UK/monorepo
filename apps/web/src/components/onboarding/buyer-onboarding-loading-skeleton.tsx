@@ -1,5 +1,6 @@
 import { BuyerOnboardingShell } from "@/components/onboarding/buyer-onboarding-shell";
-import { Skeleton } from "@auction/ui/components/skeleton";
+import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 
 type BuyerOnboardingLoadingVariant = "interests" | "recommendations" | "identity";
 
@@ -23,7 +24,7 @@ const RECOMMENDATION_SKELETON_IDS = ["first", "second", "third"] as const;
 function InterestsSkeleton() {
   return (
     <>
-      <div className="grid w-full grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4" aria-hidden>
+      <div className="grid w-full grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
         {INTEREST_SKELETON_IDS.map((id) => (
           <div
             key={id}
@@ -44,7 +45,7 @@ function InterestsSkeleton() {
 function RecommendationsSkeleton() {
   return (
     <>
-      <div className="grid w-full gap-6 sm:grid-cols-3" aria-hidden>
+      <div className="grid w-full gap-6 sm:grid-cols-3">
         {RECOMMENDATION_SKELETON_IDS.map((id) => (
           <div key={id} className="space-y-4">
             <Skeleton className="aspect-[1.03] w-full rounded-none sm:h-[clamp(180px,30vh,300px)] sm:aspect-auto" />
@@ -64,16 +65,16 @@ function RecommendationsSkeleton() {
 function IdentitySkeleton() {
   return (
     <>
-      <div className="flex w-full flex-col items-center gap-3" aria-hidden>
+      <div className="flex w-full flex-col items-center gap-3">
         <Skeleton className="h-6 w-full max-w-md" />
         <Skeleton className="h-5 w-52" />
       </div>
       <div className="w-full max-w-2xl space-y-5 rounded-lg border border-primary/20 bg-primary-container/20 p-6">
         <Skeleton className="mx-auto h-4 w-28" />
         <div className="grid gap-3 sm:grid-cols-3">
-          <Skeleton className="h-12 w-full bg-surface-container-lowest" />
-          <Skeleton className="h-12 w-full bg-surface-container-lowest" />
-          <Skeleton className="h-12 w-full bg-surface-container-lowest" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
         </div>
       </div>
       <ActionsSkeleton />
@@ -102,25 +103,15 @@ export function BuyerOnboardingLoadingSkeleton({ variant }: Props) {
     );
 
   return (
-    <div aria-busy="true" aria-label={`Loading ${variant} onboarding`}>
-      <BuyerOnboardingShell
-        title={
-          <span
-            className="block h-8 w-[min(68vw,520px)] lax-skeleton rounded bg-surface-container-high sm:h-10"
-            aria-hidden
-          />
-        }
-        description={
-          <span
-            className="block h-5 w-[min(76vw,600px)] lax-skeleton rounded bg-surface-container-high"
-            aria-hidden
-          />
-        }
-        progress={progress}
-        width={variant === "identity" ? "identity" : "standard"}
-      >
-        {content}
-      </BuyerOnboardingShell>
-    </div>
+    <BuyerOnboardingShell
+      title={<Skeleton className="h-8 w-[min(68vw,520px)] sm:h-10" />}
+      description={<Skeleton className="h-5 w-[min(76vw,600px)]" />}
+      progress={progress}
+      width={variant === "identity" ? "identity" : "standard"}
+    >
+      <PageSkeleton label={`Loading ${variant} onboarding`} className="w-full">
+        <div className="flex w-full flex-col items-center gap-8 sm:gap-10">{content}</div>
+      </PageSkeleton>
+    </BuyerOnboardingShell>
   );
 }

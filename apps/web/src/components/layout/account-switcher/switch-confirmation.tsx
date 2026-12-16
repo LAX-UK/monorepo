@@ -5,7 +5,6 @@ import { CLIENT_ROUTES } from "@/lib/navigation/client-routes";
 import type { SwitchConfirmation as SwitchConfirmationVm } from "@/lib/navigation/switch-confirmation.vm";
 import { Button } from "@auction/ui/lax/button";
 import { EmptyState } from "@auction/ui/lax/empty-state";
-import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AccountTilePlate } from "./account-tile";
@@ -50,11 +49,9 @@ export function SwitchConfirmation({ confirmation, accountId, next, reason = nul
           <Button
             type="submit"
             variant="primary"
-            aria-busy={submitting || undefined}
-            aria-disabled={submitting || undefined}
+            loading={submitting}
             data-testid="switch-confirm-continue"
           >
-            {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
             {confirmation.continueLabel}
           </Button>
           <Button asChild variant="secondary">

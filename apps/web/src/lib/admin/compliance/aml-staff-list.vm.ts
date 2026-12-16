@@ -13,6 +13,7 @@ import type {
   StatusPresentation,
   TimelineEvent,
 } from "@auction/staff-ui";
+import { formatStaffNumber } from "@auction/staff-ui";
 import { adminRoutes } from "@auction/types";
 
 export const AML_STAFF_LIST_PATH = "/admin/compliance/aml";
@@ -289,18 +290,16 @@ export function amlAttention(counts: {
 
 /** The pending queue in four numbers: its two stages, the block recommendations, the total. */
 export function amlMetrics(summary: AdminAmlListSummary): Metric[] {
-  const count = new Intl.NumberFormat("en-GB");
   return [
-    { id: "awaiting", label: "Awaiting triage", value: count.format(summary.awaitingTriage) },
-    { id: "triaged", label: "Awaiting MLRO decision", value: count.format(summary.triaged) },
-    { id: "escalated", label: "Recommended block", value: count.format(summary.escalated) },
-    { id: "total", label: "Pending in total", value: count.format(summary.total) },
+    { id: "awaiting", label: "Awaiting triage", value: formatStaffNumber(summary.awaitingTriage) },
+    { id: "triaged", label: "Awaiting MLRO decision", value: formatStaffNumber(summary.triaged) },
+    { id: "escalated", label: "Recommended block", value: formatStaffNumber(summary.escalated) },
+    { id: "total", label: "Pending in total", value: formatStaffNumber(summary.total) },
   ];
 }
 
 /** "1–50 of 312 screenings". */
 export function amlRangeSummary(offset: number, shown: number, total: number): string {
-  const count = new Intl.NumberFormat("en-GB");
   const noun = total === 1 ? "screening" : "screenings";
-  return `${count.format(offset + 1)}–${count.format(offset + shown)} of ${count.format(total)} ${noun}`;
+  return `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)} of ${formatStaffNumber(total)} ${noun}`;
 }

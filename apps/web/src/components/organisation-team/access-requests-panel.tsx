@@ -10,6 +10,7 @@ import { RecordList, RecordRow } from "@auction/ui/components/record-row";
 import { Button } from "@auction/ui/lax/button";
 import { Dialog } from "@auction/ui/lax/dialog";
 import { Field } from "@auction/ui/lax/field";
+import { Notice } from "@auction/ui/lax/notice";
 import { SelectMenu } from "@auction/ui/lax/select-menu";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -98,13 +99,7 @@ export function AccessRequestsPanel({ legalEntityId, rows }: Props) {
                 </span>
               )
             }
-            detail={
-              errors[row.id] ? (
-                <p role="alert" className="text-lax-12 font-medium text-lax-danger">
-                  {errors[row.id]}
-                </p>
-              ) : null
-            }
+            detail={errors[row.id] ? <Notice tone="danger" alert title={errors[row.id]} /> : null}
           />
         ))}
       </RecordList>

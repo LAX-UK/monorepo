@@ -5,8 +5,7 @@ import { SELL_SECTION_IDS, SELL_TALK_LABEL } from "@/lib/marketing/sell-landing"
 import { GALLERY_CONTACT } from "@auction/branding";
 import { marketingGalleryContactDetails } from "@auction/marketing-ui/marketing-gallery-contact-details";
 import { MarketingGalleryTeamBand } from "@auction/marketing-ui/marketing-gallery-team-band";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
-import { cn } from "@auction/ui/lib/utils";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 type Props = {
@@ -31,12 +30,14 @@ export function SellPeople({ contactType }: Props) {
           details={marketingGalleryContactDetails(GALLERY_CONTACT)}
           data-testid="sell-people"
           actions={
-            <Link
+            <ButtonLink
               href={sellContactHref(contactType)}
-              className={cn(buttonVariants({ variant: "secondary" }), "max-md:w-full")}
+              Link={Link}
+              variant="secondary"
+              className="max-md:w-full"
             >
               {SELL_TALK_LABEL}
-            </Link>
+            </ButtonLink>
           }
         />
       </div>

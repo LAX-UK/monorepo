@@ -2,8 +2,8 @@
 
 import type { ExportJobView } from "@/lib/exports/types";
 import { exportPhaseLabel } from "@/lib/ui/export-error-message";
-import { Progress } from "@auction/ui/components/progress";
 import { Button } from "@auction/ui/lax/button";
+import { ProgressBar } from "@auction/ui/lax/progress-bar";
 import { cn } from "@auction/ui/lib/utils";
 
 type Props = {
@@ -50,11 +50,7 @@ export function ExportJobRow({ job, onCancel, onDownload }: Props) {
 
       {inProgress ? (
         <output className="mt-2 block space-y-1" aria-live="polite">
-          <Progress
-            value={job.progress}
-            className="bg-outline-variant/30 [&_[data-slot=progress-indicator]]:bg-lot-orange"
-            aria-label="Export progress"
-          />
+          <ProgressBar percent={job.progress} label="Export progress" />
           <p className="font-body text-xs text-on-surface-variant">
             {exportPhaseLabel(job.phase)}
             {job.processedRows != null && job.totalRows != null

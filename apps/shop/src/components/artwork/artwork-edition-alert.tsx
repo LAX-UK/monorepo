@@ -4,18 +4,16 @@ import {
   registerEditionAlert,
   stopEditionAlertForArtwork,
 } from "@/app/actions/artwork-interest.actions";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { SHOP_EDITION_ALERTS_HREF } from "@/lib/account/shop-account-routes";
-import { FOCUS_RING } from "@auction/branding";
 import {
   MarketingCheckIcon,
   MarketingFormField,
   marketingEmailError,
   useMarketingFormErrors,
 } from "@auction/marketing-ui";
-import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
 import { Notice } from "@auction/ui/lax/notice";
-import Link from "next/link";
 import { type FormEvent, useId, useState, useTransition } from "react";
 
 export type ArtworkEditionAlertViewer = { kind: "guest" } | { kind: "account"; email: string };
@@ -126,9 +124,7 @@ export function ArtworkEditionAlert({ slug, viewer, initialWaiting = false }: Pr
               >
                 {pending ? "Stopping…" : "Stop this alert"}
               </Button>
-              <Link href={SHOP_EDITION_ALERTS_HREF} className={cn("shop-inline-link", FOCUS_RING)}>
-                Manage alerts
-              </Link>
+              <ShopInlineLink href={SHOP_EDITION_ALERTS_HREF}>Manage alerts</ShopInlineLink>
             </>
           ) : (
             <p className="shop-alert__note">Every alert email has a link to stop alerts.</p>
@@ -204,10 +200,7 @@ export function ArtworkEditionAlert({ slug, viewer, initialWaiting = false }: Pr
           <p id={consentId} className="shop-alert__note">
             We will use this address only to tell you about this edition, once. Every alert email
             has a link to stop alerts. See our{" "}
-            <Link href="/privacy" className={cn("shop-inline-link", FOCUS_RING)}>
-              privacy notice
-            </Link>
-            .
+            <ShopInlineLink href="/privacy">privacy notice</ShopInlineLink>.
           </p>
         </form>
       )}

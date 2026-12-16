@@ -1,4 +1,5 @@
 import { hangLot } from "@/lib/hang/hang-fixtures";
+import { parseSaleListRowApiPayload } from "@/lib/sale-list-row";
 import { describe, expect, it } from "vitest";
 import { lotIdsOf, pickSalePicture } from "./sale-picture";
 
@@ -39,6 +40,40 @@ describe("pickSalePicture", () => {
   it("is none when no free lot has a photograph", () => {
     expect(pickSalePicture({ ...base, claimed: new Set(["l1", "l2"]) })).toEqual({ kind: "none" });
     expect(pickSalePicture({ ...base, lots: [] })).toEqual({ kind: "none" });
+  });
+});
+
+describe("pickSalePicture: draft-on-LAX lots", () => {
+  const sale = {
+    id: "s1",
+    title: "Sale",
+    status: "scheduled",
+    deliveryMode: "online",
+    startTime: "2026-04-09T10:00:00Z",
+    endTime: "2026-04-16T18:00:00Z",
+    coverImages: [],
+    buyerPremiumRate: "0",
+    createdAt: "2026-04-09T10:00:00Z",
+    updatedAt: "2026-04-09T10:00:00Z",
+  };
+  const draftLot = { id: "d1", lotNumber: 1, title: "Lot", status: "draft", images: ["/d1.jpg"] };
+  const picture = (lot: Record<string, unknown>) =>
+    pickSalePicture({
+      cover: null,
+      lots: parseSaleListRowApiPayload({ sale, lots: [lot], lotCount: 1 }).lots,
+      claimed: new Set<string>(),
+    });
+
+  it("uses the photo of an ATG-run lot that is draft on LAX", () => {
+    expect(picture({ ...draftLot, atgSaleState: "live" })).toEqual({
+      kind: "lot",
+      src: "/d1.jpg",
+      lotId: "d1",
+    });
+  });
+
+  it("still ignores a non-ATG draft lot", () => {
+    expect(picture(draftLot)).toEqual({ kind: "none" });
   });
 });
 

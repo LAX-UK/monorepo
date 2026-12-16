@@ -1,4 +1,5 @@
-import { Skeleton } from "@auction/ui/components/skeleton";
+import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 import { cn } from "@auction/ui/lib/utils";
 
 type AccountListSkeletonProps = {
@@ -49,21 +50,23 @@ export function AccountListSkeleton({
   className,
 }: AccountListSkeletonProps) {
   return (
-    <output aria-label={label} className={cn("flex flex-col gap-5", className)}>
-      {tabs ? <Skeleton className="h-11 w-full rounded-lg md:w-72" /> : null}
-      {shape === "rows" ? (
-        <div className="flex flex-col gap-3">
-          {ROWS.map((key) => (
-            <Row key={key} />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-4">
-          {TILES.map((key) => (
-            <Tile key={key} />
-          ))}
-        </div>
-      )}
-    </output>
+    <PageSkeleton label={label}>
+      <div className={cn("flex flex-col gap-5", className)}>
+        {tabs ? <Skeleton className="h-11 w-full rounded-lg md:w-72" /> : null}
+        {shape === "rows" ? (
+          <div className="flex flex-col gap-3">
+            {ROWS.map((key) => (
+              <Row key={key} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-4">
+            {TILES.map((key) => (
+              <Tile key={key} />
+            ))}
+          </div>
+        )}
+      </div>
+    </PageSkeleton>
   );
 }

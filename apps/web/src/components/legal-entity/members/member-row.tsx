@@ -4,6 +4,7 @@ import type { MemberRowView } from "@/lib/legal-entity/member-row.vm";
 import { RecordRow } from "@auction/ui/components/record-row";
 import { Button } from "@auction/ui/lax/button";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@auction/ui/lax/menu";
+import { Notice } from "@auction/ui/lax/notice";
 import {
   ArrowLeftRight,
   Clock,
@@ -151,13 +152,7 @@ export function MemberRow({
           onLeave={onLeave}
         />
       }
-      detail={
-        error ? (
-          <p role="alert" className="text-lax-12 font-medium text-lax-danger">
-            {error}
-          </p>
-        ) : null
-      }
+      detail={error ? <Notice tone="danger" alert title={error} /> : null}
     />
   );
 }

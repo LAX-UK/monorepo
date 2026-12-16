@@ -401,12 +401,6 @@ a.shop-order-lines__title:hover {
   font-size: var(--shop-text-sm);
 }
 
-.shop-finish-paying__error {
-  margin: var(--shop-space-1) 0 0;
-  color: var(--color-error);
-  font-size: var(--shop-text-sm);
-}
-
 .shop-finish-paying .shop-finish-paying__action {
   grid-column: 1 / -1;
   width: 100%;
@@ -531,12 +525,6 @@ a.shop-order-lines__title:hover {
   resize: vertical;
 }
 
-.shop-problem-form__error {
-  margin: 0;
-  color: var(--color-error);
-  font-size: var(--shop-text-sm);
-}
-
 .shop-problem-form__actions {
   display: flex;
   flex-wrap: wrap;
@@ -545,7 +533,7 @@ a.shop-order-lines__title:hover {
 }
 
 @media (max-width: 47.99rem) {
-  .shop-problem-form__actions :is(button, a):not(.shop-inline-link) {
+  .shop-problem-form__actions :is(button, a):not(.text-link) {
     width: 100%;
   }
 }
@@ -724,7 +712,7 @@ a.shop-order-lines__title:hover {
 }
 
 @media (max-width: 47.99rem) {
-  .shop-confirmed__actions :is(button, a):not(.shop-inline-link) {
+  .shop-confirmed__actions :is(button, a):not(.text-link) {
     width: 100%;
   }
 }

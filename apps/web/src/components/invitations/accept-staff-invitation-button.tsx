@@ -1,8 +1,8 @@
 "use client";
 
 import { acceptStaffInvitationAction } from "@/lib/invitations/staff-invitation.actions";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -25,11 +25,7 @@ export function AcceptStaffInvitationButton({ token }: { token: string }) {
 
   return (
     <div className="space-y-3">
-      {error ? (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
+      {error ? <Notice tone="danger" alert title={error} /> : null}
       <Button
         type="button"
         variant="primary"

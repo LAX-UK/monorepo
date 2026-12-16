@@ -32,7 +32,7 @@ export function validateBidAmount(
   }
   const minNext = minNextBidAmount(liveCurrentPrice, minBidIncrement);
   if (parsedAmount + 1e-9 < minNext) {
-    return `Bid must be at least ${formatMoney(minNext.toFixed(2))} (current ${formatMoney(liveCurrentPrice)} + increment)`;
+    return `Bid must be at least ${formatMoney(minNext)} (current ${formatMoney(liveCurrentPrice)} + increment)`;
   }
   return null;
 }

@@ -86,6 +86,34 @@ describe("formatPounds and revokeConsequence", () => {
     expect(formatPounds(10000)).toBe("£10,000");
   });
 
+  it("keeps whole pounds whole and part pounds to the penny, at any size", () => {
+    expect(formatPounds(0)).toBe("£0");
+    expect(formatPounds("0")).toBe("£0");
+    expect(formatPounds(1234567)).toBe("£1,234,567");
+    expect(formatPounds("150000.00")).toBe("£150,000");
+    expect(formatPounds(2500.5)).toBe("£2,500.50");
+    expect(formatPounds("0.5")).toBe("£0.50");
+  });
+
+  it("prints negative and negative-zero amounts exactly as main did: a hyphen-minus, even on zero", () => {
+    expect(formatPounds(-500)).toBe("-\u00a3500");
+    expect(formatPounds("-500.00")).toBe("-\u00a3500");
+    expect(formatPounds(-2500.5)).toBe("-\u00a32,500.50");
+    expect(formatPounds(-0)).toBe("-\u00a30");
+    expect(formatPounds("-0")).toBe("-\u00a30");
+    expect(formatPounds("-0.00")).toBe("-\u00a30");
+    expect(formatPounds(-0.004)).toBe("-\u00a30.00");
+    expect(formatPounds("-0.004")).toBe("-\u00a30.00");
+    expect(formatPounds(-500)).not.toContain("\u2212");
+  });
+
+  it("gives nothing for an empty or invalid amount", () => {
+    expect(formatPounds("")).toBe("");
+    expect(formatPounds("abc")).toBe("");
+    expect(formatPounds(Number.NaN)).toBe("");
+    expect(formatPounds(Number.POSITIVE_INFINITY)).toBe("");
+  });
+
   it("says who loses what and that placed bids stand", () => {
     expect(revokeConsequence(base, "Northbank Gallery")).toBe(
       "Adam Agent will no longer be able to bid for Northbank Gallery in any sale. Bids already placed stand.",

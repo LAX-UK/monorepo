@@ -71,7 +71,7 @@ export function OrgOnboardingSidebar({ activeStepKey, subkind, completedSteps, c
                 <h3
                   id={`org-sidebar-${section.stepKey}`}
                   className={cn(
-                    "font-label text-[11px] font-bold",
+                    "font-label text-lax-2xs font-bold",
                     isActive ? "text-on-surface" : "text-on-surface-variant",
                   )}
                 >

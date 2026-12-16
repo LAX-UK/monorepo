@@ -1,10 +1,11 @@
-import type { Browser } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { afterAll, it as baseIt, beforeAll, describe, expect } from "vitest";
 import {
   LAX_SYSTEM_CSS,
   MOTION_SOURCE,
   type ResolvedAnimation,
   SONNER_CSS,
+  disclosureBundle,
   launch,
   pageWith,
   resolveAnimation,
@@ -444,6 +445,233 @@ describe("tab content resolved in Chromium (docs/design/motion.md, MO13)", () =>
         // Only opacity: a tab panel never lifts, scales or slides.
         expect(active.moves).toBe(false);
         expect((await resolveAnimation(page, "idle")).name).toBe("none");
+      } finally {
+        await page.close();
+      }
+    }, 30_000);
+  }
+});
+
+describe("disclosures in real Radix (kit Accordion and Collapsible, MC3)", () => {
+  const shellOpen = (who: Who) => shell(who).replace("></div>", ">");
+  const reducedFor = (mode: Mode) =>
+    mode === "os-reduce" || mode === "force-allow-os-reduce" ? "reduce" : "no-preference";
+  /** A page whose root holds the real kit component, mounted the way a client render does. */
+  const realPage = async (
+    kind: "accordion" | "collapsible" | "nested" | "forcemount",
+    open: boolean,
+    options: { who?: Who; mode?: Mode; tag?: "section" | "aside" } = {},
+  ) => {
+    const who = options.who ?? "public";
+    const mode = options.mode ?? "none";
+    const inner = options.tag
+      ? `<${options.tag} aria-label="Filters"><div id="host"></div></${options.tag}>`
+      : '<div id="host"></div>';
+    const page = await pageWith(browser, {
+      css: CSS,
+      body: `${shellOpen(who)}${inner}</div>`,
+      htmlAttributes: htmlAttributes(who, mode),
+      reducedMotion: reducedFor(mode),
+    });
+    await page.addScriptTag({ content: await disclosureBundle() });
+    await page.evaluate(
+      ({ kind: k, open: o }) =>
+        (
+          window as unknown as { mountDisclosure: (a: string, b: string, c: boolean) => void }
+        ).mountDisclosure("host", k, o),
+      { kind, open },
+    );
+    await page.waitForSelector(`#${kind}-t`);
+    return page;
+  };
+
+  /** What the browser is doing to the panel and its content, read in the current frame. */
+  const probe = (k: string) => {
+    const panel = document.querySelector(`[data-probe="${k}"]`) as HTMLElement | null;
+    if (!panel) return null;
+    const nodes = [panel, ...Array.from(panel.children)] as HTMLElement[];
+    return {
+      opacity: nodes.map((n) => Number(getComputedStyle(n).opacity)),
+      running: nodes
+        .flatMap((n) => n.getAnimations())
+        .filter((a) => a instanceof CSSTransition)
+        .map((a) => (a as CSSTransition).transitionProperty)
+        .sort(),
+    };
+  };
+
+  const afterClick = (page: Page, kind: string) => page.evaluate(probe, kind);
+
+  /**
+   * Clicks the trigger with animations slowed to 1% through the CDP Animation domain, so the
+   * read right after the click sees the fade mid-flight however slow the machine is. The rate
+   * is restored before this returns, so the fade can still finish.
+   */
+  const clickAndProbe = async (page: Page, kind: string) => {
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await cdp.send("Animation.enable");
+      await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.01 });
+      await page.click(`#${kind}-t`);
+      const now = await afterClick(page, kind);
+      await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+      return now;
+    } finally {
+      await cdp.detach();
+    }
+  };
+
+  const settled = (page: Page, kind: string) =>
+    page
+      .waitForFunction(
+        (k) => {
+          const panel = document.querySelector(`[data-probe="${k}"]`) as HTMLElement;
+          return [panel, ...Array.from(panel.children)].every(
+            (n) => Number(getComputedStyle(n).opacity) === 1,
+          );
+        },
+        kind,
+        { timeout: 2000 },
+      )
+      .then(() => true);
+
+  for (const kind of ["accordion", "collapsible"] as const) {
+    it(`${kind}: a panel the user opens fades in inside real Radix and ends fully visible`, async () => {
+      const page = await realPage(kind, false);
+      try {
+        await page.focus(`#${kind}-t`);
+        const now = await clickAndProbe(page, kind);
+        expect(now, "panel mounted").not.toBeNull();
+        expect(Math.min(...(now?.opacity ?? [1])), "opacity right after opening").toBeLessThan(1);
+        expect(now?.running).toContain("opacity");
+        expect(await settled(page, kind)).toBe(true);
+      } finally {
+        await page.close();
+      }
+    }, 30_000);
+
+    it(`${kind}: a panel open at load, and a refocus of the trigger, play nothing`, async () => {
+      const page = await realPage(kind, true);
+      try {
+        const load = await afterClick(page, kind);
+        expect(load?.running).toEqual([]);
+        expect(load?.opacity.every((o) => o === 1)).toBe(true);
+        await page.focus(`#${kind}-t`);
+        await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+        await page.focus(`#${kind}-t`);
+        expect((await afterClick(page, kind))?.running).toEqual([]);
+      } finally {
+        await page.close();
+      }
+    }, 30_000);
+
+    it(`${kind}: closing is instant and reduced motion plays nothing`, async () => {
+      const closed = async (page: Page) =>
+        page.evaluate(
+          (k) => ({
+            mounted: document.querySelector(`[data-probe="${k}"]:not([hidden])`) !== null,
+            animations: document.getAnimations().length,
+          }),
+          kind,
+        );
+      const page = await realPage(kind, false);
+      try {
+        await page.focus(`#${kind}-t`);
+        await page.click(`#${kind}-t`);
+        await page.waitForSelector(`[data-probe="${kind}"]`);
+        await settled(page, kind);
+        // Animations run at 1% while closing, so any exit animation or transition would keep the
+        // panel mounted far past the wait below; unmounting within it proves the close is instant.
+        const cdp = await page.context().newCDPSession(page);
+        try {
+          await cdp.send("Animation.enable");
+          await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.01 });
+          await page.click(`#${kind}-t`);
+          await page.waitForSelector(`[data-probe="${kind}"]`, { state: "hidden", timeout: 2000 });
+          expect(await closed(page), "panel unmounted with nothing running").toEqual({
+            mounted: false,
+            animations: 0,
+          });
+        } finally {
+          await cdp.detach();
+        }
+      } finally {
+        await page.close();
+      }
+      const reduced = await realPage(kind, false, { mode: "os-reduce" });
+      try {
+        await reduced.focus(`#${kind}-t`);
+        const now = await clickAndProbe(reduced, kind);
+        expect(now?.running).toEqual([]);
+        expect(now?.opacity.every((o) => o === 1)).toBe(true);
+      } finally {
+        await reduced.close();
+      }
+    }, 30_000);
+
+    it(`${kind}: Bid force-reduce plays nothing, force-allow plays under an OS reduce`, async () => {
+      for (const [mode, plays] of [
+        ["force-reduce", false],
+        ["force-allow-os-reduce", true],
+      ] as const) {
+        const page = await realPage(kind, false, { mode });
+        try {
+          await page.focus(`#${kind}-t`);
+          const now = await clickAndProbe(page, kind);
+          expect(now?.running.includes("opacity"), mode).toBe(plays);
+        } finally {
+          await page.close();
+        }
+      }
+    }, 30_000);
+
+    it(`${kind}: a staff page fades only, with no lift`, async () => {
+      const page = await realPage(kind, false, { who: "staff" });
+      try {
+        await page.focus(`#${kind}-t`);
+        const now = await clickAndProbe(page, kind);
+        expect(now?.running).toContain("opacity");
+        expect(now?.running).not.toContain("translate");
+      } finally {
+        await page.close();
+      }
+    }, 30_000);
+
+    it(`${kind}: the filter rail never fades`, async () => {
+      const page = await realPage(kind, false, { tag: "aside" });
+      try {
+        await page.focus(`#${kind}-t`);
+        const now = await clickAndProbe(page, kind);
+        expect(now?.running).toEqual([]);
+        expect(now?.opacity.every((o) => o === 1)).toBe(true);
+      } finally {
+        await page.close();
+      }
+    }, 30_000);
+  }
+
+  it("a nested disclosure's trigger does not fade the panel around it", async () => {
+    const page = await realPage("nested", false);
+    try {
+      await page.focus("#nested-t");
+      await page.click("#nested-t");
+      const inner = await afterClick(page, "nested");
+      expect(inner?.running).toContain("opacity");
+      expect((await afterClick(page, "outer"))?.running).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  }, 30_000);
+
+  for (const tag of ["section", "aside"] as const) {
+    it(`a force-mounted panel in <${tag} aria-label="Filters"> never fades`, async () => {
+      const page = await realPage("forcemount", false, { tag });
+      try {
+        await page.focus("#forcemount-t");
+        await page.click("#forcemount-t");
+        const now = await afterClick(page, "forcemount");
+        expect(now?.running).toEqual([]);
+        expect(now?.opacity.every((o) => o === 1)).toBe(true);
       } finally {
         await page.close();
       }

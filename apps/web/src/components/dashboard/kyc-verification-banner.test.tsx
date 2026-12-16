@@ -95,4 +95,44 @@ describe("KycVerificationBanner", () => {
     const { container } = render(<KycVerificationBanner summary={summary as never} />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("writes the exposure and the threshold as exact money, in each one's own currency", () => {
+    render(
+      <KycVerificationBanner
+        summary={
+          {
+            ...summary,
+            requiresKyc: true,
+            pendingExposure: { total: 12_000.5, currency: "GBP" },
+            thresholdAmount: 10_000,
+            thresholdCurrency: "USD",
+          } as never
+        }
+      />,
+    );
+
+    expect(screen.getByTestId("kyc-banner").textContent).toContain(
+      "Your outstanding bids and commitments (£12,000.50) meet our verification threshold (US$10,000.00).",
+    );
+  });
+
+  it("falls back to GBP when a currency comes through empty", () => {
+    render(
+      <KycVerificationBanner
+        summary={
+          {
+            ...summary,
+            requiresKyc: true,
+            pendingExposure: { total: 12_000.5, currency: "" },
+            thresholdAmount: 10_000,
+            thresholdCurrency: "",
+          } as never
+        }
+      />,
+    );
+
+    expect(screen.getByTestId("kyc-banner").textContent).toContain(
+      "Your outstanding bids and commitments (£12,000.50) meet our verification threshold (£10,000.00).",
+    );
+  });
 });

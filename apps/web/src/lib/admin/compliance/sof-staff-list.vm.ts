@@ -14,6 +14,7 @@ import {
   type DataView as StaffDataView,
   type StatusPresentation,
   formatStaffMoney,
+  formatStaffNumber,
   parsePoundsToPence,
 } from "@auction/staff-ui";
 import { adminRoutes } from "@auction/types";
@@ -187,19 +188,22 @@ export function sofMetrics(
   status: SofListStatus,
   summary: AdminSourceOfFundsListSummary,
 ): Metric[] {
-  const count = new Intl.NumberFormat("en-GB");
   if (status === "pending") {
     return [
-      { id: "awaiting", label: "Awaiting triage", value: count.format(summary.awaitingTriage) },
-      { id: "triaged", label: "Awaiting MLRO decision", value: count.format(summary.triaged) },
-      { id: "total", label: "Pending in total", value: count.format(summary.total) },
+      {
+        id: "awaiting",
+        label: "Awaiting triage",
+        value: formatStaffNumber(summary.awaitingTriage),
+      },
+      { id: "triaged", label: "Awaiting MLRO decision", value: formatStaffNumber(summary.triaged) },
+      { id: "total", label: "Pending in total", value: formatStaffNumber(summary.total) },
     ];
   }
   return [
     {
       id: "total",
       label: status === "rejected" ? "Rejected cases" : "Approved cases",
-      value: count.format(summary.total),
+      value: formatStaffNumber(summary.total),
     },
   ];
 }
@@ -228,7 +232,6 @@ export function sofEmptyCopy(status: SofListStatus): { title: string; descriptio
 
 /** "1–50 of 312 cases". */
 export function sofRangeSummary(offset: number, shown: number, total: number): string {
-  const count = new Intl.NumberFormat("en-GB");
   const noun = total === 1 ? "case" : "cases";
-  return `${count.format(offset + 1)}–${count.format(offset + shown)} of ${count.format(total)} ${noun}`;
+  return `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)} of ${formatStaffNumber(total)} ${noun}`;
 }

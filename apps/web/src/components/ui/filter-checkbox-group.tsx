@@ -1,7 +1,6 @@
 "use client";
 
-import { Checkbox } from "@auction/ui/components/checkbox";
-import { Label } from "@auction/ui/components/label";
+import { Checkbox } from "@auction/ui/lax/checkbox";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 
@@ -74,9 +73,9 @@ export function FilterCheckboxGroup({
               aria-busy={pending}
               onCheckedChange={(v) => toggle(opt.param, v === true, checkedValue)}
             />
-            <Label htmlFor={id} className="font-body text-sm text-on-surface">
+            <label htmlFor={id} className="text-lax-ui text-lax-fg">
               {opt.label}
-            </Label>
+            </label>
           </div>
         );
       })}

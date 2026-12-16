@@ -16,6 +16,7 @@ import { activityDays, activityLine, activityTime } from "@/lib/organisation-tea
 import { loadOlderActivityAction } from "@/lib/organisation-team/organisation-team.actions";
 import { ACTIVITY_GROUPS, type ActivityGroup } from "@auction/domain";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { SelectMenu } from "@auction/ui/lax/select-menu";
 import {
   Download,
@@ -213,9 +214,7 @@ export function ActivityView({
       {nextBefore ? (
         <div className="flex flex-col items-center gap-2">
           {olderFailed ? (
-            <p role="alert" className="text-lax-13 text-lax-danger">
-              We couldn't load older changes. Try again.
-            </p>
+            <Notice tone="danger" alert title="We couldn't load older changes. Try again." />
           ) : null}
           <Button loading={loading} onClick={showOlder}>
             Show older

@@ -2,10 +2,12 @@
 
 import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip";
 import { type ArchiveSortMode, archiveSortLabel } from "@/lib/archive/build-archive-params";
-import { Label } from "@auction/ui/components/label";
-import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
+import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { FilterChip } from "@auction/ui/lax/filter-chip";
+import { RadioGroup } from "@auction/ui/lax/radio-group";
+import { RadioOption } from "@auction/ui/lax/radio-option";
 import { cn } from "@auction/ui/lib/utils";
+import { useId } from "react";
 import { useArchiveFilterNavigation } from "./use-archive-filter-navigation";
 
 type Category = { id: string; name: string };
@@ -27,6 +29,7 @@ type Props = {
 /** Archive filter controls for the mobile sheet (year, medium, sort). */
 export function ArchiveFilterSheetBody({ categories, years, onSelect, className }: Props) {
   const { pending, setParams, searchParams } = useArchiveFilterNavigation();
+  const legendId = useId();
 
   const year = searchParams.get("year") ?? "all";
   const categoryId = searchParams.get("categoryId") ?? "";
@@ -89,35 +92,26 @@ export function ArchiveFilterSheetBody({ categories, years, onSelect, className 
         </div>
       ) : null}
 
-      <fieldset className="space-y-2" disabled={pending}>
-        <legend className="mb-2 font-label text-xs text-on-surface-variant">Sort by</legend>
+      <div className="space-y-2" {...laxDensityAttributes("client")}>
+        <p id={legendId} className="mb-2 font-label text-xs text-on-surface-variant">
+          Sort by
+        </p>
         <RadioGroup
+          aria-labelledby={legendId}
           value={sort}
+          disabled={pending}
           onValueChange={(next) => select({ sort: next === "hammer" ? "" : next })}
-          className="space-y-2"
         >
           {SORT_OPTIONS.map((opt) => (
-            <label
+            <RadioOption
               key={opt.value}
-              htmlFor={`archive-sort-${opt.value}`}
-              className={cn(
-                "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-4 py-2 font-body text-sm transition-colors",
-                sort === opt.value
-                  ? "border-primary bg-primary/10 text-on-surface"
-                  : "border-outline-variant/40 text-on-surface-variant hover:border-link/30",
-              )}
-            >
-              <RadioGroupItem value={opt.value} id={`archive-sort-${opt.value}`} />
-              <Label
-                htmlFor={`archive-sort-${opt.value}`}
-                className="cursor-pointer font-body text-sm"
-              >
-                {opt.label}
-              </Label>
-            </label>
+              value={opt.value}
+              id={`archive-sort-${opt.value}`}
+              label={opt.label}
+            />
           ))}
         </RadioGroup>
-      </fieldset>
+      </div>
     </div>
   );
 }

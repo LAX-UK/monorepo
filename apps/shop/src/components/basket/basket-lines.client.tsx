@@ -12,6 +12,7 @@ import { BasketChangeFramingSheet } from "@/components/basket/basket-change-fram
 import { BasketSummary } from "@/components/basket/basket-summary";
 import { ShopQuantityStepper } from "@/components/commerce/shop-quantity-stepper";
 import { ShopMediaImage } from "@/components/media/shop-media-image";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { FRAMING_COPY } from "@/content/framing-copy";
 import {
   type BasketLineVm,
@@ -332,7 +333,7 @@ function BasketLineRow({
                 <Button
                   type="button"
                   variant="link"
-                  className="shop-basket__change-framing shop-inline-link shop-focus-ring"
+                  className="shop-basket__change-framing"
                   disabled={pending}
                   aria-haspopup="dialog"
                   aria-label={`Change framing for ${vm.title}`}
@@ -372,12 +373,11 @@ function BasketLineRow({
             <p>This edition sold out while it was in your basket.</p>
             <p>Remove it to continue to checkout, or ask to hear if it comes back.</p>
             {vm.href ? (
-              <Link
+              <ShopInlineLink
                 href={vm.kind === "edition" ? `${vm.href}#${EDITION_ALERT_ANCHOR}` : vm.href}
-                className="shop-inline-link shop-focus-ring"
               >
                 Get alerts
-              </Link>
+              </ShopInlineLink>
             ) : null}
           </Notice>
         ) : line?.outOfStock ? (

@@ -69,3 +69,26 @@ describe("HostedLoginErrorPanel", () => {
     );
   });
 });
+
+describe("HostedLoginErrorPanel actions", () => {
+  it("draws the retry and continue links as kit buttons and the way back as a kit text link", () => {
+    render(<HostedLoginErrorPanel errorCode="reauth_subject_mismatch" next="/sales" />);
+    for (const name of [/continue/i, /try step-up again/i]) {
+      const link = screen.getByRole("link", { name });
+      expect(link).toHaveClass("bg-lax-ink", "h-lax-control-lg");
+    }
+    const back = screen.getByRole("link", { name: /back to sign-in/i });
+    expect(back).toHaveClass("underline");
+    expect(back).not.toHaveClass("bg-lax-ink");
+  });
+
+  it("offers no continue link when the sign-in simply failed", () => {
+    render(<HostedLoginErrorPanel errorCode="rate_limited" />);
+    expect(screen.queryByRole("link", { name: /^continue$/i })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Too many sign-in attempts" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute(
+      "href",
+      "/api/auth/login",
+    );
+  });
+});

@@ -15,9 +15,9 @@ import type { ClientNavSection } from "@/lib/navigation/client-nav-model";
 import { ShellChromeProvider, useShellChrome } from "@/lib/shell/shell-chrome-context";
 import type { SearchPage } from "@/lib/workspace/workspace-search-model";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
-import { TooltipProvider } from "@auction/ui/components/tooltip";
 import { LaxDensityProvider } from "@auction/ui/lax/density";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
+import { TooltipProvider } from "@auction/ui/lax/tooltip";
 import type { LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useMemo, useRef } from "react";
@@ -154,7 +154,7 @@ function WorkspaceFrame({
 export function WorkspaceShell(props: WorkspaceShellProps) {
   return (
     <LaxDensityProvider density="client">
-      <TooltipProvider delayDuration={400}>
+      <TooltipProvider>
         <ShellChromeProvider>
           <HotkeyProvider scope="page" renderHelp={renderHelp}>
             <WorkspaceFrame {...props} />

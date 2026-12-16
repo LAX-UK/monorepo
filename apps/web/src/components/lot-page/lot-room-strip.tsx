@@ -1,6 +1,7 @@
 import { MediaImage } from "@/components/ui/media-image";
 import type { RoomStripView } from "@/lib/lot-page/room-strip";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { NoticeLive } from "@auction/ui/lax/notice-live";
 import { TextLink } from "@auction/ui/lax/text-link";
 import { Video } from "lucide-react";
 import Link from "next/link";
@@ -28,8 +29,7 @@ export function LotRoomStrip({ strip }: { strip: RoomStripView }) {
           imgClassName="object-cover"
         />
       ) : null}
-      {/* biome-ignore lint/a11y/useSemanticElements: <output> may hold only phrasing content; the strip holds blocks. */}
-      <div role="status" aria-live="polite" className="min-w-0 flex-1">
+      <NoticeLive className="min-w-0 flex-1">
         <div className="text-lax-14 leading-5 font-medium text-lax-fg">{strip.headline}</div>
         {strip.detail || strip.orderOfSaleHref ? (
           <div className="text-lax-13 leading-5 text-lax-muted">
@@ -42,7 +42,7 @@ export function LotRoomStrip({ strip }: { strip: RoomStripView }) {
             ) : null}
           </div>
         ) : null}
-      </div>
+      </NoticeLive>
       {strip.watchHref ? (
         <ButtonLink
           href={strip.watchHref}

@@ -19,7 +19,7 @@ export async function ClientFlashNotice({
   if (!flash || flash.kind !== "error") return null;
   return (
     <>
-      <DashboardErrorAlert title={title} message={flash.message} role="alert" />
+      <DashboardErrorAlert title={title} message={flash.message} />
       <FlashClear endpoint={CLIENT_FLASH_CLEAR_ENDPOINT} path={path} />
     </>
   );

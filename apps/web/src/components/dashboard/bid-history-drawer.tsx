@@ -10,9 +10,10 @@ import {
   maskedPaddleLabel,
 } from "@auction/domain";
 import { DrawerDetail } from "@auction/ui/components/drawer-detail";
-import { Skeleton } from "@auction/ui/components/skeleton";
 import { Button } from "@auction/ui/lax/button";
 import { EmptyState } from "@auction/ui/lax/empty-state";
+import { Notice } from "@auction/ui/lax/notice";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 import { RotateCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -140,9 +141,11 @@ export function BidHistoryDrawer({ open, lotId, lotTitle, onOpenChange }: BidHis
         ) : (
           <>
             {ownershipWarning ? (
-              <p role="alert" className="text-xs text-lax-muted">
-                We couldn't confirm your account, so your own bids may not be highlighted.
-              </p>
+              <Notice
+                tone="warning"
+                alert
+                title="We couldn't confirm your account, so your own bids may not be highlighted."
+              />
             ) : null}
             <ol className="space-y-2">
               {rows.map((row, index) => (

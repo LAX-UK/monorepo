@@ -1,8 +1,8 @@
 "use client";
 
 import { buildLinkedInShareUrl, buildTwitterShareUrl } from "@/lib/marketing/share-urls";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@auction/ui/components/tooltip";
 import { Button } from "@auction/ui/lax/button";
+import { Tooltip } from "@auction/ui/lax/tooltip";
 import { cn } from "@auction/ui/lib/utils";
 import { Check, Copy, Share2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -108,24 +108,21 @@ export function ShareActions({
               : LinkedInIcon;
 
         return (
-          <Tooltip key={target}>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-md"
-                className={ICON_BUTTON_CLASS}
-                aria-label={label}
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  void handleShare(target);
-                }}
-              >
-                <Icon className="size-3.5" aria-hidden />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top">{label}</TooltipContent>
+          <Tooltip key={target} label={label} side="top">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-md"
+              className={ICON_BUTTON_CLASS}
+              aria-label={label}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                void handleShare(target);
+              }}
+            >
+              <Icon className="size-3.5" aria-hidden />
+            </Button>
           </Tooltip>
         );
       })}

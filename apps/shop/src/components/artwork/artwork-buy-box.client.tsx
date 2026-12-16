@@ -4,6 +4,7 @@ import { addArtworkToBasket, removeBasketLine } from "@/app/actions/basket.actio
 import { useFramingChoice } from "@/components/artwork/artwork-framing-context.client";
 import { ArtworkFramingGroup } from "@/components/artwork/artwork-framing-group.client";
 import { BasketAddedPanel } from "@/components/artwork/basket-added-panel.client";
+import { ShopInlineLink } from "@/components/shop-inline-link";
 import { EDITION_PAGE_COPY } from "@/content/artwork-edition-copy";
 import { FRAMING_COPY } from "@/content/framing-copy";
 import { addToBasketErrorMessage } from "@/lib/artwork/add-to-basket-error";
@@ -17,7 +18,7 @@ import {
 } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
-import Link from "next/link";
+import { Notice } from "@auction/ui/lax/notice";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
@@ -239,9 +240,7 @@ export function ArtworkBuyBox({
       return (
         <p className={cn("shop-buy__in-basket-line", placement === "bar" && "is-bar")}>
           {EDITION_PAGE_COPY.inBasket} <span aria-hidden="true">·</span>{" "}
-          <Link href="/basket" className="shop-inline-link shop-focus-ring">
-            {EDITION_PAGE_COPY.viewBasket}
-          </Link>
+          <ShopInlineLink href="/basket">{EDITION_PAGE_COPY.viewBasket}</ShopInlineLink>
         </p>
       );
     }
@@ -307,33 +306,26 @@ export function ArtworkBuyBox({
       </div>
 
       {error ? (
-        <p className="shop-buy__error" role="alert">
-          {error.message}
-          {error.signIn ? (
-            <>
-              {" "}
-              <Link href={signInHref} className="shop-inline-link shop-focus-ring">
-                Sign in
-              </Link>
-            </>
-          ) : null}
-        </p>
+        <Notice
+          tone="danger"
+          alert
+          title={error.message}
+          {...(error.signIn
+            ? { actions: <ShopInlineLink href={signInHref}>Sign in</ShopInlineLink> }
+            : {})}
+        />
       ) : null}
 
       <p className="shop-buy__delivery">
         {deliveryHref ? (
-          <Link href={deliveryHref} className="shop-inline-link shop-focus-ring">
-            {shownDeliveryLine}
-          </Link>
+          <ShopInlineLink href={deliveryHref}>{shownDeliveryLine}</ShopInlineLink>
         ) : (
           shownDeliveryLine
         )}
       </p>
       {outsideUkHref ? (
         <p className="shop-buy__delivery">
-          <Link href={outsideUkHref} className="shop-inline-link shop-focus-ring">
-            Outside the UK? We quote delivery
-          </Link>
+          <ShopInlineLink href={outsideUkHref}>Outside the UK? We quote delivery</ShopInlineLink>
         </p>
       ) : null}
 

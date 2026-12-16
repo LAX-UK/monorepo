@@ -12,6 +12,7 @@ import {
   type DataView as StaffDataView,
   type StatusPresentation,
   type TeamView,
+  formatStaffNumber,
   viewQuery,
 } from "@auction/staff-ui";
 import type { ConsignmentAgreement, ItemSubmissionStatus } from "@auction/types";
@@ -46,8 +47,6 @@ export type SubmissionsStaffRow = {
   href: string;
   decisionHref: string;
 };
-
-const count = new Intl.NumberFormat("en-GB");
 
 export function toSubmissionsStaffRows(
   rows: readonly AdminSubmissionTableRow[],
@@ -198,16 +197,20 @@ export function submissionsAttention(
 export function submissionsMetrics(summary: AdminSubmissionsListSummary): Metric[] {
   const age = summary.avgQueueAgeDays;
   return [
-    { id: "awaiting", label: "Awaiting decision", value: count.format(summary.awaitingReview) },
-    { id: "gaps", label: "Missing details", value: count.format(summary.qualityGaps) },
-    { id: "reviewed", label: "Decided today", value: count.format(summary.reviewedToday) },
+    {
+      id: "awaiting",
+      label: "Awaiting decision",
+      value: formatStaffNumber(summary.awaitingReview),
+    },
+    { id: "gaps", label: "Missing details", value: formatStaffNumber(summary.qualityGaps) },
+    { id: "reviewed", label: "Decided today", value: formatStaffNumber(summary.reviewedToday) },
     {
       id: "age",
       label: "Average wait",
       value:
         age === null
           ? "None waiting"
-          : `${count.format(Math.round(age))} ${Math.round(age) === 1 ? "day" : "days"}`,
+          : `${formatStaffNumber(Math.round(age))} ${Math.round(age) === 1 ? "day" : "days"}`,
     },
   ];
 }
@@ -246,8 +249,8 @@ export function submissionsSortHref(
 
 /** "1–50 of 312 submissions". */
 export function submissionsRangeSummary(offset: number, shown: number, total: number) {
-  const range = `${count.format(offset + 1)}–${count.format(offset + shown)}`;
-  return `${range} of ${count.format(total)} ${total === 1 ? "submission" : "submissions"}`;
+  const range = `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)}`;
+  return `${range} of ${formatStaffNumber(total)} ${total === 1 ? "submission" : "submissions"}`;
 }
 
 /**

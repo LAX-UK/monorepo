@@ -2,7 +2,6 @@ import { SaleAgendaLiveCountdown } from "@/components/sections/sales/sale-agenda
 import type { SaleAgendaItemVM } from "@/components/sections/sales/sales-view-models";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
 import { LONDON_TIME_ZONE, dayKey, formatMonthYear } from "@auction/datetime";
-import { LiveDot } from "@auction/ui/components/live-dot";
 import { cn } from "@auction/ui/lib/utils";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -72,7 +71,10 @@ export function SalesCalendarMonthGrid({ items }: { items: readonly SaleAgendaIt
                         {isLive ? (
                           <span className="inline-flex items-center gap-1 font-label text-xs font-medium text-cta-bg">
                             {item.statePill?.dot === false ? null : (
-                              <LiveDot pulse className="h-1.5 w-1.5" />
+                              <span
+                                aria-hidden
+                                className="lax-live-dot-pulse inline-block size-1.5 shrink-0 rounded-full bg-lax-live-dot"
+                              />
                             )}
                             {item.statePill?.label ?? "Live"}
                           </span>

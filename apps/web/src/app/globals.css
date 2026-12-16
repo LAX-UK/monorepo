@@ -452,6 +452,11 @@
   outline-color: var(--overlay-fg) !important;
 }
 
+/* The same colour at rest, so focusing switches only the outline style and the ring never fades. */
+[data-bid-site] [data-overlay-tone]:is(a, button, [role="button"]) {
+  outline-color: var(--overlay-fg);
+}
+
 /* Links in running text are ink and underlined, so they read as links without relying on colour.
    Navy stays on the lockup and the active navigation, never on a link. */
 [data-bid-site] {

@@ -3,6 +3,7 @@
 import { acceptDeliveryQuote } from "@/app/actions/accept-delivery-quote.actions";
 import type { ShopDeliveryQuoteVm } from "@/lib/account/shop-orders.vm";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { useState, useTransition } from "react";
 
 /**
@@ -67,11 +68,7 @@ export function ShopDeliveryQuote({
             moment we are.
           </p>
         ) : null}
-        {error ? (
-          <p className="shop-finish-paying__error" role="alert">
-            {error}
-          </p>
-        ) : null}
+        {error ? <Notice tone="danger" alert className="mt-2" title={error} /> : null}
       </div>
       {quote.stage === "ready" && quote.canPay ? (
         <Button

@@ -16,6 +16,7 @@ import {
 import { Button } from "@auction/ui/lax/button";
 import { FilePickerButton } from "@auction/ui/lax/file-picker-button";
 import { TextArea } from "@auction/ui/lax/input";
+import { Notice } from "@auction/ui/lax/notice";
 import { Paperclip, RotateCcw, Send, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -63,17 +64,22 @@ function PendingRow({
           ) : null}
         </MessageBubble>
         {failed ? (
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2" role="alert">
-            <p className="text-lax-13 leading-5 text-lax-danger-fg">{message.error}</p>
-            <div className="flex gap-2">
-              <Button size="sm" icon={<RotateCcw />} onClick={onRetry}>
-                Retry
-              </Button>
-              <Button size="sm" variant="ghost" onClick={onDiscard}>
-                Discard
-              </Button>
-            </div>
-          </div>
+          <Notice
+            tone="danger"
+            alert
+            className="mt-2"
+            title={message.error}
+            actions={
+              <>
+                <Button size="sm" icon={<RotateCcw />} onClick={onRetry}>
+                  Retry
+                </Button>
+                <Button size="sm" variant="ghost" onClick={onDiscard}>
+                  Discard
+                </Button>
+              </>
+            }
+          />
         ) : null}
       </div>
     </li>

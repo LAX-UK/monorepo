@@ -21,10 +21,8 @@ import {
   SUBJECT_EXPORT_STATUSES,
   type SubjectExportStatus,
 } from "@auction/identity-contracts/data-requests";
-import { staffShortDateFormat } from "@auction/staff-ui";
+import { formatStaffNumber, staffShortDateFormat } from "@auction/staff-ui";
 import type { AttentionStripItem, Metric, StatusPresentation } from "@auction/staff-ui";
-
-const COUNT = new Intl.NumberFormat("en-GB");
 
 // Vocabulary: one table per set, so a new value is one more row. ---------------------------------
 
@@ -375,23 +373,23 @@ export function dataRequestsMetrics(summary: DataRequestSummary | null): Metric[
   if (!summary) return [];
   const { answered, onTime } = summary.answeredLast12Months;
   return [
-    { id: "open", label: "Open", value: COUNT.format(summary.open) },
+    { id: "open", label: "Open", value: formatStaffNumber(summary.open) },
     {
       id: "due-soon",
       label: "Due within 7 days",
-      value: COUNT.format(summary.dueSoon),
+      value: formatStaffNumber(summary.dueSoon),
       ...(summary.dueSoon > 0 ? { tone: "attention" as const } : {}),
     },
     {
       id: "overdue",
       label: "Overdue",
-      value: COUNT.format(summary.overdue),
+      value: formatStaffNumber(summary.overdue),
       ...(summary.overdue > 0 ? { tone: "critical" as const } : {}),
     },
     {
       id: "on-time",
       label: "Answered on time",
-      value: answered > 0 ? `${COUNT.format(onTime)} of ${COUNT.format(answered)}` : null,
+      value: answered > 0 ? `${formatStaffNumber(onTime)} of ${formatStaffNumber(answered)}` : null,
       emptyText: "None answered yet",
     },
   ];

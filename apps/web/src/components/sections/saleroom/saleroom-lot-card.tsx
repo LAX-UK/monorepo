@@ -113,12 +113,12 @@ export function SaleroomLotCard({
               <Link
                 href={lot.href}
                 prefetch={false}
-                className="lax-card-title line-clamp-2 block text-base font-semibold leading-snug text-brand-900 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:text-on-surface"
+                className="lax-card-title line-clamp-2 block text-base font-semibold leading-snug text-lax-fg underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:text-on-surface"
               >
                 {lot.title}
               </Link>
               {lot.artistOrMedium ? (
-                <p className="line-clamp-1 mt-0.5 text-xs font-normal leading-4 text-brand-500 dark:text-on-surface-variant">
+                <p className="line-clamp-1 mt-0.5 text-xs font-normal leading-4 text-lax-fg dark:text-on-surface-variant">
                   {lot.artistOrMedium}
                 </p>
               ) : null}

@@ -10,12 +10,14 @@ import type { DocumentSlot } from "@/lib/legal-entity/org-document-requirements"
 import { orgDocumentsStepIntro } from "@/lib/legal-entity/org-onboarding-documents-copy";
 import { orgOnboardingStepHref } from "@/lib/legal-entity/org-onboarding-resume";
 import { receivedDocumentBadge } from "@/lib/organisations/organisation-documents.vm";
-import { FileUploadTrigger } from "@auction/ui/components/file-upload-trigger";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
 import { Button } from "@auction/ui/lax/button";
+import { Field } from "@auction/ui/lax/field";
+import { FilePickerButton } from "@auction/ui/lax/file-picker-button";
+import { TextInput } from "@auction/ui/lax/input";
+import { Notice } from "@auction/ui/lax/notice";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import type { PublicOrganisationSubkind } from "@auction/validators";
+import { Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -57,6 +59,7 @@ export function OrgDocumentsStepClient({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [labelError, setLabelError] = useState<string | null>(null);
   const [otherLabel, setOtherLabel] = useState("");
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
 
@@ -68,6 +71,7 @@ export function OrgDocumentsStepClient({
     if (!file) return;
     const key = slotKey(slot);
     setError(null);
+    setLabelError(null);
     setUploadingKey(key);
     startTransition(async () => {
       try {
@@ -78,7 +82,7 @@ export function OrgDocumentsStepClient({
         const effectiveLabel =
           slot.kind === "other" ? slot.label?.trim() || otherLabel.trim() : undefined;
         if (slot.kind === "other" && !effectiveLabel) {
-          setError("Please enter a document label for this upload.");
+          setLabelError("Please enter a document label for this upload.");
           return;
         }
         const attach =
@@ -126,17 +130,21 @@ export function OrgDocumentsStepClient({
         <p className="text-sm text-on-surface-variant">{orgDocumentsStepIntro(subkind)}</p>
       </div>
       {showFreeformLabel ? (
-        <div className="space-y-2">
-          <Label htmlFor="otherLabel">
-            Document label (required for &quot;Other&quot; uploads)
-          </Label>
-          <Input
-            id="otherLabel"
+        <Field
+          id="otherLabel"
+          label={<>Document label (required for &quot;Other&quot; uploads)</>}
+          error={labelError}
+          announce
+        >
+          <TextInput
             value={otherLabel}
-            onChange={(e) => setOtherLabel(e.target.value)}
+            onChange={(e) => {
+              setOtherLabel(e.target.value);
+              setLabelError(null);
+            }}
             placeholder="e.g. Partnership agreement"
           />
-        </div>
+        </Field>
       ) : null}
       <ul className="space-y-4">
         {slots.map((slot) => {
@@ -166,24 +174,23 @@ export function OrgDocumentsStepClient({
                     </p>
                   ) : null}
                 </div>
-                <FileUploadTrigger
+                <FilePickerButton
+                  variant="secondary"
+                  size="lg"
                   disabled={pending && !isUploading}
-                  busy={isUploading}
+                  loading={isUploading}
                   accept="application/pdf,image/jpeg,image/png,image/webp"
-                  onFilesSelected={(files) => onUpload(slot, files[0] ?? null)}
+                  onFiles={(files) => onUpload(slot, files[0] ?? null)}
+                  {...(uploaded ? {} : { icon: <Upload aria-hidden /> })}
                 >
-                  {uploaded ? "Replace" : undefined}
-                </FileUploadTrigger>
+                  {uploaded ? "Replace" : "Choose file"}
+                </FilePickerButton>
               </div>
             </li>
           );
         })}
       </ul>
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="danger" alert title={error} /> : null}
       <div className="flex flex-wrap gap-3">
         <Button type="button" variant="secondary" size="lg" asChild>
           <Link href={orgOnboardingStepHref("details", queryOpts)}>{WIZARD_COPY.back}</Link>
