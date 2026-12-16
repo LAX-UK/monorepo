@@ -15,7 +15,12 @@ export function ConnectInlineAlert({ kind, detail, title }: Props) {
   const failed = kind !== "polling_timed_out";
 
   return (
-    <Notice tone={failed ? "danger" : "info"} alert={failed} title={title ?? message}>
+    <Notice
+      tone={failed ? "danger" : "info"}
+      alert={failed}
+      title={title ?? message}
+      titleAs={title ? "h2" : "p"}
+    >
       {title ? message : null}
     </Notice>
   );

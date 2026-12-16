@@ -115,6 +115,8 @@ export function DocumentUploadField({
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <FilePickerButton
+            id={fileInputId}
+            {...(describedById ? { "aria-describedby": describedById } : {})}
             variant="secondary"
             disabled={Boolean(busy)}
             loading={Boolean(busy)}
@@ -124,8 +126,10 @@ export function DocumentUploadField({
             Choose file
           </FilePickerButton>
           {legacyMode && value && status ? (
-            <StatusBadge className="max-w-[min(100%,28rem)]">
-              <span className="truncate">{status}</span>
+            <StatusBadge className="max-w-[min(100%,28rem)] min-w-0 shrink overflow-hidden [&>span:last-child]:min-w-0 [&>span:last-child]:overflow-hidden">
+              <span className="min-w-0 truncate" data-testid="document-upload-status">
+                {status}
+              </span>
             </StatusBadge>
           ) : null}
           {legacyMode && value ? (

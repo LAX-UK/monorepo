@@ -88,3 +88,16 @@ describe("ConnectErrorBoundary", () => {
     expect(onReload).toHaveBeenCalledOnce();
   });
 });
+
+describe("ConnectInlineAlert heading", () => {
+  it("keeps a given title as an h2", () => {
+    render(
+      <ConnectInlineAlert
+        kind="role_blocked"
+        detail="finance_awaiting_owner"
+        title="Not started"
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Not started" })).toBeInTheDocument();
+  });
+});
