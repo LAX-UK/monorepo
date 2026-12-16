@@ -124,11 +124,21 @@ export type StatusBadgeProps = React.HTMLAttributes<HTMLSpanElement> & {
   icon?: React.ReactNode;
   /** An opaque surface with a hairline, so the badge reads on any picture it sits over. */
   onImage?: boolean;
+  /**
+   * Opt in to a single line that ends in an ellipsis at the parent's width, for a badge in a
+   * narrow cell. The full label stays in the DOM (assistive tech reads all of it) and shows as a
+   * native tooltip on hover, as other truncated kit text does. Off by default: a label is the
+   * meaning, so it normally wraps its cell rather than being cut.
+   */
+  truncate?: boolean;
 };
 
 /** The on-image treatment: the page surface and a hairline, whatever the tone. */
 const ON_IMAGE_CLASSES =
   "bg-[var(--lax-surface,var(--color-surface))] text-[var(--lax-fg,var(--color-on-surface))] shadow-[inset_0_0_0_1px_var(--lax-line,var(--color-outline-variant))]";
+
+/** Truncation: the badge may shrink to its parent, and its label ends in an ellipsis. */
+const TRUNCATE_CLASSES = "max-w-full min-w-0 shrink";
 
 /**
  * A status as a tinted badge: tone, cue and words together. Labels are written in sentence case
@@ -142,15 +152,25 @@ export function StatusBadge({
   live = false,
   icon,
   onImage = false,
+  truncate = false,
   children,
   ...props
 }: StatusBadgeProps) {
+  // The full label as a tooltip when it can be cut, unless the caller wrote its own title.
+  const tip =
+    truncate && props.title === undefined && typeof children === "string" ? children : undefined;
   const pulsing = live || tone === "live";
   return (
     <span
-      className={cn(statusBadgeVariants({ tone }), onImage && ON_IMAGE_CLASSES, className)}
+      className={cn(
+        statusBadgeVariants({ tone }),
+        truncate && TRUNCATE_CLASSES,
+        onImage && ON_IMAGE_CLASSES,
+        className,
+      )}
       data-tone={tone}
       {...props}
+      {...(tip !== undefined ? { title: tip } : {})}
     >
       {icon ? (
         <span className={SHAPE_FRAME} aria-hidden data-shape="icon">
@@ -163,7 +183,7 @@ export function StatusBadge({
           liveDot={pulsing}
         />
       )}
-      <span className="inline-flex items-center">{children}</span>
+      <span className={truncate ? "min-w-0 truncate" : "inline-flex items-center"}>{children}</span>
     </span>
   );
 }

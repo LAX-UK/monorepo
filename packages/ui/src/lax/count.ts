@@ -22,3 +22,12 @@ export function formatCount(value: number): string {
   }
   return COUNT.format(value);
 }
+
+/**
+ * A count always in full ("1,234,567"), for a place with room to spare, such as a detail page or
+ * an export, where `formatCount`'s compact form would hide digits. Same en-GB grouping as
+ * `formatCount`, so the two agree below 100,000; NaN and infinities print as Intl writes them.
+ */
+export function formatExactCount(value: number): string {
+  return COUNT.format(value);
+}

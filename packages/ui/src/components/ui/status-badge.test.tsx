@@ -122,4 +122,39 @@ describe("LiveBadge", () => {
     expect(badge("Live")).toHaveAttribute("data-tone", "neutral");
     expect(badge("Live").querySelector("[data-shape]")).toHaveAttribute("data-shape", "dot");
   });
+
+  describe("truncate", () => {
+    it("is off by default: the label wraps its cell and no title is added", () => {
+      render(<StatusBadge>Awaiting payment confirmation</StatusBadge>);
+      expect(badge("Awaiting payment confirmation")).toHaveClass("shrink-0", "w-fit");
+      expect(badge("Awaiting payment confirmation")).not.toHaveAttribute("title");
+      expect(screen.getByText("Awaiting payment confirmation")).not.toHaveClass("truncate");
+    });
+
+    it("keeps one line with an ellipsis within the parent, and the full text", () => {
+      render(<StatusBadge truncate>Awaiting payment confirmation</StatusBadge>);
+      const el = badge("Awaiting payment confirmation");
+      expect(el).toHaveClass("max-w-full", "min-w-0", "shrink");
+      expect(el).not.toHaveClass("shrink-0");
+      expect(screen.getByText("Awaiting payment confirmation")).toHaveClass("truncate", "min-w-0");
+      // Visually cut, never removed: assistive tech reads the whole label.
+      expect(el).toHaveTextContent("Awaiting payment confirmation");
+      expect(el).toHaveAttribute("title", "Awaiting payment confirmation");
+    });
+
+    it("keeps a caller's own title and adds none for non-text children", () => {
+      const { rerender } = render(
+        <StatusBadge truncate title="Order status">
+          Shipped
+        </StatusBadge>,
+      );
+      expect(badge("Shipped")).toHaveAttribute("title", "Order status");
+      rerender(
+        <StatusBadge truncate>
+          <b>Shipped</b>
+        </StatusBadge>,
+      );
+      expect(badge("Shipped")).not.toHaveAttribute("title");
+    });
+  });
 });
