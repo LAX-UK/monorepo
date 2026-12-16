@@ -13,9 +13,9 @@ describe("sidebar nav classes", () => {
 });
 
 describe("nav badge classes", () => {
-  it("uses the lax on-ink token for text on solid tones, not white", () => {
-    expect(navBadgeClassName("default")).toContain("text-lax-on-ink");
-    expect(navBadgeClassName("live")).toContain("text-lax-on-ink");
+  it("uses the lax on-danger token (white in both schemes) for text on solid tones", () => {
+    expect(navBadgeClassName("default")).toContain("text-lax-on-danger");
+    expect(navBadgeClassName("live")).toContain("text-lax-on-danger");
     expect(navBadgeClassName("default")).not.toContain("text-white");
     expect(navBadgeDotClassName("live")).toContain("bg-live-red");
   });
