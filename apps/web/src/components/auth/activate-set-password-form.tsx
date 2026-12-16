@@ -5,6 +5,8 @@ import { RHFPasswordField } from "@/components/auth/primitives/password-field";
 import { AuthSubmitButton } from "@/components/auth/primitives/submit-button";
 import { useActivateSetPasswordController } from "@/lib/auth/hooks/use-activate-set-password-controller";
 import { Button } from "@auction/ui/lax/button";
+import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 
 type ActivateSetPasswordFormProps = {
   /** Server already confirmed the user has no password, so skip the client loading gate. */
@@ -19,12 +21,12 @@ export function ActivateSetPasswordForm({
 
   if (initializing) {
     return (
-      <output
-        className="block text-center font-footer-links text-sm text-on-surface-variant"
-        aria-live="polite"
-      >
-        Loading…
-      </output>
+      <PageSkeleton label="Loading" className="w-full">
+        <div className="flex flex-col gap-8">
+          <Skeleton className="h-lax-control-md w-full" />
+          <Skeleton className="h-lax-control-md w-full" />
+        </div>
+      </PageSkeleton>
     );
   }
 

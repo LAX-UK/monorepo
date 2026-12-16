@@ -1,7 +1,7 @@
 "use client";
 
-import { optionalString } from "@/lib/ts/if-defined";
-import { PasswordInput } from "@auction/ui/components/password-input";
+import { Field } from "@auction/ui/lax/field";
+import { PasswordInput } from "@auction/ui/lax/password-input";
 import { type Control, Controller, type FieldPath, type FieldValues } from "react-hook-form";
 
 type RHFPasswordFieldProps<TFieldValues extends FieldValues> = {
@@ -9,28 +9,26 @@ type RHFPasswordFieldProps<TFieldValues extends FieldValues> = {
   name: FieldPath<TFieldValues>;
   label: string;
   autoComplete?: string;
-  ariaDescribedByExtra?: string;
 };
 
+/**
+ * A password under its label, with the kit's show and hide button and Caps Lock line. A failed
+ * check shows under the field and is announced as it appears.
+ */
 export function RHFPasswordField<TFieldValues extends FieldValues>({
   control,
   name,
   label,
   autoComplete = "current-password",
-  ariaDescribedByExtra,
 }: RHFPasswordFieldProps<TFieldValues>) {
   return (
     <Controller
       control={control}
       name={name}
       render={({ field, fieldState }) => (
-        <PasswordInput
-          {...field}
-          label={label}
-          autoComplete={autoComplete}
-          {...(ariaDescribedByExtra ? { ariaDescribedByExtra } : {})}
-          {...optionalString("error", fieldState.error?.message)}
-        />
+        <Field label={label} error={fieldState.error?.message} announce>
+          <PasswordInput {...field} autoComplete={autoComplete} />
+        </Field>
       )}
     />
   );

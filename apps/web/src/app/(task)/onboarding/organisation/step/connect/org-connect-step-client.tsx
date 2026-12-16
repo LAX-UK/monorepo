@@ -8,6 +8,7 @@ import { WIZARD_COPY } from "@/lib/forms/wizard-copy";
 import { orgOnboardingStepHref } from "@/lib/legal-entity/org-onboarding-resume";
 import type { LegalEntityMemberRole } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
@@ -91,11 +92,7 @@ export function OrgConnectStepClient({
         syncDegraded={syncDegraded}
       />
 
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="danger" alert title={error} /> : null}
 
       {!connectReady ? (
         <p className="text-sm text-on-surface-variant">
