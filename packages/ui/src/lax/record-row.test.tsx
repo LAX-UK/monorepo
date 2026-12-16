@@ -584,9 +584,9 @@ describe("RecordRow inset rows", () => {
     expect(li.querySelector("[data-record-trailing]")?.className).toContain("text-lax-ink");
   });
 
-  it("reproduces the old row's hover: neutral fill at 60%, not the card row's sunken fill", () => {
+  it("keeps the old row's lack of hover on inset rows; only the card row hovers sunken", () => {
     const a = inset(<RecordRow variant="inset" title="A" href="/a" />);
-    expect(a.className).toContain("hover:bg-lax-neutral-bg/60");
+    expect(a.className).not.toContain("hover:");
     cleanup();
     const b = row(<RecordRow title="B" href="/b" />);
     expect(b.className).toContain("hover:bg-lax-sunken");

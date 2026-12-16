@@ -381,11 +381,11 @@ export function RecordRow({
       {...(current ? { "data-current": "" } : {})}
       className={cn(
         "relative flex flex-col gap-3 px-4 py-3",
-        // A settings row keeps the old list row's height: 44px, not the record row's 56px.
+        // A settings row keeps the old list row's height: 44px, not the record row's 56px, and has no hover.
         inset ? "min-h-[var(--tap-target-min,44px)]" : "min-h-14 @2xl:px-5",
         href &&
           "motion-safe:transition-colors has-[[data-record-link]:focus-visible]:outline-2 has-[[data-record-link]:focus-visible]:-outline-offset-2 has-[[data-record-link]:focus-visible]:outline-lax-focus has-[[data-record-link]:focus-visible]:outline-solid",
-        href && (inset ? "hover:bg-lax-neutral-bg/60" : "hover:bg-lax-sunken"),
+        href && !inset && "hover:bg-lax-sunken",
         current && "bg-lax-selected ring-1 ring-lax-line-strong",
         className,
       )}
