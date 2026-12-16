@@ -50,7 +50,7 @@ function Probe({ kind, open }: { kind: Kind; open: boolean }) {
   }
   if (kind === "accordion") {
     return (
-      <Accordion type="single" collapsible defaultValue={open ? "a" : undefined}>
+      <Accordion type="single" collapsible {...(open ? { defaultValue: "a" } : {})}>
         <AccordionItem value="a">
           <AccordionTrigger id="accordion-t">Q</AccordionTrigger>
           <AccordionContent data-probe="accordion">A</AccordionContent>
