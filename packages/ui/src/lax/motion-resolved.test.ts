@@ -1,4 +1,4 @@
-import type { Browser } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { afterAll, it as baseIt, beforeAll, describe, expect } from "vitest";
 import {
   LAX_SYSTEM_CSS,
