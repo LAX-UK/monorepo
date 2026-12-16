@@ -50,6 +50,14 @@
       "types": "./dist/lax/route-error-state.d.ts",
       "default": "./dist/lax/route-error-state.js"
     },
+    "./lax/record-row": {
+      "types": "./dist/lax/record-row.d.ts",
+      "default": "./dist/lax/record-row.js"
+    },
+    "./lax/surface": {
+      "types": "./dist/lax/surface.d.ts",
+      "default": "./dist/lax/surface.js"
+    },
     "./lax-theme.css": "./src/lax/theme.css",
     "./components/button": {
       "types": "./dist/components/ui/button.d.ts",
