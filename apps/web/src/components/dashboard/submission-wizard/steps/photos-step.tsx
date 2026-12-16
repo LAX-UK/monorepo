@@ -9,6 +9,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@auction/ui/components/form";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import Link from "next/link";
 
 export function PhotosStep({ form }: StepProps) {
@@ -23,10 +24,10 @@ export function PhotosStep({ form }: StepProps) {
           <FormItem>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <FormLabel>Images</FormLabel>
-              <span className="rounded-full border border-lax-line bg-lax-sunken px-2.5 py-0.5 font-label text-xs font-semibold text-lax-muted">
+              <StatusBadge tone="neutral">
                 {imageCount} / 20
                 {imageCount < 3 ? " · 3+ recommended" : ""}
-              </span>
+              </StatusBadge>
             </div>
             <p className="mb-2 font-body text-xs text-lax-muted">
               First image is the primary catalogue image when approved. Include overall, detail, and

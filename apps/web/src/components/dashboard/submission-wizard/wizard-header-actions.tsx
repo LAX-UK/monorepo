@@ -5,14 +5,8 @@ import {
   SUBMISSION_LEAVE_WITHOUT_SAVING_HINT,
   SUBMISSION_LEAVE_WITHOUT_SAVING_LABEL,
 } from "@/lib/marketing/sell-flow-copy";
-import {
-  BottomSheet,
-  BottomSheetContent,
-  BottomSheetHeader,
-  BottomSheetTitle,
-  BottomSheetTrigger,
-} from "@auction/ui/components/bottom-sheet";
 import { Button } from "@auction/ui/lax/button";
+import { Dialog } from "@auction/ui/lax/dialog";
 import { MoreVertical } from "lucide-react";
 import { useState } from "react";
 
@@ -54,44 +48,37 @@ export function WizardHeaderActions({
         ) : null}
       </div>
 
-      <BottomSheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <BottomSheetTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-md"
-            className="sm:hidden"
-            aria-label="More actions"
-            data-testid="wizard-actions-menu"
-          >
-            <MoreVertical className="size-5" aria-hidden />
-          </Button>
-        </BottomSheetTrigger>
-        <BottomSheetContent className="pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <BottomSheetHeader>
-            <BottomSheetTitle className="font-headline text-left text-lg">
-              More actions
-            </BottomSheetTitle>
-          </BottomSheetHeader>
-          <ul className="mt-4 flex flex-col gap-1 px-6 pb-6">
-            <li>
-              <Button
-                type="button"
-                variant="ghost"
-                className="h-12 w-full justify-start font-body text-base text-lax-muted"
-                disabled={isSubmitting}
-                onClick={leaveWithoutSaving}
-                data-testid="wizard-leave-without-saving"
-              >
-                {SUBMISSION_LEAVE_WITHOUT_SAVING_LABEL}
-              </Button>
-              <p className="px-3 pb-2 font-body text-xs text-lax-muted">
-                {SUBMISSION_LEAVE_WITHOUT_SAVING_HINT}
-              </p>
-            </li>
-          </ul>
-        </BottomSheetContent>
-      </BottomSheet>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-md"
+        className="sm:hidden"
+        aria-label="More actions"
+        aria-haspopup="dialog"
+        data-testid="wizard-actions-menu"
+        onClick={() => setMenuOpen(true)}
+      >
+        <MoreVertical className="size-5" aria-hidden />
+      </Button>
+      <Dialog open={menuOpen} onOpenChange={setMenuOpen} title="More actions">
+        <ul className="flex flex-col gap-1">
+          <li>
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full justify-start text-lax-muted"
+              disabled={isSubmitting}
+              onClick={leaveWithoutSaving}
+              data-testid="wizard-leave-without-saving"
+            >
+              {SUBMISSION_LEAVE_WITHOUT_SAVING_LABEL}
+            </Button>
+            <p className="px-3 pb-2 font-body text-xs text-lax-muted">
+              {SUBMISSION_LEAVE_WITHOUT_SAVING_HINT}
+            </p>
+          </li>
+        </ul>
+      </Dialog>
     </>
   );
 }

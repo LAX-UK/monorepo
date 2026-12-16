@@ -13,9 +13,11 @@ import type { UnsoldLotChoiceKind } from "@auction/types";
 import { RadioCardGroup } from "@auction/ui/components/radio-card-group";
 import { Surface } from "@auction/ui/components/surface";
 import { Button } from "@auction/ui/lax/button";
+import { ErrorSummary } from "@auction/ui/lax/error-summary";
 import { Field } from "@auction/ui/lax/field";
 import { TextInput } from "@auction/ui/lax/input";
 import { Notice } from "@auction/ui/lax/notice";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { CheckCircle2, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
@@ -59,16 +61,25 @@ function ChoiceForm({
 }) {
   const router = useRouter();
   const reserveId = useId();
+  const choiceId = useId();
   const [choice, setChoice] = useState<UnsoldLotChoiceKind | "">(initial?.choice ?? "");
   const [reserve, setReserve] = useState(initial?.reserve ?? "");
+  const [choiceError, setChoiceError] = useState<string | null>(null);
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Two fields can fail (the choice and the reserve), so the errors are listed at the top as well
+  // as under the field.
+  const { summaryOf } = useFormErrors({ fieldCount: 2 });
+  const summary = choiceError ? [{ fieldId: choiceId, message: choiceError }] : [];
 
   const send = () => {
     if (!choice) {
-      setFailure("Choose what happens next.");
+      setChoiceError("Choose what happens next.");
+      setFailedSubmits((count) => count + 1);
       return;
     }
+    setChoiceError(null);
     setFailure(null);
     startTransition(async () => {
       const result = await requestUnsoldChoiceAction(submissionId, {
@@ -94,11 +105,18 @@ function ChoiceForm({
         send();
       }}
     >
+      <ErrorSummary errors={summaryOf(summary)} focusKey={failedSubmits} />
       <RadioCardGroup
         legend="What would you like us to do?"
         value={choice}
-        onValueChange={(value) => setChoice(value as UnsoldLotChoiceKind)}
-        options={RADIO_OPTIONS}
+        onValueChange={(value) => {
+          setChoice(value as UnsoldLotChoiceKind);
+          setChoiceError(null);
+        }}
+        options={RADIO_OPTIONS.map((option, index) =>
+          index === 0 ? { ...option, id: choiceId } : option,
+        )}
+        {...(choiceError ? { error: choiceError } : {})}
       />
       {choice === "relist" ? (
         <Field
