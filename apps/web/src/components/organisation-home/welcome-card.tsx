@@ -3,6 +3,7 @@
 import { dismissWelcomeAction } from "@/lib/legal-entity/organisation-membership.actions";
 import type { WelcomeCardView } from "@/lib/organisation-home/organisation-home-view";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { X } from "lucide-react";
 import { useState, useTransition } from "react";
 
@@ -70,11 +71,7 @@ export function WelcomeCard({ welcome, organisationName }: Props) {
           onClick={dismiss}
         />
       </div>
-      {error ? (
-        <p role="alert" className="mt-3 text-lax-13 text-lax-danger-fg">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="danger" alert title={error} className="mt-3" /> : null}
     </section>
   );
 }

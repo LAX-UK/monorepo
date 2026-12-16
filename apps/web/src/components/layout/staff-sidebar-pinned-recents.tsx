@@ -53,7 +53,7 @@ function PinnedList({
 }) {
   return (
     <div className="mb-1 rounded-xl border border-border-hairline bg-surface-container px-2 py-2.5 shadow-sm">
-      <p className="mb-1.5 px-2 font-label text-[10px] font-medium text-on-surface-variant/70">
+      <p className="mb-1.5 px-2 font-label text-lax-2xs font-medium text-on-surface-variant/70">
         Pinned
       </p>
       <ul className="space-y-0.5">
@@ -67,7 +67,7 @@ function PinnedList({
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   sidebarNavItemClassName({ active }),
-                  "min-h-9 px-2 py-1.5 text-[12px]",
+                  "min-h-9 px-2 py-1.5 text-lax-12",
                 )}
               >
                 <span className="min-w-0 flex-1 truncate">{p.label}</span>

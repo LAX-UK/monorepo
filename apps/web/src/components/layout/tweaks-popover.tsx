@@ -10,8 +10,8 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@auction/ui/components/popover";
-import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
 import { Button } from "@auction/ui/lax/button";
+import { Radio, RadioGroup } from "@auction/ui/lax/radio-group";
 import { Columns3, Rows3, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -123,7 +123,7 @@ function DensityRadio({ label, value }: { label: string; value: string }) {
         "border-outline-variant/40 text-on-surface-variant hover:border-on-surface/60 hover:text-on-surface",
       ].join(" ")}
     >
-      <RadioGroupItem id={id} value={value} className="sr-only" />
+      <Radio id={id} value={value} className="sr-only" />
       {label}
     </label>
   );

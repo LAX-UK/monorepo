@@ -11,7 +11,7 @@ export function sidebarNavItemClassName({
   indent?: boolean;
 } = {}): string {
   return cn(
-    "group relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 font-label text-[13px] font-medium text-on-surface-variant transition-colors",
+    "group relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 font-label text-lax-13 font-medium text-on-surface-variant transition-colors",
     labelsHidden && "justify-center px-2",
     indent && !labelsHidden && "mx-1",
     "hover:bg-surface-container-high hover:text-on-surface",
@@ -31,7 +31,7 @@ export function sidebarRailItemClassName(active = false): string {
 /** De-emphasized accordion group header label row. */
 export function sidebarGroupHeaderClassName(): string {
   return cn(
-    "flex w-full min-h-9 items-center gap-2 rounded-lg px-3 py-1.5 font-label text-[10px] font-medium text-on-surface-variant/70 transition-colors",
+    "flex w-full min-h-9 items-center gap-2 rounded-lg px-3 py-1.5 font-label text-lax-2xs font-medium text-on-surface-variant/70 transition-colors",
     "hover:bg-surface-container-high/60 hover:text-on-surface-variant",
   );
 }

@@ -35,6 +35,16 @@ describe("AccountsUnavailable", () => {
     expect(reset).toHaveBeenCalledOnce();
   });
 
+  it("marks Try again busy while the page re-renders", () => {
+    render(<AccountsUnavailable retry={{ kind: "refresh" }} />);
+    const button = screen.getByRole("button", { name: "Try again" });
+    expect(button.getAttribute("aria-busy")).toBeNull();
+    act(() => {
+      fireEvent.click(button);
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
   it("goes back through the step that failed", () => {
     render(
       <AccountsUnavailable retry={{ kind: "link", href: "/switch-account?to=o&next=%2Fhome" }} />,
