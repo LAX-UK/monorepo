@@ -1,6 +1,6 @@
 import type { AdminPaymentRow, AdminUserBidRow } from "@/lib/data/http/admin.server";
-import { formatMoney } from "@/lib/format-currency";
 import type { StatItem } from "@auction/staff-ui";
+import { formatMajorMoney } from "@auction/ui/lib/money";
 
 export type ClientBidChannelFilter = "all" | "online" | "room" | "telephone";
 
@@ -101,13 +101,13 @@ export function buildClientPaymentStats(payments: readonly AdminPaymentRow[]): S
     {
       id: "lifetime",
       label: "Paid to date",
-      value: lifetime > 0 ? formatMoney(lifetime.toFixed(2)) : "—",
+      value: lifetime > 0 ? formatMajorMoney(lifetime) : "—",
       hint: "Captured payments",
     },
     {
       id: "outstanding",
       label: "Outstanding",
-      value: outstanding > 0 ? formatMoney(outstanding.toFixed(2)) : "—",
+      value: outstanding > 0 ? formatMajorMoney(outstanding) : "—",
       hint: outstanding > 0 ? "Payment due" : "Nothing due",
       ...(outstanding > 0 ? { hintTone: "negative" as const } : {}),
     },

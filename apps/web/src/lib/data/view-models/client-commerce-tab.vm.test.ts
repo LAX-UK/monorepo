@@ -1,7 +1,8 @@
-import type { AdminUserBidRow } from "@/lib/data/http/admin.server";
+import type { AdminPaymentRow, AdminUserBidRow } from "@/lib/data/http/admin.server";
 import { describe, expect, it } from "vitest";
 import {
   CLIENT_BID_CHANNEL_OPTIONS,
+  buildClientPaymentStats,
   clientBidChannelLabel,
   decimalToMinorUnits,
   filterClientBids,
@@ -70,5 +71,29 @@ describe("client bid tab view-model", () => {
     expect(decimalToMinorUnits("45000")).toBe(4500000);
     expect(decimalToMinorUnits("")).toBeNull();
     expect(decimalToMinorUnits("n/a")).toBeNull();
+  });
+});
+
+describe("client payment stats", () => {
+  const payment = (amount: string, status: AdminPaymentRow["status"]): AdminPaymentRow =>
+    ({ id: `pay_${amount}_${status}`, amount, status }) as AdminPaymentRow;
+
+  it("writes paid and outstanding as exact pounds, to the penny", () => {
+    const stats = buildClientPaymentStats([
+      payment("1250.50", "captured"),
+      payment("4000", "captured"),
+      payment("0.10", "pending"),
+      payment("0.20", "authorized"),
+    ]);
+
+    expect(stats[0]?.value).toBe("£5,250.50");
+    expect(stats[1]?.value).toBe("£0.30");
+  });
+
+  it("shows a dash rather than £0.00 when nothing is paid or owed", () => {
+    const stats = buildClientPaymentStats([payment("100.00", "refunded")]);
+
+    expect(stats[0]?.value).toBe("—");
+    expect(stats[1]?.value).toBe("—");
   });
 });
