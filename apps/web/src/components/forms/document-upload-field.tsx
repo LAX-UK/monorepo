@@ -3,6 +3,8 @@
 import { useUploadObjectLifecycle } from "@/hooks/use-upload-object-lifecycle";
 import { FileUploadTrigger } from "@auction/ui/components/file-upload-trigger";
 import { Button } from "@auction/ui/lax/button";
+import { FilePickerButton } from "@auction/ui/lax/file-picker-button";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { useCallback, useState } from "react";
 
 export type DocumentUploadKind =
@@ -82,10 +84,13 @@ export function DocumentUploadField({
     [kind, maxBytes, onChange, onFileSelected, uploadFile, valueMode],
   );
 
-  async function onPick(files: FileList) {
-    const file = files[0];
+  async function onPickFile(file: File | undefined) {
     if (!file) return;
     await processFile(file);
+  }
+
+  async function onPick(files: FileList) {
+    await onPickFile(files[0]);
   }
 
   const legacyMode = !onFileSelected;
@@ -109,19 +114,23 @@ export function DocumentUploadField({
         </FileUploadTrigger>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <FileUploadTrigger
+          <FilePickerButton
+            id={fileInputId}
+            {...(describedById ? { "aria-describedby": describedById } : {})}
+            variant="secondary"
             disabled={Boolean(busy)}
-            busy={Boolean(busy)}
+            loading={Boolean(busy)}
             accept={DOCUMENT_ACCEPT}
-            inputId={fileInputId}
-            onFilesSelected={(files) => void onPick(files)}
+            onFiles={(files) => void onPickFile(files[0])}
           >
             Choose file
-          </FileUploadTrigger>
+          </FilePickerButton>
           {legacyMode && value && status ? (
-            <span className="max-w-[min(100%,28rem)] truncate rounded-full bg-surface-container-high px-3 py-1 font-body text-xs text-on-surface">
-              {status}
-            </span>
+            <StatusBadge className="max-w-[min(100%,28rem)] min-w-0 shrink overflow-hidden [&>span:last-child]:min-w-0 [&>span:last-child]:overflow-hidden">
+              <span className="min-w-0 truncate" data-testid="document-upload-status">
+                {status}
+              </span>
+            </StatusBadge>
           ) : null}
           {legacyMode && value ? (
             <Button

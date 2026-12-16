@@ -9,8 +9,8 @@ import {
   catalogImageHelperCopy,
   getCatalogImagePolicy,
 } from "@/lib/upload/upload-policies.client";
-import { FileUploadTrigger } from "@auction/ui/components/file-upload-trigger";
 import { Button } from "@auction/ui/lax/button";
+import { FilePickerButton } from "@auction/ui/lax/file-picker-button";
 import { CatalogMediaDropzone } from "./catalog-media-dropzone";
 import { CatalogMediaUploadQueue } from "./catalog-media-upload-queue";
 
@@ -82,16 +82,16 @@ export function CatalogSingleImageField({
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <FileUploadTrigger
+            <FilePickerButton
+              variant="secondary"
               disabled={disabled}
               accept={catalogImageAccept(kind)}
-              inputId={`${resolvedInputId}-replace`}
-              onFilesSelected={(files) => {
+              onFiles={(files) => {
                 void uploadFiles(files, { replace: true });
               }}
             >
               Replace image
-            </FileUploadTrigger>
+            </FilePickerButton>
             <Button
               type="button"
               variant="ghost"

@@ -1,7 +1,8 @@
 "use client";
 
 import { type ConnectErrorKind, connectErrorMessage } from "@/lib/connect/connect-error-copy";
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
+import { Notice } from "@auction/ui/lax/notice";
+
 type Props = {
   kind: ConnectErrorKind;
   /** Raw API or hook error — used for generic/init_failed when provided. */
@@ -11,11 +12,16 @@ type Props = {
 
 export function ConnectInlineAlert({ kind, detail, title }: Props) {
   const message = connectErrorMessage(kind, detail);
+  const failed = kind !== "polling_timed_out";
 
   return (
-    <Alert variant={kind === "polling_timed_out" ? "default" : "destructive"}>
-      {title ? <AlertTitle>{title}</AlertTitle> : null}
-      <AlertDescription className="font-body text-sm">{message}</AlertDescription>
-    </Alert>
+    <Notice
+      tone={failed ? "danger" : "info"}
+      alert={failed}
+      title={title ?? message}
+      titleAs={title ? "h2" : "p"}
+    >
+      {title ? message : null}
+    </Notice>
   );
 }

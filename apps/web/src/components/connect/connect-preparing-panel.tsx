@@ -2,7 +2,7 @@
 
 import { ConnectInlineAlert } from "@/components/connect/connect-inline-alert";
 import { Button } from "@auction/ui/lax/button";
-import { Loader2 } from "lucide-react";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 
 type Props = {
   preparingAccount: boolean;
@@ -30,9 +30,7 @@ export function ConnectPreparingPanel({
       aria-busy={preparingAccount}
     >
       <div className="flex items-center gap-2">
-        {preparingAccount ? (
-          <Loader2 className="size-4 animate-spin text-on-surface-variant" aria-hidden />
-        ) : null}
+        {preparingAccount ? <Skeleton className="size-4 rounded-full" /> : null}
         <p className="font-body text-sm text-on-surface-variant">{statusMessage}</p>
       </div>
       {timedOut && !ensureError ? (
