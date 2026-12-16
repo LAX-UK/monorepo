@@ -1,13 +1,8 @@
 "use client";
 
 import { FormControl } from "@auction/ui/components/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@auction/ui/components/select";
+import { NativeSelect } from "@auction/ui/lax/native-select";
+import { useMemo } from "react";
 
 export type RhfSelectOption = { value: string; label: string };
 
@@ -23,7 +18,7 @@ type Props = {
   id?: string;
 };
 
-/** Radix Select wired for react-hook-form `FormField` + `FormItem`. Includes `FormControl` around the trigger. */
+/** Native select wired for react-hook-form `FormField` + `FormItem`. Includes `FormControl` around the control. */
 export function RhfSelect({
   value,
   onValueChange,
@@ -34,24 +29,23 @@ export function RhfSelect({
   triggerClassName,
   id,
 }: Props) {
+  const withPlaceholder = useMemo(
+    () => (placeholder ? [{ value: "", label: placeholder }, ...options] : options),
+    [options, placeholder],
+  );
   return (
-    <Select
-      disabled={disabled}
-      onValueChange={onValueChange}
-      {...(value.length > 0 ? { value } : {})}
-    >
-      <FormControl>
-        <SelectTrigger className={triggerClassName} onBlur={onBlur} {...(id ? { id } : {})}>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-      </FormControl>
-      <SelectContent>
-        {options.map((o) => (
-          <SelectItem key={o.value} value={o.value}>
-            {o.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <FormControl>
+      <NativeSelect
+        value={value}
+        options={withPlaceholder}
+        disabled={disabled}
+        onBlur={onBlur}
+        onValueChange={(next) => {
+          if (next.length > 0) onValueChange(next);
+        }}
+        {...(triggerClassName ? { className: triggerClassName } : {})}
+        {...(id ? { id } : {})}
+      />
+    </FormControl>
   );
 }

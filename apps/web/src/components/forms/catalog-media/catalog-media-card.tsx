@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@auction/ui/lax/button";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
 import { Star } from "lucide-react";
 import { type CSSProperties, type HTMLAttributes, type ReactNode, forwardRef } from "react";
@@ -67,16 +68,11 @@ export const CatalogMediaCard = forwardRef<HTMLLIElement, Props>(function Catalo
         )}
         <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {orderLabel ? (
-              <span className="rounded-full bg-surface-container-lowest/95 px-2 py-1 font-label text-[10px] font-semibold text-on-surface shadow-sm">
-                {orderLabel}
-              </span>
-            ) : null}
+            {orderLabel ? <StatusBadge onImage>{orderLabel}</StatusBadge> : null}
             {primaryLabel ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-1 font-label text-[10px] font-semibold text-on-primary shadow-sm">
-                <Star className="size-3" aria-hidden />
+              <StatusBadge onImage icon={<Star className="size-3" />}>
                 {primaryLabel}
-              </span>
+              </StatusBadge>
             ) : null}
             {badge}
           </div>

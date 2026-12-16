@@ -40,9 +40,9 @@ import { normalizeKycReturnUrl } from "@/lib/kyc";
 import { dashboardIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
 import { isActionableStripeDisabledReason, shouldSkipConnect } from "@auction/connect";
 import type { LegalEntityMemberRole } from "@auction/types";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
 import { Surface } from "@auction/ui/components/surface";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { useCallback, useMemo } from "react";
 
 type Props = {
@@ -272,12 +272,10 @@ export function ConnectWorkspace({
       ) : null}
 
       {showActionablePastDueAlert ? (
-        <Alert>
-          <AlertDescription className="font-body text-sm">
-            Some payout details are overdue. Complete the form below to restore payouts — no need to
-            contact support unless the form won&apos;t load.
-          </AlertDescription>
-        </Alert>
+        <Notice
+          tone="info"
+          title="Some payout details are overdue. Complete the form below to restore payouts — no need to contact support unless the form won&apos;t load."
+        />
       ) : null}
 
       {showRefreshAction ? actionsBar : null}

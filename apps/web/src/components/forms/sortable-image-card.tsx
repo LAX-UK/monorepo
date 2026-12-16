@@ -2,6 +2,7 @@
 
 import { MediaImage } from "@/components/ui/media-image";
 import { Button } from "@auction/ui/lax/button";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Star, Trash2 } from "lucide-react";
@@ -62,10 +63,9 @@ export function SortableImageCard({
         />
         <div className="absolute left-2 top-2 flex items-center gap-2">
           {primary ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-1 font-label text-[10px] font-bold text-on-primary">
-              <Star className="size-3" aria-hidden />
+            <StatusBadge onImage icon={<Star className="size-3" />}>
               Primary
-            </span>
+            </StatusBadge>
           ) : null}
         </div>
         <Button

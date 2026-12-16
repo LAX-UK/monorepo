@@ -49,14 +49,14 @@ type DonutProps = {
 export type ChartRendererProps = LineProps | BarProps | DonutProps;
 
 const PRIMARY = BRAND_COLORS.midnight;
-const PRIMARY_CONTAINER = "#d4daf0";
+const PRIMARY_CONTAINER = "var(--color-lax-info-dot)";
 const SECONDARY = BRAND_COLORS.lightGray;
-const ERROR = "#ba1a1a";
+const ERROR = "var(--color-lax-danger)";
 
 const tooltipStyles = {
   contentStyle: {
     borderRadius: 8,
-    border: "1px solid rgba(127, 118, 103, 0.25)",
+    border: "1px solid var(--color-lax-line)",
     fontSize: 12,
   },
 };

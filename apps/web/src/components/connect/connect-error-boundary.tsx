@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import type { ReactNode } from "react";
 import { Component, type ErrorInfo } from "react";
 
@@ -36,10 +37,9 @@ export class ConnectErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="space-y-3">
-          <p className="font-body text-sm text-error" role="alert">
-            Payout setup could not load. Refresh the page or use Refresh status. If this persists,
-            contact support@lax.bid.
-          </p>
+          <Notice tone="danger" alert title="Payout setup could not load.">
+            Refresh the page or use Refresh status. If this persists, contact support@lax.bid.
+          </Notice>
           {this.props.onReload ? (
             <Button type="button" variant="secondary" size="md" onClick={this.props.onReload}>
               Reload payout setup
