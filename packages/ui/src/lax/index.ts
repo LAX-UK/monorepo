@@ -198,3 +198,12 @@ export { SearchPalette, useSearchPaletteShortcut } from "./search-palette.js";
 export type { PaletteGroup, PaletteItem, SearchPaletteProps } from "./search-palette.js";
 export { useReturnFocus } from "./return-focus.js";
 export { returnFocusTarget } from "./return-focus-target.js";
+export { RecordList, RecordRow, RecordRowMedia } from "./record-row.js";
+export type {
+  RecordFigure,
+  RecordListProps,
+  RecordRowMediaProps,
+  RecordRowProps,
+} from "./record-row.js";
+export { Surface } from "./surface.js";
+export type { SurfaceProps } from "./surface.js";
