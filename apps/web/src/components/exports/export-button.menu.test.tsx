@@ -1,6 +1,5 @@
 import { ViewerCapabilitiesProvider } from "@/lib/auth/capabilities";
 import { fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ExportButton } from "./export-button";
 
@@ -26,8 +25,9 @@ function renderButton(props: { disabled?: boolean; disabledReason?: string } = {
 describe("ExportButton menu", () => {
   it("offers CSV from a menu, then asks to confirm", async () => {
     renderButton();
-    await userEvent.click(screen.getByRole("button", { name: /export/i }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "CSV (.csv)" }));
+    const trigger = screen.getByRole("button", { name: /export/i });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "CSV (.csv)" }));
     expect(screen.getByText("confirm open")).toBeTruthy();
   });
 
@@ -39,11 +39,11 @@ describe("ExportButton menu", () => {
     expect(screen.queryByRole("menuitem")).toBeNull();
   });
 
-  it("does not open a menu when it is off", async () => {
+  it("does not open a menu when it is off", () => {
     renderButton({ disabled: true });
     const button = screen.getByRole("button", { name: /export/i });
     expect(button).toBeDisabled();
-    await userEvent.click(button);
+    fireEvent.pointerDown(button, { button: 0, ctrlKey: false });
     expect(screen.queryByRole("menuitem")).toBeNull();
   });
 });

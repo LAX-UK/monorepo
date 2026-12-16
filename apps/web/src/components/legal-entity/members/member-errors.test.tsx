@@ -1,6 +1,5 @@
 import type { InvitationRowView, MemberRowView } from "@/lib/legal-entity/member-row.vm";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { MemberRow } from "./member-row";
 import { PendingInvitations } from "./pending-invitations";
@@ -79,7 +78,7 @@ describe("PendingInvitations error", () => {
       canManage: true,
     };
     render(<PendingInvitations legalEntityId="le1" rows={[row]} />);
-    await userEvent.click(screen.getAllByRole("button", { name: "Resend" })[0] as HTMLElement);
+    fireEvent.click(screen.getAllByRole("button", { name: "Resend" })[0] as HTMLElement);
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
     expect(screen.getByRole("alert")).toHaveAttribute("data-tone", "danger");
     expect(screen.getByRole("alert").textContent).toContain("Could not send the invitation.");
