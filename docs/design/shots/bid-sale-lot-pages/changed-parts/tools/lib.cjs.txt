@@ -1,0 +1,21 @@
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const BASE='http://localhost:3000';
+const LOT='/lot/harbour-light-study-for-the-owner/b1000401-0000-4000-8000-000000000401';
+const SALE='/sales/northbank-journeys-online-sale/e1000010-0000-4000-8000-000000000010';
+async function ctxFor(b,w,theme){
+  const c=await b.newContext({viewport:{width:w,height:w>800?1000:812},colorScheme:theme,reducedMotion:'reduce',deviceScaleFactor:2});
+  await c.addCookies([{name:'lax_theme',value:theme,url:BASE},{name:'cookie_consent',value:'x',url:BASE}]);
+  await c.addInitScript(t=>{try{localStorage.setItem('theme',t);localStorage.setItem('lax.reduceMotion','force-reduce')}catch(e){}},theme);
+  return c;
+}
+async function go(p,u){
+  if(!p.__r){p.__r=1;await p.route('**/_next/image**',r=>r.fulfill({path:__dirname+'/img.jpg',contentType:'image/jpeg'}));}
+  await p.goto(BASE+u,{waitUntil:'load',timeout:250000});
+  await p.waitForTimeout(2500);
+  await p.waitForLoadState('load').catch(()=>{}); await p.waitForTimeout(1500);
+  for(let k=0;k<4;k++){try{await p.addStyleTag({content:'*,*::before,*::after{animation-play-state:paused!important;animation-delay:-0.001s!important;caret-color:transparent!important} nextjs-portal,[data-nextjs-toast]{display:none!important} div:has(> .tsqd-parent-container){display:none!important}'});break}catch(e){await p.waitForTimeout(2000)}}
+  // hide cookie banner
+  const rej=p.getByRole('button',{name:/reject all/i}); if(await rej.count()) await rej.first().click().catch(()=>{});
+  await p.waitForTimeout(300);
+}
+module.exports={chromium,BASE,LOT,SALE,ctxFor,go};

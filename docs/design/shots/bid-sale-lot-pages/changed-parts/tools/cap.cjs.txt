@@ -1,0 +1,104 @@
+const fs=require('fs');
+const {chromium,BASE,ctxFor,go}=require('./lib.cjs');
+const label=process.argv[2]; const only=process.argv[3]||'';
+const SALE1='/sales/x/e1000001-0000-4000-8000-000000000001';
+const LOT101='/lot/x/b1000104-0000-4000-8000-000000000104';
+const LOT401='/lot/x/b1000401-0000-4000-8000-000000000401';
+const DOT = label==='after' ? '.bg-lax-live-dot' : 'span:has(> span.bg-live-red)';
+const measures=[]; const missed=[];
+const PAD=24;
+async function clipShot(p,boxes,name){
+  // boxes: array of locators/rects; union + padding
+  let u=null; const sc=await p.evaluate(()=>({x:scrollX,y:scrollY}));
+  for(const b of boxes){let r=b.boundingBox?await b.boundingBox():b; if(!r)continue; r={x:r.x+sc.x,y:r.y+sc.y,width:r.width,height:r.height}; u=u?{x:Math.min(u.x,r.x),y:Math.min(u.y,r.y),r:Math.max(u.r,r.x+r.width),b:Math.max(u.b,r.y+r.height)}:{x:r.x,y:r.y,r:r.x+r.width,b:r.y+r.height};}
+  if(!u) throw new Error('no box');
+  const clip={x:Math.max(0,u.x-PAD),y:Math.max(0,u.y-PAD),width:u.r-u.x+2*PAD,height:u.b-u.y+2*PAD};
+  await p.screenshot({path:`out/${label}/${name}.png`,clip,fullPage:true});
+}
+async function prep(p,el){
+  await p.waitForFunction(()=>[...document.images].every(i=>i.complete),null,{timeout:15000}).catch(()=>{});
+  await p.waitForTimeout(600);
+  await el.evaluate(t=>{document.querySelectorAll('body *').forEach(e=>{const s=getComputedStyle(e).position;if((s==='fixed'||s==='sticky')&&!e.contains(t)&&!t.contains(e)&&!e.querySelector('[data-shot]')){e.style.visibility='hidden';e.setAttribute('data-hid','1')}})});
+  await p.waitForTimeout(200);
+}
+async function target(p,loc,name,w,theme,dotSel){
+  try{
+    const l=loc.first(); await l.waitFor({state:'visible',timeout:25000});
+    await l.scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await prep(p,l);
+    await clipShot(p,[l],name); await p.evaluate(()=>document.querySelectorAll('[data-hid]').forEach(e=>{e.style.visibility='';e.removeAttribute('data-hid')}));
+    const m=await l.evaluate((el,dotSel)=>{const cs=e=>getComputedStyle(e);const r=e=>{const b=e.getBoundingClientRect();return {w:+b.width.toFixed(2),h:+b.height.toFixed(2)}};
+      const c=cs(el);const o={el:{...r(el),color:c.color,bg:c.backgroundColor,border:c.borderTopWidth+' '+c.borderTopColor,radius:c.borderTopLeftRadius,fontSize:c.fontSize}};
+      if(dotSel){const d=el.querySelector(dotSel)||(el.matches(dotSel)?el:null);if(d){const dc=cs(d);const inner=d.querySelector('span.bg-live-red');const dd=inner||d;const ic=cs(dd);o.dot={wrapper:r(d),shape:r(dd),bg:ic.backgroundColor,opacity:ic.opacity,radius:ic.borderTopLeftRadius,hasRing:!!inner}}}
+      return o},dotSel);
+    measures.push({name,w,theme,...m});
+    return true;
+  }catch(e){missed.push(name+': '+e.message.split('\n')[0]); return false;}
+}
+const viewerStub=(watching)=>({isAuthenticated:true,currentUserId:'u-demo',sessionUser:{id:'u-demo',name:'Demo Bidder',email:'demo@example.com',role:'user'},canParticipateAsBuyer:true,watching,watchedLotIds:watching?['b1000104-0000-4000-8000-000000000104']:[],isOwnLot:false,actingLegalEntityId:null,actingNeedsRestore:false,restore:null,biddingAccount:null,kycBidGate:null,saleRegistrationBidGate:null,orgModuleEnabled:false,buyerEntities:[],mobileDisplay:null,conditionReport:null});
+(async()=>{
+ const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium'});
+ fs.mkdirSync(`out/${label}`,{recursive:true});
+ for(const w of [1440,375]) for(const theme of ['light','dark']){
+  const tag=`${w}-${theme}`; const N=n=>`${n}-${tag}`;
+  const run=(k)=>!only||only.split(',').includes(k);
+  const mk=async()=>{const c=await ctxFor(b,w,theme);const p=await c.newPage();p.setDefaultTimeout(60000);return {c,p}};
+  if(run('dots')){
+   let {c,p}=await mk();
+   await go(p,SALE1);
+   await target(p,p.getByText('Closes in',{exact:true}).first().locator('xpath=../..'),N('live-dot-countdown-panel'),w,theme,DOT);
+   if(w===375){await p.evaluate(()=>window.scrollTo(0,900)); await p.waitForTimeout(1500);} if(w===375) await target(p,p.locator('section[class*=bg-lax-raised]').filter({has:p.locator(DOT)}),N('live-dot-sale-mobile-bar'),w,theme,DOT);
+   // saleroom lot card
+   await p.evaluate(()=>window.scrollTo(0,1400)); await p.waitForTimeout(1500);
+   await target(p,p.locator('.lax-card-title').first().locator('xpath=ancestor::*[self::li or self::article][1]'),N('saleroom-lot-card'),w,theme,null);
+   // timer pill
+   await go(p,LOT101); for(let y=0;y<5000;y+=500){await p.evaluate(y=>window.scrollTo(0,y),y);await p.waitForTimeout(300);}
+   await target(p,p.getByTestId('lot-room-strip'),N('lot-room-strip'),w,theme,null);
+   await c.close();
+   // calendar
+   ({c,p}=await mk()); await go(p,'/sales');
+   try{ await p.locator('button[aria-label="Calendar"]').click({timeout:10000}); await p.waitForTimeout(2500);}catch(e){missed.push('calendar click '+e.message.slice(0,60))}
+   await target(p,p.locator('main').locator(DOT).first().locator('xpath=ancestor::a[1]'),N('live-dot-sales-calendar-grid'),w,theme,DOT);
+   await c.close();
+  }
+  if(run('chips')&&w===1440){
+   const {c,p}=await mk(); await go(p,'/sales');
+   try{
+    const QF=p.locator('[aria-label="Quick filters"] button'); await QF.first().waitFor({timeout:30000}); const chip=QF.first(); await chip.click(); await p.waitForTimeout(500);
+    await p.getByRole('menuitem').nth(1).click(); await p.waitForTimeout(3500);
+    const chip2=QF.first(); await chip2.waitFor({timeout:30000}); await chip2.click(); await p.waitForTimeout(800);
+    const menu=p.locator('[role=menu]').first(); await menu.waitFor({timeout:8000});
+    await clipShot(p,[chip2,menu],N('sales-filter-chips-open'));
+    const m=await menu.evaluate(el=>{const c=getComputedStyle(el);const it=el.querySelector('[role=menuitem]');const ic=it?getComputedStyle(it):null;return {w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height,bg:c.backgroundColor,border:c.borderTopWidth+' '+c.borderTopColor,radius:c.borderTopLeftRadius,shadow:c.boxShadow.slice(0,60),itemH:it&&it.getBoundingClientRect().height,itemColor:ic&&ic.color,itemFont:ic&&ic.fontSize}});
+    measures.push({name:N('sales-filter-chips-open'),w,theme,menu:m});
+   }catch(e){missed.push(N('sales-filter-chips-open')+': '+e.message.split('\n')[0])}
+   await c.close();
+  }
+  if(false){
+   const {c,p}=await mk(); await go(p,LOT101);
+   try{ const btn=p.getByRole('button',{name:'Expand'}).first(); await btn.waitFor({timeout:15000}); await btn.hover(); await btn.focus(); await p.waitForTimeout(1200);
+     const tip=p.getByRole('tooltip').first(); await clipShot(p,[btn,tip],N('gallery-hero-expand-tooltip'));
+     measures.push({name:N('gallery-hero-expand-tooltip'),w,theme,tip:await tip.evaluate(el=>{const c=getComputedStyle(el);return {bg:c.backgroundColor,color:c.color,radius:c.borderTopLeftRadius,h:el.getBoundingClientRect().height,font:c.fontSize,border:c.borderTopWidth+' '+c.borderTopColor}})});
+   }catch(e){missed.push(N('gallery-hero-expand-tooltip')+': '+e.message.split('\n')[0])}
+   await c.close();
+  }
+  if(false){
+   // signed out
+   let {c,p}=await mk(); await go(p,LOT101); await p.waitForTimeout(3000);
+   const so=p.locator('a[aria-label^="Sign in to watch"]'); await target(p,so,N('watch-signed-out'),w,theme,null);
+   await c.close();
+   for(const [st,watching,busy] of [['signed-in-not-watching',false,false],['signed-in-watching',true,false],['busy',false,true]]){
+     ({c,p}=await mk());
+     await p.route('**/api/lots/*/me',r=>r.fulfill({json:{data:viewerStub(watching)}}));
+     if(busy) await p.route('**/users/me/watchlist/**',async r=>{await new Promise(x=>setTimeout(x,60000)); r.abort().catch(()=>{})});
+     await go(p,LOT101); await p.waitForTimeout(3000);
+     const btn=p.locator('button[aria-pressed]').first();
+     if(busy){ try{await btn.click(); await p.waitForTimeout(600);}catch(e){missed.push('busy click '+e.message.slice(0,50))} }
+     await target(p,btn,N('watch-'+st),w,theme,null);
+     await c.close();
+   }
+  }
+ }
+ fs.writeFileSync(`out/${label}.json`,JSON.stringify({measures,missed},null,1));
+ console.log(label,'done; captured',measures.length,'missed',missed);
+ await b.close();
+})();

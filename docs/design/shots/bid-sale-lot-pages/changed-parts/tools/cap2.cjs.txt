@@ -1,0 +1,48 @@
+const fs=require('fs');
+const {chromium,BASE,ctxFor,go}=require('./lib.cjs');
+const label=process.argv[2]; const PAD=24; const measures=[],missed=[];
+(async()=>{
+ const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium'});
+ fs.mkdirSync(`out/${label}`,{recursive:true});
+ for(const w of [1440,375]) for(const theme of ['light','dark']){
+  const tag=`${w}-${theme}`;
+  const c=await ctxFor(b,w,theme); const p=await c.newPage(); p.setDefaultTimeout(30000);
+  await p.route('**/users/me/watchlist/**',async r=>{await new Promise(x=>setTimeout(x,90000)); r.abort().catch(()=>{})});
+  await go(p,'/dev/shots-harness'); await p.waitForTimeout(3000);
+  const prep=async(el)=>{await p.waitForFunction(()=>[...document.images].every(i=>i.complete),null,{timeout:15000}).catch(()=>{});await p.waitForTimeout(500);await el.evaluate(t=>{document.querySelectorAll('body *').forEach(e=>{const s=getComputedStyle(e).position;if((s==='fixed'||s==='sticky')&&!e.contains(t)&&!t.contains(e)){e.style.visibility='hidden'}})});};
+  const shot=async(sel,name,extra=[],fast=false)=>{
+    try{const l=p.locator(`[data-shot="${sel}"]`); if(!fast){await l.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await prep(l);}
+      const sc=await p.evaluate(()=>({x:scrollX,y:scrollY})); const r=await l.boundingBox();
+      let u={x:r.x+sc.x,y:r.y+sc.y,r:r.x+sc.x+r.width,b:r.y+sc.y+r.height};
+      for(const e of extra){u={x:Math.min(u.x,e.x+sc.x),y:Math.min(u.y,e.y+sc.y),r:Math.max(u.r,e.x+sc.x+e.width),b:Math.max(u.b,e.y+sc.y+e.height)}}
+      await p.screenshot({path:`out/${label}/${name}-${tag}.png`,fullPage:true,clip:{x:Math.max(0,u.x-PAD),y:Math.max(0,u.y-PAD),width:u.r-u.x+2*PAD,height:u.b-u.y+2*PAD}});
+      return l;
+    }catch(e){missed.push(name+'-'+tag+': '+e.message.split('\n')[0])}
+  };
+  for(const a of ['default','outlined-block','list-action','sticky-bar']){
+    for(const s of (process.env.BUSY?['busy']:['signed-out','not-watching','watching','busy'])){
+      const sel=`watch-${a}-${s}`;
+      if(s==='busy'){ try{const bl=p.locator(`[data-shot="${sel}"]`); await bl.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await prep(bl); await p.locator(`[data-shot="${sel}"] button`).click({timeout:5000}); await p.locator(`[data-shot="${sel}"] .animate-spin`).first().waitFor({timeout:8000}); await p.waitForTimeout(100);}catch(e){missed.push(sel+' click '+e.message.slice(0,60))} }
+      const l=await shot(sel,sel,[],s==='busy');
+      if(l){ const m=await l.evaluate(el=>{const t=el.querySelector('button,a');const c=getComputedStyle(t);const cs=getComputedStyle;return {w:+t.getBoundingClientRect().width.toFixed(1),h:+t.getBoundingClientRect().height.toFixed(1),tag:t.tagName,color:c.color,bg:c.backgroundColor,border:c.borderTopWidth+' '+c.borderTopColor,radius:c.borderTopLeftRadius,font:c.fontSize+'/'+c.fontWeight,icons:[...t.querySelectorAll('svg')].map(s=>s.getAttribute('class')||'').join('|').slice(0,80),busy:t.getAttribute('aria-busy'),disabled:t.disabled||null}}); measures.push({name:`watch-${a}-${s}`,w,theme,el:m}); }
+    }
+  }
+  for(const n of (process.env.BUSY?[]:['timer-pill-default','timer-pill-endingsoon'])){
+    const l=await shot(n,n);
+    if(l){const m=await l.evaluate(el=>{const o=el.querySelector('output');const c=getComputedStyle(o);const d=o.querySelector('span[aria-hidden]');const dc=d&&getComputedStyle(d);const inner=o.querySelector('span.bg-live-red');const dd=inner||d;const ic=getComputedStyle(dd);return {el:{w:+o.getBoundingClientRect().width.toFixed(1),h:+o.getBoundingClientRect().height.toFixed(1),color:c.color,bg:c.backgroundColor,border:c.borderTopWidth+' '+c.borderTopColor,radius:c.borderTopLeftRadius},dot:{wrapper:{w:d.getBoundingClientRect().width,h:d.getBoundingClientRect().height},shape:{w:+dd.getBoundingClientRect().width.toFixed(1),h:+dd.getBoundingClientRect().height.toFixed(1)},bg:ic.backgroundColor,opacity:ic.opacity,radius:ic.borderTopLeftRadius,hasRing:!!inner}}}); measures.push({name:n,w,theme,...m});}
+  }
+  // gallery hero tooltip
+  if(!process.env.BUSY) try{ const g=p.locator('[data-shot=gallery-hero]'); await g.scrollIntoViewIfNeeded(); await prep(g); const btn=g.getByRole('button',{name:'Expand'}).first(); await btn.waitFor({timeout:20000}); await btn.hover(); await btn.focus(); await p.waitForTimeout(1500);
+    const tip=p.getByRole('tooltip').first(); const tb=await tip.boundingBox(); const bb=await btn.boundingBox();
+    const sc=await p.evaluate(()=>({x:scrollX,y:scrollY}));
+    const u={x:Math.min(tb.x,bb.x)+sc.x,y:Math.min(tb.y,bb.y)+sc.y,r:Math.max(tb.x+tb.width,bb.x+bb.width)+sc.x,b:Math.max(tb.y+tb.height,bb.y+bb.height)+sc.y};
+    await p.screenshot({path:`out/${label}/gallery-hero-expand-tooltip-${tag}.png`,fullPage:true,clip:{x:Math.max(0,u.x-PAD),y:Math.max(0,u.y-PAD),width:u.r-u.x+2*PAD,height:u.b-u.y+2*PAD}});
+    const m=await tip.evaluate(el=>{const c=getComputedStyle(el);return {bg:c.backgroundColor,color:c.color,radius:c.borderTopLeftRadius,h:+el.getBoundingClientRect().height.toFixed(1),font:c.fontSize,border:c.borderTopWidth+' '+c.borderTopColor}});
+    measures.push({name:'gallery-hero-expand-tooltip',w,theme,tip:m,btn:await btn.evaluate(el=>{const c=getComputedStyle(el);return {w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height,color:c.color,bg:c.backgroundColor,radius:c.borderTopLeftRadius}})});
+  }catch(e){missed.push('gallery-hero-expand-tooltip-'+tag+': '+e.message.split('\n')[0])}
+  await c.close();
+ }
+ fs.writeFileSync(`out/${label}-${process.env.BUSY?'busy':'h'}.json`,JSON.stringify({measures,missed},null,1));
+ console.log(label,'harness done',measures.length,missed);
+ await b.close();
+})();

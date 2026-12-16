@@ -1,0 +1,44 @@
+"use client";
+// Local screenshot harness only. Not committed.
+import { LotGallery } from "@/components/gallery/lot-gallery";
+import { LotTimerPill } from "@/components/lot-timer/lot-timer-pill";
+import { ArtworkWatchToggle } from "@/components/sections/artwork/artwork-watch-toggle";
+
+const APPEARANCES = ["default", "outlined-block", "list-action", "sticky-bar"] as const;
+const IMGS = [
+  "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=1200&q=80",
+  "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=1200&q=80",
+];
+const T = { words: "2 hours 5 minutes", compact: "2h 5m", date: null };
+
+export default function Page() {
+  return (
+    <main className="mx-auto max-w-3xl space-y-24 p-8">
+      {APPEARANCES.map((a) => (
+        <section key={a} className="space-y-3">
+          {(["signed-out", "not-watching", "watching", "busy"] as const).map((s) => (
+            <div key={s} data-shot={`watch-${a}-${s}`} className="inline-block w-[320px] m-8 p-1 align-top">
+              <ArtworkWatchToggle
+                lotId={`${a}-${s}`}
+                initialWatching={s === "watching"}
+                isAuthenticated={s !== "signed-out"}
+                loginNextPath="/lot/x/y"
+                appearance={a}
+                lotTitle="Glass Horizon"
+              />
+            </div>
+          ))}
+        </section>
+      ))}
+      <div data-shot="gallery-hero" className="relative h-[480px] w-[640px]">
+        <LotGallery title="Glass Horizon" images={IMGS} />
+      </div>
+      <div data-shot="timer-pill-default" className="block w-fit p-1">
+        <LotTimerPill state={{ kind: "live", msLeft: 7500000 }} timer={T} layout="inline" />
+      </div>
+      <div data-shot="timer-pill-endingsoon" className="block w-fit p-1">
+        <LotTimerPill state={{ kind: "live", msLeft: 2400000 }} timer={T} layout="inline" variant="endingSoon" />
+      </div>
+    </main>
+  );
+}

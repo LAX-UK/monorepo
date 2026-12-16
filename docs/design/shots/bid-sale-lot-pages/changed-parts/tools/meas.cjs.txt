@@ -1,0 +1,17 @@
+const {chromium,ctxFor,go}=require('./lib.cjs'); const fs=require('fs');
+const f=`(el)=>{const w=el.closest('span:has(> span.bg-live-red)')||el; const spans=[...w.querySelectorAll('span.bg-live-red')];const cs=getComputedStyle;const r=e=>{const b=e.getBoundingClientRect();return [+b.width.toFixed(1),+b.height.toFixed(1)]};return {wrapper:r(w),ring:spans[0]&&{size:r(spans[0]),op:cs(spans[0]).opacity,bg:cs(spans[0]).backgroundColor},inner:spans[1]&&{size:r(spans[1]),op:cs(spans[1]).opacity,bg:cs(spans[1]).backgroundColor,radius:cs(spans[1]).borderTopLeftRadius}}}`;
+(async()=>{const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium'});const out=[];
+ for(const w of [1440,375]) for(const t of ['light','dark']){
+  const c=await ctxFor(b,w,t);const p=await c.newPage();p.setDefaultTimeout(30000);
+  await go(p,'/sales/x/e1000001-0000-4000-8000-000000000001');
+  const q=async(name,loc)=>{try{const h=await loc.first().elementHandle({timeout:20000});out.push({name,w,t,m:await h.evaluate(eval(f))})}catch(e){out.push({name,w,t,err:e.message.slice(0,60)})}};
+  await q('countdown',p.getByText('Closes in',{exact:true}).first().locator('span:has(> span.bg-live-red)'));
+  if(w===375){await p.evaluate(()=>scrollTo(0,900));await p.waitForTimeout(1500);await q('mobile-bar',p.locator('section[class*=bg-lax-raised] span:has(> span.bg-live-red)'));}
+  await go(p,'/sales'); await p.locator('button[aria-label="Calendar"]').click({timeout:10000}).catch(()=>{}); await p.waitForTimeout(2500);
+  await q('calendar',p.locator('main span:has(> span.bg-live-red)'));
+  await go(p,'/dev/shots-harness'); 
+  await q('pill-default',p.locator('[data-shot=timer-pill-default] span:has(> span.bg-live-red)'));
+  await q('pill-endingsoon',p.locator('[data-shot=timer-pill-endingsoon] span:has(> span.bg-live-red)'));
+  await c.close();
+ }
+ fs.writeFileSync('out/before-dots-meas.json',JSON.stringify(out,null,1)); console.log(JSON.stringify(out.filter(o=>o.t==='light'&&o.w===1440),null,0).slice(0,1500)); await b.close()})();
