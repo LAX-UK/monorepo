@@ -30,6 +30,8 @@ export function useActivateSetPasswordController(
 
   const form = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordFormSchema),
+    // The error summary takes focus after a failed submit and links to each field.
+    shouldFocusError: false,
     defaultValues: { newPassword: "", confirmPassword: "" },
   });
 
