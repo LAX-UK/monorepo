@@ -8,7 +8,6 @@ import { MenuAccountList } from "@/components/layout/account-switcher/menu-accou
 import { appShellRoleMeta } from "@/components/layout/app-shell-role-meta";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { DensityTweakSection, ThemeTweakSection } from "@/components/layout/tweaks-popover";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { useClickOutside } from "@/hooks/use-click-outside";
 import { useEscapeKey } from "@/hooks/use-escape-key";
@@ -22,7 +21,7 @@ import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
 import { ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const MENU_ID = "shell-account-menu";
 
@@ -51,9 +50,15 @@ type ShellUserMenuProps = {
    * the switcher; the sidebar's tile opens the same list.
    */
   account?: AccountChrome | null;
+  /**
+   * The display settings block for roles other than client (see `ShellDisplaySettings`). The caller
+   * passes it, so a shell that only draws the client menu does not carry the radio-group kit in its
+   * start-up JavaScript just for a block it never shows.
+   */
+  displaySettings?: ReactNode;
 };
 
-export function ShellUserMenu({ user, role, account = null }: ShellUserMenuProps) {
+export function ShellUserMenu({ user, role, account = null, displaySettings }: ShellUserMenuProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -194,17 +199,7 @@ export function ShellUserMenu({ user, role, account = null }: ShellUserMenuProps
             </StatusBadge>
           </div>
 
-          {!isClient ? (
-            <div className="border-b border-shell-stroke px-4 py-4">
-              <p className="mb-3 font-label text-xs font-semibold text-on-surface">
-                Display settings
-              </p>
-              <div className="flex flex-col gap-5">
-                <DensityTweakSection />
-                <ThemeTweakSection />
-              </div>
-            </div>
-          ) : null}
+          {isClient ? null : displaySettings}
 
           {isClient ? (
             // The client header has no theme toggle, so keep dark mode one click away.
