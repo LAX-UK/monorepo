@@ -58,6 +58,30 @@
       "types": "./dist/lax/surface.d.ts",
       "default": "./dist/lax/surface.js"
     },
+    "./lax/popover": {
+      "types": "./dist/lax/popover.d.ts",
+      "default": "./dist/lax/popover.js"
+    },
+    "./lax/combobox": {
+      "types": "./dist/lax/combobox.d.ts",
+      "default": "./dist/lax/combobox.js"
+    },
+    "./lax/inline-action-menu": {
+      "types": "./dist/lax/inline-action-menu.d.ts",
+      "default": "./dist/lax/inline-action-menu.js"
+    },
+    "./lax/radio-card-group": {
+      "types": "./dist/lax/radio-card-group.d.ts",
+      "default": "./dist/lax/radio-card-group.js"
+    },
+    "./lax/date-input": {
+      "types": "./dist/lax/date-input.d.ts",
+      "default": "./dist/lax/date-input.js"
+    },
+    "./lax/slider": {
+      "types": "./dist/lax/slider.d.ts",
+      "default": "./dist/lax/slider.js"
+    },
     "./lax-theme.css": "./src/lax/theme.css",
     "./components/button": {
       "types": "./dist/components/ui/button.d.ts",
