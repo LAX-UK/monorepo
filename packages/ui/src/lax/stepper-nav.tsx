@@ -60,6 +60,7 @@ export function StepperNav({
           {submit ?? (
             <Button
               type="button"
+              variant="primary"
               size="lg"
               className="flex-1 sm:flex-none"
               loading={pending}

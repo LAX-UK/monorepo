@@ -60,7 +60,8 @@ const OFF = "cursor-not-allowed text-lax-disabled-fg";
 
 /**
  * Page links for a long list: previous, a window of pages around the current one with the first
- * and last, and next. The current page is `aria-current="page"`. A previous or next with nowhere
+ * and last, and next. On a phone the numbers between are left out and the labels hide, so the row
+ * fits. The current page is `aria-current="page"`. A previous or next with nowhere
  * to go is a disabled button (`aria-disabled`), never a link to nothing.
  */
 export function Pagination({
@@ -110,7 +111,7 @@ export function Pagination({
     const content = (
       <>
         {previous ? <Icon aria-hidden className="size-4" /> : null}
-        {text}
+        <span className="max-sm:sr-only">{text}</span>
         {previous ? null : <Icon aria-hidden className="size-4" />}
       </>
     );
@@ -128,7 +129,15 @@ export function Pagination({
       <ul className="flex flex-wrap items-center justify-center gap-1">
         <li>{step("previous")}</li>
         {paginationItems(current, pageCount, siblings).map((item, index) => (
-          <li key={item === "gap" ? `gap-${index}` : item}>
+          <li
+            key={item === "gap" ? `gap-${index}` : item}
+            // On a phone only the first, current and last pages stay, so the row fits 44px targets.
+            className={
+              item === "gap" || item === current || item === 1 || item === pageCount
+                ? undefined
+                : "max-sm:hidden"
+            }
+          >
             {item === "gap" ? (
               <span aria-hidden className={cn(CELL, "text-lax-muted")}>
                 …
