@@ -4,8 +4,7 @@ import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { SELL_A_WORK_LABEL, SPECIALIST_RESPONSE_PROMISE } from "@/lib/marketing/sell-flow-copy";
 import { sellContactHref, sellIntakeHref } from "@/lib/marketing/sell-intake";
 import { SELL_TALK_LABEL } from "@/lib/marketing/sell-landing";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
-import { cn } from "@auction/ui/lib/utils";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -31,19 +30,25 @@ export function SellClosingCta({ categorySlug, contactType, source, footnote, cl
         description={`Send us a work and a specialist will value it for free. ${SPECIALIST_RESPONSE_PROMISE}`}
         actions={
           <>
-            <SellCtaLink
+            <ButtonLink
               href={sellIntakeHref(categorySlug ? { categorySlug } : undefined)}
-              source={source}
-              className={cn(buttonVariants({ variant: "primary", size: "lg" }), "max-md:w-full")}
+              Link={SellCtaLink}
+              {...{ source }}
+              variant="primary"
+              size="lg"
+              className="max-md:w-full"
             >
               {SELL_A_WORK_LABEL}
-            </SellCtaLink>
-            <Link
+            </ButtonLink>
+            <ButtonLink
               href={sellContactHref(contactType)}
-              className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "max-md:w-full")}
+              Link={Link}
+              variant="secondary"
+              size="lg"
+              className="max-md:w-full"
             >
               {SELL_TALK_LABEL}
-            </Link>
+            </ButtonLink>
           </>
         }
       />

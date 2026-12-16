@@ -4,18 +4,21 @@ import { lazyResolver, lazyResolverFailure } from "@/lib/forms/lazy-resolver";
 import { NEWSLETTER_SUBMIT_FAILED_MESSAGE } from "@/lib/newsletter/newsletter-failure";
 import { defaultNewsletterSubmitter } from "@/lib/newsletter/services/newsletter.client";
 import { useNewsletterSubmit } from "@/lib/newsletter/use-newsletter-submit";
+import { useMarketingFormErrors } from "@auction/marketing-ui/use-marketing-form-errors";
 import { Button } from "@auction/ui/lax/button";
 import { Field } from "@auction/ui/lax/field";
 import { TextInput } from "@auction/ui/lax/input";
 import { Notice } from "@auction/ui/lax/notice";
 import type { NewsletterSubscribeInput } from "@auction/validators";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 const newsletterResolver = lazyResolver<NewsletterSubscribeInput>(
   () => import("./newsletter-signup-form.validation").then((m) => m.newsletterSignupResolver),
   { failureMessage: NEWSLETTER_SUBMIT_FAILED_MESSAGE },
 );
+
+const FIELD_ID = "newsletter-email";
 
 /** Email sign-up for the newsletter, in the home page's closing band. */
 export function NewsletterSignupForm() {
@@ -31,22 +34,23 @@ export function NewsletterSignupForm() {
   });
   // One field: the message sits under it and focus goes to it. A field that already has focus when
   // the check fails announces the message itself, because focus does not move.
-  const [announce, setAnnounce] = useState(false);
+  const errors = useMarketingFormErrors({ email: FIELD_ID });
 
-  const submit = form.handleSubmit(async (values) => {
-    const result = await run({ email: values.email });
-    if (result.ok) {
-      form.reset();
-      setStatus(
-        result.newsletterDisposition === "already_subscribed" ? "already_subscribed" : "subscribed",
-      );
-    }
-  });
-
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    setAnnounce(document.activeElement?.id === "newsletter-email");
-    return submit(event);
-  };
+  const onSubmit = form.handleSubmit(
+    async (values) => {
+      errors.fail({});
+      const result = await run({ email: values.email });
+      if (result.ok) {
+        form.reset();
+        setStatus(
+          result.newsletterDisposition === "already_subscribed"
+            ? "already_subscribed"
+            : "subscribed",
+        );
+      }
+    },
+    (invalid) => errors.fail(invalid.email?.message ? { email: invalid.email.message } : {}),
+  );
 
   // The check could not be fetched: the same banner as a failed sign-up.
   const banner = bannerError ?? lazyResolverFailure(form.formState.errors);
@@ -75,9 +79,9 @@ export function NewsletterSignupForm() {
         <Field
           label="Email address"
           labelHidden
-          id="newsletter-email"
-          error={form.formState.errors.email?.message}
-          announce={announce}
+          id={FIELD_ID}
+          error={errors.messages.email}
+          announce={errors.announce}
           className="flex-1"
         >
           <TextInput
@@ -85,7 +89,7 @@ export function NewsletterSignupForm() {
             autoComplete="email"
             placeholder="your@email.com"
             disabled={loading}
-            {...form.register("email")}
+            {...form.register("email", { onChange: () => errors.clear("email") })}
           />
         </Field>
         <Button type="submit" variant="primary" loading={loading} className="shrink-0">

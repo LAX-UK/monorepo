@@ -12,7 +12,7 @@ export type RadioOptionProps = Omit<RadioProps, "children" | "aria-label" | "ari
 };
 
 /**
- * One choice as a row: the radio, its label (a click on it chooses) and an optional description
+ * One choice as a row: the radio, its label (a click anywhere on the row chooses) and an optional description
  * that the radio reads as its own. A disabled option reads at full contrast in the muted colour,
  * never dimmed to nothing.
  */
@@ -30,11 +30,11 @@ export const RadioOption = React.forwardRef<
   return (
     <div
       className={cn(
-        "flex min-w-0 items-start gap-2.5 py-0.5 in-data-[lax-density=client]:gap-3 in-data-[lax-density=client]:py-3",
+        "relative flex min-w-0 items-start gap-2.5 py-0.5 in-data-[lax-density=client]:gap-3 in-data-[lax-density=client]:py-3",
         className,
       )}
     >
-      <span className="flex h-5 shrink-0 items-center">
+      <span className="relative z-10 flex h-5 shrink-0 items-center">
         <Radio
           ref={ref}
           id={radioId}
@@ -47,7 +47,8 @@ export const RadioOption = React.forwardRef<
         <label
           htmlFor={radioId}
           className={cn(
-            "text-lax-ui font-medium",
+            // The label stretches over the whole row, so a tap anywhere on it chooses.
+            "text-lax-ui font-medium after:absolute after:inset-0",
             blocked ? "cursor-not-allowed text-lax-muted" : "cursor-pointer text-lax-fg",
           )}
         >

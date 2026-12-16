@@ -2,10 +2,11 @@
 
 import { useSearchCatalogPending } from "@/components/marketing/search-catalog-client";
 import { SORT_OPTIONS, type SearchSortValue } from "@/components/marketing/search-sort-select";
-import { Label } from "@auction/ui/components/label";
-import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
-import { cn } from "@auction/ui/lib/utils";
+import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
+import { RadioGroup } from "@auction/ui/lax/radio-group";
+import { RadioOption } from "@auction/ui/lax/radio-option";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useId } from "react";
 
 function buildHref(pathname: string, searchParams: URLSearchParams, sort: SearchSortValue): string {
   const next = new URLSearchParams(searchParams.toString());
@@ -26,39 +27,31 @@ export function SearchSortSheetGroup({ value, onSelect }: Props) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { pending, navigate } = useSearchCatalogPending();
+  const legendId = useId();
 
   return (
-    <fieldset className="space-y-2" disabled={pending}>
-      <legend className="mb-2 font-label text-xs text-on-surface-variant">Sort by</legend>
+    <div className="space-y-2" {...laxDensityAttributes("client")}>
+      <p id={legendId} className="mb-2 font-label text-xs text-on-surface-variant">
+        Sort by
+      </p>
       <RadioGroup
+        aria-labelledby={legendId}
         value={value}
+        disabled={pending}
         onValueChange={(next) => {
           navigate(buildHref(pathname, searchParams, next as SearchSortValue));
           onSelect?.();
         }}
-        className="space-y-2"
       >
         {SORT_OPTIONS.map((opt) => (
-          <label
+          <RadioOption
             key={opt.value}
-            htmlFor={`search-sort-${opt.value}`}
-            className={cn(
-              "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-4 py-2 font-body text-sm transition-colors",
-              value === opt.value
-                ? "border-primary bg-primary/10 text-on-surface"
-                : "border-outline-variant/40 text-on-surface-variant hover:border-link/30",
-            )}
-          >
-            <RadioGroupItem value={opt.value} id={`search-sort-${opt.value}`} />
-            <Label
-              htmlFor={`search-sort-${opt.value}`}
-              className="cursor-pointer font-body text-sm"
-            >
-              {opt.label}
-            </Label>
-          </label>
+            value={opt.value}
+            id={`search-sort-${opt.value}`}
+            label={opt.label}
+          />
         ))}
       </RadioGroup>
-    </fieldset>
+    </div>
   );
 }

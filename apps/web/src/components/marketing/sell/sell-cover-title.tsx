@@ -11,7 +11,7 @@ import { SELL_TALK_LABEL } from "@/lib/marketing/sell-landing";
 import type { CoverTitleView } from "@/lib/sell-pages/sell-cover";
 import { MarketingPageTitle } from "@auction/marketing-ui/marketing-page-title";
 import { TITLE_ACTION_CLASS } from "@auction/marketing-ui/page-title/title-action-class";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
@@ -58,27 +58,25 @@ export function SellCoverTitle({
   );
   const actions = (
     <>
-      <SellCtaLink
+      <ButtonLink
         href={sellIntakeHref(categorySlug ? { categorySlug } : undefined)}
-        source={source}
-        className={cn(
-          buttonVariants({ variant: "primary", size: "lg" }),
-          TITLE_ACTION_CLASS.primary,
-          "max-md:w-full",
-        )}
+        Link={SellCtaLink}
+        {...{ source }}
+        variant="primary"
+        size="lg"
+        className={cn(TITLE_ACTION_CLASS.primary, "max-md:w-full")}
       >
         {SELL_A_WORK_LABEL}
-      </SellCtaLink>
-      <Link
+      </ButtonLink>
+      <ButtonLink
         href={sellContactHref(contactType)}
-        className={cn(
-          buttonVariants({ variant: "secondary", size: "lg" }),
-          TITLE_ACTION_CLASS.outline,
-          "max-md:w-full",
-        )}
+        Link={Link}
+        variant="secondary"
+        size="lg"
+        className={cn(TITLE_ACTION_CLASS.outline, "max-md:w-full")}
       >
         {SELL_TALK_LABEL}
-      </Link>
+      </ButtonLink>
     </>
   );
   const content = { title, subtitle: lead, breadcrumb, actions, meta };

@@ -2,12 +2,7 @@
 
 import { ShareActions } from "@/components/ui/share-actions";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@auction/ui/components/tooltip";
+import { Tooltip, TooltipProvider } from "@auction/ui/lax/tooltip";
 import { cn } from "@auction/ui/lib/utils";
 import { ExternalLinkIcon } from "lucide-react";
 
@@ -35,7 +30,7 @@ export function PressCoverageCardActions({
   const externalLabel = buildExternalArticleLabel(outletName);
 
   return (
-    <TooltipProvider delayDuration={400}>
+    <TooltipProvider>
       <div className="flex items-center gap-1.5">
         <ShareActions
           url={url}
@@ -50,23 +45,20 @@ export function PressCoverageCardActions({
             {dateLabel}
           </time>
         ) : null}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={externalLabel}
-              className={cn(
-                "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-on-surface-variant/50 transition-colors hover:text-link",
-                FOCUS_RING,
-              )}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <ExternalLinkIcon className="size-3.5" aria-hidden />
-            </a>
-          </TooltipTrigger>
-          <TooltipContent side="top">{`Read on ${outletName}`}</TooltipContent>
+        <Tooltip label={`Read on ${outletName}`} side="top">
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={externalLabel}
+            className={cn(
+              "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-on-surface-variant/50 transition-colors hover:text-link",
+              FOCUS_RING,
+            )}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <ExternalLinkIcon className="size-3.5" aria-hidden />
+          </a>
         </Tooltip>
       </div>
     </TooltipProvider>

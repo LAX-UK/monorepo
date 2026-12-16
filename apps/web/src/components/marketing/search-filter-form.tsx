@@ -4,6 +4,7 @@ import { trackSearch } from "@/lib/analytics/events";
 import { searchFailureCopy } from "@/lib/forms/error-copy";
 import { lazyResolver, lazyResolverFailure } from "@/lib/forms/lazy-resolver";
 import type { SearchEndingWindow } from "@/lib/marketing/parse-search-params";
+import { useMarketingFormErrors } from "@auction/marketing-ui/use-marketing-form-errors";
 import type { LotStatus } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
 import { Field } from "@auction/ui/lax/field";
@@ -50,6 +51,8 @@ export function SearchFilterForm({
     defaultValues: { q: initialQ },
   });
 
+  // Keywords is the one field that can fail, so its message sits under it and focus goes to it.
+  const errors = useMarketingFormErrors({ q: inputId });
   const loadFailure = lazyResolverFailure(form.formState.errors);
   const isSheet = variant === "sheet";
   const showSubmit = !isSheet;
@@ -63,24 +66,28 @@ export function SearchFilterForm({
           ? "mb-6 flex flex-col gap-3 sm:flex-row sm:items-end"
           : "flex flex-col gap-3 sm:flex-row sm:items-end"
       }
-      onSubmit={form.handleSubmit((values) => {
-        const params = new URLSearchParams();
-        params.set("offset", "0");
-        if (sort !== "endingAsc") params.set("sort", sort);
-        if (categoryId) params.set("categoryId", categoryId);
-        if (status) params.set("status", status);
-        if (ending) params.set("ending", ending);
-        const qTrim = values.q.trim();
-        if (qTrim) {
-          trackSearch(qTrim);
-          params.set("q", qTrim);
-        }
-        if (view && (view === "grid" || view === "card" || view === "list")) {
-          params.set("view", view);
-        }
-        router.push(`/search?${params.toString()}`);
-        onSubmitted?.();
-      })}
+      onSubmit={form.handleSubmit(
+        (values) => {
+          errors.fail({});
+          const params = new URLSearchParams();
+          params.set("offset", "0");
+          if (sort !== "endingAsc") params.set("sort", sort);
+          if (categoryId) params.set("categoryId", categoryId);
+          if (status) params.set("status", status);
+          if (ending) params.set("ending", ending);
+          const qTrim = values.q.trim();
+          if (qTrim) {
+            trackSearch(qTrim);
+            params.set("q", qTrim);
+          }
+          if (view && (view === "grid" || view === "card" || view === "list")) {
+            params.set("view", view);
+          }
+          router.push(`/search?${params.toString()}`);
+          onSubmitted?.();
+        },
+        (invalid) => errors.fail(invalid.q?.message ? { q: invalid.q.message } : {}),
+      )}
       noValidate
     >
       <Field
@@ -88,15 +95,15 @@ export function SearchFilterForm({
         optional
         quiet
         id={inputId}
-        error={form.formState.errors.q?.message ?? loadFailure}
-        announce={Boolean(loadFailure)}
+        error={errors.messages.q ?? loadFailure}
+        announce={errors.announce || Boolean(loadFailure)}
         className="min-w-0 flex-1"
       >
         <TextInput
           type="search"
           enterKeyHint="search"
           placeholder="Search by lot title…"
-          {...form.register("q")}
+          {...form.register("q", { onChange: () => errors.clear("q") })}
         />
       </Field>
       {showSubmit ? (
