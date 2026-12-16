@@ -5,6 +5,7 @@ import { useAnchorIntent } from "@/hooks/use-anchor-intent";
 import { useDeferredModule } from "@/hooks/use-deferred-module";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { Button } from "@auction/ui/lax/button";
+import { NoticeLive } from "@auction/ui/lax/notice-live";
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import { useEffect, useId, useRef } from "react";
 
@@ -92,7 +93,7 @@ export function LazySaleTelephoneBookingPanelForm(props: SaleTelephoneBookingPan
             <BookingPanelFormPlaceholder contactNumber={props.contactNumber} />
           </div>
           {failed ? (
-            <div role="alert" className="col-start-1 row-start-1 space-y-3 self-start">
+            <NoticeLive assertive className="col-start-1 row-start-1 space-y-3 self-start">
               <p id={messageId} className="font-body text-sm text-on-surface">
                 The booking form did not load. Check your connection and try again.
               </p>
@@ -105,7 +106,7 @@ export function LazySaleTelephoneBookingPanelForm(props: SaleTelephoneBookingPan
               >
                 Try again
               </Button>
-            </div>
+            </NoticeLive>
           ) : null}
         </div>
       )}

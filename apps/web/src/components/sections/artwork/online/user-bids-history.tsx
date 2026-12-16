@@ -46,7 +46,7 @@ export function UserBidsHistory({ vm, className, defaultOpen = true }: Props) {
           )}
           aria-hidden
         />
-        <span className="text-[13px] font-normal">Your activity on this lot ({vm.count})</span>
+        <span className="text-lax-13 font-normal">Your activity on this lot ({vm.count})</span>
         <span className="ml-auto text-xs font-normal text-on-surface-variant">
           {vm.paddleLabel}
         </span>

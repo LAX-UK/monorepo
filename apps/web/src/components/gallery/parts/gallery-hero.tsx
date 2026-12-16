@@ -14,13 +14,8 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@auction/ui/components/carousel";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@auction/ui/components/tooltip";
 import { Button } from "@auction/ui/lax/button";
+import { Tooltip, TooltipProvider } from "@auction/ui/lax/tooltip";
 import { cn } from "@auction/ui/lib/utils";
 import { Maximize2 } from "lucide-react";
 
@@ -82,7 +77,7 @@ export function GalleryHero({ setCarouselApi, className }: Props) {
   }
 
   return (
-    <TooltipProvider delayDuration={400}>
+    <TooltipProvider>
       <div className={cn("group relative min-h-0 flex-1 touch-pan-y", className)}>
         <Carousel
           opts={{ align: "start", containScroll: "trimSnaps", loop: true }}
@@ -130,7 +125,7 @@ function SingleHero({
   className?: string;
 }) {
   return (
-    <TooltipProvider delayDuration={400}>
+    <TooltipProvider>
       <div className={cn("group relative min-h-0 flex-1", className)}>
         <MediaImage
           src={image.src}
@@ -196,22 +191,19 @@ function HeroControlsCluster({
           All {imageCount} images
         </Button>
       ) : null}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="md"
-            data-lightbox-opener="true"
-            className={pillBase}
-            {...overlayToneProps(tone)}
-            onClick={onExpand}
-          >
-            <Maximize2 className="size-3.5" aria-hidden />
-            Expand
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Open fullscreen view</TooltipContent>
+      <Tooltip label="Open fullscreen view" side="top">
+        <Button
+          type="button"
+          variant="ghost"
+          size="md"
+          data-lightbox-opener="true"
+          className={pillBase}
+          {...overlayToneProps(tone)}
+          onClick={onExpand}
+        >
+          <Maximize2 className="size-3.5" aria-hidden />
+          Expand
+        </Button>
       </Tooltip>
     </div>
   );
