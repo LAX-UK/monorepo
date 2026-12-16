@@ -57,6 +57,15 @@ describe("OrgTypeStepClient", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("names the group by the visible heading rather than new copy", () => {
+    render(<OrgTypeStepClient subkinds={SUBKINDS} fresh={false} />);
+    const heading = screen.getByRole("heading", { name: "Organisation type" });
+    const group = screen.getByRole("radiogroup");
+    expect(group).toHaveAttribute("aria-labelledby", heading.id);
+    expect(group).not.toHaveAttribute("aria-label");
+    expect(screen.getByRole("radiogroup", { name: "Organisation type" })).toBe(group);
+  });
+
   it("holds a locked type: the other choices are disabled", () => {
     render(
       <OrgTypeStepClient

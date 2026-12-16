@@ -96,7 +96,7 @@ export function OrgTypeStepClient({
         </p>
       ) : null}
       <RadioGroup
-        aria-label="Organisation type"
+        aria-labelledby="org-type-heading"
         value={subkind}
         onValueChange={(v) => {
           if (subkindLocked) return;
@@ -127,7 +127,9 @@ export function OrgTypeStepClient({
 function OrgTypeStepHeader() {
   return (
     <div className="space-y-2">
-      <h2 className="text-xl font-semibold">Organisation type</h2>
+      <h2 id="org-type-heading" className="text-xl font-semibold">
+        Organisation type
+      </h2>
       <p className="text-sm text-on-surface-variant">
         Choose the category that best describes your organisation. This determines document
         requirements for your application.

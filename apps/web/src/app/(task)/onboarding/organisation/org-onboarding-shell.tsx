@@ -102,7 +102,7 @@ export function OrgOnboardingShell({
               ) : entityId ? (
                 <span className="text-on-surface-variant">
                   <Skeleton className="inline-block h-3 w-28 align-middle" />
-                  <span className="sr-only">Loading organisation name</span>
+                  <span className="sr-only">Loading…</span>
                 </span>
               ) : (
                 <span className="text-on-surface">New organisation</span>
