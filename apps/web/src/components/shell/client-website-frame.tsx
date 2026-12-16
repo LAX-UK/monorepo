@@ -12,7 +12,7 @@ import { buildClientShellConfig } from "@/lib/shell/build-client-shell-config";
 import { ShellChromeProvider } from "@/lib/shell/shell-chrome-context";
 import { ShellConfigProvider } from "@/lib/shell/shell-config-context";
 import { AccountArea } from "@auction/marketing-ui/account/index";
-import { TooltipProvider } from "@auction/ui/components/tooltip";
+import { TooltipProvider } from "@auction/ui/lax/tooltip";
 import { type ReactNode, useMemo } from "react";
 
 type Props = {
@@ -44,7 +44,7 @@ export function ClientWebsiteFrame({ user, navScope, account, acting, banner, ch
         <AccountChromeProvider account={account}>
           <ShellConfigProvider config={config}>
             <ShellChromeProvider>
-              <TooltipProvider delayDuration={400}>
+              <TooltipProvider>
                 {/* The public header is fixed; the page starts below it. */}
                 <div aria-hidden className="h-[var(--header-height)]" />
                 <AccountArea

@@ -3,7 +3,7 @@
 import { SITE_SUPPORT_EMAIL } from "@/lib/brand";
 import { Button } from "@auction/ui/lax/button";
 import { EmptyState } from "@auction/ui/lax/empty-state";
-import { Loader2, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
@@ -33,8 +33,8 @@ function RefreshButton({ reset }: { reset?: (() => void) | undefined }) {
     <Button
       type="button"
       variant="primary"
-      aria-busy={pending || undefined}
-      aria-disabled={pending || undefined}
+      loading={pending}
+      icon={<RotateCw strokeWidth={1.75} aria-hidden />}
       onClick={() => {
         if (pending) return;
         startTransition(() => {
@@ -44,11 +44,6 @@ function RefreshButton({ reset }: { reset?: (() => void) | undefined }) {
       }}
       data-testid="accounts-unavailable-retry"
     >
-      {pending ? (
-        <Loader2 className="size-4 animate-spin" aria-hidden />
-      ) : (
-        <RotateCw className="size-4" strokeWidth={1.75} aria-hidden />
-      )}
       Try again
     </Button>
   );

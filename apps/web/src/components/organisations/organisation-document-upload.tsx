@@ -8,7 +8,8 @@ import {
   organisationDocumentUploadError,
 } from "@/lib/organisations/organisation-document-upload-copy";
 import type { DocumentUploadTarget } from "@/lib/organisations/organisation-documents.vm";
-import { FileUploadTrigger } from "@auction/ui/components/file-upload-trigger";
+import { FilePickerButton } from "@auction/ui/lax/file-picker-button";
+import { Notice } from "@auction/ui/lax/notice";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -59,22 +60,17 @@ export function OrganisationDocumentUpload({ entityId, target, label, documentTi
   return (
     <div className="flex flex-col items-start gap-1.5 sm:items-end">
       {/* One size and width for every row's action, so Upload and Replace line up. */}
-      <FileUploadTrigger
+      <FilePickerButton
         accept={ORGANISATION_DOCUMENT_ACCEPT}
-        busy={pending}
-        buttonSize="default"
-        buttonClassName="min-w-28"
-        {...(error ? { describedById: errorId } : {})}
-        onFilesSelected={(files) => send(files[0])}
+        loading={pending}
+        className="min-w-28"
+        {...(error ? { "aria-describedby": errorId } : {})}
+        onFiles={(files) => send(files[0])}
       >
         {pending ? "Sending…" : label}
         <span className="sr-only"> {documentTitle}</span>
-      </FileUploadTrigger>
-      {error ? (
-        <p id={errorId} role="alert" className="font-body text-sm text-error sm:text-right">
-          {error}
-        </p>
-      ) : null}
+      </FilePickerButton>
+      {error ? <Notice id={errorId} tone="danger" alert title={error} /> : null}
     </div>
   );
 }

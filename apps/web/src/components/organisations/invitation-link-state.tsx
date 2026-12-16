@@ -3,10 +3,9 @@
 import { AccountTilePlate } from "@/components/layout/account-switcher/account-tile";
 import { hopUrl } from "@/lib/navigation/hop-href";
 import type { InvitationLinkView } from "@/lib/organisations/invitation-link.vm";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
 import { Button } from "@auction/ui/lax/button";
 import { EmptyState } from "@auction/ui/lax/empty-state";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -28,14 +27,7 @@ function AcceptForm({ label, action }: { label: string; action: string }) {
       }}
       className="contents"
     >
-      <Button
-        type="submit"
-        variant="primary"
-        aria-busy={submitting || undefined}
-        aria-disabled={submitting || undefined}
-        data-testid="invitation-accept"
-      >
-        {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+      <Button type="submit" variant="primary" loading={submitting} data-testid="invitation-accept">
         {label}
       </Button>
     </form>
@@ -60,10 +52,7 @@ export function InvitationLinkState({ view, acceptAction }: Props) {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col">
       {view.retryNotice ? (
-        <Alert variant="warning" className="mt-6">
-          <AlertCircle className="size-4" strokeWidth={1.75} aria-hidden />
-          <AlertDescription>{view.retryNotice}</AlertDescription>
-        </Alert>
+        <Notice tone="warning" title={view.retryNotice} className="mt-6" />
       ) : null}
       <EmptyState
         layout="page"
