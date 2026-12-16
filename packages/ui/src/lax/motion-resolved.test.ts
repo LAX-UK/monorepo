@@ -452,20 +452,79 @@ describe("tab content resolved in Chromium (docs/design/motion.md, MO13)", () =>
 });
 
 describe("disclosure panels resolved in Chromium (docs/design/motion-coverage.md, MC3)", () => {
-  // Accordion and Collapsible content is not portalled: it sits inside the page shell and takes
-  // the staff timings from it.
+  // The DOM the kit renders. Accordion: item > heading > trigger, and item > content. Collapsible:
+  // root > trigger and root > content. Content is not portalled, so it sits inside the page shell
+  // and takes the staff timings from it.
+  const accordion = (probe: string, state: "open" | "closed", extra = "") =>
+    `<div data-slot="accordion"><div data-slot="accordion-item" data-state="${state}"><h3><button id="${probe}-t" data-slot="accordion-trigger" data-state="${state}">Q</button></h3><div data-probe="${probe}" data-slot="accordion-content" data-state="${state}" ${extra}>A</div></div></div>`;
+  const collapsible = (probe: string, state: "open" | "closed") =>
+    `<div data-slot="collapsible" data-state="${state}"><button id="${probe}-t" data-slot="collapsible-trigger" data-state="${state}">Q</button><div data-probe="${probe}" data-slot="collapsible-content" data-state="${state}">A</div></div>`;
   const body = (who: Who) =>
-    `${shell(who).replace("></div>", ">")}<div data-probe="accordion" data-slot="accordion-content" data-state="open"></div><div data-probe="collapsible" data-slot="collapsible-content" data-state="open"></div><div data-probe="closed" data-slot="accordion-content" data-state="closed"></div></div>`;
-  const cases: { who: Who; mode: Mode; name: string; duration: number; moves: boolean }[] = [
-    { who: "public", mode: "none", name: "lax-disclosure-in", duration: 200, moves: true },
-    { who: "account", mode: "none", name: "lax-disclosure-in", duration: 200, moves: true },
-    { who: "staff", mode: "none", name: "lax-fade-in", duration: 150, moves: false },
+    `${shell(who).replace("></div>", ">")}${accordion("accordion", "open")}${collapsible("collapsible", "open")}${accordion("closed", "closed")}</div>`;
+  const cases: {
+    who: Who;
+    mode: Mode;
+    name: string;
+    duration: number;
+    moves: boolean;
+  }[] = [
+    {
+      who: "public",
+      mode: "none",
+      name: "lax-disclosure-in",
+      duration: 200,
+      moves: true,
+    },
+    {
+      who: "account",
+      mode: "none",
+      name: "lax-disclosure-in",
+      duration: 200,
+      moves: true,
+    },
+    {
+      who: "staff",
+      mode: "none",
+      name: "lax-fade-in",
+      duration: 150,
+      moves: false,
+    },
     // Reduced motion: no fade and no movement, for every audience.
-    { who: "public", mode: "os-reduce", name: "none", duration: 0, moves: false },
-    { who: "account", mode: "os-reduce", name: "none", duration: 0, moves: false },
-    { who: "staff", mode: "os-reduce", name: "none", duration: 0, moves: false },
-    { who: "public", mode: "force-reduce", name: "none", duration: 0, moves: false },
-    { who: "staff", mode: "force-reduce", name: "none", duration: 0, moves: false },
+    {
+      who: "public",
+      mode: "os-reduce",
+      name: "none",
+      duration: 0,
+      moves: false,
+    },
+    {
+      who: "account",
+      mode: "os-reduce",
+      name: "none",
+      duration: 0,
+      moves: false,
+    },
+    {
+      who: "staff",
+      mode: "os-reduce",
+      name: "none",
+      duration: 0,
+      moves: false,
+    },
+    {
+      who: "public",
+      mode: "force-reduce",
+      name: "none",
+      duration: 0,
+      moves: false,
+    },
+    {
+      who: "staff",
+      mode: "force-reduce",
+      name: "none",
+      duration: 0,
+      moves: false,
+    },
     {
       who: "public",
       mode: "force-allow-os-reduce",
@@ -474,17 +533,20 @@ describe("disclosure panels resolved in Chromium (docs/design/motion-coverage.md
       moves: true,
     },
   ];
+  const reducedFor = (mode: Mode) =>
+    mode === "os-reduce" || mode === "force-allow-os-reduce" ? "reduce" : "no-preference";
+
   for (const c of cases) {
-    it(`${c.who}, motion preference ${c.mode}: an open panel runs ${c.name} ${c.duration}ms; a closed one does not animate`, async () => {
+    it(`${c.who}, motion preference ${c.mode}: a panel the user opens runs ${c.name} ${c.duration}ms; a closed one does not animate`, async () => {
       const page = await pageWith(browser, {
         css: CSS,
         body: body(c.who),
         htmlAttributes: htmlAttributes(c.who, c.mode),
-        reducedMotion:
-          c.mode === "os-reduce" || c.mode === "force-allow-os-reduce" ? "reduce" : "no-preference",
+        reducedMotion: reducedFor(c.mode),
       });
       try {
         for (const probe of ["accordion", "collapsible"]) {
+          await page.focus(`#${probe}-t`);
           const opened = await resolveAnimation(page, probe);
           expect({ name: opened.name, duration: opened.duration }).toEqual({
             name: c.name,
@@ -498,6 +560,69 @@ describe("disclosure panels resolved in Chromium (docs/design/motion-coverage.md
       }
     }, 30_000);
   }
+
+  it("a panel that is open at load does not animate, in the kit Accordion and Collapsible", async () => {
+    const page = await pageWith(browser, { css: CSS, body: body("public") });
+    try {
+      for (const probe of ["accordion", "collapsible"]) {
+        const resolved = await resolveAnimation(page, probe);
+        expect(resolved.name, probe).toBe("none");
+        expect(
+          await page.evaluate(
+            (id) =>
+              (document.querySelector(`[data-probe="${id}"]`) as Element).getAnimations().length,
+            probe,
+          ),
+        ).toBe(0);
+      }
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("a nested disclosure's trigger does not animate the panel around it", async () => {
+    const page = await pageWith(browser, {
+      css: CSS,
+      body: `<div data-slot="accordion"><div data-slot="accordion-item" data-state="open"><h3><button id="outer-t" data-slot="accordion-trigger">Q</button></h3><div data-probe="outer" data-slot="accordion-content" data-state="open">${accordion("inner", "open")}</div></div></div>`,
+    });
+    try {
+      await page.focus("#inner-t");
+      expect((await resolveAnimation(page, "inner")).name).toBe("lax-disclosure-in");
+      expect((await resolveAnimation(page, "outer")).name).toBe("none");
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("the /sales filter sidebar's force-mounted panels never animate, closed or opened", async () => {
+    // Radix still flips `data-state` on a force-mounted panel while the app toggles `hidden`.
+    const page = await pageWith(browser, {
+      css: CSS,
+      body: `<section aria-label="Filters">${accordion("sidebar-open", "open")}${accordion("sidebar-shut", "closed", "hidden")}</section>`,
+    });
+    try {
+      await page.focus("#sidebar-open-t");
+      expect((await resolveAnimation(page, "sidebar-open")).name).toBe("none");
+      await page.focus("#sidebar-shut-t");
+      await page.evaluate(() => {
+        const panel = document.querySelector('[data-probe="sidebar-shut"]') as HTMLElement;
+        panel.removeAttribute("hidden");
+        panel.setAttribute("data-state", "open");
+        panel.closest("[data-slot=accordion-item]")?.setAttribute("data-state", "open");
+        panel.previousElementSibling?.firstElementChild?.setAttribute("data-state", "open");
+      });
+      expect((await resolveAnimation(page, "sidebar-shut")).name).toBe("none");
+      expect(
+        await page.evaluate(
+          () =>
+            (document.querySelector('[data-probe="sidebar-shut"]') as Element).getAnimations()
+              .length,
+        ),
+      ).toBe(0);
+    } finally {
+      await page.close();
+    }
+  });
 
   it("the closed panel has no transition", async () => {
     const page = await pageWith(browser, {

@@ -211,12 +211,25 @@
 
 /*
  * Disclosures (kit Accordion and Collapsible, docs/design/motion-coverage.md MC3), CSS only.
- * Radix mounts the content when the item opens and unmounts it when it closes, so the content
- * slot fades in and rises 4px over the enter token each time it mounts open. Its height is taken
- * at once. Closing has no animation, so Radix removes the panel straight away. Radix itself holds
- * back the animation of a panel that is open when its component first mounts. Staff pages fade
- * only, at the staff timing the token already carries; reduced motion and Bid's force-reduce
- * switch remove the fade and the lift for every product.
+ * Radix mounts the content when its item opens and unmounts it when it closes, so a panel the
+ * user opens fades in and rises 4px over the enter token. Its height is taken at once. Closing
+ * has no animation, so Radix removes the panel straight away. Staff pages fade only, at the staff
+ * timing the token already carries; reduced motion and Bid's force-reduce switch remove the fade
+ * and the lift for every product.
+ *
+ * Only a panel the user opens animates. A panel that is open in the server HTML paints before
+ * React hydrates, and Radix's hold on the mount animation (an inline `animation-name: none`) is
+ * set only after hydration, so an unscoped rule would fade every default-open panel on load and
+ * then cut it short. CSS cannot tell such a panel from one opened by a click, so the rule asks
+ * for the item's own trigger to hold focus, which is where a click or a key press leaves it
+ * (Safari does not focus a button on click, so there a click opens without the fade). It matches
+ * the trigger that is a direct child of the item (Accordion: inside its heading), so a nested
+ * disclosure does not animate its parent.
+ *
+ * A panel the app keeps mounted with `forceMount` and toggles with `hidden` (the /sales filter
+ * sidebar, `section[aria-label="Filters"]` on Bid) is left out: Radix still flips its
+ * `data-state`, so it would fade although its options are always in the page. The rule is scoped
+ * by that container rather than an attribute so no route JavaScript changes.
  */
 @keyframes lax-disclosure-in {
   from {
@@ -225,25 +238,34 @@
   }
 }
 
-:is([data-slot="accordion-content"], [data-slot="collapsible-content"])[data-state="open"] {
-  animation: lax-disclosure-in var(--lax-motion-enter) var(--lax-ease-out);
+:is([data-slot="accordion-content"], [data-slot="collapsible-content"]) {
+  --lax-disclosure-in: lax-disclosure-in var(--lax-motion-enter) var(--lax-ease-out);
 }
 
 :root:has([data-lax-density="staff"])
-  :is([data-slot="accordion-content"], [data-slot="collapsible-content"])[data-state="open"] {
-  animation-name: lax-fade-in;
+  :is([data-slot="accordion-content"], [data-slot="collapsible-content"]) {
+  --lax-disclosure-in: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-reduce-motion="force-allow"])
-    :is([data-slot="accordion-content"], [data-slot="collapsible-content"])[data-state="open"] {
-    animation: none;
+    :is([data-slot="accordion-content"], [data-slot="collapsible-content"]) {
+    --lax-disclosure-in: none;
   }
 }
 
 :root[data-reduce-motion="force-reduce"]
-  :is([data-slot="accordion-content"], [data-slot="collapsible-content"])[data-state="open"] {
-  animation: none;
+  :is([data-slot="accordion-content"], [data-slot="collapsible-content"]) {
+  --lax-disclosure-in: none;
+}
+
+:is(
+    [data-slot="accordion-item"]:has(> * > [data-slot="accordion-trigger"]:focus)
+      > [data-slot="accordion-content"],
+    [data-slot="collapsible"]:has(> [data-slot="collapsible-trigger"]:focus)
+      > [data-slot="collapsible-content"]
+  )[data-state="open"]:not(section[aria-label="Filters"] *) {
+  animation: var(--lax-disclosure-in, none);
 }
 
 /*
