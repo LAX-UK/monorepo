@@ -39,8 +39,10 @@ export function RecordList({
       {...aria}
       {...(label && named ? { "aria-labelledby": labelId } : {})}
       className={cn(
-        "@container divide-y divide-lax-line overflow-hidden rounded-lax-card border border-lax-line",
-        variant === "inset" ? "bg-lax-sunken" : "bg-lax-surface",
+        "@container overflow-hidden rounded-lax-card border border-lax-line",
+        // The grouped list draws no divider: each old settings row was the last child of its own
+        // link, so its divider never showed, and the rows are exactly 44px apart.
+        variant === "inset" ? "bg-lax-sunken" : "divide-y divide-lax-line bg-lax-surface",
         variant === "card" && className,
       )}
     >
@@ -66,6 +68,9 @@ type LinkComponent = React.ElementType<{
   className?: string;
   children?: React.ReactNode;
   "data-record-link"?: boolean;
+  "aria-current"?: "page";
+  rel?: string;
+  target?: string;
 }>;
 
 export type RecordRowProps = {
@@ -76,6 +81,26 @@ export type RecordRowProps = {
   href?: string;
   /** The link to render, for example the framework's client-side link. Defaults to `<a>`. */
   linkAs?: LinkComponent;
+  /** `rel` of the link, for a record that lives on another site ("noopener noreferrer"). */
+  rel?: string;
+  /** `target` of the link. */
+  target?: string;
+  /**
+   * `card` (default) is a row of a framed list. `inset` is a row of an inset list (pass the same
+   * to `RecordList`): the settings-list row, 44px tall, with the title and its note free to wrap.
+   */
+  variant?: "card" | "inset";
+  /**
+   * This row is the page the reader is on: the link says `aria-current="page"` and the row is
+   * drawn selected. Needs `href`.
+   */
+  current?: boolean;
+  /**
+   * A decorative mark at the end of the row, such as a chevron or an external-link arrow. It is
+   * hidden from assistive technology and takes no clicks: the row's link is what acts. Use
+   * `action` for anything the reader can press.
+   */
+  trailing?: React.ReactNode;
   /** One line of facts, shown with "·" between them. Empty entries are dropped. */
   meta?: readonly React.ReactNode[];
   /**
@@ -275,10 +300,13 @@ function MetaLine({
   items,
   shrink,
   narrowOnly,
+  inset = false,
 }: {
   items: readonly React.ReactNode[];
   shrink?: number | undefined;
   narrowOnly?: React.ReactNode;
+  /** The note of a settings row: 12px, and it wraps instead of truncating. */
+  inset?: boolean;
 }) {
   const shown = items.flatMap((item, index) => (isShown(item) ? [{ item, index }] : []));
   if (isShown(narrowOnly)) shown.push({ item: narrowOnly, index: items.length });
@@ -287,9 +315,9 @@ function MetaLine({
   return (
     <p
       data-record-meta
-      className={`mt-0.5 overflow-hidden font-lax text-lax-13 leading-5 text-lax-muted${
-        oneLine ? " tabular-nums" : ""
-      }`}
+      className={`mt-0.5 overflow-hidden font-lax ${
+        inset ? "text-lax-12" : "text-lax-13 leading-5"
+      } text-lax-muted${oneLine ? " tabular-nums" : ""}`}
     >
       <span className={`-ml-4 flex min-w-0 flex-wrap${oneLine ? " @2xl:flex-nowrap" : ""}`}>
         {/* Facts are positional: the caller's order is the reading order. */}
@@ -301,7 +329,7 @@ function MetaLine({
               oneLine && index !== shrink ? " @2xl:shrink-0" : ""
             }${index === items.length && isShown(narrowOnly) ? " @2xl:hidden" : ""}`}
           >
-            <span className="min-w-0 truncate">{item}</span>
+            <span className={inset ? "min-w-0" : "min-w-0 truncate"}>{item}</span>
           </span>
         ))}
       </span>
@@ -320,6 +348,11 @@ export function RecordRow({
   title,
   href,
   linkAs: Link = "a",
+  rel,
+  target,
+  variant = "card",
+  current = false,
+  trailing,
   meta = [],
   metaShrink,
   metaNarrow,
@@ -336,6 +369,7 @@ export function RecordRow({
   className,
   ...aria
 }: RecordRowProps) {
+  const inset = variant === "inset";
   const stacksAction = needsYou && isShown(action);
   const besideAction = actionBeside && !stacksAction && isShown(action);
   const hasFoot =
@@ -344,16 +378,23 @@ export function RecordRow({
     <li
       {...aria}
       data-record-row
+      {...(current ? { "data-current": "" } : {})}
       className={cn(
-        "relative flex min-h-14 flex-col gap-3 px-4 py-3 @2xl:px-5",
+        "relative flex flex-col gap-3 px-4 py-3",
+        // A settings row keeps the old list row's height: 44px, not the record row's 56px.
+        inset ? "min-h-[var(--tap-target-min,44px)]" : "min-h-14 @2xl:px-5",
         href &&
-          "motion-safe:transition-colors hover:bg-lax-hover has-[[data-record-link]:focus-visible]:outline-2 has-[[data-record-link]:focus-visible]:-outline-offset-2 has-[[data-record-link]:focus-visible]:outline-lax-focus has-[[data-record-link]:focus-visible]:outline-solid",
+          "motion-safe:transition-colors has-[[data-record-link]:focus-visible]:outline-2 has-[[data-record-link]:focus-visible]:-outline-offset-2 has-[[data-record-link]:focus-visible]:outline-lax-focus has-[[data-record-link]:focus-visible]:outline-solid",
+        href && (inset ? "hover:bg-lax-neutral-bg/60" : "hover:bg-lax-sunken"),
+        current && "bg-lax-selected ring-1 ring-lax-line-strong",
         className,
       )}
     >
-      <div className="flex min-w-0 gap-3 @2xl:gap-4">
+      <div className={cn("flex min-w-0 gap-3", inset ? "items-center" : "@2xl:gap-4")}>
         {isShown(leading) ? (
-          <span className="shrink-0 self-start @2xl:self-center">{leading}</span>
+          <span className={cn("shrink-0", inset ? "self-center" : "self-start @2xl:self-center")}>
+            {leading}
+          </span>
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div
@@ -367,14 +408,25 @@ export function RecordRow({
             )}
           >
             <div className="min-w-0 flex-1">
-              <p className="truncate font-lax text-lax-14 leading-5.5 font-medium text-lax-fg">
+              <p
+                className={cn(
+                  "font-lax text-lax-14 font-medium text-lax-fg",
+                  inset ? "leading-5" : "truncate leading-5.5",
+                )}
+              >
                 {href ? (
                   <Link
                     href={href}
                     data-record-link
+                    {...(current ? { "aria-current": "page" as const } : {})}
+                    {...(rel !== undefined ? { rel } : {})}
+                    {...(target !== undefined ? { target } : {})}
                     // A block at least 24px tall (WCAG 2.5.8) without moving the line: the padding
                     // is taken back by the margin. The whole row stays the click area (after:).
-                    className="-my-[3px] block truncate py-[3px] after:absolute after:inset-0 focus-visible:outline-none"
+                    className={cn(
+                      "-my-[3px] block py-[3px] after:absolute after:inset-0 focus-visible:outline-none",
+                      !inset && "truncate",
+                    )}
                   >
                     {title}
                   </Link>
@@ -382,7 +434,7 @@ export function RecordRow({
                   title
                 )}
               </p>
-              <MetaLine items={meta} shrink={metaShrink} narrowOnly={metaNarrow} />
+              <MetaLine items={meta} shrink={metaShrink} narrowOnly={metaNarrow} inset={inset} />
             </div>
             {hasFoot ? (
               <div
@@ -459,6 +511,18 @@ export function RecordRow({
             {menu}
           </span>
         ) : null}
+        {isShown(trailing) ? (
+          <span
+            aria-hidden
+            data-record-trailing
+            className={cn(
+              "pointer-events-none shrink-0 self-center",
+              current ? "text-lax-ink" : "text-lax-muted",
+            )}
+          >
+            {trailing}
+          </span>
+        ) : null}
       </div>
       {isShown(detail) ? (
         // Full width in a narrow list, so a progress line has room; under the title when wide.
@@ -488,7 +552,7 @@ export function RecordRowMedia({ children, className }: RecordRowMediaProps) {
     <span
       aria-hidden
       className={cn(
-        "relative block size-12 overflow-hidden rounded-md bg-lax-sunken",
+        "relative block size-12 overflow-hidden rounded-md bg-lax-neutral-bg",
         "after:pointer-events-none after:absolute after:inset-0 after:rounded-md after:ring-1 after:ring-lax-line after:ring-inset",
         className,
       )}

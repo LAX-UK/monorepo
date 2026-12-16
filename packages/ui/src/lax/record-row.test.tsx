@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { RecordList, RecordRow, RecordRowMedia } from "./record-row.js";
 
@@ -455,5 +455,150 @@ describe("RecordRow as a simple list row", () => {
     const li = row(<RecordRow title="Lot" href="/l" menu={<button type="button">More</button>} />);
     const link = within(li).getByRole("link");
     expect(link.contains(within(li).getByRole("button", { name: "More" }))).toBe(false);
+  });
+});
+
+describe("RecordRow inset rows", () => {
+  const inset = (ui: React.ReactElement) =>
+    render(
+      <RecordList variant="inset" label="Bid settings">
+        {ui}
+      </RecordList>,
+    ).container.querySelector("li") as HTMLElement;
+
+  it("keeps the old list row's 44px height, not the record row's 56px", () => {
+    const li = inset(<RecordRow variant="inset" title="Bidding limits" href="/s" />);
+    expect(li.className).toContain("min-h-[var(--tap-target-min,44px)]");
+    expect(li.className).not.toContain("min-h-14");
+    expect(li.className).not.toContain("@2xl:px-5");
+    expect(li.className).toContain("py-3");
+    expect(within(li).getByText("Bidding limits").closest("p")?.className).toContain("leading-5");
+  });
+
+  it("lets a title and its note wrap instead of truncating", () => {
+    const li = inset(
+      <RecordRow variant="inset" title="Auction alerts" meta={["Manage your account"]} />,
+    );
+    expect(within(li).getByText("Auction alerts").className).not.toContain("truncate");
+    expect(li.querySelector("[data-record-meta]")?.className).toContain("text-lax-12");
+    expect(li.querySelector("[data-record-meta] .truncate")).toBeNull();
+  });
+
+  it("draws no divider between grouped rows, as the old settings list did", () => {
+    render(
+      <RecordList variant="inset" aria-label="Settings">
+        <RecordRow variant="inset" title="A" />
+        <RecordRow variant="inset" title="B" />
+      </RecordList>,
+    );
+    expect(screen.getByRole("list").className).not.toContain("divide-y");
+  });
+
+  it("keeps the card list's dividers", () => {
+    row(<RecordRow title="A" />);
+    expect(screen.getByRole("list").className).toContain("divide-y");
+  });
+
+  it("keeps the card row at 56px", () => {
+    const li = row(<RecordRow title="Lot" />);
+    expect(li.className).toContain("min-h-14");
+  });
+
+  it("marks the current row: aria-current on the link and the selected fill", () => {
+    const li = inset(<RecordRow variant="inset" title="Bidding limits" href="/s" current />);
+    expect(within(li).getByRole("link")).toHaveAttribute("aria-current", "page");
+    expect(li.className).toContain("bg-lax-selected");
+    expect(li.className).toContain("ring-1");
+    expect(li.className).toContain("ring-lax-line-strong");
+    expect(li).toHaveAttribute("data-current");
+  });
+
+  it("does not mark a row that is not current", () => {
+    const li = inset(<RecordRow variant="inset" title="Bidding limits" href="/s" />);
+    expect(within(li).getByRole("link")).not.toHaveAttribute("aria-current");
+    expect(li.className).not.toContain("bg-lax-selected");
+  });
+
+  it("passes aria-current, rel and target to a custom link component", () => {
+    const seen: Record<string, unknown>[] = [];
+    const Custom = (props: {
+      href: string;
+      className?: string;
+      children?: React.ReactNode;
+      "aria-current"?: "page";
+      rel?: string;
+      target?: string;
+    }) => {
+      seen.push(props);
+      const { children, ...rest } = props;
+      return (
+        <a {...rest} data-custom>
+          {children}
+        </a>
+      );
+    };
+    const li = inset(
+      <RecordRow
+        variant="inset"
+        title="lax account"
+        href="https://account.example"
+        linkAs={Custom}
+        rel="noopener noreferrer"
+        target="_blank"
+        current
+      />,
+    );
+    const link = within(li).getByRole("link");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("aria-current", "page");
+    expect(seen.length).toBeGreaterThan(0);
+  });
+
+  it("omits rel and target when not given", () => {
+    const li = inset(<RecordRow variant="inset" title="A" href="/a" />);
+    const link = within(li).getByRole("link");
+    expect(link).not.toHaveAttribute("rel");
+    expect(link).not.toHaveAttribute("target");
+  });
+
+  it("draws a decorative trailing mark that is hidden and takes no clicks", () => {
+    const li = inset(
+      <RecordRow
+        variant="inset"
+        title="Bidding limits"
+        href="/s"
+        trailing={<svg data-testid="chev" />}
+      />,
+    );
+    const slot = li.querySelector("[data-record-trailing]") as HTMLElement;
+    expect(slot).toHaveAttribute("aria-hidden", "true");
+    expect(slot.className).toContain("pointer-events-none");
+    expect(slot.className).toContain("text-lax-muted");
+    expect(slot).toContainElement(screen.getByTestId("chev"));
+    expect(within(li).getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("inks the trailing mark of the current row", () => {
+    const li = inset(<RecordRow variant="inset" title="A" href="/a" current trailing={<svg />} />);
+    expect(li.querySelector("[data-record-trailing]")?.className).toContain("text-lax-ink");
+  });
+
+  it("reproduces the old row's hover: neutral fill at 60%, not the card row's sunken fill", () => {
+    const a = inset(<RecordRow variant="inset" title="A" href="/a" />);
+    expect(a.className).toContain("hover:bg-lax-neutral-bg/60");
+    cleanup();
+    const b = row(<RecordRow title="B" href="/b" />);
+    expect(b.className).toContain("hover:bg-lax-sunken");
+    expect(b.className).not.toContain("hover:bg-lax-hover");
+  });
+});
+
+describe("RecordRowMedia fill", () => {
+  it("uses the neutral fill the old thumbnail resolved to in the workspace shell", () => {
+    const { container } = render(<RecordRowMedia>x</RecordRowMedia>);
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.className).toContain("bg-lax-neutral-bg");
+    expect(el.className).not.toContain("bg-lax-sunken");
   });
 });
