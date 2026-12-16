@@ -2,8 +2,9 @@ import type { SaleroomDisplayNextLot, SaleroomDisplaySnapshot } from "@auction/t
 /** @vitest-environment jsdom */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { SaleroomDisplayBoard } from "./saleroom-display-board";
+import { SaleroomDisplayBoard, SaleroomDisplayOverlay } from "./saleroom-display-board";
 import { SaleroomDisplayNextLotCard } from "./saleroom-display-next-lot";
+import { SaleroomDisplayPairing } from "./saleroom-display-pairing";
 import { SaleroomDisplayStandby } from "./saleroom-display-standby";
 
 const nextLot: SaleroomDisplayNextLot = {
@@ -91,5 +92,68 @@ describe("room display pictures", () => {
     fireEvent.error(container.querySelector("img") as HTMLImageElement);
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getByText("Between lots")).toBeInTheDocument();
+  });
+
+  it("keeps the board and overlays in the dark scheme whatever the page theme", () => {
+    const board = renderBoard("/lot.jpg");
+    expect((board.container.firstElementChild as HTMLElement).dataset.laxScheme).toBe("dark");
+    board.unmount();
+
+    const overlay = render(
+      <SaleroomDisplayOverlay
+        overlay={{ kind: "fair_warning" }}
+        flash={null}
+        betweenLots={false}
+        lastHammer={null}
+      />,
+    );
+    expect((overlay.container.firstElementChild as HTMLElement).dataset.laxScheme).toBe("dark");
+  });
+
+  it("leaves the pairing screen kit buttons on the page theme, as on main", () => {
+    const { container } = render(
+      <SaleroomDisplayPairing saleId="s1" start={null} phase="idle" onBegin={() => {}} />,
+    );
+    expect(container.querySelector("[data-lax-scheme]")).toBeNull();
+  });
+
+  it("draws the standby QR code on a white tile that does not follow the scheme", () => {
+    const { container } = render(
+      <SaleroomDisplayStandby
+        saleId="s1"
+        saleTitle="Sale"
+        coverImageUrl={null}
+        headline="Between lots"
+        subline="Stand by"
+      />,
+    );
+    const tile = container.querySelector("[data-lax-scheme='light']");
+    expect(tile).not.toBeNull();
+    expect(tile?.querySelector("svg")).not.toBeNull();
+  });
+
+  it("keeps the canvas and sold overlay colours identical to main", () => {
+    const { container } = renderBoard("/lot.jpg");
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("bg-neutral-950");
+    expect(root.className).toContain("text-white");
+    expect(root.className).not.toMatch(/lax-canvas|lax-fg/);
+
+    const sold = render(
+      <SaleroomDisplayOverlay
+        overlay={null}
+        flash="sold"
+        betweenLots={false}
+        lastHammer={{ price: "420", paddleLabel: "Paddle 17" }}
+      />,
+    );
+    const soldClass = (sold.container.firstElementChild as HTMLElement).className;
+    expect(soldClass).toContain("bg-emerald-600/30");
+    expect(soldClass).not.toContain("lax-success-dot");
+  });
+
+  it("keeps the compact Up next label at 10px", () => {
+    render(<SaleroomDisplayNextLotCard nextLot={nextLot} variant="compact" />);
+    expect(screen.getByText("Up next").className).toContain("text-[10px]");
   });
 });
