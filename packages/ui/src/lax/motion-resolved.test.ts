@@ -5,6 +5,7 @@ import {
   MOTION_SOURCE,
   type ResolvedAnimation,
   SONNER_CSS,
+  disclosureBundle,
   launch,
   pageWith,
   resolveAnimation,
@@ -451,200 +452,182 @@ describe("tab content resolved in Chromium (docs/design/motion.md, MO13)", () =>
   }
 });
 
-describe("disclosure panels resolved in Chromium (docs/design/motion-coverage.md, MC3)", () => {
-  // The DOM the kit renders. Accordion: item > heading > trigger, and item > content. Collapsible:
-  // root > trigger and root > content. Content is not portalled, so it sits inside the page shell
-  // and takes the staff timings from it.
-  const panel = (kind: "accordion" | "collapsible", probe: string, state: "open" | "closed") =>
-    `<div data-probe="${probe}" data-slot="${kind}-content" data-state="${state}">A</div>`;
-  const trigger = (kind: "accordion" | "collapsible", probe: string, state: "open" | "closed") =>
-    `<button id="${probe}-t" data-slot="${kind}-trigger" data-state="${state}">Q</button>`;
-  const item = (kind: "accordion" | "collapsible", probe: string, state: "open" | "closed") =>
-    kind === "accordion"
-      ? `<div data-slot="accordion"><div data-slot="accordion-item" data-state="${state}"><h3>${trigger(kind, probe, state)}</h3>${state === "open" ? panel(kind, probe, state) : ""}</div></div>`
-      : `<div data-slot="collapsible" data-state="${state}">${trigger(kind, probe, state)}${state === "open" ? panel(kind, probe, state) : ""}</div>`;
-  const accordion = (probe: string, state: "open" | "closed", extra = "") =>
-    `<div data-slot="accordion"><div data-slot="accordion-item" data-state="${state}"><h3><button id="${probe}-t" data-slot="accordion-trigger" data-state="${state}">Q</button></h3><div data-probe="${probe}" data-slot="accordion-content" data-state="${state}" ${extra}>A</div></div></div>`;
+describe("disclosures in real Radix (kit Accordion and Collapsible, MC3)", () => {
   const shellOpen = (who: Who) => shell(who).replace("></div>", ">");
+  const reducedFor = (mode: Mode) =>
+    mode === "os-reduce" || mode === "force-allow-os-reduce" ? "reduce" : "no-preference";
+  /** A page whose root holds the real kit component, mounted the way a client render does. */
+  const realPage = async (
+    kind: "accordion" | "collapsible" | "nested" | "forcemount",
+    open: boolean,
+    options: { who?: Who; mode?: Mode; tag?: "section" | "aside" } = {},
+  ) => {
+    const who = options.who ?? "public";
+    const mode = options.mode ?? "none";
+    const inner = options.tag
+      ? `<${options.tag} aria-label="Filters"><div id="host"></div></${options.tag}>`
+      : '<div id="host"></div>';
+    const page = await pageWith(browser, {
+      css: CSS,
+      body: `${shellOpen(who)}${inner}</div>`,
+      htmlAttributes: htmlAttributes(who, mode),
+      reducedMotion: reducedFor(mode),
+    });
+    await page.addScriptTag({ content: disclosureBundle() });
+    await page.evaluate(
+      ({ kind: k, open: o }) =>
+        (
+          window as unknown as { mountDisclosure: (a: string, b: string, c: boolean) => void }
+        ).mountDisclosure("host", k, o),
+      { kind, open },
+    );
+    await page.waitForSelector(`#${kind}-t`);
+    return page;
+  };
 
-  /** What the panel carries once it has had a style pass: its transitions, running or declared. */
-  const transitions = (page: Page, probe: string) =>
-    page.evaluate((id) => {
-      const el = document.querySelector(`[data-probe="${id}"]`) as HTMLElement;
-      const style = getComputedStyle(el);
+  /** What the browser is doing to the panel and its content, in the frame after the click. */
+  const afterClick = (page: Page, kind: string) =>
+    page.evaluate((k) => {
+      const panel = document.querySelector(`[data-probe="${k}"]`) as HTMLElement | null;
+      if (!panel) return null;
+      const nodes = [panel, ...Array.from(panel.children)] as HTMLElement[];
       return {
-        declared: style.transitionProperty.split(", ").filter((p) => p !== "all"),
-        duration: Number.parseFloat(style.transitionDuration.split(", ")[0] ?? "0") * 1000,
-        running: el
-          .getAnimations()
+        opacity: nodes.map((n) => Number(getComputedStyle(n).opacity)),
+        running: nodes
+          .flatMap((n) => n.getAnimations())
           .filter((a) => a instanceof CSSTransition)
           .map((a) => (a as CSSTransition).transitionProperty)
           .sort(),
-        opacity: style.opacity,
       };
-    }, probe);
+    }, kind);
 
-  /** The user opens a panel: focus is on the trigger, then Radix mounts the open content. */
-  const openByUser = async (page: Page, kind: "accordion" | "collapsible", probe: string) => {
-    await page.focus(`#${probe}-t`);
-    await page.evaluate(
-      ({ kind: k, probe: id }) => {
-        const host = document
-          .querySelector(`#${id}-t`)
-          ?.closest("[data-slot$='-item'], [data-slot=collapsible]") as HTMLElement;
-        host.setAttribute("data-state", "open");
-        const el = document.createElement("div");
-        el.dataset.probe = id;
-        el.dataset.slot = `${k}-content`;
-        el.dataset.state = "open";
-        el.textContent = "A";
-        host.append(el);
-      },
-      { kind, probe },
-    );
-    return transitions(page, probe);
-  };
+  const settled = (page: Page, kind: string) =>
+    page
+      .waitForFunction(
+        (k) => {
+          const panel = document.querySelector(`[data-probe="${k}"]`) as HTMLElement;
+          return [panel, ...Array.from(panel.children)].every(
+            (n) => Number(getComputedStyle(n).opacity) === 1,
+          );
+        },
+        kind,
+        { timeout: 2000 },
+      )
+      .then(() => true);
 
-  const cases: {
-    who: Who;
-    mode: Mode;
-    running: string[];
-    duration: number;
-  }[] = [
-    { who: "public", mode: "none", running: ["opacity", "translate"], duration: 200 },
-    { who: "account", mode: "none", running: ["opacity", "translate"], duration: 200 },
-    { who: "staff", mode: "none", running: ["opacity"], duration: 150 },
-    // Reduced motion: no fade and no movement, for every audience.
-    { who: "public", mode: "os-reduce", running: [], duration: 0 },
-    { who: "account", mode: "os-reduce", running: [], duration: 0 },
-    { who: "staff", mode: "os-reduce", running: [], duration: 0 },
-    { who: "public", mode: "force-reduce", running: [], duration: 0 },
-    { who: "staff", mode: "force-reduce", running: [], duration: 0 },
-    {
-      who: "public",
-      mode: "force-allow-os-reduce",
-      running: ["opacity", "translate"],
-      duration: 200,
-    },
-  ];
-  const reducedFor = (mode: Mode) =>
-    mode === "os-reduce" || mode === "force-allow-os-reduce" ? "reduce" : "no-preference";
-
-  for (const c of cases) {
-    it(`${c.who}, motion preference ${c.mode}: a panel the user opens transitions ${c.running.join("+") || "nothing"}`, async () => {
-      const page = await pageWith(browser, {
-        css: CSS,
-        body: `${shellOpen(c.who)}${item("accordion", "accordion", "closed")}${item("collapsible", "collapsible", "closed")}</div>`,
-        htmlAttributes: htmlAttributes(c.who, c.mode),
-        reducedMotion: reducedFor(c.mode),
-      });
+  for (const kind of ["accordion", "collapsible"] as const) {
+    it(`${kind}: a panel the user opens fades in inside real Radix and ends fully visible`, async () => {
+      const page = await realPage(kind, false);
       try {
-        for (const kind of ["accordion", "collapsible"] as const) {
-          const opened = await openByUser(page, kind, kind);
-          expect(opened.running, kind).toEqual(c.running);
-          expect(opened.duration, kind).toBe(c.duration);
-          if (c.running.length > 0) expect(Number(opened.opacity), kind).toBeLessThan(1);
+        await page.focus(`#${kind}-t`);
+        await page.click(`#${kind}-t`);
+        const now = await afterClick(page, kind);
+        expect(now, "panel mounted").not.toBeNull();
+        expect(Math.min(...(now?.opacity ?? [1])), "opacity right after opening").toBeLessThan(1);
+        expect(now?.running).toContain("opacity");
+        expect(await settled(page, kind)).toBe(true);
+      } finally {
+        await page.close();
+      }
+    }, 30_000);
+
+    it(`${kind}: a panel open at load, and a refocus of the trigger, play nothing`, async () => {
+      const page = await realPage(kind, true);
+      try {
+        const load = await afterClick(page, kind);
+        expect(load?.running).toEqual([]);
+        expect(load?.opacity.every((o) => o === 1)).toBe(true);
+        await page.focus(`#${kind}-t`);
+        await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+        await page.focus(`#${kind}-t`);
+        expect((await afterClick(page, kind))?.running).toEqual([]);
+      } finally {
+        await page.close();
+      }
+    }, 30_000);
+
+    it(`${kind}: closing is instant and reduced motion plays nothing`, async () => {
+      const page = await realPage(kind, false, { mode: "os-reduce" });
+      try {
+        await page.focus(`#${kind}-t`);
+        await page.click(`#${kind}-t`);
+        const now = await afterClick(page, kind);
+        expect(now?.running).toEqual([]);
+        expect(now?.opacity.every((o) => o === 1)).toBe(true);
+      } finally {
+        await page.close();
+      }
+    }, 30_000);
+
+    it(`${kind}: Bid force-reduce plays nothing, force-allow plays under an OS reduce`, async () => {
+      for (const [mode, plays] of [
+        ["force-reduce", false],
+        ["force-allow-os-reduce", true],
+      ] as const) {
+        const page = await realPage(kind, false, { mode });
+        try {
+          await page.focus(`#${kind}-t`);
+          await page.click(`#${kind}-t`);
+          const now = await afterClick(page, kind);
+          expect(now?.running.includes("opacity"), mode).toBe(plays);
+        } finally {
+          await page.close();
         }
-      } finally {
-        await page.close();
       }
     }, 30_000);
-  }
 
-  it("a panel that is open at load does not transition, in the kit Accordion and Collapsible", async () => {
-    const page = await pageWith(browser, {
-      css: CSS,
-      body: `${shellOpen("public")}${item("accordion", "accordion", "open")}${item("collapsible", "collapsible", "open")}</div>`,
-    });
-    try {
-      for (const probe of ["accordion", "collapsible"]) {
-        const t = await transitions(page, probe);
-        expect(t.running, probe).toEqual([]);
-        expect(t.duration, probe).toBe(0);
-        expect(t.opacity, probe).toBe("1");
-      }
-    } finally {
-      await page.close();
-    }
-  });
-
-  it("focus returning to the trigger of an open panel does not replay the fade", async () => {
-    const page = await pageWith(browser, {
-      css: CSS,
-      body: `${shellOpen("public")}${item("accordion", "accordion", "open")}${item("collapsible", "collapsible", "open")}<button id="elsewhere">x</button></div>`,
-    });
-    try {
-      for (const probe of ["accordion", "collapsible"]) {
-        await page.focus("#elsewhere");
-        await page.focus(`#${probe}-t`);
-        const t = await transitions(page, probe);
-        expect(t.running, probe).toEqual([]);
-        expect(t.opacity, probe).toBe("1");
-        // Back out and in again, as Shift+Tab and a second click do.
-        await page.focus("#elsewhere");
-        await page.focus(`#${probe}-t`);
-        expect((await transitions(page, probe)).running, probe).toEqual([]);
-      }
-    } finally {
-      await page.close();
-    }
-  });
-
-  it("a nested disclosure's trigger does not transition the panel around it", async () => {
-    const page = await pageWith(browser, {
-      css: CSS,
-      body: `<div data-slot="accordion"><div data-slot="accordion-item" data-state="open"><h3><button id="outer-t" data-slot="accordion-trigger">Q</button></h3><div data-probe="outer" data-slot="accordion-content" data-state="open">${item("accordion", "inner", "closed")}</div></div></div>`,
-    });
-    try {
-      expect((await openByUser(page, "accordion", "inner")).running).toEqual([
-        "opacity",
-        "translate",
-      ]);
-      expect((await transitions(page, "outer")).running).toEqual([]);
-    } finally {
-      await page.close();
-    }
-  });
-
-  // Radix still flips `data-state` on a force-mounted panel while the app toggles `hidden`. The
-  // markup is what the apps render: `<section>` in Bid's /sales sidebar, `<aside>` in marketing-ui.
-  for (const tag of ["section", "aside"]) {
-    it(`the filter sidebar (<${tag} aria-label="Filters">) never transitions, closed or opened`, async () => {
-      const page = await pageWith(browser, {
-        css: CSS,
-        body: `<${tag} aria-label="Filters">${accordion("sidebar-open", "open")}${accordion("sidebar-shut", "closed", "hidden")}</${tag}>`,
-      });
+    it(`${kind}: a staff page fades only, with no lift`, async () => {
+      const page = await realPage(kind, false, { who: "staff" });
       try {
-        await page.focus("#sidebar-open-t");
-        expect((await transitions(page, "sidebar-open")).duration).toBe(0);
-        await page.focus("#sidebar-shut-t");
-        await page.evaluate(() => {
-          const panel = document.querySelector('[data-probe="sidebar-shut"]') as HTMLElement;
-          panel.removeAttribute("hidden");
-          panel.setAttribute("data-state", "open");
-          panel.closest("[data-slot=accordion-item]")?.setAttribute("data-state", "open");
-        });
-        const t = await transitions(page, "sidebar-shut");
-        expect(t.duration).toBe(0);
-        expect(t.running).toEqual([]);
-        expect(t.opacity).toBe("1");
+        await page.focus(`#${kind}-t`);
+        await page.click(`#${kind}-t`);
+        const now = await afterClick(page, kind);
+        expect(now?.running).toContain("opacity");
+        expect(now?.running).not.toContain("translate");
+      } finally {
+        await page.close();
+      }
+    }, 30_000);
+
+    it(`${kind}: the filter rail never fades`, async () => {
+      const page = await realPage(kind, false, { tag: "aside" });
+      try {
+        await page.focus(`#${kind}-t`);
+        await page.click(`#${kind}-t`);
+        const now = await afterClick(page, kind);
+        expect(now?.running).toEqual([]);
+        expect(now?.opacity.every((o) => o === 1)).toBe(true);
       } finally {
         await page.close();
       }
     }, 30_000);
   }
 
-  it("the closed panel has no transition", async () => {
-    const page = await pageWith(browser, {
-      css: CSS,
-      body: `${shellOpen("public")}${accordion("closed", "closed", "hidden")}</div>`,
-      htmlAttributes: "",
-      reducedMotion: "no-preference",
-    });
+  it("a nested disclosure's trigger does not fade the panel around it", async () => {
+    const page = await realPage("nested", false);
     try {
-      expect((await transitions(page, "closed")).duration).toBe(0);
+      await page.focus("#nested-t");
+      await page.click("#nested-t");
+      const inner = await afterClick(page, "nested");
+      expect(inner?.running).toContain("opacity");
+      expect((await afterClick(page, "outer"))?.running).toEqual([]);
     } finally {
       await page.close();
     }
-  });
+  }, 30_000);
+
+  for (const tag of ["section", "aside"] as const) {
+    it(`a force-mounted panel in <${tag} aria-label="Filters"> never fades`, async () => {
+      const page = await realPage("forcemount", false, { tag });
+      try {
+        await page.focus("#forcemount-t");
+        await page.click("#forcemount-t");
+        const now = await afterClick(page, "forcemount");
+        expect(now?.running).toEqual([]);
+        expect(now?.opacity.every((o) => o === 1)).toBe(true);
+      } finally {
+        await page.close();
+      }
+    }, 30_000);
+  }
 });

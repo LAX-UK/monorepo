@@ -213,7 +213,11 @@
  * Disclosures (kit Accordion and Collapsible, docs/design/motion-coverage.md MC3), CSS only.
  * Radix mounts the content when its item opens and unmounts it when it closes, so a panel the
  * user opens fades in and rises 4px over the enter token (a transition from `@starting-style`).
- * Its height is taken at once. Closing has no transition, so Radix removes the panel straight away. Staff pages fade only, at the staff
+ * The fade is on the panel's child, not on the panel: Radix's CollapsibleContent sets
+ * `transitionDuration: 0s` inline on the panel when it mounts open, measures it, and leaves the
+ * 0s in place, so a transition on the panel itself never plays. The panel's own first child (the
+ * kit Accordion wraps its children in one div; a Collapsible's first child is the app's) keeps its
+ * own transition. Its height is taken at once. Closing has no transition, so Radix removes the panel straight away. Staff pages fade only, at the staff
  * timing the token already carries; reduced motion and Bid's force-reduce switch remove the fade
  * and the lift for every product.
  *
@@ -265,7 +269,8 @@
       > [data-slot="accordion-content"],
     [data-slot="collapsible"]:has(> [data-slot="collapsible-trigger"]:focus)
       > [data-slot="collapsible-content"]
-  )[data-state="open"]:not(:is(section, aside)[aria-label="Filters"] *) {
+  )[data-state="open"]:not(:is(section, aside)[aria-label="Filters"] *)
+  > * {
   transition: var(--lax-disclosure-transition, none);
 }
 
@@ -275,7 +280,8 @@
         > [data-slot="accordion-content"],
       [data-slot="collapsible"]:has(> [data-slot="collapsible-trigger"]:focus)
         > [data-slot="collapsible-content"]
-    )[data-state="open"]:not(:is(section, aside)[aria-label="Filters"] *) {
+    )[data-state="open"]:not(:is(section, aside)[aria-label="Filters"] *)
+    > * {
     opacity: 0;
     translate: 0 var(--lax-disclosure-rise, 0px);
   }
