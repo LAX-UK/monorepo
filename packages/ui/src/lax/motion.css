@@ -288,6 +288,84 @@
 }
 
 /*
+ * Notices and form errors (docs/design/motion-coverage.md MC4), CSS only. What an action raises
+ * fades in and rises 4px over the enter token: the error summary, a field's error line, a notice
+ * with `role="alert"` and whatever lands in a `NoticeLive` region. It is a transition on opacity
+ * and `translate` alone, so the box takes its space in the first frame and nothing around it
+ * moves. Staff pages fade only, at the staff timing the token carries; under reduced motion the
+ * public products keep a fade of the fade token with no lift, the staff tools and LAX Account go
+ * instant, and Bid's force-reduce switch does the same.
+ *
+ * Only what an action raises animates. A notice or error rendered in the server HTML paints with
+ * the page and must not fade on load, and CSS cannot tell it from one a client render adds. So
+ * the transition is declared only while something in the page holds focus, which is where a
+ * submit, a save or a blur leaves it (the summary takes focus itself), and the start of the fade
+ * is an `@starting-style`, which applies only to an element's first style (the render that adds
+ * it). A notice already in the page when focus arrives has no first style left, so it never
+ * plays. A page that has just loaded holds no focus. As with the disclosures, Safari does not
+ * focus a button on click, so a mouse-click action there shows the notice at once. Notices that
+ * are in the page from the start (`role="status"`, info) match nothing here.
+ */
+body:focus-within
+  :is([data-lax-live] > *, [role="alert"][data-tone], .lax-error-summary, .lax-field-error) {
+  --lax-notice-rise: 4px;
+  --lax-notice-time: var(--lax-motion-enter);
+  --lax-notice-ease: var(--lax-ease-out);
+  transition: opacity var(--lax-notice-time) var(--lax-notice-ease), translate
+    var(--lax-notice-time) var(--lax-notice-ease);
+}
+
+@starting-style {
+  body:focus-within
+    :is([data-lax-live] > *, [role="alert"][data-tone], .lax-error-summary, .lax-field-error) {
+    opacity: 0;
+    translate: 0 var(--lax-notice-rise, 0px);
+  }
+}
+
+:root:has([data-lax-density="staff"])
+  body:focus-within
+  :is([data-lax-live] > *, [role="alert"][data-tone], .lax-error-summary, .lax-field-error) {
+  --lax-notice-rise: 0px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="force-allow"])
+    body:focus-within
+    :is([data-lax-live] > *, [role="alert"][data-tone], .lax-error-summary, .lax-field-error) {
+    --lax-notice-rise: 0px;
+    --lax-notice-time: var(--lax-motion-fade);
+    --lax-notice-ease: linear;
+  }
+
+  :root:not([data-reduce-motion="force-allow"]):has([data-lax-density="staff"])
+    body:focus-within
+    :is([data-lax-live] > *, [role="alert"][data-tone], .lax-error-summary, .lax-field-error),
+  :root:not([data-reduce-motion="force-allow"])[data-lax-product="account"]
+    body:focus-within
+    :is([data-lax-live] > *, [role="alert"][data-tone], .lax-error-summary, .lax-field-error) {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion="force-reduce"]
+  body:focus-within
+  :is([data-lax-live] > *, [role="alert"][data-tone], .lax-error-summary, .lax-field-error) {
+  --lax-notice-rise: 0px;
+  --lax-notice-time: var(--lax-motion-fade);
+  --lax-notice-ease: linear;
+}
+
+:root[data-reduce-motion="force-reduce"]:has([data-lax-density="staff"])
+  body:focus-within
+  :is([data-lax-live] > *, [role="alert"][data-tone], .lax-error-summary, .lax-field-error),
+:root[data-reduce-motion="force-reduce"][data-lax-product="account"]
+  body:focus-within
+  :is([data-lax-live] > *, [role="alert"][data-tone], .lax-error-summary, .lax-field-error) {
+  transition: none;
+}
+
+/*
  * Toasts (Sonner). Sonner moves a toast with `--y` and fades it with `opacity`; its own timings
  * are 400ms and it slides in from the full height of the toast. Here a toast rises
  * `--lax-toast-rise` (8px) and fades, 200ms in and 140ms out. Toasts on a staff page rise nothing. The selectors repeat attributes to outrank the Sonner rules they replace, which are

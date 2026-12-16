@@ -136,3 +136,18 @@ export function disclosureBundle(): Promise<string> {
   }).then((r) => r.stdout);
   return kitBundle;
 }
+
+let noticeKit: Promise<string> | undefined;
+
+/**
+ * The real kit error summary, field error and notices with React, as one script (`mountNotices`),
+ * built like `disclosureBundle`.
+ */
+export function noticeBundle(): Promise<string> {
+  noticeKit ??= run(process.execPath, [fromHere("./bundle-notice.mjs")], {
+    cwd: fromHere("../.."),
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  }).then((r) => r.stdout);
+  return noticeKit;
+}
