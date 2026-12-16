@@ -1,4 +1,5 @@
-import { PageSkeleton, type PageSkeletonVariant } from "@auction/ui/components/page-skeleton";
+import { PageSkeleton, type PageSkeletonVariant } from "@auction/ui/lax/page-skeleton";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 
 type DashboardSkeletonVariant =
   | "dashboard"
@@ -11,7 +12,7 @@ type DashboardSkeletonVariant =
 const toPageVariant = (v: DashboardSkeletonVariant): PageSkeletonVariant => {
   if (v === "list" || v === "listWithToolbar") return "table";
   if (v === "grid") return "grid";
-  if (v === "checkout") return "checkout";
+  if (v === "checkout") return "detail";
   return "dashboard";
 };
 
@@ -24,61 +25,52 @@ const outerClass: Record<DashboardSkeletonVariant, string> = {
   portfolio: "min-h-[20rem]",
 };
 
+const CARD = "rounded-xl border border-lax-line bg-lax-surface";
+const TOOLBAR = "rounded-2xl border border-lax-line-strong/15 bg-lax-surface/90 p-4 shadow-sm";
+
 function PortfolioSkeleton() {
   return (
-    <div className="space-y-8" aria-hidden>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {(["a", "b", "c"] as const).map((id) => (
-          <div
-            key={id}
-            className="h-28 lax-skeleton rounded-xl border border-lax-line bg-lax-surface"
-          />
-        ))}
-      </div>
-      <div
-        data-testid="dashboard-skeleton-toolbar"
-        className="rounded-2xl border border-lax-line-strong/15 bg-lax-surface/90 p-4 shadow-sm"
-      >
-        <div className="flex gap-2">
-          <div className="h-11 min-w-0 flex-1 lax-skeleton rounded-md bg-lax-neutral-bg/70" />
-          <div className="h-11 w-24 lax-skeleton rounded-md bg-lax-neutral-bg/70" />
+    <PageSkeleton>
+      <div className="space-y-8">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {(["a", "b", "c"] as const).map((id) => (
+            <Skeleton key={id} className={`h-28 ${CARD}`} />
+          ))}
+        </div>
+        <div data-testid="dashboard-skeleton-toolbar" className={TOOLBAR}>
+          <div className="flex gap-2">
+            <Skeleton className="h-11 min-w-0 flex-1 rounded-md" />
+            <Skeleton className="h-11 w-24 rounded-md" />
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {(["one", "two", "three"] as const).map((id) => (
+            <Skeleton key={id} className={`h-48 ${CARD}`} />
+          ))}
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {(["one", "two", "three"] as const).map((id) => (
-          <div
-            key={id}
-            className="h-48 lax-skeleton rounded-xl border border-lax-line bg-lax-surface"
-          />
-        ))}
-      </div>
-    </div>
+    </PageSkeleton>
   );
 }
 
 function ListWithToolbarSkeleton() {
   return (
-    <div className="space-y-4" aria-hidden>
-      <div
-        data-testid="dashboard-skeleton-toolbar"
-        className="rounded-2xl border border-lax-line-strong/15 bg-lax-surface/90 p-4 shadow-sm"
-      >
-        <div className="flex gap-2">
-          <div className="h-11 min-w-0 flex-1 lax-skeleton rounded-md bg-lax-neutral-bg/70" />
-          <div className="h-11 w-24 lax-skeleton rounded-md bg-lax-neutral-bg/70" />
-          <div className="h-11 w-24 lax-skeleton rounded-md bg-lax-neutral-bg/70" />
+    <PageSkeleton>
+      <div className="space-y-4">
+        <div data-testid="dashboard-skeleton-toolbar" className={TOOLBAR}>
+          <div className="flex gap-2">
+            <Skeleton className="h-11 min-w-0 flex-1 rounded-md" />
+            <Skeleton className="h-11 w-24 rounded-md" />
+            <Skeleton className="h-11 w-24 rounded-md" />
+          </div>
+        </div>
+        <div className="space-y-3">
+          {(["one", "two", "three", "four", "five"] as const).map((rowId) => (
+            <Skeleton key={rowId} className={`h-20 ${CARD}`} />
+          ))}
         </div>
       </div>
-      <div className="space-y-3">
-        {(["one", "two", "three", "four", "five"] as const).map((rowId) => (
-          <div
-            key={rowId}
-            data-testid="dashboard-skeleton-row"
-            className="h-20 lax-skeleton rounded-xl border border-lax-line bg-lax-surface"
-          />
-        ))}
-      </div>
-    </div>
+    </PageSkeleton>
   );
 }
 
@@ -103,7 +95,10 @@ export function DashboardSkeleton({
 
   return (
     <div className={outerClass[variant]}>
-      <PageSkeleton variant={toPageVariant(variant)} />
+      <PageSkeleton
+        variant={toPageVariant(variant)}
+        {...(variant === "checkout" ? { label: "Loading checkout" } : {})}
+      />
     </div>
   );
 }

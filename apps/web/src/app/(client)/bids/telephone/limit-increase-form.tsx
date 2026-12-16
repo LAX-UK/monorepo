@@ -4,6 +4,7 @@ import { decimalToPence, validateLimitIncrease } from "@/lib/telephone/limit-inc
 import { Button } from "@auction/ui/lax/button";
 import { Field } from "@auction/ui/lax/field";
 import { TextInput } from "@auction/ui/lax/input";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { useRef, useState } from "react";
 
 const FIELD_ID = "limit-increase-amount";
@@ -26,6 +27,8 @@ export function LimitIncreaseForm({ currentMax, currentMaxLabel, pending, onRequ
   const inputRef = useRef<HTMLInputElement>(null);
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // One field, so the error shows under it only.
+  useFormErrors({ fieldCount: 1 });
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();

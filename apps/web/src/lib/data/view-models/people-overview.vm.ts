@@ -1,8 +1,8 @@
 import type { AdminUserSummaryMetrics } from "@/lib/admin/admin-user-metrics";
 import type { AdminPaymentRow } from "@/lib/data/http/admin.server";
 import { sumOutstandingPayments } from "@/lib/data/view-models/client-commerce-tab.vm";
-import { formatMoney } from "@/lib/format-currency";
 import type { StatItem } from "@auction/staff-ui";
+import { formatMajorMoney } from "@auction/ui/lib/money";
 
 type BuildClientOverviewInput = {
   summaryMetrics: AdminUserSummaryMetrics;
@@ -22,15 +22,13 @@ export function buildClientOverviewStats(input: BuildClientOverviewInput): StatI
     {
       id: "lifetime",
       label: "Paid to date",
-      value: summaryMetrics.lifetimeSpend
-        ? formatMoney(summaryMetrics.lifetimeSpend.toFixed(2))
-        : "—",
+      value: summaryMetrics.lifetimeSpend ? formatMajorMoney(summaryMetrics.lifetimeSpend) : "—",
       hint: "Captured payments",
     },
     {
       id: "outstanding",
       label: "Outstanding",
-      value: outstanding > 0 ? formatMoney(outstanding.toFixed(2)) : "—",
+      value: outstanding > 0 ? formatMajorMoney(outstanding) : "—",
       hint: outstanding > 0 ? "Payment due" : "Nothing due",
       ...(outstanding > 0 ? { hintTone: "negative" as const } : {}),
     },

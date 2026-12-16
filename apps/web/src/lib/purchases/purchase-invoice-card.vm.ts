@@ -1,6 +1,7 @@
 import { CLIENT_ROUTES } from "@/lib/navigation/client-routes";
 import { LONDON_TIME_ZONE, formatDayMonth, formatWeekday, formatWhen } from "@auction/datetime";
 import type { PurchaseInvoiceCard } from "@auction/types";
+import { formatMajorMoney } from "@auction/ui/lib/money";
 import type { PurchaseCardVm } from "./purchases.vm";
 
 /** A download on the card: LAX's stored copy of the Books invoice, or LAX's own invoice. */
@@ -73,8 +74,6 @@ const REFUNDED_TO: Readonly<Record<NonNullable<PurchaseInvoiceCard["paidWith"]>,
   bank_transfer: "",
 };
 
-const POUNDS = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
-
 /**
  * A refund: "Refunded −£123.45 to your card", and its download "Download credit note CN-00001
  * (PDF)". A default's credit note: "Credit note CN-00001", and "Download (PDF)" (the number once).
@@ -87,7 +86,7 @@ function creditLine(
   const href = purchaseDocumentHref(lotId, credit.documentId);
   if (credit.kind === "refund") {
     return {
-      text: `Refunded \u2212${POUNDS.format(credit.grossPence / 100)}${paidWith ? REFUNDED_TO[paidWith] : ""}`,
+      text: `Refunded \u2212${formatMajorMoney(credit.grossPence / 100)}${paidWith ? REFUNDED_TO[paidWith] : ""}`,
       download: { label: `Download credit note ${credit.number} (PDF)`, href },
     };
   }

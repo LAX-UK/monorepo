@@ -2,6 +2,7 @@
 
 import { DashboardEmptyState } from "@/components/dashboard/primitives/dashboard-empty-state";
 import { Button } from "@auction/ui/lax/button";
+import { NoticeLive } from "@auction/ui/lax/notice-live";
 import { RotateCw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -41,7 +42,7 @@ export function AccountLoadError({
   const [pending, startTransition] = useTransition();
   const retry = onRetry ?? (() => startTransition(() => router.refresh()));
   return (
-    <div role="alert">
+    <NoticeLive assertive>
       <DashboardEmptyState
         variant={variant}
         headingLevel={headingLevel}
@@ -59,11 +60,13 @@ export function AccountLoadError({
                 </a>
               </Button>
             ) : (
-              <Button type="button" variant="primary" onClick={retry} disabled={pending}>
-                <RotateCw
-                  aria-hidden
-                  className={pending ? "motion-safe:animate-spin" : undefined}
-                />
+              <Button
+                type="button"
+                variant="primary"
+                icon={<RotateCw aria-hidden />}
+                loading={pending}
+                onClick={retry}
+              >
                 {pending ? "Trying again…" : "Try again"}
               </Button>
             )}
@@ -73,6 +76,6 @@ export function AccountLoadError({
           </>
         }
       />
-    </div>
+    </NoticeLive>
   );
 }

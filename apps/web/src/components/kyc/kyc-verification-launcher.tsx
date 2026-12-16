@@ -33,6 +33,7 @@ type Props = {
   disabled?: boolean;
   className?: string;
   buttonClassName?: string;
+  buttonSize?: "md" | "lg";
 };
 
 export function KycVerificationLauncher({
@@ -46,6 +47,7 @@ export function KycVerificationLauncher({
   disabled = false,
   className,
   buttonClassName,
+  buttonSize = "lg",
 }: Props) {
   const router = useRouter();
   const [clientPhase, setClientPhase] = useState<KycUiPhase>(() => kycInitialPhase(kycSummary));
@@ -156,7 +158,7 @@ export function KycVerificationLauncher({
       <Button
         type="button"
         variant={variant}
-        size="lg"
+        size={buttonSize}
         className={buttonClassName}
         disabled={disabled || busy || !canStart}
         onClick={() => void onStart()}
