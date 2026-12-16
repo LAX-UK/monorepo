@@ -21,7 +21,7 @@ export function ActivateSetPasswordForm({
 
   if (initializing) {
     return (
-      <PageSkeleton label="Loading" className="w-full">
+      <PageSkeleton label="Loading…" className="w-full">
         <div className="flex flex-col gap-8">
           <Skeleton className="h-lax-control-md w-full" />
           <Skeleton className="h-lax-control-md w-full" />
