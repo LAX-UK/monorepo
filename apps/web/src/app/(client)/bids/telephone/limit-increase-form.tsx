@@ -2,8 +2,10 @@
 
 import { decimalToPence, validateLimitIncrease } from "@/lib/telephone/limit-increase-input";
 import { Button } from "@auction/ui/lax/button";
+import { ErrorSummary } from "@auction/ui/lax/error-summary";
 import { Field } from "@auction/ui/lax/field";
 import { TextInput } from "@auction/ui/lax/input";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { useRef, useState } from "react";
 
 const FIELD_ID = "limit-increase-amount";
@@ -26,6 +28,8 @@ export function LimitIncreaseForm({ currentMax, currentMaxLabel, pending, onRequ
   const inputRef = useRef<HTMLInputElement>(null);
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // One field, so the error shows under it only: `summaryOf` hands the summary nothing.
+  const { summaryOf } = useFormErrors({ fieldCount: 1 });
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -50,6 +54,7 @@ export function LimitIncreaseForm({ currentMax, currentMaxLabel, pending, onRequ
       className="rounded-xl border border-lax-line bg-lax-surface p-6 space-y-3"
     >
       <h2 className="font-headline text-base font-semibold text-lax-fg">Request limit increase</h2>
+      <ErrorSummary errors={summaryOf(error ? [{ fieldId: FIELD_ID, message: error }] : [])} />
       <div className="flex flex-col items-start gap-3">
         <Field
           label="New authorised maximum"

@@ -14,12 +14,16 @@ import {
 import { type ArtistAlertCriteria, EMPTY_ARTIST_ALERT_CRITERIA } from "@auction/domain";
 import { Button } from "@auction/ui/lax/button";
 import { Dialog, DialogClose } from "@auction/ui/lax/dialog";
+import { ErrorSummary, type ErrorSummaryItem } from "@auction/ui/lax/error-summary";
 import { Field } from "@auction/ui/lax/field";
 import { FieldRow } from "@auction/ui/lax/field-row";
 import { TextInput } from "@auction/ui/lax/input";
 import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
+
+const PRICE_MIN_ID = "artist-alert-price-min";
+const PRICE_MAX_ID = "artist-alert-price-max";
 
 /**
  * The alert for an artist the person follows: words the medium must contain and a price range.
@@ -44,12 +48,14 @@ export function ArtistAlertDialog({
   );
   const [errors, setErrors] = useState<Partial<Record<"priceMin" | "priceMax", string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const [saving, start] = useTransition();
 
   useEffect(() => {
     if (open && artist) {
       setDraft(artistAlertDraft(artist.alert));
       setErrors({});
+      setFailedSubmits(0);
       setFailure(null);
     }
   }, [open, artist]);
@@ -75,11 +81,22 @@ export function ArtistAlertDialog({
     const parsed = parseArtistAlertDraft(draft);
     if (!parsed.ok) {
       setErrors(parsed.errors);
+      setFailedSubmits((count) => count + 1);
       return;
     }
     setErrors({});
     save(parsed.criteria, "Alert saved");
   };
+
+  const summary: ErrorSummaryItem[] = (
+    [
+      ["priceMin", PRICE_MIN_ID],
+      ["priceMax", PRICE_MAX_ID],
+    ] as const
+  ).flatMap(([name, fieldId]) => {
+    const message = errors[name];
+    return message ? [{ fieldId, message }] : [];
+  });
 
   return (
     <Dialog
@@ -120,6 +137,7 @@ export function ArtistAlertDialog({
           submit();
         }}
       >
+        <ErrorSummary errors={summary} focusKey={failedSubmits} />
         <Field
           label="Medium"
           optional
@@ -132,7 +150,7 @@ export function ArtistAlertDialog({
           />
         </Field>
         <FieldRow gap={5}>
-          <Field label="Lowest estimate" optional error={errors.priceMin ?? null}>
+          <Field label="Lowest estimate" id={PRICE_MIN_ID} optional error={errors.priceMin ?? null}>
             <TextInput
               inputMode="decimal"
               leading={<span className="text-lax-muted">£</span>}
@@ -141,7 +159,12 @@ export function ArtistAlertDialog({
               onChange={(event) => setDraft({ ...draft, priceMin: event.target.value })}
             />
           </Field>
-          <Field label="Highest estimate" optional error={errors.priceMax ?? null}>
+          <Field
+            label="Highest estimate"
+            id={PRICE_MAX_ID}
+            optional
+            error={errors.priceMax ?? null}
+          >
             <TextInput
               inputMode="decimal"
               leading={<span className="text-lax-muted">£</span>}

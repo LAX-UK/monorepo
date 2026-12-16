@@ -51,3 +51,23 @@ describe("BidHistoryDrawer", () => {
     expect(fetchRows).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("BidHistoryDrawer account warning", () => {
+  it("says as an alert notice that own bids may not be highlighted, when the account is unknown", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/auth/fetch-session-user.client", () => ({
+      fetchSessionUserAfterAuth: async () => null,
+    }));
+    vi.doMock("@/lib/bid/fetch-lot-bid-history.client", () => ({
+      fetchLotBidHistoryRows: async () => ROWS,
+    }));
+    const { BidHistoryDrawer: Drawer } = await import("./bid-history-drawer");
+    render(<Drawer open lotId="lot-1" lotTitle="The lute player" onOpenChange={() => {}} />);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "We couldn't confirm your account, so your own bids may not be highlighted.",
+    );
+    expect(screen.queryByText("You")).toBeNull();
+  });
+});

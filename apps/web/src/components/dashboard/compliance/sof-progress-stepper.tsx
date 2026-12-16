@@ -100,7 +100,7 @@ export function SofProgressStepper({ view }: Props) {
               <div className="flex items-center gap-2">
                 <span
                   className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-full font-label text-[10px] font-semibold",
+                    "flex size-6 shrink-0 items-center justify-center rounded-full font-label text-lax-2xs font-semibold",
                     step.state === "complete" && "bg-lax-ink text-lax-on-ink",
                     step.state === "current" && "border-2 border-lax-ink text-lax-ink",
                     step.state === "upcoming" && "border border-lax-line text-lax-muted",

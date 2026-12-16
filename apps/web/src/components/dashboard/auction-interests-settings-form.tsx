@@ -7,10 +7,10 @@ import { forgetWillShowHints } from "@/lib/home-sections/for-you-hint";
 import { BUYER_INTERESTS } from "@/lib/onboarding/buyer-interest-manifest";
 import { notify } from "@/lib/ui/notify";
 import { reconcileBuyerInterestSelection } from "@auction/domain";
-import { Checkbox } from "@auction/ui/components/checkbox";
 import { Button } from "@auction/ui/lax/button";
+import { Checkbox } from "@auction/ui/lax/checkbox";
 import { Notice } from "@auction/ui/lax/notice";
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -58,10 +58,10 @@ function SaveInterestsButton({
       <Button
         type="submit"
         className="w-full sm:w-auto"
+        loading={pending}
         disabled={disabled}
         aria-disabled={disabled}
       >
-        {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
         {pending ? "Saving…" : "Save interests"}
       </Button>
       <span className="sr-only" aria-live="polite">
