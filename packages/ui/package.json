@@ -82,6 +82,26 @@
       "types": "./dist/lax/slider.d.ts",
       "default": "./dist/lax/slider.js"
     },
+    "./lax/stepper": {
+      "types": "./dist/lax/stepper.d.ts",
+      "default": "./dist/lax/stepper.js"
+    },
+    "./lax/stepper-nav": {
+      "types": "./dist/lax/stepper-nav.d.ts",
+      "default": "./dist/lax/stepper-nav.js"
+    },
+    "./lax/countdown": {
+      "types": "./dist/lax/countdown.d.ts",
+      "default": "./dist/lax/countdown.js"
+    },
+    "./lax/disclosure": {
+      "types": "./dist/lax/disclosure.d.ts",
+      "default": "./dist/lax/disclosure.js"
+    },
+    "./lax/pagination": {
+      "types": "./dist/lax/pagination.d.ts",
+      "default": "./dist/lax/pagination.js"
+    },
     "./lax-theme.css": "./src/lax/theme.css",
     "./components/button": {
       "types": "./dist/components/ui/button.d.ts",
