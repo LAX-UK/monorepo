@@ -24,10 +24,10 @@ import {
   StaffDate,
   StatusBadge,
   TableSearch,
+  formatStaffNumber,
   recordHrefInList,
   searchChipLabel,
 } from "@auction/staff-ui";
-import { formatCount } from "@auction/ui/lax/count";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo } from "react";
@@ -94,7 +94,7 @@ export function CategoriesStaffList(props: CategoriesStaffListProps) {
         width: "88px",
         numeric: true,
         mobile: "meta",
-        cell: (row) => formatCount(row.lots),
+        cell: (row) => formatStaffNumber(row.lots),
       },
       {
         id: "sales",
@@ -105,7 +105,7 @@ export function CategoriesStaffList(props: CategoriesStaffListProps) {
         numeric: true,
         hideBelow: "md",
         mobile: "hidden",
-        cell: (row) => formatCount(row.sales),
+        cell: (row) => formatStaffNumber(row.sales),
       },
       {
         id: "submissions",
@@ -116,7 +116,7 @@ export function CategoriesStaffList(props: CategoriesStaffListProps) {
         numeric: true,
         hideBelow: "lg",
         mobile: "hidden",
-        cell: (row) => formatCount(row.submissions),
+        cell: (row) => formatStaffNumber(row.submissions),
       },
       {
         id: "updated",

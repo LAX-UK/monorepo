@@ -12,8 +12,8 @@ import {
   OverflowMenu,
   PageHeader,
   StaffButton,
+  formatStaffNumber,
 } from "@auction/staff-ui";
-import { formatCount } from "@auction/ui/lax/count";
 import { CalendarClock, DoorOpen, Radio } from "lucide-react";
 import Link from "next/link";
 
@@ -27,19 +27,19 @@ function hubMetrics(summary: SaleroomHubPageModel["summary"]): Metric[] {
     {
       id: "live",
       label: "Live rooms",
-      value: formatCount(summary.liveCount),
+      value: formatStaffNumber(summary.liveCount),
       icon: <Radio aria-hidden className="size-3.5" />,
     },
     {
       id: "scheduled",
       label: "Scheduled",
-      value: formatCount(summary.scheduledCount),
+      value: formatStaffNumber(summary.scheduledCount),
       icon: <CalendarClock aria-hidden className="size-3.5" />,
     },
     {
       id: "available",
       label: "Consoles to open",
-      value: formatCount(summary.availableCount),
+      value: formatStaffNumber(summary.availableCount),
       icon: <DoorOpen aria-hidden className="size-3.5" />,
     },
   ];

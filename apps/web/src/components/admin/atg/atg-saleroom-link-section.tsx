@@ -5,17 +5,15 @@ import { notify } from "@/lib/ui/notify";
 import {
   Field,
   FormActions,
-  FormErrorSummary,
   Notice,
   Section,
   StaffButton,
   TextInput,
   UnsavedChangesGuard,
 } from "@auction/staff-ui";
-import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { THE_SALEROOM_HOST, theSaleroomLinkInputSchema } from "@auction/validators";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 type Props = {
   saleId: string;
@@ -42,9 +40,6 @@ export function AtgSaleroomLinkSection({ saleId, saleroomUrl, canManage }: Props
   const [value, setValue] = useState(saleroomUrl ?? "");
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const linkId = useId();
-  // One field, so a wrong address shows under it and the summary stays empty.
-  const { summaryOf } = useFormErrors({ fieldCount: 1 });
 
   const dirty = value.trim() !== (saleroomUrl ?? "");
 
@@ -79,14 +74,12 @@ export function AtgSaleroomLinkSection({ saleId, saleroomUrl, canManage }: Props
           save();
         }}
       >
-        <FormErrorSummary errors={summaryOf(error ? [{ fieldId: linkId, message: error }] : [])} />
         {failure ? (
           <Notice tone="danger" alert title="The link was not saved">
             {failure}
           </Notice>
         ) : null}
         <Field
-          id={linkId}
           label="the-saleroom link"
           optional
           disabled={pending}

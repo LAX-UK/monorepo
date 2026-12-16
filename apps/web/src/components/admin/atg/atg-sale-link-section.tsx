@@ -6,7 +6,6 @@ import { notify } from "@/lib/ui/notify";
 import {
   Field,
   FormActions,
-  FormErrorSummary,
   InlineTextLink,
   KeyValueList,
   Notice,
@@ -16,9 +15,8 @@ import {
   UnsavedChangesGuard,
 } from "@auction/staff-ui";
 import type { AtgSaleSyncView } from "@auction/types";
-import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 type Props = {
   saleId: string;
@@ -83,7 +81,11 @@ function LockedLink({
   return (
     <Section title={TITLE} description={reason}>
       <KeyValueList items={[{ label: "Address", value: <SavedAddress url={url} /> }]} columns={1} />
-      {failure ? <Notice tone="danger" alert title={failure} /> : null}
+      {failure ? (
+        <Notice tone="danger" alert title="The link was not saved">
+          {failure}
+        </Notice>
+      ) : null}
       {url && canManage ? (
         <FormActions>
           <StaffButton variant="secondary" loading={pending} onClick={() => save(null)}>
@@ -120,9 +122,6 @@ function EditableLink({ saleId, whiteLabelUrl }: { saleId: string; whiteLabelUrl
   const { router, pending, failure, setFailure, save } = useSaleLinkSave(saleId);
   const [value, setValue] = useState(whiteLabelUrl ?? "");
   const dirty = value.trim() !== (whiteLabelUrl ?? "");
-  // One field, so a refusal shows under it and the summary stays empty.
-  const { summaryOf } = useFormErrors({ fieldCount: 1 });
-  const addressId = useId();
 
   return (
     <Section title={TITLE} description={DESCRIPTION}>
@@ -133,16 +132,7 @@ function EditableLink({ saleId, whiteLabelUrl }: { saleId: string; whiteLabelUrl
           if (dirty) save(value.trim() || null);
         }}
       >
-        <FormErrorSummary
-          errors={summaryOf(failure ? [{ fieldId: addressId, message: failure }] : [])}
-        />
-        <Field
-          id={addressId}
-          optional
-          label="Address"
-          description={HINT}
-          error={failure ?? undefined}
-        >
+        <Field optional label="Address" description={HINT} error={failure ?? undefined}>
           <TextInput
             type="url"
             inputMode="url"

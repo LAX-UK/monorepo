@@ -3,19 +3,10 @@
 import { adminCreateArtistResultAction } from "@/lib/actions/admin";
 import { ARTIST_KIND_OPTIONS, artistKindMeta } from "@/lib/artists/kind-presenter";
 import { notify } from "@/lib/ui/notify";
-import {
-  EnumSelect,
-  Field,
-  FormErrorSummary,
-  Notice,
-  StaffButton,
-  StaffDialog,
-  TextInput,
-} from "@auction/staff-ui";
+import { EnumSelect, Field, Notice, StaffButton, StaffDialog, TextInput } from "@auction/staff-ui";
 import type { ArtistKind } from "@auction/types";
-import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
 const FORM_ID = "create-artist-profile";
 
@@ -39,21 +30,16 @@ type Props = {
 export function CreateArtistProfileDialog({ open, onOpenChange, userId, userName }: Props) {
   const router = useRouter();
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const nameId = useId();
-  // Only the name can fail, so the message stays under it (the one-field rule).
-  const { summaryOf } = useFormErrors({ fieldCount: 1 });
   const [name, setName] = useState(userName);
   const [kind, setKind] = useState<ArtistKind>("artist");
   const [nameError, setNameError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const [failedSubmits, setFailedSubmits] = useState(0);
   const [busy, startTransition] = useTransition();
 
   const submit = () => {
     const displayName = name.trim();
     if (!displayName) {
       setNameError("Enter the profile's name.");
-      setFailedSubmits((count) => count + 1);
       return;
     }
     setNameError(null);
@@ -112,16 +98,12 @@ export function CreateArtistProfileDialog({ open, onOpenChange, userId, userName
           submit();
         }}
       >
-        <FormErrorSummary
-          errors={summaryOf(nameError ? [{ fieldId: nameId, message: nameError }] : [])}
-          focusKey={failedSubmits}
-        />
         {failure ? (
           <Notice tone="danger" alert title="That did not go through">
             {failure}
           </Notice>
         ) : null}
-        <Field id={nameId} label="Name" error={nameError} disabled={busy}>
+        <Field label="Name" error={nameError} disabled={busy}>
           <TextInput
             value={name}
             maxLength={200}

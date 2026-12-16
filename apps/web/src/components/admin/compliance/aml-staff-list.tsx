@@ -14,8 +14,14 @@ import {
   amlPanelHref,
 } from "@/lib/admin/compliance/aml-staff-list.vm";
 import type { AdminAmlListSummary } from "@/lib/data/http/compliance-aml.shared";
-import { type DataColumn, ListPage, PrimaryCell, StaffDate, StatusBadge } from "@auction/staff-ui";
-import { formatCount } from "@auction/ui/lax/count";
+import {
+  type DataColumn,
+  ListPage,
+  PrimaryCell,
+  StaffDate,
+  StatusBadge,
+  formatStaffNumber,
+} from "@auction/staff-ui";
 import Link from "next/link";
 import { useCallback, useMemo } from "react";
 
@@ -177,7 +183,7 @@ export function AmlStaffList(props: AmlStaffListProps) {
           value: props.pageSize,
           onChange: (size) => navigate(amlListHref(search, { limit: size })),
         }}
-        resultCount={`${formatCount(props.summary.total)} ${props.summary.total === 1 ? "screening" : "screenings"}`}
+        resultCount={`${formatStaffNumber(props.summary.total)} ${props.summary.total === 1 ? "screening" : "screenings"}`}
         pagination={props.pagination}
       />
       <AmlQuickView

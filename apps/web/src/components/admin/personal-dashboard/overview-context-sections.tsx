@@ -15,9 +15,9 @@ import {
   StaffButton,
   type StaffLinkComponent,
   StatusBadge,
+  formatStaffNumber,
   rowActionsColumn,
 } from "@auction/staff-ui";
-import { formatCount } from "@auction/ui/lax/count";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -220,11 +220,11 @@ export function SalesSection({
   const sessions = data.activeSaleroomSessions;
   const pulse = showPulse
     ? [
-        `${formatCount(bids.perMinute)} ${bids.perMinute === 1 ? "bid" : "bids"} a minute`,
+        `${formatStaffNumber(bids.perMinute)} ${bids.perMinute === 1 ? "bid" : "bids"} a minute`,
         ...(bids.sinceOpened > 0
-          ? [`${formatCount(bids.sinceOpened)} since you opened this page`]
+          ? [`${formatStaffNumber(bids.sinceOpened)} since you opened this page`]
           : []),
-        `${formatCount(sessions)} live ${sessions === 1 ? "session" : "sessions"}`,
+        `${formatStaffNumber(sessions)} live ${sessions === 1 ? "session" : "sessions"}`,
       ].join(" · ")
     : null;
   const saleroomLink = (

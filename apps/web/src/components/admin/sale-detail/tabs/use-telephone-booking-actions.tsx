@@ -13,7 +13,6 @@ import { SALEROOM_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { notify } from "@/lib/ui/notify";
 import {
   Field,
-  FormErrorSummary,
   Notice,
   type OverflowAction,
   StaffButton,
@@ -21,9 +20,8 @@ import {
   TextArea,
   formatStaffMoney,
 } from "@auction/staff-ui";
-import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { useRouter } from "next/navigation";
-import { useCallback, useId, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 
 type Edit = { kind: "clerk" | "notes"; row: AdminTelephoneBookingRow };
 
@@ -41,16 +39,12 @@ function BookingEditDialog({
 }) {
   const router = useRouter();
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const clerkId = useId();
-  // Only the clerk can fail, so the message stays under it (the one-field rule).
-  const { summaryOf } = useFormErrors({ fieldCount: 1 });
   const [value, setValue] = useState(() =>
     edit?.kind === "clerk" ? (edit.row.clerkUserId ?? "") : (edit?.row.notes ?? ""),
   );
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [attempted, setAttempted] = useState(false);
-  const [failedSubmits, setFailedSubmits] = useState(0);
   const [busy, startTransition] = useTransition();
 
   const isClerk = edit?.kind === "clerk";
@@ -64,10 +58,7 @@ function BookingEditDialog({
     const found = validate(value);
     setError(found);
     setAttempted(true);
-    if (found) {
-      setFailedSubmits((count) => count + 1);
-      return;
-    }
+    if (found) return;
     setFailure(null);
     startTransition(async () => {
       const result = await adminTelephoneBookingResultAction(
@@ -120,10 +111,6 @@ function BookingEditDialog({
           submit();
         }}
       >
-        <FormErrorSummary
-          errors={summaryOf(error ? [{ fieldId: clerkId, message: error }] : [])}
-          focusKey={failedSubmits}
-        />
         {failure ? (
           <Notice tone="danger" alert title="That did not go through">
             {failure}
@@ -136,7 +123,6 @@ function BookingEditDialog({
         ) : null}
         {isClerk ? (
           <Field
-            id={clerkId}
             label="Clerk"
             description="Staff who can take telephone bids in the saleroom."
             error={error}

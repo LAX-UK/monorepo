@@ -30,9 +30,9 @@ import {
   StaffDate,
   StatusBadge,
   TableSearch,
+  formatStaffNumber,
   recordHrefInList,
 } from "@auction/staff-ui";
-import { formatCount } from "@auction/ui/lax/count";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo } from "react";
@@ -124,7 +124,7 @@ export function ArtistsStaffList(props: ArtistsStaffListProps) {
         sortable: true,
         defaultSortDirection: "desc",
         mobile: "meta",
-        cell: (row) => formatCount(row.lots),
+        cell: (row) => formatStaffNumber(row.lots),
       },
       {
         id: "updated",
