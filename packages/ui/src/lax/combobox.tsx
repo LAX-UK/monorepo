@@ -89,6 +89,7 @@ export function Combobox({
       contentId={contentId}
       sheetTitle={searchLabel ?? ariaLabel ?? placeholder}
       popoverLabel={searchLabel ?? placeholder}
+      {...(!searchLabel && !ariaLabel && field ? { labelledBy: field.labelId } : {})}
       popoverClassName={cn(
         "overflow-hidden p-0",
         contentClassName ??
@@ -104,7 +105,7 @@ export function Combobox({
           // biome-ignore lint/a11y/useSemanticElements: a searchable list in a popover; a native select cannot host a search box
           role="combobox"
           aria-expanded={open}
-          aria-haspopup="listbox"
+          aria-haspopup="dialog"
           aria-controls={open ? contentId : undefined}
           aria-label={ariaLabel}
           aria-invalid={isInvalid || undefined}

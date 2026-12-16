@@ -48,7 +48,7 @@ describe("Combobox", () => {
     const { rerender } = render(<Controlled />);
     expect(trigger()).toHaveTextContent("Choose a country");
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
-    expect(trigger()).toHaveAttribute("aria-haspopup", "listbox");
+    expect(trigger()).toHaveAttribute("aria-haspopup", "dialog");
     rerender(<Controlled key="b" initial="fr" />);
     expect(trigger()).toHaveTextContent("France");
   });

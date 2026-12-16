@@ -37,6 +37,11 @@ export type DrawerProps = {
   closeLabel?: string;
   /** An id for the panel, for a trigger kept outside the drawer that points `aria-controls` at it. */
   contentId?: string;
+  /**
+   * The id of a visible element that names the dialog (a field's label), used instead of the
+   * `DrawerTitle`, which then only satisfies Radix.
+   */
+  labelledBy?: string;
   /** The drawer's width, as a width class. Ignored for the bottom side, which is full width. */
   widthClassName?: string;
   /**
@@ -74,6 +79,7 @@ export function Drawer({
   showClose = true,
   closeLabel = "Close",
   contentId,
+  labelledBy,
   widthClassName = "w-[min(85vw,22rem)]",
   className,
   overlayClassName,
@@ -90,6 +96,7 @@ export function Drawer({
           data-lax-motion="sheet"
           data-side={side}
           {...(contentId ? { id: contentId } : {})}
+          {...(labelledBy ? { "aria-labelledby": labelledBy } : {})}
           data-lenis-prevent
           onCloseAutoFocus={returnFocus}
           className={cn(

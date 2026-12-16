@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Combobox } from "./combobox.js";
 import { DateInput } from "./date-input.js";
 import { Drawer, DrawerTitle } from "./drawer.js";
+import { Field } from "./field.js";
+import { ResponsivePicker } from "./responsive-picker.js";
 
 const original = window.matchMedia;
 function setViewport(desktop: boolean) {
@@ -87,6 +89,8 @@ describe.each([
     expect(dialog).toHaveAttribute("data-lax-motion", "sheet");
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(trigger.getAttribute("aria-controls")).toBe(dialog.id);
+    // No corner Close: it would sit over the search box; Escape, the scrim and the trigger close it.
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(trigger).toHaveFocus());
@@ -103,5 +107,63 @@ describe("Combobox in the bottom drawer", () => {
     fireEvent.click(await screen.findByText("France"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(trigger).toHaveTextContent("France");
+  });
+});
+
+describe("Combobox inside a Field", () => {
+  function FieldHarness() {
+    const [value, setValue] = useState("");
+    return (
+      <Field label="Country of residence">
+        <Combobox value={value} onValueChange={setValue} options={options} />
+      </Field>
+    );
+  }
+
+  it.each([true, false])("names the panel after the field label (desktop %s)", async (desktop) => {
+    setViewport(desktop);
+    render(<FieldHarness />);
+    const trigger = await screen.findByRole("combobox", { name: "Country of residence" });
+    await waitFor(() => expect(trigger).not.toBeDisabled());
+    fireEvent.click(trigger);
+    const panel = document.getElementById(trigger.getAttribute("aria-controls") as string);
+    expect(panel).toHaveAccessibleName("Country of residence");
+  });
+});
+
+describe("crossing md while open", () => {
+  it("never mounts the other overlay open", async () => {
+    let desktop = false;
+    const listeners = new Set<() => void>();
+    window.matchMedia = vi.fn((query: string) => ({
+      get matches() {
+        return desktop && query === "(min-width: 768px)";
+      },
+      media: query,
+      onchange: null,
+      addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+      dispatchEvent: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+    const onOpenChange = vi.fn();
+    function Open() {
+      return (
+        <ResponsivePicker
+          open
+          onOpenChange={onOpenChange}
+          contentId="panel"
+          sheetTitle="Pick"
+          trigger={<button type="button">Pick</button>}
+        >
+          <p>Body</p>
+        </ResponsivePicker>
+      );
+    }
+    render(<Open />);
+    await screen.findByRole("dialog");
+    desktop = true;
+    for (const fn of listeners) fn();
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(document.querySelector("[data-radix-popper-content-wrapper]")).toBeNull();
   });
 });
