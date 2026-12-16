@@ -71,6 +71,7 @@ describe("LazySaleTelephoneBookingPanelForm when the form cannot be fetched", ()
     await settle("reject");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/did not load/i);
+    expect(alert).toHaveAttribute("aria-live", "assertive");
 
     // Same box: the placeholder is still there, unchanged but hidden, and the message shares its
     // grid cell instead of replacing it, so nothing below the card moves.

@@ -1,19 +1,59 @@
 import { ArtworkWatchToggle } from "@/components/sections/artwork/artwork-watch-toggle";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+
+const toggleState = vi.hoisted(() => ({ busy: false }));
+const toggleSpy = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/watchlist/use-watchlist-toggle", () => ({
   useWatchlistToggle: () => ({
     watching: true,
-    busy: false,
+    busy: toggleState.busy,
     error: null,
     announce: null,
-    toggle: vi.fn(),
+    toggle: toggleSpy,
     loginHref: "/login?next=%2Flot%2F1",
   }),
 }));
 
 describe("ArtworkWatchToggle", () => {
+  it("shows the kit busy state and ignores a second press while the request is out", () => {
+    toggleState.busy = true;
+    toggleSpy.mockClear();
+    try {
+      render(
+        <ArtworkWatchToggle
+          lotId="l1"
+          initialWatching
+          isAuthenticated
+          appearance="outlined-block"
+          loginNextPath="/lot/1"
+        />,
+      );
+      const button = screen.getByRole("button", { name: "Watching" });
+      expect(button).toHaveAttribute("aria-busy", "true");
+      expect(button).toBeDisabled();
+      fireEvent.click(button);
+      expect(toggleSpy).not.toHaveBeenCalled();
+    } finally {
+      toggleState.busy = false;
+    }
+  });
+
+  it("offers a signed-out visitor the sign-in link as a kit button in the default look", () => {
+    render(
+      <ArtworkWatchToggle
+        lotId="l1"
+        initialWatching={false}
+        isAuthenticated={false}
+        loginNextPath="/lot/1"
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Sign in to watch" });
+    expect(link).toHaveAttribute("href", "/login?next=%2Flot%2F1");
+    expect(link.className).toContain("rounded-md");
+  });
+
   it("renders list-action appearance with Stop watching label and lot title aria-label", () => {
     render(
       <ArtworkWatchToggle
