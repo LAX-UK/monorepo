@@ -2,7 +2,7 @@
 
 import { useWatchlistToggle } from "@/lib/watchlist/use-watchlist-toggle";
 import { Button } from "@auction/ui/lax/button";
-import { Heart, Loader2 } from "lucide-react";
+import { Heart } from "lucide-react";
 
 type Props = {
   lotId: string;
@@ -29,16 +29,12 @@ export function RecommendationWatchlistButton({
         type="button"
         variant="secondary"
         size="lg"
-        disabled={busy}
+        loading={busy}
+        icon={<Heart className={watching ? "fill-lax-fg text-lax-fg" : ""} aria-hidden />}
         onClick={() => void toggle()}
         aria-pressed={watching}
         className="w-full"
       >
-        {busy ? (
-          <Loader2 className="animate-spin" aria-hidden />
-        ) : (
-          <Heart className={watching ? "fill-secondary text-secondary" : ""} aria-hidden />
-        )}
         {/* The name is the visible word plus the lot ("Watch {lot}"), so it holds the label a
             voice-control user reads (WCAG 2.5.3); aria-pressed carries the state. */}
         {busy ? "Updating…" : watching ? "Watching" : "Watch"}

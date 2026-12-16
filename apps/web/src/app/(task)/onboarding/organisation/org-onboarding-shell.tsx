@@ -15,6 +15,7 @@ import type { OrgOnboardingStepKey } from "@auction/types";
 import { LabelCaps } from "@auction/ui/components/typography";
 import { WizardProgress } from "@auction/ui/components/wizard-progress";
 import { Button } from "@auction/ui/lax/button";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 import type { PublicOrganisationSubkind } from "@auction/validators";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -99,7 +100,10 @@ export function OrgOnboardingShell({
               {orgLabel ? (
                 <span className="text-on-surface">{orgLabel}</span>
               ) : entityId ? (
-                <span className="text-on-surface-variant">Loading…</span>
+                <span className="text-on-surface-variant">
+                  <Skeleton className="inline-block h-3 w-28 align-middle" />
+                  <span className="sr-only">Loading…</span>
+                </span>
               ) : (
                 <span className="text-on-surface">New organisation</span>
               )}

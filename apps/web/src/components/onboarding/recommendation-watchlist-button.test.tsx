@@ -67,7 +67,11 @@ describe("RecommendationWatchlistButton", () => {
         loginNextPath="/onboarding/recommendations"
       />,
     );
-    expect(screen.getByRole("button", { name: "Updating… Blue Study" })).toBeDisabled();
+    // The kit's busy state: announced as busy and every press ignored, as the disabled button did.
+    const button = screen.getByRole("button", { name: "Updating… Blue Study" });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(button);
+    expect(mocks.toggle).not.toHaveBeenCalled();
     expect(
       screen.getByText("We couldn’t change Watching for this lot. Try again."),
     ).toHaveAttribute("aria-live", "polite");

@@ -1,5 +1,7 @@
+import { completeBuyerInterests } from "@/app/(task)/onboarding/interests/actions";
 import { BuyerInterestsForm } from "@/components/onboarding/buyer-interests-form";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/(task)/onboarding/interests/actions", () => ({
@@ -37,7 +39,7 @@ describe("BuyerInterestsForm", () => {
     expect(screen.getByRole("group", { name: /choose your areas of interest/i })).toBeVisible();
     const art = screen.getByRole("checkbox", { name: "Art" });
     const watches = screen.getByRole("checkbox", { name: "Watches" });
-    expect(art.closest("label")).toHaveClass("border-primary", "bg-surface-container-lowest");
+    expect(art.closest("label")).toHaveClass("border-lax-ink", "bg-lax-surface");
     expect(art).toBeChecked();
     expect(watches).not.toBeChecked();
     fireEvent.click(watches);
@@ -126,5 +128,30 @@ describe("BuyerInterestsForm", () => {
     );
     expect(screen.getByRole("checkbox", { name: "Art" })).toBeVisible();
     expect(screen.queryByRole("checkbox", { name: "Watches" })).not.toBeInTheDocument();
+  });
+
+  it("announces a failed save in a live region that was mounted empty, and keeps the choices", async () => {
+    vi.mocked(completeBuyerInterests).mockResolvedValueOnce({
+      error: "Something went wrong saving your interests.",
+      redirectTo: null,
+      submission: null,
+    });
+    const { container } = render(
+      <BuyerInterestsForm
+        next="/watching"
+        source="post_verify"
+        categoryIdBySlug={{ paintings: "category-art" }}
+        initialCategoryIds={["category-art"]}
+      />,
+    );
+    const live = container.querySelector("[data-lax-live]") as HTMLElement;
+    expect(live).toHaveAttribute("role", "alert");
+    expect(live).toHaveAttribute("aria-live", "assertive");
+    expect(live).toBeEmptyDOMElement();
+    await act(async () => {
+      fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    });
+    expect(live).toHaveTextContent("Something went wrong saving your interests.");
+    expect(container.querySelectorAll('input[type="hidden"][name="categoryId"]')).toHaveLength(1);
   });
 });

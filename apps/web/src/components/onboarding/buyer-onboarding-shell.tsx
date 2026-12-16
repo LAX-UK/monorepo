@@ -53,11 +53,11 @@ export function BuyerOnboardingShell({
             </Link>
           ) : null}
           <div className="flex w-full flex-col items-center gap-2.5 px-9 sm:gap-3 sm:px-10">
-            <h1 className="text-balance font-body text-[26px] font-medium leading-[1.05] sm:text-[34px]">
+            <h1 className="text-balance font-body text-lax-24 font-medium leading-[1.05] sm:text-lax-32">
               {title}
             </h1>
             {description ? (
-              <div className="text-pretty text-base font-normal leading-6 text-on-surface-variant sm:text-[17px]">
+              <div className="text-pretty text-base font-normal leading-6 text-on-surface-variant sm:text-lax-18">
                 {description}
               </div>
             ) : null}

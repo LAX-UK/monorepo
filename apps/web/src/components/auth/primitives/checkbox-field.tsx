@@ -1,6 +1,5 @@
 "use client";
 
-import { Label } from "@auction/ui/components/label";
 import { Checkbox } from "@auction/ui/lax/checkbox";
 import { FieldError } from "@auction/ui/lax/field";
 import type { ReactNode } from "react";
@@ -49,12 +48,9 @@ export function RHFCheckboxField<TFieldValues extends FieldValues>({
                 aria-describedby={error ? errorId : undefined}
                 className="cursor-pointer"
               />
-              <Label
-                htmlFor={checkboxId}
-                className="cursor-pointer font-footer-links text-sm font-normal leading-[18px] tracking-[0.16px] text-on-surface"
-              >
+              <label htmlFor={checkboxId} className="cursor-pointer text-lax-14 text-lax-fg">
                 {children}
-              </Label>
+              </label>
             </div>
             {error ? <FieldError id={errorId}>{error}</FieldError> : null}
           </div>
