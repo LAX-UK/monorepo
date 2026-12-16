@@ -1,7 +1,6 @@
 import { StepUpDialog } from "@/components/auth/step-up/step-up-dialog";
 import type { IStepUpCoordinator } from "@/lib/auth/step-up/use-step-up-coordinator";
 import { fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
@@ -71,25 +70,25 @@ describe("StepUpDialog", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
-  it("cancels on Escape", async () => {
+  it("cancels on Escape", () => {
     const { value, cancel } = coordinator({ mode: "password" });
     render(<StepUpDialog coordinator={value} />);
-    await userEvent.keyboard("{Escape}");
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps Tab inside the dialog", async () => {
+  it("keeps Tab inside the dialog: it wraps at both ends", () => {
     const { value } = coordinator({ mode: "password" });
     render(<StepUpDialog coordinator={value} />);
-    const dialog = screen.getByRole("dialog");
-    for (let i = 0; i < 8; i++) {
-      await userEvent.tab();
-      expect(dialog).toContainElement(document.activeElement as HTMLElement);
-    }
-    for (let i = 0; i < 8; i++) {
-      await userEvent.tab({ shift: true });
-      expect(dialog).toContainElement(document.activeElement as HTMLElement);
-    }
+    const close = screen.getByRole("button", { name: "Close" });
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    const signIn = screen.getByRole("link", { name: "Sign in again" });
+    signIn.focus();
+    fireEvent.keyDown(signIn, { key: "Tab" });
+    expect(close).toHaveFocus();
+    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    expect(signIn).toHaveFocus();
+    expect(cancel).toBeInTheDocument();
   });
 
   it("does not submit anything by itself: Sign in again is a plain link", () => {
@@ -101,7 +100,7 @@ describe("StepUpDialog", () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
-  it("offers a password set-up when the account has no credential", async () => {
+  it("offers a password set-up when the account has no credential", () => {
     const { value, cancel } = coordinator({ mode: "no_credential" });
     render(<StepUpDialog coordinator={value} />);
     const dialog = screen.getByRole("dialog", { name: "Add a password first" });
@@ -113,7 +112,7 @@ describe("StepUpDialog", () => {
       "/settings?tab=security#password-setup",
     );
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
-    await userEvent.keyboard("{Escape}");
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
