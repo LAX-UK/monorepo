@@ -2,12 +2,9 @@ import { AUTH_LABEL_LINK } from "@/lib/auth/auth-link-classes";
 import { sidebarGroupHeaderClassName } from "@/lib/layout/sidebar-nav-classes";
 import { capsStyleInSource, elementsWithCapsStyle } from "@/test/label-case";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { MobileShellTitle } from "./mobile-shell-title";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/onboarding/organisation/step/details",
-}));
 /** Bid's shell and navigation chrome (TCM-14, CSW-108). */
 const SHELL_SOURCES = [
   "lib/layout/sidebar-nav-classes.ts",
