@@ -15,6 +15,7 @@ function keyframes(source: string): Map<string, string> {
 describe("overlay motion stylesheet", () => {
   it("defines the small set of keyframes the kit uses", () => {
     expect([...keyframes(css).keys()].sort()).toEqual([
+      "lax-disclosure-in",
       "lax-fade-in",
       "lax-fade-out",
       "lax-float-in",

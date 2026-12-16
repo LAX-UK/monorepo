@@ -450,3 +450,69 @@ describe("tab content resolved in Chromium (docs/design/motion.md, MO13)", () =>
     }, 30_000);
   }
 });
+
+describe("disclosure panels resolved in Chromium (docs/design/motion-coverage.md, MC3)", () => {
+  const body = (who: Who) =>
+    `${shell(who)}<div data-probe="entered" data-lax-motion="disclosure" data-state="open" data-entered></div><div data-probe="resting" data-lax-motion="disclosure" data-state="open"></div><div data-probe="closed" data-lax-motion="disclosure" data-state="closed" hidden="until-found"></div>`;
+  const cases: { who: Who; mode: Mode; name: string; duration: number; moves: boolean }[] = [
+    { who: "public", mode: "none", name: "lax-disclosure-in", duration: 200, moves: true },
+    { who: "account", mode: "none", name: "lax-disclosure-in", duration: 200, moves: true },
+    { who: "staff", mode: "none", name: "lax-fade-in", duration: 150, moves: false },
+    // Reduced motion: no fade and no movement, for every audience.
+    { who: "public", mode: "os-reduce", name: "none", duration: 0, moves: false },
+    { who: "account", mode: "os-reduce", name: "none", duration: 0, moves: false },
+    { who: "staff", mode: "os-reduce", name: "none", duration: 0, moves: false },
+    { who: "public", mode: "force-reduce", name: "none", duration: 0, moves: false },
+    { who: "staff", mode: "force-reduce", name: "none", duration: 0, moves: false },
+    {
+      who: "public",
+      mode: "force-allow-os-reduce",
+      name: "lax-disclosure-in",
+      duration: 200,
+      moves: true,
+    },
+  ];
+  for (const c of cases) {
+    it(`${c.who}, motion preference ${c.mode}: an opened panel runs ${c.name} ${c.duration}ms; resting and closed panels do not animate`, async () => {
+      const page = await pageWith(browser, {
+        css: CSS,
+        body: body(c.who),
+        htmlAttributes: htmlAttributes(c.who, c.mode),
+        reducedMotion:
+          c.mode === "os-reduce" || c.mode === "force-allow-os-reduce" ? "reduce" : "no-preference",
+      });
+      try {
+        const entered = await resolveAnimation(page, "entered");
+        expect({ name: entered.name, duration: entered.duration }).toEqual({
+          name: c.name,
+          duration: c.duration,
+        });
+        expect(entered.moves).toBe(c.moves);
+        // An open panel that was never closed, and a closed one, carry no animation.
+        expect((await resolveAnimation(page, "resting")).name).toBe("none");
+        expect((await resolveAnimation(page, "closed")).name).toBe("none");
+      } finally {
+        await page.close();
+      }
+    }, 30_000);
+  }
+
+  it("the closed panel has no transition", async () => {
+    const page = await pageWith(browser, {
+      css: CSS,
+      body: body("public"),
+      htmlAttributes: "",
+      reducedMotion: "no-preference",
+    });
+    try {
+      const duration = await page.evaluate(
+        () =>
+          getComputedStyle(document.querySelector('[data-probe="closed"]') as Element)
+            .transitionDuration,
+      );
+      expect(duration).toBe("0s");
+    } finally {
+      await page.close();
+    }
+  });
+});
