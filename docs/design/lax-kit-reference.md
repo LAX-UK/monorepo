@@ -204,6 +204,17 @@ gap module from the [adoption plan §6](./lax-bid-kit-adoption-plan.md#6-kit-gap
 
 #### `FieldRow` — see Forms. `DashboardEyebrow` — see Data display.
 
+#### `Disclosure`, `DisclosureGroup`, `DisclosureItem`
+- **Import:** `@auction/ui/lax` or `@auction/ui/lax/disclosure`
+- **Use for:** `Disclosure` is one panel that opens and closes (optional detail, "show more", a terms block). `DisclosureGroup` with `DisclosureItem`s is several panels that belong together, such as an FAQ. For peer content switched on one page use `Tabs`.
+- **`Disclosure` props:** `title` (the always-visible line), `children`, `defaultOpen`, `open`, `onOpenChange`, `disabled`, `framed` (draws the card frame; without it the panel sits on the page), `className`.
+- **`DisclosureGroup` props:** `type` (`single` default · `multiple`), `value`, `defaultValue`, `onValueChange` (a string for `single`, a string array for `multiple`), `collapsible` (`single` only; the open item can be closed again, default true), `framed`, `className`.
+- **`DisclosureItem` props:** `value`, `title`, `children`, `headingAs` (`h2` · `h3` default · `h4` · `div`: use `div` when the title should not join the page outline), `disabled`, `className`.
+- **States:** closed, open (the chevron turns), focus ring, hover, disabled.
+- **A11y:** the trigger is a button with `aria-expanded`; in a group the title is a heading wrapping the trigger button. A closed panel is removed from the page.
+- **Motion:** the stylesheet sets the open and close fade (`collapsible-*` and `accordion-*` slots in `motion.css`); it honours staff density and reduced motion. Content sits in one wrapper element.
+- **Replaces:** `accordion`, `collapsible` (moving them is ongoing, §6).
+
 ### 3.2 Actions
 
 #### `Button`
@@ -387,7 +398,7 @@ Reduced motion: fade only, or instant on staff pages.
 - **Import:** `@auction/ui/lax` or `@auction/ui/lax/drawer`
 - **Use for:** a full-height panel from an edge at every width: a navigation menu or a panel of options; or a bottom sheet.
 - **Props:** `side` (`left` · `right` default · `bottom` full-width sheet, 85dvh), `trigger` (gets `aria-controls`, `aria-expanded`, `aria-haspopup="dialog"`), `header` (must hold a `DrawerTitle`), `children`, `footer`, `showClose`, `closeLabel`, `contentId`, `labelledBy`, `describedBy` (`null` for none), `widthClassName`, `className`, `overlayClassName`.
-- **Layout:** the whole drawer scrolls; the footer sits at the bottom.
+- **Layout:** the whole drawer scrolls; the footer sits at the bottom. Every side (`left`, `right`, `bottom`) carries `data-lenis-prevent`, so smooth scrolling does not capture the wheel or touch inside it. `DrawerPanel` marks its scrolling body the same way.
 - **Replaces:** `sheet`, `bottom-sheet` (`side="bottom"`).
 
 #### `DrawerPanel`
@@ -498,7 +509,16 @@ List toolbar.
 #### `Count`, `formatCount`
 - **Import:** `@auction/ui/lax` (`Count` also `@auction/ui/lax/count-badge`)
 - **`Count`:** a number beside a label; it shows compact counts through `formatCount` (use `formatExactCount` where exact numbers must show). Props: `value`, `tone` (`neutral` · `attention`: ink fill for work waiting), `label` (read after the number: "3 waiting").
+- **Not a number:** `formatCount` and `formatExactCount` return an em dash ("—") for `NaN`, `Infinity`, `-Infinity` and any value that is not a number, never "NaN" or the infinity sign.
 - **Replaces:** `count-pill`.
+
+#### `Countdown`
+- **Import:** `@auction/ui/lax` or `@auction/ui/lax/countdown`; the wording rules (`formatCountdown`, `COUNTDOWN_DATE_BEYOND_MS`, `countdownNextChangeMs`) are plain values in `@auction/ui/lax/helpers`, so server code can use them.
+- **Use for:** the time left to a close. Beyond a week it shows the date ("Fri 27 Nov, 20:19 GMT"); inside a week it counts down ("2d 5h", "5h 12m"), with seconds only in the final hour. It reads the tab's server-aligned clock and wakes only when its text changes.
+- **Props:** `end` (a `Date`), `format` (`(msLeft, end) => string`, your own wording; the date beyond a week is then yours too), `zone` (London by default), `endedLabel` ("Ended"), `endedAnnouncement`, `placeholder` (server render and first paint, "…"), `announce` (polite live region, at most once a minute; set false where something else announces it), `announceBeyondWeek` (off: a date is not a clock), `announcePrefix` ("Time remaining:"), `soonThresholdSec` (300), `imminentThresholdSec` (10), `round` (`up` default · `down`), `tickMs` (redraw on a fixed grid), `onUrgencyChange`, `variant` (`default` · `display` for a hero), `appearance` (`lax` default · `legacy`, for the older `components/ui/countdown` only), `className`.
+- **States:** counting; `data-urgency` `normal` → `soon` → `imminent` (`soon` and `imminent` turn the text red); ended (calm, shows `endedLabel`).
+- **A11y:** the visible text is hidden from assistive tech while the live region speaks; the digits never animate.
+- **Replaces:** `countdown` (it already delegates to this component).
 
 #### `MarkerChip`
 - **Import:** `@auction/ui/lax/marker-chip`
@@ -564,18 +584,51 @@ List toolbar.
 - **`ShowingCount`:** `shown`, `total`, `onShowMore`, `loading`.
 - **Replaces:** `filter-row`.
 
+#### `Stepper`, `StepperProgress`, `StepperNav`, `StepperContext`
+- **Import:** `Stepper` and `StepperProgress` from `@auction/ui/lax` or `@auction/ui/lax/stepper`; `StepperNav` and `StepperContext` from `@auction/ui/lax` or `@auction/ui/lax/stepper-nav`.
+- **Use for:** a multi-step flow (sell, onboarding). A sequence, not tabs: use `Tabs` for peer content.
+- **`Stepper`:** a numbered list, across from 40rem and stacked below. Props: `steps` (`{ id, label, hint? }`), `currentIndex` (0-based, -1 when none has started), `maxReachableIndex` (default every step), `completedStepIds` (marks done by id instead of "before the current one"), `onStepClick` (makes each reachable step a button; without it the steps are plain text), `navigationDisabled` (blocks every jump while a step is validated), `label` ("Steps"), `className`.
+- **`StepperProgress`:** "Step 2 of 5 · Photos" with a thin bar that already counts the first step. Props: `steps`, `currentIndex`, `showUpNext`, `actions` ("Save and finish later"), `label` ("Progress"), `className`.
+- **`StepperNav`:** Back and Continue. Props: `onBack`, `onNext`, `isFirst` (hides Back), `nextStepLabel` (the button reads "Continue to {step}"), `backLabel`, `submit` (replaces Continue on the last step), `status`, `pending`, `sticky` (sticks above the keyboard and home indicator), `className`.
+- **`StepperContext`:** the note at the top of a flow. Props: `children` (one line on what the flow is), `status` (autosave, announced politely), `statusTone` (`default` · `error`), `className`.
+- **States:** each step is done (check), current or upcoming; an unreachable step is `aria-disabled` and dimmed.
+- **A11y:** `Stepper` is a navigation landmark with an ordered list; the current step has `aria-current="step"`; a done step adds "(completed)" for screen readers. `StepperProgress` is a labelled group, not a landmark; its text carries the meaning and the bar is decoration.
+- **Replaces:** `wizard-progress`, `wizard-nav`, `wizard-context-strip` (moving them is ongoing, §6).
+
+#### `Pagination`, `paginationItems`
+- **Import:** `@auction/ui/lax` or `@auction/ui/lax/pagination`
+- **Use for:** page links for a long list. For "Showing n of m" with a show-more button use `ShowingCount`.
+- **Props:** `page` (1-based), `pageCount` (renders nothing at 1 or fewer), `hrefFor` (each page's URL, or `null`; pages are real links so they can be opened and crawled), `onPageChange` (without `hrefFor`: pages are buttons), `linkComponent` (the router's link; a plain anchor by default), `siblings` (pages either side of the current one, default 1), `formatPage` ("01" for the marketing pages), `previousLabel`, `nextLabel`, `label` ("Pagination"; name it, for example "Sales pages"), `className`.
+- **`paginationItems(page, pageCount, siblings)`:** the slots to draw: the first, last and current page and their siblings, with `"gap"` wherever pages are left out (a gap never stands for a single page).
+- **States:** current, link or button, disabled previous or next (a real `<button disabled>`, never a link to nothing).
+- **A11y:** a navigation landmark; the current page has `aria-current="page"` and never a click handler; numbered links carry "Page n". On a phone the numbers between the first, current and last page and the Previous and Next labels are hidden so the row fits 44px targets.
+- **Replaces:** `marketing-pagination` (moving it is ongoing, §6).
+
 ### 3.8 Media
 
-The kit has no image component on `main`. What exists:
+The kit has no image component. What exists:
 
+- **`MediaPlaceholder`** — the hatched stand-in for a picture that is missing or still loading.
+- **`LaxIllustration`** — the line drawings `EmptyState` uses.
 - **`RecordRowMedia`** — the 48px row thumbnail with an inner hairline (§3.1).
 - **`.lax-image-fade`** ([`image-fade.css`](../../packages/ui/src/lax/image-fade.css)) — only a `loading="lazy"` image is held back and fades in over `--lax-motion-enter`; first-screen images are never hidden (protects LCP).
 - **Card hover classes** ([`hover-press.css`](../../packages/ui/src/lax/hover-press.css)) — `lax-card`, `lax-card-lift`, `lax-card-zoom`, `lax-card-media`, `lax-card-title`: mouse only (`(hover: hover) and (pointer: fine)`), lift 1px, zoom 1.02, title underline; nothing hidden by hover; staff tint only.
 - **`FullScreenDialog`** — the artwork viewer shell (§3.4).
 - **`FileAttachment`** — photo thumbnails on files (§3.6).
-- **Illustrations** — `EmptyState` draws `LaxIllustration` (exported at `@auction/ui/components/lax-illustration`); `resolveStatusIllustration` maps older names for lax shop and lax art wrappers.
 
-`media-placeholder` and exporting `LaxIllustration` from `@auction/ui/lax` are K4 (§6).
+#### `MediaPlaceholder`
+- **Import:** `@auction/marketing-ui/media/media-placeholder`. The labels are at `@auction/marketing-ui/media/media-placeholder-labels` (`PLACEHOLDER_LABELS`, `PLACEHOLDER_LABEL_MIN_WIDTH_PX`, type `PlaceholderLabelKey`). The marketing path is a re-export; the implementation stays in `@auction/ui/components/media-placeholder`.
+- **Use for:** a picture that is not there yet (a lot or artist without an image, or an image still loading). Not for an empty list: use `EmptyState`.
+- **Props:** `label` (a key from `PLACEHOLDER_LABELS`, such as "Lot artwork"; shown only when the frame is 120px wide or more, still read to assistive tech; never initials or a name), `monogram` (initials for an artist without a portrait; replaces the label), `title` (read as "<title> placeholder" when there is no label), `accessibleName` (read exactly as given, for a state staff need to hear, such as "No picture yet"), `decorative` (hidden from assistive tech, for a placeholder beside text that already names the thing), `tone` (`light` · `dark` · `auto`; `dark` stays dark whatever the page theme, for an image viewer), `aspect` (`[width, height]`), `fill` (fills the nearest relative parent; the default when there is no `aspect`), `shape` (`rect` · `circle`), `loading`, `className`.
+- **A11y:** exposed with its accessible name unless `decorative`.
+
+#### `LaxIllustration`
+- **Import:** `@auction/ui/lax` or `@auction/ui/lax/illustration` (`LAX_ILLUSTRATION_NAMES` and the types `LaxIllustrationName`, `LaxIllustrationProps`, `LaxIllustrationSize` too). The older path `@auction/ui/components/lax-illustration` still works.
+- **Use for:** a drawing in a state the kit does not already draw (`EmptyState` takes `illustration` for the usual cases).
+- **Props:** `name` (`frame` · `easel` · `plinth` · `gavel` · `parcel` · `ledger` · `search` · `lock` · `ticket` · `askew`), `size` (`page` · `panel` default · `compact`), `className`, and any other SVG props.
+- **A11y:** decorative and hidden from assistive tech; the state's title carries the meaning.
+- **Motion:** fades up once on first paint; still under reduced motion.
+- **Wrappers:** `resolveStatusIllustration` maps older names for lax shop and lax art wrappers.
 
 ---
 
@@ -605,7 +658,23 @@ const { summaryOf } = useFormErrors({ fieldCount: 3 });
 - Fields side by side go in `FieldRow`.
 - Text fields keep the kit size step (no local `text-sm` on phones: field-text-size guardrail, CSW-2).
 - Staff forms use `FormErrorSummary` from `@auction/staff-ui`; public marketing forms use the marketing-ui wrapper ([adoption plan §2](./lax-bid-kit-adoption-plan.md#2-the-kit-we-are-adopting)).
-- A react-hook-form adapter for `useFormErrors` is K4, not built (§6).
+- Forms built on react-hook-form use the adapter, `useRhfFormErrors`. See below.
+
+#### react-hook-form adapter
+- **Import:** `@auction/ui/lax/use-form-errors-rhf` only, not the barrel. It imports react-hook-form types only, so forms that do not use it pay nothing.
+- **`useRhfFormErrors({ errors, fieldNames, fieldId?, fallbackMessage?, formId? })`:** `errors` is `formState.errors`; `fieldNames` lists the fields in page order (nested names such as `items.0.name` are covered by their parent name) and sets both the summary order and the field count; `fieldId` maps a name to its control's DOM id (the name itself by default); `fallbackMessage` is used when RHF holds an error without a message ("Check this field"); `formId` is the form's DOM id, which form-level errors (`errors.root`) link to (without it they show as plain text).
+- **Returns:** `items` (every error in page order), `summary` (what to give `ErrorSummary errors`; empty for a one-field form), `messageOf(name)` (what to give `Field error`), plus the rule helpers from `useFormErrors`.
+- **Rule:** a one-field form shows the message inline only; a form with two or more fields shows the summary and the inline errors.
+- **Lower level:** `flattenRhfErrors(errors, fallbackMessage?)` turns RHF's nested error object into dotted names with messages; `rhfErrorItems(options)` returns the summary items in page order without the hook.
+
+```tsx
+const { formState: { errors, submitCount } } = useForm<Values>();
+const form = useRhfFormErrors({ errors, fieldNames: ["firstName", "email"], formId: "contact" });
+
+<ErrorSummary errors={form.summary} focusKey={submitCount} />
+<Field label="Email" error={form.messageOf("email")}>…</Field>
+```
+
 
 ### Notices vs `NoticeLive` vs toasts
 
@@ -676,6 +745,7 @@ pickers on these components rather than a new shell.
 | Parse typed money | `parsePoundsToPence`, `parsePounds`, `formatPenceAsPounds` | used by `MoneyInput` |
 | A count | `formatCount(n)` | "1,284"; above 99,999 compact ("312k", "1m") |
 | An exact count | `formatExactCount(n)` | en-GB grouped ("1,234,567"), never compact; for exports and where every digit must show |
+| Not a number (`NaN`, `Infinity`, a non-number) | `formatCount` / `formatExactCount` | "—" (em dash) |
 | Dates and times | `@auction/datetime` | one date style: day before month, three-letter months, 24-hour clock, zone on times a bidder acts on |
 
 - Money imports from `@auction/ui/lib/money`; `formatCount` and `formatExactCount` from `@auction/ui/lax` or `@auction/ui/lax/helpers`.
@@ -752,18 +822,15 @@ forms with 2+ fields and no error summary.
 |---|---|---|
 | #2151 | A calm fade for notices and form errors raised by an action | MC4 ([motion-coverage.md](./motion-coverage.md)) |
 
-**Merged, reference to follow:** #2152 added `Stepper`, `Countdown`, `Disclosure` and `Pagination`
-to the lax kit (K3). Until their sections are added here, read their props in `packages/ui/src/lax`
-and see them on the kit pages. The older `countdown` already delegates to the kit `Countdown`;
-moving the other older parts (`wizard-progress`, `wizard-nav`, `wizard-context-strip`,
-`timeline-stages`, `accordion`, `collapsible`, `marketing-pagination`) is ongoing. Until MC4 merges, notices and form errors do not animate.
-
-**Not started:** K4 — move `media-placeholder` (+ labels) to `@auction/marketing-ui`, export
-`LaxIllustration` from `@auction/ui/lax`, a react-hook-form adapter for `useFormErrors`
-([adoption plan §6](./lax-bid-kit-adoption-plan.md#6-kit-gaps--add-to-the-kit-first)).
+**Moving older parts onto the kit.** `Stepper`, `Countdown`, `Disclosure` and `Pagination` (K3) and
+the media placeholder, `LaxIllustration` and the react-hook-form adapter (K4) are in §3 and §4. The
+older `countdown` already delegates to the kit `Countdown`; moving the other older parts
+(`wizard-progress`, `wizard-nav`, `wizard-context-strip`, `timeline-stages`, `accordion`,
+`collapsible`, `marketing-pagination`) is ongoing.
 
 **Known gaps on `main`** (from code and [motion-coverage.md §2.1](./motion-coverage.md)):
 
+- Notice and form-error motion is not part of the kit yet; notices and form errors raised by an action appear without a fade.
 - In-page `Tabs` panels do not fade yet (`tab-panels.tsx` sets no `data-lax-motion`; planned).
 - No kit image component; images use `.lax-image-fade` and each product's own media components.
 - Modules with no kit piece and no plan to add one use `@auction/marketing-ui` or staff-ui instead: `carousel`, `section-header`, `toc-nav`, `scroll-row`, `avatar`, `page-header`, `date-range-picker` (plan §6).

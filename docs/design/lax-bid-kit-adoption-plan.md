@@ -1,11 +1,34 @@
 # lax bid and Bid admin: LAX kit adoption plan
 
-Status: plan only — no code changes. Scanned on `main` at `522c6211` (2026-12-15).
+Scanned on `main` at `522c6211` (2026-12-15). Progress is in the status table below.
 
 This plan moves every non-test file under `apps/web/src` that still hand-builds a kit element onto the
 shared LAX kit, in pull requests of at most ~35 files with **no file in two PRs**, ordered by user
 impact. The lax bid Home route gets its own PR because its start-up JS is budgeted and must not grow.
 A final guardrail PR (C) turns the scan into a ratchet so the counts can only go down, in every app.
+
+## Status
+
+| PR | Pull request | State |
+|---|---|---|
+| B1 | #2135 | Merged |
+| B2 | #2136 | Merged |
+| B3 | #2133 | Merged |
+| A2 | #2137 | Merged |
+| A3 | #2160 | Merged |
+| A4 | #2132 | Merged |
+| A5 | #2134 | Merged |
+| A6 | #2144 | Merged |
+| A7 | #2143 | Merged |
+| A8 | #2139 | Merged |
+| A9 | #2141 | Merged |
+| A10 | #2138 | Merged |
+| A11 | #2140 | Merged |
+| C | #2131 | Merged |
+| A1 | — | Open: waits until it can keep Home start-up JavaScript unchanged |
+
+A3 follow-up: the global lot list "Scheduled" badge still uses the info dot from the shared status
+resolver (`lib/presenters/status/resolver.ts`). It moves to a neutral ring together with A1.
 
 ## 1. Scope
 
