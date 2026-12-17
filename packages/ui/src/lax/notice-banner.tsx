@@ -6,15 +6,15 @@ import type { NoticeTitleElement, NoticeTone } from "./notice.js";
 /**
  * The full-width bar form of `Notice` (`NoticeBanner`): a solid fill with no radius or edge, for a
  * state that holds across the whole page (an impersonation bar). A block is the red solid; every
- * other tone is the ink bar, its icon in the tone's own dot colour. Its own module so the
+ * other tone is the ink bar, its icon in the bar's on-ink colour (tone dots are ~2:1 on the dark bar). Its own module so the
  * `Notice` every page loads does not carry it.
  */
 const toneClass = {
   info: { box: "bg-lax-ink text-lax-on-ink", icon: "", Icon: Info },
-  success: { box: "bg-lax-ink text-lax-on-ink", icon: "text-lax-success-dot", Icon: CircleCheck },
+  success: { box: "bg-lax-ink text-lax-on-ink", icon: "", Icon: CircleCheck },
   warning: {
     box: "bg-lax-ink text-lax-on-ink",
-    icon: "text-lax-warning-dot",
+    icon: "",
     Icon: TriangleAlert,
   },
   danger: { box: "bg-lax-danger-solid text-lax-on-danger", icon: "", Icon: CircleAlert },

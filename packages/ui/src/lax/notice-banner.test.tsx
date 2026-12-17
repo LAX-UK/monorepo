@@ -13,6 +13,16 @@ describe("NoticeBanner", () => {
     expect(bar.className).not.toContain("border");
   });
 
+  it.each(["info", "success", "warning"] as const)(
+    "draws the %s icon in the bar's on-ink colour, not a tone dot colour",
+    (tone) => {
+      render(<NoticeBanner tone={tone} title="Viewing as Ada" />);
+      const bar = screen.getByRole("status");
+      expect(bar.className).toContain("text-lax-on-ink");
+      expect(bar.querySelector("svg")?.getAttribute("class")).not.toMatch(/-dot/);
+    },
+  );
+
   it("uses the red solid for a block, with its own on-colour, and announces it", () => {
     render(<NoticeBanner tone="danger" alert title="Suspended" />);
     const bar = screen.getByRole("alert");

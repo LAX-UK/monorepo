@@ -8,5 +8,5 @@ import { readCssColor } from "../lib/read-css-color.js";
  * is picked up.
  */
 export function readLaxColour(token: string, fallback: string): string {
-  return readCssColor(`--lax-${token.replace(/^-+(?:lax-)?/, "")}`, fallback);
+  return readCssColor(`--lax-${token.replace(/^(?:--)?(?:lax-)?/, "")}`, fallback);
 }

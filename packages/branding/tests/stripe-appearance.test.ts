@@ -4,7 +4,7 @@ import { STRIPE_COLOUR_FALLBACKS, stripeVariables } from "../src/stripe-appearan
 describe("stripeVariables", () => {
   it("uses the literals for the scheme when nothing can be read", () => {
     expect(stripeVariables("light").colorBackground).toBe("#ffffff");
-    expect(stripeVariables("dark").colorBackground).toBe("#121414");
+    expect(stripeVariables("dark").colorBackground).toBe("#181a1a");
     expect(stripeVariables("dark").colorDanger).toBe(STRIPE_COLOUR_FALLBACKS.dark.danger);
   });
 

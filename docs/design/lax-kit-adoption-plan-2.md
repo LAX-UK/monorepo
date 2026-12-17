@@ -134,7 +134,7 @@ them touches a file in #2162 or #2163.
 | K5 | **Tab panel fade** (decision below) | the approved "tab content fades 150ms" spec | `packages/ui/src/lax/tab-panels.tsx`, `packages/ui/src/components/ui/tabs.tsx`, `packages/marketing-ui/src/marketing-underline-tabs-panel.tsx`, `packages/ui/src/components/ui/review-split-pane.tsx` (all existing) + tests |
 | K6 | **On-media and display tokens**: `--color-lax-on-media`, `-on-media-muted`, `-media-scrim`, `-media-chip`, a `lax-media-scrim-b`/`-t` gradient utility; a `display` scheme scope whose values equal today's projector colours | most of the 103 `whiteBlack`, the 16 `brandScale` and the 28 Bid admin `paletteColour` (text over pictures, lot timer pill, saleroom display) | `packages/ui/src/lax/theme.css`, `media-tokens.test.ts`, `display-scheme.css` + test |
 | K7 | **Numbers**: `toDecimalAmount(pence)` ("1234.50", no grouping, for form values, JSON-LD, CSV, API bodies), `formatDecimal(value, digits)` for ratios and zoom, `formatPercent`; `Count` `max` ("99+") | the `localFormat` findings that build machine strings or ratios, not display text; 1 `handPill` | `packages/ui/src/lib/money-parse.ts`, `packages/ui/src/lib/number.ts`, `packages/ui/src/lax/count-badge.tsx` + tests |
-| K8 | **Feedback**: `BusyMark` (the `Button`'s busy glyph, decorative, still under reduced motion), `Button busy` that keeps `onClick` (Popover triggers), `NoticeLive reserveSpace`, `Notice variant="banner"` (full-width solid bar), lax `AccessDeniedState` (re-export of the older one with today's props and copy), `readLaxColour(token, fallback)` for canvas, print windows and Stripe | status-icon `spinner` findings, empty live regions, 6 older `access-denied-state`, the Stripe, print-window and QR `rawColour` findings | `packages/ui/src/lax/busy-mark.tsx`, `button.tsx`, `notice-live.tsx`, `notice.tsx`, `access-denied-state.tsx`, `read-colour.ts`; `packages/branding/src/stripe-appearance.ts` (own subpath, not loaded by Home) |
+| K8 | **Feedback**: `BusyMark` (the `Button`'s busy glyph, decorative, still under reduced motion), `BusyButton` that keeps `onClick` (Popover triggers; a separate module from `Button`, so Home stays byte-equal), `NoticeLive reserveSpace`, `NoticeBanner` (full-width solid bar; a separate module from `Notice`, so Home stays byte-equal), lax `AccessDeniedState` (re-export of the older one with today's props and copy), `readLaxColour(token, fallback)` for canvas, print windows and Stripe | status-icon `spinner` findings, empty live regions, 6 older `access-denied-state`, the Stripe, print-window and QR `rawColour` findings | `packages/ui/src/lax/busy-mark.tsx`, `button.tsx`, `notice-live.tsx`, `notice.tsx`, `access-denied-state.tsx`, `read-colour.ts`; `packages/branding/src/stripe-appearance.ts` (own subpath, not loaded by Home) |
 | K9 | **Data**: `FileDropzone` (drag and drop over `FilePickerButton`), `metricCellFromKpiTile` adapter, dot-pill tones (`live`, `sold`, `public` …) as a `defineStatusMap` preset | 2 `file-upload-trigger`, 7 `kpi-tile`/`stat-strip`, 3 `dot-status-pill` | `packages/ui/src/lax/file-dropzone.tsx`, `packages/staff-ui/src/data/metric-cell-from-kpi.ts`, `packages/ui/src/lax/status-presets.ts` + tests |
 | G1 | **Detector refinements and exemptions** (scripts only) | 14 false-positive or data findings | see G1 below |
 
@@ -492,8 +492,8 @@ Parallel: yes (security review).
 | `lib/buyer-agents/authorisation-draft.ts` | local formatting `.toLocaleString(` |
 | `lib/buyer-agents/authorisation-presenter.ts` | local formatting `new Intl.NumberFormat` `style: "currency"` ×2 |
 
-Kit to adopt: lax `AccessDeniedState` (K8, same copy) for the four no-access screens; `Button busy`
-(keeps `onClick`, K8) for the two switch triggers; `ErrorSummary` for the switch confirmation;
+Kit to adopt: lax `AccessDeniedState` (K8, same copy) for the four no-access screens; `BusyButton`
+(keeps `onClick`, K8; separate module from `Button`) for the two switch triggers; `ErrorSummary` for the switch confirmation;
 `Count max={99}` (K7) for the tab bar badge; `Stepper` (read-only) for the organisation timeline;
 `Disclosure` (after #2163); `metricCellFromKpiTile` (K9) for `kpi-row` and its slot conventions;
 `formatExactCount` for limits and dashboard counts; `toDecimalAmount` (K7) for the decimal strings
@@ -590,7 +590,7 @@ Parallel: yes (wave 1, live-sale window). Waits for K6, K7.
 | `components/admin/legal-entities/buyer-agents/authorise-buyer-agent-dialog.tsx` | local formatting `.toFixed(2)` |
 | `components/admin/change-paddle-dialog.tsx` | 2+ field form without error summary |
 
-Kit to adopt: `Notice variant="banner"` (K8) and `ButtonLink` for the impersonation bar;
+Kit to adopt: `NoticeBanner` (K8, a separate module from `Notice`) and `ButtonLink` for the impersonation bar;
 `FormErrorSummary` for settlement and paddle change; `formatPenceAsPounds` / `MoneyInput` for the
 buyer-agent limit.
 

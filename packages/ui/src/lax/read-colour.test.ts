@@ -34,8 +34,9 @@ describe("readLaxColour", () => {
         }) as unknown as CSSStyleDeclaration,
     );
     readLaxColour("danger-solid", "#000000");
+    readLaxColour("lax-danger-solid", "#000000");
     readLaxColour("--lax-danger-solid", "#000000");
-    expect(seen).toEqual(["--lax-danger-solid", "--lax-danger-solid"]);
+    expect(seen).toEqual(["--lax-danger-solid", "--lax-danger-solid", "--lax-danger-solid"]);
   });
 
   it("falls back for a colour with transparency", () => {

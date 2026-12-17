@@ -9,7 +9,7 @@ export type StripeScheme = "light" | "dark";
 /** The tokens Stripe's variables use, and their literal value in each scheme. */
 export const STRIPE_COLOUR_FALLBACKS = {
   light: { ink: "#181a1a", surface: "#ffffff", fg: "#181a1a", danger: "#b42318" },
-  dark: { ink: "#ededeb", surface: "#121414", fg: "#ededeb", danger: "#ef6a5e" },
+  dark: { ink: "#ededeb", surface: "#181a1a", fg: "#ededeb", danger: "#ef6a5e" },
 } as const;
 
 export type StripeColourToken = keyof (typeof STRIPE_COLOUR_FALLBACKS)["light"];

@@ -40,4 +40,13 @@ describe("BusyButton", () => {
     expect(ref.current).toBe(screen.getByRole("button"));
     expect(ref.current).toBeDisabled();
   });
+
+  it("lets busy win over a caller aria-busy", () => {
+    render(
+      <BusyButton busy aria-busy={false}>
+        Switch
+      </BusyButton>,
+    );
+    expect(screen.getByRole("button")).toHaveAttribute("aria-busy", "true");
+  });
 });

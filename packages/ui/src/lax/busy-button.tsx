@@ -19,8 +19,8 @@ export const BusyButton = React.forwardRef<HTMLButtonElement, BusyButtonProps>(
     <Button
       ref={ref}
       icon={busy ? <BusyMark /> : icon}
-      {...(busy ? { "aria-busy": true, "data-busy": "" } : {})}
       {...props}
+      {...(busy ? { "aria-busy": true, "data-busy": "" } : {})}
     />
   ),
 );
