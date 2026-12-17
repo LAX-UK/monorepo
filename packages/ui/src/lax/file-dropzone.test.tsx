@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { FileDropzone, checkFiles, fileMatchesAccept, formatFileLimit } from "./file-dropzone.js";
+import { checkFiles, fileMatchesAccept, formatFileLimit } from "./file-dropzone-limits.js";
+import { FileDropzone } from "./file-dropzone.js";
 
 const pdf = new File(["x"], "a.pdf", { type: "application/pdf" });
 const png = new File(["x"], "b.png", { type: "image/png" });

@@ -253,7 +253,7 @@ gap module from the [adoption plan §6](./lax-bid-kit-adoption-plan.md#6-kit-gap
 - **Use for:** a drop area for files over `FilePickerButton`. Props: `onFiles` (files that passed), `onReject` (`{ file, reason: "type" | "size" | "count" }[]`), `accept` (input-style: `application/pdf,.jpg,image/*`), `multiple`, `maxSize` (bytes), `maxFiles`, `disabled`, `disabledReason`, `error` (the caller's failure; wins over a rejection), `prompt`, `buttonLabel`, `hint` (the limits in words, read with the button), `buttonProps`.
 - **States** (`data-state`): `idle` · `drag-over` (only for drags that carry files) · `disabled` · `error`. Limits apply to drops and to the chooser alike; a rejected file is named in a polite live line under the button.
 - **A11y:** the area has no role and takes no focus; the button is the keyboard and screen-reader path, described by the hint and the error. Dragging is never the only way in.
-- **Helpers:** `fileMatchesAccept`, `checkFiles`, `formatFileLimit` (plain values for tests and server-side re-checks; the server must still validate).
+- **Helpers:** `fileMatchesAccept`, `checkFiles`, `formatFileLimit` (plain values in `@auction/ui/lax/helpers` for tests and server-side re-checks; the server must still validate).
 - **Replaces:** `file-upload-trigger` with `dropzone`.
 
 #### `SelectionBar`

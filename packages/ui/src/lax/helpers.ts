@@ -20,6 +20,8 @@ export {
   statusBadgeVariants,
 } from "../components/ui/status-badge.js";
 export { DOT_PILL_STATUSES, dotPillStatus, presentDotPill } from "./status-presets.js";
+export { checkFiles, fileMatchesAccept, formatFileLimit } from "./file-dropzone-limits.js";
+export type { FileRejection } from "./file-dropzone-limits.js";
 export { isLongMetricValue } from "./metric-cell.js";
 export { metricChange } from "./metric-change.js";
 export { sparklinePoints } from "./sparkline.js";

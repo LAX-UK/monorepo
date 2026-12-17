@@ -647,6 +647,10 @@
       "types": "./dist/lax/file-dropzone.d.ts",
       "default": "./dist/lax/file-dropzone.js"
     },
+    "./lax/file-dropzone-limits": {
+      "types": "./dist/lax/file-dropzone-limits.d.ts",
+      "default": "./dist/lax/file-dropzone-limits.js"
+    },
     "./lax/file-picker-button": {
       "types": "./dist/lax/file-picker-button.d.ts",
       "default": "./dist/lax/file-picker-button.js"
