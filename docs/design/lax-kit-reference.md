@@ -22,7 +22,7 @@ Only rules the repo already states. Each line names its source.
 | Principle | What it means for a builder | Source |
 |---|---|---|
 | **One LAX family** | One token layer (`lax-system.css`) and one kit for the staff tools and the client workspace. `@auction/staff-ui` re-exports the kit under its staff names. Shared fonts are Montserrat and Outfit only. | [`lax-system.css`](../../packages/branding/public/lax-system.css) header; [`lax/index.ts`](../../packages/ui/src/lax/index.ts); [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md#lax-colour-rule-one-palette-one-accent-per-product) |
-| **One accent per product** | Each product owns one accent (Bid navy, Shop aubergine, Account teal; lax.art not chosen yet). Accents are not in `lax-system.css`. Shared controls (Button, links, focus rings, tabs, toggles, form controls) stay neutral. Status colours never take an accent. Components never name another product's accent; apps map theirs to `--color-product-accent`. | [DESIGN_SYSTEM.md, "LAX colour rule"](../DESIGN_SYSTEM.md#lax-colour-rule-one-palette-one-accent-per-product); `lax-system.css` ("Product accents are not here") |
+| **One accent per product** | Each product owns one accent (lax bid navy, lax shop aubergine, lax account teal; lax art not chosen yet). Accents are not in `lax-system.css`. Shared controls (Button, links, focus rings, tabs, toggles, form controls) stay neutral. Status colours never take an accent. Components never name another product's accent; apps map theirs to `--color-product-accent`. | [DESIGN_SYSTEM.md, "LAX colour rule"](../DESIGN_SYSTEM.md#lax-colour-rule-one-palette-one-accent-per-product); `lax-system.css` ("Product accents are not here") |
 | **Density: client vs staff** | The shell sets `data-lax-density="staff"` or `"client"` (`laxDensityAttributes`), and wraps portalled layers in `LaxDensityProvider`. The two share every token and differ only in type step (13 vs 14px), control height (32 vs 36px, 44px for clients on phones and touch screens), row height (36 vs 64px) and a few element sizes. With no density set, primitives draw at the staff step. | [`density-attributes.ts`](../../packages/ui/src/lax/density-attributes.ts), [`density.tsx`](../../packages/ui/src/lax/density.tsx), `lax-system.css` ("Density"), [`theme.css`](../../packages/ui/src/lax/theme.css) header |
 | **Light and dark** | Every colour is a `light-dark()` pair, so one declaration serves both schemes. The product sets `color-scheme` on the root. A part that keeps one scheme sets `data-lax-scheme="dark"`/`"light"`. | `lax-system.css` header and "Fixed scheme" |
 | **Designed for 375 px** | Every screen is designed for light, dark and 375 px. Pages are reviewed with screenshots at 1440 and 375 px, light and dark. Dialog, Drawer and pickers are phone first (bottom sheet below `md`). | [decision-pack-2026-11-17.md](./decision-pack-2026-11-17.md) (rules applied throughout); [lax-bid-kit-adoption-plan.md §7](./lax-bid-kit-adoption-plan.md#7-pr-plan); [`dialog.tsx`](../../packages/ui/src/lax/dialog.tsx) |
@@ -164,7 +164,7 @@ them do not load their code: `notify`, `notify-core`, `page-skeleton`, `notice-l
 `dismissible-notice`, `empty-state-action`, `full-screen-dialog`, `drawer-panel`, `dialog-dense`,
 `radio-group`, `radio-option`, `marker-chip`, `sort-button`, `dashboard-eyebrow`
 ([`index.ts`](../../packages/ui/src/lax/index.ts) comments, [`package.json`](../../packages/ui/package.json) `exports`).
-Every part also has its own subpath (`@auction/ui/lax/<file>`); on a route with a JS budget (lax bid
+Most parts also have their own subpath (`@auction/ui/lax/<file>`); these do not: `sparkline` (barrel; `sparklinePoints` also `/helpers`), `return-focus` (barrel only), `toast-durations`, `metric-change`, `tabs-fit`, `token-split` and `shortcut-key-caps` (barrel or `/helpers` only), and `scrim` (internal, not exported); on a route with a JS budget (lax bid
 Home) import by subpath, not the barrel ([adoption plan §7, A1](./lax-bid-kit-adoption-plan.md)).
 Server components import plain values (formatters, class lists, constants) from
 `@auction/ui/lax/helpers` ([`helpers.ts`](../../packages/ui/src/lax/helpers.ts)).
@@ -359,7 +359,7 @@ See [Forms and the error summary rule](#forms-and-the-error-summary-rule).
 All overlays sit on the overlay layer behind a `Scrim` (click to close), trap focus, close on Escape
 and return focus to what opened them (`useReturnFocus`, with an optional fallback when that control
 is gone). Motion: `data-lax-motion` drives one set of keyframes in [`motion.css`](../../packages/ui/src/lax/motion.css):
-`float` (menus, popovers: fade and scale from 0.97, 4px from the trigger), `tip`, `scrim`, `dialog`
+`float` (menus, popovers: fade and scale from 0.97, 4px from the trigger), `tip`, `scrim`, `tabpanel`, `dialog`
 (rises 8px from 0.98), `sheet` (slides from its edge). Staff pages fade only, at staff timings.
 Reduced motion: fade only, or instant on staff pages.
 
@@ -491,13 +491,13 @@ List toolbar.
 
 #### `StatusBadge`, `MappedStatusBadge`, `defineStatusMap`, `humanizeStatus`
 - **Import:** `@auction/ui/lax/status-badge` (client and marketing code must use this path; design-cleanup guardrail), or the barrel.
-- **Props:** `tone` (`neutral` · `info` · `accepted` · `success` · `warning` · `danger` · `live`), `shape` (`ring` not started · `dot` in progress · `check` done · `alert` blocked; each tone has a default), `live` (pulsing live dot), `icon` (a kind, not a state), `onImage` (opaque surface over a picture).
-- **Rules:** 20px, 12/16 sentence case; the caller's status map writes the label (`defineStatusMap`); never colour alone.
+- **Props:** `tone` (`neutral` · `info` · `accepted` · `success` · `warning` · `danger` · `live`), `shape` (`ring` not started · `dot` in progress · `check` done · `alert` blocked; each tone has a default), `live` (pulsing live dot), `icon` (a kind, not a state), `onImage` (opaque surface over a picture), `truncate` (one line that shrinks to its parent and ends in an ellipsis; the full label shows in the kit tooltip on hover and keyboard focus, and the badge becomes focusable), `label` (the tooltip text in `truncate` mode; needed when children are not plain text).
+- **Rules:** 20px, 12/16 sentence case; it wraps its cell by default (the label is the meaning); the caller's status map writes the label (`defineStatusMap`); never colour alone.
 - **Replaces:** `badge`, `status-badge`, `dot-status-pill`, `live-badge`, `lot-auction-type-pill`, hand-rolled pills.
 
 #### `Count`, `formatCount`
 - **Import:** `@auction/ui/lax` (`Count` also `@auction/ui/lax/count-badge`)
-- **`Count`:** a number beside a label. Props: `value`, `tone` (`neutral` · `attention`: ink fill for work waiting), `label` (read after the number: "3 waiting").
+- **`Count`:** a number beside a label; it shows compact counts through `formatCount` (use `formatExactCount` where exact numbers must show). Props: `value`, `tone` (`neutral` · `attention`: ink fill for work waiting), `label` (read after the number: "3 waiting").
 - **Replaces:** `count-pill`.
 
 #### `MarkerChip`
@@ -573,7 +573,7 @@ The kit has no image component on `main`. What exists:
 - **Card hover classes** ([`hover-press.css`](../../packages/ui/src/lax/hover-press.css)) — `lax-card`, `lax-card-lift`, `lax-card-zoom`, `lax-card-media`, `lax-card-title`: mouse only (`(hover: hover) and (pointer: fine)`), lift 1px, zoom 1.02, title underline; nothing hidden by hover; staff tint only.
 - **`FullScreenDialog`** — the artwork viewer shell (§3.4).
 - **`FileAttachment`** — photo thumbnails on files (§3.6).
-- **Illustrations** — `EmptyState` draws `LaxIllustration` (exported at `@auction/ui/components/lax-illustration`); `resolveStatusIllustration` maps older names for Shop and lax.art wrappers.
+- **Illustrations** — `EmptyState` draws `LaxIllustration` (exported at `@auction/ui/components/lax-illustration`); `resolveStatusIllustration` maps older names for lax shop and lax art wrappers.
 
 `media-placeholder` and exporting `LaxIllustration` from `@auction/ui/lax` are K4 (§6).
 
@@ -675,10 +675,11 @@ pickers on these components rather than a new shell.
 | A lot estimate | `formatEstimateRange({ lowPence, highPence, currency })` | "£4,000 – £6,000" |
 | Parse typed money | `parsePoundsToPence`, `parsePounds`, `formatPenceAsPounds` | used by `MoneyInput` |
 | A count | `formatCount(n)` | "1,284"; above 99,999 compact ("312k", "1m") |
+| An exact count | `formatExactCount(n)` | en-GB grouped ("1,234,567"), never compact; for exports and where every digit must show |
 | Dates and times | `@auction/datetime` | one date style: day before month, three-letter months, 24-hour clock, zone on times a bidder acts on |
 
-- Money imports from `@auction/ui/lib/money`; `formatCount` from `@auction/ui/lax` or `/helpers`.
-- **Exact vs compact:** money is always exact (`MetricCell` values in full, "never £1.2k"). `formatCount` is the only compact form, for tabs and counters. An exact count formatter is in review (#2150, §6).
+- Money imports from `@auction/ui/lib/money`; `formatCount` and `formatExactCount` from `@auction/ui/lax` or `@auction/ui/lax/helpers`.
+- **Exact vs compact:** money is always exact (`MetricCell` values in full, "never £1.2k"). `formatCount` is the only compact form, for tabs and counters. `formatExactCount` is the exact form (see the table above).
 - Negative amounts lead with a true minus sign (U+2212). Ranges use a spaced en dash (`MONEY_RANGE_SEPARATOR`).
 - Never `new Intl.NumberFormat`, `.toLocaleString`, `.toFixed`, `"£" +` in app code (`localFormat` finding), and never a local date formatter or `toLocaleDateString` (`pnpm lint:datetime`).
 - Sources: [`lib/money.ts`](../../packages/ui/src/lib/money.ts), [`lib/money-format.ts`](../../packages/ui/src/lib/money-format.ts), [`count.ts`](../../packages/ui/src/lax/count.ts), [`packages/datetime/src/date-style.ts`](../../packages/datetime/src/date-style.ts), [`scripts/check-datetime.mjs`](../../scripts/check-datetime.mjs).
@@ -734,11 +735,11 @@ forms with 2+ fields and no error summary.
 ### How the ratchet works
 
 - [`scripts/check-kit-adoption.mjs`](../../scripts/check-kit-adoption.mjs) walks every Next.js app under `apps/*/src` (new UI apps are covered automatically) and counts findings per file with [`kit-adoption-rule.mjs`](../../scripts/kit-adoption-rule.mjs). Tests, fixtures, `.d.ts`, Open Graph image modules and two exempt files are skipped.
-- It compares with [`scripts/kit-adoption-baseline.json`](../../scripts/kit-adoption-baseline.json) (`files`: per file, per finding, the allowed count). On `main` today: 247 files, 477 findings.
+- It compares with [`scripts/kit-adoption-baseline.json`](../../scripts/kit-adoption-baseline.json) (`files`: per file, per finding, the allowed count). The current totals are in `scripts/kit-adoption-baseline.json`.
 - **Fails** when a file's count is higher than its baseline, or a file not in the baseline has any finding. Fix it with the kit; if it is a false positive, fix the detector, not the baseline.
 - A count **below** the baseline passes with a hint to lower it (`--strict-lower` makes it fail). Lower it with `node scripts/check-kit-adoption.mjs --write-baseline`, which only lowers counts and refuses to raise one.
 - Runs in CI as `pnpm lint:kit-adoption` (also checks `apps/web/scripts/check-colour-utilities.mjs --no-palette` and the rule's tests) and from `pnpm lint:ui-guardrails`.
-- `pnpm lint:bid-public-kit` ([`check-bid-public-kit.mjs`](../../scripts/check-bid-public-kit.mjs)) keeps the older Button, Badge, Alert, Tabs and Input out of Bid's public folders; its allowlist is empty and can only shrink. Other uses are accepted while the kit-adoption baseline lists them.
+- `pnpm lint:bid-public-kit` ([`check-bid-public-kit.mjs`](../../scripts/check-bid-public-kit.mjs)) keeps the older Button, Badge, Alert, Tabs and Input out of lax bid's public folders; its allowlist is empty and can only shrink. Other uses are accepted while the kit-adoption baseline lists them.
 - Related guardrails: empty states, `FieldRow`, field text size, design clean-up (`scripts/*-guardrail.mjs`).
 
 ---
@@ -750,7 +751,6 @@ forms with 2+ fields and no error summary.
 | PR | What | Plan item |
 |---|---|---|
 | #2152 | Stepper, countdown, disclosure and pagination in the lax kit | K3 |
-| #2150 | Exact count formatter and `StatusBadge` truncate | kit extras |
 | #2151 | A calm fade for notices and form errors raised by an action | MC4 ([motion-coverage.md](./motion-coverage.md)) |
 
 Until K3 merges, keep using the older `wizard-progress`, `wizard-nav`, `wizard-context-strip`,
