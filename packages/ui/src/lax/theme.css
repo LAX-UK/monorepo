@@ -22,6 +22,7 @@
 @import "./image-fade.css";
 @import "./field-row.css";
 @import "./form-errors.css";
+@import "./display-scheme.css";
 
 @theme {
   /* Breakpoints: the same widths as Tailwind's own sm, md, lg and xl, pinned so every LAX product
@@ -145,6 +146,38 @@
   --color-lax-danger-solid-pressed: var(--lax-danger-solid-pressed);
   --color-lax-on-danger: var(--lax-on-danger);
   --color-lax-live-dot: var(--lax-live-dot);
+
+  /* Over a picture (K6): text, a quieter line of text, the scrim at the dense end of a gradient and
+     a small chip behind a count or control. Values are below, in "On-media tokens". */
+  --color-lax-on-media: var(--lax-on-media);
+  --color-lax-on-media-muted: var(--lax-on-media-muted);
+  --color-lax-media-scrim: var(--lax-media-scrim);
+  --color-lax-media-chip: var(--lax-media-chip);
+}
+
+/*
+ * On-media tokens. Anything drawn on a picture reads against an unknown backdrop, so these are
+ * built for the worst one: a white picture. Text is light, and sits on a scrim or a chip dark
+ * enough that it keeps 4.5:1 even over pure white (media-tokens.test.ts checks both, in each
+ * scheme). The dark scheme is a step stronger and its text a step softer, so a picture does not
+ * glare on a dark page. Declared with the other tokens so `light-dark()` resolves per scheme.
+ */
+:root,
+[data-lax-scheme] {
+  --lax-on-media: light-dark(#ffffff, #f7f7f6);
+  --lax-on-media-muted: light-dark(rgb(255 255 255 / 0.86), rgb(247 247 246 / 0.82));
+  --lax-media-scrim: light-dark(rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.72));
+  --lax-media-chip: light-dark(rgb(17 19 19 / 0.68), rgb(0 0 0 / 0.74));
+}
+
+/* A gradient from clear to the scrim, for a caption on the bottom (`-b`) or top (`-t`) edge of a
+   picture. Put the text in the dense end. */
+@utility lax-media-scrim-b {
+  background-image: linear-gradient(to bottom, transparent, var(--lax-media-scrim));
+}
+
+@utility lax-media-scrim-t {
+  background-image: linear-gradient(to top, transparent, var(--lax-media-scrim));
 }
 
 /*

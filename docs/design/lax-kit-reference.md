@@ -66,6 +66,56 @@ the CSS variable (`--lax-*`) only in CSS.
 
 There is no accent token in the kit. Products set `--color-product-accent` themselves (§1).
 
+### On-media and display colour
+
+Both are in [`theme.css`](../../packages/ui/src/lax/theme.css) and
+[`display-scheme.css`](../../packages/ui/src/lax/display-scheme.css).
+
+**On-media.** Text and controls drawn on a picture read against a backdrop nobody has seen, so use
+these instead of `text-white`, `bg-black/60` or a palette colour. They are `light-dark()` pairs; the
+dark scheme has a stronger scrim and softer text.
+
+| Token | Purpose |
+|---|---|
+| `on-media` | Text and icons on a picture |
+| `on-media-muted` | A quieter line (caption, count) |
+| `media-scrim` | The dense end of a gradient behind a caption |
+| `media-chip` | A small pill behind a count or control on a picture |
+
+`lax-media-scrim-b` and `lax-media-scrim-t` draw a gradient from clear to `media-scrim`, dense at the
+bottom or top edge. Put the text in the dense end:
+
+```tsx
+<div className="relative">
+  <img src={src} alt={alt} />
+  <p className="lax-media-scrim-b absolute inset-x-0 bottom-0 p-3 pt-10 text-lax-on-media">{title}</p>
+  <span className="absolute right-2 top-2 rounded-lax-pill bg-lax-media-chip px-2 text-lax-on-media">3</span>
+</div>
+```
+
+`on-media` and `on-media-muted` keep 4.5:1 on the scrim and the chip over a pure white and a pure black
+picture, in both schemes (`media-tokens.test.ts`). Check a real picture on the darkest and lightest
+one in the set.
+
+**Display scheme.** The saleroom projector keeps one dark look whatever the page theme. Set
+`data-lax-scheme="display"` on its root and use the `lax-display-*` colours (`bg-lax-display-bg`,
+`text-lax-display-fg-85`, `border-lax-display-line-10`, `bg-lax-display-good-bg`). Each value is the
+Tailwind palette colour the projector paints today, at the same strength, so replacing a palette
+class changes no pixel. They are plain values, not `light-dark()` pairs.
+
+| Group | Tokens | Replaces |
+|---|---|---|
+| Ground and panels | `bg`, `panel`, `panel-90/70/60/50`, `inset-40`, `thumb`, `dim-50`, `chip-10` | `neutral-950`, `neutral-900` (and `/90 /70 /60 /50`), `neutral-950/40`, `neutral-800`, `neutral-700/50`, `neutral-100/10` |
+| Text | `fg`, `fg-90/85/80/70/60/55/50/45/40` | `text-white`, `text-white/NN` |
+| Fills and lines | `fill-5/10`, `line-10/15/20` | `bg-white/NN`, `border-white/NN`, `ring-white/10` |
+| Good | `good-bg`, `good-fg`, `good-line`, `good-soft-bg`, `good-soft-line`, `good-note`, `good-wash` | emerald: leading bid, live session, sold |
+| Caution | `warn-bg`, `warn-fg`, `warn-line`, `warn-note` | amber: fair warning, paused, reconnecting |
+| Problem | `bad-fg` | `text-red-300` |
+
+`display-scheme.test.ts` keeps every token equal to its palette entry and checks contrast: main and
+secondary text at 4.5:1 on the ground and on a panel, the status pills on their fill, and the quietest
+labels (`fg-55` to `fg-40`) at 3:1.
+
 ### Type
 
 | Token | Purpose |
