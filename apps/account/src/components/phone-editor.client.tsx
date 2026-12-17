@@ -15,7 +15,7 @@ import {
   phoneEntryLabel,
 } from "@/server/domain/account-contact.vm";
 import { ACCOUNT_PHONE_CODE_LENGTH } from "@auction/identity-contracts/account";
-import { Button, Field, FieldError, TextInput } from "@auction/ui/lax";
+import { Button, ErrorSummary, Field, FieldError, TextInput, useFormErrors } from "@auction/ui/lax";
 import { NoticeLive, Notice as StatusNotice } from "@auction/ui/lax/notice-live";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
@@ -49,6 +49,8 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
   const [removalError, setRemovalError] = useState<string | null>(null);
   const stepUp = useStepUp({ returnTo });
+  // One field: its message shows under it only; the summary stays empty.
+  const { summaryOf } = useFormErrors({ fieldCount: 1 });
 
   function run(action: () => Promise<AccountActionResult>, onOk: () => void) {
     startTransition(async () => {
@@ -127,6 +129,8 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
   }
 
   const fieldError = notice?.kind === "error" ? notice.message : null;
+  const summaryFor = (fieldId: string) =>
+    summaryOf(fieldError ? [{ fieldId, message: fieldError }] : []);
   // One persistent live region for every step, so the result is announced exactly once. An error
   // on the number or code steps shows (and is announced) under its field instead.
   const shown = notice && (notice.kind === "success" || step.kind === "idle") ? notice : null;
@@ -153,6 +157,7 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
             submitNumber();
           }}
         >
+          <ErrorSummary errors={summaryFor(phoneId)} />
           <Field
             id={phoneId}
             label="Phone number"
@@ -200,6 +205,7 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
             submitCode(target);
           }}
         >
+          <ErrorSummary errors={summaryFor(codeId)} />
           <Field
             id={codeId}
             label="Verification code"

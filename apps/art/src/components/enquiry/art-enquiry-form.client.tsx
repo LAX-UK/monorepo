@@ -11,7 +11,6 @@ import {
 } from "@/lib/enquiry/enquiry-form.validator";
 import { MarketingFormErrorSummary, MarketingFormField } from "@auction/marketing-ui";
 import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
 import { Textarea } from "@auction/ui/components/textarea";
 import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
@@ -187,7 +186,7 @@ export function ArtEnquiryForm({
       </MarketingFormField>
       <div className="sr-only" aria-hidden="true">
         {/* Honeypot: people never reach this field, bots fill it. */}
-        <Label htmlFor={`${formId}-website`}>Website</Label>
+        <label htmlFor={`${formId}-website`}>Website</label>
         <Input id={`${formId}-website`} name="website" tabIndex={-1} autoComplete="off" />
       </div>
       {notice}

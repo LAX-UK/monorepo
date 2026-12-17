@@ -5,7 +5,7 @@ import { RELEASE_ALERTS_HREF } from "@/lib/release-alerts/release-alerts-anchor"
 import { shopPrivatePageTitle } from "@/lib/shop-private-page-metadata";
 import { MarketingCheckIcon } from "@auction/marketing-ui";
 import { isReleaseAlertToken } from "@auction/shop-contracts";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import { Notice } from "@auction/ui/lax/notice";
 
 export const metadata = shopPrivatePageTitle("Confirm release alerts");
@@ -99,9 +99,9 @@ export default async function ConfirmReleaseAlertsPage({ searchParams }: Props) 
             will not send you anything else.
           </p>
           <div className="shop-unsubscribe__actions">
-            <button type="submit" className={buttonVariants({ variant: "primary" })}>
+            <Button type="submit" variant="primary">
               Confirm release alerts
-            </button>
+            </Button>
           </div>
         </form>
       </div>

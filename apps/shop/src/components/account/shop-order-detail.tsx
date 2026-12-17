@@ -11,8 +11,7 @@ import {
   type ShopOrderInvoiceCardVm,
 } from "@/lib/account/shop-order-invoice-card.vm";
 import type { ShopOrderDetailVm } from "@/lib/account/shop-orders.vm";
-import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 /**
@@ -42,20 +41,16 @@ function OrderHelp({
       <div className="shop-order-help">
         {invoiceHref ? (
           <div className="shop-order-help__item">
-            <a
-              href={invoiceHref}
-              download
-              className={cn(buttonVariants(), "shop-order-help__action")}
-            >
+            <ButtonLink href={invoiceHref} download className="shop-order-help__action">
               {invoiceLabel}
-            </a>
+            </ButtonLink>
           </div>
         ) : null}
         {problem?.kind === "open" ? (
           <div className="shop-order-help__item">
-            <Link href={problem.href} className={cn(buttonVariants(), "shop-order-help__action")}>
+            <ButtonLink Link={Link} href={problem.href} className="shop-order-help__action">
               Report a problem
-            </Link>
+            </ButtonLink>
             <p className="shop-order-help__note">
               {problem.until
                 ? `You can cancel or report a problem until ${problem.until}.`

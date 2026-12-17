@@ -1,8 +1,7 @@
 import { ShopMediaImage } from "@/components/media/shop-media-image";
 import type { GalleryTeamVm } from "@/lib/gallery-team/gallery-team.vm";
 import { MarketingGalleryTeamBand } from "@auction/marketing-ui";
-import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 /**
@@ -30,9 +29,9 @@ export function ShopGalleryTeamBand({ team }: { team: GalleryTeamVm }) {
       }
       actions={
         // On phones the one action spans the panel, so it is easy to reach with a thumb.
-        <Link href={team.action.href} className={cn(buttonVariants(), "w-full sm:w-fit")}>
+        <ButtonLink Link={Link} href={team.action.href} className="w-full sm:w-fit">
           {team.action.label}
-        </Link>
+        </ButtonLink>
       }
     />
   );

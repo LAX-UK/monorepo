@@ -2,6 +2,10 @@
 
 Shared UI primitives for Auction apps. This package is the **canonical shadcn UI registry** (style: `new-york`, `baseColor: neutral`, `cssVariables: true`, icons: `lucide-react`).
 
+## LAX kit (`@auction/ui/lax`)
+
+New UI builds on the LAX kit in [`src/lax`](./src/lax). Which component to use, when and how (tokens, the component catalogue, patterns, the migration map and the kit-adoption ratchet) is in the [LAX kit reference](../../docs/design/lax-kit-reference.md).
+
 ## Adding or updating shadcn components
 
 Run commands from **`packages/ui/`** (not from `apps/web`). The CLI reads [`components.json`](./components.json), which points Tailwind/CSS at [`../../apps/web/src/app/globals.css`](../../apps/web/src/app/globals.css) so design tokens stay in one place.

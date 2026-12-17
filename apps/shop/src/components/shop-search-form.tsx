@@ -1,5 +1,5 @@
 import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 
 type ShopSearchFormProps = {
   /** Id prefix, so two forms on one page keep unique field ids. */
@@ -31,9 +31,9 @@ export function ShopSearchForm({ id, className }: ShopSearchFormProps) {
           placeholder="Artist or title"
           className="shop-field shop-search-form__input"
         />
-        <button type="submit" className={cn(buttonVariants(), "shop-search-form__submit")}>
+        <Button type="submit" className="shop-search-form__submit">
           Search
-        </button>
+        </Button>
       </div>
     </form>
   );

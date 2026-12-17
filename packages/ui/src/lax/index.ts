@@ -86,7 +86,7 @@ export type {
 } from "./filter-chip.js";
 export { Tabs } from "./tab-panels.js";
 export type { TabPanelItem } from "./tab-panels.js";
-export { formatCount } from "./count.js";
+export { formatCount, formatExactCount } from "./count.js";
 export { fitViewTabs } from "./tabs-fit.js";
 export type { CountTone, SegmentOption, TabNavItem } from "./tabs.js";
 export { Meter } from "./meter.js";
@@ -220,3 +220,19 @@ export type {
 } from "./record-row.js";
 export { Surface } from "./surface.js";
 export type { SurfaceProps } from "./surface.js";
+export { Stepper, StepperProgress } from "./stepper.js";
+export type { StepperProgressProps, StepperProps, StepperStep } from "./stepper.js";
+export { StepperContext, StepperNav } from "./stepper-nav.js";
+export type { StepperContextProps, StepperNavProps } from "./stepper-nav.js";
+export {
+  COUNTDOWN_DATE_BEYOND_MS,
+  COUNTDOWN_SECONDS_WITHIN_MS,
+  countdownNextChangeMs,
+  formatCountdown,
+} from "./countdown-format.js";
+export { Countdown } from "./countdown.js";
+export type { CountdownProps, CountdownUrgency } from "./countdown.js";
+export { Disclosure, DisclosureGroup, DisclosureItem } from "./disclosure.js";
+export type { DisclosureGroupProps, DisclosureItemProps, DisclosureProps } from "./disclosure.js";
+export { Pagination, paginationItems } from "./pagination.js";
+export type { PaginationItem, PaginationProps } from "./pagination.js";

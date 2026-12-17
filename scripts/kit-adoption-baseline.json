@@ -4,33 +4,12 @@
     "apps/account/src/app/layout.tsx": {
       "rawColour": 2
     },
-    "apps/account/src/components/address-form.client.tsx": {
-      "formNoSummary": 1
-    },
     "apps/account/src/components/data-export-ready-actions.client.tsx": {
       "olderImport": 1,
       "formNoSummary": 1
     },
-    "apps/account/src/components/delete-account-form.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/account/src/components/email-change-editor.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/account/src/components/passkey-rows.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/account/src/components/personal-name-form.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/account/src/components/phone-editor.client.tsx": {
-      "formNoSummary": 1
-    },
     "apps/account/src/components/selling/payout-account-card.client.tsx": {
       "rawColour": 4
-    },
-    "apps/account/src/components/selling/sale-request-dialog.client.tsx": {
-      "formNoSummary": 1
     },
     "apps/account/src/components/selling/selling-no-access.tsx": {
       "olderImport": 1
@@ -84,7 +63,7 @@
       "buttonVariants": 1
     },
     "apps/art/src/components/enquiry/art-enquiry-form.client.tsx": {
-      "olderImport": 2,
+      "olderImport": 1,
       "formNoSummary": 1
     },
     "apps/art/src/components/enquiry/art-general-enquiry-body.client.tsx": {
@@ -104,7 +83,7 @@
     },
     "apps/art/src/components/help/art-help-search-band.tsx": {
       "buttonVariants": 1,
-      "olderImport": 2
+      "olderImport": 1
     },
     "apps/art/src/components/home/art-featured-artists.tsx": {
       "buttonVariants": 1
@@ -116,11 +95,11 @@
       "buttonVariants": 1
     },
     "apps/art/src/components/search/art-search-filters.client.tsx": {
-      "olderImport": 3
+      "olderImport": 2
     },
     "apps/art/src/components/search/art-search-form.tsx": {
       "buttonVariants": 1,
-      "olderImport": 2
+      "olderImport": 1
     },
     "apps/art/src/components/search/art-search-results.tsx": {
       "buttonVariants": 1
@@ -206,86 +185,14 @@
     "apps/shop-admin/src/server/domain/release-alert-sends.vm.ts": {
       "localFormat": 1
     },
-    "apps/shop/src/app/account/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop/src/app/account/orders/[orderId]/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop/src/app/account/orders/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop/src/app/alerts/stop/page.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/app/basket/page.tsx": {
-      "buttonVariants": 2
-    },
-    "apps/shop/src/app/checkout/cancel/page.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/app/checkout/confirmation/page.tsx": {
-      "buttonVariants": 5
-    },
-    "apps/shop/src/app/release-alerts/confirm/page.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/app/release-alerts/stop/page.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/account/shop-account-shell.tsx": {
-      "buttonVariants": 2
-    },
-    "apps/shop/src/components/account/shop-order-detail.tsx": {
-      "buttonVariants": 2
-    },
-    "apps/shop/src/components/artwork/artwork-artist-summary.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/artwork/artwork-framing-group.client.tsx": {
-      "olderImport": 1
-    },
     "apps/shop/src/components/artwork/artwork-image-viewer.client.tsx": {
       "olderImport": 1
     },
     "apps/shop/src/components/artwork/basket-added-panel.client.tsx": {
       "olderImport": 1
     },
-    "apps/shop/src/components/basket/basket-change-framing-sheet.client.tsx": {
-      "olderImport": 1
-    },
-    "apps/shop/src/components/catalogue/catalogue-results.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/catalogue/shop-edition-feature.tsx": {
-      "buttonVariants": 1
-    },
     "apps/shop/src/components/checkout/checkout-form.tsx": {
       "formNoSummary": 1
-    },
-    "apps/shop/src/components/checkout/guest-account-offer.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/checkout/guest-checkout.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/shop/src/components/checkout/shop-order-confirmation.tsx": {
-      "buttonVariants": 2
-    },
-    "apps/shop/src/components/gallery-team/shop-gallery-team-band.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/header/shop-account-status.tsx": {
-      "olderImport": 1
-    },
-    "apps/shop/src/components/home/sections/home-artists.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/shop-search-form.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/shop-transient-notices.client.tsx": {
-      "buttonVariants": 1
     },
     "apps/shop/src/lib/account/order-problem.ts": {
       "localFormat": 1
