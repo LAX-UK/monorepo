@@ -60,6 +60,16 @@
   --lax-thumb: light-dark(#ffffff, #ededeb);
   --lax-scrim: light-dark(rgb(17 19 19 / 0.32), rgb(0 0 0 / 0.6));
 
+  /* On-media (K6). Anything drawn on a picture reads against an unknown backdrop, so these are
+     built for the worst one: a white picture. Text is light, and sits on a scrim or a chip dark
+     enough that it keeps 4.5:1 even over pure white (media-tokens.test.ts checks both, in each
+     scheme). The dark scheme is a step stronger and its text a step softer, so a picture does not
+     glare on a dark page. */
+  --lax-on-media: light-dark(#ffffff, #f7f7f6);
+  --lax-on-media-muted: light-dark(rgb(255 255 255 / 0.86), rgb(247 247 246 / 0.82));
+  --lax-media-scrim: light-dark(rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.72));
+  --lax-media-chip: light-dark(rgb(17 19 19 / 0.68), rgb(0 0 0 / 0.74));
+
   /* Disabled: a quiet fill and hairline edge, with a label that still reads at 3:1 on every
      surface and on its own fill, and stays clearly lighter than any enabled label. */
   --lax-disabled-fg: light-dark(#7f8282, #7a7d7d);

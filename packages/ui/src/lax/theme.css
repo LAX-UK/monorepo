@@ -22,6 +22,7 @@
 @import "./image-fade.css";
 @import "./field-row.css";
 @import "./form-errors.css";
+@import "./display-scheme.css";
 
 @theme {
   /* Breakpoints: the same widths as Tailwind's own sm, md, lg and xl, pinned so every LAX product
@@ -145,6 +146,23 @@
   --color-lax-danger-solid-pressed: var(--lax-danger-solid-pressed);
   --color-lax-on-danger: var(--lax-on-danger);
   --color-lax-live-dot: var(--lax-live-dot);
+
+  /* Over a picture (K6): text, a quieter line of text, the scrim at the dense end of a gradient and
+     a small chip behind a count or control. Values live in lax-system.css ("On-media"). */
+  --color-lax-on-media: var(--lax-on-media);
+  --color-lax-on-media-muted: var(--lax-on-media-muted);
+  --color-lax-media-scrim: var(--lax-media-scrim);
+  --color-lax-media-chip: var(--lax-media-chip);
+}
+
+/* A gradient from clear to the scrim, for a caption on the bottom (`-b`) or top (`-t`) edge of a
+   picture. Put the text in the dense end. */
+@utility lax-media-scrim-b {
+  background-image: linear-gradient(to bottom, transparent, var(--lax-media-scrim));
+}
+
+@utility lax-media-scrim-t {
+  background-image: linear-gradient(to top, transparent, var(--lax-media-scrim));
 }
 
 /*
