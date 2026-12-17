@@ -61,7 +61,7 @@ function Panel({
 }: Omit<DisclosureProps, "defaultOpen" | "framed">) {
   if (disabled) {
     return (
-      <div data-slot="disclosure-disabled" aria-disabled="true" className={className}>
+      <div data-slot="disclosure-disabled" className={className}>
         <div className={STATIC_ROW}>
           <Title as={headingAs}>{title}</Title>
           <ChevronDown aria-hidden className={cn(CHEVRON, "text-lax-disabled-fg")} />
@@ -193,7 +193,12 @@ export type DisclosureItemProps = {
   defaultOpen?: boolean;
 };
 
-/** One item of a `DisclosureGroup`. */
+/**
+ * One item of a `DisclosureGroup`. The group sets `name` and `defaultOpen` on its direct children
+ * only: an item inside a wrapper element or a fragment is not reached, so it gets no shared name
+ * (it will not close its siblings) and ignores the group's `defaultValue`. Keep items as direct
+ * children of the group.
+ */
 export function DisclosureItem({
   title,
   children,

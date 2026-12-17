@@ -73,7 +73,8 @@ describe("Disclosure", () => {
     );
     expect(container.querySelector("details")).toBeNull();
     expect(container.querySelector("summary")).toBeNull();
-    expect(container.querySelector('[aria-disabled="true"]')).toHaveTextContent("Terms");
+    expect(container.querySelector('[data-slot="disclosure-disabled"]')).toHaveTextContent("Terms");
+    expect(container.querySelector("[aria-disabled]")).toBeNull();
     expect(screen.queryByText("Body")).toBeNull();
   });
 
@@ -135,6 +136,35 @@ describe("DisclosureGroup", () => {
     expect(b).toHaveAttribute("open");
     const many = render(group({ type: "multiple", defaultValue: ["a", "b"] }));
     expect(many.container.querySelectorAll("details[open]")).toHaveLength(2);
+  });
+
+  it("needs items as direct children: a wrapped item gets no shared name or defaultOpen", () => {
+    const { container } = render(
+      <DisclosureGroup defaultValue="b">
+        <DisclosureItem value="a" title="First">
+          A
+        </DisclosureItem>
+        <div>
+          <DisclosureItem value="b" title="Second">
+            B
+          </DisclosureItem>
+        </div>
+        <>
+          <DisclosureItem value="c" title="Third">
+            C
+          </DisclosureItem>
+          <DisclosureItem value="d" title="Fourth">
+            D
+          </DisclosureItem>
+        </>
+      </DisclosureGroup>,
+    );
+    const [a, b, c, d] = Array.from(container.querySelectorAll("details"));
+    expect(a).toHaveAttribute("name");
+    expect(b).not.toHaveAttribute("name");
+    expect(b).not.toHaveAttribute("open");
+    expect(c).not.toHaveAttribute("name");
+    expect(d).not.toHaveAttribute("name");
   });
 
   it("has no heading unless asked, and then inside the summary", () => {

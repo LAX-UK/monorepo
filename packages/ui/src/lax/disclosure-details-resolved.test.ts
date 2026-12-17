@@ -39,7 +39,7 @@ const item = (id: string, open = false, name = "") =>
   `<details data-slot="disclosure" id="${id}"${open ? " open" : ""}${name ? ` name="${name}"` : ""}>` +
   `<summary id="${id}-s">Question ${id}</summary><div>Answer ${id} marmalade${id}</div></details>`;
 
-type Who = "public" | "staff";
+type Who = "public" | "staff" | "account";
 async function load(
   body: string,
   options: { who?: Who; reduce?: boolean; force?: "force-reduce" } = {},
@@ -49,7 +49,9 @@ async function load(
   return pageWith(browser, {
     css: CSS,
     body: `${shell}${body}</div>`,
-    htmlAttributes: options.force ? ` data-reduce-motion="${options.force}"` : "",
+    htmlAttributes:
+      (options.force ? ` data-reduce-motion="${options.force}"` : "") +
+      (options.who === "account" ? ' data-lax-product="account"' : ""),
     reducedMotion: options.reduce ? "reduce" : "no-preference",
   });
 }
@@ -112,8 +114,26 @@ describe("native disclosure in a real browser", () => {
     }
   });
 
-  it("plays nothing under reduced motion, and force-reduce wins over the page", async () => {
+  it("keeps a short fade without lift for public products under reduced motion", async () => {
     for (const options of [{ reduce: true }, { force: "force-reduce" as const }]) {
+      const page = await load(item("a"), options);
+      try {
+        const read = await openAndRead(page, "a");
+        expect(read.opacity).toBeLessThan(1);
+        expect(read.lifted).toBe(false);
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
+  it("plays nothing under reduced motion on staff pages and LAX Account", async () => {
+    for (const options of [
+      { who: "staff" as const, reduce: true },
+      { who: "account" as const, reduce: true },
+      { who: "staff" as const, force: "force-reduce" as const },
+      { who: "account" as const, force: "force-reduce" as const },
+    ]) {
       const page = await load(item("a"), options);
       try {
         expect(await openAndRead(page, "a")).toEqual({ opacity: 1, lifted: false });

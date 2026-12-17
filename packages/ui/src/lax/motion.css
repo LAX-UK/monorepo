@@ -294,8 +294,9 @@
  * rises 4px over the enter token: the browser exposes the answer as `::details-content`, which
  * moves from its closed style (opacity 0, lowered) to its open one. Closing has no transition: the
  * panel is gone at once. Staff
- * pages fade only, at the staff timing the token already carries; reduced motion and Bid's
- * force-reduce switch remove the fade and the lift for every product.
+ * pages fade only, at the staff timing the token already carries. Reduced motion and Bid's
+ * force-reduce switch remove the lift: public products keep a short linear fade (the fade token,
+ * 150ms or less), staff pages and LAX Account show the panel at once.
  *
  * Only a panel the user opens animates. A panel that is open in the server HTML paints before
  * anything else, and a panel that page search opens is not a click, so the transition is
@@ -319,12 +320,26 @@ details[data-slot="disclosure"] {
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-reduce-motion="force-allow"]) details[data-slot="disclosure"] {
     --lax-disclosure-rise: 0px;
+    --lax-disclosure-transition: opacity var(--lax-motion-fade) linear;
+  }
+
+  :root:not([data-reduce-motion="force-allow"]):has([data-lax-density="staff"])
+    details[data-slot="disclosure"],
+  :root:not([data-reduce-motion="force-allow"])[data-lax-product="account"]
+    details[data-slot="disclosure"] {
     --lax-disclosure-transition: none;
   }
 }
 
 :root[data-reduce-motion="force-reduce"] details[data-slot="disclosure"] {
   --lax-disclosure-rise: 0px;
+  --lax-disclosure-transition: opacity var(--lax-motion-fade) linear;
+}
+
+:root[data-reduce-motion="force-reduce"]:has([data-lax-density="staff"])
+  details[data-slot="disclosure"],
+:root[data-reduce-motion="force-reduce"][data-lax-product="account"]
+  details[data-slot="disclosure"] {
   --lax-disclosure-transition: none;
 }
 
