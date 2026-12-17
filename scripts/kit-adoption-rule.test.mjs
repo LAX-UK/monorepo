@@ -257,3 +257,70 @@ test("counts the loading-button module and the older Button from the package roo
   assert.deepEqual(f(`import { cn, DisplayHeading } from "@auction/ui";`), {});
   assert.deepEqual(f(`import { Button } from "@auction/ui/lax";`), {});
 });
+
+test("forms: a hidden input is not a field", () => {
+  // true finding still fires: two visible fields
+  assert.deepEqual(f(`<form><input name="a" /><input name="b" /></form>`), { formNoSummary: 1 });
+  // false positive: one visible control plus hidden inputs
+  assert.deepEqual(
+    f(
+      `<form><input type="hidden" name="n" /><input type='hidden' name="s" /><Checkbox name="c" /></form>`,
+    ),
+    {},
+  );
+  // a hidden input does not hide a second visible field
+  assert.deepEqual(
+    f(`<form><input type="hidden" name="n" /><input name="a" /><input name="b" /></form>`),
+    { formNoSummary: 1 },
+  );
+});
+
+test("forms: a Field and the control inside it count once", () => {
+  assert.deepEqual(f(`<form><Field label="A"><TextInput name="a" /></Field></form>`), {});
+  // two Field-wrapped controls are still two fields
+  assert.deepEqual(
+    f(
+      `<form><Field label="A"><TextInput name="a" /></Field><Field label="B"><TextInput name="b" /></Field></form>`,
+    ),
+    { formNoSummary: 1 },
+  );
+  // a Field wrapping nothing countable still counts as a field
+  assert.deepEqual(f(`<form><Field label="A"><span /></Field><TextInput name="b" /></form>`), {
+    formNoSummary: 1,
+  });
+});
+
+test("spinners: Loading… as a skeleton label is not a spinner; elsewhere it is", () => {
+  assert.deepEqual(f(`<Skeleton label="Loading…" className="h-4" />`), {});
+  assert.deepEqual(f(`<PageSkeleton label={"Loading..."} />`), {});
+  assert.deepEqual(f("<p>Loading…</p>"), { spinner: 1 });
+  assert.deepEqual(f(`<Skeleton label="Loading…" /><p>Loading…</p>`), { spinner: 1 });
+  assert.deepEqual(f(`<Loader2 className="animate-spin" />`), { spinner: 2 });
+});
+
+test('role="status": an sr-only live region is not a message box; a visible one is', () => {
+  assert.deepEqual(f(`<div role="status" className="sr-only">Saved</div>`), {});
+  assert.deepEqual(f(`<p aria-live="polite" role="alert" className="sr-only">x</p>`), {});
+  assert.deepEqual(f(`<div role="status" className="text-lax-fg">Saved</div>`), { roleAlert: 1 });
+  assert.deepEqual(f(`<div role="status" className="sr-only" /><p role="alert">Oops</p>`), {
+    roleAlert: 1,
+  });
+});
+
+test("data exemptions: exactly three named files, each only for its own path", () => {
+  const colour = `export const c = "#cbbba4";`;
+  for (const [app, rel] of [
+    ["web", "components/admin/kit/sheet-artist-menu.tsx"],
+    ["art", "app/dev/artwork-viewer/image/picture-svg.ts"],
+    ["shop-admin", "server/domain/framing-catalogue.vm.ts"],
+  ]) {
+    assert.deepEqual(f(colour, rel, app), {}, rel);
+    assert.equal(isExempt(`apps/${app}/src/${rel}`), true);
+  }
+  // neighbours of the exempt files are still checked
+  assert.deepEqual(f(colour, "components/admin/kit/other.tsx"), { rawColour: 1 });
+  assert.deepEqual(f(colour, "app/dev/artwork-viewer/image/other.ts", "art"), { rawColour: 1 });
+  assert.deepEqual(f(colour, "server/domain/framing-catalogue.ts", "shop-admin"), {
+    rawColour: 1,
+  });
+});

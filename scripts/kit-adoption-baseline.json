@@ -5,8 +5,7 @@
       "rawColour": 2
     },
     "apps/account/src/components/data-export-ready-actions.client.tsx": {
-      "olderImport": 1,
-      "formNoSummary": 1
+      "olderImport": 1
     },
     "apps/account/src/components/selling/payout-account-card.client.tsx": {
       "rawColour": 4
@@ -28,9 +27,6 @@
     },
     "apps/art/src/app/art-hub/page.tsx": {
       "buttonVariants": 2
-    },
-    "apps/art/src/app/dev/artwork-viewer/image/picture-svg.ts": {
-      "rawColour": 3
     },
     "apps/art/src/components/artist-application/application-agreement-step.tsx": {
       "olderImport": 1
@@ -122,9 +118,6 @@
     "apps/shop-admin/src/app/login/page.tsx": {
       "roleAlert": 1
     },
-    "apps/shop-admin/src/components/artist-applications/accept-artist-application-dialog.client.tsx": {
-      "formNoSummary": 1
-    },
     "apps/shop-admin/src/components/artists/artist-create-dialog.client.tsx": {
       "formNoSummary": 1
     },
@@ -137,9 +130,6 @@
     "apps/shop-admin/src/components/enquiries/enquiry-conversation.client.tsx": {
       "formNoSummary": 1
     },
-    "apps/shop-admin/src/components/orders/confirm-print-dialog.client.tsx": {
-      "formNoSummary": 1
-    },
     "apps/shop-admin/src/components/orders/fulfilment-section.client.tsx": {
       "formNoSummary": 1
     },
@@ -148,9 +138,6 @@
     },
     "apps/shop-admin/src/components/orders/order-list.client.tsx": {
       "localFormat": 1
-    },
-    "apps/shop-admin/src/components/settings/print-parties-panel.client.tsx": {
-      "formNoSummary": 1
     },
     "apps/shop-admin/src/lib/admin-detail-format.ts": {
       "localFormat": 2
@@ -172,9 +159,6 @@
     },
     "apps/shop-admin/src/lib/zoho-price.ts": {
       "localFormat": 1
-    },
-    "apps/shop-admin/src/server/domain/framing-catalogue.vm.ts": {
-      "rawColour": 3
     },
     "apps/shop-admin/src/server/domain/order-list.vm.ts": {
       "localFormat": 1
@@ -251,18 +235,6 @@
     "apps/web/src/components/admin/admin-form-wizard/wizard-draft-save-indicator.tsx": {
       "spinner": 3
     },
-    "apps/web/src/components/admin/atg/atg-sale-link-section.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/web/src/components/admin/atg/atg-saleroom-link-section.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/web/src/components/admin/change-paddle-dialog.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/web/src/components/admin/event-rsvps/check-in-scan-tab.tsx": {
-      "formNoSummary": 1
-    },
     "apps/web/src/components/admin/expected-guests/use-expected-guest-actions.tsx": {
       "formNoSummary": 1
     },
@@ -273,17 +245,8 @@
       "handButton": 1,
       "roleAlert": 1
     },
-    "apps/web/src/components/admin/kit/sheet-artist-menu.tsx": {
-      "rawColour": 6
-    },
     "apps/web/src/components/admin/legal-entities/buyer-agents/authorise-buyer-agent-dialog.tsx": {
       "localFormat": 1
-    },
-    "apps/web/src/components/admin/legal-entities/tabs/compliance-tab.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/web/src/components/admin/payout-settlement-workspace.tsx": {
-      "formNoSummary": 1
     },
     "apps/web/src/components/admin/qr-code/admin-qr-code-button.tsx": {
       "whiteBlack": 2,
@@ -311,18 +274,11 @@
     "apps/web/src/components/admin/sale-lots-tab/emergency-add-lot-dialog.tsx": {
       "localFormat": 1
     },
-    "apps/web/src/components/analytics/analytics-debug-panel.tsx": {
-      "paletteColour": 2
-    },
-    "apps/web/src/components/auth/activate-set-password-form.tsx": {
-      "spinner": 1
-    },
     "apps/web/src/components/charts/chart-renderer.tsx": {
       "localFormat": 2
     },
     "apps/web/src/components/dashboard/auction-interests-settings-form.tsx": {
-      "whiteBlack": 2,
-      "formNoSummary": 1
+      "whiteBlack": 2
     },
     "apps/web/src/components/dashboard/kyc-verification-banner.tsx": {
       "localFormat": 2
@@ -393,12 +349,6 @@
     "apps/web/src/components/layout/account-switcher/switch-account-action.tsx": {
       "spinner": 3
     },
-    "apps/web/src/components/layout/account-switcher/switch-confirmation.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/web/src/components/layout/announcer.tsx": {
-      "roleAlert": 1
-    },
     "apps/web/src/components/layout/auctions-menu-aside.tsx": {
       "pxRadius": 1
     },
@@ -447,9 +397,6 @@
     },
     "apps/web/src/components/marketing/sale-stream-preview.tsx": {
       "whiteBlack": 1
-    },
-    "apps/web/src/components/onboarding/buyer-interests-form.tsx": {
-      "formNoSummary": 1
     },
     "apps/web/src/components/organisation-team/organisation-limit-dialog.tsx": {
       "localFormat": 1

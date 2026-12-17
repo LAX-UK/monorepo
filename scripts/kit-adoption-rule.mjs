@@ -47,6 +47,15 @@ export const EXEMPT_FILES = {
   "apps/web/src/lib/brand/og-colors.ts": "next/og needs literal colours",
   // Dark-mode audit tool: the white/black classes are the strings it looks for.
   "apps/web/src/lib/theme/audit-dark-mode.ts": "audit tool names the classes it checks for",
+  // Sample pictures drawn on the staff kit page: picture data, not theme.
+  "apps/web/src/components/admin/kit/sheet-artist-menu.tsx":
+    "sample pictures on the staff kit page are data, not theme",
+  // Dev-only generated test picture for the artwork viewer: picture data, not theme.
+  "apps/art/src/app/dev/artwork-viewer/image/picture-svg.ts":
+    "dev-only generated test picture, not theme",
+  // Frame finish swatches are product data stored in the catalogue, not theme colours.
+  "apps/shop-admin/src/server/domain/framing-catalogue.vm.ts":
+    "frame finish swatches are product data",
 };
 
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -109,7 +118,7 @@ export function openingTags(text, names) {
       else if (c === "}") depth--;
       else if (c === ">" && depth <= 0) break;
     }
-    out.push({ name: m[1], tag: text.slice(m.index, i + 1) });
+    out.push({ name: m[1], tag: text.slice(m.index, i + 1), index: m.index });
   }
   return out;
 }
@@ -177,6 +186,21 @@ const SPINNER = [
   /<Spinner\b/g,
   /Loading(?:\.\.\.|…)/g,
 ];
+const LOADING_TEXT = SPINNER[SPINNER.length - 1];
+const SKELETON_TAGS = [
+  "Skeleton",
+  "PageSkeleton",
+  "ListPageSkeleton",
+  "DetailPageSkeleton",
+  "FormPageSkeleton",
+];
+
+/** `Loading…` written inside a skeleton's own tag (its `label`, read by screen readers). */
+function loadingSkeletonLabels(src) {
+  let n = 0;
+  for (const { tag } of openingTags(src, SKELETON_TAGS)) n += count(tag, LOADING_TEXT);
+  return n;
+}
 
 /** Older `@auction/ui/components/*` modules that have a kit replacement. */
 export const OLDER_MODULES = new Set([
@@ -305,6 +329,31 @@ const FIELD_TAG = [
   "PasswordInput",
 ];
 
+const HIDDEN_INPUT = /\btype\s*=\s*(?:\{\s*)?["']hidden["']/;
+
+/**
+ * Fields in a file: a hidden input is not a field, and a `Field` wrapper with a control inside
+ * counts once (as the control), not twice.
+ */
+function formFieldCount(src) {
+  const tags = openingTags(src, FIELD_TAG).filter((t) => !HIDDEN_INPUT.test(t.tag));
+  let n = 0;
+  for (const t of tags) {
+    if (t.name !== "Field" || t.tag.endsWith("/>")) {
+      n++;
+      continue;
+    }
+    // A wrapping Field counts only when no control sits between it and its closing tag.
+    const close = src.indexOf("</Field>", t.index);
+    const end = close === -1 ? src.length : close;
+    const wraps = tags.some(
+      (o) => o !== t && o.name !== "Field" && o.index > t.index && o.index < end,
+    );
+    if (!wraps) n++;
+  }
+  return n;
+}
+
 /**
  * Counts of each finding for one file.
  * @param {string} rel path relative to the app's `src` folder, e.g. `components/x.tsx`
@@ -347,7 +396,10 @@ export function findingsFor(rel, text, app, read = () => null) {
   );
 
   for (const re of LOCAL_FORMAT) add("localFormat", count(src, re));
-  for (const re of SPINNER) add("spinner", count(src, re));
+  for (const re of SPINNER) {
+    const n = re === LOADING_TEXT ? count(src, re) - loadingSkeletonLabels(src) : count(src, re);
+    add("spinner", n);
+  }
 
   if (
     /(?:^|\/)loading\.tsx$/.test(rel) &&
@@ -357,13 +409,18 @@ export function findingsFor(rel, text, app, read = () => null) {
   }
 
   if (!/\bNotice(?:Live)?\b|\bDismissibleNotice\b/.test(src)) {
-    add("roleAlert", count(src, /\brole\s*=\s*(?:\{\s*)?["'](?:alert|status)["']/g));
+    const role = /\brole\s*=\s*(?:\{\s*)?["'](?:alert|status)["']/g;
+    let srOnly = 0;
+    for (const { tag } of openingTags(src, ["[A-Za-z][\\w.]*"])) {
+      if (/(?<![\w-])sr-only(?![\w-])/.test(tag)) srOnly += count(tag, role);
+    }
+    add("roleAlert", count(src, role) - srOnly);
   }
 
   if (
     /<form[\s>]/.test(src) &&
     !/\b(?:ErrorSummary|FormErrorSummary|useFormErrors|useMarketingFormErrors)\b/.test(src) &&
-    openingTags(src, FIELD_TAG).length >= 2
+    formFieldCount(src) >= 2
   ) {
     add("formNoSummary", 1);
   }
