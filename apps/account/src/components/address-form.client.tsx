@@ -10,7 +10,15 @@ import {
   validateAddressForm,
 } from "@/server/domain/account-addresses.vm";
 import type { AccountAddressInput } from "@auction/identity-contracts/account";
-import { Button, Field, NativeSelect, Notice, TextInput } from "@auction/ui/lax";
+import {
+  Button,
+  ErrorSummary,
+  Field,
+  NativeSelect,
+  Notice,
+  TextInput,
+  useFormErrors,
+} from "@auction/ui/lax";
 import { type ReactNode, useId, useMemo, useState } from "react";
 
 type AddressFormProps = {
@@ -25,6 +33,19 @@ type AddressFormProps = {
 };
 
 type TextField = Exclude<keyof AddressFormValues, "country">;
+
+/** The order the fields appear in, which is the order the summary lists them. */
+const FIELD_ORDER: readonly (keyof AddressFormValues)[] = [
+  "label",
+  "recipientName",
+  "country",
+  "line1",
+  "line2",
+  "city",
+  "region",
+  "postcode",
+  "phone",
+];
 
 /**
  * Add or edit one address. It checks the same rules the issuer applies (postcode shape per
@@ -44,6 +65,14 @@ export function AddressForm({
   const countries = useMemo(() => countryOptions(), []);
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<AddressFieldErrors>({});
+  const [submitCount, setSubmitCount] = useState(0);
+  const { summaryOf } = useFormErrors({ fieldCount: FIELD_ORDER.length });
+  const summary = summaryOf(
+    FIELD_ORDER.flatMap((field) => {
+      const message = errors[field];
+      return message ? [{ fieldId: `${formId}-${field}`, message }] : [];
+    }),
+  );
 
   function set(field: keyof AddressFormValues, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -94,6 +123,7 @@ export function AddressForm({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
+        setSubmitCount((count) => count + 1);
         const result = validateAddressForm(values);
         if (!result.ok) {
           setErrors(result.errors);
@@ -106,6 +136,7 @@ export function AddressForm({
       <h3 id={`${formId}-heading`} className={CARD_TITLE}>
         {heading}
       </h3>
+      <ErrorSummary errors={summary} focusKey={submitCount} />
       <div className="grid gap-4 sm:grid-cols-2">
         {text("label", "Name this address", {
           autoComplete: "off",

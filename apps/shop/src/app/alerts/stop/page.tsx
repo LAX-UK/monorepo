@@ -4,7 +4,7 @@ import { ShopStatusStateLink } from "@/components/shop-status-state";
 import { previewEditionAlertUnsubscribe } from "@/lib/shop-edition-alerts.server";
 import { shopPrivatePageTitle } from "@/lib/shop-private-page-metadata";
 import { MarketingCheckIcon } from "@auction/marketing-ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import { Notice } from "@auction/ui/lax/notice";
 
 export const metadata = shopPrivatePageTitle("Stop edition alerts");
@@ -98,9 +98,9 @@ export default async function StopEditionAlertsPage({ searchParams }: Props) {
                 : `You have ${waitingCount} other alerts waiting, and they will stop too.`}
             </p>
             <div className="shop-unsubscribe__actions">
-              <button type="submit" className={buttonVariants({ variant: "primary" })}>
+              <Button type="submit" variant="primary">
                 Stop alerts
-              </button>
+              </Button>
             </div>
           </form>
         )}

@@ -1,7 +1,7 @@
 import { ShopOrderLines, ShopOrderTotals } from "@/components/account/shop-order-lines";
 import { ShopInlineLink } from "@/components/shop-inline-link";
 import type { OrderConfirmationVm } from "@/lib/checkout/order-confirmation.vm";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 /**
@@ -50,15 +50,12 @@ export function ShopOrderConfirmation({ confirmation }: { confirmation: OrderCon
       </section>
 
       <div className="shop-confirmed__actions">
-        <Link
-          href={confirmation.orderHref}
-          className={buttonVariants({ variant: "primary", size: "lg" })}
-        >
+        <ButtonLink Link={Link} href={confirmation.orderHref} variant="primary" size="lg">
           View your order
-        </Link>
-        <Link href="/artworks" className={buttonVariants()}>
+        </ButtonLink>
+        <ButtonLink Link={Link} href="/artworks">
           Keep browsing
-        </Link>
+        </ButtonLink>
         {confirmation.invoiceHref ? (
           <ShopInlineLink
             href={confirmation.invoiceHref}

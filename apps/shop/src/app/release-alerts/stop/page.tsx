@@ -6,7 +6,7 @@ import { type StopCopy, stopCopy } from "@/lib/release-alerts/stop-copy";
 import { shopPrivatePageTitle } from "@/lib/shop-private-page-metadata";
 import { previewReleaseAlertUnsubscribe } from "@/lib/shop-release-alerts.server";
 import { MarketingCheckIcon } from "@auction/marketing-ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import { Notice } from "@auction/ui/lax/notice";
 
 export const metadata = shopPrivatePageTitle("Stop alerts");
@@ -84,9 +84,9 @@ export default async function StopReleaseAlertsPage({ searchParams }: Props) {
             <p className="shop-unsubscribe__lead">{copy.confirmLead(maskedEmail)}</p>
             <p className="shop-unsubscribe__body">{copy.confirmBody}</p>
             <div className="shop-unsubscribe__actions">
-              <button type="submit" className={buttonVariants({ variant: "primary" })}>
+              <Button type="submit" variant="primary">
                 {copy.button}
-              </button>
+              </Button>
             </div>
           </form>
         )}

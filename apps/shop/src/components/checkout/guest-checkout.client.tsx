@@ -15,12 +15,13 @@ import { SHOP_POLICY_PATHS } from "@/content/policies/shop-policy-status";
 import type { CheckoutDeliveryOptionVm } from "@/lib/checkout/checkout-delivery";
 import { GUEST_EMAIL_MESSAGES, GUEST_SIGN_IN_RETURN_PATH } from "@/lib/checkout/guest-checkout";
 import { shopStorefrontLoginHref } from "@/lib/shop-viewer-state";
-import { MarketingFormField } from "@auction/marketing-ui";
+import { MarketingFormErrorSummary, MarketingFormField } from "@auction/marketing-ui";
 import type { BasketView } from "@auction/shop-contracts";
 import { GUEST_MARKETING_CONSENT } from "@auction/shop-domain";
 import { Checkbox, Input } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
 import { Notice } from "@auction/ui/lax/notice";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 type Props = {
@@ -150,6 +151,8 @@ function GuestEmailStep({
   const inputRef = useRef<HTMLInputElement>(null);
   const privacyId = useId();
   const consentId = useId();
+  // One field: its message shows under it only; the summary stays empty.
+  const { summaryOf } = useFormErrors({ fieldCount: 1 });
 
   useEffect(() => {
     if (!selectOnShow) return;
@@ -194,6 +197,10 @@ function GuestEmailStep({
         updates to this email.
       </p>
       <form className="shop-guest-email" noValidate onSubmit={onSubmit}>
+        <MarketingFormErrorSummary
+          errors={summaryOf(fieldError ? [{ fieldId: EMAIL_FIELD_ID, message: fieldError }] : [])}
+          focusKey={0}
+        />
         <MarketingFormField
           id={EMAIL_FIELD_ID}
           label="Email address"

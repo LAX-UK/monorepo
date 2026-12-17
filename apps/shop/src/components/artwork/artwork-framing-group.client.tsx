@@ -8,8 +8,8 @@ import type {
   ArtworkFramingDetailsVm,
 } from "@/lib/artwork/artwork-framing.vm";
 import { RadioCardGroup } from "@auction/ui";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@auction/ui/components/sheet";
 import { Button } from "@auction/ui/lax/button";
+import { Drawer, DrawerDescription, DrawerTitle } from "@auction/ui/lax/drawer";
 import { useState } from "react";
 
 const UNFRAMED = "unframed";
@@ -97,38 +97,47 @@ function FramingDetailsSheet({
   returnsHref: string | null;
 }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="shop-framing-details">
-        <SheetTitle className="shop-framing-details__title">{FRAMING_COPY.detailsTitle}</SheetTitle>
-        <SheetDescription className="shop-framing-details__intro">
-          {FRAMING_COPY.detailsIntro}
-        </SheetDescription>
-        <div className="shop-framing-details__list">
-          {details.map((option) => (
-            <section
-              key={option.id}
-              aria-label={option.name}
-              className="shop-framing-details__option"
-            >
-              <h3 className="shop-framing-details__name">{option.name}</h3>
-              <dl className="shop-framing-details__rows">
-                {option.rows.map((row) => (
-                  <div key={row.label} className="shop-framing-details__row">
-                    <dt>{row.label}</dt>
-                    <dd>{row.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
-        </div>
-        <p className="shop-framing-details__note">
-          {FRAMING_COPY.detailsReturns}{" "}
-          {returnsHref ? (
-            <ShopInlineLink href={returnsHref}>{FRAMING_COPY.returnsLink}</ShopInlineLink>
-          ) : null}
-        </p>
-      </SheetContent>
-    </Sheet>
+    <Drawer
+      open={open}
+      onOpenChange={onOpenChange}
+      side="right"
+      className="shop-framing-details"
+      header={
+        <>
+          <DrawerTitle className="shop-framing-details__title">
+            {FRAMING_COPY.detailsTitle}
+          </DrawerTitle>
+          <DrawerDescription className="shop-framing-details__intro">
+            {FRAMING_COPY.detailsIntro}
+          </DrawerDescription>
+        </>
+      }
+    >
+      <div className="shop-framing-details__list">
+        {details.map((option) => (
+          <section
+            key={option.id}
+            aria-label={option.name}
+            className="shop-framing-details__option"
+          >
+            <h3 className="shop-framing-details__name">{option.name}</h3>
+            <dl className="shop-framing-details__rows">
+              {option.rows.map((row) => (
+                <div key={row.label} className="shop-framing-details__row">
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+      <p className="shop-framing-details__note">
+        {FRAMING_COPY.detailsReturns}{" "}
+        {returnsHref ? (
+          <ShopInlineLink href={returnsHref}>{FRAMING_COPY.returnsLink}</ShopInlineLink>
+        ) : null}
+      </p>
+    </Drawer>
   );
 }

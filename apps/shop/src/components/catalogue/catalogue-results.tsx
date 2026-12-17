@@ -10,7 +10,7 @@ import {
   MarketingCatalogView,
 } from "@auction/marketing-ui";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 /** Cards above the fold load their image first. */
@@ -79,9 +79,9 @@ export function CatalogueResults({
             {`Showing ${results.items.length} of ${editionsLabel(results.total)}`}
           </p>
           {/* The list grows in place, so the page keeps its scroll position. */}
-          <Link href={results.loadMoreHref} scroll={false} className={buttonVariants()}>
+          <ButtonLink Link={Link} href={results.loadMoreHref} scroll={false}>
             Load more
-          </Link>
+          </ButtonLink>
         </nav>
       ) : null}
     </div>
