@@ -45,7 +45,9 @@ export function ArtArtworkDetailSections({
               <Prose text={description} />
             </div>
           ) : null}
-          {secondary.length > 0 ? <MarketingDetailAccordion items={secondary} /> : null}
+          {secondary.length > 0 ? (
+            <MarketingDetailAccordion items={secondary} headingAs="h3" />
+          ) : null}
         </div>
       ),
     });
