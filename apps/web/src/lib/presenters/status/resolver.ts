@@ -1,6 +1,5 @@
 import { lotOutcome } from "@/lib/lot/lot-outcome";
 import type { LotStatus } from "@auction/types";
-import type { DotStatusPillTone } from "@auction/ui/components/dot-status-pill";
 import { presentationToDotStatus } from "@auction/ui/lib/status-presentation-bridge";
 import { ADMIN_STATUS_REGISTRY } from "./admin-status-registry";
 import { lotStatusLabel, lotStatusToBadgeVariant } from "./catalog";
@@ -36,7 +35,8 @@ export function resolveLotStatusPresentation(
   status: LotStatus | string,
   context?: LotStatusContext,
 ): StatusPresentation {
-  const variant = lotStatusToBadgeVariant(status);
+  // Not started yet: a neutral ring, like the sale card's "Upcoming".
+  const variant = status === "scheduled" ? "neutral" : lotStatusToBadgeVariant(status);
   if (status === "ended") {
     return lotEndedPresentation(context);
   }
@@ -57,10 +57,7 @@ export function resolveStatusPresentation(
   return { label, variant, dot: variant === "live" };
 }
 
-export type DotStatusPresentation = {
-  label: string;
-  tone: DotStatusPillTone;
-};
+export type DotStatusPresentation = ReturnType<typeof presentationToDotStatus>;
 
 /** Resolver output → Tag-Review chip props. */
 export function resolveDotStatusPresentation(

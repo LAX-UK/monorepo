@@ -2,7 +2,7 @@
 
 import { AdminQueueCountBadge } from "@/components/admin/admin-status-badge";
 import type { PaletteItem } from "@/components/layout/palette/types";
-import { CountPill } from "@auction/ui/components/count-pill";
+import { Count } from "@auction/ui/lax/count-badge";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 
 export function PaletteItemBadge({ item }: { item: PaletteItem }) {
@@ -15,6 +15,6 @@ export function PaletteItemBadge({ item }: { item: PaletteItem }) {
         Live
       </StatusBadge>
     );
-  if (item.badgeTone === "danger") return <CountPill value={count} tone="attention" />;
+  if (item.badgeTone === "danger") return <Count value={count} tone="attention" />;
   return <AdminQueueCountBadge count={count} />;
 }

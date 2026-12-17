@@ -154,7 +154,7 @@ export function LotCard({
         <LotCardLotLine label={lotLabel} save={save} />
         {flag}
         <div className="min-w-0">
-          <Title className="m-0 line-clamp-2 font-body text-sm font-semibold leading-snug text-brand-900 md:text-lg md:leading-6 dark:text-on-surface">
+          <Title className="m-0 line-clamp-2 font-body text-sm font-semibold leading-snug text-lax-fg md:text-lg md:leading-6 dark:text-on-surface">
             <CardLink<{ lotId?: string | undefined }>
               Link={LinkComponent}
               href={href}
@@ -165,7 +165,7 @@ export function LotCard({
             </CardLink>
           </Title>
           {subtitle ? (
-            <div className="mt-1 line-clamp-1 font-body text-sm leading-5 text-brand-500 dark:text-on-surface-variant">
+            <div className="mt-1 line-clamp-1 font-body text-sm leading-5 text-lax-muted dark:text-on-surface-variant">
               {subtitle}
             </div>
           ) : null}

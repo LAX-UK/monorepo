@@ -206,9 +206,6 @@
     "apps/web/src/app/(client)/selling/payout-setup/loading.tsx": {
       "loadingRoute": 1
     },
-    "apps/web/src/app/(marketing)/(home)/loading.tsx": {
-      "loadingRoute": 1
-    },
     "apps/web/src/app/(marketing)/lot/[slug]/[id]/loading.tsx": {
       "loadingRoute": 1
     },
@@ -315,8 +312,7 @@
       "localFormat": 1
     },
     "apps/web/src/components/analytics/analytics-debug-panel.tsx": {
-      "pxText": 1,
-      "paletteColour": 6
+      "paletteColour": 2
     },
     "apps/web/src/components/auth/activate-set-password-form.tsx": {
       "spinner": 1
@@ -377,9 +373,6 @@
     "apps/web/src/components/gallery/parts/view-all-sheet.tsx": {
       "olderImport": 1
     },
-    "apps/web/src/components/layout/account-menu-items.tsx": {
-      "brandScale": 3
-    },
     "apps/web/src/components/layout/account-menu/as-dropdown-item.tsx": {
       "olderImport": 1
     },
@@ -413,22 +406,11 @@
       "whiteBlack": 1,
       "roleAlert": 1
     },
-    "apps/web/src/components/layout/footer-socials.tsx": {
-      "brandScale": 1
-    },
     "apps/web/src/components/layout/lax-logo.tsx": {
-      "pxText": 5,
-      "brandScale": 1
-    },
-    "apps/web/src/components/layout/palette/palette-item-badge.tsx": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
+      "pxText": 4
     },
     "apps/web/src/components/lot-card/lot-card-action.tsx": {
       "buttonVariants": 1
-    },
-    "apps/web/src/components/lot-card/lot-card.tsx": {
-      "brandScale": 2
     },
     "apps/web/src/components/lot-page/bid/bid-dialog.lazy.tsx": {
       "roleAlert": 1
@@ -448,17 +430,8 @@
       "brandScale": 2,
       "whiteBlack": 6
     },
-    "apps/web/src/components/marketing/auth-required-toast.tsx": {
-      "handButton": 1
-    },
     "apps/web/src/components/marketing/deferred-live-iframe.tsx": {
       "whiteBlack": 7
-    },
-    "apps/web/src/components/marketing/kbd-hint.tsx": {
-      "brandScale": 2
-    },
-    "apps/web/src/components/marketing/lot-quick-look/lot-quick-look-dialog.lazy.tsx": {
-      "spinner": 3
     },
     "apps/web/src/components/marketing/lot-quick-look/lot-quick-look-dialog.tsx": {
       "olderImport": 1
@@ -468,12 +441,6 @@
     },
     "apps/web/src/components/marketing/lot-quick-look/quick-look-dialog-sections.tsx": {
       "handPill": 1
-    },
-    "apps/web/src/components/marketing/marketing-section.tsx": {
-      "pxText": 1
-    },
-    "apps/web/src/components/marketing/nav-label.tsx": {
-      "brandScale": 1
     },
     "apps/web/src/components/marketing/sale-card-editorial.tsx": {
       "whiteBlack": 4
@@ -506,10 +473,7 @@
       "buttonVariants": 1
     },
     "apps/web/src/components/sections/home/sections/home-selling-band.tsx": {
-      "buttonVariants": 2
-    },
-    "apps/web/src/components/sections/home/skeletons/home-skeleton.tsx": {
-      "olderImport": 1
+      "buttonVariants": 1
     },
     "apps/web/src/components/sections/results/results-sale-row.tsx": {
       "buttonVariants": 1
@@ -531,10 +495,6 @@
     },
     "apps/web/src/components/sections/sales/sales-calendar-grid-card.tsx": {
       "whiteBlack": 1
-    },
-    "apps/web/src/components/ui/status-chip.tsx": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
     },
     "apps/web/src/components/workspace/workspace-tab-bar.tsx": {
       "handPill": 1
@@ -638,10 +598,6 @@
     },
     "apps/web/src/lib/organisation-home/organisation-dashboard-view.ts": {
       "localFormat": 2
-    },
-    "apps/web/src/lib/presenters/status/resolver.ts": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
     },
     "apps/web/src/lib/saleroom/open-lots-label.ts": {
       "localFormat": 1

@@ -1,5 +1,5 @@
 import { MarketingHangSkeleton } from "@auction/marketing-ui/hang/marketing-hang-skeleton";
-import { Skeleton } from "@auction/ui/components/skeleton";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 
 /** The page frame Home renders its sections in (`app/(marketing)/(home)/page.tsx`). */
 export const HOME_PAGE_FRAME = "bg-page-bg pt-[var(--header-height)]";
@@ -72,15 +72,6 @@ export function HomeSkeleton() {
         </div>
         <Skeleton className="aspect-[676/400] w-full max-w-[676px] shrink-0 rounded-sm" />
       </div>
-    </div>
-  );
-}
-
-/** Home's route loading screen: the skeleton in the page's own frame. */
-export function HomeLoading() {
-  return (
-    <div className={HOME_PAGE_FRAME} aria-busy="true">
-      <HomeSkeleton />
     </div>
   );
 }

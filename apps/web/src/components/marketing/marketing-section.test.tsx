@@ -40,7 +40,7 @@ describe("MarketingSection", () => {
       </MarketingSection>,
     );
     const heading = classes(screen.getByRole("heading"));
-    expect(heading).toEqual(expect.arrayContaining(["md:text-[32px]", "md:leading-10"]));
+    expect(heading).toEqual(expect.arrayContaining(["md:text-lax-32"]));
     expect(heading).not.toContain("md:text-[40px]");
     expect(classes(screen.getByText("Sub"))).not.toContain("md:text-lg");
   });

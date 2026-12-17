@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 import dynamic from "next/dynamic";
 
 /**
@@ -20,10 +20,8 @@ function QuickLookLoading() {
       aria-live="polite"
       className="pointer-events-none fixed inset-0 z-[var(--z-modal,80)] flex items-center justify-center"
     >
-      <span className="flex size-12 items-center justify-center rounded-full bg-surface-container-high text-on-surface shadow-lg">
-        <Loader2 aria-hidden className="size-5 animate-spin motion-reduce:animate-none" />
-        <span className="sr-only">Loading quick look</span>
-      </span>
+      <Skeleton className="size-12 rounded-full shadow-lg" />
+      <span className="sr-only">Loading quick look</span>
     </output>
   );
 }

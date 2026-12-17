@@ -5,7 +5,8 @@ import {
   type AdminStatusDomain,
   resolveDotStatusPresentation,
 } from "@/lib/presenters/status/resolver";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
+import { dotToneToBadgeTone } from "@auction/ui/lib/status-presentation-bridge";
 
 export type StatusChipProps = {
   domain: AdminStatusDomain;
@@ -15,14 +16,12 @@ export type StatusChipProps = {
   className?: string;
 };
 
-/** Domain status → registry → Tag-Review chip. */
+/** Domain status → registry → kit status badge. */
 export function StatusChip({ domain, status, context, label, className }: StatusChipProps) {
   const presentation = resolveDotStatusPresentation(domain, status, context);
   return (
-    <DotStatusPill
-      label={label ?? presentation.label}
-      tone={presentation.tone}
-      {...(className ? { className } : {})}
-    />
+    <StatusBadge tone={dotToneToBadgeTone(presentation.tone)} {...(className ? { className } : {})}>
+      {label ?? presentation.label}
+    </StatusBadge>
   );
 }
