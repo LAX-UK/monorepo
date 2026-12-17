@@ -9,6 +9,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import {
   DrizzleAlertSubscriberErasureRepository,
+  DrizzleEnquirableLotReader,
   DrizzleEnquiryAttachmentRepository,
   DrizzleEnquiryErasureRepository,
   DrizzleEnquiryInboundRepository,
@@ -157,6 +158,7 @@ export function createMarketingEnquiryServices(
     enquiries,
     routing,
     attachments: new DrizzleEnquiryAttachmentRepository(),
+    lots: new DrizzleEnquirableLotReader(input.db),
     transactionRunner: input.transactionRunner,
     events: input.events,
     acknowledgement: new EmailEnquiryAcknowledgement({

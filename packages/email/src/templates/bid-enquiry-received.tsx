@@ -19,6 +19,7 @@ const ASKED_TO: Record<Kind, (vars: Vars) => string> = {
   sell: () => "Sell privately",
   buy: () => "Buy privately",
   general: ({ topicLabel }) => topicLabel ?? "General enquiry",
+  lot: () => "Ask about a work",
 };
 
 /** The first lines say what was asked, in the words the sender used for it. */
@@ -31,12 +32,15 @@ const INTRO: Record<Kind, (vars: Vars, by: string) => string> = {
     `Thank you for asking us about buying privately. A specialist will reply within two business days, by ${by}.`,
   general: (_vars, by) =>
     `Thank you for getting in touch. A member of our team will reply within two business days, by ${by}.`,
+  lot: ({ work }, by) =>
+    `Thank you for your enquiry about ${work ?? "this work"}. A specialist will reply within two business days, by ${by}.`,
 };
 
 const SIGN_OFF: Record<Kind, string> = {
   sell: "lax bid specialists",
   buy: "lax bid specialists",
   general: "The lax bid team",
+  lot: "lax bid specialists",
 };
 
 const PRIVATE_SALE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["sell", "buy"]);

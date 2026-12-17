@@ -130,6 +130,46 @@ describe("POST /contact-enquiries", () => {
     );
   });
 
+  it("accepts a lot enquiry that carries only the lot id, and refuses one without it", async () => {
+    const { post, submit } = setup();
+    const lotId = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1";
+    const res = await post({
+      intent: "lot",
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      lotId,
+      title: "Not trusted from the client",
+    });
+    expect(res.status).toBe(201);
+    const [sent] = submit.mock.calls[0] ?? [];
+    expect(sent).toMatchObject({ intent: "lot", lotId });
+    expect(sent).not.toHaveProperty("title");
+
+    const missing = await post({ intent: "lot", name: "Ada Lovelace", email: "ada@example.com" });
+    expect(missing.status).toBe(400);
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the same limit for lot enquiries as for every other enquiry", async () => {
+    const increment = vi
+      .fn()
+      .mockResolvedValue({ allowed: false, remaining: 0, retryAfterSec: 30 });
+    const { post, submit } = setup({ increment });
+    const res = await post({
+      intent: "lot",
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      lotId: "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1",
+    });
+    expect(res.status).toBe(429);
+    expect(increment).toHaveBeenCalledWith(
+      expect.stringContaining("rl:contact-enquiry:minute:"),
+      5,
+      60,
+    );
+    expect(submit).not.toHaveBeenCalled();
+  });
+
   it("refuses a structured enquiry that leaves out what its path needs", async () => {
     const { post, submit } = setup();
     const res = await post({

@@ -1,8 +1,12 @@
-/** What a visitor is asking for. The first three are the enquiry page's paths; the rest are the contact form's topics. */
+/**
+ * What a visitor is asking for. The first four are the enquiry paths (general, the two private
+ * sale paths and a lot); the rest are the contact form's topics.
+ */
 export const ENQUIRY_INTENTS = [
   "general",
   "private_sale_sell",
   "private_sale_buy",
+  "lot",
   "buying",
   "selling",
   "shipping",
