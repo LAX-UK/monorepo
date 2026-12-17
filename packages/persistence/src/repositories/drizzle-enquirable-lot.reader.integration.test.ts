@@ -227,7 +227,9 @@ describe.skipIf(!HAS_DB)("enquirable lot reader (integration)", () => {
 
       const detail = await repo.findByRef(created.reference);
       expect(detail?.intent).toBe("lot");
-      expect(detail?.lot).toEqual({ lotId, ...found.snapshot });
+      expect(detail?.lot).toMatchObject({ lotId, ...found.snapshot });
+      // The live state is read from the lot now, apart from the snapshot.
+      expect(detail?.lot?.live).toMatchObject({ status: "ended", hasWinner: false });
 
       // A later edit to the lot never changes what the client asked about.
       await tx.update(lot).set({ title: "Renamed", lotNumber: 99 }).where(eq(lot.id, lotId));
@@ -236,10 +238,19 @@ describe.skipIf(!HAS_DB)("enquirable lot reader (integration)", () => {
         lotNumber: 12,
       });
 
+      // A soft-deleted lot has no live state; the snapshot stays.
+      await tx.update(lot).set({ deletedAt: new Date() }).where(eq(lot.id, lotId));
+      expect((await repo.findByRef(created.reference))?.lot).toMatchObject({
+        lotId,
+        live: null,
+        title: "Untitled (Blue)",
+      });
+
       // Deleting the lot clears the live link and keeps the snapshot.
       await tx.delete(lot).where(eq(lot.id, lotId));
       expect((await repo.findByRef(created.reference))?.lot).toMatchObject({
         lotId: null,
+        live: null,
         title: "Untitled (Blue)",
         saleTitle: "Modern and Post-War Art",
       });
