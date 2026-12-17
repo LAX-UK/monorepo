@@ -1,0 +1,199 @@
+{
+  "compare": null,
+  "shots": [
+    {
+      "route": "bid-home",
+      "side": "shot",
+      "width": "1440",
+      "scheme": "light",
+      "file": "bid-home__1440-light.png",
+      "ok": true
+    },
+    {
+      "route": "bid-home",
+      "side": "shot",
+      "width": "1440",
+      "scheme": "dark",
+      "file": "bid-home__1440-dark.png",
+      "ok": true
+    },
+    {
+      "route": "bid-home",
+      "side": "shot",
+      "width": "375",
+      "scheme": "light",
+      "file": "bid-home__375-light.png",
+      "ok": true
+    },
+    {
+      "route": "bid-home",
+      "side": "shot",
+      "width": "375",
+      "scheme": "dark",
+      "file": "bid-home__375-dark.png",
+      "ok": true
+    },
+    {
+      "route": "bid-my-bids",
+      "side": "shot",
+      "width": "1440",
+      "scheme": "light",
+      "file": "bid-my-bids__1440-light.png",
+      "ok": true
+    },
+    {
+      "route": "bid-my-bids",
+      "side": "shot",
+      "width": "1440",
+      "scheme": "dark",
+      "file": "bid-my-bids__1440-dark.png",
+      "ok": true
+    },
+    {
+      "route": "bid-my-bids",
+      "side": "shot",
+      "width": "375",
+      "scheme": "light",
+      "file": "bid-my-bids__375-light.png",
+      "ok": true
+    },
+    {
+      "route": "bid-my-bids",
+      "side": "shot",
+      "width": "375",
+      "scheme": "dark",
+      "file": "bid-my-bids__375-dark.png",
+      "ok": true
+    },
+    {
+      "route": "admin-list",
+      "side": "shot",
+      "width": "1440",
+      "scheme": "light",
+      "file": "admin-list__1440-light.png",
+      "ok": true
+    },
+    {
+      "route": "admin-list",
+      "side": "shot",
+      "width": "1440",
+      "scheme": "dark",
+      "file": "admin-list__1440-dark.png",
+      "ok": true
+    },
+    {
+      "route": "admin-list",
+      "side": "shot",
+      "width": "375",
+      "scheme": "light",
+      "file": "admin-list__375-light.png",
+      "ok": true
+    },
+    {
+      "route": "admin-list",
+      "side": "shot",
+      "width": "375",
+      "scheme": "dark",
+      "file": "admin-list__375-dark.png",
+      "ok": true
+    },
+    {
+      "route": "admin-dialog",
+      "side": "shot",
+      "width": "1023",
+      "scheme": "light",
+      "file": "admin-dialog__1023-light.png",
+      "ok": true
+    },
+    {
+      "route": "admin-dialog",
+      "side": "shot",
+      "width": "1023",
+      "scheme": "dark",
+      "file": "admin-dialog__1023-dark.png",
+      "ok": true
+    },
+    {
+      "route": "admin-dialog",
+      "side": "shot",
+      "width": "375",
+      "scheme": "light",
+      "file": "admin-dialog__375-light.png",
+      "ok": true
+    },
+    {
+      "route": "admin-dialog",
+      "side": "shot",
+      "width": "375",
+      "scheme": "dark",
+      "file": "admin-dialog__375-dark.png",
+      "ok": true
+    },
+    {
+      "route": "shop-home",
+      "side": "shot",
+      "width": "1440",
+      "scheme": "light",
+      "file": "shop-home__1440-light.png",
+      "ok": true
+    },
+    {
+      "route": "shop-home",
+      "side": "shot",
+      "width": "1440",
+      "scheme": "dark",
+      "file": "shop-home__1440-dark.png",
+      "ok": true
+    },
+    {
+      "route": "shop-home",
+      "side": "shot",
+      "width": "375",
+      "scheme": "light",
+      "file": "shop-home__375-light.png",
+      "ok": true
+    },
+    {
+      "route": "shop-home",
+      "side": "shot",
+      "width": "375",
+      "scheme": "dark",
+      "file": "shop-home__375-dark.png",
+      "ok": true
+    },
+    {
+      "route": "art-home",
+      "side": "shot",
+      "width": "1440",
+      "scheme": "light",
+      "file": "art-home__1440-light.png",
+      "ok": true
+    },
+    {
+      "route": "art-home",
+      "side": "shot",
+      "width": "1440",
+      "scheme": "dark",
+      "file": "art-home__1440-dark.png",
+      "ok": true
+    },
+    {
+      "route": "art-home",
+      "side": "shot",
+      "width": "375",
+      "scheme": "light",
+      "file": "art-home__375-light.png",
+      "ok": true
+    },
+    {
+      "route": "art-home",
+      "side": "shot",
+      "width": "375",
+      "scheme": "dark",
+      "file": "art-home__375-dark.png",
+      "ok": true
+    }
+  ],
+  "skipped": [],
+  "diffs": []
+}

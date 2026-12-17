@@ -1,0 +1,31 @@
+{
+  "compare": "HEAD",
+  "shots": [
+    {
+      "route": "bid-sell",
+      "side": "before",
+      "width": "1440",
+      "scheme": "light",
+      "file": "before/bid-sell__1440-light.png",
+      "ok": true
+    },
+    {
+      "route": "bid-sell",
+      "side": "after",
+      "width": "1440",
+      "scheme": "light",
+      "file": "after/bid-sell__1440-light.png",
+      "ok": true
+    }
+  ],
+  "skipped": [],
+  "diffs": [
+    {
+      "route": "bid-sell",
+      "width": "1440",
+      "scheme": "light",
+      "diffPercent": null,
+      "note": "byte-identical"
+    }
+  ]
+}
