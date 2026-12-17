@@ -818,9 +818,7 @@ forms with 2+ fields and no error summary.
 
 **In review** (open pull requests; their APIs are not final and are not documented here):
 
-| PR | What | Plan item |
-|---|---|---|
-| #2151 | A calm fade for notices and form errors raised by an action | MC4 ([motion-coverage.md](./motion-coverage.md)) |
+None at the moment.
 
 **Moving older parts onto the kit.** `Stepper`, `Countdown`, `Disclosure` and `Pagination` (K3) and
 the media placeholder, `LaxIllustration` and the react-hook-form adapter (K4) are in §3 and §4. The
@@ -830,7 +828,6 @@ older `countdown` already delegates to the kit `Countdown`; moving the other old
 
 **Known gaps on `main`** (from code and [motion-coverage.md §2.1](./motion-coverage.md)):
 
-- Notice and form-error motion is not part of the kit yet; notices and form errors raised by an action appear without a fade.
 - In-page `Tabs` panels do not fade yet (`tab-panels.tsx` sets no `data-lax-motion`; planned).
 - No kit image component; images use `.lax-image-fade` and each product's own media components.
 - Modules with no kit piece and no plan to add one use `@auction/marketing-ui` or staff-ui instead: `carousel`, `section-header`, `toc-nav`, `scroll-row`, `avatar`, `page-header`, `date-range-picker` (plan §6).

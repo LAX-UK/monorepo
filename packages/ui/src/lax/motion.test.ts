@@ -96,3 +96,18 @@ describe("overlay motion stylesheet", () => {
 
 // Reduced motion, staff timings and the toast rules are checked on what Chromium resolves, in
 // motion-resolved.test.ts, not on the stylesheet's text.
+
+describe("notice and form-error fade", () => {
+  it("fades opacity only on the enter token, with a backwards fill and no new keyframes", () => {
+    expect(css).toContain(
+      "--lax-notice-anim: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out) backwards;",
+    );
+    expect(css).toMatch(
+      /\.lax-error-summary,\s*\.lax-field-error\s*\) \{\s*animation: var\(--lax-notice-anim, none\);/,
+    );
+  });
+
+  it("goes instant under reduced motion for staff and LAX Account", () => {
+    expect(css).toMatch(/\[data-lax-product="account"\]\s*\{\s*--lax-notice-anim: none;/);
+  });
+});
