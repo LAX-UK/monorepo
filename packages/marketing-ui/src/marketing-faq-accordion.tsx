@@ -21,7 +21,7 @@ export type MarketingFaqAccordionProps = {
 };
 
 /**
- * Questions that open their answers in place, on the shared detail accordion, under the same
+ * Questions that open their answers in place, on the shared detail accordion (native details, one open at a time, no script), under the same
  * section heading as the detail tabs beside them. Renders nothing without questions.
  */
 export function MarketingFaqAccordion({
@@ -44,6 +44,7 @@ export function MarketingFaqAccordion({
         {title}
       </h2>
       <MarketingDetailAccordion
+        exclusive
         items={items.map((item) => ({
           id: item.id,
           title: item.question,

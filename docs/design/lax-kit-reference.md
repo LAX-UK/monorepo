@@ -207,12 +207,12 @@ gap module from the [adoption plan §6](./lax-bid-kit-adoption-plan.md#6-kit-gap
 #### `Disclosure`, `DisclosureGroup`, `DisclosureItem`
 - **Import:** `@auction/ui/lax` or `@auction/ui/lax/disclosure`
 - **Use for:** `Disclosure` is one panel that opens and closes (optional detail, "show more", a terms block). `DisclosureGroup` with `DisclosureItem`s is several panels that belong together, such as an FAQ. For peer content switched on one page use `Tabs`.
-- **`Disclosure` props:** `title` (the always-visible line), `children`, `defaultOpen`, `open`, `onOpenChange`, `disabled`, `framed` (draws the card frame; without it the panel sits on the page), `className`.
-- **`DisclosureGroup` props:** `type` (`single` default · `multiple`), `value`, `defaultValue`, `onValueChange` (a string for `single`, a string array for `multiple`), `collapsible` (`single` only; the open item can be closed again, default true), `framed`, `className`.
-- **`DisclosureItem` props:** `value`, `title`, `children`, `headingAs` (`h2` · `h3` default · `h4` · `div`: use `div` when the title should not join the page outline), `disabled`, `className`.
-- **States:** closed, open (the chevron turns), focus ring, hover, disabled.
-- **A11y:** the trigger is a button with `aria-expanded`; in a group the title is a heading wrapping the trigger button. A closed panel is removed from the page.
-- **Motion:** the stylesheet sets the open and close fade (`collapsible-*` and `accordion-*` slots in `motion.css`); it honours staff density and reduced motion. Content sits in one wrapper element.
+- **`Disclosure` props:** `title` (the always-visible line), `children`, `defaultOpen`, `open` (sets the open state and follows later changes; the reader can still toggle), `onOpenChange` (called after a toggle), `disabled`, `framed` (draws the card frame; without it the panel sits on the page), `headingAs`, `name`, `className`.
+- **`DisclosureGroup` props:** `type` (`single` default · `multiple`), `defaultValue` (a string for `single`, a string array for `multiple`), `framed`, `className`. In `single` the items share a `name`, so the browser closes the others when one opens; the open item can always be closed again. The group has no controlled `value`: it takes direct `DisclosureItem` children.
+- **`DisclosureItem` props:** `value`, `title`, `children`, `headingAs` (`h2` · `h3` · `h4` · `div`; none by default), `disabled`, `className`.
+- **States:** closed, open (the chevron turns through `[open]`), focus ring, hover, disabled.
+- **A11y:** each panel is a native `details` with a `summary`, so Enter and Space toggle it and no script runs. The closed answer stays in the page: find-in-page and a link to a fragment inside it open the panel, and crawlers see the text. A question is a control, not a heading, so there is no heading by default and an FAQ keeps the section heading as its outline. `headingAs` puts a heading inside the summary (the HTML spec allows it) for a panel that should be in the outline. `disabled` renders the title greyed out and not focusable (`details` cannot be disabled), with the body shown only when the panel is open.
+- **Motion:** the chevron turns on the token; the panel opens at once. The open fade (`::details-content` in `motion.css`, honouring staff density and reduced motion) ships in a separate change. Content sits in one wrapper element.
 - **Replaces:** `accordion`, `collapsible` (moving them is ongoing, §6).
 
 ### 3.2 Actions
@@ -818,9 +818,7 @@ forms with 2+ fields and no error summary.
 
 **In review** (open pull requests; their APIs are not final and are not documented here):
 
-| PR | What | Plan item |
-|---|---|---|
-| #2151 | A calm fade for notices and form errors raised by an action | MC4 ([motion-coverage.md](./motion-coverage.md)) |
+None at the moment.
 
 **Moving older parts onto the kit.** `Stepper`, `Countdown`, `Disclosure` and `Pagination` (K3) and
 the media placeholder, `LaxIllustration` and the react-hook-form adapter (K4) are in §3 and §4. The
@@ -830,7 +828,6 @@ older `countdown` already delegates to the kit `Countdown`; moving the other old
 
 **Known gaps on `main`** (from code and [motion-coverage.md §2.1](./motion-coverage.md)):
 
-- Notice and form-error motion is not part of the kit yet; notices and form errors raised by an action appear without a fade.
 - In-page `Tabs` panels do not fade yet (`tab-panels.tsx` sets no `data-lax-motion`; planned).
 - No kit image component; images use `.lax-image-fade` and each product's own media components.
 - Modules with no kit piece and no plan to add one use `@auction/marketing-ui` or staff-ui instead: `carousel`, `section-header`, `toc-nav`, `scroll-row`, `avatar`, `page-header`, `date-range-picker` (plan §6).
