@@ -19,7 +19,7 @@ function StatusDetailTrigger({
   infoLabel: string;
 }) {
   return (
-    <ReasonTooltip reason={detailMessage}>
+    <ReasonTooltip reason={detailMessage} side="bottom">
       <button
         type="button"
         className="shop-header__account-status-info shop-focus-ring"

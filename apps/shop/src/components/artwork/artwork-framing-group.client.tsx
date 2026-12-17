@@ -101,16 +101,16 @@ function FramingDetailsSheet({
       open={open}
       onOpenChange={onOpenChange}
       side="right"
-      className="shop-framing-details"
+      className="shop-framing-details gap-2"
       header={
-        <>
+        <div>
           <DrawerTitle className="shop-framing-details__title">
             {FRAMING_COPY.detailsTitle}
           </DrawerTitle>
           <DrawerDescription className="shop-framing-details__intro">
             {FRAMING_COPY.detailsIntro}
           </DrawerDescription>
-        </>
+        </div>
       }
     >
       <div className="shop-framing-details__list">
