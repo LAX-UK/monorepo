@@ -750,12 +750,13 @@ forms with 2+ fields and no error summary.
 
 | PR | What | Plan item |
 |---|---|---|
-| #2152 | Stepper, countdown, disclosure and pagination in the lax kit | K3 |
 | #2151 | A calm fade for notices and form errors raised by an action | MC4 ([motion-coverage.md](./motion-coverage.md)) |
 
-Until K3 merges, keep using the older `wizard-progress`, `wizard-nav`, `wizard-context-strip`,
-`timeline-stages`, `countdown`, `accordion`, `collapsible` and `marketing-pagination` where they are
-used today. Until MC4 merges, notices and form errors do not animate.
+**Merged, reference to follow:** #2152 added `Stepper`, `Countdown`, `Disclosure` and `Pagination`
+to the lax kit (K3). Until their sections are added here, read their props in `packages/ui/src/lax`
+and see them on the kit pages. The older `countdown` already delegates to the kit `Countdown`;
+moving the other older parts (`wizard-progress`, `wizard-nav`, `wizard-context-strip`,
+`timeline-stages`, `accordion`, `collapsible`, `marketing-pagination`) is ongoing. Until MC4 merges, notices and form errors do not animate.
 
 **Not started:** K4 — move `media-placeholder` (+ labels) to `@auction/marketing-ui`, export
 `LaxIllustration` from `@auction/ui/lax`, a react-hook-form adapter for `useFormErrors`
