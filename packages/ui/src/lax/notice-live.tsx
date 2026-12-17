@@ -121,24 +121,4 @@ export function Notice({
  * as it arrives, which it often skips for a live region that mounts already holding text. Put
  * a `Notice inLiveRegion` (or any message) inside; `assertive` for a failure the person must act on.
  */
-export function NoticeLive({
-  assertive = false,
-  className,
-  children,
-}: {
-  assertive?: boolean;
-  className?: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div
-      role={assertive ? "alert" : "status"}
-      aria-live={assertive ? "assertive" : "polite"}
-      aria-atomic="true"
-      data-lax-live
-      className={cn("empty:hidden", className)}
-    >
-      {children}
-    </div>
-  );
-}
+export { NoticeLive } from "./notice-live-region.js";

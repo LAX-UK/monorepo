@@ -3,6 +3,7 @@
 import { CircleAlert } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/utils.js";
+import { useRaisedRef } from "./raised.js";
 
 export type ErrorSummaryItem = {
   /** The id of the invalid control, so the line can move focus to it. */
@@ -52,6 +53,15 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
     const titleId = React.useId();
     const visible = errors.length > 0;
 
+    const raise = useRaisedRef<HTMLDivElement>();
+    const setRef = React.useCallback(
+      (element: HTMLDivElement | null) => {
+        ref.current = element;
+        raise(element);
+      },
+      [raise],
+    );
+
     React.useImperativeHandle(forwardedRef, () => ref.current as HTMLDivElement);
 
     React.useEffect(() => {
@@ -67,7 +77,7 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
     if (!visible) return null;
     return (
       <div
-        ref={ref}
+        ref={setRef}
         role="alert"
         tabIndex={-1}
         aria-labelledby={titleId}

@@ -8,22 +8,30 @@ import { Notice, NoticeLive } from "../lax/notice-live.js";
 /**
  * Browser entry for the resolved notice tests: the real kit error summary, field error, alert
  * notice and live region, mounted with real React. `present` renders the errors in the first
- * render (as server HTML would paint them); otherwise the Save button raises them.
+ * render (as server HTML would paint them); otherwise the Save button raises them. `autoFocus`
+ * is a page whose first control takes focus at load and whose summary has no submit counter.
+ * A bare alert notice carries the marker itself when the click raises it, as a consumer does.
  */
-function Probe({ present }: { present: boolean }) {
+function Probe({ present, autoFocus }: { present: boolean; autoFocus: boolean }) {
   const [submits, setSubmits] = React.useState(present ? 1 : 0);
   const raised = submits > 0;
   return (
     <div>
       <ErrorSummary
         errors={raised ? [{ fieldId: "name", message: "Enter a name" }] : []}
-        focusKey={present ? 0 : submits}
+        {...(autoFocus ? {} : { focusKey: present ? 0 : submits })}
       />
       <Field label="Name" error={raised ? "Enter a name" : undefined}>
-        <TextInput id="name" />
+        <TextInput id="name" autoFocus={autoFocus} />
       </Field>
       {raised ? (
-        <Notice alert tone="danger" title="Not saved" data-probe="alert">
+        <Notice
+          alert
+          tone="danger"
+          title="Not saved"
+          data-probe="alert"
+          {...(present ? {} : { "data-lax-raised": "" })}
+        >
           Try again.
         </Notice>
       ) : null}
@@ -45,10 +53,11 @@ function Probe({ present }: { present: boolean }) {
   );
 }
 
-(window as unknown as { mountNotices: (id: string, present: boolean) => void }).mountNotices = (
-  id,
-  present,
-) => {
+(
+  window as unknown as {
+    mountNotices: (id: string, present: boolean, autoFocus?: boolean) => void;
+  }
+).mountNotices = (id, present, autoFocus = false) => {
   const host = document.getElementById(id);
-  if (host) createRoot(host).render(<Probe present={present} />);
+  if (host) createRoot(host).render(<Probe present={present} autoFocus={autoFocus} />);
 };

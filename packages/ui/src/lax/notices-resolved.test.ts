@@ -16,7 +16,13 @@ type Mode = "none" | "os-reduce" | "force-reduce" | "force-allow-os-reduce";
 const WHO: Who[] = ["public", "staff", "account"];
 const MODES: Mode[] = ["none", "os-reduce", "force-reduce", "force-allow-os-reduce"];
 
-const KIT_FILES = ["error-summary.tsx", "field.tsx", "notice-live.tsx", "input.tsx"];
+const KIT_FILES = [
+  "error-summary.tsx",
+  "field.tsx",
+  "notice-live.tsx",
+  "notice-live-region.tsx",
+  "input.tsx",
+];
 /** The probed elements: the real kit nodes, by the selector that finds each. */
 const TARGETS = {
   summary: ".lax-error-summary",
@@ -56,26 +62,36 @@ function htmlAttributes(who: Who, mode: Mode): string {
   return `${reduce}${allow}${product}`;
 }
 
-async function notices(options: { who?: Who; mode?: Mode; present?: boolean; width?: number }) {
+async function notices(options: {
+  who?: Who;
+  mode?: Mode;
+  present?: boolean;
+  width?: number;
+  autoFocus?: boolean;
+  /** Focus a control outside the notices before they mount, as a clicked link leaves it after a navigation. */
+  focusOutside?: boolean;
+}) {
   const who = options.who ?? "public";
   const mode = options.mode ?? "none";
   const density = who === "staff" ? "staff" : "client";
   const page = await pageWith(browser, {
     css,
-    body: `<div data-lax-density="${density}" style="padding:16px;max-width:560px"><div id="host"></div></div>`,
+    body: `<div data-lax-density="${density}" style="padding:16px;max-width:560px"><div id="host"></div></div><a id="outside" href="#outside">Outside link</a>`,
     htmlAttributes: htmlAttributes(who, mode),
     reducedMotion:
       mode === "os-reduce" || mode === "force-allow-os-reduce" ? "reduce" : "no-preference",
     ...(options.width ? { width: options.width } : {}),
   });
   await page.addScriptTag({ content: await noticeBundle() });
+  if (options.focusOutside) await page.focus("#outside");
   await page.evaluate(
-    (present) =>
-      (window as unknown as { mountNotices: (id: string, present: boolean) => void }).mountNotices(
-        "host",
-        present,
-      ),
-    options.present ?? false,
+    ({ present, autoFocus }) =>
+      (
+        window as unknown as {
+          mountNotices: (id: string, present: boolean, autoFocus: boolean) => void;
+        }
+      ).mountNotices("host", present, autoFocus),
+    { present: options.present ?? false, autoFocus: options.autoFocus ?? false },
   );
   await page.waitForSelector("#save");
   return page;
@@ -158,7 +174,9 @@ function expected(who: Who, mode: Mode): { duration: number; rise: number; plays
   }
   return who === "staff"
     ? { duration: 150, rise: 0, plays: true }
-    : { duration: 200, rise: 4, plays: true };
+    : who === "account"
+      ? { duration: 200, rise: 0, plays: true }
+      : { duration: 200, rise: 4, plays: true };
 }
 
 describe("notices and form errors raised by an action (MC4)", () => {
@@ -257,6 +275,72 @@ describe("notices and form errors raised by an action (MC4)", () => {
         expect(frame?.running ?? [], `${key} after focus`).toEqual([]);
         expect(frame?.opacity ?? 1, `${key} opacity after focus`).toBe(1);
       }
+    } finally {
+      await page.close();
+    }
+  }, 30_000);
+
+  const still = async (page: Page, what: string) => {
+    for (const key of Object.keys(TARGETS) as Target[]) {
+      const frame = await page.evaluate(read, TARGETS[key]);
+      expect(frame, `${key} mounted`).not.toBeNull();
+      expect(frame?.running, `${what}: ${key} running`).toEqual([]);
+      expect(frame?.opacity, `${what}: ${key} opacity`).toBe(1);
+    }
+    expect(await page.locator("[data-lax-raised]").count(), `${what}: marker`).toBe(0);
+  };
+
+  it("notices that arrive with a page while a link outside them holds focus do not animate", async () => {
+    const page = await notices({ present: true, focusOutside: true });
+    try {
+      expect(await page.evaluate(() => document.activeElement?.id)).toBe("outside");
+      await still(page, "soft navigation");
+    } finally {
+      await page.close();
+    }
+  }, 30_000);
+
+  it("an autofocus page with an error summary present at load does not animate", async () => {
+    const page = await notices({ present: true, autoFocus: true });
+    try {
+      expect(await page.evaluate(() => document.activeElement?.className ?? "")).toContain(
+        "lax-error-summary",
+      );
+      await still(page, "autofocus");
+      await page.focus("#name");
+      await still(page, "autofocus then field focus");
+    } finally {
+      await page.close();
+    }
+  }, 30_000);
+
+  it("an error summary and a live-region notice raised by an action carry the marker and fade", async () => {
+    const page = await notices({ focusOutside: true });
+    try {
+      const frames = await raise(page);
+      expect(frames.summary?.running).toContain("opacity");
+      expect(frames.live?.running).toContain("opacity");
+      expect(frames.field?.running).toContain("opacity");
+      expect(await page.locator(".lax-error-summary[data-lax-raised]").count()).toBe(1);
+      expect(await page.locator('[data-probe="live"][data-lax-raised]').count()).toBe(1);
+      expect(await page.locator("[data-lax-live][data-lax-raised]").count()).toBe(0);
+      expect(await page.locator('[data-probe="info"][data-lax-raised]').count()).toBe(0);
+      await settled(page);
+    } finally {
+      await page.close();
+    }
+  }, 30_000);
+
+  it("LAX Account fades without a rise", async () => {
+    const page = await notices({ who: "account" });
+    try {
+      const frames = await raise(page);
+      for (const key of Object.keys(TARGETS) as Target[]) {
+        expect(frames[key]?.running, `${key} running`).toContain("opacity");
+        expect(frames[key]?.rise, `${key} rise`).toBe(0);
+        expect(frames[key]?.duration, `${key} duration`).toBe(200);
+      }
+      await settled(page);
     } finally {
       await page.close();
     }
