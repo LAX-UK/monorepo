@@ -107,7 +107,7 @@ Key: T tokens · A ad hoc · N none · rule = no motion by an approved rule · �
 | Tab underline | rule (instant) | rule | rule | rule | – | – | rule | rule |
 | Accordions, `<details>` | N 11 | N 4 | – | – | – | N 2 | N 7 | – |
 | Toasts | T | T | T | T | – | T | T | T |
-| Notices, inline banners (mostly static; MC4 animates only those raised by an action) | N 58 | N 62 | N 353 | N 24 | N 10 | – | N 8 | N 117 |
+| Notices, inline banners (MC4 fades them in) | N 58 | N 62 | N 353 | N 24 | N 10 | – | N 8 | N 117 |
 | Form errors, error summary | N 21 | N 7 | N 13 | N 1 | N 5 | N 2 | N 5 | – |
 | Cards, lot cards | T (`lax-card`, 101) | T | rule (tint) | T | – | T (own 4px lift on tokens) | T / editorial | rule |
 | Images | T (`MediaImage`, 42) | T 17 | rule | – | T 3 | T (own) | T (own) | rule |
@@ -255,13 +255,14 @@ Every move:
 ### MC4. Notices and form errors (recommended)
 
 - **Covers:**
-  - The error summary, field error lines, and `role="alert"` notices that appear after an action (save, submit, bid blocked).
-  - They fade in and rise 4px over `--lax-motion-enter`.
-  - Info notices that are in the page from the start do not animate.
+  - The kit `Notice` with `role="alert"`, the `Notice` inside `NoticeLive`, `ErrorSummary` and field error lines. They fade in over `--lax-motion-enter` when they are inserted (opacity only, fill-mode `backwards`).
+  - Pure CSS in `packages/ui/src/lax/motion.css`, on the roles, `data-tone`, `data-lax-live` and classes the components already set. No JavaScript is added, so route JS does not grow.
+  - A notice in the page HTML fades once at load; that is accepted.
+  - Static info notices (`role="status"`, `role="note"`) do not animate.
+  - Nothing rises or slides, so the space for the error is taken from the first frame.
   - The field border turns red on the hover token, as it already does.
-  - The space for the error is taken at once (the frames show this), so nothing slides.
-- **Tokens:** `--lax-motion-enter`, `--lax-ease-out`. Staff and lax account: fade only, and instant under reduced motion.
-- **Per product:** all products. Bid admin (353 notices) and LAX Admin (117) get the staff fade only for alerts raised by an action.
+- **Tokens:** `--lax-motion-enter`, `--lax-ease-out`. Staff run the same fade at the staff timing; under reduced motion the public products keep a short linear fade and the staff tools and LAX Account are instant.
+- **Per product:** all products, Bid admin and LAX Admin included.
 - **Risk:** low.
 - **Proof:** a frame strip (section 5), focus still moves to the summary at once, and the screen-reader announcement is unchanged.
 
@@ -364,7 +365,7 @@ The demos were captured on test (lax bid, 10 Dec, seed data) with Playwright Chr
    - Shown at 1440 light and dark, and at 375 light and dark.
 2. **Form errors, `/contact`, empty submit.**
    - Today the summary and field errors appear at once.
-   - Proposed (MC4): they fade and rise 4px over 200ms, and the space is reserved from the first frame.
+   - Proposed (MC4): they fade in over 200ms, and the space is reserved from the first frame.
    - Shown at 1440 light and dark, and at 375 light and dark.
 3. **Page change, Results to a sale (simulated).**
    - Two real pages blended at hand-picked weights that approximate the page tokens, with the header anchored.
