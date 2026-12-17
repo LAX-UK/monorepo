@@ -24,7 +24,7 @@ Only rules the repo already states. Each line names its source.
 | **One LAX family** | One token layer (`lax-system.css`) and one kit for the staff tools and the client workspace. `@auction/staff-ui` re-exports the kit under its staff names. Shared fonts are Montserrat and Outfit only. | [`lax-system.css`](../../packages/branding/public/lax-system.css) header; [`lax/index.ts`](../../packages/ui/src/lax/index.ts); [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md#lax-colour-rule-one-palette-one-accent-per-product) |
 | **One accent per product** | Each product owns one accent (lax bid navy, lax shop aubergine, lax account teal; lax art not chosen yet). Accents are not in `lax-system.css`. Shared controls (Button, links, focus rings, tabs, toggles, form controls) stay neutral. Status colours never take an accent. Components never name another product's accent; apps map theirs to `--color-product-accent`. | [DESIGN_SYSTEM.md, "LAX colour rule"](../DESIGN_SYSTEM.md#lax-colour-rule-one-palette-one-accent-per-product); `lax-system.css` ("Product accents are not here") |
 | **Density: client vs staff** | The shell sets `data-lax-density="staff"` or `"client"` (`laxDensityAttributes`), and wraps portalled layers in `LaxDensityProvider`. The two share every token and differ only in type step (13 vs 14px), control height (32 vs 36px, 44px for clients on phones and touch screens), row height (36 vs 64px) and a few element sizes. With no density set, primitives draw at the staff step. | [`density-attributes.ts`](../../packages/ui/src/lax/density-attributes.ts), [`density.tsx`](../../packages/ui/src/lax/density.tsx), `lax-system.css` ("Density"), [`theme.css`](../../packages/ui/src/lax/theme.css) header |
-| **Light and dark** | Every colour is a `light-dark()` pair, so one declaration serves both schemes. The product sets `color-scheme` on the root. A part that keeps one scheme sets `data-lax-scheme="dark"`/`"light"`. | `lax-system.css` header and "Fixed scheme" |
+| **Light and dark** | Every colour is a `light-dark()` pair, so one declaration serves both schemes. The one exception is the saleroom display scheme (`data-lax-scheme="display"`, see "On-media and display colour"), whose `lax-display-*` colours are plain values. The product sets `color-scheme` on the root. A part that keeps one scheme sets `data-lax-scheme="dark"`/`"light"`. | `lax-system.css` header and "Fixed scheme" |
 | **Designed for 375 px** | Every screen is designed for light, dark and 375 px. Pages are reviewed with screenshots at 1440 and 375 px, light and dark. Dialog, Drawer and pickers are phone first (bottom sheet below `md`). | [decision-pack-2026-11-17.md](./decision-pack-2026-11-17.md) (rules applied throughout); [lax-bid-kit-adoption-plan.md §7](./lax-bid-kit-adoption-plan.md#7-pr-plan); [`dialog.tsx`](../../packages/ui/src/lax/dialog.tsx) |
 | **Quick, quiet motion** | Every press answers within 100 ms; leaving is faster than arriving; no bounce. Only loaders and the live dot loop. Staff tools move less. CSS only, compositor only (transform and opacity). Nothing hidden at rest. | [motion.md, "Principles"](./motion.md#principles) |
 
@@ -68,7 +68,8 @@ There is no accent token in the kit. Products set `--color-product-accent` thems
 
 ### On-media and display colour
 
-Both are in [`theme.css`](../../packages/ui/src/lax/theme.css) and
+On-media values are in [`lax-system.css`](../../packages/branding/public/lax-system.css) and
+mapped in [`theme.css`](../../packages/ui/src/lax/theme.css); display colours are in
 [`display-scheme.css`](../../packages/ui/src/lax/display-scheme.css).
 
 **On-media.** Text and controls drawn on a picture read against a backdrop nobody has seen, so use

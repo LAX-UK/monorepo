@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
  * extremes: a pure white picture (the hardest for light text) and a pure black one. The scrim and
  * chip are translucent, so they are laid over the picture first, then the text over that.
  */
-const css = readFileSync(join(process.cwd(), "src/lax/theme.css"), "utf8");
+// The values live once in lax-system.css; theme.css maps them for Tailwind and holds the utilities.
+const css = readFileSync(join(process.cwd(), "../branding/public/lax-system.css"), "utf8");
+const theme = readFileSync(join(process.cwd(), "src/lax/theme.css"), "utf8");
 
 type Rgb = [number, number, number];
 type Colour = { rgb: Rgb; alpha: number };
@@ -69,7 +71,7 @@ describe("on-media tokens", () => {
 
   it("are named for Tailwind", () => {
     for (const name of ["on-media", "on-media-muted", "media-scrim", "media-chip"]) {
-      expect(css).toContain(`--color-lax-${name}: var(--lax-${name});`);
+      expect(theme).toContain(`--color-lax-${name}: var(--lax-${name});`);
     }
   });
 
@@ -108,10 +110,10 @@ describe("on-media tokens", () => {
 
 describe("media scrim utilities", () => {
   it("draw from clear to the scrim, dense at the named edge", () => {
-    expect(css).toMatch(
+    expect(theme).toMatch(
       /@utility lax-media-scrim-b \{\s*background-image: linear-gradient\(to bottom, transparent, var\(--lax-media-scrim\)\);/,
     );
-    expect(css).toMatch(
+    expect(theme).toMatch(
       /@utility lax-media-scrim-t \{\s*background-image: linear-gradient\(to top, transparent, var\(--lax-media-scrim\)\);/,
     );
   });
