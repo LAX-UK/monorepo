@@ -1,0 +1,851 @@
+#!/usr/bin/env node
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+/**
+ * Real-page screenshots for kit PRs.
+ *
+ * A component harness shows a kit part in isolation; this shows it where it actually renders. Given
+ * route ids it starts the Next.js app(s) in dev (or reuses one that is already listening), visits
+ * each route at 1440 and 375 in light and dark, waits for fonts and the network, and writes PNGs.
+ * `--compare <git-ref>` renders the same routes from a worktree of that ref as well, writes
+ * before/after pairs and a per-route pixel-diff summary.
+ *
+ * It needs the same backing stack the browser gates use (Postgres + Redis seeded with
+ * `db:seed:local`, the API on :3001, the auth app on :3003; Shop and Art also need shop-api on
+ * :3011). It does not start those. A route whose backing service is down is reported as skipped
+ * with the address that did not answer, never as a blank screenshot.
+ *
+ * Signed-in routes use only the e2e auth fixtures: the existing Playwright setup projects
+ * (apps/web/e2e/auth.setup.ts, apps/account/e2e/auth.setup.ts) sign in the documented seed
+ * accounts (apps/web/e2e/README.md, .github/workflows/account-e2e-pr.yml) on a local database.
+ * Nothing else is ever typed into a sign-in form.
+ *
+ * Usage: see docs/design/real-page-shots.md or run with --help.
+ */
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+// ---------------------------------------------------------------------------------------------
+// Configuration
+// ---------------------------------------------------------------------------------------------
+
+const VIEWPORTS = [
+  { id: "1440", width: 1440, height: 900 },
+  { id: "375", width: 375, height: 812 },
+];
+const SCHEMES = ["light", "dark"];
+
+/** The apps a route can belong to: where they listen, how they start, and what they need. */
+const APPS = {
+  web: {
+    pkg: "@auction/web",
+    dir: "apps/web",
+    port: 3000,
+    // Not `pnpm dev`: that is `next dev --turbopack`, which cannot load `node:net` in
+    // apps/web/instrumentation.ts. Webpack dev can.
+    devArgs: (port) => ["exec", "next", "dev", "-p", String(port)],
+    ready: "/",
+    needs: ["http://localhost:3001/health/live", "http://localhost:3003/health/live"],
+  },
+  account: {
+    pkg: "@auction/account",
+    dir: "apps/account",
+    port: 3040,
+    devArgs: (port) => ["exec", "next", "dev", "-p", String(port)],
+    ready: "/health/live",
+    needs: [
+      "http://localhost:3001/health/live",
+      "http://localhost:3003/health/live",
+      "http://localhost:3011/health/ready",
+    ],
+  },
+  art: {
+    pkg: "@auction/art",
+    dir: "apps/art",
+    port: 3050,
+    devArgs: (port) => ["exec", "next", "dev", "-p", String(port)],
+    ready: "/",
+    needs: ["http://localhost:3011/health/ready"],
+  },
+  shop: {
+    pkg: "@auction/shop",
+    dir: "apps/shop",
+    port: 3020,
+    devArgs: (port) => ["exec", "next", "dev", "-p", String(port)],
+    ready: "/health/live",
+    needs: ["http://localhost:3011/health/ready"],
+  },
+};
+
+/**
+ * Seed credentials: the documented local seed accounts (apps/web/e2e/README.md and
+ * account-e2e-pr.yml). They only exist on a local database marked `local`. Override with the same
+ * env names the specs read.
+ */
+const SEED_PASSWORD = "Password123!";
+
+/**
+ * Auth roles. `web` roles are saved by apps/web/e2e/auth.setup.ts (project `setup-<role>`), the
+ * account role by apps/account/e2e/auth.setup.ts. `state` is the saved Playwright storage state.
+ */
+const AUTH = {
+  buyer: {
+    app: "web",
+    project: "setup-buyer",
+    state: "apps/web/e2e/.auth/buyer.json",
+    env: {
+      PLAYWRIGHT_BUYER_EMAIL: "estate-owner@lax.bid",
+      PLAYWRIGHT_BUYER_PASSWORD: SEED_PASSWORD,
+    },
+  },
+  staff: {
+    app: "web",
+    project: "setup-staff",
+    state: "apps/web/e2e/.auth/staff.json",
+    env: {
+      PLAYWRIGHT_STAFF_EMAIL: "admin@lax.bid",
+      PLAYWRIGHT_STAFF_PASSWORD: SEED_PASSWORD,
+    },
+  },
+  collector: {
+    app: "account",
+    project: "setup",
+    state: "apps/account/e2e/.auth/collector.json",
+    env: {
+      ACCOUNT_E2E_COLLECTOR_EMAIL: "collector@lax.bid",
+      ACCOUNT_E2E_COLLECTOR_PASSWORD: SEED_PASSWORD,
+    },
+  },
+};
+
+const seeded = {
+  // apps/web/e2e/helpers/auth.ts `seededStaffRoutes.lotDetail`
+  adminLot: "b1000010-0000-4000-8000-000000000010",
+};
+
+/**
+ * The curated route set. `resolve` picks a live record at run time (the first sale, lot or
+ * product the stack lists) so the set follows whatever the stack is seeded with.
+ * `setup` names an in-page step run before the shot (a dialog open, say).
+ * `viewports` narrows the widths when a state only exists at some of them.
+ */
+const ROUTES = [
+  // LAX Bid (apps/web)
+  { id: "bid-home", app: "web", path: "/" },
+  { id: "bid-sale", app: "web", resolve: { api: "sale" } },
+  { id: "bid-lot", app: "web", resolve: { api: "lot" } },
+  { id: "bid-search", app: "web", path: "/search" },
+  { id: "bid-sell", app: "web", path: "/sell" },
+  { id: "bid-my-bids", app: "web", path: "/bids", auth: "buyer" },
+  { id: "bid-purchases", app: "web", path: "/purchases", auth: "buyer" },
+  { id: "bid-settings", app: "web", path: "/settings", auth: "buyer" },
+  // LAX account (apps/account)
+  { id: "account-overview", app: "account", path: "/account", auth: "collector" },
+  { id: "account-security", app: "account", path: "/account/security", auth: "collector" },
+  { id: "account-profile", app: "account", path: "/account/profile", auth: "collector" },
+  // Bid admin (apps/web /admin, staff fixture)
+  { id: "admin-list", app: "web", path: "/admin/lots", auth: "staff" },
+  { id: "admin-record", app: "web", path: `/admin/lots/${seeded.adminLot}`, auth: "staff" },
+  {
+    // The lot list's filter sheet, as apps/web/e2e/admin-visual-cases.ts opens it. The Filter
+    // button only exists below the wide-desktop layout, so this one is shot at 1023 and 375.
+    id: "admin-dialog",
+    app: "web",
+    path: "/admin/lots",
+    auth: "staff",
+    setup: "admin-lot-filters",
+    viewports: [{ id: "1023", width: 1023, height: 900 }, VIEWPORTS[1]],
+  },
+  // LAX Shop (apps/shop) and LAX Art (apps/art)
+  { id: "shop-home", app: "shop", path: "/" },
+  {
+    id: "shop-product",
+    app: "shop",
+    resolve: { links: { from: "/artworks", prefix: "/artworks/" } },
+  },
+  { id: "art-home", app: "art", path: "/" },
+  {
+    id: "art-product",
+    app: "art",
+    resolve: { links: { from: "/artworks", prefix: "/artworks/" } },
+  },
+];
+
+// ---------------------------------------------------------------------------------------------
+// Arguments
+// ---------------------------------------------------------------------------------------------
+
+const HELP = `Real-page screenshots for kit PRs.
+
+  node scripts/real-page-shots.mjs [--routes id,id | --set default] [--out dir] [--compare <git-ref>]
+
+Options
+  --routes <ids>      Comma-separated route ids (see --list). Default: the whole curated set.
+  --list              Print the route ids and exit.
+  --out <dir>         Output directory. Default: .real-page-shots/<timestamp> (git-ignored by
+                      the default location only if you add it; keep it out of the PR branch).
+  --compare <ref>     Also render the same routes from a worktree of <ref> ("before"); the working
+                      tree is "after". Writes before/, after/ and summary.md / summary.json.
+  --scale <n>         Device scale factor. Default 1.
+  --widths <ids>      Restrict widths, e.g. 1440 or 375. Default: both.
+  --schemes <list>    light, dark or light,dark. Default: both.
+  --no-start          Only use servers that are already listening; never start one.
+  --chromium <path>   Chromium executable. Default: LAX_SHOTS_CHROMIUM, then Playwright's own.
+  --keep-worktree     Keep the --compare worktree afterwards.
+  --help              This text.
+
+Run the backing stack first (Postgres + Redis seeded with db:seed:local, API :3001, auth :3003,
+and shop-api :3011 for Shop, Art and Account). Environment is the one the e2e gates use.`;
+
+const { values: args } = parseArgs({
+  options: {
+    routes: { type: "string" },
+    set: { type: "string", default: "default" },
+    list: { type: "boolean", default: false },
+    out: { type: "string" },
+    compare: { type: "string" },
+    scale: { type: "string", default: "1" },
+    widths: { type: "string" },
+    schemes: { type: "string" },
+    "no-start": { type: "boolean", default: false },
+    chromium: { type: "string" },
+    "keep-worktree": { type: "boolean", default: false },
+    help: { type: "boolean", default: false },
+  },
+});
+
+if (args.help) {
+  console.log(HELP);
+  process.exit(0);
+}
+if (args.list) {
+  for (const r of ROUTES) {
+    console.log(
+      `${r.id.padEnd(18)} ${r.app.padEnd(8)} ${r.auth ?? "signed-out".padEnd(10)} ${r.path ?? "(resolved at run time)"}`,
+    );
+  }
+  process.exit(0);
+}
+if (args.set !== "default") {
+  console.error(`Unknown --set "${args.set}". Only "default" exists.`);
+  process.exit(2);
+}
+
+const wanted = args.routes
+  ? args.routes
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+  : ROUTES.map((r) => r.id);
+for (const id of wanted) {
+  if (!ROUTES.some((r) => r.id === id)) {
+    console.error(`Unknown route id "${id}". Run with --list.`);
+    process.exit(2);
+  }
+}
+const routes = ROUTES.filter((r) => wanted.includes(r.id));
+const widthFilter = args.widths ? args.widths.split(",").map((s) => s.trim()) : null;
+const schemes = (args.schemes ? args.schemes.split(",").map((s) => s.trim()) : SCHEMES).filter(
+  (s) => SCHEMES.includes(s),
+);
+const scale = Number(args.scale) || 1;
+const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+const outDir = path.resolve(args.out ?? path.join(repoRoot, ".real-page-shots", stamp));
+
+// ---------------------------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------------------------
+
+const log = (...m) => console.log("[real-page-shots]", ...m);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** True when something accepts connections on the port (a cold dev server may be slow to answer). */
+function isListening(port) {
+  return new Promise((resolve) => {
+    const sock = net.connect({ port, host: "127.0.0.1" });
+    const done = (v) => {
+      sock.destroy();
+      resolve(v);
+    };
+    sock.setTimeout(1500, () => done(false));
+    sock.on("connect", () => done(true));
+    sock.on("error", () => done(false));
+  });
+}
+
+async function reachable(url, ms = 4000) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(ms), redirect: "manual" });
+    return res.status > 0 && res.status < 500;
+  } catch {
+    return false;
+  }
+}
+
+/** Loads Playwright from apps/web (the version the repo's specs run). */
+async function loadPlaywright(root) {
+  const req = createRequire(path.join(root, "apps/web/package.json"));
+  return req("@playwright/test");
+}
+
+function chromiumPath() {
+  return args.chromium ?? process.env.LAX_SHOTS_CHROMIUM ?? undefined;
+}
+
+/** Ensures a saved sign-in exists for a role by running the repo's own e2e setup project. */
+const failedRoles = new Map();
+
+function ensureAuthState(role) {
+  if (failedRoles.has(role)) throw failedRoles.get(role);
+  try {
+    return signInFixture(role);
+  } catch (err) {
+    failedRoles.set(role, err); // one failed sign-in per run, not one per route
+    throw err;
+  }
+}
+
+function signInFixture(role) {
+  const def = AUTH[role];
+  const file = path.join(repoRoot, def.state);
+  if (existsSync(file)) return file;
+  log(`signing in the "${role}" e2e fixture through ${def.app}'s setup project`);
+  const cwd = path.join(repoRoot, "apps", def.app);
+  const env = {
+    ...process.env,
+    PLAYWRIGHT_E2E: "1",
+    PLAYWRIGHT_KEEP_AUTH_STATE: "1",
+    ...Object.fromEntries(Object.entries(def.env).filter(([k]) => !process.env[k])),
+  };
+  const spec = def.app === "web" ? "e2e/auth.setup.ts" : "e2e/auth.setup.ts";
+  spawnSync("node", [path.join(repoRoot, "scripts/ci/flush-auth-rate-limits.mjs")], {
+    stdio: "ignore",
+    env,
+  });
+  const r = spawnSync(
+    "pnpm",
+    [
+      "exec",
+      "playwright",
+      "test",
+      spec,
+      `--project=${def.project}`,
+      "--reporter=line",
+      "--trace",
+      "off",
+    ],
+    { cwd, env, stdio: "inherit" },
+  );
+  // The staff setup project saves staff.json first and then signs in two extra sessions; a failure
+  // in those later steps still leaves a good primary state, so judge by the file, not the exit code.
+  if (!existsSync(file)) {
+    throw new Error(
+      `sign-in fixture "${role}" failed (see output above); no state at ${def.state}`,
+    );
+  }
+  if (r.status !== 0)
+    log(`warning: the "${role}" setup project exited ${r.status} after saving ${def.state}`);
+  if (def.app === "web") forceHttpCookies(file);
+  return file;
+}
+
+/**
+ * Same fix-up scripts/ci/prepare-e2e-auth-states.mjs applies: the Bid session cookie is saved as
+ * Secure and `__Host-`, which a plain-HTTP localhost context cannot hold.
+ */
+function forceHttpCookies(file) {
+  const state = JSON.parse(readFileSync(file, "utf8"));
+  const origin = (process.env.WEB_ORIGIN ?? "http://localhost:3000").replace(/\/+$/, "");
+  const expires = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
+  state.cookies = (state.cookies ?? []).filter((c) => c.name !== "__Host-lax_device");
+  for (const c of state.cookies) {
+    c.secure = false;
+    if (/^(?:__Host-)?lax-bid-session$/.test(c.name)) {
+      c.name = "lax-bid-session";
+      c.httpOnly = true;
+      c.sameSite = "Lax";
+      c.expires = expires;
+      c.url = origin;
+      c.domain = undefined;
+      c.path = undefined;
+      continue;
+    }
+    if (!c.path) c.path = "/";
+    if (typeof c.domain === "string") c.domain = c.domain.replace(/^\./, "");
+  }
+  writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Servers
+// ---------------------------------------------------------------------------------------------
+
+const started = []; // { app, child }
+
+async function startApp(name, root) {
+  const app = APPS[name];
+  const base = `http://localhost:${app.port}`;
+  if (await isListening(app.port)) {
+    log(`${name}: reusing the server already on :${app.port}`);
+    return { base, reused: true };
+  }
+  if (args["no-start"]) return { base, error: `nothing is listening on :${app.port} (--no-start)` };
+  log(`${name}: starting next dev on :${app.port} from ${path.relative(repoRoot, root) || "."}`);
+  const logFile = path.join(os.tmpdir(), `real-page-shots-${name}-${process.pid}.log`);
+  const out = await import("node:fs").then((fs) => fs.openSync(logFile, "w"));
+  const child = spawn("pnpm", ["--filter", app.pkg, ...app.devArgs(app.port)], {
+    cwd: root,
+    env: { ...process.env, PORT: String(app.port), NEXT_TELEMETRY_DISABLED: "1" },
+    stdio: ["ignore", out, out],
+    detached: true,
+  });
+  started.push({ name, child });
+  const deadline = Date.now() + 240_000;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) return { base, error: `next dev exited early, see ${logFile}` };
+    if (await reachable(base + app.ready, 120_000)) return { base, reused: false, logFile };
+    await sleep(1500);
+  }
+  return { base, error: `next dev did not answer within 240s, see ${logFile}` };
+}
+
+function stopStarted() {
+  for (const { name, child } of started.splice(0)) {
+    try {
+      process.kill(-child.pid, "SIGTERM");
+    } catch {
+      /* already gone */
+    }
+    log(`${name}: stopped the server this run started`);
+  }
+}
+for (const sig of ["SIGINT", "SIGTERM"]) {
+  process.on(sig, () => {
+    stopStarted();
+    process.exit(130);
+  });
+}
+
+async function waitPortFree(port) {
+  for (let i = 0; i < 40; i++) {
+    if (!(await isListening(port))) return;
+    await sleep(500);
+  }
+  throw new Error(`:${port} is still busy`);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Route resolution
+// ---------------------------------------------------------------------------------------------
+
+async function resolveRoute(route, baseByApp) {
+  if (route.path) return route.path;
+  const api =
+    process.env.PLAYWRIGHT_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+  if (route.resolve?.api === "sale") {
+    const body = await (await fetch(`${api}/sales?limit=50`)).json();
+    const row = (body.data ?? []).find((r) => r.sale?.status === "active") ?? body.data?.[0];
+    if (!row) throw new Error("the API lists no sales");
+    return `/sales/sale/${row.sale.id}`;
+  }
+  if (route.resolve?.api === "lot") {
+    const body = await (await fetch(`${api}/lots?limit=50`)).json();
+    const row = (body.data ?? []).find((r) => r.status === "active") ?? body.data?.[0];
+    if (!row) throw new Error("the API lists no lots");
+    return `/lot/lot/${row.id}`;
+  }
+  if (route.resolve?.links) {
+    const { from, prefix } = route.resolve.links;
+    const html = await (
+      await fetch(baseByApp[route.app] + from, { signal: AbortSignal.timeout(180_000) })
+    ).text();
+    const re = new RegExp(`href="(${prefix.replace(/\//g, "\\/")}[^"/?#]+)"`, "g");
+    const m = re.exec(html);
+    if (!m) throw new Error(`no link starting ${prefix} on ${from}`);
+    return m[1];
+  }
+  throw new Error("route has neither a path nor a resolver");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Capture
+// ---------------------------------------------------------------------------------------------
+
+const QUIET_CSS = `
+  *, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important;
+    transition-duration: 0s !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+    caret-color: transparent !important; }
+  nextjs-portal, [data-nextjs-toast], [data-next-badge-root] { display: none !important; }
+`;
+
+const SETUPS = {
+  /** Opens the Bid admin lot list's filter sheet (as admin-pages-visual.spec.ts does). */
+  async "admin-lot-filters"(page) {
+    const filters = page.getByRole("button", { name: /^filter\b/i });
+    await filters.waitFor({ state: "visible", timeout: 30_000 });
+    await filters.click();
+    await page
+      .getByRole("dialog")
+      .filter({ hasText: /apply filters/i })
+      .waitFor({ state: "visible", timeout: 15_000 });
+  },
+};
+
+async function dismissCookieBanner(page) {
+  const banner = page.getByRole("region", { name: /^cookies$/i });
+  const reject = banner.getByRole("button", { name: /reject all/i });
+  if (await reject.isVisible().catch(() => false)) {
+    await reject.click().catch(() => {});
+    await banner.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
+  }
+}
+
+async function settle(page) {
+  await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
+  await page.evaluate(() => document.fonts?.ready).catch(() => {});
+  // Lazy pictures: walk the page once so below-the-fold images request, then wait for them.
+  await page
+    .evaluate(async () => {
+      const h = document.documentElement.scrollHeight;
+      for (let y = 0; y < h; y += window.innerHeight) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      window.scrollTo(0, 0);
+      await Promise.all(
+        [...document.images]
+          .filter((i) => !i.complete)
+          .map(
+            (i) =>
+              new Promise((r) => {
+                i.onload = i.onerror = r;
+                setTimeout(r, 8000);
+              }),
+          ),
+      );
+    })
+    .catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+  await dismissCookieBanner(page);
+  await page.waitForTimeout(400);
+}
+
+async function capture({ chromium, route, url, baseURL, stateFile, side }) {
+  const results = [];
+  const browser = await chromium.launch({ executablePath: chromiumPath() });
+  try {
+    for (const vp of route.viewports ?? VIEWPORTS) {
+      if (widthFilter && !widthFilter.includes(vp.id)) continue;
+      for (const scheme of schemes) {
+        const name = `${route.id}__${vp.id}-${scheme}.png`;
+        const rel = side ? path.join(side, name) : name;
+        const ctx = await browser.newContext({
+          baseURL,
+          viewport: { width: vp.width, height: vp.height },
+          deviceScaleFactor: scale,
+          colorScheme: scheme,
+          reducedMotion: "reduce",
+          ...(stateFile ? { storageState: stateFile } : {}),
+        });
+        await ctx.addCookies([{ name: "lax_theme", value: scheme, url: baseURL }]);
+        const page = await ctx.newPage();
+        const entry = { route: route.id, side: side ?? "shot", width: vp.id, scheme, file: rel };
+        try {
+          const res = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 180_000 });
+          if (
+            /\/(login|sign-in)(\?|$)/.test(
+              new URL(page.url()).pathname + new URL(page.url()).search,
+            )
+          ) {
+            throw new Error(
+              `redirected to sign-in (${page.url()}): the saved fixture session was not accepted`,
+            );
+          }
+          if (res && res.status() >= 500) throw new Error(`HTTP ${res.status()}`);
+          await page.addStyleTag({ content: QUIET_CSS });
+          await settle(page);
+          if (route.setup) await SETUPS[route.setup](page);
+          await page.addStyleTag({ content: QUIET_CSS });
+          await page.waitForTimeout(300);
+          // Next's dev badge lives in a shadow root that stylesheets do not reach; drop it.
+          await page.evaluate(() => {
+            for (const e of document.querySelectorAll("nextjs-portal")) e.remove();
+          });
+          const file = path.join(outDir, rel);
+          mkdirSync(path.dirname(file), { recursive: true });
+          // `style` reaches into shadow roots, where Next's dev badge lives.
+          await page.screenshot({ path: file, fullPage: !route.setup, style: QUIET_CSS });
+          entry.ok = true;
+        } catch (err) {
+          entry.ok = false;
+          entry.error = String(err.message ?? err)
+            .split("\n")[0]
+            .slice(0, 300);
+        }
+        await ctx.close();
+        log(
+          `${entry.ok ? "ok  " : "FAIL"} ${side ? `${side}/` : ""}${name}${entry.ok ? "" : ` — ${entry.error}`}`,
+        );
+        results.push(entry);
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}
+
+/** One full pass over the routes from `root` (the repo, or a worktree of a ref). */
+async function pass(root, side) {
+  // Always the main checkout's Playwright: it cannot be required from two installs in one process.
+  const { chromium } = await loadPlaywright(repoRoot);
+  const results = [];
+  const skipped = [];
+  const byApp = new Map();
+  for (const r of routes) byApp.set(r.app, [...(byApp.get(r.app) ?? []), r]);
+
+  const bases = {};
+  for (const [appName, appRoutes] of byApp) {
+    const app = APPS[appName];
+    const down = [];
+    for (const u of app.needs) if (!(await reachable(u))) down.push(u);
+    if (down.length) {
+      for (const r of appRoutes)
+        skipped.push({ route: r.id, reason: `backing service not answering: ${down.join(", ")}` });
+      continue;
+    }
+    const srv = await startApp(appName, root);
+    if (srv.error) {
+      log(`${appName}: ${srv.error}`);
+      for (const r of appRoutes) skipped.push({ route: r.id, reason: srv.error });
+      continue;
+    }
+    bases[appName] = srv.base;
+    for (const route of appRoutes) {
+      try {
+        let stateFile;
+        if (route.auth) stateFile = ensureAuthState(route.auth);
+        const p = await resolveRoute(route, bases);
+        const url = srv.base + p;
+        results.push(
+          ...(await capture({ chromium, route, url, baseURL: srv.base, stateFile, side })),
+        );
+      } catch (err) {
+        skipped.push({
+          route: route.id,
+          reason: String(err.message ?? err)
+            .split("\n")[0]
+            .slice(0, 300),
+        });
+        log(`SKIP ${route.id} — ${err.message}`);
+      }
+    }
+    if (!srv.reused) {
+      const mine = started.filter((s) => s.name === appName);
+      for (const s of mine) {
+        try {
+          process.kill(-s.child.pid, "SIGTERM");
+        } catch {
+          /* gone */
+        }
+      }
+      started.splice(0, started.length, ...started.filter((s) => s.name !== appName));
+      await waitPortFree(app.port).catch(() => {});
+    }
+  }
+  return { results, skipped };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Compare
+// ---------------------------------------------------------------------------------------------
+
+function loadPngjs() {
+  // pngjs is in pnpm-lock.yaml as a transitive dependency; it is not a direct dependency, so find
+  // the copy pnpm installed rather than adding a package to the lockfile.
+  try {
+    const store = path.join(repoRoot, "node_modules/.pnpm");
+    const dir = readdirSync(store).find((d) => d.startsWith("pngjs@"));
+    if (dir) return createRequire(import.meta.url)(path.join(store, dir, "node_modules/pngjs"));
+  } catch {
+    /* fall through */
+  }
+  return null;
+}
+
+/** Share of pixels that differ at all (any channel off by more than a small tolerance). */
+function diffPercent(PNG, beforeFile, afterFile) {
+  const a = PNG.sync.read(readFileSync(beforeFile));
+  const b = PNG.sync.read(readFileSync(afterFile));
+  const w = Math.max(a.width, b.width);
+  const h = Math.max(a.height, b.height);
+  let diff = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (x >= a.width || x >= b.width || y >= a.height || y >= b.height) {
+        diff++;
+        continue;
+      }
+      const i = (y * a.width + x) * 4;
+      const j = (y * b.width + x) * 4;
+      const d =
+        Math.abs(a.data[i] - b.data[j]) +
+        Math.abs(a.data[i + 1] - b.data[j + 1]) +
+        Math.abs(a.data[i + 2] - b.data[j + 2]);
+      if (d > 24) diff++;
+    }
+  }
+  return {
+    percent: (diff / (w * h)) * 100,
+    sizeChanged: a.width !== b.width || a.height !== b.height,
+    a,
+    b,
+  };
+}
+
+function sha(file) {
+  return createHash("sha256").update(readFileSync(file)).digest("hex");
+}
+
+function writeSummary(shots, skipped, compareRef) {
+  const lines = [
+    "# Real-page shots",
+    "",
+    `Output: \`${path.relative(repoRoot, outDir) || outDir}\``,
+    "",
+  ];
+  const rows = [];
+  if (compareRef) {
+    const PNG = loadPngjs()?.PNG;
+    lines.push(`Compared \`${compareRef}\` (before) with the working tree (after).`);
+    if (!PNG)
+      lines.push(
+        "",
+        "_pngjs is not installed in this checkout (it is only a transitive dependency): files are paired and compared by hash, with no pixel-diff percentage._",
+      );
+    lines.push("", "| Route | Width | Scheme | Diff % | Note |", "| --- | --- | --- | --- | --- |");
+    const key = (s) => `${s.route}|${s.width}|${s.scheme}`;
+    const before = new Map(shots.filter((s) => s.side === "before").map((s) => [key(s), s]));
+    for (const a of shots.filter((s) => s.side === "after")) {
+      const b = before.get(key(a));
+      let pct = "—";
+      let note = "";
+      if (!a.ok || !b?.ok)
+        note = !a.ok ? `after failed: ${a.error}` : `before failed: ${b?.error ?? "missing"}`;
+      else if (!PNG) {
+        const same = sha(path.join(outDir, b.file)) === sha(path.join(outDir, a.file));
+        note = same ? "byte-identical" : "differs (no pngjs for a percentage)";
+      } else if (PNG) {
+        const d = diffPercent(PNG, path.join(outDir, b.file), path.join(outDir, a.file));
+        pct = d.percent.toFixed(2);
+        if (d.sizeChanged) note = `page height ${d.a.height}→${d.b.height}`;
+        a.diffPercent = Number(pct);
+      }
+      rows.push({
+        route: a.route,
+        width: a.width,
+        scheme: a.scheme,
+        diffPercent: a.diffPercent ?? null,
+        note,
+      });
+      lines.push(`| ${a.route} | ${a.width} | ${a.scheme} | ${pct} | ${note} |`);
+    }
+  } else {
+    lines.push("| Route | Width | Scheme | Result |", "| --- | --- | --- | --- |");
+    for (const s of shots)
+      lines.push(
+        `| ${s.route} | ${s.width} | ${s.scheme} | ${s.ok ? "ok" : `FAILED: ${s.error}`} |`,
+      );
+  }
+  if (skipped.length) {
+    lines.push("", "## Skipped", "");
+    for (const s of skipped) lines.push(`- \`${s.route}\`: ${s.reason}`);
+  }
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(path.join(outDir, "summary.md"), `${lines.join("\n")}\n`);
+  writeFileSync(
+    path.join(outDir, "summary.json"),
+    `${JSON.stringify({ compare: compareRef ?? null, shots, skipped, diffs: rows }, null, 2)}\n`,
+  );
+  console.log(`\n${lines.join("\n")}`);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------------------------
+
+function prepareWorktree(ref) {
+  const dir = path.join(os.tmpdir(), `real-page-shots-wt-${process.pid}`);
+  log(`creating a worktree of ${ref} at ${dir}`);
+  execFileSync("git", ["worktree", "add", "--detach", dir, ref], {
+    cwd: repoRoot,
+    stdio: "inherit",
+  });
+  const run = (cmd, a) => {
+    const r = spawnSync(cmd, a, { cwd: dir, stdio: "inherit" });
+    if (r.status !== 0) throw new Error(`${cmd} ${a.join(" ")} failed in the worktree`);
+  };
+  run("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"]);
+  const apps = [...new Set(routes.map((r) => APPS[r.app].pkg))];
+  run("pnpm", ["turbo", "run", "build", ...apps.map((p) => `--filter=${p}^...`)]);
+  return dir;
+}
+
+async function main() {
+  mkdirSync(outDir, { recursive: true });
+  log(`routes: ${routes.map((r) => r.id).join(", ")}`);
+  log(`output: ${outDir}`);
+  let shots = [];
+  let skipped = [];
+
+  let worktree;
+  try {
+    if (args.compare) {
+      // Both passes use the same ports, so the servers must be ours to start and stop.
+      for (const name of new Set(routes.map((r) => r.app))) {
+        if (await isListening(APPS[name].port)) {
+          throw new Error(
+            `--compare needs :${APPS[name].port} free (a server is already running); stop it first`,
+          );
+        }
+      }
+      worktree = prepareWorktree(args.compare);
+      const before = await pass(worktree, "before");
+      const after = await pass(repoRoot, "after");
+      shots = [...before.results, ...after.results];
+      skipped = [
+        ...before.skipped.map((s) => ({ ...s, route: `${s.route} (before)` })),
+        ...after.skipped.map((s) => ({ ...s, route: `${s.route} (after)` })),
+      ];
+    } else {
+      const r = await pass(repoRoot, null);
+      shots = r.results;
+      skipped = r.skipped;
+    }
+  } finally {
+    stopStarted();
+    if (worktree && !args["keep-worktree"]) {
+      spawnSync("git", ["worktree", "remove", "--force", worktree], {
+        cwd: repoRoot,
+        stdio: "ignore",
+      });
+      rmSync(worktree, { recursive: true, force: true });
+    }
+  }
+  writeSummary(shots, skipped, args.compare);
+  const failed = shots.filter((s) => !s.ok).length + skipped.length;
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch((err) => {
+  stopStarted();
+  console.error(`[real-page-shots] ${err.message}`);
+  process.exit(1);
+});
