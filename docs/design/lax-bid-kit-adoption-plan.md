@@ -907,3 +907,5 @@ Parallel: lands first (Wave 0). Independent of every A/B/K file list.
 | `apps/web/src/lib/admin/seller-proceeds/seller-proceeds.fixture.ts` | fixture data, not rendered UI |
 | `apps/web/src/lib/brand/og-colors.ts` | Open Graph images render through next/og, which cannot read CSS tokens — hex is required |
 | `apps/web/src/lib/theme/audit-dark-mode.ts` | dark-mode audit tool; the white/black classes are the strings it checks for |
+
+Kit PRs attach real-page before/after shots on a `shots/` branch: see [real-page-shots.md](real-page-shots.md).
