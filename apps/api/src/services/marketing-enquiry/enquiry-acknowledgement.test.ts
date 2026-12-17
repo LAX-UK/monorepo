@@ -26,6 +26,39 @@ describe("summariseForAcknowledgement", () => {
     });
   });
 
+  it("names the lot a lot enquiry is about, and nothing of its estimate", () => {
+    const input = enquiryIntakeSchema.parse({
+      ...person,
+      intent: "lot",
+      lotId: "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1",
+    });
+    const lot = {
+      lotId: "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1",
+      departmentSlug: "paintings",
+      snapshot: {
+        lotNumber: 12,
+        title: "Untitled (Blue)",
+        artistName: "Jane Doe",
+        saleId: "5b1d3c1e-7b4d-4e0a-9d1f-0000000000b1",
+        saleTitle: "Modern and Post-War Art",
+        estimateLowMinor: 200_000,
+        estimateHighMinor: 300_000,
+        estimateCurrency: "GBP",
+        picturePath: null,
+      },
+    };
+    expect(summariseForAcknowledgement(input, { images: 0, documents: 0 }, lot)).toEqual({
+      kind: "lot",
+      work: "Lot 12, Untitled (Blue)",
+      photoCount: 0,
+    });
+    expect(summariseForAcknowledgement(input, { images: 0, documents: 0 }, null)).toEqual({
+      kind: "general",
+      topicLabel: "Buying",
+      photoCount: 0,
+    });
+  });
+
   it("says nothing about a buyer beyond the path", () => {
     const input = enquiryIntakeSchema.parse({
       ...person,

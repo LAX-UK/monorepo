@@ -1,5 +1,9 @@
-import { enquiryDepartmentLabel } from "@auction/domain";
-import type { ClaimedEnquiryFiles, MarketingEnquiryRecord } from "@auction/persistence/interfaces";
+import { enquiryDepartmentLabel, lotEnquiryWorkLabel } from "@auction/domain";
+import type {
+  ClaimedEnquiryFiles,
+  EnquirableLot,
+  MarketingEnquiryRecord,
+} from "@auction/persistence/interfaces";
 import type { EnquiryIntakeInput } from "@auction/validators";
 import { enquiryTopicLabel } from "./enquiry-view.js";
 
@@ -9,7 +13,7 @@ import { enquiryTopicLabel } from "./enquiry-view.js";
  * mind, the budget, the notes or the files themselves.
  */
 export type EnquiryAcknowledgementSummary = {
-  kind: "sell" | "buy" | "general";
+  kind: "sell" | "buy" | "general" | "lot";
   topicLabel?: string;
   departmentLabel?: string;
   work?: string;
@@ -29,7 +33,16 @@ export const noEnquiryAcknowledgement: IEnquiryAcknowledgement = {
 export function summariseForAcknowledgement(
   input: EnquiryIntakeInput,
   files: ClaimedEnquiryFiles,
+  lot?: EnquirableLot | null,
 ): EnquiryAcknowledgementSummary {
+  // A lot enquiry names the work it was stored about; when the lot was not enquirable it is
+  // acknowledged as the general enquiry it was stored as.
+  if (input.intent === "lot" && lot) {
+    return { kind: "lot", work: lotEnquiryWorkLabel(lot.snapshot), photoCount: files.images };
+  }
+  if (input.intent === "lot") {
+    return { kind: "general", topicLabel: enquiryTopicLabel("buying"), photoCount: files.images };
+  }
   if (input.intent === "private_sale_sell") {
     return {
       kind: "sell",

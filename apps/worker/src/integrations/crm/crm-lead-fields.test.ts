@@ -35,6 +35,13 @@ describe("enquiryTypeFor", () => {
   });
 });
 
+describe("enquiryTypeFor a lot enquiry", () => {
+  it("is an Original enquiry, as the contact form's Buying topic is", () => {
+    expect(enquiryTypeFor("lot", "paintings")).toBe("Original");
+    expect(enquiryTypeFor("buying", "paintings")).toBe("Original");
+  });
+});
+
 describe("interestFields", () => {
   it("trims the artist and skips blanks", () => {
     expect(interestFields("  Mr Phantom ")).toEqual({ Interested_Artist: "Mr Phantom" });

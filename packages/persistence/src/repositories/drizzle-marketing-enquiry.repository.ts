@@ -2,6 +2,7 @@ import type { Database } from "@auction/db";
 import {
   marketingEnquiry,
   marketingEnquiryAttachment,
+  marketingEnquiryLot,
   privateSaleEnquiryDetail,
   uploadObject,
 } from "@auction/db/schema";
@@ -34,6 +35,7 @@ import type {
   IMarketingEnquiryRepository,
   MarketingEnquiryChange,
   MarketingEnquiryDetailRecord,
+  MarketingEnquiryLotRecord,
   MarketingEnquiryRecord,
   MarketingEnquiryStatus,
   NewMarketingEnquiry,
@@ -66,6 +68,21 @@ function toRecord(row: typeof marketingEnquiry.$inferSelect): MarketingEnquiryRe
     handledAt: row.handledAt,
     handledByUserId: row.handledByUserId,
     awaitingReplySince: row.awaitingReplySince,
+  };
+}
+
+function toLotRecord(row: typeof marketingEnquiryLot.$inferSelect): MarketingEnquiryLotRecord {
+  return {
+    lotId: row.lotId,
+    lotNumber: row.lotNumber,
+    title: row.title,
+    artistName: row.artistName,
+    saleId: row.saleId,
+    saleTitle: row.saleTitle,
+    estimateLowMinor: row.estimateLowMinor,
+    estimateHighMinor: row.estimateHighMinor,
+    estimateCurrency: row.estimateCurrency,
+    picturePath: row.picturePath,
   };
 }
 
@@ -173,6 +190,10 @@ export class DrizzleMarketingEnquiryRepository implements IMarketingEnquiryRepos
     if (input.privateSale) {
       await tx.insert(privateSaleEnquiryDetail).values({ enquiryId: row.id, ...input.privateSale });
     }
+    if (input.lot) {
+      // The snapshot is written once, with the enquiry, and never updated.
+      await tx.insert(marketingEnquiryLot).values({ enquiryId: row.id, ...input.lot });
+    }
     return toRecord(row);
   }
 
@@ -196,6 +217,11 @@ export class DrizzleMarketingEnquiryRepository implements IMarketingEnquiryRepos
       .from(privateSaleEnquiryDetail)
       .where(eq(privateSaleEnquiryDetail.enquiryId, row.id))
       .limit(1);
+    const [lotRow] = await this.db
+      .select()
+      .from(marketingEnquiryLot)
+      .where(eq(marketingEnquiryLot.enquiryId, row.id))
+      .limit(1);
     const attachments = await this.db
       .select()
       .from(marketingEnquiryAttachment)
@@ -204,6 +230,7 @@ export class DrizzleMarketingEnquiryRepository implements IMarketingEnquiryRepos
     return {
       ...toRecord(row),
       privateSale: detail ? toPrivateSaleDetail(detail) : null,
+      lot: lotRow ? toLotRecord(lotRow) : null,
       attachments: attachments.map((a) => ({
         id: a.id,
         uploadObjectId: a.uploadObjectId,

@@ -969,6 +969,8 @@ export const WORKER_READ_TABLES = [
   "marketing_enquiry",
   /** ... and the artist a private sale enquiry names, for the lead's Interest: Artist. */
   "private_sale_enquiry_detail",
+  /** ... and the lot a lot enquiry is about (a snapshot; no personal data). */
+  "marketing_enquiry_lot",
   /** The follow-up projector reads the confirmed choice it opens work for. */
   "unsold_lot_choice",
   /** Lot reads (invoice initiation and other projectors) load each lot's categories. */

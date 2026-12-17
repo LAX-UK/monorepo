@@ -1245,11 +1245,13 @@ export type {
   IMarketingEnquiryRepository,
   MarketingEnquiryChange,
   MarketingEnquiryDetailRecord,
+  MarketingEnquiryLotRecord,
   MarketingEnquiryRecord,
   MarketingEnquiryStatus,
   NewMarketingEnquiry,
   PrivateSaleEnquiryDetail,
 } from "./marketing-enquiry.repository.js";
+export type { EnquirableLot, IEnquirableLotReader } from "./enquirable-lot.reader.js";
 export type {
   IEnquiryInboundRepository,
   InboundAttachmentMetadata,
