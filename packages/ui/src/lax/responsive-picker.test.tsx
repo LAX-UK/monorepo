@@ -61,13 +61,13 @@ describe("Drawer side=bottom", () => {
 });
 
 describe("Drawer side=right", () => {
-  it("keeps page smooth scrolling as before (no data-lenis-prevent)", () => {
+  it("opts its scroll container out of Lenis smooth scroll (data-lenis-prevent)", () => {
     render(
       <Drawer open onOpenChange={() => {}} header={<DrawerTitle>Menu</DrawerTitle>}>
         <p>Body</p>
       </Drawer>,
     );
-    expect(screen.getByRole("dialog", { name: "Menu" })).not.toHaveAttribute("data-lenis-prevent");
+    expect(screen.getByRole("dialog", { name: "Menu" })).toHaveAttribute("data-lenis-prevent");
   });
 });
 

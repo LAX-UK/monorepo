@@ -104,7 +104,7 @@ export function Drawer({
           {...(contentId ? { id: contentId } : {})}
           {...(labelledBy ? { "aria-labelledby": labelledBy } : {})}
           {...(describedBy !== undefined ? { "aria-describedby": describedBy ?? undefined } : {})}
-          {...(side === "bottom" ? { "data-lenis-prevent": "" } : {})}
+          data-lenis-prevent=""
           onCloseAutoFocus={returnFocus}
           className={cn(
             "fixed z-[var(--z-overlay,60)] flex flex-col gap-6 overflow-y-auto overscroll-contain outline-none",

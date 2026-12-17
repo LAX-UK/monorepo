@@ -52,6 +52,16 @@ describe("Drawer", () => {
     expect(drawer).toContainElement(screen.getByTestId("header"));
   });
 
+  it("opts its scroll container out of Lenis smooth scroll on every side", () => {
+    for (const side of ["left", "right", "bottom"] as const) {
+      const { unmount } = render(
+        <Drawer open onOpenChange={() => {}} side={side} header={header} />,
+      );
+      expect(screen.getByRole("dialog")).toHaveAttribute("data-lenis-prevent");
+      unmount();
+    }
+  });
+
   it("is a full-height panel on the chosen edge, at the given width", () => {
     const { rerender } = render(
       <Drawer open onOpenChange={() => {}} side="left" header={header} />,
