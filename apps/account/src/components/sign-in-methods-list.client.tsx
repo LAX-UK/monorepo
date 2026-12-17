@@ -14,6 +14,7 @@ import type {
 import type { SignInMethodKind } from "@auction/identity-contracts/account";
 import { Button, FieldError } from "@auction/ui/lax";
 import { Notice, NoticeLive } from "@auction/ui/lax/notice-live";
+import { useRaisedRef } from "@auction/ui/lax/raised";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { ListCard, ListCardRow } from "./account-ui";
@@ -167,6 +168,7 @@ export function SignInMethodsList({
   passwordPanel,
   twoStep,
 }: SignInMethodsListProps) {
+  const raise = useRaisedRef<HTMLDivElement>();
   const router = useRouter();
   const [target, setTarget] = useState<SocialRowVm | null>(null);
   const [busy, setBusy] = useState(false);
@@ -320,7 +322,12 @@ export function SignInMethodsList({
       {hint ? <p className="px-4 text-xs text-on-surface-variant">{hint}</p> : null}
       <NoticeLive>
         {notice ? (
-          <Notice inLiveRegion tone={notice.ok ? "success" : "danger"} title={notice.message} />
+          <Notice
+            inLiveRegion
+            ref={raise}
+            tone={notice.ok ? "success" : "danger"}
+            title={notice.message}
+          />
         ) : null}
       </NoticeLive>
       <StepUpDialog

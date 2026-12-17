@@ -12,6 +12,7 @@ import {
 } from "@/server/domain/account-backup-codes.vm";
 import { Button, FieldError } from "@auction/ui/lax";
 import { Notice, NoticeLive } from "@auction/ui/lax/notice-live";
+import { useRaisedRef } from "@auction/ui/lax/raised";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -29,6 +30,7 @@ type Issued = { codes: string[]; createdAt: Date };
  * the page offers Copy and a .txt download because a code nobody saved is as good as none.
  */
 export function BackupCodesPanel({ actionLabel, returnTo }: BackupCodesPanelProps) {
+  const raise = useRaisedRef<HTMLDivElement>();
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -132,6 +134,7 @@ export function BackupCodesPanel({ actionLabel, returnTo }: BackupCodesPanelProp
             {copyNotice ? (
               <Notice
                 inLiveRegion
+                ref={raise}
                 tone={copyNotice.ok ? "success" : "danger"}
                 title={copyNotice.message}
               />

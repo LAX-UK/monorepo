@@ -3,7 +3,6 @@
 import { CircleAlert } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/utils.js";
-import { useRaisedRef } from "./raised.js";
 
 export type ErrorSummaryItem = {
   /** The id of the invalid control, so the line can move focus to it. */
@@ -53,33 +52,24 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
     const titleId = React.useId();
     const visible = errors.length > 0;
 
-    const raise = useRaisedRef<HTMLDivElement>();
-    const setRef = React.useCallback(
-      (element: HTMLDivElement | null) => {
-        ref.current = element;
-        raise(element);
-      },
-      [raise],
-    );
-
     React.useImperativeHandle(forwardedRef, () => ref.current as HTMLDivElement);
 
-    // The field error lines the summary lists fade with it. `Field` itself carries no motion code
-    // (it ships on every page, Home included), so the form-level summary marks the lines: only
-    // those that join the list after the first render, which an action raised. A field error
-    // present at load, or in the summary's first render, is left alone. The ids are remembered in
-    // a ref, so StrictMode's second layout pass sees nothing new.
-    const listed = React.useRef<ReadonlySet<string> | null>(null);
+    // What an action raises fades in (motion.css, MC4), and the code that raises it marks it, so
+    // the pages that raise nothing ship no motion code. `Field` carries none (it is on every page,
+    // Home included): this summary marks itself when it appears after its first render, and the
+    // field error lines it lists when they join the list then. What is there at load (server HTML,
+    // the summary's first render) is left alone. The ids are remembered in a ref, so StrictMode's
+    // second layout pass sees nothing new.
+    const listed = React.useRef<string[] | null>(null);
     React.useLayoutEffect(() => {
-      const now = new Set(errors.map((error) => error.fieldId));
       const before = listed.current;
+      const now = errors.map((error) => error.fieldId);
       listed.current = now;
       if (!before) return;
-      for (const fieldId of now) {
-        if (!before.has(fieldId)) {
-          document.getElementById(`${fieldId}-error`)?.setAttribute("data-lax-raised", "");
-        }
-      }
+      const mark = (element: Element | null | undefined) =>
+        element?.setAttribute("data-lax-raised", "");
+      if (!before.length && now.length) mark(ref.current);
+      for (const id of now) if (!before.includes(id)) mark(document.getElementById(`${id}-error`));
     }, [errors]);
 
     React.useEffect(() => {
@@ -95,7 +85,7 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
     if (!visible) return null;
     return (
       <div
-        ref={setRef}
+        ref={ref}
         role="alert"
         tabIndex={-1}
         aria-labelledby={titleId}

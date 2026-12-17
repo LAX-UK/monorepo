@@ -7,6 +7,7 @@ import { useStepUp } from "@/components/use-step-up.client";
 import { renameAccountAction } from "@/server/application/account-identity-actions.server";
 import { Button, ErrorSummary, Field, TextInput, useFormErrors } from "@auction/ui/lax";
 import { Notice, NoticeLive } from "@auction/ui/lax/notice-live";
+import { useRaisedRef } from "@auction/ui/lax/raised";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -35,6 +36,7 @@ export function PersonalNameForm({
   returnTo,
   products,
 }: PersonalNameFormProps) {
+  const raise = useRaisedRef<HTMLDivElement>();
   const inputId = useId();
   const [value, setValue] = useState(initialName ?? "");
   const [state, setState] = useState<FormState>({ kind: "idle" });
@@ -102,7 +104,7 @@ export function PersonalNameForm({
         </Field>
         <NoticeLive>
           {state.kind === "saved" ? (
-            <Notice inLiveRegion tone="success" title={state.message} />
+            <Notice inLiveRegion ref={raise} tone="success" title={state.message} />
           ) : null}
         </NoticeLive>
         <Button

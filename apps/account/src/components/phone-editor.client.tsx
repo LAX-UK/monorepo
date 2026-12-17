@@ -17,6 +17,7 @@ import {
 import { ACCOUNT_PHONE_CODE_LENGTH } from "@auction/identity-contracts/account";
 import { Button, ErrorSummary, Field, FieldError, TextInput, useFormErrors } from "@auction/ui/lax";
 import { NoticeLive, Notice as StatusNotice } from "@auction/ui/lax/notice-live";
+import { useRaisedRef } from "@auction/ui/lax/raised";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -38,6 +39,7 @@ type Notice = { kind: "error" | "success"; message: string };
  * confirms it's them and the step runs again.
  */
 export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps) {
+  const raise = useRaisedRef<HTMLDivElement>();
   const phoneId = useId();
   const codeId = useId();
   const router = useRouter();
@@ -139,6 +141,7 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
       {shown ? (
         <StatusNotice
           inLiveRegion
+          ref={raise}
           tone={shown.kind === "error" ? "danger" : "success"}
           title={shown.message}
         />

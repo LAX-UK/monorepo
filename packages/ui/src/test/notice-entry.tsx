@@ -4,17 +4,20 @@ import { ErrorSummary } from "../lax/error-summary.js";
 import { Field } from "../lax/field.js";
 import { TextInput } from "../lax/input.js";
 import { Notice, NoticeLive } from "../lax/notice-live.js";
+import { useRaisedRef } from "../lax/raised.js";
 
 /**
  * Browser entry for the resolved notice tests: the real kit error summary, field error, alert
  * notice and live region, mounted with real React. `present` renders the errors in the first
  * render (as server HTML would paint them); otherwise the Save button raises them. `autoFocus`
  * is a page whose first control takes focus at load and whose summary has no submit counter.
- * A bare alert notice carries the marker itself when the click raises it, as a consumer does.
+ * A bare alert notice, and a notice in a live region, carry the marker themselves when the click
+ * raises them (a consumer's `useRaisedRef`).
  */
 function Probe({ present, autoFocus }: { present: boolean; autoFocus: boolean }) {
   const [submits, setSubmits] = React.useState(present ? 1 : 0);
   const raised = submits > 0;
+  const raise = useRaisedRef<HTMLDivElement>();
   return (
     <div>
       <ErrorSummary
@@ -37,7 +40,7 @@ function Probe({ present, autoFocus }: { present: boolean; autoFocus: boolean })
       ) : null}
       <NoticeLive assertive>
         {raised ? (
-          <Notice inLiveRegion tone="danger" title="Saved elsewhere" data-probe="live">
+          <Notice inLiveRegion ref={raise} tone="danger" title="Saved elsewhere" data-probe="live">
             Reload.
           </Notice>
         ) : null}

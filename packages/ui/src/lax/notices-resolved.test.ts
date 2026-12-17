@@ -16,13 +16,7 @@ type Mode = "none" | "os-reduce" | "force-reduce" | "force-allow-os-reduce";
 const WHO: Who[] = ["public", "staff", "account"];
 const MODES: Mode[] = ["none", "os-reduce", "force-reduce", "force-allow-os-reduce"];
 
-const KIT_FILES = [
-  "error-summary.tsx",
-  "field.tsx",
-  "notice-live.tsx",
-  "notice-live-region.tsx",
-  "input.tsx",
-];
+const KIT_FILES = ["error-summary.tsx", "field.tsx", "notice-live.tsx", "input.tsx"];
 /** The probed elements: the real kit nodes, by the selector that finds each. */
 const TARGETS = {
   summary: ".lax-error-summary",

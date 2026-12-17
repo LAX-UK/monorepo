@@ -10,6 +10,7 @@ import {
 import type { AccountActionResult } from "@/server/domain/account-action-result";
 import { Button, ErrorSummary, Field, TextInput, useFormErrors } from "@auction/ui/lax";
 import { NoticeLive, Notice as StatusNotice } from "@auction/ui/lax/notice-live";
+import { useRaisedRef } from "@auction/ui/lax/raised";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -34,6 +35,7 @@ export function EmailChangeEditor({
   pendingExpired = false,
   returnTo,
 }: EmailChangeEditorProps) {
+  const raise = useRaisedRef<HTMLDivElement>();
   const inputId = useId();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -171,6 +173,7 @@ export function EmailChangeEditor({
         {!editing && notice ? (
           <StatusNotice
             inLiveRegion
+            ref={raise}
             tone={notice.kind === "error" ? "danger" : "success"}
             title={notice.message}
           />

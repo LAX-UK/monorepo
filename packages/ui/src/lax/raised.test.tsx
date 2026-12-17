@@ -160,28 +160,30 @@ describe("data-lax-raised after server rendering", () => {
   });
 });
 
-describe("NoticeLive children that arrive on their own", () => {
-  it("marks a child that appears by its own state change, and not the one present at mount", async () => {
-    function Late() {
-      const [shown, setShown] = React.useState(false);
+describe("a notice in a NoticeLive region", () => {
+  it("is marked when it arrives by its own state change, not when it is there at mount", async () => {
+    function Region({ early }: { early: boolean }) {
+      const [shown, setShown] = React.useState(early);
+      const raise = useRaisedRef<HTMLDivElement>();
       return (
         <>
           <button type="button" onClick={() => setShown(true)}>
             Show
           </button>
-          {shown ? <Notice inLiveRegion tone="danger" title="Late" /> : null}
+          <NoticeLive assertive>
+            {shown ? <Notice inLiveRegion ref={raise} tone="danger" title="Late" /> : null}
+          </NoticeLive>
         </>
       );
     }
-    const { container } = render(
-      <NoticeLive assertive>
-        <Notice inLiveRegion title="Early" />
-        <Late />
-      </NoticeLive>,
-    );
+    const first = render(<Region early />);
+    expect(marked(first.container)).toBe(0);
+    first.unmount();
+    const { container } = render(<Region early={false} />);
     expect(marked(container)).toBe(0);
     act(() => screen.getByRole("button", { name: "Show" }).click());
     await waitFor(() => expect(container.querySelectorAll("[data-lax-raised]")).toHaveLength(1));
     expect(container.querySelector("[data-lax-raised]")).toHaveTextContent("Late");
+    expect(container.querySelector("[data-lax-live][data-lax-raised]")).toBeNull();
   });
 });

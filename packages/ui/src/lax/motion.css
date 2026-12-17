@@ -289,19 +289,21 @@
 
 /*
  * Notices and form errors (docs/design/motion-coverage.md MC4), CSS only. What an action raises
- * fades in and rises 4px over the enter token: the error summary, a field's error line, whatever
- * lands in a `NoticeLive` region, and any notice a client action marks itself. It is a transition
+ * fades in and rises 4px over the enter token: the error summary, a field's error line and
+ * a notice a client action marks itself. It is a transition
  * on opacity and `translate` alone, so the box takes its space in the first frame and nothing
  * around it moves. Staff pages and LAX Account fade only, at the timing the token carries; under
  * reduced motion the public products keep a fade of the fade token with no lift, the staff tools
  * and LAX Account go instant, and Bid's force-reduce switch does the same.
  *
- * Only what an action raises animates, and the kit says which: `data-lax-raised` is set by
- * `ErrorSummary`, `Field`'s error line and `NoticeLive` on an element that mounts after the
- * component did (see raised.ts and notice-live-region.tsx). Content in the first render (server
- * HTML, a client navigation that leaves focus on the clicked link, an autofocused page) never
- * carries it, so it paints with the page. The start of the fade is an `@starting-style`, which
- * applies only to an element's first style, the render that adds it.
+ * Only what an action raises animates, and the code that raises it says so: `data-lax-raised` is
+ * set by `ErrorSummary` (on itself and on the field error lines it lists) and by `useRaisedRef`
+ * (raised.ts) on a notice the owner shows after it mounted: a dialog's failure notice, a notice
+ * in a `NoticeLive` region. Nothing in `Field`, `Notice` or `NoticeLive` carries it, so the pages
+ * that do not raise anything ship no code for it. Content in the first render (server HTML, a
+ * client navigation that leaves focus on the clicked link, an autofocused page) never carries it,
+ * so it paints with the page. The start of the fade is an `@starting-style`, which applies only
+ * to an element's first style, the render that adds it.
  */
 [data-lax-raised] {
   --lax-notice-rise: 4px;

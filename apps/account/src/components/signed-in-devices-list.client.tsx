@@ -21,6 +21,7 @@ import {
 import { cn } from "@auction/ui";
 import { Button, FieldError } from "@auction/ui/lax";
 import { Notice, NoticeLive } from "@auction/ui/lax/notice-live";
+import { useRaisedRef } from "@auction/ui/lax/raised";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { useRouter } from "next/navigation";
 import { type Ref, useEffect, useRef, useState } from "react";
@@ -95,6 +96,7 @@ function DeviceRow({
  * This device is listed but never offered for sign-out (the header's Sign out does that).
  */
 export function SignedInDevicesList({ sessions, returnTo }: SignedInDevicesListProps) {
+  const raise = useRaisedRef<HTMLDivElement>();
   const router = useRouter();
   const [target, setTarget] = useState<Target | null>(null);
   const [busy, setBusy] = useState(false);
@@ -224,7 +226,7 @@ export function SignedInDevicesList({ sessions, returnTo }: SignedInDevicesListP
         </Button>
       )}
       <NoticeLive>
-        {notice ? <Notice inLiveRegion tone="success" title={notice} /> : null}
+        {notice ? <Notice inLiveRegion ref={raise} tone="success" title={notice} /> : null}
       </NoticeLive>
       <StepUpDialog
         stepUp={stepUp}
