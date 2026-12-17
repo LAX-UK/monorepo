@@ -138,4 +138,34 @@ describe("FileDropzone", () => {
     drop(zone, [pdf]);
     expect(onFiles).not.toHaveBeenCalled();
   });
+
+  it("keeps its live region mounted and out of display:none while empty", () => {
+    const { container } = render(<FileDropzone onFiles={vi.fn()} maxSize={1024} />);
+    const region = container.querySelector("[aria-live]") as HTMLElement;
+    expect(region).toBeInTheDocument();
+    expect(region).toHaveClass("sr-only");
+    expect(region.className).not.toMatch(/empty:hidden|\bhidden\b/);
+    drop(container.firstElementChild as Element, [big]);
+    expect(container.querySelector("[aria-live]")).toBe(region);
+    expect(region).not.toHaveClass("sr-only");
+    expect(region).toHaveTextContent("big.pdf is over 1 KB");
+  });
+
+  it("announces a repeated identical rejection again", () => {
+    const { container } = render(<FileDropzone onFiles={vi.fn()} maxSize={1024} />);
+    const zone = container.firstElementChild as Element;
+    drop(zone, [big]);
+    const first = screen.getByText("big.pdf is over 1 KB");
+    drop(zone, [big]);
+    const second = screen.getByText("big.pdf is over 1 KB");
+    expect(second).not.toBe(first);
+    expect(first.isConnected).toBe(false);
+  });
+
+  it("does not let an empty error hide a real rejection", () => {
+    const { container } = render(<FileDropzone onFiles={vi.fn()} maxSize={1024} error="" />);
+    drop(container.firstElementChild as Element, [big]);
+    expect(container.firstElementChild).toHaveAttribute("data-state", "error");
+    expect(screen.getByText("big.pdf is over 1 KB")).toBeInTheDocument();
+  });
 });

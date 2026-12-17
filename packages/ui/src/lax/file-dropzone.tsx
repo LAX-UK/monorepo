@@ -78,8 +78,11 @@ export function FileDropzone({
   const errorId = `${id}-error`;
   const [dragging, setDragging] = React.useState(false);
   const [rejectedText, setRejectedText] = React.useState("");
+  // Bumped on every rejection, so the same message dropped twice is a new node and is read again.
+  const [rejectionCount, setRejectionCount] = React.useState(0);
   const blocked = Boolean(disabled) || Boolean(disabledReason);
-  const message = error ?? rejectedText;
+  // An empty `error` is no error: it must not hide a real rejection.
+  const message = error || rejectedText;
   const state: DropzoneState = blocked
     ? "disabled"
     : dragging
@@ -93,6 +96,7 @@ export function FileDropzone({
     if (blocked || files.length === 0) return;
     const { accepted, rejected } = checkFiles(files, { accept, maxSize, maxFiles: limit });
     setRejectedText(rejectionMessage(rejected, maxSize, limit));
+    if (rejected.length > 0) setRejectionCount((count) => count + 1);
     if (rejected.length > 0) onReject?.(rejected);
     if (accepted.length > 0) onFiles(accepted);
   }
@@ -162,8 +166,16 @@ export function FileDropzone({
           {hint}
         </p>
       ) : null}
-      <p id={errorId} aria-live="polite" className={cn("text-lax-12 text-lax-danger empty:hidden")}>
-        {message}
+      {/* Always rendered, so a screen reader hears the text arrive. Empty, it is visually hidden
+          (not `display: none`, which drops the region from the accessibility tree) and out of the
+          flex gap. */}
+      <p
+        id={errorId}
+        aria-live="polite"
+        aria-atomic="true"
+        className={cn("text-lax-12 text-lax-danger", message ? "" : "sr-only")}
+      >
+        {message ? <span key={error ? "error" : rejectionCount}>{message}</span> : null}
       </p>
     </div>
   );

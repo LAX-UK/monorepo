@@ -20,7 +20,7 @@ export type KpiTileLike = {
   deltaPercent?: string;
   /** "vs 7 days ago": the chip's basis, or the hint when there is no change to hang it on. */
   compareHint?: string;
-  /** Shown as the hint, in the negative tone. */
+  /** Shown as the hint, in the warning tone (the tile's warning callout, not a failure). */
   anomaly?: string;
   trend?: readonly number[];
   icon?: React.ReactNode;
@@ -43,16 +43,24 @@ function directionOf(text: string): MetricComparison["direction"] {
 }
 
 function comparisonOf(tile: KpiTileLike): MetricComparison | undefined {
-  const text =
-    tile.deltaDirection && tile.deltaPercent
-      ? tile.deltaPercent
-      : typeof tile.delta === "string"
-        ? tile.delta
-        : undefined;
-  if (!text && !tile.deltaDirection) return undefined;
+  // Same precedence as `KpiTile`: an explicit `delta` first, the structured fields only without it.
+  let text: string;
+  let direction: MetricComparison["direction"];
+  if (tile.delta !== undefined && tile.delta !== null) {
+    // A node cannot go in the change chip, and it still hides the structured delta, as in the tile.
+    if (typeof tile.delta !== "string" || tile.delta === "") return undefined;
+    text = tile.delta;
+    direction = directionOf(text);
+  } else if (tile.deltaDirection) {
+    // A direction with no percent is an arrow on its own: the chip keeps the arrow, no text.
+    text = tile.deltaPercent ?? "";
+    direction = tile.deltaDirection;
+  } else {
+    return undefined;
+  }
   return {
-    text: (text ?? "").replace(/^[↑↓▲▼]\s*/, ""),
-    direction: tile.deltaDirection ?? directionOf(text ?? ""),
+    text: text.replace(/^[↑↓▲▼]\s*/, ""),
+    direction,
     tone: tile.deltaTone ?? "neutral",
     ...(tile.compareHint ? { basis: tile.compareHint } : {}),
   };
@@ -72,8 +80,6 @@ export function metricCellFromKpiTile(tile: KpiTileLike): MetricCellItem {
     ...(comparison ? { comparison } : {}),
     ...(tile.trend && tile.trend.length > 1 ? { trend: tile.trend } : {}),
     ...(tile.href ? { href: tile.href } : {}),
-    ...(hint
-      ? { hint, hintTone: tile.anomaly ? ("negative" as const) : ("neutral" as const) }
-      : {}),
+    ...(hint ? { hint, hintTone: tile.anomaly ? ("warning" as const) : ("neutral" as const) } : {}),
   };
 }
