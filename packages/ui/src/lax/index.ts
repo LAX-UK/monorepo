@@ -86,7 +86,7 @@ export type {
 } from "./filter-chip.js";
 export { Tabs } from "./tab-panels.js";
 export type { TabPanelItem } from "./tab-panels.js";
-export { formatCount } from "./count.js";
+export { formatCount, formatExactCount } from "./count.js";
 export { fitViewTabs } from "./tabs-fit.js";
 export type { CountTone, SegmentOption, TabNavItem } from "./tabs.js";
 export { Meter } from "./meter.js";

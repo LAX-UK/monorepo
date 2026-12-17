@@ -20,7 +20,7 @@ import {
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@auction/ui";
 import { Input } from "@auction/ui/components/input";
 import { Label } from "@auction/ui/components/label";
-import { RadioGroup } from "@auction/ui/components/radio-group";
+import { RadioGroup } from "@auction/ui/lax/radio-group";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
