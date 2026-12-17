@@ -1,6 +1,7 @@
 import { cva } from "class-variance-authority";
 import { Check, CircleAlert } from "lucide-react";
 import type * as React from "react";
+import { Tooltip, TooltipProvider } from "../../lax/tooltip.js";
 import { cn } from "../../lib/utils.js";
 
 export type StatusBadgeTone =
@@ -126,11 +127,18 @@ export type StatusBadgeProps = React.HTMLAttributes<HTMLSpanElement> & {
   onImage?: boolean;
   /**
    * Opt in to a single line that ends in an ellipsis at the parent's width, for a badge in a
-   * narrow cell. The full label stays in the DOM (assistive tech reads all of it) and shows as a
-   * native tooltip on hover, as other truncated kit text does. Off by default: a label is the
-   * meaning, so it normally wraps its cell rather than being cut.
+   * narrow cell. The full label stays in the DOM (assistive tech reads all of it, once) and shows
+   * in the kit tooltip on hover and on keyboard focus (the badge is focusable only in this mode).
+   * Off by default: a label is the meaning, so it normally wraps its cell rather than being cut.
    */
   truncate?: boolean;
+  /**
+   * The tooltip text in `truncate` mode. Needed when the children are not plain text (an element
+   * or a mix of text and nodes): the text is never read back from the DOM during render. When
+   * absent, a string, a number, or an array made only of strings and numbers (`{n} items`) is
+   * used as it is joined; any other children get no tooltip.
+   */
+  label?: string;
 };
 
 /** The on-image treatment: the page surface and a hairline, whatever the tone. */
@@ -153,14 +161,13 @@ export function StatusBadge({
   icon,
   onImage = false,
   truncate = false,
+  label,
   children,
   ...props
 }: StatusBadgeProps) {
-  // The full label as a tooltip when it can be cut, unless the caller wrote its own title.
-  const tip =
-    truncate && props.title === undefined && typeof children === "string" ? children : undefined;
+  const tip = truncate ? (label ?? textOf(children)) : undefined;
   const pulsing = live || tone === "live";
-  return (
+  const badge = (
     <span
       className={cn(
         statusBadgeVariants({ tone }),
@@ -169,8 +176,8 @@ export function StatusBadge({
         className,
       )}
       data-tone={tone}
+      {...(tip !== undefined ? { tabIndex: 0, "aria-describedby": undefined } : {})}
       {...props}
-      {...(tip !== undefined ? { title: tip } : {})}
     >
       {icon ? (
         <span className={SHAPE_FRAME} aria-hidden data-shape="icon">
@@ -186,6 +193,26 @@ export function StatusBadge({
       <span className={truncate ? "min-w-0 truncate" : "inline-flex items-center"}>{children}</span>
     </span>
   );
+  if (tip === undefined) return badge;
+  return (
+    <TooltipProvider>
+      <Tooltip label={tip} side="top" decorative>
+        {badge}
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
+/** Text children as one string; undefined for anything else (those need the `label` prop). */
+function textOf(children: React.ReactNode): string | undefined {
+  if (typeof children === "string" || typeof children === "number") return String(children);
+  if (
+    Array.isArray(children) &&
+    children.every((child) => typeof child === "string" || typeof child === "number")
+  ) {
+    return children.join("");
+  }
+  return undefined;
 }
 
 /** How a domain status is shown: its sentence-case label, tone and, rarely, a live pulse. */
