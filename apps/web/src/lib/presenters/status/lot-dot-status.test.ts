@@ -1,3 +1,5 @@
+import type { LotStatus } from "@auction/types";
+import { STATUS_BADGE_DEFAULT_SHAPE, type StatusBadgeTone } from "@auction/ui/lax/status-badge";
 import {
   dotToneToBadgeTone,
   presentationToDotStatus,
@@ -65,10 +67,10 @@ describe("lotDotStatusPresentation", () => {
     });
   });
 
-  it("sale-board: scheduled → Not started (was pending, now info)", () => {
+  it("sale-board: scheduled → Not started (neutral)", () => {
     expect(lotDotStatusPresentation({ status: "scheduled", context: "sale-board" })).toEqual({
       label: "Not started",
-      tone: "info",
+      tone: "neutral",
     });
   });
 
@@ -79,22 +81,60 @@ describe("lotDotStatusPresentation", () => {
     });
   });
 
-  it("every tone is a kit tone the older dot-pill bridge would have produced", () => {
-    const statuses = ["scheduled", "active", "ended", "cancelled", "voided"] as const;
-    for (const status of statuses) {
+  it("covers every lot state in both contexts with its expected label and tone", () => {
+    const expected: Record<
+      LotStatus,
+      Record<"sale-board" | "global", { label: string; tone: StatusBadgeTone }>
+    > = {
+      draft: {
+        "sale-board": { label: "Draft", tone: "neutral" },
+        global: { label: "Draft", tone: "neutral" },
+      },
+      scheduled: {
+        "sale-board": { label: "Not started", tone: "neutral" },
+        global: { label: "Scheduled", tone: "info" },
+      },
+      active: {
+        "sale-board": { label: "Live", tone: "live" },
+        global: { label: "Live", tone: "live" },
+      },
+      ended: {
+        "sale-board": { label: "Sold", tone: "success" }, // with a winner
+        global: { label: "Ended", tone: "neutral" },
+      },
+      cancelled: {
+        "sale-board": { label: "Withdrawn", tone: "warning" },
+        global: { label: "Cancelled", tone: "danger" },
+      },
+      voided: {
+        "sale-board": { label: "Withdrawn", tone: "warning" },
+        global: { label: "Voided", tone: "danger" },
+      },
+    };
+    for (const status of Object.keys(expected) as LotStatus[]) {
       for (const context of ["sale-board", "global"] as const) {
-        for (const winnerId of [undefined, null, "user-1"]) {
-          const legacy = presentationToDotStatus(
-            resolveLotStatusPresentation(status, winnerId === undefined ? undefined : { winnerId }),
-          );
-          const { tone } = lotDotStatusPresentation({ status, winnerId, context });
-          if (context === "global" && status === "ended") {
-            expect(tone).toBe("neutral");
-          } else if (status === "ended") {
-            expect(tone).toBe(dotToneToBadgeTone(legacy.tone));
-          }
-        }
+        expect(lotDotStatusPresentation({ status, winnerId: "user-1", context })).toEqual(
+          expected[status][context],
+        );
       }
+    }
+  });
+
+  it("scheduled on the sale board is a neutral ring, like the sale card Upcoming", () => {
+    const { tone } = lotDotStatusPresentation({ status: "scheduled", context: "sale-board" });
+    expect(tone).toBe("neutral");
+    expect(STATUS_BADGE_DEFAULT_SHAPE[tone]).toBe("ring");
+  });
+
+  it("ended lots keep the older bridge's tone for Sold and Unsold", () => {
+    for (const winnerId of ["user-1", null]) {
+      const legacy = presentationToDotStatus(resolveLotStatusPresentation("ended", { winnerId }));
+      const { tone } = lotDotStatusPresentation({
+        status: "ended",
+        winnerId,
+        context: "sale-board",
+      });
+      expect(tone).toBe(dotToneToBadgeTone(legacy.tone));
     }
   });
 });

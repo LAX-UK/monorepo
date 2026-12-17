@@ -35,7 +35,12 @@ export function lotDotStatusPresentation(input: LotDotStatusInput): LotDotStatus
   }
 
   if (status === "scheduled" && context === "sale-board") {
-    return { label: "Not started", tone: "info" }; // was pending
+    return { label: "Not started", tone: "neutral" }; // ring, like the sale card "Upcoming"
+  }
+
+  if (status === "draft") {
+    // Not started either: a neutral ring (the shared resolver, owned by A1, still says info).
+    return { label: fromResolver(status).label, tone: "neutral" };
   }
 
   if (status === "ended" && context === "global") {

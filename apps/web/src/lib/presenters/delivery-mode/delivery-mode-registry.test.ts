@@ -1,16 +1,25 @@
+import { Laptop, MapPin, MonitorSmartphone } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import {
-  DELIVERY_MODE_REGISTRY,
-  deliveryModeShortLabel,
-  presentDeliveryMode,
-} from "./delivery-mode-registry";
+import { DELIVERY_MODE_REGISTRY, deliveryModeShortLabel } from "./delivery-mode-registry";
 import { resolveDeliveryModePresentation } from "./resolve-delivery-mode";
 
 describe("delivery-mode registry", () => {
-  it("maps all delivery modes to staff labels and badge tones", () => {
-    expect(DELIVERY_MODE_REGISTRY.online).toEqual({ label: "Online", tone: "info" });
-    expect(DELIVERY_MODE_REGISTRY.onsite).toEqual({ label: "Onsite", tone: "warning" });
-    expect(DELIVERY_MODE_REGISTRY.hybrid).toEqual({ label: "Hybrid", tone: "accepted" });
+  it("maps each mode to its staff label, one neutral tone and a kind icon", () => {
+    expect(DELIVERY_MODE_REGISTRY.online).toEqual({
+      label: "Online",
+      tone: "neutral",
+      icon: Laptop,
+    });
+    expect(DELIVERY_MODE_REGISTRY.onsite).toEqual({
+      label: "Onsite",
+      tone: "neutral",
+      icon: MapPin,
+    });
+    expect(DELIVERY_MODE_REGISTRY.hybrid).toEqual({
+      label: "Hybrid",
+      tone: "neutral",
+      icon: MonitorSmartphone,
+    });
   });
 
   it("deliveryModeShortLabel delegates to registry", () => {
@@ -20,21 +29,6 @@ describe("delivery-mode registry", () => {
   });
 
   it("resolveDeliveryModePresentation returns registry entry", () => {
-    expect(resolveDeliveryModePresentation("hybrid")).toEqual({
-      label: "Hybrid",
-      tone: "accepted",
-    });
-  });
-});
-
-describe("presentDeliveryMode", () => {
-  it("is the registry as a status map", () => {
-    expect(presentDeliveryMode("online")).toEqual({ label: "Online", tone: "info" });
-    expect(presentDeliveryMode("onsite")).toEqual({ label: "Onsite", tone: "warning" });
-    expect(presentDeliveryMode("hybrid")).toEqual({ label: "Hybrid", tone: "accepted" });
-  });
-
-  it("renders an unknown mode humanised and neutral", () => {
-    expect(presentDeliveryMode("pop_up")).toEqual({ label: "Pop up", tone: "neutral" });
+    expect(resolveDeliveryModePresentation("hybrid")).toBe(DELIVERY_MODE_REGISTRY.hybrid);
   });
 });

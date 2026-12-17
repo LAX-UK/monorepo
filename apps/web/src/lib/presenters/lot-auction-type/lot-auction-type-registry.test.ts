@@ -1,23 +1,30 @@
 import { lotAuctionTypes } from "@auction/types";
+import { Gavel, Lock, Tag, TrendingDown } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import {
-  LOT_AUCTION_TYPE_REGISTRY,
-  lotAuctionTypeLabel,
-  presentLotAuctionType,
-} from "./lot-auction-type-registry";
+import { LOT_AUCTION_TYPE_REGISTRY, lotAuctionTypeLabel } from "./lot-auction-type-registry";
 import { resolveLotAuctionTypePresentation } from "./resolve-lot-auction-type";
 
 describe("lot-auction-type registry", () => {
-  it("maps all auction types to staff labels and badge tones", () => {
-    expect(LOT_AUCTION_TYPE_REGISTRY.english).toEqual({ label: "English", tone: "info" });
-    expect(LOT_AUCTION_TYPE_REGISTRY.dutch).toEqual({ label: "Dutch", tone: "warning" });
+  it("maps each type to its staff label, one neutral tone and a kind icon", () => {
+    expect(LOT_AUCTION_TYPE_REGISTRY.english).toEqual({
+      label: "English",
+      tone: "neutral",
+      icon: Gavel,
+    });
+    expect(LOT_AUCTION_TYPE_REGISTRY.dutch).toEqual({
+      label: "Dutch",
+      tone: "neutral",
+      icon: TrendingDown,
+    });
     expect(LOT_AUCTION_TYPE_REGISTRY.sealed).toEqual({
       label: "Sealed bid",
-      tone: "accepted",
+      tone: "neutral",
+      icon: Lock,
     });
     expect(LOT_AUCTION_TYPE_REGISTRY.buy_it_now).toEqual({
       label: "Buy it now",
-      tone: "success",
+      tone: "neutral",
+      icon: Tag,
     });
   });
 
@@ -35,15 +42,6 @@ describe("lot-auction-type registry", () => {
   });
 
   it("resolveLotAuctionTypePresentation returns registry entry", () => {
-    expect(resolveLotAuctionTypePresentation("sealed")).toEqual({
-      label: "Sealed bid",
-      tone: "accepted",
-    });
-  });
-
-  it("presentLotAuctionType is the registry as a status map", () => {
-    expect(presentLotAuctionType("dutch")).toEqual({ label: "Dutch", tone: "warning" });
-    expect(presentLotAuctionType("buy_it_now")).toEqual({ label: "Buy it now", tone: "success" });
-    expect(presentLotAuctionType("reverse")).toEqual({ label: "Reverse", tone: "neutral" });
+    expect(resolveLotAuctionTypePresentation("sealed")).toBe(LOT_AUCTION_TYPE_REGISTRY.sealed);
   });
 });
