@@ -14,6 +14,7 @@ import {
   StaffDialog,
   TextInput,
 } from "@auction/staff-ui";
+import { useRaisedRef } from "@auction/ui/lax/raised";
 import { PADDLE_NUMBER_RANGE_MESSAGE, paddleNumberSchema } from "@auction/validators";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
@@ -61,6 +62,7 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
   const [paddleNumber, setPaddleNumber] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const failureRef = useRaisedRef<HTMLDivElement>();
   const [attempted, setAttempted] = useState(false);
   const [busy, startTransition] = useTransition();
 
@@ -143,7 +145,7 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
         }}
       >
         {failure ? (
-          <Notice tone="danger" alert title="That did not go through">
+          <Notice tone="danger" alert ref={failureRef} title="That did not go through">
             {failure}
           </Notice>
         ) : null}

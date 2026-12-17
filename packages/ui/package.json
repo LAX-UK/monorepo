@@ -671,6 +671,10 @@
       "types": "./dist/lax/empty-state-action.d.ts",
       "default": "./dist/lax/empty-state-action.js"
     },
+    "./lax/raised": {
+      "types": "./dist/lax/raised.d.ts",
+      "default": "./dist/lax/raised.js"
+    },
     "./lax/notice-live": {
       "types": "./dist/lax/notice-live.d.ts",
       "default": "./dist/lax/notice-live.js"

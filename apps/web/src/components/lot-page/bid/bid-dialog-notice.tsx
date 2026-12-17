@@ -6,7 +6,7 @@ import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 /** Where the organisation's members and their limits are managed. */
 const ORGANISATIONS_HREF = "/organisations";
@@ -68,15 +68,23 @@ function actionFor(remedy: BidRemedy, ctx: RemedyContext): ReactNode {
 /**
  * Why the bid didn't go through, in plain words, with the one thing to do next. An alert, so a
  * screen reader hears it at once; the confirm button points back to it as its description.
+ * `raisedRef` (from the dialog, which is mounted before the notice is) fades the block in.
  */
 export function BidDialogNotice({
   id,
   notice,
+  raisedRef,
   ...ctx
-}: { id: string; notice: BidNotice } & RemedyContext) {
+}: { id: string; notice: BidNotice; raisedRef?: Ref<HTMLDivElement> } & RemedyContext) {
   return (
     <div id={id}>
-      <Notice tone={notice.tone} title={notice.title} alert actions={actionFor(notice.remedy, ctx)}>
+      <Notice
+        tone={notice.tone}
+        title={notice.title}
+        alert
+        ref={raisedRef}
+        actions={actionFor(notice.remedy, ctx)}
+      >
         {notice.detail}
       </Notice>
     </div>

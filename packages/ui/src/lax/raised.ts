@@ -12,6 +12,12 @@ export function useRaisedRef<T extends HTMLElement>(): (element: T | null) => vo
   const mounted = React.useRef(false);
   React.useEffect(() => {
     mounted.current = true;
+    // StrictMode (on in every app) runs mount, cleanup, mount in development and re-attaches the
+    // ref between the last two: without this reset the re-attach would see `mounted` still set
+    // from the first pass and mark what was in the first render.
+    return () => {
+      mounted.current = false;
+    };
   }, []);
   return React.useCallback((element: T | null) => {
     if (element && mounted.current) element.setAttribute("data-lax-raised", "");

@@ -14,6 +14,7 @@ import { Button } from "@auction/ui/lax/button";
 import { Dialog, DialogClose } from "@auction/ui/lax/dialog";
 import { Notice } from "@auction/ui/lax/notice";
 import { PresetCards } from "@auction/ui/lax/preset-cards";
+import { useRaisedRef } from "@auction/ui/lax/raised";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 
@@ -112,6 +113,7 @@ function BidDialogSession({
   ...input
 }: Omit<LotBidDialogProps, "session">) {
   const noticeId = useId();
+  const raisedRef = useRaisedRef<HTMLDivElement>();
   const focusRef = useRef<HTMLElement | null>(null);
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const controller: BidDialogController = useBidDialog({ ...input, start, onPlaced });
@@ -156,6 +158,7 @@ function BidDialogSession({
         {view.notice ? (
           <BidDialogNotice
             id={noticeId}
+            raisedRef={raisedRef}
             notice={view.notice}
             format={input.format}
             registerHref={registerHref}

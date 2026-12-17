@@ -1,6 +1,7 @@
 "use client";
 
 import { ConfirmActionDialog, Notice } from "@auction/staff-ui";
+import { useRaisedRef } from "@auction/ui/lax/raised";
 import { useEffect, useState } from "react";
 
 export type TypedConfirmationSeverity = "warning" | "danger";
@@ -43,6 +44,7 @@ export function TypedConfirmationDialog({
 }: TypedConfirmationDialogProps) {
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const failureRef = useRaisedRef<HTMLDivElement>();
 
   useEffect(() => {
     if (!open) setFailure(null);
@@ -102,7 +104,7 @@ export function TypedConfirmationDialog({
             </Notice>
           ) : null}
           {failure ? (
-            <Notice tone="danger" alert title="That did not go through">
+            <Notice tone="danger" alert ref={failureRef} title="That did not go through">
               {failure}
             </Notice>
           ) : null}

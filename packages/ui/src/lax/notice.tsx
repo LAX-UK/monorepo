@@ -50,9 +50,12 @@ export function Notice({
   alert = false,
   quiet = false,
   className,
+  ref,
   ...rest
 }: Omit<React.HTMLAttributes<HTMLDivElement>, "title" | "role" | "children"> & {
   tone?: NoticeTone;
+  /** For `useRaisedRef` (from `@auction/ui/lax/raised`): a notice an action raises opts in to the fade. */
+  ref?: React.Ref<HTMLDivElement> | undefined;
   title: React.ReactNode;
   /** The element the title renders as, so a notice that heads a section keeps its heading level. */
   titleAs?: NoticeTitleElement;
@@ -72,6 +75,7 @@ export function Notice({
   return (
     <div
       {...rest}
+      ref={ref}
       role={alert ? "alert" : quiet ? "note" : "status"}
       aria-labelledby={titleId}
       data-tone={tone}

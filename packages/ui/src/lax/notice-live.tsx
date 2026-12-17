@@ -60,9 +60,12 @@ export function Notice({
   quiet = false,
   inLiveRegion = false,
   className,
+  ref,
   ...rest
 }: Omit<React.HTMLAttributes<HTMLDivElement>, "title" | "role" | "children"> & {
   tone?: LiveNoticeTone;
+  /** For `useRaisedRef` (from `@auction/ui/lax/raised`). */
+  ref?: React.Ref<HTMLDivElement> | undefined;
   title: React.ReactNode;
   /** The element the title renders as, so a notice that heads a section keeps its heading level. */
   titleAs?: NoticeTitleElement;
@@ -84,6 +87,7 @@ export function Notice({
   return (
     <div
       {...rest}
+      ref={ref}
       {...(inLiveRegion ? {} : { role: alert ? "alert" : quiet ? "note" : "status" })}
       aria-labelledby={titleId}
       data-tone={tone}

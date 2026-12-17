@@ -263,10 +263,8 @@ describe("notices and form errors raised by an action (MC4)", () => {
     try {
       for (const key of Object.keys(TARGETS) as Target[]) {
         const frame = await page.evaluate(read, TARGETS[key]);
-        if (key === "alert" || key === "live" || key === "summary" || key === "field") {
-          expect(frame?.running ?? [], `${key} at load`).toEqual([]);
-          expect(frame?.opacity ?? 1, `${key} opacity at load`).toBe(1);
-        }
+        expect(frame?.running ?? [], `${key} at load`).toEqual([]);
+        expect(frame?.opacity ?? 1, `${key} opacity at load`).toBe(1);
       }
       await page.focus("#name");
       await page.focus("#save");

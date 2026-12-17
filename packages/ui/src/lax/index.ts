@@ -113,6 +113,7 @@ export { Switch } from "./switch.js";
 export type { SwitchProps } from "./switch.js";
 // A notice with a close button is `DismissibleNotice` from "@auction/ui/lax/dismissible-notice", for the same reason.
 export { Notice } from "./notice.js";
+export { useRaisedRef } from "./raised.js";
 export type { NoticeTone } from "./notice.js";
 export { Toaster } from "./toaster.js";
 export { TOAST_DURATION_MS, UNDO_TOAST_DURATION_MS } from "./toast-durations.js";
