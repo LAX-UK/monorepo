@@ -23,6 +23,7 @@ export function ContactAboutLot({ lot, onRemove }: { lot: AboutLot; onRemove: ()
       </h3>
       <Surface variant="quiet" padding="sm" className="flex items-start gap-3">
         <div className="size-16 shrink-0 overflow-hidden rounded-md">
+          {/* alt: duplicate of card title */}
           <MediaImage
             src={lot.picturePath}
             alt=""
