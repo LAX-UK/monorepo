@@ -6,6 +6,7 @@ import { InfoSection } from "@/components/marketing/info/info-section";
 import { SITE_PRESS_EMAIL, SITE_SEO_NAME, SITE_SUPPORT_EMAIL, legalEntityFor } from "@/lib/brand";
 import type { AboutLot } from "@/lib/contact/contact-dispatcher";
 import { httpContactDispatcher } from "@/lib/contact/http-contact-dispatcher.server";
+import { isLotId } from "@/lib/contact/lot-id";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, jsonLdScript, localBusinessJsonLd } from "@/lib/seo/structured-data";
@@ -13,8 +14,6 @@ import { EmailLink } from "@auction/marketing-ui/email-text";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import type { Metadata } from "next";
 import Link from "next/link";
-
-const LOT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** lax bid's operator: the registered office named on this page. */
 const BID_OPERATOR = legalEntityFor("bid");
@@ -31,7 +30,7 @@ export const metadata: Metadata = metadataForStatic({
  * says nothing about why.
  */
 async function aboutLot(raw: string | undefined): Promise<AboutLot | null> {
-  if (!raw || !LOT_ID.test(raw)) return null;
+  if (!raw || !isLotId(raw)) return null;
   return httpContactDispatcher.enquirableLot(raw);
 }
 

@@ -1,21 +1,17 @@
 import { NO_IMAGE_LABEL } from "@/components/lot-page/lot-media/lot-media-parts";
 import { MediaImage } from "@/components/ui/media-image";
 import type { AboutLot } from "@/lib/contact/contact-dispatcher";
+import { lotEnquirySubject } from "@auction/domain";
 import { Surface } from "@auction/ui/lax/surface";
 import { TextLink } from "@auction/ui/lax/text-link";
 import Link from "next/link";
-
-/** "Lot 12 · Title", or the title alone for a lot without a number. */
-export function aboutLotHeading(lot: Pick<AboutLot, "lotNumber" | "title">): string {
-  return lot.lotNumber === null ? lot.title : `Lot ${lot.lotNumber} · ${lot.title}`;
-}
 
 /**
  * The quiet card above the message that says which work the enquiry is about. The link under it
  * drops the work, and the form is then the general contact form.
  */
 export function ContactAboutLot({ lot, onRemove }: { lot: AboutLot; onRemove: () => void }) {
-  const heading = aboutLotHeading(lot);
+  const heading = lotEnquirySubject(lot);
   return (
     <section aria-labelledby="contact-about-heading" data-testid="contact-about-lot">
       <h3 id="contact-about-heading" className="mb-2 text-lax-12 font-medium text-lax-muted">

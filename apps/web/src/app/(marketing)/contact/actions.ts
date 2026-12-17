@@ -18,6 +18,7 @@ import {
 } from "@/lib/contact/contact-input";
 import { sourcePage, visitorAddress } from "@/lib/contact/contact-request.server";
 import { httpContactDispatcher } from "@/lib/contact/http-contact-dispatcher.server";
+import { isLotId } from "@/lib/contact/lot-id";
 import { type ActionResult, actionFailure, actionSuccess } from "@/lib/forms/form-result";
 import { createInMemorySlidingWindowRateLimiter } from "@/lib/rate-limit/in-memory-rate-limiter";
 import { lotPath } from "@/lib/seo/url";
@@ -32,8 +33,6 @@ const dispatcher: ContactDispatcher = httpContactDispatcher;
 
 const TOO_MANY = "Too many submissions. Please wait a minute and try again.";
 const SEND_FAILED = "We couldn't send your message. Please try again.";
-
-const LOT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The contact form's message as a general enquiry, the first of the structured payloads. */
 function generalEnquiry(payload: ContactPayload): EnquiryPayload {
@@ -58,7 +57,7 @@ async function send(
   lotId?: string,
 ): Promise<{ ok: true } | { ok: false; error: string; status?: number }> {
   try {
-    const lot = lotId && LOT_ID.test(lotId) ? await dispatcher.enquirableLot(lotId) : null;
+    const lot = lotId && isLotId(lotId) ? await dispatcher.enquirableLot(lotId) : null;
     // A lot the page no longer offers Enquire for is sent as the general enquiry it has become.
     await dispatcher.dispatch(
       lot
