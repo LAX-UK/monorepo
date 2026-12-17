@@ -236,19 +236,87 @@ describe("components/ui Countdown parity", () => {
     }
   });
 
-  it("calls onUrgencyChange as the end nears", () => {
-    const onUrgencyChange = vi.fn();
+  it("calls onUrgencyChange with the same calls, in the same order, as before", () => {
+    const oldCalls = vi.fn();
+    const newCalls = vi.fn();
+    const end = new Date(NOW + 12 * SEC);
     render(
-      <Countdown
-        end={new Date(NOW + 12 * SEC)}
+      <OracleCountdown
+        end={end}
         format={appFormat}
         soonThresholdSec={30}
-        onUrgencyChange={onUrgencyChange}
+        onUrgencyChange={oldCalls}
       />,
     );
+    render(
+      <Countdown end={end} format={appFormat} soonThresholdSec={30} onUrgencyChange={newCalls} />,
+    );
     act(() => {
-      vi.advanceTimersByTime(3 * SEC);
+      vi.advanceTimersByTime(15 * SEC);
     });
-    expect(onUrgencyChange).toHaveBeenLastCalledWith("imminent");
+    expect(oldCalls.mock.calls.length).toBeGreaterThan(0);
+    expect(newCalls.mock.calls).toEqual(oldCalls.mock.calls);
+    expect(newCalls).toHaveBeenLastCalledWith("imminent");
+  });
+
+  it("matches the old markup with announce={false}", () => {
+    const end = new Date(NOW + 42 * MIN + 10 * SEC + 700);
+    const a = render(<OracleCountdown end={end} format={appFormat} announce={false} />);
+    const b = render(<Countdown end={end} format={appFormat} announce={false} />);
+    for (const step of [0, 400, 1000, 30 * SEC]) {
+      act(() => {
+        vi.advanceTimersByTime(step);
+      });
+      expect(b.container.innerHTML).toBe(a.container.innerHTML);
+    }
+    expect(b.container.querySelector("[aria-live]")).toBeNull();
+  });
+
+  it("matches the old markup with variant=display", () => {
+    const end = new Date(NOW + 20 * SEC + 300);
+    const a = render(<OracleCountdown end={end} format={appFormat} variant="display" />);
+    const b = render(<Countdown end={end} format={appFormat} variant="display" />);
+    for (const step of [0, 1000, 5 * SEC, 10 * SEC]) {
+      act(() => {
+        vi.advanceTimersByTime(step);
+      });
+      expect(commaless(b.container.innerHTML)).toBe(commaless(a.container.innerHTML));
+    }
+  });
+
+  it("matches the old markup with a custom className", () => {
+    const end = new Date(NOW + 3 * HOUR + 500);
+    const a = render(<OracleCountdown end={end} format={appFormat} className="my-class mt-2" />);
+    const b = render(<Countdown end={end} format={appFormat} className="my-class mt-2" />);
+    for (const step of [0, 1000, 60 * SEC]) {
+      act(() => {
+        vi.advanceTimersByTime(step);
+      });
+      expect(commaless(b.container.innerHTML)).toBe(commaless(a.container.innerHTML));
+    }
+  });
+
+  it("matches the old markup when `end` is moved later mid-countdown", () => {
+    const first = new Date(NOW + 40 * SEC + 500);
+    const later = new Date(NOW + 5 * MIN + 500);
+    const oldCalls = vi.fn();
+    const newCalls = vi.fn();
+    const a = render(<OracleCountdown end={first} format={appFormat} onUrgencyChange={oldCalls} />);
+    const b = render(<Countdown end={first} format={appFormat} onUrgencyChange={newCalls} />);
+    act(() => {
+      vi.advanceTimersByTime(10 * SEC + 400);
+    });
+    expect(commaless(b.container.innerHTML)).toBe(commaless(a.container.innerHTML));
+    // The sale is extended between ticks: the visible text must still agree at once.
+    a.rerender(<OracleCountdown end={later} format={appFormat} onUrgencyChange={oldCalls} />);
+    b.rerender(<Countdown end={later} format={appFormat} onUrgencyChange={newCalls} />);
+    expect(commaless(b.container.innerHTML)).toBe(commaless(a.container.innerHTML));
+    for (const step of [600, 1000, 30 * SEC, 4 * MIN]) {
+      act(() => {
+        vi.advanceTimersByTime(step);
+      });
+      expect(commaless(b.container.innerHTML)).toBe(commaless(a.container.innerHTML));
+    }
+    expect(newCalls.mock.calls).toEqual(oldCalls.mock.calls);
   });
 });

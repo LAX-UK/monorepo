@@ -144,10 +144,22 @@ export function Pagination({
                 …
               </span>
             ) : item === current ? (
-              control(item, cn(CELL, CURRENT), formatPage(item), {
-                "aria-current": "page" as const,
-                "aria-label": `Page ${item}`,
-              })
+              // The page you are on goes nowhere: never a click handler, never onPageChange.
+              hrefFor?.(item) ? (
+                <Link
+                  href={hrefFor(item) as string}
+                  className={cn(CELL, CURRENT)}
+                  aria-current="page"
+                  aria-label={`Page ${item}`}
+                >
+                  {formatPage(item)}
+                </Link>
+              ) : (
+                <span className={cn(CELL, CURRENT)} aria-current="page">
+                  <span className="sr-only">Page </span>
+                  {formatPage(item)}
+                </span>
+              )
             ) : (
               control(item, cn(CELL, LIVE), formatPage(item), { "aria-label": `Page ${item}` })
             )}

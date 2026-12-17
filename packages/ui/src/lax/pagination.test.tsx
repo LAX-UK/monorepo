@@ -79,6 +79,17 @@ describe("Pagination", () => {
     expect(onPageChange.mock.calls).toEqual([[3], [1]]);
   });
 
+  it("never calls onPageChange for the current page", () => {
+    const onPageChange = vi.fn();
+    render(<Pagination page={2} pageCount={5} onPageChange={onPageChange} />);
+    expect(screen.queryByRole("button", { name: "Page 2" })).toBeNull();
+    const current = document.querySelector("[aria-current=page]") as HTMLElement;
+    expect(current).toHaveTextContent("Page 2");
+    expect(current.tagName).not.toBe("BUTTON");
+    fireEvent.click(current);
+    expect(onPageChange).not.toHaveBeenCalled();
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(<Pagination page={5} pageCount={20} hrefFor={hrefFor} />);
     expect(await axeViolations(container)).toEqual([]);

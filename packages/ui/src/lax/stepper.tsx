@@ -36,7 +36,7 @@ export type StepperProps = {
   onStepClick?: (index: number) => void;
   /** Blocks every jump (while a step is being validated). */
   navigationDisabled?: boolean;
-  /** Names the group (it is not a navigation landmark). */
+  /** Names the navigation landmark. */
   label?: string;
   className?: string;
 };

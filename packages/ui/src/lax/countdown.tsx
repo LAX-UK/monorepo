@@ -89,7 +89,7 @@ export function Countdown({
   const down = round === "down";
   const clock = useClockTick(
     (now) => (tickMs ? tickMs - (now % tickMs) : countdownNextChangeMs(endMs - now)),
-    { key: `${endMs}:${tickMs ?? "auto"}` },
+    { key: tickMs ? `tick:${tickMs}` : `${endMs}:auto` },
   );
 
   const rawLeft = clock == null ? null : endMs - clock;
