@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MarketingFaqAccordion } from "./marketing-faq-accordion.js";
 
@@ -13,15 +13,19 @@ const ITEMS = [
 ];
 
 describe("MarketingFaqAccordion", () => {
-  it("labels the section and opens an answer in place from its question", () => {
-    render(<MarketingFaqAccordion items={ITEMS} />);
+  it("labels the section and keeps each answer in the page, closed, inside native details", () => {
+    const { container } = render(<MarketingFaqAccordion items={ITEMS} />);
     expect(screen.getByRole("heading", { name: "FAQs", level: 2 })).toBeInTheDocument();
-    const trigger = screen.getByRole("button", { name: "Can I see the work in person?" });
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(trigger);
-    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    // The questions are summaries, not headings: the section heading is the outline.
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+    const details = container.querySelectorAll("details");
+    expect(details).toHaveLength(2);
+    for (const d of details) expect(d).not.toHaveAttribute("open");
     expect(screen.getByText("Yes, by appointment.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Plan a visit" })).toHaveAttribute("href", "/visit");
+    expect(screen.getByRole("link", { name: "Plan a visit", hidden: true })).toHaveAttribute(
+      "href",
+      "/visit",
+    );
   });
 
   it("renders nothing without questions", () => {

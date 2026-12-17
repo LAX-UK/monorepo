@@ -164,7 +164,7 @@ Key: T tokens · A ad hoc · N none · rule = no motion by an approved rule · �
 6. **SEO.**
    - Everything indexable is in the server HTML at rest. Motion is CSS only, so crawlers and JS-off visitors get the final state.
    - No animation on the LCP element or first-screen images.
-   - Closed disclosure content must still be in the HTML. Use `hidden="until-found"` so find-in-page can reveal it.
+   - Closed disclosure content must still be in the HTML. Use native `details` / `summary`: the browser opens the item that holds a page-search match, and no script runs.
 7. **Reduced motion.** `prefers-reduced-motion: reduce`, and Bid's in-app switch:
    - public products keep fades of 150ms or less and lose all movement;
    - staff tools and lax account go instant (MO13).
@@ -246,7 +246,7 @@ Every move:
   - The height switches at once, with no height animation.
   - Closing is instant.
   - The chevron keeps its token turn.
-  - Closed content is rendered in the HTML with `hidden="until-found"`, so crawlers and find-in-page see it.
+  - Closed content is rendered in the HTML inside a native `details`, so crawlers and find-in-page see it.
 - **Tokens:** `--lax-motion-enter`, `--lax-ease-out`. Staff fade only at staff timing.
 - **Per product:** public, as above; lax art the same; staff fade only.
 - **Risk:** low–medium. Rendering closed content adds HTML weight on FAQ pages (text only). Check that Radix's version supports `hiddenUntilFound`; otherwise use `forceMount` plus the attribute in the kit.
