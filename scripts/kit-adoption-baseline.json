@@ -84,7 +84,7 @@
       "buttonVariants": 1
     },
     "apps/art/src/components/enquiry/art-enquiry-form.client.tsx": {
-      "olderImport": 2,
+      "olderImport": 1,
       "formNoSummary": 1
     },
     "apps/art/src/components/enquiry/art-general-enquiry-body.client.tsx": {
@@ -104,7 +104,7 @@
     },
     "apps/art/src/components/help/art-help-search-band.tsx": {
       "buttonVariants": 1,
-      "olderImport": 2
+      "olderImport": 1
     },
     "apps/art/src/components/home/art-featured-artists.tsx": {
       "buttonVariants": 1
@@ -116,11 +116,11 @@
       "buttonVariants": 1
     },
     "apps/art/src/components/search/art-search-filters.client.tsx": {
-      "olderImport": 3
+      "olderImport": 2
     },
     "apps/art/src/components/search/art-search-form.tsx": {
       "buttonVariants": 1,
-      "olderImport": 2
+      "olderImport": 1
     },
     "apps/art/src/components/search/art-search-results.tsx": {
       "buttonVariants": 1
