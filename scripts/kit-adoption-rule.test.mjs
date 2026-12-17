@@ -307,10 +307,29 @@ test('role="status": an sr-only live region is not a message box; a visible one 
   });
 });
 
-test("data exemptions: exactly three named files, each only for its own path", () => {
+test("sr-only live region: only an unconditional sr-only skips; variants and conditionals fire", () => {
+  assert.deepEqual(f(`<div role="status" className="sm:sr-only">x</div>`), { roleAlert: 1 });
+  assert.deepEqual(f(`<div role="status" className="md:sr-only">x</div>`), { roleAlert: 1 });
+  assert.deepEqual(f(`<div role="status" className={cn(busy && "sr-only")}>x</div>`), {
+    roleAlert: 1,
+  });
+  assert.deepEqual(f(`<div role="status" className={busy ? "sr-only" : "p-2"}>x</div>`), {
+    roleAlert: 1,
+  });
+  assert.deepEqual(f(`<div role="status" className="p-1 sr-only">x</div>`), {});
+});
+
+test("rule-scoped exemption: sheet-artist-menu skips rawColour only", () => {
+  const rel = "components/admin/kit/sheet-artist-menu.tsx";
+  assert.deepEqual(f(`export const c = "#cbbba4";`, rel), {});
+  assert.deepEqual(f(`<p>Loading…</p>`, rel), { spinner: 1 });
+  assert.deepEqual(f(`<p>Loading…</p><i style={{ color: "#cbbba4" }} />`, rel), { spinner: 1 });
+  assert.equal(isExempt(`apps/web/src/${rel}`), false);
+});
+
+test("data exemptions: exactly two whole-file exemptions, each only for its own path", () => {
   const colour = `export const c = "#cbbba4";`;
   for (const [app, rel] of [
-    ["web", "components/admin/kit/sheet-artist-menu.tsx"],
     ["art", "app/dev/artwork-viewer/image/picture-svg.ts"],
     ["shop-admin", "server/domain/framing-catalogue.vm.ts"],
   ]) {

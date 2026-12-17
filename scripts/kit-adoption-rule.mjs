@@ -47,15 +47,22 @@ export const EXEMPT_FILES = {
   "apps/web/src/lib/brand/og-colors.ts": "next/og needs literal colours",
   // Dark-mode audit tool: the white/black classes are the strings it looks for.
   "apps/web/src/lib/theme/audit-dark-mode.ts": "audit tool names the classes it checks for",
-  // Sample pictures drawn on the staff kit page: picture data, not theme.
-  "apps/web/src/components/admin/kit/sheet-artist-menu.tsx":
-    "sample pictures on the staff kit page are data, not theme",
   // Dev-only generated test picture for the artwork viewer: picture data, not theme.
   "apps/art/src/app/dev/artwork-viewer/image/picture-svg.ts":
     "dev-only generated test picture, not theme",
   // Frame finish swatches are product data stored in the catalogue, not theme colours.
   "apps/shop-admin/src/server/domain/framing-catalogue.vm.ts":
     "frame finish swatches are product data",
+};
+
+/**
+ * Rule-scoped exemptions: path -> { finding key -> reason }. Only the named finding is skipped
+ * for that path; every other detector still runs there.
+ */
+export const EXEMPT_RULES = {
+  "apps/web/src/components/admin/kit/sheet-artist-menu.tsx": {
+    rawColour: "sample pictures on the staff kit page are data, not theme",
+  },
 };
 
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -355,6 +362,19 @@ function formFieldCount(src) {
 }
 
 /**
+ * Whether a tag's class is a plain string that always contains the bare `sr-only` class. Variant
+ * forms (`sm:sr-only`) and conditional values (`cn(cond && "sr-only")`, ternaries) do not count.
+ * @param {string} tag opening tag text
+ */
+function isAlwaysSrOnly(tag) {
+  const m = tag.match(
+    /\bclass(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*(?:"([^"]*)"|'([^']*)'|`([^`$]*)`)\s*\})/,
+  );
+  const value = m?.slice(1).find((v) => v !== undefined);
+  return value !== undefined && value.split(/\s+/).includes("sr-only");
+}
+
+/**
  * Counts of each finding for one file.
  * @param {string} rel path relative to the app's `src` folder, e.g. `components/x.tsx`
  * @param {string} text file contents
@@ -412,7 +432,7 @@ export function findingsFor(rel, text, app, read = () => null) {
     const role = /\brole\s*=\s*(?:\{\s*)?["'](?:alert|status)["']/g;
     let srOnly = 0;
     for (const { tag } of openingTags(src, ["[A-Za-z][\\w.]*"])) {
-      if (/(?<![\w-])sr-only(?![\w-])/.test(tag)) srOnly += count(tag, role);
+      if (isAlwaysSrOnly(tag)) srOnly += count(tag, role);
     }
     add("roleAlert", count(src, role) - srOnly);
   }
@@ -424,6 +444,8 @@ export function findingsFor(rel, text, app, read = () => null) {
   ) {
     add("formNoSummary", 1);
   }
+
+  for (const key of Object.keys(EXEMPT_RULES[`apps/${app}/src/${rel}`] ?? {})) delete found[key];
 
   return found;
 }
