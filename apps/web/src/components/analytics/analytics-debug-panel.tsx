@@ -94,10 +94,10 @@ export function AnalyticsDebugPanel() {
             <span
               className={
                 r.ok === true
-                  ? "text-green-700 dark:text-green-400"
+                  ? "text-lax-success-fg"
                   : r.ok === false
-                    ? "text-red-700 dark:text-red-400"
-                    : "text-amber-700 dark:text-amber-400"
+                    ? "text-lax-danger-fg"
+                    : "text-lax-warning-fg"
               }
             >
               {r.value}
@@ -132,7 +132,7 @@ export function AnalyticsDebugPanel() {
         </Button>
       </div>
       {networkHint ? <p className="mt-2 text-on-surface-variant">{networkHint}</p> : null}
-      <p className="mt-2 font-sans text-[10px] leading-snug text-on-surface-variant">
+      <p className="mt-2 font-sans text-lax-2xs leading-snug text-on-surface-variant">
         Network: filter <code>gtm.lax.bid</code> OR <code>google-analytics</code>. No hits anywhere
         → GTM not firing. Hits on google-analytics.com only → server_container_url missing in web
         GTM.

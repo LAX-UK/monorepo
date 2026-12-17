@@ -60,10 +60,10 @@ describe("lotDotStatusPresentation", () => {
     });
   });
 
-  it("global: scheduled → Scheduled info", () => {
+  it("global: scheduled → Scheduled neutral", () => {
     expect(lotDotStatusPresentation({ status: "scheduled", context: "global" })).toEqual({
       label: "Scheduled",
-      tone: "info",
+      tone: "neutral",
     });
   });
 
@@ -92,7 +92,7 @@ describe("lotDotStatusPresentation", () => {
       },
       scheduled: {
         "sale-board": { label: "Not started", tone: "neutral" },
-        global: { label: "Scheduled", tone: "info" },
+        global: { label: "Scheduled", tone: "neutral" },
       },
       active: {
         "sale-board": { label: "Live", tone: "live" },

@@ -14,7 +14,7 @@ const DOMAIN_STATUS_EXPECTATIONS: Partial<
   ],
   lot: [
     ["active", "live"],
-    ["scheduled", "info"],
+    ["scheduled", "neutral"],
     ["draft", "info"],
     ["ended", "neutral"],
     ["cancelled", "danger"],

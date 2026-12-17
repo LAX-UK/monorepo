@@ -3,7 +3,7 @@ import type { HTMLAttributes } from "react";
 
 /** Utility and primary nav label (utility bar links), in sentence case. */
 export const NAV_LABEL_CLASSES =
-  "font-label text-sm font-medium leading-[21px] text-nav-text transition-colors hover:text-brand-900";
+  "font-label text-sm font-medium leading-[21px] text-nav-text transition-colors hover:text-lax-fg";
 
 /** Mega-menu primary trigger label. */
 export const MEGA_NAV_LABEL_CLASSES = "font-label text-sm font-medium leading-[21px]";

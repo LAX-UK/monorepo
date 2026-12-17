@@ -84,7 +84,7 @@ export function LaxLogo({
         : "text-2xl md:text-3xl";
   const subSize =
     variant === "footer"
-      ? "text-[11px] md:text-xs"
+      ? "text-lax-2xs md:text-lax-12"
       : variant === "auth"
         ? "text-[10px] md:text-[11px]"
         : "text-[9px] md:text-[10px]";
@@ -148,7 +148,7 @@ export function LaxLogo({
   return (
     <div className={shellClassName}>
       <span
-        className={`font-headline font-semibold uppercase leading-none tracking-tight text-brand-900 dark:text-inverse-on-surface ${titleSize}`}
+        className={`font-headline font-semibold uppercase leading-none tracking-tight text-lax-fg dark:text-inverse-on-surface ${titleSize}`}
       >
         {SITE_SHORT_NAME}
       </span>
