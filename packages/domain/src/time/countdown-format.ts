@@ -3,36 +3,20 @@
  * milliseconds left; the surface table in `countdown-policy.ts` decides which one a surface uses.
  */
 
-import { wholeSecondsLeft } from "../lot-page/time-left.js";
-
-export type CountdownSegments = {
-  days: number;
-  hours: number;
-  minutes: number;
-  seconds: number;
-};
-
-/** Split remaining milliseconds into day/hour/minute/second segments (whole seconds, rounded up). */
-export function parseCountdownSegments(msRemaining: number): CountdownSegments {
-  const totalSec = wholeSecondsLeft(msRemaining);
-  const days = Math.floor(totalSec / 86_400);
-  const hours = Math.floor((totalSec % 86_400) / 3600);
-  const minutes = Math.floor((totalSec % 3600) / 60);
-  const seconds = totalSec % 60;
-  return { days, hours, minutes, seconds };
-}
+import {
+  type CountdownSegments,
+  formatCountdownShort,
+  formatCountdownSpoken,
+  parseCountdownSegments,
+  wholeSecondsLeft,
+} from "@auction/datetime";
 
 /**
- * Two units at most: `2d 3h`, `1h 12m`, `4m 12s`, `45s`. Shorter than the clock face, so it reads
- * at a glance beside a price.
+ * The shared pure helpers live in `@auction/datetime` (so the UI kit can use them without a
+ * dependency on this package); they are re-exported here so this module's API is unchanged.
  */
-export function formatCountdownShort(ms: number): string {
-  const { days, hours, minutes, seconds } = parseCountdownSegments(ms);
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  if (minutes > 0) return `${minutes}m ${seconds}s`;
-  return `${seconds}s`;
-}
+export { formatCountdownShort, formatCountdownSpoken, parseCountdownSegments };
+export type { CountdownSegments };
 
 /**
  * The least width, for a chip too narrow for words: a clock in the final hour ("42:09", tabular so
@@ -71,21 +55,6 @@ export function countdownTiles(ms: number): readonly [CountdownTile, CountdownTi
     { unit: "Min", value: minutes },
     { unit: "Sec", value: seconds },
   ];
-}
-
-/** Time left in words for screen readers, to the minute: "1 hour, 12 minutes". */
-export function formatCountdownSpoken(ms: number): string {
-  const totalSec = wholeSecondsLeft(ms);
-  const days = Math.floor(totalSec / 86_400);
-  const hours = Math.floor((totalSec % 86_400) / 3600);
-  const minutes = Math.floor((totalSec % 3600) / 60);
-  const parts: string[] = [];
-  if (days > 0) parts.push(`${days} day${days === 1 ? "" : "s"}`);
-  if (hours > 0) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
-  if (minutes > 0 || parts.length === 0) {
-    parts.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
-  }
-  return parts.join(", ");
 }
 
 /**

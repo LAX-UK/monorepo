@@ -1,3 +1,4 @@
+import { wholeSecondsLeft } from "@auction/datetime";
 import type { LotStatusTone } from "./lifecycle-copy.js";
 
 const MINUTE_MS = 60_000;
@@ -15,13 +16,7 @@ export type TimeLeftBand = {
   showSeconds: boolean;
 };
 
-/**
- * The time left in whole seconds, rounded up, so a clock reads "1s" until the true close and
- * reaches zero exactly then, and every surface shows the same second. Zero when there is none.
- */
-export function wholeSecondsLeft(msLeft: number): number {
-  return Number.isFinite(msLeft) && msLeft > 0 ? Math.ceil(msLeft / 1000) : 0;
-}
+export { wholeSecondsLeft };
 
 const EXTENDED_BAND: TimeLeftBand = {
   tone: "final",
