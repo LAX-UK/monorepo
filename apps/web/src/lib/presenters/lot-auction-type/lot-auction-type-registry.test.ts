@@ -1,19 +1,30 @@
 import { lotAuctionTypes } from "@auction/types";
+import { Gavel, Lock, Tag, TrendingDown } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { LOT_AUCTION_TYPE_REGISTRY, lotAuctionTypeLabel } from "./lot-auction-type-registry";
 import { resolveLotAuctionTypePresentation } from "./resolve-lot-auction-type";
 
 describe("lot-auction-type registry", () => {
-  it("maps all auction types to staff labels and tag keys", () => {
-    expect(LOT_AUCTION_TYPE_REGISTRY.english).toEqual({ label: "English", mode: "english" });
-    expect(LOT_AUCTION_TYPE_REGISTRY.dutch).toEqual({ label: "Dutch", mode: "dutch" });
+  it("maps each type to its staff label, one neutral tone and a kind icon", () => {
+    expect(LOT_AUCTION_TYPE_REGISTRY.english).toEqual({
+      label: "English",
+      tone: "neutral",
+      icon: Gavel,
+    });
+    expect(LOT_AUCTION_TYPE_REGISTRY.dutch).toEqual({
+      label: "Dutch",
+      tone: "neutral",
+      icon: TrendingDown,
+    });
     expect(LOT_AUCTION_TYPE_REGISTRY.sealed).toEqual({
       label: "Sealed bid",
-      mode: "sealed",
+      tone: "neutral",
+      icon: Lock,
     });
     expect(LOT_AUCTION_TYPE_REGISTRY.buy_it_now).toEqual({
       label: "Buy it now",
-      mode: "buy_it_now",
+      tone: "neutral",
+      icon: Tag,
     });
   });
 
@@ -31,9 +42,6 @@ describe("lot-auction-type registry", () => {
   });
 
   it("resolveLotAuctionTypePresentation returns registry entry", () => {
-    expect(resolveLotAuctionTypePresentation("sealed")).toEqual({
-      label: "Sealed bid",
-      mode: "sealed",
-    });
+    expect(resolveLotAuctionTypePresentation("sealed")).toBe(LOT_AUCTION_TYPE_REGISTRY.sealed);
   });
 });
