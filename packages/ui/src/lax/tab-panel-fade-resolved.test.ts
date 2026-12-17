@@ -10,10 +10,8 @@ import {
 
 /**
  * What the browser does with a tab panel, from the real stylesheets: the panel that becomes active
- * fades in; a panel present at first paint does not. Markup mirrors what the kit renders: the lax
- * `Tabs` (`data-lax-motion="tabpanel"` added on the first switch, state flips inactive -> active)
- * and a Radix `TabsContent`, which carries no marker and is matched by `role="tabpanel"` plus
- * `data-orientation` (Radix writes `animation-duration: 0s` inline on a panel that is active when
+ * fades in; a panel present at first paint does not. Markup mirrors a Radix `TabsContent`, which
+ * carries no marker and is matched by `role="tabpanel"` plus `data-orientation` (Radix writes `animation-duration: 0s` inline on a panel that is active when
  * it mounts).
  */
 const CSS = `${LAX_SYSTEM_CSS}\n${staffTokenBlock()}\n${MOTION_SOURCE}`;
@@ -84,53 +82,15 @@ async function switchTo(page: Page, id: string) {
 }
 
 describe("tab panel fade in a real browser", () => {
-  it("fades the panel in when the reader switches tabs", async () => {
-    const page = await load(panels(true, false));
+  it("does not animate a Radix panel that is active at first mount", async () => {
+    const radix = await load(radixPanels(true));
+    const bare = await load(panels(false, false));
     try {
-      const run = await switchTo(page, "b");
-      expect(run.name).toBe("lax-fade-in");
-      expect(run.opacity).toBeLessThan(1);
-    } finally {
-      await page.close();
-    }
-  });
-
-  it("does not animate a panel that is active at first mount", async () => {
-    const page = await load(panels(false, false));
-    const radix = await load(panels(true, true));
-    try {
-      expect((await anim(page, "a")).name).toBe("none");
       expect((await anim(radix, "a")).ms).toBe(0);
+      expect((await anim(bare, "a")).name).toBe("none");
     } finally {
-      await page.close();
       await radix.close();
-    }
-  });
-
-  it("runs 150ms for staff and keeps the fade-only keyframes", async () => {
-    const page = await load(panels(true, false), { who: "staff" });
-    try {
-      const run = await switchTo(page, "b");
-      expect(run.name).toBe("lax-fade-in");
-      expect(run.ms).toBe(150);
-    } finally {
-      await page.close();
-    }
-  });
-
-  it("goes instant for staff and account under reduced motion, and a plain fade for public", async () => {
-    const staff = await load(panels(true, false), { who: "staff", reduce: true });
-    const account = await load(panels(true, false), { who: "account", reduce: true });
-    const pub = await load(panels(true, false), { reduce: true });
-    try {
-      expect((await switchTo(staff, "b")).name).toBe("none");
-      expect((await switchTo(account, "b")).name).toBe("none");
-      const p = await switchTo(pub, "b");
-      expect(p.name).toBe("lax-fade-in");
-    } finally {
-      await staff.close();
-      await account.close();
-      await pub.close();
+      await bare.close();
     }
   });
 

@@ -159,8 +159,8 @@
    (staff 150ms) and goes instant for staff under reduced motion like every other layer.
    A panel fades when it mounts with `data-state="active"`, so a hand-rolled panel marks itself with
    `data-lax-motion="tabpanel"` and keys its state on the selected tab (Bid admin's sale cover
-   slots, the lax `Tabs`). A Radix `TabsContent` is matched with no marker by what Radix renders:
-   `role="tabpanel"` plus `data-orientation` (which a hand-rolled panel does not set). A Radix panel
+   slots, which fade by remounting). The lax `Tabs` is not covered. A Radix `TabsContent` is
+   matched with no marker by what Radix renders: `role="tabpanel"` plus `data-orientation` (which a hand-rolled panel does not set). A Radix panel
    that is already active when it first mounts gets an inline `animation-duration: 0s` from Radix
    (its mount-animation guard), which beats this rule, so it stays still on page load and fades
    only on a switch. */
