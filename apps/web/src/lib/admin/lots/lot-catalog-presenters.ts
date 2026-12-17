@@ -9,7 +9,7 @@ import { lotChargeCurrency } from "@/lib/money/currency";
 import { lotDotStatusPresentation } from "@/lib/presenters/status/lot-dot-status";
 import { formatMoney } from "@/lib/ui/format";
 import type { LotStatus, SaleDeliveryMode } from "@auction/types";
-import type { DotStatusPillTone } from "@auction/ui/components/dot-status-pill";
+import type { StatusBadgeTone } from "@auction/ui/lax/status-badge";
 
 export type LotCatalogSaleContext = {
   deliveryMode: SaleDeliveryMode;
@@ -32,7 +32,7 @@ export function isLotCatalogComplete(
 export function lotStatusTone(
   status: LotStatus,
   winnerId?: string | null | undefined,
-): DotStatusPillTone {
+): StatusBadgeTone {
   return lotDotStatusPresentation({ status, winnerId, context: "sale-board" }).tone;
 }
 

@@ -200,10 +200,6 @@
     "apps/shop/src/lib/seo/artwork-structured-data.ts": {
       "localFormat": 1
     },
-    "apps/web/src/app/(client)/bids/telephone/telephone-bid-detail-content.tsx": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
     "apps/web/src/app/(client)/organisation/payouts/loading.tsx": {
       "loadingRoute": 1
     },
@@ -473,10 +469,6 @@
     "apps/web/src/components/marketing/lot-quick-look/quick-look-dialog-sections.tsx": {
       "handPill": 1
     },
-    "apps/web/src/components/marketing/lot-status-badge.tsx": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
     "apps/web/src/components/marketing/marketing-section.tsx": {
       "pxText": 1
     },
@@ -491,10 +483,6 @@
     },
     "apps/web/src/components/onboarding/buyer-interests-form.tsx": {
       "formNoSummary": 1
-    },
-    "apps/web/src/components/organisation-home/home-upcoming-sales.tsx": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
     },
     "apps/web/src/components/organisation-team/organisation-limit-dialog.tsx": {
       "localFormat": 1
@@ -605,10 +593,6 @@
     "apps/web/src/lib/admin/kpi-row-tile.types.ts": {
       "olderImport": 1
     },
-    "apps/web/src/lib/admin/lots/lot-catalog-presenters.ts": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
     "apps/web/src/lib/admin/private-sales/private-sales.vm.ts": {
       "localFormat": 1
     },
@@ -655,18 +639,6 @@
     "apps/web/src/lib/organisation-home/organisation-dashboard-view.ts": {
       "localFormat": 2
     },
-    "apps/web/src/lib/presenters/lot-auction-type/lot-auction-type-registry.ts": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
-    "apps/web/src/lib/presenters/status/dot-status-presenters.ts": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
-    "apps/web/src/lib/presenters/status/lot-dot-status.ts": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
     "apps/web/src/lib/presenters/status/resolver.ts": {
       "olderBadgeImport": 1,
       "olderImport": 1
@@ -676,10 +648,6 @@
     },
     "apps/web/src/lib/seller/consignment-message-composer.ts": {
       "localFormat": 1
-    },
-    "apps/web/src/lib/telephone/telephone-participation-gate.tsx": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
     },
     "apps/web/src/lib/ui/format.ts": {
       "localFormat": 11

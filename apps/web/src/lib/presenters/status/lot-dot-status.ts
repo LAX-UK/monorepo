@@ -1,6 +1,5 @@
 import type { LotStatus } from "@auction/types";
-import type { DotStatusPillTone } from "@auction/ui/components/dot-status-pill";
-import { presentationToDotStatus } from "@auction/ui/lib/status-presentation-bridge";
+import type { StatusPresentation } from "@auction/ui/lax/status-badge";
 import { resolveLotStatusPresentation } from "./resolver";
 
 export type LotDotStatusContext = "sale-board" | "global";
@@ -11,18 +10,19 @@ export type LotDotStatusInput = {
   context?: LotDotStatusContext;
 };
 
-export type LotDotStatusPresentation = {
-  label: string;
-  tone: DotStatusPillTone;
-};
+/** Label + kit badge tone. */
+export type LotDotStatusPresentation = StatusPresentation;
 
-function mapEndedTone(label: string, tone: DotStatusPillTone): LotDotStatusPresentation {
-  if (label === "Sold") return { label, tone: "sold" };
-  if (label === "Unsold") return { label, tone: "neutral" };
-  return { label, tone };
+/**
+ * The resolver's variants are already kit tones (live, success, info, warning, danger, neutral),
+ * so this is the same tone the older dot-pill bridge produced (critical → danger).
+ */
+function fromResolver(status: LotStatus, context?: { winnerId: string | null | undefined }) {
+  const { label, variant } = resolveLotStatusPresentation(status, context);
+  return { label, tone: variant } satisfies LotDotStatusPresentation;
 }
 
-/** Dot status label + tone for lot rows (sale board + global list). */
+/** Lot status label + tone for lot rows (sale board + global list). */
 export function lotDotStatusPresentation(input: LotDotStatusInput): LotDotStatusPresentation {
   const { status, winnerId, context = "sale-board" } = input;
 
@@ -31,15 +31,15 @@ export function lotDotStatusPresentation(input: LotDotStatusInput): LotDotStatus
       return { label: "Withdrawn", tone: "warning" };
     }
     const label = status === "cancelled" ? "Cancelled" : "Voided";
-    return { label, tone: "critical" };
+    return { label, tone: "danger" };
   }
 
   if (status === "scheduled" && context === "sale-board") {
-    return { label: "Not started", tone: "pending" };
+    return { label: "Not started", tone: "info" }; // was pending
   }
 
   if (status === "ended" && context === "global") {
-    return presentationToDotStatus(resolveLotStatusPresentation("ended"));
+    return fromResolver("ended");
   }
 
   if (status === "active" && context === "sale-board") {
@@ -47,11 +47,6 @@ export function lotDotStatusPresentation(input: LotDotStatusInput): LotDotStatus
   }
 
   const lotContext = status === "ended" && winnerId !== undefined ? { winnerId } : undefined;
-  const presentation = presentationToDotStatus(resolveLotStatusPresentation(status, lotContext));
-
-  if (status === "ended") {
-    return mapEndedTone(presentation.label, presentation.tone);
-  }
-
-  return presentation;
+  // Ended: Sold is success and Unsold neutral, straight from the resolver's variants.
+  return fromResolver(status, lotContext);
 }

@@ -8,17 +8,23 @@ import {
   requestTelephoneBookingLimitIncrease,
 } from "@/lib/telephone/telephone-booking-api";
 import { telephoneBookingLoadFailure } from "@/lib/telephone/telephone-booking-load-failure";
+import { presentTelephoneBookingStatus } from "@/lib/telephone/telephone-booking-status";
 import type { TelephoneBookingDetail } from "@/lib/telephone/telephone-booking-types";
-import { telephoneBookingStatusLabel } from "@/lib/telephone/telephone-booking-types";
 import { formatDateTime, formatMoney } from "@/lib/ui/format";
 import { notify } from "@/lib/ui/notify";
-import { Badge } from "@auction/ui/components/badge";
 import { Button } from "@auction/ui/lax/button";
 import { EmptyState } from "@auction/ui/lax/empty-state";
+import { MappedStatusBadge, defineStatusMap } from "@auction/ui/lax/status-badge";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { LimitIncreaseForm } from "./limit-increase-form";
+
+/** Linked bids: winning is success (was the default badge), outbid neutral (was secondary). */
+const presentLinkedBid = defineStatusMap<"winning" | "outbid">({
+  winning: { label: "Winning", tone: "success" },
+  outbid: { label: "Outbid", tone: "neutral" },
+});
 
 const LIVE_POLL_MS = 10_000;
 
@@ -131,7 +137,7 @@ export function TelephoneBidDetailContent({ bookingId }: Props) {
               </p>
             ) : null}
           </div>
-          <Badge variant="secondary">{telephoneBookingStatusLabel(booking.status)}</Badge>
+          <MappedStatusBadge status={booking.status} present={presentTelephoneBookingStatus} />
         </div>
         <dl className="mt-6 grid gap-4 sm:grid-cols-2 font-body text-sm">
           <div>
@@ -187,9 +193,10 @@ export function TelephoneBidDetailContent({ bookingId }: Props) {
                     {formatDateTime(bid.createdAt)}
                   </p>
                 </div>
-                <Badge variant={bid.isWinning ? "default" : "secondary"}>
-                  {bid.isWinning ? "Winning" : "Outbid"}
-                </Badge>
+                <MappedStatusBadge
+                  status={bid.isWinning ? "winning" : "outbid"}
+                  present={presentLinkedBid}
+                />
               </li>
             ))}
           </ul>
