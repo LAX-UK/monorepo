@@ -1,0 +1,99 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>K6 tokens</title>
+<style>
+:root{
+  --lax-on-media: light-dark(#ffffff, #f7f7f6);
+  --lax-on-media-muted: light-dark(rgb(255 255 255 / 0.86), rgb(247 247 246 / 0.82));
+  --lax-media-scrim: light-dark(rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.72));
+  --lax-media-chip: light-dark(rgb(17 19 19 / 0.68), rgb(0 0 0 / 0.74));
+}
+:root{color-scheme:light}
+html[data-theme=dark]{color-scheme:dark}
+body{margin:0;padding:16px;font:14px/20px system-ui,sans-serif;background:light-dark(#f7f7f6,#111313);color:light-dark(#181a1a,#ededeb)}
+h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:20px 0 8px}p.n{margin:0 0 8px;color:light-dark(#5b5e5e,#a4a7a7)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.pic{position:relative;height:200px;border-radius:12px;overflow:hidden}
+.pic.dark{background:linear-gradient(135deg,#0b0c10,#2a2d3a 60%,#14161d)}
+.pic.light{background:linear-gradient(135deg,#ffffff,#f3efe6 60%,#fbfaf7)}
+.cap{position:absolute;left:0;right:0;bottom:0;padding:40px 12px 10px;color:var(--lax-on-media)}
+.cap b{display:block;font-size:16px}.cap small{color:var(--lax-on-media-muted);font-size:13px}
+.scrim-b{background-image:linear-gradient(to bottom,transparent,var(--lax-media-scrim))}
+.scrim-t{background-image:linear-gradient(to top,transparent,var(--lax-media-scrim))}
+.top{position:absolute;left:0;right:0;top:0;padding:10px 12px 40px;color:var(--lax-on-media)}
+.chip{position:absolute;right:10px;top:10px;background:var(--lax-media-chip);color:var(--lax-on-media);border-radius:999px;padding:2px 10px;font-size:12px}
+.chip.m{right:auto;left:10px;color:var(--lax-on-media-muted)}
+.tok{display:grid;gap:4px;font-size:12px;margin:8px 0}
+.tok code{font-family:ui-monospace,monospace}
+[data-lax-scheme=display]{
+  color-scheme: dark;
+
+  /* Ground and panels (neutral-950, 900, 800, 700, 100). */
+  --lax-display-bg: oklch(14.5% 0 0);
+  --lax-display-panel: oklch(20.5% 0 0);
+  --lax-display-panel-90: color-mix(in oklab, oklch(20.5% 0 0) 90%, transparent);
+  --lax-display-panel-70: color-mix(in oklab, oklch(20.5% 0 0) 70%, transparent);
+  --lax-display-panel-60: color-mix(in oklab, oklch(20.5% 0 0) 60%, transparent);
+  --lax-display-panel-50: color-mix(in oklab, oklch(20.5% 0 0) 50%, transparent);
+  --lax-display-inset-40: color-mix(in oklab, oklch(14.5% 0 0) 40%, transparent);
+  --lax-display-thumb: oklch(26.9% 0 0);
+  --lax-display-dim-50: color-mix(in oklab, oklch(37.1% 0 0) 50%, transparent);
+  --lax-display-chip-10: color-mix(in oklab, oklch(97% 0 0) 10%, transparent);
+
+  /* Text: white, then the strengths the board uses for labels and secondary lines. */
+  --lax-display-fg: #fff;
+  --lax-display-fg-90: color-mix(in oklab, #fff 90%, transparent);
+  --lax-display-fg-85: color-mix(in oklab, #fff 85%, transparent);
+  --lax-display-fg-80: color-mix(in oklab, #fff 80%, transparent);
+  --lax-display-fg-70: color-mix(in oklab, #fff 70%, transparent);
+  --lax-display-fg-60: color-mix(in oklab, #fff 60%, transparent);
+  --lax-display-fg-55: color-mix(in oklab, #fff 55%, transparent);
+  --lax-display-fg-50: color-mix(in oklab, #fff 50%, transparent);
+  --lax-display-fg-45: color-mix(in oklab, #fff 45%, transparent);
+  --lax-display-fg-40: color-mix(in oklab, #fff 40%, transparent);
+
+  /* Fills and lines drawn in white. */
+  --lax-display-fill-5: color-mix(in oklab, #fff 5%, transparent);
+  --lax-display-fill-10: color-mix(in oklab, #fff 10%, transparent);
+  --lax-display-line-10: color-mix(in oklab, #fff 10%, transparent);
+  --lax-display-line-15: color-mix(in oklab, #fff 15%, transparent);
+  --lax-display-line-20: color-mix(in oklab, #fff 20%, transparent);
+
+  /* Good news: the leading bid, a live session, the sold overlay (emerald). */
+  --lax-display-good-bg: color-mix(in oklab, oklch(69.6% 0.17 162.48) 20%, transparent);
+  --lax-display-good-fg: oklch(95% 0.052 163.051);
+  --lax-display-good-line: color-mix(in oklab, oklch(76.5% 0.177 163.223) 40%, transparent);
+  --lax-display-good-soft-bg: color-mix(in oklab, oklch(69.6% 0.17 162.48) 10%, transparent);
+  --lax-display-good-soft-line: color-mix(in oklab, oklch(76.5% 0.177 163.223) 30%, transparent);
+  --lax-display-good-note: color-mix(in oklab, oklch(90.5% 0.093 164.15) 80%, transparent);
+  --lax-display-good-wash: color-mix(in oklab, oklch(59.6% 0.145 163.225) 30%, transparent);
+
+  /* Caution: fair warning, a paused session, reconnecting (amber). */
+  --lax-display-warn-bg: color-mix(in oklab, oklch(76.9% 0.188 70.08) 20%, transparent);
+  --lax-display-warn-fg: oklch(96.2% 0.059 95.617);
+  --lax-display-warn-line: color-mix(in oklab, oklch(82.8% 0.189 84.429) 40%, transparent);
+  --lax-display-warn-note: oklch(87.9% 0.169 91.605);
+
+  /* A problem the room should read: pairing failed (red). */
+  --lax-display-bad-fg: oklch(80.8% 0.114 19.571);
+background:var(--lax-display-bg);color:var(--lax-display-fg);padding:16px;border-radius:12px}
+.sws{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:12px}
+.sw{font-size:11px;display:flex;gap:6px;align-items:center;color:var(--lax-display-fg-70)}.sw i{width:22px;height:22px;border-radius:4px;border:1px solid var(--lax-display-line-20);display:inline-block;background-image:linear-gradient(45deg,#555 25%,transparent 25%,transparent 75%,#555 75%),linear-gradient(45deg,#555 25%,#333 25%,#333 75%,#555 75%);background-size:8px 8px}
+.sw i{position:relative;background-clip:border-box}
+.panel{background:var(--lax-display-panel-70);border:1px solid var(--lax-display-line-10);border-radius:16px;padding:16px;margin-top:12px}
+.pill{display:inline-block;border-radius:999px;border:1px solid var(--lax-display-good-line);background:var(--lax-display-good-bg);color:var(--lax-display-good-fg);padding:2px 12px;margin-right:6px;font-size:13px}
+.pill.w{border-color:var(--lax-display-warn-line);background:var(--lax-display-warn-bg);color:var(--lax-display-warn-fg)}
+.pill.f{border-color:var(--lax-display-line-20);background:var(--lax-display-fill-10);color:var(--lax-display-fg-70)}
+</style></head><body>
+<h1>K6 on-media and display tokens</h1><p class="n" id="mode"></p>
+<h2>On-media tokens over a dark and a light picture</h2>
+<div class="row">
+<div class="pic dark"><div class="top scrim-t">on-media over scrim-t<br><small style="color:var(--lax-on-media-muted)">on-media-muted</small></div><span class="chip">on-media chip</span><span class="chip m" style="top:auto;bottom:70px">muted chip</span><div class="cap scrim-b"><b>Dark picture caption</b><small>on-media-muted, lax-media-scrim-b</small></div></div>
+<div class="pic light"><div class="top scrim-t">on-media over scrim-t<br><small style="color:var(--lax-on-media-muted)">on-media-muted</small></div><span class="chip">on-media chip</span><span class="chip m" style="top:auto;bottom:70px">muted chip</span><div class="cap scrim-b"><b>Light picture caption</b><small>on-media-muted, lax-media-scrim-b</small></div></div>
+</div>
+<h2>Display scheme (saleroom projector)</h2>
+<div data-lax-scheme="display"><div style="font-size:13px;color:var(--lax-display-fg-50)">Saleroom display</div>
+<div style="font-size:28px;font-weight:300;color:var(--lax-display-fg-85)">Lot 12 · Current bid £4,200</div>
+<div class="panel"><span class="pill">Live</span><span class="pill w">Paused</span><span class="pill f">Standby</span>
+<p style="margin:10px 0 0;color:var(--lax-display-fg-60)">fg-60 secondary line · <span style="color:var(--lax-display-fg-40)">fg-40 label</span> · <span style="color:var(--lax-display-good-note)">Auto</span> · <span style="color:var(--lax-display-warn-note)">Reconnecting…</span> · <span style="color:var(--lax-display-bad-fg)">Something went wrong</span></p></div>
+<div class="sws"><div class="sw"><i style="background:var(--lax-display-bg)"></i><span>bg</span></div><div class="sw"><i style="background:var(--lax-display-panel)"></i><span>panel</span></div><div class="sw"><i style="background:var(--lax-display-panel-90)"></i><span>panel-90</span></div><div class="sw"><i style="background:var(--lax-display-panel-70)"></i><span>panel-70</span></div><div class="sw"><i style="background:var(--lax-display-panel-60)"></i><span>panel-60</span></div><div class="sw"><i style="background:var(--lax-display-panel-50)"></i><span>panel-50</span></div><div class="sw"><i style="background:var(--lax-display-inset-40)"></i><span>inset-40</span></div><div class="sw"><i style="background:var(--lax-display-thumb)"></i><span>thumb</span></div><div class="sw"><i style="background:var(--lax-display-dim-50)"></i><span>dim-50</span></div><div class="sw"><i style="background:var(--lax-display-chip-10)"></i><span>chip-10</span></div><div class="sw"><i style="background:var(--lax-display-fg)"></i><span>fg</span></div><div class="sw"><i style="background:var(--lax-display-fg-90)"></i><span>fg-90</span></div><div class="sw"><i style="background:var(--lax-display-fg-85)"></i><span>fg-85</span></div><div class="sw"><i style="background:var(--lax-display-fg-80)"></i><span>fg-80</span></div><div class="sw"><i style="background:var(--lax-display-fg-70)"></i><span>fg-70</span></div><div class="sw"><i style="background:var(--lax-display-fg-60)"></i><span>fg-60</span></div><div class="sw"><i style="background:var(--lax-display-fg-55)"></i><span>fg-55</span></div><div class="sw"><i style="background:var(--lax-display-fg-50)"></i><span>fg-50</span></div><div class="sw"><i style="background:var(--lax-display-fg-45)"></i><span>fg-45</span></div><div class="sw"><i style="background:var(--lax-display-fg-40)"></i><span>fg-40</span></div><div class="sw"><i style="background:var(--lax-display-fill-5)"></i><span>fill-5</span></div><div class="sw"><i style="background:var(--lax-display-fill-10)"></i><span>fill-10</span></div><div class="sw"><i style="background:var(--lax-display-line-10)"></i><span>line-10</span></div><div class="sw"><i style="background:var(--lax-display-line-15)"></i><span>line-15</span></div><div class="sw"><i style="background:var(--lax-display-line-20)"></i><span>line-20</span></div><div class="sw"><i style="background:var(--lax-display-good-bg)"></i><span>good-bg</span></div><div class="sw"><i style="background:var(--lax-display-good-fg)"></i><span>good-fg</span></div><div class="sw"><i style="background:var(--lax-display-good-line)"></i><span>good-line</span></div><div class="sw"><i style="background:var(--lax-display-good-soft-bg)"></i><span>good-soft-bg</span></div><div class="sw"><i style="background:var(--lax-display-good-soft-line)"></i><span>good-soft-line</span></div><div class="sw"><i style="background:var(--lax-display-good-note)"></i><span>good-note</span></div><div class="sw"><i style="background:var(--lax-display-good-wash)"></i><span>good-wash</span></div><div class="sw"><i style="background:var(--lax-display-warn-bg)"></i><span>warn-bg</span></div><div class="sw"><i style="background:var(--lax-display-warn-fg)"></i><span>warn-fg</span></div><div class="sw"><i style="background:var(--lax-display-warn-line)"></i><span>warn-line</span></div><div class="sw"><i style="background:var(--lax-display-warn-note)"></i><span>warn-note</span></div><div class="sw"><i style="background:var(--lax-display-bad-fg)"></i><span>bad-fg</span></div></div></div>
+<script>document.getElementById('mode').textContent=(new URLSearchParams(location.search).get('theme')||'light')+' theme';if(new URLSearchParams(location.search).get('theme')==='dark')document.documentElement.dataset.theme='dark'</script>
+</body></html>
