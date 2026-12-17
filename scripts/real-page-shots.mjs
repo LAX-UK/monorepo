@@ -22,7 +22,16 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
  * Usage: see docs/design/real-page-shots.md or run with --help.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import net from "node:net";
 import os from "node:os";
@@ -137,7 +146,7 @@ const seeded = {
  * `viewports` narrows the widths when a state only exists at some of them.
  */
 const ROUTES = [
-  // LAX Bid (apps/web)
+  // lax bid (apps/web)
   { id: "bid-home", app: "web", path: "/" },
   { id: "bid-sale", app: "web", resolve: { api: "sale" } },
   { id: "bid-lot", app: "web", resolve: { api: "lot" } },
@@ -146,7 +155,7 @@ const ROUTES = [
   { id: "bid-my-bids", app: "web", path: "/bids", auth: "buyer" },
   { id: "bid-purchases", app: "web", path: "/purchases", auth: "buyer" },
   { id: "bid-settings", app: "web", path: "/settings", auth: "buyer" },
-  // LAX account (apps/account)
+  // lax account (apps/account)
   { id: "account-overview", app: "account", path: "/account", auth: "collector" },
   { id: "account-security", app: "account", path: "/account/security", auth: "collector" },
   { id: "account-profile", app: "account", path: "/account/profile", auth: "collector" },
@@ -163,7 +172,7 @@ const ROUTES = [
     setup: "admin-lot-filters",
     viewports: [{ id: "1023", width: 1023, height: 900 }, VIEWPORTS[1]],
   },
-  // LAX Shop (apps/shop) and LAX Art (apps/art)
+  // lax shop (apps/shop) and lax art (apps/art)
   { id: "shop-home", app: "shop", path: "/" },
   {
     id: "shop-product",
@@ -189,8 +198,8 @@ const HELP = `Real-page screenshots for kit PRs.
 Options
   --routes <ids>      Comma-separated route ids (see --list). Default: the whole curated set.
   --list              Print the route ids and exit.
-  --out <dir>         Output directory. Default: .real-page-shots/<timestamp> (git-ignored by
-                      the default location only if you add it; keep it out of the PR branch).
+  --out <dir>         Output directory. Default: a new folder under the system temp directory
+                      (the path is printed). Never commit the PNGs to the PR branch.
   --compare <ref>     Also render the same routes from a worktree of <ref> ("before"); the working
                       tree is "after". Writes before/, after/ and summary.md / summary.json.
   --scale <n>         Device scale factor. Default 1.
@@ -204,22 +213,29 @@ Options
 Run the backing stack first (Postgres + Redis seeded with db:seed:local, API :3001, auth :3003,
 and shop-api :3011 for Shop, Art and Account). Environment is the one the e2e gates use.`;
 
-const { values: args } = parseArgs({
-  options: {
-    routes: { type: "string" },
-    set: { type: "string", default: "default" },
-    list: { type: "boolean", default: false },
-    out: { type: "string" },
-    compare: { type: "string" },
-    scale: { type: "string", default: "1" },
-    widths: { type: "string" },
-    schemes: { type: "string" },
-    "no-start": { type: "boolean", default: false },
-    chromium: { type: "string" },
-    "keep-worktree": { type: "boolean", default: false },
-    help: { type: "boolean", default: false },
-  },
-});
+let parsed;
+try {
+  parsed = parseArgs({
+    options: {
+      routes: { type: "string" },
+      set: { type: "string", default: "default" },
+      list: { type: "boolean", default: false },
+      out: { type: "string" },
+      compare: { type: "string" },
+      scale: { type: "string", default: "1" },
+      widths: { type: "string" },
+      schemes: { type: "string" },
+      "no-start": { type: "boolean", default: false },
+      chromium: { type: "string" },
+      "keep-worktree": { type: "boolean", default: false },
+      help: { type: "boolean", default: false },
+    },
+  });
+} catch (err) {
+  console.error(`real-page-shots: ${err.message}\n\n${HELP}`);
+  process.exit(2);
+}
+const args = parsed.values;
 
 if (args.help) {
   console.log(HELP);
@@ -228,7 +244,7 @@ if (args.help) {
 if (args.list) {
   for (const r of ROUTES) {
     console.log(
-      `${r.id.padEnd(18)} ${r.app.padEnd(8)} ${r.auth ?? "signed-out".padEnd(10)} ${r.path ?? "(resolved at run time)"}`,
+      `${r.id.padEnd(18)} ${r.app.padEnd(8)} ${(r.auth ?? "signed-out").padEnd(10)} ${r.path ?? "(resolved at run time)"}`,
     );
   }
   process.exit(0);
@@ -252,12 +268,20 @@ for (const id of wanted) {
 }
 const routes = ROUTES.filter((r) => wanted.includes(r.id));
 const widthFilter = args.widths ? args.widths.split(",").map((s) => s.trim()) : null;
-const schemes = (args.schemes ? args.schemes.split(",").map((s) => s.trim()) : SCHEMES).filter(
-  (s) => SCHEMES.includes(s),
-);
-const scale = Number(args.scale) || 1;
+const schemes = args.schemes ? args.schemes.split(",").map((s) => s.trim()) : SCHEMES;
+for (const s of schemes) {
+  if (!SCHEMES.includes(s)) {
+    console.error(`Invalid --schemes value "${s}". Use ${SCHEMES.join(", ")} or a comma list.`);
+    process.exit(2);
+  }
+}
+const scale = Number(args.scale);
+if (!Number.isFinite(scale) || scale <= 0) {
+  console.error(`Invalid --scale "${args.scale}". Use a positive number, e.g. 1 or 2.`);
+  process.exit(2);
+}
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-const outDir = path.resolve(args.out ?? path.join(repoRoot, ".real-page-shots", stamp));
+const outDir = path.resolve(args.out ?? path.join(os.tmpdir(), "real-page-shots", stamp));
 
 // ---------------------------------------------------------------------------------------------
 // Helpers
@@ -324,7 +348,7 @@ function signInFixture(role) {
     PLAYWRIGHT_KEEP_AUTH_STATE: "1",
     ...Object.fromEntries(Object.entries(def.env).filter(([k]) => !process.env[k])),
   };
-  const spec = def.app === "web" ? "e2e/auth.setup.ts" : "e2e/auth.setup.ts";
+  const spec = "e2e/auth.setup.ts";
   spawnSync("node", [path.join(repoRoot, "scripts/ci/flush-auth-rate-limits.mjs")], {
     stdio: "ignore",
     env,
@@ -399,14 +423,14 @@ async function startApp(name, root) {
   if (args["no-start"]) return { base, error: `nothing is listening on :${app.port} (--no-start)` };
   log(`${name}: starting next dev on :${app.port} from ${path.relative(repoRoot, root) || "."}`);
   const logFile = path.join(os.tmpdir(), `real-page-shots-${name}-${process.pid}.log`);
-  const out = await import("node:fs").then((fs) => fs.openSync(logFile, "w"));
+  const out = openSync(logFile, "w");
   const child = spawn("pnpm", ["--filter", app.pkg, ...app.devArgs(app.port)], {
     cwd: root,
     env: { ...process.env, PORT: String(app.port), NEXT_TELEMETRY_DISABLED: "1" },
     stdio: ["ignore", out, out],
     detached: true,
   });
-  started.push({ name, child });
+  started.push({ name, child, fd: out });
   const deadline = Date.now() + 240_000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) return { base, error: `next dev exited early, see ${logFile}` };
@@ -417,18 +441,37 @@ async function startApp(name, root) {
 }
 
 function stopStarted() {
-  for (const { name, child } of started.splice(0)) {
+  for (const { name, child, fd } of started.splice(0)) {
     try {
       process.kill(-child.pid, "SIGTERM");
     } catch {
       /* already gone */
     }
+    try {
+      closeSync(fd);
+    } catch {
+      /* already closed */
+    }
     log(`${name}: stopped the server this run started`);
   }
 }
+
+/** Path of the temp --compare worktree this run created; set before any install or build. */
+let worktreePath = null;
+
+function removeWorktree() {
+  if (!worktreePath || args["keep-worktree"]) return;
+  const dir = worktreePath;
+  worktreePath = null;
+  spawnSync("git", ["worktree", "remove", "--force", dir], { cwd: repoRoot, stdio: "ignore" });
+  rmSync(dir, { recursive: true, force: true });
+  spawnSync("git", ["worktree", "prune"], { cwd: repoRoot, stdio: "ignore" });
+}
+
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, () => {
     stopStarted();
+    removeWorktree();
     process.exit(130);
   });
 }
@@ -742,7 +785,7 @@ function writeSummary(shots, skipped, compareRef) {
       else if (!PNG) {
         const same = sha(path.join(outDir, b.file)) === sha(path.join(outDir, a.file));
         note = same ? "byte-identical" : "differs (no pngjs for a percentage)";
-      } else if (PNG) {
+      } else {
         const d = diffPercent(PNG, path.join(outDir, b.file), path.join(outDir, a.file));
         pct = d.percent.toFixed(2);
         if (d.sizeChanged) note = `page height ${d.a.height}→${d.b.height}`;
@@ -783,6 +826,7 @@ function writeSummary(shots, skipped, compareRef) {
 
 function prepareWorktree(ref) {
   const dir = path.join(os.tmpdir(), `real-page-shots-wt-${process.pid}`);
+  worktreePath = dir; // set first so cleanup runs even if the install or build fails
   log(`creating a worktree of ${ref} at ${dir}`);
   execFileSync("git", ["worktree", "add", "--detach", dir, ref], {
     cwd: repoRoot,
@@ -805,7 +849,6 @@ async function main() {
   let shots = [];
   let skipped = [];
 
-  let worktree;
   try {
     if (args.compare) {
       // Both passes use the same ports, so the servers must be ours to start and stop.
@@ -816,7 +859,7 @@ async function main() {
           );
         }
       }
-      worktree = prepareWorktree(args.compare);
+      const worktree = prepareWorktree(args.compare);
       const before = await pass(worktree, "before");
       const after = await pass(repoRoot, "after");
       shots = [...before.results, ...after.results];
@@ -831,13 +874,7 @@ async function main() {
     }
   } finally {
     stopStarted();
-    if (worktree && !args["keep-worktree"]) {
-      spawnSync("git", ["worktree", "remove", "--force", worktree], {
-        cwd: repoRoot,
-        stdio: "ignore",
-      });
-      rmSync(worktree, { recursive: true, force: true });
-    }
+    removeWorktree();
   }
   writeSummary(shots, skipped, args.compare);
   const failed = shots.filter((s) => !s.ok).length + skipped.length;
@@ -846,6 +883,7 @@ async function main() {
 
 main().catch((err) => {
   stopStarted();
+  removeWorktree();
   console.error(`[real-page-shots] ${err.message}`);
   process.exit(1);
 });

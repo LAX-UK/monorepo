@@ -18,8 +18,8 @@ branch. Link the branch in the PR body. It is not part of required CI yet.
 
 The script does not start the backing services; use the same stack the browser gates use
 (`apps/web/e2e/README.md`, `.github/workflows/account-e2e-pr.yml`): Postgres and Redis seeded with
-`db:seed:local` (plus `db:seed:demo-full` and `db:seed:check-accounts` for Account), the API on
-:3001, the auth app on :3003, and shop-api on :3011 for Shop, Art and Account. A route whose
+`db:seed:local` (plus `db:seed:demo-full` and `db:seed:check-accounts` for lax account), the API on
+:3001, the auth app on :3003, and shop-api on :3011 for lax shop, lax art and lax account. A route whose
 service is down is reported as skipped with the address that did not answer.
 
 Signed-in routes use only the e2e fixtures: the repo's own Playwright setup projects
@@ -35,13 +35,13 @@ node scripts/real-page-shots.mjs --routes bid-home,bid-lot --out /tmp/shots
 node scripts/real-page-shots.mjs --compare origin/main --out /tmp/shots   # before/after
 ```
 
-Options: `--routes`, `--out`, `--compare <git-ref>`, `--widths 1440,375`, `--schemes light,dark`,
+Options: `--routes`, `--out` (default: a new folder under the system temp directory, printed at start), `--compare <git-ref>`, `--widths 1440,375`, `--schemes light,dark`,
 `--scale`, `--no-start`, `--chromium <path>` (or `LAX_SHOTS_CHROMIUM`), `--keep-worktree`.
 
-Default routes: Bid (`bid-home`, `bid-sale`, `bid-lot`, `bid-search`, `bid-sell`, `bid-my-bids`,
-`bid-purchases`, `bid-settings`), Account (`account-overview`, `account-security`,
+Default routes: lax bid (`bid-home`, `bid-sale`, `bid-lot`, `bid-search`, `bid-sell`, `bid-my-bids`,
+`bid-purchases`, `bid-settings`), lax account (`account-overview`, `account-security`,
 `account-profile`), Bid admin (`admin-list`, `admin-record`, `admin-dialog`, the lot filter sheet,
-shot at 1023 and 375), Shop (`shop-home`, `shop-product`) and Art (`art-home`, `art-product`).
+shot at 1023 and 375), lax shop (`shop-home`, `shop-product`) and lax art (`art-home`, `art-product`).
 
 Web is started with `next dev` (webpack), not `pnpm dev`: Turbopack dev cannot load `node:net` in
 `apps/web/instrumentation.ts`.
