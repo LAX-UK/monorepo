@@ -5,6 +5,7 @@ import { MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
 import { SELL_HOW_IT_WORKS_STEPS } from "@/lib/marketing/sell-how-it-works";
 import { sellIntakeHref } from "@/lib/marketing/sell-intake";
 import { MarketingGalleryTeamBand } from "@auction/marketing-ui/marketing-gallery-team-band";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
@@ -91,12 +92,9 @@ export function HomeSellingBand({ selling }: { selling: HomeSelling }) {
               >
                 Request a valuation
               </SellCtaLink>
-              <Link
-                href="/sell"
-                className={cn(buttonVariants({ variant: "secondary" }), "max-md:w-full")}
-              >
+              <ButtonLink Link={Link} href="/sell" variant="secondary" className="max-md:w-full">
                 How selling works
-              </Link>
+              </ButtonLink>
             </>
           }
         />

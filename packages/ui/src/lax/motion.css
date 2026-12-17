@@ -450,3 +450,49 @@ details[data-slot="disclosure"]:has(> summary:focus)[open]::details-content {
   ) {
   transition: none;
 }
+
+/*
+ * Notices and form errors (docs/design/motion-coverage.md MC4), CSS only. The kit `Notice` (and
+ * the one `NoticeLive` holds), `ErrorSummary` and a field's error line fade in when they are
+ * inserted, on the enter token with `lax-fade-in`. Opacity only: nothing moves, so the space they
+ * take is there from the first frame and the live-region announcement and the summary's focus are
+ * untouched. `backwards` fill keeps the first frame transparent and leaves nothing applied at the
+ * end. A notice already in the server HTML fades once at page load, which is fine. Only
+ * `role="alert"` notices fade; static info notices (`role="status"`, `role="note"`) do not animate.
+ * The tokens carry the staff timing, so a staff page fades at 150ms with no rule of its own beyond
+ * naming it; reduced motion keeps a short linear fade for the public products and goes instant for
+ * the staff tools and LAX Account, like every other layer. Bid's switch is written beside the OS
+ * setting.
+ */
+:root {
+  --lax-notice-anim: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="force-allow"]) {
+    --lax-notice-anim: lax-fade-in var(--lax-motion-fade) linear backwards;
+  }
+
+  :root:not([data-reduce-motion="force-allow"]):has([data-lax-density="staff"]),
+  :root:not([data-reduce-motion="force-allow"])[data-lax-product="account"] {
+    --lax-notice-anim: none;
+  }
+}
+
+:root[data-reduce-motion="force-reduce"] {
+  --lax-notice-anim: lax-fade-in var(--lax-motion-fade) linear backwards;
+}
+
+:root[data-reduce-motion="force-reduce"]:has([data-lax-density="staff"]),
+:root[data-reduce-motion="force-reduce"][data-lax-product="account"] {
+  --lax-notice-anim: none;
+}
+
+:is(
+    [data-tone][role="alert"][aria-labelledby],
+    [data-lax-live] > [data-tone],
+    .lax-error-summary,
+    .lax-field-error
+  ) {
+  animation: var(--lax-notice-anim, none);
+}

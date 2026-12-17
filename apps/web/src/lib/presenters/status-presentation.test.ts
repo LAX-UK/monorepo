@@ -34,7 +34,8 @@ describe("liveStatusCountdownClassName", () => {
 
 describe("lotStatusToBadgeVariant", () => {
   it("maps active to live", () => expect(lotStatusToBadgeVariant("active")).toBe("live"));
-  it("maps scheduled to info", () => expect(lotStatusToBadgeVariant("scheduled")).toBe("info"));
+  it("maps scheduled to neutral", () =>
+    expect(lotStatusToBadgeVariant("scheduled")).toBe("neutral"));
   it("maps draft to info", () => expect(lotStatusToBadgeVariant("draft")).toBe("info"));
   it("maps ended to neutral", () => expect(lotStatusToBadgeVariant("ended")).toBe("neutral"));
   it("maps cancelled to danger", () => expect(lotStatusToBadgeVariant("cancelled")).toBe("danger"));

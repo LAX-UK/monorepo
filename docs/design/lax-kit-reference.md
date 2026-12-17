@@ -24,7 +24,7 @@ Only rules the repo already states. Each line names its source.
 | **One LAX family** | One token layer (`lax-system.css`) and one kit for the staff tools and the client workspace. `@auction/staff-ui` re-exports the kit under its staff names. Shared fonts are Montserrat and Outfit only. | [`lax-system.css`](../../packages/branding/public/lax-system.css) header; [`lax/index.ts`](../../packages/ui/src/lax/index.ts); [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md#lax-colour-rule-one-palette-one-accent-per-product) |
 | **One accent per product** | Each product owns one accent (lax bid navy, lax shop aubergine, lax account teal; lax art not chosen yet). Accents are not in `lax-system.css`. Shared controls (Button, links, focus rings, tabs, toggles, form controls) stay neutral. Status colours never take an accent. Components never name another product's accent; apps map theirs to `--color-product-accent`. | [DESIGN_SYSTEM.md, "LAX colour rule"](../DESIGN_SYSTEM.md#lax-colour-rule-one-palette-one-accent-per-product); `lax-system.css` ("Product accents are not here") |
 | **Density: client vs staff** | The shell sets `data-lax-density="staff"` or `"client"` (`laxDensityAttributes`), and wraps portalled layers in `LaxDensityProvider`. The two share every token and differ only in type step (13 vs 14px), control height (32 vs 36px, 44px for clients on phones and touch screens), row height (36 vs 64px) and a few element sizes. With no density set, primitives draw at the staff step. | [`density-attributes.ts`](../../packages/ui/src/lax/density-attributes.ts), [`density.tsx`](../../packages/ui/src/lax/density.tsx), `lax-system.css` ("Density"), [`theme.css`](../../packages/ui/src/lax/theme.css) header |
-| **Light and dark** | Every colour is a `light-dark()` pair, so one declaration serves both schemes. The product sets `color-scheme` on the root. A part that keeps one scheme sets `data-lax-scheme="dark"`/`"light"`. | `lax-system.css` header and "Fixed scheme" |
+| **Light and dark** | Every colour is a `light-dark()` pair, so one declaration serves both schemes. The one exception is the saleroom display scheme (`data-lax-scheme="display"`, see "On-media and display colour"), whose `lax-display-*` colours are plain values. The product sets `color-scheme` on the root. A part that keeps one scheme sets `data-lax-scheme="dark"`/`"light"`. | `lax-system.css` header and "Fixed scheme" |
 | **Designed for 375 px** | Every screen is designed for light, dark and 375 px. Pages are reviewed with screenshots at 1440 and 375 px, light and dark. Dialog, Drawer and pickers are phone first (bottom sheet below `md`). | [decision-pack-2026-11-17.md](./decision-pack-2026-11-17.md) (rules applied throughout); [lax-bid-kit-adoption-plan.md §7](./lax-bid-kit-adoption-plan.md#7-pr-plan); [`dialog.tsx`](../../packages/ui/src/lax/dialog.tsx) |
 | **Quick, quiet motion** | Every press answers within 100 ms; leaving is faster than arriving; no bounce. Only loaders and the live dot loop. Staff tools move less. CSS only, compositor only (transform and opacity). Nothing hidden at rest. | [motion.md, "Principles"](./motion.md#principles) |
 
@@ -65,6 +65,57 @@ the CSS variable (`--lax-*`) only in CSS.
 | `footer-bg`, `footer-fg`, `footer-muted`, `footer-line` | The public footer of every product |
 
 There is no accent token in the kit. Products set `--color-product-accent` themselves (§1).
+
+### On-media and display colour
+
+On-media values are in [`lax-system.css`](../../packages/branding/public/lax-system.css) and
+mapped in [`theme.css`](../../packages/ui/src/lax/theme.css); display colours are in
+[`display-scheme.css`](../../packages/ui/src/lax/display-scheme.css).
+
+**On-media.** Text and controls drawn on a picture read against a backdrop nobody has seen, so use
+these instead of `text-white`, `bg-black/60` or a palette colour. They are `light-dark()` pairs; the
+dark scheme has a stronger scrim and softer text.
+
+| Token | Purpose |
+|---|---|
+| `on-media` | Text and icons on a picture |
+| `on-media-muted` | A quieter line (caption, count) |
+| `media-scrim` | The dense end of a gradient behind a caption |
+| `media-chip` | A small pill behind a count or control on a picture |
+
+`lax-media-scrim-b` and `lax-media-scrim-t` draw a gradient from clear to `media-scrim`, dense at the
+bottom or top edge. Put the text in the dense end:
+
+```tsx
+<div className="relative">
+  <img src={src} alt={alt} />
+  <p className="lax-media-scrim-b absolute inset-x-0 bottom-0 p-3 pt-10 text-lax-on-media">{title}</p>
+  <span className="absolute right-2 top-2 rounded-lax-pill bg-lax-media-chip px-2 text-lax-on-media">3</span>
+</div>
+```
+
+`on-media` and `on-media-muted` keep 4.5:1 on the scrim and the chip over a pure white and a pure black
+picture, in both schemes (`media-tokens.test.ts`). Check a real picture on the darkest and lightest
+one in the set.
+
+**Display scheme.** The saleroom projector keeps one dark look whatever the page theme. Set
+`data-lax-scheme="display"` on its root and use the `lax-display-*` colours (`bg-lax-display-bg`,
+`text-lax-display-fg-85`, `border-lax-display-line-10`, `bg-lax-display-good-bg`). Each value is the
+Tailwind palette colour the projector paints today, at the same strength, so replacing a palette
+class changes no pixel. They are plain values, not `light-dark()` pairs.
+
+| Group | Tokens | Replaces |
+|---|---|---|
+| Ground and panels | `bg`, `panel`, `panel-90/70/60/50`, `inset-40`, `thumb`, `dim-50`, `chip-10` | `neutral-950`, `neutral-900` (and `/90 /70 /60 /50`), `neutral-950/40`, `neutral-800`, `neutral-700/50`, `neutral-100/10` |
+| Text | `fg`, `fg-90/85/80/70/60/55/50/45/40` | `text-white`, `text-white/NN` |
+| Fills and lines | `fill-5/10`, `line-10/15/20` | `bg-white/NN`, `border-white/NN`, `ring-white/10` |
+| Good | `good-bg`, `good-fg`, `good-line`, `good-soft-bg`, `good-soft-line`, `good-note`, `good-wash` | emerald: leading bid, live session, sold |
+| Caution | `warn-bg`, `warn-fg`, `warn-line`, `warn-note` | amber: fair warning, paused, reconnecting |
+| Problem | `bad-fg` | `text-red-300` |
+
+`display-scheme.test.ts` keeps every token equal to its palette entry and checks contrast: main and
+secondary text at 4.5:1 on the ground and on a panel, the status pills on their fill, and the quietest
+labels (`fg-55` to `fg-40`) at 3:1.
 
 ### Type
 
@@ -246,7 +297,15 @@ gap module from the [adoption plan §6](./lax-bid-kit-adoption-plan.md#6-kit-gap
 #### `FilePickerButton`
 - **Import:** `@auction/ui/lax` or `@auction/ui/lax/file-picker-button`
 - **Use for:** opening the file chooser; pages never draw a file input. Props: `onFiles`, `accept`, `multiple`, plus every `Button` prop (`disabledReason` stops the chooser opening).
-- **Replaces:** `file-upload-trigger`.
+- **Replaces:** `file-upload-trigger` (button mode; for a drop area use `FileDropzone`).
+
+#### `FileDropzone`
+- **Import:** `@auction/ui/lax` or `@auction/ui/lax/file-dropzone`
+- **Use for:** a drop area for files over `FilePickerButton`. Props: `onFiles` (files that passed), `onReject` (`{ file, reason: "type" | "size" | "count" }[]`), `accept` (input-style: `application/pdf,.jpg,image/*`), `multiple`, `maxSize` (bytes), `maxFiles`, `disabled`, `disabledReason`, `error` (the caller's failure; wins over a rejection), `prompt`, `buttonLabel`, `hint` (the limits in words, read with the button), `buttonProps`.
+- **States** (`data-state`): `idle` · `drag-over` (only for drags that carry files) · `disabled` · `error`. Limits apply to drops and to the chooser alike; a rejected file is named in a polite live line under the button.
+- **A11y:** the area has no role and takes no focus; the button is the keyboard and screen-reader path, described by the hint and the error. Dragging is never the only way in.
+- **Helpers:** `fileMatchesAccept`, `checkFiles`, `formatFileLimit` (plain values in `@auction/ui/lax/helpers` for tests and server-side re-checks; the server must still validate).
+- **Replaces:** `file-upload-trigger` with `dropzone`.
 
 #### `SelectionBar`
 - **Import:** `@auction/ui/lax`
@@ -505,6 +564,7 @@ List toolbar.
 - **Props:** `tone` (`neutral` · `info` · `accepted` · `success` · `warning` · `danger` · `live`), `shape` (`ring` not started · `dot` in progress · `check` done · `alert` blocked; each tone has a default), `live` (pulsing live dot), `icon` (a kind, not a state), `onImage` (opaque surface over a picture), `truncate` (one line that shrinks to its parent and ends in an ellipsis; the full label shows in the kit tooltip on hover and keyboard focus, and the badge becomes focusable), `label` (the tooltip text in `truncate` mode; needed when children are not plain text).
 - **Rules:** 20px, 12/16 sentence case; it wraps its cell by default (the label is the meaning); the caller's status map writes the label (`defineStatusMap`); never colour alone.
 - **Replaces:** `badge`, `status-badge`, `dot-status-pill`, `live-badge`, `lot-auction-type-pill`, hand-rolled pills.
+- **Dot-pill preset:** `@auction/ui/lax/status-presets` (also the barrel and `@auction/ui/lax/helpers`). `DOT_PILL_STATUSES` maps the old pill's tones to a presentation: `live` (live tone, pulsing dot) · `sold` (success, check) · `public` (info, dot) · `pending`, `draft` (info, ring) · `warning` (alert) · `critical` (danger, alert) · `neutral` (ring) · `info` (dot) · `success` (check) · `accent` (info, dot). `presentDotPill(tone)` is the `defineStatusMap` over it; `dotPillStatus(tone, label)` keeps a tone's colour and cue with your words. Use it with `MappedStatusBadge`.
 
 #### `Count`, `formatCount`
 - **Import:** `@auction/ui/lax` (`Count` also `@auction/ui/lax/count-badge`)
@@ -527,9 +587,10 @@ List toolbar.
 #### `MetricCell`, `MetricCellSkeleton`, `MetricDelta`, `Sparkline`
 - **Import:** `@auction/ui/lax`
 - **Use for:** one number in a metric strip, a record's stat grid or the client's "At a glance".
-- **`item` props:** `label`, `value` (already formatted in full, "£1,250.00", never "£1.2k"; null shows "—"), `emptyText`, `icon`, `tone` (`neutral` · `positive` · `attention` · `critical`: icon, top bar, spoken for attention/critical), `comparison` (`text`, `direction`, `tone`, `basis`), `trend` (real data only), `trendLabel`, `href` (whole cell links to the list), `hint`, `hintTone`. Cell props: `Link`, `size` (`default` · `display` for the staff Overview strip).
+- **`item` props:** `label`, `value` (already formatted in full, "£1,250.00", never "£1.2k"; null shows "—"), `emptyText`, `icon`, `tone` (`neutral` · `positive` · `attention` · `critical`: icon, top bar, spoken for attention/critical), `comparison` (`text`, `direction`, `tone`, `basis`), `trend` (real data only), `trendLabel`, `href` (whole cell links to the list), `hint`, `hintTone` (`neutral` · `positive` · `negative` · `warning`). Cell props: `Link`, `size` (`default` · `display` for the staff Overview strip).
 - **Rules:** the sparkline is ink; tone shows on the chip, icon and top bar. Narrow cells stack the chip and drop the chart; the figure is never shortened.
 - **Replaces:** `kpi-tile` (`stat-strip` → staff `MetricStrip`).
+- **Adapter (staff):** `metricCellFromKpiTile(tile)` from `@auction/staff-ui` turns a KPI builder's tile fields (`id`, `label` as text, `value`, `delta` or `deltaDirection` + `deltaPercent`, `deltaTone`, `compareHint`, `anomaly`, `trend`, `icon`, `semanticTone`, `href`) into a `MetricCellItem`: the delta becomes the change chip (a `delta` text wins over `deltaDirection` + `deltaPercent`, as in the tile; a direction with no percent keeps the arrow alone; `compareHint` is its basis, or the hint when there is no change), `anomaly` a warning hint (as the tile shows it, a warning callout and not a failure), `warning`/`danger` become `attention`/`critical`. `trendSlot`, `trendTone`, `variant`, `text`, `emphasize` and `clickable` have no cell equivalent and are dropped.
 
 #### `DashboardEyebrow`
 - **Import:** `@auction/ui/lax/dashboard-eyebrow` only
@@ -818,9 +879,7 @@ forms with 2+ fields and no error summary.
 
 **In review** (open pull requests; their APIs are not final and are not documented here):
 
-| PR | What | Plan item |
-|---|---|---|
-| #2151 | A calm fade for notices and form errors raised by an action | MC4 ([motion-coverage.md](./motion-coverage.md)) |
+None at the moment.
 
 **Moving older parts onto the kit.** `Stepper`, `Countdown`, `Disclosure` and `Pagination` (K3) and
 the media placeholder, `LaxIllustration` and the react-hook-form adapter (K4) are in §3 and §4. The
@@ -830,7 +889,6 @@ older `countdown` already delegates to the kit `Countdown`; moving the other old
 
 **Known gaps on `main`** (from code and [motion-coverage.md §2.1](./motion-coverage.md)):
 
-- Notice and form-error motion is not part of the kit yet; notices and form errors raised by an action appear without a fade.
 - In-page `Tabs` panels do not fade yet (`tab-panels.tsx` sets no `data-lax-motion`; planned).
 - No kit image component; images use `.lax-image-fade` and each product's own media components.
 - Modules with no kit piece and no plan to add one use `@auction/marketing-ui` or staff-ui instead: `carousel`, `section-header`, `toc-nav`, `scroll-row`, `avatar`, `page-header`, `date-range-picker` (plan §6).

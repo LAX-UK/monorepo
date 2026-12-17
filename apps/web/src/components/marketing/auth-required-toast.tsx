@@ -2,17 +2,15 @@
 
 import { MarketingQueryToast } from "@/components/marketing/marketing-query-toast";
 import { buildHostedLoginStartHref } from "@/lib/auth/hosted-login-start-href";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 
 export function AuthRequiredToast() {
   return (
     <MarketingQueryToast param="auth" whenValue="required" durationMs={8000}>
       <p className="mb-3 font-body text-sm">Sign in to open your account and place bids.</p>
-      <a
-        href={buildHostedLoginStartHref({ next: "/home" })}
-        className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 font-label text-xs font-bold text-on-primary"
-      >
+      <ButtonLink href={buildHostedLoginStartHref({ next: "/home" })} variant="primary" size="sm">
         Sign in
-      </a>
+      </ButtonLink>
     </MarketingQueryToast>
   );
 }

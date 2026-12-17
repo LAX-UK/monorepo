@@ -316,6 +316,8 @@ export {
   staffCellLinkClass,
 } from "./data/cells.js";
 
+export { metricCellFromKpiTile } from "./data/metric-cell-from-kpi.js";
+export type { KpiTileLike } from "./data/metric-cell-from-kpi.js";
 export { RelatedRecordsSection } from "./data/related-records-section.js";
 export type { RelatedRecordsSectionProps } from "./data/related-records-section.js";
 

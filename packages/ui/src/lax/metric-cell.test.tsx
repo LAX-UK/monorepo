@@ -167,3 +167,14 @@ describe("MetricCell tone", () => {
     else expect(spoken).toBeNull();
   });
 });
+
+describe("MetricCell hint tone", () => {
+  it("draws a warning hint in the warning colour", () => {
+    const { getByText } = render(
+      <MetricCell
+        item={{ id: "a", label: "Bids", value: "12", hint: "Unusually high", hintTone: "warning" }}
+      />,
+    );
+    expect(getByText("Unusually high").className).toContain("text-lax-warning-fg");
+  });
+});
