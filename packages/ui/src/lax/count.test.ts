@@ -39,14 +39,20 @@ describe("formatExactCount", () => {
     for (const n of [0, 7, 1284, 99_999]) expect(formatExactCount(n)).toBe(formatCount(n));
   });
 
-  it("handles negatives, decimals and non-finite input without a suffix", () => {
+  it("handles negatives and decimals", () => {
     expect(formatExactCount(-1234)).toBe(formatCount(-1234));
     expect(formatExactCount(-1234)).toBe("-1,234");
     expect(formatExactCount(1234.5)).toBe("1,234.5");
-    // formatCount appends a unit to these ("NaNbn"); the exact form never does.
-    expect(formatExactCount(Number.NaN)).toBe("NaN");
-    expect(formatExactCount(Number.POSITIVE_INFINITY)).toBe("∞");
-    expect(formatExactCount(Number.NEGATIVE_INFINITY)).toBe("-∞");
+  });
+
+  it("returns an em dash for NaN, infinities and non-numbers, as formatCount does", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(formatExactCount(bad)).toBe("\u2014");
+      expect(formatCount(bad)).toBe("\u2014");
+    }
+    expect(formatExactCount(undefined as unknown as number)).toBe("\u2014");
+    expect(formatCount("12" as unknown as number)).toBe("\u2014");
+    expect(formatCount(null as unknown as number)).toBe("\u2014");
   });
 
   it("does not change formatCount's compact form", () => {
