@@ -246,7 +246,15 @@ gap module from the [adoption plan §6](./lax-bid-kit-adoption-plan.md#6-kit-gap
 #### `FilePickerButton`
 - **Import:** `@auction/ui/lax` or `@auction/ui/lax/file-picker-button`
 - **Use for:** opening the file chooser; pages never draw a file input. Props: `onFiles`, `accept`, `multiple`, plus every `Button` prop (`disabledReason` stops the chooser opening).
-- **Replaces:** `file-upload-trigger`.
+- **Replaces:** `file-upload-trigger` (button mode; for a drop area use `FileDropzone`).
+
+#### `FileDropzone`
+- **Import:** `@auction/ui/lax` or `@auction/ui/lax/file-dropzone`
+- **Use for:** a drop area for files over `FilePickerButton`. Props: `onFiles` (files that passed), `onReject` (`{ file, reason: "type" | "size" | "count" }[]`), `accept` (input-style: `application/pdf,.jpg,image/*`), `multiple`, `maxSize` (bytes), `maxFiles`, `disabled`, `disabledReason`, `error` (the caller's failure; wins over a rejection), `prompt`, `buttonLabel`, `hint` (the limits in words, read with the button), `buttonProps`.
+- **States** (`data-state`): `idle` · `drag-over` (only for drags that carry files) · `disabled` · `error`. Limits apply to drops and to the chooser alike; a rejected file is named in a polite live line under the button.
+- **A11y:** the area has no role and takes no focus; the button is the keyboard and screen-reader path, described by the hint and the error. Dragging is never the only way in.
+- **Helpers:** `fileMatchesAccept`, `checkFiles`, `formatFileLimit` (plain values for tests and server-side re-checks; the server must still validate).
+- **Replaces:** `file-upload-trigger` with `dropzone`.
 
 #### `SelectionBar`
 - **Import:** `@auction/ui/lax`
@@ -505,6 +513,7 @@ List toolbar.
 - **Props:** `tone` (`neutral` · `info` · `accepted` · `success` · `warning` · `danger` · `live`), `shape` (`ring` not started · `dot` in progress · `check` done · `alert` blocked; each tone has a default), `live` (pulsing live dot), `icon` (a kind, not a state), `onImage` (opaque surface over a picture), `truncate` (one line that shrinks to its parent and ends in an ellipsis; the full label shows in the kit tooltip on hover and keyboard focus, and the badge becomes focusable), `label` (the tooltip text in `truncate` mode; needed when children are not plain text).
 - **Rules:** 20px, 12/16 sentence case; it wraps its cell by default (the label is the meaning); the caller's status map writes the label (`defineStatusMap`); never colour alone.
 - **Replaces:** `badge`, `status-badge`, `dot-status-pill`, `live-badge`, `lot-auction-type-pill`, hand-rolled pills.
+- **Dot-pill preset:** `@auction/ui/lax/status-presets` (also the barrel and `@auction/ui/lax/helpers`). `DOT_PILL_STATUSES` maps the old pill's tones to a presentation: `live` (live tone, pulsing dot) · `sold` (success, check) · `public` (info, dot) · `pending`, `draft` (info, ring) · `warning` (alert) · `critical` (danger, alert) · `neutral` (ring) · `info` (dot) · `success` (check) · `accent` (info, dot). `presentDotPill(tone)` is the `defineStatusMap` over it; `dotPillStatus(tone, label)` keeps a tone's colour and cue with your words. Use it with `MappedStatusBadge`.
 
 #### `Count`, `formatCount`
 - **Import:** `@auction/ui/lax` (`Count` also `@auction/ui/lax/count-badge`)
@@ -530,6 +539,7 @@ List toolbar.
 - **`item` props:** `label`, `value` (already formatted in full, "£1,250.00", never "£1.2k"; null shows "—"), `emptyText`, `icon`, `tone` (`neutral` · `positive` · `attention` · `critical`: icon, top bar, spoken for attention/critical), `comparison` (`text`, `direction`, `tone`, `basis`), `trend` (real data only), `trendLabel`, `href` (whole cell links to the list), `hint`, `hintTone`. Cell props: `Link`, `size` (`default` · `display` for the staff Overview strip).
 - **Rules:** the sparkline is ink; tone shows on the chip, icon and top bar. Narrow cells stack the chip and drop the chart; the figure is never shortened.
 - **Replaces:** `kpi-tile` (`stat-strip` → staff `MetricStrip`).
+- **Adapter (staff):** `metricCellFromKpiTile(tile)` from `@auction/staff-ui` turns a KPI builder's tile fields (`id`, `label` as text, `value`, `delta` or `deltaDirection` + `deltaPercent`, `deltaTone`, `compareHint`, `anomaly`, `trend`, `icon`, `semanticTone`, `href`) into a `MetricCellItem`: the delta becomes the change chip (`compareHint` is its basis, or the hint when there is no change), `anomaly` the negative hint, `warning`/`danger` become `attention`/`critical`. `trendSlot`, `trendTone`, `variant`, `text`, `emphasize` and `clickable` have no cell equivalent and are dropped.
 
 #### `DashboardEyebrow`
 - **Import:** `@auction/ui/lax/dashboard-eyebrow` only

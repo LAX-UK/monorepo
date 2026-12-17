@@ -184,6 +184,8 @@ export { RouteErrorState } from "./route-error-state.js";
 export type { RouteErrorAction, RouteErrorStateProps } from "./route-error-state.js";
 export { FileAttachment } from "./file-attachment.js";
 export type { FileAttachmentProps } from "./file-attachment.js";
+export { FileDropzone, checkFiles, fileMatchesAccept, formatFileLimit } from "./file-dropzone.js";
+export type { FileDropzoneProps, FileRejection } from "./file-dropzone.js";
 export { FilePickerButton } from "./file-picker-button.js";
 export type { FilePickerButtonProps } from "./file-picker-button.js";
 export type { EmptyStateProps } from "./empty-state.js";
@@ -241,3 +243,4 @@ export type {
   LaxIllustrationProps,
   LaxIllustrationSize,
 } from "./illustration.js";
+export { DOT_PILL_STATUSES, dotPillStatus, presentDotPill } from "./status-presets.js";

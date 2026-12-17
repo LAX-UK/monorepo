@@ -643,6 +643,10 @@
       "types": "./dist/lax/file-attachment.d.ts",
       "default": "./dist/lax/file-attachment.js"
     },
+    "./lax/file-dropzone": {
+      "types": "./dist/lax/file-dropzone.d.ts",
+      "default": "./dist/lax/file-dropzone.js"
+    },
     "./lax/file-picker-button": {
       "types": "./dist/lax/file-picker-button.d.ts",
       "default": "./dist/lax/file-picker-button.js"
@@ -818,6 +822,10 @@
     "./lib/wizard-copy": {
       "types": "./dist/lib/wizard-copy.d.ts",
       "default": "./dist/lib/wizard-copy.js"
+    },
+    "./lax/status-presets": {
+      "types": "./dist/lax/status-presets.d.ts",
+      "default": "./dist/lax/status-presets.js"
     },
     "./lax/status-badge": {
       "types": "./dist/lax/status-badge.d.ts",
