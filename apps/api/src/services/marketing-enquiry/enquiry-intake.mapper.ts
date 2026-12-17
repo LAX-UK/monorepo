@@ -1,5 +1,9 @@
-import { type EnquiryIntent, deriveLegacyEnquiryIntent } from "@auction/domain";
-import type { NewMarketingEnquiry } from "@auction/persistence/interfaces";
+import {
+  type EnquiryIntent,
+  deriveLegacyEnquiryIntent,
+  lotEnquiryWorkLabel,
+} from "@auction/domain";
+import type { EnquirableLot, NewMarketingEnquiry } from "@auction/persistence/interfaces";
 import type { EnquiryIntakeInput } from "@auction/validators";
 
 /** What the sender's account adds to an enquiry they sent while signed in. */
@@ -30,7 +34,8 @@ function privateSaleMessage(input: EnquiryIntakeInput): string {
     const summary = `Buying privately: ${input.lookingFor} (${BUDGET_LABELS[input.budgetBand]})`;
     return input.message ? `${summary}\n\n${input.message}` : summary;
   }
-  return input.message;
+  // Lot enquiries are shaped by `toLotEnquiry`, which never calls this.
+  return input.intent === "general" ? input.message : (input.message ?? "");
 }
 
 export function enquiryIntentOf(input: EnquiryIntakeInput): EnquiryIntent {
@@ -39,14 +44,22 @@ export function enquiryIntentOf(input: EnquiryIntakeInput): EnquiryIntent {
     : input.intent;
 }
 
+/** The message stored when a lot enquiry carries no words of its own. */
+const LOT_ENQUIRY_NO_MESSAGE = "No message was added.";
+
 /**
  * Turns whichever payload arrived into the one enquiry shape that is stored. The department is
- * only known on the private sell path; routing and the account link are added by the caller.
+ * known on the private sell path and, for a lot enquiry, from the lot's sale; routing and the
+ * account link are added by the caller. `lot` is the lot the server loaded for a lot enquiry: when
+ * it is null (unknown, or not a lot the page offers Enquire for) the enquiry is stored as a
+ * general one and nothing about the lot is kept.
  */
 export function toNewEnquiry(
   input: EnquiryIntakeInput,
   account?: EnquirerAccount,
+  lot?: EnquirableLot | null,
 ): Omit<NewMarketingEnquiry, "assignedToUserId"> {
+  if (input.intent === "lot") return toLotEnquiry(input, account, lot ?? null);
   const intent = enquiryIntentOf(input);
   const base = {
     intent,
@@ -100,4 +113,32 @@ export function toNewEnquiry(
     };
   }
   return { ...base, topic: input.topic, message: input.message };
+}
+
+function toLotEnquiry(
+  input: Extract<EnquiryIntakeInput, { intent: "lot" }>,
+  account: EnquirerAccount | undefined,
+  lot: EnquirableLot | null,
+): Omit<NewMarketingEnquiry, "assignedToUserId"> {
+  const base = {
+    name: input.name,
+    email: input.email,
+    phone: input.phone,
+    sourcePage: input.sourcePage,
+    marketingOptIn: input.marketingOptIn,
+    userId: account?.userId,
+    legalEntityId: account?.legalEntityId,
+    topic: "buying",
+  };
+  if (!lot) {
+    return { ...base, intent: "general", message: input.message || LOT_ENQUIRY_NO_MESSAGE };
+  }
+  const about = `About ${lotEnquiryWorkLabel(lot.snapshot)}.`;
+  return {
+    ...base,
+    intent: "lot",
+    message: input.message ? `${about}\n\n${input.message}` : `${about} ${LOT_ENQUIRY_NO_MESSAGE}`,
+    ...(lot.departmentSlug ? { departmentSlug: lot.departmentSlug } : {}),
+    lot: { lotId: lot.lotId, ...lot.snapshot },
+  };
 }

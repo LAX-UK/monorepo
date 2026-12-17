@@ -8,6 +8,7 @@ import type {
   EnquiryStatus,
   EnquiryTiming,
   EnquiryView,
+  LotEnquirySnapshot,
 } from "@auction/domain";
 import type { UploadOwner } from "./upload-persistence.repository.js";
 
@@ -56,6 +57,12 @@ export type PrivateSaleEnquiryDetail = {
   contactPreference: EnquiryContactPreference;
 };
 
+/** The lot a lot enquiry is about: the live link, and the lot as it was when the enquiry was sent. */
+export type MarketingEnquiryLotRecord = LotEnquirySnapshot & {
+  /** Null once the lot has been deleted; the snapshot stays. */
+  lotId: string | null;
+};
+
 export type EnquiryAttachmentRecord = {
   id: string;
   uploadObjectId: string;
@@ -65,6 +72,8 @@ export type EnquiryAttachmentRecord = {
 
 export type MarketingEnquiryDetailRecord = MarketingEnquiryRecord & {
   privateSale: PrivateSaleEnquiryDetail | null;
+  /** Set for a lot enquiry (intent `lot`). */
+  lot: MarketingEnquiryLotRecord | null;
   attachments: EnquiryAttachmentRecord[];
 };
 
@@ -82,6 +91,8 @@ export type NewMarketingEnquiry = {
   legalEntityId?: string | undefined;
   marketingOptIn: boolean;
   privateSale?: PrivateSaleEnquiryDetail | undefined;
+  /** Written with the enquiry, in the same transaction; only for intent `lot`. */
+  lot?: (LotEnquirySnapshot & { lotId: string }) | undefined;
 };
 
 /** The columns of one change to an enquiry; the version it is made against is separate. */
@@ -143,7 +154,7 @@ export interface IEnquiryAttachmentRepository {
 
 /** Enquiries from the contact form and the private sale enquiry page. */
 export interface IMarketingEnquiryRepository {
-  /** Stores an enquiry (and its private sale detail) inside the caller's transaction. */
+  /** Stores an enquiry (and its private sale detail or lot snapshot) inside the caller's transaction. */
   createInTransaction(tx: Database, input: NewMarketingEnquiry): Promise<MarketingEnquiryRecord>;
   findById(id: string): Promise<MarketingEnquiryRecord | null>;
   /** An enquiry by its reference (E-1042) or its id. */

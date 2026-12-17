@@ -23,6 +23,8 @@ import type {
 /** Enquiries in memory, with the version check and the open-to-closed rule. */
 export class InMemoryMarketingEnquiries implements IMarketingEnquiryRepository {
   readonly rows: MarketingEnquiryRecord[] = [];
+  /** The lot snapshot of each lot enquiry, by enquiry id. */
+  readonly lots = new Map<string, NewMarketingEnquiry["lot"]>();
   readonly privateSale = new Map<string, NewMarketingEnquiry["privateSale"]>();
   /** Attachments by enquiry id, with the file each one points at. */
   readonly attachments = new Map<string, Array<EnquiryAttachmentRecord & EnquiryAttachmentFile>>();
@@ -55,6 +57,7 @@ export class InMemoryMarketingEnquiries implements IMarketingEnquiryRepository {
     };
     this.rows.push(record);
     this.privateSale.set(record.id, input.privateSale);
+    if (input.lot) this.lots.set(record.id, input.lot);
     return record;
   }
 
@@ -68,6 +71,7 @@ export class InMemoryMarketingEnquiries implements IMarketingEnquiryRepository {
     return {
       ...row,
       privateSale: this.privateSale.get(row.id) ?? null,
+      lot: this.lots.get(row.id) ?? null,
       attachments: (this.attachments.get(row.id) ?? []).map(
         ({ key: _k, contentType: _c, ...a }) => a,
       ),

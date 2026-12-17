@@ -10,6 +10,8 @@ export type CrmEnquiryType = "Original" | "Prints" | "Auction" | "Corporate" | "
 
 const ENQUIRY_TYPE_BY_INTENT: Readonly<Record<string, CrmEnquiryType>> = {
   private_sale_buy: "Original",
+  /** A question about one work is a buyer's question, as the contact form's Buying topic is. */
+  lot: "Original",
   buying: "Original",
   private_sale_sell: "Auction",
   selling: "Auction",

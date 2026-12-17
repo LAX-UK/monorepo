@@ -2990,6 +2990,13 @@
       "when": 1815739200000,
       "tag": "0434_media_dominant_colour",
       "breakpoints": true
+    },
+    {
+      "idx": 427,
+      "version": "7",
+      "when": 1815825600000,
+      "tag": "0435_lot_enquiry",
+      "breakpoints": true
     }
   ]
 }

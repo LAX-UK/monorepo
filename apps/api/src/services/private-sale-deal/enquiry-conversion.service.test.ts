@@ -44,6 +44,7 @@ function enquiry(over: Partial<MarketingEnquiryDetailRecord> = {}): MarketingEnq
       timing: null,
       contactPreference: "email",
     },
+    lot: null,
     attachments: [],
     ...over,
   };

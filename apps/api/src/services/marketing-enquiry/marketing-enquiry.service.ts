@@ -1,6 +1,8 @@
 import { type EnquiryRoutingRule, resolveEnquiryAssignee } from "@auction/domain";
 import type {
   ClaimedEnquiryFiles,
+  EnquirableLot,
+  IEnquirableLotReader,
   IEnquiryAttachmentRepository,
   IEnquiryRoutingRepository,
   IMarketingEnquiryRepository,
@@ -32,6 +34,8 @@ export type MarketingEnquiryServiceDeps = {
   events: IDomainEventSink;
   attachments: IEnquiryAttachmentRepository;
   alert: IMarketingEnquiryAlert;
+  /** Loads the lot a lot enquiry names; without it every lot enquiry is stored as a general one. */
+  lots?: IEnquirableLotReader;
   /** The sender's copy; defaults to none. */
   acknowledgement?: IEnquiryAcknowledgement;
   /** Called with the enquiry id when the staff alert could not be queued. */
@@ -55,7 +59,8 @@ export class MarketingEnquiryService implements IMarketingEnquiryIntake {
     input: EnquiryIntakeInput,
     sender: EnquirySender = {},
   ): Promise<MarketingEnquirySubmitted> {
-    const enquiry = toNewEnquiry(input, sender.account);
+    const lot = await this.loadLot(input);
+    const enquiry = toNewEnquiry(input, sender.account, lot);
     const rules: EnquiryRoutingRule[] = await this.deps.routing.listRules();
     const assignee = resolveEnquiryAssignee(rules, enquiry.departmentSlug ?? null);
 
@@ -100,11 +105,21 @@ export class MarketingEnquiryService implements IMarketingEnquiryIntake {
       this.deps.onAlertFailed?.(record.id, error);
     }
     try {
-      await this.deps.acknowledgement?.send(record, summariseForAcknowledgement(input, files));
+      await this.deps.acknowledgement?.send(record, summariseForAcknowledgement(input, files, lot));
     } catch (error) {
       this.deps.onAcknowledgementFailed?.(record.id, error);
     }
     return { id: record.id, reference: record.reference, replyBy: replyDueAt(record) };
+  }
+
+  /**
+   * The lot a lot enquiry is about, loaded here and never taken from the client: only a lot the
+   * lot page shows Enquire for. Anything else is null, so the enquiry is
+   * stored as a general one and the sender sees no difference.
+   */
+  private async loadLot(input: EnquiryIntakeInput): Promise<EnquirableLot | null> {
+    if (input.intent !== "lot" || !this.deps.lots) return null;
+    return this.deps.lots.findEnquirable(input.lotId);
   }
 
   /** Moves the files the sender uploaded onto the enquiry; only the seller's path takes files. */

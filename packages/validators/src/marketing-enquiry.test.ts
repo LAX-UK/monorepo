@@ -11,6 +11,51 @@ import {
 
 const person = { name: "Ada Lovelace", email: "  ADA@example.com ", phone: "+44 20 7946 0000" };
 
+describe("enquiryIntakeSchema: lot enquiry", () => {
+  const lotId = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1";
+
+  it("takes the lot id, the sender and an optional message", () => {
+    const parsed = enquiryIntakeSchema.parse({ intent: "lot", ...person, lotId });
+    expect(parsed).toMatchObject({
+      intent: "lot",
+      lotId,
+      email: "ada@example.com",
+      marketingOptIn: false,
+      contactPreference: "email",
+    });
+    expect(
+      enquiryIntakeSchema.parse({ intent: "lot", ...person, lotId, message: " Is it available? " }),
+    ).toMatchObject({ message: "Is it available?" });
+  });
+
+  it("refuses a missing or malformed lot id, and a message that is too long", () => {
+    expect(enquiryIntakeSchema.safeParse({ intent: "lot", ...person }).success).toBe(false);
+    expect(enquiryIntakeSchema.safeParse({ intent: "lot", ...person, lotId: "12" }).success).toBe(
+      false,
+    );
+    expect(
+      enquiryIntakeSchema.safeParse({ intent: "lot", ...person, lotId, message: "x".repeat(5001) })
+        .success,
+    ).toBe(false);
+  });
+
+  it("does not take the lot's details from the client", () => {
+    const parsed = enquiryIntakeSchema.parse({
+      intent: "lot",
+      ...person,
+      lotId,
+      title: "Forged",
+      departmentSlug: "motor-cars",
+    });
+    expect(parsed).not.toHaveProperty("title");
+    expect(parsed).not.toHaveProperty("departmentSlug");
+  });
+
+  it("is a kind staff can filter the list by", () => {
+    expect(adminEnquiryListQuerySchema.parse({ kind: "lot" }).kind).toBe("lot");
+  });
+});
+
 describe("enquiryIntakeSchema", () => {
   it("reads the original contact form payload as a general enquiry", () => {
     const parsed = enquiryIntakeSchema.parse({

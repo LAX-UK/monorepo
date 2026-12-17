@@ -1407,6 +1407,7 @@ export {
 } from "./sale-results-summary.js";
 export { toWithdrawnLotView } from "./withdrawn-lot-view.js";
 export * from "./marketing-enquiry-vocabulary.js";
+export * from "./lot-enquiry.js";
 export * from "./marketing-enquiry-status.js";
 export * from "./marketing-enquiry-inbound.js";
 export * from "./marketing-enquiry-routing.js";

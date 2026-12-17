@@ -10,12 +10,12 @@ type EnquiryTemplateVars = {
     /** What the sender quotes: E-1042. */
     reference: string;
     recipientName?: string | undefined;
-    kind: "sell" | "buy" | "general";
+    kind: "sell" | "buy" | "general" | "lot";
     /** The contact form topic of a general enquiry ("Press"). */
     topicLabel?: string | undefined;
     /** The department a seller chose. */
     departmentLabel?: string | undefined;
-    /** The artist and title a seller named. Never a price. */
+    /** The artist and title a seller named, or the lot a lot enquiry is about. Never a price. */
     work?: string | undefined;
     /** How many photos and documents arrived with a seller's enquiry. */
     photoCount?: number | undefined;

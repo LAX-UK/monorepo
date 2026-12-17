@@ -111,10 +111,23 @@ export const privateSaleBuyEnquirySchema = z.object({
   message: z.string().trim().max(5000).optional(),
 });
 
+/**
+ * A question about one lot that ended unsold. Only the lot's id is taken from the client: the
+ * server loads the lot, checks it is one the lot page offers Enquire for, and stores what it
+ * loaded. A lot that is not enquirable (or unknown) makes this a general enquiry, never an error.
+ */
+export const lotEnquirySchema = z.object({
+  intent: z.literal("lot"),
+  ...enquirerFields,
+  lotId: z.string().uuid(),
+  message: z.string().trim().max(5000).optional(),
+});
+
 const enquiryPathSchema = z.discriminatedUnion("intent", [
   generalEnquirySchema,
   privateSaleSellEnquirySchema,
   privateSaleBuyEnquirySchema,
+  lotEnquirySchema,
 ]);
 
 /**
@@ -131,15 +144,18 @@ export const enquiryIntakeSchema = z.preprocess(
 export type GeneralEnquiryInput = z.infer<typeof generalEnquirySchema>;
 export type PrivateSaleSellEnquiryInput = z.infer<typeof privateSaleSellEnquirySchema>;
 export type PrivateSaleBuyEnquiryInput = z.infer<typeof privateSaleBuyEnquirySchema>;
+export type LotEnquiryInput = z.infer<typeof lotEnquirySchema>;
 /** The payload a client sends: defaults (contact preference, marketing choice, files) may be left out. */
 export type EnquiryIntakeWire =
   | z.input<typeof generalEnquirySchema>
   | z.input<typeof privateSaleSellEnquirySchema>
-  | z.input<typeof privateSaleBuyEnquirySchema>;
+  | z.input<typeof privateSaleBuyEnquirySchema>
+  | z.input<typeof lotEnquirySchema>;
 export type EnquiryIntakeInput =
   | GeneralEnquiryInput
   | PrivateSaleSellEnquiryInput
-  | PrivateSaleBuyEnquiryInput;
+  | PrivateSaleBuyEnquiryInput
+  | LotEnquiryInput;
 
 /** `POST /contact-enquiries/drafts`: a short-lived token that lets a visitor upload files for one enquiry. */
 export const enquiryDraftResponseSchema = z.object({
