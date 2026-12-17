@@ -8,7 +8,7 @@ import {
   startEmailChangeAction,
 } from "@/server/application/account-identity-actions.server";
 import type { AccountActionResult } from "@/server/domain/account-action-result";
-import { Button, Field, TextInput } from "@auction/ui/lax";
+import { Button, ErrorSummary, Field, TextInput, useFormErrors } from "@auction/ui/lax";
 import { NoticeLive, Notice as StatusNotice } from "@auction/ui/lax/notice-live";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
@@ -41,6 +41,8 @@ export function EmailChangeEditor({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pending, startTransition] = useTransition();
   const stepUp = useStepUp({ returnTo });
+  // One field: its message shows under it only; the summary stays empty.
+  const { summaryOf } = useFormErrors({ fieldCount: 1 });
 
   function run(action: () => Promise<AccountActionResult>, after: () => void) {
     startTransition(async () => {
@@ -95,6 +97,11 @@ export function EmailChangeEditor({
             send();
           }}
         >
+          <ErrorSummary
+            errors={summaryOf(
+              notice?.kind === "error" ? [{ fieldId: inputId, message: notice.message }] : [],
+            )}
+          />
           <Field
             id={inputId}
             label="New email address"

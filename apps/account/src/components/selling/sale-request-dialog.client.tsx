@@ -10,7 +10,15 @@ import {
   describeSaleRequestDraft,
 } from "@/server/domain/selling/selling-editions.vm";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
-import { Button, Dialog, Field, TextArea, TextInput } from "@auction/ui/lax";
+import {
+  Button,
+  Dialog,
+  ErrorSummary,
+  Field,
+  TextArea,
+  TextInput,
+  useFormErrors,
+} from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -66,6 +74,8 @@ export function SaleRequestDialog({
   const [pending, startTransition] = useTransition();
   const stepUp = useStepUp({ returnTo: SELLING_ROUTES.editions });
   const draft = describeSaleRequestDraft(count, current, max);
+  // Only the count can error (the note is free text): its message shows under it only.
+  const { summaryOf } = useFormErrors({ fieldCount: 1 });
 
   function reset(nextOpen: boolean) {
     if (pending) return;
@@ -150,6 +160,7 @@ export function SaleRequestDialog({
         }
       >
         <form id={formId} onSubmit={submit} className="flex flex-col gap-6" noValidate>
+          <ErrorSummary errors={summaryOf(error ? [{ fieldId: countId, message: error }] : [])} />
           <Field
             id={countId}
             label="Editions available to sell"

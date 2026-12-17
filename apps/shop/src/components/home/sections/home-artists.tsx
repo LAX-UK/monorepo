@@ -15,7 +15,7 @@ import {
   MarketingHorizontalRail,
   marketingArtistInitials,
 } from "@auction/marketing-ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { TextLink } from "@auction/ui/lax/text-link";
 import Link from "next/link";
 
@@ -69,9 +69,9 @@ function SoloArtist({ solo }: { solo: HomeSoloArtistVm }) {
       count={solo.countLabel}
       actions={
         <>
-          <Link href={solo.editionsLink.href} className={buttonVariants()}>
+          <ButtonLink Link={Link} href={solo.editionsLink.href}>
             {solo.editionsLink.label}
-          </Link>
+          </ButtonLink>
           {solo.profileHref ? (
             <TextLink href={solo.profileHref} Link={Link}>
               {copy.profileLabel}

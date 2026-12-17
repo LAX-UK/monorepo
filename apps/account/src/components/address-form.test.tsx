@@ -81,3 +81,22 @@ describe("AddressForm kit fields", () => {
     expect(screen.getByRole("button", { name: "Saving…" }).getAttribute("aria-busy")).toBe("true");
   });
 });
+
+describe("AddressForm error summary", () => {
+  it("lists every mistake in the summary and under its field, and links to the field", () => {
+    const onSubmit = vi.fn();
+    const { container } = renderForm(onSubmit);
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    expect(onSubmit).not.toHaveBeenCalled();
+    const summary = screen.getByRole("alert");
+    expect(summary.textContent).toContain("There is a problem");
+    const line1 = screen.getByLabelText(/Address line 1/) as HTMLInputElement;
+    const link = summary.querySelector(`a[href="#${line1.id}"]`);
+    expect(link).not.toBeNull();
+    // The same sentence is under the field itself.
+    const message = link?.textContent ?? "";
+    expect(
+      container.querySelectorAll("form")[0]?.textContent?.split(message).length,
+    ).toBeGreaterThan(2);
+  });
+});

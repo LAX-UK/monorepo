@@ -5,7 +5,7 @@ import { ProductText } from "@/components/product-name";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { requestAccountDeletionAction } from "@/server/application/account-identity-actions.server";
-import { Button, Field, TextInput } from "@auction/ui/lax";
+import { Button, ErrorSummary, Field, TextInput, useFormErrors } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -30,6 +30,8 @@ export function DeleteAccountForm({ phrase, consequences, returnTo }: DeleteAcco
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const stepUp = useStepUp({ returnTo });
+  // One field: its message shows under it only; the summary stays empty.
+  const { summaryOf } = useFormErrors({ fieldCount: 1 });
 
   function submit() {
     startTransition(async () => {
@@ -58,6 +60,7 @@ export function DeleteAccountForm({ phrase, consequences, returnTo }: DeleteAcco
           if (typed === phrase) submit();
         }}
       >
+        <ErrorSummary errors={summaryOf(error ? [{ fieldId: inputId, message: error }] : [])} />
         <ul className="list-disc space-y-2 pl-5 text-sm text-on-surface">
           {consequences.map((line) => (
             <li key={line}>

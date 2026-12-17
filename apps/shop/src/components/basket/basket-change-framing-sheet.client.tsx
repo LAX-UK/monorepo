@@ -7,8 +7,8 @@ import { commerceErrorMessage } from "@/lib/commerce-error-message";
 import type { PublicEditionFraming } from "@auction/shop-contracts";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 import { RadioCardGroup } from "@auction/ui";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@auction/ui/components/sheet";
 import { Button } from "@auction/ui/lax/button";
+import { Drawer, DrawerDescription, DrawerTitle } from "@auction/ui/lax/drawer";
 import { Notice } from "@auction/ui/lax/notice";
 import { useEffect, useState, useTransition } from "react";
 
@@ -84,98 +84,104 @@ export function BasketChangeFramingSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="shop-framing-details">
-        <SheetTitle className="shop-framing-details__title">
-          {FRAMING_COPY.changeFraming}
-        </SheetTitle>
-        <SheetDescription className="shop-framing-details__intro">{title}</SheetDescription>
-
-        {load.status === "loading" ? (
-          <output className="shop-framing-details__intro">
-            Loading the framing for this edition…
-          </output>
-        ) : null}
-        {load.status === "failed" ? (
-          <Notice tone="danger" alert title="The framing could not be loaded">
-            <p>Close this and try again.</p>
-          </Notice>
-        ) : null}
-        {framing && framing.kind !== "choose" ? (
-          <Notice tone="warning" title={FRAMING_COPY.unavailable}>
-            <p>
-              {framing.kind === "unavailable"
-                ? FRAMING_COPY.unavailableDetail
-                : "This edition does not offer framing to choose."}
-            </p>
-          </Notice>
-        ) : null}
-
-        {framing?.kind === "choose" ? (
-          <RadioCardGroup
-            legend={FRAMING_COPY.heading}
-            hideLegend
-            value={chosenIsListed ? value : ""}
-            onValueChange={setValue}
-            optionClassName="shop-radio-card shop-framing__card"
-            options={[
-              ...(required
-                ? []
-                : [
-                    {
-                      value: UNFRAMED,
-                      label: FRAMING_COPY.unframed,
-                      description: FRAMING_COPY.unframedDetail,
-                    },
-                  ]),
-              ...options.map((option) => ({
-                value: option.id,
-                label: (
-                  <>
-                    <FramingSwatch frame={option.frame} />
-                    {option.name}
-                  </>
-                ),
-                meta: `+${formatGbpPenceForDisplay(option.pricePence)}`,
-                description: `${framingOptionSummary(option)} · ${framingLeadLabel(option.leadTimeMinDays, option.leadTimeMaxDays).toLowerCase()}`,
-              })),
-            ]}
-          />
-        ) : null}
-
-        {error ? (
-          <Notice tone="danger" alert title="The framing was not changed">
-            <p>{error}</p>
-          </Notice>
-        ) : null}
-
-        <div className="shop-framing-details__actions">
-          <Button
-            variant="primary"
-            size="lg"
-            type="button"
-            className="w-full"
-            disabled={
-              pending ||
-              framing?.kind !== "choose" ||
-              !chosenIsListed ||
-              value === (currentOptionId ?? UNFRAMED)
-            }
-            aria-busy={pending}
-            onClick={save}
-          >
-            {pending ? "Saving…" : "Save framing"}
-          </Button>
-          <Button
-            type="button"
-            className="w-full"
-            disabled={pending}
-            onClick={() => onOpenChange(false)}
-          >
-            Cancel
-          </Button>
+    <Drawer
+      open={open}
+      onOpenChange={onOpenChange}
+      side="right"
+      className="shop-framing-details gap-2"
+      header={
+        <div>
+          <DrawerTitle className="shop-framing-details__title">
+            {FRAMING_COPY.changeFraming}
+          </DrawerTitle>
+          <DrawerDescription className="shop-framing-details__intro">{title}</DrawerDescription>
         </div>
-      </SheetContent>
-    </Sheet>
+      }
+    >
+      {load.status === "loading" ? (
+        <output className="shop-framing-details__intro">
+          Loading the framing for this edition…
+        </output>
+      ) : null}
+      {load.status === "failed" ? (
+        <Notice tone="danger" alert title="The framing could not be loaded">
+          <p>Close this and try again.</p>
+        </Notice>
+      ) : null}
+      {framing && framing.kind !== "choose" ? (
+        <Notice tone="warning" title={FRAMING_COPY.unavailable}>
+          <p>
+            {framing.kind === "unavailable"
+              ? FRAMING_COPY.unavailableDetail
+              : "This edition does not offer framing to choose."}
+          </p>
+        </Notice>
+      ) : null}
+
+      {framing?.kind === "choose" ? (
+        <RadioCardGroup
+          legend={FRAMING_COPY.heading}
+          hideLegend
+          value={chosenIsListed ? value : ""}
+          onValueChange={setValue}
+          optionClassName="shop-radio-card shop-framing__card"
+          options={[
+            ...(required
+              ? []
+              : [
+                  {
+                    value: UNFRAMED,
+                    label: FRAMING_COPY.unframed,
+                    description: FRAMING_COPY.unframedDetail,
+                  },
+                ]),
+            ...options.map((option) => ({
+              value: option.id,
+              label: (
+                <>
+                  <FramingSwatch frame={option.frame} />
+                  {option.name}
+                </>
+              ),
+              meta: `+${formatGbpPenceForDisplay(option.pricePence)}`,
+              description: `${framingOptionSummary(option)} · ${framingLeadLabel(option.leadTimeMinDays, option.leadTimeMaxDays).toLowerCase()}`,
+            })),
+          ]}
+        />
+      ) : null}
+
+      {error ? (
+        <Notice tone="danger" alert title="The framing was not changed">
+          <p>{error}</p>
+        </Notice>
+      ) : null}
+
+      <div className="shop-framing-details__actions">
+        <Button
+          variant="primary"
+          size="lg"
+          type="button"
+          className="w-full"
+          disabled={
+            pending ||
+            framing?.kind !== "choose" ||
+            !chosenIsListed ||
+            value === (currentOptionId ?? UNFRAMED)
+          }
+          aria-busy={pending}
+          onClick={save}
+        >
+          {pending ? "Saving…" : "Save framing"}
+        </Button>
+        <Button
+          type="button"
+          className="w-full"
+          disabled={pending}
+          onClick={() => onOpenChange(false)}
+        >
+          Cancel
+        </Button>
+      </div>
+    </Drawer>
   );
 }

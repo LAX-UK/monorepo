@@ -67,7 +67,7 @@ describe("Shop commerce architecture SSOT", () => {
       join(root, "apps/shop/src/components/account/shop-account-shell.tsx"),
       "utf8",
     );
-    assert.match(accountShell, /@auction\/ui\/lax\/button-variants/);
+    assert.match(accountShell, /@auction\/ui\/lax\/button-link/);
     assert.match(accountShell, /@auction\/ui\/lax\/notice/);
 
     // Shop controls, notices and status badges come from the shared LAX kit only:
