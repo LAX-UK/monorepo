@@ -787,6 +787,10 @@
       "types": "./dist/lib/money-format.d.ts",
       "default": "./dist/lib/money-format.js"
     },
+    "./lib/number": {
+      "types": "./dist/lib/number.d.ts",
+      "default": "./dist/lib/number.js"
+    },
     "./lib/money-parse": {
       "types": "./dist/lib/money-parse.d.ts",
       "default": "./dist/lib/money-parse.js"

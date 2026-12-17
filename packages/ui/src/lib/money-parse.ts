@@ -3,6 +3,8 @@
  * Parsing is strict so a typo never becomes a different amount: at most two decimal places, an
  * optional "£" and thousands commas, nothing else.
  */
+import { moneyFormat } from "./money-format.js";
+
 export type ParsedPence =
   | { ok: true; pence: number }
   | { ok: false; reason: "empty" | "invalid" | "too_precise" };
@@ -42,4 +44,24 @@ export function formatPenceAsPounds(pence: number): string {
     maximumFractionDigits: 2,
   });
   return poundsFormat.format(pence / 100);
+}
+
+/**
+ * "1234.50": integer minor units as a plain decimal string for machines: form values, JSON-LD,
+ * CSV and API bodies. No grouping, no symbol, a hyphen for a negative amount ("-20.00"), and the
+ * currency's own decimals ("1234" for yen, "1234.500" for dinar). Pounds when no currency is given.
+ * Throws a `RangeError` for anything that is not a safe integer, so a fraction of a penny is never
+ * written out as money.
+ */
+export function toDecimalAmount(minor: number, currency = "GBP"): string {
+  if (!Number.isSafeInteger(minor)) {
+    throw new RangeError(`toDecimalAmount needs a safe integer of minor units, got ${minor}`);
+  }
+  const digits = moneyFormat(currency.toUpperCase()).resolvedOptions().maximumFractionDigits ?? 2;
+  const abs = Math.abs(minor);
+  const scale = 10 ** digits;
+  const whole = Math.trunc(abs / scale);
+  const sign = minor < 0 ? "-" : "";
+  if (digits === 0) return `${sign}${whole}`;
+  return `${sign}${whole}.${String(abs % scale).padStart(digits, "0")}`;
 }
