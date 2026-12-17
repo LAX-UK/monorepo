@@ -60,10 +60,10 @@ export function ReviewSplitPane({
               {decisionTitle}
             </TabsTrigger>
           </TabsList>
-          <TabsContent value="record" data-lax-motion="tabpanel" className="min-h-[12rem]">
+          <TabsContent value="record" className="min-h-[12rem]">
             {record}
           </TabsContent>
-          <TabsContent value="decision" data-lax-motion="tabpanel" className="min-h-[12rem]">
+          <TabsContent value="decision" className="min-h-[12rem]">
             {decision}
           </TabsContent>
         </Tabs>

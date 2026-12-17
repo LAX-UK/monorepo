@@ -68,7 +68,7 @@ export function MarketingUnderlineTabsPanel({
         ))}
       </TabsList>
       {items.map((item) => (
-        <TabsContent key={item.id} value={item.id} data-lax-motion="tabpanel" className="mt-4">
+        <TabsContent key={item.id} value={item.id} className="mt-4">
           {item.content}
         </TabsContent>
       ))}

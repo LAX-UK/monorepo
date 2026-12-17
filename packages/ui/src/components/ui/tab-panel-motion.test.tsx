@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { ReviewSplitPane } from "./review-split-pane.js";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs.js";
 
-describe("kit tab panels carry the tab fade marker", () => {
-  it("marks every Radix TabsContent", () => {
+describe("kit tab panels are matched by the attributes Radix renders", () => {
+  it("renders role, state and orientation on a Radix TabsContent, with no marker", () => {
     render(
       <Tabs defaultValue="a">
         <TabsList>
@@ -16,16 +16,20 @@ describe("kit tab panels carry the tab fade marker", () => {
       </Tabs>,
     );
     const panel = screen.getByRole("tabpanel");
-    expect(panel).toHaveAttribute("data-lax-motion", "tabpanel");
+    expect(panel).not.toHaveAttribute("data-lax-motion");
     expect(panel).toHaveAttribute("data-state", "active");
+    expect(panel).toHaveAttribute("data-orientation");
   });
 
-  it("marks both ReviewSplitPane panels", () => {
+  it("needs no marker on the ReviewSplitPane panels", () => {
     const { container } = render(
       <ReviewSplitPane recordTitle="Record" decisionTitle="Decision" record="r" decision="d" />,
     );
-    const panels = container.querySelectorAll('[role="tabpanel"], [data-state][id*="content"]');
+    const panels = container.querySelectorAll('[role="tabpanel"]');
     expect(panels.length).toBeGreaterThanOrEqual(1);
-    for (const p of panels) expect(p).toHaveAttribute("data-lax-motion", "tabpanel");
+    for (const p of panels) {
+      expect(p).not.toHaveAttribute("data-lax-motion");
+      expect(p).toHaveAttribute("data-orientation");
+    }
   });
 });
