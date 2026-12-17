@@ -56,6 +56,13 @@
     text-underline-offset: 0.2em;
   }
 
+  .lax-error-summary__text {
+    display: block;
+    color: var(--lax-danger-fg);
+    font-weight: 600;
+    line-height: 1.5rem;
+  }
+
   .lax-error-summary__link:hover {
     text-decoration-thickness: 2px;
   }

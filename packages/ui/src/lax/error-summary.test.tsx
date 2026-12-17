@@ -15,6 +15,13 @@ describe("ErrorSummary", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("shows an item without a field id as plain text, not a link", () => {
+    render(<ErrorSummary errors={[{ message: "Try again later" }, ...ERRORS]} />);
+    expect(screen.getByText("Try again later")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Try again later" })).toBeNull();
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+  });
+
   it("is an alert named by its title and lists each message as a link to its field", () => {
     render(<ErrorSummary errors={ERRORS} />);
     expect(screen.getByRole("alert", { name: "There is a problem" })).toBeInTheDocument();

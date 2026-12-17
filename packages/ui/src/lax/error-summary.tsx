@@ -5,8 +5,11 @@ import * as React from "react";
 import { cn } from "../lib/utils.js";
 
 export type ErrorSummaryItem = {
-  /** The id of the invalid control, so the line can move focus to it. */
-  fieldId: string;
+  /**
+   * The id of the invalid control, so the line can move focus to it. For an error of the whole
+   * form (a server error) give the form's id, or leave it out: the line then shows as plain text.
+   */
+  fieldId?: string | undefined;
   /** The same sentence the field shows under itself. */
   message: string;
 };
@@ -60,16 +63,19 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
     // field error lines it lists when they join the list then. What is there at load (server HTML,
     // the summary's first render) is left alone. The ids are remembered in a ref, so StrictMode's
     // second layout pass sees nothing new.
-    const listed = React.useRef<string[] | null>(null);
+    const listed = React.useRef<{ count: number; ids: string[] } | null>(null);
     React.useLayoutEffect(() => {
       const before = listed.current;
-      const now = errors.map((error) => error.fieldId);
-      listed.current = now;
+      // Form-level errors have no field id: they count towards the summary, not a field line.
+      const ids = errors.flatMap((error) => (error.fieldId ? [error.fieldId] : []));
+      listed.current = { count: errors.length, ids };
       if (!before) return;
       const mark = (element: Element | null | undefined) =>
         element?.setAttribute("data-lax-raised", "");
-      if (!before.length && now.length) mark(ref.current);
-      for (const id of now) if (!before.includes(id)) mark(document.getElementById(`${id}-error`));
+      if (!before.count && errors.length) mark(ref.current);
+      for (const id of ids) {
+        if (!before.ids.includes(id)) mark(document.getElementById(`${id}-error`));
+      }
     }, [errors]);
 
     React.useEffect(() => {
@@ -98,19 +104,26 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
             {title}
           </p>
           <ul className="lax-error-summary__list">
-            {errors.map((error) => (
-              <li key={error.fieldId}>
-                <a
-                  href={`#${error.fieldId}`}
-                  onClick={(event) => {
-                    if (focusControl(error.fieldId)) event.preventDefault();
-                  }}
-                  className="lax-focus lax-error-summary__link"
-                >
-                  {error.message}
-                </a>
-              </li>
-            ))}
+            {errors.map((error, index) => {
+              const { fieldId } = error;
+              return (
+                <li key={`${fieldId ?? ""}:${index}`}>
+                  {fieldId ? (
+                    <a
+                      href={`#${fieldId}`}
+                      onClick={(event) => {
+                        if (focusControl(fieldId)) event.preventDefault();
+                      }}
+                      className="lax-focus lax-error-summary__link"
+                    >
+                      {error.message}
+                    </a>
+                  ) : (
+                    <span className="lax-error-summary__text">{error.message}</span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>
