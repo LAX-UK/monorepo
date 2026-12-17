@@ -719,6 +719,14 @@
       "types": "./dist/lax/access-denied-state.d.ts",
       "default": "./dist/lax/access-denied-state.js"
     },
+    "./lax/busy-button": {
+      "types": "./dist/lax/busy-button.d.ts",
+      "default": "./dist/lax/busy-button.js"
+    },
+    "./lax/notice-banner": {
+      "types": "./dist/lax/notice-banner.d.ts",
+      "default": "./dist/lax/notice-banner.js"
+    },
     "./lax/notice-live": {
       "types": "./dist/lax/notice-live.d.ts",
       "default": "./dist/lax/notice-live.js"

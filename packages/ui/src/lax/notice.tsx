@@ -30,18 +30,6 @@ const toneClass = {
   },
 } as const;
 
-/**
- * The full-width bar (`variant="banner"`): a solid fill with no radius or edge, for a state that
- * holds across the whole page (an impersonation bar). A block is the red solid; every other tone
- * is the ink bar, its icon in the tone's own dot colour.
- */
-const bannerClass = {
-  info: { box: "bg-lax-ink text-lax-on-ink", icon: "" },
-  success: { box: "bg-lax-ink text-lax-on-ink", icon: "text-lax-success-dot" },
-  warning: { box: "bg-lax-ink text-lax-on-ink", icon: "text-lax-warning-dot" },
-  danger: { box: "bg-lax-danger-solid text-lax-on-danger", icon: "" },
-} as const;
-
 export type NoticeTitleElement = "p" | "h2" | "h3" | "h4";
 
 export type NoticeTone = keyof typeof toneClass;
@@ -61,7 +49,6 @@ export function Notice({
   actions,
   alert = false,
   quiet = false,
-  variant = "card",
   className,
   ...rest
 }: Omit<React.HTMLAttributes<HTMLDivElement>, "title" | "role" | "children"> & {
@@ -78,12 +65,9 @@ export function Notice({
    * would otherwise be read out on every keystroke. Announce it separately once typing settles.
    */
   quiet?: boolean;
-  /** `card` (default) sits in the page; `banner` is a full-width solid bar at the top of it. */
-  variant?: "card" | "banner";
   className?: string;
 }) {
-  const { Icon } = toneClass[tone];
-  const { box, icon } = variant === "banner" ? bannerClass[tone] : toneClass[tone];
+  const { box, icon, Icon } = toneClass[tone];
   const titleId = React.useId();
   return (
     <div
@@ -91,12 +75,9 @@ export function Notice({
       role={alert ? "alert" : quiet ? "note" : "status"}
       aria-labelledby={titleId}
       data-tone={tone}
-      data-variant={variant}
       className={cn(
-        "flex flex-col gap-3 text-lax-ui sm:flex-row sm:items-center",
-        variant === "banner"
-          ? "w-full px-4 py-2"
-          : "rounded-lax-card border px-3 py-2.5 in-data-[lax-density=client]:p-4",
+        "flex flex-col gap-3 rounded-lax-card border px-3 py-2.5 text-lax-ui sm:flex-row sm:items-center",
+        "in-data-[lax-density=client]:p-4",
         box,
         className,
       )}

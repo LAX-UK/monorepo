@@ -2,9 +2,9 @@
 
 import { Slot, Slottable } from "@radix-ui/react-slot";
 import type { VariantProps } from "class-variance-authority";
+import { LoaderCircle } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/utils.js";
-import { BusyMark } from "./busy-mark.js";
 import { buttonVariants } from "./button-variants.js";
 import { ReasonTooltip } from "./tooltip.js";
 
@@ -19,11 +19,6 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> &
     asChild?: boolean;
     /** Shows a spinner in place of the leading icon and blocks repeat clicks; width is kept. */
     loading?: boolean;
-    /**
-     * Shows the busy mark like `loading`, but the press still goes through: for a trigger that is
-     * busy because it is open (a Popover trigger) or whose own `onClick` must keep working.
-     */
-    busy?: boolean;
     /** Leading icon element, e.g. `<Plus />`. */
     icon?: React.ReactNode;
     /**
@@ -42,7 +37,6 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       size,
       asChild = false,
       loading = false,
-      busy = false,
       icon,
       disabled,
       disabledReason,
@@ -53,7 +47,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const Comp = asChild ? Slot : "button";
-    const leading = loading || busy ? <BusyMark /> : icon;
+    const leading = loading ? (
+      <LoaderCircle aria-hidden className="animate-spin motion-reduce:animate-none" />
+    ) : (
+      icon
+    );
     const explained = Boolean(disabledReason) && !loading;
     const button = (
       <Comp
@@ -72,7 +70,6 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
               onClick: (event: React.MouseEvent<HTMLButtonElement>) => event.preventDefault(),
             }
           : {})}
-        {...(busy && !loading ? { "aria-busy": true, "data-busy": "" } : {})}
         {...(loading
           ? {
               "aria-busy": true,

@@ -54,27 +54,3 @@ describe("Notice", () => {
     expect(screen.getByRole("status")).toHaveAccessibleName("Heads a section");
   });
 });
-
-describe("Notice banner", () => {
-  it("is a solid full-width bar with no radius or edge", () => {
-    render(<Notice variant="banner" tone="warning" title="Viewing as Ada" />);
-    const bar = screen.getByRole("status");
-    expect(bar).toHaveAttribute("data-variant", "banner");
-    expect(bar.className).toContain("w-full");
-    expect(bar.className).toContain("bg-lax-ink");
-    expect(bar.className).not.toContain("rounded-lax-card");
-    expect(bar.className).not.toContain("border");
-  });
-
-  it("uses the red solid for a block, with its own on-colour", () => {
-    render(<Notice variant="banner" tone="danger" alert title="Suspended" />);
-    const bar = screen.getByRole("alert");
-    expect(bar.className).toContain("bg-lax-danger-solid");
-    expect(bar.className).toContain("text-lax-on-danger");
-  });
-
-  it("keeps the card by default", () => {
-    render(<Notice title="Saved" />);
-    expect(screen.getByRole("status")).toHaveAttribute("data-variant", "card");
-  });
-});
