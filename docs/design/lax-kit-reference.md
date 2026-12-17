@@ -828,16 +828,19 @@ pickers on these components rather than a new shell.
 | A price filter or band | `formatPriceRange({ minPence, maxPence })` | "£500 – £5,000", "From £500", "Up to £5,000" |
 | A lot estimate | `formatEstimateRange({ lowPence, highPence, currency })` | "£4,000 – £6,000" |
 | Parse typed money | `parsePoundsToPence`, `parsePounds`, `formatPenceAsPounds` | used by `MoneyInput` |
+| Money as a machine string (form value, JSON-LD, CSV, API body) | `toDecimalAmount(minor, currency?)` | "1234.50", "-20.00", "1234" for yen; no grouping, no symbol; throws on a non-integer |
+| A ratio, zoom or plain decimal | `formatDecimal(value, digits = 2)` | "1.50"; no grouping; an em dash for a non-number |
+| A percentage from a ratio | `formatPercent(ratio, digits = 0)` | 0.256 gives "26%", at 1 digit "25.6%" |
 | A count | `formatCount(n)` | "1,284"; above 99,999 compact ("312k", "1m") |
 | An exact count | `formatExactCount(n)` | en-GB grouped ("1,234,567"), never compact; for exports and where every digit must show |
 | Not a number (`NaN`, `Infinity`, a non-number) | `formatCount` / `formatExactCount` | "—" (em dash) |
 | Dates and times | `@auction/datetime` | one date style: day before month, three-letter months, 24-hour clock, zone on times a bidder acts on |
 
-- Money imports from `@auction/ui/lib/money`; `formatCount` and `formatExactCount` from `@auction/ui/lax` or `@auction/ui/lax/helpers`.
+- Money imports from `@auction/ui/lib/money`; `formatDecimal` and `formatPercent` from `@auction/ui/lib/number`; `formatCount` and `formatExactCount` from `@auction/ui/lax` or `@auction/ui/lax/helpers`.
 - **Exact vs compact:** money is always exact (`MetricCell` values in full, "never £1.2k"). `formatCount` is the only compact form, for tabs and counters. `formatExactCount` is the exact form (see the table above).
 - Negative amounts lead with a true minus sign (U+2212). Ranges use a spaced en dash (`MONEY_RANGE_SEPARATOR`).
 - Never `new Intl.NumberFormat`, `.toLocaleString`, `.toFixed`, `"£" +` in app code (`localFormat` finding), and never a local date formatter or `toLocaleDateString` (`pnpm lint:datetime`).
-- Sources: [`lib/money.ts`](../../packages/ui/src/lib/money.ts), [`lib/money-format.ts`](../../packages/ui/src/lib/money-format.ts), [`count.ts`](../../packages/ui/src/lax/count.ts), [`packages/datetime/src/date-style.ts`](../../packages/datetime/src/date-style.ts), [`scripts/check-datetime.mjs`](../../scripts/check-datetime.mjs).
+- Sources: [`lib/money.ts`](../../packages/ui/src/lib/money.ts), [`lib/money-format.ts`](../../packages/ui/src/lib/money-format.ts), [`lib/money-parse.ts`](../../packages/ui/src/lib/money-parse.ts), [`lib/number.ts`](../../packages/ui/src/lib/number.ts), [`count.ts`](../../packages/ui/src/lax/count.ts), [`packages/datetime/src/date-style.ts`](../../packages/datetime/src/date-style.ts), [`scripts/check-datetime.mjs`](../../scripts/check-datetime.mjs).
 
 ---
 

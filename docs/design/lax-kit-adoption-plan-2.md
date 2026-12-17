@@ -39,8 +39,8 @@ wave, because most of what remains could not move without a kit piece or without
 - **Pixel-identical rule.** Wave 1 kept every screen identical to `main`. No lax token matches
   `neutral-950`, `white/50` or the older `brand-*` values exactly, so the saleroom projector, text over
   pictures and the lot timer pill kept their literal colours.
-- **Home start-up JS.** A1 (lax bid Home) never merged: every attempt moved Home's start-up scripts.
-  Even changes outside Home did (a `Drawer` swap regrouped Home's lazy palette chunks by 103 B; a
+- **Home start-up JS.** A1 (lax bid Home) took several attempts (merged as #2164): most moved Home's
+  start-up scripts. Even changes outside Home did (a `Drawer` swap regrouped Home's lazy palette chunks by 103 B; a
   shared formatter grew Home by 166 B), so those parts were reverted.
 - **Missing kit pieces.** No colours for text over pictures, no inline busy mark, no lax
   `AccessDeniedState`, no `Count` cap ("99+"), no drop zone, no inverse banner, no `MetricCell`
@@ -133,7 +133,8 @@ them touches a file in #2162 or #2163.
 |---|---|---|---|
 | K5 | **Tab panel fade** (decision below) | the approved "tab content fades 150ms" spec | `packages/ui/src/lax/tab-panels.tsx`, `packages/ui/src/components/ui/tabs.tsx`, `packages/marketing-ui/src/marketing-underline-tabs-panel.tsx`, `packages/ui/src/components/ui/review-split-pane.tsx` (all existing) + tests |
 | K6 | **On-media and display tokens**: `--color-lax-on-media`, `-on-media-muted`, `-media-scrim`, `-media-chip`, a `lax-media-scrim-b`/`-t` gradient utility; a `display` scheme scope whose values equal today's projector colours | most of the 103 `whiteBlack`, the 16 `brandScale` and the 28 Bid admin `paletteColour` (text over pictures, lot timer pill, saleroom display) | `packages/ui/src/lax/theme.css`, `media-tokens.test.ts`, `display-scheme.css` + test |
-| K7 | **Numbers**: `toDecimalAmount(pence)` ("1234.50", no grouping, for form values, JSON-LD, CSV, API bodies), `formatDecimal(value, digits)` for ratios and zoom, `formatPercent`; `Count` `max` ("99+") | the `localFormat` findings that build machine strings or ratios, not display text; 1 `handPill` | `packages/ui/src/lib/money-parse.ts`, `packages/ui/src/lib/number.ts`, `packages/ui/src/lax/count-badge.tsx` + tests |
+| K7 | **Numbers**: `toDecimalAmount(pence)` ("1234.50", no grouping, for form values, JSON-LD, CSV, API bodies), `formatDecimal(value, digits)` for ratios and zoom, `formatPercent` | the `localFormat` findings that build machine strings or ratios, not display text; 1 `handPill` | `packages/ui/src/lib/money-parse.ts`, `packages/ui/src/lib/number.ts` + tests |
+| K7b | **Count max**: `Count` `max` ("99+") | the tab bar badge in BP7 (`Count max={99}`); split out of K7 because in a size build it grew lax bid Home's start-up JavaScript by 2 bytes, over the ±1 B limit, so it needs a PR that pays for those bytes | `packages/ui/src/lax/count-badge.tsx` + tests |
 | K8 | **Feedback**: `BusyMark` (the `Button`'s busy glyph, decorative, still under reduced motion), `BusyButton` that keeps `onClick` (Popover triggers; a separate module from `Button`, so Home stays byte-equal), `NoticeLive reserveSpace`, `NoticeBanner` (full-width solid bar; a separate module from `Notice`, so Home stays byte-equal), lax `AccessDeniedState` (re-export of the older one with today's props and copy), `readLaxColour(token, fallback)` for canvas, print windows and Stripe | status-icon `spinner` findings, empty live regions, 6 older `access-denied-state`, the Stripe, print-window and QR `rawColour` findings | `packages/ui/src/lax/busy-mark.tsx`, `button.tsx`, `notice-live.tsx`, `notice.tsx`, `access-denied-state.tsx`, `read-colour.ts`; `packages/branding/src/stripe-appearance.ts` (own subpath, not loaded by Home) |
 | K9 | **Data**: `FileDropzone` (drag and drop over `FilePickerButton`), `metricCellFromKpiTile` adapter, dot-pill tones (`live`, `sold`, `public` …) as a `defineStatusMap` preset | 2 `file-upload-trigger`, 7 `kpi-tile`/`stat-strip`, 3 `dot-status-pill` | `packages/ui/src/lax/file-dropzone.tsx`, `packages/staff-ui/src/data/metric-cell-from-kpi.ts`, `packages/ui/src/lax/status-presets.ts` + tests |
 | G1 | **Detector refinements and exemptions** (scripts only) | 14 false-positive or data findings | see G1 below |
@@ -494,7 +495,7 @@ Parallel: yes (security review).
 
 Kit to adopt: lax `AccessDeniedState` (K8, same copy) for the four no-access screens; `BusyButton`
 (keeps `onClick`, K8; separate module from `Button`) for the two switch triggers; `ErrorSummary` for the switch confirmation;
-`Count max={99}` (K7) for the tab bar badge; `Stepper` (read-only) for the organisation timeline;
+`Count max={99}` (K7b) for the tab bar badge; `Stepper` (read-only) for the organisation timeline;
 `Disclosure` (after #2163); `metricCellFromKpiTile` (K9) for `kpi-row` and its slot conventions;
 `formatExactCount` for limits and dashboard counts; `toDecimalAmount` (K7) for the decimal strings
 in buying figures and the portfolio view model; on-media tokens for the interests picture check.
@@ -505,7 +506,7 @@ Screenshots: account switcher (switching, confirmation, no access), organisation
 workspace tabs with 99+ badge, interests settings, buyer agent authorisation; 1440 and 375, light and
 dark.
 
-Parallel: yes. Waits for K7, K8, K9 and #2163.
+Parallel: yes. Waits for K7, K7b, K8, K9 and #2163.
 
 ### BP8. Selling: submission wizard on Stepper, consignments, uploads and exports
 
