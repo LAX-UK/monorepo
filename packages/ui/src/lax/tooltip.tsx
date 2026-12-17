@@ -25,6 +25,7 @@ export function Tooltip({
   side = "bottom",
   shortcut,
   multiline = false,
+  decorative = false,
   children,
 }: {
   label: string;
@@ -32,6 +33,11 @@ export function Tooltip({
   shortcut?: string;
   /** A sentence rather than a name: wraps at 320px instead of running on one line. */
   multiline?: boolean;
+  /**
+   * For a trigger whose own text already says the same thing (a truncated label): the tooltip is
+   * a visual aid only and is hidden from assistive technology, so the text is read once.
+   */
+  decorative?: boolean;
   children: React.ReactElement;
 }) {
   const layer = useLayerAttributes();
@@ -40,6 +46,7 @@ export function Tooltip({
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent
         {...layer}
+        {...(decorative ? { "aria-hidden": true } : {})}
         side={side}
         sideOffset={6}
         className={cn(tooltipClass, multiline && "max-w-80 text-pretty")}

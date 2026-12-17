@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { LiveBadge } from "./live-badge.js";
 import {
@@ -13,7 +13,13 @@ const TONES = Object.keys(STATUS_BADGE_TONE_CLASSES) as StatusBadgeTone[];
 const SHAPES: StatusBadgeShape[] = ["ring", "dot", "check", "alert"];
 
 function badge(label = "Under review") {
-  return screen.getByText(label).closest("[data-tone]") as HTMLElement;
+  return screen.getAllByText(label)[0]?.closest("[data-tone]") as HTMLElement;
+}
+
+/** Moves keyboard focus to the first tab stop, as Tab would. */
+function tabIn() {
+  const stop = document.querySelector<HTMLElement>("[tabindex='0']");
+  act(() => stop?.focus());
 }
 
 describe("StatusBadge", () => {
@@ -113,6 +119,70 @@ describe("StatusBadge", () => {
       </p>,
     );
     expect(screen.getByText(/Status:/).textContent).toBe("Status: Approved");
+  });
+
+  describe("truncate", () => {
+    const LONG = "Awaiting payment confirmation";
+
+    it("is off by default: wraps its cell, no title, not focusable, no tooltip", () => {
+      render(<StatusBadge>{LONG}</StatusBadge>);
+      expect(badge(LONG)).toHaveClass("shrink-0", "w-fit");
+      expect(badge(LONG)).not.toHaveAttribute("title");
+      expect(badge(LONG)).not.toHaveAttribute("tabindex");
+      expect(screen.getByText(LONG)).not.toHaveClass("truncate");
+    });
+
+    it("keeps one line with an ellipsis within the parent, the full text, and no native title", () => {
+      render(<StatusBadge truncate>{LONG}</StatusBadge>);
+      const el = badge(LONG);
+      expect(el).toHaveClass("max-w-full", "min-w-0", "shrink");
+      expect(el).not.toHaveClass("shrink-0");
+      expect(screen.getByText(LONG)).toHaveClass("truncate", "min-w-0");
+      expect(el).toHaveTextContent(LONG);
+      expect(el).not.toHaveAttribute("title");
+      expect(el).toHaveAttribute("tabindex", "0");
+    });
+
+    it("shows the full text in the tooltip on keyboard focus, hidden from assistive tech", async () => {
+      render(<StatusBadge truncate>{LONG}</StatusBadge>);
+      expect(screen.queryByRole("tooltip")).toBeNull();
+      tabIn();
+      expect(badge(LONG)).toHaveFocus();
+      const tip = await screen.findAllByText(LONG);
+      const content = tip.map((n) => n.closest("[data-lax-motion='tip']")).find(Boolean);
+      expect(content).toHaveAttribute("aria-hidden", "true");
+      // The badge does not point at the tooltip, so the label is read once.
+      expect(badge(LONG)).not.toHaveAttribute("aria-describedby");
+    });
+
+    it("joins a string and number array for the tooltip", async () => {
+      render(<StatusBadge truncate>{["Lots: ", 12, " items"]}</StatusBadge>);
+      tabIn();
+      expect((await screen.findAllByText("Lots: 12 items")).length).toBeGreaterThan(1);
+    });
+
+    it("uses `label` for the tooltip when given, e.g. for node children", async () => {
+      render(
+        <StatusBadge truncate label="Shipped on 3 March">
+          <b>Shipped</b>
+        </StatusBadge>,
+      );
+      tabIn();
+      expect(
+        await screen.findByText("Shipped on 3 March", { selector: "[data-lax-motion]" }),
+      ).toBeTruthy();
+    });
+
+    it("adds no tooltip or tab stop for node children without a label", async () => {
+      render(
+        <StatusBadge truncate>
+          <b>Shipped</b>
+        </StatusBadge>,
+      );
+      expect(badge("Shipped")).not.toHaveAttribute("tabindex");
+      tabIn();
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
   });
 });
 
