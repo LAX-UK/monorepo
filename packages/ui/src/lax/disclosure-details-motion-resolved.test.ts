@@ -82,7 +82,10 @@ describe("native disclosure motion in a real browser", () => {
   it("fades the answer in when the reader opens it", async () => {
     const page = await load(item("a"));
     try {
-      expect(await openAndRead(page, "a")).toEqual({ opacity: 0, lifted: true });
+      expect(await openAndRead(page, "a")).toEqual({
+        opacity: 0,
+        lifted: true,
+      });
     } finally {
       await page.close();
     }
@@ -98,7 +101,10 @@ describe("native disclosure motion in a real browser", () => {
         ),
       );
       expect(atLoad).toBe(1);
-      expect(await openAndRead(page, "b", false)).toEqual({ opacity: 1, lifted: false });
+      expect(await openAndRead(page, "b", false)).toEqual({
+        opacity: 1,
+        lifted: false,
+      });
     } finally {
       await page.close();
     }
@@ -107,7 +113,10 @@ describe("native disclosure motion in a real browser", () => {
   it("fades only, with no lift, on a staff page", async () => {
     const page = await load(item("a"), { who: "staff" });
     try {
-      expect(await openAndRead(page, "a")).toEqual({ opacity: 0, lifted: false });
+      expect(await openAndRead(page, "a")).toEqual({
+        opacity: 0,
+        lifted: false,
+      });
     } finally {
       await page.close();
     }
@@ -135,7 +144,133 @@ describe("native disclosure motion in a real browser", () => {
     ]) {
       const page = await load(item("a"), options);
       try {
-        expect(await openAndRead(page, "a")).toEqual({ opacity: 1, lifted: false });
+        expect(await openAndRead(page, "a")).toEqual({
+          opacity: 1,
+          lifted: false,
+        });
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
+  it("keeps the rise when reduced motion is force-allowed", async () => {
+    const page = await load(item("a"), {
+      reduce: true,
+      force: "force-allow" as never,
+    });
+    try {
+      expect(await openAndRead(page, "a")).toEqual({
+        opacity: 0,
+        lifted: true,
+      });
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("closes with no transition: the answer is at opacity 0 at once", async () => {
+    const page = await load(item("a", true));
+    try {
+      const read = await page.evaluate(() => {
+        const s = document.getElementById("a-s") as HTMLElement;
+        s.focus();
+        s.click();
+        const style = getComputedStyle(
+          document.getElementById("a") as HTMLElement,
+          "::details-content",
+        );
+        return {
+          open: (document.getElementById("a") as HTMLDetailsElement).open,
+          opacity: Number(style.opacity),
+          duration: style.transitionDuration,
+        };
+      });
+      expect(read.open).toBe(false);
+      expect(read.opacity).toBe(0);
+      expect(read.duration.split(",").every((d) => Number.parseFloat(d) === 0)).toBe(true);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("does not replay the fade when focus returns to an open summary", async () => {
+    const page = await load(item("a") + item("b"));
+    try {
+      await openAndRead(page, "a");
+      const read = await page.evaluate(async () => {
+        const details = document.getElementById("a") as HTMLElement;
+        // Let the running fade finish (the longest token is well under 400ms).
+        await new Promise((r) => setTimeout(r, 400));
+        (document.getElementById("b-s") as HTMLElement).focus();
+        (document.getElementById("a-s") as HTMLElement).focus();
+        const style = getComputedStyle(details, "::details-content");
+        return {
+          opacity: Number(style.opacity),
+          running: document.getAnimations().length,
+        };
+      });
+      expect(read).toEqual({ opacity: 1, running: 0 });
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("fades the answer in when the reader opens it from the keyboard (Enter)", async () => {
+    const page = await load(item("a"));
+    try {
+      await page.focus("#a-s");
+      await page.keyboard.press("Enter");
+      const opacity = await page.evaluate(() =>
+        Number(
+          getComputedStyle(document.getElementById("a") as HTMLElement, "::details-content")
+            .opacity,
+        ),
+      );
+      expect(
+        await page.evaluate(() => (document.getElementById("a") as HTMLDetailsElement).open),
+      ).toBe(true);
+      expect(opacity).toBeLessThan(1);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("times the fade by the enter token (staff included) and the reduced fade by the fade token", async () => {
+    const read = async (page: Page) => {
+      await page.focus("#a-s");
+      return page.evaluate(() => {
+        const details = document.getElementById("a") as HTMLElement;
+        const toMs = (v: string) => {
+          const t = v.trim();
+          return t.endsWith("ms") ? Number.parseFloat(t) : Number.parseFloat(t) * 1000;
+        };
+        const root = getComputedStyle(details);
+        const style = getComputedStyle(details, "::details-content");
+        // Transition is declared only while the summary is focused (it is).
+        (document.getElementById("a-s") as HTMLElement).click();
+        const durations = getComputedStyle(details, "::details-content")
+          .transitionDuration.split(",")
+          .map(toMs);
+        return {
+          enter: toMs(root.getPropertyValue("--lax-motion-enter")),
+          fade: toMs(root.getPropertyValue("--lax-motion-fade")),
+          durations,
+          probe: style.opacity,
+        };
+      });
+    };
+    for (const [options, token] of [
+      [{}, "enter"],
+      [{ who: "staff" as const }, "enter"],
+      [{ reduce: true }, "fade"],
+      [{ force: "force-reduce" as const }, "fade"],
+    ] as const) {
+      const page = await load(item("a"), options);
+      try {
+        const r = await read(page);
+        expect(r[token]).toBeGreaterThan(0);
+        expect(r.durations.every((d) => d === r[token])).toBe(true);
       } finally {
         await page.close();
       }
