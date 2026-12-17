@@ -165,7 +165,7 @@ export function LotCard({
             </CardLink>
           </Title>
           {subtitle ? (
-            <div className="mt-1 line-clamp-1 font-body text-sm leading-5 text-lax-muted dark:text-on-surface-variant">
+            <div className="mt-1 line-clamp-1 font-body text-sm leading-5 text-lax-fg dark:text-on-surface-variant">
               {subtitle}
             </div>
           ) : null}

@@ -19,7 +19,7 @@ const ITEM_CLASS: Record<AccountMenuVariant, string> = {
     "block px-4 py-2.5 font-label text-sm font-medium text-on-surface transition-colors hover:bg-surface-container-low focus-visible:bg-surface-container-low focus-visible:outline-none",
   drawer: cn(
     "block min-h-11 rounded-sm py-2 font-label text-sm font-medium",
-    "text-lax-fg transition-colors hover:text-lax-muted dark:text-on-surface",
+    "text-lax-fg transition-colors hover:text-lax-fg dark:text-on-surface",
     FOCUS_RING,
   ),
 };

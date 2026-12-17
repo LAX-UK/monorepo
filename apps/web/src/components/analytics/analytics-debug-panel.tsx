@@ -97,7 +97,7 @@ export function AnalyticsDebugPanel() {
                   ? "text-lax-success-fg"
                   : r.ok === false
                     ? "text-lax-danger-fg"
-                    : "text-amber-700 dark:text-amber-400"
+                    : "text-lax-warning-fg"
               }
             >
               {r.value}

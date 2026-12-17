@@ -587,6 +587,10 @@ html:has([data-cover-under-header]) header[data-hero-pending] {
   --color-link: var(--color-hero-foreground);
   --color-brand-300: rgb(255 255 255 / 0.35);
   --color-brand-400: rgb(255 255 255 / 0.35);
+  /* The same two, under the kit's names (the keyboard hint's type and edge). The edge is the
+     brand-300/80 the hint used before the kit swap, so the pending header is unchanged. */
+  --color-lax-fg: var(--color-hero-foreground);
+  --color-lax-control-edge: rgb(255 255 255 / 0.28);
   --color-product-accent: currentColor;
 }
 

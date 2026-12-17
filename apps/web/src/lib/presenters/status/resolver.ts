@@ -35,8 +35,7 @@ export function resolveLotStatusPresentation(
   status: LotStatus | string,
   context?: LotStatusContext,
 ): StatusPresentation {
-  // Not started yet: a neutral ring, like the sale card's "Upcoming".
-  const variant = status === "scheduled" ? "neutral" : lotStatusToBadgeVariant(status);
+  const variant = lotStatusToBadgeVariant(status);
   if (status === "ended") {
     return lotEndedPresentation(context);
   }
