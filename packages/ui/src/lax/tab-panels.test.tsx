@@ -105,4 +105,21 @@ describe("Tabs", () => {
     const link = screen.getByRole("link", { name: "All sales" });
     expect(link.closest("[data-scroll-row]")).toBeNull();
   });
+
+  it("marks panels for the fade only after the reader switches, never on first paint", () => {
+    render(<Harness />);
+    for (const p of screen.getAllByRole("tabpanel", { hidden: true })) {
+      expect(p).not.toHaveAttribute("data-lax-motion");
+    }
+    fireEvent.click(screen.getByRole("tab", { name: "Sale B" }));
+    const active = screen.getByRole("tabpanel", { name: "Sale B" });
+    expect(active).toHaveAttribute("data-lax-motion", "tabpanel");
+    expect(active).toHaveAttribute("data-state", "active");
+    expect(
+      screen
+        .getAllByRole("tabpanel", { hidden: true })
+        .filter((p) => p !== active)
+        .every((p) => p.getAttribute("data-state") === "inactive"),
+    ).toBe(true);
+  });
 });

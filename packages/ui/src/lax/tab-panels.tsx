@@ -47,6 +47,11 @@ export function Tabs({
   barClassName?: string;
 }) {
   const base = React.useId();
+  // The panel fades when the reader switches tabs, never on first paint: the attribute (and so the
+  // fade) only exists once `value` has moved off the tab the page opened on.
+  const [opened] = React.useState(value);
+  const [switched, setSwitched] = React.useState(false);
+  if (!switched && value !== opened) setSwitched(true);
   const tabRefs = React.useRef(new Map<string, HTMLButtonElement>());
   const tabId = (id: string) => `${base}-tab-${id}`;
   const panelId = (id: string) => `${base}-panel-${id}`;
@@ -149,6 +154,8 @@ export function Tabs({
               id={panelId(item.id)}
               aria-labelledby={tabId(item.id)}
               inert={!active}
+              data-lax-motion={switched ? "tabpanel" : undefined}
+              data-state={active ? "active" : "inactive"}
               className={cn("col-start-1 row-start-1", !active && "invisible")}
             >
               {item.panel}
