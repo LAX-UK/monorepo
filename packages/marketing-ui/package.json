@@ -438,6 +438,14 @@
       "types": "./dist/page-title/title-action-class.d.ts",
       "default": "./dist/page-title/title-action-class.js"
     },
+    "./media/media-placeholder": {
+      "types": "./dist/media/media-placeholder.d.ts",
+      "default": "./dist/media/media-placeholder.js"
+    },
+    "./media/media-placeholder-labels": {
+      "types": "./dist/media/media-placeholder-labels.d.ts",
+      "default": "./dist/media/media-placeholder-labels.js"
+    },
     "./media/media-image": {
       "types": "./dist/media/media-image.d.ts",
       "default": "./dist/media/media-image.js"

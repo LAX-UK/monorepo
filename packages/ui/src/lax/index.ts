@@ -235,3 +235,9 @@ export { Disclosure, DisclosureGroup, DisclosureItem } from "./disclosure.js";
 export type { DisclosureGroupProps, DisclosureItemProps, DisclosureProps } from "./disclosure.js";
 export { Pagination, paginationItems } from "./pagination.js";
 export type { PaginationItem, PaginationProps } from "./pagination.js";
+export { LAX_ILLUSTRATION_NAMES, LaxIllustration } from "./illustration.js";
+export type {
+  LaxIllustrationName,
+  LaxIllustrationProps,
+  LaxIllustrationSize,
+} from "./illustration.js";

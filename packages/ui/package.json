@@ -611,6 +611,14 @@
       "types": "./dist/lax/form-errors-rule.d.ts",
       "default": "./dist/lax/form-errors-rule.js"
     },
+    "./lax/use-form-errors-rhf": {
+      "types": "./dist/lax/use-form-errors-rhf.d.ts",
+      "default": "./dist/lax/use-form-errors-rhf.js"
+    },
+    "./lax/illustration": {
+      "types": "./dist/lax/illustration.d.ts",
+      "default": "./dist/lax/illustration.js"
+    },
     "./lax/use-form-errors": {
       "types": "./dist/lax/use-form-errors.d.ts",
       "default": "./dist/lax/use-form-errors.js"
