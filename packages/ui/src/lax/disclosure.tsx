@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { Accordion as AccordionPrimitive, Collapsible as CollapsiblePrimitive } from "radix-ui";
+import { useEffect } from "react";
 import type * as React from "react";
 import { cn } from "../lib/utils.js";
 
@@ -13,45 +14,45 @@ import { cn } from "../lib/utils.js";
  * staff density and reduced motion.
  */
 
-/*
- * until-found (kit panel helper, docs: packages/ui/src/lax/until-found.css). The same block is
- * written in accordion.tsx, collapsible.tsx and lax/disclosure.tsx and a test keeps them equal:
- * each file is bundled once per page chunk group, and a helper in a module of its own is copied
- * into every client chunk that holds any of them (a page with six client components paid it six
- * times). A closed panel keeps its content in the page HTML as `hidden="until-found"`; the
- * attribute follows `data-state` once live; `beforematch` (find-in-page opened it) presses the
- * panel's own trigger; closing drops the panel's style once so the MC3 fade plays on every open.
- * React writes `hidden` as a bare boolean, so the keyword goes in as `HIDDEN` (HTML lowercases it).
- */
 // until-found:start
-const UNTIL_FOUND = {
-  forceMount: true,
-  // Development only: React compares the attribute under its upper-case prop name.
-  ...(process.env.NODE_ENV !== "production" && { suppressHydrationWarning: true }),
-  HIDDEN: "until-found",
-  ref: (panel: HTMLElement | null) => {
-    if (!panel) return;
-    const sync = () => {
-      const open = panel.dataset.state === "open";
-      if (open) panel.removeAttribute("hidden");
-      else panel.setAttribute("hidden", "until-found");
-      return open;
-    };
-    sync();
-    new MutationObserver(() => {
-      if (sync()) return;
-      panel.style.display = "none";
-      panel.getClientRects();
-      panel.style.display = "";
-    }).observe(panel, { attributeFilter: ["data-state"] });
-    panel.addEventListener("beforematch", () =>
-      document.querySelector<HTMLElement>(`[aria-controls="${panel.id}"]`)?.click(),
-    );
-  },
+// until-found: rationale in docs/engineering/until-found.md (same block in 3 files, a test keeps them equal)
+const P = '[data-slot="accordion-content"],[data-slot="collapsible-content"]';
+const sync = (p: Element) => {
+  const h = p as HTMLElement;
+  if (h.dataset.state === "open") return h.removeAttribute("hidden");
+  h.setAttribute("hidden", "until-found");
+  h.style.display = "none";
+  h.getClientRects();
+  h.style.display = "";
 };
-
-const untilFound = (own: { forceMount?: boolean | undefined }) =>
-  own.forceMount ? {} : UNTIL_FOUND;
+const install = () => {
+  const w = window as { __uf?: 1 };
+  for (const p of document.querySelectorAll(`:is(${P})[data-state=open][hidden=until-found]`))
+    p.removeAttribute("hidden");
+  if (w.__uf) return;
+  w.__uf = 1;
+  document.querySelectorAll(P).forEach(sync);
+  new MutationObserver((m) => {
+    for (const r of m) if ((r.target as Element).matches(P)) sync(r.target as Element);
+  }).observe(document, { subtree: true, attributeFilter: ["data-state"] });
+  addEventListener(
+    "beforematch",
+    (e) =>
+      document.querySelector<HTMLElement>(`[aria-controls="${(e.target as Element).id}"]`)?.click(),
+    true,
+  );
+};
+const useUntilFound = (own: { forceMount?: boolean | undefined }) => {
+  useEffect(install, []);
+  // `HIDDEN`: React writes `hidden` as a bare boolean; the keyword needs this spelling.
+  return own.forceMount
+    ? {}
+    : {
+        forceMount: true as const,
+        HIDDEN: "until-found",
+        ...(process.env.NODE_ENV !== "production" && { suppressHydrationWarning: true }),
+      };
+};
 // until-found:end
 
 const TRIGGER =
@@ -102,7 +103,7 @@ export function Disclosure({
         {title}
         <ChevronDown aria-hidden className={CHEVRON} />
       </CollapsiblePrimitive.Trigger>
-      <CollapsiblePrimitive.Content data-slot="collapsible-content" {...untilFound({})}>
+      <CollapsiblePrimitive.Content data-slot="collapsible-content" {...useUntilFound({})}>
         <div className={PANEL}>{children}</div>
       </CollapsiblePrimitive.Content>
     </CollapsiblePrimitive.Root>
@@ -187,7 +188,7 @@ export function DisclosureItem({
           </AccordionPrimitive.Trigger>
         </Heading>
       </AccordionPrimitive.Header>
-      <AccordionPrimitive.Content data-slot="accordion-content" {...untilFound({})}>
+      <AccordionPrimitive.Content data-slot="accordion-content" {...useUntilFound({})}>
         <div className={PANEL}>{children}</div>
       </AccordionPrimitive.Content>
     </AccordionPrimitive.Item>

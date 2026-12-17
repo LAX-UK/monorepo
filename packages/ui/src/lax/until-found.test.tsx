@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -197,6 +198,35 @@ describe("forceMount", () => {
       </Collapsible>,
     );
     expect(screen.getByText("Options")).not.toHaveAttribute("hidden", "until-found");
+  });
+});
+
+describe("live behaviour", () => {
+  it("opens exactly once per match under StrictMode", async () => {
+    const onValueChange = vi.fn();
+    render(<StrictMode>{accordion({ onValueChange })}</StrictMode>);
+    found(screen.getByText("Answer A").closest("[data-slot=accordion-content]"));
+    await waitFor(() => expect(onValueChange).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a caller ref and still works", async () => {
+    const ref = vi.fn();
+    const onValueChange = vi.fn();
+    render(
+      accordion({ onValueChange, children: undefined }) && (
+        <Accordion type="single" collapsible onValueChange={onValueChange}>
+          <AccordionItem value="a">
+            <AccordionTrigger>First</AccordionTrigger>
+            <AccordionContent ref={ref}>Answer A</AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      ),
+    );
+    expect(ref).toHaveBeenCalledWith(expect.any(HTMLElement));
+    found(screen.getByText("Answer A").closest("[data-slot=accordion-content]"));
+    await waitFor(() => expect(onValueChange).toHaveBeenCalledTimes(1));
   });
 });
 
