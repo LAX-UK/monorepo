@@ -34,3 +34,18 @@ describe("NoticeLive", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Failed");
   });
 });
+
+describe("NoticeLive reserveSpace", () => {
+  it("hides an empty region by default", () => {
+    render(<NoticeLive />);
+    expect(screen.getByRole("status").className).toContain("empty:hidden");
+  });
+
+  it("keeps one line of height while empty when asked, and stays mounted", () => {
+    render(<NoticeLive reserveSpace />);
+    const live = screen.getByRole("status");
+    expect(live.className).toContain("empty:min-h-[1lh]");
+    expect(live.className).not.toContain("empty:hidden");
+    expect(live).toBeEmptyDOMElement();
+  });
+});
