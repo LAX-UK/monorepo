@@ -22,6 +22,8 @@ export const enquiryListItemSchema = z.object({
   reference: z.string(),
   intent,
   topicLabel: z.string(),
+  /** `Lot 12 · Title` for a lot enquiry; null for any other. */
+  subject: z.string().nullable(),
   name: z.string(),
   maskedEmail: z.string(),
   hasAccount: z.boolean(),
@@ -66,6 +68,33 @@ const privateSaleDetailSchema = z.object({
   contactPreference: z.enum(ENQUIRY_CONTACT_PREFERENCES),
 });
 export type EnquiryPrivateSaleDetail = z.infer<typeof privateSaleDetailSchema>;
+
+/** Where the lot stands now; the only live part of the Lot section. */
+const lotNowSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("not_sold") }),
+  z.object({ kind: z.literal("sold"), on: z.string().nullable() }),
+  z.object({ kind: z.literal("withdrawn") }),
+  z.object({ kind: z.literal("offered_again") }),
+  z.object({ kind: z.literal("deleted") }),
+]);
+export type EnquiryLotNow = z.infer<typeof lotNowSchema>;
+
+/** The lot a lot enquiry is about, as it was sent; `now` is read live. */
+export const enquiryLotSchema = z.object({
+  /** Null once the lot is deleted. */
+  lotId: z.string().nullable(),
+  lotNumber: z.number().nullable(),
+  title: z.string(),
+  artistName: z.string().nullable(),
+  saleId: z.string(),
+  saleTitle: z.string(),
+  estimateLowMinor: z.number().nullable(),
+  estimateHighMinor: z.number().nullable(),
+  estimateCurrency: z.string().nullable(),
+  picturePath: z.string().nullable(),
+  now: lotNowSchema,
+});
+export type EnquiryLot = z.infer<typeof enquiryLotSchema>;
 
 export const enquiryNoteSchema = z.object({
   id: z.string(),
@@ -129,6 +158,7 @@ export const enquiryViewSchema = z.object({
   replyDueAt: z.string(),
   nextStatuses: z.array(status),
   privateSale: privateSaleDetailSchema.nullable(),
+  lot: enquiryLotSchema.nullable(),
   attachments: z.array(
     z.object({
       id: z.string(),

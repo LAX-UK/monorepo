@@ -672,3 +672,81 @@ describe("EnquiryDeskService history", () => {
     ]);
   });
 });
+
+describe("EnquiryDeskService lot enquiries", () => {
+  const snapshot = {
+    lotId: "11111111-1111-4111-8111-111111111111",
+    lotNumber: 12,
+    title: "Untitled (Blue)",
+    artistName: "Jane Doe",
+    saleId: "22222222-2222-4222-8222-222222222222",
+    saleTitle: "Modern and Post-War Art",
+    estimateLowMinor: 200000,
+    estimateHighMinor: 300000,
+    estimateCurrency: "GBP",
+    picturePath: "/lot-12.jpg",
+  };
+  const seedLot = async (live?: { status: string; hasWinner: boolean; closedAt: Date | null }) => {
+    const ctx = await setup([{ intent: "press" }]);
+    await ctx.enquiries.createInTransaction(
+      {},
+      {
+        intent: "lot",
+        topic: "buying",
+        name: "Helen Marsh",
+        email: "helen@example.com",
+        message: "Is the frame original?",
+        marketingOptIn: false,
+        lot: snapshot,
+      },
+    );
+    if (live) ctx.enquiries.liveLots.set(snapshot.lotId, live);
+    return ctx;
+  };
+  const closedAt = new Date("2026-12-20T18:00:00.000Z");
+
+  it("names the lot in the list row and leaves other rows without a subject", async () => {
+    const { desk } = await seedLot({ status: "ended", hasWinner: false, closedAt });
+    const page = await desk.list(clientServices, query({ view: "all" }));
+    const bySubject = Object.fromEntries(page.items.map((i) => [i.reference, i.subject]));
+    expect(bySubject).toEqual({ "E-1001": null, "E-1002": "Lot 12 · Untitled (Blue)" });
+    expect(page.items.find((i) => i.reference === "E-1002")?.topicLabel).toBe("Lot");
+  });
+
+  it("filters the list to lot enquiries", async () => {
+    const { desk } = await seedLot();
+    const page = await desk.list(clientServices, query({ view: "all", kind: "lot" }));
+    expect(page.items.map((i) => i.reference)).toEqual(["E-1002"]);
+  });
+
+  it("shows the snapshot and says the lot is still not sold", async () => {
+    const { desk } = await seedLot({ status: "ended", hasWinner: false, closedAt });
+    const view = await desk.detail(clientServices, "E-1002");
+    expect(view?.lot).toEqual({ ...snapshot, now: { kind: "not_sold" } });
+  });
+
+  it("says when the lot has since sold, with the day", async () => {
+    const { desk } = await seedLot({ status: "ended", hasWinner: true, closedAt });
+    expect((await desk.detail(clientServices, "E-1002"))?.lot?.now).toEqual({
+      kind: "sold",
+      on: "2026-12-20T18:00:00.000Z",
+    });
+  });
+
+  it("says when the lot was withdrawn", async () => {
+    const { desk } = await seedLot({ status: "cancelled", hasWinner: false, closedAt });
+    expect((await desk.detail(clientServices, "E-1002"))?.lot?.now).toEqual({ kind: "withdrawn" });
+  });
+
+  it("keeps the snapshot and says the lot is deleted when it is gone", async () => {
+    const { desk } = await seedLot();
+    const lot = (await desk.detail(clientServices, "E-1002"))?.lot;
+    expect(lot?.now).toEqual({ kind: "deleted" });
+    expect(lot).toMatchObject({ title: "Untitled (Blue)", lotNumber: 12 });
+  });
+
+  it("has no lot on an enquiry of another kind", async () => {
+    const { desk } = await seedLot();
+    expect((await desk.detail(clientServices, "E-1001"))?.lot).toBeNull();
+  });
+});

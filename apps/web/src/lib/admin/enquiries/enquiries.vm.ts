@@ -64,7 +64,7 @@ export const ENQUIRY_KIND_LABELS = {
   general: "General",
   private_sale_sell: "Sell privately",
   private_sale_buy: "Buy privately",
-  lot: "About a lot",
+  lot: "Lot",
   buying: "Buying",
   selling: "Selling",
   shipping: "Shipping",

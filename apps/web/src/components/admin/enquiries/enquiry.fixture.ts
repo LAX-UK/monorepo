@@ -35,6 +35,7 @@ export const sellEnquiry: EnquiryView = {
   handledAt: null,
   replyDueAt: "2026-11-04T09:14:00.000Z",
   nextStatuses: ["in_progress", "waiting_on_client", "closed"],
+  lot: null,
   privateSale: {
     artist: "Iris Calder",
     title: "Low tide at Maldon",
@@ -159,6 +160,7 @@ export const listItem = (patch: Partial<EnquiryListItem> = {}): EnquiryListItem 
   reference: "E-1042",
   intent: "private_sale_sell",
   topicLabel: "Sell privately",
+  subject: null,
   name: "Daniel Price",
   maskedEmail: "d•••@example.com",
   hasAccount: false,
@@ -171,3 +173,36 @@ export const listItem = (patch: Partial<EnquiryListItem> = {}): EnquiryListItem 
   version: 3,
   ...patch,
 });
+
+/** A lot enquiry: the lot as it was sent, still not sold. */
+export const lotEnquiry: EnquiryView = {
+  ...sellEnquiry,
+  id: "00000000-0000-4000-8000-000000001050",
+  reference: "E-1050",
+  intent: "lot",
+  topic: "buying",
+  topicLabel: "Lot",
+  name: "Helen Marsh",
+  email: "helen.marsh@example.com",
+  phone: null,
+  message: "Is the frame original, and could I see it before the weekend?",
+  sourcePage: "/lot/untitled-blue/5d1f2f0e-8a52-4c33-9c53-0c7a1b7d9e11",
+  status: "new",
+  departmentSlug: "modern-and-post-war-art",
+  privateSale: null,
+  attachments: [],
+  notes: [],
+  lot: {
+    lotId: "5d1f2f0e-8a52-4c33-9c53-0c7a1b7d9e11",
+    lotNumber: 12,
+    title: "Untitled (Blue)",
+    artistName: "Jane Doe",
+    saleId: "3c2e0b64-6f9c-4a52-8f67-2f5a36a4f001",
+    saleTitle: "Modern and Post-War Art",
+    estimateLowMinor: 200000,
+    estimateHighMinor: 300000,
+    estimateCurrency: "GBP",
+    picturePath: "/lot-12.jpg",
+    now: { kind: "not_sold" },
+  },
+};

@@ -8,6 +8,7 @@ import type {
   EnquiryStatus,
   EnquiryTiming,
   EnquiryView,
+  LotEnquiryLiveState,
   LotEnquirySnapshot,
 } from "@auction/domain";
 import type { UploadOwner } from "./upload-persistence.repository.js";
@@ -61,6 +62,13 @@ export type PrivateSaleEnquiryDetail = {
 export type MarketingEnquiryLotRecord = LotEnquirySnapshot & {
   /** Null once the lot has been deleted; the snapshot stays. */
   lotId: string | null;
+  /** The lot as it is now; null when the lot is deleted (or its link was cleared). */
+  live: LotEnquiryLiveState | null;
+};
+
+/** A list row: the enquiry, and for a lot enquiry the lot it names as it was sent. */
+export type MarketingEnquiryListRecord = MarketingEnquiryRecord & {
+  lot: Pick<LotEnquirySnapshot, "lotNumber" | "title"> | null;
 };
 
 export type EnquiryAttachmentRecord = {
@@ -160,7 +168,7 @@ export interface IMarketingEnquiryRepository {
   /** An enquiry by its reference (E-1042) or its id. */
   findByRef(ref: string): Promise<MarketingEnquiryDetailRecord | null>;
   /** One page of the list, limited to what the scope may see. Returns up to `limit + 1` rows. */
-  list(filter: EnquiryListFilter): Promise<MarketingEnquiryRecord[]>;
+  list(filter: EnquiryListFilter): Promise<MarketingEnquiryListRecord[]>;
   /** Per-status counts for the same view, scope and filters, leaving the status filter and cursor out. */
   countByStatus(filter: EnquiryListFilter): Promise<EnquiryStatusCounts>;
   /** The stored file behind one attachment of an enquiry, or null when it is not that enquiry's. */

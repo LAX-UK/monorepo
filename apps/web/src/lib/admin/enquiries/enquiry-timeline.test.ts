@@ -25,6 +25,7 @@ const base: EnquiryView = {
   handledAt: null,
   replyDueAt: "2026-11-03T09:00:00.000Z",
   nextStatuses: [],
+  lot: null,
   privateSale: null,
   attachments: [],
   notes: [],

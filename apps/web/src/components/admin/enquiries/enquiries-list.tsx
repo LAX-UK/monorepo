@@ -144,7 +144,7 @@ export function EnquiriesList(props: EnquiriesListProps) {
           <StackedCell
             secondary={row.departmentSlug ? departmentNames[row.departmentSlug] : undefined}
           >
-            {row.topicLabel}
+            {row.subject ?? row.topicLabel}
           </StackedCell>
         ),
       },

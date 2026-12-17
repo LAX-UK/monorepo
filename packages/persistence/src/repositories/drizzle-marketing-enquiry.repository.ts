@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import {
+  lot,
   marketingEnquiry,
   marketingEnquiryAttachment,
   marketingEnquiryLot,
@@ -12,7 +13,7 @@ import {
   PRIVATE_SALE_ENQUIRY_INTENTS,
   enquiryViewCriteria,
 } from "@auction/domain";
-import type { EnquiryStatus } from "@auction/domain";
+import type { EnquiryStatus, LotEnquiryLiveState } from "@auction/domain";
 import {
   type SQL,
   and,
@@ -35,6 +36,7 @@ import type {
   IMarketingEnquiryRepository,
   MarketingEnquiryChange,
   MarketingEnquiryDetailRecord,
+  MarketingEnquiryListRecord,
   MarketingEnquiryLotRecord,
   MarketingEnquiryRecord,
   MarketingEnquiryStatus,
@@ -71,9 +73,13 @@ function toRecord(row: typeof marketingEnquiry.$inferSelect): MarketingEnquiryRe
   };
 }
 
-function toLotRecord(row: typeof marketingEnquiryLot.$inferSelect): MarketingEnquiryLotRecord {
+function toLotRecord(
+  row: typeof marketingEnquiryLot.$inferSelect,
+  live: LotEnquiryLiveState | null,
+): MarketingEnquiryLotRecord {
   return {
     lotId: row.lotId,
+    live,
     lotNumber: row.lotNumber,
     title: row.title,
     artistName: row.artistName,
@@ -222,6 +228,7 @@ export class DrizzleMarketingEnquiryRepository implements IMarketingEnquiryRepos
       .from(marketingEnquiryLot)
       .where(eq(marketingEnquiryLot.enquiryId, row.id))
       .limit(1);
+    const live = lotRow?.lotId ? await this.liveLot(lotRow.lotId) : null;
     const attachments = await this.db
       .select()
       .from(marketingEnquiryAttachment)
@@ -230,7 +237,7 @@ export class DrizzleMarketingEnquiryRepository implements IMarketingEnquiryRepos
     return {
       ...toRecord(row),
       privateSale: detail ? toPrivateSaleDetail(detail) : null,
-      lot: lotRow ? toLotRecord(lotRow) : null,
+      lot: lotRow ? toLotRecord(lotRow, live) : null,
       attachments: attachments.map((a) => ({
         id: a.id,
         uploadObjectId: a.uploadObjectId,
@@ -240,7 +247,29 @@ export class DrizzleMarketingEnquiryRepository implements IMarketingEnquiryRepos
     };
   }
 
-  async list(filter: EnquiryListFilter): Promise<MarketingEnquiryRecord[]> {
+  /** The lot as it stands now; null when it is deleted or gone. Read live, never stored. */
+  private async liveLot(lotId: string): Promise<LotEnquiryLiveState | null> {
+    const [row] = await this.db
+      .select({
+        status: lot.status,
+        winnerId: lot.winnerId,
+        buyerLegalEntityId: lot.buyerLegalEntityId,
+        endTime: lot.endTime,
+        extendedUntil: lot.extendedUntil,
+        deletedAt: lot.deletedAt,
+      })
+      .from(lot)
+      .where(eq(lot.id, lotId))
+      .limit(1);
+    if (!row || row.deletedAt !== null) return null;
+    return {
+      status: row.status,
+      hasWinner: row.winnerId !== null || row.buyerLegalEntityId !== null,
+      closedAt: row.extendedUntil ?? row.endTime,
+    };
+  }
+
+  async list(filter: EnquiryListFilter): Promise<MarketingEnquiryListRecord[]> {
     const order = listOrder(filter);
     const conditions = [...viewConditions(filter), ...filterConditions(filter)];
     if (filter.afterId) {
@@ -264,7 +293,25 @@ export class DrizzleMarketingEnquiryRepository implements IMarketingEnquiryRepos
       .where(and(...conditions))
       .orderBy(direction(marketingEnquiry.createdAt), direction(marketingEnquiry.id))
       .limit(filter.limit + 1);
-    return rows.map(toRecord);
+    const lotIds = rows.filter((r) => r.intent === "lot").map((r) => r.id);
+    const lots = lotIds.length
+      ? await this.db
+          .select({
+            enquiryId: marketingEnquiryLot.enquiryId,
+            lotNumber: marketingEnquiryLot.lotNumber,
+            title: marketingEnquiryLot.title,
+          })
+          .from(marketingEnquiryLot)
+          .where(inArray(marketingEnquiryLot.enquiryId, lotIds))
+      : [];
+    const byEnquiry = new Map(lots.map((l) => [l.enquiryId, l]));
+    return rows.map((row) => {
+      const snapshot = byEnquiry.get(row.id);
+      return {
+        ...toRecord(row),
+        lot: snapshot ? { lotNumber: snapshot.lotNumber, title: snapshot.title } : null,
+      };
+    });
   }
 
   async countByStatus(filter: EnquiryListFilter): Promise<EnquiryStatusCounts> {

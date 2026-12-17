@@ -48,6 +48,7 @@ import { AssignEnquiryDialog } from "./assign-enquiry-dialog";
 import { CloseEnquiryDialog } from "./close-enquiry-dialog";
 import { AttachmentsSection } from "./enquiry-attachments";
 import { EnquiryStatusBadge } from "./enquiry-cells";
+import { LotSection } from "./enquiry-lot-section";
 import { AwaitingReplyBadge, EnquiryRepliesSection } from "./enquiry-replies-section";
 import {
   ClientSection,
@@ -282,6 +283,7 @@ export function EnquiryView({
         rail={<ClientSection enquiry={enquiry} />}
         railLabel="Client details"
       >
+        {enquiry.lot ? <LotSection lot={enquiry.lot} /> : null}
         <PrivateSaleSection enquiry={enquiry} />
         <MessageSection message={enquiry.message} />
         <EnquiryRepliesSection enquiry={enquiry} now={clock} />

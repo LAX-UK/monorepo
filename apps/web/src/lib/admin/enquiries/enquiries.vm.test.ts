@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { enquiriesNavCount, enquiryWaiting, humaniseSlug } from "./enquiries.vm";
+import {
+  ENQUIRY_KIND_LABELS,
+  enquiriesNavCount,
+  enquiryWaiting,
+  humaniseSlug,
+} from "./enquiries.vm";
 
 const HOUR = 3_600_000;
 const NOW = new Date("2026-11-03T12:00:00Z");
@@ -68,5 +73,11 @@ describe("enquiriesNavCount", () => {
 describe("humaniseSlug", () => {
   it("reads a department slug as words", () => {
     expect(humaniseSlug("works-on-paper")).toBe("Works on paper");
+  });
+});
+
+describe("the kind filter", () => {
+  it("offers Lot for lot enquiries", () => {
+    expect(ENQUIRY_KIND_LABELS.lot).toBe("Lot");
   });
 });
