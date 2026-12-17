@@ -9,6 +9,11 @@ describe("formatDecimal", () => {
     [3, 0, "3"],
     [-2.25, 2, "-2.25"],
     [0, 3, "0.000"],
+    [1.005, 2, "1.01"],
+    [2.675, 2, "2.68"],
+    [1.45, 1, "1.5"],
+    [-1.005, 2, "-1.01"],
+    [1e-7, 7, "0.0000001"],
   ])("writes %d to %d digits as %j", (value, digits, text) => {
     expect(formatDecimal(value, digits)).toBe(text);
   });
@@ -43,6 +48,13 @@ describe("formatPercent", () => {
     [0.07, 0, "7%"],
     [1.5, 0, "150%"],
     [-0.1, 0, "-10%"],
+    [0.285, 0, "29%"],
+    [0.145, 0, "15%"],
+    [0.565, 0, "57%"],
+    [0.28565, 2, "28.57%"],
+    [0.2855, 1, "28.6%"],
+    [-0.285, 0, "-29%"],
+    [-0.0001, 0, "0%"],
   ])("writes %d (digits %s) as %j", (ratio, digits, text) => {
     expect(formatPercent(ratio, digits)).toBe(text);
   });
