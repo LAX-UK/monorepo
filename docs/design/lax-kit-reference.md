@@ -273,8 +273,8 @@ gap module from the [adoption plan §6](./lax-bid-kit-adoption-plan.md#6-kit-gap
 - **Use for:** every action. **Not for:** navigation (use `ButtonLink` or `TextLink`).
 - **Variants:** `primary` (one per view, ink fill) · `secondary` (default; 3:1 edge, no fill) · `ghost` (toolbars, rows) · `danger` (the final destructive confirm, red fill) · `danger-secondary` (a destructive action that opens that confirm) · `link` (underlined text action).
 - **Sizes:** `sm` 32 · `md` 36 (default) · `lg` 44 at every pointer · `icon-xs` · `icon-sm` · `icon-md` · `icon-lg`. In the client workspace every size grows to 44px on a phone.
-- **Props:** `icon` (leading), `loading`, `disabledReason`, `asChild`, `type` (defaults to `button`).
-- **States:** hover and pressed (fill steps or overlay), focus (`lax-focus` ring), `disabled` (native, grey tokens), `disabledReason` (stays focusable with `aria-disabled`, press swallowed, reason in a tooltip), `loading` (spinner replaces the leading icon, width kept, `aria-busy`, keeps its colours, ignores repeat presses).
+- **Props:** `icon` (leading), `loading`, `busy`, `disabledReason`, `asChild`, `type` (defaults to `button`).
+- **States:** hover and pressed (fill steps or overlay), focus (`lax-focus` ring), `disabled` (native, grey tokens), `disabledReason` (stays focusable with `aria-disabled`, press swallowed, reason in a tooltip), `loading` (the busy mark replaces the leading icon, width kept, `aria-busy`, keeps its colours, ignores repeat presses), `busy` (the same mark and `aria-busy`, but the press still reaches `onClick`: for a Popover trigger or a switch that is busy while open).
 - **Motion:** colour on `--lax-motion-hover`; press scale 0.98 (`lax-press`) except text-shaped, disabled, `aria-disabled` and loading buttons; staff pages colour only.
 - **Replaces:** `button`, `loading-button`, `Button`/`buttonVariants` from the `@auction/ui` root. `buttonVariants` is for use inside the kit only.
 
@@ -511,14 +511,29 @@ List toolbar.
 #### `Notice`
 - **Import:** `@auction/ui/lax` or `@auction/ui/lax/notice`
 - **Use for:** a short message about the page or record, above the work it concerns (why something cannot be done yet, the record changed elsewhere).
-- **Props:** `tone` (`info` · `success` · `warning` · `danger`), `title`, `titleAs` (`p` · `h2` · `h3` · `h4`), `children` (one line of detail), `actions` (one or two), `alert` (announce at once), `quiet` (`role="note"`, for text that follows typing).
+- **Props:** `tone` (`info` · `success` · `warning` · `danger`), `variant` (`card` default · `banner`: a full-width solid bar with no radius or edge, the ink fill, red for `danger`; for a state that holds across the page, such as the impersonation bar; its fill is the ink, so an action inside is a plain underlined button or link that inherits the bar's text colour, not a kit `Button`), `title`, `titleAs` (`p` · `h2` · `h3` · `h4`), `children` (one line of detail), `actions` (one or two), `alert` (announce at once), `quiet` (`role="note"`, for text that follows typing).
 - **A11y:** `role="status"` by default, `role="alert"` with `alert`. Each tone has its own icon.
 - **Density:** staff notices are tinted with a tinted edge; client `info` is calm (surface, hairline, blue icon) and the others keep their tint without an edge.
 - **Replaces:** `alert`; hand-written `role="alert"`/`role="status"` blocks.
 
 #### `NoticeLive` (and its `Notice`)
 - **Import:** `@auction/ui/lax/notice-live` only
-- **Use for:** feedback that appears after an action (saved, copied, failed). `NoticeLive` is an always-mounted, empty live region (`assertive` for a failure the person must act on); put a `Notice inLiveRegion` inside. This module's `Notice` adds the `neutral` tone.
+- **Use for:** feedback that appears after an action (saved, copied, failed). `NoticeLive` is an always-mounted, empty live region (`assertive` for a failure the person must act on); put a `Notice inLiveRegion` inside. This module's `Notice` adds the `neutral` tone. `reserveSpace` keeps one line of height while the region is empty, so a message that arrives does not push the controls below it down (a dialog's status line); off, the empty region takes no space.
+
+#### `BusyMark`
+- **Import:** `@auction/ui/lax/busy-mark`
+- **Use for:** a status icon that says "working" ("Checking…", "Saving…"), in place of a hand-made `animate-spin` or `Loader2`. It is the glyph `Button loading` and `Button busy` show. Decorative (`aria-hidden`): put the words beside it. It stops turning under reduced motion but stays drawn. Takes `className` (default `size-4`).
+- **Not for:** a page or list loading state (`PageSkeleton`, `Skeleton`).
+
+#### `AccessDeniedState`
+- **Import:** `@auction/ui/lax/access-denied-state`
+- **Use for:** the page a person reaches without the right to open it. The older `access-denied-state` with the same props (`page`, `openedBy`, `reason`, `actions`, `footnote`, `size`, `headingLevel`) and copy ("You don't have access to Payouts", "Owners and finance can open it. Ask one of them if you need something here."); also exports `accessDeniedTitle` and `accessDeniedLine`.
+- **Replaces:** `@auction/ui/components/access-denied-state`.
+
+#### `readLaxColour`
+- **Import:** `@auction/ui/lax/read-colour`
+- **Use for:** a kit colour as a `#rrggbb` literal where CSS cannot go: a canvas, a print window, a QR code, Stripe. `readLaxColour("fg", "#181a1a")`: the token is the name after `--lax-`; the browser resolves it in the current scheme; on the server, or for a missing or translucent token, the fallback comes back. Read it when drawing, not at import.
+- **Stripe:** `stripeVariables(scheme, readLaxColour)` from `@auction/branding/stripe-appearance` builds Stripe's `appearance.variables` from the kit with the lax system's literals as fallbacks. Its own subpath; no page loads it by accident.
 
 #### `DismissibleNotice`
 - **Import:** `@auction/ui/lax/dismissible-notice` only
@@ -832,6 +847,7 @@ From `OLDER_MODULES` ([`scripts/kit-adoption-rule.mjs`](../../scripts/kit-adopti
 | `bottom-sheet` | `Drawer side="bottom"` |
 | `skeleton` | `Skeleton` / `PageSkeleton` |
 | `alert` | `Notice` |
+| `access-denied-state` | `AccessDeniedState` from `@auction/ui/lax/access-denied-state` (same props and copy) |
 | `radio-group` | `RadioGroup` / `Radio` / `RadioOption` |
 | `badge` | `StatusBadge` / `Count` |
 | `status-badge`, `dot-status-pill`, `live-badge`, `lot-auction-type-pill` | `StatusBadge` (shape `dot`, tone `live`) from `@auction/ui/lax/status-badge` |
