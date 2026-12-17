@@ -87,4 +87,77 @@ describe("use-form-errors-rhf", () => {
     ]);
     expect(result.current.messageOf("b")).toBe("B");
   });
+
+  it("keeps a child field named type, message, ref or types", () => {
+    const flat = flattenRhfErrors({
+      address: { type: err("Enter type"), line1: err("Enter line 1") },
+      note: { message: err("Enter message"), ref: err("Enter ref"), types: err("Enter types") },
+    });
+    expect(flat).toEqual([
+      { name: "address.type", message: "Enter type" },
+      { name: "address.line1", message: "Enter line 1" },
+      { name: "note.message", message: "Enter message" },
+      { name: "note.ref", message: "Enter ref" },
+      { name: "note.types", message: "Enter types" },
+    ]);
+  });
+
+  it("still reads a leaf's own metadata as one error", () => {
+    const flat = flattenRhfErrors({
+      a: {
+        type: "required",
+        message: "A",
+        ref: { type: "text", name: "a" },
+        types: { required: "A" },
+      },
+    });
+    expect(flat).toEqual([{ name: "a", message: "A" }]);
+  });
+
+  it("reports an array's root error as the group plus its children", () => {
+    const flat = flattenRhfErrors({
+      items: {
+        root: { type: "min", message: "Add at least 2 items" },
+        0: { name: err("Enter item") },
+      },
+    });
+    expect(flat).toEqual([
+      { name: "items", message: "Add at least 2 items" },
+      { name: "items.0.name", message: "Enter item" },
+    ]);
+  });
+
+  it("reports object-level message and type with children", () => {
+    const flat = flattenRhfErrors({
+      items: Object.assign([{ name: err("Enter item") }], { type: "min", message: "Too few" }),
+      range: { type: "validate", message: "Bad range", from: err("Enter from") },
+    });
+    expect(flat).toEqual([
+      { name: "items", message: "Too few" },
+      { name: "items.0.name", message: "Enter item" },
+      { name: "range", message: "Bad range" },
+      { name: "range.from", message: "Enter from" },
+    ]);
+  });
+
+  it("puts errors.root first as form-level items with no field id", () => {
+    const errors = E({
+      email: err("Enter email"),
+      root: {
+        type: "server",
+        message: "Try again later",
+        serverError: { type: "server", message: "503" },
+      },
+    });
+    const items = rhfErrorItems({ errors, fieldNames: ["email"] });
+    expect(items.map((i) => i.item)).toEqual([
+      { message: "Try again later" },
+      { message: "503" },
+      { fieldId: "email", message: "Enter email" },
+    ]);
+    const withForm = rhfErrorItems({ errors, fieldNames: ["email"], formId: "signup" });
+    expect(withForm[0]?.item).toEqual({ fieldId: "signup", message: "Try again later" });
+    const { result } = renderHook(() => useRhfFormErrors({ errors, fieldNames: ["email", "x"] }));
+    expect(result.current.messageOf("root.serverError")).toBe("503");
+  });
 });
