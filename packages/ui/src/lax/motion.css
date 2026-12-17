@@ -386,17 +386,14 @@
  * inserted, on the enter token with `lax-fade-in`. Opacity only: nothing moves, so the space they
  * take is there from the first frame and the live-region announcement and the summary's focus are
  * untouched. `backwards` fill keeps the first frame transparent and leaves nothing applied at the
- * end. A notice already in the server HTML fades once at page load, which is fine.
+ * end. A notice already in the server HTML fades once at page load, which is fine. Only
+ * `role="alert"` notices fade; static info notices (`role="status"`, `role="note"`) do not animate.
  * The tokens carry the staff timing, so a staff page fades at 150ms with no rule of its own beyond
  * naming it; reduced motion keeps a short linear fade for the public products and goes instant for
  * the staff tools and LAX Account, like every other layer. Bid's switch is written beside the OS
  * setting.
  */
 :root {
-  --lax-notice-anim: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out) backwards;
-}
-
-:root:has([data-lax-density="staff"]) {
   --lax-notice-anim: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out) backwards;
 }
 
@@ -421,7 +418,7 @@
 }
 
 :is(
-    [data-tone]:is([role="alert"], [role="status"], [role="note"])[aria-labelledby],
+    [data-tone][role="alert"][aria-labelledby],
     [data-lax-live] > [data-tone],
     .lax-error-summary,
     .lax-field-error

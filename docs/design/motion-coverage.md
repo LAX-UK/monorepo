@@ -255,9 +255,10 @@ Every move:
 ### MC4. Notices and form errors (recommended)
 
 - **Covers:**
-  - The kit `Notice`, the `Notice` inside `NoticeLive`, `ErrorSummary` and field error lines. They fade in over `--lax-motion-enter` when they are inserted (opacity only, fill-mode `backwards`).
+  - The kit `Notice` with `role="alert"`, the `Notice` inside `NoticeLive`, `ErrorSummary` and field error lines. They fade in over `--lax-motion-enter` when they are inserted (opacity only, fill-mode `backwards`).
   - Pure CSS in `packages/ui/src/lax/motion.css`, on the roles, `data-tone`, `data-lax-live` and classes the components already set. No JavaScript is added, so route JS does not grow.
   - A notice in the page HTML fades once at load; that is accepted.
+  - Static info notices (`role="status"`, `role="note"`) do not animate.
   - Nothing rises or slides, so the space for the error is taken from the first frame.
   - The field border turns red on the hover token, as it already does.
 - **Tokens:** `--lax-motion-enter`, `--lax-ease-out`. Staff run the same fade at the staff timing; under reduced motion the public products keep a short linear fade and the staff tools and LAX Account are instant.

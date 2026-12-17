@@ -107,6 +107,11 @@ describe("notice and form-error fade", () => {
     );
   });
 
+  it("fades only role=alert notices, not static status or note notices", () => {
+    expect(css).toContain('[data-tone][role="alert"][aria-labelledby]');
+    expect(css).not.toMatch(/\[data-tone\]:is\([^)]*role="(status|note)"/);
+  });
+
   it("goes instant under reduced motion for staff and LAX Account", () => {
     expect(css).toMatch(/\[data-lax-product="account"\]\s*\{\s*--lax-notice-anim: none;/);
   });
