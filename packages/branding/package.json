@@ -21,6 +21,10 @@
       "types": "./dist/lockup/bid-mark.d.ts",
       "default": "./dist/lockup/bid-mark.js"
     },
+    "./stripe-appearance": {
+      "types": "./dist/stripe-appearance.d.ts",
+      "default": "./dist/stripe-appearance.js"
+    },
     "./og-fonts": {
       "types": "./dist/og-fonts.d.ts",
       "default": "./dist/og-fonts.js"

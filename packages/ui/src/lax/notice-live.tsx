@@ -123,10 +123,16 @@ export function Notice({
  */
 export function NoticeLive({
   assertive = false,
+  reserveSpace = false,
   className,
   children,
 }: {
   assertive?: boolean;
+  /**
+   * Keep one line of height while empty, so a message that arrives does not push the controls
+   * below it down (a dialog's status line). Off, the empty region takes no space.
+   */
+  reserveSpace?: boolean;
   className?: string;
   children?: React.ReactNode;
 }) {
@@ -136,7 +142,7 @@ export function NoticeLive({
       aria-live={assertive ? "assertive" : "polite"}
       aria-atomic="true"
       data-lax-live
-      className={cn("empty:hidden", className)}
+      className={cn(reserveSpace ? "empty:min-h-[1lh]" : "empty:hidden", className)}
     >
       {children}
     </div>
