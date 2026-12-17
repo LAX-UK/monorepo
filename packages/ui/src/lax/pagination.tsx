@@ -62,7 +62,8 @@ const OFF = "cursor-not-allowed text-lax-disabled-fg";
  * Page links for a long list: previous, a window of pages around the current one with the first
  * and last, and next. On a phone the numbers between are left out and the labels hide, so the row
  * fits. The current page is `aria-current="page"`. A previous or next with nowhere
- * to go is a disabled button (`aria-disabled`), never a link to nothing.
+ * to go is a real `<button disabled>` (out of the tab order, announced as dimmed), never a link
+ * to nothing.
  */
 export function Pagination({
   page,
@@ -118,9 +119,9 @@ export function Pagination({
     return enabled ? (
       control(target, cn(CELL, LIVE, "gap-1"), content)
     ) : (
-      <span aria-disabled="true" className={cn(CELL, OFF, "gap-1")}>
+      <button type="button" disabled className={cn(CELL, OFF, "gap-1")}>
         {content}
-      </span>
+      </button>
     );
   };
 

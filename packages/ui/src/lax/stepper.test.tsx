@@ -62,6 +62,40 @@ describe("StepperProgress", () => {
     expect(screen.getByRole("link", { name: "Save" })).toBeInTheDocument();
   });
 
+  it("is a group, not a navigation landmark", () => {
+    render(<StepperProgress steps={steps} currentIndex={1} label="Listing progress" />);
+    expect(screen.getByRole("group", { name: "Listing progress" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
+  it("says not started, not 'Step 0', before the first step, with an empty bar", () => {
+    const { container } = render(<StepperProgress steps={steps} currentIndex={-1} showUpNext />);
+    expect(screen.getByText("Not started · 3 steps")).toBeInTheDocument();
+    expect(screen.queryByText(/Step 0/)).toBeNull();
+    expect(screen.getByText("Up next: Details")).toBeInTheDocument();
+    const fill = container.querySelector("[data-progress-fill]") as HTMLElement;
+    const started = render(
+      <StepperProgress steps={steps} currentIndex={0} />,
+    ).container.querySelector("[data-progress-fill]") as HTMLElement;
+    // Not started draws less than the first step, which already counts once started.
+    expect(fill.style.transform).not.toBe(started.style.transform);
+  });
+
+  it("puts the actions in a wrapping row that stacks under the text on a phone", () => {
+    render(
+      <StepperProgress
+        steps={steps}
+        currentIndex={1}
+        actions={<a href="#x">Save and finish later</a>}
+      />,
+    );
+    const row = screen.getByText("Step 2 of 3 · Photos · ~2 min").parentElement?.parentElement;
+    expect(row).toHaveClass("flex-col", "sm:flex-row");
+    expect(screen.getByRole("link", { name: "Save and finish later" }).parentElement).toHaveClass(
+      "flex-wrap",
+    );
+  });
+
   it("has no Up next on the last step", () => {
     render(<StepperProgress steps={steps} currentIndex={2} showUpNext />);
     expect(screen.queryByText(/Up next/)).toBeNull();

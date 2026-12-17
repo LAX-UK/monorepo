@@ -40,12 +40,11 @@ describe("Pagination", () => {
   it("disables Previous on the first page and Next on the last, without a link", () => {
     const { rerender } = render(<Pagination page={1} pageCount={4} hrefFor={hrefFor} />);
     expect(screen.queryByRole("link", { name: "Previous" })).toBeNull();
-    expect(screen.getByText("Previous").closest("[aria-disabled]")).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Next" })).toBeInTheDocument();
     rerender(<Pagination page={4} pageCount={4} hrefFor={hrefFor} />);
     expect(screen.queryByRole("link", { name: "Next" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 
   it("writes page numbers with formatPage", () => {

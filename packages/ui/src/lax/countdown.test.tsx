@@ -1,3 +1,4 @@
+import { formatCountdownShort, formatCountdownSpoken } from "@auction/datetime";
 import { act, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +17,7 @@ const SEC = 1000;
 const MIN = 60 * SEC;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
+const D2 = 2 * DAY;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -42,6 +44,18 @@ describe("formatCountdown", () => {
     expect(formatCountdown(HOUR - SEC, end, end)).toBe("59m 59s");
     expect(formatCountdown(42 * MIN + 10 * SEC, end, end)).toBe("42m 10s");
     expect(formatCountdown(45 * SEC, end, end)).toBe("45s");
+  });
+
+  it("is the shared wording: the same as @auction/datetime's short form", () => {
+    for (const ms of [
+      2 * DAY + 5 * HOUR,
+      5 * HOUR + 12 * MIN,
+      42 * MIN + 10 * SEC,
+      45 * SEC,
+      200,
+    ]) {
+      expect(formatCountdown(ms, at(ms), at(0))).toBe(formatCountdownShort(ms));
+    }
   });
 
   it("rounds a part second up, so it reads 1s until the true end", () => {
@@ -104,15 +118,25 @@ describe("Countdown", () => {
     expect(screen.getByText("42m 7s")).toBeInTheDocument();
   });
 
-  it("applies the server clock offset", () => {
-    // The device is 10 minutes behind the server: 5 minutes to the end by the server's clock.
-    render(<Countdown end={at(0)} serverOffsetMs={-5 * MIN} announce={false} />);
-    expect(screen.getByText("5m 0s")).toBeInTheDocument();
-    // A device 90 seconds ahead of the server has 90 seconds more.
-    const { container } = render(
-      <Countdown end={at(0)} serverOffsetMs={-90 * SEC} announce={false} />,
+  it("counts on the shared clock, which is already aligned to the server", () => {
+    // The device clock is 10 minutes behind the server: the shared store says it is 5 minutes
+    // before the end, and the countdown shows that with no offset of its own to apply.
+    replaceDefaultClockStore(
+      createClockStore({
+        source: createClockSource({
+          wallNow: () => Date.now() + 10 * MIN,
+          monotonicNow: () => Date.now(),
+        }),
+      }),
     );
-    expect(container).toHaveTextContent("1m 30s");
+    render(<Countdown end={at(15 * MIN)} announce={false} />);
+    expect(screen.getByText("5m 0s")).toBeInTheDocument();
+  });
+
+  it("has no serverOffsetMs: the shared clock sync is the only correction", () => {
+    // @ts-expect-error serverOffsetMs was removed; double-correcting the aligned clock was a bug.
+    render(<Countdown end={at(5 * MIN)} serverOffsetMs={-5 * MIN} announce={false} />);
+    expect(screen.getByText("5m 0s")).toBeInTheDocument();
   });
 
   it("shows the date beyond seven days and does not tick until it is a countdown", () => {
@@ -162,8 +186,24 @@ describe("Countdown", () => {
   it("announces politely by the minute and hides the ticking digits", () => {
     const { container } = render(<Countdown end={at(2 * HOUR + 5 * MIN)} />);
     const live = container.querySelector("[aria-live=polite]");
-    expect(live).toHaveTextContent("Time remaining: 2 hours 5 minutes");
+    expect(live).toHaveTextContent("Time remaining: 2 hours, 5 minutes");
     expect(screen.getByText("2h 5m")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("speaks with the shared spoken wording", () => {
+    const { container } = render(<Countdown end={at(D2 + 3 * HOUR)} announceBeyondWeek />);
+    expect(container.querySelector("[aria-live=polite]")).toHaveTextContent(
+      `Time remaining: ${formatCountdownSpoken(D2 + 3 * HOUR)}`,
+    );
+  });
+
+  it("announces the ended announcement, or the ended label", () => {
+    const { container, rerender } = render(
+      <Countdown end={at(0)} endedLabel="Closed" endedAnnouncement="Sale closed" />,
+    );
+    expect(container.querySelector("[aria-live=polite]")).toHaveTextContent("Sale closed");
+    rerender(<Countdown end={at(0)} endedLabel="Closed" />);
+    expect(container.querySelector("[aria-live=polite]")).toHaveTextContent("Closed");
   });
 
   it("announces nothing for a date", () => {

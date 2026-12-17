@@ -36,7 +36,7 @@ export type StepperProps = {
   onStepClick?: (index: number) => void;
   /** Blocks every jump (while a step is being validated). */
   navigationDisabled?: boolean;
-  /** Names the landmark. */
+  /** Names the group (it is not a navigation landmark). */
   label?: string;
   className?: string;
 };
@@ -147,7 +147,7 @@ export type StepperProgressProps = {
   showUpNext?: boolean;
   /** Page actions in the step line ("Save and finish later", a step-list trigger). */
   actions?: React.ReactNode;
-  /** Names the landmark. */
+  /** Names the group (it is not a navigation landmark). */
   label?: string;
   className?: string;
 };
@@ -166,26 +166,33 @@ export function StepperProgress({
   className,
 }: StepperProgressProps) {
   const count = steps.length;
+  const notStarted = currentIndex < 0;
   const current = steps[currentIndex];
   const next = steps[currentIndex + 1];
   const base = count > 0 ? 100 / count : 0;
-  const percent = count > 0 ? base + (Math.max(0, currentIndex) / count) * (100 - base) : 0;
+  // Not started is an empty bar; once started the first step already counts.
+  const percent = notStarted ? 0 : count > 0 ? base + (currentIndex / count) * (100 - base) : 0;
+  const text = notStarted
+    ? `Not started · ${count} ${count === 1 ? "step" : "steps"}`
+    : `Step ${currentIndex + 1} of ${count}${current ? ` · ${current.label}` : ""}${
+        current?.hint ? ` · ${current.hint}` : ""
+      }`;
   return (
-    <nav aria-label={label} className={className}>
-      <div className="flex items-center gap-2">
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls; this is status text, and a navigation landmark would be wrong
+    <div role="group" aria-label={label} className={className}>
+      {/* On a phone the actions wrap below the step text; from `sm` they sit beside it. */}
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-lax-13 font-medium text-lax-muted">
-            Step {currentIndex + 1} of {count}
-            {current ? ` · ${current.label}` : ""}
-            {current?.hint ? ` · ${current.hint}` : ""}
-          </p>
+          <p className="text-lax-13 font-medium text-lax-muted">{text}</p>
           {showUpNext && next ? (
             <p className="truncate text-lax-12 text-lax-subtle">Up next: {next.label}</p>
           ) : null}
         </div>
-        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:shrink-0">{actions}</div>
+        ) : null}
       </div>
       <ProgressBar percent={percent} className="mt-2 h-1" />
-    </nav>
+    </div>
   );
 }
