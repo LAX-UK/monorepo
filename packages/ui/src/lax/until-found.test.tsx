@@ -199,3 +199,19 @@ describe("forceMount", () => {
     expect(screen.getByText("Options")).not.toHaveAttribute("hidden", "until-found");
   });
 });
+
+describe("the helper block", () => {
+  const BLOCK = /\/\/ until-found:start[\s\S]*?\/\/ until-found:end/;
+  const read = (file: string) => {
+    const text = readFileSync(fromHere(file), "utf8");
+    const block = BLOCK.exec(text)?.[0];
+    if (!block) throw new Error(`${file} has no until-found block`);
+    return block;
+  };
+
+  it("is the same in the kit Accordion, Collapsible and Disclosure", () => {
+    const accordion = read("../components/ui/accordion.tsx");
+    expect(read("../components/ui/collapsible.tsx")).toBe(accordion);
+    expect(read("disclosure.tsx")).toBe(accordion);
+  });
+});
