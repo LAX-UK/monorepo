@@ -9,14 +9,21 @@
  * - The panel is `hidden="until-found"` in the server HTML. React writes `hidden` as a bare boolean,
  *   so the keyword goes in as `HIDDEN`, which HTML lowercases (React 19 warns about the casing in
  *   development only). In development hydration is told not to compare it.
- * - A panel that is open in the server HTML shows at once (until-found.css shows it in browsers with
- *   and without until-found support, and the ref below removes the attribute when the panel mounts).
- *   A browser without until-found treats `hidden="until-found"` as `hidden`, which is what a closed
- *   panel is today.
- * - The rest (the attribute following `data-state`, `beforematch` pressing the panel's own trigger,
- *   the fade replaying on every open) is in until-found-sync.ts, loaded on demand. It is kept out
- *   of this file because this file is copied into every client chunk that holds an accordion: a
- *   page with several of them paid the full helper once per chunk.
+ * - Once the page is live the attribute follows the panel's `data-state`: off while open (so an
+ *   open panel is an ordinary panel to assistive tech and tests), on when it closes. Until then
+ *   until-found.css shows a panel that is open in the server HTML, in browsers with and without
+ *   until-found support. A browser without it treats `hidden="until-found"` as `hidden`, which is
+ *   what a closed panel is today.
+ * - When the browser opens a panel because it holds a find-in-page match it fires `beforematch`;
+ *   the panel's own trigger is pressed, so the open state, `aria-expanded`, the chevron and
+ *   `onValueChange` / `onOpenChange` all see the open. The listener is on the panel, so a second
+ *   copy of this module in another chunk cannot press the trigger twice.
+ * - Radix used to mount the content when a panel opened, which is what plays the fade (motion.css,
+ *   `@starting-style`). Content that stays mounted would fade only the first time, so closing
+ *   drops the panel's computed style once (display none for one style recalculation) and the next
+ *   open starts again from the starting style. Nothing else about the fade changes.
+ * - It is static, not a dynamic import: an on-demand chunk adds an entry to every route's webpack
+ *   runtime (measured +15 B on Home), and Home must not change.
  *
  * A panel that sets `forceMount` itself keeps its own `hidden` and gets none of this.
  */
@@ -27,9 +34,22 @@ const PROPS = {
   HIDDEN: "until-found",
   ref: (panel: HTMLElement | null) => {
     if (!panel) return;
-    // A panel that is open in the server HTML shows at once; the rest of the sync loads on demand.
-    if (panel.dataset.state === "open") panel.removeAttribute("hidden");
-    import("./until-found-sync.js").then((sync) => sync.default(panel));
+    const sync = () => {
+      const open = panel.dataset.state === "open";
+      if (open) panel.removeAttribute("hidden");
+      else panel.setAttribute("hidden", "until-found");
+      return open;
+    };
+    sync();
+    new MutationObserver(() => {
+      if (sync()) return;
+      panel.style.display = "none";
+      panel.getClientRects();
+      panel.style.display = "";
+    }).observe(panel, { attributeFilter: ["data-state"] });
+    panel.addEventListener("beforematch", () =>
+      document.querySelector<HTMLElement>(`[aria-controls="${panel.id}"]`)?.click(),
+    );
   },
 };
 

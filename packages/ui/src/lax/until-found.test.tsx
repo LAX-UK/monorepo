@@ -17,12 +17,6 @@ import {
 } from "../components/ui/collapsible.js";
 import { Disclosure, DisclosureGroup, DisclosureItem } from "./index.js";
 
-/** The live half loads on demand: wait until every panel rendered so far has been given it. */
-const live = () =>
-  act(async () => {
-    await import("./until-found-sync.js");
-  });
-
 /** The browser fires `beforematch` at a closed until-found panel that holds a find-in-page match. */
 const fromHere = (file: string) => resolve(dirname(fileURLToPath(import.meta.url)), file);
 
@@ -108,7 +102,6 @@ describe.each(KINDS)("%s closed answers", (_name, make, answer, trigger) => {
 
   it("open when the browser finds a match in them", async () => {
     render(make());
-    await live();
     const button = screen.getByRole("button", { name: trigger });
     const panel = screen.getByText(answer).closest("[data-state]");
     expect(button).toHaveAttribute("aria-expanded", "false");
@@ -138,7 +131,6 @@ describe("open panels", () => {
 
   it("drop their style once when they close so the next open fades in again", async () => {
     render(single({ defaultOpen: true }));
-    await live();
     const panel = screen.getByText("Answer T").closest<HTMLElement>("[data-state]");
     const display = vi.fn();
     const style = panel?.style;
@@ -161,7 +153,6 @@ describe("controlled panels", () => {
   it("Accordion reports a find through onValueChange and stays closed until the parent says", async () => {
     const onValueChange = vi.fn();
     render(accordion({ value: "", onValueChange }));
-    await live();
     found(screen.getByText("Answer B").closest("[data-state]"));
     expect(onValueChange).toHaveBeenCalledWith("b");
     expect(screen.getByRole("button", { name: "Second" })).toHaveAttribute(
@@ -173,7 +164,6 @@ describe("controlled panels", () => {
   it("DisclosureGroup (multiple) reports the opened item", async () => {
     const onValueChange = vi.fn();
     render(group({ type: "multiple", value: ["a"], onValueChange }));
-    await live();
     found(screen.getByText("Answer B").closest("[data-state]"));
     expect(onValueChange).toHaveBeenCalledWith(["a", "b"]);
   });
@@ -181,13 +171,11 @@ describe("controlled panels", () => {
   it("Disclosure and Collapsible report a find through onOpenChange", async () => {
     const onOpenChange = vi.fn();
     const { unmount } = render(single({ open: false, onOpenChange }));
-    await live();
     found(screen.getByText("Answer T").closest("[data-state]"));
     expect(onOpenChange).toHaveBeenCalledWith(true);
     unmount();
     const onChange = vi.fn();
     render(collapsible({ open: false, onOpenChange: onChange }));
-    await live();
     found(screen.getByText("Answer C").closest("[data-state]"));
     expect(onChange).toHaveBeenCalledWith(true);
   });
@@ -195,7 +183,6 @@ describe("controlled panels", () => {
   it("an unrelated element with a match changes nothing", async () => {
     const onValueChange = vi.fn();
     render(accordion({ defaultValue: "a", onValueChange }));
-    await live();
     found(document.body);
     expect(onValueChange).not.toHaveBeenCalled();
   });
