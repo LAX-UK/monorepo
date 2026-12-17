@@ -64,6 +64,24 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
 
     React.useImperativeHandle(forwardedRef, () => ref.current as HTMLDivElement);
 
+    // The field error lines the summary lists fade with it. `Field` itself carries no motion code
+    // (it ships on every page, Home included), so the form-level summary marks the lines: only
+    // those that join the list after the first render, which an action raised. A field error
+    // present at load, or in the summary's first render, is left alone. The ids are remembered in
+    // a ref, so StrictMode's second layout pass sees nothing new.
+    const listed = React.useRef<ReadonlySet<string> | null>(null);
+    React.useLayoutEffect(() => {
+      const now = new Set(errors.map((error) => error.fieldId));
+      const before = listed.current;
+      listed.current = now;
+      if (!before) return;
+      for (const fieldId of now) {
+        if (!before.has(fieldId)) {
+          document.getElementById(`${fieldId}-error`)?.setAttribute("data-lax-raised", "");
+        }
+      }
+    }, [errors]);
+
     React.useEffect(() => {
       if (!visible || focusKey === 0) return;
       if (focusKey !== undefined) {

@@ -4,7 +4,6 @@ import { CircleAlert } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/utils.js";
 import { FieldRowContext, useInFieldRow } from "./field-row.js";
-import { useRaisedRef } from "./raised.js";
 
 const ReadOnlyContext = React.createContext(false);
 
@@ -95,7 +94,6 @@ export function Field({
 }: FieldProps) {
   const readOnly = useReadOnlyView();
   const inRow = useInFieldRow();
-  const raiseRef = useRaisedRef<HTMLParagraphElement>();
   const autoId = React.useId();
   const controlId = id ?? `field-${autoId}`;
   const descriptionId = description ? `${controlId}-description` : undefined;
@@ -162,7 +160,7 @@ export function Field({
         controls
       )}
       {error ? (
-        <FieldError id={errorId} announce={announce} inRow={inRow} raiseRef={raiseRef}>
+        <FieldError id={errorId} announce={announce} inRow={inRow}>
           {error}
         </FieldError>
       ) : null}
@@ -179,20 +177,16 @@ export function FieldError({
   id,
   announce = false,
   inRow = false,
-  raiseRef,
   children,
 }: {
   id?: string | undefined;
   announce?: boolean | undefined;
   /** Set by `Field` inside a `FieldRow`: the message sits on the row's error grid row. */
   inRow?: boolean | undefined;
-  /** Marks the error `data-lax-raised` when it mounts after its owner (`Field` passes this). */
-  raiseRef?: ((element: HTMLParagraphElement | null) => void) | undefined;
   children: React.ReactNode;
 }) {
   return (
     <p
-      ref={raiseRef}
       {...(id ? { id } : {})}
       {...(announce ? { role: "alert" } : {})}
       {...(inRow ? { "data-lax-slot": "error" } : {})}

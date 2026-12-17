@@ -21,7 +21,7 @@ function Probe({ present, autoFocus }: { present: boolean; autoFocus: boolean })
         errors={raised ? [{ fieldId: "name", message: "Enter a name" }] : []}
         {...(autoFocus ? {} : { focusKey: present ? 0 : submits })}
       />
-      <Field label="Name" error={raised ? "Enter a name" : undefined}>
+      <Field id="name" label="Name" error={raised ? "Enter a name" : undefined}>
         <TextInput id="name" autoFocus={autoFocus} />
       </Field>
       {raised ? (

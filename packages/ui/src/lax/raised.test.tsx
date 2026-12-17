@@ -14,7 +14,7 @@ function Form({ initial }: { initial: boolean }) {
   return (
     <>
       <ErrorSummary errors={failed ? ERRORS : []} />
-      <Field label="Email" error={failed ? "Enter your email address" : undefined}>
+      <Field id="email" label="Email" error={failed ? "Enter your email address" : undefined}>
         <TextInput />
       </Field>
       <button type="button" onClick={() => setFailed(true)}>
@@ -50,13 +50,68 @@ describe("data-lax-raised under StrictMode", () => {
     expect(container.querySelector(".lax-field-error[data-lax-raised]")).not.toBeNull();
   });
 
-  it("marks an element an owner opts in after a state change, and not one in its first render", () => {
+  it("fades a field error through the summary, and only one that joins after the first render", () => {
+    function Two() {
+      const [errors, setErrors] = React.useState<{ fieldId: string; message: string }[]>([
+        ...ERRORS,
+      ]);
+      return (
+        <>
+          <ErrorSummary errors={errors} />
+          <Field id="email" label="Email" error="Enter your email address">
+            <TextInput />
+          </Field>
+          <Field id="name" label="Name" error={errors.length > 1 ? "Enter a name" : undefined}>
+            <TextInput />
+          </Field>
+          <button
+            type="button"
+            onClick={() => setErrors([...ERRORS, { fieldId: "name", message: "Enter a name" }])}
+          >
+            Again
+          </button>
+        </>
+      );
+    }
+    const { container } = render(
+      <React.StrictMode>
+        <Two />
+      </React.StrictMode>,
+    );
+    expect(marked(container)).toBe(0);
+    act(() => screen.getByRole("button", { name: "Again" }).click());
+    const raised = container.querySelectorAll(".lax-field-error[data-lax-raised]");
+    expect(raised).toHaveLength(1);
+    expect(raised[0]).toHaveTextContent("Enter a name");
+  });
+
+  it("leaves a field error with no summary unmarked: Field carries no motion code", () => {
+    function Bare() {
+      const [failed, setFailed] = React.useState(false);
+      return (
+        <>
+          <Field label="Email" error={failed ? "Enter your email address" : undefined}>
+            <TextInput />
+          </Field>
+          <button type="button" onClick={() => setFailed(true)}>
+            Save
+          </button>
+        </>
+      );
+    }
+    const { container } = render(<Bare />);
+    act(() => screen.getByRole("button", { name: "Save" }).click());
+    expect(container.querySelector(".lax-field-error")).not.toBeNull();
+    expect(marked(container)).toBe(0);
+  });
+
+  it("marks a notice that mounts after its owner opted in, and not one in its first render", () => {
     function Owner({ initial }: { initial: boolean }) {
       const ref = useRaisedRef<HTMLDivElement>();
       const [on, setOn] = React.useState(initial);
       return (
         <>
-          <Notice alert tone="danger" title="Blocked" ref={on ? ref : undefined} />
+          {on ? <Notice alert tone="danger" title="Blocked" ref={ref} /> : null}
           <button type="button" onClick={() => setOn(true)}>
             Go
           </button>
@@ -68,6 +123,7 @@ describe("data-lax-raised under StrictMode", () => {
         <Owner initial />
       </React.StrictMode>,
     );
+    expect(first.container.querySelector("[role=alert]")).not.toBeNull();
     expect(marked(first.container)).toBe(0);
     first.unmount();
     const later = render(
@@ -75,6 +131,7 @@ describe("data-lax-raised under StrictMode", () => {
         <Owner initial={false} />
       </React.StrictMode>,
     );
+    expect(later.container.querySelector("[role=alert]")).toBeNull();
     act(() => screen.getByRole("button", { name: "Go" }).click());
     expect(later.container.querySelector("[role=alert][data-lax-raised]")).not.toBeNull();
   });
