@@ -7,7 +7,7 @@ import { cn } from "../lib/utils.js";
  * Native `details` / `summary`, no script. A closed answer stays in the page, so find-in-page
  * (and a link to a fragment inside it) opens it with the browser's own behaviour, and the page
  * ships no client JavaScript for it. Every panel is `details[data-slot="disclosure"]`; the open
- * fade is `::details-content` in motion.css (the "Disclosures" block), which honours staff
+ * fade follows in a separate change (`::details-content` in motion.css), which will honour staff
  * density and reduced motion. Nothing here sets a transition.
  */
 

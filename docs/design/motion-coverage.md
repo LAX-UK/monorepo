@@ -249,7 +249,8 @@ Every move:
   - Closed content is rendered in the HTML inside a native `details`, so crawlers and find-in-page see it.
 - **Tokens:** `--lax-motion-enter`, `--lax-ease-out`. Staff fade only at staff timing.
 - **Per product:** public, as above; lax art the same; staff fade only.
-- **Risk:** low–medium. Rendering closed content adds HTML weight on FAQ pages (text only). Check that Radix's version supports `hiddenUntilFound`; otherwise use `forceMount` plus the attribute in the kit.
+- **Status:** the native `details` markup has landed; the open fade (`::details-content`) follows in a separate PR.
+- **Risk:** low–medium. Rendering closed content adds HTML weight on FAQ pages (text only).
 - **Proof:** an SEO HTML diff (expected: the answers are now present), CLS 0 on open, and a reduced-motion fade only.
 
 ### MC4. Notices and form errors (recommended)

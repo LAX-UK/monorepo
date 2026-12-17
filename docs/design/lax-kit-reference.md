@@ -212,7 +212,7 @@ gap module from the [adoption plan §6](./lax-bid-kit-adoption-plan.md#6-kit-gap
 - **`DisclosureItem` props:** `value`, `title`, `children`, `headingAs` (`h2` · `h3` · `h4` · `div`; none by default), `disabled`, `className`.
 - **States:** closed, open (the chevron turns through `[open]`), focus ring, hover, disabled.
 - **A11y:** each panel is a native `details` with a `summary`, so Enter and Space toggle it and no script runs. The closed answer stays in the page: find-in-page and a link to a fragment inside it open the panel, and crawlers see the text. A question is a control, not a heading, so there is no heading by default and an FAQ keeps the section heading as its outline. `headingAs` puts a heading inside the summary (the HTML spec allows it) for a panel that should be in the outline. `disabled` renders the title greyed out and not focusable (`details` cannot be disabled), with the body shown only when the panel is open.
-- **Motion:** the stylesheet fades the answer in with `::details-content` (`details[data-slot="disclosure"]` in `motion.css`); it honours staff density and reduced motion. Closing has no transition. Content sits in one wrapper element.
+- **Motion:** the chevron turns on the token; the panel opens at once. The open fade (`::details-content` in `motion.css`, honouring staff density and reduced motion) ships in a separate change. Content sits in one wrapper element.
 - **Replaces:** `accordion`, `collapsible` (moving them is ongoing, §6).
 
 ### 3.2 Actions

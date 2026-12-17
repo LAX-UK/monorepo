@@ -29,7 +29,7 @@ describe("Disclosure", () => {
     const details = container.querySelector('details[data-slot="disclosure"]');
     expect(details).toHaveAttribute("open");
     expect(details?.children[0]).toHaveAttribute("data-slot", "disclosure-summary");
-    // One wrapper after the summary, which `::details-content` fades as a whole.
+    // One wrapper after the summary.
     expect(details?.children).toHaveLength(2);
   });
 

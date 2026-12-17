@@ -26,7 +26,7 @@ export type MarketingDetailAccordionProps = {
 /**
  * Bid lot-page accordion: hairline rules, label-caps triggers, body-copy panels. Native `details`
  * and `summary`, so it ships no script, a closed answer stays in the page and page search opens it.
- * The open fade is CSS (`::details-content`, motion.css).
+ * The open fade follows in a separate change (CSS only, `::details-content`).
  */
 export function MarketingDetailAccordion({
   items,
