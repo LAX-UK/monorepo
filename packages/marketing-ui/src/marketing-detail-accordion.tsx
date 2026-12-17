@@ -63,7 +63,7 @@ export function MarketingDetailAccordion({
               className="pointer-events-none size-5 shrink-0 text-on-surface transition-transform duration-lax-enter group-open/d:rotate-180 motion-reduce:transition-none"
             />
           </summary>
-          <div className="pb-4 text-sm leading-7 text-on-surface-variant">{item.content}</div>
+          <div className="pb-8 text-sm leading-7 text-on-surface-variant">{item.content}</div>
         </details>
       ))}
     </div>
