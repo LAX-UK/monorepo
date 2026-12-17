@@ -4,6 +4,7 @@ import { ChevronDownIcon } from "lucide-react";
 import { Accordion as AccordionPrimitive } from "radix-ui";
 import type * as React from "react";
 
+import { untilFound } from "../../lax/until-found.js";
 import { cn } from "../../lib/utils.js";
 
 function Accordion({ ...props }: React.ComponentProps<typeof AccordionPrimitive.Root>) {
@@ -66,6 +67,7 @@ function AccordionContent({
     <AccordionPrimitive.Content
       data-slot="accordion-content"
       className="overflow-hidden text-sm data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
+      {...untilFound(props)}
       {...props}
     >
       <div className={cn("pt-0 pb-4", className)}>{children}</div>

@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { Accordion as AccordionPrimitive, Collapsible as CollapsiblePrimitive } from "radix-ui";
 import type * as React from "react";
 import { cn } from "../lib/utils.js";
+import { untilFound } from "./until-found.js";
 
 /*
  * Both parts carry the `data-slot` names the kit's disclosure motion keys on (motion.css, the
@@ -36,7 +37,7 @@ export type DisclosureProps = {
 /**
  * One panel that opens and closes: optional detail, "show more", a terms block. For several
  * panels that belong together (an FAQ) use `DisclosureGroup`. The trigger is a button with
- * `aria-expanded`; the panel is removed from the page while closed.
+ * `aria-expanded`; the closed panel stays in the page, hidden until found, so page search opens it.
  */
 export function Disclosure({
   title,
@@ -61,7 +62,7 @@ export function Disclosure({
         {title}
         <ChevronDown aria-hidden className={CHEVRON} />
       </CollapsiblePrimitive.Trigger>
-      <CollapsiblePrimitive.Content data-slot="collapsible-content">
+      <CollapsiblePrimitive.Content data-slot="collapsible-content" {...untilFound({})}>
         <div className={PANEL}>{children}</div>
       </CollapsiblePrimitive.Content>
     </CollapsiblePrimitive.Root>
@@ -146,7 +147,7 @@ export function DisclosureItem({
           </AccordionPrimitive.Trigger>
         </Heading>
       </AccordionPrimitive.Header>
-      <AccordionPrimitive.Content data-slot="accordion-content">
+      <AccordionPrimitive.Content data-slot="accordion-content" {...untilFound({})}>
         <div className={PANEL}>{children}</div>
       </AccordionPrimitive.Content>
     </AccordionPrimitive.Item>

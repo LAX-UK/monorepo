@@ -1,0 +1,14 @@
+/*
+ * A panel that is open in the server HTML carries `hidden="until-found"` until the page is live
+ * (until-found.ts removes it as soon as the panel's own state is known). Until then it must show,
+ * in a browser with until-found (which would hide it with `content-visibility`) and in one
+ * without (which would treat the attribute as `display: none`). The attribute is the marker, so a
+ * panel an app hides itself (`forceMount` with its own `hidden`) is left alone.
+ */
+:is(
+    [data-slot="accordion-content"],
+    [data-slot="collapsible-content"]
+  )[data-state="open"][hidden="until-found"] {
+  display: block;
+  content-visibility: visible;
+}

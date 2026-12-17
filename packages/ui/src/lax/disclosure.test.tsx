@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { axeViolations } from "../test/axe.js";
 import { Disclosure, DisclosureGroup, DisclosureItem } from "./index.js";
@@ -8,7 +8,7 @@ describe("Disclosure", () => {
     render(<Disclosure title="Terms">Body</Disclosure>);
     const trigger = screen.getByRole("button", { name: "Terms" });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText("Body")).toBeNull();
+    expect(screen.getByText("Body")).not.toBeVisible();
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Body")).toBeInTheDocument();
@@ -37,7 +37,7 @@ describe("Disclosure", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Terms" }));
     expect(onOpenChange).toHaveBeenCalledWith(true);
-    expect(screen.queryByText("Body")).toBeNull();
+    expect(screen.getByText("Body")).not.toBeVisible();
   });
 
   it("has no axe violations open or closed", async () => {
@@ -65,14 +65,14 @@ describe("DisclosureGroup", () => {
     </DisclosureGroup>
   );
 
-  it("opens one item at a time and lets it close again", () => {
+  it("opens one item at a time and lets it close again", async () => {
     render(group());
     fireEvent.click(screen.getByRole("button", { name: "First" }));
     fireEvent.click(screen.getByRole("button", { name: "Second" }));
-    expect(screen.queryByText("A")).toBeNull();
-    expect(screen.getByText("B")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("B")).toBeVisible());
     fireEvent.click(screen.getByRole("button", { name: "Second" }));
-    expect(screen.queryByText("B")).toBeNull();
+    await waitFor(() => expect(screen.getByText("B")).not.toBeVisible());
+    expect(screen.getByText("A")).not.toBeVisible();
   });
 
   it("opens several at once when multiple", () => {
