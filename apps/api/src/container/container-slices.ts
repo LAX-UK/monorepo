@@ -2,6 +2,7 @@ import type { createDb } from "@auction/db";
 import type {
   IAttentionFeedReader,
   IEmailObservabilityRepository,
+  IEnquirableLotReader,
   IItemSubmissionRepository,
   IKycRepository,
   ILegalEntityNotificationRecipientReader,
@@ -588,6 +589,8 @@ export type ContainerMarketingEnquirySlice = {
   /** Draft tokens for uploading files before an enquiry is sent. */
   enquiryDraftTokens: IEnquiryDraftTokens;
   enquirySubmission: IEnquirySubmission;
+  /** The lots a visitor may enquire about, for the contact page's About card. */
+  enquirableLots: IEnquirableLotReader;
   enquirerOrganisations: EnquirerOrganisationsService;
   /** Sender replies from the Postmark inbound webhook; null while replies by email are off. */
   enquiryInboundReplies: EnquiryInboundReplyService | null;
@@ -599,6 +602,7 @@ export type ContainerMarketingEnquiryRoutesSlice = Pick<
   | "rateLimitStore"
   | "enquiryDraftTokens"
   | "enquirySubmission"
+  | "enquirableLots"
   | "enquirerOrganisations"
   | "userSuspensionChecker"
 >;

@@ -147,4 +147,45 @@ describe("httpContactDispatcher", () => {
 
     expect(failure).toBeInstanceOf(ContactDispatchError);
   });
+
+  describe("enquirableLot", () => {
+    const lotId = "6f1c1c1e-8a53-4c0a-9d56-0c1f7d6b2a10";
+    const card = {
+      lotId,
+      lotNumber: 12,
+      title: "Untitled (Blue)",
+      artistName: "Jane Doe",
+      saleTitle: "Modern and Post-War Art",
+      picturePath: "lots/blue.jpg",
+    };
+
+    it("asks the API for the lot and returns the card it names", async () => {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(new Response(JSON.stringify({ data: { lot: card } }), { status: 200 }));
+
+      const lot = await httpContactDispatcher.enquirableLot(lotId);
+
+      const [url, init] = fetchMock.mock.calls[0] ?? [];
+      expect(url).toBe(`http://127.0.0.1:3001/contact-enquiries/lots/${lotId}`);
+      expect((init as RequestInit).method).toBe("GET");
+      expect(lot).toEqual(card);
+    });
+
+    it("is null when the API names no lot", async () => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ data: { lot: null } }), { status: 200 }),
+      );
+
+      expect(await httpContactDispatcher.enquirableLot(lotId)).toBeNull();
+    });
+
+    it("is null, never an error, when the API refuses or cannot be reached", async () => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("{}", { status: 429 }));
+      expect(await httpContactDispatcher.enquirableLot(lotId)).toBeNull();
+
+      vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error("down"));
+      expect(await httpContactDispatcher.enquirableLot(lotId)).toBeNull();
+    });
+  });
 });

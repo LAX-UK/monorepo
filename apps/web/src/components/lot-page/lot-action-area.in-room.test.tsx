@@ -126,3 +126,19 @@ describe("a hybrid lot's other ways to bid", () => {
     expect(screen.queryByText("Other ways")).not.toBeInTheDocument();
   });
 });
+
+describe("Enquire about a lot that ended unsold", () => {
+  it("links to the contact form with the lot, so the form can say which work it is about", () => {
+    render(
+      <LotActionArea
+        surface="enquire"
+        context={{ ...context, lotId: "6f1c1c1e-8a53-4c0a-9d56-0c1f7d6b2a10" }}
+        view={view}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Enquire about this work" })).toHaveAttribute(
+      "href",
+      "/contact?lot=6f1c1c1e-8a53-4c0a-9d56-0c1f7d6b2a10",
+    );
+  });
+});

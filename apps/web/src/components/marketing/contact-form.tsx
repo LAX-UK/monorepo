@@ -1,7 +1,9 @@
 "use client";
 
 import { submitContactFormResult } from "@/app/(marketing)/contact/actions";
+import { ContactAboutLot } from "@/components/marketing/contact-about-lot";
 import { SITE_CONTACT_EMAIL } from "@/lib/brand";
+import type { AboutLot } from "@/lib/contact/contact-dispatcher";
 import type { ContactFormValues } from "@/lib/contact/contact-input";
 import { submitFailureCopy } from "@/lib/forms/error-copy";
 import { lazyResolver } from "@/lib/forms/lazy-resolver";
@@ -43,7 +45,12 @@ type ContactFormProps = {
   sellType?: string | null;
   /** The sale an enquiry is about, by title. */
   sale?: string | null;
+  /** The lot the link names, when the page offers Enquire for it; shown as the About card. */
+  lot?: AboutLot | null;
 };
+
+/** What to write when the enquiry is about a lot. */
+const ABOUT_LOT_MESSAGE_HINT = "Ask about condition, price or viewing.";
 
 /** The control ids the error summary links to, in page order. */
 const FIELD_IDS = {
@@ -67,9 +74,12 @@ export function ContactForm({
   intent = null,
   sellType = null,
   sale = null,
+  lot = null,
 }: ContactFormProps = {}) {
   const intentConfig = contactIntentFromSearchParams({ intent, type: sellType, sale });
   const [done, setDone] = useState(false);
+  // "Not about this work?" drops the lot: the form is then the general contact form.
+  const [aboutLot, setAboutLot] = useState<AboutLot | null>(lot);
   const { form, onSubmit, isSubmitting, rootError } = useActionForm({
     resolver: contactFormResolver,
     defaultValues: {
@@ -86,6 +96,7 @@ export function ContactForm({
         intentConfig.messageTag
           ? { ...values, message: `${intentConfig.messageTag}\n\n${values.message}` }
           : values,
+        ...(aboutLot ? [aboutLot.lotId] : []),
       ),
     onSuccess: () => setDone(true),
     // The summary takes focus after a failed submit, and a failed send shows in the form's notice.
@@ -129,6 +140,7 @@ export function ContactForm({
       {intentConfig.headline ? (
         <p className="text-lax-ui text-lax-muted">{intentConfig.headline}</p>
       ) : null}
+      {aboutLot ? <ContactAboutLot lot={aboutLot} onRemove={() => setAboutLot(null)} /> : null}
       <ErrorSummary errors={summary.errors} focusKey={summary.focusKey} />
       {rootError ? (
         <Notice tone="danger" alert title={submitFailureCopy.title}>
@@ -196,7 +208,12 @@ export function ContactForm({
         />
       </Field>
 
-      <Field label={intentConfig.messageLabel} id="contact-message" error={errors.message?.message}>
+      <Field
+        label={intentConfig.messageLabel}
+        id="contact-message"
+        error={errors.message?.message}
+        {...(aboutLot ? { description: ABOUT_LOT_MESSAGE_HINT } : {})}
+      >
         <TextArea rows={5} {...form.register("message")} />
       </Field>
 

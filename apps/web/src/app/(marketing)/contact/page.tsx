@@ -4,6 +4,8 @@ import { InfoPage } from "@/components/marketing/info/info-page";
 import { InfoPageTitle } from "@/components/marketing/info/info-page-title";
 import { InfoSection } from "@/components/marketing/info/info-section";
 import { SITE_PRESS_EMAIL, SITE_SEO_NAME, SITE_SUPPORT_EMAIL, legalEntityFor } from "@/lib/brand";
+import type { AboutLot } from "@/lib/contact/contact-dispatcher";
+import { httpContactDispatcher } from "@/lib/contact/http-contact-dispatcher.server";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, jsonLdScript, localBusinessJsonLd } from "@/lib/seo/structured-data";
@@ -11,6 +13,8 @@ import { EmailLink } from "@auction/marketing-ui/email-text";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import type { Metadata } from "next";
 import Link from "next/link";
+
+const LOT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** lax bid's operator: the registered office named on this page. */
 const BID_OPERATOR = legalEntityFor("bid");
@@ -21,12 +25,23 @@ export const metadata: Metadata = metadataForStatic({
   path: "/contact",
 });
 
+/**
+ * The lot a contact link names, loaded on the server. A lot the lot page does not offer Enquire
+ * for, an unknown id and a failed lookup all give null, so the page is the plain contact form and
+ * says nothing about why.
+ */
+async function aboutLot(raw: string | undefined): Promise<AboutLot | null> {
+  if (!raw || !LOT_ID.test(raw)) return null;
+  return httpContactDispatcher.enquirableLot(raw);
+}
+
 export default async function ContactPage({
   searchParams,
 }: {
-  searchParams: Promise<{ intent?: string; type?: string; sale?: string }>;
+  searchParams: Promise<{ intent?: string; type?: string; sale?: string; lot?: string }>;
 }) {
   const sp = await searchParams;
+  const about = await aboutLot(sp.lot);
   const crumbs = breadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Contact", path: "/contact" },
@@ -67,7 +82,12 @@ export default async function ContactPage({
           below. All submissions are reviewed and directed to the appropriate department. Our team
           will respond in due course with the relevant information or next steps.
         </p>
-        <ContactForm intent={sp.intent ?? null} sellType={sp.type ?? null} sale={sp.sale ?? null} />
+        <ContactForm
+          intent={sp.intent ?? null}
+          sellType={sp.type ?? null}
+          sale={sp.sale ?? null}
+          lot={about}
+        />
       </InfoSection>
 
       <InfoSection title="More ways to reach us">

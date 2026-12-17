@@ -713,6 +713,7 @@ export function createContainer(env: Env): Container {
     enquiryInboundReplies: marketingEnquiries.inboundReplies,
     enquiryDraftTokens: marketingEnquiries.drafts,
     enquirySubmission: marketingEnquiries.submission,
+    enquirableLots: marketingEnquiries.lots,
     enquirerOrganisations: marketingEnquiries.organisations,
     webhookEventRepository: repos.webhookEventRepository,
     artistWatchlistService: userMisc.artistWatchlistService,

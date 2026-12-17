@@ -1,4 +1,5 @@
 import { ContactForm } from "@/components/marketing/contact-form";
+import type { AboutLot } from "@/lib/contact/contact-dispatcher";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,7 +20,7 @@ function fillValid() {
 }
 
 vi.mock("@/app/(marketing)/contact/actions", () => ({
-  submitContactFormResult: (values: unknown) => submit(values),
+  submitContactFormResult: (values: unknown, ...rest: unknown[]) => submit(values, ...rest),
 }));
 
 vi.mock("next/link", () => ({
@@ -105,5 +106,90 @@ describe("ContactForm", () => {
 
     expect(await screen.findByText("Message sent")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("we've received your message");
+  });
+
+  describe("about a lot", () => {
+    const lot: AboutLot = {
+      lotId: "6f1c1c1e-8a53-4c0a-9d56-0c1f7d6b2a10",
+      lotNumber: 12,
+      title: "Untitled (Blue)",
+      artistName: "Jane Doe",
+      saleTitle: "Modern and Post-War Art",
+      picturePath: null,
+    };
+
+    it("shows the About card with the lot, artist and sale, the Buying topic and the hint", () => {
+      render(<ContactForm lot={lot} />);
+
+      const card = screen.getByTestId("contact-about-lot");
+      expect(card).toHaveTextContent("About");
+      expect(card).toHaveTextContent("Lot 12 · Untitled (Blue)");
+      expect(card).toHaveTextContent("Jane Doe");
+      expect(card).toHaveTextContent("Modern and Post-War Art");
+      expect(screen.getByText("No image yet")).toBeInTheDocument();
+      expect(screen.getByLabelText("Topic")).toHaveValue("buying");
+      expect(screen.getByLabelText("Message")).toHaveValue("");
+      expect(screen.getByText("Ask about condition, price or viewing.")).toBeInTheDocument();
+    });
+
+    it("names the lot alone when it has no number or artist", () => {
+      render(<ContactForm lot={{ ...lot, lotNumber: null, artistName: null }} />);
+      const card = screen.getByTestId("contact-about-lot");
+      expect(card).not.toHaveTextContent("Lot ");
+      expect(card).not.toHaveTextContent("Jane Doe");
+      expect(card).toHaveTextContent("Untitled (Blue)");
+    });
+
+    it("sends the lot id with the message", async () => {
+      submit.mockResolvedValue({ ok: true, data: undefined });
+      render(<ContactForm lot={lot} />);
+      fillValid();
+      fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+
+      expect(await screen.findByText("Message sent")).toBeInTheDocument();
+      expect(submit).toHaveBeenCalledWith(
+        expect.objectContaining({ topic: "buying", message: "A question about a lot." }),
+        lot.lotId,
+      );
+    });
+
+    it("drops the card, the hint and the lot id with Not about this work?", async () => {
+      submit.mockResolvedValue({ ok: true, data: undefined });
+      render(<ContactForm lot={lot} />);
+
+      fireEvent.click(screen.getByRole("link", { name: "Not about this work?" }));
+
+      expect(screen.queryByTestId("contact-about-lot")).toBeNull();
+      expect(screen.queryByText("Ask about condition, price or viewing.")).toBeNull();
+      fillValid();
+      fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+      await screen.findByText("Message sent");
+      expect(submit).toHaveBeenCalledWith(expect.anything());
+    });
+
+    it("keeps the form rule: a summary and inline errors when two or more fields are wrong", async () => {
+      render(<ContactForm lot={lot} />);
+      fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+
+      await screen.findByRole("alert", { name: "There is a problem" });
+      expect(screen.getAllByText("Enter your email address")).toHaveLength(2);
+      expect(screen.getAllByText("Enter your message")).toHaveLength(2);
+      expect(screen.getByTestId("contact-about-lot")).toBeInTheDocument();
+      expect(submit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("without a lot (none named, ineligible, unknown or stale)", () => {
+    it("is the plain contact form: no About card, no hint, no lot id sent", async () => {
+      submit.mockResolvedValue({ ok: true, data: undefined });
+      render(<ContactForm lot={null} />);
+
+      expect(screen.queryByTestId("contact-about-lot")).toBeNull();
+      expect(screen.queryByText("Ask about condition, price or viewing.")).toBeNull();
+      fillValid();
+      fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+      await screen.findByText("Message sent");
+      expect(submit).toHaveBeenCalledWith(expect.anything());
+    });
   });
 });

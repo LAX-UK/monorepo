@@ -4,6 +4,7 @@ import type { Database } from "@auction/db";
 import type { IEmailService } from "@auction/email";
 import type {
   IAdminDomainEventReader,
+  IEnquirableLotReader,
   ILegalEntityMembershipReader,
   ITransactionRunner,
 } from "@auction/persistence/interfaces";
@@ -114,6 +115,8 @@ export type MarketingEnquiryServices = {
   drafts: IEnquiryDraftTokens;
   /** Takes a request to the enquiry it makes: whose account, and whose files, go with it. */
   submission: IEnquirySubmission;
+  /** The lots a visitor may enquire about. */
+  lots: IEnquirableLotReader;
   /** The organisations the signed-in person may enquire for. */
   organisations: EnquirerOrganisationsService;
   /** Sender replies from the Postmark inbound webhook; null while replies by email are off. */
@@ -154,11 +157,12 @@ export function createMarketingEnquiryServices(
     : null;
   const assignees = new UserRepositoryAssigneeDirectory(new DrizzleUserRepository(input.db));
   const inboundRepository = new DrizzleEnquiryInboundRepository(input.db);
+  const lots = new DrizzleEnquirableLotReader(input.db);
   const intake = new MarketingEnquiryService({
     enquiries,
     routing,
     attachments: new DrizzleEnquiryAttachmentRepository(),
-    lots: new DrizzleEnquirableLotReader(input.db),
+    lots,
     transactionRunner: input.transactionRunner,
     events: input.events,
     acknowledgement: new EmailEnquiryAcknowledgement({
@@ -176,6 +180,7 @@ export function createMarketingEnquiryServices(
   const { drafts } = input;
   return {
     intake,
+    lots,
     submission: new EnquirySubmissionService({
       intake,
       drafts,
