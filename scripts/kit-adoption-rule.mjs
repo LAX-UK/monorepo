@@ -371,7 +371,7 @@ function isAlwaysSrOnly(tag) {
     /\bclass(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*(?:"([^"]*)"|'([^']*)'|`([^`$]*)`)\s*\})/,
   );
   const value = m?.slice(1).find((v) => v !== undefined);
-  return value !== undefined && value.split(/\s+/).includes("sr-only");
+  return value?.split(/\s+/).includes("sr-only");
 }
 
 /**

@@ -322,7 +322,7 @@ test("sr-only live region: only an unconditional sr-only skips; variants and con
 test("rule-scoped exemption: sheet-artist-menu skips rawColour only", () => {
   const rel = "components/admin/kit/sheet-artist-menu.tsx";
   assert.deepEqual(f(`export const c = "#cbbba4";`, rel), {});
-  assert.deepEqual(f(`<p>Loading…</p>`, rel), { spinner: 1 });
+  assert.deepEqual(f("<p>Loading…</p>", rel), { spinner: 1 });
   assert.deepEqual(f(`<p>Loading…</p><i style={{ color: "#cbbba4" }} />`, rel), { spinner: 1 });
   assert.equal(isExempt(`apps/web/src/${rel}`), false);
 });
