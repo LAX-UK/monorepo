@@ -1,4 +1,10 @@
-import { type CapabilityRequirement, requirementCapabilities } from "./role-policy.js";
+import {
+  type CapabilityRequirement,
+  type StaffRoles,
+  requirementCapabilities,
+  userHasAccessTo,
+} from "./role-policy.js";
+import type { UserRole } from "./user.js";
 
 /**
  * The read rule for a page whose write rule is `write`: anyone who may change what the page shows
@@ -453,6 +459,37 @@ export const ENQUIRIES_ACCESS: CapabilityRequirement = {
 export const ENQUIRY_ASSIGN_ACCESS: CapabilityRequirement = {
   anyOf: ["platform.admin.full", "support.respond", "private_sale.manage"],
 };
+
+/**
+ * Answer an enquirer by email from the enquiry page. Today the same people who may work the
+ * enquiry, but its own rule so it can change without touching assignment. It is not enough alone:
+ * a private sale enquiry also needs {@link PRIVATE_SALE_ENQUIRIES_READ_ACCESS}; see
+ * {@link canReplyToEnquiry}. Read-only access to an enquiry never allows a reply.
+ */
+export const ENQUIRY_REPLY_ACCESS: CapabilityRequirement = {
+  anyOf: ["platform.admin.full", "support.respond", "private_sale.manage"],
+};
+
+/** The two kinds of enquiry a person may be asked to answer. */
+export type EnquiryReplyKind = "general" | "private_sale";
+
+/**
+ * Whether this person may reply to an enquiry of this kind: they hold {@link ENQUIRY_REPLY_ACCESS}
+ * and may also read that kind. The API applies this on every send; hiding the composer is not
+ * the check.
+ */
+export function canReplyToEnquiry(
+  role: UserRole,
+  staffRoles: StaffRoles | undefined,
+  kind: EnquiryReplyKind,
+): boolean {
+  if (!userHasAccessTo(role, staffRoles, ENQUIRY_REPLY_ACCESS)) return false;
+  return userHasAccessTo(
+    role,
+    staffRoles,
+    kind === "private_sale" ? PRIVATE_SALE_ENQUIRIES_READ_ACCESS : MARKETING_ENQUIRIES_ACCESS,
+  );
+}
 
 /** Open a private sale deal and move it through its stages. */
 export const PRIVATE_SALE_DEALS_MANAGE_ACCESS: CapabilityRequirement = {

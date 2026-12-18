@@ -16,6 +16,8 @@ import {
   DELIVERIES_READ_ACCESS,
   EMAIL_ADMIN_ACCESS,
   EMAIL_OBSERVABILITY_ACCESS,
+  ENQUIRY_ASSIGN_ACCESS,
+  ENQUIRY_REPLY_ACCESS,
   FINANCE_ACCESS,
   INVITATIONS_ACCESS,
   LEGAL_ENTITY_BROWSE_ACCESS,
@@ -29,6 +31,7 @@ import {
   USER_MODERATION_ACCESS,
   USER_PICKER_ACCESS,
   USER_ROLE_MANAGEMENT_ACCESS,
+  canReplyToEnquiry,
 } from "./admin-access.js";
 import { userHasAccessTo } from "./role-policy.js";
 import { type UserStaffRole, userStaffRoles } from "./user.js";
@@ -353,5 +356,56 @@ describe("consignment inbox", () => {
       has(role, adminAccess.CONSIGNMENT_SAVED_REPLIES_MANAGE_ACCESS),
     );
     expect(managers.sort()).toEqual(["administrator", "sales_manager"]);
+  });
+});
+
+describe("enquiry reply access", () => {
+  // Staff role -> [may reply to a general enquiry, may reply to a private sale enquiry].
+  const matrix: Record<UserStaffRole, [boolean, boolean]> = {
+    administrator: [true, true],
+    sales_manager: [false, true],
+    saleroom_clerk: [false, false],
+    cataloguer: [false, false],
+    specialist: [false, true],
+    client_services: [true, true],
+    finance: [false, false],
+    fulfilment: [false, false],
+    compliance: [false, false],
+    read_only: [false, false],
+  };
+
+  it("covers every staff role", () => {
+    expect(Object.keys(matrix).sort()).toEqual([...userStaffRoles].sort());
+  });
+
+  for (const role of userStaffRoles) {
+    const [general, privateSale] = matrix[role];
+    it(`${role}: general ${general ? "may" : "may not"}, private sale ${privateSale ? "may" : "may not"} reply`, () => {
+      expect(canReplyToEnquiry("staff", [role], "general")).toBe(general);
+      expect(canReplyToEnquiry("staff", [role], "private_sale")).toBe(privateSale);
+    });
+  }
+
+  it("is the same set as working the enquiry", () => {
+    for (const role of userStaffRoles) {
+      expect(has(role, ENQUIRY_REPLY_ACCESS)).toBe(has(role, ENQUIRY_ASSIGN_ACCESS));
+    }
+  });
+
+  it("a read-only private sale reader sees the thread but may not reply", () => {
+    const reader = { anyOf: ["enquiries.private_sale.read"] } as const;
+    expect(userHasAccessTo("staff", ["read_only"], reader)).toBe(false);
+    expect(canReplyToEnquiry("staff", [], "private_sale")).toBe(false);
+  });
+
+  it("a person holding several roles gets the union", () => {
+    expect(canReplyToEnquiry("staff", ["finance", "client_services"], "general")).toBe(true);
+    expect(canReplyToEnquiry("staff", ["finance", "read_only"], "general")).toBe(false);
+  });
+
+  it("a client and a person with no staff roles may not reply", () => {
+    expect(canReplyToEnquiry("client", undefined, "general")).toBe(false);
+    expect(canReplyToEnquiry("client", undefined, "private_sale")).toBe(false);
+    expect(canReplyToEnquiry("staff", undefined, "general")).toBe(false);
   });
 });

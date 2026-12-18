@@ -546,6 +546,15 @@ const envSchema = z
       parseOptionalBooleanFlag,
       z.boolean().default(false),
     ),
+    /**
+     * Lets staff answer an enquiry from Bid admin (docs/design/enquiry-staff-replies.md). Off by
+     * default; the API refuses to start with it on while ENQUIRY_INBOUND_REPLIES_ENABLED is off,
+     * or the client's answer would not come back to the thread.
+     */
+    ENQUIRY_STAFF_REPLIES_ENABLED: z.preprocess(
+      parseOptionalBooleanFlag,
+      z.boolean().default(false),
+    ),
     /** The Postmark inbound address replies come to, e.g. `replies@<inbound domain>`; each thread's Reply-To adds a `+token`. */
     ENQUIRY_REPLY_TO_ADDRESS: z.preprocess(emptyToUndefined, z.string().email().optional()),
     /** Key for the per-thread reply token (an HMAC); 32 characters or more. */
@@ -596,6 +605,14 @@ const envSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "POSTMARK_SERVER_TOKEN is required when EMAIL_PROVIDER=postmark",
+      });
+    }
+    if (e.ENQUIRY_STAFF_REPLIES_ENABLED && !e.ENQUIRY_INBOUND_REPLIES_ENABLED) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "ENQUIRY_INBOUND_REPLIES_ENABLED must be true when ENQUIRY_STAFF_REPLIES_ENABLED=true: otherwise the client's answer would not reach the enquiry thread",
+        path: ["ENQUIRY_STAFF_REPLIES_ENABLED"],
       });
     }
     if (e.ENQUIRY_INBOUND_REPLIES_ENABLED) {
