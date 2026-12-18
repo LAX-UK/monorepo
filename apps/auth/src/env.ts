@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { DELETION_ELIGIBILITY_PRODUCTS } from "@auction/identity-contracts";
-import { COOKIE_NAME_PREFIX_PATTERN } from "@auction/identity-contracts/cookie-names";
+import { assertCookieNamePrefix } from "@auction/identity-contracts/cookie-names";
 import { z } from "zod";
 import { parseDeliveryOriginOverrides } from "./infrastructure/delivery-origin-overrides.js";
 import {
@@ -31,19 +31,6 @@ const envSchema = z
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     APP_ENV: z.enum(["production", "test", "development"]).default("development"),
     PORT: z.coerce.number().default(3003),
-    /**
-     * Prepended to every cookie name this service sets or reads (including Better Auth's), so an
-     * environment that shares a registrable domain with live never shares a cookie name with it,
-     * for example `lax-test-`. Unset on live: names are unchanged. Changing it signs everyone out.
-     */
-    COOKIE_NAME_PREFIX: z.preprocess(
-      emptyToUndefined,
-      z
-        .string()
-        .trim()
-        .regex(COOKIE_NAME_PREFIX_PATTERN, "letters, digits and hyphens, ending with a hyphen")
-        .optional(),
-    ),
     DATABASE_URL: z.string().min(1),
     DATABASE_URL_AUTH: z.preprocess(emptyToUndefined, z.string().optional()),
     API_INTERNAL_BASE_URL: z.string().url().default("http://127.0.0.1:3001"),
@@ -660,6 +647,8 @@ function formatAuthEnvIssues(error: z.ZodError): string {
 }
 
 export function parseAuthEnv(input: NodeJS.ProcessEnv): AuthAppEnv {
+  // COOKIE_NAME_PREFIX (and its build-time twin) are validated by the shared helper, as typed.
+  assertCookieNamePrefix({}, input);
   const parsed = envSchema.safeParse(withDerivedProductOrigins(input));
   if (!parsed.success) {
     throw new Error(`Invalid auth app environment variables: ${formatAuthEnvIssues(parsed.error)}`);

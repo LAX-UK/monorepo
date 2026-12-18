@@ -63,10 +63,16 @@ export function cookieNamePrefix(): string {
  * A Next.js app passes `browser: true`: its browser code is built with the build-time twin only
  * (browser bundles cannot see runtime variables, and fold the name at build), so the two must be
  * the same value, and setting only the runtime variable is an error.
+ *
+ * `source` is the environment to check (default `process.env`); values are checked exactly as
+ * typed, so a stray space is an error rather than part of a cookie name.
  */
-export function assertCookieNamePrefix(options: { browser?: boolean } = {}): string {
-  const build = parseCookieNamePrefix(process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX);
-  const runtime = parseCookieNamePrefix(process.env.COOKIE_NAME_PREFIX);
+export function assertCookieNamePrefix(
+  options: { browser?: boolean } = {},
+  source: Readonly<Record<string, string | undefined>> = process.env,
+): string {
+  const build = parseCookieNamePrefix(source.NEXT_PUBLIC_COOKIE_NAME_PREFIX);
+  const runtime = parseCookieNamePrefix(source.COOKIE_NAME_PREFIX);
   if (options.browser ? build !== runtime : build !== "" && runtime !== "" && build !== runtime) {
     throw new Error(
       options.browser
