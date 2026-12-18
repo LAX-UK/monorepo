@@ -1,11 +1,5 @@
-import {
-  ERASED_ENQUIRY,
-  type ReplyRetryFacts,
-  canReplyToEnquiry,
-  canRetryEnquiryReply,
-  enquiryReplyDeliveryStatus,
-} from "@auction/domain";
-import { emailHash, suppressionBlocksTemplate } from "@auction/email";
+import { canReplyToEnquiry, enquiryReplyDeliveryStatus } from "@auction/domain";
+import { failedRowRetryable } from "@auction/email";
 import type {
   IEnquiryReplyDeliveryReader,
   MarketingEnquiryRecord,
@@ -17,12 +11,10 @@ import type {
   IEnquiryReplyStatus,
 } from "../interfaces/marketing-enquiry-service.js";
 import { type EnquiryReplyAddresses, validThreadAddress } from "./enquiry-reply-address.js";
+import { REPLY_TEMPLATE, enquiryStateRefusal } from "./enquiry-reply.service.js";
 
 /** The most replies one thread shows; staff answers are few, and a thread past this is unheard of. */
 export const ENQUIRY_STAFF_REPLIES_LIMIT = 200;
-
-/** The template the replies are queued with (see `EnquiryReplyService`). */
-const REPLY_TEMPLATE = "bid-enquiry-reply";
 
 export type EnquiryReplyStatusDeps = {
   deliveries: IEnquiryReplyDeliveryReader;
@@ -31,8 +23,9 @@ export type EnquiryReplyStatusDeps = {
 
 /**
  * Reads how each staff reply is doing for the thread view. The status is worked out by the domain
- * function from the queued email and the provider's reports; whether Try again is offered applies
- * the rules `EnquiryReplyService.retry` and the outbox apply, so the two cannot disagree.
+ * function from the queued email and the provider's reports. Whether Try again is offered is the
+ * same code `EnquiryReplyService.retry` runs: its enquiry-state check, its address check, and
+ * `failedRowRetryable`, the outbox's own rule for a failed row. They are not copies of each other.
  */
 export class EnquiryReplyStatusService implements IEnquiryReplyStatus {
   constructor(private readonly deps: EnquiryReplyStatusDeps) {}
@@ -46,17 +39,16 @@ export class EnquiryReplyStatusService implements IEnquiryReplyStatus {
     // The same for every reply on the thread: worked out once.
     const thread = {
       viewerMayReply: canReplyToEnquiry(enquiry, viewer),
-      enquiryOpen: enquiry.status !== "closed" && enquiry.email !== ERASED_ENQUIRY.email,
+      enquiryOpen: enquiryStateRefusal(enquiry) === null,
       threadAddressValid: validThreadAddress(this.deps.addresses, enquiry.id) !== null,
     };
-    const enquiryHash = emailHash(enquiry.email);
-    return rows.map((row) => this.viewOf(row, thread, enquiryHash));
+    return rows.map((row) => this.viewOf(row, thread, enquiry.email));
   }
 
   private viewOf(
     row: OutboundReplyDelivery,
-    thread: Pick<ReplyRetryFacts, "viewerMayReply" | "enquiryOpen" | "threadAddressValid">,
-    enquiryHash: string,
+    thread: { viewerMayReply: boolean; enquiryOpen: boolean; threadAddressValid: boolean },
+    enquiryEmail: string,
   ): EnquiryStaffReplyView {
     // A reply with no queued email has nothing in flight: it is as good as not sent.
     const outboxStatus = row.outboxStatus ?? "failed";
@@ -65,20 +57,27 @@ export class EnquiryReplyStatusService implements IEnquiryReplyStatus {
       outboxId: row.outboxId,
       sentByUserId: row.sentByUserId,
       sentAt: row.createdAt.toISOString(),
-      status: enquiryReplyDeliveryStatus(outboxStatus, row.eventTypes),
+      status: enquiryReplyDeliveryStatus(
+        outboxStatus,
+        row.eventTypes,
+        row.providerMessageId !== null,
+      ),
       canRetry:
         row.outboxId !== null &&
-        row.outboxStatus !== null &&
-        canRetryEnquiryReply({
-          ...thread,
-          outboxStatus,
-          acceptedByProvider: row.providerMessageId !== null,
-          contentRetained: row.contentRetained,
-          addressUnchanged: row.template === REPLY_TEMPLATE && row.toEmailHash === enquiryHash,
-          addressSuppressed:
-            row.suppressionReason !== null &&
-            suppressionBlocksTemplate(row.suppressionReason, REPLY_TEMPLATE),
-        }),
+        thread.viewerMayReply &&
+        thread.enquiryOpen &&
+        thread.threadAddressValid &&
+        failedRowRetryable(
+          {
+            status: row.outboxStatus,
+            template: row.template,
+            toEmailHash: row.toEmailHash,
+            contentRetained: row.contentRetained,
+            providerMessageId: row.providerMessageId,
+          },
+          { template: REPLY_TEMPLATE, to: enquiryEmail },
+          row.suppressionReason,
+        ),
     };
   }
 }

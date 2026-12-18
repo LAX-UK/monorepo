@@ -4,6 +4,8 @@ import { emailOutbox, emailSuppression } from "@auction/db/schema";
 import type { JobsOptions, Queue } from "bullmq";
 import { eq } from "drizzle-orm";
 import stringify from "safe-stable-stringify";
+import { emailHash } from "./email-hash.js";
+import { failedRowRetryable } from "./failed-row-retry.js";
 import type {
   EmailEnqueueInput,
   FailedEmailRetryOutcome,
@@ -29,9 +31,7 @@ export function bindEmailQueue(queue: Queue): EmailQueue {
   return queue as EmailQueue;
 }
 
-export function emailHash(email: string): string {
-  return crypto.createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
-}
+export { emailHash };
 
 function hashPayload(value: unknown): string {
   const canonical = stringify(value, undefined, 0) ?? "";
@@ -238,18 +238,15 @@ export class PostmarkEmailService
       .limit(1);
     if (!row) return "not_retryable";
     if (row.status === "pending" || row.status === "sending") return "in_flight";
-    if (
-      row.status !== "failed" ||
-      row.template !== expected.template ||
-      row.toEmailHash !== emailHash(expected.to) ||
+    const facts = {
+      status: row.status,
+      template: row.template,
+      toEmailHash: row.toEmailHash,
       // Purged: the address and variables are gone, and an emptied row would send nothing.
-      row.toSnapshot === null ||
-      // The provider accepted it (it has an id). A second send would reach the person twice and
-      // leave the delivery reports of the first attached to a message id this row no longer holds.
-      row.messageId !== null
-    ) {
-      return "not_retryable";
-    }
+      contentRetained: row.toSnapshot !== null,
+      providerMessageId: row.messageId,
+    };
+    if (!failedRowRetryable(facts, expected, null)) return "not_retryable";
     // An address that bounced or complained since is refused here, at once, instead of being
     // queued and marked suppressed on the next drain.
     const [suppression] = await tx
@@ -257,9 +254,7 @@ export class PostmarkEmailService
       .from(emailSuppression)
       .where(eq(emailSuppression.emailHash, row.toEmailHash))
       .limit(1);
-    if (suppression && suppressionBlocksTemplate(suppression.reason, row.template)) {
-      return "not_retryable";
-    }
+    if (!failedRowRetryable(facts, expected, suppression?.reason ?? null)) return "not_retryable";
     await tx
       .update(emailOutbox)
       .set({

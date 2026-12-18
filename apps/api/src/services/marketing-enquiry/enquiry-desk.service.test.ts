@@ -12,6 +12,8 @@ import type {
   IEnquiryReplyStatus,
 } from "../interfaces/marketing-enquiry-service.js";
 import { ENQUIRY_ATTACHMENT_LINK_TTL_SEC, EnquiryDeskService } from "./enquiry-desk.service.js";
+import { EnquiryReplyAddresses } from "./enquiry-reply-address.js";
+import { EnquiryReplyStatusService } from "./enquiry-reply-status.service.js";
 
 const NOW = new Date("2026-07-27T12:00:00.000Z");
 
@@ -792,8 +794,35 @@ describe("EnquiryDeskService staff reply status", () => {
     expect(forEnquiry).not.toHaveBeenCalled();
   });
 
-  it("carries only ids, the time, the status and whether to try again", () => {
-    expect(Object.keys(staffReply).sort()).toEqual(
+  it("carries only ids, the time, the status and whether to try again", async () => {
+    // The real status service over a fake reader: the keys are those it builds, not a fixture's.
+    const replyStatus = new EnquiryReplyStatusService({
+      deliveries: {
+        listOutbound: async () => [
+          {
+            messageId: "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a2",
+            outboxId: "o-2",
+            sentByUserId: "cs-1",
+            createdAt: NOW,
+            outboxStatus: "sent",
+            template: "bid-enquiry-reply",
+            providerMessageId: "pm-1",
+            toEmailHash: emailHash("ada@example.com"),
+            contentRetained: false,
+            eventTypes: ["delivered"],
+            suppressionReason: null,
+          },
+        ],
+      },
+      addresses: new EnquiryReplyAddresses({
+        baseAddress: "replies@inbound.example.test",
+        secret: "a-test-secret-of-at-least-thirty-two-characters",
+      }),
+    });
+    const { desk } = await setup([{ intent: "press" }], replyStatus);
+    const [first] = (await desk.detail(clientServices, "E-1001"))?.staffReplies ?? [];
+    expect(first).toBeDefined();
+    expect(Object.keys(first ?? {}).sort()).toEqual(
       ["canRetry", "id", "outboxId", "sentAt", "sentByUserId", "status"].sort(),
     );
   });

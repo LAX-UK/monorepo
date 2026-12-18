@@ -3,8 +3,6 @@ import {
   ENQUIRY_REPLY_DELIVERY_STATUSES,
   type ReplyDeliveryEventType,
   type ReplyOutboxStatus,
-  type ReplyRetryFacts,
-  canRetryEnquiryReply,
   enquiryReplyDeliveryStatus,
 } from "./marketing-enquiry-reply-delivery.js";
 
@@ -81,43 +79,6 @@ describe("enquiryReplyDeliveryStatus", () => {
           enquiryReplyDeliveryStatus(status, events),
         );
       }
-    }
-  });
-});
-
-describe("canRetryEnquiryReply", () => {
-  const allowed: ReplyRetryFacts = {
-    viewerMayReply: true,
-    enquiryOpen: true,
-    threadAddressValid: true,
-    outboxStatus: "failed",
-    acceptedByProvider: false,
-    contentRetained: true,
-    addressUnchanged: true,
-    addressSuppressed: false,
-  };
-
-  it("allows a failed, unaccepted email that can still be sent to its address", () => {
-    expect(canRetryEnquiryReply(allowed)).toBe(true);
-  });
-
-  it("refuses when any one rule fails", () => {
-    const broken: Partial<ReplyRetryFacts>[] = [
-      { viewerMayReply: false },
-      { enquiryOpen: false },
-      { threadAddressValid: false },
-      { acceptedByProvider: true },
-      { contentRetained: false },
-      { addressUnchanged: false },
-      { addressSuppressed: true },
-    ];
-    for (const change of broken)
-      expect(canRetryEnquiryReply({ ...allowed, ...change })).toBe(false);
-  });
-
-  it("refuses every outbox state but failed", () => {
-    for (const outboxStatus of ["pending", "sending", "sent", "suppressed"] as const) {
-      expect(canRetryEnquiryReply({ ...allowed, outboxStatus })).toBe(false);
     }
   });
 });

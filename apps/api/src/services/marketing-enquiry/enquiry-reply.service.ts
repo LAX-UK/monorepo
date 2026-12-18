@@ -76,7 +76,15 @@ export type EnquiryReplyServiceDeps = {
 
 type Refusal = Extract<EnquiryReplyResult, { ok: false }>;
 
-const REPLY_TEMPLATE = "bid-enquiry-reply" as const;
+/** The template the replies are queued with. */
+export const REPLY_TEMPLATE = "bid-enquiry-reply" as const;
+
+/** Whether the enquiry's own state allows an answer: not erased, not closed (SR9). */
+export function enquiryStateRefusal(enquiry: MarketingEnquiryRecord): Refusal | null {
+  if (enquiry.email === ERASED_ENQUIRY.email) return { ok: false, error: "enquiry_erased" };
+  if (enquiry.status === "closed") return { ok: false, error: "enquiry_closed" };
+  return null;
+}
 
 /** Thrown inside the transaction to roll it back when the message id turns out to be taken. */
 class MessageIdTaken extends Error {}
@@ -128,7 +136,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
     const earlier = await this.deps.replies.findMessageById(input.messageId);
     if (earlier) return this.replayOf(earlier, enquiry, sender, input.body);
 
-    const stateRefusal = this.stateRefusal(enquiry);
+    const stateRefusal = enquiryStateRefusal(enquiry);
     if (stateRefusal) return stateRefusal;
 
     return this.withAllowance(sender.userId, enquiry.id, async () => {
@@ -159,7 +167,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
     const enquiry = await this.deps.enquiries.findById(enquiryId);
     const refused = this.refusal(viewer, enquiry);
     if (refused || !enquiry) return refused ?? { ok: false, error: "enquiry_not_found" };
-    const stateRefusal = this.stateRefusal(enquiry);
+    const stateRefusal = enquiryStateRefusal(enquiry);
     if (stateRefusal) return stateRefusal;
     // Not a reply on this enquiry: nothing to retry, and no allowance used finding that out.
     const message = await this.deps.replies.findMessageById(messageId);
@@ -202,7 +210,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
     const enquiry = await enquiries.lockByIdInTransaction(tx, enquiryId);
     const refused = this.refusal(viewer, enquiry);
     if (refused || !enquiry) return refused ?? { ok: false, error: "enquiry_not_found" };
-    const stateRefusal = this.stateRefusal(enquiry);
+    const stateRefusal = enquiryStateRefusal(enquiry);
     if (stateRefusal) return stateRefusal;
 
     const message = await replies.findMessageByIdInTransaction(tx, messageId);
@@ -296,13 +304,6 @@ export class EnquiryReplyService implements IEnquiryReplies {
     if (!enquiry || !canViewEnquiry(enquiry, viewer))
       return { ok: false, error: "enquiry_not_found" };
     if (!canReplyToEnquiry(enquiry, viewer)) return { ok: false, error: "reply_forbidden" };
-    return null;
-  }
-
-  /** Whether the enquiry's own state allows an answer: not erased, not closed (SR9). */
-  private stateRefusal(enquiry: MarketingEnquiryRecord): Refusal | null {
-    if (enquiry.email === ERASED_ENQUIRY.email) return { ok: false, error: "enquiry_erased" };
-    if (enquiry.status === "closed") return { ok: false, error: "enquiry_closed" };
     return null;
   }
 
@@ -406,7 +407,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
     const earlier = await replies.findMessageByIdInTransaction(tx, input.messageId);
     if (earlier) return this.replayOf(earlier, enquiry, sender, input.body);
 
-    const stateRefusal = this.stateRefusal(enquiry);
+    const stateRefusal = enquiryStateRefusal(enquiry);
     if (stateRefusal) return stateRefusal;
 
     const thread = await replies.readThreadInTransaction(tx, enquiry.id, {

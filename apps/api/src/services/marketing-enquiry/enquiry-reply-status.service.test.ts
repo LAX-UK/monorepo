@@ -4,7 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { InMemoryMarketingEnquiries } from "../../testing/in-memory-marketing-enquiries.js";
 import type { EnquiryStaffViewer } from "../interfaces/marketing-enquiry-service.js";
 import { EnquiryReplyAddresses } from "./enquiry-reply-address.js";
-import { EnquiryReplyStatusService } from "./enquiry-reply-status.service.js";
+import {
+  type EnquiryReplyStatusDeps,
+  EnquiryReplyStatusService,
+} from "./enquiry-reply-status.service.js";
 
 const NOW = new Date("2026-12-12T11:00:00.000Z");
 const EMAIL = "ada@example.com";
@@ -37,7 +40,10 @@ const delivery = (over: Partial<OutboundReplyDelivery> = {}): OutboundReplyDeliv
   ...over,
 });
 
-async function setup(rows: OutboundReplyDelivery[], depsOver: { addresses?: never } = {}) {
+async function setup(
+  rows: OutboundReplyDelivery[],
+  depsOver: { addresses?: EnquiryReplyStatusDeps["addresses"] } = {},
+) {
   const enquiries = new InMemoryMarketingEnquiries(() => NOW);
   const enquiry = await enquiries.createInTransaction(
     {},
@@ -108,6 +114,18 @@ describe("EnquiryReplyStatusService", () => {
     ]);
   });
 
+  it("shows a failed email the provider accepted from its reports, never as Not sent", async () => {
+    const { service, enquiry } = await setup([
+      delivery({ messageId: "a", providerMessageId: "pm-1" }),
+      delivery({ messageId: "b", providerMessageId: "pm-2", eventTypes: ["delivered"] }),
+    ]);
+    const views = await service.forEnquiry(staff, enquiry);
+    expect(views.map((v) => [v.id, v.status, v.canRetry])).toEqual([
+      ["a", "sent", false],
+      ["b", "delivered", false],
+    ]);
+  });
+
   it("does not read anything for an enquiry with no replies", async () => {
     const { service, enquiry } = await setup([]);
     expect(await service.forEnquiry(staff, enquiry)).toEqual([]);
@@ -158,11 +176,11 @@ describe("EnquiryReplyStatusService", () => {
   });
 
   it("does not offer Try again when the thread's reply address no longer checks out", async () => {
-    const broken = {
+    const broken: EnquiryReplyStatusDeps["addresses"] = {
       addressFor: addresses.addressFor.bind(addresses),
-      match: () => ({ kind: "invalid" as const }),
+      match: () => ({ kind: "invalid" }),
     };
-    const { service, enquiry } = await setup([delivery()], { addresses: broken as never });
+    const { service, enquiry } = await setup([delivery()], { addresses: broken });
     expect((await service.forEnquiry(staff, enquiry))[0]).toMatchObject({
       status: "not_sent",
       canRetry: false,

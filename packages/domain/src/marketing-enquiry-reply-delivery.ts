@@ -77,36 +77,3 @@ function statusFromReports(events: readonly ReplyDeliveryEventType[]): EnquiryRe
   if (events.includes("soft_bounce")) return "delayed";
   return "sent";
 }
-
-/** What decides whether a failed reply may be sent again. Mirrors the send's and the outbox's rules. */
-export type ReplyRetryFacts = {
-  /** The viewer may reply to this enquiry (the send's access rule). */
-  viewerMayReply: boolean;
-  /** The enquiry is not closed and not erased. */
-  enquiryOpen: boolean;
-  /** The thread's own reply address still checks out (SR17). */
-  threadAddressValid: boolean;
-  outboxStatus: ReplyOutboxStatus;
-  /** The provider already accepted this email (it has its id): a retry would send it twice. */
-  acceptedByProvider: boolean;
-  /** The address and text the email was queued with are still held (not purged or erased). */
-  contentRetained: boolean;
-  /** The row was queued for the address the enquiry holds now. */
-  addressUnchanged: boolean;
-  /** The address is on the suppression list for this template. */
-  addressSuppressed: boolean;
-};
-
-/** Whether Try again is offered: the same rules the retry applies, so the button never lies. */
-export function canRetryEnquiryReply(facts: ReplyRetryFacts): boolean {
-  return (
-    facts.viewerMayReply &&
-    facts.enquiryOpen &&
-    facts.threadAddressValid &&
-    facts.outboxStatus === "failed" &&
-    !facts.acceptedByProvider &&
-    facts.contentRetained &&
-    facts.addressUnchanged &&
-    !facts.addressSuppressed
-  );
-}
