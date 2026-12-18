@@ -8,41 +8,41 @@ import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import type {
   IEnquiryReplyRepository,
   NewOutboundReply,
-  OutboundReplyRecord,
   ReplyThreadState,
+  ThreadMessageRecord,
   ThreadMessageSummary,
 } from "../interfaces/enquiry-reply.repository.js";
 
 const m = marketingEnquiryMessage;
 
-const OUTBOUND_COLUMNS = {
+const MESSAGE_COLUMNS = {
   id: m.id,
   enquiryId: m.enquiryId,
+  direction: m.direction,
   sentByUserId: m.sentByUserId,
   outboxId: m.outboxId,
+  body: m.body,
 };
 
 export class DrizzleEnquiryReplyRepository implements IEnquiryReplyRepository {
   constructor(private readonly db: Database) {}
 
-  async findOutboundById(id: string): Promise<OutboundReplyRecord | null> {
-    return this.findOutbound(this.db, id);
+  async findMessageById(id: string): Promise<ThreadMessageRecord | null> {
+    return this.findMessage(this.db, id);
   }
 
-  async findOutboundByIdInTransaction(
+  async findMessageByIdInTransaction(
     tx: Database,
     id: string,
-  ): Promise<OutboundReplyRecord | null> {
-    return this.findOutbound(tx, id);
+  ): Promise<ThreadMessageRecord | null> {
+    return this.findMessage(tx, id);
   }
 
-  private async findOutbound(db: Database, id: string): Promise<OutboundReplyRecord | null> {
-    const [row] = await db
-      .select(OUTBOUND_COLUMNS)
-      .from(m)
-      .where(and(eq(m.id, id), eq(m.direction, "outbound")))
-      .limit(1);
-    return row ?? null;
+  /** Whatever direction the message has: its id is taken either way. */
+  private async findMessage(db: Database, id: string): Promise<ThreadMessageRecord | null> {
+    const [row] = await db.select(MESSAGE_COLUMNS).from(m).where(eq(m.id, id)).limit(1);
+    if (!row) return null;
+    return { ...row, direction: row.direction === "inbound" ? "inbound" : "outbound" };
   }
 
   async readThreadInTransaction(
@@ -97,19 +97,26 @@ export class DrizzleEnquiryReplyRepository implements IEnquiryReplyRepository {
     };
   }
 
-  async insertOutboundInTransaction(tx: Database, input: NewOutboundReply): Promise<void> {
-    await tx.insert(m).values({
-      id: input.id,
-      enquiryId: input.enquiryId,
-      direction: "outbound",
-      sentByUserId: input.sentByUserId,
-      subject: input.subject,
-      body: input.body,
-      outboxId: input.outboxId,
-      // The wall clock, not the transaction's start: two writers queued behind the thread's lock
-      // must order by when they wrote, or "the newest message" could name the wrong one.
-      createdAt: sql`clock_timestamp()`,
-    });
+  async insertOutboundInTransaction(tx: Database, input: NewOutboundReply): Promise<boolean> {
+    const inserted = await tx
+      .insert(m)
+      .values({
+        id: input.id,
+        enquiryId: input.enquiryId,
+        direction: "outbound",
+        sentByUserId: input.sentByUserId,
+        subject: input.subject,
+        body: input.body,
+        outboxId: input.outboxId,
+        // The wall clock, not the transaction's start: two writers queued behind the thread's lock
+        // must order by when they wrote, or "the newest message" could name the wrong one.
+        createdAt: sql`clock_timestamp()`,
+      })
+      // A message with this id that another send wrote first is not an error: the caller answers
+      // 409. The database error would carry the reply text in its message.
+      .onConflictDoNothing()
+      .returning({ id: m.id });
+    return inserted.length > 0;
   }
 
   async deleteDraftInTransaction(tx: Database, enquiryId: string, userId: string): Promise<void> {

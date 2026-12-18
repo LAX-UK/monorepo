@@ -268,6 +268,46 @@ describe.skipIf(!url)("staff replies to an enquiry (Postgres)", { timeout: 30_00
     });
   });
 
+  it("refuses the id of the client's own message, and queues nothing", async () => {
+    await inRollback(async ({ tx, service }) => {
+      const result = await service.send(clientServices, sender, enquiryId, {
+        messageId: inboundId,
+        lastSeenMessageId: inboundId,
+        body: "Friday works.",
+      });
+      expect(result).toEqual({ ok: false, error: "message_id_in_use" });
+      const queued = await tx
+        .select()
+        .from(emailOutbox)
+        .where(eq(emailOutbox.template, "bid-enquiry-reply"));
+      expect(queued).toEqual([]);
+    });
+  });
+
+  it("writes a message id once: a second insert of the same id writes nothing and says so", async () => {
+    await inRollback(async ({ tx }) => {
+      const replies = new DrizzleEnquiryReplyRepository(tx);
+      const reply = {
+        enquiryId,
+        sentByUserId: staffId,
+        subject: "Re: Your enquiry",
+        body: "Friday works.",
+        outboxId: randomUUID(),
+      };
+      // The client's own message holds this id, so the insert must not fail with a key error.
+      expect(await replies.insertOutboundInTransaction(tx, { ...reply, id: inboundId })).toBe(
+        false,
+      );
+      expect(await replies.insertOutboundInTransaction(tx, { ...reply, id: MESSAGE_ID })).toBe(
+        true,
+      );
+      expect(await replies.insertOutboundInTransaction(tx, { ...reply, id: MESSAGE_ID })).toBe(
+        false,
+      );
+      expect(await replies.findMessageById(inboundId)).toMatchObject({ direction: "inbound" });
+    });
+  });
+
   it("refuses a send made without seeing the client's newest message", async () => {
     await inRollback(async ({ tx, service }) => {
       const result = await service.send(clientServices, sender, enquiryId, {

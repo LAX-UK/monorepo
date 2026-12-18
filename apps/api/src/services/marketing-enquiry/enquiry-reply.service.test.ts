@@ -3,8 +3,8 @@ import type {
   IEnquiryReplyRepository,
   ITransactionRunner,
   NewOutboundReply,
-  OutboundReplyRecord,
   ReplyThreadState,
+  ThreadMessageRecord,
 } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { InMemoryMarketingEnquiries } from "../../testing/in-memory-marketing-enquiries.js";
@@ -14,6 +14,7 @@ import type { IRateLimitStore } from "../interfaces/rate-limit-store.js";
 import { EnquiryReplyAddresses } from "./enquiry-reply-address.js";
 import {
   ENQUIRY_REPLY_LIMITS,
+  EnquiryReplyFailed,
   EnquiryReplyService,
   replyIdempotencyKey,
 } from "./enquiry-reply.service.js";
@@ -70,6 +71,8 @@ async function setup(
     thread?: Partial<ReplyThreadState>;
     limiter?: IRateLimitStore["increment"];
     addressesOverride?: Pick<EnquiryReplyAddresses, "addressFor" | "match">;
+    /** Look-ups that find nothing, as when the other send has not committed yet. */
+    blindLookups?: boolean;
   } = {},
 ) {
   const enquiries = new InMemoryMarketingEnquiries(() => NOW);
@@ -105,14 +108,21 @@ async function setup(
     acknowledgementProviderMessageId: "ack-uuid-1",
     ...options.thread,
   };
-  const stored = new Map<string, OutboundReplyRecord & NewOutboundReply>();
+  /** Every message by id, of either direction, like the table's primary key. */
+  const messages = new Map<string, ThreadMessageRecord>();
+  const stored = new Map<string, ThreadMessageRecord & NewOutboundReply>();
   const drafts: Array<[string, string]> = [];
+  const find = async (id: string) => (options.blindLookups ? null : (messages.get(id) ?? null));
   const replies: IEnquiryReplyRepository = {
-    findOutboundById: async (id) => stored.get(id) ?? null,
-    findOutboundByIdInTransaction: async (_tx, id) => stored.get(id) ?? null,
+    findMessageById: find,
+    findMessageByIdInTransaction: async (_tx, id) => find(id),
     readThreadInTransaction: async () => thread,
     insertOutboundInTransaction: async (_tx, input) => {
-      stored.set(input.id, { ...input });
+      if (messages.has(input.id)) return false;
+      const row = { ...input, direction: "outbound" as const };
+      messages.set(input.id, row);
+      stored.set(input.id, row);
+      return true;
     },
     deleteDraftInTransaction: async (_tx, enquiryId, userId) => {
       drafts.push([enquiryId, userId]);
@@ -143,6 +153,7 @@ async function setup(
     enquiry,
     outbox,
     outboxCalls,
+    messages,
     stored,
     drafts,
     publish,
@@ -389,6 +400,102 @@ describe("idempotency", () => {
     );
     expect(other).toEqual({ ok: false, error: "message_id_in_use" });
     expect(t.outbox.enqueueInTransaction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a message id that is already taken", () => {
+  const clientMessage = (enquiryId: string): ThreadMessageRecord => ({
+    id: MESSAGE_ID,
+    enquiryId,
+    direction: "inbound",
+    sentByUserId: null,
+    outboxId: null,
+    body: "A line the client wrote.",
+  });
+
+  it("is refused when it is the id of the client's message, and nothing is queued", async () => {
+    const t = await setup();
+    t.messages.set(MESSAGE_ID, clientMessage(t.enquiry.id));
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "message_id_in_use" });
+    expect(t.outbox.enqueueInTransaction).not.toHaveBeenCalled();
+    expect(t.stored.size).toBe(0);
+    expect(t.publish).not.toHaveBeenCalled();
+  });
+
+  it("is refused for the id of a client's message on another enquiry too", async () => {
+    const t = await setup();
+    t.messages.set(MESSAGE_ID, clientMessage("another-enquiry"));
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "message_id_in_use" });
+    expect(t.outbox.enqueueInTransaction).not.toHaveBeenCalled();
+  });
+
+  it("is refused inside the transaction as well, when the first look-up missed it", async () => {
+    const t = await setup();
+    const find = vi.fn();
+    t.messages.set(MESSAGE_ID, clientMessage(t.enquiry.id));
+    // The unlocked look-up cannot see it; the locked one must.
+    const lookups = (t.service as unknown as { deps: { replies: IEnquiryReplyRepository } }).deps
+      .replies;
+    const locked = lookups.findMessageByIdInTransaction;
+    lookups.findMessageById = async () => null;
+    lookups.findMessageByIdInTransaction = async (...args) => {
+      find();
+      return locked(...args);
+    };
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "message_id_in_use" });
+    expect(find).toHaveBeenCalledTimes(1);
+    expect(t.outbox.enqueueInTransaction).not.toHaveBeenCalled();
+  });
+
+  it("lets one of two sends of the same new id on two enquiries through, and refuses the other", async () => {
+    // Neither send sees the other's row until it has written its own.
+    const t = await setup({ blindLookups: true });
+    const second = await t.enquiries.createInTransaction(
+      {},
+      {
+        intent: "general",
+        topic: "press",
+        name: "Blake Rowe",
+        email: "blake@example.com",
+        message: "Is it still for sale?",
+        marketingOptIn: false,
+      },
+    );
+    const results = await Promise.all([
+      t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input()),
+      t.service.send(clientServices, sender("cs-1"), second.id, input()),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, error: "message_id_in_use" }]);
+    expect(t.stored.size).toBe(1);
+    // The loser published nothing and kept no draft change or enquiry change.
+    expect(
+      t.publish.mock.calls.filter(([e]) => e.eventType === "marketing_enquiry.reply_sent"),
+    ).toHaveLength(1);
+  });
+});
+
+describe("a failure inside the send", () => {
+  it("is thrown without the database's message, which would hold the reply text", async () => {
+    const t = await setup();
+    const body = "Private words for the client";
+    const failure = Object.assign(
+      new Error(`Failed query: insert into "marketing_enquiry_message" ... params: ${body}`),
+      { cause: Object.assign(new Error(`duplicate key value ${body}`), { code: "23505" }) },
+    );
+    t.outbox.enqueueInTransaction.mockRejectedValueOnce(failure);
+    const error = await t.service
+      .send(clientServices, sender("cs-1"), t.enquiry.id, input({ body }))
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(EnquiryReplyFailed);
+    expect((error as EnquiryReplyFailed).pgCode).toBe("23505");
+    expect((error as Error).message).not.toContain(body);
+    expect((error as Error).cause).toBeUndefined();
+    expect(JSON.stringify(error)).not.toContain(body);
+    expect((error as Error).stack ?? "").not.toContain(body);
   });
 });
 

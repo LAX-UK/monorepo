@@ -12,6 +12,7 @@ import type {
   IUserRepository,
   MarketingEnquiryChange,
   MarketingEnquiryRecord,
+  ThreadMessageRecord,
 } from "@auction/persistence/interfaces";
 import type { AdminEnquiryReply } from "@auction/validators";
 import type { IDomainEventSink } from "../domain-event-sink.js";
@@ -70,6 +71,31 @@ export type EnquiryReplyServiceDeps = {
 
 type Refusal = Extract<EnquiryReplyResult, { ok: false }>;
 
+/** Thrown inside the transaction to roll it back when the message id turns out to be taken. */
+class MessageIdTaken extends Error {}
+
+/**
+ * What a send that failed unexpectedly throws. A database error from this route names the whole
+ * query with its values, and those are the reply text and subject, so the original error is
+ * never passed on: not as a cause, not in the message. Only its Postgres code is kept.
+ */
+export class EnquiryReplyFailed extends Error {
+  constructor(readonly pgCode: string | null) {
+    super("The reply could not be queued");
+    this.name = "EnquiryReplyFailed";
+  }
+}
+
+function pgCodeOf(error: unknown): string | null {
+  let current: unknown = error;
+  for (let depth = 0; depth < 8 && typeof current === "object" && current !== null; depth += 1) {
+    const code = (current as { code?: unknown }).code;
+    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) return code;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return null;
+}
+
 /**
  * A staff member answers the sender of an enquiry. The recipient is always the address stored on
  * the enquiry and every header is built here from stored data: the request carries the text, the
@@ -92,7 +118,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
 
     // A send that was already made is answered from what is stored, whatever the thread has
     // become since and without using the rate allowance.
-    const earlier = await this.deps.replies.findOutboundById(input.messageId);
+    const earlier = await this.deps.replies.findMessageById(input.messageId);
     if (earlier) return this.replayOf(earlier, enquiry, sender);
 
     const stateRefusal = this.stateRefusal(enquiry);
@@ -102,9 +128,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
     if (limited) return limited;
 
     const staffName = firstNameOf((await this.deps.users.findById(sender.userId))?.name);
-    const result = await this.deps.transactionRunner.runInTransaction((tx) =>
-      this.queueInTransaction(tx, viewer, sender, enquiry.id, input, staffName),
-    );
+    const result = await this.runQueueing(viewer, sender, enquiry.id, input, staffName);
     if (result.ok) {
       this.deps.log.info(
         { enquiryId: enquiry.id, messageId: result.messageId, replayed: result.replayed },
@@ -112,6 +136,28 @@ export class EnquiryReplyService implements IEnquiryReplies {
       );
     }
     return result;
+  }
+
+  /**
+   * The send's transaction. A message id that is taken rolls it back whole and is answered as a
+   * conflict. Any other failure is thrown on without the database's own message (see
+   * {@link EnquiryReplyFailed}).
+   */
+  private async runQueueing(
+    viewer: EnquiryStaffViewer,
+    sender: EnquiryReplySender,
+    enquiryId: string,
+    input: AdminEnquiryReply,
+    staffName: string | null,
+  ): Promise<EnquiryReplyResult> {
+    try {
+      return await this.deps.transactionRunner.runInTransaction((tx) =>
+        this.queueInTransaction(tx, viewer, sender, enquiryId, input, staffName),
+      );
+    } catch (error) {
+      if (error instanceof MessageIdTaken) return { ok: false, error: "message_id_in_use" };
+      throw new EnquiryReplyFailed(pgCodeOf(error));
+    }
   }
 
   /** Whether this person may answer this enquiry at all: not seen, or seen but not theirs to answer. */
@@ -133,17 +179,17 @@ export class EnquiryReplyService implements IEnquiryReplies {
   }
 
   private replayOf(
-    earlier: {
-      id: string;
-      enquiryId: string;
-      sentByUserId: string | null;
-      outboxId: string | null;
-    },
+    earlier: ThreadMessageRecord,
     enquiry: MarketingEnquiryRecord,
     sender: EnquiryReplySender,
   ): EnquiryReplyResult {
-    // The id is the sender's own for this enquiry, or it is not theirs to repeat.
-    if (earlier.enquiryId !== enquiry.id || earlier.sentByUserId !== sender.userId) {
+    // The id is this sender's own earlier reply on this enquiry, or it is not theirs to repeat:
+    // a client's message, another enquiry's or another person's send all hold it already.
+    if (
+      earlier.direction !== "outbound" ||
+      earlier.enquiryId !== enquiry.id ||
+      earlier.sentByUserId !== sender.userId
+    ) {
       return { ok: false, error: "message_id_in_use" };
     }
     return {
@@ -200,7 +246,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
     const refused = this.refusal(viewer, enquiry);
     if (refused || !enquiry) return refused ?? { ok: false, error: "enquiry_not_found" };
 
-    const earlier = await replies.findOutboundByIdInTransaction(tx, input.messageId);
+    const earlier = await replies.findMessageByIdInTransaction(tx, input.messageId);
     if (earlier) return this.replayOf(earlier, enquiry, sender);
 
     const stateRefusal = this.stateRefusal(enquiry);
@@ -240,7 +286,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
         ...(references ? { references } : {}),
       },
     });
-    await replies.insertOutboundInTransaction(tx, {
+    const stored = await replies.insertOutboundInTransaction(tx, {
       id: input.messageId,
       enquiryId: enquiry.id,
       sentByUserId: sender.userId,
@@ -248,6 +294,9 @@ export class EnquiryReplyService implements IEnquiryReplies {
       body: input.body,
       outboxId,
     });
+    // Another send took the id between the look-up above and this insert (another enquiry's
+    // transaction does not wait on this one's lock). Nothing of this send may remain.
+    if (!stored) throw new MessageIdTaken();
     await replies.deleteDraftInTransaction(tx, enquiry.id, sender.userId);
 
     const before = { status: enquiry.status, assignedToUserId: enquiry.assignedToUserId };

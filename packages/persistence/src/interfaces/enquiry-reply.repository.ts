@@ -1,11 +1,17 @@
 import type { Database } from "@auction/db";
 
-/** A staff reply on a thread, as far as sending and replaying a send need it. */
-export type OutboundReplyRecord = {
+/**
+ * A message on a thread, of either direction, as far as sending and replaying a send need it.
+ * Message ids are one key space, so a send's id is looked up whatever direction its owner has.
+ */
+export type ThreadMessageRecord = {
   id: string;
   enquiryId: string;
+  direction: "inbound" | "outbound";
   sentByUserId: string | null;
   outboxId: string | null;
+  /** The text as stored (an erased answer holds the erasure note). */
+  body: string;
 };
 
 export type NewOutboundReply = {
@@ -42,10 +48,10 @@ export type ReplyThreadState = {
 
 /** Storage for the replies staff send from the enquiry page. */
 export interface IEnquiryReplyRepository {
-  /** The staff reply with this id, or null. Read without a lock, to recognise a repeated send. */
-  findOutboundById(id: string): Promise<OutboundReplyRecord | null>;
+  /** The message with this id on any thread, or null. Read without a lock, to recognise a repeated send. */
+  findMessageById(id: string): Promise<ThreadMessageRecord | null>;
   /** The same, inside the transaction that holds the enquiry's lock. */
-  findOutboundByIdInTransaction(tx: Database, id: string): Promise<OutboundReplyRecord | null>;
+  findMessageByIdInTransaction(tx: Database, id: string): Promise<ThreadMessageRecord | null>;
   /**
    * The thread as the next reply will join it. Call it with the enquiry row locked, so no
    * message can be added between this read and the insert.
@@ -55,8 +61,11 @@ export interface IEnquiryReplyRepository {
     enquiryId: string,
     options: { acknowledgementIdempotencyKey: string; recentLimit: number },
   ): Promise<ReplyThreadState>;
-  /** Stores the reply on the thread, linked to the email that carries it. */
-  insertOutboundInTransaction(tx: Database, input: NewOutboundReply): Promise<void>;
+  /**
+   * Stores the reply on the thread, linked to the email that carries it. False, with nothing
+   * written, when a message with this id already exists (another send won the race for it).
+   */
+  insertOutboundInTransaction(tx: Database, input: NewOutboundReply): Promise<boolean>;
   /** Deletes the sender's saved draft of a reply to this enquiry, now that it is sent. */
   deleteDraftInTransaction(tx: Database, enquiryId: string, userId: string): Promise<void>;
 }
