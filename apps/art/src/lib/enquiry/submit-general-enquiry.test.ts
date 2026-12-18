@@ -111,6 +111,10 @@ describe("submitGeneralEnquiry", () => {
 
   it.each([
     [{ kind: "response", status: 429, body: null }, /few minutes/],
+    [
+      { kind: "response", status: 403, body: { code: "shop.account_not_confirmed" } },
+      /could not confirm your account/,
+    ],
     [{ kind: "response", status: 401, body: null }, /Try again shortly/],
     [{ kind: "csrf_unavailable" }, /session expired/],
     [{ kind: "network_error" }, /Try again shortly/],

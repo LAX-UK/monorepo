@@ -13,15 +13,16 @@ import {
   createEnquiryRateLimiter,
 } from "../../application/enquiry-rate-limit.js";
 import { createInMemoryFixedWindowCounter } from "../../infrastructure/in-memory-fixed-window-counter.js";
-import { createMinimalShopApiTestDeps } from "../../test-app-deps.js";
+import { TEST_ENQUIRY_IDENTITIES, createMinimalShopApiTestDeps } from "../../test-app-deps.js";
+import type { EnquiryIdentityDirectory } from "./enquiry-admission.js";
 
 const userHeaders = { authorization: "Bearer user-token" };
 const bffHeaders = { authorization: "Bearer test-bff-token-minimum-32-characters-long" };
 const ACCOUNT = {
   kind: "account",
   identitySubjectId: "collector-1",
-  contactName: null,
-  contactEmail: null,
+  contactName: "Account Holder",
+  contactEmail: "holder@example.com",
 } as const;
 const GUEST_CONTACT = { name: "Grace Hopper", email: "grace@example.com" };
 
@@ -33,11 +34,17 @@ async function buildApp(
   enquiryRateLimiter: EnquiryRateLimiter = createEnquiryRateLimiter(
     createInMemoryFixedWindowCounter(),
   ),
+  enquiryIdentities: EnquiryIdentityDirectory = TEST_ENQUIRY_IDENTITIES,
 ) {
   const base = createMinimalShopApiTestDeps();
   const app = createShopApiApp({
     deps: createMinimalShopApiTestDeps({
-      interest: { ...base.interest, registerArtworkInterest, enquiryRateLimiter },
+      interest: {
+        ...base.interest,
+        registerArtworkInterest,
+        enquiryRateLimiter,
+        enquiryIdentities,
+      },
     }),
     logger: false,
   });
@@ -129,25 +136,55 @@ describe("artwork interest routes", () => {
     await app.close();
   });
 
-  it("links a signed-in enquiry to the account and keeps the edited contact details", async () => {
+  it("sends a signed-in enquiry under the account's name and email, not the posted ones", async () => {
     const { app, registerArtworkInterest } = await buildApp();
     const response = await app.inject({
       method: "POST",
       url: "/v1/artworks/test-slug/interest",
       headers: userHeaders,
-      payload: { intent: "enquiry", name: " Ada L ", email: "ada@work.example" },
+      payload: { intent: "enquiry", name: " Someone Else ", email: "forged@example.com" },
     });
     expect(response.statusCode).toBe(200);
     expect(registerArtworkInterest).toHaveBeenCalledWith({
       artworkSlug: "test-slug",
-      sender: {
-        kind: "account",
-        identitySubjectId: "collector-1",
-        contactName: "Ada L",
-        contactEmail: "ada@work.example",
-      },
+      sender: ACCOUNT,
       intent: "enquiry",
     });
+    await app.close();
+  });
+
+  it("keeps the submitted name for an account with no name, with the account email", async () => {
+    const { app, registerArtworkInterest } = await buildApp(undefined, undefined, {
+      identityOf: async () => ({ name: "  ", email: "Holder@Example.com" }),
+    });
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/artworks/test-slug/interest",
+      headers: userHeaders,
+      payload: { intent: "enquiry", name: " Ada L ", email: "forged@example.com" },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(registerArtworkInterest).toHaveBeenCalledWith({
+      artworkSlug: "test-slug",
+      sender: { ...ACCOUNT, contactName: "Ada L", contactEmail: "holder@example.com" },
+      intent: "enquiry",
+    });
+    await app.close();
+  });
+
+  it("refuses a signed-in sender whose account cannot be found, storing nothing", async () => {
+    const { app, registerArtworkInterest } = await buildApp(undefined, undefined, {
+      identityOf: async () => null,
+    });
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/artworks/test-slug/interest",
+      headers: userHeaders,
+      payload: { intent: "enquiry", name: "Ada L", email: "forged@example.com" },
+    });
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ code: "shop.account_not_confirmed" });
+    expect(registerArtworkInterest).not.toHaveBeenCalled();
     await app.close();
   });
 

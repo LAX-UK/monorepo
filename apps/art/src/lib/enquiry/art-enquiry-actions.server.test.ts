@@ -81,6 +81,11 @@ describe("sendArtEnquiry", () => {
     [{ kind: "response", status: 401, body: {} }, "error", /Try again shortly/],
     [{ kind: "response", status: 403, body: { error: "csrf_failed" } }, "error", /session expired/],
     [{ kind: "csrf_unavailable" }, "error", /session expired/],
+    [
+      { kind: "response", status: 403, body: { code: "shop.account_not_confirmed" } },
+      "error",
+      /could not confirm your account/,
+    ],
     [{ kind: "response", status: 404, body: {} }, "error", /no longer available/],
     [{ kind: "response", status: 409, body: {} }, "error", /no longer accepting/],
     [{ kind: "response", status: 400, body: {} }, "error", /Check your details/],

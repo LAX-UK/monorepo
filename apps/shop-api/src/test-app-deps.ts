@@ -40,6 +40,11 @@ import { createStubEnquiryInboxRepository } from "./test-support/stub-enquiry-in
 import { createStubProductionTaskRepository } from "./test-support/stub-production-task-repository.js";
 
 /** The delivery settings as migration 0328 seeds them, for tests that do not touch the database. */
+/** The account every signed-in test sender resolves to; no real person's details. */
+export const TEST_ENQUIRY_IDENTITIES = {
+  identityOf: async () => ({ name: "Account Holder", email: "holder@example.com" }),
+};
+
 export function testDeliveryRegionsState(): DeliveryRegionsState {
   return {
     regions: [...DEFAULT_DELIVERY_REGIONS],
@@ -243,6 +248,7 @@ export function createMinimalShopApiTestDeps(
       registerArtworkInterest: async () => ({ status: "registered" as const, reference: "E-2041" }),
       getArtworkInterest: async () => ({ subscribed: false }),
       enquiryRateLimiter: createEnquiryRateLimiter(createInMemoryFixedWindowCounter()),
+      enquiryIdentities: TEST_ENQUIRY_IDENTITIES,
       editionAlerts: {
         register: async () => "registered" as const,
         listForSubject: async () => [],

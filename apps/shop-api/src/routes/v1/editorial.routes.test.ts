@@ -13,11 +13,12 @@ import { createEnquiryRateLimiter } from "../../application/enquiry-rate-limit.j
 import type { EditorialSearchReader } from "../../application/ports/editorial-search.reader.js";
 import type { EditorialRepository } from "../../application/ports/editorial.repository.js";
 import { createInMemoryFixedWindowCounter } from "../../infrastructure/in-memory-fixed-window-counter.js";
-import { createMinimalShopApiTestDeps } from "../../test-app-deps.js";
+import { TEST_ENQUIRY_IDENTITIES, createMinimalShopApiTestDeps } from "../../test-app-deps.js";
 import { createStubEditorialLinksService } from "../../test-support/stub-editorial-links-service.js";
 import { createStubEditorialRepository } from "../../test-support/stub-editorial-repository.js";
 import { createStubEditorialSearchReader } from "../../test-support/stub-editorial-search-reader.js";
 import { createStubHelpRepository } from "../../test-support/stub-help-repository.js";
+import type { EnquiryIdentityDirectory } from "./enquiry-admission.js";
 
 const userHeaders = { authorization: "Bearer user-token" };
 
@@ -95,6 +96,7 @@ const ENQUIRY_ID = "6f1c1f0e-7f1a-4a43-9a51-0c1b1d2e3f40";
 async function buildApp(
   overrides: Partial<EditorialRepository> = {},
   searchOverrides: Partial<EditorialSearchReader> = {},
+  enquiryIdentities: EnquiryIdentityDirectory = TEST_ENQUIRY_IDENTITIES,
 ) {
   const base = createMinimalShopApiTestDeps();
   const app = createShopApiApp({
@@ -104,6 +106,7 @@ async function buildApp(
         previewSecret: "test-preview-secret-minimum-32-chars",
         help: createStubHelpRepository(),
         enquiryRateLimiter: createEnquiryRateLimiter(createInMemoryFixedWindowCounter()),
+        enquiryIdentities,
         editorial: createStubEditorialRepository(overrides),
         links: createStubEditorialLinksService(),
         search: createStubEditorialSearchReader(searchOverrides),
@@ -261,14 +264,111 @@ describe("editorial routes", () => {
       sender: {
         kind: "account",
         identitySubjectId: "collector-1",
-        contactName: null,
-        contactEmail: null,
+        contactName: "Account Holder",
+        contactEmail: "holder@example.com",
       },
       topic: "private_viewing",
       contextSlug: null,
       message: "Viewing please",
       phone: null,
     });
+    await app.close();
+  });
+
+  it("ignores the name and email a signed-in sender posts and uses the account's", async () => {
+    const insertGeneralEnquiry = vi.fn(async () => ({
+      enquiryId: ENQUIRY_ID,
+      reference: "E-2041",
+    }));
+    const app = await buildApp({ insertGeneralEnquiry });
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/me/general-enquiries",
+      headers: userHeaders,
+      payload: {
+        topic: "general",
+        message: "Hello",
+        name: "Someone Else",
+        email: "forged@example.com",
+      },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(insertGeneralEnquiry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sender: expect.objectContaining({
+          contactName: "Account Holder",
+          contactEmail: "holder@example.com",
+        }),
+      }),
+    );
+    await app.close();
+  });
+
+  it("keeps the submitted name for an account with no name, but uses the account email", async () => {
+    const insertGeneralEnquiry = vi.fn(async () => ({
+      enquiryId: ENQUIRY_ID,
+      reference: "E-2041",
+    }));
+    const app = await buildApp(
+      { insertGeneralEnquiry },
+      {},
+      {
+        identityOf: async () => ({ name: null, email: "Holder@Example.com" }),
+      },
+    );
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/me/general-enquiries",
+      headers: userHeaders,
+      payload: { topic: "general", message: "Hello", name: "Ada L", email: "forged@example.com" },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(insertGeneralEnquiry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sender: expect.objectContaining({
+          contactName: "Ada L",
+          contactEmail: "holder@example.com",
+        }),
+      }),
+    );
+    await app.close();
+  });
+
+  it("refuses a signed-in sender whose account cannot be found, storing nothing", async () => {
+    const insertGeneralEnquiry = vi.fn();
+    const app = await buildApp({ insertGeneralEnquiry }, {}, { identityOf: async () => null });
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/me/general-enquiries",
+      headers: userHeaders,
+      payload: { topic: "general", message: "Hello", name: "Ada L", email: "forged@example.com" },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toMatchObject({ code: "shop.account_not_confirmed" });
+    expect(insertGeneralEnquiry).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("leaves a guest's name and email as submitted", async () => {
+    const insertGeneralEnquiry = vi.fn(async () => ({
+      enquiryId: ENQUIRY_ID,
+      reference: "E-2041",
+    }));
+    const identityOf = vi.fn(async () => null);
+    const app = await buildApp({ insertGeneralEnquiry }, {}, { identityOf });
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/me/general-enquiries",
+      headers: bffHeaders,
+      payload: { topic: "general", message: "Hello", name: "Grace", email: "grace@example.com" },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(identityOf).not.toHaveBeenCalled();
+    expect(insertGeneralEnquiry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sender: { kind: "guest", contactName: "Grace", contactEmail: "grace@example.com" },
+      }),
+    );
     await app.close();
   });
 

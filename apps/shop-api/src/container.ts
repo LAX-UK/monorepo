@@ -252,6 +252,7 @@ import {
 } from "./infrastructure/print-fulfilment/drizzle-print-fulfilment.unit-of-work.js";
 import { createRedisFixedWindowCounter } from "./infrastructure/redis-fixed-window-counter.js";
 import { createRegisterOriginalOffers } from "./infrastructure/register-original-offers.js";
+import { readShopCustomerContact } from "./infrastructure/resolve-shop-user-email.js";
 import { seedAcceptancePortalFixtures } from "./infrastructure/seed/acceptance-portal-seed.js";
 import { seedShopFoundationCatalogue } from "./infrastructure/seed/catalogue-seed.js";
 import { seedShopStorefrontCuration } from "./infrastructure/seed/storefront-curation-seed.js";
@@ -282,6 +283,7 @@ import {
   createPublicHomeCoverReader,
 } from "./presenters/home-cover.presenter.js";
 import { resolveShopMediaPublicUrl } from "./presenters/resolve-shop-media-url.js";
+import type { EnquiryIdentityDirectory } from "./routes/v1/enquiry-admission.js";
 import type { StripeConnectWebhookDeps } from "./routes/webhooks/stripe-connect.routes.js";
 
 export type ShopApiAppDeps = {
@@ -410,6 +412,12 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
       : {}),
   });
   const enquiryRateLimiter = createEnquiryRateLimiter(rateLimitCounter);
+  const enquiryIdentities: EnquiryIdentityDirectory = {
+    identityOf: async (subject) => {
+      const contact = await readShopCustomerContact(db, subject);
+      return contact.email ? { name: contact.name, email: contact.email } : null;
+    },
+  };
   const editionAlertRateLimiter = createEditionAlertRateLimiter(rateLimitCounter);
   const releaseAlertRateLimiter = createReleaseAlertRateLimiter(rateLimitCounter);
   const shopAlerts = createShopAlertRuntime({
@@ -783,6 +791,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           search: createDrizzleEditorialSearchReader(db, { resolveMediaUrl }),
           previewSecret,
           enquiryRateLimiter,
+          enquiryIdentities,
           artCache,
         }
       : null;
@@ -1057,6 +1066,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         registerArtworkInterest: createRegisterArtworkInterestHandler(artworkInterestWriter),
         getArtworkInterest: createGetArtworkInterestHandler(artworkInterestWriter),
         enquiryRateLimiter,
+        enquiryIdentities,
         editionAlerts,
         editionAlertRateLimiter,
         releaseAlerts,

@@ -13,16 +13,35 @@ import { MarketingFormErrorSummary, MarketingFormField } from "@auction/marketin
 import { Input } from "@auction/ui/components/input";
 import { Textarea } from "@auction/ui/components/textarea";
 import { Button } from "@auction/ui/lax/button";
+import { SenderIdentity } from "@auction/ui/lax/sender-identity";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
 
-export type ArtEnquiryFormContact = { name: string; email: string; phone: string };
+export type ArtEnquiryFormContact = {
+  name: string;
+  email: string;
+  phone: string;
+  /**
+   * Where a signed-in visitor signs out (a POST). Present with an email, it makes the form send
+   * as that account: a "Sending as" row replaces the email (and name) fields.
+   */
+  signOutHref?: string;
+};
+
+/** Signs out by posting to the account's sign-out address, as the header's control does. */
+function postSignOut(href: string) {
+  const form = document.createElement("form");
+  form.method = "post";
+  form.action = href;
+  document.body.appendChild(form);
+  form.submit();
+}
 
 type Props = {
   /** `useActionState` dispatcher; the form posts to it once the client checks pass. */
   action: (formData: FormData) => void;
   pending: boolean;
-  /** Prefill for signed-in visitors; everything stays editable. */
+  /** Prefill for signed-in visitors; a signed-in visitor sends as their account. */
   contact: ArtEnquiryFormContact;
   /** Field errors returned by the server action. */
   serverErrors: EnquiryFieldErrors;
@@ -67,6 +86,13 @@ export function ArtEnquiryForm({
   const [message, setMessage] = useState("");
   const [clientErrors, setClientErrors] = useState<EnquiryFieldErrors>({});
   const [failedSubmits, setFailedSubmits] = useState(0);
+  const [signingOut, setSigningOut] = useState(false);
+  // Signed in: the account's email (and name, when it has one) are shown, not asked for. The
+  // server sends under the account whatever is posted; they are posted so the checks pass.
+  const accountEmail = contact.signOutHref ? contact.email.trim() : "";
+  const signedIn = accountEmail ? { email: accountEmail, name: contact.name.trim() } : null;
+  const sentName = signedIn?.name || name;
+  const sentEmail = signedIn ? signedIn.email : email;
   const errors = { ...serverErrors, ...clientErrors };
 
   const fieldId = (field: EnquiryFormField) => `${formId}-${field}`;
@@ -82,7 +108,7 @@ export function ArtEnquiryForm({
   }, [serverErrors]);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    const found = validateEnquiryContact({ name, email });
+    const found = validateEnquiryContact({ name: sentName, email: sentEmail });
     if (messageRequired && !message.trim()) found.message = "Enter a message.";
     setClientErrors(found);
     if (Object.keys(found).length > 0) {
@@ -99,46 +125,67 @@ export function ArtEnquiryForm({
     <form action={action} onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
       <MarketingFormErrorSummary errors={summary} focusKey={failedSubmits} />
       {leading}
-      <MarketingFormField id={fieldId("name")} label="Name" error={errors.name ?? null}>
-        {(control) => (
-          <Input
-            {...control}
-            variant="underline"
-            className="min-h-11"
-            name="name"
-            autoComplete="name"
-            maxLength={ENQUIRY_NAME_MAX_LENGTH}
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-              clear("name");
+      {signedIn ? (
+        <>
+          <SenderIdentity
+            name={signedIn.name}
+            email={signedIn.email}
+            signingOut={signingOut}
+            onSignOut={() => {
+              setSigningOut(true);
+              postSignOut(contact.signOutHref ?? "");
             }}
           />
-        )}
-      </MarketingFormField>
-      <MarketingFormField id={fieldId("email")} label="Email" error={errors.email ?? null}>
-        {(control) => (
-          <Input
-            {...control}
-            variant="underline"
-            className="min-h-11"
-            name="email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            maxLength={ENQUIRY_EMAIL_MAX_LENGTH}
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              clear("email");
-            }}
-            onBlur={() => {
-              const invalid = validateEnquiryEmail(email);
-              setClientErrors((current) => withField(current, "email", invalid ?? undefined));
-            }}
-          />
-        )}
-      </MarketingFormField>
+          <Input type="hidden" name="email" value={signedIn.email} readOnly />
+          {signedIn.name ? (
+            <Input type="hidden" name="name" value={signedIn.name} readOnly />
+          ) : null}
+        </>
+      ) : null}
+      {signedIn?.name ? null : (
+        <MarketingFormField id={fieldId("name")} label="Name" error={errors.name ?? null}>
+          {(control) => (
+            <Input
+              {...control}
+              variant="underline"
+              className="min-h-11"
+              name="name"
+              autoComplete="name"
+              maxLength={ENQUIRY_NAME_MAX_LENGTH}
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                clear("name");
+              }}
+            />
+          )}
+        </MarketingFormField>
+      )}
+      {signedIn ? null : (
+        <MarketingFormField id={fieldId("email")} label="Email" error={errors.email ?? null}>
+          {(control) => (
+            <Input
+              {...control}
+              variant="underline"
+              className="min-h-11"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              maxLength={ENQUIRY_EMAIL_MAX_LENGTH}
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                clear("email");
+              }}
+              onBlur={() => {
+                const invalid = validateEnquiryEmail(email);
+                setClientErrors((current) => withField(current, "email", invalid ?? undefined));
+              }}
+            />
+          )}
+        </MarketingFormField>
+      )}
       <MarketingFormField
         id={fieldId("contactPhone")}
         label="Phone number"

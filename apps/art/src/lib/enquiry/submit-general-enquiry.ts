@@ -10,6 +10,7 @@ import {
   validateEnquiryContact,
 } from "@/lib/enquiry/enquiry-form.validator";
 import { readEnquiryReference } from "@/lib/enquiry/enquiry-reference";
+import { isAccountNotConfirmed } from "@/lib/enquiry/submit-art-enquiry";
 
 export const ART_GENERAL_ENQUIRY_TOPICS = [
   { value: "general", label: "General enquiry" },
@@ -34,6 +35,8 @@ const MESSAGES = {
   sessionExpired: "Your session expired. Refresh the page and try again.",
   rateLimited: "You have sent several enquiries recently. Try again in a few minutes.",
   unavailable: "We could not send your enquiry. Try again shortly.",
+  accountNotConfirmed:
+    "We could not confirm your account. Sign out and send the enquiry as a guest, or try again.",
 } as const;
 
 export function isArtGeneralEnquiryTopic(value: string): value is ArtGeneralEnquiryTopic {
@@ -49,6 +52,9 @@ function interpretResult(result: ArtCommerceMutationResult, email: string): ArtG
     return { status: "sent", email, reference: readEnquiryReference(result.body) };
   }
   if (result.status === 429) return { status: "error", message: MESSAGES.rateLimited };
+  if (isAccountNotConfirmed(result.status, result.body)) {
+    return { status: "error", message: MESSAGES.accountNotConfirmed };
+  }
   return { status: "error", message: MESSAGES.unavailable };
 }
 

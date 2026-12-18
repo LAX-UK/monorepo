@@ -58,6 +58,8 @@ export type ArtEnquiryContact = {
   name: string;
   email: string;
   phone: string;
+  /** A signed-in visitor's sign-out address: the enquiry is then sent as their account. */
+  signOutHref?: string;
 };
 
 export type ArtworkEnquiryVm =
@@ -142,6 +144,7 @@ function resolveContact(viewer: ArtViewerState): ArtEnquiryContact {
         name: viewer.displayName ?? "",
         email: viewer.email ?? "",
         phone: viewer.verifiedPhone ?? "",
+        signOutHref: viewer.logoutHref,
       }
     : { name: "", email: "", phone: "" };
 }

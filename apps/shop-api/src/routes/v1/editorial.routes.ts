@@ -277,7 +277,13 @@ export async function registerEditorialRoutes(app: FastifyInstance, deps: Editor
         message: string;
         phone?: string;
       };
-      const admission = await admitEnquiry(request, reply, deps.enquiryRateLimiter, body);
+      const admission = await admitEnquiry(
+        request,
+        reply,
+        deps.enquiryRateLimiter,
+        body,
+        deps.enquiryIdentities,
+      );
       if (admission.kind === "honeypot") {
         return reply.status(201).send({ enquiryId: randomUUID() });
       }

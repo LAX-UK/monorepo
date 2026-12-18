@@ -94,6 +94,7 @@ function usePageViewerContact(contact: ArtEnquiryContact, viewerKind: Props["vie
       name: viewer.displayName ?? "",
       email: viewer.email ?? "",
       phone: viewer.verifiedPhone ?? "",
+      signOutHref: viewer.logoutHref,
     },
     viewerKind: "authenticated" as const,
   };
