@@ -105,9 +105,13 @@ describe.skipIf(!OWNER_URL || !API_URL)(
 
         const reader = new DrizzleEnquiryReplyDeliveryReader(api);
         const rows = await reader.listOutbound(enquiryId, 200);
+        // The enquiry-level lookup, as api_app: by the hash of an address, with or without a reply.
+        expect(await reader.suppressionReasonFor(hash("failed-suppressed"))).toBe("hard_bounce");
+        expect(await reader.suppressionReasonFor(hash("delivered"))).toBeNull();
 
         expect(rows.map((r) => r.outboxId)).toEqual(outboxIds);
         expect(rows.map((r) => r.messageId)).toEqual(messageIds);
+        expect(rows.every((r) => r.body === "An answer.")).toBe(true);
         expect(
           rows.map((r) => ({
             status: r.outboxStatus,

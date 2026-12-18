@@ -12,6 +12,8 @@ export type OutboundReplyDelivery = {
   outboxId: string | null;
   sentByUserId: string | null;
   createdAt: Date;
+  /** What staff wrote, as stored; scrubbed once the enquiry is erased. */
+  body: string;
   outboxStatus: ReplyOutboxStatus | null;
   template: string | null;
   /** The provider's id for the accepted email; null until it was accepted. */
@@ -29,4 +31,6 @@ export type OutboundReplyDelivery = {
 export interface IEnquiryReplyDeliveryReader {
   /** Outbound replies, oldest first, at most `limit` (the newest ones when there are more). */
   listOutbound(enquiryId: string, limit: number): Promise<OutboundReplyDelivery[]>;
+  /** Why an address is suppressed, by the hash of the address; null when it is not. */
+  suppressionReasonFor(emailHash: string): Promise<EmailSuppressionReason | null>;
 }

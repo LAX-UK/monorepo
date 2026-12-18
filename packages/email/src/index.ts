@@ -9,8 +9,6 @@ export {
 } from "./message-ids.js";
 export { failedRowRetryable, type FailedRowFacts } from "./failed-row-retry.js";
 export { emailProductFor } from "./email-product.js";
-export { enquiryGreeting, firstNameOf } from "./enquiry-greeting.js";
-export { enquiryReplySubject } from "./enquiry-reply-subject.js";
 export { PermanentSendError, isPermanentSendError } from "./permanent-send-error.js";
 export {
   BUYER_DEFAULT_NO_CHARGES,

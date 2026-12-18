@@ -1,8 +1,8 @@
 import { LONDON_TIME_ZONE, formatWeekdayDate } from "@auction/datetime";
+import { enquiryGreeting } from "@auction/domain";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
-import { enquiryGreeting } from "../enquiry-greeting.js";
 import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["bid-enquiry-received"];

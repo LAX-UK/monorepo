@@ -1,4 +1,5 @@
 import type { Database } from "@auction/db";
+import type { EmailSuppressionReason } from "@auction/db/schema";
 import {
   emailEvent,
   emailOutbox,
@@ -16,6 +17,15 @@ const m = marketingEnquiryMessage;
 export class DrizzleEnquiryReplyDeliveryReader implements IEnquiryReplyDeliveryReader {
   constructor(private readonly db: Database) {}
 
+  async suppressionReasonFor(emailHash: string): Promise<EmailSuppressionReason | null> {
+    const [row] = await this.db
+      .select({ reason: emailSuppression.reason })
+      .from(emailSuppression)
+      .where(eq(emailSuppression.emailHash, emailHash))
+      .limit(1);
+    return row?.reason ?? null;
+  }
+
   async listOutbound(enquiryId: string, limit: number): Promise<OutboundReplyDelivery[]> {
     const rows = await this.db
       .select({
@@ -23,6 +33,7 @@ export class DrizzleEnquiryReplyDeliveryReader implements IEnquiryReplyDeliveryR
         outboxId: m.outboxId,
         sentByUserId: m.sentByUserId,
         createdAt: m.createdAt,
+        body: m.body,
         outboxStatus: emailOutbox.status,
         template: emailOutbox.template,
         providerMessageId: emailOutbox.messageId,
@@ -60,6 +71,7 @@ export class DrizzleEnquiryReplyDeliveryReader implements IEnquiryReplyDeliveryR
         outboxId: row.outboxId,
         sentByUserId: row.sentByUserId,
         createdAt: row.createdAt,
+        body: row.body,
         outboxStatus: row.outboxStatus,
         template: row.template,
         providerMessageId: row.providerMessageId,

@@ -10,10 +10,7 @@ import {
   marketingEnquiryIdParamSchema,
 } from "@auction/validators";
 import { zValidator } from "../../lib/z-validator.js";
-import {
-  enquirySignatureTeamOf,
-  enquiryViewerOf as viewerOf,
-} from "../../middleware/enquiry-viewer.js";
+import { enquiryViewerOf as viewerOf } from "../../middleware/enquiry-viewer.js";
 import {
   requireEnquiries,
   requireEnquiryReply,
@@ -211,9 +208,11 @@ export function attachAdminMarketingEnquiryRoutes(
     async (c) => {
       const replies = container.admin.enquiryReplies;
       if (!replies) return c.json({ error: "Not found" }, 404);
+      // The signature team is worked out once, with the viewer, from the session's own roles.
+      const viewer = viewerOf(c);
       const result = await replies.send(
-        viewerOf(c),
-        { userId: c.get("userId") as string, signatureTeam: enquirySignatureTeamOf(c) },
+        viewer,
+        { userId: viewer.userId, signatureTeam: viewer.signatureTeam },
         c.req.valid("param").id,
         c.req.valid("json"),
       );

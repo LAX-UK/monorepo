@@ -1,12 +1,18 @@
 import { COLORS, FONT_STACK_BODY } from "@auction/branding";
-import { LONDON_TIME_ZONE, formatDayMonthOnly } from "@auction/datetime";
+import {
+  ENQUIRY_REPLY_MAX_QUOTE_LENGTH,
+  type EnquiryReplySegment,
+  enquiryGreeting,
+  enquiryReplyLineSegments,
+  enquiryReplyQuoteIntro,
+  enquiryReplyQuotedExcerpt,
+  enquiryReplySubject,
+} from "@auction/domain";
 import { Link, Text } from "@react-email/components";
 import { Fragment, type ReactNode } from "react";
 import { Divider } from "../components/Divider.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
-import { enquiryGreeting } from "../enquiry-greeting.js";
-import { enquiryReplySubject } from "../enquiry-reply-subject.js";
 import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["bid-enquiry-reply"];
@@ -15,28 +21,20 @@ type Vars = TemplateVarsByName["bid-enquiry-reply"];
 export const subject = ({ reference }: Vars) => enquiryReplySubject(reference);
 
 /** The most of the client's last message the reply quotes back to them. */
-export const MAX_QUOTE_LENGTH = 1000;
-
-const URL_PATTERN = /https:\/\/[^\s<>"]+/g;
-const TRAILING_PUNCTUATION = /[.,;:!?)\]]+$/;
+export const MAX_QUOTE_LENGTH = ENQUIRY_REPLY_MAX_QUOTE_LENGTH;
 
 /** One line of staff text, with `https://` links made clickable. Nothing else is parsed. */
 function linkify(line: string): ReactNode[] {
-  const parts: ReactNode[] = [];
-  let last = 0;
-  for (const match of line.matchAll(URL_PATTERN)) {
-    const start = match.index ?? 0;
-    const url = match[0].replace(TRAILING_PUNCTUATION, "");
-    if (start > last) parts.push(line.slice(last, start));
-    parts.push(
-      <Link href={url} key={start} style={link}>
-        {url}
-      </Link>,
-    );
-    last = start + url.length;
-  }
-  if (last < line.length) parts.push(line.slice(last));
-  return parts;
+  return enquiryReplyLineSegments(line).map((part: EnquiryReplySegment, index) =>
+    part.kind === "link" ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: static, ordered parts
+      <Link href={part.url} key={index} style={link}>
+        {part.url}
+      </Link>
+    ) : (
+      part.text
+    ),
+  );
 }
 
 /** Text with its line breaks kept. */
@@ -56,22 +54,6 @@ function Lines({ text }: { text: string }) {
   );
 }
 
-/** At most {@link MAX_QUOTE_LENGTH} characters, cut by code point so an emoji is never split. */
-function quoted(text: string): string {
-  const characters = Array.from(text);
-  return characters.length > MAX_QUOTE_LENGTH
-    ? `${characters.slice(0, MAX_QUOTE_LENGTH).join("").trimEnd()}…`
-    : text;
-}
-
-/** "On 12 Dec you wrote:", or "You wrote:" when the time is missing or not a date. */
-function quoteIntroText(quotedAt: string | undefined): string {
-  const at = quotedAt ? new Date(quotedAt) : null;
-  return at && !Number.isNaN(at.getTime())
-    ? `On ${formatDayMonthOnly(at, LONDON_TIME_ZONE)} you wrote:`
-    : "You wrote:";
-}
-
 /**
  * A staff answer to an enquiry, sent as lax bid. The answer is the staff member's own text; the
  * greeting, signature, quote of the client's last message and footer are added here, so staff
@@ -79,7 +61,7 @@ function quoteIntroText(quotedAt: string | undefined): string {
  */
 export default function BidEnquiryReplyEmail(vars: Vars) {
   const { reference, body, signatureName, signatureTeam, quotedText, quotedAt, privacyUrl } = vars;
-  const quote = quotedText?.trim() ? quoted(quotedText.trim()) : null;
+  const quote = quotedText?.trim() ? enquiryReplyQuotedExcerpt(quotedText.trim()) : null;
   return (
     <Layout
       category="account"
@@ -101,7 +83,7 @@ export default function BidEnquiryReplyEmail(vars: Vars) {
       {quote ? (
         <>
           <Divider />
-          <Text style={quoteIntro}>{quoteIntroText(quotedAt)}</Text>
+          <Text style={quoteIntro}>{enquiryReplyQuoteIntro(quotedAt)}</Text>
           <Text style={quoteBody}>
             <Lines text={quote} />
           </Text>

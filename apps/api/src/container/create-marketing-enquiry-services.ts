@@ -217,6 +217,7 @@ export function createMarketingEnquiryServices(
           ? new EnquiryReplyStatusService({
               deliveries: new DrizzleEnquiryReplyDeliveryReader(input.db),
               addresses: replyAddresses,
+              users,
             })
           : null,
       assignees,

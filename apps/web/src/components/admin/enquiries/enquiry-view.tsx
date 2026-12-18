@@ -56,8 +56,10 @@ import {
   NotesSection,
   PrivateSaleSection,
 } from "./enquiry-sections";
+import { EnquiryStaffReplies } from "./enquiry-staff-replies";
 import { type EnquiryWriteFailure, EnquiryWriteFailureNotice } from "./enquiry-write-failure";
 import { failureOf, useEnquiryWrites } from "./use-enquiry-writes";
+import type { EnquiryReplyActions } from "./use-reply-send";
 
 const NextLink: StaffLinkComponent = Link;
 
@@ -74,6 +76,8 @@ export type EnquiryViewProps = {
   canConvert?: boolean;
   /** The server's clock, so the reply time reads the same on server and browser. */
   now: string;
+  /** The server actions replies use; injectable so the flow can be exercised on its own. */
+  replyApi?: EnquiryReplyActions | undefined;
 };
 
 const MOVE_LABELS = {
@@ -101,6 +105,7 @@ export function EnquiryView({
   canWork,
   canConvert = false,
   now,
+  replyApi,
 }: EnquiryViewProps) {
   const router = useRouter();
   const writes = useEnquiryWrites(enquiry.reference, enquiry.version);
@@ -201,7 +206,9 @@ export function EnquiryView({
       </Notice>
     ) : enquiry.awaitingReplySince ? (
       <Notice tone="warning" title={REPLIES_COPY.awaitingNoticeTitle}>
-        {REPLIES_COPY.awaitingNoticeBody}
+        {enquiry.staffReplyAccess === "can_reply"
+          ? REPLIES_COPY.awaitingNoticeBodyComposer
+          : REPLIES_COPY.awaitingNoticeBody}
       </Notice>
     ) : undefined;
   const notice =
@@ -286,7 +293,20 @@ export function EnquiryView({
         {enquiry.lot ? <LotSection lot={enquiry.lot} /> : null}
         <PrivateSaleSection enquiry={enquiry} />
         <MessageSection message={enquiry.message} />
-        <EnquiryRepliesSection enquiry={enquiry} now={clock} />
+        {enquiry.staffReplyAccess === "off" ? (
+          <EnquiryRepliesSection enquiry={enquiry} now={clock} />
+        ) : (
+          <EnquiryStaffReplies
+            enquiry={enquiry}
+            now={clock}
+            viewerId={viewerId}
+            nameOf={nameOf}
+            canReopen={actions.primary?.kind === "reopen"}
+            reopening={writes.busy}
+            onReopen={() => void moveTo("in_progress")}
+            api={replyApi}
+          />
+        )}
         <AttachmentsSection reference={enquiry.reference} attachments={enquiry.attachments} />
         <NotesSection
           notes={enquiry.notes}
