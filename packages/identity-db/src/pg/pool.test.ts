@@ -4,6 +4,7 @@ import {
   MAX_POOL_MAX,
   POOL_CONNECTION_TIMEOUT_MS,
   POOL_IDLE_TIMEOUT_MS,
+  POOL_KEEP_ALIVE_INITIAL_DELAY_MS,
   buildPgPoolConfig,
   readPoolMax,
 } from "./pool.js";
@@ -39,6 +40,15 @@ describe("buildPgPoolConfig", () => {
     expect(config.max).toBe(4);
     expect(config.idleTimeoutMillis).toBe(POOL_IDLE_TIMEOUT_MS);
     expect(config.connectionTimeoutMillis).toBe(POOL_CONNECTION_TIMEOUT_MS);
+  });
+
+  it("keeps idle connections healthy through gateways that expire idle connections", () => {
+    const config = buildPgPoolConfig("postgres://h/d", {});
+    expect(config.keepAlive).toBe(true);
+    expect(config.keepAliveInitialDelayMillis).toBe(POOL_KEEP_ALIVE_INITIAL_DELAY_MS);
+    expect(config.keepAliveInitialDelayMillis).toBeLessThan(120_000);
+    expect(config.idleTimeoutMillis).toBeGreaterThan(0);
+    expect(config.idleTimeoutMillis).toBeLessThan(120_000);
   });
 
   it("uses the default size when the environment is empty", () => {

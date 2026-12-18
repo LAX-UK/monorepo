@@ -8,7 +8,8 @@ import {
 } from "@auction/auth";
 import { type IdentityDb, createDrizzleJwksStore, createIdentityDb } from "@auction/identity-db";
 import { Sentry } from "@auction/observability";
-import { Redis } from "ioredis";
+import { createRedisClient } from "@auction/observability/redis-client";
+import type { Redis } from "ioredis";
 import type pino from "pino";
 import type { AuthAppEnv } from "../env.js";
 import { HttpEmailSender } from "../infrastructure/http-email-sender.js";
@@ -32,7 +33,7 @@ export type AuthInfra = {
 
 export function createAuthInfra(env: AuthAppEnv, log: pino.Logger): AuthInfra {
   const db = createIdentityDb(env.DATABASE_URL_AUTH ?? env.DATABASE_URL);
-  const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
+  const redis = createRedisClient(env.REDIS_URL, { maxRetriesPerRequest: null });
   redis.on("error", (err: Error) => {
     log.error({ err }, "redis connection error");
     Sentry.captureException(err);

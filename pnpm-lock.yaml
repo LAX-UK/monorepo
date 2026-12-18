@@ -2181,6 +2181,9 @@ importers:
       '@sentry/node':
         specifier: 10.51.0
         version: 10.51.0
+      ioredis:
+        specifier: ^5.4.2
+        version: 5.10.1
     devDependencies:
       '@auction/config-ts':
         specifier: workspace:*

@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import Redis from "ioredis";
+import { createRedisClient } from "@auction/observability/redis-client";
 import type { SessionStore, StaffSessionRecord } from "../ports/session-store";
 import { createKeyedSerialLock } from "./keyed-serial-lock";
 
@@ -31,7 +31,7 @@ export function createRedisSessionStore(input: {
   encryptionKey: string;
   keyPrefix?: string;
 }): SessionStore {
-  const redis = new Redis(input.redisUrl, { maxRetriesPerRequest: 1, lazyConnect: true });
+  const redis = createRedisClient(input.redisUrl, { maxRetriesPerRequest: 1, lazyConnect: true });
   const keyPrefix = input.keyPrefix ?? "shop-admin:session:";
   const idxSidPrefix = "shop-admin:idx:sid:";
   const idxSubPrefix = "shop-admin:idx:sub:";

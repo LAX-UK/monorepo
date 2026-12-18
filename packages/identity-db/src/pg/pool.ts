@@ -6,6 +6,12 @@ export const DEFAULT_POOL_MAX = 5;
 /** Upper bound; a larger value is almost certainly a typo on a managed Postgres plan. */
 export const MAX_POOL_MAX = 50;
 export const POOL_IDLE_TIMEOUT_MS = 30_000;
+/**
+ * Network gateways between services and Postgres drop connections that stay idle for a few
+ * minutes. TCP keepalive probes start well inside that window, and idle pool connections are
+ * closed before it.
+ */
+export const POOL_KEEP_ALIVE_INITIAL_DELAY_MS = 30_000;
 export const POOL_CONNECTION_TIMEOUT_MS = 10_000;
 
 /**
@@ -34,6 +40,8 @@ export function buildPgPoolConfig(
   return {
     ...buildPgConnectionConfig(connectionString),
     max: readPoolMax(env),
+    keepAlive: true,
+    keepAliveInitialDelayMillis: POOL_KEEP_ALIVE_INITIAL_DELAY_MS,
     idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS,
     connectionTimeoutMillis: POOL_CONNECTION_TIMEOUT_MS,
   };

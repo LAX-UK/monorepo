@@ -5,6 +5,7 @@ import { ArtworkOfferLock } from "@auction/artwork-register-contracts";
 import { type Database, closeDb, createDb } from "@auction/db";
 import { issuerJwksUrl } from "@auction/identity-contracts";
 import { SharpCoverImageAnalyser } from "@auction/image-processing";
+import { createRedisClient } from "@auction/observability/redis-client";
 import {
   DrizzleArtworkRegisterQueueReader,
   DrizzleArtworkRegisterRepository,
@@ -25,7 +26,6 @@ import {
   registerRowToEntry,
 } from "@auction/persistence/repositories";
 import { sql } from "drizzle-orm";
-import { Redis } from "ioredis";
 import type { AdminRoutesDeps } from "./admin-route-deps.js";
 import { MoveAgreementService } from "./application/admin/move-agreement.service.js";
 import { OriginalMoveService } from "./application/admin/original-move.service.js";
@@ -382,7 +382,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
   );
   const importArtwork = createImportArtworkHandler(artworkImportWriter);
   const rateLimitRedis = env.REDIS_URL
-    ? new Redis(env.REDIS_URL, { enableOfflineQueue: false, maxRetriesPerRequest: 1 })
+    ? createRedisClient(env.REDIS_URL, { enableOfflineQueue: false, maxRetriesPerRequest: 1 })
     : null;
   const rateLimitCounter = rateLimitRedis
     ? createRedisFixedWindowCounter(rateLimitRedis)
