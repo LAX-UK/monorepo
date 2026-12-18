@@ -454,6 +454,16 @@ export const ENQUIRY_ASSIGN_ACCESS: CapabilityRequirement = {
   anyOf: ["platform.admin.full", "support.respond", "private_sale.manage"],
 };
 
+/**
+ * Answer an enquirer by email from the enquiry page. Today the same people who may work the
+ * enquiry, but its own rule so it can change without touching assignment. It is not enough alone:
+ * the person must also be able to read that enquiry (`canReplyToEnquiry` in the domain package).
+ * Read-only access to an enquiry never allows a reply.
+ */
+export const ENQUIRY_REPLY_ACCESS: CapabilityRequirement = {
+  anyOf: ["platform.admin.full", "support.respond", "private_sale.manage"],
+};
+
 /** Open a private sale deal and move it through its stages. */
 export const PRIVATE_SALE_DEALS_MANAGE_ACCESS: CapabilityRequirement = {
   anyOf: ["platform.admin.full", "private_sale.manage"],

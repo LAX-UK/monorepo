@@ -54,10 +54,22 @@ describe("enquiry quarantine routes: capabilities", () => {
   );
 
   it.each([
-    ["client_services", { readsGeneral: true, readsPrivateSale: true, canAssign: true }],
-    ["administrator", { readsGeneral: true, readsPrivateSale: true, canAssign: true }],
-    ["specialist", { readsGeneral: false, readsPrivateSale: true, canAssign: true }],
-    ["sales_manager", { readsGeneral: false, readsPrivateSale: true, canAssign: true }],
+    [
+      "client_services",
+      { readsGeneral: true, readsPrivateSale: true, canAssign: true, canReply: true },
+    ],
+    [
+      "administrator",
+      { readsGeneral: true, readsPrivateSale: true, canAssign: true, canReply: true },
+    ],
+    [
+      "specialist",
+      { readsGeneral: false, readsPrivateSale: true, canAssign: true, canReply: true },
+    ],
+    [
+      "sales_manager",
+      { readsGeneral: false, readsPrivateSale: true, canAssign: true, canReply: true },
+    ],
   ] as const)("tells the service what %s may read and do", async (role, expected) => {
     const { app, enquiryQuarantine } = createApp([role]);
     const res = await app.request("http://test/enquiry-quarantine?view=reviewed&limit=10");

@@ -348,6 +348,55 @@ describe("envSchema enquiry inbound replies", () => {
   });
 });
 
+describe("envSchema enquiry staff replies", () => {
+  const inbound = {
+    ENQUIRY_INBOUND_REPLIES_ENABLED: "true",
+    ENQUIRY_REPLY_TO_ADDRESS: "replies@inbound.example.com",
+    ENQUIRY_REPLY_TOKEN_SECRET: "t".repeat(40),
+    POSTMARK_INBOUND_WEBHOOK_BASIC_AUTH: "inbound-user:inbound-password-123",
+  };
+
+  it("is off by default", () => {
+    const parsed = envSchema.safeParse(productionEnvBase());
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.ENQUIRY_STAFF_REPLIES_ENABLED).toBe(false);
+  });
+
+  it("refuses to start on while inbound replies are off", () => {
+    const parsed = envSchema.safeParse(
+      productionEnvBase({ ENQUIRY_STAFF_REPLIES_ENABLED: "true" }),
+    );
+    expect(parsed.success).toBe(false);
+    if (parsed.success) return;
+    const issue = parsed.error.issues.find((i) => i.path[0] === "ENQUIRY_STAFF_REPLIES_ENABLED");
+    expect(issue?.message).toContain("ENQUIRY_INBOUND_REPLIES_ENABLED");
+  });
+
+  it("refuses when inbound replies are explicitly off", () => {
+    const parsed = envSchema.safeParse(
+      productionEnvBase({
+        ENQUIRY_STAFF_REPLIES_ENABLED: "true",
+        ENQUIRY_INBOUND_REPLIES_ENABLED: "false",
+      }),
+    );
+    expect(parsed.success).toBe(false);
+  });
+
+  it("starts with both on", () => {
+    const parsed = envSchema.safeParse(
+      productionEnvBase({ ...inbound, ENQUIRY_STAFF_REPLIES_ENABLED: "true" }),
+    );
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.ENQUIRY_STAFF_REPLIES_ENABLED).toBe(true);
+  });
+
+  it("starts with inbound on and staff replies off", () => {
+    const parsed = envSchema.safeParse(productionEnvBase(inbound));
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.ENQUIRY_STAFF_REPLIES_ENABLED).toBe(false);
+  });
+});
+
 describe("API Stripe keys on a test stack", () => {
   const stripeIssues = (env: Record<string, unknown>) => {
     const result = envSchema.safeParse(productionEnvBase(env));

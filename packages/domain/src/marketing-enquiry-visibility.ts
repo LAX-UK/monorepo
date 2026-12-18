@@ -20,3 +20,14 @@ export function canViewEnquiry(
   if (isPrivateSaleEnquiryIntent(enquiry.intent)) return viewer.readsPrivateSale;
   return viewer.readsGeneral || enquiry.assignedToUserId === viewer.userId;
 }
+
+/**
+ * Whether this person may reply to the enquiry: they hold the reply capability and may read this
+ * enquiry. The API applies this on every send; hiding the composer is not the check.
+ */
+export function canReplyToEnquiry(
+  enquiry: { intent: string; assignedToUserId: string | null },
+  viewer: EnquiryViewer & { canReply: boolean },
+): boolean {
+  return viewer.canReply && canViewEnquiry(enquiry, viewer);
+}
