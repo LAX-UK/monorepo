@@ -9,10 +9,14 @@ import {
 } from "@auction/datetime";
 import { readCookie } from "../lib/read-cookie.js";
 
-/** The zone cookie's name in this environment (the plain name unless a cookie name prefix is set). */
-function viewerZoneCookieName(): string {
-  return (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + VIEWER_ZONE_COOKIE;
-}
+/**
+ * The zone cookie's name in this environment (the plain name unless a cookie name prefix is set).
+ * A conditional, not `+`: with no prefix the bundler drops the prefixed branch and the name is the
+ * imported constant itself, as before the prefix existed.
+ */
+const VIEWER_ZONE_COOKIE_NAME = process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX
+  ? process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX + VIEWER_ZONE_COOKIE
+  : VIEWER_ZONE_COOKIE;
 
 const CHANGE_EVENT = "lax:viewer-zone-change";
 
@@ -21,7 +25,7 @@ const CHANGE_EVENT = "lax:viewer-zone-change";
  * need the cookie, so a visitor who declines it still sees their time on every page.
  */
 export function readClientViewerZone(): ViewerZone {
-  const stored = parseViewerZoneCookie(readCookie(document.cookie, viewerZoneCookieName()));
+  const stored = parseViewerZoneCookie(readCookie(document.cookie, VIEWER_ZONE_COOKIE_NAME));
   if (stored?.source === "chosen") return stored;
   const zone = deviceTimeZone();
   return zone ? { zone, source: "device" } : null;
@@ -100,7 +104,7 @@ export function subscribeViewerZone(onChange: () => void): () => void {
 /** Saves a zone the visitor chose on this device only, and tells every chip on the page. */
 export function saveChosenViewerZone(zone: string): void {
   const secure = window.location.protocol === "https:" ? "; secure" : "";
-  document.cookie = `${viewerZoneCookieName()}=${encodeURIComponent(chosenZoneCookieValue(zone))}; path=/; max-age=${VIEWER_ZONE_COOKIE_MAX_AGE_SEC}; samesite=lax${secure}`;
+  document.cookie = `${VIEWER_ZONE_COOKIE_NAME}=${encodeURIComponent(chosenZoneCookieValue(zone))}; path=/; max-age=${VIEWER_ZONE_COOKIE_MAX_AGE_SEC}; samesite=lax${secure}`;
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
@@ -112,7 +116,7 @@ export function followDeviceViewerZone(): void {
   const secure = window.location.protocol === "https:" ? "; secure" : "";
   const zone = deviceTimeZone();
   document.cookie = zone
-    ? `${viewerZoneCookieName()}=${encodeURIComponent(zone)}; path=/; max-age=${VIEWER_ZONE_COOKIE_MAX_AGE_SEC}; samesite=lax${secure}`
-    : `${viewerZoneCookieName()}=; path=/; max-age=0; samesite=lax${secure}`;
+    ? `${VIEWER_ZONE_COOKIE_NAME}=${encodeURIComponent(zone)}; path=/; max-age=${VIEWER_ZONE_COOKIE_MAX_AGE_SEC}; samesite=lax${secure}`
+    : `${VIEWER_ZONE_COOKIE_NAME}=; path=/; max-age=0; samesite=lax${secure}`;
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }

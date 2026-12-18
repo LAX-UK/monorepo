@@ -10,12 +10,17 @@
  * the same value at build time; the browser bundle cannot see runtime variables. Setting both to
  * different values is an error (`assertCookieNamePrefix`, called at start-up).
  *
- * One exception to calling `cookieName`: a cookie name that browser code reads is spelled
- * `(process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "<name>"` in the module that declares it.
- * That is this same rule, written so the bundler folds it to the plain name when no prefix is set
- * (an import of this module, and a call to it, are not folded across modules and would add bytes to
- * every route). Each app's `next.config` defines the variable, and each app's name test asserts the
- * exact names, with and without a prefix. Every other cookie name goes through `cookieName`.
+ * One exception to calling `cookieName`: a cookie name that browser code reads is declared in the
+ * module that uses it as a conditional on the build-time variable, for example
+ * `process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ? process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX + "<name>" : "<name>"`.
+ * That is this same rule, written so the bundler drops the prefixed branch and leaves exactly the
+ * code that was there before the prefix existed when none is set. An import of this module, a call
+ * to it, and a `(prefix ?? "") + x` whose `x` is not a string literal (an imported constant, a
+ * template) are not folded that way: they leave an empty-string concatenation or a function in the
+ * bundle, and a module that holds one can stop the bundler inlining constants that pass through
+ * it. Each app's `next.config` defines the
+ * variable, and each app's name test asserts the exact names, with and without a prefix. Every
+ * other cookie name goes through `cookieName`.
  *
  * Safe for browsers, the edge runtime and Node: it only reads `process.env`.
  */
