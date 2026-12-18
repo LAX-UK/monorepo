@@ -80,6 +80,21 @@ describe("ContactForm, signed in", () => {
     );
   });
 
+  it("shows the refusal when the account could not be confirmed, in the form's notice", async () => {
+    submit.mockResolvedValue({
+      ok: false,
+      error:
+        "We could not confirm your account. Sign out and send the enquiry as a guest, or try again.",
+      status: 403,
+    });
+    renderSignedIn(account);
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "A question here." } });
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    const notice = await screen.findByRole("alert", { name: "We couldn't send your message" });
+    expect(notice.textContent).toContain("We could not confirm your account.");
+    expect(screen.queryByText("Message sent")).toBeNull();
+  });
+
   it("signs out from the row", () => {
     renderSignedIn(account);
     fireEvent.click(screen.getByRole("button", { name: "Sign out of ada@example.com" }));

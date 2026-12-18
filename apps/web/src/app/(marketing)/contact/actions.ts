@@ -19,6 +19,7 @@ import {
 import { sourcePage, visitorAddress } from "@/lib/contact/contact-request.server";
 import { httpContactDispatcher } from "@/lib/contact/http-contact-dispatcher.server";
 import { isLotId } from "@/lib/contact/lot-id";
+import { accountNotConfirmedCopy } from "@/lib/forms/error-copy";
 import { type ActionResult, actionFailure, actionSuccess } from "@/lib/forms/form-result";
 import { createInMemorySlidingWindowRateLimiter } from "@/lib/rate-limit/in-memory-rate-limiter";
 import { lotPath } from "@/lib/seo/url";
@@ -69,7 +70,12 @@ async function send(
     if (!(error instanceof ContactDispatchError)) throw error;
     return {
       ok: false,
-      error: error.status === 429 ? TOO_MANY : SEND_FAILED,
+      error:
+        error.status === 429
+          ? TOO_MANY
+          : error.code === "account_not_confirmed"
+            ? accountNotConfirmedCopy
+            : SEND_FAILED,
       ...(error.status !== undefined ? { status: error.status } : {}),
     };
   }

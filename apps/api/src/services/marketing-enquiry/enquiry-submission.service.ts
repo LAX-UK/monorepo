@@ -11,6 +11,14 @@ export type EnquirySubmissionResult =
   | ({ ok: true } & MarketingEnquirySubmitted)
   | { ok: false; status: number; code: string; error: string };
 
+/** Why a signed-in sender is refused when their account cannot be looked up. */
+export const ACCOUNT_NOT_CONFIRMED = {
+  status: 403,
+  code: "account_not_confirmed",
+  error:
+    "We could not confirm your account. Sign out and send the enquiry as a guest, or try again.",
+} as const;
+
 /** What the public endpoint needs from the person's request: who they are, if signed in. */
 export interface IEnquirySubmission {
   submit(
@@ -56,7 +64,8 @@ export class EnquirySubmissionService implements IEnquirySubmission {
     if (!resolution.ok) return resolution;
 
     const sender = await this.senderOf(input, viewer);
-    const submitted = await this.deps.intake.submit(sender, {
+    if (!sender.ok) return sender;
+    const submitted = await this.deps.intake.submit(sender.input, {
       account: resolution.account,
       uploadOwner: this.uploadOwnerOf(input, viewer),
     });
@@ -66,16 +75,22 @@ export class EnquirySubmissionService implements IEnquirySubmission {
   /**
    * A signed-in sender's enquiry carries their account's email and name, whatever the client sent.
    * An account with no name keeps the name that was submitted. A visitor's enquiry is unchanged.
+   * A signed-in sender whose account cannot be found is refused: the client's email is never used.
    */
   private async senderOf(
     input: EnquiryIntakeInput,
     viewer: EnquirerViewer | null,
-  ): Promise<EnquiryIntakeInput> {
-    if (!viewer) return input;
+  ): Promise<
+    { ok: true; input: EnquiryIntakeInput } | (typeof ACCOUNT_NOT_CONFIRMED & { ok: false })
+  > {
+    if (!viewer) return { ok: true, input };
     const account = await this.deps.identities.identityOf(viewer.userId);
-    if (!account) return input;
+    if (!account) return { ok: false, ...ACCOUNT_NOT_CONFIRMED };
     const name = account.name.trim();
-    return { ...input, email: account.email.trim().toLowerCase(), ...(name ? { name } : {}) };
+    return {
+      ok: true,
+      input: { ...input, email: account.email.trim().toLowerCase(), ...(name ? { name } : {}) },
+    };
   }
 
   private uploadOwnerOf(input: EnquiryIntakeInput, viewer: EnquirerViewer | null) {

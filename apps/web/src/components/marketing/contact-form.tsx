@@ -7,7 +7,7 @@ import { useLogout } from "@/lib/auth/use-logout";
 import { SITE_CONTACT_EMAIL } from "@/lib/brand";
 import type { AboutLot } from "@/lib/contact/contact-dispatcher";
 import type { ContactFormValues } from "@/lib/contact/contact-input";
-import { submitFailureCopy } from "@/lib/forms/error-copy";
+import { accountNotConfirmedCopy, submitFailureCopy } from "@/lib/forms/error-copy";
 import { lazyResolver } from "@/lib/forms/lazy-resolver";
 import { useActionForm } from "@/lib/forms/use-action-form";
 import { useFormErrorSummary } from "@/lib/forms/use-form-error-summary";
@@ -25,11 +25,6 @@ import { SenderIdentity } from "@auction/ui/lax/sender-identity";
 import Link from "next/link";
 import { useContext, useMemo, useRef, useState } from "react";
 import { Controller } from "react-hook-form";
-
-const contactFormResolver = lazyResolver<ContactFormValues>(
-  () => import("./contact-form.validation").then((m) => m.contactFormResolver),
-  { failureMessage: submitFailureCopy.title },
-);
 
 /** The signed-in person's account, as the enquiry is sent under it. */
 type SenderAccount = { email: string; name: string };
@@ -120,16 +115,17 @@ export function ContactForm({
   const accountRef = useRef(account);
   accountRef.current = account;
   // The form's check sees the account's email (and name), which the form does not ask for.
-  const resolver = useMemo(() => {
-    const check = ((values, context, options) =>
-      contactFormResolver(
-        asAccount(values, accountRef.current),
-        context,
-        options,
-      )) as typeof contactFormResolver;
-    check.preload = contactFormResolver.preload;
-    return check;
-  }, []);
+  const resolver = useMemo(
+    () =>
+      lazyResolver<ContactFormValues>(
+        () => import("./contact-form.validation").then((m) => m.contactFormResolver),
+        {
+          failureMessage: submitFailureCopy.title,
+          mapValues: (values) => asAccount(values, accountRef.current),
+        },
+      ),
+    [],
+  );
 
   // "Not about this work?" drops the lot: the form is then the general contact form.
   const [aboutLot, setAboutLot] = useState<AboutLot | null>(lot);
@@ -187,7 +183,7 @@ export function ContactForm({
 
   return (
     <form
-      onFocus={contactFormResolver.preload}
+      onFocus={resolver.preload}
       onSubmit={onSubmit}
       className="mt-6 flex max-w-[520px] flex-col gap-5"
       noValidate
@@ -199,7 +195,9 @@ export function ContactForm({
       <ErrorSummary errors={summary.errors} focusKey={summary.focusKey} />
       {rootError ? (
         <Notice tone="danger" alert title={submitFailureCopy.title}>
-          {submitFailureCopy.detail(SITE_CONTACT_EMAIL)}
+          {rootError === accountNotConfirmedCopy
+            ? accountNotConfirmedCopy
+            : submitFailureCopy.detail(SITE_CONTACT_EMAIL)}
         </Notice>
       ) : null}
 

@@ -68,6 +68,19 @@ describe("submitContactFormResult", () => {
     expect(result).toMatchObject({ ok: false, status: 502 });
   });
 
+  it("tells a signed-in sender whose account could not be confirmed what to do", async () => {
+    dispatch.mockRejectedValue(new ContactDispatchError("refused", 403, "account_not_confirmed"));
+
+    const result = await submitContactFormResult(values);
+
+    expect(result).toMatchObject({
+      ok: false,
+      status: 403,
+      error:
+        "We could not confirm your account. Sign out and send the enquiry as a guest, or try again.",
+    });
+  });
+
   it("asks the visitor to wait when the API rate limits them", async () => {
     dispatch.mockRejectedValue(new ContactDispatchError("limited", 429));
 

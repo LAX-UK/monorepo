@@ -37,6 +37,10 @@ export const errorCopy = {
  */
 export const searchFailureCopy = "Search didn't load. Check your connection and try again.";
 
+/** The enquiry API could not confirm the signed-in sender's account, so it took nothing. */
+export const accountNotConfirmedCopy =
+  "We could not confirm your account. Sign out and send the enquiry as a guest, or try again.";
+
 /** Server failure for a submitted form: the notice title and its detail. */
 export const submitFailureCopy = {
   title: "We couldn't send your message",

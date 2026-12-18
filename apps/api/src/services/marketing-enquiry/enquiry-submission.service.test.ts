@@ -139,6 +139,22 @@ describe("EnquirySubmissionService", () => {
     });
   });
 
+  it("refuses a signed-in sender with no account record, never storing the client's email", async () => {
+    const { service, submit } = setup("owner", null);
+    const result = await service.submit(parse({ ...sellerBody, email: "forged@example.com" }), {
+      userId: "user-1",
+      role: "client",
+    });
+    expect(result).toEqual({
+      ok: false,
+      status: 403,
+      code: "account_not_confirmed",
+      error:
+        "We could not confirm your account. Sign out and send the enquiry as a guest, or try again.",
+    });
+    expect(submit).not.toHaveBeenCalled();
+  });
+
   it("leaves a visitor's name and email as submitted", async () => {
     const { service, submit } = setup();
     await service.submit(seller, null);
