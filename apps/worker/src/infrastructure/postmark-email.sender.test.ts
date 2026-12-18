@@ -254,3 +254,109 @@ describe("PostmarkEmailSender thread Reply-To", () => {
     expect(sendEmail.mock.calls.at(-1)?.[0].ReplyTo).toBe("support@lax.example");
   });
 });
+
+describe("PostmarkEmailSender enquiry reply headers", () => {
+  const sender = new PostmarkEmailSender({
+    serverToken: "t",
+    from: "bid@lax.example",
+    fromByProduct: { bid: "lax bid <enquiries@mail.lax.example>" },
+    transactionalStream: "outbound",
+    broadcastStream: "broadcast",
+    replyTo: "support@lax.example",
+  });
+  const send = (vars: Record<string, unknown> = {}) =>
+    sender.send({
+      outboxId: "o3",
+      template: "bid-enquiry-reply",
+      to: "ada@example.com",
+      vars: {
+        reference: "E-1042",
+        recipientName: "Ada Example",
+        body: "Thank you.",
+        signatureName: "Sam",
+        signatureTeam: "Client services",
+        privacyUrl: "https://lax.bid/privacy",
+        replyTo: "replies+abc-def@inbound.example.test",
+        ...vars,
+      } as never,
+      stream: "transactional",
+      flaggedAddress: false,
+    });
+  const sent = () => sendEmail.mock.calls.at(-1)?.[0];
+
+  it("sends as lax bid on the transactional stream with the thread's Reply-To and no CC or BCC", async () => {
+    await send();
+    const message = sent();
+    expect(message.From).toBe("lax bid <enquiries@mail.lax.example>");
+    expect(message.To).toBe("ada@example.com");
+    expect(message.ReplyTo).toBe("replies+abc-def@inbound.example.test");
+    expect(message.MessageStream).toBe("outbound");
+    expect(message.Subject).toBe("Re: Your enquiry (E-1042)");
+    expect(message.Cc).toBeUndefined();
+    expect(message.Bcc).toBeUndefined();
+    expect(message.Headers).toBeUndefined();
+  });
+
+  it("sets In-Reply-To and References from well-formed ids, and no unsubscribe header", async () => {
+    await send({
+      inReplyTo: "<client-1@mail.example.com>",
+      references: ["<ack@mtasv.net>", "<client-1@mail.example.com>"],
+    });
+    expect(sent().Headers).toEqual([
+      { Name: "In-Reply-To", Value: "<client-1@mail.example.com>" },
+      { Name: "References", Value: "<ack@mtasv.net> <client-1@mail.example.com>" },
+    ]);
+  });
+
+  it("leaves out an In-Reply-To that could inject a header", async () => {
+    for (const bad of [
+      "<a@b.example>\r\nBcc: attacker@example.com",
+      "<a@b.example>\nX-Evil: 1",
+      "<a@b.example> <c@d.example>",
+      "a@b.example",
+      `<${"a".repeat(300)}@b.example>`,
+    ]) {
+      await send({ inReplyTo: bad });
+      expect(sent().Headers).toBeUndefined();
+    }
+  });
+
+  it("leaves out the whole References header when one id is bad or there are too many", async () => {
+    await send({ references: ["<a@b.example>", "<c@d.example>\r\nBcc: x@example.com"] });
+    expect(sent().Headers).toBeUndefined();
+    await send({ references: Array.from({ length: 11 }, (_, i) => `<m${i}@b.example>`) });
+    expect(sent().Headers).toBeUndefined();
+    await send({ references: "<a@b.example>" });
+    expect(sent().Headers).toBeUndefined();
+  });
+
+  it("never lets a request-shaped var add an address or header", async () => {
+    await send({ cc: "x@example.com", bcc: "y@example.com", headers: [{ Name: "X", Value: "1" }] });
+    const message = sent();
+    expect(message.Cc).toBeUndefined();
+    expect(message.Bcc).toBeUndefined();
+    expect(message.Headers).toBeUndefined();
+  });
+
+  it("still sends unsubscribe headers for other mail beside threading headers", async () => {
+    await sender.send({
+      outboxId: "o4",
+      template: "alert-confirm",
+      to: "ada@example.com",
+      vars: {
+        product: "bid",
+        confirmUrl: "https://lax.bid/alerts/confirm?t=a",
+        expirationHours: 48,
+        unsubscribeUrl: "https://lax.bid/alerts/unsubscribe?t=u",
+        inReplyTo: "<a@b.example>",
+      } as never,
+      stream: "transactional",
+      flaggedAddress: false,
+    });
+    expect(sent().Headers?.map((h: { Name: string }) => h.Name)).toEqual([
+      "In-Reply-To",
+      "List-Unsubscribe",
+      "List-Unsubscribe-Post",
+    ]);
+  });
+});
