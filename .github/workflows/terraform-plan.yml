@@ -18,6 +18,7 @@ jobs:
         layer: [persistent, sentry, ephemeral]
     runs-on: ubuntu-latest
     environment: ${{ matrix.env }}
+    timeout-minutes: 150
     env:
       DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
       TF_VAR_digitalocean_token: ${{ secrets.DIGITALOCEAN_TOKEN }}
@@ -195,6 +196,13 @@ jobs:
           else
             echo "TF_VAR_enable_sentry_remote_state=false" >> "$GITHUB_ENV"
           fi
+      - name: Request temporary database access (Postgres)
+        if: vars.MANAGED_DB_ACCESS == 'true' && matrix.env == 'test' && matrix.layer == 'ephemeral'
+        uses: ./.github/actions/managed-db-access
+        with:
+          cluster-id: ${{ secrets.DIGITALOCEAN_TEST_POSTGRES_CLUSTER_ID }}
+          token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
+          export-terraform-bootstrap: "true"
       - uses: ./.github/actions/terraform-plan
         with:
           working-directory: .infra-config/terraform/${{ matrix.layer }}/${{ matrix.env }}
