@@ -7,6 +7,7 @@ export {
   checkedReferences,
   isValidMessageId,
 } from "./message-ids.js";
+export { failedRowRetryable, type FailedRowFacts } from "./failed-row-retry.js";
 export { emailProductFor } from "./email-product.js";
 export { enquiryGreeting, firstNameOf } from "./enquiry-greeting.js";
 export { enquiryReplySubject } from "./enquiry-reply-subject.js";

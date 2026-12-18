@@ -74,3 +74,16 @@ export class EnquiryReplyAddresses {
     return sawInvalid ? { kind: "invalid" } : { kind: "none" };
   }
 }
+
+/**
+ * The thread's own address, or null when it does not check out as naming this thread. Used before
+ * an address goes into an email, and to tell staff whether a failed reply could be sent again.
+ */
+export function validThreadAddress(
+  addresses: Pick<EnquiryReplyAddresses, "addressFor" | "match">,
+  enquiryId: string,
+): string | null {
+  const address = addresses.addressFor(enquiryId);
+  const match = addresses.match({ addresses: [address] });
+  return match.kind === "valid" && match.enquiryId === enquiryId ? address : null;
+}

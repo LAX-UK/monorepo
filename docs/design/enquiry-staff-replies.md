@@ -35,7 +35,7 @@ This doc decides how staff send a reply from the enquiry page.
 | SR5 | From, Reply-To, stream | From `lax bid <enquiries@mail.lax.bid>` (the bid product From). Reply-To the thread's own address. Transactional stream. Only to the enquiry's address; never typed, no CC or BCC |
 | SR6 | Signature and legal entity | Fixed signature: staff first name, team name, "lax bid". Standard footer: "lax bid is operated by London Auction Xchange LTD." with registered office. Staff cannot edit either |
 | SR7 | Threading | Postmark sets `Message-ID`. We set `In-Reply-To` and `References` to the client's latest message. Subject `Re: Your enquiry (<reference>)` for the whole thread |
-| SR8 | Outbox, retries, status | Message row and outbox row in one transaction. Existing outbox: 5 attempts, exponential from 30s. Each message shows Sending, Sent, Delivered, Bounced, Blocked or Failed |
+| SR8 | Outbox, retries, status | Message row and outbox row in one transaction. Existing outbox: 5 attempts, exponential from 30s. Each message shows Sending, Sent, Delivered, Bounced, Blocked or Not sent |
 | SR9 | Status change | Queuing a reply moves New / In progress / Client replied to **Waiting on client** and clears "Client replied". Converted stays converted. Closed cannot be answered |
 | SR10 | Audit and erasure | Event `marketing_enquiry.reply_sent` with ids and counts only. Erasure scrubs outbound bodies too, and drafts |
 | SR11 | Rate limits and abuse | 20 replies per person per 10 minutes, 5 per thread per 10 minutes. Suppressed addresses are not mailed. Server builds every header |
@@ -149,11 +149,21 @@ Recommended:
 |---|---|
 | Sending | outbox `pending` or `sending` |
 | Sent | outbox `sent`, no event yet |
-| Delivered | `email_event` `delivered` |
+| Delivered | `email_event` `delivered`, `open`, `click` or `complaint` (see below) |
 | Bounced | `email_event` `bounce` (hard) |
 | Delayed | `email_event` `soft_bounce` |
 | Blocked | outbox `suppressed` (the address bounced or complained before) |
-| Not sent | outbox `failed` after 5 attempts |
+| Not sent | outbox `failed` after 5 attempts, and the provider accepted none (no provider message id) |
+
+- **Delivered** counts only the reports that show the email reached the inbox: `delivered`,
+  `open`, `click` and `complaint` (a complaint is only made about mail that arrived). An
+  `unsubscribe` is not evidence of delivery. A hard `bounce` wins over every other report. A failed
+  row that carries a provider message id was accepted, so it takes its status from the reports
+  (Sent when there are none), never Not sent.
+- A spam **complaint** after delivery still shows **Delivered**, while the address is now
+  suppressed, so the next reply to it is Blocked. The composer and thread copy (step 6) must say so
+  where it matters, for example "Delivered, but the client reported it as spam; their address is
+  now blocked".
 
 - **Not sent** has **Try again**: `POST /admin/enquiries/:id/replies/:messageId/retry`, with no
   body. It re-queues the same outbox row (pending, attempts from zero) with the text and address it

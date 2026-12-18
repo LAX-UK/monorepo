@@ -15,6 +15,7 @@ import type {
 import { addBusinessDays } from "../admin/admin-work-item-sla.policy.js";
 import type {
   EnquiryEmailReplyView,
+  EnquiryStaffReplyView,
   MarketingEnquiryListItem,
   MarketingEnquiryLotView,
   MarketingEnquiryView,
@@ -128,6 +129,7 @@ export function toView(
   record: MarketingEnquiryRecord | MarketingEnquiryDetailRecord,
   notes: EnquiryNoteRecord[] = [],
   replies: InboundThreadMessage[] = [],
+  staffReplies: EnquiryStaffReplyView[] = [],
 ): MarketingEnquiryView {
   const detail = "privateSale" in record ? record : null;
   return {
@@ -163,6 +165,7 @@ export function toView(
       createdAt: note.createdAt.toISOString(),
     })),
     replies: replies.map((reply) => toReplyView(reply, record.email)),
+    staffReplies,
     awaitingReplySince: record.awaitingReplySince?.toISOString() ?? null,
   };
 }

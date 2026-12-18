@@ -1,6 +1,7 @@
 import type {
   EnquiryCloseReason,
   EnquiryIntent,
+  EnquiryReplyDeliveryStatus,
   EnquiryRoutingRule,
   EnquiryStatus,
   EnquiryTransitionRefusal,
@@ -16,6 +17,7 @@ import type {
   EnquiryAttachmentRecord,
   EnquiryStatusCounts,
   InboundAttachmentMetadata,
+  MarketingEnquiryRecord,
   PrivateSaleEnquiryDetail,
   UploadOwner,
 } from "@auction/persistence/interfaces";
@@ -58,6 +60,21 @@ export type EnquiryEmailReplyView = {
   senderVerified: boolean;
   /** Attached by staff only: it came from an address other than the client's. */
   fromOtherAddress: boolean;
+};
+
+/**
+ * A reply staff sent, with how its email is doing. Ids and the status only: the text, the address
+ * and the provider's reports stay where they are.
+ */
+export type EnquiryStaffReplyView = {
+  /** The reply's message id on the thread. */
+  id: string;
+  outboxId: string | null;
+  sentByUserId: string | null;
+  sentAt: string;
+  status: EnquiryReplyDeliveryStatus;
+  /** Whether Try again would be accepted now, by the same rules the retry applies. */
+  canRetry: boolean;
 };
 
 /**
@@ -105,6 +122,8 @@ export type MarketingEnquiryView = {
   notes: EnquiryNoteView[];
   /** The client's emailed replies, oldest first. */
   replies: EnquiryEmailReplyView[];
+  /** The replies staff sent, oldest first. Empty while `ENQUIRY_STAFF_REPLIES_ENABLED` is off. */
+  staffReplies: EnquiryStaffReplyView[];
   /** When the client replied and nobody has answered yet; null when nothing is waiting. */
   awaitingReplySince: string | null;
 };
@@ -277,6 +296,15 @@ export type EnquiryReplyResult =
       /** `rate_limited`: seconds until the next try. */
       retryAfterSec?: number;
     };
+
+/** How the replies staff sent are doing, for the enquiry thread (SR8). */
+export interface IEnquiryReplyStatus {
+  /** Oldest first. The viewer must already be allowed to see the enquiry. */
+  forEnquiry(
+    viewer: EnquiryStaffViewer,
+    enquiry: MarketingEnquiryRecord,
+  ): Promise<EnquiryStaffReplyView[]>;
+}
 
 /** Staff answer the sender of an enquiry by email, from the enquiry page. */
 export interface IEnquiryReplies {

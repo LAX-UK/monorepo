@@ -19,6 +19,7 @@ import type {
   EnquiryHistoryEntry,
   EnquiryStaffViewer,
   EnquiryUpdateResult,
+  IEnquiryReplyStatus,
   IMarketingEnquiryDesk,
   MarketingEnquiryHandledResult,
   MarketingEnquiryListPage,
@@ -34,6 +35,8 @@ export type EnquiryDeskServiceDeps = {
   notes: IEnquiryNoteRepository;
   /** The client's emailed replies on each thread. */
   replies: IEnquiryInboundThreadReader;
+  /** How staff replies are doing; null while `ENQUIRY_STAFF_REPLIES_ENABLED` is off. */
+  replyStatus: IEnquiryReplyStatus | null;
   assignees: IEnquiryAssigneeDirectory;
   transactionRunner: ITransactionRunner;
   events: IDomainEventSink;
@@ -201,16 +204,20 @@ export class EnquiryDeskService implements IMarketingEnquiryDesk {
   async detail(viewer: EnquiryStaffViewer, ref: string): Promise<MarketingEnquiryView | null> {
     const record = await this.deps.enquiries.findByRef(ref);
     if (!record || !canViewEnquiry(record, viewer)) return null;
-    return this.viewOf(record);
+    return this.viewOf(viewer, record);
   }
 
   /** The record with its notes and the client's emailed replies. */
-  private async viewOf(record: MarketingEnquiryRecord): Promise<MarketingEnquiryView> {
-    const [notes, replies] = await Promise.all([
+  private async viewOf(
+    viewer: EnquiryStaffViewer,
+    record: MarketingEnquiryRecord,
+  ): Promise<MarketingEnquiryView> {
+    const [notes, replies, staffReplies] = await Promise.all([
       this.deps.notes.listForEnquiry(record.id),
       this.deps.replies.listInbound(record.id, ENQUIRY_REPLIES_LIMIT),
+      this.deps.replyStatus?.forEnquiry(viewer, record) ?? [],
     ]);
-    return toView(record, notes, replies);
+    return toView(record, notes, replies, staffReplies);
   }
 
   async update(
@@ -256,7 +263,7 @@ export class EnquiryDeskService implements IMarketingEnquiryDesk {
         ...(current ? { currentVersion: current.version } : {}),
       };
     }
-    return { ok: true, enquiry: await this.viewOf(updated) };
+    return { ok: true, enquiry: await this.viewOf(viewer, updated) };
   }
 
   async markHandled(
@@ -286,7 +293,7 @@ export class EnquiryDeskService implements IMarketingEnquiryDesk {
       return record;
     });
     if (!updated) return { ok: false, error: "already_handled" };
-    return { ok: true, enquiry: await this.viewOf(updated) };
+    return { ok: true, enquiry: await this.viewOf(viewer, updated) };
   }
 
   /** Why this change may not be made, or null. */

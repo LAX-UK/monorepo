@@ -6,8 +6,14 @@ import {
   InMemoryMarketingEnquiries,
 } from "../../testing/in-memory-marketing-enquiries.js";
 import type { IDomainEventSink } from "../domain-event-sink.js";
-import type { EnquiryStaffViewer } from "../interfaces/marketing-enquiry-service.js";
+import type {
+  EnquiryStaffReplyView,
+  EnquiryStaffViewer,
+  IEnquiryReplyStatus,
+} from "../interfaces/marketing-enquiry-service.js";
 import { ENQUIRY_ATTACHMENT_LINK_TTL_SEC, EnquiryDeskService } from "./enquiry-desk.service.js";
+import { EnquiryReplyAddresses } from "./enquiry-reply-address.js";
+import { EnquiryReplyStatusService } from "./enquiry-reply-status.service.js";
 
 const NOW = new Date("2026-07-27T12:00:00.000Z");
 
@@ -41,7 +47,7 @@ type Seed = {
   artist?: string;
 };
 
-async function setup(seeds: Seed[] = []) {
+async function setup(seeds: Seed[] = [], replyStatus: IEnquiryReplyStatus | null = null) {
   const enquiries = new InMemoryMarketingEnquiries(() => NOW);
   const notes = new InMemoryEnquiryNotes();
   const publish = vi.fn().mockResolvedValue(undefined);
@@ -59,6 +65,7 @@ async function setup(seeds: Seed[] = []) {
     enquiries,
     notes,
     replies: { listInbound },
+    replyStatus,
     assignees: { isStaff: async (id) => staff.has(id), list: async () => [] },
     transactionRunner,
     events,
@@ -751,5 +758,72 @@ describe("EnquiryDeskService lot enquiries", () => {
   it("has no lot on an enquiry of another kind", async () => {
     const { desk } = await seedLot();
     expect((await desk.detail(clientServices, "E-1001"))?.lot).toBeNull();
+  });
+});
+
+describe("EnquiryDeskService staff reply status", () => {
+  const staffReply: EnquiryStaffReplyView = {
+    id: "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1",
+    outboxId: "o-1",
+    sentByUserId: "cs-1",
+    sentAt: "2026-07-27T11:00:00.000Z",
+    status: "delivered",
+    canRetry: false,
+  };
+
+  it("shows the status of the replies staff sent on the record", async () => {
+    const forEnquiry = vi.fn(async () => [staffReply]);
+    const { desk } = await setup([{ intent: "press" }], { forEnquiry });
+    const view = await desk.detail(clientServices, "E-1001");
+    expect(view?.staffReplies).toEqual([staffReply]);
+    expect(forEnquiry).toHaveBeenCalledWith(
+      clientServices,
+      expect.objectContaining({ id: view?.id }),
+    );
+  });
+
+  it("shows none while staff replies are off", async () => {
+    const { desk } = await setup([{ intent: "press" }], null);
+    expect((await desk.detail(clientServices, "E-1001"))?.staffReplies).toEqual([]);
+  });
+
+  it("never reads the status of an enquiry the viewer may not open", async () => {
+    const forEnquiry = vi.fn(async () => [staffReply]);
+    const { desk } = await setup([{ intent: "private_sale_sell" }], { forEnquiry });
+    expect(await desk.detail(noPrivateAccess, "E-1001")).toBeNull();
+    expect(forEnquiry).not.toHaveBeenCalled();
+  });
+
+  it("carries only ids, the time, the status and whether to try again", async () => {
+    // The real status service over a fake reader: the keys are those it builds, not a fixture's.
+    const replyStatus = new EnquiryReplyStatusService({
+      deliveries: {
+        listOutbound: async () => [
+          {
+            messageId: "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a2",
+            outboxId: "o-2",
+            sentByUserId: "cs-1",
+            createdAt: NOW,
+            outboxStatus: "sent",
+            template: "bid-enquiry-reply",
+            providerMessageId: "pm-1",
+            toEmailHash: emailHash("ada@example.com"),
+            contentRetained: false,
+            eventTypes: ["delivered"],
+            suppressionReason: null,
+          },
+        ],
+      },
+      addresses: new EnquiryReplyAddresses({
+        baseAddress: "replies@inbound.example.test",
+        secret: "a-test-secret-of-at-least-thirty-two-characters",
+      }),
+    });
+    const { desk } = await setup([{ intent: "press" }], replyStatus);
+    const [first] = (await desk.detail(clientServices, "E-1001"))?.staffReplies ?? [];
+    expect(first).toBeDefined();
+    expect(Object.keys(first ?? {}).sort()).toEqual(
+      ["canRetry", "id", "outboxId", "sentAt", "sentByUserId", "status"].sort(),
+    );
   });
 });

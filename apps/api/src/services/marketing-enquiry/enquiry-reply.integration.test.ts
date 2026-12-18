@@ -308,8 +308,16 @@ describe.skipIf(!url)("staff replies to an enquiry (Postgres)", { timeout: 30_00
 
       await tx
         .update(emailOutbox)
-        .set({ status: "failed", attempts: 5, lastError: "boom", messageId: "gone" })
+        .set({ status: "failed", attempts: 5, lastError: "boom", messageId: "pm-accepted" })
         .where(eq(emailOutbox.id, outboxId));
+      // The provider already accepted it: a retry would send it twice, so it is refused.
+      expect(await service.retry(clientServices, sender, enquiryId, MESSAGE_ID)).toMatchObject({
+        ok: false,
+        error: "reply_not_retryable",
+      });
+      expect((await row())?.status).toBe("failed");
+
+      await tx.update(emailOutbox).set({ messageId: null }).where(eq(emailOutbox.id, outboxId));
       const before = await row();
       const retried = await service.retry(clientServices, sender, enquiryId, MESSAGE_ID);
       expect(retried).toMatchObject({ ok: true, replayed: false, outboxId });
