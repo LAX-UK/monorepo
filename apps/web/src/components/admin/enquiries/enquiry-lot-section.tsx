@@ -1,6 +1,8 @@
 "use client";
 
+import { adminLotPath, adminSalePath } from "@/lib/admin/catalog-routes";
 import type { EnquiryLot } from "@/lib/data/http/admin-enquiries.schema";
+import { lotEnquirySubject } from "@auction/domain";
 import {
   RecordThumbnail,
   Section,
@@ -15,11 +17,6 @@ import { lotPath } from "@auction/types";
 import Link from "next/link";
 
 const NextLink: StaffLinkComponent = Link;
-
-/** "Lot 12 · Title", or the title alone when the lot has no number. */
-export function lotHeading(lot: Pick<EnquiryLot, "lotNumber" | "title">): string {
-  return lot.lotNumber === null ? lot.title : `Lot ${lot.lotNumber} · ${lot.title}`;
-}
 
 /** The one live line: where the lot stands now, apart from the snapshot above it. */
 export function lotNowText(now: EnquiryLot["now"]): string {
@@ -39,10 +36,10 @@ export function lotNowText(now: EnquiryLot["now"]): string {
 
 /**
  * The lot the client asked about, shown as it was when they sent it (LE10). Only the Now line
- * is live. A deleted lot keeps its snapshot and loses its links.
+ * is live. A deleted lot keeps its snapshot, loses its lot links; the sale link stays.
  */
 export function LotSection({ lot }: { lot: EnquiryLot }) {
-  const heading = lotHeading(lot);
+  const heading = lotEnquirySubject(lot);
   const lotLive = lot.lotId !== null && lot.now.kind !== "deleted";
   const estimate =
     lot.estimateLowMinor !== null && lot.estimateHighMinor !== null
@@ -72,7 +69,7 @@ export function LotSection({ lot }: { lot: EnquiryLot }) {
         <div className="flex min-w-0 flex-col gap-1 text-staff-sm text-staff-fg">
           <p className="m-0 break-words font-medium">
             {lotLive && lot.lotId ? (
-              <TextLink Link={NextLink} href={`/admin/lots/${lot.lotId}`}>
+              <TextLink Link={NextLink} href={adminLotPath(lot.lotId)}>
                 {heading}
               </TextLink>
             ) : (
@@ -81,7 +78,7 @@ export function LotSection({ lot }: { lot: EnquiryLot }) {
           </p>
           <p className="m-0 break-words text-staff-muted">
             {lot.artistName ? `${lot.artistName} · ` : ""}
-            <TextLink Link={NextLink} href={`/admin/sales/${lot.saleId}`}>
+            <TextLink Link={NextLink} href={adminSalePath(lot.saleId)}>
               {lot.saleTitle}
             </TextLink>
           </p>

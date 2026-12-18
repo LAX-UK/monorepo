@@ -82,6 +82,7 @@ export type LotEnquiryNow =
 export function lotEnquiryNow(live: LotEnquiryLiveState | null): LotEnquiryNow {
   if (live === null) return { kind: "deleted" };
   if (live.status === "cancelled") return { kind: "withdrawn" };
+  if (live.status === "voided") return { kind: "not_sold" };
   if (live.hasWinner) return { kind: "sold", on: live.closedAt?.toISOString() ?? null };
   if (live.status === "ended" || live.status === "voided") return { kind: "not_sold" };
   return { kind: "offered_again" };

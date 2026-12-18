@@ -94,6 +94,11 @@ describe("lotEnquiryNow", () => {
       on: null,
     });
   });
+  it("is not sold when the lot was voided, even with a winner recorded", () => {
+    expect(lotEnquiryNow({ status: "voided", hasWinner: true, closedAt })).toEqual({
+      kind: "not_sold",
+    });
+  });
   it("is withdrawn when the lot was cancelled", () => {
     expect(lotEnquiryNow({ status: "cancelled", hasWinner: false, closedAt })).toEqual({
       kind: "withdrawn",

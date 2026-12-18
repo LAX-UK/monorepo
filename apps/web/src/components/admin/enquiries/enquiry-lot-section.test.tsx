@@ -47,6 +47,16 @@ describe("LotSection", () => {
     expect(screen.queryByText("Not sold")).not.toBeInTheDocument();
   });
 
+  it("says Not sold when the lot closed without a sale", () => {
+    renderLot({ now: { kind: "not_sold" } });
+    expect(screen.getByText("Not sold")).toBeInTheDocument();
+  });
+
+  it("says when the lot is offered again", () => {
+    renderLot({ now: { kind: "offered_again" } });
+    expect(screen.getByText("Offered again")).toBeInTheDocument();
+  });
+
   it("says when the lot was withdrawn", () => {
     renderLot({ now: { kind: "withdrawn" } });
     expect(screen.getByText("Withdrawn")).toBeInTheDocument();
