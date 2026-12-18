@@ -58,6 +58,10 @@ The API refuses to start with the flag on and any of the last three missing. Sta
 4. Set the flag to `true`. New acknowledgement emails now carry the per-thread `Reply-To`. Emails already sent keep the old `Reply-To`.
 5. Send yourself a test enquiry, reply from the same address, and check that the thread shows as awaiting a reply and the staff inbox got the notice.
 
+## When an email does not arrive
+
+Run **Actions › Postmark delivery check** (`.github/workflows/postmark-delivery-check.yml`), pick the window and, optionally, the enquiry reference (such as `E-1032`). The job summary shows each email Postmark sent in that window as delivered, bounced (with the kind and what to do), suppressed or still waiting. An email that is not listed at all was refused when the app tried to send it: check Bid admin › Failed jobs. The check only reads Postmark, and the summary shortens addresses to their domain and leaves subjects out because the repository is public.
+
 ## Turning it off or rolling back
 
 Set `ENQUIRY_INBOUND_REPLIES_ENABLED=false`: the route returns 404 and new emails carry the usual `Reply-To`. Replies already stored stay. To remove the schema, run `packages/db/drizzle/0401_rollback.sql` and then `0397_rollback.sql` (roll the release back first).
