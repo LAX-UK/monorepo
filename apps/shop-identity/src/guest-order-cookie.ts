@@ -1,3 +1,4 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 
@@ -5,7 +6,7 @@ import { getCookie, setCookie } from "hono/cookie";
  * Holds the token that opens the guest's latest order without an account, so the confirmation
  * page after payment and a link opened from the email work without the token staying in a URL.
  */
-export const SHOP_GUEST_ORDER_COOKIE_NAME = "shop_guest_order";
+export const SHOP_GUEST_ORDER_COOKIE_NAME = cookieName("shop_guest_order");
 
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 

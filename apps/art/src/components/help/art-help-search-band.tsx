@@ -2,7 +2,6 @@ import { HELP_ROUTE } from "@/lib/help/help.vm";
 import { MarketingCloseIcon, MarketingSearchIcon } from "@auction/marketing-ui";
 import { HELP_SEARCH_MAX_LENGTH } from "@auction/shop-contracts";
 import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
 import { Button } from "@auction/ui/lax/button";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { cn } from "@auction/ui/lib/utils";
@@ -28,9 +27,9 @@ export function ArtHelpSearchBand({ query, titleAs: Title }: ArtHelpSearchBandPr
       <search className="w-full max-w-[700px]">
         <form action={HELP_ROUTE} method="get" className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Label htmlFor="help-search-query" className="sr-only">
+            <label htmlFor="help-search-query" className="sr-only">
               Search the Help centre
-            </Label>
+            </label>
             <MarketingSearchIcon className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-on-surface-variant" />
             <Input
               id="help-search-query"

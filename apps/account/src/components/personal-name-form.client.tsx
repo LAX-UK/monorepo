@@ -5,7 +5,7 @@ import { ProductText } from "@/components/product-name";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { renameAccountAction } from "@/server/application/account-identity-actions.server";
-import { Button, Field, TextInput } from "@auction/ui/lax";
+import { Button, ErrorSummary, Field, TextInput, useFormErrors } from "@auction/ui/lax";
 import { Notice, NoticeLive } from "@auction/ui/lax/notice-live";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
@@ -40,6 +40,8 @@ export function PersonalNameForm({
   const [state, setState] = useState<FormState>({ kind: "idle" });
   const [pending, startTransition] = useTransition();
   const stepUp = useStepUp({ returnTo });
+  // One field: its message shows under it only; the summary stays empty.
+  const { summaryOf } = useFormErrors({ fieldCount: 1 });
   const router = useRouter();
   const trimmed = value.trim();
   const unchanged = trimmed === (initialName ?? "");
@@ -75,6 +77,11 @@ export function PersonalNameForm({
         }}
         noValidate
       >
+        <ErrorSummary
+          errors={summaryOf(
+            state.kind === "error" ? [{ fieldId: inputId, message: state.message }] : [],
+          )}
+        />
         <Field
           id={inputId}
           label="Name"

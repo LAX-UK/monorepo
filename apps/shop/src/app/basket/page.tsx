@@ -26,8 +26,7 @@ import { shopStorefrontLoginHref } from "@/lib/shop-viewer-state";
 import { loadShopViewerState } from "@/lib/shop-viewer-state.server";
 import { MarketingDetailShell } from "@auction/marketing-ui";
 import type { BasketLine } from "@auction/shop-contracts";
-import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
@@ -110,12 +109,9 @@ export default async function BasketPage() {
   const checkoutAction =
     basketCheckoutEntry(viewer.kind) === "checkout" ? (
       <>
-        <Link
-          href="/checkout"
-          className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
-        >
+        <ButtonLink Link={Link} href="/checkout" variant="primary" size="lg" className="w-full">
           Checkout
-        </Link>
+        </ButtonLink>
         <ExpressCheckoutRow config={expressCheckout} placement="basket" />
         {viewer.kind === "guest" ? (
           <p className="shop-basket__summary-note">
@@ -125,12 +121,15 @@ export default async function BasketPage() {
       </>
     ) : (
       <>
-        <ShopAuthLink
+        <ButtonLink
+          Link={ShopAuthLink}
           href={shopStorefrontLoginHref("/checkout")}
-          className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
+          variant="primary"
+          size="lg"
+          className="w-full"
         >
           Sign in to check out
-        </ShopAuthLink>
+        </ButtonLink>
         <p className="shop-basket__summary-note">
           Sign in or create a lax account to pay. Your basket is kept and you come back to checkout.
         </p>

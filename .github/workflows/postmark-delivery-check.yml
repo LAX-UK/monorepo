@@ -1,0 +1,47 @@
+name: Postmark delivery check
+# Shows what happened to the emails a Postmark server sent recently: delivered, bounced,
+# suppressed or still waiting. Read-only. The report goes to the job summary with addresses
+# shortened to their domain and no subjects, because this repository is public.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment whose Postmark server to read
+        type: choice
+        options: [test]
+        default: test
+      hours:
+        description: How far back to look
+        type: choice
+        options: ["1", "6", "24", "72"]
+        default: "24"
+      reference:
+        description: "Optional: an enquiry or report reference to find, such as E-1032"
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: postmark-delivery-check-${{ inputs.environment }}
+  cancel-in-progress: false
+jobs:
+  deliveries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci/postmark-delivery-report.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Report deliveries
+        env:
+          POSTMARK_SERVER_TOKEN: ${{ secrets.POSTMARK_SERVER_TOKEN }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          HOURS: ${{ inputs.hours }}
+          REFERENCE: ${{ inputs.reference }}
+        run: node scripts/ci/postmark-delivery-report.mjs

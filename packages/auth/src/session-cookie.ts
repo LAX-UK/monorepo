@@ -1,7 +1,9 @@
-const SESSION_TOKEN_NAME = "(?:__Secure-)?better-auth\\.session_token";
-const SET_SESSION_TOKEN = new RegExp(`(?:^|[\\s,])${SESSION_TOKEN_NAME}=([^;,]*)`);
-const REQUEST_SESSION_TOKEN = new RegExp(`^\\s*${SESSION_TOKEN_NAME}=(.*)$`);
-const CLEARED_SESSION_TOKEN = new RegExp(`${SESSION_TOKEN_NAME}=;`, "i");
+import { betterAuthCookieSource } from "@auction/identity-contracts/cookie-names";
+
+/** Source of the session cookie's name; follows the environment's cookie name prefix. */
+function sessionTokenName(): string {
+  return betterAuthCookieSource("session_token");
+}
 
 /** Every `Set-Cookie` line a response carries. */
 export function readResponseSetCookies(response: Response): string[] {
@@ -12,8 +14,9 @@ export function readResponseSetCookies(response: Response): string[] {
 
 /** True for the line that ends the browser's session (an empty value or `Max-Age=0`). */
 export function isSessionTokenClearCookie(setCookie: string): boolean {
-  if (!new RegExp(`${SESSION_TOKEN_NAME}=`).test(setCookie)) return false;
-  return /Max-Age=0/i.test(setCookie) || CLEARED_SESSION_TOKEN.test(setCookie);
+  const name = sessionTokenName();
+  if (!new RegExp(`${name}=`).test(setCookie)) return false;
+  return /Max-Age=0/i.test(setCookie) || new RegExp(`${name}=;`, "i").test(setCookie);
 }
 
 /**
@@ -37,9 +40,10 @@ function unsignedSessionToken(cookieValue: string): string | null {
  * that clears the cookie does not count.
  */
 export function readResponseSessionToken(response: Response): string | null {
+  const setSessionToken = new RegExp(`(?:^|[\\s,])${sessionTokenName()}=([^;,]*)`);
   for (const setCookie of readResponseSetCookies(response)) {
     if (isSessionTokenClearCookie(setCookie)) continue;
-    const value = SET_SESSION_TOKEN.exec(setCookie)?.[1];
+    const value = setSessionToken.exec(setCookie)?.[1];
     if (value) return unsignedSessionToken(value);
   }
   return null;
@@ -47,8 +51,9 @@ export function readResponseSessionToken(response: Response): string | null {
 
 /** The session token (without its signature) a request carries, or null. */
 export function readRequestSessionToken(request: Request): string | null {
+  const requestSessionToken = new RegExp(`^\\s*${sessionTokenName()}=(.*)$`);
   for (const part of (request.headers.get("cookie") ?? "").split(";")) {
-    const value = REQUEST_SESSION_TOKEN.exec(part)?.[1];
+    const value = requestSessionToken.exec(part)?.[1];
     if (value) return unsignedSessionToken(value);
   }
   return null;

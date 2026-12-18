@@ -1,4 +1,5 @@
 import { sellerProceeds } from "@auction/domain";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import { formatStaffDate, formatStaffMoney } from "@auction/staff-ui";
 
 /** The deploy setting that says when seller payouts began to follow each signed agreement. */
@@ -32,9 +33,12 @@ function tag(userId: string): string {
   return (hash >>> 0).toString(36);
 }
 
-/** The cookie that remembers one person has read the notice. */
+/**
+ * The cookie that remembers one person has read the notice, under the environment's cookie name
+ * prefix. The reader and the writer both use this name, so they always agree.
+ */
 export function financeNoticeCookieName(userId: string): string {
-  return `lax_staff_notice_seller_rule_${tag(userId)}`;
+  return cookieName(`lax_staff_notice_seller_rule_${tag(userId)}`);
 }
 
 /**

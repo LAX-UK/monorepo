@@ -5,12 +5,10 @@ import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import { contextualIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
 import { kycLinkActionLabel } from "@/lib/kyc/kyc-link-action-copy";
 import { laxAccountUrl } from "@/lib/lax-account-url";
-import {
-  type TelephoneBookingSnapshot,
-  telephoneBookingStatusLabel,
-} from "@/lib/telephone/telephone-booking-types";
-import { Badge } from "@auction/ui/components/badge";
+import { presentTelephoneBookingStatus } from "@/lib/telephone/telephone-booking-status";
+import type { TelephoneBookingSnapshot } from "@/lib/telephone/telephone-booking-types";
 import { Button } from "@auction/ui/lax/button";
+import { MappedStatusBadge } from "@auction/ui/lax/status-badge";
 import { ArrowRight, Phone } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -129,7 +127,10 @@ export function TelephoneParticipationGate({
     return (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">{telephoneBookingStatusLabel(existingBooking.status)}</Badge>
+          <MappedStatusBadge
+            status={existingBooking.status}
+            present={presentTelephoneBookingStatus}
+          />
           {mobileDisplay || mobile ? (
             <span className="inline-flex items-center gap-1 font-body text-xs text-on-surface-variant">
               <Phone className="size-3" />

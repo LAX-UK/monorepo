@@ -1,5 +1,6 @@
 import {
   ENQUIRY_ASSIGN_ACCESS,
+  ENQUIRY_REPLY_ACCESS,
   MARKETING_ENQUIRIES_ACCESS,
   PRIVATE_SALE_ENQUIRIES_READ_ACCESS,
   type StaffRoles,
@@ -18,5 +19,6 @@ export function enquiryViewerOf(c: Context): EnquiryStaffViewer {
     readsGeneral: userHasAccessTo(role, staff, MARKETING_ENQUIRIES_ACCESS),
     readsPrivateSale: userHasAccessTo(role, staff, PRIVATE_SALE_ENQUIRIES_READ_ACCESS),
     canAssign: userHasAccessTo(role, staff, ENQUIRY_ASSIGN_ACCESS),
+    canReply: userHasAccessTo(role, staff, ENQUIRY_REPLY_ACCESS),
   };
 }

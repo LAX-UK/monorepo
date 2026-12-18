@@ -4,7 +4,12 @@ import { formatGbp } from "./money-gbp.js";
 export { formatGbp };
 export { MINUS_SIGN, formatMajorMoney, formatMoney } from "./money-format.js";
 export type { MoneyOptions } from "./money-format.js";
-export { formatPenceAsPounds, parsePounds, parsePoundsToPence } from "./money-parse.js";
+export {
+  formatPenceAsPounds,
+  parsePounds,
+  parsePoundsToPence,
+  toDecimalAmount,
+} from "./money-parse.js";
 export type { ParsedPence } from "./money-parse.js";
 
 /** The one separator between two amounts: an en dash with a space either side. */

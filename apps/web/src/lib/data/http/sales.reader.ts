@@ -34,6 +34,7 @@ import { NO_STORE_FETCH_POLICY } from "@/lib/data/http/server-fetch-policy";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { toApiCookieHeader } from "./api-cookie-header";
 
 export type {
   GetSaleLotsPageParams,
@@ -84,7 +85,7 @@ export const getServerSaleShell = cache(async function getServerSaleShell(
   const res = await catalogueFetch(
     `${base}/sales/${encodeURIComponent(id)}`,
     authed ? NO_STORE_FETCH_POLICY : CATALOGUE_FETCH_POLICIES.sales,
-    authed && cookieHeader ? { headers: { Cookie: cookieHeader } } : undefined,
+    authed && cookieHeader ? { headers: { Cookie: toApiCookieHeader(cookieHeader) } } : undefined,
   );
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Failed to load sale: ${res.status}`);
@@ -122,7 +123,7 @@ export async function getServerSaleLotsPage(
   const base = getServerApiBase();
   const url = `${base}/sales/${encodeURIComponent(params.id)}/lots?limit=${pageSize}&offset=${offset}&sort=${sort}`;
   const init: RequestInit = cookieHeader
-    ? { headers: { Cookie: cookieHeader }, cache: "no-store" }
+    ? { headers: { Cookie: toApiCookieHeader(cookieHeader) }, cache: "no-store" }
     : { cache: "no-store" };
   const res = await fetch(url, init);
   if (res.status === 404) return null;

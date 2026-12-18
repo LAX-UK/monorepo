@@ -3,6 +3,7 @@ import {
   REGISTERED_OIDC_CLIENT_IDS,
   type RegisteredOidcClientId,
 } from "@auction/identity-contracts";
+import { assertCookieNamePrefix } from "@auction/identity-contracts/cookie-names";
 import { z } from "zod";
 
 /** One shop-identity deployment per storefront hostname (D37): shop.lax.art and www.thelax.art. */
@@ -93,6 +94,8 @@ const envSchema = z
 export type ShopIdentityEnv = z.infer<typeof envSchema>;
 
 export function loadShopIdentityEnv(input: NodeJS.ProcessEnv = process.env): ShopIdentityEnv {
+  // COOKIE_NAME_PREFIX (and its build-time twin) are validated by the shared helper, as typed.
+  assertCookieNamePrefix({}, input);
   const parsed = envSchema.safeParse(input);
   if (!parsed.success) {
     console.error(parsed.error.flatten());

@@ -119,4 +119,71 @@ describe("ArtEnquiryForm", () => {
     expect(button.disabled).toBe(true);
     expect(button.textContent).toContain("Sending");
   });
+
+  describe("signed in", () => {
+    const account = {
+      name: "Iris Calder",
+      email: "iris@example.com",
+      phone: "",
+      signOutHref: "/logout",
+    };
+
+    it("shows who it is sending as instead of the name and email fields", async () => {
+      await render({ contact: account });
+      const group = host.querySelector("fieldset") as HTMLFieldSetElement;
+      expect(group.textContent).toContain("Sending as");
+      expect(group.textContent).toContain("Iris Calder");
+      expect(group.textContent).toContain("iris@example.com");
+      expect(host.querySelector('input[type="email"]')).toBeNull();
+      expect(host.querySelector('input[type="text"][name="name"]')).toBeNull();
+      expect(host.textContent).not.toContain("Email");
+    });
+
+    it("posts the account's details and sends without asking for them", async () => {
+      await render({ contact: account });
+      await type("message", "Is this still available?");
+      await submit();
+      expect(action).toHaveBeenCalledTimes(1);
+      const data = action.mock.calls[0]?.[0] as FormData;
+      expect(data.get("name")).toBe("Iris Calder");
+      expect(data.get("email")).toBe("iris@example.com");
+    });
+
+    it("still asks for a name when the account has none, and shows only the email", async () => {
+      await render({ contact: { ...account, name: "  " } });
+      const group = host.querySelector("fieldset") as HTMLFieldSetElement;
+      expect(group.textContent).toContain("iris@example.com");
+      expect(group.textContent).not.toContain("·");
+      expect(host.querySelector('input[type="email"]')).toBeNull();
+      expect(field("name")).not.toBeNull();
+      await type("message", "Hello");
+      await submit();
+      expect(action).not.toHaveBeenCalled();
+      expect(field("name").getAttribute("aria-invalid")).toBe("true");
+      await type("name", "Iris C");
+      await submit();
+      const data = action.mock.calls[0]?.[0] as FormData;
+      expect(data.get("name")).toBe("Iris C");
+      expect(data.get("email")).toBe("iris@example.com");
+    });
+
+    it("signs out by posting to the account's sign-out address", async () => {
+      await render({ contact: account });
+      const submitSpy = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(() => {});
+      const button = host.querySelector("fieldset button") as HTMLButtonElement;
+      await act(async () => button.click());
+      const posted = submitSpy.mock.contexts.at(-1) as HTMLFormElement;
+      expect(posted.method).toBe("post");
+      expect(posted.getAttribute("action")).toBe("/logout");
+      submitSpy.mockRestore();
+      posted.remove();
+    });
+  });
+
+  it("keeps the name and email fields for a visitor", async () => {
+    await render();
+    expect(host.querySelector("fieldset")).toBeNull();
+    expect(field("name")).not.toBeNull();
+    expect(host.querySelector('input[type="email"]')).not.toBeNull();
+  });
 });

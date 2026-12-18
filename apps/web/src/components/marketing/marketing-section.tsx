@@ -18,7 +18,7 @@ export type MarketingSectionSize = "page" | "compact";
 
 const HEADING_CLASS: Record<MarketingSectionSize, string> = {
   page: MARKETING_SECTION_PAGE_TITLE_CLASS,
-  compact: "text-2xl leading-[30px] md:text-[32px] md:leading-10",
+  compact: "text-2xl leading-[30px] md:text-lax-32",
 };
 
 const SUBTITLE_CLASS: Record<MarketingSectionSize, string> = {

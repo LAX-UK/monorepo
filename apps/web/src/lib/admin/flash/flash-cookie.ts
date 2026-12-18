@@ -1,3 +1,4 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import { type AdminFlash, signAdminFlash, verifyAdminFlash } from "./flash-token";
 
 /**
@@ -5,7 +6,7 @@ import { type AdminFlash, signAdminFlash, verifyAdminFlash } from "./flash-token
  * that page's path, short-lived and HttpOnly; the page reads it once and the browser is told to
  * drop it straight away.
  */
-export const ADMIN_FLASH_COOKIE = "lax-admin-flash";
+export const ADMIN_FLASH_COOKIE = cookieName("lax-admin-flash");
 
 const MAX_PATH_LENGTH = 300;
 

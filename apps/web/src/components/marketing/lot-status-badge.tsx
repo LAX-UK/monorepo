@@ -19,7 +19,6 @@ import {
   resolveLotStatusPresentation,
 } from "@/lib/presenters/status-presentation";
 import { useCountdownTick } from "@/lib/time/use-clock";
-import { LiveBadge } from "@auction/ui/components/live-badge";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 
 export { LotCardTimer as LotStatusTimer, LotCardTimer, type LotCardTimerProps };
@@ -47,7 +46,9 @@ export function LotStatusBadge({
     const { words, date } = timerText(state.msLeft, now);
     return (
       <span className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap">
-        <LiveBadge />
+        <StatusBadge tone="neutral" live>
+          Live
+        </StatusBadge>
         <span className={liveStatusCountdownClassName}>{date ? `Ends ${date}` : words}</span>
       </span>
     );

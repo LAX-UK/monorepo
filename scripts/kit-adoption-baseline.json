@@ -4,33 +4,11 @@
     "apps/account/src/app/layout.tsx": {
       "rawColour": 2
     },
-    "apps/account/src/components/address-form.client.tsx": {
-      "formNoSummary": 1
-    },
     "apps/account/src/components/data-export-ready-actions.client.tsx": {
-      "olderImport": 1,
-      "formNoSummary": 1
-    },
-    "apps/account/src/components/delete-account-form.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/account/src/components/email-change-editor.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/account/src/components/passkey-rows.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/account/src/components/personal-name-form.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/account/src/components/phone-editor.client.tsx": {
-      "formNoSummary": 1
+      "olderImport": 1
     },
     "apps/account/src/components/selling/payout-account-card.client.tsx": {
       "rawColour": 4
-    },
-    "apps/account/src/components/selling/sale-request-dialog.client.tsx": {
-      "formNoSummary": 1
     },
     "apps/account/src/components/selling/selling-no-access.tsx": {
       "olderImport": 1
@@ -49,9 +27,6 @@
     },
     "apps/art/src/app/art-hub/page.tsx": {
       "buttonVariants": 2
-    },
-    "apps/art/src/app/dev/artwork-viewer/image/picture-svg.ts": {
-      "rawColour": 3
     },
     "apps/art/src/components/artist-application/application-agreement-step.tsx": {
       "olderImport": 1
@@ -84,7 +59,7 @@
       "buttonVariants": 1
     },
     "apps/art/src/components/enquiry/art-enquiry-form.client.tsx": {
-      "olderImport": 2,
+      "olderImport": 1,
       "formNoSummary": 1
     },
     "apps/art/src/components/enquiry/art-general-enquiry-body.client.tsx": {
@@ -104,7 +79,7 @@
     },
     "apps/art/src/components/help/art-help-search-band.tsx": {
       "buttonVariants": 1,
-      "olderImport": 2
+      "olderImport": 1
     },
     "apps/art/src/components/home/art-featured-artists.tsx": {
       "buttonVariants": 1
@@ -116,11 +91,11 @@
       "buttonVariants": 1
     },
     "apps/art/src/components/search/art-search-filters.client.tsx": {
-      "olderImport": 3
+      "olderImport": 2
     },
     "apps/art/src/components/search/art-search-form.tsx": {
       "buttonVariants": 1,
-      "olderImport": 2
+      "olderImport": 1
     },
     "apps/art/src/components/search/art-search-results.tsx": {
       "buttonVariants": 1
@@ -143,9 +118,6 @@
     "apps/shop-admin/src/app/login/page.tsx": {
       "roleAlert": 1
     },
-    "apps/shop-admin/src/components/artist-applications/accept-artist-application-dialog.client.tsx": {
-      "formNoSummary": 1
-    },
     "apps/shop-admin/src/components/artists/artist-create-dialog.client.tsx": {
       "formNoSummary": 1
     },
@@ -158,9 +130,6 @@
     "apps/shop-admin/src/components/enquiries/enquiry-conversation.client.tsx": {
       "formNoSummary": 1
     },
-    "apps/shop-admin/src/components/orders/confirm-print-dialog.client.tsx": {
-      "formNoSummary": 1
-    },
     "apps/shop-admin/src/components/orders/fulfilment-section.client.tsx": {
       "formNoSummary": 1
     },
@@ -169,9 +138,6 @@
     },
     "apps/shop-admin/src/components/orders/order-list.client.tsx": {
       "localFormat": 1
-    },
-    "apps/shop-admin/src/components/settings/print-parties-panel.client.tsx": {
-      "formNoSummary": 1
     },
     "apps/shop-admin/src/lib/admin-detail-format.ts": {
       "localFormat": 2
@@ -194,9 +160,6 @@
     "apps/shop-admin/src/lib/zoho-price.ts": {
       "localFormat": 1
     },
-    "apps/shop-admin/src/server/domain/framing-catalogue.vm.ts": {
-      "rawColour": 3
-    },
     "apps/shop-admin/src/server/domain/order-list.vm.ts": {
       "localFormat": 1
     },
@@ -206,86 +169,14 @@
     "apps/shop-admin/src/server/domain/release-alert-sends.vm.ts": {
       "localFormat": 1
     },
-    "apps/shop/src/app/account/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop/src/app/account/orders/[orderId]/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop/src/app/account/orders/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop/src/app/alerts/stop/page.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/app/basket/page.tsx": {
-      "buttonVariants": 2
-    },
-    "apps/shop/src/app/checkout/cancel/page.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/app/checkout/confirmation/page.tsx": {
-      "buttonVariants": 5
-    },
-    "apps/shop/src/app/release-alerts/confirm/page.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/app/release-alerts/stop/page.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/account/shop-account-shell.tsx": {
-      "buttonVariants": 2
-    },
-    "apps/shop/src/components/account/shop-order-detail.tsx": {
-      "buttonVariants": 2
-    },
-    "apps/shop/src/components/artwork/artwork-artist-summary.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/artwork/artwork-framing-group.client.tsx": {
-      "olderImport": 1
-    },
     "apps/shop/src/components/artwork/artwork-image-viewer.client.tsx": {
       "olderImport": 1
     },
     "apps/shop/src/components/artwork/basket-added-panel.client.tsx": {
       "olderImport": 1
     },
-    "apps/shop/src/components/basket/basket-change-framing-sheet.client.tsx": {
-      "olderImport": 1
-    },
-    "apps/shop/src/components/catalogue/catalogue-results.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/catalogue/shop-edition-feature.tsx": {
-      "buttonVariants": 1
-    },
     "apps/shop/src/components/checkout/checkout-form.tsx": {
       "formNoSummary": 1
-    },
-    "apps/shop/src/components/checkout/guest-account-offer.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/checkout/guest-checkout.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/shop/src/components/checkout/shop-order-confirmation.tsx": {
-      "buttonVariants": 2
-    },
-    "apps/shop/src/components/gallery-team/shop-gallery-team-band.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/header/shop-account-status.tsx": {
-      "olderImport": 1
-    },
-    "apps/shop/src/components/home/sections/home-artists.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/shop-search-form.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/shop/src/components/shop-transient-notices.client.tsx": {
-      "buttonVariants": 1
     },
     "apps/shop/src/lib/account/order-problem.ts": {
       "localFormat": 1
@@ -293,17 +184,10 @@
     "apps/shop/src/lib/seo/artwork-structured-data.ts": {
       "localFormat": 1
     },
-    "apps/web/src/app/(client)/bids/telephone/telephone-bid-detail-content.tsx": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
     "apps/web/src/app/(client)/organisation/payouts/loading.tsx": {
       "loadingRoute": 1
     },
     "apps/web/src/app/(client)/selling/payout-setup/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/web/src/app/(marketing)/(home)/loading.tsx": {
       "loadingRoute": 1
     },
     "apps/web/src/app/(marketing)/lot/[slug]/[id]/loading.tsx": {
@@ -351,18 +235,6 @@
     "apps/web/src/components/admin/admin-form-wizard/wizard-draft-save-indicator.tsx": {
       "spinner": 3
     },
-    "apps/web/src/components/admin/atg/atg-sale-link-section.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/web/src/components/admin/atg/atg-saleroom-link-section.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/web/src/components/admin/change-paddle-dialog.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/web/src/components/admin/event-rsvps/check-in-scan-tab.tsx": {
-      "formNoSummary": 1
-    },
     "apps/web/src/components/admin/expected-guests/use-expected-guest-actions.tsx": {
       "formNoSummary": 1
     },
@@ -373,17 +245,8 @@
       "handButton": 1,
       "roleAlert": 1
     },
-    "apps/web/src/components/admin/kit/sheet-artist-menu.tsx": {
-      "rawColour": 6
-    },
     "apps/web/src/components/admin/legal-entities/buyer-agents/authorise-buyer-agent-dialog.tsx": {
       "localFormat": 1
-    },
-    "apps/web/src/components/admin/legal-entities/tabs/compliance-tab.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/web/src/components/admin/payout-settlement-workspace.tsx": {
-      "formNoSummary": 1
     },
     "apps/web/src/components/admin/qr-code/admin-qr-code-button.tsx": {
       "whiteBlack": 2,
@@ -411,19 +274,11 @@
     "apps/web/src/components/admin/sale-lots-tab/emergency-add-lot-dialog.tsx": {
       "localFormat": 1
     },
-    "apps/web/src/components/analytics/analytics-debug-panel.tsx": {
-      "pxText": 1,
-      "paletteColour": 6
-    },
-    "apps/web/src/components/auth/activate-set-password-form.tsx": {
-      "spinner": 1
-    },
     "apps/web/src/components/charts/chart-renderer.tsx": {
       "localFormat": 2
     },
     "apps/web/src/components/dashboard/auction-interests-settings-form.tsx": {
-      "whiteBlack": 2,
-      "formNoSummary": 1
+      "whiteBlack": 2
     },
     "apps/web/src/components/dashboard/kyc-verification-banner.tsx": {
       "localFormat": 2
@@ -474,9 +329,6 @@
     "apps/web/src/components/gallery/parts/view-all-sheet.tsx": {
       "olderImport": 1
     },
-    "apps/web/src/components/layout/account-menu-items.tsx": {
-      "brandScale": 3
-    },
     "apps/web/src/components/layout/account-menu/as-dropdown-item.tsx": {
       "olderImport": 1
     },
@@ -497,12 +349,6 @@
     "apps/web/src/components/layout/account-switcher/switch-account-action.tsx": {
       "spinner": 3
     },
-    "apps/web/src/components/layout/account-switcher/switch-confirmation.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/web/src/components/layout/announcer.tsx": {
-      "roleAlert": 1
-    },
     "apps/web/src/components/layout/auctions-menu-aside.tsx": {
       "pxRadius": 1
     },
@@ -510,22 +356,11 @@
       "whiteBlack": 1,
       "roleAlert": 1
     },
-    "apps/web/src/components/layout/footer-socials.tsx": {
-      "brandScale": 1
-    },
     "apps/web/src/components/layout/lax-logo.tsx": {
-      "pxText": 5,
-      "brandScale": 1
-    },
-    "apps/web/src/components/layout/palette/palette-item-badge.tsx": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
+      "pxText": 4
     },
     "apps/web/src/components/lot-card/lot-card-action.tsx": {
       "buttonVariants": 1
-    },
-    "apps/web/src/components/lot-card/lot-card.tsx": {
-      "brandScale": 2
     },
     "apps/web/src/components/lot-page/bid/bid-dialog.lazy.tsx": {
       "roleAlert": 1
@@ -545,17 +380,8 @@
       "brandScale": 2,
       "whiteBlack": 6
     },
-    "apps/web/src/components/marketing/auth-required-toast.tsx": {
-      "handButton": 1
-    },
     "apps/web/src/components/marketing/deferred-live-iframe.tsx": {
       "whiteBlack": 7
-    },
-    "apps/web/src/components/marketing/kbd-hint.tsx": {
-      "brandScale": 2
-    },
-    "apps/web/src/components/marketing/lot-quick-look/lot-quick-look-dialog.lazy.tsx": {
-      "spinner": 3
     },
     "apps/web/src/components/marketing/lot-quick-look/lot-quick-look-dialog.tsx": {
       "olderImport": 1
@@ -566,28 +392,11 @@
     "apps/web/src/components/marketing/lot-quick-look/quick-look-dialog-sections.tsx": {
       "handPill": 1
     },
-    "apps/web/src/components/marketing/lot-status-badge.tsx": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
-    "apps/web/src/components/marketing/marketing-section.tsx": {
-      "pxText": 1
-    },
-    "apps/web/src/components/marketing/nav-label.tsx": {
-      "brandScale": 1
-    },
     "apps/web/src/components/marketing/sale-card-editorial.tsx": {
       "whiteBlack": 4
     },
     "apps/web/src/components/marketing/sale-stream-preview.tsx": {
       "whiteBlack": 1
-    },
-    "apps/web/src/components/onboarding/buyer-interests-form.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/web/src/components/organisation-home/home-upcoming-sales.tsx": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
     },
     "apps/web/src/components/organisation-team/organisation-limit-dialog.tsx": {
       "localFormat": 1
@@ -611,10 +420,7 @@
       "buttonVariants": 1
     },
     "apps/web/src/components/sections/home/sections/home-selling-band.tsx": {
-      "buttonVariants": 2
-    },
-    "apps/web/src/components/sections/home/skeletons/home-skeleton.tsx": {
-      "olderImport": 1
+      "buttonVariants": 1
     },
     "apps/web/src/components/sections/results/results-sale-row.tsx": {
       "buttonVariants": 1
@@ -636,10 +442,6 @@
     },
     "apps/web/src/components/sections/sales/sales-calendar-grid-card.tsx": {
       "whiteBlack": 1
-    },
-    "apps/web/src/components/ui/status-chip.tsx": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
     },
     "apps/web/src/components/workspace/workspace-tab-bar.tsx": {
       "handPill": 1
@@ -698,10 +500,6 @@
     "apps/web/src/lib/admin/kpi-row-tile.types.ts": {
       "olderImport": 1
     },
-    "apps/web/src/lib/admin/lots/lot-catalog-presenters.ts": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
     "apps/web/src/lib/admin/private-sales/private-sales.vm.ts": {
       "localFormat": 1
     },
@@ -748,31 +546,11 @@
     "apps/web/src/lib/organisation-home/organisation-dashboard-view.ts": {
       "localFormat": 2
     },
-    "apps/web/src/lib/presenters/lot-auction-type/lot-auction-type-registry.ts": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
-    "apps/web/src/lib/presenters/status/dot-status-presenters.ts": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
-    "apps/web/src/lib/presenters/status/lot-dot-status.ts": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
-    "apps/web/src/lib/presenters/status/resolver.ts": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
-    },
     "apps/web/src/lib/saleroom/open-lots-label.ts": {
       "localFormat": 1
     },
     "apps/web/src/lib/seller/consignment-message-composer.ts": {
       "localFormat": 1
-    },
-    "apps/web/src/lib/telephone/telephone-participation-gate.tsx": {
-      "olderBadgeImport": 1,
-      "olderImport": 1
     },
     "apps/web/src/lib/ui/format.ts": {
       "localFormat": 11

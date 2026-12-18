@@ -362,7 +362,12 @@ describe("orders routes", () => {
     });
     expect(response.statusCode).toBe(201);
     expect(submit).toHaveBeenCalledWith({
-      sender: expect.objectContaining({ kind: "account", identitySubjectId: "subject-1" }),
+      sender: {
+        kind: "account",
+        identitySubjectId: "subject-1",
+        contactName: null,
+        contactEmail: null,
+      },
       orderReference: "LAX-S-10482",
       reason: "damaged",
       details: "The corner of the frame is cracked.",

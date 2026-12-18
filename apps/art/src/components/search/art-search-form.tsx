@@ -2,7 +2,6 @@ import { SEARCH_QUERY_MAX_LENGTH } from "@/lib/search/search-params";
 import { MarketingCloseIcon, MarketingSearchIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
 import { Button } from "@auction/ui/lax/button";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
 import Link from "next/link";
@@ -20,9 +19,9 @@ export function ArtSearchForm({ defaultValue, className }: ArtSearchFormProps) {
   return (
     <form action="/search" method="get" className={cn("flex w-full items-center gap-3", className)}>
       <div className="relative min-w-0 flex-1">
-        <Label htmlFor="art-search-query" className="sr-only">
+        <label htmlFor="art-search-query" className="sr-only">
           Search artists, artworks, exhibitions and stories
-        </Label>
+        </label>
         <MarketingSearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" />
         <Input
           id="art-search-query"

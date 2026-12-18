@@ -87,6 +87,25 @@ describe("EnquiriesList: rows", () => {
     expect(screen.getAllByText("Buy privately").length).toBeGreaterThan(0);
   });
 
+  it("reads a lot enquiry's subject as Lot 12 · Title", () => {
+    renderList({
+      page: {
+        items: [
+          listItem({
+            id: "id-1050",
+            reference: "E-1050",
+            intent: "lot",
+            topicLabel: "Lot",
+            subject: "Lot 12 · Untitled (Blue)",
+          }),
+        ],
+        nextCursor: null,
+        counts: COUNTS,
+      },
+    });
+    expect(screen.getAllByText("Lot 12 · Untitled (Blue)").length).toBeGreaterThan(0);
+  });
+
   it("links each client to the record by reference", () => {
     renderList();
     expect(screen.getAllByRole("link", { name: /Daniel Price/ })[0]).toHaveAttribute(

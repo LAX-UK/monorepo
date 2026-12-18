@@ -8,7 +8,7 @@ import { shopPrivatePageTitle } from "@/lib/shop-private-page-metadata";
 import { gateShopAuthenticatedRoute, shopStorefrontLoginHref } from "@/lib/shop-viewer-state";
 import { loadShopViewerState } from "@/lib/shop-viewer-state.server";
 import { MarketingDetailShell } from "@auction/marketing-ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import { redirect } from "next/navigation";
 
 export const metadata = shopPrivatePageTitle("Checkout cancelled");
@@ -101,9 +101,9 @@ export default async function CancelCheckoutPage({ searchParams }: CancelCheckou
         ) : null}
         <form action={cancelCheckoutOrderFormAction} className="shop-checkout__form">
           <input type="hidden" name="orderId" value={orderId} />
-          <button type="submit" className={buttonVariants({ variant: "primary", size: "lg" })}>
+          <Button type="submit" variant="primary" size="lg">
             Release reservation and return to basket
-          </button>
+          </Button>
         </form>
         {viewer.kind !== "authenticated" ? (
           <p className="shop-detail__notice">

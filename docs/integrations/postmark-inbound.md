@@ -42,6 +42,7 @@ The existing sender domain's SPF, DKIM and DMARC records are unchanged.
 | Name | Value |
 | --- | --- |
 | `ENQUIRY_INBOUND_REPLIES_ENABLED` | `true` to turn it on; `false` (the default) leaves the route returning 404 and the emails unchanged |
+| `ENQUIRY_STAFF_REPLIES_ENABLED` | `true` lets staff answer from Bid admin; `false` (the default) leaves the page as it is. Needs `ENQUIRY_INBOUND_REPLIES_ENABLED=true`: the API refuses to start otherwise |
 | `ENQUIRY_REPLY_TO_ADDRESS` | `<MAILBOX>@<INBOUND_DOMAIN>`, for example `replies@<INBOUND_DOMAIN>` |
 | `ENQUIRY_REPLY_TOKEN_SECRET` | a random string of 32 characters or more, kept secret. Changing it stops older reply addresses matching (those replies fall back to In-Reply-To or quarantine) |
 | `POSTMARK_INBOUND_WEBHOOK_BASIC_AUTH` | `<INBOUND_USER>:<INBOUND_PASSWORD>`, the same credentials as in the webhook URL |
@@ -57,6 +58,10 @@ The API refuses to start with the flag on and any of the last three missing. Sta
 3. Set the three variables with the flag still `false`, deploy, then do the Postmark and DNS steps above. On the test message, check the `Received-SPF` header's `receiver=` is at `inbound.postmarkapp.com` (or set `ENQUIRY_INBOUND_SPF_RECEIVER`).
 4. Set the flag to `true`. New acknowledgement emails now carry the per-thread `Reply-To`. Emails already sent keep the old `Reply-To`.
 5. Send yourself a test enquiry, reply from the same address, and check that the thread shows as awaiting a reply and the staff inbox got the notice.
+
+## When an email does not arrive
+
+Run **Actions › Postmark delivery check** (`.github/workflows/postmark-delivery-check.yml`), pick the window and, optionally, the enquiry reference (such as `E-1032`). The job summary shows each email Postmark sent in that window as delivered, bounced (with the kind and what to do), suppressed or still waiting. An email that is not listed at all was refused when the app tried to send it: check Bid admin › Failed jobs. The check only reads Postmark, and the summary shortens addresses to their domain and leaves subjects out because the repository is public.
 
 ## Turning it off or rolling back
 

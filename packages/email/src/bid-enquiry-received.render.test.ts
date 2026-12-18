@@ -38,6 +38,23 @@ describe("bid-enquiry-received", () => {
     expect(email.html).toContain("https://lax.bid/privacy");
   });
 
+  it("names the lot a lot enquiry is about, with no price or estimate", async () => {
+    const email = await renderEmail("bid-enquiry-received", {
+      ...base,
+      kind: "lot",
+      work: "Lot 12, Untitled (Blue)",
+      photoCount: 0,
+    });
+    expect(email.subject).toBe("We have your enquiry (E-1042)");
+    expect(email.text).toContain("your enquiry about Lot 12, Untitled (Blue)");
+    expect(email.text).toContain("within two business days, by Wednesday 4 November");
+    for (const row of ["E-1042", "Ask about a work", "Lot 12, Untitled (Blue)"]) {
+      expect(email.text).toContain(row);
+    }
+    expect(email.text).not.toContain("privately");
+    expect(emailProductFor("bid-enquiry-received", { ...base, kind: "lot" })).toBe("bid");
+  });
+
   it("acknowledges a buyer without a department or a work", async () => {
     const email = await renderEmail("bid-enquiry-received", { ...base, kind: "buy" });
     expect(email.text).toContain("buying privately");

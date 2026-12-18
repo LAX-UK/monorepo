@@ -1,6 +1,5 @@
 import { guestCreateAccountHref } from "@/lib/checkout/guest-order.vm";
-import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 
 /**
  * After a guest order: a lax account with the same email keeps every order in one place. The
@@ -16,12 +15,9 @@ export function GuestAccountOffer({ email, headingId }: { email: string; heading
         Create a lax account with <strong className="shop-guest-offer__email">{email}</strong>. Once
         you confirm the email, this order moves into your account with its progress and invoice.
       </p>
-      <a
-        href={guestCreateAccountHref(email)}
-        className={cn(buttonVariants(), "shop-guest-offer__action")}
-      >
+      <ButtonLink href={guestCreateAccountHref(email)} className="shop-guest-offer__action">
         Create account
-      </a>
+      </ButtonLink>
     </section>
   );
 }

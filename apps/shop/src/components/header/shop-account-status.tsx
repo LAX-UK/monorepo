@@ -1,7 +1,7 @@
 "use client";
 
 import { MarketingCircleAlertIcon, MarketingInfoIcon } from "@auction/marketing-ui";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@auction/ui/components/tooltip";
+import { Tooltip, TooltipProvider } from "@auction/ui/lax/tooltip";
 import Link from "next/link";
 
 type ShopAccountStatusProps = {
@@ -19,8 +19,8 @@ function StatusDetailTrigger({
   infoLabel: string;
 }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
+    <TooltipProvider>
+      <Tooltip label={detailMessage} multiline side="bottom">
         <button
           type="button"
           className="shop-header__account-status-info shop-focus-ring"
@@ -28,9 +28,8 @@ function StatusDetailTrigger({
         >
           <MarketingInfoIcon className="size-4" />
         </button>
-      </TooltipTrigger>
-      <TooltipContent className="max-w-xs text-left leading-snug">{detailMessage}</TooltipContent>
-    </Tooltip>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 

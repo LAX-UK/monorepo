@@ -1,0 +1,111 @@
+/*
+ * The display scheme: the saleroom projector's colours as tokens (K6).
+ *
+ * The saleroom display (the screen the room looks at) paints Tailwind palette colours directly:
+ * white at several strengths on neutral-950, with emerald and amber for the leading bid, fair
+ * warning and sold. These tokens hold exactly those values, so replacing a palette class with a
+ * token changes no pixel. They are fixed: the projector is dark whatever the page theme, so they
+ * are plain values, not `light-dark()` pairs. A test (display-scheme.test.ts) keeps each one equal
+ * to its Tailwind palette entry.
+ *
+ * Use it on the display's root:
+ *
+ *   <div data-lax-scheme="display" class="bg-lax-display-bg text-lax-display-fg">
+ *
+ * Names say what the colour is for; a trailing number is the percentage of the colour, as in the
+ * palette class it replaces (`text-white/85` becomes `text-lax-display-fg-85`). Alpha colours are
+ * built the way Tailwind builds `colour/NN`, so the mix is the same.
+ */
+
+[data-lax-scheme="display"] {
+  color-scheme: dark;
+
+  /* Ground and panels (neutral-950, 900, 800, 700, 100). */
+  --lax-display-bg: oklch(14.5% 0 0);
+  --lax-display-panel: oklch(20.5% 0 0);
+  --lax-display-panel-90: color-mix(in oklab, oklch(20.5% 0 0) 90%, transparent);
+  --lax-display-panel-70: color-mix(in oklab, oklch(20.5% 0 0) 70%, transparent);
+  --lax-display-panel-60: color-mix(in oklab, oklch(20.5% 0 0) 60%, transparent);
+  --lax-display-panel-50: color-mix(in oklab, oklch(20.5% 0 0) 50%, transparent);
+  --lax-display-inset-40: color-mix(in oklab, oklch(14.5% 0 0) 40%, transparent);
+  --lax-display-thumb: oklch(26.9% 0 0);
+  --lax-display-dim-50: color-mix(in oklab, oklch(37.1% 0 0) 50%, transparent);
+  --lax-display-chip-10: color-mix(in oklab, oklch(97% 0 0) 10%, transparent);
+
+  /* Text: white, then the strengths the board uses for labels and secondary lines. */
+  --lax-display-fg: #fff;
+  --lax-display-fg-90: color-mix(in oklab, #fff 90%, transparent);
+  --lax-display-fg-85: color-mix(in oklab, #fff 85%, transparent);
+  --lax-display-fg-80: color-mix(in oklab, #fff 80%, transparent);
+  --lax-display-fg-70: color-mix(in oklab, #fff 70%, transparent);
+  --lax-display-fg-60: color-mix(in oklab, #fff 60%, transparent);
+  --lax-display-fg-55: color-mix(in oklab, #fff 55%, transparent);
+  --lax-display-fg-50: color-mix(in oklab, #fff 50%, transparent);
+  --lax-display-fg-45: color-mix(in oklab, #fff 45%, transparent);
+  --lax-display-fg-40: color-mix(in oklab, #fff 40%, transparent);
+
+  /* Fills and lines drawn in white. */
+  --lax-display-fill-5: color-mix(in oklab, #fff 5%, transparent);
+  --lax-display-fill-10: color-mix(in oklab, #fff 10%, transparent);
+  --lax-display-line-10: color-mix(in oklab, #fff 10%, transparent);
+  --lax-display-line-15: color-mix(in oklab, #fff 15%, transparent);
+  --lax-display-line-20: color-mix(in oklab, #fff 20%, transparent);
+
+  /* Good news: the leading bid, a live session, the sold overlay (emerald). */
+  --lax-display-good-bg: color-mix(in oklab, oklch(69.6% 0.17 162.48) 20%, transparent);
+  --lax-display-good-fg: oklch(95% 0.052 163.051);
+  --lax-display-good-line: color-mix(in oklab, oklch(76.5% 0.177 163.223) 40%, transparent);
+  --lax-display-good-soft-bg: color-mix(in oklab, oklch(69.6% 0.17 162.48) 10%, transparent);
+  --lax-display-good-soft-line: color-mix(in oklab, oklch(76.5% 0.177 163.223) 30%, transparent);
+  --lax-display-good-note: color-mix(in oklab, oklch(90.5% 0.093 164.15) 80%, transparent);
+  --lax-display-good-wash: color-mix(in oklab, oklch(59.6% 0.145 163.225) 30%, transparent);
+
+  /* Caution: fair warning, a paused session, reconnecting (amber). */
+  --lax-display-warn-bg: color-mix(in oklab, oklch(76.9% 0.188 70.08) 20%, transparent);
+  --lax-display-warn-fg: oklch(96.2% 0.059 95.617);
+  --lax-display-warn-line: color-mix(in oklab, oklch(82.8% 0.189 84.429) 40%, transparent);
+  --lax-display-warn-note: oklch(87.9% 0.169 91.605);
+
+  /* A problem the room should read: pairing failed (red). */
+  --lax-display-bad-fg: oklch(80.8% 0.114 19.571);
+}
+
+@theme inline {
+  --color-lax-display-bg: var(--lax-display-bg);
+  --color-lax-display-panel: var(--lax-display-panel);
+  --color-lax-display-panel-90: var(--lax-display-panel-90);
+  --color-lax-display-panel-70: var(--lax-display-panel-70);
+  --color-lax-display-panel-60: var(--lax-display-panel-60);
+  --color-lax-display-panel-50: var(--lax-display-panel-50);
+  --color-lax-display-inset-40: var(--lax-display-inset-40);
+  --color-lax-display-thumb: var(--lax-display-thumb);
+  --color-lax-display-dim-50: var(--lax-display-dim-50);
+  --color-lax-display-chip-10: var(--lax-display-chip-10);
+  --color-lax-display-fg: var(--lax-display-fg);
+  --color-lax-display-fg-90: var(--lax-display-fg-90);
+  --color-lax-display-fg-85: var(--lax-display-fg-85);
+  --color-lax-display-fg-80: var(--lax-display-fg-80);
+  --color-lax-display-fg-70: var(--lax-display-fg-70);
+  --color-lax-display-fg-60: var(--lax-display-fg-60);
+  --color-lax-display-fg-55: var(--lax-display-fg-55);
+  --color-lax-display-fg-50: var(--lax-display-fg-50);
+  --color-lax-display-fg-45: var(--lax-display-fg-45);
+  --color-lax-display-fg-40: var(--lax-display-fg-40);
+  --color-lax-display-fill-5: var(--lax-display-fill-5);
+  --color-lax-display-fill-10: var(--lax-display-fill-10);
+  --color-lax-display-line-10: var(--lax-display-line-10);
+  --color-lax-display-line-15: var(--lax-display-line-15);
+  --color-lax-display-line-20: var(--lax-display-line-20);
+  --color-lax-display-good-bg: var(--lax-display-good-bg);
+  --color-lax-display-good-fg: var(--lax-display-good-fg);
+  --color-lax-display-good-line: var(--lax-display-good-line);
+  --color-lax-display-good-soft-bg: var(--lax-display-good-soft-bg);
+  --color-lax-display-good-soft-line: var(--lax-display-good-soft-line);
+  --color-lax-display-good-note: var(--lax-display-good-note);
+  --color-lax-display-good-wash: var(--lax-display-good-wash);
+  --color-lax-display-warn-bg: var(--lax-display-warn-bg);
+  --color-lax-display-warn-fg: var(--lax-display-warn-fg);
+  --color-lax-display-warn-line: var(--lax-display-warn-line);
+  --color-lax-display-warn-note: var(--lax-display-warn-note);
+  --color-lax-display-bad-fg: var(--lax-display-bad-fg);
+}

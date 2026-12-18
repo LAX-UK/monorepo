@@ -24,6 +24,7 @@
  */
 
 import { ACCOUNT_ACTION_DONE_PATH } from "@auction/identity-contracts";
+import { betterAuthCookiePrefix } from "@auction/identity-contracts/cookie-names";
 import { betterAuth } from "better-auth";
 import type { AuthHookDeps } from "./auth-hooks/auth-hook-deps.js";
 import { buildDatabaseHooks } from "./auth-hooks/database-hooks.js";
@@ -393,6 +394,8 @@ export function createAuth(env: AuthEnv): Auth {
       }),
     ],
     advanced: {
+      // `better-auth` unless an environment cookie name prefix is set (test never shares names with live).
+      cookiePrefix: betterAuthCookiePrefix(),
       useSecureCookies: env.allowInsecureCookies ? false : undefined,
       ipAddress: {
         ipAddressHeaders: [...AUTH_IP_ADDRESS_HEADERS],

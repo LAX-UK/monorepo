@@ -11,7 +11,15 @@ import {
   passkeyNameProblem,
 } from "@/server/domain/account-passkeys.vm";
 import { PASSKEY_NAME_INPUT_MAX_LENGTH } from "@auction/identity-contracts/account";
-import { Button, Dialog, Field, FieldError, TextInput } from "@auction/ui/lax";
+import {
+  Button,
+  Dialog,
+  ErrorSummary,
+  Field,
+  FieldError,
+  TextInput,
+  useFormErrors,
+} from "@auction/ui/lax";
 import { useId, useRef, useState } from "react";
 import { ProductText } from "./product-name";
 import {
@@ -53,6 +61,8 @@ function RenamePasskeyDialog({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const stepUp = useStepUp({ returnTo });
+  // One field: its message shows under it only; the summary stays empty.
+  const { summaryOf } = useFormErrors({ fieldCount: 1 });
 
   async function submit() {
     const problem = passkeyNameProblem(name);
@@ -115,6 +125,7 @@ function RenamePasskeyDialog({
             void submit();
           }}
         >
+          <ErrorSummary errors={summaryOf(error ? [{ fieldId, message: error }] : [])} />
           <Field
             id={fieldId}
             label="Name"

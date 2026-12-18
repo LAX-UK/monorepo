@@ -58,6 +58,50 @@
       "types": "./dist/lax/surface.d.ts",
       "default": "./dist/lax/surface.js"
     },
+    "./lax/popover": {
+      "types": "./dist/lax/popover.d.ts",
+      "default": "./dist/lax/popover.js"
+    },
+    "./lax/combobox": {
+      "types": "./dist/lax/combobox.d.ts",
+      "default": "./dist/lax/combobox.js"
+    },
+    "./lax/inline-action-menu": {
+      "types": "./dist/lax/inline-action-menu.d.ts",
+      "default": "./dist/lax/inline-action-menu.js"
+    },
+    "./lax/radio-card-group": {
+      "types": "./dist/lax/radio-card-group.d.ts",
+      "default": "./dist/lax/radio-card-group.js"
+    },
+    "./lax/date-input": {
+      "types": "./dist/lax/date-input.d.ts",
+      "default": "./dist/lax/date-input.js"
+    },
+    "./lax/slider": {
+      "types": "./dist/lax/slider.d.ts",
+      "default": "./dist/lax/slider.js"
+    },
+    "./lax/stepper": {
+      "types": "./dist/lax/stepper.d.ts",
+      "default": "./dist/lax/stepper.js"
+    },
+    "./lax/stepper-nav": {
+      "types": "./dist/lax/stepper-nav.d.ts",
+      "default": "./dist/lax/stepper-nav.js"
+    },
+    "./lax/countdown": {
+      "types": "./dist/lax/countdown.d.ts",
+      "default": "./dist/lax/countdown.js"
+    },
+    "./lax/disclosure": {
+      "types": "./dist/lax/disclosure.d.ts",
+      "default": "./dist/lax/disclosure.js"
+    },
+    "./lax/pagination": {
+      "types": "./dist/lax/pagination.d.ts",
+      "default": "./dist/lax/pagination.js"
+    },
     "./lax-theme.css": "./src/lax/theme.css",
     "./components/button": {
       "types": "./dist/components/ui/button.d.ts",
@@ -567,6 +611,14 @@
       "types": "./dist/lax/form-errors-rule.d.ts",
       "default": "./dist/lax/form-errors-rule.js"
     },
+    "./lax/use-form-errors-rhf": {
+      "types": "./dist/lax/use-form-errors-rhf.d.ts",
+      "default": "./dist/lax/use-form-errors-rhf.js"
+    },
+    "./lax/illustration": {
+      "types": "./dist/lax/illustration.d.ts",
+      "default": "./dist/lax/illustration.js"
+    },
     "./lax/use-form-errors": {
       "types": "./dist/lax/use-form-errors.d.ts",
       "default": "./dist/lax/use-form-errors.js"
@@ -590,6 +642,14 @@
     "./lax/file-attachment": {
       "types": "./dist/lax/file-attachment.d.ts",
       "default": "./dist/lax/file-attachment.js"
+    },
+    "./lax/file-dropzone": {
+      "types": "./dist/lax/file-dropzone.d.ts",
+      "default": "./dist/lax/file-dropzone.js"
+    },
+    "./lax/file-dropzone-limits": {
+      "types": "./dist/lax/file-dropzone-limits.d.ts",
+      "default": "./dist/lax/file-dropzone-limits.js"
     },
     "./lax/file-picker-button": {
       "types": "./dist/lax/file-picker-button.d.ts",
@@ -639,6 +699,10 @@
       "types": "./dist/lax/native-select.d.ts",
       "default": "./dist/lax/native-select.js"
     },
+    "./lax/sender-identity": {
+      "types": "./dist/lax/sender-identity.d.ts",
+      "default": "./dist/lax/sender-identity.js"
+    },
     "./lax/notice": {
       "types": "./dist/lax/notice.d.ts",
       "default": "./dist/lax/notice.js"
@@ -646,6 +710,26 @@
     "./lax/empty-state-action": {
       "types": "./dist/lax/empty-state-action.d.ts",
       "default": "./dist/lax/empty-state-action.js"
+    },
+    "./lax/busy-mark": {
+      "types": "./dist/lax/busy-mark.d.ts",
+      "default": "./dist/lax/busy-mark.js"
+    },
+    "./lax/read-colour": {
+      "types": "./dist/lax/read-colour.d.ts",
+      "default": "./dist/lax/read-colour.js"
+    },
+    "./lax/access-denied-state": {
+      "types": "./dist/lax/access-denied-state.d.ts",
+      "default": "./dist/lax/access-denied-state.js"
+    },
+    "./lax/busy-button": {
+      "types": "./dist/lax/busy-button.d.ts",
+      "default": "./dist/lax/busy-button.js"
+    },
+    "./lax/notice-banner": {
+      "types": "./dist/lax/notice-banner.d.ts",
+      "default": "./dist/lax/notice-banner.js"
     },
     "./lax/notice-live": {
       "types": "./dist/lax/notice-live.d.ts",
@@ -735,6 +819,10 @@
       "types": "./dist/lib/money-format.d.ts",
       "default": "./dist/lib/money-format.js"
     },
+    "./lib/number": {
+      "types": "./dist/lib/number.d.ts",
+      "default": "./dist/lib/number.js"
+    },
     "./lib/money-parse": {
       "types": "./dist/lib/money-parse.d.ts",
       "default": "./dist/lib/money-parse.js"
@@ -766,6 +854,10 @@
     "./lib/wizard-copy": {
       "types": "./dist/lib/wizard-copy.d.ts",
       "default": "./dist/lib/wizard-copy.js"
+    },
+    "./lax/status-presets": {
+      "types": "./dist/lax/status-presets.d.ts",
+      "default": "./dist/lax/status-presets.js"
     },
     "./lax/status-badge": {
       "types": "./dist/lax/status-badge.d.ts",

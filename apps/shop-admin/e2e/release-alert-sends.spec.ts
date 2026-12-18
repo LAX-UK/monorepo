@@ -3,6 +3,7 @@ import { expectNoSeriousAxeViolations } from "./support/axe.js";
 import {
   type StaffSession,
   type StaffTheme,
+  THEME_COOKIE,
   administratorAccount,
   closeStaffSession,
   e2eEnabled,
@@ -85,7 +86,6 @@ async function noSidewaysScroll(page: Page) {
 }
 
 /** The staff theme is a cookie the server reads, so one signed-in session can show both themes. */
-const THEME_COOKIE = "lax_staff_theme";
 
 async function useTheme(session: StaffSession, theme: StaffTheme) {
   await session.context.addCookies([{ name: THEME_COOKIE, value: theme, url: session.baseURL }]);

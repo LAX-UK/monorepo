@@ -6,7 +6,7 @@ import { decodeUtf8Base64Url, encodeUtf8Base64Url } from "./utf8-base64url.js";
  * deliberately not trusted from the client.
  */
 
-/** Cookie name shared by web + API (must match legacy `client-acting-context`). */
+/** Canonical cookie name shared by web + API (must match legacy `client-acting-context`). The browser holds it under the environment cookie name prefix; the web tier forwards it to the API under this name. */
 export const ACTING_LEGAL_ENTITY_COOKIE_NAME = "lax_acting_legal_entity_id";
 
 export const IMPERSONATION_TTL_MS = 4 * 60 * 60 * 1000;

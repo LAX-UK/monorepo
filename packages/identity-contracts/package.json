@@ -36,6 +36,10 @@
     "./auctions-sign-in": {
       "types": "./dist/auctions-bidder-profile.d.ts",
       "default": "./dist/auctions-bidder-profile.js"
+    },
+    "./cookie-names": {
+      "types": "./dist/cookie-names.d.ts",
+      "default": "./dist/cookie-names.js"
     }
   },
   "scripts": {

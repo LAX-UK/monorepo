@@ -48,7 +48,7 @@ export type Metric = {
 export type MetricCellItem = Metric & {
   /** "3 need photos", "Incl. buyer's premium". */
   hint?: React.ReactNode;
-  hintTone?: "neutral" | "positive" | "negative";
+  hintTone?: "neutral" | "positive" | "negative" | "warning";
 };
 
 const ARROW = { up: ArrowUp, down: ArrowDown, flat: Minus } as const;
@@ -81,6 +81,7 @@ const toneWord: Partial<Record<MetricTone, string>> = {
 const hintTone = {
   positive: "text-lax-success-fg",
   negative: "text-lax-danger-fg",
+  warning: "text-lax-warning-fg",
   neutral: "text-lax-subtle",
 } as const;
 

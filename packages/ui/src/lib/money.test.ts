@@ -11,6 +11,7 @@ import {
   formatPriceRange,
   parsePounds,
   parsePoundsToPence,
+  toDecimalAmount,
 } from "./money.js";
 
 describe("parsePoundsToPence", () => {
@@ -205,5 +206,35 @@ describe("one minus sign across the money helpers", () => {
     expect(formatGbp(-2000)).toBe(formatMajorMoney(-20));
     expect(formatGbp(-0.4)).toBe("£0.00");
     expect(formatGbp(-0.4)).toBe(formatMajorMoney(-0.004));
+  });
+});
+
+describe("toDecimalAmount", () => {
+  it.each([
+    [123450, "1234.50"],
+    [100000000, "1000000.00"],
+    [5, "0.05"],
+    [0, "0.00"],
+    [-2000, "-20.00"],
+    [-5, "-0.05"],
+  ])("writes %i pence as %j, without grouping", (pence, text) => {
+    expect(toDecimalAmount(pence)).toBe(text);
+  });
+
+  it("follows the currency's own decimals", () => {
+    expect(toDecimalAmount(1234, "JPY")).toBe("1234");
+    expect(toDecimalAmount(-1234, "jpy")).toBe("-1234");
+    expect(toDecimalAmount(1234500, "EUR")).toBe("12345.00");
+    expect(toDecimalAmount(1234, "KWD")).toBe("1.234");
+  });
+
+  it("reads back through parsePoundsToPence", () => {
+    expect(parsePoundsToPence(toDecimalAmount(123450))).toEqual({ ok: true, pence: 123450 });
+  });
+
+  it("refuses a fraction of a penny and unsafe numbers", () => {
+    expect(() => toDecimalAmount(1.5)).toThrow(RangeError);
+    expect(() => toDecimalAmount(Number.NaN)).toThrow(RangeError);
+    expect(() => toDecimalAmount(2 ** 60)).toThrow(RangeError);
   });
 });

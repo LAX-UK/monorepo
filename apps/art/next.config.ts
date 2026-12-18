@@ -28,6 +28,11 @@ const pageExtensions = ["tsx", "ts", "jsx", "js"];
 if (process.env.LAX_FIXTURE_ROUTES === "1") pageExtensions.push("fixture.tsx", "fixture.ts");
 
 const nextConfig: NextConfig = {
+  // Always defined at build (empty when no prefix is set), so the bundler folds `cookieName()` to
+  // the plain cookie name and browser bundles carry nothing for it.
+  env: {
+    NEXT_PUBLIC_COOKIE_NAME_PREFIX: process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "",
+  },
   pageExtensions,
   output: "standalone",
   outputFileTracingRoot: workspaceRoot,

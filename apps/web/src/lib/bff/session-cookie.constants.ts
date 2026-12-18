@@ -1,5 +1,10 @@
 /** Shared Bid BFF cookie identifiers — safe for middleware (no Node crypto/redis deps). */
-export const BID_SESSION_COOKIE_NAMES = ["lax-bid-session", "__Host-lax-bid-session"] as const;
+import { cookieName } from "@auction/identity-contracts/cookie-names";
+
+export const BID_SESSION_COOKIE_NAMES = [
+  cookieName("lax-bid-session"),
+  cookieName("__Host-lax-bid-session"),
+] as const;
 
 /** base64url encoding of 32 random bytes — must match {@link generateSessionId}. */
 export const BID_SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -17,7 +22,9 @@ export function bidSessionCookieUsesSecureTransport(env: NodeJS.ProcessEnv = pro
 }
 
 export function getBidSessionCookieName(env: NodeJS.ProcessEnv = process.env): string {
-  return bidSessionCookieUsesSecureTransport(env) ? "__Host-lax-bid-session" : "lax-bid-session";
+  return bidSessionCookieUsesSecureTransport(env)
+    ? cookieName("__Host-lax-bid-session")
+    : cookieName("lax-bid-session");
 }
 
 /**

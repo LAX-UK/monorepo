@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { user } from "./auth.js";
 import { legalEntity } from "./legal-entities.js";
+import { lot } from "./lots.js";
 
 /**
  * A message sent through the public contact form or the private sale enquiry page. Client services
@@ -92,7 +93,7 @@ export const marketingEnquiry = pgTable(
     ),
     check(
       "marketing_enquiry_intent_check",
-      sql`${table.intent} IN ('general', 'private_sale_sell', 'private_sale_buy', 'buying', 'selling', 'shipping', 'press')`,
+      sql`${table.intent} IN ('general', 'private_sale_sell', 'private_sale_buy', 'lot', 'buying', 'selling', 'shipping', 'press')`,
     ),
     check("marketing_enquiry_version_check", sql`${table.version} >= 1`),
   ],
@@ -137,6 +138,51 @@ export const privateSaleEnquiryDetail = pgTable(
     check(
       "private_sale_enquiry_detail_contact_preference_check",
       sql`${table.contactPreference} IN ('email', 'phone', 'either')`,
+    ),
+  ],
+);
+
+/**
+ * The lot a lot enquiry is about, as it was when the enquiry was sent. The snapshot columns are
+ * never updated: a later edit or deletion of the lot must not change what the client asked about.
+ * `lot_id` is the live link and is cleared if the lot is deleted. Nothing here is personal data.
+ */
+export const marketingEnquiryLot = pgTable(
+  "marketing_enquiry_lot",
+  {
+    enquiryId: uuid("enquiry_id").primaryKey(),
+    lotId: uuid("lot_id").references(() => lot.id, { onDelete: "set null" }),
+    lotNumber: integer("lot_number"),
+    title: text("title").notNull(),
+    artistName: text("artist_name"),
+    saleId: uuid("sale_id").notNull(),
+    saleTitle: text("sale_title").notNull(),
+    /** In minor units (pence); both or neither of the pair. */
+    estimateLowMinor: bigint("estimate_low_minor", { mode: "number" }),
+    estimateHighMinor: bigint("estimate_high_minor", { mode: "number" }),
+    estimateCurrency: text("estimate_currency"),
+    /** The lot's first picture, as stored on the lot. */
+    picturePath: text("picture_path"),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: "marketing_enquiry_lot_enquiry_id_fk",
+      columns: [table.enquiryId],
+      foreignColumns: [marketingEnquiry.id],
+    }).onDelete("cascade"),
+    index("marketing_enquiry_lot_lot_id_idx")
+      .on(table.lotId)
+      .where(sql`${table.lotId} IS NOT NULL`),
+    check(
+      "marketing_enquiry_lot_estimate_check",
+      sql`(${table.estimateLowMinor} IS NULL) = (${table.estimateHighMinor} IS NULL)
+        AND (${table.estimateLowMinor} IS NULL) = (${table.estimateCurrency} IS NULL)
+        AND (${table.estimateLowMinor} IS NULL OR (${table.estimateLowMinor} >= 0 AND ${table.estimateHighMinor} >= ${table.estimateLowMinor}))`,
+    ),
+    check(
+      "marketing_enquiry_lot_currency_check",
+      sql`${table.estimateCurrency} IS NULL OR ${table.estimateCurrency} ~ '^[A-Z]{3}$'`,
     ),
   ],
 );

@@ -1,6 +1,7 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import { cookies } from "next/headers";
 
-export const PENDING_ENTITY_INVITE_COOKIE = "pending_entity_invite";
+export const PENDING_ENTITY_INVITE_COOKIE = cookieName("pending_entity_invite");
 const MAX_AGE_SEC = 60 * 60 * 24 * 7; // 7 days
 
 export async function setPendingEntityInviteCookie(token: string): Promise<void> {

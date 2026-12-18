@@ -79,7 +79,7 @@ describe("sale-lots-tab.vm", () => {
     expect(lotLiveStatusLabel("active")).toBe("Live");
     expect(lotLiveStatusLabel("ended", "user-1")).toBe("Sold");
     expect(lotLiveStatusLabel("ended", null)).toBe("Unsold");
-    expect(lotLiveStatusTone("ended", "user-1")).toBe("sold");
+    expect(lotLiveStatusTone("ended", "user-1")).toBe("success");
     expect(lotLiveStatusTone("ended", null)).toBe("neutral");
   });
 

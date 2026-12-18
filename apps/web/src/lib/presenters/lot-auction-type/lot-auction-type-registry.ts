@@ -1,16 +1,22 @@
 import type { LotAuctionType } from "@auction/types";
-import type { LotAuctionTypeTagKey } from "@auction/ui/components/lot-auction-type-pill";
+import type { StatusBadgeTone } from "@auction/ui/lax/status-badge";
+import { Gavel, Lock, type LucideIcon, Tag, TrendingDown } from "lucide-react";
 
+/**
+ * Lot auction type → staff label, tone and kind icon. A type is a kind, not a state, so every
+ * type shares one calm tone and is told apart by its icon (passed to `StatusBadge` as `icon`).
+ */
 export type LotAuctionTypePresentation = {
   label: string;
-  mode: LotAuctionTypeTagKey;
+  tone: StatusBadgeTone;
+  icon: LucideIcon;
 };
 
 export const LOT_AUCTION_TYPE_REGISTRY: Record<LotAuctionType, LotAuctionTypePresentation> = {
-  english: { label: "English", mode: "english" },
-  dutch: { label: "Dutch", mode: "dutch" },
-  sealed: { label: "Sealed bid", mode: "sealed" },
-  buy_it_now: { label: "Buy it now", mode: "buy_it_now" },
+  english: { label: "English", tone: "neutral", icon: Gavel },
+  dutch: { label: "Dutch", tone: "neutral", icon: TrendingDown },
+  sealed: { label: "Sealed bid", tone: "neutral", icon: Lock },
+  buy_it_now: { label: "Buy it now", tone: "neutral", icon: Tag },
 };
 
 export function lotAuctionTypeLabel(auctionType: LotAuctionType): string {

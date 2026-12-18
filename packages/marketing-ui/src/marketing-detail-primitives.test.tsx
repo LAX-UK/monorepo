@@ -95,26 +95,46 @@ describe("MarketingUnderlineTabsPanel", () => {
 });
 
 describe("MarketingDetailAccordion", () => {
+  const ITEMS = [
+    { id: "d", title: "Details", content: "Year 2024" },
+    { id: "p", title: "Provenance", content: "Private collection" },
+  ];
+
   it("opens the requested items and renders nothing when empty", () => {
     const { container, rerender } = render(<MarketingDetailAccordion items={[]} />);
     expect(container).toBeEmptyDOMElement();
-    rerender(
-      <MarketingDetailAccordion
-        defaultOpen={["d"]}
-        items={[
-          { id: "d", title: "Details", content: "Year 2024" },
-          { id: "p", title: "Provenance", content: "Private collection" },
-        ]}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Details" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(screen.getByRole("button", { name: "Provenance" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    rerender(<MarketingDetailAccordion defaultOpen={["d"]} items={ITEMS} />);
+    const [details, provenance] = Array.from(container.querySelectorAll("details"));
+    expect(details).toHaveAttribute("open");
+    expect(provenance).not.toHaveAttribute("open");
     expect(screen.getByText("Year 2024")).toBeVisible();
+  });
+
+  it("is native details and summary with the answers in the page while closed", () => {
+    const { container } = render(<MarketingDetailAccordion items={ITEMS} />);
+    expect(container.querySelectorAll("details > summary")).toHaveLength(2);
+    // Closed, yet in the document: page search can find it and open the item.
+    expect(screen.getByText("Private collection")).toBeInTheDocument();
+    expect(container.querySelector("[hidden]")).toBeNull();
+    expect(container.querySelector("[data-state]")).toBeNull();
+  });
+
+  it("shares one name when exclusive so the browser opens one at a time", () => {
+    const { container } = render(<MarketingDetailAccordion exclusive items={ITEMS} />);
+    const names = Array.from(container.querySelectorAll("details")).map((d) =>
+      d.getAttribute("name"),
+    );
+    expect(names[0]).toBeTruthy();
+    expect(new Set(names).size).toBe(1);
+    const free = render(<MarketingDetailAccordion items={ITEMS} />);
+    expect(free.container.querySelector("details[name]")).toBeNull();
+  });
+
+  it("has no heading unless asked, and then inside the summary", () => {
+    const { container, rerender } = render(<MarketingDetailAccordion items={ITEMS} />);
+    expect(screen.queryByRole("heading")).toBeNull();
+    rerender(<MarketingDetailAccordion headingAs="h3" items={ITEMS} />);
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2);
+    expect(container.querySelector("summary > h3")).not.toBeNull();
   });
 });

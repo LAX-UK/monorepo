@@ -86,13 +86,25 @@ export type {
 } from "./filter-chip.js";
 export { Tabs } from "./tab-panels.js";
 export type { TabPanelItem } from "./tab-panels.js";
-export { formatCount } from "./count.js";
+export { formatCount, formatExactCount } from "./count.js";
 export { fitViewTabs } from "./tabs-fit.js";
 export type { CountTone, SegmentOption, TabNavItem } from "./tabs.js";
 export { Meter } from "./meter.js";
 export type { MeterProps } from "./meter.js";
 export { ProgressBar } from "./progress-bar.js";
 export type { ProgressBarProps } from "./progress-bar.js";
+export { Popover, PopoverAnchor, PopoverClose, PopoverContent, PopoverTrigger } from "./popover.js";
+export type { PopoverContentProps } from "./popover.js";
+export { Combobox } from "./combobox.js";
+export type { ComboboxOption, ComboboxProps } from "./combobox.js";
+export { InlineActionMenu } from "./inline-action-menu.js";
+export type { InlineActionMenuItem, InlineActionMenuProps } from "./inline-action-menu.js";
+export { RadioCardGroup } from "./radio-card-group.js";
+export type { RadioCardGroupProps, RadioCardOption } from "./radio-card-group.js";
+export { DateInput, TimeInput } from "./date-input.js";
+export type { DateInputProps, TimeInputProps } from "./date-input.js";
+export { Slider } from "./slider.js";
+export type { SliderProps } from "./slider.js";
 export { SelectMenu } from "./select-menu.js";
 export type { SelectMenuOption, SelectMenuProps } from "./select-menu.js";
 export { Checkbox } from "./checkbox.js";
@@ -172,6 +184,10 @@ export { RouteErrorState } from "./route-error-state.js";
 export type { RouteErrorAction, RouteErrorStateProps } from "./route-error-state.js";
 export { FileAttachment } from "./file-attachment.js";
 export type { FileAttachmentProps } from "./file-attachment.js";
+export { FileDropzone } from "./file-dropzone.js";
+export type { FileDropzoneProps } from "./file-dropzone.js";
+export { checkFiles, fileMatchesAccept, formatFileLimit } from "./file-dropzone-limits.js";
+export type { FileRejection } from "./file-dropzone-limits.js";
 export { FilePickerButton } from "./file-picker-button.js";
 export type { FilePickerButtonProps } from "./file-picker-button.js";
 export type { EmptyStateProps } from "./empty-state.js";
@@ -207,3 +223,28 @@ export type {
 } from "./record-row.js";
 export { Surface } from "./surface.js";
 export type { SurfaceProps } from "./surface.js";
+export { Stepper, StepperProgress } from "./stepper.js";
+export type { StepperProgressProps, StepperProps, StepperStep } from "./stepper.js";
+export { StepperContext, StepperNav } from "./stepper-nav.js";
+export type { StepperContextProps, StepperNavProps } from "./stepper-nav.js";
+export {
+  COUNTDOWN_DATE_BEYOND_MS,
+  COUNTDOWN_SECONDS_WITHIN_MS,
+  countdownNextChangeMs,
+  formatCountdown,
+} from "./countdown-format.js";
+export { Countdown } from "./countdown.js";
+export type { CountdownProps, CountdownUrgency } from "./countdown.js";
+export { Disclosure, DisclosureGroup, DisclosureItem } from "./disclosure.js";
+export type { DisclosureGroupProps, DisclosureItemProps, DisclosureProps } from "./disclosure.js";
+export { Pagination, paginationItems } from "./pagination.js";
+export type { PaginationItem, PaginationProps } from "./pagination.js";
+export { LAX_ILLUSTRATION_NAMES, LaxIllustration } from "./illustration.js";
+export type {
+  LaxIllustrationName,
+  LaxIllustrationProps,
+  LaxIllustrationSize,
+} from "./illustration.js";
+export { DOT_PILL_STATUSES, dotPillStatus, presentDotPill } from "./status-presets.js";
+export { SenderIdentity } from "./sender-identity.js";
+export type { SenderIdentityProps } from "./sender-identity.js";

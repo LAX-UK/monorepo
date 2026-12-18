@@ -7,6 +7,7 @@ import {
   buyEnquiry,
   closedEnquiry,
   convertedEnquiry,
+  lotEnquiry,
   sellEnquiry,
 } from "./enquiry.fixture";
 
@@ -513,5 +514,20 @@ describe("EnquiryView: replies by email", () => {
     expect(
       screen.getByRole("log", { name: "Email replies from Daniel Price" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("EnquiryView: a lot enquiry", () => {
+  it("puts the Lot section above the Message", () => {
+    renderView({ enquiry: lotEnquiry });
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings.indexOf("Lot")).toBeGreaterThanOrEqual(0);
+    expect(headings.indexOf("Lot")).toBeLessThan(headings.indexOf("Message"));
+    expect(screen.getByText("Lot 12 · Untitled (Blue)")).toBeInTheDocument();
+  });
+
+  it("has no Lot section on an enquiry about something else", () => {
+    renderView();
+    expect(screen.queryByRole("heading", { level: 2, name: "Lot" })).not.toBeInTheDocument();
   });
 });

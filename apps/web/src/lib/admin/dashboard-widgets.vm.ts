@@ -1,7 +1,9 @@
 import { getDashboardProfile } from "@/lib/admin/dashboard-profile-registry";
 import type { StaffRoles } from "@auction/types";
 
-export const ADMIN_DASHBOARD_WIDGETS_COOKIE = "lax_admin_dashboard_widgets";
+export const ADMIN_DASHBOARD_WIDGETS_COOKIE =
+  // biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+  (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax_admin_dashboard_widgets";
 export const ADMIN_DASHBOARD_WIDGETS_COOKIE_VERSION = 3 as const;
 
 export type DashboardWidgetId =

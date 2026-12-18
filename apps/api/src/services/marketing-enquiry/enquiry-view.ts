@@ -1,15 +1,22 @@
-import { enquiryNextStatuses, isAttachedSenderVerified } from "@auction/domain";
+import {
+  enquiryNextStatuses,
+  isAttachedSenderVerified,
+  lotEnquiryNow,
+  lotEnquirySubject,
+} from "@auction/domain";
 import { emailHash } from "@auction/email";
 import type {
   EnquiryNoteRecord,
   InboundThreadMessage,
   MarketingEnquiryDetailRecord,
+  MarketingEnquiryListRecord,
   MarketingEnquiryRecord,
 } from "@auction/persistence/interfaces";
 import { addBusinessDays } from "../admin/admin-work-item-sla.policy.js";
 import type {
   EnquiryEmailReplyView,
   MarketingEnquiryListItem,
+  MarketingEnquiryLotView,
   MarketingEnquiryView,
 } from "../interfaces/marketing-enquiry-service.js";
 
@@ -31,6 +38,7 @@ export function enquiryTopicLabel(topic: string): string {
 const INTENT_LABELS: Record<string, string> = {
   private_sale_sell: "Sell privately",
   private_sale_buy: "Buy privately",
+  lot: "Lot",
 };
 
 /** What kind of enquiry this is, in the words staff use. */
@@ -49,8 +57,20 @@ export function maskEnquiryEmail(email: string): string {
   return `${email.slice(0, 1)}•••${email.slice(at)}`;
 }
 
-export function toListItem(record: MarketingEnquiryRecord): MarketingEnquiryListItem {
+/** What the lot enquiry asks about, as the snapshot was taken; the live lot is not read here. */
+export function toLotView(
+  lot: NonNullable<MarketingEnquiryDetailRecord["lot"]>,
+): MarketingEnquiryLotView {
+  const { live, ...snapshot } = lot;
+  return { ...snapshot, now: lotEnquiryNow(live) };
+}
+
+export function toListItem(
+  record: MarketingEnquiryRecord | MarketingEnquiryListRecord,
+): MarketingEnquiryListItem {
+  const lot = "lot" in record ? record.lot : null;
   return {
+    subject: lot ? lotEnquirySubject(lot) : null,
     id: record.id,
     reference: record.reference,
     intent: record.intent,
@@ -134,6 +154,7 @@ export function toView(
     replyDueAt: replyDueAt(record),
     nextStatuses: enquiryNextStatuses(record.status),
     privateSale: detail?.privateSale ?? null,
+    lot: detail?.lot ? toLotView(detail.lot) : null,
     attachments: detail?.attachments ?? [],
     notes: notes.map((note) => ({
       id: note.id,

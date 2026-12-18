@@ -10,6 +10,7 @@ import { sendWithSsrKeyRetry } from "@/lib/data/http/ssr-key-retry.server";
 import { currentVisitorIpHeaders } from "@/lib/http/visitor-ip.server";
 import type { EnquirerOrganisation } from "@/lib/private-sales/enquiring-as";
 import {
+  type AboutLot,
   ContactDispatchError,
   type ContactDispatcher,
   type EnquiryDraft,
@@ -80,6 +81,28 @@ export const httpContactDispatcher: ContactDispatcher = {
 
   async startDraft(): Promise<EnquiryDraft> {
     return readData(await send("POST", "/contact-enquiries/drafts"), ["draftToken", "expiresAt"]);
+  },
+
+  async enquirableLot(lotId: string): Promise<AboutLot | null> {
+    try {
+      const response = await send("GET", `/contact-enquiries/lots/${encodeURIComponent(lotId)}`);
+      const json = (await response.json().catch(() => null)) as {
+        data?: { lot?: Partial<AboutLot> | null };
+      } | null;
+      const lot = json?.data?.lot;
+      if (!lot || typeof lot.lotId !== "string" || typeof lot.title !== "string") return null;
+      return {
+        lotId: lot.lotId,
+        lotNumber: typeof lot.lotNumber === "number" ? lot.lotNumber : null,
+        title: lot.title,
+        artistName: typeof lot.artistName === "string" ? lot.artistName : null,
+        saleTitle: typeof lot.saleTitle === "string" ? lot.saleTitle : "",
+        picturePath: typeof lot.picturePath === "string" ? lot.picturePath : null,
+      };
+    } catch {
+      // A bad, stale or unreachable lot never blocks the form: it is a general enquiry.
+      return null;
+    }
   },
 
   async organisations(): Promise<EnquirerOrganisation[]> {

@@ -1,3 +1,4 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import { ACTING_LEGAL_ENTITY_COOKIE_NAME } from "@auction/types";
 import { readActingCookie } from "./client-acting-context";
 
@@ -20,7 +21,7 @@ export type ActingEntityCookieDrift = {
 function extractRawActingCookie(cookieHeader: string | null | undefined): string | undefined {
   if (!cookieHeader) return undefined;
   const match = cookieHeader.match(
-    new RegExp(`(?:^|; )${ACTING_LEGAL_ENTITY_COOKIE_NAME}=([^;]*)`),
+    new RegExp(`(?:^|; )${cookieName(ACTING_LEGAL_ENTITY_COOKIE_NAME)}=([^;]*)`),
   );
   if (!match?.[1]) return undefined;
   return match[1];

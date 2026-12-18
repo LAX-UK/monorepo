@@ -17,6 +17,20 @@ function form(fields: Record<string, string>): FormData {
 describe("sendArtEnquiry", () => {
   beforeEach(() => bff.mutate.mockReset());
 
+  it("confirms the email the API sent under, not the one posted", async () => {
+    bff.mutate.mockResolvedValue({
+      kind: "response",
+      status: 200,
+      body: { status: "registered", reference: "E-2041", email: "holder@example.com" },
+    });
+    const state = await sendArtEnquiry(
+      "warm-basket",
+      { status: "idle" },
+      form({ ...CONTACT, message: "Is it framed?" }),
+    );
+    expect(state).toEqual({ status: "sent", email: "holder@example.com", reference: "E-2041" });
+  });
+
   it("posts an enquiry intent with message and normalised phone", async () => {
     bff.mutate.mockResolvedValue({
       kind: "response",
@@ -81,6 +95,11 @@ describe("sendArtEnquiry", () => {
     [{ kind: "response", status: 401, body: {} }, "error", /Try again shortly/],
     [{ kind: "response", status: 403, body: { error: "csrf_failed" } }, "error", /session expired/],
     [{ kind: "csrf_unavailable" }, "error", /session expired/],
+    [
+      { kind: "response", status: 403, body: { code: "shop.account_not_confirmed" } },
+      "error",
+      /could not confirm your account/,
+    ],
     [{ kind: "response", status: 404, body: {} }, "error", /no longer available/],
     [{ kind: "response", status: 409, body: {} }, "error", /no longer accepting/],
     [{ kind: "response", status: 400, body: {} }, "error", /Check your details/],

@@ -10,10 +10,16 @@ worked by client services.
    (4 per minute), then calls `POST /contact-enquiries` on the API.
 2. The API limits per client address (5 per minute, 30 per day), validates the message with
    `enquiryIntakeSchema` and stores it in `marketing_enquiry` (status `new`) with a reference
-   (`E-1001` upwards). The schema has one path per `intent`: `general`, `private_sale_sell` and
-   `private_sale_buy`. A payload with no intent is the contact form's original shape and is read as
+   (`E-1001` upwards). The schema has one path per `intent`: `general`, `private_sale_sell`,
+   `private_sale_buy` and `lot`. A payload with no intent is the contact form's original shape and is read as
    a general enquiry; its topic and a leading "Private sale enquiry" line decide the stored intent.
-   Private sale answers are stored in `private_sale_enquiry_detail`. The enquiry is routed on
+   Private sale answers are stored in `private_sale_enquiry_detail`. A `lot` enquiry
+   (docs/design/lot-enquiries.md) carries only the lot id: the API loads the lot itself and accepts
+   it only when the lot page shows Enquire (ended, not sold, final result, public sale); then the
+   enquiry is stored with intent `lot`, the department of the lot's sale, and a snapshot of the lot
+   (number, title, artist, sale, estimate, first picture) in `marketing_enquiry_lot`, in the same
+   transaction. Any other lot id, or an unknown one, is stored as a general enquiry with no error.
+   The sender's receipt names the work ("your enquiry about Lot 12, Title"). The enquiry is routed on
    receipt: the specialist for its department in `enquiry_routing_rule`, else the fallback row,
    else nobody. It publishes `marketing_enquiry.received` (id, intent and department) and, when
    routed, `marketing_enquiry.assigned`; the message and contact details never enter an event.

@@ -42,7 +42,7 @@ export const submissionStatusLabel: Record<ItemSubmissionStatus, string> = {
 
 export const lotStatusBadgeVariant: Partial<Record<LotStatus, StatusBadgeVariant>> = {
   active: "live",
-  scheduled: "info",
+  scheduled: "neutral",
   draft: "info",
   ended: "neutral",
   cancelled: "danger",

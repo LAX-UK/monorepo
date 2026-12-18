@@ -1,4 +1,5 @@
 import { type Browser, type BrowserContext, type Page, expect } from "@playwright/test";
+import { cookieName } from "../../../../scripts/ci/cookie-name-prefix.mjs";
 import { signOutContext } from "../../../../scripts/ci/e2e-sign-out.mjs";
 import { ARTWORK_EDITOR_PATH } from "./lax-admin-pages.js";
 import { signInStaffThroughIdentity } from "./staff-sign-in.js";
@@ -15,9 +16,10 @@ export const authBaseUrl = (process.env.AUTH_BASE_URL ?? "https://test-auth.lax.
 
 /**
  * The cookie the server reads the staff theme from (STAFF_THEME_COOKIE in @auction/staff-ui).
- * Kept as a literal here so the specs do not load the component kit.
+ * Kept as a literal here so the specs do not load the component kit; a deployed environment that
+ * sets COOKIE_NAME_PREFIX (the test site) passes the same value to the checks.
  */
-const THEME_COOKIE = "lax_staff_theme";
+export const THEME_COOKIE = cookieName("lax_staff_theme");
 
 /**
  * The administrator the pages are checked as. A deployed environment passes the acceptance

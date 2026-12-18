@@ -4,6 +4,7 @@ import { readDataEnvelope, readJsonBody } from "@/lib/data/http/envelope";
 import { getServerApiBase } from "@/lib/data/http/hc-server";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { toApiCookieHeader } from "./api-cookie-header";
 
 async function authedInit(init: RequestInit = {}): Promise<RequestInit> {
   const jar = await cookies();
@@ -12,7 +13,10 @@ async function authedInit(init: RequestInit = {}): Promise<RequestInit> {
     .map((c) => `${c.name}=${c.value}`)
     .join("; ");
   if (cookieHeader) {
-    return { ...init, headers: { ...(init.headers ?? {}), Cookie: cookieHeader } };
+    return {
+      ...init,
+      headers: { ...(init.headers ?? {}), Cookie: toApiCookieHeader(cookieHeader) },
+    };
   }
   return init;
 }

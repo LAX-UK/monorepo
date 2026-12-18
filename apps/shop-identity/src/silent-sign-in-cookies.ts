@@ -1,3 +1,4 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import {
   DEFAULT_SILENT_SIGN_IN_MAX_AGES,
   createSilentSignInCookieSpec,
@@ -6,7 +7,7 @@ import {
 import type { Context } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
 
-export const SHOP_SILENT_SSO_COOKIE_NAMES = createSilentSignInCookieSpec("shop_sso");
+export const SHOP_SILENT_SSO_COOKIE_NAMES = createSilentSignInCookieSpec(cookieName("shop_sso"));
 
 export function markShopSilentProbe(c: Context, secureCookies: boolean): void {
   setCookie(c, SHOP_SILENT_SSO_COOKIE_NAMES.probe, "1", {

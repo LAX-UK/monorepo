@@ -5,7 +5,7 @@ import { laxAccountUrl } from "@/lib/lax-account-url";
 import { MARKETING_CATALOG_PT, MARKETING_PAGE_SHELL } from "@auction/branding";
 import { MarketingArrowUpRightIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice, type NoticeTone } from "@auction/ui/lax/notice";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -51,13 +51,14 @@ export function ShopAccountShell({
           <div className="shop-account__header">
             <ShopPageHeader title={title} breadcrumbs={trail} />
             {showAccountSettings ? (
-              <a
+              <ButtonLink
                 href={laxAccountUrl()}
-                className={cn(buttonVariants({ variant: "secondary" }), "shop-account__settings")}
+                variant="secondary"
+                className="shop-account__settings"
               >
                 lax account settings
                 <MarketingArrowUpRightIcon aria-hidden />
-              </a>
+              </ButtonLink>
             ) : null}
           </div>
           {notice ? (
@@ -88,15 +89,15 @@ export function ShopAccountLinkButton({
   label,
   variant = "primary",
 }: ShopAccountLinkButtonProps) {
-  const className = cn(buttonVariants({ variant, size: "lg" }), "w-full sm:w-auto");
+  const className = "w-full sm:w-auto";
   return isShopAuthHref(href) ? (
-    <ShopAuthLink href={href} className={className}>
+    <ButtonLink Link={ShopAuthLink} href={href} variant={variant} size="lg" className={className}>
       {label}
-    </ShopAuthLink>
+    </ButtonLink>
   ) : (
-    <Link href={href} className={className}>
+    <ButtonLink Link={Link} href={href} variant={variant} size="lg" className={className}>
       {label}
-    </Link>
+    </ButtonLink>
   );
 }
 

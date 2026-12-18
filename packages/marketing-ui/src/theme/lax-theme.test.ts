@@ -125,3 +125,20 @@ describe("one reading order: cookie, storage, legacy storage, system", () => {
     expect(readLaxTheme()).toBeNull();
   });
 });
+
+describe("LAX theme cookie name", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("is `lax_theme` with no cookie name prefix, and carries the prefix when one is set", async () => {
+    vi.resetModules();
+    expect((await import("./lax-theme")).LAX_THEME_COOKIE).toBe("lax_theme");
+    // Browser code sees only the build-time twin.
+    vi.stubEnv("NEXT_PUBLIC_COOKIE_NAME_PREFIX", "lax-test-");
+    vi.resetModules();
+    const prefixed = await import("./lax-theme");
+    expect(prefixed.LAX_THEME_COOKIE).toBe("lax-test-lax_theme");
+    expect(prefixed.LAX_THEME_INIT_SNIPPET).toContain('"lax-test-lax_theme"');
+  });
+});

@@ -1,8 +1,40 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ContainerMarketingEnquiryRoutesSlice } from "../container.js";
+import { createMarketingEnquiryServices } from "../container/create-marketing-enquiry-services.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
 import type { IRateLimitStore } from "../services/interfaces/rate-limit-store.js";
 import { createMarketingEnquiryRoutes } from "./marketing-enquiries.js";
+
+const wiring = vi.hoisted(() => ({
+  users: new Map<string, { name: string; email: string }>(),
+  stored: [] as Array<{ email: string; name: string }>,
+}));
+
+vi.mock("@auction/persistence/repositories", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@auction/persistence/repositories")>()),
+  DrizzleUserRepository: class {
+    async findById(id: string) {
+      return wiring.users.get(id) ?? null;
+    }
+  },
+  DrizzleMarketingEnquiryRepository: class {
+    async createInTransaction(_tx: unknown, enquiry: { email: string; name: string }) {
+      wiring.stored.push({ email: enquiry.email, name: enquiry.name });
+      return {
+        ...enquiry,
+        id: "enq-1",
+        reference: "E-1042",
+        intent: "general",
+        createdAt: new Date("2026-11-02T10:00:00Z"),
+      };
+    }
+  },
+  DrizzleEnquiryRoutingRepository: class {
+    async listRules() {
+      return [];
+    }
+  },
+}));
 
 const valid = {
   name: "Ada Lovelace",
@@ -35,6 +67,7 @@ function setup(
     .mockResolvedValue([
       { id: "e1", name: "Marlow Collection Ltd", role: "owner", canBuy: true, canSell: true },
     ]);
+  const findEnquirable = vi.fn().mockResolvedValue(null);
   const authenticator = {
     getSessionUser: vi.fn().mockResolvedValue(session),
   } as unknown as IAuthenticator;
@@ -44,6 +77,7 @@ function setup(
       enquirySubmission: { submit },
       enquiryDraftTokens: { issue },
       enquirerOrganisations: { listFor },
+      enquirableLots: { findEnquirable },
       userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
     } as unknown as ContainerMarketingEnquiryRoutesSlice,
     authenticator,
@@ -54,7 +88,7 @@ function setup(
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify(body),
     });
-  return { submit, post, rateLimitStore, routes, issue, listFor };
+  return { submit, post, rateLimitStore, routes, issue, listFor, findEnquirable };
 }
 
 describe("POST /contact-enquiries", () => {
@@ -128,6 +162,46 @@ describe("POST /contact-enquiries", () => {
       expect.objectContaining({ intent: "private_sale_buy" }),
       null,
     );
+  });
+
+  it("accepts a lot enquiry that carries only the lot id, and refuses one without it", async () => {
+    const { post, submit } = setup();
+    const lotId = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1";
+    const res = await post({
+      intent: "lot",
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      lotId,
+      title: "Not trusted from the client",
+    });
+    expect(res.status).toBe(201);
+    const [sent] = submit.mock.calls[0] ?? [];
+    expect(sent).toMatchObject({ intent: "lot", lotId });
+    expect(sent).not.toHaveProperty("title");
+
+    const missing = await post({ intent: "lot", name: "Ada Lovelace", email: "ada@example.com" });
+    expect(missing.status).toBe(400);
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the same limit for lot enquiries as for every other enquiry", async () => {
+    const increment = vi
+      .fn()
+      .mockResolvedValue({ allowed: false, remaining: 0, retryAfterSec: 30 });
+    const { post, submit } = setup({ increment });
+    const res = await post({
+      intent: "lot",
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      lotId: "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1",
+    });
+    expect(res.status).toBe(429);
+    expect(increment).toHaveBeenCalledWith(
+      expect.stringContaining("rl:contact-enquiry:minute:"),
+      5,
+      60,
+    );
+    expect(submit).not.toHaveBeenCalled();
   });
 
   it("refuses a structured enquiry that leaves out what its path needs", async () => {
@@ -289,5 +363,139 @@ describe("GET /contact-enquiries/organisations", () => {
     const { routes } = setup();
     const res = await routes.request("/organisations");
     expect(res.status).toBe(401);
+  });
+});
+
+describe("GET /contact-enquiries/lots/:lotId", () => {
+  const lotId = "11111111-1111-4111-8111-111111111111";
+  const enquirable = {
+    lotId,
+    departmentSlug: "modern-and-post-war-art",
+    snapshot: {
+      lotNumber: 12,
+      title: "Untitled (Blue)",
+      artistName: "Jane Doe",
+      saleTitle: "Modern and Post-War Art",
+      saleId: "22222222-2222-4222-8222-222222222222",
+      estimateLowMinor: 200000,
+      estimateHighMinor: 300000,
+      estimateCurrency: "GBP",
+      picturePath: "lots/blue.jpg",
+    },
+  };
+
+  it("names the card for an enquirable lot, with only what the card shows", async () => {
+    const { routes, findEnquirable } = setup();
+    findEnquirable.mockResolvedValue(enquirable);
+
+    const res = await routes.request(`/lots/${lotId}`);
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({
+      data: {
+        lot: {
+          lotId,
+          lotNumber: 12,
+          title: "Untitled (Blue)",
+          artistName: "Jane Doe",
+          saleTitle: "Modern and Post-War Art",
+          picturePath: "lots/blue.jpg",
+        },
+      },
+    });
+  });
+
+  it("answers an ineligible lot and an unknown id the same way: no card, no error", async () => {
+    const { routes, findEnquirable } = setup();
+    findEnquirable.mockResolvedValue(null);
+
+    const unknown = await routes.request(`/lots/${lotId}`);
+    const malformed = await routes.request("/lots/not-a-lot");
+
+    for (const res of [unknown, malformed]) {
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(await res.json()).toEqual({ data: { lot: null } });
+    }
+  });
+
+  it("is limited per client address", async () => {
+    const store: IRateLimitStore = {
+      increment: vi.fn().mockResolvedValue({ allowed: false, remaining: 0, retryAfterSec: 30 }),
+    };
+    const { routes, findEnquirable } = setup(store);
+
+    const res = await routes.request(`/lots/${lotId}`);
+
+    expect(res.status).toBe(429);
+    expect(findEnquirable).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /contact-enquiries through the real enquiry services", () => {
+  const forged = { ...valid, email: "forged@example.com", name: "Someone Else" };
+
+  function wired(session: { id: string; role: string; scopes?: string[] } | null) {
+    wiring.stored.length = 0;
+    const services = createMarketingEnquiryServices({
+      db: {} as never,
+      env: { NODE_ENV: "test", LOG_LEVEL: "silent", WEB_ORIGIN: "http://localhost" } as never,
+      email: { send: vi.fn() } as never,
+      memberships: {
+        findActiveMembership: vi.fn().mockResolvedValue(null),
+        listActiveMembershipsForUser: vi.fn().mockResolvedValue([]),
+      },
+      transactionRunner: {
+        runInTransaction: async (fn: (tx: unknown) => unknown) => fn({}),
+      } as never,
+      events: { withTx: () => ({ publish: vi.fn() }) } as never,
+      drafts: { issue: vi.fn(), verify: vi.fn() } as never,
+      history: {} as never,
+      storage: {} as never,
+    });
+    const authenticator = {
+      getSessionUser: vi.fn().mockResolvedValue(session),
+    } as unknown as IAuthenticator;
+    const routes = createMarketingEnquiryRoutes(
+      {
+        rateLimitStore: { increment: vi.fn().mockResolvedValue({ allowed: true, remaining: 4 }) },
+        enquirySubmission: services.submission,
+        userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+      } as unknown as ContainerMarketingEnquiryRoutesSlice,
+      authenticator,
+    );
+    return (headers: Record<string, string> = {}) =>
+      routes.request("/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(forged),
+      });
+  }
+  const signedIn = { id: "user-1", role: "client", scopes: ["bid.read", "bid.write"] };
+
+  it("stores a signed-in sender's enquiry under the account email, not a forged one", async () => {
+    wiring.users.set("user-1", { name: "Account Holder", email: "Holder@Example.com" });
+    const res = await wired(signedIn)({ Authorization: "Bearer token" });
+    expect(res.status).toBe(201);
+    expect(wiring.stored).toEqual([{ email: "holder@example.com", name: "Account Holder" }]);
+  });
+
+  it("refuses a signed-in sender with no directory row, storing nothing", async () => {
+    wiring.users.delete("user-1");
+    const res = await wired(signedIn)({ Authorization: "Bearer token" });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error:
+        "We could not confirm your account. Sign out and send the enquiry as a guest, or try again.",
+      code: "account_not_confirmed",
+    });
+    expect(wiring.stored).toEqual([]);
+  });
+
+  it("leaves a guest's enquiry as submitted", async () => {
+    const res = await wired(null)();
+    expect(res.status).toBe(201);
+    expect(wiring.stored).toEqual([{ email: "forged@example.com", name: "Someone Else" }]);
   });
 });

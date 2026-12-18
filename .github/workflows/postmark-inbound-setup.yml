@@ -1,0 +1,57 @@
+name: Postmark inbound setup
+# Points a Postmark server's inbound stream at the API's inbound route, using the
+# server token and inbound webhook credentials already stored in the environment.
+# "check" only reads; "apply" sets the inbound domain and webhook. Nothing secret is printed.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [test]
+        default: test
+      action:
+        type: choice
+        options: [check, apply]
+        default: check
+permissions:
+  contents: read
+jobs:
+  inbound:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      POSTMARK_SERVER_TOKEN: ${{ secrets.POSTMARK_SERVER_TOKEN }}
+      INBOUND_BASIC_AUTH: ${{ secrets.POSTMARK_INBOUND_WEBHOOK_BASIC_AUTH }}
+      REPLY_TO_ADDRESS: ${{ vars.ENQUIRY_REPLY_TO_ADDRESS }}
+      API_HOST: ${{ inputs.environment == 'test' && 'test-api.lax.bid' || '' }}
+      ACTION: ${{ inputs.action }}
+    steps:
+      - name: Check inputs
+        run: |
+          test -n "$POSTMARK_SERVER_TOKEN" || { echo "::error::POSTMARK_SERVER_TOKEN is not set"; exit 1; }
+          test -n "$API_HOST" || { echo "::error::No API host for this environment"; exit 1; }
+          if [ "$ACTION" = apply ]; then
+            test -n "$INBOUND_BASIC_AUTH" || { echo "::error::POSTMARK_INBOUND_WEBHOOK_BASIC_AUTH is not set"; exit 1; }
+            case "$REPLY_TO_ADDRESS" in *@*) ;; *) echo "::error::ENQUIRY_REPLY_TO_ADDRESS is not an address"; exit 1 ;; esac
+          fi
+      - name: Apply inbound domain and webhook
+        if: inputs.action == 'apply'
+        run: |
+          domain="${REPLY_TO_ADDRESS##*@}"
+          body=$(jq -n --arg url "https://${INBOUND_BASIC_AUTH}@${API_HOST}/webhooks/postmark/inbound" --arg domain "$domain" \
+            '{InboundHookUrl: $url, InboundDomain: $domain, RawEmailEnabled: false}')
+          code=$(curl -sS -o /tmp/pm.json -w '%{http_code}' -X PUT https://api.postmarkapp.com/server \
+            -H "Accept: application/json" -H "Content-Type: application/json" \
+            -H "X-Postmark-Server-Token: ${POSTMARK_SERVER_TOKEN}" --data "$body")
+          if [ "$code" != 200 ]; then echo "::error::Postmark answered $code: $(jq -r '.Message // "no message"' /tmp/pm.json)"; exit 1; fi
+      - name: Show inbound settings
+        run: |
+          code=$(curl -sS -o /tmp/pm.json -w '%{http_code}' https://api.postmarkapp.com/server \
+            -H "Accept: application/json" -H "X-Postmark-Server-Token: ${POSTMARK_SERVER_TOKEN}")
+          if [ "$code" != 200 ]; then echo "::error::Postmark answered $code"; exit 1; fi
+          jq -r '"Server: \(.Name)",
+                 "Inbound domain: \(.InboundDomain // "(none)")",
+                 "Inbound webhook set: \((.InboundHookUrl // "") != "")",
+                 "Inbound webhook host: \((.InboundHookUrl // "") | sub("^https://[^@]*@"; "") | split("/")[0])",
+                 "Raw email in payload: \(.RawEmailEnabled)"' /tmp/pm.json | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f /tmp/pm.json

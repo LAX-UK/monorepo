@@ -1,6 +1,6 @@
 "use client";
 
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { Button } from "@auction/ui/lax/button";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -41,8 +41,8 @@ export function ShopTransientNoticeClose() {
   }
 
   return (
-    <button type="button" className={buttonVariants({ variant: "link" })} onClick={dismiss}>
+    <Button type="button" onClick={dismiss} variant="link">
       Close
-    </button>
+    </Button>
   );
 }

@@ -4,6 +4,9 @@ import { InfoPage } from "@/components/marketing/info/info-page";
 import { InfoPageTitle } from "@/components/marketing/info/info-page-title";
 import { InfoSection } from "@/components/marketing/info/info-section";
 import { SITE_PRESS_EMAIL, SITE_SEO_NAME, SITE_SUPPORT_EMAIL, legalEntityFor } from "@/lib/brand";
+import type { AboutLot } from "@/lib/contact/contact-dispatcher";
+import { httpContactDispatcher } from "@/lib/contact/http-contact-dispatcher.server";
+import { isLotId } from "@/lib/contact/lot-id";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, jsonLdScript, localBusinessJsonLd } from "@/lib/seo/structured-data";
@@ -21,12 +24,23 @@ export const metadata: Metadata = metadataForStatic({
   path: "/contact",
 });
 
+/**
+ * The lot a contact link names, loaded on the server. A lot the lot page does not offer Enquire
+ * for, an unknown id and a failed lookup all give null, so the page is the plain contact form and
+ * says nothing about why.
+ */
+async function aboutLot(raw: string | undefined): Promise<AboutLot | null> {
+  if (!raw || !isLotId(raw)) return null;
+  return httpContactDispatcher.enquirableLot(raw);
+}
+
 export default async function ContactPage({
   searchParams,
 }: {
-  searchParams: Promise<{ intent?: string; type?: string; sale?: string }>;
+  searchParams: Promise<{ intent?: string; type?: string; sale?: string; lot?: string }>;
 }) {
   const sp = await searchParams;
+  const about = await aboutLot(sp.lot);
   const crumbs = breadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Contact", path: "/contact" },
@@ -67,7 +81,12 @@ export default async function ContactPage({
           below. All submissions are reviewed and directed to the appropriate department. Our team
           will respond in due course with the relevant information or next steps.
         </p>
-        <ContactForm intent={sp.intent ?? null} sellType={sp.type ?? null} sale={sp.sale ?? null} />
+        <ContactForm
+          intent={sp.intent ?? null}
+          sellType={sp.type ?? null}
+          sale={sp.sale ?? null}
+          lot={about}
+        />
       </InfoSection>
 
       <InfoSection title="More ways to reach us">

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 process.env.TZ = "Europe/London";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearAccountViewerZone,
   getAccountViewerZoneSnapshot,
@@ -46,5 +46,34 @@ describe("the account zone override", () => {
     expect(getAccountViewerZoneSnapshot()).not.toBeNull();
     reconcileAccountViewerZone({ mode: "automatic", zone: "Europe/London" });
     expect(getAccountViewerZoneSnapshot()).toBeNull();
+  });
+});
+
+describe("the zone cookie's name", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    document.cookie = "lax_tz=; Max-Age=0; path=/";
+    document.cookie = "lax-test-lax_tz=; Max-Age=0; path=/";
+  });
+
+  async function store() {
+    vi.resetModules();
+    return import("./viewer-zone-store.js");
+  }
+
+  it("is `lax_tz` when no prefix is set", async () => {
+    (await store()).saveChosenViewerZone("Asia/Tokyo");
+    expect(document.cookie).toContain("lax_tz=");
+    expect(document.cookie).not.toContain("lax-test-");
+  });
+
+  it("carries the prefix when one is set", async () => {
+    vi.stubEnv("NEXT_PUBLIC_COOKIE_NAME_PREFIX", "lax-test-");
+    const prefixed = await store();
+    prefixed.saveChosenViewerZone("Asia/Tokyo");
+    expect(document.cookie).toContain("lax-test-lax_tz=");
+    expect(prefixed.readClientViewerZone()).toEqual(
+      expect.objectContaining({ source: "chosen", zone: "Asia/Tokyo" }),
+    );
   });
 });

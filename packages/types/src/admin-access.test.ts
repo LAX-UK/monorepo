@@ -16,6 +16,8 @@ import {
   DELIVERIES_READ_ACCESS,
   EMAIL_ADMIN_ACCESS,
   EMAIL_OBSERVABILITY_ACCESS,
+  ENQUIRY_ASSIGN_ACCESS,
+  ENQUIRY_REPLY_ACCESS,
   FINANCE_ACCESS,
   INVITATIONS_ACCESS,
   LEGAL_ENTITY_BROWSE_ACCESS,
@@ -353,5 +355,17 @@ describe("consignment inbox", () => {
       has(role, adminAccess.CONSIGNMENT_SAVED_REPLIES_MANAGE_ACCESS),
     );
     expect(managers.sort()).toEqual(["administrator", "sales_manager"]);
+  });
+});
+
+describe("enquiry reply access", () => {
+  it("is the same set as working the enquiry", () => {
+    for (const role of userStaffRoles) {
+      expect(has(role, ENQUIRY_REPLY_ACCESS)).toBe(has(role, ENQUIRY_ASSIGN_ACCESS));
+    }
+  });
+
+  it("does not let read-only private sale access reply", () => {
+    expect(ENQUIRY_REPLY_ACCESS.anyOf).not.toContain("enquiries.private_sale.read");
   });
 });

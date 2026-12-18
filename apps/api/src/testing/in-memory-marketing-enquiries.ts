@@ -1,6 +1,7 @@
 import {
   ENQUIRY_STATUSES,
   type EnquiryRoutingRule,
+  type LotEnquiryLiveState,
   OPEN_ENQUIRY_STATUSES,
   PRIVATE_SALE_ENQUIRY_INTENTS,
   enquiryViewCriteria,
@@ -23,6 +24,8 @@ import type {
 /** Enquiries in memory, with the version check and the open-to-closed rule. */
 export class InMemoryMarketingEnquiries implements IMarketingEnquiryRepository {
   readonly rows: MarketingEnquiryRecord[] = [];
+  /** The lot snapshot of each lot enquiry, by enquiry id. */
+  readonly lots = new Map<string, NewMarketingEnquiry["lot"]>();
   readonly privateSale = new Map<string, NewMarketingEnquiry["privateSale"]>();
   /** Attachments by enquiry id, with the file each one points at. */
   readonly attachments = new Map<string, Array<EnquiryAttachmentRecord & EnquiryAttachmentFile>>();
@@ -55,6 +58,7 @@ export class InMemoryMarketingEnquiries implements IMarketingEnquiryRepository {
     };
     this.rows.push(record);
     this.privateSale.set(record.id, input.privateSale);
+    if (input.lot) this.lots.set(record.id, input.lot);
     return record;
   }
 
@@ -68,6 +72,7 @@ export class InMemoryMarketingEnquiries implements IMarketingEnquiryRepository {
     return {
       ...row,
       privateSale: this.privateSale.get(row.id) ?? null,
+      lot: this.lotOf(row.id),
       attachments: (this.attachments.get(row.id) ?? []).map(
         ({ key: _k, contentType: _c, ...a }) => a,
       ),
@@ -86,6 +91,15 @@ export class InMemoryMarketingEnquiries implements IMarketingEnquiryRepository {
     return counts;
   }
 
+  /** Live state of each lot by id; a lot with no entry is deleted. Tests set it. */
+  readonly liveLots = new Map<string, LotEnquiryLiveState>();
+
+  private lotOf(enquiryId: string): MarketingEnquiryDetailRecord["lot"] {
+    const snapshot = this.lots.get(enquiryId);
+    if (!snapshot) return null;
+    return { ...snapshot, live: this.liveLots.get(snapshot.lotId) ?? null };
+  }
+
   async list(filter: EnquiryListFilter) {
     const criteria = enquiryViewCriteria(filter.view);
     const matches = this.matching(filter);
@@ -97,7 +111,13 @@ export class InMemoryMarketingEnquiries implements IMarketingEnquiryRepository {
     );
     const anchor = sorted.findIndex((r) => r.id === filter.afterId);
     const rest = filter.afterId && anchor >= 0 ? sorted.slice(anchor + 1) : sorted;
-    return rest.slice(0, filter.limit + 1);
+    return rest.slice(0, filter.limit + 1).map((row) => {
+      const snapshot = this.lots.get(row.id);
+      return {
+        ...row,
+        lot: snapshot ? { lotNumber: snapshot.lotNumber, title: snapshot.title } : null,
+      };
+    });
   }
 
   private matching(filter: EnquiryListFilter) {

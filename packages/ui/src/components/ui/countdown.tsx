@@ -1,25 +1,9 @@
 "use client";
 
-import * as React from "react";
-import { useClockNow } from "../../clock/index.js";
-import { cn } from "../../lib/utils.js";
+import { Countdown as LaxCountdown } from "../../lax/countdown.js";
+import type { CountdownUrgency } from "../../lax/countdown.js";
 
-function clampMs(ms: number) {
-  return Math.max(0, ms);
-}
-
-/** Coarse bucket for screen-reader announcements (changes at most once per minute for sub-day ranges). */
-function formatAnnounceBucket(secondsRemaining: number): string {
-  if (secondsRemaining <= 0) return "Ended";
-  const d = Math.floor(secondsRemaining / 86400);
-  const h = Math.floor((secondsRemaining % 86400) / 3600);
-  const m = Math.floor((secondsRemaining % 3600) / 60);
-  if (d > 0) return `${d} day${d === 1 ? "" : "s"} ${h} hour${h === 1 ? "" : "s"}`;
-  if (h > 0) return `${h} hour${h === 1 ? "" : "s"} ${m} minute${m === 1 ? "" : "s"}`;
-  return `${m} minute${m === 1 ? "" : "s"}`;
-}
-
-export type CountdownUrgency = "normal" | "soon" | "imminent";
+export type { CountdownUrgency };
 
 export type CountdownProps = {
   end: Date;
@@ -38,87 +22,27 @@ export type CountdownProps = {
   variant?: "default" | "display";
 };
 
-/** Countdown with polite `aria-live` updates when the announce bucket changes.
+/**
+ * The app countdown, kept for existing callers. It is the lax `Countdown` (one implementation of
+ * the clock, rounding, urgency and spoken wording) with this component's long-standing behaviour
+ * pinned: part seconds are dropped before formatting, it redraws every second, the end reads
+ * "Ended" and is announced as "Auction ended", and the older kit's colours stay.
  *
  * Urgency thresholds drive a `data-urgency` attribute consumers can style:
  *   - `normal`  : > soonThresholdSec
  *   - `soon`    : <= soonThresholdSec, > imminentThresholdSec
  *   - `imminent`: <= imminentThresholdSec
  */
-export function Countdown({
-  end,
-  format,
-  className,
-  announce = true,
-  soonThresholdSec = 300,
-  imminentThresholdSec = 10,
-  onUrgencyChange,
-  variant = "default",
-}: CountdownProps) {
-  /** `null` on the server and until mount, so the server render and first paint match. */
-  const now = useClockNow(1000);
-  const endMs = end.getTime();
-
-  const secondsRemaining = now == null ? null : clampMs(Math.floor((endMs - now) / 1000));
-  const display =
-    secondsRemaining == null
-      ? "…"
-      : secondsRemaining <= 0
-        ? "Ended"
-        : format(secondsRemaining * 1000, end);
-  const bucket = secondsRemaining == null ? "" : formatAnnounceBucket(secondsRemaining);
-
-  const urgency: CountdownUrgency =
-    secondsRemaining == null
-      ? "normal"
-      : secondsRemaining <= imminentThresholdSec
-        ? "imminent"
-        : secondsRemaining <= soonThresholdSec
-          ? "soon"
-          : "normal";
-
-  const lastUrgencyRef = React.useRef<CountdownUrgency>(urgency);
-  React.useEffect(() => {
-    if (lastUrgencyRef.current !== urgency) {
-      lastUrgencyRef.current = urgency;
-      onUrgencyChange?.(urgency);
-    }
-  }, [urgency, onUrgencyChange]);
-
-  const [liveMessage, setLiveMessage] = React.useState("");
-  React.useEffect(() => {
-    if (!announce) return;
-    if (secondsRemaining == null) return;
-    const msg = secondsRemaining <= 0 ? "Auction ended" : `Time remaining: ${bucket}`;
-    setLiveMessage((prev) => (prev === msg ? prev : msg));
-  }, [announce, bucket, secondsRemaining]);
-
-  const variantClass =
-    variant === "display"
-      ? "tabular-nums tracking-[0.04em] text-[clamp(2rem,3vw+0.5rem,3.25rem)] leading-none"
-      : "tabular-nums";
-
-  const urgencyClass =
-    urgency === "imminent"
-      ? "text-live-red live-dot-pulse"
-      : urgency === "soon"
-        ? "text-live-red"
-        : undefined;
-
+export function Countdown(props: CountdownProps) {
   return (
-    <span
-      className={cn("inline-flex flex-col transition-colors", className)}
-      data-urgency={urgency}
-      style={{ transitionDuration: "var(--motion-duration-lg, 520ms)" }}
-    >
-      {announce ? (
-        <span className="sr-only" aria-live="polite" aria-atomic="true">
-          {liveMessage}
-        </span>
-      ) : null}
-      <span className={cn(variantClass, urgencyClass)} aria-hidden={announce}>
-        {display}
-      </span>
-    </span>
+    <LaxCountdown
+      {...props}
+      appearance="legacy"
+      round="down"
+      tickMs={1000}
+      endedLabel="Ended"
+      endedAnnouncement="Auction ended"
+      announceBeyondWeek
+    />
   );
 }

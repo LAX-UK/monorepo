@@ -53,10 +53,22 @@ const json = (body: unknown) => ({
 
 describe("who the desk is told is asking", () => {
   it.each([
-    ["client_services", { readsGeneral: true, readsPrivateSale: true, canAssign: true }],
-    ["administrator", { readsGeneral: true, readsPrivateSale: true, canAssign: true }],
-    ["specialist", { readsGeneral: false, readsPrivateSale: true, canAssign: true }],
-    ["sales_manager", { readsGeneral: false, readsPrivateSale: true, canAssign: true }],
+    [
+      "client_services",
+      { readsGeneral: true, readsPrivateSale: true, canAssign: true, canReply: true },
+    ],
+    [
+      "administrator",
+      { readsGeneral: true, readsPrivateSale: true, canAssign: true, canReply: true },
+    ],
+    [
+      "specialist",
+      { readsGeneral: false, readsPrivateSale: true, canAssign: true, canReply: true },
+    ],
+    [
+      "sales_manager",
+      { readsGeneral: false, readsPrivateSale: true, canAssign: true, canReply: true },
+    ],
   ] as const)("%s", async (role, expected) => {
     const { app, marketingEnquiries } = createApp([role]);
     const res = await app.request("http://test/enquiries/E-1042");

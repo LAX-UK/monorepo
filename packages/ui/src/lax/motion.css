@@ -5,7 +5,9 @@
  * `data-state` (open / closed) and `data-side` on every menu, popover, select, tooltip and hover
  * card, and on dialogs and sheets `data-state` alone. Each kit component marks its layer with
  * `data-lax-motion="float | tip | scrim | dialog | sheet | tabpanel"`; this file is the only place that says
- * what each kind does. Durations and easings are the `--lax-motion-*` / `--lax-ease-*` tokens,
+ * what each kind does. Tab content is the exception: a Radix `TabsContent` (the kit's tabs) is matched by
+ * the attributes Radix already renders (`role="tabpanel"`, `data-orientation`, `data-state`), so it
+ * needs no marker and no component or route code changes. Durations and easings are the `--lax-motion-*` / `--lax-ease-*` tokens,
  * never literals, and only transform and opacity move.
  *
  * Radix keeps a closing layer mounted until its animation ends, so the exit keyframes below are
@@ -155,16 +157,18 @@
 /* Tab content: the panel that becomes active fades in. The tab's underline moves at once and the
    panel never lifts or slides, so staff and public share the one fade; it runs on the enter token
    (staff 150ms) and goes instant for staff under reduced motion like every other layer.
-   A panel fades when it mounts with `data-state="active"`, so a hand-rolled panel keys itself on
-   the selected tab to fade on each switch (Bid admin's sale cover slots). A Radix `TabsContent`
+   A panel fades when it mounts with `data-state="active"`, so a hand-rolled panel marks itself with
+   `data-lax-motion="tabpanel"` and keys its state on the selected tab (Bid admin's sale cover
+   slots, which fade by remounting). The lax `Tabs` is not covered. A Radix `TabsContent` is
+   matched with no marker by what Radix renders: `role="tabpanel"` plus `data-orientation` (which a hand-rolled panel does not set). A Radix panel
    that is already active when it first mounts gets an inline `animation-duration: 0s` from Radix
-   (its mount-animation guard), so with this marker it would stay still on page load and fade only
-   on a switch. */
-[data-lax-motion="tabpanel"] {
+   (its mount-animation guard), which beats this rule, so it stays still on page load and fades
+   only on a switch. */
+:is([data-lax-motion="tabpanel"], [role="tabpanel"][data-orientation]) {
   --lax-anim-in: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out);
 }
 
-[data-lax-motion="tabpanel"][data-state="active"] {
+:is([data-lax-motion="tabpanel"], [role="tabpanel"][data-orientation])[data-state="active"] {
   animation: var(--lax-anim-in, none);
 }
 
@@ -186,25 +190,31 @@
  * OS asks for less, as `use-reduced-motion.ts` does.
  */
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-reduce-motion="force-allow"]) [data-lax-motion] {
+  :root:not([data-reduce-motion="force-allow"])
+    :is([data-lax-motion], [role="tabpanel"][data-orientation]) {
     --lax-anim-in: lax-fade-in var(--lax-motion-fade) linear;
     --lax-anim-out: lax-fade-out var(--lax-motion-fade) linear forwards;
   }
 
-  :root:not([data-reduce-motion="force-allow"]):has([data-lax-density="staff"]) [data-lax-motion],
-  :root:not([data-reduce-motion="force-allow"])[data-lax-product="account"] [data-lax-motion] {
+  :root:not([data-reduce-motion="force-allow"]):has([data-lax-density="staff"])
+    :is([data-lax-motion], [role="tabpanel"][data-orientation]),
+  :root:not([data-reduce-motion="force-allow"])[data-lax-product="account"]
+    :is([data-lax-motion], [role="tabpanel"][data-orientation]) {
     --lax-anim-in: none;
     --lax-anim-out: none;
   }
 }
 
-:root[data-reduce-motion="force-reduce"] [data-lax-motion] {
+:root[data-reduce-motion="force-reduce"]
+  :is([data-lax-motion], [role="tabpanel"][data-orientation]) {
   --lax-anim-in: lax-fade-in var(--lax-motion-fade) linear;
   --lax-anim-out: lax-fade-out var(--lax-motion-fade) linear forwards;
 }
 
-:root[data-reduce-motion="force-reduce"]:has([data-lax-density="staff"]) [data-lax-motion],
-:root[data-reduce-motion="force-reduce"][data-lax-product="account"] [data-lax-motion] {
+:root[data-reduce-motion="force-reduce"]:has([data-lax-density="staff"])
+  :is([data-lax-motion], [role="tabpanel"][data-orientation]),
+:root[data-reduce-motion="force-reduce"][data-lax-product="account"]
+  :is([data-lax-motion], [role="tabpanel"][data-orientation]) {
   --lax-anim-in: none;
   --lax-anim-out: none;
 }
@@ -285,6 +295,78 @@
     opacity: 0;
     translate: 0 var(--lax-disclosure-rise, 0px);
   }
+}
+
+/*
+ * Native disclosures (kit `Disclosure`, `DisclosureGroup` and the marketing accordion,
+ * docs/design/motion-coverage.md MC3), CSS only. They are native `details` elements
+ * (`data-slot="disclosure"`), so the answer is always in the page and no script runs. A panel the
+ * user opens fades in and rises 4px over the enter token: the browser exposes the answer as
+ * `::details-content`, which moves from its closed style (opacity 0, lowered) to its open one.
+ * Closing has no transition: the panel is gone at once. Staff pages fade only, at the staff
+ * timing the token already carries. Reduced motion and Bid's force-reduce switch remove the lift:
+ * public products keep a short linear fade (the fade token, 150ms or less), staff pages and LAX
+ * Account show the panel at once.
+ *
+ * Only a panel the user opens animates. A panel that is open in the server HTML paints before
+ * anything else, and a panel that page search opens is not a click, so the transition is
+ * declared only while the item's own summary holds focus, which is where a click or a key press
+ * leaves it. Browsers that do not focus a summary on click (Safari, Firefox on macOS) open
+ * without the fade. Focus returning to the summary of an open panel changes no value, so it
+ * never replays the fade. The summary must be a direct child of the `details`, so a nested
+ * disclosure does not animate its parent. A browser without `::details-content` ignores these
+ * rules and the panel simply opens.
+ */
+details[data-slot="disclosure"] {
+  --lax-disclosure-rise: 4px;
+  --lax-disclosure-transition: opacity var(--lax-motion-enter) var(--lax-ease-out), translate
+    var(--lax-motion-enter) var(--lax-ease-out);
+}
+
+:root:has([data-lax-density="staff"]) details[data-slot="disclosure"] {
+  --lax-disclosure-rise: 0px;
+  --lax-disclosure-transition: opacity var(--lax-motion-enter) var(--lax-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="force-allow"]) details[data-slot="disclosure"] {
+    --lax-disclosure-rise: 0px;
+    --lax-disclosure-transition: opacity var(--lax-motion-fade) linear;
+  }
+
+  :root:not([data-reduce-motion="force-allow"]):has([data-lax-density="staff"])
+    details[data-slot="disclosure"],
+  :root:not([data-reduce-motion="force-allow"])[data-lax-product="account"]
+    details[data-slot="disclosure"] {
+    --lax-disclosure-transition: none;
+  }
+}
+
+:root[data-reduce-motion="force-reduce"] details[data-slot="disclosure"] {
+  --lax-disclosure-rise: 0px;
+  --lax-disclosure-transition: opacity var(--lax-motion-fade) linear;
+}
+
+:root[data-reduce-motion="force-reduce"]:has([data-lax-density="staff"])
+  details[data-slot="disclosure"],
+:root[data-reduce-motion="force-reduce"][data-lax-product="account"]
+  details[data-slot="disclosure"] {
+  --lax-disclosure-transition: none;
+}
+
+/* Closed: the answer sits at the start of the fade (it is not painted: the browser hides it). */
+details[data-slot="disclosure"]::details-content {
+  opacity: 0;
+  translate: 0 var(--lax-disclosure-rise, 0px);
+}
+
+details[data-slot="disclosure"][open]::details-content {
+  opacity: 1;
+  translate: 0 0;
+}
+
+details[data-slot="disclosure"]:has(> summary:focus)[open]::details-content {
+  transition: var(--lax-disclosure-transition, none);
 }
 
 /*
@@ -378,4 +460,50 @@
     [data-removed="true"][data-front="true"][data-swipe-out="false"]
   ) {
   transition: none;
+}
+
+/*
+ * Notices and form errors (docs/design/motion-coverage.md MC4), CSS only. The kit `Notice` (and
+ * the one `NoticeLive` holds), `ErrorSummary` and a field's error line fade in when they are
+ * inserted, on the enter token with `lax-fade-in`. Opacity only: nothing moves, so the space they
+ * take is there from the first frame and the live-region announcement and the summary's focus are
+ * untouched. `backwards` fill keeps the first frame transparent and leaves nothing applied at the
+ * end. A notice already in the server HTML fades once at page load, which is fine. Only
+ * `role="alert"` notices fade; static info notices (`role="status"`, `role="note"`) do not animate.
+ * The tokens carry the staff timing, so a staff page fades at 150ms with no rule of its own beyond
+ * naming it; reduced motion keeps a short linear fade for the public products and goes instant for
+ * the staff tools and LAX Account, like every other layer. Bid's switch is written beside the OS
+ * setting.
+ */
+:root {
+  --lax-notice-anim: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="force-allow"]) {
+    --lax-notice-anim: lax-fade-in var(--lax-motion-fade) linear backwards;
+  }
+
+  :root:not([data-reduce-motion="force-allow"]):has([data-lax-density="staff"]),
+  :root:not([data-reduce-motion="force-allow"])[data-lax-product="account"] {
+    --lax-notice-anim: none;
+  }
+}
+
+:root[data-reduce-motion="force-reduce"] {
+  --lax-notice-anim: lax-fade-in var(--lax-motion-fade) linear backwards;
+}
+
+:root[data-reduce-motion="force-reduce"]:has([data-lax-density="staff"]),
+:root[data-reduce-motion="force-reduce"][data-lax-product="account"] {
+  --lax-notice-anim: none;
+}
+
+:is(
+    [data-tone][role="alert"][aria-labelledby],
+    [data-lax-live] > [data-tone],
+    .lax-error-summary,
+    .lax-field-error
+  ) {
+  animation: var(--lax-notice-anim, none);
 }

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { bidSessionCookieUsesSecureTransport } from "@/lib/bff/session-cookie.constants";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import {
   DEFAULT_SILENT_SIGN_IN_MAX_AGES,
   createSilentSignInCookieSpec,
@@ -9,7 +10,7 @@ import {
 import type { NextResponse } from "next/server";
 import { BID_SILENT_SSO_COOKIE_PREFIX } from "./config";
 
-export const BID_SILENT_GUEST_RESULT_COOKIE = "bid_sso_result";
+export const BID_SILENT_GUEST_RESULT_COOKIE = cookieName("bid_sso_result");
 
 export const BID_SILENT_SSO_COOKIE_NAMES = createSilentSignInCookieSpec(
   BID_SILENT_SSO_COOKIE_PREFIX,

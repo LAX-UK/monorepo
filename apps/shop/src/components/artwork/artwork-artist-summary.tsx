@@ -7,7 +7,7 @@ import {
   MarketingArtistSummary,
   marketingArtistInitials,
 } from "@auction/marketing-ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { TextLink } from "@auction/ui/lax/text-link";
 import Link from "next/link";
 
@@ -44,9 +44,9 @@ export function ArtworkArtistSummary({ artist }: { artist: ArtworkArtistVm }) {
         : {})}
       actions={
         <>
-          <Link href={artist.href} className={buttonVariants()}>
+          <ButtonLink Link={Link} href={artist.href}>
             {artist.editionsLabel}
-          </Link>
+          </ButtonLink>
           {artist.laxArtHref ? (
             <TextLink href={artist.laxArtHref} Link={Link}>
               {artist.laxArtLabel}

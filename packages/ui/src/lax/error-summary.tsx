@@ -5,8 +5,11 @@ import * as React from "react";
 import { cn } from "../lib/utils.js";
 
 export type ErrorSummaryItem = {
-  /** The id of the invalid control, so the line can move focus to it. */
-  fieldId: string;
+  /**
+   * The id of the invalid control, so the line can move focus to it. For an error of the whole
+   * form (a server error) give the form's id, or leave it out: the line then shows as plain text.
+   */
+  fieldId?: string | undefined;
   /** The same sentence the field shows under itself. */
   message: string;
 };
@@ -80,19 +83,26 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
             {title}
           </p>
           <ul className="lax-error-summary__list">
-            {errors.map((error) => (
-              <li key={error.fieldId}>
-                <a
-                  href={`#${error.fieldId}`}
-                  onClick={(event) => {
-                    if (focusControl(error.fieldId)) event.preventDefault();
-                  }}
-                  className="lax-focus lax-error-summary__link"
-                >
-                  {error.message}
-                </a>
-              </li>
-            ))}
+            {errors.map((error, index) => {
+              const { fieldId } = error;
+              return (
+                <li key={`${fieldId ?? ""}:${index}`}>
+                  {fieldId ? (
+                    <a
+                      href={`#${fieldId}`}
+                      onClick={(event) => {
+                        if (focusControl(fieldId)) event.preventDefault();
+                      }}
+                      className="lax-focus lax-error-summary__link"
+                    >
+                      {error.message}
+                    </a>
+                  ) : (
+                    <span className="lax-error-summary__text">{error.message}</span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>

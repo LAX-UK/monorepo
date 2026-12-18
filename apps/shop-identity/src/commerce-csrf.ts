@@ -1,8 +1,9 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
-export const SHOP_COMMERCE_CSRF_COOKIE = "shop_commerce_csrf";
+export const SHOP_COMMERCE_CSRF_COOKIE = cookieName("shop_commerce_csrf");
 
 export function ensureCommerceCsrfCookie(c: Context, secure: boolean): string {
   const existing = getCookie(c, SHOP_COMMERCE_CSRF_COOKIE);

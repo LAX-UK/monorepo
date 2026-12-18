@@ -13,7 +13,9 @@ export type LazyResolver<TFieldValues extends FieldValues> = Resolver<TFieldValu
  */
 export const LAZY_RESOLVER_ERROR = "lazyResolver" as const;
 
-export type LazyResolverOptions = {
+export type LazyResolverOptions<TFieldValues extends FieldValues = FieldValues> = {
+  /** Changes the values before the check sees them, for values the form does not ask for. */
+  mapValues?: (values: TFieldValues) => TFieldValues;
   /** What the form shows when its check cannot be fetched: the form's own submit-failure copy. */
   failureMessage: string;
 };
@@ -30,7 +32,7 @@ export type LazyResolverOptions = {
  */
 export function lazyResolver<TFieldValues extends FieldValues>(
   load: () => Promise<Resolver<TFieldValues>>,
-  { failureMessage }: LazyResolverOptions,
+  { failureMessage, mapValues }: LazyResolverOptions<TFieldValues>,
 ): LazyResolver<TFieldValues> {
   let pending: Promise<Resolver<TFieldValues>> | null = null;
   const resolve = () => {
@@ -50,7 +52,7 @@ export function lazyResolver<TFieldValues extends FieldValues>(
         errors: { [LAZY_RESOLVER_ERROR]: { type: "load", message: failureMessage } },
       } as unknown as ResolverResult<TFieldValues>;
     }
-    return check(values, context, options);
+    return check(mapValues ? mapValues(values) : values, context, options);
   }) as LazyResolver<TFieldValues>;
   resolver.preload = () => {
     resolve().catch(() => {

@@ -4,6 +4,7 @@ import {
   computeSlidingWindowRetryAfterSec,
   slidingWindowRetryAfterSec,
 } from "@auction/auth";
+import { betterAuthCookieSource } from "@auction/identity-contracts/cookie-names";
 import type { Context, Next } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { ClientIpResolver } from "../infrastructure/client-ip.js";
@@ -111,7 +112,8 @@ async function twoFactorAccountKey(
     subjectId = null;
   }
   if (subjectId) return createHash("sha256").update(`subject:${subjectId}`).digest("hex");
-  const challenge = /(?:^|;\s*)(?:__Secure-)?[^=;\s]*two_factor=([^;]+)/.exec(
+  // Only this environment's cookie: a foreign prefix (live's, on a shared domain) never counts.
+  const challenge = new RegExp(`(?:^|;\\s*)${betterAuthCookieSource("two_factor")}=([^;]+)`).exec(
     headers.get("cookie") ?? "",
   )?.[1];
   return challenge ? createHash("sha256").update(`challenge:${challenge}`).digest("hex") : null;

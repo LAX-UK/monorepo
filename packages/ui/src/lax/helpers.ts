@@ -8,7 +8,7 @@
  * component or a hook in a plain module like these; `client-boundary.test.ts` enforces it.
  */
 export { buttonVariants } from "./button-variants.js";
-export { formatCount } from "./count.js";
+export { formatCount, formatExactCount } from "./count.js";
 export { filterChipClass } from "./filter-chip-class.js";
 export { laxDensityAttributes } from "./density-attributes.js";
 export type { LaxDensity } from "./density-attributes.js";
@@ -19,6 +19,9 @@ export {
   humanizeStatus,
   statusBadgeVariants,
 } from "../components/ui/status-badge.js";
+export { DOT_PILL_STATUSES, dotPillStatus, presentDotPill } from "./status-presets.js";
+export { checkFiles, fileMatchesAccept, formatFileLimit } from "./file-dropzone-limits.js";
+export type { FileRejection } from "./file-dropzone-limits.js";
 export { isLongMetricValue } from "./metric-cell.js";
 export { metricChange } from "./metric-change.js";
 export { sparklinePoints } from "./sparkline.js";

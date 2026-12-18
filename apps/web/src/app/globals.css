@@ -590,6 +590,13 @@ html:has([data-cover-under-header]) header[data-hero-pending] {
   --color-product-accent: currentColor;
 }
 
+/* The keyboard hint reads the kit's type and edge tokens. Repainted on the hint alone (the edge is
+   the brand-300/80 it used before the kit swap), so the rest of the pending header is unchanged. */
+html:has([data-cover-under-header]) header[data-hero-pending] kbd {
+  --color-lax-fg: var(--color-hero-foreground);
+  --color-lax-control-edge: rgb(255 255 255 / 0.28);
+}
+
 /* The search field's edge is a LAX system token (declared once, above), so it is set on the
    field here instead of being redeclared for the header. */
 html:has([data-cover-under-header]) header[data-hero-pending] .site-header-search-trigger {
