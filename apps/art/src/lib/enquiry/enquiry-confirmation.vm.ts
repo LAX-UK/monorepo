@@ -1,5 +1,5 @@
 import type { ArtViewerState } from "@/lib/art-viewer-state";
-import type { ArtGeneralEnquiryTopic } from "@/lib/enquiry/submit-general-enquiry";
+import type { ArtGeneralEnquiryTopic } from "@/lib/enquiry/general-enquiry-topics";
 import { GALLERY_CONTACT } from "@auction/branding";
 import {
   type MarketingEnquiryStep,

@@ -6,9 +6,9 @@ import type { ArtEnquiryContact } from "@/lib/enquiry/art-enquiry-contact";
 import { buildEnquiryConfirmation } from "@/lib/enquiry/enquiry-confirmation.vm";
 import {
   ART_GENERAL_ENQUIRY_TOPICS,
-  type ArtGeneralEnquiryState,
   type ArtGeneralEnquiryTopic,
-} from "@/lib/enquiry/submit-general-enquiry";
+} from "@/lib/enquiry/general-enquiry-topics";
+import type { ArtGeneralEnquiryState } from "@/lib/enquiry/submit-general-enquiry";
 import { Label } from "@auction/ui/components/label";
 import {
   Select,

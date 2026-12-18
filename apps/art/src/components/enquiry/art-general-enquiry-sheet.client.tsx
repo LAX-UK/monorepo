@@ -3,10 +3,8 @@
 import { useArtPageViewer } from "@/components/viewer/art-page-viewer.client";
 import { type ArtEnquiryContact, toArtEnquiryContact } from "@/lib/enquiry/art-enquiry-contact";
 import { sendArtGeneralEnquiry } from "@/lib/enquiry/art-general-enquiry-actions.server";
-import type {
-  ArtGeneralEnquiryState,
-  ArtGeneralEnquiryTopic,
-} from "@/lib/enquiry/submit-general-enquiry";
+import type { ArtGeneralEnquiryTopic } from "@/lib/enquiry/general-enquiry-topics";
+import type { ArtGeneralEnquiryState } from "@/lib/enquiry/submit-general-enquiry";
 import { MarketingSideSheet } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";

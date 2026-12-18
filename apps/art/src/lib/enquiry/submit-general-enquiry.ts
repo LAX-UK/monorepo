@@ -11,16 +11,10 @@ import {
   validateEnquiryContact,
 } from "@/lib/enquiry/enquiry-form.validator";
 import { readEnquiryEmail, readEnquiryReference } from "@/lib/enquiry/enquiry-reference";
-
-export const ART_GENERAL_ENQUIRY_TOPICS = [
-  { value: "general", label: "General enquiry" },
-  { value: "private_viewing", label: "Private viewing" },
-  { value: "art_advisory", label: "Art advisory" },
-  { value: "selling", label: "Selling with LAX" },
-  { value: "exhibition", label: "Exhibition" },
-] as const;
-
-export type ArtGeneralEnquiryTopic = (typeof ART_GENERAL_ENQUIRY_TOPICS)[number]["value"];
+import {
+  ART_GENERAL_ENQUIRY_TOPICS,
+  type ArtGeneralEnquiryTopic,
+} from "@/lib/enquiry/general-enquiry-topics";
 
 export type ArtGeneralEnquiryState =
   | { status: "idle" }
