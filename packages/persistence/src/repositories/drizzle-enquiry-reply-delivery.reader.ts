@@ -42,7 +42,8 @@ export class DrizzleEnquiryReplyDeliveryReader implements IEnquiryReplyDeliveryR
       outboxIds.length === 0
         ? []
         : await this.db
-            .select({ outboxId: emailEvent.outboxId, type: emailEvent.type })
+            // One row per kind of report: a busy message (many opens) costs no more than a quiet one.
+            .selectDistinct({ outboxId: emailEvent.outboxId, type: emailEvent.type })
             .from(emailEvent)
             .where(inArray(emailEvent.outboxId, outboxIds));
     const typesByOutbox = new Map<string, OutboundReplyDelivery["eventTypes"]>();
