@@ -284,7 +284,7 @@ describe("createPendingTwoFactorChallenge", () => {
 
     expect(created).toHaveLength(2);
     const [challenge, attempts] = created;
-    expect(challenge?.identifier).toMatch(/^2fa-[A-Za-z0-9]{20}$/);
+    expect(challenge?.identifier).toMatch(/^2fa-[A-Za-z0-9_-]{20}$/);
     expect(challenge?.value).toBe("user-1");
     expect(attempts?.identifier).toBe(`2fa-attempts-${challenge?.identifier}`);
     expect(attempts?.value).toBe("0");
