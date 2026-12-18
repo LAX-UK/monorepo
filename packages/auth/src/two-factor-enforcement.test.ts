@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildTwoFactorChallengeUrl,
   buildTwoFactorEnforcementAfterHook,
+  createPendingTwoFactorChallenge,
   enforceTwoFactorOnNewSession,
   extractNextFromCallbackUrl,
   isTwoFactorExemptPath,
@@ -251,5 +252,48 @@ describe("enforceTwoFactorOnNewSession", () => {
       "redirect:https://auth.lax.bid/two-factor",
     );
     expect(deps.deleteSession).toHaveBeenCalledWith("tok");
+  });
+});
+
+describe("createPendingTwoFactorChallenge", () => {
+  it("writes the challenge, its attempt counter and the signed cookie, as a password sign-in does", async () => {
+    const created: { identifier: string; value: string; expiresAt: Date }[] = [];
+    const setSignedCookie = vi.fn(async () => undefined);
+    const ctx = {
+      context: {
+        secret: "test-secret",
+        createAuthCookie: (name: string) => ({
+          name: `__Secure-better-auth.${name}`,
+          attributes: {},
+        }),
+        internalAdapter: {
+          createVerificationValue: async (row: {
+            identifier: string;
+            value: string;
+            expiresAt: Date;
+          }) => {
+            created.push(row);
+            return row;
+          },
+        },
+      },
+      setSignedCookie,
+    };
+
+    await createPendingTwoFactorChallenge(ctx as never, "user-1");
+
+    expect(created).toHaveLength(2);
+    const [challenge, attempts] = created;
+    expect(challenge?.identifier).toMatch(/^2fa-[A-Za-z0-9_-]{20}$/);
+    expect(challenge?.value).toBe("user-1");
+    expect(attempts?.identifier).toBe(`2fa-attempts-${challenge?.identifier}`);
+    expect(attempts?.value).toBe("0");
+    expect(attempts?.expiresAt.getTime()).toBe(challenge?.expiresAt.getTime());
+    expect(setSignedCookie).toHaveBeenCalledWith(
+      "__Secure-better-auth.two_factor",
+      challenge?.identifier,
+      "test-secret",
+      {},
+    );
   });
 });
