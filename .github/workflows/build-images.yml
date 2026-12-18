@@ -198,6 +198,7 @@ jobs:
             ${{ matrix.component == 'shop-admin' && format('SENTRY_RELEASE={0}', env.SHA) || '' }}
             ${{ matrix.component == 'art' && format('ART_DEPLOY_ENV={0}', env.ENVIRONMENT) || '' }}
             ${{ (matrix.component == 'web' || matrix.component == 'shop-admin') && env.ENVIRONMENT == 'test' && 'LAX_STAFF_KIT_PAGES=1' || '' }}
+            ${{ contains(fromJSON('["web","account","shop","art","shop-admin"]'), matrix.component) && env.ENVIRONMENT == 'test' && vars.COOKIE_NAME_PREFIX != '' && format('NEXT_PUBLIC_COOKIE_NAME_PREFIX={0}', vars.COOKIE_NAME_PREFIX) || '' }}
           secrets: |
             sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
           tags: |
