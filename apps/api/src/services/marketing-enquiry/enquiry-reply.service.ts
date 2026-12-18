@@ -124,18 +124,27 @@ export class EnquiryReplyService implements IEnquiryReplies {
     const stateRefusal = this.stateRefusal(enquiry);
     if (stateRefusal) return stateRefusal;
 
-    const limited = await this.rateLimit(sender.userId, enquiry.id);
-    if (limited) return limited;
+    // The allowance is taken before the transaction, so two sends cannot both pass the limit,
+    // and given back when nothing was queued: a send the thread refused, a repeat that found
+    // its twin, or a failure is not a send.
+    const allowance = await this.takeAllowance(sender.userId, enquiry.id);
+    if ("refusal" in allowance) return allowance.refusal;
 
-    const staffName = firstNameOf((await this.deps.users.findById(sender.userId))?.name);
-    const result = await this.runQueueing(viewer, sender, enquiry.id, input, staffName);
-    if (result.ok) {
-      this.deps.log.info(
-        { enquiryId: enquiry.id, messageId: result.messageId, replayed: result.replayed },
-        "enquiry reply queued",
-      );
+    let queued = false;
+    try {
+      const staffName = firstNameOf((await this.deps.users.findById(sender.userId))?.name);
+      const result = await this.runQueueing(viewer, sender, enquiry.id, input, staffName);
+      queued = result.ok && !result.replayed;
+      if (result.ok) {
+        this.deps.log.info(
+          { enquiryId: enquiry.id, messageId: result.messageId, replayed: result.replayed },
+          "enquiry reply queued",
+        );
+      }
+      return result;
+    } finally {
+      if (!queued) await this.giveBackAllowance(allowance.keys);
     }
-    return result;
   }
 
   /**
@@ -201,9 +210,16 @@ export class EnquiryReplyService implements IEnquiryReplies {
     };
   }
 
-  /** 20 per person and 5 per thread in 10 minutes. Without the counter, nothing is sent. */
-  private async rateLimit(userId: string, enquiryId: string): Promise<Refusal | null> {
+  /**
+   * 20 per person and 5 per thread in 10 minutes. Without the counter, nothing is sent. The keys
+   * that were counted come back so they can be given back.
+   */
+  private async takeAllowance(
+    userId: string,
+    enquiryId: string,
+  ): Promise<{ keys: string[] } | { refusal: Refusal }> {
     const { windowSec, perPerson, perThread } = ENQUIRY_REPLY_LIMITS;
+    const taken: string[] = [];
     try {
       for (const [key, max] of [
         [`rl:enquiry-reply:person:${userId}`, perPerson],
@@ -211,17 +227,37 @@ export class EnquiryReplyService implements IEnquiryReplies {
       ] as const) {
         const result = await this.deps.rateLimits.increment(key, max, windowSec);
         if (!result.allowed) {
+          await this.giveBackAllowance(taken);
           return {
-            ok: false,
-            error: "rate_limited",
-            ...(result.retryAfterSec !== undefined ? { retryAfterSec: result.retryAfterSec } : {}),
+            refusal: {
+              ok: false,
+              error: "rate_limited",
+              ...(result.retryAfterSec !== undefined
+                ? { retryAfterSec: result.retryAfterSec }
+                : {}),
+            },
           };
         }
+        taken.push(key);
       }
     } catch {
-      return { ok: false, error: "rate_limit_unavailable" };
+      await this.giveBackAllowance(taken);
+      return { refusal: { ok: false, error: "rate_limit_unavailable" } };
     }
-    return null;
+    return { keys: taken };
+  }
+
+  /** One use back on each key. Best effort: a store that cannot do it leaves the count standing. */
+  private async giveBackAllowance(keys: string[]): Promise<void> {
+    const { rateLimits } = this.deps;
+    if (!rateLimits.decrement) return;
+    for (const key of keys) {
+      try {
+        await rateLimits.decrement(key);
+      } catch {
+        // The count stays: the limit errs on the side of fewer sends.
+      }
+    }
   }
 
   /** The thread's own address, checked to name this thread before it goes into an email. */

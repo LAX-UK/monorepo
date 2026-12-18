@@ -134,6 +134,7 @@ async function setup(
     runInTransaction: (fn: (tx: unknown) => Promise<unknown>) => fn({ tx: true }),
   } as unknown as ITransactionRunner;
   const increment = vi.fn(options.limiter ?? (async () => ({ allowed: true, remaining: 1 })));
+  const decrement = vi.fn(async () => undefined);
   const log = { info: vi.fn() };
   const service = new EnquiryReplyService({
     enquiries,
@@ -141,7 +142,7 @@ async function setup(
     users: { findById: async (id: string) => ({ id, name: "Sam Okafor" }) as never },
     outbox,
     addresses: options.addressesOverride ?? addresses,
-    rateLimits: { increment },
+    rateLimits: { increment, decrement },
     transactionRunner,
     events,
     webOrigin: "https://lax.example.test/",
@@ -158,6 +159,7 @@ async function setup(
     drafts,
     publish,
     increment,
+    decrement,
     log,
   };
 }
@@ -633,6 +635,88 @@ describe("rate limits", () => {
     const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
     expect(result).toEqual({ ok: false, error: "rate_limit_unavailable" });
     expect(t.outbox.enqueueInTransaction).not.toHaveBeenCalled();
+  });
+
+  const BOTH_KEYS = (enquiryId: string) => [
+    ["rl:enquiry-reply:person:cs-1"],
+    [`rl:enquiry-reply:thread:${enquiryId}`],
+  ];
+
+  it("keeps the allowance of a send that was queued", async () => {
+    const t = await setup();
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(t.decrement).not.toHaveBeenCalled();
+  });
+
+  it("gives the allowance back when the thread changed, as nothing was sent", async () => {
+    const t = await setup({ thread: { newestMessageId: NEWER_ID } });
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toMatchObject({ ok: false, error: "thread_changed" });
+    expect(t.decrement.mock.calls).toEqual(BOTH_KEYS(t.enquiry.id));
+  });
+
+  it("gives the allowance back when the thread's address is unavailable", async () => {
+    const t = await setup({
+      addressesOverride: {
+        addressFor: () => "x@inbound.example.test",
+        match: () => ({ kind: "invalid" }) as never,
+      },
+    });
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "reply_address_unavailable" });
+    expect(t.decrement.mock.calls).toEqual(BOTH_KEYS(t.enquiry.id));
+  });
+
+  it("gives the allowance back when the enquiry was closed while the send waited for its lock", async () => {
+    const t = await setup();
+    const closed = { ...t.enquiry, status: "closed" as const };
+    vi.spyOn(t.enquiries, "lockByIdInTransaction").mockResolvedValueOnce(closed);
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "enquiry_closed" });
+    expect(t.decrement.mock.calls).toEqual(BOTH_KEYS(t.enquiry.id));
+  });
+
+  it("gives the allowance back when the message id turns out to be taken", async () => {
+    const t = await setup({ blindLookups: true });
+    t.messages.set(MESSAGE_ID, {
+      id: MESSAGE_ID,
+      enquiryId: "another-enquiry",
+      direction: "outbound",
+      sentByUserId: "cs-1",
+      outboxId: "outbox-9",
+      body: "x",
+    });
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "message_id_in_use" });
+    expect(t.decrement.mock.calls).toEqual(BOTH_KEYS(t.enquiry.id));
+  });
+
+  it("gives the allowance back when the send fails", async () => {
+    const t = await setup();
+    t.outbox.enqueueInTransaction.mockRejectedValueOnce(new Error("down"));
+    await expect(
+      t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input()),
+    ).rejects.toThrow();
+    expect(t.decrement.mock.calls).toEqual(BOTH_KEYS(t.enquiry.id));
+  });
+
+  it("gives back only the counts it took when the second limit refuses", async () => {
+    const t = await setup({
+      limiter: async (key) =>
+        key.includes(":thread:")
+          ? { allowed: false, remaining: 0, retryAfterSec: 60 }
+          : { allowed: true, remaining: 3 },
+    });
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(t.decrement.mock.calls).toEqual([["rl:enquiry-reply:person:cs-1"]]);
+  });
+
+  it("still works with a store that cannot give an allowance back", async () => {
+    const t = await setup({ thread: { newestMessageId: NEWER_ID } });
+    const deps = (t.service as unknown as { deps: { rateLimits: IRateLimitStore } }).deps;
+    deps.rateLimits = { increment: t.increment };
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toMatchObject({ ok: false, error: "thread_changed" });
   });
 
   it("does not use the allowance for someone who may not answer", async () => {
