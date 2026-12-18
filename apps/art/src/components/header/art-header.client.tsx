@@ -5,6 +5,7 @@ import { ArtAccountEntry } from "@/components/header/art-account-entry";
 import { ArtHeaderFavoritesLink } from "@/components/header/art-header-favorites-link";
 import { ArtLockup } from "@/components/header/art-lockup";
 import { ArtPhoneMenu } from "@/components/header/art-phone-menu";
+import { toArtEnquiryContact } from "@/lib/enquiry/art-enquiry-contact";
 import { artRouteMayHaveHero } from "@/lib/layout/art-header-chrome.vm";
 import { buildArtTopBarHelpLinks } from "@/lib/layout/art-help-links";
 import { useArtHeroPresent } from "@/lib/layout/art-hero-presence";
@@ -92,11 +93,7 @@ export function ArtHeaderClient({
       ? (className) => (
           <ArtGeneralEnquirySheet
             viewerKind="authenticated"
-            contact={{
-              name: account.displayName,
-              email: account.email,
-              phone: account.verifiedPhone ?? "",
-            }}
+            contact={toArtEnquiryContact(account)}
             renderTrigger={(open, preload) => (
               <Button
                 variant="link"

@@ -1,7 +1,7 @@
 "use client";
 
 import { useArtPageViewer } from "@/components/viewer/art-page-viewer.client";
-import type { ArtEnquiryContact } from "@/lib/artwork/artwork-detail-page.composer";
+import { type ArtEnquiryContact, toArtEnquiryContact } from "@/lib/enquiry/art-enquiry-contact";
 import { sendArtGeneralEnquiry } from "@/lib/enquiry/art-general-enquiry-actions.server";
 import type {
   ArtGeneralEnquiryState,
@@ -89,15 +89,7 @@ function usePageViewerContact(contact: ArtEnquiryContact, viewerKind: Props["vie
   const viewer = useArtPageViewer()?.viewer;
   if (!viewer) return { contact, viewerKind };
   if (viewer.kind !== "authenticated") return { contact, viewerKind: "guest" as const };
-  return {
-    contact: {
-      name: viewer.displayName ?? "",
-      email: viewer.email ?? "",
-      phone: viewer.verifiedPhone ?? "",
-      signOutHref: viewer.logoutHref,
-    },
-    viewerKind: "authenticated" as const,
-  };
+  return { contact: toArtEnquiryContact(viewer), viewerKind: "authenticated" as const };
 }
 
 /** Figma 614:12257 (desktop panel), 533:9469 (mobile sheet), 616:12737 (sent). */

@@ -2,7 +2,7 @@
 
 import { ArtEnquiryConfirmation } from "@/components/enquiry/art-enquiry-confirmation";
 import { ArtEnquiryForm } from "@/components/enquiry/art-enquiry-form.client";
-import type { ArtEnquiryContact } from "@/lib/artwork/artwork-detail-page.composer";
+import type { ArtEnquiryContact } from "@/lib/enquiry/art-enquiry-contact";
 import { buildEnquiryConfirmation } from "@/lib/enquiry/enquiry-confirmation.vm";
 import {
   ART_GENERAL_ENQUIRY_TOPICS,

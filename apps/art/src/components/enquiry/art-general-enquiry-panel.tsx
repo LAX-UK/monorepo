@@ -1,5 +1,6 @@
 import { ArtGeneralEnquirySheet } from "@/components/enquiry/art-general-enquiry-sheet.client";
 import type { ArtViewerState } from "@/lib/art-viewer-state";
+import { toArtEnquiryContact } from "@/lib/enquiry/art-enquiry-contact";
 import type { ArtGeneralEnquiryTopic } from "@/lib/enquiry/submit-general-enquiry";
 import { SITE_SUPPORT_EMAIL } from "@auction/branding";
 import { EmailLink } from "@auction/marketing-ui";
@@ -14,8 +15,6 @@ type Props = {
   triggerVariant?: "primary" | "secondary";
   triggerClassName?: string;
 };
-
-const GUEST_CONTACT = { name: "", email: "", phone: "" };
 
 /** Guests can write to the gallery without an account; signed-in visitors get their details prefilled. */
 export function ArtGeneralEnquiryPanel({
@@ -32,15 +31,7 @@ export function ArtGeneralEnquiryPanel({
     case "guest":
       return (
         <ArtGeneralEnquirySheet
-          contact={
-            viewer.kind === "authenticated"
-              ? {
-                  name: viewer.displayName ?? "",
-                  email: viewer.email ?? "",
-                  phone: viewer.verifiedPhone ?? "",
-                }
-              : GUEST_CONTACT
-          }
+          contact={toArtEnquiryContact(viewer)}
           {...(defaultTopic ? { defaultTopic } : {})}
           {...(contextSlug ? { contextSlug } : {})}
           {...(contextLabel ? { contextLabel } : {})}
