@@ -16,6 +16,10 @@ export type EnquiryErasureCounts = {
   attachments: number;
   /** Enquiries left whole because they belong to a deal. */
   held: number;
+  /** Unsent reply drafts deleted. */
+  draftsDeleted: number;
+  /** Staff replies whose subject and body were replaced. */
+  outboundRowsScrubbed: number;
   /** When the held enquiries can be erased; present only when something was held. */
   hold?: EnquiryHoldEnd;
 };

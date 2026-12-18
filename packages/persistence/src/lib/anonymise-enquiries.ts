@@ -2,6 +2,7 @@ import type { Database } from "@auction/db";
 import {
   bidUserProfile,
   domainEvent,
+  emailOutbox,
   enquiryInboundQuarantine,
   kycVerification,
   kycWatchlistScreening,
@@ -9,6 +10,7 @@ import {
   marketingEnquiryAttachment,
   marketingEnquiryMessage,
   marketingEnquiryNote,
+  marketingEnquiryReplyDraft,
   privateSaleDeal,
   privateSaleDealParty,
   privateSaleDealPartyHistory,
@@ -32,7 +34,14 @@ import type {
   EnquiryErasureTarget,
 } from "../interfaces/enquiry-erasure.repository.js";
 
-const NONE: EnquiryErasureCounts = { enquiries: 0, notes: 0, attachments: 0, held: 0 };
+const NONE: EnquiryErasureCounts = {
+  enquiries: 0,
+  notes: 0,
+  attachments: 0,
+  held: 0,
+  draftsDeleted: 0,
+  outboundRowsScrubbed: 0,
+};
 
 /** Which enquiries the target covers. An empty list of accounts covers nothing. */
 function targetCondition(target: EnquiryErasureTarget) {
@@ -127,12 +136,14 @@ export async function anonymiseEnquiries(
   // What the sender emailed back is theirs too: the text goes, the metadata of their files goes.
   await tx
     .update(marketingEnquiryMessage)
-    // The reason staff gave for attaching held mail can name the sender too: it goes as well.
+    // The reason staff gave for attaching held mail can name the sender too: it goes as well, and
+    // so does the Message-ID header their mail program made.
     .set({
       subject: ERASED_ENQUIRY.note,
       body: ERASED_ENQUIRY.note,
       attachments: [],
       reviewReason: sql`CASE WHEN ${marketingEnquiryMessage.reviewReason} IS NULL THEN NULL ELSE ${ERASED_ENQUIRY.note} END`,
+      rfcMessageId: null,
     })
     .where(
       and(
@@ -140,6 +151,7 @@ export async function anonymiseEnquiries(
         eq(marketingEnquiryMessage.direction, "inbound"),
       ),
     );
+  const replies = await scrubStaffReplies(tx, ids);
   // Quarantined mail that was suspected to belong to an erased enquiry goes with it.
   const suspected = await tx
     .delete(enquiryInboundQuarantine)
@@ -182,8 +194,64 @@ export async function anonymiseEnquiries(
     notes: notes.length,
     attachments,
     held,
+    draftsDeleted: replies.draftsDeleted,
+    outboundRowsScrubbed: replies.outboundRowsScrubbed,
     ...hold,
   };
+}
+
+/** Left on a queued staff reply that erasure stopped; read by staff, holds no personal data. */
+export const ENQUIRY_ERASED_REASON = "enquiry_erased";
+
+/**
+ * Staff answers quote and name the client, so erasure removes them as it removes the client's own
+ * text (SR10): the subject and body of every outbound message on the thread, the unsent drafts,
+ * and the variables of the emails that carried them, which hold the body, the quoted text and the
+ * name. A reply still queued is stopped (suppressed with `enquiry_erased`, as account erasure stops
+ * queued mail) rather than sent; one being sent right now is left to finish, and its snapshot purge
+ * date is brought forward to now so the next daily snapshot purge clears it.
+ */
+async function scrubStaffReplies(
+  tx: Database,
+  enquiryIds: readonly string[],
+): Promise<{ draftsDeleted: number; outboundRowsScrubbed: number }> {
+  const ids = [...enquiryIds];
+  const drafts = await tx
+    .delete(marketingEnquiryReplyDraft)
+    .where(inArray(marketingEnquiryReplyDraft.enquiryId, ids))
+    .returning({ id: marketingEnquiryReplyDraft.id });
+
+  const outbound = await tx
+    .update(marketingEnquiryMessage)
+    .set({ subject: ERASED_ENQUIRY.note, body: ERASED_ENQUIRY.note })
+    .where(
+      and(
+        inArray(marketingEnquiryMessage.enquiryId, ids),
+        eq(marketingEnquiryMessage.direction, "outbound"),
+      ),
+    )
+    .returning({ outboxId: marketingEnquiryMessage.outboxId });
+  const counts = { draftsDeleted: drafts.length, outboundRowsScrubbed: outbound.length };
+  const outboxIds = outbound.flatMap((row) => (row.outboxId ? [row.outboxId] : []));
+  if (outboxIds.length === 0) return counts;
+  await tx
+    .update(emailOutbox)
+    .set({
+      vars: sql`'{}'::jsonb`,
+      toSnapshot: null,
+      toSnapshotPurgeAt: null,
+      status: sql`CASE WHEN ${emailOutbox.status} = 'pending' THEN 'suppressed' ELSE ${emailOutbox.status} END`,
+      lastError: sql`CASE WHEN ${emailOutbox.status} = 'pending' THEN ${ENQUIRY_ERASED_REASON} ELSE ${emailOutbox.lastError} END`,
+      nextAttemptAt: sql`CASE WHEN ${emailOutbox.status} = 'pending' THEN NULL ELSE ${emailOutbox.nextAttemptAt} END`,
+    })
+    .where(and(inArray(emailOutbox.id, outboxIds), ne(emailOutbox.status, "sending")));
+  // A reply being sent right now is left to finish (its status is not changed), but it must not
+  // keep its 30-day snapshot: the next daily snapshot purge clears it.
+  await tx
+    .update(emailOutbox)
+    .set({ toSnapshotPurgeAt: sql`now()` })
+    .where(and(inArray(emailOutbox.id, outboxIds), eq(emailOutbox.status, "sending")));
+  return counts;
 }
 
 /**

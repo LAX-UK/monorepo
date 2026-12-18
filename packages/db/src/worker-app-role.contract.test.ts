@@ -267,6 +267,17 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
     });
   });
 
+  it("reads and deletes unsent staff reply drafts for the purge and erasure, and never adds or changes any", async () => {
+    await withWorkerClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        ["marketing_enquiry_reply_draft"],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expectTablePrivileges(rows, (row) => ["SELECT", "DELETE"].includes(row.privilege));
+    });
+  });
+
   it("updates the emailed-reply columns enquiry erasure scrubs, the staff review reason included", async () => {
     await withWorkerClient(async (client) => {
       const columns = await client.query<{ column_name: string }>(
@@ -277,7 +288,13 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
       );
       const updatable = columns.rows.map((row) => row.column_name);
       // Written out, so widening or narrowing the grant is a visible change here too.
-      expect(updatable).toEqual(["attachments", "body", "review_reason", "subject"]);
+      expect(updatable).toEqual([
+        "attachments",
+        "body",
+        "review_reason",
+        "rfc_message_id",
+        "subject",
+      ]);
       const scrub = WORKER_ANONYMISATION_SCRUB_COLUMNS.find(
         ([table]) => table === "marketing_enquiry_message",
       );
