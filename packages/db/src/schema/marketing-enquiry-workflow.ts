@@ -120,7 +120,7 @@ export const marketingEnquiryMessage = pgTable(
     /** Attached by staff only: the reason the person gave for attaching it (at most 500). */
     reviewReason: text("review_reason"),
     /**
-     * Inbound only: the RFC Message-ID header of the reply, one `<id@host>` (at most 998
+     * Inbound only: the RFC Message-ID header of the reply, one `<id@host>` (at most 255
      * characters). A staff reply quotes it in In-Reply-To and References. Null when the mail had
      * none usable, and on replies received before it was kept.
      */
@@ -165,7 +165,7 @@ export const marketingEnquiryMessage = pgTable(
     ),
     check(
       "marketing_enquiry_message_rfc_message_id_check",
-      sql`${table.rfcMessageId} IS NULL OR (${table.direction} = 'inbound' AND char_length(${table.rfcMessageId}) <= 998)`,
+      sql`${table.rfcMessageId} IS NULL OR (${table.direction} = 'inbound' AND char_length(${table.rfcMessageId}) <= 255)`,
     ),
   ],
 );

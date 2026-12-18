@@ -78,7 +78,7 @@ describe.skipIf(!migrationUrl)("migration 0436 enquiry reply data", { timeout: 1
     });
   });
 
-  it("keeps a Message-ID on inbound rows only, and at most 998 characters", async () => {
+  it("keeps a Message-ID on inbound rows only, and at most 255 characters", async () => {
     await withTemporaryDatabase(async (pool) => {
       await runMigrationsPerTransactionThrough(pool, WHEN_0436);
       const enquiry = await insertEnquiry(pool);
@@ -87,7 +87,7 @@ describe.skipIf(!migrationUrl)("migration 0436 enquiry reply data", { timeout: 1
         insertMessage(pool, enquiry, "outbound", "<abc@mail.example.com>"),
       ).rejects.toThrow(/rfc_message_id_check/);
       await expect(
-        insertMessage(pool, enquiry, "inbound", `<${"a".repeat(1000)}@x.test>`),
+        insertMessage(pool, enquiry, "inbound", `<${"a".repeat(300)}@x.test>`),
       ).rejects.toThrow(/rfc_message_id_check/);
     });
   });

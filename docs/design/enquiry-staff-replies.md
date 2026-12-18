@@ -355,7 +355,7 @@ This enquiry is closed. [ Reopen to reply ]
 ## 6. Data
 
 - `marketing_enquiry_message`: no new columns for outbound. Add `rfc_message_id` (text, inbound
-  only, at most 998 characters) for SR7. Scrubbed on erasure.
+  only, at most 255 characters) for SR7. Scrubbed on erasure.
 - New `marketing_enquiry_reply_draft` (SR12). `api_app` reads and writes. The worker deletes
   rows older than 30 days in an existing daily job.
 - New email template `bid-enquiry-reply` with vars: reference, recipient name, body, signature

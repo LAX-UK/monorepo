@@ -1,7 +1,7 @@
 -- Staff replies to enquiries, data (design docs/design/enquiry-staff-replies.md, SR7, SR10, SR12).
 --
 -- 1. marketing_enquiry_message.rfc_message_id: the RFC Message-ID header of an inbound reply
---    ("<id@host>", one id, at most 998 characters). A staff reply quotes it in In-Reply-To and
+--    ("<id@host>", one id, at most 255 characters). A staff reply quotes it in In-Reply-To and
 --    References so mail clients thread the answer. Inbound rows only; rows received before this
 --    migration have none, and the sender falls back to the acknowledgement's id.
 -- 2. marketing_enquiry_reply_draft: one saved draft of a reply per person per enquiry. Deleted
@@ -24,7 +24,7 @@ ALTER TABLE "marketing_enquiry_message"
 ALTER TABLE "marketing_enquiry_message"
   ADD CONSTRAINT "marketing_enquiry_message_rfc_message_id_check"
   CHECK ("rfc_message_id" IS NULL
-    OR ("direction" = 'inbound' AND char_length("rfc_message_id") <= 998)) NOT VALID;
+    OR ("direction" = 'inbound' AND char_length("rfc_message_id") <= 255)) NOT VALID;
 --> statement-breakpoint
 ALTER TABLE "marketing_enquiry_message"
   VALIDATE CONSTRAINT "marketing_enquiry_message_rfc_message_id_check";
