@@ -167,8 +167,7 @@ describe("composeArtworkDetailPage", () => {
     expect(result.vm.favoriteAuth.loginHref).toBe("/login?returnTo=%2Fartworks%2Fwarm-basket");
     expect(result.vm.specialistContact).toEqual({
       kind: "ready",
-      contact: { name: "", email: "", phone: "" },
-      viewerKind: "guest",
+      viewer: expect.objectContaining({ kind: "guest" }),
     });
   });
 
@@ -203,13 +202,7 @@ describe("composeArtworkDetailPage", () => {
     });
     expect(result.kind === "ok" && result.vm.specialistContact).toEqual({
       kind: "ready",
-      contact: {
-        name: "Ada Collector",
-        email: "ada@example.com",
-        phone: "+447700900123",
-        signOutHref: "http://localhost:3051/logout",
-      },
-      viewerKind: "authenticated",
+      viewer: SIGNED_IN_VIEWER,
     });
   });
 

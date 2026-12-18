@@ -1,7 +1,7 @@
 "use client";
 
 import { useArtPageViewer } from "@/components/viewer/art-page-viewer.client";
-import { type ArtEnquiryContact, toArtEnquiryContact } from "@/lib/enquiry/art-enquiry-contact";
+import type { ArtViewerState } from "@/lib/art-viewer-state";
 import { sendArtGeneralEnquiry } from "@/lib/enquiry/art-general-enquiry-actions.server";
 import type { ArtGeneralEnquiryTopic } from "@/lib/enquiry/general-enquiry-topics";
 import type { ArtGeneralEnquiryState } from "@/lib/enquiry/submit-general-enquiry";
@@ -63,10 +63,11 @@ type Props = {
   defaultTopic?: ArtGeneralEnquiryTopic;
   contextSlug?: string | null;
   contextLabel?: string | null;
-  /** Prefill for signed-in visitors; guests start empty. */
-  /** Signed-in visitors are offered their Enquiries after sending; guests an account. */
-  viewerKind: "authenticated" | "guest";
-  contact: ArtEnquiryContact;
+  /**
+   * Who is enquiring. A signed-in visitor's details are prefilled and they are offered their
+   * Enquiries after sending; a guest starts empty and is offered an account.
+   */
+  viewer: ArtViewerState;
   triggerLabel?: string;
   /** The trigger button style; a page's one primary action keeps the default. */
   triggerVariant?: "primary" | "secondary";
@@ -81,13 +82,10 @@ type Props = {
 
 /**
  * On a prerendered page the props describe a guest; once the browser has read a signed-in visitor
- * their details are prefilled as on any other page.
+ * they are the viewer, as on any other page.
  */
-function usePageViewerContact(contact: ArtEnquiryContact, viewerKind: Props["viewerKind"]) {
-  const viewer = useArtPageViewer()?.viewer;
-  if (!viewer) return { contact, viewerKind };
-  if (viewer.kind !== "authenticated") return { contact, viewerKind: "guest" as const };
-  return { contact: toArtEnquiryContact(viewer), viewerKind: "authenticated" as const };
+function usePageViewer(viewer: ArtViewerState): ArtViewerState {
+  return useArtPageViewer()?.viewer ?? viewer;
 }
 
 /** Figma 614:12257 (desktop panel), 533:9469 (mobile sheet), 616:12737 (sent). */
@@ -95,14 +93,13 @@ export function ArtGeneralEnquirySheet({
   defaultTopic = "general",
   contextSlug = null,
   contextLabel = null,
-  contact: contactProp,
+  viewer: viewerProp,
   triggerLabel = "Send a message",
   triggerVariant = "primary",
   triggerClassName,
-  viewerKind: viewerKindProp,
   renderTrigger,
 }: Props) {
-  const { contact, viewerKind } = usePageViewerContact(contactProp, viewerKindProp);
+  const viewer = usePageViewer(viewerProp);
   const [open, setOpen] = useState(false);
   const [topic, setTopic] = useState<ArtGeneralEnquiryTopic>(defaultTopic);
   const action = useMemo(() => sendArtGeneralEnquiry.bind(null, contextSlug), [contextSlug]);
@@ -138,8 +135,7 @@ export function ArtGeneralEnquirySheet({
             state={state}
             formAction={formAction}
             pending={pending}
-            contact={contact}
-            viewerKind={viewerKind}
+            viewer={viewer}
             topic={topic}
             onTopicChange={setTopic}
             topicId={topicId}

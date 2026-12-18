@@ -56,8 +56,7 @@ export function ArtArtworkConversations({ vm }: { vm: ConversationsVm }) {
           {specialist ? (
             <ArtGeneralEnquirySheet
               {...subject}
-              contact={specialist.contact}
-              viewerKind={specialist.viewerKind}
+              viewer={specialist.viewer}
               defaultTopic="private_viewing"
               triggerLabel="Book a private viewing"
               triggerVariant="secondary"
@@ -72,8 +71,7 @@ export function ArtArtworkConversations({ vm }: { vm: ConversationsVm }) {
       {specialist ? (
         <ArtGeneralEnquirySheet
           {...subject}
-          contact={specialist.contact}
-          viewerKind={specialist.viewerKind}
+          viewer={specialist.viewer}
           defaultTopic="art_advisory"
           renderTrigger={(open, preload) => (
             <Button variant="link" type="button" onClick={open} {...preload}>

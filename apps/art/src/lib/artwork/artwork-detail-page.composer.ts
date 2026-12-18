@@ -69,7 +69,7 @@ export type ArtworkEnquiryVm =
 
 /** The specialist enquiry offered in the conversations block. */
 export type ArtworkSpecialistContactVm =
-  | { kind: "ready"; contact: ArtEnquiryContact; viewerKind: "authenticated" | "guest" }
+  | { kind: "ready"; viewer: ArtViewerState }
   | { kind: "unavailable" };
 
 export type ArtworkGalleryImageVm = { url: string; alt: string };
@@ -157,7 +157,7 @@ function resolveSpecialistContact(viewer: ArtViewerState): ArtworkSpecialistCont
   switch (viewer.kind) {
     case "authenticated":
     case "guest":
-      return { kind: "ready", contact: toArtEnquiryContact(viewer), viewerKind: viewer.kind };
+      return { kind: "ready", viewer };
     case "disabled":
     case "unavailable":
       return { kind: "unavailable" };

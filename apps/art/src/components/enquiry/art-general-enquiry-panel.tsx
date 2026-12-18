@@ -1,6 +1,5 @@
 import { ArtGeneralEnquirySheet } from "@/components/enquiry/art-general-enquiry-sheet.client";
 import type { ArtViewerState } from "@/lib/art-viewer-state";
-import { toArtEnquiryContact } from "@/lib/enquiry/art-enquiry-contact";
 import type { ArtGeneralEnquiryTopic } from "@/lib/enquiry/general-enquiry-topics";
 import { SITE_SUPPORT_EMAIL } from "@auction/branding";
 import { EmailLink } from "@auction/marketing-ui";
@@ -31,14 +30,13 @@ export function ArtGeneralEnquiryPanel({
     case "guest":
       return (
         <ArtGeneralEnquirySheet
-          contact={toArtEnquiryContact(viewer)}
+          viewer={viewer}
           {...(defaultTopic ? { defaultTopic } : {})}
           {...(contextSlug ? { contextSlug } : {})}
           {...(contextLabel ? { contextLabel } : {})}
           {...(triggerLabel ? { triggerLabel } : {})}
           {...(triggerVariant ? { triggerVariant } : {})}
           {...(triggerClassName ? { triggerClassName } : {})}
-          viewerKind={viewer.kind}
         />
       );
     case "disabled":

@@ -2,7 +2,8 @@
 
 import { ArtEnquiryConfirmation } from "@/components/enquiry/art-enquiry-confirmation";
 import { ArtEnquiryForm } from "@/components/enquiry/art-enquiry-form.client";
-import type { ArtEnquiryContact } from "@/lib/enquiry/art-enquiry-contact";
+import type { ArtViewerState } from "@/lib/art-viewer-state";
+import { toArtEnquiryContact } from "@/lib/enquiry/art-enquiry-contact";
 import { buildEnquiryConfirmation } from "@/lib/enquiry/enquiry-confirmation.vm";
 import {
   ART_GENERAL_ENQUIRY_TOPICS,
@@ -26,8 +27,8 @@ type Props = {
   state: ArtGeneralEnquiryState;
   formAction: (formData: FormData) => void;
   pending: boolean;
-  contact: ArtEnquiryContact;
-  viewerKind: "authenticated" | "guest";
+  /** Who is enquiring; their contact and what they are offered after sending come from it. */
+  viewer: ArtViewerState;
   topic: ArtGeneralEnquiryTopic;
   onTopicChange: (topic: ArtGeneralEnquiryTopic) => void;
   topicId: string;
@@ -41,8 +42,7 @@ export function ArtGeneralEnquiryBody({
   state,
   formAction,
   pending,
-  contact,
-  viewerKind,
+  viewer,
   topic,
   onTopicChange,
   topicId,
@@ -50,6 +50,8 @@ export function ArtGeneralEnquiryBody({
   sentRef,
   onClose,
 }: Props) {
+  const contact = toArtEnquiryContact(viewer);
+  const viewerKind = viewer.kind === "authenticated" ? "authenticated" : "guest";
   const topicError = state.status === "invalid" ? state.fieldErrors.topic : undefined;
   return state.status === "sent" ? (
     <div data-testid="art-general-enquire-sent">
