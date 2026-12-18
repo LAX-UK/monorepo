@@ -767,7 +767,9 @@ describe("EnquiryDeskService staff reply status", () => {
     outboxId: "o-1",
     sentByUserId: "cs-1",
     sentAt: "2026-07-27T11:00:00.000Z",
+    body: "Thursday at 2pm is booked.",
     status: "delivered",
+    addressBlocked: false,
     canRetry: false,
   };
 
@@ -784,7 +786,18 @@ describe("EnquiryDeskService staff reply status", () => {
 
   it("shows none while staff replies are off", async () => {
     const { desk } = await setup([{ intent: "press" }], null);
-    expect((await desk.detail(clientServices, "E-1001"))?.staffReplies).toEqual([]);
+    const view = await desk.detail(clientServices, "E-1001");
+    expect(view?.staffReplies).toEqual([]);
+    expect(view?.staffReplyAccess).toBe("off");
+  });
+
+  it("says whether this person may answer, by the rule the send applies", async () => {
+    const forEnquiry = vi.fn(async () => []);
+    const { desk } = await setup([{ intent: "press" }], { forEnquiry });
+    expect((await desk.detail(clientServices, "E-1001"))?.staffReplyAccess).toBe("can_reply");
+    expect(
+      (await desk.detail({ ...clientServices, canReply: false }, "E-1001"))?.staffReplyAccess,
+    ).toBe("view_only");
   });
 
   it("never reads the status of an enquiry the viewer may not open", async () => {
@@ -794,7 +807,7 @@ describe("EnquiryDeskService staff reply status", () => {
     expect(forEnquiry).not.toHaveBeenCalled();
   });
 
-  it("carries only ids, the time, the status and whether to try again", async () => {
+  it("carries only the text, ids, the time, the status and what to offer", async () => {
     // The real status service over a fake reader: the keys are those it builds, not a fixture's.
     const replyStatus = new EnquiryReplyStatusService({
       deliveries: {
@@ -804,6 +817,7 @@ describe("EnquiryDeskService staff reply status", () => {
             outboxId: "o-2",
             sentByUserId: "cs-1",
             createdAt: NOW,
+            body: "Thursday at 2pm is booked.",
             outboxStatus: "sent",
             template: "bid-enquiry-reply",
             providerMessageId: "pm-1",
@@ -823,7 +837,16 @@ describe("EnquiryDeskService staff reply status", () => {
     const [first] = (await desk.detail(clientServices, "E-1001"))?.staffReplies ?? [];
     expect(first).toBeDefined();
     expect(Object.keys(first ?? {}).sort()).toEqual(
-      ["canRetry", "id", "outboxId", "sentAt", "sentByUserId", "status"].sort(),
+      [
+        "addressBlocked",
+        "body",
+        "canRetry",
+        "id",
+        "outboxId",
+        "sentAt",
+        "sentByUserId",
+        "status",
+      ].sort(),
     );
   });
 });

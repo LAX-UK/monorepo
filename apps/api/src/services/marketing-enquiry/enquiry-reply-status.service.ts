@@ -1,5 +1,5 @@
 import { canReplyToEnquiry, enquiryReplyDeliveryStatus } from "@auction/domain";
-import { failedRowRetryable } from "@auction/email";
+import { failedRowRetryable, suppressionBlocksTemplate } from "@auction/email";
 import type {
   IEnquiryReplyDeliveryReader,
   MarketingEnquiryRecord,
@@ -57,6 +57,10 @@ export class EnquiryReplyStatusService implements IEnquiryReplyStatus {
       outboxId: row.outboxId,
       sentByUserId: row.sentByUserId,
       sentAt: row.createdAt.toISOString(),
+      body: row.body,
+      addressBlocked:
+        row.suppressionReason !== null &&
+        suppressionBlocksTemplate(row.suppressionReason, REPLY_TEMPLATE),
       status: enquiryReplyDeliveryStatus(
         outboxStatus,
         row.eventTypes,

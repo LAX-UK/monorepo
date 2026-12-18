@@ -130,6 +130,7 @@ export function toView(
   notes: EnquiryNoteRecord[] = [],
   replies: InboundThreadMessage[] = [],
   staffReplies: EnquiryStaffReplyView[] = [],
+  staffReplyAccess: MarketingEnquiryView["staffReplyAccess"] = "off",
 ): MarketingEnquiryView {
   const detail = "privateSale" in record ? record : null;
   return {
@@ -166,6 +167,7 @@ export function toView(
     })),
     replies: replies.map((reply) => toReplyView(reply, record.email)),
     staffReplies,
+    staffReplyAccess,
     awaitingReplySince: record.awaitingReplySince?.toISOString() ?? null,
   };
 }

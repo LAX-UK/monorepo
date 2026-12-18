@@ -12,6 +12,8 @@ export type OutboundReplyDelivery = {
   outboxId: string | null;
   sentByUserId: string | null;
   createdAt: Date;
+  /** What staff wrote, as stored; scrubbed once the enquiry is erased. */
+  body: string;
   outboxStatus: ReplyOutboxStatus | null;
   template: string | null;
   /** The provider's id for the accepted email; null until it was accepted. */

@@ -30,6 +30,7 @@ const delivery = (over: Partial<OutboundReplyDelivery> = {}): OutboundReplyDeliv
   outboxId: "o-1",
   sentByUserId: "cs-1",
   createdAt: NOW,
+  body: "Thursday at 2pm is booked.",
   outboxStatus: "failed",
   template: "bid-enquiry-reply",
   providerMessageId: null,
@@ -65,7 +66,7 @@ async function setup(
 }
 
 describe("EnquiryReplyStatusService", () => {
-  it("reads nothing but ids, the time, the status and canRetry", async () => {
+  it("reads the text, the time, the status, whether the address is blocked and canRetry", async () => {
     const { service, enquiry } = await setup([delivery()]);
     expect(await service.forEnquiry(staff, enquiry)).toEqual([
       {
@@ -73,7 +74,9 @@ describe("EnquiryReplyStatusService", () => {
         outboxId: "o-1",
         sentByUserId: "cs-1",
         sentAt: NOW.toISOString(),
+        body: "Thursday at 2pm is booked.",
         status: "not_sent",
+        addressBlocked: false,
         canRetry: true,
       },
     ]);
@@ -156,6 +159,33 @@ describe("EnquiryReplyStatusService", () => {
       const [view] = await service.forEnquiry(staff, enquiry);
       expect([JSON.stringify(change), view?.canRetry]).toEqual([JSON.stringify(change), expected]);
     }
+  });
+
+  it("says the address is blocked after a complaint although the reply stays Delivered", async () => {
+    const { service, enquiry } = await setup([
+      delivery({
+        outboxStatus: "sent",
+        providerMessageId: "pm-1",
+        eventTypes: ["delivered", "complaint"],
+        suppressionReason: "complaint",
+      }),
+    ]);
+    expect((await service.forEnquiry(staff, enquiry))[0]).toMatchObject({
+      status: "delivered",
+      addressBlocked: true,
+      canRetry: false,
+    });
+  });
+
+  it("does not call the address blocked for an unsubscribe, which stops optional mail only", async () => {
+    const { service, enquiry } = await setup([
+      delivery({
+        outboxStatus: "sent",
+        providerMessageId: "pm-1",
+        suppressionReason: "unsubscribe",
+      }),
+    ]);
+    expect((await service.forEnquiry(staff, enquiry))[0]?.addressBlocked).toBe(false);
   });
 
   it("does not offer Try again to someone who may not reply", async () => {

@@ -142,6 +142,7 @@ async function run(c: Case) {
     outboxId: OUTBOX_ID,
     sentByUserId: "cs-1",
     createdAt: NOW,
+    body: "A reply.",
     outboxStatus: row.status,
     template: row.template,
     providerMessageId: row.messageId,

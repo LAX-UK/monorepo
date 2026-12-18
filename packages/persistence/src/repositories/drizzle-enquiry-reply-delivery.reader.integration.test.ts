@@ -108,6 +108,7 @@ describe.skipIf(!OWNER_URL || !API_URL)(
 
         expect(rows.map((r) => r.outboxId)).toEqual(outboxIds);
         expect(rows.map((r) => r.messageId)).toEqual(messageIds);
+        expect(rows.every((r) => r.body === "An answer.")).toBe(true);
         expect(
           rows.map((r) => ({
             status: r.outboxStatus,

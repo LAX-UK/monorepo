@@ -1,4 +1,5 @@
 import {
+  canReplyToEnquiry,
   canViewEnquiry,
   enquiryStatusAnswersClient,
   enquiryTransitionRefusal,
@@ -217,7 +218,12 @@ export class EnquiryDeskService implements IMarketingEnquiryDesk {
       this.deps.replies.listInbound(record.id, ENQUIRY_REPLIES_LIMIT),
       this.deps.replyStatus?.forEnquiry(viewer, record) ?? [],
     ]);
-    return toView(record, notes, replies, staffReplies);
+    const staffReplyAccess = !this.deps.replyStatus
+      ? "off"
+      : canReplyToEnquiry(record, viewer)
+        ? "can_reply"
+        : "view_only";
+    return toView(record, notes, replies, staffReplies, staffReplyAccess);
   }
 
   async update(

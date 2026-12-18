@@ -63,8 +63,8 @@ export type EnquiryEmailReplyView = {
 };
 
 /**
- * A reply staff sent, with how its email is doing. Ids and the status only: the text, the address
- * and the provider's reports stay where they are.
+ * A reply staff sent, with how its email is doing: the text staff wrote (as the thread shows it),
+ * ids and the status. The address and the provider's reports stay where they are.
  */
 export type EnquiryStaffReplyView = {
   /** The reply's message id on the thread. */
@@ -72,7 +72,15 @@ export type EnquiryStaffReplyView = {
   outboxId: string | null;
   sentByUserId: string | null;
   sentAt: string;
+  /** What staff wrote, without the greeting, signature or footer the email adds. */
+  body: string;
   status: EnquiryReplyDeliveryStatus;
+  /**
+   * The client's address is suppressed for replies (it bounced, or the client reported spam), so
+   * the next reply to it would not be sent. True after a complaint even though this reply shows
+   * Delivered.
+   */
+  addressBlocked: boolean;
   /** Whether Try again would be accepted now, by the same rules the retry applies. */
   canRetry: boolean;
 };
@@ -124,6 +132,12 @@ export type MarketingEnquiryView = {
   replies: EnquiryEmailReplyView[];
   /** The replies staff sent, oldest first. Empty while `ENQUIRY_STAFF_REPLIES_ENABLED` is off. */
   staffReplies: EnquiryStaffReplyView[];
+  /**
+   * What this person sees of staff replies on this enquiry: `off` while the flag is off (the page
+   * is as it was), `view_only` when they may read the thread but not answer it, `can_reply`
+   * otherwise. The same rule the send applies (`canReplyToEnquiry`), not a copy of it.
+   */
+  staffReplyAccess: "off" | "view_only" | "can_reply";
   /** When the client replied and nobody has answered yet; null when nothing is waiting. */
   awaitingReplySince: string | null;
 };
