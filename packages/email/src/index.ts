@@ -76,3 +76,4 @@ export {
 } from "./types.js";
 export { RecipientClock } from "./recipient-clock.js";
 export type { EmailMoment, ZoneNote } from "./templates/types/moment.js";
+export { RFC_MESSAGE_ID_MAX_CHARS, isSafeMessageId } from "./message-id.js";

@@ -4,6 +4,8 @@
  * capped. Staff screens still escape it when they render it.
  */
 
+import { isSafeMessageId } from "@auction/email";
+
 export const INBOUND_BODY_MAX_CHARS = 20_000;
 export const INBOUND_SUBJECT_MAX_CHARS = 300;
 export const INBOUND_FILENAME_MAX_CHARS = 200;
@@ -86,21 +88,15 @@ export function messageIdsFromHeader(value: string | null | undefined): string[]
   return ids.slice(-20);
 }
 
-/** The longest Message-ID kept, as RFC 5322 allows a header line of 998 characters. */
-export const RFC_MESSAGE_ID_MAX_CHARS = 998;
-
-const RFC_MESSAGE_ID = /^<[\x21-\x3d\x3f\x41-\x7e]+@[\x21-\x3d\x3f\x41-\x7e]+>$/;
-
 /**
  * The mail's own Message-ID header, kept so a staff reply can quote it in In-Reply-To and
- * References. Only a header that is exactly one `<id@host>` of printable ASCII (no spaces, line
- * breaks, angle brackets or second `@`) is kept; anything else, or a longer value, is dropped and
- * the reply threads from the acknowledgement instead.
+ * References. Only a header that is exactly one `<local@domain>` of RFC 5322 dot-atom text is kept
+ * (the one rule, `isSafeMessageId`, which the email sender applies too); anything else, or a longer
+ * value, is dropped and the reply threads from the acknowledgement instead.
  */
 export function rfcMessageIdFromHeader(value: string | null | undefined): string | null {
   const id = value?.trim();
-  if (!id || id.length > RFC_MESSAGE_ID_MAX_CHARS) return null;
-  return RFC_MESSAGE_ID.test(id) ? id : null;
+  return isSafeMessageId(id) ? id : null;
 }
 
 /**

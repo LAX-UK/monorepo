@@ -67,6 +67,8 @@ describe("other helpers", () => {
       "<a@x.test>\r\nBcc: x@y.test",
       "<a b@x.test>",
       "<a@@x.test>",
+      "<a,b@x.test>",
+      '<a"b@x.test>',
       "<a@x.test",
       "<@x.test>",
       "<ünï@x.test>",
