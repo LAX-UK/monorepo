@@ -5,7 +5,9 @@
  * `data-state` (open / closed) and `data-side` on every menu, popover, select, tooltip and hover
  * card, and on dialogs and sheets `data-state` alone. Each kit component marks its layer with
  * `data-lax-motion="float | tip | scrim | dialog | sheet | tabpanel"`; this file is the only place that says
- * what each kind does. Durations and easings are the `--lax-motion-*` / `--lax-ease-*` tokens,
+ * what each kind does. Tab content is the exception: a Radix `TabsContent` (the kit's tabs) is matched by
+ * the attributes Radix already renders (`role="tabpanel"`, `data-orientation`, `data-state`), so it
+ * needs no marker and no component or route code changes. Durations and easings are the `--lax-motion-*` / `--lax-ease-*` tokens,
  * never literals, and only transform and opacity move.
  *
  * Radix keeps a closing layer mounted until its animation ends, so the exit keyframes below are
@@ -155,16 +157,18 @@
 /* Tab content: the panel that becomes active fades in. The tab's underline moves at once and the
    panel never lifts or slides, so staff and public share the one fade; it runs on the enter token
    (staff 150ms) and goes instant for staff under reduced motion like every other layer.
-   A panel fades when it mounts with `data-state="active"`, so a hand-rolled panel keys itself on
-   the selected tab to fade on each switch (Bid admin's sale cover slots). A Radix `TabsContent`
+   A panel fades when it mounts with `data-state="active"`, so a hand-rolled panel marks itself with
+   `data-lax-motion="tabpanel"` and keys its state on the selected tab (Bid admin's sale cover
+   slots, which fade by remounting). The lax `Tabs` is not covered. A Radix `TabsContent` is
+   matched with no marker by what Radix renders: `role="tabpanel"` plus `data-orientation` (which a hand-rolled panel does not set). A Radix panel
    that is already active when it first mounts gets an inline `animation-duration: 0s` from Radix
-   (its mount-animation guard), so with this marker it would stay still on page load and fade only
-   on a switch. */
-[data-lax-motion="tabpanel"] {
+   (its mount-animation guard), which beats this rule, so it stays still on page load and fades
+   only on a switch. */
+:is([data-lax-motion="tabpanel"], [role="tabpanel"][data-orientation]) {
   --lax-anim-in: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out);
 }
 
-[data-lax-motion="tabpanel"][data-state="active"] {
+:is([data-lax-motion="tabpanel"], [role="tabpanel"][data-orientation])[data-state="active"] {
   animation: var(--lax-anim-in, none);
 }
 
@@ -186,25 +190,31 @@
  * OS asks for less, as `use-reduced-motion.ts` does.
  */
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-reduce-motion="force-allow"]) [data-lax-motion] {
+  :root:not([data-reduce-motion="force-allow"])
+    :is([data-lax-motion], [role="tabpanel"][data-orientation]) {
     --lax-anim-in: lax-fade-in var(--lax-motion-fade) linear;
     --lax-anim-out: lax-fade-out var(--lax-motion-fade) linear forwards;
   }
 
-  :root:not([data-reduce-motion="force-allow"]):has([data-lax-density="staff"]) [data-lax-motion],
-  :root:not([data-reduce-motion="force-allow"])[data-lax-product="account"] [data-lax-motion] {
+  :root:not([data-reduce-motion="force-allow"]):has([data-lax-density="staff"])
+    :is([data-lax-motion], [role="tabpanel"][data-orientation]),
+  :root:not([data-reduce-motion="force-allow"])[data-lax-product="account"]
+    :is([data-lax-motion], [role="tabpanel"][data-orientation]) {
     --lax-anim-in: none;
     --lax-anim-out: none;
   }
 }
 
-:root[data-reduce-motion="force-reduce"] [data-lax-motion] {
+:root[data-reduce-motion="force-reduce"]
+  :is([data-lax-motion], [role="tabpanel"][data-orientation]) {
   --lax-anim-in: lax-fade-in var(--lax-motion-fade) linear;
   --lax-anim-out: lax-fade-out var(--lax-motion-fade) linear forwards;
 }
 
-:root[data-reduce-motion="force-reduce"]:has([data-lax-density="staff"]) [data-lax-motion],
-:root[data-reduce-motion="force-reduce"][data-lax-product="account"] [data-lax-motion] {
+:root[data-reduce-motion="force-reduce"]:has([data-lax-density="staff"])
+  :is([data-lax-motion], [role="tabpanel"][data-orientation]),
+:root[data-reduce-motion="force-reduce"][data-lax-product="account"]
+  :is([data-lax-motion], [role="tabpanel"][data-orientation]) {
   --lax-anim-in: none;
   --lax-anim-out: none;
 }
