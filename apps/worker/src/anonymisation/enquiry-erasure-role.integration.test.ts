@@ -4,10 +4,13 @@ import {
   collectionBooking,
   collectionBookingLot,
   domainEvent,
+  emailEvent,
+  emailOutbox,
   enquiryInboundQuarantine,
   itemSubmission,
   marketingEnquiry,
   marketingEnquiryAttachment,
+  marketingEnquiryMessage,
   marketingEnquiryNote,
   privateSaleDeal,
   privateSaleEnquiryDetail,
@@ -208,6 +211,63 @@ describe.skipIf(!ownerUrl || !workerUrl)("enquiry erasure as worker_app (integra
     });
     expect(seen.attachments).toEqual([]);
     expect((seen.file as { expiresAt: Date }).expiresAt.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it("scrubs a staff reply, its email and the provider's reports of it, as worker_app", async () => {
+    if (!rule) throw new Error("No marketing_enquiry rule in the policy");
+    const providerId = `enq-erase-reply-${run}`;
+    const [outbox] = await owner
+      .insert(emailOutbox)
+      .values({
+        idempotencyKey: `enquiry-reply:${randomUUID()}`,
+        toEmailHash: "h",
+        toSnapshot: `${subject}@integration.test`,
+        template: "bid-enquiry-reply",
+        vars: { body: "Thursday at 2pm, Maya", recipientName: "Maya" },
+        status: "sent",
+        category: "transactional",
+        messageId: providerId,
+      })
+      .returning({ id: emailOutbox.id });
+    const outboxId = (outbox as { id: string }).id;
+    await owner.insert(marketingEnquiryMessage).values({
+      enquiryId,
+      direction: "outbound",
+      subject: "Re: Your enquiry (E-1)",
+      body: "Thursday at 2pm, Maya",
+      outboxId,
+    });
+    await owner.insert(emailEvent).values({
+      messageId: providerId,
+      type: "delivered",
+      payload: { Recipient: `${subject}@integration.test` },
+    });
+    let seen: { vars: unknown; payloads: unknown[] } = { vars: null, payloads: [] };
+    try {
+      await worker.transaction(async (tx) => {
+        await rule.apply(tx as never, {
+          subjectIds: [subject],
+          personalLegalEntityIds: [],
+          pseudonym: "Deleted user 7F3A",
+        });
+        const [row] = await tx.select().from(emailOutbox).where(eq(emailOutbox.id, outboxId));
+        const events = await tx
+          .select()
+          .from(emailEvent)
+          .where(eq(emailEvent.messageId, providerId));
+        seen = { vars: row?.vars, payloads: events.map((event) => event.payload) };
+        throw new RolledBack();
+      });
+    } catch (error) {
+      if (!(error instanceof RolledBack)) throw error;
+    } finally {
+      await owner.delete(emailEvent).where(eq(emailEvent.messageId, providerId));
+      await owner
+        .delete(marketingEnquiryMessage)
+        .where(eq(marketingEnquiryMessage.outboxId, outboxId));
+      await owner.delete(emailOutbox).where(eq(emailOutbox.id, outboxId));
+    }
+    expect(seen).toEqual({ vars: {}, payloads: [{}] });
   });
 
   it("replaces the staff review reason in the held-mail events for the erased enquiry, as worker_app", async () => {

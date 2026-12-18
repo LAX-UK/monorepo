@@ -5,12 +5,13 @@ import { Fragment, type ReactNode } from "react";
 import { Divider } from "../components/Divider.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { enquiryGreeting, enquiryReplySubject } from "../enquiry-greeting.js";
 import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["bid-enquiry-reply"];
 
 /** The same subject on every reply, so mail clients group it with the acknowledgement. */
-export const subject = ({ reference }: Vars) => `Re: Your enquiry (${reference})`;
+export const subject = ({ reference }: Vars) => enquiryReplySubject(reference);
 
 /** The most of the client's last message the reply quotes back to them. */
 export const MAX_QUOTE_LENGTH = 1000;
@@ -54,13 +55,20 @@ function Lines({ text }: { text: string }) {
   );
 }
 
-function greeting(recipientName: string | undefined): string {
-  const first = recipientName?.trim().split(/\s+/)[0];
-  return first ? `Hello ${first},` : "Hello,";
+/** At most {@link MAX_QUOTE_LENGTH} characters, cut by code point so an emoji is never split. */
+function quoted(text: string): string {
+  const characters = Array.from(text);
+  return characters.length > MAX_QUOTE_LENGTH
+    ? `${characters.slice(0, MAX_QUOTE_LENGTH).join("").trimEnd()}…`
+    : text;
 }
 
-function quoted(text: string): string {
-  return text.length > MAX_QUOTE_LENGTH ? `${text.slice(0, MAX_QUOTE_LENGTH).trimEnd()}…` : text;
+/** "On 12 Dec you wrote:", or "You wrote:" when the time is missing or not a date. */
+function quoteIntroText(quotedAt: string | undefined): string {
+  const at = quotedAt ? new Date(quotedAt) : null;
+  return at && !Number.isNaN(at.getTime())
+    ? `On ${formatDayMonthOnly(at, LONDON_TIME_ZONE)} you wrote:`
+    : "You wrote:";
 }
 
 /**
@@ -80,7 +88,7 @@ export default function BidEnquiryReplyEmail(vars: Vars) {
       footerReason={`Reply to this email to answer. Your reference is ${reference}. You are receiving this because you sent an enquiry on lax bid.`}
       title="A reply to your enquiry"
     >
-      <TextBlock>{greeting(vars.recipientName)}</TextBlock>
+      <TextBlock>{enquiryGreeting(vars.recipientName, "Hello")}</TextBlock>
       <TextBlock>
         <Lines text={body} />
       </TextBlock>
@@ -92,11 +100,7 @@ export default function BidEnquiryReplyEmail(vars: Vars) {
       {quote ? (
         <>
           <Divider />
-          <Text style={quoteIntro}>
-            {quotedAt
-              ? `On ${formatDayMonthOnly(new Date(quotedAt), LONDON_TIME_ZONE)} you wrote:`
-              : "You wrote:"}
-          </Text>
+          <Text style={quoteIntro}>{quoteIntroText(quotedAt)}</Text>
           <Text style={quoteBody}>
             <Lines text={quote} />
           </Text>

@@ -626,6 +626,19 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
   ]),
   "marketing_enquiry.status_changed": new Set(["enquiryId", "intent", "from", "to", "closeReason"]),
   "marketing_enquiry.converted": new Set(["enquiryId", "intent", "from"]),
+  /**
+   * Staff queued a reply to the sender: ids, the length of the text and the status before and
+   * after. Never the text, the sender's name or address, or the quoted message.
+   */
+  "marketing_enquiry.reply_sent": new Set([
+    "enquiryId",
+    "messageId",
+    "outboxId",
+    "senderUserId",
+    "bodyLength",
+    "statusBefore",
+    "statusAfter",
+  ]),
   /** Which file of the enquiry staff opened: ids and its kind, never its name or contents. */
   "marketing_enquiry.attachment_viewed": new Set(["enquiryId", "attachmentId", "kind"]),
   /** A reply the sender emailed: ids, how it was matched and a file count; never the text, address or file names. */

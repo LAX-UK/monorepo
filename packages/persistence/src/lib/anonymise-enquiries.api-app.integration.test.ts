@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { type Database, createDb } from "@auction/db";
 import {
   domainEvent,
+  emailEvent,
   emailOutbox,
   enquiryInboundQuarantine,
   marketingEnquiry,
@@ -317,6 +318,8 @@ describe.skipIf(!OWNER_URL || !API_URL)("enquiry erasure as api_app (integration
           toSnapshotPurgeAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
           template: "bid-enquiry-reply",
           vars: { body: "Thursday at 2pm, Ada", recipientName: "Ada" },
+          // The provider's id, once it has one: its delivery reports are found by it.
+          ...(status === "pending" ? {} : { messageId: `erase-provider-${key}-${tag}` }),
           status,
           category: "transactional",
         })
@@ -335,6 +338,25 @@ describe.skipIf(!OWNER_URL || !API_URL)("enquiry erasure as api_app (integration
     const sent = await queued("sent", "sent");
     const pending = await queued("pending", "pending");
     const sending = await queued("sending", "sending");
+    // The provider's reports quote the recipient. One is linked by the outbox row, the others by
+    // the provider's message id (a webhook does not know the row); a report on another email,
+    // sent to someone else, is not theirs.
+    const reportOf = (messageId: string | null, outboxId: string | null) => ({
+      type: "delivered" as const,
+      messageId,
+      outboxId,
+      payload: { Recipient: email, Details: `Delivered to ${email}` },
+    });
+    await owner.insert(emailEvent).values([
+      reportOf(`erase-provider-sent-${tag}`, null),
+      reportOf(`erase-provider-sent-${tag}`, sent),
+      reportOf(null, pending),
+      reportOf(`erase-provider-sending-${tag}`, null),
+      {
+        ...reportOf(`erase-unrelated-${tag}`, null),
+        payload: { Recipient: "someone@example.test" },
+      },
+    ]);
     await owner
       .update(marketingEnquiryMessage)
       .set({ rfcMessageId: "<abc@mail.example.test>" })
@@ -396,7 +418,46 @@ describe.skipIf(!OWNER_URL || !API_URL)("enquiry erasure as api_app (integration
       // Its 30-day snapshot date is brought forward so the next daily snapshot purge clears it.
       expect(byId.get(sending)?.toSnapshotPurgeAt?.getTime()).toBeLessThanOrEqual(Date.now());
       expect(byId.get(sent)?.toSnapshotPurgeAt).toBeNull();
+
+      // The delivery reports for their replies lose the recipient; the events themselves stay.
+      const reports = await owner
+        .select({
+          messageId: emailEvent.messageId,
+          outboxId: emailEvent.outboxId,
+          payload: emailEvent.payload,
+        })
+        .from(emailEvent)
+        .where(
+          or(
+            inArray(emailEvent.outboxId, [sent, pending, sending]),
+            inArray(emailEvent.messageId, [
+              `erase-provider-sent-${tag}`,
+              `erase-provider-sending-${tag}`,
+              `erase-unrelated-${tag}`,
+            ]),
+          ),
+        );
+      expect(reports).toHaveLength(5);
+      for (const report of reports) {
+        if (report.messageId === `erase-unrelated-${tag}`) {
+          expect(report.payload).toEqual({ Recipient: "someone@example.test" });
+        } else {
+          expect(report.payload).toEqual({});
+        }
+      }
     } finally {
+      await owner
+        .delete(emailEvent)
+        .where(
+          or(
+            inArray(emailEvent.outboxId, [sent, pending, sending]),
+            inArray(emailEvent.messageId, [
+              `erase-provider-sent-${tag}`,
+              `erase-provider-sending-${tag}`,
+              `erase-unrelated-${tag}`,
+            ]),
+          ),
+        );
       await owner.delete(emailOutbox).where(inArray(emailOutbox.id, [sent, pending, sending]));
       await cleanUp(owner, [enquiryId], tag);
       await owner.delete(user).where(eq(user.id, staffId));

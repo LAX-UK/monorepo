@@ -22,6 +22,7 @@ import type {
 import type {
   AdminEnquiryListQuery,
   AdminEnquiryPatch,
+  AdminEnquiryReply,
   EnquiryIntakeInput,
 } from "@auction/validators";
 import type { EnquiryAssignee } from "../marketing-enquiry/enquiry-assignee-directory.js";
@@ -228,6 +229,59 @@ export interface IMarketingEnquiryDesk {
     id: string,
     actorUserId: string,
   ): Promise<MarketingEnquiryHandledResult>;
+}
+
+/** The staff member sending a reply, as the server knows them (never taken from the request). */
+export type EnquiryReplySender = {
+  userId: string;
+  /** Their team as the client reads it in the signature: "Client services". From their roles. */
+  signatureTeam: string;
+};
+
+export type EnquiryReplyError =
+  /** No such enquiry, or one this person may not see. */
+  | "enquiry_not_found"
+  /** They may see it but may not answer it. */
+  | "reply_forbidden"
+  | "enquiry_closed"
+  | "enquiry_erased"
+  /** Someone wrote on the thread after the newest message the person saw. */
+  | "thread_changed"
+  /** This message id belongs to another enquiry or another sender. */
+  | "message_id_in_use"
+  | "rate_limited"
+  /** The rate limit counter cannot be reached: nothing is sent without it. */
+  | "rate_limit_unavailable"
+  /** The thread's reply address could not be made or did not check out. */
+  | "reply_address_unavailable";
+
+export type EnquiryReplyResult =
+  | {
+      ok: true;
+      messageId: string;
+      outboxId: string | null;
+      /** The enquiry's status after the reply was queued. */
+      status: EnquiryStatus;
+      /** True when this send had already been made; nothing new was queued. */
+      replayed: boolean;
+    }
+  | {
+      ok: false;
+      error: EnquiryReplyError;
+      /** `thread_changed`: the newest message now on the thread, for the page to show. */
+      newestMessageId?: string | null;
+      /** `rate_limited`: seconds until the next try. */
+      retryAfterSec?: number;
+    };
+
+/** Staff answer the sender of an enquiry by email, from the enquiry page. */
+export interface IEnquiryReplies {
+  send(
+    viewer: EnquiryStaffViewer,
+    sender: EnquiryReplySender,
+    enquiryId: string,
+    input: AdminEnquiryReply,
+  ): Promise<EnquiryReplyResult>;
 }
 
 export type EnquiryRoutingError = "assignee_invalid";

@@ -482,3 +482,140 @@ describe("who may open the Enquiries routes", () => {
     expect(enquiryRouting.assignees).not.toHaveBeenCalled();
   });
 });
+
+describe("POST /enquiries/:id/replies", () => {
+  const MESSAGE_ID = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1";
+  const body = { messageId: MESSAGE_ID, lastSeenMessageId: null, body: "Thank you." };
+
+  function replyApp(
+    staffRoles: StaffRoles | undefined,
+    send: ReturnType<typeof vi.fn> | null = vi.fn(),
+  ) {
+    const app = new Hono<{
+      Variables: { userId?: string; userRole?: string; userStaffRoles?: StaffRoles | undefined };
+    }>();
+    app.use("*", async (c, next) => {
+      c.set("userId", "staff-1");
+      c.set("userRole", "staff");
+      c.set("userStaffRoles", staffRoles);
+      await next();
+    });
+    attachAdminMarketingEnquiryRoutes(
+      app as never,
+      { admin: { enquiryReplies: send ? { send } : null } } as never,
+    );
+    return app;
+  }
+  const post = (app: ReturnType<typeof replyApp>, payload: unknown = body, id = ID) =>
+    app.request(`http://test/enquiries/${id}/replies`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  const ok = { ok: true, messageId: MESSAGE_ID, outboxId: "o1", status: "waiting_on_client" };
+
+  it("is not found while the flag is off, for everyone", async () => {
+    const res = await post(replyApp(["administrator"], null));
+    expect(res.status).toBe(404);
+  });
+
+  it("queues the reply and answers 201 with ids and the status, no address or text", async () => {
+    const send = vi.fn().mockResolvedValue({ ...ok, replayed: false });
+    const res = await post(replyApp(["client_services"], send));
+    expect(res.status).toBe(201);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({
+      data: { messageId: MESSAGE_ID, outboxId: "o1", status: "waiting_on_client", replayed: false },
+    });
+  });
+
+  it("answers 200 when the send had already been made", async () => {
+    const send = vi.fn().mockResolvedValue({ ...ok, replayed: true });
+    expect((await post(replyApp(["client_services"], send))).status).toBe(200);
+  });
+
+  it("tells the service who is sending from the session: viewer, user id and team", async () => {
+    const send = vi.fn().mockResolvedValue({ ...ok, replayed: false });
+    await post(replyApp(["specialist"], send));
+    expect(send).toHaveBeenCalledWith(
+      {
+        userId: "staff-1",
+        readsGeneral: false,
+        readsPrivateSale: true,
+        canAssign: true,
+        canReply: true,
+      },
+      { userId: "staff-1", signatureTeam: "Specialist" },
+      ID,
+      body,
+    );
+  });
+
+  it("signs a client services reply as client services", async () => {
+    const send = vi.fn().mockResolvedValue({ ...ok, replayed: false });
+    await post(replyApp(["client_services"], send));
+    expect(send.mock.calls[0]?.[1]).toEqual({
+      userId: "staff-1",
+      signatureTeam: "Client services",
+    });
+  });
+
+  it("refuses a role without the reply capability before the service is reached", async () => {
+    for (const roles of [["read_only"], ["finance"], ["cataloguer"], undefined] as const) {
+      const send = vi.fn();
+      const res = await post(replyApp(roles as never, send));
+      expect(res.status).toBe(403);
+      expect(send).not.toHaveBeenCalled();
+    }
+  });
+
+  it("refuses a recipient, header or any other field the request has no place for", async () => {
+    for (const extra of [{ to: "x@example.com" }, { cc: "y@example.com" }, { subject: "Hi" }]) {
+      const send = vi.fn();
+      const res = await post(replyApp(["client_services"], send), { ...body, ...extra });
+      expect(res.status).toBe(400);
+      expect(send).not.toHaveBeenCalled();
+    }
+  });
+
+  it("refuses an empty or over-long reply and a malformed id", async () => {
+    const send = vi.fn();
+    const app = replyApp(["client_services"], send);
+    expect((await post(app, { ...body, body: "  " })).status).toBe(400);
+    expect((await post(app, { ...body, body: "a".repeat(5001) })).status).toBe(400);
+    expect((await post(app, body, "not-a-uuid")).status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["enquiry_not_found", 404],
+    ["reply_forbidden", 403],
+    ["enquiry_closed", 409],
+    ["enquiry_erased", 409],
+    ["thread_changed", 409],
+    ["message_id_in_use", 409],
+    ["rate_limited", 429],
+    ["rate_limit_unavailable", 503],
+    ["reply_address_unavailable", 503],
+  ] as const)("maps %s to %i", async (error, status) => {
+    const send = vi.fn().mockResolvedValue({ ok: false, error });
+    const res = await post(replyApp(["client_services"], send));
+    expect(res.status).toBe(status);
+    expect(await res.json()).toEqual({ error });
+  });
+
+  it("tells the page which message is now newest, and how long to wait", async () => {
+    const changed = vi
+      .fn()
+      .mockResolvedValue({ ok: false, error: "thread_changed", newestMessageId: "m9" });
+    const res = await post(replyApp(["client_services"], changed));
+    expect(await res.json()).toEqual({ error: "thread_changed", newestMessageId: "m9" });
+
+    const limited = vi
+      .fn()
+      .mockResolvedValue({ ok: false, error: "rate_limited", retryAfterSec: 120 });
+    const wait = await post(replyApp(["client_services"], limited));
+    expect(wait.status).toBe(429);
+    expect(wait.headers.get("retry-after")).toBe("120");
+  });
+});

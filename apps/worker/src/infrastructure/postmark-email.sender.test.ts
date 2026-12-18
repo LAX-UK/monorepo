@@ -330,6 +330,25 @@ describe("PostmarkEmailSender enquiry reply headers", () => {
     expect(sent().Headers).toBeUndefined();
   });
 
+  it("fails the send when the thread's Reply-To is missing or not one address, never falling back", async () => {
+    sendEmail.mockClear();
+    for (const replyTo of [
+      undefined,
+      "",
+      "x@y.test, attacker@z.test",
+      "x@y.test;attacker@z.test",
+      "Name <x@y.test>",
+      "no-at-sign",
+      "a@b.test\r\nBcc: x@y.test",
+    ]) {
+      await expect(send({ replyTo })).rejects.toMatchObject({
+        name: "PermanentSendError",
+        message: "enquiry_reply_thread_address_invalid",
+      });
+    }
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
   it("never lets a request-shaped var add an address or header", async () => {
     await send({ cc: "x@example.com", bcc: "y@example.com", headers: [{ Name: "X", Value: "1" }] });
     const message = sent();

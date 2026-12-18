@@ -32,7 +32,11 @@ import type {
 } from "../collection-storage-service.js";
 import type { IEnquiryQuarantineDesk } from "../enquiry-quarantine.js";
 import type { IIdempotencyStore } from "../idempotency-store.js";
-import type { IEnquiryRouting, IMarketingEnquiryDesk } from "../marketing-enquiry-service.js";
+import type {
+  IEnquiryReplies,
+  IEnquiryRouting,
+  IMarketingEnquiryDesk,
+} from "../marketing-enquiry-service.js";
 import type { IOnsiteEventAdminService } from "../onsite-event-admin-service.js";
 import type { IOnsiteEventStaffCheckInService } from "../onsite-event-staff-check-in-service.js";
 import type { IStaffDeliveryQuoteService } from "../organisation-buying-service.js";
@@ -108,6 +112,8 @@ export type AdminSatelliteRouteServices = {
  */
 export type AdminEnquiryRouteServices = {
   marketingEnquiries: IMarketingEnquiryDesk;
+  /** Staff replies to the sender; null while `ENQUIRY_STAFF_REPLIES_ENABLED` is off, and the route is then 404. */
+  enquiryReplies: IEnquiryReplies | null;
   /** Inbound mail held back from every thread, for staff to attach or discard. */
   enquiryQuarantine: IEnquiryQuarantineDesk;
   enquiryRouting: IEnquiryRouting;

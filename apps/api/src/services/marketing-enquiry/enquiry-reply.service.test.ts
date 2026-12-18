@@ -1,0 +1,575 @@
+import { ERASED_ENQUIRY } from "@auction/domain";
+import type {
+  IEnquiryReplyRepository,
+  ITransactionRunner,
+  NewOutboundReply,
+  OutboundReplyRecord,
+  ReplyThreadState,
+} from "@auction/persistence/interfaces";
+import { describe, expect, it, vi } from "vitest";
+import { InMemoryMarketingEnquiries } from "../../testing/in-memory-marketing-enquiries.js";
+import type { IDomainEventSink } from "../domain-event-sink.js";
+import type { EnquiryStaffViewer } from "../interfaces/marketing-enquiry-service.js";
+import type { IRateLimitStore } from "../interfaces/rate-limit-store.js";
+import { EnquiryReplyAddresses } from "./enquiry-reply-address.js";
+import {
+  ENQUIRY_REPLY_LIMITS,
+  EnquiryReplyService,
+  replyIdempotencyKey,
+} from "./enquiry-reply.service.js";
+
+const NOW = new Date("2026-12-12T11:00:00.000Z");
+const MESSAGE_ID = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1";
+const NEWER_ID = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a2";
+
+const addresses = new EnquiryReplyAddresses({
+  baseAddress: "replies@inbound.example.test",
+  secret: "a-test-secret-of-at-least-thirty-two-characters",
+});
+
+const clientServices: EnquiryStaffViewer = {
+  userId: "cs-1",
+  readsGeneral: true,
+  readsPrivateSale: true,
+  canAssign: true,
+  canReply: true,
+};
+/** A specialist reads private sale enquiries, and a general one only when it is theirs. */
+const specialist: EnquiryStaffViewer = {
+  userId: "spec-1",
+  readsGeneral: false,
+  readsPrivateSale: true,
+  canAssign: true,
+  canReply: true,
+};
+const readOnly: EnquiryStaffViewer = {
+  userId: "ro-1",
+  readsGeneral: true,
+  readsPrivateSale: true,
+  canAssign: false,
+  canReply: false,
+};
+const sender = (userId: string) => ({ userId, signatureTeam: "Client services" });
+
+type OutboxCall = {
+  tx: unknown;
+  input: {
+    template: string;
+    to: string;
+    idempotencyKey?: string;
+    category: string;
+    stream?: string;
+    vars: Record<string, unknown>;
+  };
+};
+
+async function setup(
+  options: {
+    intent?: "general" | "lot" | "private_sale_sell";
+    assignedToUserId?: string;
+    thread?: Partial<ReplyThreadState>;
+    limiter?: IRateLimitStore["increment"];
+    addressesOverride?: Pick<EnquiryReplyAddresses, "addressFor" | "match">;
+  } = {},
+) {
+  const enquiries = new InMemoryMarketingEnquiries(() => NOW);
+  const enquiry = await enquiries.createInTransaction(
+    {},
+    {
+      intent: options.intent ?? "general",
+      topic: "press",
+      name: "Alex Morgan",
+      email: "alex@example.com",
+      message: "Is the frame original? Could I see it on Thursday?",
+      marketingOptIn: false,
+      ...(options.assignedToUserId ? { assignedToUserId: options.assignedToUserId } : {}),
+    },
+  );
+  const outboxCalls: OutboxCall[] = [];
+  const keys = new Map<string, string>();
+  const outbox = {
+    enqueueInTransaction: vi.fn(async (tx: unknown, input: OutboxCall["input"]) => {
+      outboxCalls.push({ tx, input });
+      const key = input.idempotencyKey ?? "";
+      const existing = keys.get(key);
+      if (existing) return { outboxId: existing };
+      const outboxId = `outbox-${keys.size + 1}`;
+      keys.set(key, outboxId);
+      return { outboxId };
+    }),
+  };
+  const thread: ReplyThreadState = {
+    newestMessageId: null,
+    recent: [],
+    latestClientMessage: null,
+    acknowledgementProviderMessageId: "ack-uuid-1",
+    ...options.thread,
+  };
+  const stored = new Map<string, OutboundReplyRecord & NewOutboundReply>();
+  const drafts: Array<[string, string]> = [];
+  const replies: IEnquiryReplyRepository = {
+    findOutboundById: async (id) => stored.get(id) ?? null,
+    findOutboundByIdInTransaction: async (_tx, id) => stored.get(id) ?? null,
+    readThreadInTransaction: async () => thread,
+    insertOutboundInTransaction: async (_tx, input) => {
+      stored.set(input.id, { ...input });
+    },
+    deleteDraftInTransaction: async (_tx, enquiryId, userId) => {
+      drafts.push([enquiryId, userId]);
+    },
+  };
+  const publish = vi.fn().mockResolvedValue(undefined);
+  const events: IDomainEventSink = { publish, withTx: () => events };
+  const transactionRunner = {
+    runInTransaction: (fn: (tx: unknown) => Promise<unknown>) => fn({ tx: true }),
+  } as unknown as ITransactionRunner;
+  const increment = vi.fn(options.limiter ?? (async () => ({ allowed: true, remaining: 1 })));
+  const log = { info: vi.fn() };
+  const service = new EnquiryReplyService({
+    enquiries,
+    replies,
+    users: { findById: async (id: string) => ({ id, name: "Sam Okafor" }) as never },
+    outbox,
+    addresses: options.addressesOverride ?? addresses,
+    rateLimits: { increment },
+    transactionRunner,
+    events,
+    webOrigin: "https://lax.example.test/",
+    log,
+  });
+  return {
+    service,
+    enquiries,
+    enquiry,
+    outbox,
+    outboxCalls,
+    stored,
+    drafts,
+    publish,
+    increment,
+    log,
+  };
+}
+
+const input = (over: Record<string, unknown> = {}) => ({
+  messageId: MESSAGE_ID,
+  lastSeenMessageId: null as string | null,
+  body: "Thank you for your patience.\nThe work is still available.",
+  ...over,
+});
+
+describe("who may send a reply", () => {
+  it("lets client services answer any enquiry they read", async () => {
+    const t = await setup();
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toMatchObject({ ok: true, replayed: false, status: "waiting_on_client" });
+  });
+
+  it("lets the specialist it is assigned to answer a general enquiry they cannot otherwise read", async () => {
+    const t = await setup({ assignedToUserId: "spec-1" });
+    const result = await t.service.send(specialist, sender("spec-1"), t.enquiry.id, input());
+    expect(result.ok).toBe(true);
+  });
+
+  it("does not let an unassigned specialist answer, and does not say the enquiry exists", async () => {
+    const t = await setup();
+    const result = await t.service.send(specialist, sender("spec-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "enquiry_not_found" });
+    expect(t.outbox.enqueueInTransaction).not.toHaveBeenCalled();
+    expect(t.stored.size).toBe(0);
+  });
+
+  it("does not let a specialist answer an enquiry assigned to someone else", async () => {
+    const t = await setup({ assignedToUserId: "other" });
+    const result = await t.service.send(specialist, sender("spec-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "enquiry_not_found" });
+  });
+
+  it("does not let read-only access answer an enquiry they can read", async () => {
+    const t = await setup();
+    const result = await t.service.send(readOnly, sender("ro-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "reply_forbidden" });
+    expect(t.outbox.enqueueInTransaction).not.toHaveBeenCalled();
+  });
+
+  it("needs private sale read access for a private sale enquiry, as for opening it", async () => {
+    const t = await setup({ intent: "private_sale_sell" });
+    const noPrivate = { ...clientServices, readsPrivateSale: false };
+    const result = await t.service.send(noPrivate, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "enquiry_not_found" });
+  });
+
+  it("answers 'not found' for an enquiry that does not exist", async () => {
+    const t = await setup();
+    const result = await t.service.send(
+      clientServices,
+      sender("cs-1"),
+      "00000000-0000-4000-8000-000000000999",
+      input(),
+    );
+    expect(result).toEqual({ ok: false, error: "enquiry_not_found" });
+  });
+});
+
+describe("what is queued", () => {
+  it("sends to the address on the enquiry, as a transactional email on the bid template", async () => {
+    const t = await setup();
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    const [call] = t.outboxCalls;
+    expect(call?.tx).toEqual({ tx: true });
+    expect(call?.input).toMatchObject({
+      template: "bid-enquiry-reply",
+      to: "alex@example.com",
+      category: "transactional",
+      stream: "transactional",
+    });
+  });
+
+  it("builds the variables on the server, with the thread's own Reply-To", async () => {
+    const t = await setup({
+      thread: {
+        newestMessageId: "msg-9",
+        recent: [
+          {
+            id: "msg-9",
+            direction: "inbound",
+            rfcMessageId: "<c9@mail.example.com>",
+            providerMessageId: null,
+          },
+        ],
+        latestClientMessage: { body: "Thursday at 2pm?", at: new Date("2026-12-12T09:14:00.000Z") },
+      },
+    });
+    await t.service.send(
+      clientServices,
+      sender("cs-1"),
+      t.enquiry.id,
+      input({ lastSeenMessageId: "msg-9" }),
+    );
+    const vars = t.outboxCalls[0]?.input.vars;
+    expect(vars).toEqual({
+      reference: t.enquiry.reference,
+      recipientName: "Alex Morgan",
+      body: "Thank you for your patience.\nThe work is still available.",
+      signatureName: "Sam",
+      signatureTeam: "Client services",
+      quotedText: "Thursday at 2pm?",
+      quotedAt: "2026-12-12T09:14:00.000Z",
+      privacyUrl: "https://lax.example.test/privacy",
+      replyTo: addresses.addressFor(t.enquiry.id),
+      inReplyTo: "<c9@mail.example.com>",
+      references: ["<ack-uuid-1@mtasv.net>", "<c9@mail.example.com>"],
+    });
+    expect(addresses.match({ addresses: [String(vars?.replyTo)] })).toEqual({
+      kind: "valid",
+      enquiryId: t.enquiry.id,
+    });
+  });
+
+  it("quotes the original enquiry when the client has not written since", async () => {
+    const t = await setup();
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    const vars = t.outboxCalls[0]?.input.vars;
+    expect(vars?.quotedText).toBe("Is the frame original? Could I see it on Thursday?");
+    expect(vars?.quotedAt).toBe(NOW.toISOString());
+    expect(vars?.inReplyTo).toBe("<ack-uuid-1@mtasv.net>");
+  });
+
+  it("carries no address, header or recipient from the request", async () => {
+    const t = await setup();
+    await t.service.send(
+      clientServices,
+      sender("cs-1"),
+      t.enquiry.id,
+      input({
+        to: "attacker-to@evil.test",
+        cc: "attacker-cc@evil.test",
+        headers: [{ Name: "X", Value: "1" }],
+      }) as never,
+    );
+    const { input: queued } = t.outboxCalls[0] ?? { input: undefined };
+    expect(JSON.stringify(queued)).not.toContain("attacker-to@evil.test");
+    expect(JSON.stringify(queued)).not.toContain("attacker-cc@evil.test");
+    expect(queued?.vars).not.toHaveProperty("cc");
+    expect(queued?.vars).not.toHaveProperty("headers");
+  });
+
+  it("stores the message on the thread with the fixed subject, linked to the email", async () => {
+    const t = await setup();
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(t.stored.get(MESSAGE_ID)).toMatchObject({
+      enquiryId: t.enquiry.id,
+      sentByUserId: "cs-1",
+      subject: `Re: Your enquiry (${t.enquiry.reference})`,
+      body: "Thank you for your patience.\nThe work is still available.",
+      outboxId: "outbox-1",
+    });
+  });
+
+  it("deletes the sender's saved draft", async () => {
+    const t = await setup();
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(t.drafts).toEqual([[t.enquiry.id, "cs-1"]]);
+  });
+
+  it("refuses to queue when the thread address does not name this thread", async () => {
+    const t = await setup({
+      addressesOverride: {
+        addressFor: () => "replies+not-a-thread@inbound.example.test",
+        match: () => ({ kind: "invalid" }),
+      },
+    });
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "reply_address_unavailable" });
+    expect(t.outbox.enqueueInTransaction).not.toHaveBeenCalled();
+    expect(t.stored.size).toBe(0);
+  });
+
+  it("refuses to queue when the address names another thread", async () => {
+    const t = await setup({
+      addressesOverride: {
+        addressFor: () => addresses.addressFor("00000000-0000-4000-8000-0000000000ff"),
+        match: (i) => addresses.match(i),
+      },
+    });
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "reply_address_unavailable" });
+  });
+});
+
+describe("idempotency", () => {
+  it("keys the email on the message id, and the key holds no address or text", async () => {
+    const t = await setup();
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    const key = t.outboxCalls[0]?.input.idempotencyKey;
+    expect(key).toBe(replyIdempotencyKey(MESSAGE_ID));
+    expect(key).toBe(`enquiry-reply:${MESSAGE_ID}`);
+    expect(key).not.toContain("@");
+    expect(key).not.toContain("alex");
+    expect(key).not.toContain("example.com");
+  });
+
+  it("queues one email when the same send arrives twice", async () => {
+    const t = await setup();
+    const first = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    const again = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(first).toMatchObject({ ok: true, replayed: false });
+    expect(again).toMatchObject({
+      ok: true,
+      replayed: true,
+      messageId: MESSAGE_ID,
+      outboxId: "outbox-1",
+    });
+    expect(t.outbox.enqueueInTransaction).toHaveBeenCalledTimes(1);
+    expect(t.stored.size).toBe(1);
+  });
+
+  it("answers a repeat from what was stored, after the thread has moved on and without using the allowance", async () => {
+    const t = await setup();
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    const used = t.increment.mock.calls.length;
+    const again = await t.service.send(
+      clientServices,
+      sender("cs-1"),
+      t.enquiry.id,
+      input({ lastSeenMessageId: NEWER_ID }),
+    );
+    expect(again).toMatchObject({ ok: true, replayed: true });
+    expect(t.increment.mock.calls.length).toBe(used);
+  });
+
+  it("does not let another person, or another enquiry, use a message id", async () => {
+    const t = await setup();
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    const other = await t.service.send(
+      { ...clientServices, userId: "cs-2" },
+      sender("cs-2"),
+      t.enquiry.id,
+      input(),
+    );
+    expect(other).toEqual({ ok: false, error: "message_id_in_use" });
+    expect(t.outbox.enqueueInTransaction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the enquiry's state", () => {
+  it("moves a new enquiry to waiting on the client, assigns it to the sender and says so", async () => {
+    const t = await setup();
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(t.enquiry.status).toBe("waiting_on_client");
+    expect(t.enquiry.assignedToUserId).toBe("cs-1");
+    const types = t.publish.mock.calls.map(([event]) => event.eventType);
+    expect(types).toEqual([
+      "marketing_enquiry.status_changed",
+      "marketing_enquiry.assigned",
+      "marketing_enquiry.reply_sent",
+    ]);
+    expect(t.publish.mock.calls[1]?.[0].payload).toMatchObject({
+      assignedToUserId: "cs-1",
+      previousAssignedToUserId: null,
+      source: "reply",
+    });
+  });
+
+  it("keeps the assignee, and clears 'client replied'", async () => {
+    const t = await setup({ assignedToUserId: "cs-9" });
+    t.enquiry.status = "in_progress";
+    t.enquiry.awaitingReplySince = new Date("2026-12-12T08:00:00.000Z");
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(t.enquiry.status).toBe("waiting_on_client");
+    expect(t.enquiry.assignedToUserId).toBe("cs-9");
+    expect(t.enquiry.awaitingReplySince).toBeNull();
+    expect(t.publish.mock.calls.map(([e]) => e.eventType)).not.toContain(
+      "marketing_enquiry.assigned",
+    );
+  });
+
+  it("leaves a converted enquiry converted, and clears 'client replied'", async () => {
+    const t = await setup({ assignedToUserId: "cs-9" });
+    t.enquiry.status = "converted";
+    t.enquiry.awaitingReplySince = NOW;
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toMatchObject({ ok: true, status: "converted" });
+    expect(t.enquiry.awaitingReplySince).toBeNull();
+    expect(t.publish.mock.calls.map(([e]) => e.eventType)).toEqual([
+      "marketing_enquiry.reply_sent",
+    ]);
+  });
+
+  it("does not touch the enquiry's version when nothing about it changes", async () => {
+    const t = await setup({ assignedToUserId: "cs-9" });
+    t.enquiry.status = "waiting_on_client";
+    const version = t.enquiry.version;
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(t.enquiry.version).toBe(version);
+  });
+
+  it("cannot answer a closed enquiry", async () => {
+    const t = await setup();
+    t.enquiry.status = "closed";
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "enquiry_closed" });
+    expect(t.outbox.enqueueInTransaction).not.toHaveBeenCalled();
+    expect(t.increment).not.toHaveBeenCalled();
+  });
+
+  it("cannot answer an erased enquiry", async () => {
+    const t = await setup();
+    t.enquiry.email = ERASED_ENQUIRY.email;
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "enquiry_erased" });
+    expect(t.outbox.enqueueInTransaction).not.toHaveBeenCalled();
+  });
+
+  it("refuses when someone wrote on the thread after the newest message the person saw", async () => {
+    const t = await setup({ thread: { newestMessageId: NEWER_ID } });
+    const result = await t.service.send(
+      clientServices,
+      sender("cs-1"),
+      t.enquiry.id,
+      input({ lastSeenMessageId: "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a9" }),
+    );
+    expect(result).toEqual({ ok: false, error: "thread_changed", newestMessageId: NEWER_ID });
+    expect(t.outbox.enqueueInTransaction).not.toHaveBeenCalled();
+    expect(t.stored.size).toBe(0);
+    expect(t.enquiry.status).toBe("new");
+  });
+
+  it("refuses a thread that has a message when the person saw none", async () => {
+    const t = await setup({ thread: { newestMessageId: NEWER_ID } });
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toMatchObject({ ok: false, error: "thread_changed" });
+  });
+
+  it("sends once the person has seen the newest message ('send anyway')", async () => {
+    const t = await setup({ thread: { newestMessageId: NEWER_ID } });
+    const result = await t.service.send(
+      clientServices,
+      sender("cs-1"),
+      t.enquiry.id,
+      input({ lastSeenMessageId: NEWER_ID }),
+    );
+    expect(result.ok).toBe(true);
+  });
+});
+
+describe("rate limits", () => {
+  it("counts 20 per person and 5 per thread in ten minutes", async () => {
+    const t = await setup();
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(ENQUIRY_REPLY_LIMITS).toEqual({ windowSec: 600, perPerson: 20, perThread: 5 });
+    expect(t.increment.mock.calls).toEqual([
+      ["rl:enquiry-reply:person:cs-1", 20, 600],
+      [`rl:enquiry-reply:thread:${t.enquiry.id}`, 5, 600],
+    ]);
+  });
+
+  it("refuses with the wait when a limit is used up, and queues nothing", async () => {
+    const t = await setup({
+      limiter: async (key) =>
+        key.includes(":thread:")
+          ? { allowed: false, remaining: 0, retryAfterSec: 240 }
+          : { allowed: true, remaining: 3 },
+    });
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "rate_limited", retryAfterSec: 240 });
+    expect(t.outbox.enqueueInTransaction).not.toHaveBeenCalled();
+    expect(t.stored.size).toBe(0);
+  });
+
+  it("sends nothing when the counter cannot be reached", async () => {
+    const t = await setup({
+      limiter: async () => {
+        throw new Error("redis down");
+      },
+    });
+    const result = await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(result).toEqual({ ok: false, error: "rate_limit_unavailable" });
+    expect(t.outbox.enqueueInTransaction).not.toHaveBeenCalled();
+  });
+
+  it("does not use the allowance for someone who may not answer", async () => {
+    const t = await setup();
+    await t.service.send(readOnly, sender("ro-1"), t.enquiry.id, input());
+    expect(t.increment).not.toHaveBeenCalled();
+  });
+});
+
+describe("audit and logs carry no personal data", () => {
+  it("records ids and counts only", async () => {
+    const t = await setup();
+    await t.service.send(
+      clientServices,
+      sender("cs-1"),
+      t.enquiry.id,
+      input({ body: "😀".repeat(10) }),
+    );
+    const sent = t.publish.mock.calls
+      .map(([e]) => e)
+      .find((e) => e.eventType === "marketing_enquiry.reply_sent");
+    expect(sent).toMatchObject({
+      aggregateType: "marketing_enquiry",
+      aggregateId: t.enquiry.id,
+      actorUserId: "cs-1",
+      payload: {
+        enquiryId: t.enquiry.id,
+        messageId: MESSAGE_ID,
+        outboxId: "outbox-1",
+        senderUserId: "cs-1",
+        bodyLength: 10,
+        statusBefore: "new",
+        statusAfter: "waiting_on_client",
+      },
+    });
+    const everything = JSON.stringify([t.publish.mock.calls, t.log.info.mock.calls]);
+    for (const secret of ["alex@example.com", "Alex", "Thank you", "😀", "Sam", "Is the frame"]) {
+      expect(everything).not.toContain(secret);
+    }
+  });
+
+  it("publishes nothing when the send is refused", async () => {
+    const t = await setup({ thread: { newestMessageId: NEWER_ID } });
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    expect(t.publish).not.toHaveBeenCalled();
+  });
+});
