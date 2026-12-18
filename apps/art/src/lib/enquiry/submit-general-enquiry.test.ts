@@ -48,6 +48,21 @@ describe("submitGeneralEnquiry", () => {
     ]);
   });
 
+  it("confirms the email the API sent under, not the one posted", async () => {
+    const { client } = recordingClient({
+      kind: "response",
+      status: 201,
+      body: { ...(SENT as { body: object }).body, email: "holder@example.com" },
+    });
+    const state = await submitGeneralEnquiry(client, {
+      topic: "general",
+      ...CONTACT,
+      message: "Hello",
+      phone: "",
+    });
+    expect(state).toEqual({ status: "sent", email: "holder@example.com", reference: "E-2041" });
+  });
+
   it("rejects whitespace-only messages and unknown topics without calling the API", async () => {
     const { client, calls } = recordingClient(SENT);
     expect(

@@ -10,7 +10,7 @@ import {
   readEnquiryText,
   validateEnquiryContact,
 } from "@/lib/enquiry/enquiry-form.validator";
-import { readEnquiryReference } from "@/lib/enquiry/enquiry-reference";
+import { readEnquiryEmail, readEnquiryReference } from "@/lib/enquiry/enquiry-reference";
 
 export const ART_GENERAL_ENQUIRY_TOPICS = [
   { value: "general", label: "General enquiry" },
@@ -47,7 +47,11 @@ function interpretResult(result: ArtCommerceMutationResult, email: string): ArtG
   }
   if (result.kind === "network_error") return { status: "error", message: MESSAGES.unavailable };
   if (result.status === 201) {
-    return { status: "sent", email, reference: readEnquiryReference(result.body) };
+    return {
+      status: "sent",
+      email: readEnquiryEmail(result.body) ?? email,
+      reference: readEnquiryReference(result.body),
+    };
   }
   if (result.status === 429) return { status: "error", message: MESSAGES.rateLimited };
   if (isAccountNotConfirmed(result.status, result.body)) {

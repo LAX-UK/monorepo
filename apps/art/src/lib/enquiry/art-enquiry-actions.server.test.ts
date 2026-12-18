@@ -17,6 +17,20 @@ function form(fields: Record<string, string>): FormData {
 describe("sendArtEnquiry", () => {
   beforeEach(() => bff.mutate.mockReset());
 
+  it("confirms the email the API sent under, not the one posted", async () => {
+    bff.mutate.mockResolvedValue({
+      kind: "response",
+      status: 200,
+      body: { status: "registered", reference: "E-2041", email: "holder@example.com" },
+    });
+    const state = await sendArtEnquiry(
+      "warm-basket",
+      { status: "idle" },
+      form({ ...CONTACT, message: "Is it framed?" }),
+    );
+    expect(state).toEqual({ status: "sent", email: "holder@example.com", reference: "E-2041" });
+  });
+
   it("posts an enquiry intent with message and normalised phone", async () => {
     bff.mutate.mockResolvedValue({
       kind: "response",

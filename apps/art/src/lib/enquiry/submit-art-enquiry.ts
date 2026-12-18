@@ -9,7 +9,7 @@ import {
   type EnquiryFormInput,
   validateEnquiryForm,
 } from "@/lib/enquiry/enquiry-form.validator";
-import { readEnquiryReference } from "@/lib/enquiry/enquiry-reference";
+import { readEnquiryEmail, readEnquiryReference } from "@/lib/enquiry/enquiry-reference";
 
 export type ArtEnquiryState =
   | { status: "idle" }
@@ -41,7 +41,11 @@ export function interpretArtEnquiryResult(
   if (result.kind === "network_error") return { status: "error", message: MESSAGES.unavailable };
   const { status, body } = result;
   if (status >= 200 && status < 300) {
-    return { status: "sent", email, reference: readEnquiryReference(body) };
+    return {
+      status: "sent",
+      email: readEnquiryEmail(body) ?? email,
+      reference: readEnquiryReference(body),
+    };
   }
   if (status === 403 && readError(body) === "csrf_failed") {
     return { status: "error", message: MESSAGES.sessionExpired };
