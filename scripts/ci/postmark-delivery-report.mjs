@@ -95,10 +95,16 @@ const BOUNCES = {
     "The receiving server blocked it, often because of the sending domain's reputation.",
   ],
   DnsError: ["Domain not found", "The recipient domain could not be looked up."],
+  BadEmailAddress: ["Bad address", "Postmark says the address is not valid. Check it for typos."],
   ManuallyDeactivated: ["Turned off", "The address was turned off in Postmark."],
 };
 
-/** Postmark files these under bounces, but the email was delivered. */
+/**
+ * Postmark files these under bounces, but the email was delivered.
+ * Kept in step with the webhook handler (apps/api postmark-webhook-event-registry.ts), which ignores
+ * these for suppression. Types it also ignores but that are real failures here (for example
+ * SMTPApiError) stay out of this set on purpose: a report should still show them.
+ */
 const NOT_FAILURES = new Set([
   "AutoResponder",
   "Subscribe",
