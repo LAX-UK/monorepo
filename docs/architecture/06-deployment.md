@@ -264,7 +264,8 @@ is exactly what it has always been, so nobody is signed out. The naming lives in
 |---|---|
 | auth, shop-identity | `COOKIE_NAME_PREFIX` (runtime) |
 | web, account, shop, art, shop-admin | `COOKIE_NAME_PREFIX` (runtime) and `NEXT_PUBLIC_COOKIE_NAME_PREFIX` (image build argument), the same value |
-| api, shop-api, worker, ws, event | none; the web tier forwards the one cookie the API reads under its canonical name |
+| api, shop-api, worker, ws, event | none; the web tier forwards the cookies the API reads under their canonical names and drops unprefixed ones of the same name |
+| nightly acceptance checks (`identity-staging-acceptance`, `shop-staging-acceptance`) | `COOKIE_NAME_PREFIX` from the GitHub variable `vars.COOKIE_NAME_PREFIX` (empty when unset), so they look for the names the test site sets |
 
 `__Secure-` and `__Host-` stay first (`__Host-lax-test-lax_device`). Better Auth's cookies use
 `<prefix>better-auth` in place of `better-auth`, and its two OIDC prompt cookies are renamed at
