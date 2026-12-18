@@ -619,3 +619,125 @@ describe("POST /enquiries/:id/replies", () => {
     expect(wait.headers.get("retry-after")).toBe("120");
   });
 });
+
+describe("POST /enquiries/:id/replies/:messageId/retry", () => {
+  const MESSAGE_ID = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1";
+  const ok = {
+    ok: true,
+    messageId: MESSAGE_ID,
+    outboxId: "o1",
+    status: "waiting_on_client",
+    replayed: false,
+  };
+
+  function retryApp(staffRoles: StaffRoles | undefined, retry: ReturnType<typeof vi.fn> | null) {
+    const app = new Hono<{
+      Variables: { userId?: string; userRole?: string; userStaffRoles?: StaffRoles | undefined };
+    }>();
+    app.use("*", async (c, next) => {
+      c.set("userId", "staff-1");
+      c.set("userRole", "staff");
+      c.set("userStaffRoles", staffRoles);
+      await next();
+    });
+    attachAdminMarketingEnquiryRoutes(
+      app as never,
+      { admin: { enquiryReplies: retry ? { retry } : null } } as never,
+    );
+    return app;
+  }
+  const post = (
+    app: ReturnType<typeof retryApp>,
+    id = ID,
+    messageId = MESSAGE_ID,
+    init: RequestInit = {},
+  ) =>
+    app.request(`http://test/enquiries/${id}/replies/${messageId}/retry`, {
+      method: "POST",
+      ...init,
+    });
+
+  it("is not found while the flag is off, for everyone", async () => {
+    expect((await post(retryApp(["administrator"], null))).status).toBe(404);
+  });
+
+  it("answers 200 with ids and the status, no address or text", async () => {
+    const retry = vi.fn().mockResolvedValue(ok);
+    const res = await post(retryApp(["client_services"], retry));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({
+      data: { messageId: MESSAGE_ID, outboxId: "o1", status: "waiting_on_client", replayed: false },
+    });
+  });
+
+  it("answers a repeated retry with the same 200 and replayed true", async () => {
+    const retry = vi.fn().mockResolvedValue({ ...ok, replayed: true });
+    const res = await post(retryApp(["client_services"], retry));
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { data: { replayed: boolean } }).data.replayed).toBe(true);
+  });
+
+  it("tells the service who is asking from the session, and passes only the two ids", async () => {
+    const retry = vi.fn().mockResolvedValue(ok);
+    await post(retryApp(["specialist"], retry), ID, MESSAGE_ID, {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ to: "x@example.com", body: "Other words" }),
+    });
+    expect(retry).toHaveBeenCalledWith(
+      {
+        userId: "staff-1",
+        readsGeneral: false,
+        readsPrivateSale: true,
+        canAssign: true,
+        canReply: true,
+      },
+      { userId: "staff-1" },
+      ID,
+      MESSAGE_ID,
+    );
+  });
+
+  it("refuses a role without the reply capability before the service is reached", async () => {
+    for (const roles of [["read_only"], ["finance"], ["cataloguer"], undefined] as const) {
+      const retry = vi.fn();
+      const res = await post(retryApp(roles as never, retry));
+      expect(res.status).toBe(403);
+      expect(retry).not.toHaveBeenCalled();
+    }
+  });
+
+  it("refuses an id that is not a uuid", async () => {
+    const retry = vi.fn();
+    const app = retryApp(["client_services"], retry);
+    expect((await post(app, "not-a-uuid")).status).toBe(400);
+    expect((await post(app, ID, "not-a-uuid")).status).toBe(400);
+    expect(retry).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["enquiry_not_found", 404],
+    ["reply_forbidden", 403],
+    ["enquiry_closed", 409],
+    ["enquiry_erased", 409],
+    ["reply_not_found", 404],
+    ["reply_not_retryable", 409],
+    ["rate_limited", 429],
+    ["rate_limit_unavailable", 503],
+    ["reply_address_unavailable", 503],
+  ] as const)("maps %s to %i", async (error, status) => {
+    const retry = vi.fn().mockResolvedValue({ ok: false, error });
+    const res = await post(retryApp(["client_services"], retry));
+    expect(res.status).toBe(status);
+    expect(await res.json()).toEqual({ error });
+  });
+
+  it("tells the page how long to wait when limited", async () => {
+    const retry = vi
+      .fn()
+      .mockResolvedValue({ ok: false, error: "rate_limited", retryAfterSec: 90 });
+    const res = await post(retryApp(["client_services"], retry));
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("90");
+  });
+});

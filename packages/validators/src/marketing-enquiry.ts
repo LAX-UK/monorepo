@@ -250,6 +250,12 @@ export const adminEnquiryReplySchema = z
   .strict();
 export type AdminEnquiryReply = z.infer<typeof adminEnquiryReplySchema>;
 
+/** The enquiry and the staff reply to send again: both come from the path, nothing from the body. */
+export const adminEnquiryReplyRetryParamSchema = z.object({
+  id: z.string().uuid(),
+  messageId: z.string().uuid(),
+});
+
 /** The whole routing table: a specialist per department and at most one fallback. */
 export const adminEnquiryRoutingSchema = z
   .object({

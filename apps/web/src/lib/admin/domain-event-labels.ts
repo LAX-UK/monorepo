@@ -225,6 +225,7 @@ const LABELS: Record<string, string> = {
   "marketing_enquiry.assigned": "Enquiry assigned",
   "marketing_enquiry.status_changed": "Enquiry status changed",
   "marketing_enquiry.reply_sent": "Reply queued to the enquiry sender",
+  "marketing_enquiry.reply_retried": "Unsent reply queued again to the enquiry sender",
   "marketing_enquiry.converted": "Enquiry converted",
   "marketing_enquiry.attachment_viewed": "Enquiry attachment viewed",
   "marketing_enquiry.customer_replied": "Enquiry reply received by email",

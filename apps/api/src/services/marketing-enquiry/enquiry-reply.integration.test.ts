@@ -288,6 +288,90 @@ describe.skipIf(!url)("staff replies to an enquiry (Postgres)", { timeout: 30_00
     });
   });
 
+  it("sends a reply again once its email failed for good, from the same row", async () => {
+    await inRollback(async ({ tx, service, events }) => {
+      const first = { messageId: MESSAGE_ID, lastSeenMessageId: inboundId, body: "Friday works." };
+      const sent = await service.send(clientServices, sender, enquiryId, first);
+      const outboxId = sent.ok ? (sent.outboxId as string) : "";
+      const row = () =>
+        tx
+          .select()
+          .from(emailOutbox)
+          .where(eq(emailOutbox.id, outboxId))
+          .then((r) => r[0]);
+
+      // Not failed yet: it is queued, so a retry is a repeat and changes nothing.
+      expect(await service.retry(clientServices, sender, enquiryId, MESSAGE_ID)).toMatchObject({
+        ok: true,
+        replayed: true,
+      });
+
+      await tx
+        .update(emailOutbox)
+        .set({ status: "failed", attempts: 5, lastError: "boom", messageId: "gone" })
+        .where(eq(emailOutbox.id, outboxId));
+      const before = await row();
+      const retried = await service.retry(clientServices, sender, enquiryId, MESSAGE_ID);
+      expect(retried).toMatchObject({ ok: true, replayed: false, outboxId });
+      const after = await row();
+      expect(after).toMatchObject({
+        status: "pending",
+        attempts: 0,
+        lastError: null,
+        messageId: null,
+      });
+      // The same content for the same person: nothing but the state was touched.
+      expect({
+        ...after,
+        status: 0,
+        attempts: 0,
+        lastError: 0,
+        messageId: 0,
+        nextAttemptAt: 0,
+      }).toEqual({
+        ...before,
+        status: 0,
+        attempts: 0,
+        lastError: 0,
+        messageId: 0,
+        nextAttemptAt: 0,
+      });
+      const [audit] = await tx
+        .select()
+        .from(domainEvent)
+        .where(eq(domainEvent.eventType, "marketing_enquiry.reply_retried"));
+      expect(audit?.payload).toEqual({
+        enquiryId,
+        messageId: MESSAGE_ID,
+        outboxId,
+        senderUserId: staffId,
+      });
+      expect(events).not.toHaveBeenCalled();
+
+      // A second click while it is queued is the same answer, and no second audit event.
+      expect(await service.retry(clientServices, sender, enquiryId, MESSAGE_ID)).toMatchObject({
+        ok: true,
+        replayed: true,
+      });
+      const audits = await tx
+        .select()
+        .from(domainEvent)
+        .where(eq(domainEvent.eventType, "marketing_enquiry.reply_retried"));
+      expect(audits).toHaveLength(1);
+
+      // Once it went out, or when the client's own message is named, there is nothing to retry.
+      await tx.update(emailOutbox).set({ status: "sent" }).where(eq(emailOutbox.id, outboxId));
+      expect(await service.retry(clientServices, sender, enquiryId, MESSAGE_ID)).toEqual({
+        ok: false,
+        error: "reply_not_retryable",
+      });
+      expect(await service.retry(clientServices, sender, enquiryId, inboundId)).toEqual({
+        ok: false,
+        error: "reply_not_found",
+      });
+    });
+  });
+
   it("refuses the id of the client's own message, and queues nothing", async () => {
     await inRollback(async ({ tx, service }) => {
       const result = await service.send(clientServices, sender, enquiryId, {

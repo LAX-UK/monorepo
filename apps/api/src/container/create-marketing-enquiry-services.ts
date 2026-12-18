@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { SITE_CONTACT_EMAIL } from "@auction/branding";
 import type { Database } from "@auction/db";
-import type { IEmailService, ITransactionalEmailOutbox } from "@auction/email";
+import type { IEmailService, IFailedEmailRetry, ITransactionalEmailOutbox } from "@auction/email";
 import type {
   IAdminDomainEventReader,
   IEnquirableLotReader,
@@ -81,8 +81,8 @@ export type CreateMarketingEnquiryServicesInput = {
     | "ENQUIRY_INBOUND_SPF_RECEIVER"
   >;
   email: IEmailService;
-  /** Queues an email inside the caller's transaction, for staff replies. */
-  emailOutbox: ITransactionalEmailOutbox;
+  /** Queues an email inside the caller's transaction, and puts a failed one back, for staff replies. */
+  emailOutbox: ITransactionalEmailOutbox & IFailedEmailRetry;
   /** Counters for the staff reply limits. */
   rateLimitStore: IRateLimitStore;
   memberships: Pick<

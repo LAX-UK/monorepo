@@ -4,7 +4,12 @@ import {
   canReplyToEnquiry,
   canViewEnquiry,
 } from "@auction/domain";
-import { type ITransactionalEmailOutbox, enquiryReplySubject, firstNameOf } from "@auction/email";
+import {
+  type IFailedEmailRetry,
+  type ITransactionalEmailOutbox,
+  enquiryReplySubject,
+  firstNameOf,
+} from "@auction/email";
 import type {
   IEnquiryReplyRepository,
   IMarketingEnquiryRepository,
@@ -59,7 +64,7 @@ export type EnquiryReplyServiceDeps = {
   replies: IEnquiryReplyRepository;
   /** Staff accounts, for the first name in the signature. */
   users: Pick<IUserRepository, "findById">;
-  outbox: ITransactionalEmailOutbox;
+  outbox: ITransactionalEmailOutbox & IFailedEmailRetry;
   addresses: Pick<EnquiryReplyAddresses, "addressFor" | "match">;
   rateLimits: IRateLimitStore;
   transactionRunner: ITransactionRunner;
@@ -70,6 +75,8 @@ export type EnquiryReplyServiceDeps = {
 };
 
 type Refusal = Extract<EnquiryReplyResult, { ok: false }>;
+
+const REPLY_TEMPLATE = "bid-enquiry-reply" as const;
 
 /** Thrown inside the transaction to roll it back when the message id turns out to be taken. */
 class MessageIdTaken extends Error {}
@@ -124,23 +131,135 @@ export class EnquiryReplyService implements IEnquiryReplies {
     const stateRefusal = this.stateRefusal(enquiry);
     if (stateRefusal) return stateRefusal;
 
-    // The allowance is taken before the transaction, so two sends cannot both pass the limit,
-    // and given back when nothing was queued: a send the thread refused, a repeat that found
-    // its twin, or a failure is not a send.
-    const allowance = await this.takeAllowance(sender.userId, enquiry.id);
-    if ("refusal" in allowance) return allowance.refusal;
-
-    let queued = false;
-    try {
+    return this.withAllowance(sender.userId, enquiry.id, async () => {
       const staffName = firstNameOf((await this.deps.users.findById(sender.userId))?.name);
       const result = await this.runQueueing(viewer, sender, enquiry.id, input, staffName);
-      queued = result.ok && !result.replayed;
       if (result.ok) {
         this.deps.log.info(
           { enquiryId: enquiry.id, messageId: result.messageId, replayed: result.replayed },
           "enquiry reply queued",
         );
       }
+      return result;
+    });
+  }
+
+  /**
+   * Sends a reply again whose email is "Not sent" (SR8). Who may, and in which states of the
+   * enquiry, is the rule of a send; the limits are the send's too. Nothing comes from the request
+   * but the two ids: the text, address and headers are what the failed email already holds, and
+   * its row is put back in the queue as it is.
+   */
+  async retry(
+    viewer: EnquiryStaffViewer,
+    sender: Pick<EnquiryReplySender, "userId">,
+    enquiryId: string,
+    messageId: string,
+  ): Promise<EnquiryReplyResult> {
+    const enquiry = await this.deps.enquiries.findById(enquiryId);
+    const refused = this.refusal(viewer, enquiry);
+    if (refused || !enquiry) return refused ?? { ok: false, error: "enquiry_not_found" };
+    const stateRefusal = this.stateRefusal(enquiry);
+    if (stateRefusal) return stateRefusal;
+    // Not a reply on this enquiry: nothing to retry, and no allowance used finding that out.
+    const message = await this.deps.replies.findMessageById(messageId);
+    if (!this.isReplyOn(message, enquiry.id)) return { ok: false, error: "reply_not_found" };
+
+    return this.withAllowance(sender.userId, enquiry.id, async () => {
+      try {
+        const result = await this.deps.transactionRunner.runInTransaction((tx) =>
+          this.retryInTransaction(tx, viewer, sender, enquiry.id, messageId),
+        );
+        if (result.ok) {
+          this.deps.log.info(
+            { enquiryId: enquiry.id, messageId, replayed: result.replayed },
+            "enquiry reply retried",
+          );
+        }
+        return result;
+      } catch (error) {
+        throw new EnquiryReplyFailed(pgCodeOf(error));
+      }
+    });
+  }
+
+  private isReplyOn(
+    message: ThreadMessageRecord | null,
+    enquiryId: string,
+  ): message is ThreadMessageRecord {
+    return message !== null && message.direction === "outbound" && message.enquiryId === enquiryId;
+  }
+
+  private async retryInTransaction(
+    tx: Parameters<IEnquiryReplyRepository["insertOutboundInTransaction"]>[0],
+    viewer: EnquiryStaffViewer,
+    sender: Pick<EnquiryReplySender, "userId">,
+    enquiryId: string,
+    messageId: string,
+  ): Promise<EnquiryReplyResult> {
+    const { enquiries, replies, outbox, events } = this.deps;
+    // Locked, as for a send: an erasure or a close cannot slip in between this read and the write.
+    const enquiry = await enquiries.lockByIdInTransaction(tx, enquiryId);
+    const refused = this.refusal(viewer, enquiry);
+    if (refused || !enquiry) return refused ?? { ok: false, error: "enquiry_not_found" };
+    const stateRefusal = this.stateRefusal(enquiry);
+    if (stateRefusal) return stateRefusal;
+
+    const message = await replies.findMessageByIdInTransaction(tx, messageId);
+    if (!this.isReplyOn(message, enquiry.id) || !message.outboxId) {
+      return { ok: false, error: "reply_not_found" };
+    }
+    // SR17: the thread's own address must still check out before the client is written to again.
+    if (!this.threadAddress(enquiry.id)) return { ok: false, error: "reply_address_unavailable" };
+
+    const outcome = await outbox.retryFailedInTransaction(tx, message.outboxId, {
+      template: REPLY_TEMPLATE,
+      // The address stored on the enquiry, checked against the one the row was queued for.
+      to: enquiry.email,
+    });
+    if (outcome === "not_retryable") return { ok: false, error: "reply_not_retryable" };
+    const sent = {
+      ok: true as const,
+      messageId: message.id,
+      outboxId: message.outboxId,
+      // A retry changes nothing about the enquiry: not its status, its assignee or its version.
+      status: enquiry.status,
+    };
+    // A retry that was made already (it is queued or being sent): the same answer, nothing new.
+    if (outcome === "in_flight") return { ...sent, replayed: true };
+
+    await events.withTx(tx).publish({
+      aggregateType: ENQUIRY,
+      aggregateId: enquiry.id,
+      eventType: "marketing_enquiry.reply_retried",
+      // Ids only: never the text or the address.
+      payload: {
+        enquiryId: enquiry.id,
+        messageId: message.id,
+        outboxId: message.outboxId,
+        senderUserId: sender.userId,
+      },
+      actorUserId: sender.userId,
+    });
+    return { ...sent, replayed: false };
+  }
+
+  /**
+   * Takes the rate allowance, runs the work, and gives the allowance back unless the work queued
+   * an email: a send the thread refused, a repeat that found its twin, or a failure is not a send.
+   */
+  private async withAllowance(
+    userId: string,
+    enquiryId: string,
+    work: () => Promise<EnquiryReplyResult>,
+  ): Promise<EnquiryReplyResult> {
+    // Taken before the transaction, so two sends cannot both pass the limit.
+    const allowance = await this.takeAllowance(userId, enquiryId);
+    if ("refusal" in allowance) return allowance.refusal;
+    let queued = false;
+    try {
+      const result = await work();
+      queued = result.ok && !result.replayed;
       return result;
     } finally {
       if (!queued) await this.giveBackAllowance(allowance.keys);
@@ -306,7 +425,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
     const { inReplyTo, references } = buildReplyThreading(thread);
     const quote = thread.latestClientMessage ?? { body: enquiry.message, at: enquiry.createdAt };
     const { outboxId } = await outbox.enqueueInTransaction(tx, {
-      template: "bid-enquiry-reply",
+      template: REPLY_TEMPLATE,
       // Read from the enquiry under the lock: the request has no address to offer.
       to: enquiry.email,
       category: "transactional",

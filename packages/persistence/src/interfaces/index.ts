@@ -1265,6 +1265,7 @@ export type {
   IEnquiryReplyRepository,
   NewOutboundReply,
   ReplyThreadState,
+  ThreadMessageRecord,
   ThreadMessageSummary,
 } from "./enquiry-reply.repository.js";
 export type {

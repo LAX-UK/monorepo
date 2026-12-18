@@ -639,6 +639,13 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "statusBefore",
     "statusAfter",
   ]),
+  /** Staff sent a reply again that was not sent: ids only, never the text or the address. */
+  "marketing_enquiry.reply_retried": new Set([
+    "enquiryId",
+    "messageId",
+    "outboxId",
+    "senderUserId",
+  ]),
   /** Which file of the enquiry staff opened: ids and its kind, never its name or contents. */
   "marketing_enquiry.attachment_viewed": new Set(["enquiryId", "attachmentId", "kind"]),
   /** A reply the sender emailed: ids, how it was matched and a file count; never the text, address or file names. */

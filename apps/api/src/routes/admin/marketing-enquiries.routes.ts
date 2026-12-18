@@ -2,6 +2,7 @@ import {
   adminDealConvertSchema,
   adminEnquiryListQuerySchema,
   adminEnquiryPatchSchema,
+  adminEnquiryReplyRetryParamSchema,
   adminEnquiryReplySchema,
   adminEnquiryRoutingSchema,
   enquiryAttachmentParamSchema,
@@ -69,6 +70,8 @@ const REPLY_ERROR_STATUS = {
   rate_limited: 429,
   rate_limit_unavailable: 503,
   reply_address_unavailable: 503,
+  reply_not_found: 404,
+  reply_not_retryable: 409,
 } as const satisfies Record<EnquiryReplyError, 403 | 404 | 409 | 429 | 503>;
 
 /**
@@ -238,6 +241,48 @@ export function attachAdminMarketingEnquiryRoutes(
         },
         REPLY_ERROR_STATUS[result.error],
       );
+    },
+  );
+
+  /**
+   * POST /admin/enquiries/:id/replies/:messageId/retry — sends a reply again whose email failed
+   * for good ("Not sent"). The same flag, access and limits as a send; the request has no body,
+   * so the text, the recipient and every header are the ones already queued.
+   */
+  platform.post(
+    "/enquiries/:id/replies/:messageId/retry",
+    async (c, next) => {
+      if (!container.admin.enquiryReplies) return c.json({ error: "Not found" }, 404);
+      await next();
+    },
+    requireEnquiryReply,
+    zValidator("param", adminEnquiryReplyRetryParamSchema),
+    async (c) => {
+      const replies = container.admin.enquiryReplies;
+      if (!replies) return c.json({ error: "Not found" }, 404);
+      const { id, messageId } = c.req.valid("param");
+      const result = await replies.retry(
+        viewerOf(c),
+        { userId: c.get("userId") as string },
+        id,
+        messageId,
+      );
+      c.header("Cache-Control", "no-store");
+      if (result.ok) {
+        return c.json(
+          {
+            data: {
+              messageId: result.messageId,
+              outboxId: result.outboxId,
+              status: result.status,
+              replayed: result.replayed,
+            },
+          },
+          200,
+        );
+      }
+      if (result.retryAfterSec !== undefined) c.header("Retry-After", String(result.retryAfterSec));
+      return c.json({ error: result.error }, REPLY_ERROR_STATUS[result.error]);
     },
   );
 

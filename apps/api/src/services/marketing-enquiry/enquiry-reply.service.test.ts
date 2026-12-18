@@ -90,7 +90,15 @@ async function setup(
   );
   const outboxCalls: OutboxCall[] = [];
   const keys = new Map<string, string>();
+  const retryOutcomes: Array<"requeued" | "in_flight" | "not_retryable"> = [];
+  const retryCalls: Array<{ outboxId: string; expect: { template: string; to: string } }> = [];
   const outbox = {
+    retryFailedInTransaction: vi.fn(
+      async (_tx: unknown, outboxId: string, expect: { template: string; to: string }) => {
+        retryCalls.push({ outboxId, expect });
+        return retryOutcomes.shift() ?? "requeued";
+      },
+    ),
     enqueueInTransaction: vi.fn(async (tx: unknown, input: OutboxCall["input"]) => {
       outboxCalls.push({ tx, input });
       const key = input.idempotencyKey ?? "";
@@ -154,6 +162,8 @@ async function setup(
     enquiry,
     outbox,
     outboxCalls,
+    retryOutcomes,
+    retryCalls,
     messages,
     stored,
     drafts,
@@ -543,6 +553,232 @@ describe("a failure inside the send", () => {
     expect((error as Error).cause).toBeUndefined();
     expect(JSON.stringify(error)).not.toContain(body);
     expect((error as Error).stack ?? "").not.toContain(body);
+  });
+});
+
+describe("trying a reply again", () => {
+  /** A reply that was queued by `sender("cs-1")` and is now "Not sent". */
+  async function failedReply(options: Parameters<typeof setup>[0] = {}) {
+    const t = await setup(options);
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    t.publish.mockClear();
+    t.increment.mockClear();
+    t.decrement.mockClear();
+    return t;
+  }
+  const retry = (t: Awaited<ReturnType<typeof setup>>, viewer = clientServices, user = "cs-1") =>
+    t.service.retry(viewer, { userId: user }, t.enquiry.id, MESSAGE_ID);
+
+  it("puts the failed email back in the queue, for the address on the enquiry", async () => {
+    const t = await failedReply();
+    const result = await retry(t);
+    expect(result).toEqual({
+      ok: true,
+      messageId: MESSAGE_ID,
+      outboxId: "outbox-1",
+      status: "waiting_on_client",
+      replayed: false,
+    });
+    expect(t.retryCalls).toEqual([
+      { outboxId: "outbox-1", expect: { template: "bid-enquiry-reply", to: "alex@example.com" } },
+    ]);
+    // The same row: no new email is queued and no new message is written.
+    expect(t.outbox.enqueueInTransaction).toHaveBeenCalledTimes(1);
+    expect(t.stored.size).toBe(1);
+  });
+
+  it("may be done by anyone who may answer the enquiry, not only its sender", async () => {
+    const t = await failedReply();
+    const result = await retry(t, { ...clientServices, userId: "cs-2" }, "cs-2");
+    expect(result).toMatchObject({ ok: true, replayed: false });
+  });
+
+  it("is audited with ids only, and changes nothing about the enquiry", async () => {
+    const t = await failedReply();
+    const before = await t.enquiries.findById(t.enquiry.id);
+    await retry(t);
+    expect(t.publish).toHaveBeenCalledTimes(1);
+    expect(t.publish).toHaveBeenCalledWith({
+      aggregateType: "marketing_enquiry",
+      aggregateId: t.enquiry.id,
+      eventType: "marketing_enquiry.reply_retried",
+      payload: {
+        enquiryId: t.enquiry.id,
+        messageId: MESSAGE_ID,
+        outboxId: "outbox-1",
+        senderUserId: "cs-1",
+      },
+      actorUserId: "cs-1",
+    });
+    const text = JSON.stringify(t.publish.mock.calls);
+    expect(text).not.toContain("alex@example.com");
+    expect(text).not.toContain(input().body);
+    expect(await t.enquiries.findById(t.enquiry.id)).toEqual(before);
+  });
+
+  it("uses the same limits as a send", async () => {
+    const t = await failedReply();
+    await retry(t);
+    expect(t.increment.mock.calls).toEqual([
+      ["rl:enquiry-reply:person:cs-1", 20, 600],
+      [`rl:enquiry-reply:thread:${t.enquiry.id}`, 5, 600],
+    ]);
+    expect(t.decrement).not.toHaveBeenCalled();
+  });
+
+  it("refuses when a limit is used up, and puts nothing back in the queue", async () => {
+    const t = await setup({
+      limiter: async (key) =>
+        key.includes(":thread:")
+          ? { allowed: false, remaining: 0, retryAfterSec: 30 }
+          : { allowed: true, remaining: 3 },
+    });
+    t.messages.set(MESSAGE_ID, {
+      id: MESSAGE_ID,
+      enquiryId: t.enquiry.id,
+      direction: "outbound",
+      sentByUserId: "cs-1",
+      outboxId: "outbox-1",
+      body: "x",
+    });
+    const result = await retry(t);
+    expect(result).toEqual({ ok: false, error: "rate_limited", retryAfterSec: 30 });
+    expect(t.retryCalls).toEqual([]);
+  });
+
+  it("sends nothing when the rate counter cannot be reached", async () => {
+    const t = await setup({
+      limiter: async () => {
+        throw new Error("redis down");
+      },
+    });
+    t.messages.set(MESSAGE_ID, {
+      id: MESSAGE_ID,
+      enquiryId: t.enquiry.id,
+      direction: "outbound",
+      sentByUserId: "cs-1",
+      outboxId: "outbox-1",
+      body: "x",
+    });
+    expect(await retry(t)).toEqual({ ok: false, error: "rate_limit_unavailable" });
+    expect(t.retryCalls).toEqual([]);
+  });
+
+  it("answers a repeat of the retry as done already, without the allowance or a second audit event", async () => {
+    const t = await failedReply();
+    t.retryOutcomes.push("in_flight");
+    const again = await retry(t);
+    expect(again).toMatchObject({ ok: true, replayed: true, outboxId: "outbox-1" });
+    expect(t.publish).not.toHaveBeenCalled();
+    expect(t.decrement).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses an email that did not fail: sent, blocked or already purged", async () => {
+    const t = await failedReply();
+    t.retryOutcomes.push("not_retryable");
+    expect(await retry(t)).toEqual({ ok: false, error: "reply_not_retryable" });
+    expect(t.publish).not.toHaveBeenCalled();
+    expect(t.decrement).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses a message that does not exist, is the client's, or is on another enquiry", async () => {
+    const t = await failedReply();
+    expect(
+      await t.service.retry(clientServices, { userId: "cs-1" }, t.enquiry.id, NEWER_ID),
+    ).toEqual({ ok: false, error: "reply_not_found" });
+    t.messages.set(NEWER_ID, {
+      id: NEWER_ID,
+      enquiryId: t.enquiry.id,
+      direction: "inbound",
+      sentByUserId: null,
+      outboxId: null,
+      body: "Hello",
+    });
+    expect(
+      await t.service.retry(clientServices, { userId: "cs-1" }, t.enquiry.id, NEWER_ID),
+    ).toEqual({ ok: false, error: "reply_not_found" });
+    t.messages.set(NEWER_ID, {
+      id: NEWER_ID,
+      enquiryId: "another-enquiry",
+      direction: "outbound",
+      sentByUserId: "cs-1",
+      outboxId: "outbox-7",
+      body: "Hello",
+    });
+    expect(
+      await t.service.retry(clientServices, { userId: "cs-1" }, t.enquiry.id, NEWER_ID),
+    ).toEqual({ ok: false, error: "reply_not_found" });
+    expect(t.retryCalls).toEqual([]);
+    // Looking for a message that is not there uses none of the allowance.
+    expect(t.increment).not.toHaveBeenCalled();
+  });
+
+  it("refuses while the thread's reply address is not valid (SR17), and gives the allowance back", async () => {
+    const t = await setup({
+      addressesOverride: {
+        addressFor: () => "x@inbound.example.test",
+        match: () => ({ kind: "invalid" }) as never,
+      },
+    });
+    t.messages.set(MESSAGE_ID, {
+      id: MESSAGE_ID,
+      enquiryId: t.enquiry.id,
+      direction: "outbound",
+      sentByUserId: "cs-1",
+      outboxId: "outbox-1",
+      body: "x",
+    });
+    expect(await retry(t)).toEqual({ ok: false, error: "reply_address_unavailable" });
+    expect(t.retryCalls).toEqual([]);
+    expect(t.decrement).toHaveBeenCalledTimes(2);
+  });
+
+  it("cannot be done by read-only access, and does not say whether the enquiry exists to others", async () => {
+    const t = await failedReply();
+    expect(await retry(t, readOnly, "ro-1")).toEqual({ ok: false, error: "reply_forbidden" });
+    expect(await retry(t, specialist, "spec-1")).toEqual({
+      ok: false,
+      error: "enquiry_not_found",
+    });
+    expect(t.retryCalls).toEqual([]);
+    expect(t.increment).not.toHaveBeenCalled();
+  });
+
+  it("cannot be done on a closed or an erased enquiry", async () => {
+    const t = await failedReply();
+    const real = t.enquiries.findById.bind(t.enquiries);
+    vi.spyOn(t.enquiries, "findById").mockImplementation(async (id: string) => {
+      const row = await real(id);
+      return row ? { ...row, status: "closed" as const } : row;
+    });
+    expect(await retry(t)).toEqual({ ok: false, error: "enquiry_closed" });
+    vi.spyOn(t.enquiries, "findById").mockImplementation(async (id: string) => {
+      const row = await real(id);
+      return row ? { ...row, email: ERASED_ENQUIRY.email } : row;
+    });
+    expect(await retry(t)).toEqual({ ok: false, error: "enquiry_erased" });
+    expect(t.retryCalls).toEqual([]);
+  });
+
+  it("is refused when the enquiry was closed while it waited for the lock", async () => {
+    const t = await failedReply();
+    vi.spyOn(t.enquiries, "lockByIdInTransaction").mockResolvedValueOnce({
+      ...t.enquiry,
+      status: "closed" as const,
+    });
+    expect(await retry(t)).toEqual({ ok: false, error: "enquiry_closed" });
+    expect(t.retryCalls).toEqual([]);
+  });
+
+  it("throws without the database's message when it fails, and gives the allowance back", async () => {
+    const t = await failedReply();
+    t.outbox.retryFailedInTransaction.mockRejectedValueOnce(
+      Object.assign(new Error("Failed query: update ... params: secret words"), { code: "40P01" }),
+    );
+    const error = await retry(t).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(EnquiryReplyFailed);
+    expect((error as Error).message).not.toContain("secret words");
+    expect(t.decrement).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -274,6 +274,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "marketing_enquiry.inbound_discarded",
   "marketing_enquiry.handled",
   "marketing_enquiry.received",
+  "marketing_enquiry.reply_retried",
   "marketing_enquiry.reply_sent",
   "marketing_enquiry.status_changed",
   "payment.bank_transfer_partially_funded",
@@ -1100,6 +1101,12 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     piiClassification: "none",
   },
   "marketing_enquiry.reply_sent": {
+    producers: ["apps/api"],
+    consumers: [],
+    idempotencyPolicy: "none",
+    piiClassification: "none",
+  },
+  "marketing_enquiry.reply_retried": {
     producers: ["apps/api"],
     consumers: [],
     idempotencyPolicy: "none",

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   adminEnquiryListQuerySchema,
   adminEnquiryPatchSchema,
+  adminEnquiryReplyRetryParamSchema,
   adminEnquiryReplySchema,
   adminEnquiryRoutingSchema,
   enquiryAttachmentParamSchema,
@@ -336,5 +337,20 @@ describe("adminEnquiryReplySchema", () => {
     ]) {
       expect(adminEnquiryReplySchema.safeParse({ ...valid, ...extra }).success).toBe(false);
     }
+  });
+});
+
+describe("adminEnquiryReplyRetryParamSchema", () => {
+  const id = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1";
+  const messageId = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a2";
+
+  it("takes two ids", () => {
+    expect(adminEnquiryReplyRetryParamSchema.parse({ id, messageId })).toEqual({ id, messageId });
+  });
+
+  it("refuses an id that is not a uuid, or a missing one", () => {
+    expect(adminEnquiryReplyRetryParamSchema.safeParse({ id: "x", messageId }).success).toBe(false);
+    expect(adminEnquiryReplyRetryParamSchema.safeParse({ id, messageId: "x" }).success).toBe(false);
+    expect(adminEnquiryReplyRetryParamSchema.safeParse({ id }).success).toBe(false);
   });
 });

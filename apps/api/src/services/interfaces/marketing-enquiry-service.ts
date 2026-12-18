@@ -253,7 +253,11 @@ export type EnquiryReplyError =
   /** The rate limit counter cannot be reached: nothing is sent without it. */
   | "rate_limit_unavailable"
   /** The thread's reply address could not be made or did not check out. */
-  | "reply_address_unavailable";
+  | "reply_address_unavailable"
+  /** Retry: no such staff reply on this enquiry. */
+  | "reply_not_found"
+  /** Retry: the reply's email is not one that failed, or can no longer be sent. */
+  | "reply_not_retryable";
 
 export type EnquiryReplyResult =
   | {
@@ -281,6 +285,16 @@ export interface IEnquiryReplies {
     sender: EnquiryReplySender,
     enquiryId: string,
     input: AdminEnquiryReply,
+  ): Promise<EnquiryReplyResult>;
+  /**
+   * Sends a reply again whose email failed for good ("Not sent"). The same text goes to the same
+   * address from the same outbox row; the request names the reply and nothing else.
+   */
+  retry(
+    viewer: EnquiryStaffViewer,
+    sender: Pick<EnquiryReplySender, "userId">,
+    enquiryId: string,
+    messageId: string,
   ): Promise<EnquiryReplyResult>;
 }
 
