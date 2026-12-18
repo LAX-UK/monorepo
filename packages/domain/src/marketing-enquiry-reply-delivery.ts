@@ -29,15 +29,30 @@ export type ReplyDeliveryEventType =
   | "unsubscribe";
 
 /**
+ * The reports that show the email reached the inbox: a delivery report, and an open, a click or
+ * a spam complaint, which only happen to delivered mail. An unsubscribe is not one of them: it
+ * can follow a send that was never confirmed delivered.
+ */
+export const DELIVERY_EVIDENCE_EVENTS = [
+  "delivered",
+  "open",
+  "click",
+  "complaint",
+] as const satisfies readonly ReplyDeliveryEventType[];
+
+/**
  * Sending: queued or being sent (retries included). Blocked: the address was suppressed, so no
- * email was made. Not sent: every attempt failed. Otherwise the email was accepted, and the
- * reports say more: a bounce wins over everything (even a delivery report that came before it),
- * then any sign of delivery (a complaint, an open or a click only happen to delivered mail), then
- * a soft bounce (the provider is still trying); with no report yet it is Sent.
+ * email was made. Not sent: every attempt failed and the provider accepted none. Otherwise the
+ * email was accepted, and the reports say more: a bounce wins over everything (even a delivery
+ * report that came before it), then any {@link DELIVERY_EVIDENCE_EVENTS}, then a soft bounce (the
+ * provider is still trying); with no report yet it is Sent. A failed row that carries the
+ * provider's id (`acceptedByProvider`) was accepted, so it is read from the reports like a sent
+ * one and is never shown as Not sent.
  */
 export function enquiryReplyDeliveryStatus(
   outboxStatus: ReplyOutboxStatus,
   events: readonly ReplyDeliveryEventType[],
+  acceptedByProvider = false,
 ): EnquiryReplyDeliveryStatus {
   switch (outboxStatus) {
     case "pending":
@@ -46,13 +61,21 @@ export function enquiryReplyDeliveryStatus(
     case "suppressed":
       return "blocked";
     case "failed":
-      return "not_sent";
+      // The provider accepted it before the row failed: what it reported is the truth.
+      return acceptedByProvider ? statusFromReports(events) : "not_sent";
     case "sent":
-      if (events.includes("bounce")) return "bounced";
-      if (events.some((type) => type !== "soft_bounce")) return "delivered";
-      if (events.includes("soft_bounce")) return "delayed";
-      return "sent";
+      return statusFromReports(events);
   }
+}
+
+/** The status of an email the provider accepted, from what it reported. */
+function statusFromReports(events: readonly ReplyDeliveryEventType[]): EnquiryReplyDeliveryStatus {
+  if (events.includes("bounce")) return "bounced";
+  if (events.some((type) => (DELIVERY_EVIDENCE_EVENTS as readonly string[]).includes(type))) {
+    return "delivered";
+  }
+  if (events.includes("soft_bounce")) return "delayed";
+  return "sent";
 }
 
 /** What decides whether a failed reply may be sent again. Mirrors the send's and the outbox's rules. */

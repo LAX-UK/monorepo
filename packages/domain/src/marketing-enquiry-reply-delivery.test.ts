@@ -26,7 +26,7 @@ describe("enquiryReplyDeliveryStatus", () => {
     }
   });
 
-  it("is Blocked for a suppressed row and Not sent for a failed one, whatever reports exist", () => {
+  it("is Blocked for a suppressed row and Not sent for a failed, unaccepted one, whatever reports exist", () => {
     for (const events of [[], EVENT_TYPES]) {
       expect(enquiryReplyDeliveryStatus("suppressed", events)).toBe("blocked");
       expect(enquiryReplyDeliveryStatus("failed", events)).toBe("not_sent");
@@ -38,9 +38,25 @@ describe("enquiryReplyDeliveryStatus", () => {
   });
 
   it("is Delivered for a delivery report and for reports that only follow delivery", () => {
-    for (const type of ["delivered", "complaint", "open", "click", "unsubscribe"] as const) {
+    for (const type of ["delivered", "complaint", "open", "click"] as const) {
       expect(enquiryReplyDeliveryStatus("sent", [type])).toBe("delivered");
     }
+  });
+
+  it("does not take an unsubscribe as delivery evidence", () => {
+    expect(enquiryReplyDeliveryStatus("sent", ["unsubscribe"])).toBe("sent");
+    expect(enquiryReplyDeliveryStatus("sent", ["unsubscribe", "soft_bounce"])).toBe("delayed");
+    expect(enquiryReplyDeliveryStatus("sent", ["unsubscribe", "delivered"])).toBe("delivered");
+  });
+
+  it("reads a failed row the provider accepted from its reports, never as Not sent", () => {
+    expect(enquiryReplyDeliveryStatus("failed", [], true)).toBe("sent");
+    expect(enquiryReplyDeliveryStatus("failed", ["delivered"], true)).toBe("delivered");
+    expect(enquiryReplyDeliveryStatus("failed", ["soft_bounce"], true)).toBe("delayed");
+    expect(enquiryReplyDeliveryStatus("failed", ["delivered", "bounce"], true)).toBe("bounced");
+    expect(enquiryReplyDeliveryStatus("failed", ["unsubscribe"], true)).toBe("sent");
+    // Not accepted: still Not sent.
+    expect(enquiryReplyDeliveryStatus("failed", ["delivered"], false)).toBe("not_sent");
   });
 
   it("is Delayed on a soft bounce alone, and Delivered once it gets through", () => {
