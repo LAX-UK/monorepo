@@ -1,0 +1,33 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`bid-enquiry-reply > matches the snapshot 1`] = `
+"<site>
+
+
+Your enquiry
+
+
+A REPLY TO YOUR ENQUIRY
+
+Hello Alex,
+
+Thank you for your patience. The work is still available.
+The condition report is on the lot page:
+https://lax.bid/lot/untitled-blue.
+
+Sam
+Client services, lax bid
+
+----------------------------------------
+
+On 12 Dec you wrote:
+
+Is the frame original?
+Could I see it on Thursday?
+
+Reply to this email to answer. Your reference is E-1042. You are receiving this because you sent an enquiry on lax bid. Privacy notice https://lax.bid/privacy
+
+lax bid is operated by London Auction Xchange LTD. Registered office: 156 New Cavendish Street, Marylebone, London W1W 6YW, UK · 0800 208 4800 · support@lax.bid
+
+© <year> London Auction Xchange LTD. All rights reserved."
+`;

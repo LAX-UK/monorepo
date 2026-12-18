@@ -1,5 +1,12 @@
 export { OutboxAlertMailer, type AlertMailerOptions } from "./alert-mailer.js";
 export { EMAIL_DEFAULT_CURRENCY, formatMoneyMajor } from "./format-money.js";
+export {
+  MAX_MESSAGE_ID_LENGTH,
+  MAX_REFERENCE_IDS,
+  checkedInReplyTo,
+  checkedReferences,
+  isValidMessageId,
+} from "./message-ids.js";
 export { emailProductFor } from "./email-product.js";
 export {
   BUYER_DEFAULT_NO_CHARGES,

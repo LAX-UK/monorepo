@@ -2,6 +2,8 @@ import {
   type IEmailSender,
   type TemplateName,
   type TemplateVarsByName,
+  checkedInReplyTo,
+  checkedReferences,
   emailAttachments,
   emailProductFor,
   renderEmail,
@@ -114,22 +116,34 @@ export class PostmarkEmailSender implements IEmailSender {
     } else if (this.opts.replyTo) {
       message.ReplyTo = this.opts.replyTo;
     }
+    const headers: { Name: string; Value: string }[] = [];
+    // Threading headers come from stored mail, so only well-formed message ids reach a header.
+    // A value that fails the check is left out; the email still goes, ungrouped by mail clients.
+    const inReplyTo = checkedInReplyTo(unknownVar(payload.vars, "inReplyTo"));
+    if (inReplyTo) headers.push({ Name: "In-Reply-To", Value: inReplyTo });
+    const references = checkedReferences(unknownVar(payload.vars, "references"));
+    if (references) headers.push({ Name: "References", Value: references });
     // The address a mail client POSTs to for one-click unsubscribe; by default the link in the body.
     const oneClickUrl = stringVar(payload.vars, "listUnsubscribeUrl") ?? unsubscribeUrl;
     if (oneClickUrl) {
-      message.Headers = [
+      headers.push(
         { Name: "List-Unsubscribe", Value: `<${oneClickUrl}>` },
         { Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click" },
-      ];
+      );
     }
+    if (headers.length > 0) message.Headers = headers;
     const result = await this.client.sendEmail(message);
     return { messageId: result.MessageID };
   }
 }
 
+function unknownVar(vars: unknown, key: string): unknown {
+  if (!vars || typeof vars !== "object") return undefined;
+  return (vars as Record<string, unknown>)[key];
+}
+
 function stringVar(vars: unknown, key: string): string | null {
-  if (!vars || typeof vars !== "object") return null;
-  const value = (vars as Record<string, unknown>)[key];
+  const value = unknownVar(vars, key);
   return typeof value === "string" ? value : null;
 }
 
