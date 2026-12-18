@@ -1,4 +1,5 @@
 import { loadShopEnv } from "@/env";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { ShopIdentityMePayload } from "@auction/lax-ecosystem";
 
 const DEFAULT_SHOP_IDENTITY_BASE_URL = "http://localhost:3010";
@@ -7,8 +8,8 @@ const DEFAULT_SHOP_IDENTITY_BASE_URL = "http://localhost:3010";
 export const SHOP_IDENTITY_FETCH_TIMEOUT_MS = 3_000;
 
 /** Must match apps/shop-identity session cookie names (BFF-only; not storefront host cookies). */
-export const SHOP_IDENTITY_SESSION_COOKIE = "shop_identity_session";
-export const SHOP_IDENTITY_ID_TOKEN_COOKIE = "shop_identity_id_token";
+export const SHOP_IDENTITY_SESSION_COOKIE = cookieName("shop_identity_session");
+export const SHOP_IDENTITY_ID_TOKEN_COOKIE = cookieName("shop_identity_id_token");
 
 const SHOP_IDENTITY_COOKIE_NAMES = new Set([
   SHOP_IDENTITY_SESSION_COOKIE,

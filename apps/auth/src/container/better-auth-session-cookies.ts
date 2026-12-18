@@ -1,9 +1,15 @@
 import { isSessionTokenClearCookie, readResponseSetCookies } from "@auction/auth";
+import {
+  betterAuthCookiePrefix,
+  betterAuthCookieSource,
+} from "@auction/identity-contracts/cookie-names";
 
 export { readRequestSessionToken, readResponseSessionToken } from "@auction/auth";
 
-const BETTER_AUTH_SESSION_DATA_COOKIE = /^(?:__Secure-)?better-auth\.session_data(?:\.\d+)?$/;
-const BETTER_AUTH_SESSION_TOKEN_COOKIE = /^(?:__Secure-)?better-auth\.session_token$/;
+// Built per call: the names follow the environment's cookie name prefix.
+const sessionDataCookie = () =>
+  new RegExp(`^${betterAuthCookieSource("session_data(?:\\.\\d+)?")}$`);
+const sessionTokenCookie = () => new RegExp(`^${betterAuthCookieSource("session_token")}$`);
 
 function stripCookieNames(rawCookie: string | null | undefined, namePattern: RegExp): string {
   if (!rawCookie?.trim()) return "";
@@ -21,14 +27,11 @@ function stripCookieNames(rawCookie: string | null | undefined, namePattern: Reg
 
 /** Removes session_token and session_data (used in tests). */
 export function stripBetterAuthSessionCookies(rawCookie: string | null | undefined): string {
-  return stripCookieNames(
-    stripCookieNames(rawCookie, BETTER_AUTH_SESSION_DATA_COOKIE),
-    BETTER_AUTH_SESSION_TOKEN_COOKIE,
-  );
+  return stripCookieNames(stripCookieNames(rawCookie, sessionDataCookie()), sessionTokenCookie());
 }
 
 export function stripBetterAuthSessionDataCookies(rawCookie: string | null | undefined): string {
-  return stripCookieNames(rawCookie, BETTER_AUTH_SESSION_DATA_COOKIE);
+  return stripCookieNames(rawCookie, sessionDataCookie());
 }
 
 export function buildCookieHeaderForAuthorizationCodeCapture(
@@ -37,14 +40,16 @@ export function buildCookieHeaderForAuthorizationCodeCapture(
 ): string {
   let cookie = stripBetterAuthSessionDataCookies(requestCookie);
   if (responseSessionTokenPair) {
-    cookie = stripCookieNames(cookie, BETTER_AUTH_SESSION_TOKEN_COOKIE);
+    cookie = stripCookieNames(cookie, sessionTokenCookie());
     return cookie ? `${cookie}; ${responseSessionTokenPair}` : responseSessionTokenPair;
   }
   return cookie;
 }
 
 function sessionDataClearCookieName(sessionTokenSetCookie: string): string | null {
-  const match = sessionTokenSetCookie.match(/^((?:__Secure-)?better-auth)\.session_token=/);
+  const match = sessionTokenSetCookie.match(
+    new RegExp(`^((?:__Secure-)?${betterAuthCookiePrefix()})\\.session_token=`),
+  );
   if (!match) return null;
   return `${match[1]}.session_data`;
 }
@@ -90,7 +95,7 @@ export function withSessionDataClearedOnLogout(response: Response, path: string)
 export function completesTwoFactorChallenge(response: Response): boolean {
   return readResponseSetCookies(response).some(
     (setCookie) =>
-      /^\s*(?:__Secure-)?better-auth\.two_factor=/.test(setCookie) &&
+      new RegExp(`^\\s*${betterAuthCookieSource("two_factor")}=`).test(setCookie) &&
       (/Max-Age=0/i.test(setCookie) || /^[^=]*=\s*;/.test(setCookie)),
   );
 }
@@ -99,7 +104,10 @@ export function completesTwoFactorChallenge(response: Response): boolean {
 export function headersWithResponseSessionCookie(request: Request, response: Response): Headers {
   const headers = new Headers(request.headers);
   const responseSessionCookie = readResponseSetCookies(response)
-    .map((cookie) => /((?:__Secure-)?better-auth\.session_token=[^;,]+)/.exec(cookie)?.[1])
+    .map(
+      (cookie) =>
+        new RegExp(`(${betterAuthCookieSource("session_token")}=[^;,]+)`).exec(cookie)?.[1],
+    )
     .find(Boolean);
   headers.set(
     "cookie",

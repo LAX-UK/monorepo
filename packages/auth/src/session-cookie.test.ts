@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readRequestSessionToken, readResponseSessionToken } from "./session-cookie.js";
 
 const responseWith = (...cookies: string[]) => {
@@ -40,5 +40,34 @@ describe("session cookie reader", () => {
     });
     expect(readRequestSessionToken(request)).toBe("tok9");
     expect(readRequestSessionToken(new Request("https://auth.test"))).toBeNull();
+  });
+});
+
+describe("session cookie reader under an environment cookie name prefix", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("reads only the prefixed Better Auth cookie when a prefix is set", () => {
+    vi.stubEnv("COOKIE_NAME_PREFIX", "lax-test-");
+    expect(
+      readResponseSessionToken(
+        responseWith("__Secure-lax-test-better-auth.session_token=tok1.sig; Secure"),
+      ),
+    ).toBe("tok1");
+    expect(readResponseSessionToken(responseWith("better-auth.session_token=live.sig"))).toBeNull();
+    const request = new Request("https://x.test", {
+      headers: {
+        cookie: "better-auth.session_token=live.sig; lax-test-better-auth.session_token=t.sig",
+      },
+    });
+    expect(readRequestSessionToken(request)).toBe("t");
+  });
+
+  it("keeps the plain names when no prefix is set", () => {
+    expect(readResponseSessionToken(responseWith("better-auth.session_token=a.sig"))).toBe("a");
+    expect(
+      readResponseSessionToken(responseWith("lax-test-better-auth.session_token=a.sig")),
+    ).toBeNull();
   });
 });

@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
-export const SHOP_BASKET_COOKIE_NAME = "shop_basket_token";
+export const SHOP_BASKET_COOKIE_NAME = cookieName("shop_basket_token");
 
 export function readBasketToken(c: Context): string | null {
   const token = getCookie(c, SHOP_BASKET_COOKIE_NAME);

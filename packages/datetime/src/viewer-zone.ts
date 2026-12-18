@@ -6,7 +6,9 @@ export type ViewerZoneSource = "device" | "chosen" | "account";
 /** The zone to show a visitor their own time in, or nothing worth showing. */
 export type ViewerZone = { zone: string; source: ViewerZoneSource } | null;
 
-/** The first-party cookie that carries the visitor's zone (same handling as `lax_theme`). */
+/** The first-party cookie that carries the visitor's zone (same handling as `lax_theme`). This is the
+ * name with no environment cookie name prefix; this package stays pure, so apps and UI wrap it in
+ * `cookieName()` from `@auction/identity-contracts/cookie-names` wherever the browser holds it. */
 export const VIEWER_ZONE_COOKIE = "lax_tz";
 
 export const VIEWER_ZONE_COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 365;

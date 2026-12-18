@@ -10,7 +10,8 @@
 export type LaxThemePreference = "light" | "dark";
 
 /** The cookie and the storage key. */
-export const LAX_THEME_COOKIE = "lax_theme";
+// biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+export const LAX_THEME_COOKIE = (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax_theme";
 export const LAX_THEME_STORAGE_KEY = "lax_theme";
 /**
  * The storage key Shop and lax.art used before the shared module. Read, never written, so a

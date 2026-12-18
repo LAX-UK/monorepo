@@ -8,6 +8,7 @@ import {
   saleFollowStateSchema,
 } from "@/lib/data/http/saleroom.schema";
 import { cookies } from "next/headers";
+import { toApiCookieHeader } from "./api-cookie-header";
 
 export type { RelatedSale, GetRelatedSalesParams };
 
@@ -18,7 +19,10 @@ async function authedInit(init: RequestInit = {}): Promise<RequestInit> {
     .map((c) => `${c.name}=${c.value}`)
     .join("; ");
   if (cookieHeader) {
-    return { ...init, headers: { ...(init.headers ?? {}), Cookie: cookieHeader } };
+    return {
+      ...init,
+      headers: { ...(init.headers ?? {}), Cookie: toApiCookieHeader(cookieHeader) },
+    };
   }
   return init;
 }

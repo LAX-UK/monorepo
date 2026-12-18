@@ -5,7 +5,9 @@ import type { StaffTheme } from "./types.js";
  * cookie and renders `<html>` with the right class, so the first paint is already in the chosen
  * scheme. "system" follows the operating system through `color-scheme` (see theme.css).
  */
-export const STAFF_THEME_COOKIE = "lax_staff_theme";
+export const STAFF_THEME_COOKIE =
+  // biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+  (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax_staff_theme";
 
 export function parseStaffTheme(value: string | undefined | null): StaffTheme {
   return value === "light" || value === "dark" || value === "system" ? value : "system";

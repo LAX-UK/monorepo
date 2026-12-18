@@ -1,3 +1,4 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import { ACTING_LEGAL_ENTITY_COOKIE_NAME, decodeActingContextCookie } from "@auction/types";
 
 /** Characters of a base64url value; a structured acting cookie never needs more. */
@@ -26,7 +27,8 @@ export function viewSessionCookieHeader(cookieHeader: string | null | undefined)
   for (const pair of cookieHeader.split(";")) {
     const separator = pair.indexOf("=");
     if (separator === -1) continue;
-    if (pair.slice(0, separator).trim() !== ACTING_LEGAL_ENTITY_COOKIE_NAME) continue;
+    // The browser holds it under this environment's name; the API is sent the canonical name.
+    if (pair.slice(0, separator).trim() !== cookieName(ACTING_LEGAL_ENTITY_COOKIE_NAME)) continue;
     return viewSessionCookieFromValue(pair.slice(separator + 1).trim());
   }
   return null;

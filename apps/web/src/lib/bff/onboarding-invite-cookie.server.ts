@@ -1,9 +1,10 @@
 import "server-only";
 
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { NextRequest, NextResponse } from "next/server";
 import { bidSessionCookieUsesSecureTransport } from "./session-cookie.server";
 
-export const BID_ONBOARDING_INVITE_COOKIE = "bid_onboarding_invite";
+export const BID_ONBOARDING_INVITE_COOKIE = cookieName("bid_onboarding_invite");
 const MAX_AGE_SECONDS = 30 * 60;
 
 type CookieReader = {

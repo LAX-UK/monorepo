@@ -251,6 +251,30 @@ The principle is: "it works in test" should mean "it works behind the same secur
 
 **The branch-based deploy gate (`main` → test, `release` → production) is the target.** As of this writing, both deploys come from the same branch and the production gate is manual.
 
+### Cookie names in test
+
+Test hosts are siblings of live under `lax.bid`, and a browser used on both sends each side the
+other's cookies. So every first-party cookie in test carries an environment prefix and never
+shares a name with live. The prefix is one setting, `COOKIE_NAME_PREFIX` (letters, digits and
+hyphens, ending with a hyphen; test uses `lax-test-`). Live leaves it unset, and then every name
+is exactly what it has always been, so nobody is signed out. The naming lives in one helper,
+`@auction/identity-contracts/cookie-names`; no app builds a cookie name by hand.
+
+| Component | Setting |
+|---|---|
+| auth, shop-identity | `COOKIE_NAME_PREFIX` (runtime) |
+| web, account, shop, art, shop-admin | `COOKIE_NAME_PREFIX` (runtime) and `NEXT_PUBLIC_COOKIE_NAME_PREFIX` (image build argument), the same value |
+| api, shop-api, worker, ws, event | none; the web tier forwards the cookies the API reads under their canonical names and drops unprefixed ones of the same name |
+| nightly acceptance checks (`identity-staging-acceptance`, `shop-staging-acceptance`) | `COOKIE_NAME_PREFIX` from the GitHub variable `vars.COOKIE_NAME_PREFIX` (empty when unset), so they look for the names the test site sets |
+
+`__Secure-` and `__Host-` stay first (`__Host-lax-test-lax_device`). Better Auth's cookies use
+`<prefix>better-auth` in place of `better-auth`, and its two OIDC prompt cookies are renamed at
+the edge of the auth app. A value that is invalid stops the service at start-up, and so does a Next.js
+app whose runtime and build values differ (including only the runtime one being set), because the
+browser can only see the build-time value. Browser-side names are written so the bundler folds
+them to the plain name when no prefix is set, which keeps browser bundles the same size. Changing the value signs everyone out of that environment once.
+Third-party cookies (Google Analytics `_ga*`) are not ours to rename and stay shared.
+
 ## Deferral triggers
 
 The architectural decisions in this system are sized for the medium-grade tier with explicit thresholds at which we revisit them. None of these triggers are blocking concerns today; they're the operational early-warning system.

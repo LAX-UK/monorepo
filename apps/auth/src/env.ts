@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 import { DELETION_ELIGIBILITY_PRODUCTS } from "@auction/identity-contracts";
+import { assertCookieNamePrefix } from "@auction/identity-contracts/cookie-names";
 import { z } from "zod";
 import { parseDeliveryOriginOverrides } from "./infrastructure/delivery-origin-overrides.js";
 import {
@@ -646,6 +647,8 @@ function formatAuthEnvIssues(error: z.ZodError): string {
 }
 
 export function parseAuthEnv(input: NodeJS.ProcessEnv): AuthAppEnv {
+  // COOKIE_NAME_PREFIX (and its build-time twin) are validated by the shared helper, as typed.
+  assertCookieNamePrefix({}, input);
   const parsed = envSchema.safeParse(withDerivedProductOrigins(input));
   if (!parsed.success) {
     throw new Error(`Invalid auth app environment variables: ${formatAuthEnvIssues(parsed.error)}`);

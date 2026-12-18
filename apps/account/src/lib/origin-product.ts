@@ -1,10 +1,11 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 /**
  * Which lax product a visitor came from. Dependency-free on purpose: the middleware runs on the
  * Edge runtime and imports this module, so it must not pull in config, branding or Node APIs.
  */
 
 /** The lax product the visitor arrived from (`bid`, `shop` or `art`); a session cookie. */
-export const ORIGIN_PRODUCT_COOKIE = "lax-account-origin-product";
+export const ORIGIN_PRODUCT_COOKIE = cookieName("lax-account-origin-product");
 
 /** The products a visitor can arrive from; each one's origin comes from configuration. */
 export const ORIGIN_PRODUCT_IDS = ["bid", "shop", "art"] as const;

@@ -237,6 +237,9 @@ jobs:
       - name: Bid BFF login, callback, exchanged resource token, and scopes
         id: probe_bid_bff
         continue-on-error: true
+        env:
+          # The test site's cookie name prefix (for example `lax-test-`); empty when not set.
+          COOKIE_NAME_PREFIX: ${{ vars.COOKIE_NAME_PREFIX }}
         run: node scripts/ci/run-probe-with-retry.mjs node scripts/ci/verify-bid-web-bff-roundtrip.mjs
       - name: Bid web readiness (identity may be degraded)
         id: probe_bid_health_ready

@@ -389,6 +389,45 @@ describe("two-factor code throttle", () => {
     expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThan(0);
   });
 
+  it("keys the challenge on this environment's cookie, not a foreign-prefixed one before it", async () => {
+    vi.stubEnv("COOKIE_NAME_PREFIX", "lax-test-");
+    try {
+      const app = createTwoFactorApp(() => 401);
+      for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.twoFactorAccountMax; i += 1) {
+        const cookie = `better-auth.two_factor=live-${i}.sig; lax-test-better-auth.two_factor=challenge-a.sig`;
+        expect((await post(app, verify, cookie)).status).toBe(401);
+      }
+      const blocked = await post(
+        app,
+        verify,
+        "better-auth.two_factor=live-new.sig; lax-test-better-auth.two_factor=challenge-a.sig",
+      );
+      expect(blocked.status).toBe(429);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("ignores a foreign-prefixed challenge cookie when this environment has none", async () => {
+    vi.stubEnv("COOKIE_NAME_PREFIX", "lax-test-");
+    try {
+      const app = createTwoFactorApp(() => 401);
+      for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.twoFactorAccountMax + 1; i += 1) {
+        const response = await post(app, verify, "better-auth.two_factor=live-a.sig");
+        expect(response.status).toBe(401);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("does not match a longer cookie name that merely ends in two_factor", async () => {
+    const app = createTwoFactorApp(() => 401);
+    for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.twoFactorAccountMax + 1; i += 1) {
+      expect((await post(app, verify, "x-better-auth.two_factor=a.sig")).status).toBe(401);
+    }
+  });
+
   it("does not lock out another account behind the same IP", async () => {
     const app = createTwoFactorApp(() => 401);
     for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.twoFactorAccountMax; i += 1) {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   financeNoticeContent,
   financeNoticeCookieName,
@@ -6,6 +6,8 @@ import {
   sellerRuleGoLive,
   showFinanceNotice,
 } from "./finance-notice";
+
+afterEach(() => vi.unstubAllEnvs());
 
 const DAY = 86_400_000;
 const GO_LIVE = new Date("2026-11-16T06:00:00.000Z");
@@ -44,6 +46,15 @@ describe("finance notice", () => {
     expect(cookie).toContain(`Max-Age=${20 * 86_400}`);
     expect(cookie).toContain("Path=/admin");
     expect(cookie.split("; ")).toContain("Secure");
+  });
+
+  it("keeps today's name with no prefix, and puts the prefix in front of it otherwise", () => {
+    const plain = financeNoticeCookieName("user-a");
+    expect(plain).toMatch(/^lax_staff_notice_seller_rule_[0-9a-z]+$/);
+    vi.stubEnv("NEXT_PUBLIC_COOKIE_NAME_PREFIX", "lax-test-");
+    const prefixed = financeNoticeCookieName("user-a");
+    expect(prefixed).toBe(`lax-test-${plain}`);
+    expect(financeNoticeDismissCookie("user-a", GO_LIVE, at(10))).toContain(`${prefixed}=1;`);
   });
 
   it("gives the configured date and an example priced by the calculator", () => {

@@ -144,6 +144,8 @@ jobs:
       SHOP_API_SHA: ${{ needs.resolve-context.outputs.shop_api_sha }}
       SHOP_STOREFRONT_URL: https://test-shop.lax.bid
       SHOP_ADMIN_URL: ${{ vars.SHOP_ADMIN_PUBLIC_URL || 'https://test-shop-admin.lax.bid' }}
+      # The test site's cookie name prefix (for example `lax-test-`); empty when not set.
+      COOKIE_NAME_PREFIX: ${{ vars.COOKIE_NAME_PREFIX }}
       AUTH_BASE_URL: https://test-auth.lax.bid
       SHOP_IDENTITY_BASE_URL: https://test-shop.lax.bid
       PLAYWRIGHT_BASE_URL: https://test-shop.lax.bid

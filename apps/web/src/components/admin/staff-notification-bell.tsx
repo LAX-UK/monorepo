@@ -17,7 +17,9 @@ import { useState } from "react";
 
 export type { StaffAttentionItem };
 
-const LAST_SEEN_COOKIE = "lax.staff.attention.lastSeen";
+const LAST_SEEN_COOKIE =
+  // biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+  (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax.staff.attention.lastSeen";
 
 type Props = {
   items: StaffAttentionItem[];

@@ -12,6 +12,7 @@ import { mountClientAddressDiagnostic } from "../infrastructure/client-address-d
 import { createClientIpResolver, createTrustedProxyMatcher } from "../infrastructure/client-ip.js";
 import { createBrowserErrorPageMiddleware } from "../middleware/browser-error-page.js";
 import { createOidcPromptCookieHardeningMiddleware } from "../middleware/oidc-prompt-cookie-hardening.js";
+import { createOidcPromptCookieNameMiddleware } from "../middleware/oidc-prompt-cookie-name.js";
 import { createSecurityHeadersMiddleware } from "../middleware/security-headers.js";
 import { createOidcLoginPromptReader } from "../services/oidc-login-prompt.js";
 import { IDENTIFY_ONLY } from "../services/session-read-query.js";
@@ -42,6 +43,8 @@ export function createAuthApp(options: CreateAuthAppOptions): Hono {
     Sentry.captureException(err);
     return c.json({ error: "Internal server error" }, 500);
   });
+  // Outermost: everything behind it sees Better Auth's plain prompt cookie names.
+  app.use("*", createOidcPromptCookieNameMiddleware());
   // A JSON 404 so the browser-error-page middleware below can dress it for a navigation.
   app.notFound((c) => c.json({ error: "not_found" }, 404));
   const clientIp = createClientIpResolver(

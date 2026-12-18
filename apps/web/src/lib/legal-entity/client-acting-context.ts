@@ -1,7 +1,8 @@
 import { ACTING_LEGAL_ENTITY_COOKIE_NAME, decodeActingContextCookie } from "@auction/types";
 import type { LegalEntitySummary } from "@auction/types";
 
-export const ACTING_LEGAL_ENTITY_COOKIE = ACTING_LEGAL_ENTITY_COOKIE_NAME;
+export const ACTING_LEGAL_ENTITY_COOKIE =
+  (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + ACTING_LEGAL_ENTITY_COOKIE_NAME;
 
 /** Header name used by the API to validate acting context. */
 export { X_LEGAL_ENTITY_ID_HEADER } from "@auction/http-headers";

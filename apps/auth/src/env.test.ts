@@ -420,4 +420,34 @@ describe("delivery origin overrides", () => {
       ).not.toThrow();
     },
   );
+
+  describe("COOKIE_NAME_PREFIX", () => {
+    it("accepts a valid prefix and an unset or empty one", () => {
+      expect(() => parseAuthEnv({ ...base, COOKIE_NAME_PREFIX: "lax-test-" })).not.toThrow();
+      expect(() => parseAuthEnv({ ...base, COOKIE_NAME_PREFIX: "" })).not.toThrow();
+      expect(() => parseAuthEnv({ ...base })).not.toThrow();
+    });
+
+    it.each(["lax-test- ", " lax-test-", "lax-test-\n", " ", "lax-test", "lax_test-", "-", "a b-"])(
+      "rejects %j",
+      (value) => {
+        expect(() => parseAuthEnv({ ...base, COOKIE_NAME_PREFIX: value })).toThrow(
+          /COOKIE_NAME_PREFIX/,
+        );
+      },
+    );
+
+    it("rejects an invalid build-time twin and a mismatch between the two", () => {
+      expect(() => parseAuthEnv({ ...base, NEXT_PUBLIC_COOKIE_NAME_PREFIX: "lax-test- " })).toThrow(
+        /COOKIE_NAME_PREFIX/,
+      );
+      expect(() =>
+        parseAuthEnv({
+          ...base,
+          COOKIE_NAME_PREFIX: "lax-test-",
+          NEXT_PUBLIC_COOKIE_NAME_PREFIX: "other-",
+        }),
+      ).toThrow(/differ/);
+    });
+  });
 });

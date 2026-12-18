@@ -20,6 +20,11 @@ const imageRemoteHosts = [
 ];
 
 const nextConfig: NextConfig = {
+  // Always defined at build (empty when no prefix is set), so the bundler folds `cookieName()` to
+  // the plain cookie name and browser bundles carry nothing for it.
+  env: {
+    NEXT_PUBLIC_COOKIE_NAME_PREFIX: process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "",
+  },
   output: "standalone",
   outputFileTracingRoot: workspaceRoot,
   poweredByHeader: false,

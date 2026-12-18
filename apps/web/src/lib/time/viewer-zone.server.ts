@@ -1,6 +1,7 @@
 import "server-only";
 
 import { VIEWER_ZONE_COOKIE, type ViewerZone, resolveViewerZone } from "@auction/datetime";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 
 /**
  * Where a person's "Always use" zone comes from: the city they fixed in lax account. Signed out,
@@ -36,6 +37,6 @@ export async function loadViewerZone(
 ): Promise<ViewerZone> {
   return resolveViewerZone({
     account: await account.alwaysUseZone(),
-    cookie: cookies.get(VIEWER_ZONE_COOKIE)?.value,
+    cookie: cookies.get(cookieName(VIEWER_ZONE_COOKIE))?.value,
   });
 }

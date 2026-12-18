@@ -3,6 +3,7 @@
  * Exercises the Bid web BFF OIDC login path end-to-end over HTTP.
  * Fails fast with actionable errors when callback/session/token exchange breaks.
  */
+import { hostCookieNamePattern } from "./cookie-name-prefix.mjs";
 import { describeRejection } from "./http-diagnostics.mjs";
 import { completeAuthorization } from "./oidc-authorize-response.mjs";
 
@@ -73,8 +74,10 @@ function cookieHeader(jar) {
 }
 
 function bidSessionCookieEntry(jar) {
+  // Under COOKIE_NAME_PREFIX (the test site) only that environment's cookie counts.
+  const sessionCookie = hostCookieNamePattern("lax-bid-session");
   for (const [name, value] of jar) {
-    if (/^(?:__Host-)?lax-bid-session$/.test(name)) return { name, value };
+    if (sessionCookie.test(name)) return { name, value };
   }
   return null;
 }

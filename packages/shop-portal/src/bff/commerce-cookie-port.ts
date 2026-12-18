@@ -1,3 +1,4 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 export type CommerceCookieEntry = { name: string; value: string };
 
 /** Reads storefront cookies forwarded to Shop Identity commerce routes. */
@@ -7,8 +8,8 @@ export type CommerceCookiePort = {
 };
 
 /** Must match apps/shop-identity commerce cookie names. */
-export const SHOP_BASKET_COOKIE = "shop_basket_token";
-export const SHOP_COMMERCE_CSRF_COOKIE = "shop_commerce_csrf";
+export const SHOP_BASKET_COOKIE = cookieName("shop_basket_token");
+export const SHOP_COMMERCE_CSRF_COOKIE = cookieName("shop_commerce_csrf");
 
 export function buildCommerceCookieHeader(
   entries: ReadonlyArray<CommerceCookieEntry>,
