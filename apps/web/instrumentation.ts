@@ -4,7 +4,7 @@ import { captureWebRequestError } from "./src/lib/observability/capture-request-
 
 export async function register() {
   // Fail at start-up on an invalid cookie name prefix rather than on the first cookie.
-  assertCookieNamePrefix();
+  assertCookieNamePrefix({ browser: true });
   if (process.env.NEXT_RUNTIME === "nodejs") {
     // Fail at start-up, not with every bidder sharing one API rate limit.
     assertClientIpTokenConfigured();

@@ -43,6 +43,9 @@ const nextConfig: NextConfig = {
   // inlined, so builds for any other origin (and builds with no origin, such as the route
   // JavaScript size check) drop the diagnostic branch entirely.
   env: {
+    // Always defined at build (empty when no prefix is set), so the bundler folds `cookieName()` to
+    // the plain cookie name and browser bundles carry nothing for it.
+    NEXT_PUBLIC_COOKIE_NAME_PREFIX: process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "",
     HYDRATION_DIAGNOSTIC: process.env.NEXT_PUBLIC_WEB_ORIGIN === "https://test.lax.bid" ? "1" : "0",
   },
   reactStrictMode: true,

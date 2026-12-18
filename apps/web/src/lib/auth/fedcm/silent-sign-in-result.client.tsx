@@ -1,10 +1,10 @@
 "use client";
 
 import { trackSilentSignInResult } from "@/lib/analytics/events";
-import { cookieName } from "@auction/identity-contracts/cookie-names";
 import { useEffect } from "react";
 
-const GUEST_RESULT_COOKIE = cookieName("bid_sso_result");
+// biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+const GUEST_RESULT_COOKIE = (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "bid_sso_result";
 
 /** Reads redirect-strategy guest outcome set by the silent OIDC callback. */
 export function SilentSignInResultEmitter() {

@@ -10,6 +10,11 @@ import type { NextConfig } from "next";
 const workspaceRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const nextConfig: NextConfig = {
+  // Always defined at build (empty when no prefix is set), so the bundler folds `cookieName()` to
+  // the plain cookie name and browser bundles carry nothing for it.
+  env: {
+    NEXT_PUBLIC_COOKIE_NAME_PREFIX: process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "",
+  },
   // The staff kit pages (`kit/page.kit.tsx`) are routes only in dev and in builds with
   // LAX_STAFF_KIT_PAGES=1 (the test image); deploy and size builds have none.
   pageExtensions: staffKitPageExtensions(),

@@ -1,6 +1,7 @@
-import { cookieName } from "@auction/identity-contracts/cookie-names";
 /** UK PECR: analytics cookies are set only after an explicit opt-in; the choice lasts 180 days. */
-export const ART_CONSENT_COOKIE = cookieName("lax_art_consent");
+export const ART_CONSENT_COOKIE =
+  // biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+  (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax_art_consent";
 export const ART_CONSENT_MAX_AGE_SEC = 60 * 60 * 24 * 180;
 /** Footer link target that reopens the banner so consent can be withdrawn. */
 export const ART_COOKIE_SETTINGS_HASH = "#cookie-settings";

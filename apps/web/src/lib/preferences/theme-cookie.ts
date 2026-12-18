@@ -1,4 +1,3 @@
-import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { ThemePreference } from "@auction/validators";
 import { DEFAULT_THEME_PREFERENCE } from "@auction/validators";
 
@@ -7,7 +6,8 @@ export type { ThemePreference } from "@auction/validators";
 export { DEFAULT_THEME_PREFERENCE };
 
 /** Cookie + localStorage key for colour scheme (light / dark / follow system). */
-export const THEME_COOKIE_NAME = cookieName("lax_theme");
+// biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+export const THEME_COOKIE_NAME = (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax_theme";
 
 export const THEME_STORAGE_KEY = "theme";
 

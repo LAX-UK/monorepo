@@ -7,12 +7,11 @@ import {
   encodeViewerZone,
   parseViewerZoneCookie,
 } from "@auction/datetime";
-import { cookieName } from "@auction/identity-contracts/cookie-names";
 import { readCookie } from "../lib/read-cookie.js";
 
 /** The zone cookie's name in this environment (the plain name unless a cookie name prefix is set). */
 function viewerZoneCookieName(): string {
-  return cookieName(VIEWER_ZONE_COOKIE);
+  return (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + VIEWER_ZONE_COOKIE;
 }
 
 const CHANGE_EVENT = "lax:viewer-zone-change";

@@ -1,4 +1,3 @@
-import { cookieName } from "@auction/identity-contracts/cookie-names";
 /**
  * A one-time line telling the person their account changed without them choosing it on this
  * page: a link opened another account's record, they lost access to the organisation they used
@@ -6,7 +5,9 @@ import { cookieName } from "@auction/identity-contracts/cookie-names";
  * cookie, or for the notices about one tab's own switch, in that tab (`TAB_NOTICE_KINDS`); the
  * next page shows it once and clears it.
  */
-export const ACCOUNT_NOTICE_COOKIE = cookieName("lax_account_notice");
+export const ACCOUNT_NOTICE_COOKIE =
+  // biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+  (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax_account_notice";
 
 /** Long enough to survive the redirect, short enough never to surface on a later visit. */
 export const ACCOUNT_NOTICE_MAX_AGE_SEC = 60;

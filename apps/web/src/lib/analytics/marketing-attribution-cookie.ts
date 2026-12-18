@@ -1,4 +1,3 @@
-import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { MarketingAttributionSnapshot, MarketingAttributionTouch } from "@auction/types";
 import {
   encodeMarketingAttributionHeaderJson,
@@ -6,7 +5,9 @@ import {
   parseMarketingAttributionSnapshot,
 } from "@auction/validators/marketing-attribution";
 
-export const LAX_ATTRIBUTION_COOKIE = cookieName("_lax_attr");
+export const LAX_ATTRIBUTION_COOKIE =
+  // biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+  (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "_lax_attr";
 
 const COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 90;
 const COOKIE_VALUE_MAX_CHARS = 3_800;

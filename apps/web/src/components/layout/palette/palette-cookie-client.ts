@@ -11,11 +11,12 @@ import {
   pushRecent,
   serializeRecentsCookie,
 } from "@/components/layout/palette/recents-store";
-import { cookieName } from "@auction/identity-contracts/cookie-names";
 import { readCookie } from "@auction/ui/lib/read-cookie";
 
-const RECENTS_COOKIE = cookieName("lax_palette_recents");
-const PINNED_COOKIE = cookieName("lax_palette_pinned");
+// biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+const RECENTS_COOKIE = (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax_palette_recents";
+// biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+const PINNED_COOKIE = (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax_palette_pinned";
 const MAX_AGE_SEC = 60 * 60 * 24 * 90;
 export const PALETTE_PINNED_CHANGE_EVENT = "lax:palette-pinned-change";
 

@@ -1,11 +1,12 @@
-import { cookieName } from "@auction/identity-contracts/cookie-names";
 /**
  * A restore sets the account cookie and sends the browser back to the page it wanted. If the
  * layout asks for another restore straight away, the cookie did not stick; repeating the hop
  * would loop for ever. A short-lived marker, left by the restore hop, tells the layout to stop
  * and show the retry state instead.
  */
-export const RESTORE_MARKER_COOKIE = cookieName("lax_account_restored");
+export const RESTORE_MARKER_COOKIE =
+  // biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+  (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax_account_restored";
 
 /** Long enough to cover the hop and the page after it; short enough that a later visit tries again. */
 export const RESTORE_MARKER_MAX_AGE_SEC = 30;

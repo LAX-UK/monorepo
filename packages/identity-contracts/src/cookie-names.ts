@@ -8,7 +8,14 @@
  *
  * Next.js apps with browser code that reads cookies also set `NEXT_PUBLIC_COOKIE_NAME_PREFIX` to
  * the same value at build time; the browser bundle cannot see runtime variables. Setting both to
- * different values is an error (`assertCookieNamePrefix`, called at start-up). No app builds a cookie name on its own: it calls `cookieName`.
+ * different values is an error (`assertCookieNamePrefix`, called at start-up).
+ *
+ * One exception to calling `cookieName`: a cookie name that browser code reads is spelled
+ * `(process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "<name>"` in the module that declares it.
+ * That is this same rule, written so the bundler folds it to the plain name when no prefix is set
+ * (an import of this module, and a call to it, are not folded across modules and would add bytes to
+ * every route). Each app's `next.config` defines the variable, and each app's name test asserts the
+ * exact names, with and without a prefix. Every other cookie name goes through `cookieName`.
  *
  * Safe for browsers, the edge runtime and Node: it only reads `process.env`.
  */
@@ -52,13 +59,19 @@ export function cookieNamePrefix(): string {
 /**
  * Start-up check for every service: throws when the configured value is invalid or when the
  * runtime and build-time values both exist and differ. Returns the prefix.
+ *
+ * A Next.js app passes `browser: true`: its browser code is built with the build-time twin only
+ * (browser bundles cannot see runtime variables, and fold the name at build), so the two must be
+ * the same value, and setting only the runtime variable is an error.
  */
-export function assertCookieNamePrefix(): string {
+export function assertCookieNamePrefix(options: { browser?: boolean } = {}): string {
   const build = parseCookieNamePrefix(process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX);
   const runtime = parseCookieNamePrefix(process.env.COOKIE_NAME_PREFIX);
-  if (build !== "" && runtime !== "" && build !== runtime) {
+  if (options.browser ? build !== runtime : build !== "" && runtime !== "" && build !== runtime) {
     throw new Error(
-      "NEXT_PUBLIC_COOKIE_NAME_PREFIX and COOKIE_NAME_PREFIX are both set and differ; use one value.",
+      options.browser
+        ? "NEXT_PUBLIC_COOKIE_NAME_PREFIX (image build) and COOKIE_NAME_PREFIX (runtime) must be set to the same value."
+        : "NEXT_PUBLIC_COOKIE_NAME_PREFIX and COOKIE_NAME_PREFIX are both set and differ; use one value.",
     );
   }
   return build || runtime;
@@ -68,8 +81,19 @@ export function assertCookieNamePrefix(): string {
  * `name` under the environment's prefix. A `__Secure-` or `__Host-` marker stays first, because
  * browsers only honour it at the very start of the name: `__Host-lax_device` becomes
  * `__Host-lax-test-lax_device`.
+ *
+ * Written so a Next.js build with no prefix reduces every call to its plain name: the prefix is
+ * read inside the function, with no default argument, so the bundler can fold it away and browser
+ * bundles carry nothing extra (`NEXT_PUBLIC_COOKIE_NAME_PREFIX` is always defined at build, see each
+ * app's `next.config`).
  */
-export function cookieName(name: string, prefix: string = cookieNamePrefix()): string {
+export function cookieName(name: string): string {
+  const prefix = cookieNamePrefix();
+  return prefix ? cookieNameWith(name, prefix) : name;
+}
+
+/** {@link cookieName} for an explicit prefix. */
+export function cookieNameWith(name: string, prefix: string): string {
   return prefix ? name.replace(/^(__(?:Secure|Host)-)?/, `$1${prefix}`) : name;
 }
 

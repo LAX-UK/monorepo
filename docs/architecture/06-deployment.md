@@ -268,8 +268,10 @@ is exactly what it has always been, so nobody is signed out. The naming lives in
 
 `__Secure-` and `__Host-` stay first (`__Host-lax-test-lax_device`). Better Auth's cookies use
 `<prefix>better-auth` in place of `better-auth`, and its two OIDC prompt cookies are renamed at
-the edge of the auth app. A value that is invalid, or a runtime and build value that differ,
-stops the service at start-up. Changing the value signs everyone out of that environment once.
+the edge of the auth app. A value that is invalid stops the service at start-up, and so does a Next.js
+app whose runtime and build values differ (including only the runtime one being set), because the
+browser can only see the build-time value. Browser-side names are written so the bundler folds
+them to the plain name when no prefix is set, which keeps browser bundles the same size. Changing the value signs everyone out of that environment once.
 Third-party cookies (Google Analytics `_ga*`) are not ours to rename and stay shared.
 
 ## Deferral triggers

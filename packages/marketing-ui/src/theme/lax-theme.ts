@@ -1,4 +1,3 @@
-import { cookieName } from "@auction/identity-contracts/cookie-names";
 /**
  * The one LAX theme preference, shared by every client product (UX audit TCM-26). The choice is
  * stored twice under one name, `lax_theme`: a cookie, so the server can render the chosen theme,
@@ -11,7 +10,8 @@ import { cookieName } from "@auction/identity-contracts/cookie-names";
 export type LaxThemePreference = "light" | "dark";
 
 /** The cookie and the storage key. */
-export const LAX_THEME_COOKIE = cookieName("lax_theme");
+// biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
+export const LAX_THEME_COOKIE = (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax_theme";
 export const LAX_THEME_STORAGE_KEY = "lax_theme";
 /**
  * The storage key Shop and lax.art used before the shared module. Read, never written, so a

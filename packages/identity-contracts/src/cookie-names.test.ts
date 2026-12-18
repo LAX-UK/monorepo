@@ -5,6 +5,7 @@ import {
   betterAuthCookieSource,
   cookieName,
   cookieNamePrefix,
+  cookieNameWith,
   parseCookieNamePrefix,
   stripCookieNamePrefix,
 } from "./cookie-names.js";
@@ -66,6 +67,17 @@ describe("cookie names with a prefix configured", () => {
     expect(cookieNamePrefix()).toBe("lax-test-");
   });
 
+  it("requires a Next.js app's runtime and build values to be the same", () => {
+    process.env.COOKIE_NAME_PREFIX = "lax-test-";
+    expect(() => assertCookieNamePrefix({ browser: true })).toThrow(/same value/);
+    process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX = "lax-test-";
+    expect(assertCookieNamePrefix({ browser: true })).toBe("lax-test-");
+    process.env.COOKIE_NAME_PREFIX = "";
+    expect(() => assertCookieNamePrefix({ browser: true })).toThrow(/same value/);
+    Reflect.deleteProperty(process.env, "NEXT_PUBLIC_COOKIE_NAME_PREFIX");
+    expect(assertCookieNamePrefix({ browser: true })).toBe("");
+  });
+
   it("fails start-up on two different values or an invalid one", () => {
     process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX = "lax-test-";
     process.env.COOKIE_NAME_PREFIX = "lax-other-";
@@ -112,5 +124,13 @@ describe("stripCookieNamePrefix", () => {
     expect(stripCookieNamePrefix("__Host-lax-test-lax_device")).toBe("__Host-lax_device");
     expect(stripCookieNamePrefix("lax_tz")).toBe("lax_tz");
     expect(stripCookieNamePrefix("_ga")).toBe("_ga");
+  });
+});
+
+describe("cookieNameWith", () => {
+  it("applies an explicit prefix, after any marker", () => {
+    expect(cookieNameWith("lax_tz", "x-")).toBe("x-lax_tz");
+    expect(cookieNameWith("__Host-a", "x-")).toBe("__Host-x-a");
+    expect(cookieNameWith("lax_tz", "")).toBe("lax_tz");
   });
 });
