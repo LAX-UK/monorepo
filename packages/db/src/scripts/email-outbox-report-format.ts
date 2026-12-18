@@ -1,3 +1,5 @@
+import { LONDON_TIME_ZONE, formatTimeWithZone, formatWeekdayDayMonth } from "@auction/datetime";
+
 /**
  * Pure formatting and verdict logic for the email outbox report (scripts/email-outbox-report.ts).
  * It only ever receives counts, template names, statuses and a masked, shortened error text, so
@@ -78,18 +80,7 @@ export function cell(text: string): string {
 
 /** "Fri 18 Dec, 00:58 GMT" in London time (BST in summer). */
 export function formatLondon(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZoneName: "short",
-  }).formatToParts(date);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${get("weekday")} ${get("day")} ${get("month")}, ${get("hour")}:${get("minute")} ${get("timeZoneName")}`;
+  return `${formatWeekdayDayMonth(date, LONDON_TIME_ZONE)}, ${formatTimeWithZone(date, LONDON_TIME_ZONE)}`;
 }
 
 export function formatAge(minutes: number): string {
