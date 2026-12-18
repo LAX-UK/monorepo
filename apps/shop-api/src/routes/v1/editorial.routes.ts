@@ -277,7 +277,13 @@ export async function registerEditorialRoutes(app: FastifyInstance, deps: Editor
         message: string;
         phone?: string;
       };
-      const admission = await admitEnquiry(request, reply, deps.enquiryRateLimiter, body);
+      const admission = await admitEnquiry(
+        request,
+        reply,
+        deps.enquiryRateLimiter,
+        body,
+        deps.enquiryIdentities,
+      );
       if (admission.kind === "honeypot") {
         return reply.status(201).send({ enquiryId: randomUUID() });
       }
@@ -288,7 +294,10 @@ export async function registerEditorialRoutes(app: FastifyInstance, deps: Editor
         message: body.message.trim(),
         phone: body.phone?.trim() || null,
       });
-      return reply.status(201).send(result);
+      return reply.status(201).send({
+        ...result,
+        ...(admission.sender.contactEmail ? { email: admission.sender.contactEmail } : {}),
+      });
     },
   );
 }

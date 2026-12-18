@@ -91,12 +91,7 @@ export function ArtHeaderClient({
     account.kind === "authenticated"
       ? (className) => (
           <ArtGeneralEnquirySheet
-            viewerKind="authenticated"
-            contact={{
-              name: account.displayName,
-              email: account.email,
-              phone: account.verifiedPhone ?? "",
-            }}
+            viewer={account}
             renderTrigger={(open, preload) => (
               <Button
                 variant="link"

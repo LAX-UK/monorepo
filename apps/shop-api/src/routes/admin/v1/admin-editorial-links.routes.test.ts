@@ -12,7 +12,7 @@ import { createShopApiApp } from "../../../app.js";
 import { createEnquiryRateLimiter } from "../../../application/enquiry-rate-limit.js";
 import type { EditorialLinksRepository } from "../../../application/ports/editorial-links.repository.js";
 import { createInMemoryFixedWindowCounter } from "../../../infrastructure/in-memory-fixed-window-counter.js";
-import { createMinimalShopApiTestDeps } from "../../../test-app-deps.js";
+import { TEST_ENQUIRY_IDENTITIES, createMinimalShopApiTestDeps } from "../../../test-app-deps.js";
 import { createStubEditorialLinksService } from "../../../test-support/stub-editorial-links-service.js";
 import { createStubEditorialRepository } from "../../../test-support/stub-editorial-repository.js";
 import { createStubEditorialSearchReader } from "../../../test-support/stub-editorial-search-reader.js";
@@ -50,6 +50,7 @@ async function buildApp(role: ShopStaffRole, links: Partial<EditorialLinksReposi
         links: createStubEditorialLinksService(links),
         search: createStubEditorialSearchReader(),
         enquiryRateLimiter: createEnquiryRateLimiter(createInMemoryFixedWindowCounter()),
+        enquiryIdentities: TEST_ENQUIRY_IDENTITIES,
         editorial: createStubEditorialRepository(),
       },
     }),

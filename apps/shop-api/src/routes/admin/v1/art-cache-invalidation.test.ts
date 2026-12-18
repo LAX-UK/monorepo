@@ -11,7 +11,7 @@ import { createEnquiryRateLimiter } from "../../../application/enquiry-rate-limi
 import type { ArtCacheInvalidator } from "../../../application/ports/art-cache-invalidator.js";
 import type { EditorialRepository } from "../../../application/ports/editorial.repository.js";
 import { createInMemoryFixedWindowCounter } from "../../../infrastructure/in-memory-fixed-window-counter.js";
-import { createMinimalShopApiTestDeps } from "../../../test-app-deps.js";
+import { TEST_ENQUIRY_IDENTITIES, createMinimalShopApiTestDeps } from "../../../test-app-deps.js";
 import { createStubEditorialLinksService } from "../../../test-support/stub-editorial-links-service.js";
 import { createStubEditorialRepository } from "../../../test-support/stub-editorial-repository.js";
 import { createStubEditorialSearchReader } from "../../../test-support/stub-editorial-search-reader.js";
@@ -52,6 +52,7 @@ async function buildApp(
         links: createStubEditorialLinksService(),
         search: createStubEditorialSearchReader(),
         enquiryRateLimiter: createEnquiryRateLimiter(createInMemoryFixedWindowCounter()),
+        enquiryIdentities: TEST_ENQUIRY_IDENTITIES,
         editorial: createStubEditorialRepository(repository),
         artCache: invalidator,
       },
