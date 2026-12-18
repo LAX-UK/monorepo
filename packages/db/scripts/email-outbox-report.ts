@@ -41,11 +41,14 @@ async function main(): Promise<void> {
         order by created_at desc limit 50`,
       [hours],
     );
+    // Same lease as the worker (drizzle-email-outbox.repository.ts recoverStaleForDispatch).
     const stuck = await client.query(
-      `select count(*)::int as count from email_outbox
+      `select (message_id is null) as no_message_id, count(*)::int as count
+         from email_outbox
         where ${window} and status = 'sending'
-          and created_at < now() - make_interval(mins => ${STUCK_AFTER_MINUTES})`,
-      [hours],
+          and coalesce(next_attempt_at, created_at) < now() - make_interval(mins => $2::int)
+        group by 1`,
+      [hours, STUCK_AFTER_MINUTES],
     );
     const withId = await client.query(
       `select count(*)::int as count from email_outbox
@@ -56,10 +59,12 @@ async function main(): Promise<void> {
       "select reason, count(*)::int as count from email_suppression group by reason order by reason",
     );
     const windowSuppressed = await client.query(
-      `select s.reason, count(*)::int as count
-         from email_outbox o join email_suppression s on s.email_hash = o.to_email_hash
-        where o.created_at >= now() - make_interval(hours => $1::int)
-        group by s.reason order by s.reason`,
+      `select coalesce(o.last_error = 'suppressed_after_enqueue', false) as after_enqueue, s.reason,
+              count(*)::int as count
+         from email_outbox o
+         left join email_suppression s on s.email_hash = o.to_email_hash
+        where o.created_at >= now() - make_interval(hours => $1::int) and o.status = 'suppressed'
+        group by 1, 2 order by 1, 2`,
       [hours],
     );
     await client.query("ROLLBACK");
@@ -75,10 +80,15 @@ async function main(): Promise<void> {
         ageMinutes: r.age_minutes,
         lastError: r.last_error === null ? null : shortError(r.last_error),
       })),
-      stuckSending: stuck.rows[0]?.count ?? 0,
+      stuckSending: stuck.rows.find((r) => r.no_message_id)?.count ?? 0,
+      sentConfirmationNotSaved: stuck.rows.find((r) => !r.no_message_id)?.count ?? 0,
       withProviderMessageId: withId.rows[0]?.count ?? 0,
       suppressionTotals: suppressionTotals.rows,
-      windowRowsSuppressed: windowSuppressed.rows,
+      suppressedBreakdown: windowSuppressed.rows.map((r) => ({
+        when: r.after_enqueue ? "after_enqueue" : "insert",
+        reason: r.reason,
+        count: r.count,
+      })),
     };
     const report = renderReport(data);
     console.log(report);

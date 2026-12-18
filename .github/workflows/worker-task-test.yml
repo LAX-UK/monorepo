@@ -17,6 +17,16 @@ on:
           - reset-seeded-passwords
           - zoho-sandbox-test
           - email-outbox-report
+      hours:
+        description: Hours to look back (email-outbox-report only)
+        type: choice
+        required: false
+        default: "24"
+        options:
+          - "1"
+          - "6"
+          - "24"
+          - "72"
 
 concurrency:
   group: worker-task-test
@@ -84,12 +94,13 @@ jobs:
             printf '%s\n' "$database_ca_cert"
             echo '__DATABASE_CA_CERT__'
           } >> "$GITHUB_ENV"
-      # Read-only: counts and states of email_outbox rows from the last 24 hours, with error text
+      # Read-only: counts and states of email_outbox rows from the last HOURS hours (1, 6, 24 or 72; default 24), with error text
       # masked and shortened. Never reads addresses, subjects or message contents. Refuses outside test.
       - name: Email outbox report
         if: inputs.task == 'email-outbox-report'
         env:
           APP_ENV: test
+          HOURS: ${{ inputs.hours }}
         run: pnpm --filter @auction/db exec tsx scripts/email-outbox-report.ts
       # Links payments created between the invoice migration and the release to invoices. Idempotent.
       - name: Backfill bid invoices

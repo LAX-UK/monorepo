@@ -23,9 +23,10 @@ const base = (over: Partial<OutboxReportData> = {}): OutboxReportData => ({
   ],
   unsent: [],
   stuckSending: 0,
+  sentConfirmationNotSaved: 0,
   withProviderMessageId: 12,
   suppressionTotals: [],
-  windowRowsSuppressed: [],
+  suppressedBreakdown: [],
   ...over,
 });
 const group = (status: string, count: number) => ({
@@ -37,12 +38,19 @@ const group = (status: string, count: number) => ({
 });
 
 describe("maskAddresses", () => {
-  it("masks plain, quoted and non-ASCII addresses", () => {
-    expect(maskAddresses("bounce for jane.doe@example.com now")).toBe(
-      "bounce for •••@example.com now",
-    );
-    expect(maskAddresses('"Jane D"@example.org x')).toBe("•••@example.org x");
-    expect(maskAddresses("josé@exämple.de")).toBe("•••@exämple.de");
+  it.each([
+    ["bounce for jane.doe@example.com now", "bounce for [address] now"],
+    ['"Jane D"@example.org x', "[address] x"],
+    ["josé@exämple.de", "[address]"],
+    ["o'brien@x.com", "[address]"],
+    ["a@b@c.com tail", "[address] tail"],
+    ["to <o'brien@x.com>.", "to <[address]>."],
+    ["müller+tag@bücher.example, next", "[address], next"],
+    ['"a@b c"@x.com', "[address]"],
+  ])("masks %s", (input, expected) => {
+    const out = maskAddresses(input);
+    expect(out).toBe(expected);
+    expect(out).not.toMatch(/x\.com|example|bücher|brien|exämple/u);
   });
 });
 
@@ -79,21 +87,44 @@ describe("buildVerdict", () => {
   it("none queued", () => {
     expect(buildVerdict(base({ groups: [] }))).toBe("No emails were queued in the last 24 hours.");
   });
-  it("suppressed", () => {
+  it("suppressed: insert-time and after-enqueue, from suppressed rows only", () => {
     const v = buildVerdict(
       base({
-        groups: [group("suppressed", 2), group("sent", 1)],
-        windowRowsSuppressed: [{ reason: "hard_bounce", count: 2 }],
+        groups: [group("suppressed", 3), group("sent", 1)],
+        suppressedBreakdown: [
+          { when: "insert", reason: "hard_bounce", count: 2 },
+          { when: "after_enqueue", reason: "spam_complaint", count: 1 },
+        ],
       }),
     );
-    expect(v).toBe(
-      "⚠️ 2 of 3 were marked suppressed before sending: the recipient is on the do-not-email list (reason: hard_bounce).",
+    expect(v).toContain("3 of 4 were suppressed.");
+    expect(v).toContain(
+      "2 emails marked suppressed when created: the recipient is on the do-not-email list (reason: hard_bounce).",
+    );
+    expect(v).toContain(
+      "1 email skipped at send time: the address was added to the do-not-email list after the email was queued (reason: spam_complaint).",
     );
   });
-  it("stuck", () => {
-    expect(buildVerdict(base({ groups: [group("sending", 1)], stuckSending: 1 }))).toBe(
-      "⚠️ 1 email is stuck in sending.",
+  it("does not blame the list when nothing is suppressed", () => {
+    const v = buildVerdict(
+      base({
+        groups: [group("failed", 1)],
+        suppressedBreakdown: [{ when: "insert", reason: "x", count: 5 }],
+      }),
     );
+    expect(v).not.toContain("do-not-email");
+  });
+  it("stuck", () => {
+    const v = buildVerdict(base({ groups: [group("sending", 1)], stuckSending: 1 }));
+    expect(v).toContain("1 email is stuck in sending past 10 minutes");
+    expect(v).toContain(
+      "retries a stuck row after 10 minutes, up to 5 attempts, then marks it failed",
+    );
+  });
+  it("sent, confirmation not saved", () => {
+    const v = buildVerdict(base({ groups: [group("sending", 2)], sentConfirmationNotSaved: 2 }));
+    expect(v).toContain("2 sent, confirmation not saved");
+    expect(v).not.toContain("stuck");
   });
   it("failed, pending and missing message id", () => {
     expect(buildVerdict(base({ groups: [group("failed", 1), group("sent", 1)] }))).toContain(
@@ -126,8 +157,9 @@ describe("renderReport", () => {
     );
     expect(md.split("\n").slice(0, 3).join("\n")).toContain("failed to send");
     expect(md).not.toContain("jane@example.com");
-    expect(md).toContain("•••@example.com");
+    expect(md).toContain("[address]");
     expect(md).not.toMatch(/to_snapshot/u);
+    expect(md).not.toContain("may never go out");
     expect(md).toContain("Fri 18 Dec, 01:00 GMT");
   });
 });
