@@ -28,7 +28,7 @@ import type {
   IEnquiryReplies,
 } from "../interfaces/marketing-enquiry-service.js";
 import type { IRateLimitStore } from "../interfaces/rate-limit-store.js";
-import type { EnquiryReplyAddresses } from "./enquiry-reply-address.js";
+import { type EnquiryReplyAddresses, validThreadAddress } from "./enquiry-reply-address.js";
 import { buildReplyThreading } from "./enquiry-reply-threading.js";
 
 const ENQUIRY = "marketing_enquiry" as const;
@@ -385,9 +385,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
 
   /** The thread's own address, checked to name this thread before it goes into an email. */
   private threadAddress(enquiryId: string): string | null {
-    const address = this.deps.addresses.addressFor(enquiryId);
-    const match = this.deps.addresses.match({ addresses: [address] });
-    return match.kind === "valid" && match.enquiryId === enquiryId ? address : null;
+    return validThreadAddress(this.deps.addresses, enquiryId);
   }
 
   private async queueInTransaction(

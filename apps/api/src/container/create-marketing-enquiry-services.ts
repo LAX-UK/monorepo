@@ -17,6 +17,7 @@ import {
   DrizzleEnquiryInboundThreadReader,
   DrizzleEnquiryNoteRepository,
   DrizzleEnquiryQuarantineReviewRepository,
+  DrizzleEnquiryReplyDeliveryReader,
   DrizzleEnquiryReplyRepository,
   DrizzleEnquiryRoutingRepository,
   DrizzleMarketingEnquiryRepository,
@@ -54,6 +55,7 @@ import {
 } from "../services/marketing-enquiry/enquiry-inbound-reply.service.js";
 import { EnquiryQuarantineService } from "../services/marketing-enquiry/enquiry-quarantine.service.js";
 import { EnquiryReplyAddresses } from "../services/marketing-enquiry/enquiry-reply-address.js";
+import { EnquiryReplyStatusService } from "../services/marketing-enquiry/enquiry-reply-status.service.js";
 import { EnquiryReplyService } from "../services/marketing-enquiry/enquiry-reply.service.js";
 import { EnquiryRoutingService } from "../services/marketing-enquiry/enquiry-routing.service.js";
 import {
@@ -209,6 +211,14 @@ export function createMarketingEnquiryServices(
       enquiries,
       notes: new DrizzleEnquiryNoteRepository(input.db),
       replies: new DrizzleEnquiryInboundThreadReader(input.db),
+      // Same gate as sending: with the flag off, the thread shows no staff replies.
+      replyStatus:
+        input.env.ENQUIRY_STAFF_REPLIES_ENABLED && replyAddresses
+          ? new EnquiryReplyStatusService({
+              deliveries: new DrizzleEnquiryReplyDeliveryReader(input.db),
+              addresses: replyAddresses,
+            })
+          : null,
       assignees,
       transactionRunner: input.transactionRunner,
       events: input.events,

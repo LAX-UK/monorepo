@@ -216,7 +216,8 @@ export class PostmarkEmailService
    * Re-arms a failed row in place (status pending, attempts from zero, error and provider id
    * cleared) and leaves everything else as it was queued. As with `enqueueInTransaction`, no job
    * is added here: the outbox drain picks the committed pending row up. The row is locked, so two
-   * retries made together re-arm it once and the second sees it in flight.
+   * retries made together re-arm it once and the second sees it in flight. A row the provider
+   * already accepted, or whose address is suppressed for this template, is not retryable.
    */
   async retryFailedInTransaction(
     tx: Database,
@@ -229,6 +230,7 @@ export class PostmarkEmailService
         template: emailOutbox.template,
         toEmailHash: emailOutbox.toEmailHash,
         toSnapshot: emailOutbox.toSnapshot,
+        messageId: emailOutbox.messageId,
       })
       .from(emailOutbox)
       .where(eq(emailOutbox.id, outboxId))
@@ -241,8 +243,21 @@ export class PostmarkEmailService
       row.template !== expected.template ||
       row.toEmailHash !== emailHash(expected.to) ||
       // Purged: the address and variables are gone, and an emptied row would send nothing.
-      row.toSnapshot === null
+      row.toSnapshot === null ||
+      // The provider accepted it (it has an id). A second send would reach the person twice and
+      // leave the delivery reports of the first attached to a message id this row no longer holds.
+      row.messageId !== null
     ) {
+      return "not_retryable";
+    }
+    // An address that bounced or complained since is refused here, at once, instead of being
+    // queued and marked suppressed on the next drain.
+    const [suppression] = await tx
+      .select({ reason: emailSuppression.reason })
+      .from(emailSuppression)
+      .where(eq(emailSuppression.emailHash, row.toEmailHash))
+      .limit(1);
+    if (suppression && suppressionBlocksTemplate(suppression.reason, row.template)) {
       return "not_retryable";
     }
     await tx

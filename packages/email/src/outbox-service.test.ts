@@ -372,12 +372,14 @@ describe("PostmarkEmailService.retryFailedInTransaction", () => {
     template: "bid-enquiry-reply",
     toEmailHash: emailHash(TO),
     toSnapshot: TO,
+    messageId: null,
     ...over,
   });
 
-  function retryDb(found: unknown) {
+  function retryDb(found: unknown, suppression?: { reason: string }) {
     const sets: Array<Record<string, unknown>> = [];
     const locked = vi.fn();
+    const suppressionLookups = vi.fn();
     const tx = {
       select: () => ({
         from: () => ({
@@ -385,6 +387,11 @@ describe("PostmarkEmailService.retryFailedInTransaction", () => {
             for: (mode: string) => {
               locked(mode);
               return { limit: async () => (found ? [found] : []) };
+            },
+            // Only the suppression lookup has no row lock.
+            limit: async () => {
+              suppressionLookups();
+              return suppression ? [suppression] : [];
             },
           }),
         }),
@@ -396,7 +403,7 @@ describe("PostmarkEmailService.retryFailedInTransaction", () => {
         },
       }),
     };
-    return { tx: tx as never, sets, locked };
+    return { tx: tx as never, sets, locked, suppressionLookups };
   }
 
   const service = new PostmarkEmailService({} as never, { add: vi.fn() });
@@ -429,11 +436,36 @@ describe("PostmarkEmailService.retryFailedInTransaction", () => {
       row({ template: "bid-enquiry-received" }),
       row({ toEmailHash: emailHash("someone-else@example.com") }),
       row({ toSnapshot: null }),
+      // Postmark accepted it: a retry would send it twice and unlink its delivery events.
+      row({ messageId: "pm-123" }),
       undefined,
     ]) {
       const t = retryDb(found);
       expect(await service.retryFailedInTransaction(t.tx, "o1", expected)).toBe("not_retryable");
       expect(t.sets).toEqual([]);
+    }
+  });
+
+  it("does not look at suppression for a row it already refuses", async () => {
+    const t = retryDb(row({ messageId: "pm-123" }), { reason: "hard_bounce" });
+    expect(await service.retryFailedInTransaction(t.tx, "o1", expected)).toBe("not_retryable");
+    expect(t.suppressionLookups).not.toHaveBeenCalled();
+  });
+
+  it("refuses at once when the address bounced, complained or was blocked by hand", async () => {
+    for (const reason of ["hard_bounce", "complaint", "manual", "soft_bounce_threshold"]) {
+      const t = retryDb(row(), { reason });
+      expect(await service.retryFailedInTransaction(t.tx, "o1", expected)).toBe("not_retryable");
+      expect(t.suppressionLookups).toHaveBeenCalledOnce();
+      expect(t.sets).toEqual([]);
+    }
+  });
+
+  it("still retries when the address only opted out of optional mail or marketing", async () => {
+    for (const reason of ["unsubscribe", "unsubscribed_marketing"]) {
+      const t = retryDb(row(), { reason });
+      expect(await service.retryFailedInTransaction(t.tx, "o1", expected)).toBe("requeued");
+      expect(t.sets).toHaveLength(1);
     }
   });
 });
