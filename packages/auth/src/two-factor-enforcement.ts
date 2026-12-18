@@ -136,17 +136,30 @@ export async function enforceTwoFactorOnNewSession(deps: {
 
 type AuthHookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
-/** Same pending-2FA state the two-factor plugin creates on credential sign-in:
- * a `2fa-*` verification record + signed `two_factor` cookie. */
-async function createPendingTwoFactorChallenge(ctx: AuthHookContext, userId: string) {
+/**
+ * Same pending-2FA state the two-factor plugin creates on credential sign-in: a `2fa-*`
+ * verification record, its `2fa-attempts-*` counter, and the signed `two_factor` cookie.
+ * Better Auth's code check consumes the counter first and answers INVALID_TWO_FACTOR_COOKIE
+ * ("Your sign-in timed out") when it is missing, so both records are always written.
+ */
+export async function createPendingTwoFactorChallenge(
+  ctx: Pick<AuthHookContext, "context" | "setSignedCookie">,
+  userId: string,
+) {
   const cookie = ctx.context.createAuthCookie(TWO_FACTOR_COOKIE_NAME, {
     maxAge: PENDING_CHALLENGE_MAX_AGE_SEC,
   });
   const identifier = `2fa-${generateRandomString(20)}`;
+  const expiresAt = new Date(Date.now() + PENDING_CHALLENGE_MAX_AGE_SEC * 1000);
   await ctx.context.internalAdapter.createVerificationValue({
     value: userId,
     identifier,
-    expiresAt: new Date(Date.now() + PENDING_CHALLENGE_MAX_AGE_SEC * 1000),
+    expiresAt,
+  });
+  await ctx.context.internalAdapter.createVerificationValue({
+    value: "0",
+    identifier: `2fa-attempts-${identifier}`,
+    expiresAt,
   });
   await ctx.setSignedCookie(cookie.name, identifier, ctx.context.secret, cookie.attributes);
 }
