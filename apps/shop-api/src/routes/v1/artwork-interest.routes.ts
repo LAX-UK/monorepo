@@ -104,7 +104,13 @@ export async function registerArtworkInterestRoutes(
         });
         return { status };
       }
-      const admission = await admitEnquiry(request, reply, deps.enquiryRateLimiter, body);
+      const admission = await admitEnquiry(
+        request,
+        reply,
+        deps.enquiryRateLimiter,
+        body,
+        deps.enquiryIdentities,
+      );
       if (admission.kind === "honeypot") return { status: "registered" as const };
       const sender: EnquirySender = admission.sender;
       const result = await deps.registerArtworkInterest({
@@ -127,6 +133,7 @@ export async function registerArtworkInterestRoutes(
       return {
         status: result.status,
         ...(result.reference ? { reference: result.reference } : {}),
+        ...(sender.contactEmail ? { email: sender.contactEmail } : {}),
       };
     },
   );

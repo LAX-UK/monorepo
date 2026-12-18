@@ -37,7 +37,7 @@ import {
   presentDeliveryQuoteOutcome,
   presentOrder,
 } from "../../presenters/commerce.presenter.js";
-import { admitEnquiry } from "./enquiry-admission.js";
+import { admitContactlessEnquiry } from "./enquiry-admission.js";
 
 const OrderListQuerySchema = Type.Object({
   limit: Type.Optional(
@@ -251,7 +251,7 @@ export async function registerOrderRoutes(app: FastifyInstance, deps: CommerceRo
           409,
         );
       }
-      const admission = await admitEnquiry(request, reply, problems.rateLimiter, {});
+      const admission = await admitContactlessEnquiry(request, reply, problems.rateLimiter);
       if (admission.kind === "honeypot") {
         return reply.status(201).send({ reportId: randomUUID() });
       }

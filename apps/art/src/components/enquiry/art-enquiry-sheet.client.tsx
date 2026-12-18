@@ -3,8 +3,8 @@
 import { ArtEnquiryConfirmation } from "@/components/enquiry/art-enquiry-confirmation";
 import { ArtEnquiryForm } from "@/components/enquiry/art-enquiry-form.client";
 import { ArtMediaImage } from "@/components/media/art-media-image";
-import type { ArtEnquiryContact } from "@/lib/artwork/artwork-detail-page.composer";
 import { sendArtEnquiry } from "@/lib/enquiry/art-enquiry-actions.server";
+import type { ArtEnquiryContact } from "@/lib/enquiry/art-enquiry-contact";
 import type { EnquiryConfirmationVm } from "@/lib/enquiry/enquiry-confirmation.vm";
 import { ENQUIRY_MESSAGE_MAX_LENGTH } from "@/lib/enquiry/enquiry-form.validator";
 import type { ArtEnquiryState } from "@/lib/enquiry/submit-art-enquiry";

@@ -66,6 +66,9 @@ import BackupCodesRegeneratedEmail, {
 import BidEnquiryReceivedEmail, {
   subject as bidEnquiryReceivedSubject,
 } from "./templates/bid-enquiry-received.js";
+import BidEnquiryReplyEmail, {
+  subject as bidEnquiryReplySubject,
+} from "./templates/bid-enquiry-reply.js";
 import BidInvoiceIssuedEmail, {
   subject as bidInvoiceIssuedSubject,
 } from "./templates/bid-invoice-issued.js";
@@ -805,6 +808,10 @@ const renderers: { [T in TemplateName]: TemplateRenderer<T> } = {
   "bid-enquiry-received": {
     subject: bidEnquiryReceivedSubject,
     component: (vars) => <BidEnquiryReceivedEmail {...vars} />,
+  },
+  "bid-enquiry-reply": {
+    subject: bidEnquiryReplySubject,
+    component: (vars) => <BidEnquiryReplyEmail {...vars} />,
   },
   "marketing-enquiry-alert": {
     subject: marketingEnquiryAlertSubject,

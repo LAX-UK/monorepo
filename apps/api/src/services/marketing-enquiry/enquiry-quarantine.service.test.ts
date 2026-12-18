@@ -29,6 +29,7 @@ const worker: EnquiryStaffViewer = {
   readsGeneral: true,
   readsPrivateSale: true,
   canAssign: true,
+  canReply: true,
 };
 const reader: EnquiryStaffViewer = { ...worker, userId: "viewer-1", canAssign: false };
 const generalOnly: EnquiryStaffViewer = { ...worker, userId: "cs-2", readsPrivateSale: false };

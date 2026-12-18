@@ -73,7 +73,9 @@ describe("lax art primaries are one look (CSW-24)", () => {
 
   it("draws the general enquiry trigger as the primary by default", async () => {
     await render(
-      <ArtGeneralEnquirySheet viewerKind="guest" contact={{ name: "", email: "", phone: "" }} />,
+      <ArtGeneralEnquirySheet
+        viewer={{ kind: "guest", loginHref: "/login", registerHref: "/register" }}
+      />,
     );
     expectPrimary(byTestId("art-general-enquire-trigger"));
   });

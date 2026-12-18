@@ -6,6 +6,7 @@ import {
   artworkHref,
   buildCatalogueArtworkCards,
 } from "@/lib/catalogue/catalogue-artwork-card.vm";
+import { type ArtEnquiryContact, toArtEnquiryContact } from "@/lib/enquiry/art-enquiry-contact";
 import {
   type EnquiryConfirmationVm,
   buildEnquiryConfirmation,
@@ -54,12 +55,6 @@ import {
   shopBaseUrl,
 } from "./shop-editions.vm";
 
-export type ArtEnquiryContact = {
-  name: string;
-  email: string;
-  phone: string;
-};
-
 export type ArtworkEnquiryVm =
   | { kind: "unavailable" }
   | { kind: "account_unavailable"; message: string }
@@ -74,7 +69,7 @@ export type ArtworkEnquiryVm =
 
 /** The specialist enquiry offered in the conversations block. */
 export type ArtworkSpecialistContactVm =
-  | { kind: "ready"; contact: ArtEnquiryContact; viewerKind: "authenticated" | "guest" }
+  | { kind: "ready"; viewer: ArtViewerState }
   | { kind: "unavailable" };
 
 export type ArtworkGalleryImageVm = { url: string; alt: string };
@@ -135,17 +130,6 @@ export type ArtworkDetailPageResult =
   | { kind: "not_found" }
   | { kind: "unavailable" };
 
-function resolveContact(viewer: ArtViewerState): ArtEnquiryContact {
-  // Guests enquire with the details they type; signed-in visitors get theirs prefilled.
-  return viewer.kind === "authenticated"
-    ? {
-        name: viewer.displayName ?? "",
-        email: viewer.email ?? "",
-        phone: viewer.verifiedPhone ?? "",
-      }
-    : { name: "", email: "", phone: "" };
-}
-
 function resolveEnquiry(
   artwork: PublicArtworkDetail,
   viewer: ArtViewerState,
@@ -157,7 +141,7 @@ function resolveEnquiry(
     case "guest":
       return {
         kind: "ready",
-        contact: resolveContact(viewer),
+        contact: toArtEnquiryContact(viewer),
         artistName: artwork.artistName,
         imageUrl: artwork.imageUrl,
         autoOpen: enquireRequested,
@@ -173,7 +157,7 @@ function resolveSpecialistContact(viewer: ArtViewerState): ArtworkSpecialistCont
   switch (viewer.kind) {
     case "authenticated":
     case "guest":
-      return { kind: "ready", contact: resolveContact(viewer), viewerKind: viewer.kind };
+      return { kind: "ready", viewer };
     case "disabled":
     case "unavailable":
       return { kind: "unavailable" };

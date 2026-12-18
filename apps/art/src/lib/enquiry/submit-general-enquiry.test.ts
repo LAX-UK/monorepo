@@ -48,6 +48,21 @@ describe("submitGeneralEnquiry", () => {
     ]);
   });
 
+  it("confirms the email the API sent under, not the one posted", async () => {
+    const { client } = recordingClient({
+      kind: "response",
+      status: 201,
+      body: { ...(SENT as { body: object }).body, email: "holder@example.com" },
+    });
+    const state = await submitGeneralEnquiry(client, {
+      topic: "general",
+      ...CONTACT,
+      message: "Hello",
+      phone: "",
+    });
+    expect(state).toEqual({ status: "sent", email: "holder@example.com", reference: "E-2041" });
+  });
+
   it("rejects whitespace-only messages and unknown topics without calling the API", async () => {
     const { client, calls } = recordingClient(SENT);
     expect(
@@ -111,6 +126,10 @@ describe("submitGeneralEnquiry", () => {
 
   it.each([
     [{ kind: "response", status: 429, body: null }, /few minutes/],
+    [
+      { kind: "response", status: 403, body: { code: "shop.account_not_confirmed" } },
+      /could not confirm your account/,
+    ],
     [{ kind: "response", status: 401, body: null }, /Try again shortly/],
     [{ kind: "csrf_unavailable" }, /session expired/],
     [{ kind: "network_error" }, /Try again shortly/],

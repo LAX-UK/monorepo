@@ -42,6 +42,7 @@ The existing sender domain's SPF, DKIM and DMARC records are unchanged.
 | Name | Value |
 | --- | --- |
 | `ENQUIRY_INBOUND_REPLIES_ENABLED` | `true` to turn it on; `false` (the default) leaves the route returning 404 and the emails unchanged |
+| `ENQUIRY_STAFF_REPLIES_ENABLED` | `true` lets staff answer from Bid admin; `false` (the default) leaves the page as it is. Needs `ENQUIRY_INBOUND_REPLIES_ENABLED=true`: the API refuses to start otherwise |
 | `ENQUIRY_REPLY_TO_ADDRESS` | `<MAILBOX>@<INBOUND_DOMAIN>`, for example `replies@<INBOUND_DOMAIN>` |
 | `ENQUIRY_REPLY_TOKEN_SECRET` | a random string of 32 characters or more, kept secret. Changing it stops older reply addresses matching (those replies fall back to In-Reply-To or quarantine) |
 | `POSTMARK_INBOUND_WEBHOOK_BASIC_AUTH` | `<INBOUND_USER>:<INBOUND_PASSWORD>`, the same credentials as in the webhook URL |

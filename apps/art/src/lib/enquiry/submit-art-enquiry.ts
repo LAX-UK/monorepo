@@ -3,12 +3,13 @@ import type {
   ArtCommerceMutationResult,
 } from "@/lib/art-commerce-mutation.server";
 import { isCatalogueSlug } from "@/lib/catalogue/catalogue-slug";
+import { ACCOUNT_NOT_CONFIRMED_MESSAGE, isAccountNotConfirmed } from "@/lib/enquiry/enquiry-errors";
 import {
   type EnquiryFieldErrors,
   type EnquiryFormInput,
   validateEnquiryForm,
 } from "@/lib/enquiry/enquiry-form.validator";
-import { readEnquiryReference } from "@/lib/enquiry/enquiry-reference";
+import { readEnquiryEmail, readEnquiryReference } from "@/lib/enquiry/enquiry-reference";
 
 export type ArtEnquiryState =
   | { status: "idle" }
@@ -40,10 +41,17 @@ export function interpretArtEnquiryResult(
   if (result.kind === "network_error") return { status: "error", message: MESSAGES.unavailable };
   const { status, body } = result;
   if (status >= 200 && status < 300) {
-    return { status: "sent", email, reference: readEnquiryReference(body) };
+    return {
+      status: "sent",
+      email: readEnquiryEmail(body) ?? email,
+      reference: readEnquiryReference(body),
+    };
   }
   if (status === 403 && readError(body) === "csrf_failed") {
     return { status: "error", message: MESSAGES.sessionExpired };
+  }
+  if (isAccountNotConfirmed(status, body)) {
+    return { status: "error", message: ACCOUNT_NOT_CONFIRMED_MESSAGE };
   }
   if (status === 404) return { status: "error", message: MESSAGES.notFound };
   if (status === 409) return { status: "error", message: MESSAGES.conflict };
