@@ -16,6 +16,7 @@ on:
           - reset-seeded-passwords-dry-run
           - reset-seeded-passwords
           - zoho-sandbox-test
+          - email-outbox-report
 
 concurrency:
   group: worker-task-test
@@ -87,6 +88,13 @@ jobs:
       - name: Backfill bid invoices
         if: inputs.task == 'backfill-bid-invoices'
         run: pnpm --filter @auction/db exec tsx scripts/backfill-bid-invoices.ts
+      # Read-only: counts and states of the last 24 hours of email_outbox, never an address, subject
+      # or message body. Refuses to run unless APP_ENV=test.
+      - name: Email outbox report
+        if: inputs.task == 'email-outbox-report'
+        env:
+          APP_ENV: test
+        run: pnpm --filter @auction/db exec tsx scripts/email-outbox-report.ts
       # Dedicated accounts for automated checks against test, so they never sign in as demo or owner
       # accounts. Additive and idempotent: missing accounts are added, existing ones are left alone.
       - name: Check accounts seed
