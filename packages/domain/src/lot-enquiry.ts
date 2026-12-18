@@ -58,6 +58,36 @@ export function lotEnquirySubject(snapshot: Pick<LotEnquirySnapshot, "lotNumber"
     : `Lot ${snapshot.lotNumber} · ${snapshot.title}`;
 }
 
+/** The lot as it is now, read live; the enquiry's snapshot never changes. */
+export type LotEnquiryLiveState = {
+  status: string;
+  /** The lot has a winner or a buyer. */
+  hasWinner: boolean;
+  /** When the lot closed: its extended close if a late bid moved it, else its end time. */
+  closedAt: Date | null;
+};
+
+/** The "Now" line on the staff enquiry page. */
+export type LotEnquiryNow =
+  | { kind: "not_sold" }
+  | { kind: "sold"; on: string | null }
+  | { kind: "withdrawn" }
+  | { kind: "offered_again" }
+  | { kind: "deleted" };
+
+/**
+ * Where the lot stands now. No live state means the lot is gone (deleted, or its row cleared).
+ * A lot that went back into a sale after its result fell through is "offered again".
+ */
+export function lotEnquiryNow(live: LotEnquiryLiveState | null): LotEnquiryNow {
+  if (live === null) return { kind: "deleted" };
+  if (live.status === "cancelled") return { kind: "withdrawn" };
+  if (live.status === "voided") return { kind: "not_sold" };
+  if (live.hasWinner) return { kind: "sold", on: live.closedAt?.toISOString() ?? null };
+  if (live.status === "ended" || live.status === "voided") return { kind: "not_sold" };
+  return { kind: "offered_again" };
+}
+
 /**
  * A decimal amount in major units ("2000", "2000.50") as minor units (200000, 200050), or null
  * when it is not a plain non-negative amount with at most two decimals.

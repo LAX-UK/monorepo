@@ -9,6 +9,8 @@ import type {
   InboundMatchMethod,
   InboundQuarantineReason,
   InboundSpfResult,
+  LotEnquiryNow,
+  LotEnquirySnapshot,
 } from "@auction/domain";
 import type {
   EnquiryAttachmentRecord,
@@ -57,6 +59,16 @@ export type EnquiryEmailReplyView = {
   fromOtherAddress: boolean;
 };
 
+/**
+ * The lot a lot enquiry is about. Everything but `now` is the snapshot taken when the enquiry
+ * was sent; `now` is read live and is the only part that follows later changes.
+ */
+export type MarketingEnquiryLotView = LotEnquirySnapshot & {
+  /** Null once the lot is deleted; the snapshot stays. */
+  lotId: string | null;
+  now: LotEnquiryNow;
+};
+
 /** What staff read when they open an enquiry. */
 export type MarketingEnquiryView = {
   id: string;
@@ -86,6 +98,8 @@ export type MarketingEnquiryView = {
   /** Where the status may go next. */
   nextStatuses: EnquiryStatus[];
   privateSale: PrivateSaleEnquiryDetail | null;
+  /** Set for a lot enquiry: the lot as it was sent, and where it stands now. */
+  lot: MarketingEnquiryLotView | null;
   attachments: EnquiryAttachmentRecord[];
   notes: EnquiryNoteView[];
   /** The client's emailed replies, oldest first. */
@@ -100,6 +114,8 @@ export type MarketingEnquiryListItem = {
   reference: string;
   intent: EnquiryIntent;
   topicLabel: string;
+  /** `Lot 12 · Title` for a lot enquiry; null for any other. */
+  subject: string | null;
   name: string;
   maskedEmail: string;
   hasAccount: boolean;

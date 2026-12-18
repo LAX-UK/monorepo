@@ -1246,6 +1246,7 @@ export type {
   MarketingEnquiryChange,
   MarketingEnquiryDetailRecord,
   MarketingEnquiryLotRecord,
+  MarketingEnquiryListRecord,
   MarketingEnquiryRecord,
   MarketingEnquiryStatus,
   NewMarketingEnquiry,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type LotEnquiryEligibilityInput,
   lotAcceptsEnquiry,
+  lotEnquiryNow,
   lotEnquirySubject,
   lotEnquiryWorkLabel,
   majorToMinorUnits,
@@ -70,5 +71,45 @@ describe("majorToMinorUnits", () => {
     expect(majorToMinorUnits("-5")).toBeNull();
     expect(majorToMinorUnits("1,000")).toBeNull();
     expect(majorToMinorUnits("10.123")).toBeNull();
+  });
+});
+
+describe("lotEnquiryNow", () => {
+  const closedAt = new Date("2026-12-20T18:00:00.000Z");
+  it("is not sold while the lot ended without a winner", () => {
+    expect(lotEnquiryNow({ status: "ended", hasWinner: false, closedAt })).toEqual({
+      kind: "not_sold",
+    });
+    expect(lotEnquiryNow({ status: "voided", hasWinner: false, closedAt })).toEqual({
+      kind: "not_sold",
+    });
+  });
+  it("is sold, with the day it closed, once a winner or buyer exists", () => {
+    expect(lotEnquiryNow({ status: "ended", hasWinner: true, closedAt })).toEqual({
+      kind: "sold",
+      on: "2026-12-20T18:00:00.000Z",
+    });
+    expect(lotEnquiryNow({ status: "ended", hasWinner: true, closedAt: null })).toEqual({
+      kind: "sold",
+      on: null,
+    });
+  });
+  it("is not sold when the lot was voided, even with a winner recorded", () => {
+    expect(lotEnquiryNow({ status: "voided", hasWinner: true, closedAt })).toEqual({
+      kind: "not_sold",
+    });
+  });
+  it("is withdrawn when the lot was cancelled", () => {
+    expect(lotEnquiryNow({ status: "cancelled", hasWinner: false, closedAt })).toEqual({
+      kind: "withdrawn",
+    });
+  });
+  it("is offered again when the lot is back in a sale", () => {
+    expect(lotEnquiryNow({ status: "scheduled", hasWinner: false, closedAt })).toEqual({
+      kind: "offered_again",
+    });
+  });
+  it("is deleted when there is no live lot", () => {
+    expect(lotEnquiryNow(null)).toEqual({ kind: "deleted" });
   });
 });
