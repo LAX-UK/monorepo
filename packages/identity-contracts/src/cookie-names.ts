@@ -65,7 +65,10 @@ export function cookieNamePrefix(): string {
  * the same value, and setting only the runtime variable is an error.
  *
  * `source` is the environment to check (default `process.env`); values are checked exactly as
- * typed, so a stray space is an error rather than part of a cookie name.
+ * typed, so a stray space is an error rather than part of a cookie name. A Next.js app must pass
+ * both values as literal `process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX` / `process.env.COOKIE_NAME_PREFIX`
+ * reads (see each app's `instrumentation.ts`): only the literal is inlined with the build value, so
+ * relying on the default would compare the runtime environment with itself and fail on test.
  */
 export function assertCookieNamePrefix(
   options: { browser?: boolean } = {},
