@@ -198,8 +198,9 @@ export const ENQUIRY_ERASED_REASON = "enquiry_erased";
  * Staff answers quote and name the client, so erasure removes them as it removes the client's own
  * text (SR10): the subject and body of every outbound message on the thread, the unsent drafts,
  * and the variables of the emails that carried them, which hold the body, the quoted text and the
- * name. A reply still queued is stopped (marked failed) rather than sent; one being sent right now
- * is left to finish, and the daily snapshot purge clears its variables once it is over.
+ * name. A reply still queued is stopped (suppressed with `enquiry_erased`, as account erasure stops
+ * queued mail) rather than sent; one being sent right now is left to finish, and its snapshot purge
+ * date is brought forward to now so the next daily snapshot purge clears it.
  */
 async function scrubStaffReplies(tx: Database, enquiryIds: readonly string[]): Promise<void> {
   const ids = [...enquiryIds];
@@ -225,11 +226,17 @@ async function scrubStaffReplies(tx: Database, enquiryIds: readonly string[]): P
       vars: sql`'{}'::jsonb`,
       toSnapshot: null,
       toSnapshotPurgeAt: null,
-      status: sql`CASE WHEN ${emailOutbox.status} = 'pending' THEN 'failed' ELSE ${emailOutbox.status} END`,
+      status: sql`CASE WHEN ${emailOutbox.status} = 'pending' THEN 'suppressed' ELSE ${emailOutbox.status} END`,
       lastError: sql`CASE WHEN ${emailOutbox.status} = 'pending' THEN ${ENQUIRY_ERASED_REASON} ELSE ${emailOutbox.lastError} END`,
       nextAttemptAt: sql`CASE WHEN ${emailOutbox.status} = 'pending' THEN NULL ELSE ${emailOutbox.nextAttemptAt} END`,
     })
     .where(and(inArray(emailOutbox.id, outboxIds), ne(emailOutbox.status, "sending")));
+  // A reply being sent right now is left to finish (its status is not changed), but it must not
+  // keep its 30-day snapshot: the next daily snapshot purge clears it.
+  await tx
+    .update(emailOutbox)
+    .set({ toSnapshotPurgeAt: sql`now()` })
+    .where(and(inArray(emailOutbox.id, outboxIds), eq(emailOutbox.status, "sending")));
 }
 
 /**

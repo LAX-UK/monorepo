@@ -314,6 +314,7 @@ describe.skipIf(!OWNER_URL || !API_URL)("enquiry erasure as api_app (integration
           idempotencyKey: `erase-reply-${key}-${tag}`,
           toEmailHash: "h",
           toSnapshot: email,
+          toSnapshotPurgeAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
           template: "bid-enquiry-reply",
           vars: { body: "Thursday at 2pm, Ada", recipientName: "Ada" },
           status,
@@ -375,6 +376,7 @@ describe.skipIf(!OWNER_URL || !API_URL)("enquiry erasure as api_app (integration
           vars: emailOutbox.vars,
           toSnapshot: emailOutbox.toSnapshot,
           lastError: emailOutbox.lastError,
+          toSnapshotPurgeAt: emailOutbox.toSnapshotPurgeAt,
         })
         .from(emailOutbox)
         .where(inArray(emailOutbox.id, [sent, pending, sending]));
@@ -383,7 +385,7 @@ describe.skipIf(!OWNER_URL || !API_URL)("enquiry erasure as api_app (integration
       expect(byId.get(sent)).toMatchObject({ status: "sent", vars: {}, toSnapshot: null });
       // A reply still queued is stopped, not sent after the client was erased.
       expect(byId.get(pending)).toMatchObject({
-        status: "failed",
+        status: "suppressed",
         vars: {},
         toSnapshot: null,
         lastError: "enquiry_erased",
@@ -391,6 +393,9 @@ describe.skipIf(!OWNER_URL || !API_URL)("enquiry erasure as api_app (integration
       // One being sent right now is left to finish; the daily snapshot purge clears it after.
       expect(byId.get(sending)?.status).toBe("sending");
       expect(byId.get(sending)?.vars).not.toEqual({});
+      // Its 30-day snapshot date is brought forward so the next daily snapshot purge clears it.
+      expect(byId.get(sending)?.toSnapshotPurgeAt?.getTime()).toBeLessThanOrEqual(Date.now());
+      expect(byId.get(sent)?.toSnapshotPurgeAt).toBeNull();
     } finally {
       await owner.delete(emailOutbox).where(inArray(emailOutbox.id, [sent, pending, sending]));
       await cleanUp(owner, [enquiryId], tag);
