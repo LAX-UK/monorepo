@@ -74,6 +74,8 @@ export type {
   EmailStream,
   IEmailSender,
   IEmailService,
+  FailedEmailRetryOutcome,
+  IFailedEmailRetry,
   ITransactionalEmailOutbox,
 } from "./service.js";
 export {
