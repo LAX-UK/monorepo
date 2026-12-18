@@ -25,7 +25,7 @@ export const SHOP_API_ERROR_CODES = {
   /** The field is Zoho's (the print catalogue master): change it in Zoho, it arrives here by itself. */
   MANAGED_IN_ZOHO: "shop.managed_in_zoho",
   RATE_LIMITED: "shop.rate_limited",
-  /** A signed-in sender's account has no name or email on record, so their enquiry is not taken. */
+  /** A signed-in sender's account has no email on record, so their enquiry is not taken. */
   ACCOUNT_NOT_CONFIRMED: "shop.account_not_confirmed",
   /** The email at guest checkout belongs to a LAX account; the person signs in instead. */
   ACCOUNT_EXISTS: "shop.account_exists",

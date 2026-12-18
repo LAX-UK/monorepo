@@ -33,18 +33,19 @@ import { createSavedViewService } from "./application/saved-view.service.js";
 import { ZohoMirrorStatusService } from "./application/zoho-mirror/zoho-mirror-status.service.js";
 import type { ShopApiAppDeps } from "./container.js";
 import { createInMemoryFixedWindowCounter } from "./infrastructure/in-memory-fixed-window-counter.js";
+import type { EnquiryIdentityDirectory } from "./routes/v1/enquiry-admission.js";
 import { createInMemoryArtistApplications } from "./test-support/in-memory-artist-applications.js";
 import { createInMemoryPrintPartyStore } from "./test-support/in-memory-print-parties.js";
 import { createInMemorySavedViewRepository } from "./test-support/in-memory-saved-view-repository.js";
 import { createStubEnquiryInboxRepository } from "./test-support/stub-enquiry-inbox-repository.js";
 import { createStubProductionTaskRepository } from "./test-support/stub-production-task-repository.js";
 
-/** The delivery settings as migration 0328 seeds them, for tests that do not touch the database. */
 /** The account every signed-in test sender resolves to; no real person's details. */
 export const TEST_ENQUIRY_IDENTITIES = {
   identityOf: async () => ({ name: "Account Holder", email: "holder@example.com" }),
-};
+} satisfies EnquiryIdentityDirectory;
 
+/** The delivery settings as migration 0328 seeds them, for tests that do not touch the database. */
 export function testDeliveryRegionsState(): DeliveryRegionsState {
   return {
     regions: [...DEFAULT_DELIVERY_REGIONS],

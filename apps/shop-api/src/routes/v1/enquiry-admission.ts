@@ -36,21 +36,17 @@ function trimmedOrNull(value: string | null | undefined): string | null {
 /**
  * A signed-in sender's enquiry carries their account's email and name, whatever the client sent;
  * an account with no name keeps the submitted one. An account that cannot be found is refused, so
- * the client's email is never used. Without a directory the body's details are kept as sent: that
- * is for requests that carry no contact details of their own.
+ * the client's email is never used.
  */
 async function resolveSender(
   request: FastifyRequest,
   body: EnquiryContactBody,
-  identities: EnquiryIdentityDirectory | undefined,
+  identities: EnquiryIdentityDirectory,
 ): Promise<EnquirySender> {
   const auth = request.shopAuth;
   const contactName = trimmedOrNull(body.name);
   const contactEmail = trimmedOrNull(body.email);
   if (auth?.kind === "user") {
-    if (!identities) {
-      return { kind: "account", identitySubjectId: auth.subject, contactName, contactEmail };
-    }
     const account = await identities.identityOf(auth.subject);
     const accountEmail = trimmedOrNull(account?.email);
     if (!account || !accountEmail) {
@@ -112,20 +108,59 @@ export function visitorClientIp(request: FastifyRequest): string | null {
  * Shared gate for artwork and general enquiries: scope, honeypot, sender and rate limits.
  * A honeypot hit is reported to the caller so the route can answer with a normal success
  * body and store nothing; bots learn nothing from the response.
+ *
+ * The directory is required: a signed-in sender is always sent under their account's identity,
+ * never under details the client posted.
  */
 export async function admitEnquiry(
   request: FastifyRequest,
   reply: FastifyReply,
   rateLimiter: EnquiryRateLimiter,
   body: EnquiryContactBody,
-  identities?: EnquiryIdentityDirectory,
+  identities: EnquiryIdentityDirectory,
+): Promise<EnquiryAdmission> {
+  return admit(request, reply, rateLimiter, body, (contact) =>
+    resolveSender(request, contact, identities),
+  );
+}
+
+/**
+ * The gate for a report that carries no contact details of its own (an order problem): the
+ * sender is the signed-in account, referenced by subject only, and nothing the client posts is
+ * kept. A request that is not signed in is refused.
+ */
+export async function admitContactlessEnquiry(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  rateLimiter: EnquiryRateLimiter,
+): Promise<EnquiryAdmission> {
+  return admit(request, reply, rateLimiter, {}, async () => {
+    const auth = request.shopAuth;
+    if (auth?.kind !== "user") {
+      throw new ShopApiError(SHOP_API_ERROR_CODES.VALIDATION, "Sign in to send this report", 400);
+    }
+    return {
+      kind: "account",
+      identitySubjectId: auth.subject,
+      contactName: null,
+      contactEmail: null,
+    };
+  });
+}
+
+async function admit(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  rateLimiter: EnquiryRateLimiter,
+  body: EnquiryContactBody,
+  resolve: (body: EnquiryContactBody) => Promise<EnquirySender>,
 ): Promise<EnquiryAdmission> {
   requireShopScope(request, "shop.write");
   if (body.website?.trim()) {
     request.log.info("enquiry_honeypot_rejected");
     return { kind: "honeypot" };
   }
-  const sender = await resolveSender(request, body, identities);
+  const sender = await resolve(body);
   let decision: Awaited<ReturnType<EnquiryRateLimiter["consume"]>>;
   try {
     decision = await rateLimiter.consume({
