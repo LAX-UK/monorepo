@@ -4,6 +4,8 @@
  * input types carry only counts, template names, statuses and a masked, shortened error text.
  */
 
+import { LONDON_TIME_ZONE, formatTimeWithZone, formatWeekdayDayMonth } from "@auction/datetime";
+
 export const ALLOWED_HOURS = [1, 6, 24, 72] as const;
 export const ERROR_MAX_LENGTH = 120;
 export const STUCK_AFTER_MINUTES = 5;
@@ -65,18 +67,7 @@ export interface OutboxReportData {
 
 /** "Fri 18 Dec, 00:58 GMT" (or BST), in London time. */
 export function formatLondon(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZoneName: "short",
-  }).formatToParts(date);
-  const get = (type: string): string => parts.find((p) => p.type === type)?.value ?? "";
-  return `${get("weekday")} ${get("day")} ${get("month")}, ${get("hour")}:${get("minute")} ${get("timeZoneName")}`;
+  return `${formatWeekdayDayMonth(date, LONDON_TIME_ZONE)}, ${formatTimeWithZone(date, LONDON_TIME_ZONE)}`;
 }
 
 export function formatAge(minutes: number): string {
