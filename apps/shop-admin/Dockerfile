@@ -13,11 +13,14 @@ RUN pnpm install --frozen-lockfile
 FROM deps AS builder
 ARG SENTRY_RELEASE=unknown
 ARG SENTRY_PROJECT=
+# Prefix for every cookie name (e.g. "lax-test-"); empty on live. Browser code needs it at build time.
+ARG NEXT_PUBLIC_COOKIE_NAME_PREFIX=
 ARG NEXT_PUBLIC_SENTRY_DSN_ADMIN=
 # "1" only in the test image: builds the staff kit page (see packages/observability/src/next-staff-kit.ts).
 ARG LAX_STAFF_KIT_PAGES=
 ENV LAX_STAFF_KIT_PAGES=$LAX_STAFF_KIT_PAGES
 ENV NEXT_PUBLIC_SENTRY_DSN_ADMIN=$NEXT_PUBLIC_SENTRY_DSN_ADMIN
+ENV NEXT_PUBLIC_COOKIE_NAME_PREFIX=$NEXT_PUBLIC_COOKIE_NAME_PREFIX
 ENV SENTRY_PROJECT=$SENTRY_PROJECT
 ENV SENTRY_RELEASE=$SENTRY_RELEASE
 ENV NEXT_TELEMETRY_DISABLED=1

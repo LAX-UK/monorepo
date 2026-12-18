@@ -1,3 +1,4 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { ThemePreference } from "@auction/validators";
 import { DEFAULT_THEME_PREFERENCE } from "@auction/validators";
 
@@ -6,7 +7,7 @@ export type { ThemePreference } from "@auction/validators";
 export { DEFAULT_THEME_PREFERENCE };
 
 /** Cookie + localStorage key for colour scheme (light / dark / follow system). */
-export const THEME_COOKIE_NAME = "lax_theme";
+export const THEME_COOKIE_NAME = cookieName("lax_theme");
 
 export const THEME_STORAGE_KEY = "theme";
 

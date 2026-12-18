@@ -11,10 +11,11 @@ import {
   pushRecent,
   serializeRecentsCookie,
 } from "@/components/layout/palette/recents-store";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import { readCookie } from "@auction/ui/lib/read-cookie";
 
-const RECENTS_COOKIE = "lax_palette_recents";
-const PINNED_COOKIE = "lax_palette_pinned";
+const RECENTS_COOKIE = cookieName("lax_palette_recents");
+const PINNED_COOKIE = cookieName("lax_palette_pinned");
 const MAX_AGE_SEC = 60 * 60 * 24 * 90;
 export const PALETTE_PINNED_CHANGE_EVENT = "lax:palette-pinned-change";
 

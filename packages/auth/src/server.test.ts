@@ -171,6 +171,26 @@ describe("createAuth", () => {
     ).not.toThrow();
   });
 
+  it("names its cookies `better-auth.*` unless an environment cookie name prefix is set", async () => {
+    const build = async () =>
+      (
+        await createAuth({
+          database: mockAuthDatabase(),
+          ports: mockAuthPorts(),
+          secret: "test-secret-that-is-long-enough",
+          baseURL: "https://auth.example.com",
+        }).$context
+      ).createAuthCookie("session_token").name;
+
+    expect(await build()).toBe("__Secure-better-auth.session_token");
+    vi.stubEnv("COOKIE_NAME_PREFIX", "lax-test-");
+    try {
+      expect(await build()).toBe("__Secure-lax-test-better-auth.session_token");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("disables Better Auth's per-process rate limiter", async () => {
     const auth = createAuth({
       database: mockAuthDatabase(),

@@ -1,3 +1,4 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { StaffTheme } from "./types.js";
 
 /**
@@ -5,7 +6,7 @@ import type { StaffTheme } from "./types.js";
  * cookie and renders `<html>` with the right class, so the first paint is already in the chosen
  * scheme. "system" follows the operating system through `color-scheme` (see theme.css).
  */
-export const STAFF_THEME_COOKIE = "lax_staff_theme";
+export const STAFF_THEME_COOKIE = cookieName("lax_staff_theme");
 
 export function parseStaffTheme(value: string | undefined | null): StaffTheme {
   return value === "light" || value === "dark" || value === "system" ? value : "system";

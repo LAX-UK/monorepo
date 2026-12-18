@@ -1,11 +1,12 @@
 import { CONSENT_COOKIE_NAME, parseConsentCookie } from "@/lib/analytics/consent/cookie";
 import { isMarketingAttributionEnabled } from "@/lib/analytics/is-marketing-attribution-enabled";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { MarketingAttributionSnapshot } from "@auction/types";
 import { parseMarketingAttributionSnapshot } from "@auction/validators/marketing-attribution";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-const COOKIE_NAME = "_lax_attr";
+const COOKIE_NAME = cookieName("_lax_attr");
 const COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 90;
 const COOKIE_VALUE_MAX_CHARS = 3_800;
 

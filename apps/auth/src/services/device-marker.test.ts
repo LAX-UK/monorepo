@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEVICE_MARKER_COOKIE,
   DEVICE_MARKER_MAX_AGE_SEC,
   DeviceMarkerHasher,
+  deviceMarkerCookieName,
   deviceMarkerSetCookie,
   mintDeviceMarker,
   readDeviceMarker,
@@ -70,5 +71,24 @@ describe("DeviceMarkerHasher", () => {
       new DeviceMarkerHasher({ fallbackSecret: "issuer-secret-0123456789" }).hash(marker),
     );
     expect(derived.hash(marker)).not.toBe(asKey.hash(marker));
+  });
+});
+
+describe("device marker cookie name", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("is unchanged when no cookie name prefix is set", () => {
+    expect(deviceMarkerCookieName()).toBe("__Host-lax_device");
+  });
+
+  it("keeps __Host- first when a prefix is set, and reads only that name", () => {
+    vi.stubEnv("COOKIE_NAME_PREFIX", "lax-test-");
+    const marker = mintDeviceMarker();
+    expect(deviceMarkerCookieName()).toBe("__Host-lax-test-lax_device");
+    expect(deviceMarkerSetCookie(marker)).toMatch(/^__Host-lax-test-lax_device=/);
+    expect(readDeviceMarker(`__Host-lax_device=${marker}`)).toBeNull();
+    expect(readDeviceMarker(`__Host-lax-test-lax_device=${marker}`)).toBe(marker);
   });
 });

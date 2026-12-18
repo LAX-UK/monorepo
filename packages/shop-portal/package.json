@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@auction/datetime": "workspace:*",
+    "@auction/identity-contracts": "workspace:*",
     "@auction/shop-contracts": "workspace:*",
     "@auction/ui": "workspace:*",
     "@stripe/connect-js": "^3.3.31",

@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import {
   type OidcAuthorizePrompt,
   classifySilentCallback,
@@ -48,7 +49,8 @@ type OAuthRoutesDeps = Pick<
   completeOAuthCallback(input: CompleteOAuthCallbackInput): Promise<CompleteOAuthCallbackResult>;
 };
 
-const SHOP_SILENT_COOKIE_PREFIX = "shop_sso";
+const SHOP_SILENT_COOKIE_PREFIX = cookieName("shop_sso");
+const SHOP_RETURN_TO_COOKIE = cookieName("shop_return_to");
 
 function oauthStateCorrelationHash(state: string): string {
   return createHash("sha256").update(state).digest("hex").slice(0, 16);
@@ -63,8 +65,8 @@ export function registerOAuthRoutes(app: Hono, deps: OAuthRoutesDeps): void {
   }
 
   function safeReturnToFromCookie(c: Context): string {
-    const returnTo = getCookie(c, "shop_return_to");
-    deleteCookie(c, "shop_return_to", { path: "/" });
+    const returnTo = getCookie(c, SHOP_RETURN_TO_COOKIE);
+    deleteCookie(c, SHOP_RETURN_TO_COOKIE, { path: "/" });
     return safeRelativeReturnPath(returnTo) ?? "/";
   }
 
@@ -94,13 +96,13 @@ export function registerOAuthRoutes(app: Hono, deps: OAuthRoutesDeps): void {
   function safeReturnToFromRequest(c: Context): string | null {
     return (
       safeRelativeReturnPath(c.req.query("returnTo")) ??
-      safeRelativeReturnPath(getCookie(c, "shop_return_to"))
+      safeRelativeReturnPath(getCookie(c, SHOP_RETURN_TO_COOKIE))
     );
   }
 
   function redirectStorefrontInteractiveLogin(c: Context, returnTo?: string | null) {
     const safeReturnTo = returnTo ?? safeReturnToFromRequest(c);
-    deleteCookie(c, "shop_return_to", { path: "/" });
+    deleteCookie(c, SHOP_RETURN_TO_COOKIE, { path: "/" });
     if (safeReturnTo) {
       return c.redirect(
         shopStorefrontPath(env, `/login?returnTo=${encodeURIComponent(safeReturnTo)}`),
@@ -175,7 +177,7 @@ export function registerOAuthRoutes(app: Hono, deps: OAuthRoutesDeps): void {
       });
     }
     if (safeReturnTo) {
-      setCookie(c, "shop_return_to", safeReturnTo, {
+      setCookie(c, SHOP_RETURN_TO_COOKIE, safeReturnTo, {
         httpOnly: true,
         secure: secureCookies,
         sameSite: "Lax",
@@ -365,8 +367,8 @@ export function registerOAuthRoutes(app: Hono, deps: OAuthRoutesDeps): void {
       refreshToken: result.refreshToken,
       refreshExpiresAt: refreshExpiresAtFromNow(Date.now()),
     });
-    const safeReturnTo = safeRelativeReturnPath(getCookie(c, "shop_return_to"));
-    deleteCookie(c, "shop_return_to", { path: "/" });
+    const safeReturnTo = safeRelativeReturnPath(getCookie(c, SHOP_RETURN_TO_COOKIE));
+    deleteCookie(c, SHOP_RETURN_TO_COOKIE, { path: "/" });
     const postSignInParams = new URLSearchParams();
     if (safeReturnTo) {
       postSignInParams.set("returnTo", safeReturnTo);

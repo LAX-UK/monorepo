@@ -1,8 +1,9 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import { type FlashAudience, pathUnder } from "./flash-audience";
 
 /** The seller pages under `/selling` that actions send people back to with a message. */
 export const CLIENT_FLASH: FlashAudience = {
-  cookie: "lax-client-flash",
+  cookie: cookieName("lax-client-flash"),
   keyContext: "lax-bid:client-flash:v1",
   isFlashablePath: (path) => pathUnder("/selling", path),
 };

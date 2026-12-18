@@ -1,4 +1,5 @@
 import { loadArtEnv } from "@/env.server";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { ShopIdentityMePayload } from "@auction/lax-ecosystem";
 
 /** Second local shop-identity instance (lax-art-web) per D37. */
@@ -6,8 +7,8 @@ const DEFAULT_ART_IDENTITY_BASE_URL = "http://localhost:3051";
 
 export const ART_IDENTITY_FETCH_TIMEOUT_MS = 3_000;
 
-export const ART_IDENTITY_SESSION_COOKIE = "shop_identity_session";
-export const ART_IDENTITY_ID_TOKEN_COOKIE = "shop_identity_id_token";
+export const ART_IDENTITY_SESSION_COOKIE = cookieName("shop_identity_session");
+export const ART_IDENTITY_ID_TOKEN_COOKIE = cookieName("shop_identity_id_token");
 
 const ART_IDENTITY_COOKIE_NAMES = new Set([
   ART_IDENTITY_SESSION_COOKIE,

@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from "node:crypto";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 
 /**
  * The private device marker: a strictly necessary security cookie that only the sign-in service
@@ -8,6 +9,11 @@ import { createHmac, randomBytes } from "node:crypto";
  * Domain, Path=/, Secure).
  */
 export const DEVICE_MARKER_COOKIE = "__Host-lax_device";
+
+/** The cookie's name in this environment (`__Host-` stays first when a name prefix is set). */
+export function deviceMarkerCookieName(): string {
+  return cookieName(DEVICE_MARKER_COOKIE);
+}
 
 /** 400 days, the longest a browser keeps a cookie; renewed on use. */
 export const DEVICE_MARKER_MAX_AGE_SEC = 400 * 24 * 60 * 60;
@@ -24,10 +30,11 @@ export function mintDeviceMarker(): string {
 /** The marker the request carries, or null when it is absent or not one this service made. */
 export function readDeviceMarker(cookieHeader: string | null | undefined): string | null {
   if (!cookieHeader) return null;
+  const name = deviceMarkerCookieName();
   for (const part of cookieHeader.split(";")) {
     const separator = part.indexOf("=");
     if (separator <= 0) continue;
-    if (part.slice(0, separator).trim() !== DEVICE_MARKER_COOKIE) continue;
+    if (part.slice(0, separator).trim() !== name) continue;
     const value = part.slice(separator + 1).trim();
     return MARKER_PATTERN.test(value) ? value : null;
   }
@@ -36,7 +43,7 @@ export function readDeviceMarker(cookieHeader: string | null | undefined): strin
 
 /** Set-Cookie value that stores (or renews) the marker. */
 export function deviceMarkerSetCookie(value: string): string {
-  return `${DEVICE_MARKER_COOKIE}=${value}; Max-Age=${DEVICE_MARKER_MAX_AGE_SEC}; Path=/; Secure; HttpOnly; SameSite=Lax`;
+  return `${deviceMarkerCookieName()}=${value}; Max-Age=${DEVICE_MARKER_MAX_AGE_SEC}; Path=/; Secure; HttpOnly; SameSite=Lax`;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { CatalogLayoutView } from "@auction/ui";
 
 export type { CatalogLayoutView };
@@ -21,7 +22,7 @@ export const VIEW_COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 60;
 export const VIEW_CHANGE_CLEAR_PARAMS = ["page", "offset"] as const;
 
 export function viewCookieName(routeKey: string): string {
-  return `lax_view_${routeKey}`;
+  return cookieName(`lax_view_${routeKey}`);
 }
 
 export function parseLayoutViewCookie(raw: string | undefined | null): CatalogLayoutView | null {

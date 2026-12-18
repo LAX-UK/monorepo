@@ -1,7 +1,20 @@
 import { isArtIndexingAllowedForHost } from "@/lib/seo/art-indexing";
+import { COOKIE_NAME_PREFIX_PATTERN } from "@auction/identity-contracts/cookie-names";
 import { z } from "zod";
 
 const artEnvSchema = z.object({
+  /**
+   * Prepended to every cookie name this app sets or reads, so an environment that shares a
+   * registrable domain with live never shares a cookie name with it (for example `lax-test-`).
+   * Unset on live: names are unchanged. `NEXT_PUBLIC_COOKIE_NAME_PREFIX` is its build-time twin
+   * for browser code and must carry the same value.
+   */
+  COOKIE_NAME_PREFIX: z.string().regex(COOKIE_NAME_PREFIX_PATTERN).optional().or(z.literal("")),
+  NEXT_PUBLIC_COOKIE_NAME_PREFIX: z
+    .string()
+    .regex(COOKIE_NAME_PREFIX_PATTERN)
+    .optional()
+    .or(z.literal("")),
   SHOP_API_BASE_URL: z.string().url().optional(),
   ART_IDENTITY_BASE_URL: z.string().url().optional(),
   /** App Platform private component URL for server-side BFF fetches (avoids ingress hairpin). */

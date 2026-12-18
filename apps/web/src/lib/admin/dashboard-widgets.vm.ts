@@ -1,7 +1,8 @@
 import { getDashboardProfile } from "@/lib/admin/dashboard-profile-registry";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { StaffRoles } from "@auction/types";
 
-export const ADMIN_DASHBOARD_WIDGETS_COOKIE = "lax_admin_dashboard_widgets";
+export const ADMIN_DASHBOARD_WIDGETS_COOKIE = cookieName("lax_admin_dashboard_widgets");
 export const ADMIN_DASHBOARD_WIDGETS_COOKIE_VERSION = 3 as const;
 
 export type DashboardWidgetId =

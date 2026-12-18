@@ -3,6 +3,7 @@ import {
   REGISTERED_OIDC_CLIENT_IDS,
   type RegisteredOidcClientId,
 } from "@auction/identity-contracts";
+import { COOKIE_NAME_PREFIX_PATTERN } from "@auction/identity-contracts/cookie-names";
 import { z } from "zod";
 
 /** One shop-identity deployment per storefront hostname (D37): shop.lax.art and www.thelax.art. */
@@ -15,6 +16,12 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     PORT: z.coerce.number().default(3010),
+    /**
+     * Prepended to every cookie name this service sets or reads, so an environment that shares a
+     * registrable domain with live never shares a cookie name with it (for example `lax-test-`).
+     * Unset on live: names are unchanged. The storefronts use the same value.
+     */
+    COOKIE_NAME_PREFIX: z.string().regex(COOKIE_NAME_PREFIX_PATTERN).optional().or(z.literal("")),
     OIDC_ISSUER_URL: z.string().url(),
     OIDC_INTERNAL_BASE_URL: z.string().url().optional(),
     OIDC_CLIENT_ID: z.string().min(1),

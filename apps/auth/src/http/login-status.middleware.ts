@@ -1,3 +1,4 @@
+import { betterAuthCookiePrefix } from "@auction/identity-contracts/cookie-names";
 import type { MiddlewareHandler } from "hono";
 
 const SET_LOGIN_HEADER = "Set-Login";
@@ -5,7 +6,7 @@ const SET_LOGIN_HEADER = "Set-Login";
 function sessionCookieMutated(setCookieHeader: string | undefined): "set" | "cleared" | null {
   if (!setCookieHeader) return null;
   const lower = setCookieHeader.toLowerCase();
-  if (!lower.includes("better-auth.session_token")) {
+  if (!lower.includes(`${betterAuthCookiePrefix().toLowerCase()}.session_token`)) {
     return null;
   }
   if (/max-age=0|expires=thu, 01 jan 1970/i.test(setCookieHeader)) {

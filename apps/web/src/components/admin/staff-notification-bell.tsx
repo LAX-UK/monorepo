@@ -1,6 +1,7 @@
 "use client";
 
 import type { StaffAttentionItem } from "@/lib/admin/staff-attention.types";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import {
   StaffButton,
   StaffMenu,
@@ -17,7 +18,7 @@ import { useState } from "react";
 
 export type { StaffAttentionItem };
 
-const LAST_SEEN_COOKIE = "lax.staff.attention.lastSeen";
+const LAST_SEEN_COOKIE = cookieName("lax.staff.attention.lastSeen");
 
 type Props = {
   items: StaffAttentionItem[];

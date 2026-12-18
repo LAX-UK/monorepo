@@ -1,3 +1,4 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import type { MarketingAttributionSnapshot, MarketingAttributionTouch } from "@auction/types";
 import {
   encodeMarketingAttributionHeaderJson,
@@ -5,7 +6,7 @@ import {
   parseMarketingAttributionSnapshot,
 } from "@auction/validators/marketing-attribution";
 
-export const LAX_ATTRIBUTION_COOKIE = "_lax_attr";
+export const LAX_ATTRIBUTION_COOKIE = cookieName("_lax_attr");
 
 const COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 90;
 const COOKIE_VALUE_MAX_CHARS = 3_800;

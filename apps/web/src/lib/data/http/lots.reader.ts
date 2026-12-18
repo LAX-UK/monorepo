@@ -23,6 +23,7 @@ import type { LotDocumentPublicRow } from "@/lib/data/lot-documents-public";
 import type { Bid, Lot, PublicLotView } from "@auction/types";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { toApiCookieHeader } from "./api-cookie-header";
 
 export { buildLotListQuery } from "@/lib/data/http/lot-list-query";
 
@@ -64,7 +65,7 @@ export const getServerLotCount = cache(async (params: LotCountParams): Promise<n
     const res = await catalogueFetch(
       `${getServerApiBase()}/lots/count?${qs.toString()}`,
       authed ? NO_STORE_FETCH_POLICY : CATALOGUE_FETCH_POLICIES.lots,
-      authed ? { headers: { Cookie: cookieHeader } } : undefined,
+      authed ? { headers: { Cookie: toApiCookieHeader(cookieHeader) } } : undefined,
     );
     if (!res.ok) return null;
     const body = await readJsonBody(res);
@@ -140,7 +141,7 @@ async function listLotsViaCatalogueFetch(params: ListLotsParams): Promise<Lot[]>
   const res = await catalogueFetch(
     `${getServerApiBase()}/lots?${qs.toString()}`,
     authed ? NO_STORE_FETCH_POLICY : CATALOGUE_FETCH_POLICIES.lots,
-    authed ? { headers: { Cookie: cookieHeader } } : undefined,
+    authed ? { headers: { Cookie: toApiCookieHeader(cookieHeader) } } : undefined,
   );
   await throwIfNotOk(res, "sellerLots");
   const body = await readJsonBody(res);

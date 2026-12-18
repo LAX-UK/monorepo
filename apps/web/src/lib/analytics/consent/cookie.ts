@@ -1,4 +1,5 @@
-export const CONSENT_COOKIE_NAME = "lax_consent";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
+export const CONSENT_COOKIE_NAME = cookieName("lax_consent");
 
 export const CONSENT_COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 180;
 

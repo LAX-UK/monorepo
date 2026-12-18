@@ -142,6 +142,10 @@ own cookie without a `Domain` attribute. `NEXT_PUBLIC_COOKIE_DOMAIN` is limited
 to non-auth preference/analytics cookies. The cutover from a parent-domain auth
 cookie causes one intentional logout.
 
+**Test cookie names are prefixed.** `COOKIE_NAME_PREFIX` (test: `lax-test-`) goes in front of every
+first-party cookie name, Better Auth's included, so test and live never share a name; see
+[Cookie names in test](06-deployment.md#cookie-names-in-test).
+
 **The `SameSite=Lax` attribute is non-negotiable.** Lax means the cookie is sent on top-level navigation (link clicks, form submissions) but not on cross-origin XHR. This protects against CSRF without breaking the OIDC redirect flow. `SameSite=Strict` would block the redirect-back-from-Google flow because Google's redirect counts as cross-site. `SameSite=None` would require `Secure` and would expose us to CSRF on third-party iframes — not worth it for a public-facing site.
 
 **The `Secure` attribute is non-negotiable in production.** Cookies with `Secure` are only sent over HTTPS. Cloudflare's full-strict TLS configuration (D38) ensures the entire path from user to origin is HTTPS, so `Secure` adds defense-in-depth without breaking anything. In local dev where we run plain HTTP, `Secure` is omitted.

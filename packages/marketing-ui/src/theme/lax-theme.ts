@@ -1,3 +1,4 @@
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 /**
  * The one LAX theme preference, shared by every client product (UX audit TCM-26). The choice is
  * stored twice under one name, `lax_theme`: a cookie, so the server can render the chosen theme,
@@ -10,7 +11,7 @@
 export type LaxThemePreference = "light" | "dark";
 
 /** The cookie and the storage key. */
-export const LAX_THEME_COOKIE = "lax_theme";
+export const LAX_THEME_COOKIE = cookieName("lax_theme");
 export const LAX_THEME_STORAGE_KEY = "lax_theme";
 /**
  * The storage key Shop and lax.art used before the shared module. Read, never written, so a

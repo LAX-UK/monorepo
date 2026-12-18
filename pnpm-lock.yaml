@@ -360,6 +360,9 @@ importers:
       '@auction/http-headers':
         specifier: workspace:*
         version: link:../../packages/http-headers
+      '@auction/identity-contracts':
+        specifier: workspace:*
+        version: link:../../packages/identity-contracts
       '@auction/identity-rp':
         specifier: workspace:*
         version: link:../../packages/identity-rp
@@ -573,6 +576,9 @@ importers:
       '@auction/datetime':
         specifier: workspace:*
         version: link:../../packages/datetime
+      '@auction/identity-contracts':
+        specifier: workspace:*
+        version: link:../../packages/identity-contracts
       '@auction/identity-rp':
         specifier: workspace:*
         version: link:../../packages/identity-rp
@@ -2086,6 +2092,9 @@ importers:
       '@auction/domain':
         specifier: workspace:*
         version: link:../domain
+      '@auction/identity-contracts':
+        specifier: workspace:*
+        version: link:../identity-contracts
       '@auction/types':
         specifier: workspace:*
         version: link:../types
@@ -2312,6 +2321,9 @@ importers:
       '@auction/datetime':
         specifier: workspace:*
         version: link:../datetime
+      '@auction/identity-contracts':
+        specifier: workspace:*
+        version: link:../identity-contracts
       '@auction/shop-contracts':
         specifier: workspace:*
         version: link:../shop-contracts
@@ -2468,6 +2480,9 @@ importers:
       '@auction/datetime':
         specifier: workspace:*
         version: link:../datetime
+      '@auction/identity-contracts':
+        specifier: workspace:*
+        version: link:../identity-contracts
       '@date-fns/tz':
         specifier: ^1.5.0
         version: 1.5.0
@@ -7671,9 +7686,11 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@7.2.3:
     resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   gonzales-pe@4.3.0:
     resolution: {integrity: sha512-otgSPpUmdWJ43VXyiNgEYE4luzHCL2pz4wQ0OnDluC6Eg4Ko3Vexy/SrSynglw/eR+OhkzmqFCZa/OFa/RgAOQ==}

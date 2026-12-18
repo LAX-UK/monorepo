@@ -7,7 +7,13 @@ import {
   encodeViewerZone,
   parseViewerZoneCookie,
 } from "@auction/datetime";
+import { cookieName } from "@auction/identity-contracts/cookie-names";
 import { readCookie } from "../lib/read-cookie.js";
+
+/** The zone cookie's name in this environment (the plain name unless a cookie name prefix is set). */
+function viewerZoneCookieName(): string {
+  return cookieName(VIEWER_ZONE_COOKIE);
+}
 
 const CHANGE_EVENT = "lax:viewer-zone-change";
 
@@ -16,7 +22,7 @@ const CHANGE_EVENT = "lax:viewer-zone-change";
  * need the cookie, so a visitor who declines it still sees their time on every page.
  */
 export function readClientViewerZone(): ViewerZone {
-  const stored = parseViewerZoneCookie(readCookie(document.cookie, VIEWER_ZONE_COOKIE));
+  const stored = parseViewerZoneCookie(readCookie(document.cookie, viewerZoneCookieName()));
   if (stored?.source === "chosen") return stored;
   const zone = deviceTimeZone();
   return zone ? { zone, source: "device" } : null;
@@ -95,7 +101,7 @@ export function subscribeViewerZone(onChange: () => void): () => void {
 /** Saves a zone the visitor chose on this device only, and tells every chip on the page. */
 export function saveChosenViewerZone(zone: string): void {
   const secure = window.location.protocol === "https:" ? "; secure" : "";
-  document.cookie = `${VIEWER_ZONE_COOKIE}=${encodeURIComponent(chosenZoneCookieValue(zone))}; path=/; max-age=${VIEWER_ZONE_COOKIE_MAX_AGE_SEC}; samesite=lax${secure}`;
+  document.cookie = `${viewerZoneCookieName()}=${encodeURIComponent(chosenZoneCookieValue(zone))}; path=/; max-age=${VIEWER_ZONE_COOKIE_MAX_AGE_SEC}; samesite=lax${secure}`;
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
@@ -107,7 +113,7 @@ export function followDeviceViewerZone(): void {
   const secure = window.location.protocol === "https:" ? "; secure" : "";
   const zone = deviceTimeZone();
   document.cookie = zone
-    ? `${VIEWER_ZONE_COOKIE}=${encodeURIComponent(zone)}; path=/; max-age=${VIEWER_ZONE_COOKIE_MAX_AGE_SEC}; samesite=lax${secure}`
-    : `${VIEWER_ZONE_COOKIE}=; path=/; max-age=0; samesite=lax${secure}`;
+    ? `${viewerZoneCookieName()}=${encodeURIComponent(zone)}; path=/; max-age=${VIEWER_ZONE_COOKIE_MAX_AGE_SEC}; samesite=lax${secure}`
+    : `${viewerZoneCookieName()}=; path=/; max-age=0; samesite=lax${secure}`;
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
