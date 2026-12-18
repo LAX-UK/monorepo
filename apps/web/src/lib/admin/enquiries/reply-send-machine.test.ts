@@ -141,6 +141,11 @@ describe("the send state machine", () => {
       ["403 turns the composer view only", refused(403, "reply_forbidden"), { kind: "forbidden" }],
       ["409 closed", refused(409, "enquiry_closed"), { kind: "closed" }],
       ["409 erased", refused(409, "enquiry_erased"), { kind: "erased" }],
+      [
+        "409 an earlier version with this id was already queued",
+        refused(409, "message_id_in_use"),
+        { kind: "already_sent" },
+      ],
       ["429 too many replies", refused(429, "rate_limited"), { kind: "rate_limited" }],
       ["404 not found", refused(404, "enquiry_not_found"), { kind: "not_found" }],
       ["400 from the server", refused(400), { kind: "validation", message: "refused" }],
@@ -212,12 +217,23 @@ describe("the send state machine", () => {
     expect(machine.getState().failure).toEqual({ kind: "forbidden" });
   });
 
-  it("makes a new id when the id was taken by another send", async () => {
+  it("makes a new id when the id was taken by another send, and says an earlier version was sent", async () => {
     const { machine, calls } = setup([refused(409, "message_id_in_use"), queued]);
     await sendOnce(machine);
-    expect(machine.getState().failure).toEqual({ kind: "other" });
+    expect(machine.getState()).toMatchObject({
+      failure: { kind: "already_sent" },
+      text: "Thursday at 2pm is booked.",
+      messageId: null,
+    });
     await sendOnce(machine);
     expect(calls.map((call) => call.messageId)).toEqual(["id-1", "id-2"]);
+  });
+
+  it("keeps the already-sent warning while the person types, unlike other failures", async () => {
+    const { machine } = setup([refused(409, "message_id_in_use")]);
+    await sendOnce(machine);
+    machine.setText("A different answer.");
+    expect(machine.getState().failure).toEqual({ kind: "already_sent" });
   });
 
   describe("the thread changed", () => {
@@ -276,6 +292,17 @@ describe("the send state machine", () => {
 });
 
 describe("classifyReplyFailure", () => {
+  it("treats a 409 reply_not_retryable as a reply that can't be sent again", () => {
+    expect(
+      classifyReplyFailure({
+        ok: false,
+        error: "x",
+        status: 409,
+        errorCode: "reply_not_retryable",
+      }),
+    ).toEqual({ kind: "retry_not_allowed" });
+  });
+
   it("treats a 409 it does not know as other, not as a closed enquiry", () => {
     expect(classifyReplyFailure({ ok: false, error: "x", status: 409, errorCode: "odd" })).toEqual({
       kind: "other",

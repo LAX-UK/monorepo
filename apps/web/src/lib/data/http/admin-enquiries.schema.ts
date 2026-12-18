@@ -147,12 +147,12 @@ export const enquiryStaffReplySchema = z.object({
   sentAt: z.string(),
   body: z.string(),
   status: z.enum(ENQUIRY_REPLY_DELIVERY_STATUSES),
-  /** The client's address is suppressed: the next reply to it would not be sent. */
-  addressBlocked: z.boolean(),
   /** Whether Try again would be accepted now. */
   canRetry: z.boolean(),
 });
 export type EnquiryStaffReply = z.infer<typeof enquiryStaffReplySchema>;
+
+export const enquiryReplySignatureSchema = z.object({ name: z.string(), team: z.string() });
 
 export const enquiryViewSchema = z.object({
   id: z.string(),
@@ -190,13 +190,21 @@ export const enquiryViewSchema = z.object({
   notes: z.array(enquiryNoteSchema),
   /** The client's emailed replies, oldest first. */
   replies: z.array(enquiryEmailReplySchema),
-  /** The replies staff sent, oldest first. Empty while staff replies are off. */
-  staffReplies: z.array(enquiryStaffReplySchema),
+  /**
+   * The replies staff sent, oldest first. Empty while staff replies are off. The fields below
+   * default to "off", so a web image deployed before the API that sends them shows every enquiry
+   * exactly as it always was.
+   */
+  staffReplies: z.array(enquiryStaffReplySchema).default([]),
   /**
    * What this person sees of staff replies: `off` while the feature is off (the page is as it
    * always was), `view_only` to read the thread, `can_reply` to answer it.
    */
-  staffReplyAccess: z.enum(["off", "view_only", "can_reply"]),
+  staffReplyAccess: z.enum(["off", "view_only", "can_reply"]).default("off"),
+  /** The client's address is blocked for replies, with or without an earlier reply. */
+  replyAddressBlocked: z.boolean().default(false),
+  /** How this person's replies are signed, as the email will carry it; null unless they may reply. */
+  replySignature: enquiryReplySignatureSchema.nullable().default(null),
   /** When the client replied and nobody has answered yet. */
   awaitingReplySince: z.string().nullable(),
 });

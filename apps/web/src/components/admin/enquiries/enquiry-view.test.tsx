@@ -559,10 +559,9 @@ describe("EnquiryView: staff replies", () => {
     ).toBeInTheDocument();
   });
 
-  it("signs the preview with the name and team the page was given", () => {
+  it("signs the preview with the name and team the API gave for this person", () => {
     renderView({
-      enquiry: answerableEnquiry,
-      replySignature: { name: "Priya", team: "Specialist" },
+      enquiry: { ...answerableEnquiry, replySignature: { name: "Priya", team: "Specialist" } },
     });
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
     expect(screen.getByText(/Specialist, lax bid/).textContent).toBe("PriyaSpecialist, lax bid");

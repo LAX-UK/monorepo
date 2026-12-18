@@ -4,9 +4,11 @@ import {
   REPLY_COPY,
   REPLY_COUNTER_FROM,
   REPLY_MAX_CHARS,
+  replyFailureText,
 } from "@/lib/admin/enquiries/enquiry-reply-copy";
-import { type ReplyPreview, normaliseReplyBody } from "@/lib/admin/enquiries/enquiry-reply-preview";
-import type { ReplySendFailure, ReplySendState } from "@/lib/admin/enquiries/reply-send-machine";
+import type { ReplyPreview } from "@/lib/admin/enquiries/enquiry-reply-preview";
+import type { ReplySendState } from "@/lib/admin/enquiries/reply-send-machine";
+import { normaliseEnquiryReplyBody } from "@auction/domain";
 import { Field, FieldError, Notice, ShortcutKeys, StaffButton, TextArea } from "@auction/staff-ui";
 import { Eye, EyeOff, RotateCcw, Send } from "@auction/staff-ui/icons";
 import { type RefObject, useEffect, useId, useState } from "react";
@@ -26,26 +28,6 @@ function useAutoGrow(ref: RefObject<HTMLTextAreaElement | null>, value: string) 
     box.style.height = "auto";
     box.style.height = `${Math.min(box.scrollHeight, MAX_LINES * LINE_PX + VERTICAL_PADDING_PX)}px`;
   }, [ref, value]);
-}
-
-/** What a failure says above the buttons. Validation is inline under the field instead. */
-function failureTitle(failure: ReplySendFailure): string | null {
-  switch (failure.kind) {
-    case "rate_limited":
-      return REPLY_COPY.failures.rateLimited;
-    case "network":
-      return REPLY_COPY.failures.network;
-    case "closed":
-      return REPLY_COPY.closedFailure;
-    case "erased":
-      return REPLY_COPY.erased;
-    case "not_found":
-      return REPLY_COPY.failures.notFound;
-    case "other":
-      return REPLY_COPY.failures.other;
-    default:
-      return null;
-  }
 }
 
 export type ReplyComposerProps = {
@@ -87,11 +69,11 @@ export function ReplyComposer({
   useAutoGrow(textareaRef, state.text);
 
   const sending = state.phase === "sending";
-  const count = Array.from(normaliseReplyBody(state.text)).length;
+  const count = Array.from(normaliseEnquiryReplyBody(state.text)).length;
   const showCounter = count >= REPLY_COUNTER_FROM;
   const over = count > REPLY_MAX_CHARS;
   const validation = state.failure?.kind === "validation" ? state.failure.message : null;
-  const notice = state.failure ? failureTitle(state.failure) : null;
+  const notice = state.failure ? replyFailureText(state.failure, "send") : null;
   const describedBy = [hintId, showCounter ? counterId : null, validation ? errorId : null]
     .filter(Boolean)
     .join(" ");
@@ -141,7 +123,7 @@ export function ReplyComposer({
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-staff-sm">
         <dt className="font-medium text-staff-fg">{REPLY_COPY.toLabel}</dt>
         <dd className="min-w-0 break-words text-staff-fg">{REPLY_COPY.toAddress(address)}</dd>
-        <dt className="sr-only">Sent as</dt>
+        <dt className="sr-only">{REPLY_COPY.sentAs}</dt>
         <dd className="col-start-2 text-staff-muted">{REPLY_COPY.toNote}</dd>
       </dl>
 
@@ -161,7 +143,7 @@ export function ReplyComposer({
                 className={TOUCH_TARGET}
                 onClick={onTryAgain}
               >
-                {REPLY_COPY.failures.tryAgain}
+                {REPLY_COPY.tryAgain}
               </StaffButton>
             ) : undefined
           }

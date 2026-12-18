@@ -1,7 +1,6 @@
 import type { EnquiryStaffReply, EnquiryView } from "@/lib/data/http/admin-enquiries.schema";
-import { ERASED_ENQUIRY } from "@auction/domain";
+import { ERASED_ENQUIRY, firstNameOf, normaliseEnquiryReplyBody } from "@auction/domain";
 import { REPLY_COPY, REPLY_MAX_CHARS } from "./enquiry-reply-copy";
-import { firstNameOf, normaliseReplyBody } from "./enquiry-reply-preview";
 
 /**
  * The thread as one list, newest last: what the client emailed and what staff answered. The API
@@ -72,11 +71,6 @@ export function threadBanner(staffReplies: readonly EnquiryStaffReply[]): Thread
   return null;
 }
 
-/** Whether the client's address is blocked now: the newest reply says so, as the server reads it live. */
-export function addressIsBlocked(staffReplies: readonly EnquiryStaffReply[]): boolean {
-  return staffReplies.at(-1)?.addressBlocked ?? false;
-}
-
 export type ComposerView =
   /** The feature is off: nothing is drawn, the page is as it was. */
   | { kind: "off" }
@@ -90,7 +84,7 @@ export type ComposerView =
 export function composerView(
   enquiry: Pick<
     EnquiryView,
-    "staffReplyAccess" | "status" | "email" | "closeReason" | "staffReplies"
+    "staffReplyAccess" | "status" | "email" | "closeReason" | "replyAddressBlocked"
   >,
   options: { canReopen: boolean },
 ): ComposerView {
@@ -100,13 +94,14 @@ export function composerView(
   if (enquiry.status === "closed") {
     return { kind: "closed", canReopen: options.canReopen, spam: enquiry.closeReason === "spam" };
   }
-  if (addressIsBlocked(enquiry.staffReplies)) return { kind: "blocked_address" };
+  // The address is blocked for replies, whether or not a reply was sent before.
+  if (enquiry.replyAddressBlocked) return { kind: "blocked_address" };
   return { kind: "compose" };
 }
 
 /** What is wrong with the text before it is sent, or null. Mirrors the API's own checks. */
 export function replyTextProblem(text: string): string | null {
-  const body = normaliseReplyBody(text);
+  const body = normaliseEnquiryReplyBody(text);
   if (body.length === 0) return REPLY_COPY.validation.empty;
   if (Array.from(body).length > REPLY_MAX_CHARS) return REPLY_COPY.validation.tooLong;
   // biome-ignore lint/suspicious/noControlCharactersInRegex: this is the check that refuses them

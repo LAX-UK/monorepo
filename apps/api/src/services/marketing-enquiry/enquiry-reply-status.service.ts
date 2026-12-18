@@ -1,17 +1,29 @@
-import { canReplyToEnquiry, enquiryReplyDeliveryStatus } from "@auction/domain";
-import { failedRowRetryable, suppressionBlocksTemplate } from "@auction/email";
+import {
+  ENQUIRY_SIGNATURE_FALLBACK_TEAM,
+  canReplyToEnquiry,
+  enquiryReplyDeliveryStatus,
+  firstNameOf,
+} from "@auction/domain";
+import { emailHash, failedRowRetryable, suppressionBlocksTemplate } from "@auction/email";
 import type {
   IEnquiryReplyDeliveryReader,
+  IUserRepository,
   MarketingEnquiryRecord,
   OutboundReplyDelivery,
 } from "@auction/persistence/interfaces";
 import type {
+  EnquiryReplySignatureView,
+  EnquiryReplyThreadView,
   EnquiryStaffReplyView,
   EnquiryStaffViewer,
   IEnquiryReplyStatus,
 } from "../interfaces/marketing-enquiry-service.js";
 import { type EnquiryReplyAddresses, validThreadAddress } from "./enquiry-reply-address.js";
-import { REPLY_TEMPLATE, enquiryStateRefusal } from "./enquiry-reply.service.js";
+import {
+  FALLBACK_SIGNATURE_NAME,
+  REPLY_TEMPLATE,
+  enquiryStateRefusal,
+} from "./enquiry-reply.service.js";
 
 /** The most replies one thread shows; staff answers are few, and a thread past this is unheard of. */
 export const ENQUIRY_STAFF_REPLIES_LIMIT = 200;
@@ -19,6 +31,8 @@ export const ENQUIRY_STAFF_REPLIES_LIMIT = 200;
 export type EnquiryReplyStatusDeps = {
   deliveries: IEnquiryReplyDeliveryReader;
   addresses: Pick<EnquiryReplyAddresses, "addressFor" | "match">;
+  /** Staff accounts, for the first name in the signature. */
+  users: Pick<IUserRepository, "findById">;
 };
 
 /**
@@ -33,16 +47,42 @@ export class EnquiryReplyStatusService implements IEnquiryReplyStatus {
   async forEnquiry(
     viewer: EnquiryStaffViewer,
     enquiry: MarketingEnquiryRecord,
-  ): Promise<EnquiryStaffReplyView[]> {
-    const rows = await this.deps.deliveries.listOutbound(enquiry.id, ENQUIRY_STAFF_REPLIES_LIMIT);
-    if (rows.length === 0) return [];
+  ): Promise<EnquiryReplyThreadView> {
+    const viewerMayReply = canReplyToEnquiry(enquiry, viewer);
+    const [rows, replyAddressBlocked, replySignature] = await Promise.all([
+      this.deps.deliveries.listOutbound(enquiry.id, ENQUIRY_STAFF_REPLIES_LIMIT),
+      this.addressBlocked(enquiry),
+      viewerMayReply ? this.signatureOf(viewer) : null,
+    ]);
     // The same for every reply on the thread: worked out once.
     const thread = {
-      viewerMayReply: canReplyToEnquiry(enquiry, viewer),
+      viewerMayReply,
       enquiryOpen: enquiryStateRefusal(enquiry) === null,
       threadAddressValid: validThreadAddress(this.deps.addresses, enquiry.id) !== null,
     };
-    return rows.map((row) => this.viewOf(row, thread, enquiry.email));
+    return {
+      staffReplies: rows.map((row) => this.viewOf(row, thread, enquiry.email)),
+      replyAddressBlocked,
+      replySignature,
+    };
+  }
+
+  /**
+   * Whether the next reply to the enquiry's address would be refused: the suppression for the hash
+   * of that address, judged by the rule the send path applies. True before any reply was sent too.
+   */
+  private async addressBlocked(enquiry: MarketingEnquiryRecord): Promise<boolean> {
+    const reason = await this.deps.deliveries.suppressionReasonFor(emailHash(enquiry.email));
+    return reason !== null && suppressionBlocksTemplate(reason, REPLY_TEMPLATE);
+  }
+
+  /** The signature this person's replies carry: the words the send itself uses. */
+  private async signatureOf(viewer: EnquiryStaffViewer): Promise<EnquiryReplySignatureView> {
+    const account = await this.deps.users.findById(viewer.userId);
+    return {
+      name: firstNameOf(account?.name) ?? FALLBACK_SIGNATURE_NAME,
+      team: viewer.signatureTeam ?? ENQUIRY_SIGNATURE_FALLBACK_TEAM,
+    };
   }
 
   private viewOf(
@@ -58,9 +98,6 @@ export class EnquiryReplyStatusService implements IEnquiryReplyStatus {
       sentByUserId: row.sentByUserId,
       sentAt: row.createdAt.toISOString(),
       body: row.body,
-      addressBlocked:
-        row.suppressionReason !== null &&
-        suppressionBlocksTemplate(row.suppressionReason, REPLY_TEMPLATE),
       status: enquiryReplyDeliveryStatus(
         outboxStatus,
         row.eventTypes,

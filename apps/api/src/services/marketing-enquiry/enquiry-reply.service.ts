@@ -1,15 +1,13 @@
 import {
+  ENQUIRY_SIGNATURE_FALLBACK_NAME,
   ERASED_ENQUIRY,
   type EnquiryStatus,
   canReplyToEnquiry,
   canViewEnquiry,
-} from "@auction/domain";
-import {
-  type IFailedEmailRetry,
-  type ITransactionalEmailOutbox,
   enquiryReplySubject,
   firstNameOf,
-} from "@auction/email";
+} from "@auction/domain";
+import type { IFailedEmailRetry, ITransactionalEmailOutbox } from "@auction/email";
 import type {
   IEnquiryReplyRepository,
   IMarketingEnquiryRepository,
@@ -42,8 +40,8 @@ export const ENQUIRY_REPLY_LIMITS = {
 
 /** How many of the latest messages the References header is built from. */
 const THREAD_WINDOW = 50;
-/** The signature when a staff account has no usable name. */
-const FALLBACK_SIGNATURE_NAME = "The team";
+/** The signature when a staff account has no usable name: the one rule the preview shares. */
+export const FALLBACK_SIGNATURE_NAME = ENQUIRY_SIGNATURE_FALLBACK_NAME;
 
 /** The key of the acknowledgement's outbox row (see `EmailEnquiryAcknowledgement`). */
 export const acknowledgementKey = (enquiryId: string) => `bid-enquiry-received:${enquiryId}`;

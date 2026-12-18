@@ -1,14 +1,19 @@
 "use client";
 
-import { REPLY_COPY } from "@/lib/admin/enquiries/enquiry-reply-copy";
-import { buildReplyPreview, replySubject } from "@/lib/admin/enquiries/enquiry-reply-preview";
+import { REPLY_COPY, replyFailureText } from "@/lib/admin/enquiries/enquiry-reply-copy";
+import { buildReplyPreview } from "@/lib/admin/enquiries/enquiry-reply-preview";
 import {
   clientFirstName,
   composerView,
   latestClientMessage,
 } from "@/lib/admin/enquiries/enquiry-reply-thread";
-import type { ReplySendFailure } from "@/lib/admin/enquiries/reply-send-machine";
 import type { EnquiryView } from "@/lib/data/http/admin-enquiries.schema";
+import {
+  ENQUIRY_SIGNATURE_FALLBACK_NAME,
+  ENQUIRY_SIGNATURE_FALLBACK_TEAM,
+  type EnquiryReplySignature,
+  enquiryReplySubject,
+} from "@auction/domain";
 import { Notice, Section } from "@auction/staff-ui";
 import { useEffect, useRef } from "react";
 import { ReplyComposer } from "./reply-composer";
@@ -17,15 +22,20 @@ import { ClosedReply, ErasedReply, ViewOnlyReply } from "./reply-states";
 import { ReplyThread } from "./reply-thread";
 import { type EnquiryReplyActions, useReplySend } from "./use-reply-send";
 
-/** The first name and team the reply is signed with: the server's own words for this person. */
-export type ReplySignature = { name: string; team: string };
+/**
+ * What the preview signs with when the API did not say (it always does for someone who may
+ * reply): the same fallbacks the send itself uses.
+ */
+const FALLBACK_SIGNATURE: EnquiryReplySignature = {
+  name: ENQUIRY_SIGNATURE_FALLBACK_NAME,
+  team: ENQUIRY_SIGNATURE_FALLBACK_TEAM,
+};
 
 export type EnquiryStaffRepliesProps = {
   enquiry: EnquiryView;
   now: Date;
   viewerId: string;
   nameOf: (userId: string | null) => string | undefined;
-  signature: ReplySignature;
   /** May reopen a closed enquiry (the page's own rule). */
   canReopen: boolean;
   reopening: boolean;
@@ -33,23 +43,6 @@ export type EnquiryStaffRepliesProps = {
   /** Injectable for tests; the server actions otherwise. */
   api?: EnquiryReplyActions | undefined;
 };
-
-function retryFailureText(failure: ReplySendFailure): string {
-  switch (failure.kind) {
-    case "rate_limited":
-      return REPLY_COPY.failures.rateLimited;
-    case "closed":
-      return REPLY_COPY.closedFailure;
-    case "erased":
-      return REPLY_COPY.erased;
-    case "forbidden":
-      return REPLY_COPY.noLongerReply;
-    case "not_found":
-      return REPLY_COPY.failures.notFound;
-    default:
-      return REPLY_COPY.failures.retryFailed;
-  }
-}
 
 /** The message the conflict named, kept while Send anyway is on its way so the dialog still shows it. */
 function useRememberedConflict(conflict: { newestMessageId: string | null } | null): string | null {
@@ -82,7 +75,6 @@ export function EnquiryStaffReplies({
   now,
   viewerId,
   nameOf,
-  signature,
   canReopen,
   reopening,
   onReopen,
@@ -96,7 +88,7 @@ export function EnquiryStaffReplies({
   const conflictId = useRememberedConflict(state.conflict);
   const sending = state.phase === "sending";
   const lostAccess = state.failure?.kind === "forbidden";
-  const subject = replySubject(enquiry.reference);
+  const subject = enquiryReplySubject(enquiry.reference);
 
   useFocusQueuedMessage(send.focusTarget, send.clearFocusTarget, enquiry.staffReplies);
 
@@ -112,7 +104,8 @@ export function EnquiryStaffReplies({
   const preview = buildReplyPreview({
     recipientName: enquiry.name,
     body: state.text,
-    signature,
+    // The server's own words for this person: the preview is not derived from the session here.
+    signature: enquiry.replySignature ?? FALLBACK_SIGNATURE,
     quote: latestClientMessage(enquiry),
   });
 
@@ -167,7 +160,7 @@ export function EnquiryStaffReplies({
           retryingId={send.retry.retryingId}
         />
         {send.retry.failure ? (
-          <Notice tone="danger" alert title={retryFailureText(send.retry.failure)} />
+          <Notice tone="danger" alert title={replyFailureText(send.retry.failure, "retry")} />
         ) : null}
       </Section>
       <Section
@@ -194,8 +187,11 @@ export function EnquiryStaffReplies({
         onKeepEditing={machine.keepEditing}
         onSendAnyway={() => void machine.sendAnyway()}
       />
+      {/* Each announcement is a new element, so the same words are read again on the next send. */}
       <output aria-live="polite" className="sr-only" data-reply-live>
-        {send.announcement}
+        {send.announcement ? (
+          <span key={send.announcement.id}>{send.announcement.text}</span>
+        ) : null}
       </output>
     </>
   );

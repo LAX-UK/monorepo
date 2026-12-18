@@ -19,6 +19,13 @@ export type ReplySendFailure =
   /** The network or the server failed: nothing is known to be queued. Try again with the same id. */
   | { kind: "network" }
   | { kind: "not_found" }
+  /**
+   * 409 `message_id_in_use`: an earlier try with this id was committed, with other words. The
+   * reply is on the thread; sending again would email the client twice.
+   */
+  | { kind: "already_sent" }
+  /** 409 `reply_not_retryable` on Try again: the API will not send that reply again. */
+  | { kind: "retry_not_allowed" }
   | { kind: "other" };
 
 export type ReplySendPhase = "editing" | "confirming" | "sending" | "conflict";
@@ -69,6 +76,8 @@ export function classifyReplyFailure(
   if (status === 409) {
     if (errorCode === "enquiry_closed") return { kind: "closed" };
     if (errorCode === "enquiry_erased") return { kind: "erased" };
+    if (errorCode === "message_id_in_use") return { kind: "already_sent" };
+    if (errorCode === "reply_not_retryable") return { kind: "retry_not_allowed" };
     return { kind: "other" };
   }
   // No status at all (the call never got an answer), or the server failed: nothing is known to
@@ -153,7 +162,11 @@ export function createReplySendMachine(deps: ReplySendDeps, initialText = "") {
     /** Typing. Clears a failure that was about the old text. */
     setText(text: string) {
       if (state.phase === "sending") return;
-      const stale = state.failure && state.failure.kind !== "forbidden";
+      // Losing access, and an earlier version already sent, stay true whatever is typed next.
+      const stale =
+        state.failure &&
+        state.failure.kind !== "forbidden" &&
+        state.failure.kind !== "already_sent";
       set({ text, ...(stale ? { failure: null } : {}) });
     },
 

@@ -1,5 +1,6 @@
 import type { EnquiryReplyDeliveryStatus } from "@auction/domain";
 import { formatCount } from "@auction/ui/lax/count";
+import type { ReplyFailureKind } from "./reply-failure-kind";
 
 /**
  * The words staff read when they answer an enquiry from Bid admin: the composer, its dialogs, the
@@ -17,10 +18,8 @@ export const REPLY_COPY = {
     "What the client emailed back and what staff answered, as plain text. Formatting and images are removed.",
   logLabel: (name: string) => `Email replies with ${name}`,
   empty: "No replies yet.",
-  /** Who wrote it and which way it went, in text. */
-  channelClient: "via email",
+  /** Who wrote it and which way it went, in text. The client's side is `REPLIES_COPY`'s. */
   channelStaff: "emailed to the client",
-  clientRole: "Client",
   staffRole: "Staff",
   you: "(you)",
   someone: "A colleague",
@@ -41,7 +40,12 @@ export const REPLY_COPY = {
   previewSubject: "Subject",
   send: "Send reply",
   sendWorking: "Sending…",
-  shortcut: "to send",
+  /** The shortcut opens the confirmation; it never sends. */
+  shortcut: "to review",
+  sentAs: "Sent as",
+  tryAgain: "Try again",
+  cancel: "Cancel",
+  emailStatus: "Email status:",
 
   validation: {
     empty: "Write a reply before sending.",
@@ -61,7 +65,7 @@ export const REPLY_COPY = {
 
   conflict: {
     title: "The thread changed",
-    intro: (who: string, time: string) => `${who} wrote at ${time}, after you started.`,
+    intro: (who: string, time: string) => `${who} replied at ${time}, after you started.`,
     introUnknown: "Someone wrote on this thread after you started.",
     keepEditing: "Keep editing",
     sendAnyway: "Send anyway",
@@ -89,25 +93,65 @@ export const REPLY_COPY = {
   unsentNote: "It is kept here so you can copy it.",
   blockedAddress: "Replies to this address are blocked; phone the client.",
 
-  failures: {
-    rateLimited: "Too many replies. Wait a few minutes.",
-    network: "Your reply was not sent. Your text is kept.",
-    tryAgain: "Try again",
-    notFound: "This enquiry no longer exists, or you can't open it.",
-    other: "Your reply was not sent. Your text is kept.",
-    retryFailed: "That reply could not be sent again. Try again in a moment.",
-    retryNotAllowed: "That reply can't be sent again.",
-  },
-
+  /** Above the thread, for the latest reply that did not arrive. The message itself carries Try again. */
   banner: {
     notSentTitle: (first: string | null) =>
-      `Your last reply to ${first ?? "the client"} was not sent`,
-    notSentBody: "Try again, or phone the client.",
+      `The last reply to ${first ?? "the client"} was not sent`,
+    notSentBody: "Try again on the message below, or phone the client.",
     notSentNoRetry: "Phone the client.",
-    bouncedTitle: (first: string | null) => `Your last reply to ${first ?? "the client"} bounced`,
+    bouncedTitle: (first: string | null) => `The last reply to ${first ?? "the client"} bounced`,
     bouncedBody: "This email bounced. Phone the client instead.",
   },
 } as const;
+
+/**
+ * What each way a send can fail says: in the composer (`send`, null where the screen speaks for
+ * itself) and under the thread after Try again (`retry`). One table, so a line is reviewed once.
+ */
+export const REPLY_FAILURE_COPY: Readonly<
+  Record<ReplyFailureKind, { send: string | null; retry: string }>
+> = {
+  /** Shown inline under the box. */
+  validation: { send: null, retry: "Check the reply." },
+  /** The composer turns view only and says so itself. */
+  forbidden: { send: null, retry: REPLY_COPY.noLongerReply },
+  closed: { send: REPLY_COPY.closedFailure, retry: REPLY_COPY.closedFailure },
+  erased: { send: REPLY_COPY.erased, retry: REPLY_COPY.erased },
+  rate_limited: {
+    send: "Too many replies. Wait a few minutes.",
+    retry: "Too many replies. Wait a few minutes.",
+  },
+  network: {
+    send: "Your reply was not sent. Your text is kept.",
+    retry: "That reply could not be sent again. Try again in a moment.",
+  },
+  not_found: {
+    send: "This enquiry no longer exists, or you can't open it.",
+    retry: "This enquiry no longer exists, or you can't open it.",
+  },
+  /** An earlier try with the same id was committed, with other words. */
+  already_sent: {
+    send: "An earlier version of this reply was already sent. Check the thread before sending again.",
+    retry:
+      "An earlier version of this reply was already sent. Check the thread before sending again.",
+  },
+  /** The API will not send that reply again; trying once more would not help. */
+  retry_not_allowed: {
+    send: "That reply can't be sent again.",
+    retry: "That reply can't be sent again.",
+  },
+  other: {
+    send: "Your reply was not sent. Your text is kept.",
+    retry: "That reply could not be sent again. Try again in a moment.",
+  },
+};
+
+export function replyFailureText(
+  failure: { kind: ReplyFailureKind },
+  context: "send" | "retry",
+): string | null {
+  return REPLY_FAILURE_COPY[failure.kind][context];
+}
 
 /** What a status shows: words, an icon name, and a tone for the colour that backs the words. */
 export type ReplyStatusIcon =
@@ -125,22 +169,16 @@ export type ReplyStatusPresentation = {
   detail: string | null;
   tone: "neutral" | "success" | "warning" | "danger";
   icon: ReplyStatusIcon;
-  /** Said aloud as it appears: a reply that did not reach the client. */
+  /** Said aloud, once, through the page's live region when a reply arrives at this status. */
   announce: boolean;
 };
 
-const BLOCKED_AFTER_DELIVERY = "Delivered, but replies to this address are now blocked.";
+const BLOCKED_AFTER_DELIVERY = "The client reported it as spam; their address is now blocked.";
 
 export const REPLY_STATUS_COPY: Readonly<
   Record<EnquiryReplyDeliveryStatus, ReplyStatusPresentation>
 > = {
-  sending: {
-    label: "Sending",
-    detail: null,
-    tone: "neutral",
-    icon: "sending",
-    announce: false,
-  },
+  sending: { label: "Sending", detail: null, tone: "neutral", icon: "sending", announce: false },
   sent: { label: "Sent", detail: null, tone: "neutral", icon: "sent", announce: false },
   delivered: {
     label: "Delivered",
@@ -156,13 +194,9 @@ export const REPLY_STATUS_COPY: Readonly<
     icon: "delayed",
     announce: false,
   },
-  bounced: {
-    label: "Bounced",
-    detail: "This email bounced. Phone the client instead.",
-    tone: "danger",
-    icon: "bounced",
-    announce: true,
-  },
+  // What to do about a bounce or a reply that was not sent is said once, in the banner above the
+  // thread; the message says only what happened to it.
+  bounced: { label: "Bounced", detail: null, tone: "danger", icon: "bounced", announce: true },
   blocked: {
     label: "Not sent: this address bounced before.",
     detail: null,
@@ -170,22 +204,19 @@ export const REPLY_STATUS_COPY: Readonly<
     icon: "blocked",
     announce: false,
   },
-  not_sent: {
-    label: "Not sent",
-    detail: null,
-    tone: "danger",
-    icon: "not_sent",
-    announce: true,
-  },
+  not_sent: { label: "Not sent", detail: null, tone: "danger", icon: "not_sent", announce: true },
 };
 
-/** A reply that arrived although the address has since been blocked (a spam complaint). */
+/**
+ * The words under a reply. A reply that was delivered to an address that is blocked now (the
+ * client reported it as spam) keeps Delivered as its one label and says what followed beneath it.
+ */
 export function replyStatusPresentation(
   status: EnquiryReplyDeliveryStatus,
-  addressBlocked: boolean,
+  blockedAfterDelivery: boolean,
 ): ReplyStatusPresentation {
   const base = REPLY_STATUS_COPY[status];
-  if (status === "delivered" && addressBlocked) {
+  if (status === "delivered" && blockedAfterDelivery) {
     return { ...base, tone: "warning", detail: BLOCKED_AFTER_DELIVERY };
   }
   return base;

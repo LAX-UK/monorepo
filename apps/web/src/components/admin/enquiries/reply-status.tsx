@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  REPLY_COPY,
   type ReplyStatusIcon,
   replyStatusPresentation,
 } from "@/lib/admin/enquiries/enquiry-reply-copy";
@@ -43,31 +44,32 @@ export const TOUCH_TARGET = "max-sm:min-h-11";
 
 /**
  * How one staff reply is doing, under it on the thread: an icon and the words (never colour
- * alone), a second line where there is something to do, and Try again only when the API says it
- * would be accepted. A reply that did not reach the client is announced as it appears.
+ * alone), a second line where there is something to say, and Try again, once, on a reply whose
+ * email was not sent and only when the API says it would be accepted. This is plain text, not an
+ * alert: a thread full of old Bounced or Not sent replies would shout. A reply that did not reach
+ * the client is announced through the page's live region when it first appears that way.
  */
 export function ReplyDeliveryStatus({
   reply,
+  blockedAfterDelivery,
   onRetry,
   retrying = false,
 }: {
   reply: EnquiryStaffReply;
+  /** The address is blocked now and this is the newest reply, which was delivered. */
+  blockedAfterDelivery: boolean;
   onRetry: (replyId: string) => void;
   retrying?: boolean;
 }) {
-  const view = replyStatusPresentation(reply.status, reply.addressBlocked);
+  const view = replyStatusPresentation(reply.status, blockedAfterDelivery);
   const Icon = ICONS[view.icon];
   return (
-    <div
-      data-reply-status={reply.status}
-      {...(view.announce ? { role: "alert" } : {})}
-      className="flex flex-col items-end gap-1"
-    >
+    <div data-reply-status={reply.status} className="flex flex-col items-end gap-1">
       <p
         className={`inline-flex items-center gap-1.5 text-staff-sm font-medium ${TONE[view.tone]}`}
       >
         <Icon aria-hidden className="size-4" />
-        <span className="sr-only">Email status: </span>
+        <span className="sr-only">{REPLY_COPY.emailStatus} </span>
         {view.label}
       </p>
       {view.detail ? <p className="text-staff-sm text-staff-muted">{view.detail}</p> : null}
@@ -80,7 +82,7 @@ export function ReplyDeliveryStatus({
           className={TOUCH_TARGET}
           onClick={() => onRetry(reply.id)}
         >
-          Try again
+          {REPLY_COPY.tryAgain}
         </StaffButton>
       ) : null}
     </div>

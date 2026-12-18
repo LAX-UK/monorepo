@@ -1,11 +1,12 @@
 "use client";
 
 import { REPLY_COPY } from "@/lib/admin/enquiries/enquiry-reply-copy";
-import type { LineSegment, ReplyPreview } from "@/lib/admin/enquiries/enquiry-reply-preview";
+import type { ReplyPreview } from "@/lib/admin/enquiries/enquiry-reply-preview";
+import type { EnquiryReplySegment } from "@auction/domain";
 import { Fragment } from "react";
 
 /** Lines with their breaks kept; a link shows underlined but is not a link: this is read only. */
-function Lines({ lines }: { lines: LineSegment[][] }) {
+function Lines({ lines }: { lines: EnquiryReplySegment[][] }) {
   return (
     <>
       {lines.map((line, index) => (

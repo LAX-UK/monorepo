@@ -32,6 +32,8 @@ const base: EnquiryView = {
   replies: [],
   staffReplies: [],
   staffReplyAccess: "off",
+  replyAddressBlocked: false,
+  replySignature: null,
   awaitingReplySince: null,
 };
 

@@ -2,7 +2,6 @@ import { answerableEnquiry, staffReply } from "@/components/admin/enquiries/enqu
 import { ERASED_ENQUIRY } from "@auction/domain";
 import { describe, expect, it } from "vitest";
 import {
-  addressIsBlocked,
   composerView,
   latestClientMessage,
   newestMessageId,
@@ -113,13 +112,19 @@ describe("which face the composer shows", () => {
       ),
     ).toEqual({ kind: "erased" });
   });
-  it("blocks the address after a complaint although the reply shows Delivered", () => {
-    const enquiry = {
-      ...answerableEnquiry,
-      staffReplies: [staffReply({ status: "delivered", addressBlocked: true })],
-    };
-    expect(addressIsBlocked(enquiry.staffReplies)).toBe(true);
-    expect(composerView(enquiry, options)).toEqual({ kind: "blocked_address" });
+  it("blocks the address when the enquiry says so, with or without an earlier reply", () => {
+    expect(composerView({ ...answerableEnquiry, replyAddressBlocked: true }, options)).toEqual({
+      kind: "blocked_address",
+    });
+    expect(composerView({ ...answerableEnquiry, replyAddressBlocked: true }, options)).toEqual({
+      kind: "blocked_address",
+    });
+  });
+  it("is closed, not blocked, for a closed enquiry whose address is blocked", () => {
+    expect(
+      composerView({ ...answerableEnquiry, status: "closed", replyAddressBlocked: true }, options)
+        .kind,
+    ).toBe("closed");
   });
   it("composes on a converted or waiting enquiry", () => {
     for (const status of ["new", "in_progress", "waiting_on_client", "converted"] as const) {

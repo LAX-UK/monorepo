@@ -769,12 +769,16 @@ describe("EnquiryDeskService staff reply status", () => {
     sentAt: "2026-07-27T11:00:00.000Z",
     body: "Thursday at 2pm is booked.",
     status: "delivered",
-    addressBlocked: false,
     canRetry: false,
   };
+  const threadOf = (staffReplies: EnquiryStaffReplyView[], blocked = false) => ({
+    staffReplies,
+    replyAddressBlocked: blocked,
+    replySignature: { name: "Sam", team: "Client services" },
+  });
 
   it("shows the status of the replies staff sent on the record", async () => {
-    const forEnquiry = vi.fn(async () => [staffReply]);
+    const forEnquiry = vi.fn(async () => threadOf([staffReply]));
     const { desk } = await setup([{ intent: "press" }], { forEnquiry });
     const view = await desk.detail(clientServices, "E-1001");
     expect(view?.staffReplies).toEqual([staffReply]);
@@ -784,15 +788,25 @@ describe("EnquiryDeskService staff reply status", () => {
     );
   });
 
+  it("carries the enquiry-level blocked flag and the signature from the status service", async () => {
+    const forEnquiry = vi.fn(async () => threadOf([], true));
+    const { desk } = await setup([{ intent: "press" }], { forEnquiry });
+    const view = await desk.detail(clientServices, "E-1001");
+    expect(view?.replyAddressBlocked).toBe(true);
+    expect(view?.replySignature).toEqual({ name: "Sam", team: "Client services" });
+  });
+
   it("shows none while staff replies are off", async () => {
     const { desk } = await setup([{ intent: "press" }], null);
     const view = await desk.detail(clientServices, "E-1001");
     expect(view?.staffReplies).toEqual([]);
+    expect(view?.replyAddressBlocked).toBe(false);
+    expect(view?.replySignature).toBeNull();
     expect(view?.staffReplyAccess).toBe("off");
   });
 
   it("says whether this person may answer, by the rule the send applies", async () => {
-    const forEnquiry = vi.fn(async () => []);
+    const forEnquiry = vi.fn(async () => threadOf([]));
     const { desk } = await setup([{ intent: "press" }], { forEnquiry });
     expect((await desk.detail(clientServices, "E-1001"))?.staffReplyAccess).toBe("can_reply");
     expect(
@@ -801,7 +815,7 @@ describe("EnquiryDeskService staff reply status", () => {
   });
 
   it("never reads the status of an enquiry the viewer may not open", async () => {
-    const forEnquiry = vi.fn(async () => [staffReply]);
+    const forEnquiry = vi.fn(async () => threadOf([staffReply]));
     const { desk } = await setup([{ intent: "private_sale_sell" }], { forEnquiry });
     expect(await desk.detail(noPrivateAccess, "E-1001")).toBeNull();
     expect(forEnquiry).not.toHaveBeenCalled();
@@ -827,7 +841,9 @@ describe("EnquiryDeskService staff reply status", () => {
             suppressionReason: null,
           },
         ],
+        suppressionReasonFor: async () => null,
       },
+      users: { findById: async () => ({ name: "Sam Carter" }) as never },
       addresses: new EnquiryReplyAddresses({
         baseAddress: "replies@inbound.example.test",
         secret: "a-test-secret-of-at-least-thirty-two-characters",
@@ -837,16 +853,7 @@ describe("EnquiryDeskService staff reply status", () => {
     const [first] = (await desk.detail(clientServices, "E-1001"))?.staffReplies ?? [];
     expect(first).toBeDefined();
     expect(Object.keys(first ?? {}).sort()).toEqual(
-      [
-        "addressBlocked",
-        "body",
-        "canRetry",
-        "id",
-        "outboxId",
-        "sentAt",
-        "sentByUserId",
-        "status",
-      ].sort(),
+      ["body", "canRetry", "id", "outboxId", "sentAt", "sentByUserId", "status"].sort(),
     );
   });
 });

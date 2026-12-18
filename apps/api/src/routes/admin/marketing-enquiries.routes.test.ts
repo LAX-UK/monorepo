@@ -55,19 +55,43 @@ describe("who the desk is told is asking", () => {
   it.each([
     [
       "client_services",
-      { readsGeneral: true, readsPrivateSale: true, canAssign: true, canReply: true },
+      {
+        readsGeneral: true,
+        readsPrivateSale: true,
+        canAssign: true,
+        canReply: true,
+        signatureTeam: "Client services",
+      },
     ],
     [
       "administrator",
-      { readsGeneral: true, readsPrivateSale: true, canAssign: true, canReply: true },
+      {
+        readsGeneral: true,
+        readsPrivateSale: true,
+        canAssign: true,
+        canReply: true,
+        signatureTeam: "Administrator",
+      },
     ],
     [
       "specialist",
-      { readsGeneral: false, readsPrivateSale: true, canAssign: true, canReply: true },
+      {
+        readsGeneral: false,
+        readsPrivateSale: true,
+        canAssign: true,
+        canReply: true,
+        signatureTeam: "Specialist",
+      },
     ],
     [
       "sales_manager",
-      { readsGeneral: false, readsPrivateSale: true, canAssign: true, canReply: true },
+      {
+        readsGeneral: false,
+        readsPrivateSale: true,
+        canAssign: true,
+        canReply: true,
+        signatureTeam: "Sales manager",
+      },
     ],
   ] as const)("%s", async (role, expected) => {
     const { app, marketingEnquiries } = createApp([role]);
@@ -544,6 +568,7 @@ describe("POST /enquiries/:id/replies", () => {
         readsPrivateSale: true,
         canAssign: true,
         canReply: true,
+        signatureTeam: "Specialist",
       },
       { userId: "staff-1", signatureTeam: "Specialist" },
       ID,
@@ -691,6 +716,7 @@ describe("POST /enquiries/:id/replies/:messageId/retry", () => {
         readsPrivateSale: true,
         canAssign: true,
         canReply: true,
+        signatureTeam: "Specialist",
       },
       { userId: "staff-1" },
       ID,

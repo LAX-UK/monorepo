@@ -1,3 +1,4 @@
+import { enquirySignatureTeamOf as enquirySignatureTeam } from "@auction/domain";
 import {
   ENQUIRY_ASSIGN_ACCESS,
   ENQUIRY_REPLY_ACCESS,
@@ -5,8 +6,6 @@ import {
   PRIVATE_SALE_ENQUIRIES_READ_ACCESS,
   type StaffRoles,
   type UserRole,
-  laxStaffRoleOption,
-  primaryStaffRole,
   userHasAccessTo,
 } from "@auction/types";
 import type { Context } from "hono";
@@ -22,19 +21,16 @@ export function enquiryViewerOf(c: Context): EnquiryStaffViewer {
     readsPrivateSale: userHasAccessTo(role, staff, PRIVATE_SALE_ENQUIRIES_READ_ACCESS),
     canAssign: userHasAccessTo(role, staff, ENQUIRY_ASSIGN_ACCESS),
     canReply: userHasAccessTo(role, staff, ENQUIRY_REPLY_ACCESS),
+    signatureTeam: enquirySignatureTeam(staff),
   };
 }
-
-/** The team named in the signature of a reply when the person holds no role the list knows. */
-const DEFAULT_SIGNATURE_TEAM = "Client services";
 
 /**
  * The team a staff reply is signed with, from the sender's own roles: the label of their first
  * Bid role ("Client services", "Specialist"). The client sees this beside the sender's first name,
- * so it comes from the session, never from the request.
+ * so it comes from the session, never from the request. The rule is the domain's, shared with the
+ * preview in Bid admin.
  */
 export function enquirySignatureTeamOf(c: Context): string {
-  const roles = (c.get("userStaffRoles") as StaffRoles | undefined) ?? [];
-  const role = primaryStaffRole(roles);
-  return (role ? laxStaffRoleOption("bid", role)?.label : null) ?? DEFAULT_SIGNATURE_TEAM;
+  return enquirySignatureTeam(c.get("userStaffRoles") as StaffRoles | undefined);
 }

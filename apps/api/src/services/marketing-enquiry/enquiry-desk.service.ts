@@ -213,17 +213,17 @@ export class EnquiryDeskService implements IMarketingEnquiryDesk {
     viewer: EnquiryStaffViewer,
     record: MarketingEnquiryRecord,
   ): Promise<MarketingEnquiryView> {
-    const [notes, replies, staffReplies] = await Promise.all([
+    const [notes, replies, thread] = await Promise.all([
       this.deps.notes.listForEnquiry(record.id),
       this.deps.replies.listInbound(record.id, ENQUIRY_REPLIES_LIMIT),
-      this.deps.replyStatus?.forEnquiry(viewer, record) ?? [],
+      this.deps.replyStatus?.forEnquiry(viewer, record) ?? null,
     ]);
-    const staffReplyAccess = !this.deps.replyStatus
+    const staffReplyAccess = !thread
       ? "off"
       : canReplyToEnquiry(record, viewer)
         ? "can_reply"
         : "view_only";
-    return toView(record, notes, replies, staffReplies, staffReplyAccess);
+    return toView(record, notes, replies, thread, staffReplyAccess);
   }
 
   async update(

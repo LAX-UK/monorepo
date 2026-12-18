@@ -31,4 +31,6 @@ export type OutboundReplyDelivery = {
 export interface IEnquiryReplyDeliveryReader {
   /** Outbound replies, oldest first, at most `limit` (the newest ones when there are more). */
   listOutbound(enquiryId: string, limit: number): Promise<OutboundReplyDelivery[]>;
+  /** Why an address is suppressed, by the hash of the address; null when it is not. */
+  suppressionReasonFor(emailHash: string): Promise<EmailSuppressionReason | null>;
 }

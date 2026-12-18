@@ -56,7 +56,7 @@ import {
   NotesSection,
   PrivateSaleSection,
 } from "./enquiry-sections";
-import { EnquiryStaffReplies, type ReplySignature } from "./enquiry-staff-replies";
+import { EnquiryStaffReplies } from "./enquiry-staff-replies";
 import { type EnquiryWriteFailure, EnquiryWriteFailureNotice } from "./enquiry-write-failure";
 import { failureOf, useEnquiryWrites } from "./use-enquiry-writes";
 import type { EnquiryReplyActions } from "./use-reply-send";
@@ -76,14 +76,9 @@ export type EnquiryViewProps = {
   canConvert?: boolean;
   /** The server's clock, so the reply time reads the same on server and browser. */
   now: string;
-  /** How a reply is signed ("Sam", "Client services"); read by the preview. Needed with replies on. */
-  replySignature?: ReplySignature;
   /** The server actions replies use; injectable so the flow can be exercised on its own. */
   replyApi?: EnquiryReplyActions | undefined;
 };
-
-/** What the server signs with when it knows no better: its own fallbacks. */
-const DEFAULT_SIGNATURE: ReplySignature = { name: "The team", team: "Client services" };
 
 const MOVE_LABELS = {
   in_progress: "In progress",
@@ -110,7 +105,6 @@ export function EnquiryView({
   canWork,
   canConvert = false,
   now,
-  replySignature = DEFAULT_SIGNATURE,
   replyApi,
 }: EnquiryViewProps) {
   const router = useRouter();
@@ -307,7 +301,6 @@ export function EnquiryView({
             now={clock}
             viewerId={viewerId}
             nameOf={nameOf}
-            signature={replySignature}
             canReopen={actions.primary?.kind === "reopen"}
             reopening={writes.busy}
             onReopen={() => void moveTo("in_progress")}

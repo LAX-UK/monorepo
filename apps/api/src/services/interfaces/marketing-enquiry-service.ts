@@ -75,12 +75,6 @@ export type EnquiryStaffReplyView = {
   /** What staff wrote, without the greeting, signature or footer the email adds. */
   body: string;
   status: EnquiryReplyDeliveryStatus;
-  /**
-   * The client's address is suppressed for replies (it bounced, or the client reported spam), so
-   * the next reply to it would not be sent. True after a complaint even though this reply shows
-   * Delivered.
-   */
-  addressBlocked: boolean;
   /** Whether Try again would be accepted now, by the same rules the retry applies. */
   canRetry: boolean;
 };
@@ -138,6 +132,14 @@ export type MarketingEnquiryView = {
    * otherwise. The same rule the send applies (`canReplyToEnquiry`), not a copy of it.
    */
   staffReplyAccess: "off" | "view_only" | "can_reply";
+  /**
+   * The client's address is suppressed for replies (it bounced, or the client reported spam), so
+   * the next reply to it would not be sent, whether or not a reply was sent before. False while
+   * staff replies are off.
+   */
+  replyAddressBlocked: boolean;
+  /** How this person's replies are signed (first name and team); null unless they may reply. */
+  replySignature: EnquiryReplySignatureView | null;
   /** When the client replied and nobody has answered yet; null when nothing is waiting. */
   awaitingReplySince: string | null;
 };
@@ -201,7 +203,12 @@ export type EnquiryAttachmentLink = {
 };
 
 /** The person at the desk: who they are, what they may read, and whether they may hand work over. */
-export type EnquiryStaffViewer = EnquiryViewer & { canAssign: boolean; canReply: boolean };
+export type EnquiryStaffViewer = EnquiryViewer & {
+  canAssign: boolean;
+  canReply: boolean;
+  /** The team their replies are signed with; the reply fallback when absent. */
+  signatureTeam?: string;
+};
 
 export type EnquiryUpdateError =
   | "enquiry_not_found"
@@ -311,13 +318,24 @@ export type EnquiryReplyResult =
       retryAfterSec?: number;
     };
 
+/** How a reply is signed, as the email will carry it. */
+export type EnquiryReplySignatureView = { name: string; team: string };
+
+/** What the thread view reads about staff replies on one enquiry. */
+export type EnquiryReplyThreadView = {
+  /** Oldest first. */
+  staffReplies: EnquiryStaffReplyView[];
+  replyAddressBlocked: boolean;
+  replySignature: EnquiryReplySignatureView | null;
+};
+
 /** How the replies staff sent are doing, for the enquiry thread (SR8). */
 export interface IEnquiryReplyStatus {
-  /** Oldest first. The viewer must already be allowed to see the enquiry. */
+  /** The viewer must already be allowed to see the enquiry. */
   forEnquiry(
     viewer: EnquiryStaffViewer,
     enquiry: MarketingEnquiryRecord,
-  ): Promise<EnquiryStaffReplyView[]>;
+  ): Promise<EnquiryReplyThreadView>;
 }
 
 /** Staff answer the sender of an enquiry by email, from the enquiry page. */

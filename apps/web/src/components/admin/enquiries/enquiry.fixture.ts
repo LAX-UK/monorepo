@@ -64,6 +64,8 @@ export const sellEnquiry: EnquiryView = {
   replies: [],
   staffReplies: [],
   staffReplyAccess: "off",
+  replyAddressBlocked: false,
+  replySignature: null,
   awaitingReplySince: null,
 };
 
@@ -219,7 +221,6 @@ export const staffReply = (
   sentAt: "2026-11-03T09:30:00.000Z",
   body: "Thank you. Tuesday at 2pm is booked for the viewing.",
   status: "delivered",
-  addressBlocked: false,
   canRetry: false,
   ...patch,
 });
@@ -229,4 +230,5 @@ export const answerableEnquiry: EnquiryView = {
   ...repliedEnquiry,
   status: "in_progress",
   staffReplyAccess: "can_reply",
+  replySignature: { name: "Sofia", team: "Client services" },
 };

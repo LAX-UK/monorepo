@@ -93,7 +93,11 @@ export type ThreadMessage = {
    * of the conversation that is the reader's own, e.g. staff replies beside the client's.
    */
   align?: "start" | "end";
-  /** What became of the message, under it: e.g. how an email reply is doing. Words and an icon. */
+  /**
+   * What the server reports about the message, under it: e.g. how an email reply is doing, with
+   * words and an icon. It is not `delivery`, which is this browser's own send in flight (Sending,
+   * or failed with Retry and Edit); a status has no actions of the kit's own.
+   */
   status?: React.ReactNode;
 };
 
@@ -145,10 +149,111 @@ function Time({ time }: { time: ThreadTime }) {
   );
 }
 
+/** The separator of the meta line. It belongs to the item before it, so a wrap never starts a line with it. */
+function Dot() {
+  return <span aria-hidden>·</span>;
+}
+
+/** The items of a message's meta line, in order; `dotBefore` marks where a separator belongs. */
+function metaParts(
+  message: ThreadMessage,
+  sending: boolean,
+): { key: string; dotBefore: boolean; node: React.ReactNode }[] {
+  const parts: { key: string; dotBefore: boolean; node: React.ReactNode }[] = [];
+  if (message.note) {
+    parts.push({
+      key: "note",
+      dotBefore: false,
+      node: (
+        <span className="inline-flex items-center gap-1 rounded-staff-xs bg-staff-ink px-1.5 text-staff-xs leading-5 font-medium text-staff-on-ink">
+          <Lock aria-hidden className="size-3" strokeWidth={2} />
+          Internal note
+        </span>
+      ),
+    });
+  }
+  parts.push({
+    key: "author",
+    dotBefore: false,
+    node: <span className="font-semibold text-staff-fg">{message.author.name}</span>,
+  });
+  if (message.author.role) {
+    parts.push({ key: "role", dotBefore: true, node: <span>{message.author.role}</span> });
+  }
+  if (message.channel) {
+    parts.push({
+      key: "channel",
+      dotBefore: false,
+      node: (
+        <span className="inline-flex items-center rounded-staff-xs border border-staff-line px-1.5 text-staff-xs leading-5 font-medium text-staff-muted">
+          {message.channel}
+        </span>
+      ),
+    });
+  }
+  if (message.provenance) {
+    const { provenance } = message;
+    parts.push({
+      key: "provenance",
+      dotBefore: false,
+      node: (
+        <span
+          data-thread-provenance={provenance.tone}
+          className={cn(
+            "inline-flex items-center gap-1 rounded-staff-xs px-1.5 text-staff-xs leading-5 font-medium",
+            provenance.tone === "warning"
+              ? "bg-staff-warning-bg text-staff-warning-fg"
+              : "border border-staff-line text-staff-muted",
+          )}
+        >
+          {provenance.tone === "warning" ? (
+            <ShieldAlert aria-hidden className="size-3" strokeWidth={2} />
+          ) : null}
+          {provenance.label}
+        </span>
+      ),
+    });
+  }
+  parts.push(
+    sending
+      ? {
+          key: "time",
+          dotBefore: false,
+          node: (
+            <span className="inline-flex items-center gap-1">
+              <LoaderCircle aria-hidden className="size-3.5 animate-spin" strokeWidth={1.75} />
+              Sending…
+            </span>
+          ),
+        }
+      : {
+          key: "time",
+          dotBefore: true,
+          node: (
+            <span>
+              <Time time={message.time} />
+            </span>
+          ),
+        },
+  );
+  if (message.note) {
+    parts.push({ key: "note-text", dotBefore: true, node: <span>only staff can see this</span> });
+  }
+  if (message.action) {
+    parts.push({
+      key: "action",
+      dotBefore: false,
+      node: <span className="ml-1">{message.action}</span>,
+    });
+  }
+  return parts;
+}
+
 function MessageRow({ message }: { message: ThreadMessage }) {
   const failed = message.delivery?.state === "failed" ? message.delivery : null;
   const sending = message.delivery?.state === "sending";
   const end = message.align === "end";
+  const meta = metaParts(message, sending);
   return (
     <li
       className={cn(
@@ -158,9 +263,13 @@ function MessageRow({ message }: { message: ThreadMessage }) {
       data-thread-message={message.id}
       data-thread-align={end ? "end" : "start"}
     >
-      <div className={cn(end && "order-2")}>
+      {end ? (
+        <div className="order-2">
+          <Avatar initials={message.author.initials} side={message.author.side} />
+        </div>
+      ) : (
         <Avatar initials={message.author.initials} side={message.author.side} />
-      </div>
+      )}
       <div className={cn("min-w-0", end && "flex flex-col items-end")}>
         <p
           className={cn(
@@ -168,47 +277,16 @@ function MessageRow({ message }: { message: ThreadMessage }) {
             end && "justify-end",
           )}
         >
-          {message.note ? (
-            <span className="inline-flex items-center gap-1 rounded-staff-xs bg-staff-ink px-1.5 text-staff-xs leading-5 font-medium text-staff-on-ink">
-              <Lock aria-hidden className="size-3" strokeWidth={2} />
-              Internal note
-            </span>
-          ) : null}
-          <span className="font-semibold text-staff-fg">{message.author.name}</span>
-          {message.author.role ? <span>· {message.author.role}</span> : null}
-          {message.channel ? (
-            <span className="inline-flex items-center rounded-staff-xs border border-staff-line px-1.5 text-staff-xs leading-5 font-medium text-staff-muted">
-              {message.channel}
-            </span>
-          ) : null}
-          {message.provenance ? (
-            <span
-              data-thread-provenance={message.provenance.tone}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-staff-xs px-1.5 text-staff-xs leading-5 font-medium",
-                message.provenance.tone === "warning"
-                  ? "bg-staff-warning-bg text-staff-warning-fg"
-                  : "border border-staff-line text-staff-muted",
-              )}
-            >
-              {message.provenance.tone === "warning" ? (
-                <ShieldAlert aria-hidden className="size-3" strokeWidth={2} />
-              ) : null}
-              {message.provenance.label}
-            </span>
-          ) : null}
-          {sending ? (
-            <span className="inline-flex items-center gap-1">
-              <LoaderCircle aria-hidden className="size-3.5 animate-spin" strokeWidth={1.75} />
-              Sending…
-            </span>
-          ) : (
-            <span>
-              · <Time time={message.time} />
-            </span>
+          {meta.map((part, index) =>
+            meta[index + 1]?.dotBefore ? (
+              <span key={part.key} className="inline-flex items-center gap-1.5">
+                {part.node}
+                <Dot />
+              </span>
+            ) : (
+              <React.Fragment key={part.key}>{part.node}</React.Fragment>
+            ),
           )}
-          {message.note ? <span>· only staff can see this</span> : null}
-          {message.action ? <span className="ml-1">{message.action}</span> : null}
         </p>
         <div
           className={cn(

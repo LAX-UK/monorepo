@@ -99,7 +99,7 @@ export function ClosedReply({
               className="max-sm:min-h-11"
               onClick={() => setAsking(false)}
             >
-              Cancel
+              {REPLY_COPY.cancel}
             </StaffButton>
             <StaffButton
               variant="primary"
