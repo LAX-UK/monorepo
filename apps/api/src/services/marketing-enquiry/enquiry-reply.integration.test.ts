@@ -268,6 +268,26 @@ describe.skipIf(!url)("staff replies to an enquiry (Postgres)", { timeout: 30_00
     });
   });
 
+  it("refuses the same id with other text, and keeps the first reply as it was", async () => {
+    await inRollback(async ({ tx, service }) => {
+      const first = { messageId: MESSAGE_ID, lastSeenMessageId: inboundId, body: "Friday works." };
+      expect(await service.send(clientServices, sender, enquiryId, first)).toMatchObject({
+        ok: true,
+        replayed: false,
+      });
+      const changed = await service.send(clientServices, sender, enquiryId, {
+        ...first,
+        body: "Actually, Saturday.",
+      });
+      expect(changed).toEqual({ ok: false, error: "message_id_in_use" });
+      const [row] = await tx
+        .select({ body: marketingEnquiryMessage.body })
+        .from(marketingEnquiryMessage)
+        .where(eq(marketingEnquiryMessage.id, MESSAGE_ID));
+      expect(row?.body).toBe("Friday works.");
+    });
+  });
+
   it("refuses the id of the client's own message, and queues nothing", async () => {
     await inRollback(async ({ tx, service }) => {
       const result = await service.send(clientServices, sender, enquiryId, {

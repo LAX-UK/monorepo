@@ -119,7 +119,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
     // A send that was already made is answered from what is stored, whatever the thread has
     // become since and without using the rate allowance.
     const earlier = await this.deps.replies.findMessageById(input.messageId);
-    if (earlier) return this.replayOf(earlier, enquiry, sender);
+    if (earlier) return this.replayOf(earlier, enquiry, sender, input.body);
 
     const stateRefusal = this.stateRefusal(enquiry);
     if (stateRefusal) return stateRefusal;
@@ -191,13 +191,17 @@ export class EnquiryReplyService implements IEnquiryReplies {
     earlier: ThreadMessageRecord,
     enquiry: MarketingEnquiryRecord,
     sender: EnquiryReplySender,
+    body: string,
   ): EnquiryReplyResult {
-    // The id is this sender's own earlier reply on this enquiry, or it is not theirs to repeat:
-    // a client's message, another enquiry's or another person's send all hold it already.
+    // The id is this sender's own earlier reply on this enquiry with this same text, or it is not
+    // theirs to repeat: a client's message, another enquiry's, another person's send, or other
+    // words under the id of a send that was already queued. The stored reply is the record of
+    // what was sent (the subject is the server's, so only the text can differ).
     if (
       earlier.direction !== "outbound" ||
       earlier.enquiryId !== enquiry.id ||
-      earlier.sentByUserId !== sender.userId
+      earlier.sentByUserId !== sender.userId ||
+      earlier.body !== body
     ) {
       return { ok: false, error: "message_id_in_use" };
     }
@@ -283,7 +287,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
     if (refused || !enquiry) return refused ?? { ok: false, error: "enquiry_not_found" };
 
     const earlier = await replies.findMessageByIdInTransaction(tx, input.messageId);
-    if (earlier) return this.replayOf(earlier, enquiry, sender);
+    if (earlier) return this.replayOf(earlier, enquiry, sender, input.body);
 
     const stateRefusal = this.stateRefusal(enquiry);
     if (stateRefusal) return stateRefusal;

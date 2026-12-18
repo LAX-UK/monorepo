@@ -391,6 +391,51 @@ describe("idempotency", () => {
     expect(t.increment.mock.calls.length).toBe(used);
   });
 
+  it("refuses the same id with different text, and queues nothing more", async () => {
+    const t = await setup();
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    const used = t.increment.mock.calls.length;
+    const changed = await t.service.send(
+      clientServices,
+      sender("cs-1"),
+      t.enquiry.id,
+      input({ body: "Something else entirely." }),
+    );
+    expect(changed).toEqual({ ok: false, error: "message_id_in_use" });
+    expect(t.outbox.enqueueInTransaction).toHaveBeenCalledTimes(1);
+    expect(t.stored.get(MESSAGE_ID)?.body).toBe(input().body);
+    expect(t.increment.mock.calls.length).toBe(used);
+  });
+
+  it("refuses different text under the id inside the transaction too", async () => {
+    const t = await setup({ blindLookups: false });
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    const deps = (t.service as unknown as { deps: { replies: IEnquiryReplyRepository } }).deps;
+    const locked = deps.replies.findMessageByIdInTransaction;
+    deps.replies.findMessageById = async () => null;
+    deps.replies.findMessageByIdInTransaction = locked;
+    const changed = await t.service.send(
+      clientServices,
+      sender("cs-1"),
+      t.enquiry.id,
+      input({ body: "Another text." }),
+    );
+    expect(changed).toEqual({ ok: false, error: "message_id_in_use" });
+    expect(t.outbox.enqueueInTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers the same id with the same text as a replay, whatever the last seen message", async () => {
+    const t = await setup();
+    await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
+    const again = await t.service.send(
+      clientServices,
+      sender("cs-1"),
+      t.enquiry.id,
+      input({ lastSeenMessageId: NEWER_ID }),
+    );
+    expect(again).toMatchObject({ ok: true, replayed: true, messageId: MESSAGE_ID });
+  });
+
   it("does not let another person, or another enquiry, use a message id", async () => {
     const t = await setup();
     await t.service.send(clientServices, sender("cs-1"), t.enquiry.id, input());
