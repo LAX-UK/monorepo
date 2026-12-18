@@ -28,4 +28,21 @@ describe("instrumentation register", () => {
       expect.objectContaining({ dsn: "https://key@o0.ingest.sentry.io/1", sendDefaultPii: false }),
     );
   });
+  it("stops at start-up when only the runtime cookie prefix is set", async () => {
+    vi.stubEnv("NEXT_RUNTIME", "edge");
+    vi.stubEnv("NEXT_PUBLIC_COOKIE_NAME_PREFIX", "");
+    vi.stubEnv("COOKIE_NAME_PREFIX", "lax-test-");
+    vi.doMock("@sentry/nextjs", () => ({ init: vi.fn(), captureRequestError: vi.fn() }));
+    const { register } = await import("../instrumentation");
+    await expect(register()).rejects.toThrow(/must be set to the same value/);
+  });
+
+  it("starts when the build and runtime cookie prefixes match", async () => {
+    vi.stubEnv("NEXT_RUNTIME", "edge");
+    vi.stubEnv("NEXT_PUBLIC_COOKIE_NAME_PREFIX", "lax-test-");
+    vi.stubEnv("COOKIE_NAME_PREFIX", "lax-test-");
+    vi.doMock("@sentry/nextjs", () => ({ init: vi.fn(), captureRequestError: vi.fn() }));
+    const { register } = await import("../instrumentation");
+    await expect(register()).resolves.toBeUndefined();
+  });
 });
