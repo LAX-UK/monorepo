@@ -24,16 +24,15 @@ export class DrizzleEmailWebhookIngestRepository implements IEmailWebhookIngestR
     provider: string;
     payload: Record<string, unknown>;
   }): Promise<void> {
-    const [event] = await this.db
-      .insert(emailEvent)
-      .values({
-        messageId: input.messageId,
-        type: input.type,
-        provider: input.provider,
-        payload: input.payload,
-      })
-      .returning({ id: emailEvent.id });
-    if (event && input.messageId) await this.emptyIfAnswerErased(event.id, input.messageId);
+    await this.db.insert(emailEvent).values({
+      messageId: input.messageId,
+      type: input.type,
+      provider: input.provider,
+      // One statement: a report about an erased answer is never written with its payload.
+      payload: input.messageId
+        ? sql`CASE WHEN ${this.answerErased(input.messageId)} THEN '{}'::jsonb ELSE ${JSON.stringify(input.payload)}::jsonb END`
+        : input.payload,
+    });
   }
 
   /**
@@ -41,22 +40,14 @@ export class DrizzleEmailWebhookIngestRepository implements IEmailWebhookIngestR
    * link was opened later). It quotes the recipient, so it is stored empty: the row still counts
    * what happened, as the reports erasure already emptied do.
    */
-  private async emptyIfAnswerErased(eventId: string, providerMessageId: string): Promise<void> {
-    await this.db
-      .update(emailEvent)
-      .set({ payload: sql`'{}'::jsonb` })
-      .where(
-        and(
-          eq(emailEvent.id, eventId),
-          sql`EXISTS (
-            SELECT 1 FROM ${emailOutbox}
-            JOIN ${marketingEnquiryMessage} ON ${marketingEnquiryMessage.outboxId} = ${emailOutbox.id}
-            WHERE ${emailOutbox.messageId} = ${providerMessageId}
-              AND ${marketingEnquiryMessage.direction} = 'outbound'
-              AND ${marketingEnquiryMessage.body} = ${ERASED_ENQUIRY.note}
-          )`,
-        ),
-      );
+  private answerErased(providerMessageId: string) {
+    return sql`EXISTS (
+      SELECT 1 FROM ${emailOutbox}
+      JOIN ${marketingEnquiryMessage} ON ${marketingEnquiryMessage.outboxId} = ${emailOutbox.id}
+      WHERE ${emailOutbox.messageId} = ${providerMessageId}
+        AND ${marketingEnquiryMessage.direction} = 'outbound'
+        AND ${marketingEnquiryMessage.body} = ${ERASED_ENQUIRY.note}
+    )`;
   }
 
   async findOutboxByMessageId(messageId: string) {
