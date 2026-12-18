@@ -88,6 +88,13 @@ export type ThreadMessage = {
     | null;
   /** A control beside the time, e.g. "Undo" while a reply can still be taken back. */
   action?: React.ReactNode;
+  /**
+   * Where the message sits: `start` (the default) on the left, `end` on the right, for the side
+   * of the conversation that is the reader's own, e.g. staff replies beside the client's.
+   */
+  align?: "start" | "end";
+  /** What became of the message, under it: e.g. how an email reply is doing. Words and an icon. */
+  status?: React.ReactNode;
 };
 
 export type ThreadEventIcon = "sent" | "assigned" | "covering" | "closed" | "reopened";
@@ -141,11 +148,26 @@ function Time({ time }: { time: ThreadTime }) {
 function MessageRow({ message }: { message: ThreadMessage }) {
   const failed = message.delivery?.state === "failed" ? message.delivery : null;
   const sending = message.delivery?.state === "sending";
+  const end = message.align === "end";
   return (
-    <li className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3" data-thread-message={message.id}>
-      <Avatar initials={message.author.initials} side={message.author.side} />
-      <div className="min-w-0">
-        <p className="mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-staff-sm leading-5 text-staff-muted">
+    <li
+      className={cn(
+        "grid gap-3",
+        end ? "grid-cols-[minmax(0,1fr)_1.75rem]" : "grid-cols-[1.75rem_minmax(0,1fr)]",
+      )}
+      data-thread-message={message.id}
+      data-thread-align={end ? "end" : "start"}
+    >
+      <div className={cn(end && "order-2")}>
+        <Avatar initials={message.author.initials} side={message.author.side} />
+      </div>
+      <div className={cn("min-w-0", end && "flex flex-col items-end")}>
+        <p
+          className={cn(
+            "mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-staff-sm leading-5 text-staff-muted",
+            end && "justify-end",
+          )}
+        >
           {message.note ? (
             <span className="inline-flex items-center gap-1 rounded-staff-xs bg-staff-ink px-1.5 text-staff-xs leading-5 font-medium text-staff-on-ink">
               <Lock aria-hidden className="size-3" strokeWidth={2} />
@@ -190,7 +212,8 @@ function MessageRow({ message }: { message: ThreadMessage }) {
         </p>
         <div
           className={cn(
-            "w-fit max-w-[72ch] rounded-staff-lg rounded-tl-staff-xs px-3.5 py-2.5 text-staff-md leading-[22px] text-staff-fg",
+            "w-fit max-w-[72ch] rounded-staff-lg px-3.5 py-2.5 text-staff-md leading-[22px] text-staff-fg",
+            end ? "rounded-tr-staff-xs" : "rounded-tl-staff-xs",
             message.note
               ? "border border-dashed border-staff-control-border bg-transparent"
               : failed
@@ -235,6 +258,9 @@ function MessageRow({ message }: { message: ThreadMessage }) {
               </li>
             ))}
           </ul>
+        ) : null}
+        {message.status ? (
+          <div className={cn("mt-1.5 max-w-[72ch]", end && "text-right")}>{message.status}</div>
         ) : null}
         {failed ? (
           <div role="alert" className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">

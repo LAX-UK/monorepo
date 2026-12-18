@@ -224,3 +224,42 @@ describe("MessageThread inside a longer page", () => {
     expect(document.querySelectorAll("[data-thread-provenance]")).toHaveLength(1);
   });
 });
+
+describe("MessageThread: the reader's own side", () => {
+  const time = { label: "29 Oct, 16:40", dateTime: "2026-10-29T16:40:00Z", full: "29 Oct 2026" };
+
+  it("sets a message on the right and shows its status under it; the default stays on the left", () => {
+    render(
+      <MessageThread
+        label="Thread"
+        items={[
+          {
+            type: "message",
+            id: "theirs",
+            author: { name: "Alex Morgan", initials: "AM", side: "client" },
+            time,
+            body: "Hello",
+            attachments: [],
+          },
+          {
+            type: "message",
+            id: "ours",
+            author: { name: "Sam", initials: "S", side: "staff" },
+            time,
+            body: "Hi Alex",
+            attachments: [],
+            align: "end",
+            status: <span>Delivered</span>,
+          },
+        ]}
+      />,
+    );
+    expect(document.querySelector('[data-thread-message="theirs"]')).toHaveAttribute(
+      "data-thread-align",
+      "start",
+    );
+    const ours = document.querySelector('[data-thread-message="ours"]');
+    expect(ours).toHaveAttribute("data-thread-align", "end");
+    expect(ours).toContainElement(screen.getByText("Delivered"));
+  });
+});
