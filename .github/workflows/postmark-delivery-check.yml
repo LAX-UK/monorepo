@@ -34,6 +34,7 @@ jobs:
         with:
           sparse-checkout: scripts/ci/postmark-delivery-report.mjs
           sparse-checkout-cone-mode: false
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

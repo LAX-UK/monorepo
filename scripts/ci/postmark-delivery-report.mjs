@@ -19,7 +19,8 @@ export const STREAMS = ["outbound", "broadcast"];
 export const PAGE_SIZE = 50;
 export const ALLOWED_HOURS = [1, 6, 24, 72];
 const REFERENCE_PATTERN = /^[A-Z]{1,4}-\d{1,9}$/;
-const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g;
+/** Anything shaped like an address, including non-ASCII and quoted local parts: masked before printing. */
+const EMAIL_PATTERN = /(?:"[^"]*"|[^\s<>"'(),;:@]+)@([^\s<>"'(),;:@]+)/gu;
 
 /** "someone@gmail.com" → "•••@gmail.com". Anything that is not an address is hidden entirely. */
 export function maskAddress(address) {
@@ -97,6 +98,14 @@ const BOUNCES = {
   ManuallyDeactivated: ["Turned off", "The address was turned off in Postmark."],
 };
 
+/** Postmark files these under bounces, but the email was delivered. */
+const NOT_FAILURES = new Set([
+  "AutoResponder",
+  "Subscribe",
+  "Unsubscribe",
+  "ChallengeVerification",
+]);
+
 /**
  * One result per message: what the person should take from it.
  * tone: ok | wait | bad | muted
@@ -105,7 +114,8 @@ export function resultFor(message, events, suppressed) {
   const recipients = (message.Recipients ?? message.To?.map((t) => t.Email) ?? []).map((r) =>
     String(r).toLowerCase(),
   );
-  const bounced = events.find((e) => e.Type === "Bounced");
+  const isBounce = (e) => e.Type === "Bounced";
+  const bounced = events.find((e) => isBounce(e) && !NOT_FAILURES.has(e.Details?.Type));
   if (bounced) {
     const [name, advice] = BOUNCES[bounced.Details?.Type] ?? [
       "Refused",
@@ -119,10 +129,11 @@ export function resultFor(message, events, suppressed) {
       advice,
     };
   }
-  if (events.some((e) => e.Type === "Delivered")) {
+  const autoReplied = events.some((e) => isBounce(e) && e.Details?.Type === "AutoResponder");
+  if (events.some((e) => e.Type === "Delivered" || isBounce(e))) {
     const opened = events.some((e) => e.Type === "Opened");
     return {
-      label: opened ? "Delivered · opened" : "Delivered",
+      label: opened ? "Delivered · opened" : autoReplied ? "Delivered · auto-reply" : "Delivered",
       tone: "ok",
       detail: "Accepted by the receiving server",
       advice: opened
@@ -132,11 +143,11 @@ export function resultFor(message, events, suppressed) {
   }
   if (recipients.some((r) => suppressed.has(r))) {
     return {
-      label: "Not sent · suppressed",
+      label: "Sent · address now suppressed",
       tone: "bad",
-      detail: "The address is on this stream's suppression list",
+      detail: "No delivery confirmed, and Postmark has since stopped sending to this address",
       advice:
-        "An earlier bounce or spam complaint stopped sending. Reactivate the address in Postmark if it is valid.",
+        "A bounce or spam complaint put the address on the suppression list, so later emails to it are refused. Reactivate it in Postmark if it is valid.",
     };
   }
   if (message.Status === "Queued") {
@@ -156,7 +167,17 @@ export function resultFor(message, events, suppressed) {
   };
 }
 
-const TONE_MARK = { ok: "✅", wait: "⏳", bad: "⚠️", muted: "•" };
+const TONE_MARK = { ok: "✅", wait: "⏳", bad: "⚠️", muted: "❔" };
+
+/** Shown when Postmark would not give a message's events; the rest of the report still stands. */
+export function unavailableResult(error) {
+  return {
+    label: "Details unavailable",
+    tone: "muted",
+    detail: maskText(error?.message ?? "Postmark did not answer", 100),
+    advice: "Postmark would not give this email's events. Run the check again in a minute.",
+  };
+}
 
 function verdict(rows) {
   if (rows.length === 0) {
@@ -165,11 +186,15 @@ function verdict(rows) {
   const count = (tone) => rows.filter((r) => r.result.tone === tone).length;
   const bad = count("bad");
   const waiting = count("wait");
+  const unknown = count("muted");
   const delivered = count("ok");
-  if (bad === 0 && waiting === 0) return `${TONE_MARK.ok} All ${rows.length} delivered.`;
+  if (bad === 0 && waiting === 0 && unknown === 0) {
+    return `${TONE_MARK.ok} All ${rows.length} delivered.`;
+  }
   const bits = [`${delivered} of ${rows.length} delivered`];
   if (bad) bits.push(`${bad} not delivered`);
   if (waiting) bits.push(`${waiting} still waiting`);
+  if (unknown) bits.push(`${unknown} unknown`);
   return `${bad ? TONE_MARK.bad : TONE_MARK.wait} ${bits.join(" · ")}.`;
 }
 
@@ -203,6 +228,7 @@ export function renderReport({
   rows,
   referenceMatches,
   truncated,
+  problems = [],
 }) {
   const lines = [
     `## Postmark delivery check · ${environment}`,
@@ -213,6 +239,7 @@ export function renderReport({
     "",
     ...referenceSection(reference, referenceMatches),
   ];
+  for (const problem of problems) lines.push(`${TONE_MARK.bad} ${problem}`, "");
   if (rows.length > 0) {
     lines.push(
       "### Emails",
@@ -228,7 +255,9 @@ export function renderReport({
   }
   for (const stream of truncated) {
     lines.push(
-      `_Only the newest ${PAGE_SIZE} emails on ${stream} were read; older ones in this window are not shown. Pick a shorter window to see them._`,
+      hours === ALLOWED_HOURS[0]
+        ? `_Showing the newest ${PAGE_SIZE} emails on ${stream}; more were sent in this hour. Add a reference to find one email._`
+        : `_Only the newest ${PAGE_SIZE} emails on ${stream} were read; older ones in this window are not shown. Pick a shorter window or add a reference._`,
       "",
     );
   }
@@ -238,8 +267,8 @@ export function renderReport({
     "- **Delivered**: the receiving server accepted it. If the person cannot see it, it is in Spam, Promotions or another tab.",
     "- **Sent · no answer yet**: Postmark sent it and the receiving server has not confirmed. Usually minutes.",
     "- **Bounced**: the receiving server refused it. The detail says why.",
-    "- **Not sent · suppressed**: an earlier bounce or spam complaint stopped Postmark sending to that address.",
-    "- **Not in this list at all**: Postmark refused it when the app tried to send (for example while the account is awaiting approval). Check Bid admin › Failed jobs.",
+    "- **Sent · address now suppressed**: sent, never confirmed, and Postmark has since stopped sending to that address after a bounce or spam complaint.",
+    "- **Not in this list at all**: Postmark refused it when the app tried to send (a suppressed address, or an account awaiting approval). Check Bid admin › Failed jobs.",
     "",
     "Addresses are shortened to their domain and subjects are left out because this repository is public.",
     "",
@@ -287,8 +316,19 @@ export async function collect(get, { hours, reference, now = new Date() }) {
   const rows = [];
   const referenceMatches = [];
   const truncated = [];
+  const problems = [];
 
   for (const stream of STREAMS) {
+    try {
+      await collectStream(stream);
+    } catch (error) {
+      problems.push(
+        `Stream ${stream} could not be read: ${maskText(error.message, 160)}. The other streams are shown.`,
+      );
+    }
+  }
+
+  async function collectStream(stream) {
     const dump = await get(`/message-streams/${stream}/suppressions/dump`).catch(() => ({
       Suppressions: [],
     }));
@@ -297,17 +337,23 @@ export async function collect(get, { hours, reference, now = new Date() }) {
     );
 
     const toRow = async (message) => {
-      const details = await get(
-        `/messages/outbound/${encodeURIComponent(message.MessageID)}/details`,
-      );
-      const events = await withBounceTypes(get, details.MessageEvents ?? []);
       const recipients = message.Recipients ?? message.To?.map((t) => t.Email) ?? [];
+      let result;
+      try {
+        const details = await get(
+          `/messages/outbound/${encodeURIComponent(message.MessageID)}/details`,
+        );
+        const events = await withBounceTypes(get, details.MessageEvents ?? []);
+        result = resultFor(message, events, suppressed);
+      } catch (error) {
+        result = unavailableResult(error);
+      }
       return {
         id: message.MessageID,
         sentAt: message.ReceivedAt,
         to: [...new Set(recipients.map(maskAddress))].join(", ") || "•••",
         stream,
-        result: resultFor(message, events, suppressed),
+        result,
       };
     };
 
@@ -331,7 +377,8 @@ export async function collect(get, { hours, reference, now = new Date() }) {
         subject: reference,
       });
       for (const message of found.Messages ?? []) {
-        if (!String(message.Subject ?? "").includes(reference)) continue;
+        // "(E-10)" must not match "(E-1032)": subjects carry the reference in brackets.
+        if (!String(message.Subject ?? "").includes(`(${reference})`)) continue;
         const existing = rows.find((r) => r.id === message.MessageID);
         referenceMatches.push(existing ?? (await toRow(message)));
       }
@@ -340,7 +387,7 @@ export async function collect(get, { hours, reference, now = new Date() }) {
 
   rows.sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt));
   referenceMatches.sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt));
-  return { serverName: server.Name ?? "(unnamed)", rows, referenceMatches, truncated };
+  return { serverName: server.Name ?? "(unnamed)", rows, referenceMatches, truncated, problems };
 }
 
 async function main() {

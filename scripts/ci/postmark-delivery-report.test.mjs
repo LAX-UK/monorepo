@@ -10,6 +10,7 @@ import {
   parseInputs,
   renderReport,
   resultFor,
+  unavailableResult,
 } from "./postmark-delivery-report.mjs";
 
 test("maskAddress keeps only the domain", () => {
@@ -71,7 +72,7 @@ test("resultFor reads Postmark events in order of what matters", () => {
   assert.ok(!bounce.detail.includes("person@"));
   assert.equal(
     resultFor(message(), [], new Set(["person@gmail.com"])).label,
-    "Not sent · suppressed",
+    "Sent · address now suppressed",
   );
   assert.equal(resultFor(message({ Status: "Queued" }), [], none).label, "Queued");
   assert.equal(resultFor(message(), [], none).tone, "wait");
@@ -150,7 +151,10 @@ test("renderReport never prints a subject or a full address", async () => {
   assert.ok(!report.includes("person@"));
   assert.match(report, /⚠️ 0 of 1 delivered · 1 not delivered\./);
   assert.match(report, /### E-1032/);
-  assert.match(report, /Not sent · suppressed\*\* to •••@gmail.com on Fri 18 Dec, 00:58 GMT/);
+  assert.match(
+    report,
+    /Sent · address now suppressed\*\* to •••@gmail.com on Fri 18 Dec, 00:58 GMT/,
+  );
 });
 
 test("renderReport explains an empty window and a missing reference", () => {
@@ -215,4 +219,78 @@ test("collect looks up the kind of a bounce from its bounce id", async () => {
     now: new Date("2026-12-18T01:00:00Z"),
   });
   assert.equal(model.rows[0].result.detail, "Hard bounce: Mailbox unavailable");
+});
+
+test("maskText hides non-ASCII, quoted and dotless addresses too", () => {
+  assert.equal(maskText("to josé@gmail.com failed"), "to •••@gmail.com failed");
+  assert.equal(maskText('rejected "a b"@x.com'), "rejected •••@x.com");
+  assert.equal(maskText("root@localhost said no"), "•••@localhost said no");
+});
+
+test("an auto-reply is a delivery, not a bounce", () => {
+  const result = resultFor(
+    message(),
+    [{ Type: "Bounced", Details: { Type: "AutoResponder" } }],
+    new Set(),
+  );
+  assert.equal(result.label, "Delivered · auto-reply");
+  assert.equal(result.tone, "ok");
+});
+
+test("a reference matches only its own number", async () => {
+  const { get } = fakePostmark({
+    messages: [message({ MessageID: "a", Subject: "We have your enquiry (E-1032)" })],
+  });
+  const model = await collect(get, {
+    hours: 24,
+    reference: "E-10",
+    now: new Date("2026-12-18T01:00:00Z"),
+  });
+  assert.equal(model.referenceMatches.length, 0);
+});
+
+test("one failing stream or message does not sink the report", async () => {
+  const { get: base } = fakePostmark({
+    messages: [message({ MessageID: "bad" }), message({ MessageID: "ok" })],
+    events: { ok: [{ Type: "Delivered" }] },
+  });
+  const get = async (path, query = {}) => {
+    if (path === "/messages/outbound" && query.messagestream === "broadcast") {
+      throw new Error(
+        "Postmark answered 422: The 'broadcast' stream does not exist on server ops@lax.bid",
+      );
+    }
+    if (path.includes("/bad/")) throw new Error("Postmark answered 429: slow down");
+    return base(path, query);
+  };
+  const model = await collect(get, {
+    hours: 24,
+    reference: null,
+    now: new Date("2026-12-18T01:00:00Z"),
+  });
+  assert.equal(model.rows.length, 2);
+  assert.deepEqual(model.rows.map((r) => r.result.label).sort(), [
+    "Delivered",
+    "Details unavailable",
+  ]);
+  assert.equal(model.problems.length, 1);
+  assert.match(model.problems[0], /^Stream broadcast could not be read: .*•••@lax.bid/);
+  const report = renderReport({ environment: "test", hours: 24, reference: null, ...model });
+  assert.match(report, /1 of 2 delivered · 1 unknown\./);
+  assert.ok(!report.includes("ops@"));
+});
+
+test("the one-hour window cannot suggest a shorter window", () => {
+  const report = renderReport({
+    environment: "test",
+    serverName: "S",
+    hours: 1,
+    reference: null,
+    rows: [],
+    referenceMatches: [],
+    truncated: ["outbound"],
+  });
+  assert.match(report, /Showing the newest 50 emails on outbound/);
+  assert.ok(!report.includes("Pick a shorter window"));
+  assert.equal(unavailableResult(new Error("x@y.com timed out")).detail, "•••@y.com timed out");
 });
