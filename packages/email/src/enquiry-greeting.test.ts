@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enquiryGreeting, enquiryReplySubject, firstNameOf } from "./enquiry-greeting.js";
+import { enquiryGreeting, firstNameOf } from "./enquiry-greeting.js";
 
 describe("firstNameOf", () => {
   it("takes the first word", () => {
@@ -24,11 +24,5 @@ describe("enquiryGreeting", () => {
   it("falls back to a plain hello without a name", () => {
     expect(enquiryGreeting(undefined, "Dear")).toBe("Hello,");
     expect(enquiryGreeting("  ", "Hello")).toBe("Hello,");
-  });
-});
-
-describe("enquiryReplySubject", () => {
-  it("is the same on every reply, quoting the reference", () => {
-    expect(enquiryReplySubject("E-1042")).toBe("Re: Your enquiry (E-1042)");
   });
 });

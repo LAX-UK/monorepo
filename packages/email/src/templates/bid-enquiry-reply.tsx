@@ -5,7 +5,8 @@ import { Fragment, type ReactNode } from "react";
 import { Divider } from "../components/Divider.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
-import { enquiryGreeting, enquiryReplySubject } from "../enquiry-greeting.js";
+import { enquiryGreeting } from "../enquiry-greeting.js";
+import { enquiryReplySubject } from "../enquiry-reply-subject.js";
 import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["bid-enquiry-reply"];

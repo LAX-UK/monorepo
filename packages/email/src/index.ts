@@ -8,7 +8,8 @@ export {
   isValidMessageId,
 } from "./message-ids.js";
 export { emailProductFor } from "./email-product.js";
-export { enquiryGreeting, enquiryReplySubject, firstNameOf } from "./enquiry-greeting.js";
+export { enquiryGreeting, firstNameOf } from "./enquiry-greeting.js";
+export { enquiryReplySubject } from "./enquiry-reply-subject.js";
 export { PermanentSendError, isPermanentSendError } from "./permanent-send-error.js";
 export {
   BUYER_DEFAULT_NO_CHARGES,
