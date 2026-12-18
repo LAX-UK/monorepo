@@ -2,10 +2,12 @@
 
 import { submitContactFormResult } from "@/app/(marketing)/contact/actions";
 import { ContactAboutLot } from "@/components/marketing/contact-about-lot";
+import { AuthSessionContext } from "@/lib/auth/auth-session-provider";
+import { useLogout } from "@/lib/auth/use-logout";
 import { SITE_CONTACT_EMAIL } from "@/lib/brand";
 import type { AboutLot } from "@/lib/contact/contact-dispatcher";
 import type { ContactFormValues } from "@/lib/contact/contact-input";
-import { submitFailureCopy } from "@/lib/forms/error-copy";
+import { accountNotConfirmedCopy, submitFailureCopy } from "@/lib/forms/error-copy";
 import { lazyResolver } from "@/lib/forms/lazy-resolver";
 import { useActionForm } from "@/lib/forms/use-action-form";
 import { useFormErrorSummary } from "@/lib/forms/use-form-error-summary";
@@ -19,14 +21,42 @@ import { FieldRow } from "@auction/ui/lax/field-row";
 import { TextArea, TextInput } from "@auction/ui/lax/input";
 import { NativeSelect } from "@auction/ui/lax/native-select";
 import { Notice } from "@auction/ui/lax/notice";
+import { SenderIdentity } from "@auction/ui/lax/sender-identity";
 import Link from "next/link";
-import { useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import { Controller } from "react-hook-form";
 
-const contactFormResolver = lazyResolver<ContactFormValues>(
-  () => import("./contact-form.validation").then((m) => m.contactFormResolver),
-  { failureMessage: submitFailureCopy.title },
-);
+/** The signed-in person's account, as the enquiry is sent under it. */
+type SenderAccount = { email: string; name: string };
+
+/**
+ * The form's values as a signed-in person sends them: their account's email and, when the account
+ * has a name, its name. The server does the same and ignores what the client sends, so this only
+ * keeps the form's own check and the request honest.
+ */
+function asAccount(values: ContactFormValues, account: SenderAccount | null): ContactFormValues {
+  if (!account) return values;
+  return {
+    ...values,
+    email: account.email,
+    ...(account.name ? { name: account.name, firstName: "", lastName: "" } : {}),
+  };
+}
+
+/** The "Sending as" row; signing out returns to this form, with its lot when it has one. */
+function SignedInSender({ account, lotId }: { account: SenderAccount; lotId: string | null }) {
+  const { logout, pending } = useLogout({
+    redirectTo: lotId ? `/contact?lot=${encodeURIComponent(lotId)}` : "/contact",
+  });
+  return (
+    <SenderIdentity
+      name={account.name}
+      email={account.email}
+      onSignOut={() => void logout()}
+      signingOut={pending}
+    />
+  );
+}
 
 const topics = [
   { value: "buying", label: "Buying" },
@@ -78,10 +108,29 @@ export function ContactForm({
 }: ContactFormProps = {}) {
   const intentConfig = contactIntentFromSearchParams({ intent, type: sellType, sale });
   const [done, setDone] = useState(false);
+  const user = useContext(AuthSessionContext)?.user ?? null;
+  const account: SenderAccount | null = user
+    ? { email: user.email, name: user.name?.trim() ?? "" }
+    : null;
+  const accountRef = useRef(account);
+  accountRef.current = account;
+  // The form's check sees the account's email (and name), which the form does not ask for.
+  const resolver = useMemo(
+    () =>
+      lazyResolver<ContactFormValues>(
+        () => import("./contact-form.validation").then((m) => m.contactFormResolver),
+        {
+          failureMessage: submitFailureCopy.title,
+          mapValues: (values) => asAccount(values, accountRef.current),
+        },
+      ),
+    [],
+  );
+
   // "Not about this work?" drops the lot: the form is then the general contact form.
   const [aboutLot, setAboutLot] = useState<AboutLot | null>(lot);
   const { form, onSubmit, isSubmitting, rootError } = useActionForm({
-    resolver: contactFormResolver,
+    resolver,
     defaultValues: {
       name: "",
       firstName: "",
@@ -91,13 +140,15 @@ export function ContactForm({
       message: "",
       website: "",
     },
-    action: (values) =>
-      submitContactFormResult(
+    action: (submitted) => {
+      const values = asAccount(submitted, accountRef.current);
+      return submitContactFormResult(
         intentConfig.messageTag
           ? { ...values, message: `${intentConfig.messageTag}\n\n${values.message}` }
           : values,
         ...(aboutLot ? [aboutLot.lotId] : []),
-      ),
+      );
+    },
     onSuccess: () => setDone(true),
     // The summary takes focus after a failed submit, and a failed send shows in the form's notice.
     formOptions: { reValidateMode: "onBlur", shouldFocusError: false },
@@ -132,7 +183,7 @@ export function ContactForm({
 
   return (
     <form
-      onFocus={contactFormResolver.preload}
+      onFocus={resolver.preload}
       onSubmit={onSubmit}
       className="mt-6 flex max-w-[520px] flex-col gap-5"
       noValidate
@@ -144,7 +195,9 @@ export function ContactForm({
       <ErrorSummary errors={summary.errors} focusKey={summary.focusKey} />
       {rootError ? (
         <Notice tone="danger" alert title={submitFailureCopy.title}>
-          {submitFailureCopy.detail(SITE_CONTACT_EMAIL)}
+          {rootError === accountNotConfirmedCopy
+            ? accountNotConfirmedCopy
+            : submitFailureCopy.detail(SITE_CONTACT_EMAIL)}
         </Notice>
       ) : null}
 
@@ -157,7 +210,9 @@ export function ContactForm({
         {...form.register("website")}
       />
 
-      {nameMode === "split" ? (
+      {account ? <SignedInSender account={account} lotId={lot?.lotId ?? null} /> : null}
+
+      {account?.name ? null : nameMode === "split" ? (
         <FieldRow gap={5}>
           <Field
             label="First name"
@@ -180,14 +235,16 @@ export function ContactForm({
         </Field>
       )}
 
-      <Field label="Email" id="contact-email" error={errors.email?.message}>
-        <TextInput
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          {...form.register("email")}
-        />
-      </Field>
+      {account ? null : (
+        <Field label="Email" id="contact-email" error={errors.email?.message}>
+          <TextInput
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            {...form.register("email")}
+          />
+        </Field>
+      )}
 
       <Field
         label={intentConfig.topicField?.label ?? "Topic"}

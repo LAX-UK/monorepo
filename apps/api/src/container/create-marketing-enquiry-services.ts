@@ -155,7 +155,8 @@ export function createMarketingEnquiryServices(
         webOrigin: input.env.WEB_ORIGIN,
       })
     : null;
-  const assignees = new UserRepositoryAssigneeDirectory(new DrizzleUserRepository(input.db));
+  const users = new DrizzleUserRepository(input.db);
+  const assignees = new UserRepositoryAssigneeDirectory(users);
   const inboundRepository = new DrizzleEnquiryInboundRepository(input.db);
   const lots = new DrizzleEnquirableLotReader(input.db);
   const intake = new MarketingEnquiryService({
@@ -184,6 +185,12 @@ export function createMarketingEnquiryServices(
     submission: new EnquirySubmissionService({
       intake,
       drafts,
+      identities: {
+        identityOf: async (userId) => {
+          const user = await users.findById(userId);
+          return user ? { name: user.name, email: user.email } : null;
+        },
+      },
       accounts: new EnquirerAccountResolver({ memberships: input.memberships }),
     }),
     drafts,

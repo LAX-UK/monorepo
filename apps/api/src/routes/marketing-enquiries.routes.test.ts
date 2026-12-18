@@ -1,8 +1,40 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ContainerMarketingEnquiryRoutesSlice } from "../container.js";
+import { createMarketingEnquiryServices } from "../container/create-marketing-enquiry-services.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
 import type { IRateLimitStore } from "../services/interfaces/rate-limit-store.js";
 import { createMarketingEnquiryRoutes } from "./marketing-enquiries.js";
+
+const wiring = vi.hoisted(() => ({
+  users: new Map<string, { name: string; email: string }>(),
+  stored: [] as Array<{ email: string; name: string }>,
+}));
+
+vi.mock("@auction/persistence/repositories", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@auction/persistence/repositories")>()),
+  DrizzleUserRepository: class {
+    async findById(id: string) {
+      return wiring.users.get(id) ?? null;
+    }
+  },
+  DrizzleMarketingEnquiryRepository: class {
+    async createInTransaction(_tx: unknown, enquiry: { email: string; name: string }) {
+      wiring.stored.push({ email: enquiry.email, name: enquiry.name });
+      return {
+        ...enquiry,
+        id: "enq-1",
+        reference: "E-1042",
+        intent: "general",
+        createdAt: new Date("2026-11-02T10:00:00Z"),
+      };
+    }
+  },
+  DrizzleEnquiryRoutingRepository: class {
+    async listRules() {
+      return [];
+    }
+  },
+}));
 
 const valid = {
   name: "Ada Lovelace",
@@ -398,5 +430,72 @@ describe("GET /contact-enquiries/lots/:lotId", () => {
 
     expect(res.status).toBe(429);
     expect(findEnquirable).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /contact-enquiries through the real enquiry services", () => {
+  const forged = { ...valid, email: "forged@example.com", name: "Someone Else" };
+
+  function wired(session: { id: string; role: string; scopes?: string[] } | null) {
+    wiring.stored.length = 0;
+    const services = createMarketingEnquiryServices({
+      db: {} as never,
+      env: { NODE_ENV: "test", LOG_LEVEL: "silent", WEB_ORIGIN: "http://localhost" } as never,
+      email: { send: vi.fn() } as never,
+      memberships: {
+        findActiveMembership: vi.fn().mockResolvedValue(null),
+        listActiveMembershipsForUser: vi.fn().mockResolvedValue([]),
+      },
+      transactionRunner: {
+        runInTransaction: async (fn: (tx: unknown) => unknown) => fn({}),
+      } as never,
+      events: { withTx: () => ({ publish: vi.fn() }) } as never,
+      drafts: { issue: vi.fn(), verify: vi.fn() } as never,
+      history: {} as never,
+      storage: {} as never,
+    });
+    const authenticator = {
+      getSessionUser: vi.fn().mockResolvedValue(session),
+    } as unknown as IAuthenticator;
+    const routes = createMarketingEnquiryRoutes(
+      {
+        rateLimitStore: { increment: vi.fn().mockResolvedValue({ allowed: true, remaining: 4 }) },
+        enquirySubmission: services.submission,
+        userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+      } as unknown as ContainerMarketingEnquiryRoutesSlice,
+      authenticator,
+    );
+    return (headers: Record<string, string> = {}) =>
+      routes.request("/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(forged),
+      });
+  }
+  const signedIn = { id: "user-1", role: "client", scopes: ["bid.read", "bid.write"] };
+
+  it("stores a signed-in sender's enquiry under the account email, not a forged one", async () => {
+    wiring.users.set("user-1", { name: "Account Holder", email: "Holder@Example.com" });
+    const res = await wired(signedIn)({ Authorization: "Bearer token" });
+    expect(res.status).toBe(201);
+    expect(wiring.stored).toEqual([{ email: "holder@example.com", name: "Account Holder" }]);
+  });
+
+  it("refuses a signed-in sender with no directory row, storing nothing", async () => {
+    wiring.users.delete("user-1");
+    const res = await wired(signedIn)({ Authorization: "Bearer token" });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error:
+        "We could not confirm your account. Sign out and send the enquiry as a guest, or try again.",
+      code: "account_not_confirmed",
+    });
+    expect(wiring.stored).toEqual([]);
+  });
+
+  it("leaves a guest's enquiry as submitted", async () => {
+    const res = await wired(null)();
+    expect(res.status).toBe(201);
+    expect(wiring.stored).toEqual([{ email: "forged@example.com", name: "Someone Else" }]);
   });
 });
