@@ -42,6 +42,8 @@ function fakeTx(input: {
   heldMail?: Row[];
   /** The outbound messages the staff-reply scrub returns, with the outbox row each was sent as. */
   staffReplies?: Row[];
+  /** The unsent reply drafts the draft delete returns. */
+  drafts?: Row[];
 }) {
   const sets: Row[] = [];
   const updateResults: Row[][] = [
@@ -49,7 +51,7 @@ function fakeTx(input: {
     input.notes ?? [],
     [], // the sender's emailed replies
     input.staffReplies ?? [], // staff replies (outbound messages)
-    ...(input.staffReplies?.length ? [[]] : []), // the outbox rows those were sent as
+    ...(input.staffReplies?.length ? [[], []] : []), // the outbox rows those were sent as: stopped or finished, then still sending
     [], // private sale detail
     input.enquiries ?? [],
   ];
@@ -90,7 +92,9 @@ function fakeTx(input: {
       const result =
         getTableName(table) === "enquiry_inbound_quarantine"
           ? (input.heldMail ?? [])
-          : deleteResult;
+          : getTableName(table) === "marketing_enquiry_reply_draft"
+            ? (input.drafts ?? [])
+            : deleteResult;
       return Object.assign(Promise.resolve(result), {
         returning: () => Promise.resolve(result),
       });
@@ -139,7 +143,14 @@ describe("anonymiseEnquiries", () => {
       enquiries: [{ id: "e1" }],
     });
     const counts = await anonymiseEnquiries(tx, { kind: "email", email: "Ada@x.com" });
-    expect(counts).toEqual({ enquiries: 1, notes: 1, attachments: 0, held: 0 });
+    expect(counts).toEqual({
+      enquiries: 1,
+      notes: 1,
+      attachments: 0,
+      held: 0,
+      draftsDeleted: 0,
+      outboundRowsScrubbed: 0,
+    });
     const enquirySet = sets.find((s) => "message" in s);
     expect(enquirySet).toMatchObject({
       name: ERASED_ENQUIRY.name,
@@ -158,13 +169,17 @@ describe("anonymiseEnquiries", () => {
     const { tx, sets, deletes } = fakeTx({
       matched: [{ id: "e1", status: "in_progress" }],
       staffReplies: [{ outboxId: "o1" }, { outboxId: null }],
+      drafts: [{ id: "d1" }, { id: "d2" }, { id: "d3" }],
       enquiries: [{ id: "e1" }],
     });
-    await anonymiseEnquiries(tx, { kind: "accounts", userIds: ["user_1"] });
+    const counts = await anonymiseEnquiries(tx, { kind: "accounts", userIds: ["user_1"] });
+    expect(counts).toMatchObject({ draftsDeleted: 3, outboundRowsScrubbed: 2 });
     expect(deletes.some((d) => d.table === "marketing_enquiry_reply_draft")).toBe(true);
     // The staff answer loses its subject and body; the outbox row loses its variables and address.
     expect(sets).toContainEqual({ subject: ERASED_ENQUIRY.note, body: ERASED_ENQUIRY.note });
     expect(sets.some((s) => "vars" in s && "toSnapshot" in s)).toBe(true);
+    // A reply being sent keeps its status; only its snapshot purge date is brought forward.
+    expect(sets.some((s) => Object.keys(s).join() === "toSnapshotPurgeAt")).toBe(true);
     // The inbound scrub also drops the stored Message-ID.
     expect(sets.some((s) => "rfcMessageId" in s && s.rfcMessageId === null)).toBe(true);
   });
@@ -282,6 +297,8 @@ describe("anonymiseEnquiries", () => {
       notes: 0,
       attachments: 0,
       held: 1,
+      draftsDeleted: 0,
+      outboundRowsScrubbed: 0,
       hold: { until: null, withoutEnd: true },
     });
     expect(update).not.toHaveBeenCalled();
@@ -307,6 +324,8 @@ describe("anonymiseEnquiries", () => {
       notes: 0,
       attachments: 0,
       held: 0,
+      draftsDeleted: 0,
+      outboundRowsScrubbed: 0,
     });
     expect(none.tx.select).not.toHaveBeenCalled;
     const again = fakeTx({ matched: [{ id: "e1", status: "new" }], enquiries: [], notes: [] });
@@ -315,6 +334,8 @@ describe("anonymiseEnquiries", () => {
       notes: 0,
       attachments: 0,
       held: 0,
+      draftsDeleted: 0,
+      outboundRowsScrubbed: 0,
     });
   });
 
@@ -350,6 +371,8 @@ describe("anonymiseEnquiries", () => {
           notes: 0,
           attachments: 0,
           held: 1,
+          draftsDeleted: 0,
+          outboundRowsScrubbed: 0,
           hold: { until: null, withoutEnd: false },
         });
         expect(update).not.toHaveBeenCalled();

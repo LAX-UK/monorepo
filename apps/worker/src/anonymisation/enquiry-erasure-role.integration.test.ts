@@ -471,6 +471,8 @@ describe.skipIf(!ownerUrl || !workerUrl)("held enquiry erasure as worker_app (in
       marketing_enquiry_note: 1,
       marketing_enquiry_attachment: 0,
       marketing_enquiry_held: 1,
+      marketing_enquiry_reply_draft: 0,
+      marketing_enquiry_message_outbound: 0,
     });
     const { held, released } = seen as Record<
       "held" | "released",

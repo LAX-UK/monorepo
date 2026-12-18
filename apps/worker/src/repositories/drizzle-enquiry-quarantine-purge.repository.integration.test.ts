@@ -60,9 +60,7 @@ describe.skipIf(!ownerUrl || !workerUrl)("enquiry quarantine purge as worker_app
   afterAll(async () => {
     if (!owner) return;
     await owner.query("delete from marketing_enquiry where id = $1", [enquiryId]);
-    await owner.query('delete from "user" where id = any($1::text[])', [
-      [staffId, `${staffId}-b`],
-    ]);
+    await owner.query('delete from "user" where id = any($1::text[])', [[staffId, `${staffId}-b`]]);
     await owner.query(
       "delete from enquiry_inbound_quarantine where provider_message_id = any($1::text[])",
       [[due.pending, due.reviewed, kept]],

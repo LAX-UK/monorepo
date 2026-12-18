@@ -39,7 +39,14 @@ describe("alert subscription erasure on purge", () => {
       visitorSaleAlerts: 2,
       suppressionsKept: 1,
     });
-    anonymiseInTransaction.mockResolvedValue({ enquiries: 0, notes: 0, attachments: 0, held: 0 });
+    anonymiseInTransaction.mockResolvedValue({
+      enquiries: 0,
+      notes: 0,
+      attachments: 0,
+      held: 0,
+      draftsDeleted: 0,
+      outboundRowsScrubbed: 0,
+    });
     const counts = await anonymiseBidPersonalData(emptyTx(), "user_1");
     expect(eraseAlerts).toHaveBeenCalledWith(expect.anything(), {
       emails: [],
@@ -53,7 +60,14 @@ describe("alert subscription erasure on purge", () => {
   });
 
   it("adds nothing on a repeat run", async () => {
-    anonymiseInTransaction.mockResolvedValue({ enquiries: 0, notes: 0, attachments: 0, held: 0 });
+    anonymiseInTransaction.mockResolvedValue({
+      enquiries: 0,
+      notes: 0,
+      attachments: 0,
+      held: 0,
+      draftsDeleted: 0,
+      outboundRowsScrubbed: 0,
+    });
     expect(await anonymiseBidPersonalData(emptyTx(), "user_1")).toEqual({});
     expect(eraseAlerts).toHaveBeenCalledTimes(1);
   });
@@ -63,7 +77,18 @@ describe("enquiry anonymisation on purge", () => {
   it("scrubs the person's enquiries as a scrub rule that lists its fields", () => {
     const rule = BID_ANONYMISATION_RULES.find((r) => r.table === "marketing_enquiry");
     expect(rule?.treatment).toBe("scrub");
-    expect(rule?.fields).toEqual(expect.arrayContaining(["name", "email", "phone", "message"]));
+    expect(rule?.fields).toEqual(
+      expect.arrayContaining([
+        "name",
+        "email",
+        "phone",
+        "message",
+        "staff_answer_subject",
+        "staff_answer_body",
+        "reply_draft_body",
+        "outbound_outbox_vars",
+      ]),
+    );
   });
 
   it("covers the subject and merged aliases, and records each table's count in the audit", async () => {
@@ -72,6 +97,8 @@ describe("enquiry anonymisation on purge", () => {
       notes: 1,
       attachments: 3,
       held: 1,
+      draftsDeleted: 4,
+      outboundRowsScrubbed: 5,
     });
     const counts = await anonymiseBidPersonalData(emptyTx(), "user_1");
     expect(anonymiseInTransaction).toHaveBeenCalledWith(
@@ -84,11 +111,20 @@ describe("enquiry anonymisation on purge", () => {
       marketing_enquiry_note: 1,
       marketing_enquiry_attachment: 3,
       marketing_enquiry_held: 1,
+      marketing_enquiry_reply_draft: 4,
+      marketing_enquiry_message_outbound: 5,
     });
   });
 
   it("passes the configured private sale record retention on to the enquiry rule", async () => {
-    anonymiseInTransaction.mockResolvedValue({ enquiries: 0, notes: 0, attachments: 0, held: 2 });
+    anonymiseInTransaction.mockResolvedValue({
+      enquiries: 0,
+      notes: 0,
+      attachments: 0,
+      held: 2,
+      draftsDeleted: 0,
+      outboundRowsScrubbed: 0,
+    });
     await anonymiseBidPersonalData(emptyTx(), "user_1", undefined, {
       privateSaleRecordRetentionYears: 7,
     });
@@ -100,7 +136,14 @@ describe("enquiry anonymisation on purge", () => {
   });
 
   it("adds nothing to the audit on a repeat run", async () => {
-    anonymiseInTransaction.mockResolvedValue({ enquiries: 0, notes: 0, attachments: 0, held: 0 });
+    anonymiseInTransaction.mockResolvedValue({
+      enquiries: 0,
+      notes: 0,
+      attachments: 0,
+      held: 0,
+      draftsDeleted: 0,
+      outboundRowsScrubbed: 0,
+    });
     const counts = await anonymiseBidPersonalData(emptyTx(), "user_1");
     expect(counts).toEqual({});
   });

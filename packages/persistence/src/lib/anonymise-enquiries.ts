@@ -34,7 +34,14 @@ import type {
   EnquiryErasureTarget,
 } from "../interfaces/enquiry-erasure.repository.js";
 
-const NONE: EnquiryErasureCounts = { enquiries: 0, notes: 0, attachments: 0, held: 0 };
+const NONE: EnquiryErasureCounts = {
+  enquiries: 0,
+  notes: 0,
+  attachments: 0,
+  held: 0,
+  draftsDeleted: 0,
+  outboundRowsScrubbed: 0,
+};
 
 /** Which enquiries the target covers. An empty list of accounts covers nothing. */
 function targetCondition(target: EnquiryErasureTarget) {
@@ -144,7 +151,7 @@ export async function anonymiseEnquiries(
         eq(marketingEnquiryMessage.direction, "inbound"),
       ),
     );
-  await scrubStaffReplies(tx, ids);
+  const replies = await scrubStaffReplies(tx, ids);
   // Quarantined mail that was suspected to belong to an erased enquiry goes with it.
   const suspected = await tx
     .delete(enquiryInboundQuarantine)
@@ -187,6 +194,8 @@ export async function anonymiseEnquiries(
     notes: notes.length,
     attachments,
     held,
+    draftsDeleted: replies.draftsDeleted,
+    outboundRowsScrubbed: replies.outboundRowsScrubbed,
     ...hold,
   };
 }
@@ -202,11 +211,15 @@ export const ENQUIRY_ERASED_REASON = "enquiry_erased";
  * queued mail) rather than sent; one being sent right now is left to finish, and its snapshot purge
  * date is brought forward to now so the next daily snapshot purge clears it.
  */
-async function scrubStaffReplies(tx: Database, enquiryIds: readonly string[]): Promise<void> {
+async function scrubStaffReplies(
+  tx: Database,
+  enquiryIds: readonly string[],
+): Promise<{ draftsDeleted: number; outboundRowsScrubbed: number }> {
   const ids = [...enquiryIds];
-  await tx
+  const drafts = await tx
     .delete(marketingEnquiryReplyDraft)
-    .where(inArray(marketingEnquiryReplyDraft.enquiryId, ids));
+    .where(inArray(marketingEnquiryReplyDraft.enquiryId, ids))
+    .returning({ id: marketingEnquiryReplyDraft.id });
 
   const outbound = await tx
     .update(marketingEnquiryMessage)
@@ -218,8 +231,9 @@ async function scrubStaffReplies(tx: Database, enquiryIds: readonly string[]): P
       ),
     )
     .returning({ outboxId: marketingEnquiryMessage.outboxId });
+  const counts = { draftsDeleted: drafts.length, outboundRowsScrubbed: outbound.length };
   const outboxIds = outbound.flatMap((row) => (row.outboxId ? [row.outboxId] : []));
-  if (outboxIds.length === 0) return;
+  if (outboxIds.length === 0) return counts;
   await tx
     .update(emailOutbox)
     .set({
@@ -237,6 +251,7 @@ async function scrubStaffReplies(tx: Database, enquiryIds: readonly string[]): P
     .update(emailOutbox)
     .set({ toSnapshotPurgeAt: sql`now()` })
     .where(and(inArray(emailOutbox.id, outboxIds), eq(emailOutbox.status, "sending")));
+  return counts;
 }
 
 /**
