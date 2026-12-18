@@ -14,6 +14,8 @@ const SAFE_MESSAGE_ID = new RegExp(`^<${DOT_ATOM}@${DOT_ATOM}>$`);
  */
 export function isSafeMessageId(value: string | null | undefined): value is string {
   return (
-    typeof value === "string" && value.length <= RFC_MESSAGE_ID_MAX_CHARS && SAFE_MESSAGE_ID.test(value)
+    typeof value === "string" &&
+    value.length <= RFC_MESSAGE_ID_MAX_CHARS &&
+    SAFE_MESSAGE_ID.test(value)
   );
 }
