@@ -62,6 +62,8 @@ export const sellEnquiry: EnquiryView = {
     },
   ],
   replies: [],
+  staffReplies: [],
+  staffReplyAccess: "off",
   awaitingReplySince: null,
 };
 
@@ -205,4 +207,26 @@ export const lotEnquiry: EnquiryView = {
     picturePath: "/lot-12.jpg",
     now: { kind: "not_sold" },
   },
+};
+
+/** A staff reply on the thread, as the API reports it. Override what a case is about. */
+export const staffReply = (
+  patch: Partial<EnquiryView["staffReplies"][number]> = {},
+): EnquiryView["staffReplies"][number] => ({
+  id: "00000000-0000-4000-8000-0000000000a1",
+  outboxId: "00000000-0000-4000-8000-0000000000b1",
+  sentByUserId: "u-sofia",
+  sentAt: "2026-11-03T09:30:00.000Z",
+  body: "Thank you. Tuesday at 2pm is booked for the viewing.",
+  status: "delivered",
+  addressBlocked: false,
+  canRetry: false,
+  ...patch,
+});
+
+/** The record with staff replies on and this person allowed to answer. */
+export const answerableEnquiry: EnquiryView = {
+  ...repliedEnquiry,
+  status: "in_progress",
+  staffReplyAccess: "can_reply",
 };

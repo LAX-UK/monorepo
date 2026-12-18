@@ -4,7 +4,12 @@ import type {
   EnquiryView,
   InboundFile,
 } from "@/lib/data/http/admin-enquiries.schema";
-import { type FileMetadataItem, type ThreadItem, initialsOf } from "@auction/staff-ui";
+import {
+  type FileMetadataItem,
+  type ThreadItem,
+  type ThreadMessage,
+  initialsOf,
+} from "@auction/staff-ui";
 import {
   AUTH_NOT_RECORDED,
   DKIM_LABELS,
@@ -80,7 +85,8 @@ export function attachedProvenance(
     : { label: REPLIES_COPY.attachedUnverifiedLabel, tone: "warning", details };
 }
 
-function replyItem(reply: EnquiryEmailReply, clientName: string, now: Date): ThreadItem {
+/** One emailed reply as a client message on the thread. */
+export function replyItem(reply: EnquiryEmailReply, clientName: string, now: Date): ThreadMessage {
   return {
     type: "message",
     id: `reply-${reply.id}`,
