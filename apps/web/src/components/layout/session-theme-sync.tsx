@@ -2,7 +2,8 @@
 
 import { applyThemeDom } from "@/lib/preferences/apply-theme-dom";
 import { readStoredThemePreference } from "@/lib/preferences/read-stored-theme-preference";
-import { DEFAULT_THEME_PREFERENCE, type ThemePreference } from "@/lib/preferences/theme-cookie";
+import type { ThemePreference } from "@/lib/preferences/theme-cookie";
+import { DEFAULT_THEME_PREFERENCE } from "@auction/validators";
 import { useEffect } from "react";
 
 type Props = { theme: ThemePreference | null };

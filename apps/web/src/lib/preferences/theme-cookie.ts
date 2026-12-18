@@ -6,8 +6,10 @@ export type { ThemePreference } from "@auction/validators";
 export { DEFAULT_THEME_PREFERENCE };
 
 /** Cookie + localStorage key for colour scheme (light / dark / follow system). */
-// biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
-export const THEME_COOKIE_NAME = (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax_theme";
+// A conditional, not `+`: with no prefix the bundler drops the prefixed branch and leaves the bare name, exactly as before the prefix existed.
+export const THEME_COOKIE_NAME = process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX
+  ? `${process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX}lax_theme`
+  : "lax_theme";
 
 export const THEME_STORAGE_KEY = "theme";
 
