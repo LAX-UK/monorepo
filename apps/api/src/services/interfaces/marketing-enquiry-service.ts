@@ -167,7 +167,7 @@ export type EnquiryAttachmentLink = {
 };
 
 /** The person at the desk: who they are, what they may read, and whether they may hand work over. */
-export type EnquiryStaffViewer = EnquiryViewer & { canAssign: boolean };
+export type EnquiryStaffViewer = EnquiryViewer & { canAssign: boolean; canReply: boolean };
 
 export type EnquiryUpdateError =
   | "enquiry_not_found"

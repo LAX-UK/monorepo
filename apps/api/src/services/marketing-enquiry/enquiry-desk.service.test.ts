@@ -16,18 +16,21 @@ const clientServices: EnquiryStaffViewer = {
   readsGeneral: true,
   readsPrivateSale: true,
   canAssign: true,
+  canReply: true,
 };
 const specialist: EnquiryStaffViewer = {
   userId: "spec-1",
   readsGeneral: false,
   readsPrivateSale: true,
   canAssign: true,
+  canReply: true,
 };
 const noPrivateAccess: EnquiryStaffViewer = {
   userId: "cs-2",
   readsGeneral: true,
   readsPrivateSale: false,
   canAssign: true,
+  canReply: true,
 };
 
 type Seed = {

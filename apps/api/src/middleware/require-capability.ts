@@ -175,7 +175,7 @@ export const requirePrivateSaleDealsManage = createRequireAccess(PRIVATE_SALE_DE
 export const requireEnquiryRoutingManage = createRequireAccess(ENQUIRY_ROUTING_MANAGE_ACCESS);
 /** Work enquiries: assign them, and attach or discard held inbound mail. */
 export const requireEnquiryWork = createRequireAccess(ENQUIRY_ASSIGN_ACCESS);
-/** Answer an enquirer by email. The route also checks the enquiry's kind with `canReplyToEnquiry`. */
+/** Answer an enquirer by email. The route also checks the enquiry with `canReplyToEnquiry`. */
 export const requireEnquiryReply = createRequireAccess(ENQUIRY_REPLY_ACCESS);
 export const requireDataRequestsManage = createRequireAccess(DATA_REQUESTS_MANAGE_ACCESS);
 export const requireCollectionsRead = createRequireAccess(COLLECTIONS_READ_ACCESS);
