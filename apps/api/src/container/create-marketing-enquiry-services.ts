@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { SITE_CONTACT_EMAIL } from "@auction/branding";
 import type { Database } from "@auction/db";
-import type { IEmailService } from "@auction/email";
+import type { IEmailService, IFailedEmailRetry, ITransactionalEmailOutbox } from "@auction/email";
 import type {
   IAdminDomainEventReader,
   IEnquirableLotReader,
@@ -17,6 +17,7 @@ import {
   DrizzleEnquiryInboundThreadReader,
   DrizzleEnquiryNoteRepository,
   DrizzleEnquiryQuarantineReviewRepository,
+  DrizzleEnquiryReplyRepository,
   DrizzleEnquiryRoutingRepository,
   DrizzleMarketingEnquiryRepository,
   DrizzleUserRepository,
@@ -26,11 +27,13 @@ import { createBaseLogger } from "../lib/logger.js";
 import type { IDomainEventSink } from "../services/domain-event-sink.js";
 import type { IEnquiryQuarantineDesk } from "../services/interfaces/enquiry-quarantine.js";
 import type {
+  IEnquiryReplies,
   IEnquiryRouting,
   IMarketingEnquiryDesk,
   IMarketingEnquiryIntake,
 } from "../services/interfaces/marketing-enquiry-service.js";
 import type { IObjectStorage } from "../services/interfaces/object-storage.js";
+import type { IRateLimitStore } from "../services/interfaces/rate-limit-store.js";
 import { EmailEnquiryAcknowledgement } from "../services/marketing-enquiry/email-enquiry-acknowledgement.js";
 import { EmailMarketingEnquiryAlert } from "../services/marketing-enquiry/email-marketing-enquiry-alert.js";
 import { EnquirerAccountResolver } from "../services/marketing-enquiry/enquirer-account.resolver.js";
@@ -51,6 +54,7 @@ import {
 } from "../services/marketing-enquiry/enquiry-inbound-reply.service.js";
 import { EnquiryQuarantineService } from "../services/marketing-enquiry/enquiry-quarantine.service.js";
 import { EnquiryReplyAddresses } from "../services/marketing-enquiry/enquiry-reply-address.js";
+import { EnquiryReplyService } from "../services/marketing-enquiry/enquiry-reply.service.js";
 import { EnquiryRoutingService } from "../services/marketing-enquiry/enquiry-routing.service.js";
 import {
   EnquirySubmissionService,
@@ -70,12 +74,17 @@ export type CreateMarketingEnquiryServicesInput = {
     | "CHECK_IN_TOKEN_SECRET"
     | "PRIVATE_SALE_RECORD_RETENTION_YEARS"
     | "ENQUIRY_INBOUND_REPLIES_ENABLED"
+    | "ENQUIRY_STAFF_REPLIES_ENABLED"
     | "ENQUIRY_REPLY_TO_ADDRESS"
     | "ENQUIRY_REPLY_TOKEN_SECRET"
     | "ENQUIRY_INBOUND_AUTHSERV_ID"
     | "ENQUIRY_INBOUND_SPF_RECEIVER"
   >;
   email: IEmailService;
+  /** Queues an email inside the caller's transaction, and puts a failed one back, for staff replies. */
+  emailOutbox: ITransactionalEmailOutbox & IFailedEmailRetry;
+  /** Counters for the staff reply limits. */
+  rateLimitStore: IRateLimitStore;
   memberships: Pick<
     ILegalEntityMembershipReader,
     "findActiveMembership" | "listActiveMembershipsForUser"
@@ -109,6 +118,8 @@ export type MarketingEnquiryServices = {
   intake: IMarketingEnquiryIntake;
   desk: IMarketingEnquiryDesk;
   routing: IEnquiryRouting;
+  /** Staff answers to the sender; null while `ENQUIRY_STAFF_REPLIES_ENABLED` is off. */
+  replies: IEnquiryReplies | null;
   /** Staff-initiated erasure of a sender's enquiries. */
   erasure: IEnquiryErasure;
   /** Draft tokens for visitors who upload files before they send an enquiry. */
@@ -230,6 +241,22 @@ export function createMarketingEnquiryServices(
             log.error({ enquiryId, err: error }, "enquiry reply alert could not be queued"),
         })
       : null,
+    // Needs the thread address: without it a reply would go out with no way back to the thread.
+    replies:
+      input.env.ENQUIRY_STAFF_REPLIES_ENABLED && replyAddresses
+        ? new EnquiryReplyService({
+            enquiries,
+            replies: new DrizzleEnquiryReplyRepository(input.db),
+            users,
+            outbox: input.emailOutbox,
+            addresses: replyAddresses,
+            rateLimits: input.rateLimitStore,
+            transactionRunner: input.transactionRunner,
+            events: input.events,
+            webOrigin: input.env.WEB_ORIGIN,
+            log,
+          })
+        : null,
     quarantine: new EnquiryQuarantineService({
       quarantine: new DrizzleEnquiryQuarantineReviewRepository(input.db),
       inbound: inboundRepository,

@@ -1,5 +1,5 @@
 import type { EmailSuppressionReason } from "@auction/db/schema";
-import type { IEmailSender } from "@auction/email";
+import { type IEmailSender, PermanentSendError } from "@auction/email";
 import pino from "pino";
 import { describe, expect, it, vi } from "vitest";
 import type {
@@ -82,6 +82,72 @@ describe("sendEmailUseCase claim handling", () => {
       "InactiveRecipientsError: Found inactive addresses: [address].",
       true,
     );
+  });
+});
+
+describe("sendEmailUseCase permanent failures", () => {
+  it("marks the row failed on the first attempt when the send can never succeed", async () => {
+    const sender: IEmailSender = {
+      send: vi.fn(async () => {
+        throw new PermanentSendError("enquiry_reply_thread_address_invalid");
+      }),
+    };
+    const markFailedOrPending = vi.fn();
+    const outboxRepo: IEmailOutboxRepository = {
+      claimForSend: vi.fn(async () => ({
+        row: { ...baseRow, attempts: 1, status: "sending" as const },
+        claimed: true,
+      })),
+      findSuppression: vi.fn(async () => null),
+      markSuppressed: vi.fn(),
+      markSent: vi.fn(),
+      markFailedOrPending,
+      markSentPersistenceFailed: vi.fn(),
+      resolveUserEmail: vi.fn(),
+      insertSuppression: vi.fn(),
+      recoverStaleForDispatch: vi.fn(async () => []),
+    };
+    await expect(
+      sendEmailUseCase(
+        { outboxRepo, sender, log: pino({ level: "silent" }) },
+        { outboxId: "outbox-1" },
+      ),
+    ).rejects.toThrow("enquiry_reply_thread_address_invalid");
+    expect(markFailedOrPending).toHaveBeenCalledWith(
+      "outbox-1",
+      "PermanentSendError: enquiry_reply_thread_address_invalid",
+      true,
+    );
+  });
+
+  it("keeps retrying an ordinary failure until the attempts are used", async () => {
+    const sender: IEmailSender = {
+      send: vi.fn(async () => {
+        throw new Error("provider down");
+      }),
+    };
+    const markFailedOrPending = vi.fn();
+    const outboxRepo: IEmailOutboxRepository = {
+      claimForSend: vi.fn(async () => ({
+        row: { ...baseRow, attempts: 1, status: "sending" as const },
+        claimed: true,
+      })),
+      findSuppression: vi.fn(async () => null),
+      markSuppressed: vi.fn(),
+      markSent: vi.fn(),
+      markFailedOrPending,
+      markSentPersistenceFailed: vi.fn(),
+      resolveUserEmail: vi.fn(),
+      insertSuppression: vi.fn(),
+      recoverStaleForDispatch: vi.fn(async () => []),
+    };
+    await expect(
+      sendEmailUseCase(
+        { outboxRepo, sender, log: pino({ level: "silent" }) },
+        { outboxId: "outbox-1" },
+      ),
+    ).rejects.toThrow("provider down");
+    expect(markFailedOrPending).toHaveBeenCalledWith("outbox-1", "Error: provider down", false);
   });
 });
 

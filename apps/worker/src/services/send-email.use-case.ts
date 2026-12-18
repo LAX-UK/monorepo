@@ -2,6 +2,7 @@ import {
   type IEmailSender,
   SNAPSHOT_DISCARDED_AFTER_SEND,
   type TemplateName,
+  isPermanentSendError,
   suppressionBlocksTemplate,
 } from "@auction/email";
 import type pino from "pino";
@@ -101,7 +102,8 @@ export async function sendEmailUseCase(
       );
       return;
     }
-    const terminal = row.attempts >= 5;
+    // A send that can never succeed is failed now; the queue's retries then find it terminal.
+    const terminal = row.attempts >= 5 || isPermanentSendError(err);
     await outboxRepo.markFailedOrPending(row.id, message, terminal);
     throw err;
   }

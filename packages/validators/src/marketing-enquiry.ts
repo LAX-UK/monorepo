@@ -214,6 +214,48 @@ export const adminEnquiryPatchSchema = z
   );
 export type AdminEnquiryPatch = z.infer<typeof adminEnquiryPatchSchema>;
 
+/** The most a staff reply may hold, counted in characters (code points), as the draft table does. */
+export const ENQUIRY_REPLY_MAX_CHARS = 5000;
+
+/** Control characters other than a line break or tab: never wanted in a plain-text email body. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: this is the check that refuses them
+const DISALLOWED_BODY_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+
+/**
+ * A staff reply to the sender of an enquiry. The text is the only thing staff write: the
+ * recipient, sender, subject and every header are built by the server, so any other field is
+ * refused rather than ignored. `messageId` is made once per send by the browser (a retry reuses
+ * it, so one send queues one email). `lastSeenMessageId` is the newest message the person saw
+ * on the thread (null when it had none); a newer one makes the send a conflict.
+ */
+export const adminEnquiryReplySchema = z
+  .object({
+    messageId: z.string().uuid(),
+    lastSeenMessageId: z.string().uuid().nullable(),
+    body: z
+      .string()
+      .transform((text) => text.replace(/\r\n?/g, "\n").trim())
+      .pipe(
+        z
+          .string()
+          .min(1, "Write a reply")
+          .refine((text) => Array.from(text).length <= ENQUIRY_REPLY_MAX_CHARS, {
+            message: `A reply is at most ${ENQUIRY_REPLY_MAX_CHARS} characters`,
+          })
+          .refine((text) => !DISALLOWED_BODY_CHARS.test(text), {
+            message: "The reply holds characters that cannot be sent",
+          }),
+      ),
+  })
+  .strict();
+export type AdminEnquiryReply = z.infer<typeof adminEnquiryReplySchema>;
+
+/** The enquiry and the staff reply to send again: both come from the path, nothing from the body. */
+export const adminEnquiryReplyRetryParamSchema = z.object({
+  id: z.string().uuid(),
+  messageId: z.string().uuid(),
+});
+
 /** The whole routing table: a specialist per department and at most one fallback. */
 export const adminEnquiryRoutingSchema = z
   .object({

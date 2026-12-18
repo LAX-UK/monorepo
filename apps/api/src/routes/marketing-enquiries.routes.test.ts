@@ -442,6 +442,8 @@ describe("POST /contact-enquiries through the real enquiry services", () => {
       db: {} as never,
       env: { NODE_ENV: "test", LOG_LEVEL: "silent", WEB_ORIGIN: "http://localhost" } as never,
       email: { send: vi.fn() } as never,
+      emailOutbox: { enqueueInTransaction: vi.fn() } as never,
+      rateLimitStore: { increment: vi.fn() } as never,
       memberships: {
         findActiveMembership: vi.fn().mockResolvedValue(null),
         listActiveMembershipsForUser: vi.fn().mockResolvedValue([]),

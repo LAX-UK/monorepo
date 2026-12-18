@@ -2,19 +2,26 @@ import {
   adminDealConvertSchema,
   adminEnquiryListQuerySchema,
   adminEnquiryPatchSchema,
+  adminEnquiryReplyRetryParamSchema,
+  adminEnquiryReplySchema,
   adminEnquiryRoutingSchema,
   enquiryAttachmentParamSchema,
   enquiryRefParamSchema,
   marketingEnquiryIdParamSchema,
 } from "@auction/validators";
 import { zValidator } from "../../lib/z-validator.js";
-import { enquiryViewerOf as viewerOf } from "../../middleware/enquiry-viewer.js";
+import {
+  enquirySignatureTeamOf,
+  enquiryViewerOf as viewerOf,
+} from "../../middleware/enquiry-viewer.js";
 import {
   requireEnquiries,
+  requireEnquiryReply,
   requireEnquiryRoutingManage,
   requirePrivateSaleDealsManage,
 } from "../../middleware/require-capability.js";
 import type { AdminEnquiryRoutesContainer } from "../../services/interfaces/admin-routes/index.js";
+import type { EnquiryReplyError } from "../../services/interfaces/marketing-enquiry-service.js";
 import type { ConvertEnquiryError } from "../../services/interfaces/private-sale-deal-desk.js";
 import type { AdminHono } from "./_shared.js";
 
@@ -52,6 +59,20 @@ const CONVERT_ERROR_STATUS = {
   stale_version: 409,
   unavailable: 503,
 } as const satisfies Record<ConvertEnquiryError, 404 | 409 | 422 | 503>;
+
+const REPLY_ERROR_STATUS = {
+  enquiry_not_found: 404,
+  reply_forbidden: 403,
+  enquiry_closed: 409,
+  enquiry_erased: 409,
+  thread_changed: 409,
+  message_id_in_use: 409,
+  rate_limited: 429,
+  rate_limit_unavailable: 503,
+  reply_address_unavailable: 503,
+  reply_not_found: 404,
+  reply_not_retryable: 409,
+} as const satisfies Record<EnquiryReplyError, 403 | 404 | 409 | 429 | 503>;
 
 /**
  * Enquiries for client services, specialists and administrators. Who sees which enquiry is
@@ -169,6 +190,99 @@ export function attachAdminMarketingEnquiryRoutes(
       );
       if (result.ok) return c.json({ data: result.enquiry });
       return c.json({ error: result.error }, result.error === "enquiry_not_found" ? 404 : 409);
+    },
+  );
+
+  /**
+   * POST /admin/enquiries/:id/replies — a staff member answers the sender by email. Off (404, as
+   * if the route did not exist) until `ENQUIRY_STAFF_REPLIES_ENABLED`. The body is the text, the
+   * id of this send and the newest message seen; the recipient and every header are the server's.
+   * The same-origin check and staff session are the admin app's, as for every other mutation.
+   */
+  platform.post(
+    "/enquiries/:id/replies",
+    async (c, next) => {
+      if (!container.admin.enquiryReplies) return c.json({ error: "Not found" }, 404);
+      await next();
+    },
+    requireEnquiryReply,
+    zValidator("param", marketingEnquiryIdParamSchema),
+    zValidator("json", adminEnquiryReplySchema),
+    async (c) => {
+      const replies = container.admin.enquiryReplies;
+      if (!replies) return c.json({ error: "Not found" }, 404);
+      const result = await replies.send(
+        viewerOf(c),
+        { userId: c.get("userId") as string, signatureTeam: enquirySignatureTeamOf(c) },
+        c.req.valid("param").id,
+        c.req.valid("json"),
+      );
+      c.header("Cache-Control", "no-store");
+      if (result.ok) {
+        return c.json(
+          {
+            data: {
+              messageId: result.messageId,
+              outboxId: result.outboxId,
+              status: result.status,
+              replayed: result.replayed,
+            },
+          },
+          result.replayed ? 200 : 201,
+        );
+      }
+      if (result.retryAfterSec !== undefined) c.header("Retry-After", String(result.retryAfterSec));
+      return c.json(
+        {
+          error: result.error,
+          ...(result.newestMessageId !== undefined
+            ? { newestMessageId: result.newestMessageId }
+            : {}),
+        },
+        REPLY_ERROR_STATUS[result.error],
+      );
+    },
+  );
+
+  /**
+   * POST /admin/enquiries/:id/replies/:messageId/retry — sends a reply again whose email failed
+   * for good ("Not sent"). The same flag, access and limits as a send; the request has no body,
+   * so the text, the recipient and every header are the ones already queued.
+   */
+  platform.post(
+    "/enquiries/:id/replies/:messageId/retry",
+    async (c, next) => {
+      if (!container.admin.enquiryReplies) return c.json({ error: "Not found" }, 404);
+      await next();
+    },
+    requireEnquiryReply,
+    zValidator("param", adminEnquiryReplyRetryParamSchema),
+    async (c) => {
+      const replies = container.admin.enquiryReplies;
+      if (!replies) return c.json({ error: "Not found" }, 404);
+      const { id, messageId } = c.req.valid("param");
+      const result = await replies.retry(
+        viewerOf(c),
+        { userId: c.get("userId") as string },
+        id,
+        messageId,
+      );
+      c.header("Cache-Control", "no-store");
+      if (result.ok) {
+        return c.json(
+          {
+            data: {
+              messageId: result.messageId,
+              outboxId: result.outboxId,
+              status: result.status,
+              replayed: result.replayed,
+            },
+          },
+          200,
+        );
+      }
+      if (result.retryAfterSec !== undefined) c.header("Retry-After", String(result.retryAfterSec));
+      return c.json({ error: result.error }, REPLY_ERROR_STATUS[result.error]);
     },
   );
 

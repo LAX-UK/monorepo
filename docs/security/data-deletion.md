@@ -86,6 +86,11 @@ window, while the personal profile fields are still anonymised.
 
 **KYC records** follow their own five-year retention purge.
 
+**`email_event`** (the provider's delivery reports) quotes the recipient. Account erasure and
+enquiry erasure empty the payload of the reports for the mail they cover, including staff replies to
+an erased enquiry; the events stay as counts. See
+[postmark-inbound.md](../integrations/postmark-inbound.md).
+
 **`domain_events`** is append-only. Payloads carry as little personal data as possible so retained
 audit rows do not hold more than they need. One exception: enquiry erasure replaces the free-text reason staff
 typed when attaching or discarding held inbound mail (`reviewReason` on

@@ -364,3 +364,76 @@ describe("PostmarkEmailService.enqueueInTransaction", () => {
     expect(inTransaction.insertCalls).toHaveLength(0);
   });
 });
+
+describe("PostmarkEmailService.retryFailedInTransaction", () => {
+  const TO = "alex@example.com";
+  const row = (over: Record<string, unknown> = {}) => ({
+    status: "failed",
+    template: "bid-enquiry-reply",
+    toEmailHash: emailHash(TO),
+    toSnapshot: TO,
+    ...over,
+  });
+
+  function retryDb(found: unknown) {
+    const sets: Array<Record<string, unknown>> = [];
+    const locked = vi.fn();
+    const tx = {
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            for: (mode: string) => {
+              locked(mode);
+              return { limit: async () => (found ? [found] : []) };
+            },
+          }),
+        }),
+      }),
+      update: () => ({
+        set: (values: Record<string, unknown>) => {
+          sets.push(values);
+          return { where: async () => undefined };
+        },
+      }),
+    };
+    return { tx: tx as never, sets, locked };
+  }
+
+  const service = new PostmarkEmailService({} as never, { add: vi.fn() });
+  const expected = { template: "bid-enquiry-reply" as const, to: TO };
+
+  it("re-arms a failed row in place, under a row lock, and queues no job itself", async () => {
+    const add = vi.fn();
+    const svc = new PostmarkEmailService({} as never, { add });
+    const t = retryDb(row());
+    expect(await svc.retryFailedInTransaction(t.tx, "o1", expected)).toBe("requeued");
+    expect(t.locked).toHaveBeenCalledWith("update");
+    expect(t.sets).toEqual([
+      { status: "pending", attempts: 0, lastError: null, messageId: null, nextAttemptAt: null },
+    ]);
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("leaves a row that is already queued or being sent, as a repeat of the retry", async () => {
+    for (const status of ["pending", "sending"]) {
+      const t = retryDb(row({ status }));
+      expect(await service.retryFailedInTransaction(t.tx, "o1", expected)).toBe("in_flight");
+      expect(t.sets).toEqual([]);
+    }
+  });
+
+  it("leaves a row that is not failed, is another template, is for another address or was purged", async () => {
+    for (const found of [
+      row({ status: "sent" }),
+      row({ status: "suppressed" }),
+      row({ template: "bid-enquiry-received" }),
+      row({ toEmailHash: emailHash("someone-else@example.com") }),
+      row({ toSnapshot: null }),
+      undefined,
+    ]) {
+      const t = retryDb(found);
+      expect(await service.retryFailedInTransaction(t.tx, "o1", expected)).toBe("not_retryable");
+      expect(t.sets).toEqual([]);
+    }
+  });
+});

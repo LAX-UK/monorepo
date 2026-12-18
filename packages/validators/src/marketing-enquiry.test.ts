@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   adminEnquiryListQuerySchema,
   adminEnquiryPatchSchema,
+  adminEnquiryReplyRetryParamSchema,
+  adminEnquiryReplySchema,
   adminEnquiryRoutingSchema,
   enquiryAttachmentParamSchema,
   enquiryIntakeSchema,
@@ -272,5 +274,83 @@ describe("staff enquiry schemas", () => {
     expect(adminEnquiryRoutingSchema.safeParse({ rules: [rule(null), rule(null)] }).success).toBe(
       false,
     );
+  });
+});
+
+describe("adminEnquiryReplySchema", () => {
+  const messageId = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1";
+  const lastSeenMessageId = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a2";
+  const valid = { messageId, lastSeenMessageId, body: "Thank you.\r\nSee you Thursday." };
+
+  it("takes the text, trims it and keeps line breaks as \\n", () => {
+    expect(adminEnquiryReplySchema.parse({ ...valid, body: "  Hello\r\nthere \r\n" }).body).toBe(
+      "Hello\nthere",
+    );
+  });
+
+  it("takes null for a thread with no message yet", () => {
+    expect(adminEnquiryReplySchema.safeParse({ ...valid, lastSeenMessageId: null }).success).toBe(
+      true,
+    );
+    expect(adminEnquiryReplySchema.safeParse({ messageId, body: "x" }).success).toBe(false);
+  });
+
+  it("refuses an empty reply and one over 5,000 characters, counting an emoji once", () => {
+    expect(adminEnquiryReplySchema.safeParse({ ...valid, body: " \n " }).success).toBe(false);
+    expect(adminEnquiryReplySchema.safeParse({ ...valid, body: "a".repeat(5000) }).success).toBe(
+      true,
+    );
+    expect(adminEnquiryReplySchema.safeParse({ ...valid, body: "a".repeat(5001) }).success).toBe(
+      false,
+    );
+    expect(adminEnquiryReplySchema.safeParse({ ...valid, body: "😀".repeat(5000) }).success).toBe(
+      true,
+    );
+    expect(adminEnquiryReplySchema.safeParse({ ...valid, body: "😀".repeat(5001) }).success).toBe(
+      false,
+    );
+  });
+
+  it("refuses control characters but keeps tabs and line breaks", () => {
+    expect(adminEnquiryReplySchema.safeParse({ ...valid, body: "a\u0000b" }).success).toBe(false);
+    expect(adminEnquiryReplySchema.safeParse({ ...valid, body: "a\u001bb" }).success).toBe(false);
+    expect(adminEnquiryReplySchema.safeParse({ ...valid, body: "a\tb\nc" }).success).toBe(true);
+  });
+
+  it("refuses a malformed id", () => {
+    expect(adminEnquiryReplySchema.safeParse({ ...valid, messageId: "1" }).success).toBe(false);
+    expect(adminEnquiryReplySchema.safeParse({ ...valid, lastSeenMessageId: "x" }).success).toBe(
+      false,
+    );
+  });
+
+  it("refuses any field that could name a recipient or a header", () => {
+    for (const extra of [
+      { to: "x@example.com" },
+      { cc: "x@example.com" },
+      { bcc: "x@example.com" },
+      { email: "x@example.com" },
+      { subject: "Hello" },
+      { replyTo: "x@example.com" },
+      { headers: [{ Name: "X", Value: "1" }] },
+      { inReplyTo: "<a@b.example>" },
+    ]) {
+      expect(adminEnquiryReplySchema.safeParse({ ...valid, ...extra }).success).toBe(false);
+    }
+  });
+});
+
+describe("adminEnquiryReplyRetryParamSchema", () => {
+  const id = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a1";
+  const messageId = "5b1d3c1e-7b4d-4e0a-9d1f-0000000000a2";
+
+  it("takes two ids", () => {
+    expect(adminEnquiryReplyRetryParamSchema.parse({ id, messageId })).toEqual({ id, messageId });
+  });
+
+  it("refuses an id that is not a uuid, or a missing one", () => {
+    expect(adminEnquiryReplyRetryParamSchema.safeParse({ id: "x", messageId }).success).toBe(false);
+    expect(adminEnquiryReplyRetryParamSchema.safeParse({ id, messageId: "x" }).success).toBe(false);
+    expect(adminEnquiryReplyRetryParamSchema.safeParse({ id }).success).toBe(false);
   });
 });

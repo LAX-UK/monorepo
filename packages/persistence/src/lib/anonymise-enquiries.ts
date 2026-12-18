@@ -2,6 +2,7 @@ import type { Database } from "@auction/db";
 import {
   bidUserProfile,
   domainEvent,
+  emailEvent,
   emailOutbox,
   enquiryInboundQuarantine,
   kycVerification,
@@ -207,7 +208,7 @@ export const ENQUIRY_ERASED_REASON = "enquiry_erased";
  * Staff answers quote and name the client, so erasure removes them as it removes the client's own
  * text (SR10): the subject and body of every outbound message on the thread, the unsent drafts,
  * and the variables of the emails that carried them, which hold the body, the quoted text and the
- * name. A reply still queued is stopped (suppressed with `enquiry_erased`, as account erasure stops
+ * name, and the provider's delivery reports for them, which quote the recipient. A reply still queued is stopped (suppressed with `enquiry_erased`, as account erasure stops
  * queued mail) rather than sent; one being sent right now is left to finish, and its snapshot purge
  * date is brought forward to now so the next daily snapshot purge clears it.
  */
@@ -234,6 +235,26 @@ async function scrubStaffReplies(
   const counts = { draftsDeleted: drafts.length, outboundRowsScrubbed: outbound.length };
   const outboxIds = outbound.flatMap((row) => (row.outboxId ? [row.outboxId] : []));
   if (outboxIds.length === 0) return counts;
+  // The provider's delivery reports for these emails quote the recipient (their address and the
+  // bounce text), so their bodies are emptied; the events stay as counts of what happened. They
+  // are found by the outbox row and by the provider's message id, which is how a report links.
+  const sent = await tx
+    .select({ messageId: emailOutbox.messageId })
+    .from(emailOutbox)
+    .where(inArray(emailOutbox.id, outboxIds));
+  const providerIds = sent.flatMap((row) => (row.messageId ? [row.messageId] : []));
+  await tx
+    .update(emailEvent)
+    .set({ payload: sql`'{}'::jsonb` })
+    .where(
+      and(
+        sql`${emailEvent.payload} <> '{}'::jsonb`,
+        or(
+          inArray(emailEvent.outboxId, outboxIds),
+          providerIds.length > 0 ? inArray(emailEvent.messageId, providerIds) : undefined,
+        ),
+      ),
+    );
   await tx
     .update(emailOutbox)
     .set({

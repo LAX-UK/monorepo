@@ -86,6 +86,35 @@ describe("bid-enquiry-reply", () => {
     expect(email.text).not.toContain("you wrote");
   });
 
+  it("says 'You wrote:' when the quoted time is not a date", async () => {
+    for (const quotedAt of ["not a date", "", "2026-13-45T99:00:00Z"]) {
+      const email = await renderEmail("bid-enquiry-reply", { ...base, quotedAt });
+      expect(email.text).toContain("You wrote:");
+      expect(email.text).not.toContain("Invalid");
+      expect(email.text).not.toContain("NaN");
+    }
+  });
+
+  it("cuts the quote by code point, never through a surrogate pair", async () => {
+    const email = await renderEmail("bid-enquiry-reply", {
+      ...base,
+      quotedText: `${"😀".repeat(999)}ab${"c".repeat(50)}`,
+    });
+    expect(email.text).toContain(`${"😀".repeat(999)}a…`);
+    expect(email.text).not.toContain("�");
+    const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    expect(lone.test(email.text)).toBe(false);
+  });
+
+  it("keeps a quote of exactly 1,000 characters whole", async () => {
+    const email = await renderEmail("bid-enquiry-reply", {
+      ...base,
+      quotedText: "😀".repeat(1000),
+    });
+    expect(email.text).toContain("😀".repeat(1000));
+    expect(email.text).not.toContain(`${"😀".repeat(1000)}…`);
+  });
+
   it("is sent by lax bid", () => {
     expect(emailProductFor("bid-enquiry-reply", base)).toBe("bid");
   });
