@@ -3,6 +3,7 @@ import type {
   ArtCommerceMutationResult,
 } from "@/lib/art-commerce-mutation.server";
 import { isCatalogueSlug } from "@/lib/catalogue/catalogue-slug";
+import { ACCOUNT_NOT_CONFIRMED_MESSAGE, isAccountNotConfirmed } from "@/lib/enquiry/enquiry-errors";
 import {
   type EnquiryFieldErrors,
   type EnquiryFormInput,
@@ -23,19 +24,7 @@ const MESSAGES = {
   invalid: "Check your details and try again.",
   rateLimited: "You have sent several enquiries recently. Try again in a few minutes.",
   unavailable: "We could not send your enquiry. Try again shortly.",
-  accountNotConfirmed:
-    "We could not confirm your account. Sign out and send the enquiry as a guest, or try again.",
 } as const;
-
-/** The shop API refused a signed-in sender whose account it could not confirm. */
-export function isAccountNotConfirmed(status: number, body: unknown): boolean {
-  return (
-    status === 403 &&
-    typeof body === "object" &&
-    body !== null &&
-    (body as { code?: unknown }).code === "shop.account_not_confirmed"
-  );
-}
 
 function readError(body: unknown): string | null {
   if (!body || typeof body !== "object") return null;
@@ -58,7 +47,7 @@ export function interpretArtEnquiryResult(
     return { status: "error", message: MESSAGES.sessionExpired };
   }
   if (isAccountNotConfirmed(status, body)) {
-    return { status: "error", message: MESSAGES.accountNotConfirmed };
+    return { status: "error", message: ACCOUNT_NOT_CONFIRMED_MESSAGE };
   }
   if (status === 404) return { status: "error", message: MESSAGES.notFound };
   if (status === 409) return { status: "error", message: MESSAGES.conflict };

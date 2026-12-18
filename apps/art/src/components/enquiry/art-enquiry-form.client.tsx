@@ -89,8 +89,11 @@ export function ArtEnquiryForm({
   const [signingOut, setSigningOut] = useState(false);
   // Signed in: the account's email (and name, when it has one) are shown, not asked for. The
   // server sends under the account whatever is posted; they are posted so the checks pass.
-  const accountEmail = contact.signOutHref ? contact.email.trim() : "";
-  const signedIn = accountEmail ? { email: accountEmail, name: contact.name.trim() } : null;
+  const accountEmail = contact.email.trim();
+  const signedIn =
+    contact.signOutHref && accountEmail
+      ? { email: accountEmail, name: contact.name.trim(), signOutHref: contact.signOutHref }
+      : null;
   const sentName = signedIn?.name || name;
   const sentEmail = signedIn ? signedIn.email : email;
   const errors = { ...serverErrors, ...clientErrors };
@@ -133,7 +136,7 @@ export function ArtEnquiryForm({
             signingOut={signingOut}
             onSignOut={() => {
               setSigningOut(true);
-              postSignOut(contact.signOutHref ?? "");
+              postSignOut(signedIn.signOutHref);
             }}
           />
           <Input type="hidden" name="email" value={signedIn.email} readOnly />
