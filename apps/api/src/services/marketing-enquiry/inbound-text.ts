@@ -86,6 +86,23 @@ export function messageIdsFromHeader(value: string | null | undefined): string[]
   return ids.slice(-20);
 }
 
+/** The longest Message-ID kept, as RFC 5322 allows a header line of 998 characters. */
+export const RFC_MESSAGE_ID_MAX_CHARS = 998;
+
+const RFC_MESSAGE_ID = /^<[\x21-\x3d\x3f\x41-\x7e]+@[\x21-\x3d\x3f\x41-\x7e]+>$/;
+
+/**
+ * The mail's own Message-ID header, kept so a staff reply can quote it in In-Reply-To and
+ * References. Only a header that is exactly one `<id@host>` of printable ASCII (no spaces, line
+ * breaks, angle brackets or second `@`) is kept; anything else, or a longer value, is dropped and
+ * the reply threads from the acknowledgement instead.
+ */
+export function rfcMessageIdFromHeader(value: string | null | undefined): string | null {
+  const id = value?.trim();
+  if (!id || id.length > RFC_MESSAGE_ID_MAX_CHARS) return null;
+  return RFC_MESSAGE_ID.test(id) ? id : null;
+}
+
 /**
  * Postmark's MessageID is a UUID and the Message-ID header it puts on outgoing mail is
  * `<uuid@host>`; the reply quotes the header. This is the part before the `@`.

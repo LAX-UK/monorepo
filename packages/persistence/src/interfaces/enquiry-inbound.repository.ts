@@ -35,6 +35,8 @@ export type NewInboundMessage = InboundAuthenticationResult & {
   heldReason?: InboundQuarantineReason | null;
   reviewReason?: string | null;
   fromEmailHash: string;
+  /** The mail's own Message-ID header (`<id@host>`), for threading a staff reply. Null when absent or unusable. */
+  rfcMessageId?: string | null;
   subject: string;
   body: string;
   attachments: InboundAttachmentMetadata[];

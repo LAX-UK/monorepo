@@ -132,6 +132,27 @@ describe("EnquiryInboundReplyService", () => {
     expect(t.notifyReply).toHaveBeenCalledWith(TARGET, { messageId: "msg-1", text: "Thanks!" });
   });
 
+  it("keeps the mail's own Message-ID header on the row, and null when it is unusable", async () => {
+    const t = setup();
+    const spf = { Name: "Received-SPF", Value: postmarkSpf("Pass (sender SPF authorized)") };
+    await t.service.handle(
+      mail({
+        MessageID: "pm-ok",
+        Headers: [spf, { Name: "Message-ID", Value: "<CAF123@mail.example.test>" }],
+      }),
+    );
+    await t.service.handle(
+      mail({
+        MessageID: "pm-bad",
+        Headers: [spf, { Name: "Message-ID", Value: "<a@x.test>\r\nBcc: x@y.test" }],
+      }),
+    );
+    await t.service.handle(mail({ MessageID: "pm-none" }));
+    expect(t.inbound.get("pm-ok")?.rfcMessageId).toBe("<CAF123@mail.example.test>");
+    expect(t.inbound.get("pm-bad")?.rfcMessageId).toBeNull();
+    expect(t.inbound.get("pm-none")?.rfcMessageId).toBeNull();
+  });
+
   it("is idempotent on MessageID: a replay stores and notifies once", async () => {
     const t = setup();
     await t.service.handle(mail());

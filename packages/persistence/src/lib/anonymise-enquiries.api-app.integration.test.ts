@@ -2,9 +2,12 @@ import { randomUUID } from "node:crypto";
 import { type Database, createDb } from "@auction/db";
 import {
   domainEvent,
+  emailOutbox,
   enquiryInboundQuarantine,
   marketingEnquiry,
   marketingEnquiryMessage,
+  marketingEnquiryReplyDraft,
+  user,
 } from "@auction/db/schema";
 import { ERASED_ENQUIRY } from "@auction/domain";
 import { eq, inArray, or } from "drizzle-orm";
@@ -285,6 +288,113 @@ describe.skipIf(!OWNER_URL || !API_URL)("enquiry erasure as api_app (integration
       expect((await seen)?.email).toBe(ERASED_ENQUIRY.email);
     } finally {
       await cleanUp(owner, [enquiryId], tag);
+    }
+  });
+
+  it("scrubs staff replies, drafts and the mail they were queued as, as the Bid API's role", async () => {
+    // biome-ignore lint/style/noNonNullAssertion: gated by skipIf
+    const owner = createDb(OWNER_URL!);
+    // biome-ignore lint/style/noNonNullAssertion: gated by skipIf
+    const api = createDb(API_URL!);
+    const email = `erase-api-${randomUUID().slice(0, 8)}@example.test`;
+    const { enquiryId, tag } = await seed(owner, email);
+    const staffId = `erase-staff-${tag}`;
+    await owner.insert(user).values({
+      id: staffId,
+      name: "Staff",
+      email: `${staffId}@example.test`,
+      emailVerified: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const queued = async (status: "sent" | "pending" | "sending", key: string) => {
+      const [row] = await owner
+        .insert(emailOutbox)
+        .values({
+          idempotencyKey: `erase-reply-${key}-${tag}`,
+          toEmailHash: "h",
+          toSnapshot: email,
+          template: "bid-enquiry-reply",
+          vars: { body: "Thursday at 2pm, Ada", recipientName: "Ada" },
+          status,
+          category: "transactional",
+        })
+        .returning({ id: emailOutbox.id });
+      const id = row?.id ?? "";
+      await owner.insert(marketingEnquiryMessage).values({
+        enquiryId,
+        direction: "outbound",
+        sentByUserId: staffId,
+        subject: "Re: Your enquiry (E-1)",
+        body: "Thursday at 2pm, Ada",
+        outboxId: id,
+      });
+      return id;
+    };
+    const sent = await queued("sent", "sent");
+    const pending = await queued("pending", "pending");
+    const sending = await queued("sending", "sending");
+    await owner
+      .update(marketingEnquiryMessage)
+      .set({ rfcMessageId: "<abc@mail.example.test>" })
+      .where(eq(marketingEnquiryMessage.direction, "inbound"));
+    await owner
+      .insert(marketingEnquiryReplyDraft)
+      .values({ enquiryId, userId: staffId, body: "Dear Ada, about your frame" });
+    try {
+      await api.transaction((tx) =>
+        anonymiseEnquiries(tx as unknown as Database, { kind: "email", email }),
+      );
+
+      const messages = await owner
+        .select({
+          direction: marketingEnquiryMessage.direction,
+          subject: marketingEnquiryMessage.subject,
+          body: marketingEnquiryMessage.body,
+          rfcMessageId: marketingEnquiryMessage.rfcMessageId,
+        })
+        .from(marketingEnquiryMessage)
+        .where(eq(marketingEnquiryMessage.enquiryId, enquiryId));
+      expect(messages).toHaveLength(4);
+      for (const row of messages) {
+        expect(row.subject).toBe(ERASED_ENQUIRY.note);
+        expect(row.body).toBe(ERASED_ENQUIRY.note);
+        expect(row.rfcMessageId).toBeNull();
+      }
+
+      const drafts = await owner
+        .select({ id: marketingEnquiryReplyDraft.id })
+        .from(marketingEnquiryReplyDraft)
+        .where(eq(marketingEnquiryReplyDraft.enquiryId, enquiryId));
+      expect(drafts).toHaveLength(0);
+
+      const outbox = await owner
+        .select({
+          id: emailOutbox.id,
+          status: emailOutbox.status,
+          vars: emailOutbox.vars,
+          toSnapshot: emailOutbox.toSnapshot,
+          lastError: emailOutbox.lastError,
+        })
+        .from(emailOutbox)
+        .where(inArray(emailOutbox.id, [sent, pending, sending]));
+      const byId = new Map(outbox.map((row) => [row.id, row]));
+      // A sent reply keeps its status and loses what it said and who it went to.
+      expect(byId.get(sent)).toMatchObject({ status: "sent", vars: {}, toSnapshot: null });
+      // A reply still queued is stopped, not sent after the client was erased.
+      expect(byId.get(pending)).toMatchObject({
+        status: "failed",
+        vars: {},
+        toSnapshot: null,
+        lastError: "enquiry_erased",
+      });
+      // One being sent right now is left to finish; the daily snapshot purge clears it after.
+      expect(byId.get(sending)?.status).toBe("sending");
+      expect(byId.get(sending)?.vars).not.toEqual({});
+    } finally {
+      await owner.delete(emailOutbox).where(inArray(emailOutbox.id, [sent, pending, sending]));
+      await cleanUp(owner, [enquiryId], tag);
+      await owner.delete(user).where(eq(user.id, staffId));
     }
   });
 });

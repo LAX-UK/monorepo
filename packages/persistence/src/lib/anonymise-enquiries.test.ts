@@ -40,12 +40,16 @@ function fakeTx(input: {
   enquiries?: Row[];
   /** Held mail rows each quarantine delete returns. */
   heldMail?: Row[];
+  /** The outbound messages the staff-reply scrub returns, with the outbox row each was sent as. */
+  staffReplies?: Row[];
 }) {
   const sets: Row[] = [];
   const updateResults: Row[][] = [
     ...(input.detached?.length ? [[]] : []), // upload expiry update returns nothing used
     input.notes ?? [],
     [], // the sender's emailed replies
+    input.staffReplies ?? [], // staff replies (outbound messages)
+    ...(input.staffReplies?.length ? [[]] : []), // the outbox rows those were sent as
     [], // private sale detail
     input.enquiries ?? [],
   ];
@@ -150,6 +154,21 @@ describe("anonymiseEnquiries", () => {
     }
   });
 
+  it("scrubs staff replies and clears the variables of the mail they were queued as", async () => {
+    const { tx, sets, deletes } = fakeTx({
+      matched: [{ id: "e1", status: "in_progress" }],
+      staffReplies: [{ outboxId: "o1" }, { outboxId: null }],
+      enquiries: [{ id: "e1" }],
+    });
+    await anonymiseEnquiries(tx, { kind: "accounts", userIds: ["user_1"] });
+    expect(deletes.some((d) => d.table === "marketing_enquiry_reply_draft")).toBe(true);
+    // The staff answer loses its subject and body; the outbox row loses its variables and address.
+    expect(sets).toContainEqual({ subject: ERASED_ENQUIRY.note, body: ERASED_ENQUIRY.note });
+    expect(sets.some((s) => "vars" in s && "toSnapshot" in s)).toBe(true);
+    // The inbound scrub also drops the stored Message-ID.
+    expect(sets.some((s) => "rfcMessageId" in s && s.rfcMessageId === null)).toBe(true);
+  });
+
   it("detaches files and expires their records so the clean-up deletes them", async () => {
     const { tx, sets, del } = fakeTx({
       matched: [{ id: "e1", status: "in_progress" }],
@@ -158,8 +177,8 @@ describe("anonymiseEnquiries", () => {
     });
     const counts = await anonymiseEnquiries(tx, { kind: "accounts", userIds: ["user_1"] });
     expect(counts.attachments).toBe(2);
-    // The file detach and the quarantined mail suspected to belong to the enquiry.
-    expect(del).toHaveBeenCalledTimes(2);
+    // The file detach, the quarantined mail suspected to belong to the enquiry, and the drafts.
+    expect(del).toHaveBeenCalledTimes(3);
     expect(sets.some((s) => "expiresAt" in s)).toBe(true);
   });
 

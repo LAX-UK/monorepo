@@ -119,6 +119,12 @@ export const marketingEnquiryMessage = pgTable(
     heldReason: text("held_reason").$type<InboundQuarantineReason>(),
     /** Attached by staff only: the reason the person gave for attaching it (at most 500). */
     reviewReason: text("review_reason"),
+    /**
+     * Inbound only: the RFC Message-ID header of the reply, one `<id@host>` (at most 998
+     * characters). A staff reply quotes it in In-Reply-To and References. Null when the mail had
+     * none usable, and on replies received before it was kept.
+     */
+    rfcMessageId: text("rfc_message_id"),
   },
   (table) => [
     foreignKey({
@@ -157,6 +163,39 @@ export const marketingEnquiryMessage = pgTable(
       "marketing_enquiry_message_review_reason_check",
       sql`${table.reviewReason} IS NULL OR (${table.matchedBy} = 'staff' AND char_length(${table.reviewReason}) <= 500)`,
     ),
+    check(
+      "marketing_enquiry_message_rfc_message_id_check",
+      sql`${table.rfcMessageId} IS NULL OR (${table.direction} = 'inbound' AND char_length(${table.rfcMessageId}) <= 998)`,
+    ),
+  ],
+);
+
+/**
+ * A reply a staff member has started and not sent: one row per person per enquiry, saved as they
+ * type. It holds text that names the client, so it lives here and not in the browser. Deleted
+ * when the reply is sent, when the enquiry is erased (and with the enquiry or the person), and by
+ * the daily purge 30 days after it was last saved.
+ */
+export const marketingEnquiryReplyDraft = pgTable(
+  "marketing_enquiry_reply_draft",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    enquiryId: uuid("enquiry_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: "marketing_enquiry_reply_draft_enquiry_id_fk",
+      columns: [table.enquiryId],
+      foreignColumns: [marketingEnquiry.id],
+    }).onDelete("cascade"),
+    uniqueIndex("marketing_enquiry_reply_draft_person_uidx").on(table.enquiryId, table.userId),
+    index("marketing_enquiry_reply_draft_updated_idx").on(table.updatedAt),
+    check("marketing_enquiry_reply_draft_body_check", sql`char_length(${table.body}) <= 5000`),
   ],
 );
 
