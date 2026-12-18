@@ -19,8 +19,13 @@ export interface IEnquirySubmission {
   ): Promise<EnquirySubmissionResult>;
 }
 
+/** The name and email an account is known by. */
+export type EnquirerIdentity = { name: string; email: string };
+
 export type EnquirySubmissionDeps = {
   intake: IMarketingEnquiryIntake;
+  /** Who an account is, so a signed-in sender is never sent under another identity. */
+  identities: { identityOf(userId: string): Promise<EnquirerIdentity | null> };
   drafts: Pick<IEnquiryDraftTokens, "verify">;
   accounts: {
     resolve(input: {
@@ -50,11 +55,27 @@ export class EnquirySubmissionService implements IEnquirySubmission {
     });
     if (!resolution.ok) return resolution;
 
-    const submitted = await this.deps.intake.submit(input, {
+    const sender = await this.senderOf(input, viewer);
+    const submitted = await this.deps.intake.submit(sender, {
       account: resolution.account,
       uploadOwner: this.uploadOwnerOf(input, viewer),
     });
     return { ok: true, ...submitted };
+  }
+
+  /**
+   * A signed-in sender's enquiry carries their account's email and name, whatever the client sent.
+   * An account with no name keeps the name that was submitted. A visitor's enquiry is unchanged.
+   */
+  private async senderOf(
+    input: EnquiryIntakeInput,
+    viewer: EnquirerViewer | null,
+  ): Promise<EnquiryIntakeInput> {
+    if (!viewer) return input;
+    const account = await this.deps.identities.identityOf(viewer.userId);
+    if (!account) return input;
+    const name = account.name.trim();
+    return { ...input, email: account.email.trim().toLowerCase(), ...(name ? { name } : {}) };
   }
 
   private uploadOwnerOf(input: EnquiryIntakeInput, viewer: EnquirerViewer | null) {

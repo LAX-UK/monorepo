@@ -699,6 +699,10 @@
       "types": "./dist/lax/native-select.d.ts",
       "default": "./dist/lax/native-select.js"
     },
+    "./lax/sender-identity": {
+      "types": "./dist/lax/sender-identity.d.ts",
+      "default": "./dist/lax/sender-identity.js"
+    },
     "./lax/notice": {
       "types": "./dist/lax/notice.d.ts",
       "default": "./dist/lax/notice.js"

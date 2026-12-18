@@ -246,3 +246,5 @@ export type {
   LaxIllustrationSize,
 } from "./illustration.js";
 export { DOT_PILL_STATUSES, dotPillStatus, presentDotPill } from "./status-presets.js";
+export { SenderIdentity } from "./sender-identity.js";
+export type { SenderIdentityProps } from "./sender-identity.js";
