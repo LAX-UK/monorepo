@@ -90,9 +90,34 @@ describe("EnquiryReplyStatusService", () => {
         sentAt: NOW.toISOString(),
         body: "Thursday at 2pm is booked.",
         status: "not_sent",
+        reportedAsSpam: false,
         canRetry: true,
       },
     ]);
+  });
+
+  describe("reportedAsSpam", () => {
+    const sent = { outboxStatus: "sent" as const, providerMessageId: "pm-1" };
+
+    it("is true only for the reply whose own reports hold a complaint", async () => {
+      const { service, enquiry } = await setup([
+        delivery({ messageId: "a", ...sent, eventTypes: ["delivered"] }),
+        delivery({ messageId: "b", ...sent, eventTypes: ["delivered", "open", "complaint"] }),
+      ]);
+      const views = await service.forEnquiry(staff, enquiry);
+      expect(views.map((v) => [v.id, v.status, v.reportedAsSpam])).toEqual([
+        ["a", "delivered", false],
+        ["b", "delivered", true],
+      ]);
+    });
+
+    it("stays false for a bounce of another email or a manual suppression", async () => {
+      const { service, enquiry } = await setup([delivery({ ...sent, eventTypes: ["delivered"] })], {
+        suppression: "hard_bounce",
+      });
+      expect((await service.thread(staff, enquiry)).replyAddressBlocked).toBe(true);
+      expect((await service.forEnquiry(staff, enquiry))[0]?.reportedAsSpam).toBe(false);
+    });
   });
 
   it("maps the outbox and the reports to the status, and keeps the order", async () => {

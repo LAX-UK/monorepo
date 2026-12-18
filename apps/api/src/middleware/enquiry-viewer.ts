@@ -24,13 +24,3 @@ export function enquiryViewerOf(c: Context): EnquiryStaffViewer {
     signatureTeam: enquirySignatureTeam(staff),
   };
 }
-
-/**
- * The team a staff reply is signed with, from the sender's own roles: the label of their first
- * Bid role ("Client services", "Specialist"). The client sees this beside the sender's first name,
- * so it comes from the session, never from the request. The rule is the domain's, shared with the
- * preview in Bid admin.
- */
-export function enquirySignatureTeamOf(c: Context): string {
-  return enquirySignatureTeam(c.get("userStaffRoles") as StaffRoles | undefined);
-}

@@ -47,7 +47,7 @@ describe("enquiryReplySubject", () => {
 
 describe("the signature", () => {
   it("is the first name and the label of the first Bid role", () => {
-    expect(enquiryReplySignatureOf("Sam Carter", ["specialist"])).toEqual({
+    expect(enquiryReplySignatureOf("Sam Carter", enquirySignatureTeamOf(["specialist"]))).toEqual({
       name: "Sam",
       team: "Specialist",
     });

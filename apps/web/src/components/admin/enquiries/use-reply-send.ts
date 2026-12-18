@@ -4,7 +4,7 @@ import {
   retryEnquiryReplyAction,
   sendEnquiryReplyAction,
 } from "@/lib/actions/admin/admin-enquiry-replies";
-import { REPLY_COPY } from "@/lib/admin/enquiries/enquiry-reply-copy";
+import { REPLY_COPY, replyStatusAnnouncement } from "@/lib/admin/enquiries/enquiry-reply-copy";
 import { clientFirstName, newestMessageId } from "@/lib/admin/enquiries/enquiry-reply-thread";
 import {
   type ReplySendFailure,
@@ -154,8 +154,8 @@ function useAnnounceStatusChanges(enquiry: ThreadFacts, announce: (text: string)
     if (!previous) return;
     for (const reply of staffReplies) {
       if (previous.get(reply.id) === reply.status) continue;
-      if (reply.status === "bounced") announce(REPLY_COPY.banner.bouncedTitle(first));
-      if (reply.status === "not_sent") announce(REPLY_COPY.banner.notSentTitle(first));
+      const text = replyStatusAnnouncement(reply.status, first);
+      if (text) announce(text);
     }
   }, [staffReplies, first, announce]);
 }

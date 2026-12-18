@@ -75,6 +75,8 @@ export type EnquiryStaffReplyView = {
   /** What staff wrote, without the greeting, signature or footer the email adds. */
   body: string;
   status: EnquiryReplyDeliveryStatus;
+  /** Whether the client reported this reply as spam: a complaint among its own delivery reports. */
+  reportedAsSpam: boolean;
   /** Whether Try again would be accepted now, by the same rules the retry applies. */
   canRetry: boolean;
 };
@@ -275,7 +277,7 @@ export interface IMarketingEnquiryDesk {
 export type EnquiryReplySender = {
   userId: string;
   /** Their team as the client reads it in the signature: "Client services". From their roles. */
-  signatureTeam: string;
+  signatureTeam?: string | undefined;
 };
 
 export type EnquiryReplyError =

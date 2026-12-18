@@ -769,6 +769,7 @@ describe("EnquiryDeskService staff reply status", () => {
     sentAt: "2026-07-27T11:00:00.000Z",
     body: "Thursday at 2pm is booked.",
     status: "delivered",
+    reportedAsSpam: false,
     canRetry: false,
   };
   const threadOf = (staffReplies: EnquiryStaffReplyView[], blocked = false) => ({
@@ -853,7 +854,16 @@ describe("EnquiryDeskService staff reply status", () => {
     const [first] = (await desk.detail(clientServices, "E-1001"))?.staffReplies ?? [];
     expect(first).toBeDefined();
     expect(Object.keys(first ?? {}).sort()).toEqual(
-      ["body", "canRetry", "id", "outboxId", "sentAt", "sentByUserId", "status"].sort(),
+      [
+        "body",
+        "canRetry",
+        "id",
+        "outboxId",
+        "reportedAsSpam",
+        "sentAt",
+        "sentByUserId",
+        "status",
+      ].sort(),
     );
   });
 });

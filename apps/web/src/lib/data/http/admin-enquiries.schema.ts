@@ -147,6 +147,8 @@ export const enquiryStaffReplySchema = z.object({
   sentAt: z.string(),
   body: z.string(),
   status: z.enum(ENQUIRY_REPLY_DELIVERY_STATUSES),
+  /** Whether the client reported this reply as spam: a complaint among its own reports. */
+  reportedAsSpam: z.boolean().default(false),
   /** Whether Try again would be accepted now. */
   canRetry: z.boolean(),
 });

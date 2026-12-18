@@ -37,14 +37,17 @@ export function enquirySignatureTeamOf(staffRoles: StaffRoles | undefined): stri
   return (role ? laxStaffRoleOption("bid", role)?.label : null) ?? ENQUIRY_SIGNATURE_FALLBACK_TEAM;
 }
 
-/** The signature for a sender, from their account name and roles. */
+/**
+ * The signature for a sender, from their account name and the team already worked out from their
+ * roles ({@link enquirySignatureTeamOf}); each falls back to the team's own words.
+ */
 export function enquiryReplySignatureOf(
   accountName: string | null | undefined,
-  staffRoles: StaffRoles | undefined,
+  team: string | null | undefined,
 ): EnquiryReplySignature {
   return {
     name: firstNameOf(accountName) ?? ENQUIRY_SIGNATURE_FALLBACK_NAME,
-    team: enquirySignatureTeamOf(staffRoles),
+    team: team ?? ENQUIRY_SIGNATURE_FALLBACK_TEAM,
   };
 }
 

@@ -107,12 +107,20 @@ export const REPLY_COPY = {
 /**
  * What each way a send can fail says: in the composer (`send`, null where the screen speaks for
  * itself) and under the thread after Try again (`retry`). One table, so a line is reviewed once.
+ * A kind that cannot happen on a path has no line for it: the type makes the field absent there,
+ * so a line for it cannot be added by mistake. A kind that does turn up anyway says the generic
+ * `other` line.
  */
-export const REPLY_FAILURE_COPY: Readonly<
-  Record<ReplyFailureKind, { send: string | null; retry: string }>
-> = {
-  /** Shown inline under the box. */
-  validation: { send: null, retry: "Check the reply." },
+type ReplyFailureLines = {
+  [K in ReplyFailureKind]: (K extends "retry_not_allowed"
+    ? { send?: never }
+    : { send: string | null }) &
+    (K extends "validation" ? { retry?: never } : { retry: string });
+};
+
+export const REPLY_FAILURE_COPY: Readonly<ReplyFailureLines> = {
+  /** Shown inline under the box; a send has no Try again to fail. */
+  validation: { send: null },
   /** The composer turns view only and says so itself. */
   forbidden: { send: null, retry: REPLY_COPY.noLongerReply },
   closed: { send: REPLY_COPY.closedFailure, retry: REPLY_COPY.closedFailure },
@@ -135,11 +143,8 @@ export const REPLY_FAILURE_COPY: Readonly<
     retry:
       "An earlier version of this reply was already sent. Check the thread before sending again.",
   },
-  /** The API will not send that reply again; trying once more would not help. */
-  retry_not_allowed: {
-    send: "That reply can't be sent again.",
-    retry: "That reply can't be sent again.",
-  },
+  /** Only Try again meets this: the API will not send that reply again. */
+  retry_not_allowed: { retry: "That reply can't be sent again." },
   other: {
     send: "Your reply was not sent. Your text is kept.",
     retry: "That reply could not be sent again. Try again in a moment.",
@@ -150,7 +155,11 @@ export function replyFailureText(
   failure: { kind: ReplyFailureKind },
   context: "send" | "retry",
 ): string | null {
-  return REPLY_FAILURE_COPY[failure.kind][context];
+  const lines: { send?: string | null; retry?: string } = REPLY_FAILURE_COPY[failure.kind];
+  if (context === "send") {
+    return lines.send === undefined ? REPLY_FAILURE_COPY.other.send : lines.send;
+  }
+  return lines.retry ?? REPLY_FAILURE_COPY.other.retry;
 }
 
 /** What a status shows: words, an icon name, and a tone for the colour that backs the words. */
@@ -173,7 +182,10 @@ export type ReplyStatusPresentation = {
   announce: boolean;
 };
 
-const BLOCKED_AFTER_DELIVERY = "The client reported it as spam; their address is now blocked.";
+/** The client's own complaint on this reply: the one case that can say they reported it. */
+const REPORTED_AS_SPAM = "The client reported it as spam; their address is now blocked.";
+/** The address is blocked now, for a reason this reply's own reports do not name. */
+const BLOCKED_AFTER_DELIVERY = "Replies to this address are now blocked.";
 
 export const REPLY_STATUS_COPY: Readonly<
   Record<EnquiryReplyDeliveryStatus, ReplyStatusPresentation>
@@ -207,17 +219,43 @@ export const REPLY_STATUS_COPY: Readonly<
   not_sent: { label: "Not sent", detail: null, tone: "danger", icon: "not_sent", announce: true },
 };
 
+/** What is known about the address, beside the reply's own status. */
+export type ReplyAddressFacts = {
+  /** Replies to the client's address are blocked now, for whatever reason. */
+  addressBlocked: boolean;
+  /** This is the newest reply: a block with no complaint of its own is told once, here. */
+  newest: boolean;
+  /** This reply's own delivery reports hold a spam complaint. */
+  reportedAsSpam: boolean;
+};
+
 /**
- * The words under a reply. A reply that was delivered to an address that is blocked now (the
- * client reported it as spam) keeps Delivered as its one label and says what followed beneath it.
+ * The words under a reply. A reply that was delivered to an address that is blocked now keeps
+ * Delivered as its one label and says what followed beneath it: that the client reported this
+ * reply as spam only when its own reports say so, else only that replies are blocked (a bounce
+ * from another email and a manual suppression block an address too).
  */
 export function replyStatusPresentation(
   status: EnquiryReplyDeliveryStatus,
-  blockedAfterDelivery: boolean,
+  facts: ReplyAddressFacts,
 ): ReplyStatusPresentation {
   const base = REPLY_STATUS_COPY[status];
-  if (status === "delivered" && blockedAfterDelivery) {
+  if (status !== "delivered") return base;
+  if (!facts.addressBlocked) return base;
+  if (facts.reportedAsSpam) return { ...base, tone: "warning", detail: REPORTED_AS_SPAM };
+  if (facts.newest) {
     return { ...base, tone: "warning", detail: BLOCKED_AFTER_DELIVERY };
   }
   return base;
+}
+
+/** What is said aloud when a reply arrives at a status that did not reach the client; else null. */
+export function replyStatusAnnouncement(
+  status: EnquiryReplyDeliveryStatus,
+  clientFirstName: string | null,
+): string | null {
+  if (!REPLY_STATUS_COPY[status].announce) return null;
+  return status === "bounced"
+    ? REPLY_COPY.banner.bouncedTitle(clientFirstName)
+    : REPLY_COPY.banner.notSentTitle(clientFirstName);
 }

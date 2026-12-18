@@ -51,17 +51,24 @@ export const TOUCH_TARGET = "max-sm:min-h-11";
  */
 export function ReplyDeliveryStatus({
   reply,
-  blockedAfterDelivery,
+  addressBlocked,
+  newest,
   onRetry,
   retrying = false,
 }: {
   reply: EnquiryStaffReply;
-  /** The address is blocked now and this is the newest reply, which was delivered. */
-  blockedAfterDelivery: boolean;
+  /** Replies to the client's address are blocked now. */
+  addressBlocked: boolean;
+  /** This is the newest reply on the thread. */
+  newest: boolean;
   onRetry: (replyId: string) => void;
   retrying?: boolean;
 }) {
-  const view = replyStatusPresentation(reply.status, blockedAfterDelivery);
+  const view = replyStatusPresentation(reply.status, {
+    addressBlocked,
+    newest,
+    reportedAsSpam: reply.reportedAsSpam,
+  });
   const Icon = ICONS[view.icon];
   return (
     <div data-reply-status={reply.status} className="flex flex-col items-end gap-1">

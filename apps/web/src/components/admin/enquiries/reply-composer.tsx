@@ -129,7 +129,8 @@ export function ReplyComposer({
 
       {notice ? (
         <Notice
-          tone="danger"
+          // The earlier version did go out: that is a warning, not a failure.
+          tone={state.failure?.kind === "already_sent" ? "warning" : "danger"}
           alert
           title={notice}
           data-reply-failure={state.failure?.kind}

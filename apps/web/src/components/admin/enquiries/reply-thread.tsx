@@ -42,7 +42,8 @@ export function conversationItems(
   props: Pick<ReplyThreadProps, "now" | "viewerId" | "nameOf" | "onRetry" | "retryingId">,
 ): ThreadItem[] {
   const clientReplies = new Map(enquiry.replies.map((reply) => [reply.id, reply]));
-  // A block after a delivery is told once, under the newest reply, not under every old one.
+  // A block after a delivery is told once, under the newest reply, not under every old one; a
+  // spam complaint is told under the reply it was made on.
   const newestStaffId = enquiry.staffReplies.at(-1)?.id;
   return threadEntries(enquiry).flatMap((entry): ThreadItem[] => {
     if (entry.side === "client") {
@@ -68,7 +69,8 @@ export function conversationItems(
         status: (
           <ReplyDeliveryStatus
             reply={entry.reply}
-            blockedAfterDelivery={enquiry.replyAddressBlocked && entry.id === newestStaffId}
+            addressBlocked={enquiry.replyAddressBlocked}
+            newest={entry.id === newestStaffId}
             onRetry={props.onRetry}
             retrying={props.retryingId === entry.id}
           />

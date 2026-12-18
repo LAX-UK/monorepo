@@ -231,7 +231,41 @@ describe("the state of each reply: words and an icon, never colour alone", () =>
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
-  it("says Delivered once, and under it that the client reported spam and the address is blocked", () => {
+  it("says Delivered once, and under it that the client reported spam when that reply has a complaint", () => {
+    renderReplies(
+      {},
+      {
+        ...answerableEnquiry,
+        replyAddressBlocked: true,
+        staffReplies: [staffReply({ status: "delivered", reportedAsSpam: true })],
+      },
+    );
+    const status = document.querySelector('[data-reply-status="delivered"]') as HTMLElement;
+    expect(within(status).getAllByText(/Delivered/)).toHaveLength(1);
+    expect(
+      within(status).getByText("The client reported it as spam; their address is now blocked."),
+    ).toBeInTheDocument();
+    expect(within(status).queryByText("Replies to this address are now blocked.")).toBeNull();
+  });
+
+  it("does not say spam when the address was blocked by a hard bounce from another email", () => {
+    // replyAddressBlocked is the address's state; this reply's own reports hold no complaint.
+    renderReplies(
+      {},
+      {
+        ...answerableEnquiry,
+        replyAddressBlocked: true,
+        staffReplies: [staffReply({ status: "delivered", reportedAsSpam: false })],
+      },
+    );
+    const status = document.querySelector('[data-reply-status="delivered"]') as HTMLElement;
+    expect(
+      within(status).getByText("Replies to this address are now blocked."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/reported it as spam/)).toBeNull();
+  });
+
+  it("does not say spam when the address was blocked by hand", () => {
     renderReplies(
       {},
       {
@@ -240,11 +274,20 @@ describe("the state of each reply: words and an icon, never colour alone", () =>
         staffReplies: [staffReply({ status: "delivered" })],
       },
     );
-    const status = document.querySelector('[data-reply-status="delivered"]') as HTMLElement;
-    expect(within(status).getAllByText(/Delivered/)).toHaveLength(1);
-    expect(
-      within(status).getByText("The client reported it as spam; their address is now blocked."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Replies to this address are now blocked.")).toBeInTheDocument();
+    expect(screen.queryByText(/spam/)).toBeNull();
+  });
+
+  it("says nothing of a past complaint once the address is no longer blocked", () => {
+    renderReplies(
+      {},
+      {
+        ...answerableEnquiry,
+        replyAddressBlocked: false,
+        staffReplies: [staffReply({ status: "delivered", reportedAsSpam: true })],
+      },
+    );
+    expect(screen.queryByText(/spam|now blocked/)).toBeNull();
   });
 
   it("tells a blocked address under the newest reply only", () => {
@@ -259,7 +302,7 @@ describe("the state of each reply: words and an icon, never colour alone", () =>
         ],
       },
     );
-    expect(screen.getAllByText(/their address is now blocked/)).toHaveLength(1);
+    expect(screen.getAllByText("Replies to this address are now blocked.")).toHaveLength(1);
   });
 });
 
@@ -594,6 +637,8 @@ describe("sending", () => {
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     // It is not offered a plain retry: that would be a second email.
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    // The reply did go out: a warning, not a failure.
+    expect(notice.closest("[data-tone]")).toHaveAttribute("data-tone", "warning");
   });
 
   it("keeps that warning while the person edits, and a deliberate second send gets a new id", async () => {

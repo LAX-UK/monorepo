@@ -1,8 +1,7 @@
 import {
-  ENQUIRY_SIGNATURE_FALLBACK_TEAM,
   canReplyToEnquiry,
   enquiryReplyDeliveryStatus,
-  firstNameOf,
+  enquiryReplySignatureOf,
 } from "@auction/domain";
 import { emailHash, failedRowRetryable, suppressionBlocksTemplate } from "@auction/email";
 import type {
@@ -19,11 +18,7 @@ import type {
   IEnquiryReplyStatus,
 } from "../interfaces/marketing-enquiry-service.js";
 import { type EnquiryReplyAddresses, validThreadAddress } from "./enquiry-reply-address.js";
-import {
-  FALLBACK_SIGNATURE_NAME,
-  REPLY_TEMPLATE,
-  enquiryStateRefusal,
-} from "./enquiry-reply.service.js";
+import { REPLY_TEMPLATE, enquiryStateRefusal } from "./enquiry-reply.service.js";
 
 /** The most replies one thread shows; staff answers are few, and a thread past this is unheard of. */
 export const ENQUIRY_STAFF_REPLIES_LIMIT = 200;
@@ -79,10 +74,7 @@ export class EnquiryReplyStatusService implements IEnquiryReplyStatus {
   /** The signature this person's replies carry: the words the send itself uses. */
   private async signatureOf(viewer: EnquiryStaffViewer): Promise<EnquiryReplySignatureView> {
     const account = await this.deps.users.findById(viewer.userId);
-    return {
-      name: firstNameOf(account?.name) ?? FALLBACK_SIGNATURE_NAME,
-      team: viewer.signatureTeam ?? ENQUIRY_SIGNATURE_FALLBACK_TEAM,
-    };
+    return enquiryReplySignatureOf(account?.name, viewer.signatureTeam);
   }
 
   private viewOf(
@@ -103,6 +95,8 @@ export class EnquiryReplyStatusService implements IEnquiryReplyStatus {
         row.eventTypes,
         row.providerMessageId !== null,
       ),
+      // A complaint on this reply's own email: the client marked it as spam.
+      reportedAsSpam: row.eventTypes.includes("complaint"),
       canRetry:
         row.outboxId !== null &&
         thread.viewerMayReply &&
