@@ -255,6 +255,8 @@ export const RegisterGeneralEnquiryRequestSchema = Type.Object({
 export const GeneralEnquiryCreatedSchema = Type.Object({
   enquiryId: Type.String({ format: "uuid" }),
   reference: Type.Optional(Type.String({ pattern: "^E-[0-9]+$" })),
+  /** The email the enquiry was sent under: a signed-in sender's account email, not the posted one. */
+  email: Type.Optional(Type.String()),
 });
 
 export const GeneralEnquiryTopicSchema = Type.Union([

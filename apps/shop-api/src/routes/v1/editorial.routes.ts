@@ -294,7 +294,10 @@ export async function registerEditorialRoutes(app: FastifyInstance, deps: Editor
         message: body.message.trim(),
         phone: body.phone?.trim() || null,
       });
-      return reply.status(201).send(result);
+      return reply.status(201).send({
+        ...result,
+        ...(admission.sender.contactEmail ? { email: admission.sender.contactEmail } : {}),
+      });
     },
   );
 }

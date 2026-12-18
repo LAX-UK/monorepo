@@ -259,7 +259,11 @@ describe("editorial routes", () => {
       },
     });
     expect(res.statusCode).toBe(201);
-    expect(res.json()).toEqual({ enquiryId: ENQUIRY_ID, reference: "E-2041" });
+    expect(res.json()).toEqual({
+      enquiryId: ENQUIRY_ID,
+      reference: "E-2041",
+      email: "holder@example.com",
+    });
     expect(insertGeneralEnquiry).toHaveBeenCalledWith({
       sender: {
         kind: "account",
@@ -293,6 +297,8 @@ describe("editorial routes", () => {
       },
     });
     expect(res.statusCode).toBe(201);
+    // The confirmation shows the address the enquiry was sent under, not the posted one.
+    expect(res.json()).toMatchObject({ reference: "E-2041", email: "holder@example.com" });
     expect(insertGeneralEnquiry).toHaveBeenCalledWith(
       expect.objectContaining({
         sender: expect.objectContaining({

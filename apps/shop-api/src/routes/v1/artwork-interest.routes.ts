@@ -133,6 +133,7 @@ export async function registerArtworkInterestRoutes(
       return {
         status: result.status,
         ...(result.reference ? { reference: result.reference } : {}),
+        ...(sender.contactEmail ? { email: sender.contactEmail } : {}),
       };
     },
   );

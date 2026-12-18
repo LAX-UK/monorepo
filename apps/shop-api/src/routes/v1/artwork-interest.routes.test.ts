@@ -81,7 +81,11 @@ describe("artwork interest routes", () => {
       },
     });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: "registered", reference: "E-2041" });
+    expect(response.json()).toEqual({
+      status: "registered",
+      reference: "E-2041",
+      email: "holder@example.com",
+    });
     expect(registerArtworkInterest).toHaveBeenCalledWith({
       artworkSlug: "test-slug",
       sender: ACCOUNT,
@@ -145,6 +149,7 @@ describe("artwork interest routes", () => {
       payload: { intent: "enquiry", name: " Someone Else ", email: "forged@example.com" },
     });
     expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ email: "holder@example.com" });
     expect(registerArtworkInterest).toHaveBeenCalledWith({
       artworkSlug: "test-slug",
       sender: ACCOUNT,
