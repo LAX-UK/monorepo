@@ -35,6 +35,7 @@ function setup(
     .mockResolvedValue([
       { id: "e1", name: "Marlow Collection Ltd", role: "owner", canBuy: true, canSell: true },
     ]);
+  const findEnquirable = vi.fn().mockResolvedValue(null);
   const authenticator = {
     getSessionUser: vi.fn().mockResolvedValue(session),
   } as unknown as IAuthenticator;
@@ -44,6 +45,7 @@ function setup(
       enquirySubmission: { submit },
       enquiryDraftTokens: { issue },
       enquirerOrganisations: { listFor },
+      enquirableLots: { findEnquirable },
       userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
     } as unknown as ContainerMarketingEnquiryRoutesSlice,
     authenticator,
@@ -54,7 +56,7 @@ function setup(
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify(body),
     });
-  return { submit, post, rateLimitStore, routes, issue, listFor };
+  return { submit, post, rateLimitStore, routes, issue, listFor, findEnquirable };
 }
 
 describe("POST /contact-enquiries", () => {
@@ -329,5 +331,72 @@ describe("GET /contact-enquiries/organisations", () => {
     const { routes } = setup();
     const res = await routes.request("/organisations");
     expect(res.status).toBe(401);
+  });
+});
+
+describe("GET /contact-enquiries/lots/:lotId", () => {
+  const lotId = "11111111-1111-4111-8111-111111111111";
+  const enquirable = {
+    lotId,
+    departmentSlug: "modern-and-post-war-art",
+    snapshot: {
+      lotNumber: 12,
+      title: "Untitled (Blue)",
+      artistName: "Jane Doe",
+      saleTitle: "Modern and Post-War Art",
+      saleId: "22222222-2222-4222-8222-222222222222",
+      estimateLowMinor: 200000,
+      estimateHighMinor: 300000,
+      estimateCurrency: "GBP",
+      picturePath: "lots/blue.jpg",
+    },
+  };
+
+  it("names the card for an enquirable lot, with only what the card shows", async () => {
+    const { routes, findEnquirable } = setup();
+    findEnquirable.mockResolvedValue(enquirable);
+
+    const res = await routes.request(`/lots/${lotId}`);
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({
+      data: {
+        lot: {
+          lotId,
+          lotNumber: 12,
+          title: "Untitled (Blue)",
+          artistName: "Jane Doe",
+          saleTitle: "Modern and Post-War Art",
+          picturePath: "lots/blue.jpg",
+        },
+      },
+    });
+  });
+
+  it("answers an ineligible lot and an unknown id the same way: no card, no error", async () => {
+    const { routes, findEnquirable } = setup();
+    findEnquirable.mockResolvedValue(null);
+
+    const unknown = await routes.request(`/lots/${lotId}`);
+    const malformed = await routes.request("/lots/not-a-lot");
+
+    for (const res of [unknown, malformed]) {
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(await res.json()).toEqual({ data: { lot: null } });
+    }
+  });
+
+  it("is limited per client address", async () => {
+    const store: IRateLimitStore = {
+      increment: vi.fn().mockResolvedValue({ allowed: false, remaining: 0, retryAfterSec: 30 }),
+    };
+    const { routes, findEnquirable } = setup(store);
+
+    const res = await routes.request(`/lots/${lotId}`);
+
+    expect(res.status).toBe(429);
+    expect(findEnquirable).not.toHaveBeenCalled();
   });
 });

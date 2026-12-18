@@ -107,7 +107,7 @@ describe("LotPriceBlockView", () => {
     expect(screen.getByText("£6,000–£9,000")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Enquire about this work" })).toHaveAttribute(
       "href",
-      "/contact",
+      "/contact?lot=lot-1",
     );
   });
 

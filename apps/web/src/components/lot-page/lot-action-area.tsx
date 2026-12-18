@@ -69,10 +69,10 @@ const SURFACES: Readonly<Record<LotActionSurface, SurfaceRenderer>> = {
       View purchase
     </ButtonLink>
   ),
-  enquire: () => (
+  enquire: (ctx) => (
     <div className="grid gap-3">
       <ButtonLink
-        href="/contact"
+        href={`/contact?lot=${encodeURIComponent(ctx.lotId)}`}
         Link={Link}
         size="lg"
         variant="secondary"
