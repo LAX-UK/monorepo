@@ -155,7 +155,14 @@ Recommended:
 | Blocked | outbox `suppressed` (the address bounced or complained before) |
 | Not sent | outbox `failed` after 5 attempts |
 
-- **Not sent** has **Try again**. It re-queues the same outbox row. **Blocked** and **Bounced**
+- **Not sent** has **Try again**: `POST /admin/enquiries/:id/replies/:messageId/retry`, with no
+  body. It re-queues the same outbox row (pending, attempts from zero) with the text and address it
+  was queued with, so a retry cannot change what is sent or to whom. It follows the send's rules:
+  same flag, access, per-enquiry checks (not closed, not erased), rate limits, and the thread's
+  reply address must still be valid (SR17). It applies to an outbound reply on that enquiry whose
+  outbox row is `failed` only; a repeat while the row is queued answers the same and changes
+  nothing; any other state is refused (409 `reply_not_retryable`). Each retry writes
+  `marketing_enquiry.reply_retried` (ids only). **Blocked** and **Bounced**
   do not: the address is the problem, and staff should phone.
 - Delivery events must be on for the transactional stream in Postmark. They are today, for
   suppression.
@@ -172,7 +179,7 @@ Recommended: queuing the reply (not delivery) changes the status, in the same tr
 | Converted | Converted, "Client replied" cleared |
 | Closed | Cannot send. "Reopen to reply" |
 
-- The first reply also records the first response time, so the reply-by badge is met.
+- The first response time is derived from the earliest outbound message on the thread, not stored. Queuing the first reply meets the reply-by badge by existing; nothing extra is written for it.
 - An unassigned enquiry is assigned to the sender. The event says so.
 - If the email is later **Not sent**, **Blocked** or **Bounced**, the status does not change back.
   The thread shows the problem at the top (section 7) instead.
