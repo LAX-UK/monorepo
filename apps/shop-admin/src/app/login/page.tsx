@@ -2,7 +2,7 @@ import { loadAdminSession } from "@/lib/admin-data.server";
 import { safeReturnTo } from "@/lib/safe-return-to";
 import { shopAdminLoginErrorView } from "@/server/domain/login-error.vm";
 import { SITE_SUPPORT_EMAIL } from "@auction/branding";
-import { InlineTextLink, StaffButton, StaffButtonLink } from "@auction/staff-ui";
+import { InlineTextLink, Notice, StaffButton, StaffButtonLink } from "@auction/staff-ui";
 import { redirect } from "next/navigation";
 
 export default function ShopAdminLoginPage({
@@ -53,12 +53,7 @@ async function ShopAdminLoginContent({
           <h1 id="login-error-title" className="text-2xl font-semibold tracking-tight">
             {view.title}
           </h1>
-          <div
-            role="alert"
-            className="mt-4 rounded-md border border-outline bg-warning-container p-4 text-sm leading-6"
-          >
-            {view.message}
-          </div>
+          <Notice tone="warning" alert className="mt-4" title={view.message} />
           <div className="mt-6 flex flex-col gap-3">
             {view.showRetrySignIn ? (
               <StaffButtonLink variant="primary" className="w-full" href={loginHref}>
