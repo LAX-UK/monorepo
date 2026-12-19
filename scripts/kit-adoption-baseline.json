@@ -175,9 +175,6 @@
     "apps/shop/src/components/artwork/basket-added-panel.client.tsx": {
       "olderImport": 1
     },
-    "apps/shop/src/components/checkout/checkout-form.tsx": {
-      "formNoSummary": 1
-    },
     "apps/shop/src/lib/account/order-problem.ts": {
       "localFormat": 1
     },

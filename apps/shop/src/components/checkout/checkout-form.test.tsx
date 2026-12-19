@@ -4,8 +4,8 @@ import { startCheckout } from "@/app/actions/checkout.actions";
 import { requestDeliveryQuote } from "@/app/actions/delivery-quote.actions";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { presentCheckoutDeliveryOptions } from "@/lib/checkout/checkout-delivery";
-import type { BasketView } from "@auction/shop-contracts";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { BasketView, SavedDeliveryAddress } from "@auction/shop-contracts";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/actions/checkout.actions", () => ({ startCheckout: vi.fn() }));
@@ -20,6 +20,19 @@ vi.mock("next/image", () => ({ default: () => null }));
 
 const startMock = vi.mocked(startCheckout);
 const quoteMock = vi.mocked(requestDeliveryQuote);
+
+const savedHome: SavedDeliveryAddress = {
+  id: "00000000-0000-4000-8000-0000000000a1",
+  label: "Home",
+  recipientName: "Ada Lovelace",
+  line1: "1 High Street",
+  line2: null,
+  city: "London",
+  postcode: "SW1A 1AA",
+  country: "GB",
+  phone: null,
+  isDefaultShipping: true,
+};
 
 const basket: BasketView = {
   basketId: "00000000-0000-4000-8000-000000000990",
@@ -44,7 +57,7 @@ const basket: BasketView = {
   expiresAt: "2026-12-01T00:00:00.000Z",
 };
 
-function renderForm(guest?: { email: string }) {
+function renderForm(guest?: { email: string }, savedAddresses: SavedDeliveryAddress[] = []) {
   return render(
     <CheckoutForm
       basket={basket}
@@ -52,7 +65,7 @@ function renderForm(guest?: { email: string }) {
         now: new Date("2026-10-26T10:00:00Z"),
         times: { ukDelivery: null, collection: null },
       })}
-      savedAddresses={[]}
+      savedAddresses={savedAddresses}
       customerEmail="ada@example.test"
       showTermsNotice
       manageAddressesHref={null}
@@ -73,6 +86,7 @@ function renderForm(guest?: { email: string }) {
 describe("CheckoutForm", () => {
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     startMock.mockReset();
     refresh.mockReset();
     vi.mocked(confirmCheckoutPrices).mockReset();
@@ -365,6 +379,29 @@ describe("CheckoutForm", () => {
     ).toBe("true");
   });
 
+  it("lists the server's field problems in the summary and gives it focus", async () => {
+    quoteMock.mockResolvedValue({
+      kind: "fields",
+      errors: {
+        postcode: "Enter a shorter postal code",
+        phone: "Enter a phone number with the country code, like +49 30 1234567",
+      },
+    });
+    chooseOutsideUk();
+    fillAbroad();
+    fireEvent.click(screen.getByRole("button", { name: "Ask for a delivery quote" }));
+    const summary = await screen.findByRole("alert", { name: "There is a problem" });
+    await waitFor(() => expect(document.activeElement).toBe(summary));
+    expect(
+      within(summary)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual([
+      "Enter a shorter postal code",
+      "Enter a phone number with the country code, like +49 30 1234567",
+    ]);
+  });
+
   it("keeps everything typed when the request fails, with the message beside the button", async () => {
     quoteMock.mockResolvedValue({
       kind: "error",
@@ -401,6 +438,49 @@ describe("CheckoutForm", () => {
       "true",
     );
     expect(startMock).not.toHaveBeenCalled();
+  });
+
+  it("moves focus to the Full name field after a failed guest collection submit", () => {
+    renderForm({ email: "guest@example.test" });
+    fireEvent.click(screen.getByRole("radio", { name: /Collect/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue to secure payment" }));
+    const name = screen.getByRole("textbox", { name: /Full name/ });
+    expect(document.activeElement).toBe(name);
+    expect(name.getAttribute("aria-describedby")).toContain("checkout-contact-name-error");
+    expect(screen.getByText("Enter your full name")).toBeTruthy();
+    expect(screen.queryByRole("alert", { name: "There is a problem" })).toBeNull();
+  });
+
+  it("announces the one-field error when the field already had focus", () => {
+    renderForm({ email: "guest@example.test" });
+    fireEvent.click(screen.getByRole("radio", { name: /Collect/ }));
+    screen.getByRole("textbox", { name: /Full name/ }).focus();
+    fireEvent.click(screen.getByRole("button", { name: "Continue to secure payment" }));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: /Full name/ }));
+    expect(screen.getByRole("alert").textContent).toContain("Enter your full name");
+  });
+
+  it("gives the summary focus on submit, and a summary link moves focus to its field", () => {
+    // jsdom has no CSS.escape, which the summary's links use to find their label.
+    vi.stubGlobal("CSS", { escape: (value: string) => value });
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Continue to secure payment" }));
+    const summary = screen.getByRole("alert", { name: "There is a problem" });
+    expect(document.activeElement).toBe(summary);
+    fireEvent.click(within(summary).getByRole("link", { name: "Enter a town or city" }));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: /^Town or city/ }));
+  });
+
+  it("shows the summary at exactly two fields: a saved address with no phone", () => {
+    renderForm(undefined, [savedHome]);
+    fireEvent.click(screen.getByRole("button", { name: "Continue to secure payment" }));
+    const summary = screen.getByRole("alert", { name: "There is a problem" });
+    expect(document.activeElement).toBe(summary);
+    const links = within(summary).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(["Enter a phone number for the courier"]);
+    expect(
+      screen.getByRole("textbox", { name: /^Phone number/ }).getAttribute("aria-invalid"),
+    ).toBe("true");
   });
 
   it("leaves UK checkout exactly as it was: UK delivery is the starting choice", () => {

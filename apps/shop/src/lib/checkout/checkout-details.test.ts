@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   type CheckoutDetails,
   checkoutDeliveryPayload,
+  checkoutErrorFields,
   initialCheckoutAddress,
   orderedCheckoutErrors,
   outsideUkDeliveryPayload,
@@ -217,5 +218,63 @@ describe("delivery outside the UK", () => {
       phone: "07700 900123",
     };
     expect(validateCheckoutDetails(uk, [])).toEqual({});
+  });
+});
+
+describe("checkoutErrorFields", () => {
+  const collect: CheckoutDetails = { ...blank, choice: "collect_new_cavendish" };
+  const quote: CheckoutDetails = { ...blank, choice: "international_quotation" };
+  const savedChoice: CheckoutDetails = { ...blank, address: "a" };
+
+  it("lists nothing for a signed-in buyer collecting", () => {
+    expect(checkoutErrorFields(collect)).toEqual([]);
+  });
+
+  it("lists only the full name for a guest collecting", () => {
+    expect(checkoutErrorFields(collect, { requireContactName: true })).toEqual(["contactName"]);
+  });
+
+  it("lists the saved address and the phone for a saved address", () => {
+    expect(checkoutErrorFields(savedChoice)).toEqual(["savedAddress", "phone"]);
+    expect(checkoutErrorFields(savedChoice, { requireContactName: true })).toEqual([
+      "contactName",
+      "savedAddress",
+      "phone",
+    ]);
+  });
+
+  it("lists the typed address and the phone for a new address", () => {
+    expect(checkoutErrorFields(blank)).toEqual([
+      "recipientName",
+      "line1",
+      "city",
+      "postcode",
+      "phone",
+    ]);
+  });
+
+  it("lists the six address fields for a delivery quote, and the name for a guest", () => {
+    const fields = ["recipientName", "line1", "city", "postcode", "country", "phone"];
+    expect(checkoutErrorFields(quote)).toEqual(fields);
+    expect(checkoutErrorFields(quote, { requireContactName: true })).toEqual([
+      "contactName",
+      ...fields,
+    ]);
+  });
+
+  it("never lists more than validation can report, in the order the page shows them", () => {
+    const savedList = [saved({ id: "a" })];
+    for (const details of [collect, savedChoice, blank, quote]) {
+      for (const requireContactName of [false, true]) {
+        const options = { requireContactName };
+        const reported = Object.keys(validateCheckoutDetails(details, savedList, options));
+        const possible = checkoutErrorFields(details, options);
+        for (const field of reported) expect(possible).toContain(field);
+        const ids = orderedCheckoutErrors(
+          Object.fromEntries(possible.map((field) => [field, "x"])),
+        ).map((item) => item.fieldId);
+        expect(ids).toHaveLength(possible.length);
+      }
+    }
   });
 });

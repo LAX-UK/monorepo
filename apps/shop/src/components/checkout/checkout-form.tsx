@@ -32,6 +32,7 @@ import {
   type CheckoutField,
   type CheckoutFieldErrors,
   checkoutDeliveryPayload,
+  checkoutErrorFields,
   initialCheckoutAddress,
   isDeliverableSavedAddress,
   orderedCheckoutErrors,
@@ -114,25 +115,6 @@ function savedAddressOptions(saved: readonly SavedDeliveryAddress[], disabled: b
   ];
 }
 
-/** The fields the shopper can see, and so the fields that can error, for the current choices. */
-function checkoutFieldCount(view: {
-  guest: boolean;
-  choice: CheckoutDeliveryChoice;
-  address: string;
-  hasSavedAddresses: boolean;
-}): number {
-  const name = view.guest ? 1 : 0;
-  if (isQuoteDeliveryChoice(view.choice)) {
-    // Recipient, line 1, city, postal code, country, phone.
-    return name + 6;
-  }
-  if (view.choice !== "uk_insured_delivery") return name;
-  const saved = view.hasSavedAddresses ? 1 : 0;
-  // Recipient, line 1, city, postcode when typing a new address; the phone is always there.
-  const typed = view.address === "new" ? 4 : 0;
-  return name + saved + typed + 1;
-}
-
 export function CheckoutForm({
   basket,
   deliveryOptions,
@@ -169,7 +151,6 @@ export function CheckoutForm({
   const [showLine2, setShowLine2] = useState(false);
   // Errors appear on submit; after that each field is checked again as it changes.
   const [submitCount, setSubmitCount] = useState(0);
-  const [failedSubmits, setFailedSubmits] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
   // Set when the price moved at the pay step: payment did not start, the shopper must confirm.
   const [priceChanges, setPriceChanges] = useState<CheckoutPriceChange[] | null>(null);
@@ -196,15 +177,15 @@ export function CheckoutForm({
   const summaryErrors = orderedCheckoutErrors(errors);
   const payable = isPayableDeliveryChoice(details.choice);
   const quoting = isQuoteDeliveryChoice(details.choice);
-  // How many fields can show an error right now. The kit rule: one field, its message under the
-  // field only; two or more, the summary at the top as well as the messages under the fields.
-  const fieldCount = checkoutFieldCount({
-    guest: Boolean(guest),
-    choice: details.choice,
-    address: details.address,
-    hasSavedAddresses: savedAddresses.length > 0,
+  // The fields that can show an error right now. The kit rule: one field, its message under the
+  // field only and focus on it after a failed submit; two or more, the summary at the top as
+  // well as the messages under the fields.
+  const errorFields = checkoutErrorFields(details, validationOptions);
+  const onlyField = errorFields.length === 1 ? errorFields[0] : undefined;
+  const { summaryOf, failedSubmits, fail, announce } = useFormErrors({
+    fieldCount: errorFields.length,
+    singleFieldId: onlyField ? CHECKOUT_FIELD_IDS[onlyField] : undefined,
   });
-  const { summaryOf } = useFormErrors({ fieldCount });
   const countryOptions = useMemo(() => outsideUkCountryOptions(), []);
 
   const update = (patch: Partial<CheckoutDetails>) => {
@@ -229,6 +210,7 @@ export function CheckoutForm({
       id={CHECKOUT_FIELD_IDS[name]}
       label={label}
       error={errors[name] ?? null}
+      announce={announce && onlyField === name}
       {...extra}
     >
       {(control) => (
@@ -265,7 +247,7 @@ export function CheckoutForm({
     setPricesConfirmed(false);
     const found = validateCheckoutDetails(details, savedAddresses, validationOptions);
     if (Object.keys(found).length > 0) {
-      setFailedSubmits((count) => count + 1);
+      fail();
       return;
     }
     if (quoting) {
@@ -290,7 +272,7 @@ export function CheckoutForm({
         }
         if (result.kind === "fields") {
           setServerFieldErrors(result.errors);
-          setFailedSubmits((count) => count + 1);
+          fail();
           return;
         }
         if (result.kind === "pay") {
