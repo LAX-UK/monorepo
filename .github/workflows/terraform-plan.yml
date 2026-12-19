@@ -210,6 +210,15 @@ jobs:
           cluster-id: ${{ secrets.DIGITALOCEAN_TEST_POSTGRES_CLUSTER_ID }}
           token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
           export-terraform-bootstrap: "true"
+      # The prod databases admit only the app's private address; this job gets temporary access
+      # for the Postgres provider and loses it when the job ends.
+      - name: Request temporary database access (prod Postgres)
+        if: vars.MANAGED_DB_ACCESS == 'true' && matrix.env == 'prod' && matrix.layer == 'ephemeral'
+        uses: ./.github/actions/managed-db-access
+        with:
+          cluster-id: ${{ secrets.DIGITALOCEAN_PROD_POSTGRES_CLUSTER_ID }}
+          token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
+          export-terraform-bootstrap: "true"
       - uses: ./.github/actions/terraform-plan
         with:
           working-directory: .infra-config/terraform/${{ matrix.layer }}/${{ matrix.env }}

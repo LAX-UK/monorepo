@@ -23,7 +23,9 @@ on:
         required: false
         default: main
 concurrency:
-  group: terraform-plan-prod-ephemeral
+  # Same group as terraform-apply-prod (ephemeral): prod plan and apply never hold prod database
+  # access at the same time, so one job cannot overwrite the other's temporary firewall rule.
+  group: terraform-prod-ephemeral
   cancel-in-progress: false
 permissions:
   contents: read
@@ -31,6 +33,7 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     environment: prod
+    timeout-minutes: 150
     env:
       DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
       TF_VAR_digitalocean_token: ${{ secrets.DIGITALOCEAN_TOKEN }}
@@ -300,6 +303,15 @@ jobs:
           working-directory: .infra-config/terraform/ephemeral/prod
           spaces-access-key-id: ${{ secrets.SPACES_ACCESS_KEY_ID }}
           spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+      # The prod databases admit only the app's private address; this job gets temporary access
+      # for the Postgres provider and loses it when the job ends.
+      - name: Request temporary database access (prod Postgres)
+        if: vars.MANAGED_DB_ACCESS == 'true'
+        uses: ./.github/actions/managed-db-access
+        with:
+          cluster-id: ${{ secrets.DIGITALOCEAN_PROD_POSTGRES_CLUSTER_ID }}
+          token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
+          export-terraform-bootstrap: "true"
       - name: Terraform plan (read-only)
         id: plan
         uses: ./.github/actions/terraform-plan
