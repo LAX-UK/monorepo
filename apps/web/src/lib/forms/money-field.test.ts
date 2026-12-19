@@ -1,9 +1,13 @@
 import { parsePoundsToPence } from "@auction/ui/lib/money";
 import { describe, expect, it } from "vitest";
 import {
+  UNREADABLE_AMOUNT,
+  UNREADABLE_AMOUNT_MESSAGE,
+  moneyFieldText,
   moneyFieldValue,
   optionalMoneyField,
   penceToPounds,
+  readableAmountText,
   requiredMoneyField,
 } from "./money-field";
 
@@ -51,5 +55,28 @@ describe("requiredMoneyField", () => {
 describe("penceToPounds", () => {
   it("gives the pounds an API takes", () => {
     expect(penceToPounds(500_050)).toBe(5000.5);
+  });
+});
+
+describe("moneyFieldText", () => {
+  it.each([
+    ["£1,000.50", "1000.50"],
+    ["5000", "5000.00"],
+    ["", ""],
+    ["   ", ""],
+    ["5k", UNREADABLE_AMOUNT],
+    ["1,00", UNREADABLE_AMOUNT],
+    ["1e3", UNREADABLE_AMOUNT],
+    ["1.234", UNREADABLE_AMOUNT],
+  ])("reads %j as %j", (text, held) => {
+    expect(moneyFieldText(parsePoundsToPence(text))).toBe(held);
+  });
+
+  it("is refused by readableAmountText only for the unreadable marker", () => {
+    expect(readableAmountText.safeParse("").success).toBe(true);
+    expect(readableAmountText.safeParse("1000.50").success).toBe(true);
+    const refused = readableAmountText.safeParse(UNREADABLE_AMOUNT);
+    expect(refused.success).toBe(false);
+    expect(refused.error?.issues[0]?.message).toBe(UNREADABLE_AMOUNT_MESSAGE);
   });
 });

@@ -1,3 +1,4 @@
+import { UNREADABLE_AMOUNT, UNREADABLE_AMOUNT_MESSAGE } from "@/lib/forms/money-field";
 import {
   type UnsoldLotChoice,
   type UnsoldLotChoiceKind,
@@ -7,13 +8,20 @@ import type { UnsoldLotChoiceDecisionBody } from "@auction/validators";
 import { z } from "zod";
 
 /** The specialist's confirmation as the form holds it: amounts as pounds strings, "" for none. */
-export const unsoldChoiceFormSchema = z.object({
-  choice: z.enum(["", ...unsoldLotChoiceKinds]).superRefine((value, ctx) => {
-    if (value === "") ctx.addIssue({ code: "custom", message: "Choose what happens next" });
-  }),
-  reserve: z.string(),
-  note: z.string().trim().max(1000, "Keep the note under 1,000 characters"),
-});
+export const unsoldChoiceFormSchema = z
+  .object({
+    choice: z.enum(["", ...unsoldLotChoiceKinds]).superRefine((value, ctx) => {
+      if (value === "") ctx.addIssue({ code: "custom", message: "Choose what happens next" });
+    }),
+    reserve: z.string(),
+    note: z.string().trim().max(1000, "Keep the note under 1,000 characters"),
+  })
+  .superRefine((values, ctx) => {
+    // The reserve is only asked for, and only sent, with a relist.
+    if (values.choice === "relist" && values.reserve === UNREADABLE_AMOUNT) {
+      ctx.addIssue({ code: "custom", path: ["reserve"], message: UNREADABLE_AMOUNT_MESSAGE });
+    }
+  });
 
 export type UnsoldChoiceFormValues = z.infer<typeof unsoldChoiceFormSchema>;
 
