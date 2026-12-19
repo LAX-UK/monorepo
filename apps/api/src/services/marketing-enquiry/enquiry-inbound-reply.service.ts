@@ -20,6 +20,7 @@ import {
   INBOUND_SUBJECT_MAX_CHARS,
   messageIdsFromHeader,
   providerIdFromMessageId,
+  rfcMessageIdFromHeader,
   sanitiseInboundLine,
   sanitiseInboundText,
 } from "./inbound-text.js";
@@ -200,6 +201,7 @@ export class EnquiryInboundReplyService {
         providerMessageId,
         matchedBy,
         fromEmailHash: emailHash(fromAddress),
+        rfcMessageId: rfcMessageIdFromHeader(header(payload, "Message-ID")),
         subject,
         body,
         attachments,

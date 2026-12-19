@@ -1430,7 +1430,10 @@ export const WORKER_ANONYMISATION_SCRUB_COLUMNS = [
    * The sender's emailed replies: the rule removes their text and the metadata of their files,
    * and the reason staff gave for attaching held mail (it can name the sender).
    */
-  ["marketing_enquiry_message", ["subject", "body", "attachments", "review_reason"]],
+  [
+    "marketing_enquiry_message",
+    ["subject", "body", "attachments", "review_reason", "rfc_message_id"],
+  ],
   /** Older identity-check notices quote the provider's decline reason in the message. */
   ["notification", ["message"]],
   ["private_sale_enquiry_detail", ["location_town", "location_country", "looking_for"]],
@@ -1442,6 +1445,13 @@ export const WORKER_ANONYMISATION_SCRUB_COLUMNS = [
  * deleted by that rule.
  */
 export const WORKER_ENQUIRY_ERASURE_DELETE_TABLES = ["marketing_enquiry_attachment"] as const;
+
+/**
+ * Unsent staff replies (migration 0436). The worker reads and deletes them and never writes one:
+ * the daily purge removes drafts last saved 30 days ago, and enquiry erasure removes the drafts
+ * of the erased enquiries. The Bid API saves and sends them.
+ */
+export const WORKER_ENQUIRY_REPLY_DRAFT_TABLES = ["marketing_enquiry_reply_draft"] as const;
 
 /**
  * The CRM projector builds a Lead for a signed-in person's Shop original enquiry from these
@@ -2238,6 +2248,9 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
           await grantIfExists(client, "worker_app", tableName, "SELECT, DELETE");
         }
         for (const tableName of WORKER_ENQUIRY_INBOUND_QUARANTINE_PURGE_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "SELECT, DELETE");
+        }
+        for (const tableName of WORKER_ENQUIRY_REPLY_DRAFT_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "SELECT, DELETE");
         }
         for (const tableName of WORKER_BID_ALERT_TABLES) {

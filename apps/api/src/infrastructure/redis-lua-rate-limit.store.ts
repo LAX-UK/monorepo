@@ -14,6 +14,18 @@ end
 return {1, tonumber(ARGV[1]) - current}
 `;
 
+/** One use less, never below zero; the key's window (its expiry) is left alone. */
+const DECREMENT_LUA = `
+local current = tonumber(redis.call('GET', KEYS[1]))
+if current == nil then
+  return 0
+end
+if current <= 1 then
+  return redis.call('DEL', KEYS[1])
+end
+return redis.call('DECR', KEYS[1])
+`;
+
 export class RedisLuaRateLimitStore implements IRateLimitStore {
   private scriptSha: string | null = null;
 
@@ -43,6 +55,10 @@ export class RedisLuaRateLimitStore implements IRateLimitStore {
 
   async reset(key: string): Promise<void> {
     await this.redis.del(key);
+  }
+
+  async decrement(key: string): Promise<void> {
+    await this.redis.eval(DECREMENT_LUA, 1, key);
   }
 
   private parseResult(raw: unknown): RateLimitResult {

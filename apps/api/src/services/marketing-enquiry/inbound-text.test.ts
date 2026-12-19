@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   messageIdsFromHeader,
   providerIdFromMessageId,
+  rfcMessageIdFromHeader,
   sanitiseInboundLine,
   sanitiseInboundText,
   stripHtml,
@@ -52,6 +53,29 @@ describe("other helpers", () => {
     expect(messageIdsFromHeader("<a@x.test> junk <b@y.test>")).toEqual(["a@x.test", "b@y.test"]);
     expect(messageIdsFromHeader(undefined)).toEqual([]);
     expect(providerIdFromMessageId("ABC-123@mtasv.net")).toBe("abc-123");
+  });
+
+  it("keeps a Message-ID header only when it is exactly one safe id", () => {
+    expect(rfcMessageIdFromHeader(" <CAF=abc.123@mail.example.test> ")).toBe(
+      "<CAF=abc.123@mail.example.test>",
+    );
+    for (const bad of [
+      undefined,
+      "",
+      "no-brackets@example.test",
+      "<a@x.test> <b@y.test>",
+      "<a@x.test>\r\nBcc: x@y.test",
+      "<a b@x.test>",
+      "<a@@x.test>",
+      "<a,b@x.test>",
+      '<a"b@x.test>',
+      "<a@x.test",
+      "<@x.test>",
+      "<ünï@x.test>",
+      `<${"a".repeat(990)}@x.test>`,
+    ]) {
+      expect(rfcMessageIdFromHeader(bad), String(bad)).toBeNull();
+    }
   });
 
   it("strips an unterminated tag", () => {

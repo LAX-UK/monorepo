@@ -26,6 +26,8 @@ export const REPLIES_COPY = {
   awaitingNoticeTitle: "The client is waiting for an answer",
   awaitingNoticeBody:
     "Reply from your own email, then move the enquiry to Waiting on client or close it. That clears this notice.",
+  awaitingNoticeBodyComposer:
+    "Answer below. Sending moves the enquiry to Waiting on client and clears this notice.",
   timelineEvent: "Client replied by email",
   timelineAttached: "Held email attached to this enquiry",
   /** Beside a reply staff attached from held email; the warning when its sender is not verified. */

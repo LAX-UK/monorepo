@@ -1,8 +1,9 @@
 import { KYC_BANNER_DESCRIPTION, isKycAwaitingDecision } from "@/components/kyc";
 import type { KycStatusSummaryDto } from "@/lib/data/dto/dashboard-dtos";
-import { formatMoney } from "@/lib/format-currency";
 import { dashboardIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
+import { normalizeCurrencyCode } from "@/lib/money/currency";
 import { Notice } from "@auction/ui/lax/notice";
+import { formatMajorMoney } from "@auction/ui/lib/money";
 import Link from "next/link";
 
 type Props = {
@@ -10,6 +11,12 @@ type Props = {
   proactive?: boolean;
   onboardingEnabled?: boolean;
 };
+
+/** An em dash when the amount is not a finite number, so the copy never reads "NaN". */
+function amountOrDash(amount: number, currency: string): string {
+  if (typeof amount !== "number" || !Number.isFinite(amount)) return "—";
+  return formatMajorMoney(amount, { currency: normalizeCurrencyCode(currency) });
+}
 
 export function KycVerificationBanner({
   summary,
@@ -19,11 +26,8 @@ export function KycVerificationBanner({
   if (!summary.requiresKyc && !proactive) return null;
   const awaitingDecision = isKycAwaitingDecision(summary);
   const href = dashboardIdentityOnboardingHref();
-  const exposure = formatMoney(
-    summary.pendingExposure.total.toFixed(2),
-    summary.pendingExposure.currency,
-  );
-  const threshold = formatMoney(summary.thresholdAmount.toFixed(2), summary.thresholdCurrency);
+  const exposure = amountOrDash(summary.pendingExposure.total, summary.pendingExposure.currency);
+  const threshold = amountOrDash(summary.thresholdAmount, summary.thresholdCurrency);
   return (
     <Notice
       data-testid="kyc-banner"

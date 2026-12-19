@@ -7,12 +7,16 @@ on:
     inputs:
       environment:
         type: choice
-        options: [test]
+        options: [test, prod]
         default: test
       action:
         type: choice
         options: [check, apply]
         default: check
+      confirmation:
+        description: "Only for prod apply: type APPLY-PROD"
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -23,13 +27,18 @@ jobs:
       POSTMARK_SERVER_TOKEN: ${{ secrets.POSTMARK_SERVER_TOKEN }}
       INBOUND_BASIC_AUTH: ${{ secrets.POSTMARK_INBOUND_WEBHOOK_BASIC_AUTH }}
       REPLY_TO_ADDRESS: ${{ vars.ENQUIRY_REPLY_TO_ADDRESS }}
-      API_HOST: ${{ inputs.environment == 'test' && 'test-api.lax.bid' || '' }}
+      API_HOST: ${{ inputs.environment == 'test' && 'test-api.lax.bid' || inputs.environment == 'prod' && 'api.lax.bid' || '' }}
       ACTION: ${{ inputs.action }}
+      ENVIRONMENT: ${{ inputs.environment }}
+      CONFIRMATION: ${{ inputs.confirmation }}
     steps:
       - name: Check inputs
         run: |
           test -n "$POSTMARK_SERVER_TOKEN" || { echo "::error::POSTMARK_SERVER_TOKEN is not set"; exit 1; }
           test -n "$API_HOST" || { echo "::error::No API host for this environment"; exit 1; }
+          if [ "$ACTION" = apply ] && [ "$ENVIRONMENT" = prod ] && [ "$CONFIRMATION" != APPLY-PROD ]; then
+            echo "::error::Changing the live Postmark server needs confirmation APPLY-PROD"; exit 1
+          fi
           if [ "$ACTION" = apply ]; then
             test -n "$INBOUND_BASIC_AUTH" || { echo "::error::POSTMARK_INBOUND_WEBHOOK_BASIC_AUTH is not set"; exit 1; }
             case "$REPLY_TO_ADDRESS" in *@*) ;; *) echo "::error::ENQUIRY_REPLY_TO_ADDRESS is not an address"; exit 1 ;; esac
@@ -52,6 +61,6 @@ jobs:
           jq -r '"Server: \(.Name)",
                  "Inbound domain: \(.InboundDomain // "(none)")",
                  "Inbound webhook set: \((.InboundHookUrl // "") != "")",
-                 "Inbound webhook host: \((.InboundHookUrl // "") | sub("^https://[^@]*@"; "") | split("/")[0])",
+                 "Inbound webhook host: \((.InboundHookUrl // "") | sub("^https://.*@"; "") | split("/")[0])",
                  "Raw email in payload: \(.RawEmailEnabled)"' /tmp/pm.json | tee -a "$GITHUB_STEP_SUMMARY"
           rm -f /tmp/pm.json

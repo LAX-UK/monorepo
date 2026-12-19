@@ -1,6 +1,7 @@
 import { formatDate } from "@/lib/format-date";
 import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { PortalPayout, PortalSaleStatement } from "@auction/shop-contracts";
+import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 import { type PayoutStatusVm, describePayoutStatus } from "./selling-payout-status";
 
 /** Shop's sales channels, as a seller would say where the edition sold. */
@@ -179,7 +180,7 @@ function csvCell(value: string): string {
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-const pounds = (pence: number) => (pence / 100).toFixed(2);
+const pounds = (pence: number) => toDecimalAmount(pence);
 
 /** The statement as CSV, one line per sale, dates as YYYY-MM-DD so spreadsheets sort them. */
 export function salesStatementCsv(rows: readonly SaleRowVm[]): string {

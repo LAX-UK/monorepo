@@ -6,6 +6,23 @@ import {
   marketingDetailsToFormValues,
 } from "./admin-lot-marketing-mappers";
 
+describe("stored estimates", () => {
+  const from = (low?: string, high?: string) =>
+    marketingDetailsToFormValues({
+      estimate: { low, high, currency: "GBP" },
+    } as unknown as LotMarketingDetails).estimate;
+
+  it("normalises old free-text estimates so the lot can still be saved", () => {
+    expect(from(" £1,200 ", "1500")).toEqual({ low: "1200.00", high: "1500.00", currency: "GBP" });
+    expect(from("1200.456", "800.5")).toEqual({ low: "1200.46", high: "800.50", currency: "GBP" });
+  });
+
+  it("returns unreadable stored values as empty, without throwing", () => {
+    expect(from("5k", "about 2,000 or so")).toEqual({ low: "", high: "", currency: "GBP" });
+    expect(from(undefined, "1e3")).toEqual({ low: "", high: "", currency: "GBP" });
+  });
+});
+
 describe("admin lot marketing mappers", () => {
   it("maps marketingDetails to form defaults (artist FK is no longer in this form)", () => {
     const md: LotMarketingDetails = {
@@ -90,5 +107,31 @@ describe("admin lot marketing mappers", () => {
         estimate: { ...values.estimate, currency: "GBP" },
       }).success,
     ).toBe(true);
+  });
+});
+
+describe("estimate amounts that are not amounts", () => {
+  const base = marketingDetailsToFormValues({} as LotMarketingDetails);
+  const issuesFor = (low: string, high: string) =>
+    adminLotMarketingFormValuesSchema
+      .safeParse({ ...base, estimate: { low, high, currency: "GBP" } })
+      .error?.issues.map((i) => [i.path.join("."), i.message]) ?? [];
+
+  it("refuses an unreadable end with the amount message and does not drop the estimate", () => {
+    expect(issuesFor("?", "9000.00")).toEqual([["estimate.low", "Enter an amount in pounds"]]);
+    expect(issuesFor("1000.00", "?")).toEqual([["estimate.high", "Enter an amount in pounds"]]);
+  });
+
+  it("keeps the messages for an empty end, and accepts none and a readable pair", () => {
+    expect(issuesFor("", "9000.00")).toEqual([
+      ["estimate.low", "Enter the low estimate in pounds"],
+    ]);
+    expect(
+      adminLotMarketingFormValuesSchema.safeParse({
+        ...base,
+        estimate: { low: "", high: "", currency: "" },
+      }).success,
+    ).toBe(true);
+    expect(issuesFor("1000.50", "9000.00")).toEqual([]);
   });
 });

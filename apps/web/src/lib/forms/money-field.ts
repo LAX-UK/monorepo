@@ -1,4 +1,5 @@
 import type { ParsedPence } from "@auction/ui/lib/money";
+import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 import { z } from "zod";
 
 /**
@@ -40,3 +41,27 @@ export function requiredMoneyField(copy: MoneyFieldCopy & { missing: string }) {
 export function penceToPounds(pence: number): number {
   return pence / 100;
 }
+
+/**
+ * What a pounds-string form value holds while the typed text does not read as an amount. It is
+ * never a valid amount, so validation refuses it and it is never saved as "none" (empty).
+ */
+export const UNREADABLE_AMOUNT = "?";
+
+/** The refusal shown for text that does not read as an amount. */
+export const UNREADABLE_AMOUNT_MESSAGE = "Enter an amount in pounds";
+
+/**
+ * What a form holds, as a decimal pounds string, for a kit amount field: "1200.00" for a readable
+ * amount, "" when the field is empty or only spaces (none), and `UNREADABLE_AMOUNT` for anything
+ * else ("5k", "1,00", "1e3").
+ */
+export function moneyFieldText(parsed: ParsedPence): string {
+  if (parsed.ok) return toDecimalAmount(parsed.pence);
+  return parsed.reason === "empty" ? "" : UNREADABLE_AMOUNT;
+}
+
+/** A pounds string that is never the unreadable marker: use it for amounts held as text. */
+export const readableAmountText = z
+  .string()
+  .refine((value) => value !== UNREADABLE_AMOUNT, UNREADABLE_AMOUNT_MESSAGE);

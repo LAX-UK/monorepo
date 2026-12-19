@@ -206,7 +206,18 @@ const SKELETON_TAGS = [
 function loadingSkeletonLabels(src) {
   let n = 0;
   for (const { tag } of openingTags(src, SKELETON_TAGS)) n += count(tag, LOADING_TEXT);
-  return n;
+  return n + srOnlyLoadingAfterSkeleton(src);
+}
+
+/**
+ * `<Skeleton … /><span className="sr-only">Loading…</span>`: the skeleton's accessible label
+ * written as the screen-reader-only text right after it (a placeholder inside a line of text,
+ * where `PageSkeleton`'s own `label` does not fit).
+ */
+const SR_ONLY_AFTER_SKELETON =
+  /<Skeleton\b[^>]*\/>\s*<span\b[^>]*(?<![\w-])sr-only(?![\w-])[^>]*>\s*Loading(?:\.\.\.|…)\s*<\/span>/g;
+function srOnlyLoadingAfterSkeleton(src) {
+  return count(src, SR_ONLY_AFTER_SKELETON);
 }
 
 /** Older `@auction/ui/components/*` modules that have a kit replacement. */
@@ -267,7 +278,8 @@ function olderModuleImports(text) {
 const count = (text, re) => [...text.matchAll(re)].length;
 
 const SKELETON_NAME = /\bPageSkeleton\b/;
-const STAFF_SKELETON_NAME = /\b(?:ListPageSkeleton|DetailPageSkeleton|FormPageSkeleton)\b/;
+const STAFF_SKELETON_NAME =
+  /\b(?:ListPageSkeleton|DetailPageSkeleton|FormPageSkeleton|SectionsPageSkeleton)\b/;
 const IMPORT_SPEC = /\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
 const RESOLVE_EXT = ["", ".tsx", ".ts", "/index.tsx", "/index.ts"];
 

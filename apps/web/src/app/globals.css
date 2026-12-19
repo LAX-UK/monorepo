@@ -355,6 +355,13 @@
   --overlay-bg-opaque: var(--color-surface);
 }
 
+/* The impersonation bar stacks its text over its buttons below the sm breakpoint, so it is taller there. */
+@media (width < 40rem) {
+  :root {
+    --impersonation-banner-height: 5.75rem;
+  }
+}
+
 /* From 1024px the 36px LAX top bar joins the 72px row, with the hairline (matches `lg:` in site-header). */
 @media (min-width: 64rem) {
   :root {

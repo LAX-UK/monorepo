@@ -1,5 +1,6 @@
 "use client";
 
+import { stripeVariables } from "@auction/branding/stripe-appearance";
 import { readCssColor } from "@auction/ui/lib/read-css-color";
 import type { AppearanceOptions } from "@stripe/connect-js/pure";
 import { useEffect, useState } from "react";
@@ -7,6 +8,11 @@ import { useEffect, useState } from "react";
 function buildAppearance(): AppearanceOptions {
   const isDark =
     typeof document !== "undefined" && document.documentElement.classList.contains("dark");
+  // Each colour is read from the page. When a token cannot be resolved (it is unset, or the browser
+  // cannot turn it into an opaque colour) a literal stands in. The primary falls
+  // back to Bid's own accent (light #000000, dark #f2f1df), so Stripe still gets Bid's accent and
+  // not the kit's ink; the other stand-ins are the kit's literals.
+  const fallback = stripeVariables(isDark ? "dark" : "light");
 
   return {
     overlays: "dialog",
@@ -14,10 +20,10 @@ function buildAppearance(): AppearanceOptions {
       colorPrimary: readCssColor("--color-primary", isDark ? "#f2f1df" : "#000000"),
       colorBackground: readCssColor(
         isDark ? "--color-surface-container" : "--color-page-bg",
-        isDark ? "#1a1614" : "#ffffff",
+        fallback.colorBackground,
       ),
-      colorText: readCssColor("--color-on-surface", isDark ? "#f2f1df" : "#1a1614"),
-      colorDanger: readCssColor("--color-error", "#b3261e"),
+      colorText: readCssColor("--color-on-surface", fallback.colorText),
+      colorDanger: readCssColor("--color-error", fallback.colorDanger),
       fontFamily: "var(--font-body, system-ui, sans-serif)",
       borderRadius: "8px",
     },

@@ -19,6 +19,7 @@ import {
   updateSaleSchema,
 } from "@auction/validators";
 import { z } from "zod";
+import { UNREADABLE_AMOUNT, UNREADABLE_AMOUNT_MESSAGE } from "../money-field";
 import { optionalBuyerPremiumRateSchema } from "./buyer-premium-rate";
 import { readingZone } from "./reading-zone";
 import { missingWallTimeMessage } from "./wall-time-in-zone";
@@ -162,6 +163,14 @@ export const adminSaleFormValuesSchema = z
     if (values.buyerPremiumMode === "bands") {
       // A half-filled band is never dropped silently on save: each says what it still needs.
       values.buyerPremiumTiers.forEach((row, index) => {
+        if (index > 0 && row.hammerThresholdMajor === UNREADABLE_AMOUNT) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: UNREADABLE_AMOUNT_MESSAGE,
+            path: ["buyerPremiumTiers", index, "hammerThresholdMajor"],
+          });
+          return;
+        }
         const message = buyerPremiumBandProblem(row, index);
         if (message) {
           ctx.addIssue({
@@ -231,6 +240,22 @@ export function normalizeAdminFormTiersToApi(
   const filtered = rows.filter((r) => r.rate.trim() !== "");
   if (filtered.length === 0) {
     return { ok: true, data: null };
+  }
+  const unreadable = filtered.flatMap((r, index) =>
+    index > 0 && r.hammerThresholdMajor === UNREADABLE_AMOUNT ? [index] : [],
+  );
+  if (unreadable.length > 0) {
+    // Not coerced to £0: the save-as-draft path reaches here without the form schema.
+    return {
+      ok: false,
+      error: new z.ZodError(
+        unreadable.map((index) => ({
+          code: "custom" as const,
+          message: UNREADABLE_AMOUNT_MESSAGE,
+          path: ["buyerPremiumTiers", index, "hammerThresholdMajor"],
+        })),
+      ),
+    };
   }
   const mapped: BuyerPremiumTier[] = filtered.map((r, index) => {
     const majorRaw = index === 0 ? "0" : r.hammerThresholdMajor.trim() || "0";

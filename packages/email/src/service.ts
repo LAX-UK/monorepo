@@ -31,6 +31,28 @@ export interface ITransactionalEmailOutbox {
   ): Promise<{ outboxId: string }>;
 }
 
+/** What putting a failed email back in the queue did. */
+export type FailedEmailRetryOutcome =
+  /** The failed row is pending again, with its attempts counted from zero. */
+  | "requeued"
+  /** Already queued or being sent (a retry that was made before): nothing was changed. */
+  | "in_flight"
+  /** Not failed (sent, suppressed), not this template or address, or its content was purged. */
+  | "not_retryable";
+
+/**
+ * Puts one terminally failed outbox row back in the queue, as part of the caller's transaction.
+ * The row keeps its recipient, template and content: nothing is rewritten, so a retry can only
+ * send what was queued, to whom it was queued for.
+ */
+export interface IFailedEmailRetry {
+  retryFailedInTransaction(
+    tx: Database,
+    outboxId: string,
+    expect: { template: TemplateName; to: string },
+  ): Promise<FailedEmailRetryOutcome>;
+}
+
 export type EmailSenderPayload<T extends TemplateName = TemplateName> = {
   outboxId: string;
   template: T;

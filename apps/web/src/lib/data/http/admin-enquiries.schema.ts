@@ -3,6 +3,7 @@ import {
   ENQUIRY_CLOSE_REASONS,
   ENQUIRY_CONTACT_PREFERENCES,
   ENQUIRY_INTENTS,
+  ENQUIRY_REPLY_DELIVERY_STATUSES,
   ENQUIRY_STATUSES,
   ENQUIRY_TIMINGS,
   INBOUND_DKIM_RESULTS,
@@ -134,6 +135,27 @@ export const enquiryEmailReplySchema = z.object({
 });
 export type EnquiryEmailReply = z.infer<typeof enquiryEmailReplySchema>;
 
+/**
+ * A reply staff sent, with how its email is doing. The text is what staff wrote (the email's
+ * greeting, signature and footer are not part of it); the address and the provider's reports
+ * never reach the browser.
+ */
+export const enquiryStaffReplySchema = z.object({
+  id: z.string(),
+  outboxId: z.string().nullable(),
+  sentByUserId: z.string().nullable(),
+  sentAt: z.string(),
+  body: z.string(),
+  status: z.enum(ENQUIRY_REPLY_DELIVERY_STATUSES),
+  /** Whether the client reported this reply as spam: a complaint among its own reports. */
+  reportedAsSpam: z.boolean().default(false),
+  /** Whether Try again would be accepted now. */
+  canRetry: z.boolean(),
+});
+export type EnquiryStaffReply = z.infer<typeof enquiryStaffReplySchema>;
+
+export const enquiryReplySignatureSchema = z.object({ name: z.string(), team: z.string() });
+
 export const enquiryViewSchema = z.object({
   id: z.string(),
   reference: z.string(),
@@ -170,6 +192,21 @@ export const enquiryViewSchema = z.object({
   notes: z.array(enquiryNoteSchema),
   /** The client's emailed replies, oldest first. */
   replies: z.array(enquiryEmailReplySchema),
+  /**
+   * The replies staff sent, oldest first. Empty while staff replies are off. The fields below
+   * default to "off", so a web image deployed before the API that sends them shows every enquiry
+   * exactly as it always was.
+   */
+  staffReplies: z.array(enquiryStaffReplySchema).default([]),
+  /**
+   * What this person sees of staff replies: `off` while the feature is off (the page is as it
+   * always was), `view_only` to read the thread, `can_reply` to answer it.
+   */
+  staffReplyAccess: z.enum(["off", "view_only", "can_reply"]).default("off"),
+  /** The client's address is blocked for replies, with or without an earlier reply. */
+  replyAddressBlocked: z.boolean().default(false),
+  /** How this person's replies are signed, as the email will carry it; null unless they may reply. */
+  replySignature: enquiryReplySignatureSchema.nullable().default(null),
   /** When the client replied and nobody has answered yet. */
   awaitingReplySince: z.string().nullable(),
 });

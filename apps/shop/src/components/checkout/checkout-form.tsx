@@ -32,6 +32,7 @@ import {
   type CheckoutField,
   type CheckoutFieldErrors,
   checkoutDeliveryPayload,
+  checkoutErrorFields,
   initialCheckoutAddress,
   isDeliverableSavedAddress,
   orderedCheckoutErrors,
@@ -41,12 +42,14 @@ import {
 import type { CheckoutPriceChange } from "@/lib/checkout/checkout-price-recheck";
 import type { DeliveryQuoteStartResult } from "@/lib/checkout/delivery-quote-request";
 import { countryName, outsideUkCountryOptions } from "@/lib/checkout/outside-uk";
-import { MarketingFormErrorSummary, MarketingFormField } from "@auction/marketing-ui";
+import { MarketingFormField } from "@auction/marketing-ui";
 import type { BasketView, SavedDeliveryAddress } from "@auction/shop-contracts";
 import { Checkbox, Input, RadioCardGroup } from "@auction/ui";
 import { NativeSelect } from "@auction/ui/lax";
 import { Button } from "@auction/ui/lax/button";
+import { ErrorSummary } from "@auction/ui/lax/error-summary";
 import { Notice } from "@auction/ui/lax/notice";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useState, useTransition } from "react";
 
@@ -148,7 +151,6 @@ export function CheckoutForm({
   const [showLine2, setShowLine2] = useState(false);
   // Errors appear on submit; after that each field is checked again as it changes.
   const [submitCount, setSubmitCount] = useState(0);
-  const [failedSubmits, setFailedSubmits] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
   // Set when the price moved at the pay step: payment did not start, the shopper must confirm.
   const [priceChanges, setPriceChanges] = useState<CheckoutPriceChange[] | null>(null);
@@ -175,6 +177,15 @@ export function CheckoutForm({
   const summaryErrors = orderedCheckoutErrors(errors);
   const payable = isPayableDeliveryChoice(details.choice);
   const quoting = isQuoteDeliveryChoice(details.choice);
+  // The fields that can show an error right now. The kit rule: one field, its message under the
+  // field only and focus on it after a failed submit; two or more, the summary at the top as
+  // well as the messages under the fields.
+  const errorFields = checkoutErrorFields(details, validationOptions);
+  const onlyField = errorFields.length === 1 ? errorFields[0] : undefined;
+  const { summaryOf, failedSubmits, fail, announce } = useFormErrors({
+    fieldCount: errorFields.length,
+    singleFieldId: onlyField ? CHECKOUT_FIELD_IDS[onlyField] : undefined,
+  });
   const countryOptions = useMemo(() => outsideUkCountryOptions(), []);
 
   const update = (patch: Partial<CheckoutDetails>) => {
@@ -199,6 +210,7 @@ export function CheckoutForm({
       id={CHECKOUT_FIELD_IDS[name]}
       label={label}
       error={errors[name] ?? null}
+      announce={announce && onlyField === name}
       {...extra}
     >
       {(control) => (
@@ -235,7 +247,7 @@ export function CheckoutForm({
     setPricesConfirmed(false);
     const found = validateCheckoutDetails(details, savedAddresses, validationOptions);
     if (Object.keys(found).length > 0) {
-      setFailedSubmits((count) => count + 1);
+      fail();
       return;
     }
     if (quoting) {
@@ -260,7 +272,7 @@ export function CheckoutForm({
         }
         if (result.kind === "fields") {
           setServerFieldErrors(result.errors);
-          setFailedSubmits((count) => count + 1);
+          fail();
           return;
         }
         if (result.kind === "pay") {
@@ -348,7 +360,7 @@ export function CheckoutForm({
     <div className="shop-checkout__layout shop-checkout__layout--with-bar">
       <CheckoutSummaryDisclosure basket={basket} fulfilment={details.choice} />
       <form id={FORM_ID} className="shop-checkout__form" noValidate onSubmit={onSubmit}>
-        <MarketingFormErrorSummary errors={summaryErrors} focusKey={failedSubmits} />
+        <ErrorSummary errors={summaryOf(summaryErrors)} focusKey={failedSubmits} />
         {/* Kept mounted but hidden on the quote paths: nothing is paid there yet. */}
         <ExpressCheckoutRow
           config={expressCheckout ?? null}

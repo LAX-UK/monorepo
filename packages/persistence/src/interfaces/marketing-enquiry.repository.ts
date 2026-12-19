@@ -165,6 +165,12 @@ export interface IMarketingEnquiryRepository {
   /** Stores an enquiry (and its private sale detail or lot snapshot) inside the caller's transaction. */
   createInTransaction(tx: Database, input: NewMarketingEnquiry): Promise<MarketingEnquiryRecord>;
   findById(id: string): Promise<MarketingEnquiryRecord | null>;
+  /**
+   * Reads the enquiry again inside the transaction and locks its row (FOR UPDATE) until the
+   * transaction ends. Erasure and an emailed reply lock the same row first, so the caller sees
+   * every change that has committed and nothing changes it until the caller is done.
+   */
+  lockByIdInTransaction(tx: Database, id: string): Promise<MarketingEnquiryRecord | null>;
   /** An enquiry by its reference (E-1042) or its id. */
   findByRef(ref: string): Promise<MarketingEnquiryDetailRecord | null>;
   /** One page of the list, limited to what the scope may see. Returns up to `limit + 1` rows. */

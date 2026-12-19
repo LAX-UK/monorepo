@@ -526,7 +526,7 @@ List toolbar.
 
 #### `NoticeBanner`
 - **Import:** `@auction/ui/lax/notice-banner` only
-- **Use for:** a state that holds across the whole page (an impersonation bar, a suspension): a full-width solid bar with no radius or edge. Props: `tone` (`info` · `success` · `warning` · `danger`), `title`, `titleAs`, `children`, `actions`, `alert`. The ink fill for every tone but `danger` (the red solid); the icon takes the tone's colour. Put plain underlined buttons or links in `actions`: a kit `Button`'s fill matches the ink.
+- **Use for:** a state that holds across the whole page (an impersonation bar, a suspension): a full-width solid bar with no radius or edge. Props: `tone` (`info` · `success` · `warning` · `danger`), `title`, `titleAs`, `children`, `actions`, `alert`. The ink fill for every tone but `danger` (the red solid); the icon takes the tone's colour. Put one or two buttons or links in `actions`; they inherit the bar's text colour. A kit `Button` or `ButtonLink` works only with colours set for the bar (its default fill matches the ink): on the red bar the impersonation bar passes a light fill with red text for the primary action and `variant="link"` in the on-danger colour for the other. The bar sets `--lax-focus` to its own on-colour (on-danger, on-ink), so the focus ring stays at 3:1 or more (white on `#b42318` is about 6.5:1, on `#c13a2e` about 5.3:1).
 - **Replaces:** hand-built full-width bars.
 
 #### `BusyMark`
@@ -560,6 +560,10 @@ List toolbar.
 - **`PageSkeleton`:** what a page looks like while it loads, at final size. Props: `variant` (`grid` · `table` · `detail` · `split` · `dashboard`), `label` ("Loading artworks"), `toolbar`, `baseColumns` (1 · 2), or `children` for the page's own shape. One busy status; placeholders are hidden from assistive tech.
 - **Motion:** hidden for 150ms, then fades in and pulses opacity every 1.6s; static under reduced motion. No shimmer.
 - **Every `loading.tsx` reaches `PageSkeleton`** (staff skeletons count in admin) — a ratchet finding.
+- **Staff skeletons** (`@auction/staff-ui`, for LAX Admin `loading.tsx`; each draws the page's real title):
+  - `ListPageSkeleton({ title, description?, columns, action?, footnote?, metrics?, views?, toolbar?, density? })` — a list page. `columns` are header strings or `{ header, width?, numeric?, hideBelow?, headerHidden? }`, so the header row has the real widths and alignment. `action` draws a placeholder for the primary action beside the title; `footnote` a line under the table (`true` for a bar, or the page's sentence). `toolbar` (default `true`) draws the search and filter row; pass `false` for a plain table such as the Framing catalogue (`views` then has nothing to sit in). `density` (`comfortable` default · `compact`) is `DataTable`'s, so rows are already the final height. `description` shows under the title.
+  - `SectionsPageSkeleton({ title, description?, sections })` — a page of stacked section cards. Each section takes `SectionSkeleton`'s own props (`title`, `rows`, `body`, `description`, `action`, `status`, `footer`, `footnote`, `stackBelowMd`, `variant`). `body` is `facts` (default), `table`, `list`, `choice`, `picker` (combobox bar beside a dashed drop zone) or `orderedList` (bordered reorderable rows, with `footer` for the add control and save button). `variant="plain"` draws the bordered, padded card with no header divider that editors owning their markup use. `description` as a string is drawn as text so it wraps as the real one does.
+  - `DetailPageSkeleton`, `FormPageSkeleton` — a record page; a page of one form.
 - **Replaces:** `skeleton`, `page-skeleton`; spinners and "Loading…" text.
 
 #### `EmptyState`, `EmptyStateWithAction`
@@ -742,13 +746,15 @@ const { summaryOf } = useFormErrors({ fieldCount: 3 });
 - Mark optional fields with `Field optional`; never type "(optional)" or use asterisks.
 - Fields side by side go in `FieldRow`.
 - Text fields keep the kit size step (no local `text-sm` on phones: field-text-size guardrail, CSW-2).
+- **One field that can error:** pass `singleFieldId` to `useFormErrors` and call its `fail()` once per failed submit (it also counts the submit: give `failedSubmits` to `ErrorSummary focusKey`). With one field the summary is hidden, so `fail()` moves focus to that field, and `announce` is true when the field already had focus: pass it to the field so its error is a live region. With two or more fields the hook behaves as before and the summary takes focus. Work out the count and the id from the form's own rules (lax shop: `checkoutErrorFields`), never by hand.
+- Inside a client-density shell (lax shop sets it in its root layout) use `ErrorSummary` + `useFormErrors` directly. The other shop forms still on `MarketingFormErrorSummary` move later.
 - Staff forms use `FormErrorSummary` from `@auction/staff-ui`; public marketing forms use the marketing-ui wrapper ([adoption plan §2](./lax-bid-kit-adoption-plan.md#2-the-kit-we-are-adopting)).
 - Forms built on react-hook-form use the adapter, `useRhfFormErrors`. See below.
 
 #### react-hook-form adapter
 - **Import:** `@auction/ui/lax/use-form-errors-rhf` only, not the barrel. It imports react-hook-form types only, so forms that do not use it pay nothing.
 - **`useRhfFormErrors({ errors, fieldNames, fieldId?, fallbackMessage?, formId? })`:** `errors` is `formState.errors`; `fieldNames` lists the fields in page order (nested names such as `items.0.name` are covered by their parent name) and sets both the summary order and the field count; `fieldId` maps a name to its control's DOM id (the name itself by default); `fallbackMessage` is used when RHF holds an error without a message ("Check this field"); `formId` is the form's DOM id, which form-level errors (`errors.root`) link to (without it they show as plain text).
-- **Returns:** `items` (every error in page order), `summary` (what to give `ErrorSummary errors`; empty for a one-field form), `messageOf(name)` (what to give `Field error`), plus the rule helpers from `useFormErrors`.
+- **Returns:** `items` (every error in page order), `summary` (what to give `ErrorSummary errors`; empty for a one-field form), `messageOf(name)` (what to give `Field error`), plus `showSummary` and `summaryOf` from `useFormErrors`. Use `formState.submitCount` as the summary's `focusKey`.
 - **Rule:** a one-field form shows the message inline only; a form with two or more fields shows the summary and the inline errors.
 - **Lower level:** `flattenRhfErrors(errors, fallbackMessage?)` turns RHF's nested error object into dotted names with messages; `rhfErrorItems(options)` returns the summary items in page order without the hook.
 

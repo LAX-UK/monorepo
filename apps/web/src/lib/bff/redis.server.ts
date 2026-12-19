@@ -1,6 +1,7 @@
 import "server-only";
 
-import Redis from "ioredis";
+import { createRedisClient } from "@auction/observability/redis-client";
+import type Redis from "ioredis";
 import { bffConfig } from "./config.server";
 import { redisOptionsFromUrl } from "./redis-url";
 
@@ -8,7 +9,7 @@ const globalRedis = globalThis as typeof globalThis & { bidBffRedis?: Redis };
 
 export function getBffRedis(): Redis {
   if (!globalRedis.bidBffRedis) {
-    globalRedis.bidBffRedis = new Redis({
+    globalRedis.bidBffRedis = createRedisClient({
       ...redisOptionsFromUrl(bffConfig().redisUrl),
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,
