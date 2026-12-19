@@ -12,8 +12,10 @@ export type FullScreenDialogProps = {
   onOpenChange: (open: boolean) => void;
   /** Read aloud as the dialog's name; nothing is shown. */
   title: string;
-  /** Read aloud as the dialog's description; defaults to the title. */
-  description?: string;
+  /** Read aloud as the dialog's description; defaults to the title. `null` gives it none. */
+  description?: string | null;
+  /** Key presses anywhere inside the dialog, focus on any control included. */
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
   /** The content lays itself out and brings its own Close (`DialogClose`). */
   children: React.ReactNode;
   /** Where focus lands when it opens, instead of the first focusable element. */
@@ -36,6 +38,7 @@ export function FullScreenDialog({
   onOpenChange,
   title,
   description,
+  onKeyDown,
   children,
   initialFocusRef,
   returnFocusFallback,
@@ -50,6 +53,8 @@ export function FullScreenDialog({
           {...layer}
           data-lax-motion="dialog"
           data-placement="full"
+          {...(description === null ? { "aria-describedby": undefined } : {})}
+          {...(onKeyDown ? { onKeyDown } : {})}
           onCloseAutoFocus={returnFocus}
           {...(initialFocusRef
             ? {
@@ -66,9 +71,11 @@ export function FullScreenDialog({
           )}
         >
           <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
-          <DialogPrimitive.Description className="sr-only">
-            {description ?? title}
-          </DialogPrimitive.Description>
+          {description === null ? null : (
+            <DialogPrimitive.Description className="sr-only">
+              {description ?? title}
+            </DialogPrimitive.Description>
+          )}
           <div className="relative min-h-0 flex-1">{children}</div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
