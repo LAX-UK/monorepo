@@ -30,6 +30,22 @@ const FIELD_ORDER: readonly CheckoutField[] = [
   "phone",
 ];
 
+const OUTSIDE_UK_FIELDS: readonly CheckoutField[] = [
+  "recipientName",
+  "line1",
+  "city",
+  "postcode",
+  "country",
+  "phone",
+];
+
+const NEW_UK_ADDRESS_FIELDS: readonly CheckoutField[] = [
+  "recipientName",
+  "line1",
+  "city",
+  "postcode",
+];
+
 export type CheckoutDetails = {
   choice: CheckoutDeliveryChoice;
   /** The buyer's own name; asked only of a guest, whose account cannot supply it. */
@@ -136,6 +152,28 @@ export function validateCheckoutDetails(
   const phone = phoneError(details.phone);
   if (phone) errors.phone = phone;
   return errors;
+}
+
+/**
+ * The fields that can show an error for these choices, in page order: the same branches and the
+ * same `requireContactName` option as `validateCheckoutDetails` (a saved address is only chosen by id, so the list is not needed), so a form can count them without
+ * a second copy of the rules. Address line 2 is optional and neither the checks nor the shop API's
+ * field messages name it, so it is never here.
+ */
+export function checkoutErrorFields(
+  details: CheckoutDetails,
+  options: { requireContactName?: boolean } = {},
+): CheckoutField[] {
+  const fields = new Set<CheckoutField>();
+  if (options.requireContactName) fields.add("contactName");
+  if (details.choice === "international_quotation") {
+    for (const field of OUTSIDE_UK_FIELDS) fields.add(field);
+  } else if (details.choice === "uk_insured_delivery") {
+    if (details.address !== "new") fields.add("savedAddress");
+    else for (const field of NEW_UK_ADDRESS_FIELDS) fields.add(field);
+    fields.add("phone");
+  }
+  return FIELD_ORDER.filter((field) => fields.has(field));
 }
 
 /** Errors in page order, for the summary at the top of the form. */

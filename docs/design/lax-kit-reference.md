@@ -742,6 +742,8 @@ const { summaryOf } = useFormErrors({ fieldCount: 3 });
 - Mark optional fields with `Field optional`; never type "(optional)" or use asterisks.
 - Fields side by side go in `FieldRow`.
 - Text fields keep the kit size step (no local `text-sm` on phones: field-text-size guardrail, CSW-2).
+- **One field that can error:** pass `singleFieldId` to `useFormErrors` and call its `fail()` once per failed submit (it also counts the submit: give `failedSubmits` to `ErrorSummary focusKey`). With one field the summary is hidden, so `fail()` moves focus to that field, and `announce` is true when the field already had focus: pass it to the field so its error is a live region. With two or more fields the hook behaves as before and the summary takes focus. Work out the count and the id from the form's own rules (lax shop: `checkoutErrorFields`), never by hand.
+- Inside a client-density shell (lax shop sets it in its root layout) use `ErrorSummary` + `useFormErrors` directly. The other shop forms still on `MarketingFormErrorSummary` move later.
 - Staff forms use `FormErrorSummary` from `@auction/staff-ui`; public marketing forms use the marketing-ui wrapper ([adoption plan §2](./lax-bid-kit-adoption-plan.md#2-the-kit-we-are-adopting)).
 - Forms built on react-hook-form use the adapter, `useRhfFormErrors`. See below.
 
