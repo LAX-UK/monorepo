@@ -137,6 +137,10 @@ const AUTH = {
 const seeded = {
   // apps/web/e2e/helpers/auth.ts `seededStaffRoutes.lotDetail`
   adminLot: "b1000010-0000-4000-8000-000000000010",
+  // Fixture rows for the picture shots (see docs/pr-evidence/kit-media-filters/README.md): a demo
+  // sale with auction-day pictures and a demo lot with nine pictures.
+  pictureSale: "de000000-0000-4000-8000-000000000001",
+  pictureLot: "de100000-0000-4000-8000-000000000001",
 };
 
 /** Seeded legal entities staff impersonate in the Bid admin shots (the long name is a fixture). */
@@ -159,6 +163,38 @@ const ROUTES = [
   { id: "bid-lot", app: "web", resolve: { api: "lot" } },
   { id: "bid-search", app: "web", path: "/search" },
   { id: "bid-sell", app: "web", path: "/sell" },
+  // Pictures, filters, pagination and sell sections (kit media/filters PR). They need the fixture
+  // rows in docs/pr-evidence/kit-media-filters/README.md and `--stub-images`, because the seeded
+  // pictures live on hosts a sandbox cannot reach.
+  { id: "bid-sale-pictures", app: "web", path: `/sales/sale/${seeded.pictureSale}` },
+  {
+    id: "bid-sale-day-sheet",
+    app: "web",
+    path: `/sales/sale/${seeded.pictureSale}`,
+    setup: "day-gallery-sheet",
+  },
+  { id: "bid-lot-gallery", app: "web", path: `/lot/lot/${seeded.pictureLot}` },
+  {
+    id: "bid-lot-gallery-sheet",
+    app: "web",
+    path: `/lot/lot/${seeded.pictureLot}`,
+    setup: "lot-gallery-sheet",
+  },
+  { id: "bid-sales-list", app: "web", path: "/sales", setup: "sales-filters-open" },
+  { id: "bid-sales-pagination", app: "web", path: "/sales?page=2", setup: "scroll-pagination" },
+  {
+    id: "bid-sales-focus-filter",
+    app: "web",
+    path: "/sales",
+    setup: "sales-focus-filter",
+  },
+  {
+    id: "bid-sales-focus-pagination",
+    app: "web",
+    path: "/sales?page=2",
+    setup: "focus-pagination",
+  },
+  { id: "bid-sell-sections", app: "web", path: "/sell", setup: "sell-sections-open" },
   { id: "bid-my-bids", app: "web", path: "/bids", auth: "buyer" },
   { id: "bid-purchases", app: "web", path: "/purchases", auth: "buyer" },
   { id: "bid-settings", app: "web", path: "/settings", auth: "buyer" },
@@ -308,6 +344,10 @@ Options
   --no-start          Only use servers that are already listening; never start one.
   --chromium <path>   Chromium executable. Default: LAX_SHOTS_CHROMIUM, then Playwright's own.
   --keep-worktree     Keep the --compare worktree afterwards.
+  --stub-images       Answer every picture request (the image optimiser and the seeded picture
+                      hosts) in the browser with a generated fixture picture, so shots show pictures
+                      where the hosts cannot be reached. The set has a near-black, a near-white and
+                      mid-tone pictures; the same URL always gets the same one, before and after.
   --help              This text.
 
 Run the backing stack first (Postgres + Redis seeded with db:seed:local, API :3001, auth :3003,
@@ -328,6 +368,7 @@ try {
       "no-start": { type: "boolean", default: false },
       chromium: { type: "string" },
       "keep-worktree": { type: "boolean", default: false },
+      "stub-images": { type: "boolean", default: false },
       help: { type: "boolean", default: false },
     },
   });
@@ -708,7 +749,77 @@ async function tabTo(page, name) {
   throw new Error(`could not Tab to "${name}"`);
 }
 
+/** Opens the sales filter sheet where the rail is not on the page (below the wide layout). */
+async function openSalesFilterSheet(page) {
+  const open = page
+    .getByRole("button", { name: /^filters?\b/i })
+    .locator("visible=true")
+    .first();
+  if (await open.isVisible({ timeout: 3000 }).catch(() => false)) {
+    await clickUntil(page, open, page.getByRole("dialog"));
+  }
+}
+
+/** Presses Tab once, so the next focus() counts as keyboard focus and shows its ring. */
+async function asKeyboard(page, target) {
+  await page.keyboard.press("Tab");
+  await target.focus();
+}
+
 const SETUPS = {
+  async "day-gallery-sheet"(page) {
+    const view = page
+      .getByRole("button", { name: /view all/i })
+      .locator("visible=true")
+      .first();
+    await clickUntil(page, view, page.getByRole("dialog"));
+  },
+  async "lot-gallery-sheet"(page) {
+    const view = page
+      .getByRole("button", { name: /view all \d+ images/i })
+      .locator("visible=true")
+      .first();
+    await clickUntil(page, view, page.getByRole("dialog"));
+  },
+  async "sales-filters-open"(page) {
+    await openSalesFilterSheet(page);
+    // One of the collapsed groups opened, so the shot shows an open and a closed group.
+    await page
+      .getByText("Department", { exact: true })
+      .locator("visible=true")
+      .first()
+      .click()
+      .catch(() => {});
+    await page.waitForTimeout(300);
+  },
+  async "scroll-pagination"(page) {
+    await page
+      .getByRole("navigation", { name: /pagination/i })
+      .scrollIntoViewIfNeeded({ timeout: 15_000 });
+    await page.evaluate(() => window.scrollBy(0, 200));
+  },
+  async "sales-focus-filter"(page) {
+    await openSalesFilterSheet(page);
+    await asKeyboard(
+      page,
+      page.getByText("Department", { exact: true }).locator("visible=true").first(),
+    );
+    await page.waitForTimeout(200);
+  },
+  async "focus-pagination"(page) {
+    const nav = page.getByRole("navigation", { name: /pagination/i });
+    await nav.scrollIntoViewIfNeeded({ timeout: 15_000 });
+    await page.evaluate(() => window.scrollBy(0, 200));
+    await asKeyboard(page, nav.getByRole("link", { name: /next/i }).first());
+    await page.waitForTimeout(200);
+  },
+  async "sell-sections-open"(page) {
+    for (const text of ["Watches & clocks", /^Step 1/]) {
+      await page.getByText(text).locator("visible=true").first().click();
+    }
+    await page.getByText("Watches & clocks").first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+  },
   "impersonate-short": (page) => impersonate(page, IMPERSONATION.short),
   "impersonate-long": (page) => impersonate(page, IMPERSONATION.long),
   async "impersonate-focus-view"(page) {
@@ -833,6 +944,80 @@ async function settle(page) {
   await page.waitForTimeout(400);
 }
 
+/**
+ * Fixture pictures for `--stub-images`: plain gradients, so a shot has no real photograph in it.
+ * The set holds the darkest and the lightest picture a caption can sit on, and mid-tones between.
+ */
+const FIXTURE_PALETTES = [
+  [
+    [8, 8, 10],
+    [40, 42, 46],
+  ], // near black
+  [
+    [250, 250, 248],
+    [226, 226, 222],
+  ], // near white
+  [
+    [188, 120, 84],
+    [92, 52, 40],
+  ], // warm
+  [
+    [70, 110, 150],
+    [24, 40, 70],
+  ], // cool
+  [
+    [150, 160, 120],
+    [70, 84, 60],
+  ], // green
+  [
+    [120, 120, 128],
+    [200, 200, 206],
+  ], // grey
+];
+const fixtureCache = new Map();
+function fixturePicture(index) {
+  const hit = fixtureCache.get(index);
+  if (hit) return hit;
+  const PNG = loadPngjs()?.PNG;
+  if (!PNG) throw new Error("--stub-images needs pngjs (see loadPngjs)");
+  const [a, b] = FIXTURE_PALETTES[index];
+  const w = 640;
+  const h = 800;
+  const png = new PNG({ width: w, height: h });
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const t = (y / h) * 0.75 + (x / w) * 0.25;
+      const i = (y * w + x) * 4;
+      for (let c = 0; c < 3; c++) png.data[i + c] = Math.round(a[c] + (b[c] - a[c]) * t);
+      png.data[i + 3] = 255;
+    }
+  }
+  const buf = PNG.sync.write(png);
+  fixtureCache.set(index, buf);
+  return buf;
+}
+const PICTURE_HOSTS =
+  /^(images\.unsplash\.com|.*\.digitaloceanspaces\.com|media\.lax\.bid|test(-media)?\.lax\.bid|lh3\.googleusercontent\.com)$/;
+async function stubPictures(ctx) {
+  await ctx.route(
+    (u) => PICTURE_HOSTS.test(u.hostname) || u.pathname === "/_next/image",
+    async (r) => {
+      const u = new URL(r.request().url());
+      const source = u.pathname === "/_next/image" ? (u.searchParams.get("url") ?? "") : u.href;
+      if (u.pathname === "/_next/image" && source.startsWith("/")) return r.continue();
+      const digest = createHash("sha1")
+        .update(source.replace(/[?#].*$/, ""))
+        .digest();
+      await r.fulfill({
+        status: 200,
+        contentType: "image/png",
+        headers: { "cache-control": "no-store" },
+        body: fixturePicture(digest[0] % FIXTURE_PALETTES.length),
+      });
+    },
+  );
+}
+
 async function capture({ chromium, route, url, baseURL, stateFile, side }) {
   const results = [];
   const browser = await chromium.launch({ executablePath: chromiumPath() });
@@ -851,6 +1036,7 @@ async function capture({ chromium, route, url, baseURL, stateFile, side }) {
           ...(stateFile ? { storageState: stateFile } : {}),
         });
         await ctx.addCookies([{ name: "lax_theme", value: scheme, url: baseURL }]);
+        if (args["stub-images"]) await stubPictures(ctx);
         const page = await ctx.newPage();
         const entry = { route: route.id, side: side ?? "shot", width: vp.id, scheme, file: rel };
         try {
