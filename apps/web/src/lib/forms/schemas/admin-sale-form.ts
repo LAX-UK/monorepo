@@ -241,6 +241,22 @@ export function normalizeAdminFormTiersToApi(
   if (filtered.length === 0) {
     return { ok: true, data: null };
   }
+  const unreadable = filtered.flatMap((r, index) =>
+    index > 0 && r.hammerThresholdMajor === UNREADABLE_AMOUNT ? [index] : [],
+  );
+  if (unreadable.length > 0) {
+    // Not coerced to £0: the save-as-draft path reaches here without the form schema.
+    return {
+      ok: false,
+      error: new z.ZodError(
+        unreadable.map((index) => ({
+          code: "custom" as const,
+          message: UNREADABLE_AMOUNT_MESSAGE,
+          path: ["buyerPremiumTiers", index, "hammerThresholdMajor"],
+        })),
+      ),
+    };
+  }
   const mapped: BuyerPremiumTier[] = filtered.map((r, index) => {
     const majorRaw = index === 0 ? "0" : r.hammerThresholdMajor.trim() || "0";
     return {

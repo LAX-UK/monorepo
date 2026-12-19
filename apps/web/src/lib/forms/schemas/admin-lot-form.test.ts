@@ -1,5 +1,6 @@
 import { toDatetimeFormString } from "@auction/ui/lib/datetime";
 import { describe, expect, it } from "vitest";
+import { UNREADABLE_AMOUNT_MESSAGE } from "../money-field";
 import {
   type AdminLotFormValues,
   adminLotFormValuesSchema,
@@ -292,7 +293,7 @@ describe("framed size", () => {
 });
 
 describe("lot form amounts that are not amounts", () => {
-  const message = "Enter an amount in pounds, like 1200.00";
+  const message = UNREADABLE_AMOUNT_MESSAGE;
   const messagesFor = (field: string, value: string) =>
     adminLotFormValuesSchema
       .safeParse({ ...base, [field]: value })

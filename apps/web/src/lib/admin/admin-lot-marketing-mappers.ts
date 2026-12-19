@@ -1,5 +1,6 @@
 import { UNREADABLE_AMOUNT, UNREADABLE_AMOUNT_MESSAGE } from "@/lib/forms/money-field";
 import type { LotMarketingDetails } from "@auction/types";
+import { parsePoundsToPence, toDecimalAmount } from "@auction/ui/lib/money";
 import {
   LOT_ESTIMATE_CURRENCY,
   LOT_ESTIMATE_CURRENCY_MESSAGE,
@@ -105,12 +106,28 @@ export const adminLotMarketingFormValuesSchema = z
   });
 export type AdminLotMarketingFormValues = z.infer<typeof adminLotMarketingFormValuesSchema>;
 
+/**
+ * A stored estimate as the form holds it. Older lots hold free text ("£1,200", " 800 "), which the
+ * strict validators would now refuse; read it the way the field does (trim, no commas or pound
+ * sign, 2 dp). Text that is not an amount comes back empty rather than failing.
+ */
+export function storedEstimateText(stored: string | undefined): string {
+  const parsed = parsePoundsToPence(stored ?? "");
+  if (parsed.ok) return toDecimalAmount(parsed.pence);
+  if (parsed.reason === "too_precise") {
+    // More than 2 dp ("1200.456"): round to the penny.
+    const value = Number((stored ?? "").trim().replace(/^£\s*/, "").replaceAll(",", ""));
+    return Number.isFinite(value) ? toDecimalAmount(Math.round(value * 100)) : "";
+  }
+  return "";
+}
+
 export function marketingDetailsToFormValues(md: LotMarketingDetails): AdminLotMarketingFormValues {
   const est = md.estimate;
   return {
     estimate: {
-      low: est?.low ?? "",
-      high: est?.high ?? "",
+      low: storedEstimateText(est?.low),
+      high: storedEstimateText(est?.high),
       currency: est?.currency ?? "GBP",
     },
     conditionReport: {

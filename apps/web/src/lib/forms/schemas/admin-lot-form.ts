@@ -14,14 +14,13 @@ import {
 } from "@auction/validators";
 import type { z } from "zod";
 import { z as zod } from "zod";
+import { UNREADABLE_AMOUNT_MESSAGE } from "../money-field";
 import { optionalBuyerPremiumRateSchema } from "./buyer-premium-rate";
 import { framedSizeIssues, readFramedCm } from "./lot-framed-size";
 import { readingZone } from "./reading-zone";
 import { missingWallTimeMessage } from "./wall-time-in-zone";
 
-const decimalString = zod
-  .string()
-  .regex(/^\d+(\.\d{1,2})?$/, "Enter an amount in pounds, like 1200.00");
+const decimalString = zod.string().regex(/^\d+(\.\d{1,2})?$/, UNREADABLE_AMOUNT_MESSAGE);
 
 const optionalStr = zod.union([zod.string(), zod.literal("")]);
 
@@ -46,7 +45,7 @@ function refineLotFieldsByAuctionType(
     } else if (!decimalString.safeParse(amount).success) {
       ctx.addIssue({
         code: zod.ZodIssueCode.custom,
-        message: "Enter an amount in pounds, like 1200.00",
+        message: UNREADABLE_AMOUNT_MESSAGE,
         path: ["dutchDecrementAmount"],
       });
     }
@@ -80,7 +79,7 @@ function refineLotFieldsByAuctionType(
     } else if (!decimalString.safeParse(buyNow).success) {
       ctx.addIssue({
         code: zod.ZodIssueCode.custom,
-        message: "Enter an amount in pounds, like 1200.00",
+        message: UNREADABLE_AMOUNT_MESSAGE,
         path: ["buyNowPrice"],
       });
     } else {
@@ -98,9 +97,7 @@ function refineLotFieldsByAuctionType(
 }
 
 /** An amount in pounds, or empty for none; text that is not an amount says so, never "Invalid input". */
-const optionalDecimal = zod
-  .string()
-  .regex(/^(\d+(\.\d{1,2})?)?$/, "Enter an amount in pounds, like 1200.00");
+const optionalDecimal = zod.string().regex(/^(\d+(\.\d{1,2})?)?$/, UNREADABLE_AMOUNT_MESSAGE);
 
 /** Aligned with admin create/edit lot pages (datetime-local strings). */
 export const adminLotFormValuesSchema = zod
@@ -387,3 +384,14 @@ export function safeParseUpdateLotFromForm(v: AdminLotFormValues) {
   }
   return updateLotSchema.safeParse(createParsed.data);
 }
+
+/** The lot form's amount fields, which hold the unreadable marker while their text is not an amount. */
+export const LOT_AMOUNT_FIELDS = [
+  "startingPrice",
+  "reservePrice",
+  "buyNowPrice",
+  "minBidIncrement",
+  "autoBidStepMin",
+  "autoBidStepMax",
+  "dutchDecrementAmount",
+] as const;

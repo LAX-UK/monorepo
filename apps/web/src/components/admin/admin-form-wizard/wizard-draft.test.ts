@@ -114,6 +114,14 @@ describe("mergeWizardDraftValues", () => {
     });
   });
 
+  it("resumes the unreadable marker as an empty amount, only for the named amount fields", () => {
+    const baseline = { title: "", reservePrice: "" };
+    const merged = mergeWizardDraftValues(baseline, { title: "?", reservePrice: "?" }, [
+      "reservePrice",
+    ]);
+    expect(merged).toEqual({ title: "?", reservePrice: "" });
+  });
+
   it("preserves baseline fields omitted from partial draft", () => {
     const baseline = {
       title: "",

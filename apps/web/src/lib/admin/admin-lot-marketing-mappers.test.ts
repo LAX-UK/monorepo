@@ -6,6 +6,23 @@ import {
   marketingDetailsToFormValues,
 } from "./admin-lot-marketing-mappers";
 
+describe("stored estimates", () => {
+  const from = (low?: string, high?: string) =>
+    marketingDetailsToFormValues({
+      estimate: { low, high, currency: "GBP" },
+    } as unknown as LotMarketingDetails).estimate;
+
+  it("normalises old free-text estimates so the lot can still be saved", () => {
+    expect(from(" £1,200 ", "1500")).toEqual({ low: "1200.00", high: "1500.00", currency: "GBP" });
+    expect(from("1200.456", "800.5")).toEqual({ low: "1200.46", high: "800.50", currency: "GBP" });
+  });
+
+  it("returns unreadable stored values as empty, without throwing", () => {
+    expect(from("5k", "about 2,000 or so")).toEqual({ low: "", high: "", currency: "GBP" });
+    expect(from(undefined, "1e3")).toEqual({ low: "", high: "", currency: "GBP" });
+  });
+});
+
 describe("admin lot marketing mappers", () => {
   it("maps marketingDetails to form defaults (artist FK is no longer in this form)", () => {
     const md: LotMarketingDetails = {
