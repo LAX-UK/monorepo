@@ -1,0 +1,86 @@
+name: Test app — resync Postmark token
+
+# Copies the test environment's POSTMARK_SERVER_TOKEN secret into every component of the running
+# test app that already reads it, then redeploys the same images.
+#
+# Why: App Platform returns secret values encrypted, so Terraform compares the token in its own
+# state with the secret and sees no change even when the running app holds a different token.
+# Run "Worker task (test)" → email-provider-identity first; use this only when it reports that the
+# app sends through a different Postmark server than the GitHub secret.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type SYNC-TEST
+        required: true
+        type: string
+
+# Shares the test app deploy lock so it never races a deploy or a Terraform apply of the app.
+concurrency:
+  group: app-deploy-test
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    environment: test
+    timeout-minutes: 30
+    env:
+      APP_ID: ${{ secrets.DO_TEST_APP_ID }}
+      POSTMARK_SERVER_TOKEN: ${{ secrets.POSTMARK_SERVER_TOKEN }}
+    steps:
+      - name: Confirm
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          [ "$CONFIRMATION" = "SYNC-TEST" ] || { echo "::error::Type SYNC-TEST to run"; exit 1; }
+          [ -n "$APP_ID" ] || { echo "::error::DO_TEST_APP_ID is not set"; exit 1; }
+          [ -n "$POSTMARK_SERVER_TOKEN" ] || { echo "::error::POSTMARK_SERVER_TOKEN is not set"; exit 1; }
+
+      - uses: digitalocean/action-doctl@v2
+        with:
+          version: 2.0.0
+          token: ${{ secrets.DIGITALOCEAN_TOKEN }}
+
+      - name: Write the token into the app spec
+        run: |
+          set -euo pipefail
+          umask 077
+          spec="$RUNNER_TEMP/test-app-spec.json"
+          doctl apps spec get "$APP_ID" --format json > "$spec"
+          # The token is read from the environment inside jq, so it never appears in a command line.
+          count="$(jq '[.. | objects | select(.key? == "POSTMARK_SERVER_TOKEN")] | length' "$spec")"
+          if [ "$count" -lt 1 ]; then
+            echo "::error::No component reads POSTMARK_SERVER_TOKEN; nothing to update"
+            rm -f "$spec"
+            exit 1
+          fi
+          jq 'walk(if type == "object" and .key? == "POSTMARK_SERVER_TOKEN"
+                   then .value = $ENV.POSTMARK_SERVER_TOKEN | .type = "SECRET"
+                   else . end)' "$spec" > "$spec.new"
+          mv "$spec.new" "$spec"
+          echo "Components updated: $count"
+
+      - name: Update the app and wait for the deployment
+        run: |
+          set -euo pipefail
+          spec="$RUNNER_TEMP/test-app-spec.json"
+          trap 'rm -f "$spec"' EXIT
+          doctl apps update "$APP_ID" --spec "$spec" --wait --output json > /dev/null
+          phase="$(doctl apps get "$APP_ID" --output json | jq -r '.[0].active_deployment.phase // "UNKNOWN"')"
+          echo "Active deployment phase: $phase"
+          [ "$phase" = "ACTIVE" ] || { echo "::error::The new deployment is not active"; exit 1; }
+
+      - name: Summary
+        run: |
+          {
+            echo "### Test app Postmark token resynced"
+            echo
+            echo "Every test app component that reads POSTMARK_SERVER_TOKEN now holds the test"
+            echo "environment's GitHub secret. Emails sent from now on go through that Postmark server."
+            echo "Send one test email, then run Worker task (test) → email-provider-identity to confirm."
+          } >> "$GITHUB_STEP_SUMMARY"
