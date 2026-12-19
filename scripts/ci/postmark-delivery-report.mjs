@@ -25,7 +25,11 @@ const EMAIL_PATTERN = /(?:"[^"]*"|[^\s<>"'(),;:@]+)@([^\s<>"'(),;:@]+)/gu;
 
 export const FINGERPRINT_LENGTH = 8;
 
-/** First FINGERPRINT_LENGTH hex characters of the token's SHA-256: lets two tokens be compared without showing either. */
+/**
+ * First FINGERPRINT_LENGTH hex characters of the token's SHA-256: lets two tokens be compared without showing either.
+ * Same algorithm as tokenFingerprint in packages/db/src/scripts/email-provider-identity-format.ts; both are pinned by
+ * the known-answer vector ("known-answer-token" -> 62e8b199) in each test file.
+ */
 export function tokenFingerprint(token) {
   return createHash("sha256").update(String(token)).digest("hex").slice(0, FINGERPRINT_LENGTH);
 }

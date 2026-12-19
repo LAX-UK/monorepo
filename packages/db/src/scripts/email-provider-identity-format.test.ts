@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  CONSOLE_LABEL,
   FINGERPRINT_LENGTH,
+  LOOKBACK_HOURS,
   type SentMessage,
   collectIdentity,
   conclusion,
@@ -24,7 +26,7 @@ function mockFetch(server: Response, details: Record<string, Response>) {
     const path = String(url);
     if (path.endsWith("/server")) return server;
     const id = path.split("/messages/outbound/")[1]?.split("/")[0] ?? "";
-    return details[id] ?? reply(404);
+    return details[id] ?? reply(422, { ErrorCode: 701 });
   }) as unknown as typeof fetch & ReturnType<typeof vi.fn>;
 }
 const live = reply(200, { Name: "LAX BID TEST", DeliveryType: "Live" });
@@ -70,9 +72,17 @@ describe("collectIdentity", () => {
 
   it("concludes a different server when no id is found, and mixed otherwise", async () => {
     const none = await collectIdentity(TOKEN, messages, mockFetch(live, {}));
+    expect(none.serverName).toBe("LAX BID TEST");
+    expect(none.problem).toBeUndefined();
     expect(conclusion(none)).toBe(
       "The app sends through a different Postmark server than the GitHub secret.",
     );
+    const entity404 = await collectIdentity(
+      TOKEN,
+      messages,
+      mockFetch(live, { "id-a": reply(404), "id-b": reply(404) }),
+    );
+    expect(conclusion(entity404)).toContain("different Postmark server");
     const mixed = await collectIdentity(
       TOKEN,
       messages,
@@ -81,11 +91,61 @@ describe("collectIdentity", () => {
     expect(conclusion(mixed)).toContain("Mixed: 1 of 2");
   });
 
-  it.each([401, 422])("reports 'token refused' on %i and counts as a failure", async (status) => {
-    const data = await collectIdentity(TOKEN, messages, mockFetch(reply(status), {}));
+  it.each([
+    [401, {}],
+    [422, { ErrorCode: 10 }],
+  ])("reports 'token refused' on /server %i and counts as a failure", async (status, body) => {
+    const data = await collectIdentity(TOKEN, messages, mockFetch(reply(status, body), {}));
     expect(data.refusedStatus).toBe(status);
     expect(isFailure(data)).toBe(true);
     expect(renderIdentityReport(data)).toContain(`Token refused (HTTP ${status})`);
+  });
+
+  it("does not treat an unrelated 422 on /server as a refused token", async () => {
+    const data = await collectIdentity(
+      TOKEN,
+      messages,
+      mockFetch(reply(422, { ErrorCode: 300 }), {}),
+    );
+    expect(data.refusedStatus).toBeUndefined();
+    expect(data.problem).toContain("422");
+  });
+
+  it("keeps the server name when a details lookup fails for another reason", async () => {
+    const data = await collectIdentity(TOKEN, messages, mockFetch(live, { "id-a": reply(401) }));
+    expect(data.refusedStatus).toBeUndefined();
+    expect(data.serverName).toBe("LAX BID TEST");
+    expect(data.problem).toContain("401");
+    expect(isFailure(data)).toBe(true);
+  });
+
+  it("classifies console- ids without looking them up", async () => {
+    const rows: SentMessage[] = [
+      { messageId: "console-1", createdAt: new Date("2026-12-19T10:05:00Z") },
+      { messageId: "console-2", createdAt: new Date("2026-12-19T09:00:00Z") },
+    ];
+    const fetchMock = mockFetch(live, {});
+    const data = await collectIdentity(TOKEN, rows, fetchMock);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(conclusion(data)).toBe("The app is not sending through Postmark.");
+    const report = renderIdentityReport(data);
+    expect(report).toContain(CONSOLE_LABEL);
+    expect(report).not.toContain("console-1");
+
+    const mixed = await collectIdentity(
+      TOKEN,
+      [...rows, ...messages],
+      mockFetch(live, { "id-a": reply(200, {}), "id-b": reply(200, {}) }),
+    );
+    expect(conclusion(mixed)).toBe(
+      "The app sends through this server. 2 more rows were from the console provider and not sent to Postmark.",
+    );
+  });
+
+  it("builds the empty conclusion from LOOKBACK_HOURS", () => {
+    expect(conclusion({ fingerprint: "x", messages: [] })).toContain(
+      `last ${LOOKBACK_HOURS} hours`,
+    );
   });
 
   it("treats 5xx and network errors as failures", async () => {

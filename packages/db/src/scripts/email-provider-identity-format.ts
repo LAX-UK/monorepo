@@ -14,7 +14,11 @@ export const MAX_MESSAGES = 10;
 export const LOOKBACK_HOURS = 72;
 export const FETCH_TIMEOUT_MS = 15_000;
 
-/** First FINGERPRINT_LENGTH hex characters of the SHA-256 of the token: enough to compare two tokens. */
+/**
+ * First FINGERPRINT_LENGTH hex characters of the SHA-256 of the token: enough to compare two tokens.
+ * Same algorithm as tokenFingerprint in scripts/ci/postmark-delivery-report.mjs; both are pinned by
+ * the known-answer vector ("known-answer-token" -> 62e8b199) in each test file.
+ */
 export function tokenFingerprint(token: string): string {
   return createHash("sha256").update(token).digest("hex").slice(0, FINGERPRINT_LENGTH);
 }
@@ -24,13 +28,16 @@ export interface SentMessage {
   createdAt: Date;
 }
 
+export const CONSOLE_ID_PREFIX = "console-";
+export const CONSOLE_LABEL = "console provider (not sent to Postmark)";
+
 export type LookupOutcome =
-  | { found: false }
+  | { found: false; console?: true }
   | { found: true; latestEvent: "Delivered" | "Bounced" | "Transient" | "none yet" };
 
 export interface IdentityReportData {
   fingerprint: string;
-  /** Set when Postmark refused the token (401 or 422); nothing else is then known. */
+  /** Set when GET /server refused the token (401, or 422 with ErrorCode 10); nothing else is then known. */
   refusedStatus?: number;
   /** Plain text for any other failure (network, 5xx, timeout). Never carries the token. */
   problem?: string;
@@ -54,21 +61,44 @@ export class PostmarkRefusedError extends Error {
 
 class NotFoundError extends Error {}
 
-/** GET only: no method, no body. */
+const ERROR_CODE_BAD_TOKEN = 10;
+const ERROR_CODE_UNKNOWN_MESSAGE = 701;
+
+async function errorCodeOf(response: Response): Promise<number | undefined> {
+  try {
+    const body = (await response.json()) as { ErrorCode?: unknown };
+    return typeof body.ErrorCode === "number" ? body.ErrorCode : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * GET only: no method, no body. For "server" calls a 401, or a 422 with ErrorCode 10, means the
+ * token was refused. For "message" calls Postmark answers 422 with ErrorCode 701 for an id it does
+ * not know (404 is an endpoint or entity that does not exist); both mean "not on this server".
+ */
 async function getJson(
   fetchImpl: typeof fetch,
   token: string,
   path: string,
+  kind: "server" | "message",
 ): Promise<Record<string, unknown>> {
   const response = await fetchImpl(`${POSTMARK_API}${path}`, {
     headers: { Accept: "application/json", "X-Postmark-Server-Token": token },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
-  if (response.status === 401 || response.status === 422) {
-    throw new PostmarkRefusedError(response.status);
+  if (kind === "server") {
+    if (response.status === 401) throw new PostmarkRefusedError(401);
+    if (response.status === 422 && (await errorCodeOf(response)) === ERROR_CODE_BAD_TOKEN) {
+      throw new PostmarkRefusedError(422);
+    }
+  } else {
+    if (response.status === 404) throw new NotFoundError();
+    if (response.status === 422 && (await errorCodeOf(response)) === ERROR_CODE_UNKNOWN_MESSAGE) {
+      throw new NotFoundError();
+    }
   }
-  // Postmark answers 404 when the id is not on this server.
-  if (response.status === 404) throw new NotFoundError();
   if (!response.ok) throw new Error(`Postmark answered ${response.status}`);
   return (await response.json()) as Record<string, unknown>;
 }
@@ -93,37 +123,53 @@ export async function collectIdentity(
 ): Promise<IdentityReportData> {
   const base: IdentityReportData = { fingerprint: tokenFingerprint(token), messages: [] };
   try {
-    const server = await getJson(fetchImpl, token, "/server");
-    const results: IdentityReportData["messages"] = [];
-    for (const message of messages) {
-      let outcome: LookupOutcome;
-      try {
-        const details = await getJson(
-          fetchImpl,
-          token,
-          `/messages/outbound/${encodeURIComponent(message.messageId)}/details`,
-        );
-        outcome = { found: true, latestEvent: latestEventType(details) };
-      } catch (error) {
-        if (!(error instanceof NotFoundError)) throw error;
-        outcome = { found: false };
-      }
-      results.push({ createdAt: message.createdAt, outcome });
-    }
-    return {
+    const server = await getJson(fetchImpl, token, "/server", "server");
+    const withServer: IdentityReportData = {
       ...base,
       serverName: String(server.Name ?? "(unnamed)"),
       deliveryType: String(server.DeliveryType ?? "(unknown)"),
-      messages: results,
     };
+    const results: IdentityReportData["messages"] = [];
+    try {
+      for (const message of messages) {
+        let outcome: LookupOutcome;
+        if (isConsoleMessageId(message.messageId)) {
+          // Written by ConsoleEmailSender: never sent to Postmark, so not looked up.
+          outcome = { found: false, console: true };
+        } else {
+          try {
+            const details = await getJson(
+              fetchImpl,
+              token,
+              `/messages/outbound/${encodeURIComponent(message.messageId)}/details`,
+              "message",
+            );
+            outcome = { found: true, latestEvent: latestEventType(details) };
+          } catch (error) {
+            if (!(error instanceof NotFoundError)) throw error;
+            outcome = { found: false };
+          }
+        }
+        results.push({ createdAt: message.createdAt, outcome });
+      }
+    } catch (error) {
+      // The server is known; keep its name and report only that the lookups failed.
+      return { ...withServer, messages: results, problem: problemText(error) };
+    }
+    return { ...withServer, messages: results };
   } catch (error) {
     if (error instanceof PostmarkRefusedError) return { ...base, refusedStatus: error.status };
-    // Message only: a fetch error can carry request details.
-    return {
-      ...base,
-      problem: flat(error instanceof Error ? error.message : "request failed", 120),
-    };
+    return { ...base, problem: problemText(error) };
   }
+}
+
+/** Message only: a fetch error can carry request details. */
+function problemText(error: unknown): string {
+  return flat(error instanceof Error ? error.message : "request failed", 120);
+}
+
+export function isConsoleMessageId(messageId: string): boolean {
+  return messageId.startsWith(CONSOLE_ID_PREFIX);
 }
 
 /** True when the run should exit non-zero: token refused, or Postmark could not be read. */
@@ -132,14 +178,20 @@ export function isFailure(data: IdentityReportData): boolean {
 }
 
 export function conclusion(data: IdentityReportData): string {
-  const total = data.messages.length;
-  if (total === 0)
-    return "No sent emails with a provider message id in the last 72 hours, so nothing to compare.";
+  if (data.messages.length === 0)
+    return `No sent emails with a provider message id in the last ${LOOKBACK_HOURS} hours, so nothing to compare.`;
+  const consoleCount = data.messages.filter((m) => !m.outcome.found && m.outcome.console).length;
+  const total = data.messages.length - consoleCount;
+  if (total === 0) return "The app is not sending through Postmark.";
   const found = data.messages.filter((m) => m.outcome.found).length;
-  if (found === total) return "The app sends through this server.";
+  const note =
+    consoleCount > 0
+      ? ` ${consoleCount} more ${consoleCount === 1 ? "row was" : "rows were"} from the console provider and not sent to Postmark.`
+      : "";
+  if (found === total) return `The app sends through this server.${note}`;
   if (found === 0)
-    return "The app sends through a different Postmark server than the GitHub secret.";
-  return `Mixed: ${found} of ${total} message ids are on this server and ${total - found} are not.`;
+    return `The app sends through a different Postmark server than the GitHub secret.${note}`;
+  return `Mixed: ${found} of ${total} message ids are on this server and ${total - found} are not.${note}`;
 }
 
 export function renderIdentityReport(data: IdentityReportData): string {
@@ -172,7 +224,11 @@ export function renderIdentityReport(data: IdentityReportData): string {
     for (const m of data.messages) {
       const time = formatTimeWithZone(m.createdAt, LONDON_TIME_ZONE);
       lines.push(
-        m.outcome.found ? `| ${time} | yes | ${m.outcome.latestEvent} |` : `| ${time} | no | - |`,
+        m.outcome.found
+          ? `| ${time} | yes | ${m.outcome.latestEvent} |`
+          : m.outcome.console
+            ? `| ${time} | ${CONSOLE_LABEL} | - |`
+            : `| ${time} | no | - |`,
       );
     }
     lines.push("", `**${conclusion(data)}**`);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  FINGERPRINT_LENGTH,
   PAGE_SIZE,
   collect,
   createPostmarkClient,
@@ -300,10 +301,10 @@ test("tokenFingerprint matches the shared known-answer vector", () => {
   assert.equal(tokenFingerprint("known-answer-token"), "62e8b199");
 });
 
-test("tokenFingerprint is 8 hex characters and the report shows it without the token", () => {
+test("tokenFingerprint is FINGERPRINT_LENGTH hex characters and the report shows it without the token", () => {
   const token = "11111111-2222-3333-4444-555555555555";
   const fingerprint = tokenFingerprint(token);
-  assert.match(fingerprint, /^[0-9a-f]{8}$/);
+  assert.match(fingerprint, new RegExp(`^[0-9a-f]{${FINGERPRINT_LENGTH}}$`));
   assert.notEqual(fingerprint, tokenFingerprint("another-token"));
   const report = renderReport({
     environment: "test",
