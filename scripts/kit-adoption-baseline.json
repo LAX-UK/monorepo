@@ -1,25 +1,13 @@
 {
   "note": "Kit-adoption baseline: per file, per finding, the count that is allowed today. Counts only go down. Regenerate with `node scripts/check-kit-adoption.mjs --write-baseline`.",
   "files": {
-    "apps/account/src/app/layout.tsx": {
-      "rawColour": 2
-    },
     "apps/account/src/components/data-export-ready-actions.client.tsx": {
       "olderImport": 1
     },
     "apps/account/src/components/selling/payout-account-card.client.tsx": {
-      "rawColour": 4
-    },
-    "apps/account/src/components/selling/selling-no-access.tsx": {
-      "olderImport": 1
-    },
-    "apps/account/src/components/shell/account-menu-sheet.client.tsx": {
-      "whiteBlack": 1
+      "rawColour": 1
     },
     "apps/account/src/lib/format-money.ts": {
-      "localFormat": 1
-    },
-    "apps/account/src/server/domain/selling/selling-sales.vm.ts": {
       "localFormat": 1
     },
     "apps/art/src/app/account/page.tsx": {
@@ -105,15 +93,6 @@
     },
     "apps/art/src/lib/seo/art-structured-data.ts": {
       "localFormat": 1
-    },
-    "apps/shop-admin/src/app/(staff)/editorial/featured/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop-admin/src/app/(staff)/framing/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop-admin/src/app/(staff)/settings/delivery-regions/loading.tsx": {
-      "loadingRoute": 1
     },
     "apps/shop-admin/src/components/artists/artist-create-dialog.client.tsx": {
       "formNoSummary": 1

@@ -18,6 +18,22 @@ import { formatPenceAsPounds, formatStaffNumber } from "@auction/staff-ui";
  * and again by shop-api on save; this file only says them in plain sentences and lays out the rows.
  */
 
+/** The Delivery regions page's own words, shared by the page, its cards and its loading route. */
+export const DELIVERY_REGIONS_COPY = {
+  title: "Delivery regions",
+  description:
+    "Where LAX delivers, how long it takes and what it costs. Changes apply to new quotes at once.",
+  regionsTitle: "Regions",
+  regionsDescription:
+    "How long delivery takes, in working days from dispatch. Standard is for prints that ship as they are, specialist for framed and made-to-order work.",
+  regionsFootnote:
+    "A region with no fixed price is quoted for each order. Countries outside these regions are quoted too.",
+  notDeliveredTitle: "Not delivered to",
+  notDeliveredDescription:
+    "Countries LAX does not ship to, because of export restrictions. Buyers there are offered collection instead.",
+  editCountries: "Edit countries",
+} as const;
+
 /** Who is in each region, said the way lax.bid/shipping says it. */
 const REGION_NOTE: Record<DeliveryRegionId, string> = {
   uk: "All four nations",
