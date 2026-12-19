@@ -649,7 +649,7 @@
 .shop-viewer__bar {
   display: flex;
   align-items: center;
-  gap: var(--shop-space-3);
+  gap: var(--shop-space-4);
   min-height: 4rem;
   padding: var(--shop-space-3) var(--shop-space-3) var(--shop-space-3) var(--shop-space-4);
   border-bottom: 1px solid var(--color-border-hairline);

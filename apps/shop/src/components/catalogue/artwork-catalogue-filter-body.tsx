@@ -17,8 +17,8 @@ type Props = {
   className?: string;
 };
 
-/** A facet section: a hairline under it, none under the last one. */
-const SECTION = "border-border-hairline last:border-b-0";
+/** A facet section: a hairline under it (the kit's disclosure already drops the last one). */
+const SECTION = "border-border-hairline";
 
 function AvailabilitySwitch({
   availability,
