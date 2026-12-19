@@ -54,7 +54,7 @@ function tilePicture(picture: MenuAuctionPicture, title: string) {
 }
 
 const LIVE_TAG_CLASSES =
-  "inline-flex h-5 w-fit shrink-0 items-center gap-1 whitespace-nowrap rounded-lax-badge pr-2 pl-1.5 align-middle font-label text-xs leading-4 font-medium bg-[var(--lax-neutral-bg,var(--color-surface-container-high))] text-[var(--lax-neutral-fg,var(--color-on-surface-variant))]";
+  "inline-flex h-5 w-fit shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--lax-radius-badge,9999px)] pr-2 pl-1.5 align-middle font-label text-xs leading-4 font-medium bg-[var(--lax-neutral-bg,var(--color-surface-container-high))] text-[var(--lax-neutral-fg,var(--color-on-surface-variant))]";
 
 /**
  * The live badge, drawn here with the same markup and classes as the shared `LiveBadge`. The

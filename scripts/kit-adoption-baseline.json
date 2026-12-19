@@ -294,6 +294,9 @@
     "apps/web/src/components/layout/account-switcher/switch-account-action.tsx": {
       "spinner": 3
     },
+    "apps/web/src/components/layout/auctions-menu-aside.tsx": {
+      "pxRadius": 1
+    },
     "apps/web/src/components/layout/bid-header-account.tsx": {
       "whiteBlack": 1,
       "roleAlert": 1
