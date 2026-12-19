@@ -162,6 +162,40 @@ const ROUTES = [
   { id: "bid-my-bids", app: "web", path: "/bids", auth: "buyer" },
   { id: "bid-purchases", app: "web", path: "/purchases", auth: "buyer" },
   { id: "bid-settings", app: "web", path: "/settings", auth: "buyer" },
+  // Onboarding (apps/web (task)/onboarding). The organisation steps need a seeded draft entity:
+  // PLAYWRIGHT_ORG_ONBOARDING_ENTITY_ID, as the org-onboarding-wizard spec reads it.
+  ...["type", "identity", "details", "documents", "connect"].map((step) => ({
+    id: `onboarding-org-${step}`,
+    app: "web",
+    resolve: { orgStep: step },
+    auth: "buyer",
+    retryAfterSessionRefresh: true,
+  })),
+  {
+    // The phone step-list sheet, open (the trigger only exists below the wide-desktop layout).
+    id: "onboarding-org-steps-sheet",
+    app: "web",
+    resolve: { orgStep: "details" },
+    auth: "buyer",
+    setup: "org-steps-sheet",
+    retryAfterSessionRefresh: true,
+    viewports: [VIEWPORTS[1]],
+  },
+  {
+    id: "onboarding-identity-verify",
+    app: "web",
+    path: "/onboarding/identity/verify",
+    auth: "buyer",
+    retryAfterSessionRefresh: true,
+  },
+  {
+    // The intro with a featured lot (post-verify source) shows the lot chip.
+    id: "onboarding-identity",
+    app: "web",
+    resolve: { api: "lot", path: "/onboarding/identity?source=post_verify&lot=" },
+    auth: "buyer",
+    retryAfterSessionRefresh: true,
+  },
   // lax account (apps/account)
   { id: "account-overview", app: "account", path: "/account", auth: "collector" },
   { id: "account-security", app: "account", path: "/account/security", auth: "collector" },
@@ -564,10 +598,16 @@ async function resolveRoute(route, baseByApp) {
     if (!row) throw new Error("the API lists no sales");
     return `/sales/sale/${row.sale.id}`;
   }
+  if (route.resolve?.orgStep) {
+    const entityId = process.env.PLAYWRIGHT_ORG_ONBOARDING_ENTITY_ID;
+    if (!entityId) throw new Error("PLAYWRIGHT_ORG_ONBOARDING_ENTITY_ID is not set");
+    return `/onboarding/organisation/step/${route.resolve.orgStep}?entityId=${encodeURIComponent(entityId)}`;
+  }
   if (route.resolve?.api === "lot") {
     const body = await (await fetch(`${api}/lots?limit=50`)).json();
     const row = (body.data ?? []).find((r) => r.status === "active") ?? body.data?.[0];
     if (!row) throw new Error("the API lists no lots");
+    if (route.resolve.path) return `${route.resolve.path}${encodeURIComponent(row.id)}`;
     return `/lot/lot/${row.id}`;
   }
   if (route.resolve?.links) {
@@ -593,7 +633,7 @@ const QUIET_CSS = `
     caret-color: transparent !important; }
   nextjs-portal, [data-nextjs-toast], [data-next-badge-root] { display: none !important; }
   /* The TanStack Query devtools button (dev builds only), and the fixed box that holds it. */
-  .tsqd-parent-container, div:has(> .tsqd-parent-container) { display: none !important; }
+  .tsqd-parent-container, .tsqd-open-btn-container, [aria-label="Open Tanstack query devtools"], div:has(> .tsqd-parent-container) { display: none !important; }
 `;
 
 const impersonationBar = (page) =>
@@ -724,6 +764,24 @@ const SETUPS = {
     await dialog.getByRole("button", { name: "Authorise" }).click();
     await page.waitForTimeout(2500);
   },
+  /** Opens the organisation onboarding phone step-list sheet. */
+  async "org-steps-sheet"(page) {
+    const trigger = page.getByRole("button", { name: "Open all steps" });
+    await trigger.waitFor({ state: "visible", timeout: 30_000 });
+    const dialog = page.getByRole("dialog");
+    // A dev build hydrates late, so press again until the sheet opens.
+    for (let attempt = 0; attempt < 12; attempt++) {
+      await trigger.click();
+      const opened = await dialog
+        .waitFor({ state: "visible", timeout: 4000 })
+        .then(() => true)
+        .catch(() => false);
+      if (opened) break;
+      await page.waitForTimeout(1500);
+    }
+    await dialog.waitFor({ state: "visible", timeout: 15_000 });
+    await page.waitForTimeout(800);
+  },
   /** Opens the Bid admin lot list's filter sheet (as admin-pages-visual.spec.ts does). */
   async "admin-lot-filters"(page) {
     const filters = page.getByRole("button", { name: /^filter\b/i });
@@ -797,16 +855,30 @@ async function capture({ chromium, route, url, baseURL, stateFile, side }) {
         const entry = { route: route.id, side: side ?? "shot", width: vp.id, scheme, file: rel };
         try {
           const res = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 180_000 });
+          const checkLanded = (r) => {
+            const here = new URL(page.url());
+            if (/\/(login|sign-in)(\?|$)/.test(here.pathname + here.search)) {
+              throw new Error(
+                `redirected to sign-in (${page.url()}): the saved fixture session was not accepted`,
+              );
+            }
+            if (r && r.status() >= 500) throw new Error(`HTTP ${r.status()}`);
+          };
+          checkLanded(res);
+          // A saved session the app has since refreshed signs in again on the first visit and lands
+          // on the home page instead of the route; the session is fresh now, so ask once more.
           if (
-            /\/(login|sign-in)(\?|$)/.test(
-              new URL(page.url()).pathname + new URL(page.url()).search,
-            )
+            route.retryAfterSessionRefresh &&
+            new URL(page.url()).pathname !== new URL(url).pathname
           ) {
-            throw new Error(
-              `redirected to sign-in (${page.url()}): the saved fixture session was not accepted`,
-            );
+            const retry = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 180_000 });
+            checkLanded(retry);
+            if (new URL(page.url()).pathname !== new URL(url).pathname) {
+              throw new Error(
+                `landed on ${new URL(page.url()).pathname}, not ${new URL(url).pathname}`,
+              );
+            }
           }
-          if (res && res.status() >= 500) throw new Error(`HTTP ${res.status()}`);
           await page.addStyleTag({ content: QUIET_CSS });
           await settle(page);
           if (route.setup) await SETUPS[route.setup](page);

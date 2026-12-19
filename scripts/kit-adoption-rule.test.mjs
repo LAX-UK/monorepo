@@ -302,6 +302,10 @@ test("spinners: Loading… as a skeleton label is not a spinner; elsewhere it is
   assert.deepEqual(f(`<PageSkeleton label={"Loading..."} />`), {});
   assert.deepEqual(f("<p>Loading…</p>"), { spinner: 1 });
   assert.deepEqual(f(`<Skeleton label="Loading…" /><p>Loading…</p>`), { spinner: 1 });
+  // the label written as screen-reader text right after a skeleton is the same thing
+  assert.deepEqual(f(`<Skeleton className="h-3" /><span className="sr-only">Loading…</span>`), {});
+  assert.deepEqual(f(`<p /><span className="sr-only">Loading…</span>`), { spinner: 1 });
+  assert.deepEqual(f(`<Skeleton className="h-3" /><span>Loading…</span>`), { spinner: 1 });
   assert.deepEqual(f(`<Loader2 className="animate-spin" />`), { spinner: 2 });
 });
 
