@@ -1,6 +1,7 @@
 import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { HomeFeaturesEditor } from "@/components/home-features/home-features-editor.client";
+import { HOME_FEATURES_PAGE_COPY } from "@/lib/home-features";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { staffRoleLabel } from "@/server/domain/staff-role-label.vm";
 import type { AdminHomeCover, AdminHomeFeatures } from "@auction/shop-contracts";
@@ -8,7 +9,7 @@ import { HOME_COVER_EDIT_CAPABILITY, HOME_FEATURES_EDIT_CAPABILITY } from "@auct
 import { PageHeader, ViewOnlyBadge } from "@auction/staff-ui";
 import { redirect } from "next/navigation";
 
-const TITLE = "Featured on home";
+const TITLE = HOME_FEATURES_PAGE_COPY.title;
 
 export const metadata = { title: TITLE };
 
@@ -48,7 +49,7 @@ export default async function FeaturedOnHomePage() {
             <ViewOnlyBadge role={staffRoleLabel(session.data.role)} />
           ) : undefined
         }
-        description="The cover image, prints, artists and categories the lax shop home features. The artists also lead on the lax art home. Each part is saved on its own and goes live at once."
+        description={HOME_FEATURES_PAGE_COPY.description}
       />
       <HomeFeaturesEditor initial={features.data} cover={coverData} canEdit={canEdit} />
     </div>

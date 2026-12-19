@@ -3,6 +3,12 @@
 import { CARD, CARD_PADDING, CARD_TITLE } from "@/components/account-ui";
 import { createPayoutSessionAction } from "@/server/application/selling-actions.server";
 import type { PayoutAccountVm } from "@/server/domain/selling/selling-payouts.vm";
+import {
+  ACCOUNT_CTA_ON_DARK,
+  BRAND_COLORS,
+  PRODUCT_ACCENTS,
+  PRODUCT_ACCENTS_ON_DARK,
+} from "@auction/branding/brand-identity";
 import { STRIPE_COLOUR_FALLBACKS, stripeVariables } from "@auction/branding/stripe-appearance";
 import { cn } from "@auction/ui";
 import { Button, Notice } from "@auction/ui/lax";
@@ -33,6 +39,11 @@ export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
     if (!publishableKey || !action) return;
     setError(null);
     const scheme = document.documentElement.classList.contains("dark") ? "dark" : "light";
+    const dark = scheme === "dark";
+    const accent =
+      (dark ? PRODUCT_ACCENTS_ON_DARK.account : PRODUCT_ACCENTS.account) ?? BRAND_COLORS.obsidian;
+    const ctaBg = dark ? ACCOUNT_CTA_ON_DARK : accent;
+    const ctaOn = dark ? BRAND_COLORS.obsidian : STRIPE_COLOUR_FALLBACKS.light.surface;
     try {
       setInstance(
         loadConnectAndInitialize({
@@ -54,7 +65,12 @@ export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
               ...stripeVariables(scheme, readLaxColour),
               // One accent per product: teal is lax account, so the Stripe primary is the product
               // accent, not the kit's ink. The background follows the card in both schemes.
-              colorPrimary: readCssColor("--color-product-accent", "#0f766e"),
+              colorPrimary: readCssColor("--color-product-accent", accent),
+              // Stripe's primary buttons match ours: the calmer teal in dark mode, white or
+              // obsidian text on it, read from the same tokens as the kit's own button.
+              buttonPrimaryColorBackground: readCssColor("--color-cta-bg", ctaBg),
+              buttonPrimaryColorBorder: readCssColor("--color-cta-bg", ctaBg),
+              buttonPrimaryColorText: readCssColor("--color-cta-on", ctaOn),
               colorBackground: readCssColor(
                 "--color-surface",
                 STRIPE_COLOUR_FALLBACKS[scheme].surface,
