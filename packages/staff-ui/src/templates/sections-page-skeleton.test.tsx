@@ -31,9 +31,12 @@ describe("SectionsPageSkeleton", () => {
     expect(screen.getByText("Not delivered to")).toBeTruthy();
   });
 
-  it("takes the row count of each section, 3 when left out", () => {
+  it("takes SectionSkeleton's own props: rows, with 3 when left out", () => {
     const { container } = render(
-      <SectionsPageSkeleton title="Page" sections={[{ rows: 5 }, {}, { rows: 1, body: "rows" }]} />,
+      <SectionsPageSkeleton
+        title="Page"
+        sections={[{ rows: 5, body: "table" }, { body: "table" }, { rows: 1, body: "table" }]}
+      />,
     );
     const [five, three, one] = [...cards(container)];
     expect(five?.querySelectorAll(".h-11")).toHaveLength(5);
@@ -41,25 +44,42 @@ describe("SectionsPageSkeleton", () => {
     expect(one?.querySelectorAll(".h-11")).toHaveLength(1);
   });
 
-  it("draws rows as table rows, list as picture rows and form as label-and-value rows", () => {
+  it("draws table, list and facts bodies as SectionSkeleton does", () => {
     const { container } = render(
       <SectionsPageSkeleton
         title="Page"
         sections={[
-          { rows: 2, body: "rows" },
+          { rows: 2, body: "table" },
           { rows: 2, body: "list" },
-          { rows: 2, body: "form" },
+          { rows: 2, body: "facts" },
         ]}
       />,
     );
-    const [table, list, form] = [...cards(container)];
+    const [table, list, facts] = [...cards(container)];
     expect(table?.querySelectorAll(".h-11")).toHaveLength(2);
     expect(list?.querySelectorAll(".size-8")).toHaveLength(2);
-    expect(list?.querySelectorAll(".h-11")).toHaveLength(0);
-    expect(form?.querySelectorAll(".\\@container > div")).toHaveLength(2);
+    expect(facts?.querySelectorAll(".\\@container > div")).toHaveLength(2);
   });
 
-  it("draws a description line only for a section that has one", () => {
+  it("passes the description, action, footnote, status and variant through", () => {
+    const { container } = render(
+      <SectionsPageSkeleton
+        title="Page"
+        sections={[
+          { title: "A", description: "About A.", action: true, body: "table", footnote: "Note." },
+          { title: "B", variant: "plain", status: true, body: "picker" },
+        ]}
+      />,
+    );
+    const [first, second] = [...cards(container)];
+    expect(screen.getByText("About A.")).toBeTruthy();
+    expect(screen.getByText("Note.")).toBeTruthy();
+    expect(first?.querySelectorAll(".h-control-sm")).toHaveLength(1);
+    expect(second?.className).toContain("p-4");
+    expect(second?.querySelectorAll(".rounded-full, .rounded-staff-xs").length).toBeGreaterThan(0);
+  });
+
+  it("draws a description bar only for a section that has one", () => {
     const { container } = render(
       <SectionsPageSkeleton title="Page" sections={[{ description: true }, {}]} />,
     );

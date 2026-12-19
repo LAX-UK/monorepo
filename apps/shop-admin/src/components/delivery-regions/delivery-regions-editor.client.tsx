@@ -1,6 +1,11 @@
 "use client";
 
-import { type RegionRowView, notDeliveredToSentence, regionRows } from "@/lib/delivery-regions";
+import {
+  DELIVERY_REGIONS_COPY,
+  type RegionRowView,
+  notDeliveredToSentence,
+  regionRows,
+} from "@/lib/delivery-regions";
 import {
   saveDeliveryRegion,
   saveNotDeliveredTo,
@@ -93,8 +98,8 @@ export function DeliveryRegionsEditor({
   return (
     <div className="flex w-full max-w-[1040px] flex-col gap-6">
       <Section
-        title="Regions"
-        description="How long delivery takes, in working days from dispatch. Standard is for prints that ship as they are, specialist for framed and made-to-order work."
+        title={DELIVERY_REGIONS_COPY.regionsTitle}
+        description={DELIVERY_REGIONS_COPY.regionsDescription}
         bodyClassName="p-0"
       >
         <DataTable
@@ -107,18 +112,17 @@ export function DeliveryRegionsEditor({
           defaultSort={{ columnId: "region", direction: "asc" }}
         />
         <p className="border-t border-staff-line-subtle px-4 py-3 text-staff-sm text-staff-muted">
-          A region with no fixed price is quoted for each order. Countries outside these regions are
-          quoted too.
+          {DELIVERY_REGIONS_COPY.regionsFootnote}
         </p>
       </Section>
 
       <Section
-        title="Not delivered to"
-        description="Countries LAX does not ship to, because of export restrictions. Buyers there are offered collection instead."
+        title={DELIVERY_REGIONS_COPY.notDeliveredTitle}
+        description={DELIVERY_REGIONS_COPY.notDeliveredDescription}
         action={
           canEdit ? (
             <StaffButton variant="secondary" size="sm" onClick={() => setEditingCountries(true)}>
-              Edit countries
+              {DELIVERY_REGIONS_COPY.editCountries}
             </StaffButton>
           ) : null
         }

@@ -102,7 +102,7 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
   row's focus ring and active bar; truncation with a full-value tooltip; loading/empty/error;
   stacked list below 768px), `DataTableToolbar`, `DataViews` (built-in and
   saved views), `TableSearch`, `FilterMenu`, `ActiveFilterChips`, `DensityToggle`,
-  `TablePagination`, `ListPageSkeleton` (toolbar and density options), `SectionsPageSkeleton` (stacked section cards), `DateRangeFilter` (presets plus two date fields, whole
+  `TablePagination`, `ListPageSkeleton` (toolbar, density, column widths, action and footnote options), `SectionsPageSkeleton` (stacked section cards; `SectionSkeleton` bodies include `picker` and `orderedList`), `DateRangeFilter` (presets plus two date fields, whole
   London days as `YYYY-MM-DD`), and `parseListState` / `listStateHref` / `updateListState` (view,
   search, filters, sort and page or cursor in the URL, defaults left out).
 - **What a row opens** (one rule for every list: [standard](../../docs/design/staff-design-standard.md)
