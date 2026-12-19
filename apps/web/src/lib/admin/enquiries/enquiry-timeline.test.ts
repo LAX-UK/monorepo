@@ -30,6 +30,10 @@ const base: EnquiryView = {
   attachments: [],
   notes: [],
   replies: [],
+  staffReplies: [],
+  staffReplyAccess: "off",
+  replyAddressBlocked: false,
+  replySignature: null,
   awaitingReplySince: null,
 };
 

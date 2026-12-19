@@ -113,10 +113,29 @@ function deleteByPersonalEntity(
   };
 }
 
+/**
+ * Enquiries the person sent are scrubbed (sender details, notes, location, their emailed replies,
+ * files). Staff answers to them go too (SR10): the subject and body of outbound messages
+ * (`staff_answer_subject`, `staff_answer_body`), the unsent drafts (`reply_draft_body`, deleted)
+ * and the variables and address of the outbound emails those answers were queued as
+ * (`outbound_outbox_vars`). The counts record drafts deleted and outbound messages scrubbed.
+ */
 const enquiryRule: BidAnonymisationRule = {
   table: "marketing_enquiry",
   treatment: "scrub",
-  fields: ["name", "email", "phone", "message", "note_body", "location", "looking_for"],
+  fields: [
+    "name",
+    "email",
+    "phone",
+    "message",
+    "note_body",
+    "location",
+    "looking_for",
+    "staff_answer_subject",
+    "staff_answer_body",
+    "reply_draft_body",
+    "outbound_outbox_vars",
+  ],
   /** Replaces the staff review reason in the held-mail attach and discard events. */
   readsEventLog: true,
   async apply(tx, scope) {
@@ -132,6 +151,8 @@ const enquiryRule: BidAnonymisationRule = {
       marketing_enquiry_note: counts.notes,
       marketing_enquiry_attachment: counts.attachments,
       marketing_enquiry_held: counts.held,
+      marketing_enquiry_reply_draft: counts.draftsDeleted,
+      marketing_enquiry_message_outbound: counts.outboundRowsScrubbed,
     };
   },
 };

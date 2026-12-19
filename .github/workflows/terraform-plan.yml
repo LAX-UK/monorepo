@@ -18,6 +18,7 @@ jobs:
         layer: [persistent, sentry, ephemeral]
     runs-on: ubuntu-latest
     environment: ${{ matrix.env }}
+    timeout-minutes: 150
     env:
       DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
       TF_VAR_digitalocean_token: ${{ secrets.DIGITALOCEAN_TOKEN }}
@@ -110,6 +111,7 @@ jobs:
       TF_VAR_lax_art_dns_enabled: ${{ vars.LAX_ART_DNS_ENABLED || 'false' }}
       # --- Prebuilt-image deploys (DOCR). Match the apply workflows so PR plans are accurate. ---
       TF_VAR_app_deploy_source: ${{ (matrix.env == 'prod' && (vars.APP_DEPLOY_SOURCE_PROD || 'github')) || (vars.APP_DEPLOY_SOURCE_TEST || 'github') }}
+      TF_VAR_app_private_network: ${{ matrix.env == 'test' && vars.APP_PRIVATE_NETWORK_TEST == 'true' }}
       TF_VAR_create_container_registry: ${{ vars.CREATE_CONTAINER_REGISTRY || 'false' }}
       TF_VAR_container_registry_name: ${{ vars.DOCR_REGISTRY || 'lax-bid' }}
       TF_VAR_container_registry_region: ${{ vars.DOCR_REGISTRY_REGION || 'fra1' }}
@@ -195,6 +197,13 @@ jobs:
           else
             echo "TF_VAR_enable_sentry_remote_state=false" >> "$GITHUB_ENV"
           fi
+      - name: Request temporary database access (Postgres)
+        if: vars.MANAGED_DB_ACCESS == 'true' && matrix.env == 'test' && matrix.layer == 'ephemeral'
+        uses: ./.github/actions/managed-db-access
+        with:
+          cluster-id: ${{ secrets.DIGITALOCEAN_TEST_POSTGRES_CLUSTER_ID }}
+          token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
+          export-terraform-bootstrap: "true"
       - uses: ./.github/actions/terraform-plan
         with:
           working-directory: .infra-config/terraform/${{ matrix.layer }}/${{ matrix.env }}

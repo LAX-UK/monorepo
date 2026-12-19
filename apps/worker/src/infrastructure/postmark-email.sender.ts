@@ -1,5 +1,6 @@
 import {
   type IEmailSender,
+  PermanentSendError,
   type TemplateName,
   type TemplateVarsByName,
   checkedInReplyTo,
@@ -34,6 +35,11 @@ export type StoredFileReader = {
 
 /** Postmark's own limit for all attachments together is 10 MB; one stored copy stays well under. */
 const MAX_STORED_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+/** One plain address: no spaces, brackets, commas or semicolons that could name a second one. */
+const THREAD_REPLY_TO = /^[^\s<>,;]+@[^\s<>,;]+$/;
+/** The staff answer to an enquiry; its Reply-To is the thread's address or the send fails. */
+const ENQUIRY_REPLY_TEMPLATE = "bid-enquiry-reply";
 
 export class PostmarkEmailSender implements IEmailSender {
   private readonly client: postmark.ServerClient;
@@ -111,7 +117,13 @@ export class PostmarkEmailSender implements IEmailSender {
     }
     // A thread's own reply address (enquiry replies by email) wins over the sender-wide Reply-To.
     const threadReplyTo = stringVar(payload.vars, "replyTo");
-    if (threadReplyTo && /^[^\s<>,;]+@[^\s<>,;]+$/.test(threadReplyTo)) {
+    const threadReplyToValid = threadReplyTo !== null && THREAD_REPLY_TO.test(threadReplyTo);
+    if (payload.template === ENQUIRY_REPLY_TEMPLATE) {
+      // A staff answer must come back to its thread (SR17). With no valid thread address the
+      // client's answer would reach a shared inbox, so the send fails instead of falling back.
+      if (!threadReplyToValid) throw new PermanentSendError("enquiry_reply_thread_address_invalid");
+      message.ReplyTo = threadReplyTo;
+    } else if (threadReplyToValid) {
       message.ReplyTo = threadReplyTo;
     } else if (this.opts.replyTo) {
       message.ReplyTo = this.opts.replyTo;

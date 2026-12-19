@@ -88,6 +88,17 @@ export type ThreadMessage = {
     | null;
   /** A control beside the time, e.g. "Undo" while a reply can still be taken back. */
   action?: React.ReactNode;
+  /**
+   * Where the message sits: `start` (the default) on the left, `end` on the right, for the side
+   * of the conversation that is the reader's own, e.g. staff replies beside the client's.
+   */
+  align?: "start" | "end";
+  /**
+   * What the server reports about the message, under it: e.g. how an email reply is doing, with
+   * words and an icon. It is not `delivery`, which is this browser's own send in flight (Sending,
+   * or failed with Retry and Edit); a status has no actions of the kit's own.
+   */
+  status?: React.ReactNode;
 };
 
 export type ThreadEventIcon = "sent" | "assigned" | "covering" | "closed" | "reopened";
@@ -138,59 +149,149 @@ function Time({ time }: { time: ThreadTime }) {
   );
 }
 
-function MessageRow({ message }: { message: ThreadMessage }) {
-  const failed = message.delivery?.state === "failed" ? message.delivery : null;
-  const sending = message.delivery?.state === "sending";
-  return (
-    <li className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3" data-thread-message={message.id}>
-      <Avatar initials={message.author.initials} side={message.author.side} />
-      <div className="min-w-0">
-        <p className="mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-staff-sm leading-5 text-staff-muted">
-          {message.note ? (
-            <span className="inline-flex items-center gap-1 rounded-staff-xs bg-staff-ink px-1.5 text-staff-xs leading-5 font-medium text-staff-on-ink">
-              <Lock aria-hidden className="size-3" strokeWidth={2} />
-              Internal note
-            </span>
+/** The separator of the meta line. It belongs to the item before it, so a wrap never starts a line with it. */
+function Dot() {
+  return <span aria-hidden>·</span>;
+}
+
+/** The items of a message's meta line, in order; `dotBefore` marks where a separator belongs. */
+function metaParts(
+  message: ThreadMessage,
+  sending: boolean,
+): { key: string; dotBefore: boolean; node: React.ReactNode }[] {
+  const parts: { key: string; dotBefore: boolean; node: React.ReactNode }[] = [];
+  if (message.note) {
+    parts.push({
+      key: "note",
+      dotBefore: false,
+      node: (
+        <span className="inline-flex items-center gap-1 rounded-staff-xs bg-staff-ink px-1.5 text-staff-xs leading-5 font-medium text-staff-on-ink">
+          <Lock aria-hidden className="size-3" strokeWidth={2} />
+          Internal note
+        </span>
+      ),
+    });
+  }
+  parts.push({
+    key: "author",
+    dotBefore: false,
+    node: <span className="font-semibold text-staff-fg">{message.author.name}</span>,
+  });
+  if (message.author.role) {
+    parts.push({ key: "role", dotBefore: true, node: <span>{message.author.role}</span> });
+  }
+  if (message.channel) {
+    parts.push({
+      key: "channel",
+      dotBefore: false,
+      node: (
+        <span className="inline-flex items-center rounded-staff-xs border border-staff-line px-1.5 text-staff-xs leading-5 font-medium text-staff-muted">
+          {message.channel}
+        </span>
+      ),
+    });
+  }
+  if (message.provenance) {
+    const { provenance } = message;
+    parts.push({
+      key: "provenance",
+      dotBefore: false,
+      node: (
+        <span
+          data-thread-provenance={provenance.tone}
+          className={cn(
+            "inline-flex items-center gap-1 rounded-staff-xs px-1.5 text-staff-xs leading-5 font-medium",
+            provenance.tone === "warning"
+              ? "bg-staff-warning-bg text-staff-warning-fg"
+              : "border border-staff-line text-staff-muted",
+          )}
+        >
+          {provenance.tone === "warning" ? (
+            <ShieldAlert aria-hidden className="size-3" strokeWidth={2} />
           ) : null}
-          <span className="font-semibold text-staff-fg">{message.author.name}</span>
-          {message.author.role ? <span>· {message.author.role}</span> : null}
-          {message.channel ? (
-            <span className="inline-flex items-center rounded-staff-xs border border-staff-line px-1.5 text-staff-xs leading-5 font-medium text-staff-muted">
-              {message.channel}
-            </span>
-          ) : null}
-          {message.provenance ? (
-            <span
-              data-thread-provenance={message.provenance.tone}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-staff-xs px-1.5 text-staff-xs leading-5 font-medium",
-                message.provenance.tone === "warning"
-                  ? "bg-staff-warning-bg text-staff-warning-fg"
-                  : "border border-staff-line text-staff-muted",
-              )}
-            >
-              {message.provenance.tone === "warning" ? (
-                <ShieldAlert aria-hidden className="size-3" strokeWidth={2} />
-              ) : null}
-              {message.provenance.label}
-            </span>
-          ) : null}
-          {sending ? (
+          {provenance.label}
+        </span>
+      ),
+    });
+  }
+  parts.push(
+    sending
+      ? {
+          key: "time",
+          dotBefore: false,
+          node: (
             <span className="inline-flex items-center gap-1">
               <LoaderCircle aria-hidden className="size-3.5 animate-spin" strokeWidth={1.75} />
               Sending…
             </span>
-          ) : (
+          ),
+        }
+      : {
+          key: "time",
+          dotBefore: true,
+          node: (
             <span>
-              · <Time time={message.time} />
+              <Time time={message.time} />
             </span>
+          ),
+        },
+  );
+  if (message.note) {
+    parts.push({ key: "note-text", dotBefore: true, node: <span>only staff can see this</span> });
+  }
+  if (message.action) {
+    parts.push({
+      key: "action",
+      dotBefore: false,
+      node: <span className="ml-1">{message.action}</span>,
+    });
+  }
+  return parts;
+}
+
+function MessageRow({ message }: { message: ThreadMessage }) {
+  const failed = message.delivery?.state === "failed" ? message.delivery : null;
+  const sending = message.delivery?.state === "sending";
+  const end = message.align === "end";
+  const meta = metaParts(message, sending);
+  return (
+    <li
+      className={cn(
+        "grid gap-3",
+        end ? "grid-cols-[minmax(0,1fr)_1.75rem]" : "grid-cols-[1.75rem_minmax(0,1fr)]",
+      )}
+      data-thread-message={message.id}
+      data-thread-align={end ? "end" : "start"}
+    >
+      {end ? (
+        <div className="order-2">
+          <Avatar initials={message.author.initials} side={message.author.side} />
+        </div>
+      ) : (
+        <Avatar initials={message.author.initials} side={message.author.side} />
+      )}
+      <div className={cn("min-w-0", end && "flex flex-col items-end")}>
+        <p
+          className={cn(
+            "mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-staff-sm leading-5 text-staff-muted",
+            end && "justify-end",
           )}
-          {message.note ? <span>· only staff can see this</span> : null}
-          {message.action ? <span className="ml-1">{message.action}</span> : null}
+        >
+          {meta.map((part, index) =>
+            meta[index + 1]?.dotBefore ? (
+              <span key={part.key} className="inline-flex items-center gap-1.5">
+                {part.node}
+                <Dot />
+              </span>
+            ) : (
+              <React.Fragment key={part.key}>{part.node}</React.Fragment>
+            ),
+          )}
         </p>
         <div
           className={cn(
-            "w-fit max-w-[72ch] rounded-staff-lg rounded-tl-staff-xs px-3.5 py-2.5 text-staff-md leading-[22px] text-staff-fg",
+            "w-fit max-w-[72ch] rounded-staff-lg px-3.5 py-2.5 text-staff-md leading-[22px] text-staff-fg",
+            end ? "rounded-tr-staff-xs" : "rounded-tl-staff-xs",
             message.note
               ? "border border-dashed border-staff-control-border bg-transparent"
               : failed
@@ -235,6 +336,9 @@ function MessageRow({ message }: { message: ThreadMessage }) {
               </li>
             ))}
           </ul>
+        ) : null}
+        {message.status ? (
+          <div className={cn("mt-1.5 max-w-[72ch]", end && "text-right")}>{message.status}</div>
         ) : null}
         {failed ? (
           <div role="alert" className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">

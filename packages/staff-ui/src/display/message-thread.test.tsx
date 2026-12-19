@@ -224,3 +224,104 @@ describe("MessageThread inside a longer page", () => {
     expect(document.querySelectorAll("[data-thread-provenance]")).toHaveLength(1);
   });
 });
+
+describe("MessageThread: the reader's own side", () => {
+  const time = { label: "29 Oct, 16:40", dateTime: "2026-10-29T16:40:00Z", full: "29 Oct 2026" };
+
+  it("sets a message on the right and shows its status under it; the default stays on the left", () => {
+    render(
+      <MessageThread
+        label="Thread"
+        items={[
+          {
+            type: "message",
+            id: "theirs",
+            author: { name: "Alex Morgan", initials: "AM", side: "client" },
+            time,
+            body: "Hello",
+            attachments: [],
+          },
+          {
+            type: "message",
+            id: "ours",
+            author: { name: "Sam", initials: "S", side: "staff" },
+            time,
+            body: "Hi Alex",
+            attachments: [],
+            align: "end",
+            status: <span>Delivered</span>,
+          },
+        ]}
+      />,
+    );
+    expect(document.querySelector('[data-thread-message="theirs"]')).toHaveAttribute(
+      "data-thread-align",
+      "start",
+    );
+    const ours = document.querySelector('[data-thread-message="ours"]');
+    expect(ours).toHaveAttribute("data-thread-align", "end");
+    expect(ours).toContainElement(screen.getByText("Delivered"));
+  });
+
+  it("leaves the avatar of a start-aligned message as a direct child of the row, as before", () => {
+    render(
+      <MessageThread
+        label="Thread"
+        items={[
+          {
+            type: "message",
+            id: "theirs",
+            author: { name: "Alex Morgan", initials: "AM", side: "client" },
+            time,
+            body: "Hello",
+            attachments: [],
+          },
+          {
+            type: "message",
+            id: "ours",
+            author: { name: "Sam", initials: "S", side: "staff" },
+            time,
+            body: "Hi Alex",
+            attachments: [],
+            align: "end",
+          },
+        ]}
+      />,
+    );
+    const theirs = document.querySelector('[data-thread-message="theirs"]');
+    expect(theirs?.firstElementChild).toHaveTextContent("AM");
+    expect(theirs?.firstElementChild?.tagName).toBe("SPAN");
+    const ours = document.querySelector('[data-thread-message="ours"]');
+    expect(ours?.firstElementChild?.tagName).toBe("DIV");
+    expect(ours?.firstElementChild).toHaveClass("order-2");
+  });
+
+  it("keeps each meta separator with the item before it, so a wrap never starts with a dot", () => {
+    render(
+      <MessageThread
+        label="Thread"
+        items={[
+          {
+            type: "message",
+            id: "ours",
+            author: { name: "Sam", initials: "S", side: "staff", role: "Staff" },
+            time,
+            body: "Hi Alex",
+            attachments: [],
+            align: "end",
+          },
+        ]}
+      />,
+    );
+    const meta = document.querySelector('[data-thread-message="ours"] p') as HTMLElement;
+    const dots = meta.querySelectorAll("[aria-hidden='true']");
+    expect(dots).toHaveLength(2);
+    for (const dot of dots) {
+      expect(dot.textContent).toBe("·");
+      // Inside the item before it, never the first thing in the item that follows.
+      expect(dot.previousElementSibling).not.toBeNull();
+    }
+    expect(meta.textContent).toBe("Sam·Staff·29 Oct, 16:40");
+    for (const child of meta.children) expect(child.textContent?.startsWith("·")).toBe(false);
+  });
+});

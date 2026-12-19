@@ -66,6 +66,10 @@ export class InMemoryMarketingEnquiries implements IMarketingEnquiryRepository {
     return this.rows.find((row) => row.id === id) ?? null;
   }
 
+  async lockByIdInTransaction(_tx: unknown, id: string) {
+    return this.findById(id);
+  }
+
   async findByRef(ref: string): Promise<MarketingEnquiryDetailRecord | null> {
     const row = this.rows.find((r) => r.id === ref || r.reference === ref);
     if (!row) return null;

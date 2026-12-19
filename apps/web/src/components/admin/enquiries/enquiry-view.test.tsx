@@ -4,11 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EnquiryView, type EnquiryViewProps } from "./enquiry-view";
 import {
   ASSIGNEES,
+  answerableEnquiry,
   buyEnquiry,
   closedEnquiry,
   convertedEnquiry,
   lotEnquiry,
+  repliedEnquiry,
   sellEnquiry,
+  staffReply,
 } from "./enquiry.fixture";
 
 const refresh = vi.fn();
@@ -529,5 +532,57 @@ describe("EnquiryView: a lot enquiry", () => {
   it("has no Lot section on an enquiry about something else", () => {
     renderView();
     expect(screen.queryByRole("heading", { level: 2, name: "Lot" })).not.toBeInTheDocument();
+  });
+});
+
+describe("EnquiryView: staff replies", () => {
+  it("with staff replies off, the page is as it was: no composer, no statuses", () => {
+    renderView({ enquiry: { ...repliedEnquiry, staffReplyAccess: "off", staffReplies: [] } });
+    expect(screen.getByRole("heading", { name: "Replies by email" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /Reply to/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send reply" })).toBeNull();
+    expect(document.querySelector("[data-reply-status]")).toBeNull();
+    expect(
+      screen.getByText(/Reply from your own email, then move the enquiry to Waiting on client/),
+    ).toBeInTheDocument();
+  });
+
+  it("with them on, the thread and the composer sit under the client's message", () => {
+    renderView({
+      enquiry: { ...answerableEnquiry, staffReplies: [staffReply({ status: "delivered" })] },
+    });
+    expect(screen.getByRole("heading", { name: "Replies" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Reply to Daniel" })).toBeInTheDocument();
+    expect(document.querySelector('[data-reply-status="delivered"]')).not.toBeNull();
+    expect(
+      screen.getByText(/Answer below. Sending moves the enquiry to Waiting on client/),
+    ).toBeInTheDocument();
+  });
+
+  it("signs the preview with the name and team the API gave for this person", () => {
+    renderView({
+      enquiry: { ...answerableEnquiry, replySignature: { name: "Priya", team: "Specialist" } },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(screen.getByText(/Specialist, lax bid/).textContent).toBe("PriyaSpecialist, lax bid");
+  });
+
+  it("Reopen to reply reopens a closed enquiry through the page's own status change", async () => {
+    renderView({
+      enquiry: { ...closedEnquiry, staffReplyAccess: "can_reply" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Reopen to reply" }));
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith("E-1020", { status: "in_progress", version: 3 }),
+    );
+  });
+
+  it("closed and not allowed to work: no Reopen to reply", () => {
+    renderView({
+      canWork: false,
+      enquiry: { ...closedEnquiry, staffReplyAccess: "can_reply" },
+    });
+    expect(screen.getByText("This enquiry is closed.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reopen to reply" })).toBeNull();
   });
 });

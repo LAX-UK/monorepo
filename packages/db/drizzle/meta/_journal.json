@@ -2997,6 +2997,13 @@
       "when": 1815825600000,
       "tag": "0435_lot_enquiry",
       "breakpoints": true
+    },
+    {
+      "idx": 428,
+      "version": "7",
+      "when": 1815912000000,
+      "tag": "0436_enquiry_reply_data",
+      "breakpoints": true
     }
   ]
 }

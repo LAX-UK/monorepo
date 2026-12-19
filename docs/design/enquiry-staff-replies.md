@@ -35,7 +35,7 @@ This doc decides how staff send a reply from the enquiry page.
 | SR5 | From, Reply-To, stream | From `lax bid <enquiries@mail.lax.bid>` (the bid product From). Reply-To the thread's own address. Transactional stream. Only to the enquiry's address; never typed, no CC or BCC |
 | SR6 | Signature and legal entity | Fixed signature: staff first name, team name, "lax bid". Standard footer: "lax bid is operated by London Auction Xchange LTD." with registered office. Staff cannot edit either |
 | SR7 | Threading | Postmark sets `Message-ID`. We set `In-Reply-To` and `References` to the client's latest message. Subject `Re: Your enquiry (<reference>)` for the whole thread |
-| SR8 | Outbox, retries, status | Message row and outbox row in one transaction. Existing outbox: 5 attempts, exponential from 30s. Each message shows Sending, Sent, Delivered, Bounced, Blocked or Failed |
+| SR8 | Outbox, retries, status | Message row and outbox row in one transaction. Existing outbox: 5 attempts, exponential from 30s. Each message shows Sending, Sent, Delivered, Bounced, Blocked or Not sent |
 | SR9 | Status change | Queuing a reply moves New / In progress / Client replied to **Waiting on client** and clears "Client replied". Converted stays converted. Closed cannot be answered |
 | SR10 | Audit and erasure | Event `marketing_enquiry.reply_sent` with ids and counts only. Erasure scrubs outbound bodies too, and drafts |
 | SR11 | Rate limits and abuse | 20 replies per person per 10 minutes, 5 per thread per 10 minutes. Suppressed addresses are not mailed. Server builds every header |
@@ -149,13 +149,30 @@ Recommended:
 |---|---|
 | Sending | outbox `pending` or `sending` |
 | Sent | outbox `sent`, no event yet |
-| Delivered | `email_event` `delivered` |
+| Delivered | `email_event` `delivered`, `open`, `click` or `complaint` (see below) |
 | Bounced | `email_event` `bounce` (hard) |
 | Delayed | `email_event` `soft_bounce` |
 | Blocked | outbox `suppressed` (the address bounced or complained before) |
-| Not sent | outbox `failed` after 5 attempts |
+| Not sent | outbox `failed` after 5 attempts, and the provider accepted none (no provider message id) |
 
-- **Not sent** has **Try again**. It re-queues the same outbox row. **Blocked** and **Bounced**
+- **Delivered** counts only the reports that show the email reached the inbox: `delivered`,
+  `open`, `click` and `complaint` (a complaint is only made about mail that arrived). An
+  `unsubscribe` is not evidence of delivery. A hard `bounce` wins over every other report. A failed
+  row that carries a provider message id was accepted, so it takes its status from the reports
+  (Sent when there are none), never Not sent.
+- A spam **complaint** after delivery still shows **Delivered**, while the address is now
+  suppressed, so the next reply to it is Blocked. The composer and thread copy (step 6) must say so
+  where it matters, for example "Delivered, but the client reported it as spam; their address is
+  now blocked".
+
+- **Not sent** has **Try again**: `POST /admin/enquiries/:id/replies/:messageId/retry`, with no
+  body. It re-queues the same outbox row (pending, attempts from zero) with the text and address it
+  was queued with, so a retry cannot change what is sent or to whom. It follows the send's rules:
+  same flag, access, per-enquiry checks (not closed, not erased), rate limits, and the thread's
+  reply address must still be valid (SR17). It applies to an outbound reply on that enquiry whose
+  outbox row is `failed` only; a repeat while the row is queued answers the same and changes
+  nothing; any other state is refused (409 `reply_not_retryable`). Each retry writes
+  `marketing_enquiry.reply_retried` (ids only). **Blocked** and **Bounced**
   do not: the address is the problem, and staff should phone.
 - Delivery events must be on for the transactional stream in Postmark. They are today, for
   suppression.
@@ -172,7 +189,7 @@ Recommended: queuing the reply (not delivery) changes the status, in the same tr
 | Converted | Converted, "Client replied" cleared |
 | Closed | Cannot send. "Reopen to reply" |
 
-- The first reply also records the first response time, so the reply-by badge is met.
+- The first response time is derived from the earliest outbound message on the thread, not stored. Queuing the first reply meets the reply-by badge by existing; nothing extra is written for it.
 - An unassigned enquiry is assigned to the sender. The event says so.
 - If the email is later **Not sent**, **Blocked** or **Bounced**, the status does not change back.
   The thread shows the problem at the top (section 7) instead.
@@ -355,7 +372,7 @@ This enquiry is closed. [ Reopen to reply ]
 ## 6. Data
 
 - `marketing_enquiry_message`: no new columns for outbound. Add `rfc_message_id` (text, inbound
-  only, at most 998 characters) for SR7. Scrubbed on erasure.
+  only, at most 255 characters) for SR7. Scrubbed on erasure.
 - New `marketing_enquiry_reply_draft` (SR12). `api_app` reads and writes. The worker deletes
   rows older than 30 days in an existing daily job.
 - New email template `bid-enquiry-reply` with vars: reference, recipient name, body, signature
