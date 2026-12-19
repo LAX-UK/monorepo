@@ -61,6 +61,6 @@ jobs:
           jq -r '"Server: \(.Name)",
                  "Inbound domain: \(.InboundDomain // "(none)")",
                  "Inbound webhook set: \((.InboundHookUrl // "") != "")",
-                 "Inbound webhook host: \((.InboundHookUrl // "") | sub("^https://[^@]*@"; "") | split("/")[0])",
+                 "Inbound webhook host: \((.InboundHookUrl // "") | sub("^https://.*@"; "") | split("/")[0])",
                  "Raw email in payload: \(.RawEmailEnabled)"' /tmp/pm.json | tee -a "$GITHUB_STEP_SUMMARY"
           rm -f /tmp/pm.json
