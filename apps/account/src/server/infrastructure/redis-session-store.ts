@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import Redis from "ioredis";
+import { createRedisClient } from "@auction/observability/redis-client";
 import type { SessionStore, StaffSessionRecord } from "../ports/session-store";
 
 /** Marks a claimed sign-in settled only while it is still claimed (a sign-out may have ended it). */
@@ -63,7 +63,7 @@ export function createRedisSessionStore(input: {
   encryptionKey: string;
   keyPrefix?: string;
 }): SessionStore {
-  const redis = new Redis(input.redisUrl, {
+  const redis = createRedisClient(input.redisUrl, {
     maxRetriesPerRequest: 1,
     connectTimeout: 3_000,
     lazyConnect: true,

@@ -7,6 +7,7 @@ import {
 import { closeDb, createDb } from "@auction/db";
 import { SharpCoverImageAnalyser } from "@auction/image-processing";
 import { captureBackgroundError, initNodeSentry } from "@auction/observability";
+import { createRedisClient } from "@auction/observability/redis-client";
 import {
   DrizzleArtworkRegisterRepository,
   DrizzleLaxAuctionsUseRepository,
@@ -32,7 +33,7 @@ import {
 } from "@auction/queues";
 import { getBullMqTelemetry } from "@auction/queues/bullmq-telemetry";
 import { Queue } from "bullmq";
-import { Redis } from "ioredis";
+import type { Redis } from "ioredis";
 import pino, { type Logger } from "pino";
 import {
   createWorkerAbsenteeReplayPort,
@@ -206,7 +207,7 @@ export function createWorkerContainer(): WorkerContainer {
         })
       : undefined;
   const exportProviderDeps = createExportProviderDeps(db, env.ATG_SYNC_ENABLED);
-  const redis = new Redis(env.REDIS_URL, {
+  const redis = createRedisClient(env.REDIS_URL, {
     maxRetriesPerRequest: null,
     enableReadyCheck: true,
     retryStrategy(times) {

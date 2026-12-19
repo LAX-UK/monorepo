@@ -19,16 +19,28 @@ export function buildPgSslConfig(): PoolConfig["ssl"] {
   return undefined;
 }
 
+/**
+ * Network gateways between services and Postgres drop connections that stay idle for a few
+ * minutes. TCP keepalive probes start well inside that window.
+ */
+export const PG_KEEP_ALIVE_INITIAL_DELAY_MS = 30_000;
+
 /** Build a `pg.Pool` / `pg.Client` config from a connection string while ensuring
  * our explicit `ssl` always wins over any sslmode embedded in the URL.
  */
 export function buildPgConnectionConfig(connectionString: string): {
   connectionString: string;
   ssl: PoolConfig["ssl"];
+  keepAlive: true;
+  keepAliveInitialDelayMillis: number;
 } {
   const ssl = buildPgSslConfig();
+  const keepAlive = {
+    keepAlive: true,
+    keepAliveInitialDelayMillis: PG_KEEP_ALIVE_INITIAL_DELAY_MS,
+  } as const;
   if (!ssl) {
-    return { connectionString, ssl: undefined };
+    return { connectionString, ssl: undefined, ...keepAlive };
   }
   let cleaned = connectionString;
   try {
@@ -40,5 +52,5 @@ export function buildPgConnectionConfig(connectionString: string): {
   } catch {
     // Not a parseable URL (e.g. socket DSN); fall through with the original.
   }
-  return { connectionString: cleaned, ssl };
+  return { connectionString: cleaned, ssl, ...keepAlive };
 }
