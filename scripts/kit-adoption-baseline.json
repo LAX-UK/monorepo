@@ -1,25 +1,13 @@
 {
   "note": "Kit-adoption baseline: per file, per finding, the count that is allowed today. Counts only go down. Regenerate with `node scripts/check-kit-adoption.mjs --write-baseline`.",
   "files": {
-    "apps/account/src/app/layout.tsx": {
-      "rawColour": 2
-    },
     "apps/account/src/components/data-export-ready-actions.client.tsx": {
       "olderImport": 1
     },
     "apps/account/src/components/selling/payout-account-card.client.tsx": {
-      "rawColour": 4
-    },
-    "apps/account/src/components/selling/selling-no-access.tsx": {
-      "olderImport": 1
-    },
-    "apps/account/src/components/shell/account-menu-sheet.client.tsx": {
-      "whiteBlack": 1
+      "rawColour": 1
     },
     "apps/account/src/lib/format-money.ts": {
-      "localFormat": 1
-    },
-    "apps/account/src/server/domain/selling/selling-sales.vm.ts": {
       "localFormat": 1
     },
     "apps/art/src/app/account/page.tsx": {
@@ -185,15 +173,6 @@
       "loadingRoute": 1
     },
     "apps/web/src/app/(marketing)/lot/[slug]/[id]/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/web/src/app/(task)/onboarding/identity/page.tsx": {
-      "handPill": 1
-    },
-    "apps/web/src/app/(task)/onboarding/organisation/org-onboarding-shell.tsx": {
-      "spinner": 1
-    },
-    "apps/web/src/app/(task)/onboarding/organisation/step/connect/loading.tsx": {
       "loadingRoute": 1
     },
     "apps/web/src/app/admin/(finance)/finance/loading.tsx": {

@@ -1,8 +1,8 @@
 import type { RadioCardOption } from "@auction/ui/components/radio-card-group";
-import type { WizardProgressStep } from "@auction/ui/components/wizard-progress";
+import type { StepperStep } from "@auction/ui/lax/stepper";
 import type { SignupPersona } from "@auction/validators";
 
-export const SIGN_UP_WIZARD_STEPS: readonly WizardProgressStep[] = [
+export const SIGN_UP_WIZARD_STEPS: readonly StepperStep[] = [
   { id: "persona", label: "Account type" },
   { id: "details", label: "Your details" },
 ];

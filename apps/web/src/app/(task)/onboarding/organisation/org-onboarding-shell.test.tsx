@@ -1,5 +1,5 @@
 import { OrgOnboardingShell } from "@/app/(task)/onboarding/organisation/org-onboarding-shell";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -39,5 +39,30 @@ describe("OrgOnboardingShell organisation name", () => {
     unmount();
     renderShell(null, null);
     expect(screen.getByText("New organisation")).toBeInTheDocument();
+  });
+});
+
+describe("OrgOnboardingShell steps", () => {
+  it("lists every step in the kit stepper and marks the current one", () => {
+    renderShell(null, null);
+    const steps = screen.getByRole("navigation", { name: "Form steps" });
+    const items = within(steps).getAllByRole("listitem");
+    expect(items).toHaveLength(5);
+    const current = within(steps)
+      .getAllByRole("button")
+      .filter((button) => button.getAttribute("aria-current") === "step");
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent("Organisation type");
+  });
+
+  it("announces the position with its time hint", () => {
+    renderShell(null, null);
+    const progress = screen.getAllByRole("group", { name: "Form progress" })[0];
+    expect(progress).toHaveTextContent("Step 1 of 5 · Organisation type · ~2 min");
+  });
+
+  it("opens the step list from the phone trigger", () => {
+    renderShell(null, null);
+    expect(screen.getByRole("button", { name: "Open all steps" })).toBeInTheDocument();
   });
 });

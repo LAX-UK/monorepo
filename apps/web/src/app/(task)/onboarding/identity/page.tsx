@@ -10,6 +10,7 @@ import {
   resolveIdentityOnboardingSource,
 } from "@/lib/kyc/identity-onboarding";
 import { resolveIdentityOnboardingPresentation } from "@/lib/kyc/identity-onboarding-presentation";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 
@@ -34,7 +35,7 @@ export default async function IdentityOnboardingWhyPage({
         <span className="flex flex-col items-center gap-3">
           <span>{presentation.title}</span>
           {featuredLot ? (
-            <span className="flex h-[52px] items-center gap-2 rounded-full bg-inverse-surface py-1.5 pl-2 pr-4 text-xs leading-[18px] text-inverse-on-surface">
+            <span className="flex items-center gap-2">
               <MediaImage
                 src={featuredLot.images[0]}
                 alt=""
@@ -43,7 +44,9 @@ export default async function IdentityOnboardingWhyPage({
                 sizes="44px"
                 className="size-11 shrink-0"
               />
-              <span className="max-w-[220px] truncate sm:max-w-[360px]">{featuredLot.title}</span>
+              <StatusBadge className="max-w-[220px] sm:max-w-[360px]">
+                {featuredLot.title}
+              </StatusBadge>
             </span>
           ) : null}
         </span>

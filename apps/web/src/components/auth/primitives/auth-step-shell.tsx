@@ -1,12 +1,12 @@
 "use client";
 
-import type { WizardProgressStep } from "@auction/ui/components/wizard-progress";
-import { WizardProgress } from "@auction/ui/components/wizard-progress";
 import { useFocusOnMount } from "@auction/ui/hooks/use-focus-on-mount";
+import { StepperProgress } from "@auction/ui/lax/stepper";
+import type { StepperStep } from "@auction/ui/lax/stepper";
 import type { ReactNode } from "react";
 
 export type AuthStepShellProps = {
-  wizardSteps?: readonly WizardProgressStep[];
+  wizardSteps?: readonly StepperStep[];
   currentStepIndex?: number;
   title: string;
   visuallyHiddenTitle?: boolean;
@@ -25,7 +25,7 @@ export function AuthStepShell({
 
   return (
     <div className="flex flex-col gap-10">
-      {wizardSteps ? <WizardProgress steps={wizardSteps} currentIndex={currentStepIndex} /> : null}
+      {wizardSteps ? <StepperProgress steps={wizardSteps} currentIndex={currentStepIndex} /> : null}
       <h2
         ref={headingRef}
         tabIndex={-1}

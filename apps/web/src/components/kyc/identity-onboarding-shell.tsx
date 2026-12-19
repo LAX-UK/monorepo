@@ -6,7 +6,7 @@ import {
   type IdentityOnboardingStep,
 } from "@/lib/kyc/identity-onboarding";
 import { DisplayHeading, LabelCaps } from "@auction/ui/components/typography";
-import { WizardProgress } from "@auction/ui/components/wizard-progress";
+import { StepperProgress } from "@auction/ui/lax/stepper";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -28,13 +28,7 @@ export function IdentityOnboardingShell({ step, title, description, children, so
       <IdentityOnboardingViewTracker step={step} {...(source ? { source } : {})} />
       <LaxLogo variant="auth" className="shrink-0" />
       <div className="w-full max-w-xl">
-        <WizardProgress
-          steps={IDENTITY_ONBOARDING_STEPS}
-          currentIndex={currentIndex}
-          maxReachableIndex={currentIndex}
-          variant="bar"
-          showUpNext
-        />
+        <StepperProgress steps={IDENTITY_ONBOARDING_STEPS} currentIndex={currentIndex} showUpNext />
       </div>
       <header className="flex max-w-3xl flex-col items-center gap-3 text-center">
         <LabelCaps>Identity verification</LabelCaps>
