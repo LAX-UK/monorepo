@@ -292,12 +292,6 @@
       "whiteBlack": 1,
       "roleAlert": 1
     },
-    "apps/web/src/components/layout/lax-logo.tsx": {
-      "pxText": 4
-    },
-    "apps/web/src/components/lot-card/lot-card-action.tsx": {
-      "buttonVariants": 1
-    },
     "apps/web/src/components/lot-page/bid/bid-dialog.lazy.tsx": {
       "roleAlert": 1
     },
@@ -352,13 +346,7 @@
     "apps/web/src/components/sections/artwork/redesign/lot-more-from-rail.tsx": {
       "brandScale": 1
     },
-    "apps/web/src/components/sections/home/sections/home-also-live-row.tsx": {
-      "buttonVariants": 1
-    },
     "apps/web/src/components/sections/home/sections/home-selling-band.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/web/src/components/sections/results/results-sale-row.tsx": {
       "buttonVariants": 1
     },
     "apps/web/src/components/sections/saleroom/day-gallery/day-gallery-overflow-tile.tsx": {
