@@ -11,7 +11,6 @@ cookie banner was dismissed with "Reject all" (necessary cookies only) before ea
 | `organisation-payouts-loading` | The real `/organisation/payouts` route, acting as the seeded organisation (Northbank Gallery), while its own `loading.tsx` is showing |
 | `payout-setup-loading` | The real `/selling/payout-setup` route, acting as the seeded personal account, while its own `loading.tsx` is showing |
 | `compliance-strip-before` / `compliance-strip-after` | The compliance status strip before (`origin/main`) and after this PR, with each tone it can show |
-| `kyc-banners-and-compliance-strip` | The KYC banner states (required, in review, proactive), unchanged from the first capture. The strip in these files is superseded by the `compliance-strip-*` shots |
 
 ## How the loading states were captured
 
@@ -58,3 +57,5 @@ cannot be seen in a still, so they are not in the shots.
 
 - The live Stripe embedded components on both pages: they need a Stripe test account, which this
   environment does not have. The pages render their "not available in this environment" state.
+
+The KYC banner changes only how the amount is formatted (same text for every whole-penny value; an em dash for a missing amount). Its states are covered by kyc-verification-banner.test.tsx rather than screenshots.

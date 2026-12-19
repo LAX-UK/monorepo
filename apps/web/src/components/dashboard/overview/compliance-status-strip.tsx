@@ -206,9 +206,14 @@ export function ComplianceStatusStrip({
               ? `${pill.label}: ${pill.value}. ${pill.hint}`
               : `${pill.label}: ${pill.value}`
           }
-          className={cn("rounded-full", TONE_CLASSES[pill.tone])}
+          className={cn(
+            "rounded-full",
+            // The kit button sizes every icon to 16px; the status badge keeps its own 14px marks.
+            "[&_[data-shape]_svg]:size-3.5",
+            TONE_CLASSES[pill.tone],
+          )}
         >
-          <pill.icon className="size-3.5 opacity-80" aria-hidden />
+          <pill.icon className="opacity-80" aria-hidden />
           <span className="font-label text-xs font-medium">{pill.label}</span>
           <StatusBadge tone={BADGE_TONE[pill.tone]}>{pill.value}</StatusBadge>
         </ButtonLink>
