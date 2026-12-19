@@ -1,3 +1,7 @@
+/**
+ * Shared Valkey/Redis client factory. It lives in @auction/observability only because that is the
+ * one shared package every server app already depends on; it is not telemetry code.
+ */
 import { Redis, type RedisOptions } from "ioredis";
 
 /**
@@ -9,7 +13,6 @@ export const REDIS_KEEP_ALIVE_MS = 30_000;
 /** Socket options applied to every long-lived Valkey/Redis client. */
 export const REDIS_KEEP_ALIVE_OPTIONS = {
   keepAlive: REDIS_KEEP_ALIVE_MS,
-  noDelay: true,
 } as const satisfies RedisOptions;
 
 /** Keepalive defaults first, so a caller can still override any option explicitly. */

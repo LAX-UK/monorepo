@@ -15,8 +15,8 @@ vi.mock("ioredis", () => ({
 import { REDIS_KEEP_ALIVE_MS, createRedisClient, withRedisKeepAlive } from "./redis-client.js";
 
 describe("withRedisKeepAlive", () => {
-  it("adds keepAlive 30s and noDelay", () => {
-    expect(withRedisKeepAlive()).toEqual({ keepAlive: 30_000, noDelay: true });
+  it("adds keepAlive 30s", () => {
+    expect(withRedisKeepAlive()).toEqual({ keepAlive: 30_000 });
     expect(REDIS_KEEP_ALIVE_MS).toBeLessThan(120_000);
   });
 
@@ -28,7 +28,6 @@ describe("withRedisKeepAlive", () => {
     });
     expect(out).toMatchObject({
       keepAlive: 30_000,
-      noDelay: true,
       maxRetriesPerRequest: null,
       lazyConnect: true,
       enableReadyCheck: true,
@@ -47,7 +46,6 @@ describe("createRedisClient", () => {
     createRedisClient("redis://h:6379", { maxRetriesPerRequest: 1, retryStrategy });
     expect(ctor).toHaveBeenCalledWith("redis://h:6379", {
       keepAlive: 30_000,
-      noDelay: true,
       maxRetriesPerRequest: 1,
       retryStrategy,
     });
@@ -56,7 +54,7 @@ describe("createRedisClient", () => {
   it("works with a url only", () => {
     ctor.mockClear();
     createRedisClient("redis://h:6379");
-    expect(ctor).toHaveBeenCalledWith("redis://h:6379", { keepAlive: 30_000, noDelay: true });
+    expect(ctor).toHaveBeenCalledWith("redis://h:6379", { keepAlive: 30_000 });
   });
 
   it("works with an options object", () => {
@@ -64,7 +62,6 @@ describe("createRedisClient", () => {
     createRedisClient({ host: "h", port: 1, lazyConnect: true });
     expect(ctor).toHaveBeenCalledWith({
       keepAlive: 30_000,
-      noDelay: true,
       host: "h",
       port: 1,
       lazyConnect: true,

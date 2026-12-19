@@ -1,13 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_POOL_MAX,
   MAX_POOL_MAX,
   POOL_CONNECTION_TIMEOUT_MS,
   POOL_IDLE_TIMEOUT_MS,
-  POOL_KEEP_ALIVE_INITIAL_DELAY_MS,
   buildPgPoolConfig,
   readPoolMax,
 } from "./pool.js";
+import { PG_KEEP_ALIVE_INITIAL_DELAY_MS, buildPgConnectionConfig } from "./ssl.js";
 
 describe("readPoolMax", () => {
   it("defaults to a small pool when unset or blank", () => {
@@ -45,7 +45,7 @@ describe("buildPgPoolConfig", () => {
   it("keeps idle connections healthy through gateways that expire idle connections", () => {
     const config = buildPgPoolConfig("postgres://h/d", {});
     expect(config.keepAlive).toBe(true);
-    expect(config.keepAliveInitialDelayMillis).toBe(POOL_KEEP_ALIVE_INITIAL_DELAY_MS);
+    expect(config.keepAliveInitialDelayMillis).toBe(PG_KEEP_ALIVE_INITIAL_DELAY_MS);
     expect(config.keepAliveInitialDelayMillis).toBeLessThan(120_000);
     expect(config.idleTimeoutMillis).toBeGreaterThan(0);
     expect(config.idleTimeoutMillis).toBeLessThan(120_000);
@@ -53,5 +53,25 @@ describe("buildPgPoolConfig", () => {
 
   it("uses the default size when the environment is empty", () => {
     expect(buildPgPoolConfig("postgres://h/d", {}).max).toBe(DEFAULT_POOL_MAX);
+  });
+});
+
+describe("buildPgConnectionConfig", () => {
+  it("enables keepalive so every Client and Pool inherits it", () => {
+    const config = buildPgConnectionConfig("postgres://h/d");
+    expect(config.keepAlive).toBe(true);
+    expect(config.keepAliveInitialDelayMillis).toBe(PG_KEEP_ALIVE_INITIAL_DELAY_MS);
+  });
+
+  it("keeps keepalive when an explicit ssl config is applied", () => {
+    vi.stubEnv("DATABASE_SSL_REJECT_UNAUTHORIZED", "false");
+    try {
+      const config = buildPgConnectionConfig("postgres://h/d?sslmode=require");
+      expect(config.ssl).toEqual({ rejectUnauthorized: false });
+      expect(config.keepAlive).toBe(true);
+      expect(config.keepAliveInitialDelayMillis).toBe(PG_KEEP_ALIVE_INITIAL_DELAY_MS);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
