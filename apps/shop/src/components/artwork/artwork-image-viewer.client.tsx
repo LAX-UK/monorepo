@@ -107,20 +107,23 @@ export function ArtworkImageViewer({
   const name = count > 1 ? `${title} · Image ${index + 1} of ${count}` : title;
 
   return (
-    <FullScreenDialog open={open} onOpenChange={onOpenChange} title={name}>
-      <div
-        className="shop-viewer"
-        onKeyDown={(event) => {
-          if (zoomed || count < 2) return;
-          if (event.key === "ArrowRight") {
-            event.preventDefault();
-            go(1);
-          } else if (event.key === "ArrowLeft") {
-            event.preventDefault();
-            go(-1);
-          }
-        }}
-      >
+    <FullScreenDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={name}
+      description={null}
+      onKeyDown={(event) => {
+        if (zoomed || count < 2) return;
+        if (event.key === "ArrowRight") {
+          event.preventDefault();
+          go(1);
+        } else if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          go(-1);
+        }
+      }}
+    >
+      <div className="shop-viewer">
         <div className="shop-viewer__bar">
           <p aria-hidden className="shop-viewer__title">
             {title}
@@ -147,7 +150,7 @@ export function ArtworkImageViewer({
             <Button
               type="button"
               variant="ghost"
-              className="shop-viewer__control shop-viewer__control--icon shop-viewer__close shop-focus-ring"
+              className="shop-viewer__control shop-viewer__control--icon shop-focus-ring"
               aria-label="Close"
             >
               <MarketingCloseIcon aria-hidden className="size-5" />

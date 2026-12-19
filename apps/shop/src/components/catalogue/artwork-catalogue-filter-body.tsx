@@ -5,8 +5,8 @@ import type { CatalogueFilterRailVm } from "@/lib/catalogue/catalogue-filter-gro
 import type { CatalogueSortVm } from "@/lib/catalogue/catalogue-sort";
 import { MarketingFilterLinkRow, MarketingFilterSidebar } from "@auction/marketing-ui";
 import { Switch, cn } from "@auction/ui";
-import { Disclosure } from "@auction/ui/lax/disclosure";
-import { type ReactNode, useId, useState } from "react";
+import { DisclosureGroup, DisclosureItem } from "@auction/ui/lax/disclosure";
+import { useId } from "react";
 
 type Props = {
   rail: CatalogueFilterRailVm;
@@ -16,6 +16,9 @@ type Props = {
   pending?: boolean;
   className?: string;
 };
+
+/** A facet section: a hairline under it, none under the last one. */
+const SECTION = "border-border-hairline last:border-b-0";
 
 function AvailabilitySwitch({
   availability,
@@ -49,32 +52,6 @@ function AvailabilitySwitch({
   );
 }
 
-/** One facet: a titled panel that opens and closes, with a hairline under it. */
-function FilterSection({
-  value,
-  title,
-  open,
-  onToggle,
-  children,
-}: {
-  value: string;
-  title: string;
-  open: boolean;
-  onToggle: (value: string, open: boolean) => void;
-  children: ReactNode;
-}) {
-  return (
-    <Disclosure
-      title={title}
-      open={open}
-      onOpenChange={(next) => onToggle(value, next)}
-      className="border-b border-border-hairline"
-    >
-      {children}
-    </Disclosure>
-  );
-}
-
 /**
  * The catalogue's filters, for the rail and the phone sheet: the "Available only" switch, then a
  * collapsible group per facet with a count beside each option. Groups with nothing to choose
@@ -87,19 +64,6 @@ export function ArtworkCatalogueFilterBody({
   pending = false,
   className,
 }: Props) {
-  const [openSections, setOpenSections] = useState<string[]>([
-    "sort",
-    ...ARTWORK_FILTER_DEFAULT_OPEN,
-  ]);
-  const toggle = (value: string, open: boolean) =>
-    setOpenSections((current) =>
-      open
-        ? current.includes(value)
-          ? current
-          : [...current, value]
-        : current.filter((section) => section !== value),
-    );
-
   return (
     <MarketingFilterSidebar
       className={cn("shop-filter-rail space-y-0 pb-0", className)}
@@ -112,14 +76,13 @@ export function ArtworkCatalogueFilterBody({
           onNavigate={onNavigate}
         />
       ) : null}
-      <div className="w-full">
+      <DisclosureGroup
+        type="multiple"
+        defaultValue={["sort", ...ARTWORK_FILTER_DEFAULT_OPEN]}
+        className="w-full"
+      >
         {sort ? (
-          <FilterSection
-            value="sort"
-            title="Sort"
-            open={openSections.includes("sort")}
-            onToggle={toggle}
-          >
+          <DisclosureItem value="sort" title="Sort" headingAs="h3" className={SECTION}>
             <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
               <legend className="sr-only">Sort</legend>
               {sort.options.map((option) => (
@@ -134,15 +97,15 @@ export function ArtworkCatalogueFilterBody({
                 />
               ))}
             </fieldset>
-          </FilterSection>
+          </DisclosureItem>
         ) : null}
         {rail.groups.map((group) => (
-          <FilterSection
+          <DisclosureItem
             key={group.key}
             value={group.key}
             title={group.title}
-            open={openSections.includes(group.key)}
-            onToggle={toggle}
+            headingAs="h3"
+            className={SECTION}
           >
             <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
               <legend className="sr-only">{group.title}</legend>
@@ -158,9 +121,9 @@ export function ArtworkCatalogueFilterBody({
                 />
               ))}
             </fieldset>
-          </FilterSection>
+          </DisclosureItem>
         ))}
-      </div>
+      </DisclosureGroup>
     </MarketingFilterSidebar>
   );
 }
