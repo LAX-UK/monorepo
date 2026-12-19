@@ -6,8 +6,7 @@ import {
 } from "@/lib/admin/submissions/accept-proposal-form";
 import { STAFF_PARSE_PARAMS } from "@/lib/forms/staff-error-map";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 import { StaffMoneyField } from "./staff-form-fields";
@@ -46,11 +45,9 @@ function RequiredLow({ onValid }: { onValid: (value: string) => void }) {
   );
 }
 
-async function typeAndSave(text: string) {
-  const user = userEvent.setup();
-  const input = screen.getByRole("textbox");
-  if (text) await user.type(input, text);
-  await user.click(screen.getByRole("button", { name: "Save" }));
+function typeAndSave(text: string) {
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
 }
 
 const unreadable = ["5k", "1,00", "1e3"];
@@ -59,7 +56,7 @@ describe("StaffMoneyField on an optional amount", () => {
   it.each(unreadable)("refuses %s instead of saving it as none", async (text) => {
     const onValid = vi.fn();
     render(<OptionalReserve onValid={onValid} />);
-    await typeAndSave(text);
+    typeAndSave(text);
     expect(await screen.findByText(UNREADABLE)).toBeInTheDocument();
     expect(onValid).not.toHaveBeenCalled();
   });
@@ -67,7 +64,7 @@ describe("StaffMoneyField on an optional amount", () => {
   it.each(["", "   "])("saves %j as none", async (text) => {
     const onValid = vi.fn();
     render(<OptionalReserve onValid={onValid} />);
-    await typeAndSave(text);
+    typeAndSave(text);
     await vi.waitFor(() => expect(onValid).toHaveBeenCalledWith(""));
     expect(screen.queryByText(UNREADABLE)).toBeNull();
   });
@@ -75,7 +72,7 @@ describe("StaffMoneyField on an optional amount", () => {
   it("saves £1,000.50 as 1000.50", async () => {
     const onValid = vi.fn();
     render(<OptionalReserve onValid={onValid} />);
-    await typeAndSave("£1,000.50");
+    typeAndSave("£1,000.50");
     await vi.waitFor(() => expect(onValid).toHaveBeenCalledWith("1000.50"));
   });
 });
@@ -84,7 +81,7 @@ describe("StaffMoneyField on a required amount", () => {
   it.each(unreadable)("refuses %s with the amount message", async (text) => {
     const onValid = vi.fn();
     render(<RequiredLow onValid={onValid} />);
-    await typeAndSave(text);
+    typeAndSave(text);
     expect(await screen.findByText(UNREADABLE)).toBeInTheDocument();
     expect(onValid).not.toHaveBeenCalled();
   });
@@ -92,7 +89,7 @@ describe("StaffMoneyField on a required amount", () => {
   it.each(["", "   "])("keeps the required message for %j", async (text) => {
     const onValid = vi.fn();
     render(<RequiredLow onValid={onValid} />);
-    await typeAndSave(text);
+    typeAndSave(text);
     expect(await screen.findByText("Enter the low estimate")).toBeInTheDocument();
     expect(screen.queryByText(UNREADABLE)).toBeNull();
     expect(onValid).not.toHaveBeenCalled();
@@ -101,7 +98,7 @@ describe("StaffMoneyField on a required amount", () => {
   it("saves £1,000.50 as 1000.50", async () => {
     const onValid = vi.fn();
     render(<RequiredLow onValid={onValid} />);
-    await typeAndSave("£1,000.50");
+    typeAndSave("£1,000.50");
     await vi.waitFor(() => expect(onValid).toHaveBeenCalledWith("1000.50"));
   });
 });
