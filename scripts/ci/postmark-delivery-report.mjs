@@ -23,9 +23,11 @@ const REFERENCE_PATTERN = /^[A-Z]{1,4}-\d{1,9}$/;
 /** Anything shaped like an address, including non-ASCII and quoted local parts: masked before printing. */
 const EMAIL_PATTERN = /(?:"[^"]*"|[^\s<>"'(),;:@]+)@([^\s<>"'(),;:@]+)/gu;
 
-/** First 8 hex characters of the token's SHA-256: lets two tokens be compared without showing either. */
+export const FINGERPRINT_LENGTH = 8;
+
+/** First FINGERPRINT_LENGTH hex characters of the token's SHA-256: lets two tokens be compared without showing either. */
 export function tokenFingerprint(token) {
-  return createHash("sha256").update(String(token)).digest("hex").slice(0, 8);
+  return createHash("sha256").update(String(token)).digest("hex").slice(0, FINGERPRINT_LENGTH);
 }
 
 /** "someone@gmail.com" → "•••@gmail.com". Anything that is not an address is hidden entirely. */
@@ -248,7 +250,9 @@ export function renderReport({
     "",
     `Server **${maskText(serverName, 60)}** · last ${hours} ${hours === 1 ? "hour" : "hours"} · streams ${STREAMS.join(", ")}`,
     "",
-    ...(fingerprint ? [`Token fingerprint (SHA-256, first 8): \`${fingerprint}\``, ""] : []),
+    ...(fingerprint
+      ? [`Token fingerprint (SHA-256, first ${FINGERPRINT_LENGTH}): \`${fingerprint}\``, ""]
+      : []),
     `> ${verdict(rows)}`,
     "",
     ...referenceSection(reference, referenceMatches),

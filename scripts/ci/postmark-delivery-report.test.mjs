@@ -296,6 +296,10 @@ test("the one-hour window cannot suggest a shorter window", () => {
   assert.equal(unavailableResult(new Error("x@y.com timed out")).detail, "•••@y.com timed out");
 });
 
+test("tokenFingerprint matches the shared known-answer vector", () => {
+  assert.equal(tokenFingerprint("known-answer-token"), "62e8b199");
+});
+
 test("tokenFingerprint is 8 hex characters and the report shows it without the token", () => {
   const token = "11111111-2222-3333-4444-555555555555";
   const fingerprint = tokenFingerprint(token);

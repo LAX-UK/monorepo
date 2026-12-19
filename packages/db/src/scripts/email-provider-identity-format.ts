@@ -1,41 +1,42 @@
 /**
- * Pure logic for the read-only "which Postmark server does the app send through" report. The
- * repository is public, so nothing here ever renders the token: only a short SHA-256 fingerprint,
- * the server name and id, and yes/no answers.
+ * Pure logic for the read-only "does the app send through the Postmark server behind the GitHub
+ * secret" report. The repository is public, so nothing here renders the token (only a short SHA-256
+ * fingerprint), an address, a subject or a message body. Message ids come from the app's own
+ * database; each is looked up on the server the GitHub secret belongs to, GET only.
  */
 
 import { createHash } from "node:crypto";
+import { LONDON_TIME_ZONE, formatTimeWithZone } from "@auction/datetime";
 
 export const POSTMARK_API = "https://api.postmarkapp.com";
-/** Postmark's documented shared test token: it accepts API calls but delivers nothing. */
-export const POSTMARK_TEST_TOKEN = "POSTMARK_API_TEST";
 export const FINGERPRINT_LENGTH = 8;
+export const MAX_MESSAGES = 10;
+export const LOOKBACK_HOURS = 72;
+export const FETCH_TIMEOUT_MS = 15_000;
 
-/** First 8 hex characters of the SHA-256 of the token: enough to compare two tokens. */
+/** First FINGERPRINT_LENGTH hex characters of the SHA-256 of the token: enough to compare two tokens. */
 export function tokenFingerprint(token: string): string {
   return createHash("sha256").update(token).digest("hex").slice(0, FINGERPRINT_LENGTH);
 }
 
-export function isPostmarkTestToken(token: string): boolean {
-  return token === POSTMARK_TEST_TOKEN;
+export interface SentMessage {
+  messageId: string;
+  createdAt: Date;
 }
 
-export interface StreamCheck {
-  name: string;
-  exists: boolean;
-}
+export type LookupOutcome =
+  | { found: false }
+  | { found: true; latestEvent: "Delivered" | "Bounced" | "Transient" | "none yet" };
 
 export interface IdentityReportData {
   fingerprint: string;
-  isTestToken: boolean;
-  /** Set when Postmark refused the token (401 or 422); the server fields are then absent. */
+  /** Set when Postmark refused the token (401 or 422); nothing else is then known. */
   refusedStatus?: number;
-  serverName?: string;
-  serverId?: string;
-  deliveryType?: string;
-  streams: { role: string; name: string; exists: boolean | null }[];
-  /** Plain text for any other failure (network, 5xx). Never carries the token. */
+  /** Plain text for any other failure (network, 5xx, timeout). Never carries the token. */
   problem?: string;
+  serverName?: string;
+  deliveryType?: string;
+  messages: { createdAt: Date; outcome: LookupOutcome }[];
 }
 
 const flat = (text: unknown, limit = 80): string => {
@@ -44,7 +45,6 @@ const flat = (text: unknown, limit = 80): string => {
     .trim();
   return out.length > limit ? `${out.slice(0, limit - 1)}…` : out;
 };
-const yesNo = (value: boolean): string => (value ? "yes" : "no");
 
 export class PostmarkRefusedError extends Error {
   constructor(readonly status: number) {
@@ -52,6 +52,9 @@ export class PostmarkRefusedError extends Error {
   }
 }
 
+class NotFoundError extends Error {}
+
+/** GET only: no method, no body. */
 async function getJson(
   fetchImpl: typeof fetch,
   token: string,
@@ -59,40 +62,59 @@ async function getJson(
 ): Promise<Record<string, unknown>> {
   const response = await fetchImpl(`${POSTMARK_API}${path}`, {
     headers: { Accept: "application/json", "X-Postmark-Server-Token": token },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   if (response.status === 401 || response.status === 422) {
     throw new PostmarkRefusedError(response.status);
   }
-  if (!response.ok) throw new Error(`Postmark answered ${response.status} for ${path}`);
+  // Postmark answers 404 when the id is not on this server.
+  if (response.status === 404) throw new NotFoundError();
+  if (!response.ok) throw new Error(`Postmark answered ${response.status}`);
   return (await response.json()) as Record<string, unknown>;
 }
 
-/** Calls GET /server and GET /message-streams. Read-only. */
+export function latestEventType(
+  details: Record<string, unknown>,
+): "Delivered" | "Bounced" | "Transient" | "none yet" {
+  const events =
+    (details.MessageEvents as { Type?: unknown; ReceivedAt?: unknown }[] | undefined) ?? [];
+  const known = events
+    .filter((e) => e.Type === "Delivered" || e.Type === "Bounced" || e.Type === "Transient")
+    .sort((a, b) => String(a.ReceivedAt ?? "").localeCompare(String(b.ReceivedAt ?? "")));
+  const last = known[known.length - 1];
+  return last ? (last.Type as "Delivered" | "Bounced" | "Transient") : "none yet";
+}
+
+/** Calls GET /server, then GET /messages/outbound/{id}/details per id. Read-only. */
 export async function collectIdentity(
   token: string,
-  streamNames: { transactional: string; broadcast: string },
+  messages: SentMessage[],
   fetchImpl: typeof fetch = fetch,
 ): Promise<IdentityReportData> {
-  const base: IdentityReportData = {
-    fingerprint: tokenFingerprint(token),
-    isTestToken: isPostmarkTestToken(token),
-    streams: [
-      { role: "transactional", name: streamNames.transactional, exists: null },
-      { role: "broadcast", name: streamNames.broadcast, exists: null },
-    ],
-  };
+  const base: IdentityReportData = { fingerprint: tokenFingerprint(token), messages: [] };
   try {
     const server = await getJson(fetchImpl, token, "/server");
-    const list = await getJson(fetchImpl, token, "/message-streams");
-    const ids = new Set(
-      ((list.MessageStreams as { ID?: unknown }[] | undefined) ?? []).map((s) => String(s.ID)),
-    );
+    const results: IdentityReportData["messages"] = [];
+    for (const message of messages) {
+      let outcome: LookupOutcome;
+      try {
+        const details = await getJson(
+          fetchImpl,
+          token,
+          `/messages/outbound/${encodeURIComponent(message.messageId)}/details`,
+        );
+        outcome = { found: true, latestEvent: latestEventType(details) };
+      } catch (error) {
+        if (!(error instanceof NotFoundError)) throw error;
+        outcome = { found: false };
+      }
+      results.push({ createdAt: message.createdAt, outcome });
+    }
     return {
       ...base,
       serverName: String(server.Name ?? "(unnamed)"),
-      serverId: String(server.ID ?? "(unknown)"),
       deliveryType: String(server.DeliveryType ?? "(unknown)"),
-      streams: base.streams.map((s) => ({ ...s, exists: ids.has(s.name) })),
+      messages: results,
     };
   } catch (error) {
     if (error instanceof PostmarkRefusedError) return { ...base, refusedStatus: error.status };
@@ -104,49 +126,57 @@ export async function collectIdentity(
   }
 }
 
+/** True when the run should exit non-zero: token refused, or Postmark could not be read. */
+export function isFailure(data: IdentityReportData): boolean {
+  return data.refusedStatus !== undefined || data.problem !== undefined;
+}
+
+export function conclusion(data: IdentityReportData): string {
+  const total = data.messages.length;
+  if (total === 0)
+    return "No sent emails with a provider message id in the last 72 hours, so nothing to compare.";
+  const found = data.messages.filter((m) => m.outcome.found).length;
+  if (found === total) return "The app sends through this server.";
+  if (found === 0)
+    return "The app sends through a different Postmark server than the GitHub secret.";
+  return `Mixed: ${found} of ${total} message ids are on this server and ${total - found} are not.`;
+}
+
 export function renderIdentityReport(data: IdentityReportData): string {
   const lines = ["# Email provider identity", ""];
   if (data.refusedStatus !== undefined) {
     lines.push(
-      `**Postmark refused the app's token (HTTP ${data.refusedStatus}).** The token is invalid, revoked or not a server token.`,
+      `**Token refused (HTTP ${data.refusedStatus}).** The GitHub secret is invalid, revoked or not a server token.`,
       "",
     );
   } else if (data.problem) {
     lines.push(`**Could not read the Postmark server:** ${data.problem}`, "");
-  } else if (data.isTestToken) {
-    lines.push(
-      "**The app uses Postmark's test token. Mail is accepted but never delivered, so no server shows it.**",
-      "",
-    );
-  } else if (data.deliveryType === "Sandbox") {
-    lines.push(
-      "**This server is in Sandbox mode: mail is accepted and message ids are returned, but nothing is delivered.**",
-      "",
-    );
   }
   lines.push(
     "| Item | Value |",
     "| --- | --- |",
     `| Token fingerprint (SHA-256, first ${FINGERPRINT_LENGTH}) | \`${data.fingerprint}\` |`,
-    `| Token is Postmark's test token (POSTMARK_API_TEST) | ${yesNo(data.isTestToken)} |`,
   );
   if (data.serverName !== undefined) {
     lines.push(
-      `| Server name | ${flat(data.serverName)} |`,
-      `| Server ID | ${flat(data.serverId)} |`,
+      `| Server name (GitHub secret) | ${flat(data.serverName)} |`,
       `| Delivery type | ${flat(data.deliveryType)} |`,
     );
   }
-  lines.push("", "| Stream | Configured name | Exists on this server |", "| --- | --- | --- |");
-  for (const s of data.streams) {
+  if (!isFailure(data)) {
     lines.push(
-      `| ${s.role} | ${flat(s.name)} | ${s.exists === null ? "not checked" : yesNo(s.exists)} |`,
+      "",
+      "| Sent at (London) | Found on this server | Latest delivery event |",
+      "| --- | --- | --- |",
     );
+    for (const m of data.messages) {
+      const time = formatTimeWithZone(m.createdAt, LONDON_TIME_ZONE);
+      lines.push(
+        m.outcome.found ? `| ${time} | yes | ${m.outcome.latestEvent} |` : `| ${time} | no | - |`,
+      );
+    }
+    lines.push("", `**${conclusion(data)}**`);
   }
-  lines.push(
-    "",
-    "Compare the fingerprint with the one in the Postmark delivery check job summary. If they differ, the app and the GitHub secret use different tokens.",
-    "",
-  );
+  lines.push("");
   return lines.join("\n");
 }
