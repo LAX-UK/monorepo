@@ -19,6 +19,10 @@ on:
         description: "Optional: an enquiry or report reference to find, such as E-1032"
         type: string
         required: false
+      probe:
+        description: "Also send one probe to Postmark's black-hole address and check the lookups find it"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -27,12 +31,14 @@ concurrency:
 jobs:
   deliveries:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     environment: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts/ci/postmark-delivery-report.mjs
+          sparse-checkout: |
+            scripts/ci/postmark-delivery-report.mjs
+            scripts/ci/postmark-probe.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -45,3 +51,11 @@ jobs:
           HOURS: ${{ inputs.hours }}
           REFERENCE: ${{ inputs.reference }}
         run: node scripts/ci/postmark-delivery-report.mjs
+      # Known-good check of the lookups above: one message to Postmark's black-hole address, which
+      # Postmark accepts and discards. The sender is the test app's own sending address.
+      - name: Probe the lookups
+        if: ${{ !cancelled() && inputs.probe }}
+        env:
+          POSTMARK_SERVER_TOKEN: ${{ secrets.POSTMARK_SERVER_TOKEN }}
+          PROBE_FROM: ${{ inputs.environment == 'test' && 'London Auction Xchange <no-reply@mail.test.lax.bid>' || '' }}
+        run: node scripts/ci/postmark-probe.mjs
