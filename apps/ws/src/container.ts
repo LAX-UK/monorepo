@@ -1,4 +1,5 @@
-import { Redis } from "ioredis";
+import { createRedisClient } from "@auction/observability/redis-client";
+import type { Redis } from "ioredis";
 import type { WsEnv } from "./env.js";
 
 export type WsContainer = {
@@ -16,7 +17,7 @@ function attachRedisErrorLogger(client: Redis, label: string): Redis {
 }
 
 export function createWsContainer(env: WsEnv): WsContainer {
-  const redis = attachRedisErrorLogger(new Redis(env.REDIS_URL), "command");
-  const redisSub = attachRedisErrorLogger(new Redis(env.REDIS_URL), "subscribe");
+  const redis = attachRedisErrorLogger(createRedisClient(env.REDIS_URL), "command");
+  const redisSub = attachRedisErrorLogger(createRedisClient(env.REDIS_URL), "subscribe");
   return { env, redis, redisSub };
 }
