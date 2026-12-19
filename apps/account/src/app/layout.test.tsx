@@ -62,3 +62,15 @@ describe("Account root layout", () => {
     }
   });
 });
+
+describe("Account viewport", () => {
+  it("takes the toolbar colours from the shared lax viewport, as before", async () => {
+    const { viewport } = await import("./layout");
+    expect(viewport).toEqual({
+      themeColor: [
+        { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+        { media: "(prefers-color-scheme: dark)", color: "#121414" },
+      ],
+    });
+  });
+});
