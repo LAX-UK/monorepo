@@ -689,7 +689,7 @@ Parallel: yes. Waits for K7, K9.
 | `components/artwork/art-artwork-mobile-gallery.client.tsx` | buttonVariants() |
 | `components/editorial/art-editorial-card.tsx` | buttonVariants() |
 | `components/editorial/art-stories-index.tsx` | buttonVariants() |
-| `components/editorial/editorial-block-renderer.tsx` | buttonVariants(); also older `accordion` → `Disclosure` (after #2163) |
+| `components/editorial/editorial-block-renderer.tsx` | buttonVariants(); also older `accordion` → `Disclosure` |
 | `components/help/art-help-article.tsx` | buttonVariants() |
 | `components/help/art-help-index.tsx` | buttonVariants() |
 | `components/help/art-help-search-band.tsx` | buttonVariants(); older `input` |
@@ -700,14 +700,14 @@ Parallel: yes. Waits for K7, K9.
 | `components/search/art-search-results.tsx` | buttonVariants() |
 
 Kit to adopt: `ButtonLink` (safe in server components) for every `buttonVariants()` link; `Field` +
-`TextInput` for the help search; `Disclosure` for the editorial accordion block (after #2163).
+`TextInput` for the help search; `Disclosure` for the editorial accordion block.
 
 Risk: **Medium.** lax art has no route budget, but these are its most visited pages.
 
 Screenshots: lax art home, art hub, catalogue, stories, story with accordion block, help index and
 article, for artists, search results; 1440 and 375, light and dark.
 
-Parallel: yes. Waits for #2163 (one file).
+Parallel: yes. Done: the kit `Disclosure` (#2163) is on `main`.
 
 ### AR2. Search, filters and enquiry forms on the kit
 
