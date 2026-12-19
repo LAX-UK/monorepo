@@ -6,6 +6,7 @@ import {
   type AuthorisationDraft,
   type AuthorisationDraftErrors,
   EMPTY_AUTHORISATION_DRAFT,
+  UNREADABLE_AMOUNT,
   londonToday,
   validateAuthorisationDraft,
 } from "@/lib/buyer-agents/authorisation-draft";
@@ -25,6 +26,7 @@ import {
 } from "@auction/staff-ui";
 import type { BuyerAgentAuthorisationOverview } from "@auction/types";
 import { useFormErrors } from "@auction/ui/lax/use-form-errors";
+import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
@@ -203,9 +205,16 @@ export function AuthoriseBuyerAgentDialog({
         >
           <MoneyInput
             value={limitPence}
-            onValueChange={(pence) => {
+            onValueChange={(pence, parsed) => {
               setLimitPence(pence);
-              update({ limit: pence == null ? "" : (pence / 100).toFixed(2) });
+              // Empty means no limit; text that does not read as an amount must never mean that.
+              update({
+                limit: parsed.ok
+                  ? toDecimalAmount(parsed.pence)
+                  : parsed.reason === "empty"
+                    ? ""
+                    : UNREADABLE_AMOUNT,
+              });
             }}
           />
         </Field>

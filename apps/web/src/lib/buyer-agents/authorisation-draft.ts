@@ -38,6 +38,12 @@ export const EMPTY_AUTHORISATION_DRAFT: AuthorisationDraft = {
   endDay: "",
 };
 
+/**
+ * What the draft holds for an amount field whose text does not read as an amount. It parses to
+ * NaN, so validation refuses it ("Enter an amount in pounds") and it is never sent as "no limit".
+ */
+export const UNREADABLE_AMOUNT = "?";
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Pounds from what was typed: the kit's one reading of an amount (`@auction/ui`). */

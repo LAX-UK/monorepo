@@ -45,4 +45,26 @@ describe("NoticeBanner", () => {
     expect(screen.getByText("Changes are recorded.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
   });
+
+  it("draws the focus ring in the bar's own on-colour", () => {
+    const { rerender } = render(<NoticeBanner tone="danger" title="Impersonating" />);
+    expect(screen.getByRole("status").className).toContain("[--lax-focus:var(--lax-on-danger)]");
+    rerender(<NoticeBanner tone="info" title="Viewing as Ada" />);
+    expect(screen.getByRole("status").className).toContain("[--lax-focus:var(--lax-on-ink)]");
+  });
+
+  it.each([
+    ["light", "#b42318"],
+    ["dark", "#c13a2e"],
+  ])("keeps the white ring at 3:1 or more on the %s red (%s)", (_scheme, red) => {
+    // --lax-on-danger is #ffffff in both schemes (packages/branding/public/lax-system.css).
+    const channel = (hex: string, at: number) => {
+      const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (hex: string) =>
+      0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+    const ratio = 1.05 / (luminance(red) + 0.05);
+    expect(ratio).toBeGreaterThanOrEqual(3);
+  });
 });

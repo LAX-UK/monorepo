@@ -99,6 +99,20 @@ describe("ChangePaddleDialog", () => {
     },
   );
 
+  it("moves focus to the paddle field on a failed submit and keeps the message under it", () => {
+    open();
+
+    choose("Choose a number");
+    const field = screen.getByLabelText("Paddle number");
+    fireEvent.change(field, { target: { value: "12" } });
+    submit();
+
+    expect(field).toHaveFocus();
+    expect(field).toHaveAccessibleDescription(/Paddle number must be a whole number/);
+    // One field: no separate summary.
+    expect(screen.queryByText("There is a problem")).not.toBeInTheDocument();
+  });
+
   it("names the number a clash is about, under the field, and keeps the dialog open", async () => {
     vi.mocked(adminChangePaddleResultAction).mockResolvedValue({
       ok: false,
@@ -116,6 +130,28 @@ describe("ChangePaddleDialog", () => {
       await screen.findByText("Paddle 152 is already used in this sale. Choose another number."),
     ).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("moves focus to the field and announces the refusal when the number is taken", async () => {
+    vi.mocked(adminChangePaddleResultAction).mockResolvedValue({
+      ok: false,
+      error: "Paddle number is already assigned in this sale",
+      status: 409,
+      errorCode: "paddle_taken",
+    });
+    open();
+
+    choose("Choose a number");
+    const field = screen.getByLabelText("Paddle number");
+    fireEvent.change(field, { target: { value: "152" } });
+    submit();
+
+    const message = "Paddle 152 is already used in this sale. Choose another number.";
+    await screen.findByText(message);
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(field).toBeEnabled();
+    expect(field).toHaveAccessibleDescription(new RegExp(message));
+    expect(screen.queryByText("There is a problem")).not.toBeInTheDocument();
   });
 
   it("shows an exhausted range as a notice", async () => {
