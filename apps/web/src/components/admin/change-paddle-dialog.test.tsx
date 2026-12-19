@@ -99,6 +99,20 @@ describe("ChangePaddleDialog", () => {
     },
   );
 
+  it("moves focus to the paddle field on a failed submit and keeps the message under it", () => {
+    open();
+
+    choose("Choose a number");
+    const field = screen.getByLabelText("Paddle number");
+    fireEvent.change(field, { target: { value: "12" } });
+    submit();
+
+    expect(field).toHaveFocus();
+    expect(field).toHaveAccessibleDescription(/Paddle number must be a whole number/);
+    // One field: no separate summary.
+    expect(screen.queryByText("There is a problem")).not.toBeInTheDocument();
+  });
+
   it("names the number a clash is about, under the field, and keeps the dialog open", async () => {
     vi.mocked(adminChangePaddleResultAction).mockResolvedValue({
       ok: false,

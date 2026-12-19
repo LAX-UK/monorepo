@@ -25,6 +25,7 @@ import {
 } from "@auction/staff-ui";
 import type { BuyerAgentAuthorisationOverview } from "@auction/types";
 import { useFormErrors } from "@auction/ui/lax/use-form-errors";
+import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
@@ -205,7 +206,7 @@ export function AuthoriseBuyerAgentDialog({
             value={limitPence}
             onValueChange={(pence) => {
               setLimitPence(pence);
-              update({ limit: pence == null ? "" : (pence / 100).toFixed(2) });
+              update({ limit: pence == null ? "" : toDecimalAmount(pence) });
             }}
           />
         </Field>

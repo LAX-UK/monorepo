@@ -8,15 +8,17 @@ import {
 import { notify } from "@/lib/ui/notify";
 import {
   Field,
+  FormErrorSummary,
   Notice,
   SegmentedControl,
   StaffButton,
   StaffDialog,
   TextInput,
 } from "@auction/staff-ui";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { PADDLE_NUMBER_RANGE_MESSAGE, paddleNumberSchema } from "@auction/validators";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 
 /** Who the paddle belongs to, whichever screen asks: just what the dialog shows and sends. */
 export type PaddleChangeTarget = {
@@ -63,6 +65,14 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
   const [failure, setFailure] = useState<string | null>(null);
   const [attempted, setAttempted] = useState(false);
   const [busy, startTransition] = useTransition();
+  const fieldId = useId();
+  // One field can fail (the number, when chosen by hand): its message sits under it and a failed
+  // submit moves focus there. The hook adds the error summary if a second field ever joins.
+  const { summaryOf, failedSubmits, fail, announce } = useFormErrors({
+    fieldCount: mode === "manual" ? 1 : 0,
+    singleFieldId: fieldId,
+  });
+  const summary = error && mode === "manual" ? [{ fieldId, message: error }] : [];
 
   const { bidder } = target;
   const holdsPaddle = target.paddleNumber != null;
@@ -84,7 +94,10 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
     const found = validate(mode, paddleNumber);
     setError(found);
     setAttempted(true);
-    if (found) return;
+    if (found) {
+      fail();
+      return;
+    }
     setFailure(null);
     const chosen = mode === "manual" ? parsePaddle(paddleNumber) : null;
     startTransition(async () => {
@@ -99,6 +112,7 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
         } else if (result.errorCode === "paddle_taken" && chosen != null) {
           // One field in the form: the refusal belongs under it, not in a banner.
           setError(paddleTakenMessage(chosen));
+          fail();
         } else {
           setFailure(saleroomCheckInErrorMessage(result.errorCode, result.error));
         }
@@ -142,6 +156,7 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
           submit();
         }}
       >
+        <FormErrorSummary errors={summaryOf(summary)} focusKey={failedSubmits} />
         {failure ? (
           <Notice tone="danger" alert title="That did not go through">
             {failure}
@@ -164,9 +179,11 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
           </p>
         ) : (
           <Field
+            id={fieldId}
             label="Paddle number"
             description="A whole number from 100 to 99999 that has not been used in this sale."
             error={error}
+            announce={announce}
             disabled={busy}
           >
             <TextInput
