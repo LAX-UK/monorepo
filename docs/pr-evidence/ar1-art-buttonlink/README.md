@@ -35,6 +35,9 @@ side by side, and the same page at 1440 and in light is identical. `ButtonLink` 
 classes as `buttonVariants()` plus the same `Button` base, so no value needed snapping to a token and
 there is nothing to compare by eye.
 
+The committed PNGs are reduced to a 128-colour palette to keep the folder small (the full-colour
+files were 56 MB); the pixel comparison above was run on the full-colour captures.
+
 ## Not captured, and why
 
 - **Enquiry confirmation** (`art-enquiry-confirmation.tsx`): reaching it means sending an enquiry from
