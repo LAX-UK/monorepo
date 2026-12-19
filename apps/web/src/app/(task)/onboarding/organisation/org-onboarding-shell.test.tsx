@@ -1,5 +1,5 @@
 import { OrgOnboardingShell } from "@/app/(task)/onboarding/organisation/org-onboarding-shell";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("@/components/onboarding/org-onboarding-sidebar", () => ({
-  OrgOnboardingSidebar: () => null,
+  OrgOnboardingSidebar: () => <aside data-testid="org-sidebar">Sidebar</aside>,
 }));
 
 function renderShell(initialEntityId: string | null, initialDisplayName: string | null) {
@@ -77,8 +77,13 @@ describe("OrgOnboardingShell steps", () => {
     expect(row).not.toHaveClass("flex-col");
   });
 
-  it("opens the step list from the phone trigger", () => {
+  it("opens the step list from the phone trigger, with the sidebar below the steps", async () => {
     renderShell(null, null);
-    expect(screen.getByRole("button", { name: "Open all steps" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open all steps" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("navigation", { name: "Form steps" })).toBeInTheDocument();
+    const sidebar = within(dialog).getByTestId("org-sidebar");
+    expect(sidebar).toBeInTheDocument();
+    expect(sidebar.parentElement).toHaveClass("border-t");
   });
 });

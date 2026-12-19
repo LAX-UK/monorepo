@@ -148,12 +148,14 @@ export function OrgOnboardingShell({
                       setStepsOpen(false);
                     }}
                   />
-                  <OrgOnboardingSidebar
-                    activeStepKey={stepKey}
-                    subkind={subkind}
-                    completedSteps={completedSteps}
-                    className="border-0 bg-transparent shadow-none"
-                  />
+                  <div className="mt-4 border-t border-outline-variant/30 pt-4">
+                    <OrgOnboardingSidebar
+                      activeStepKey={stepKey}
+                      subkind={subkind}
+                      completedSteps={completedSteps}
+                      className="border-0 bg-transparent shadow-none"
+                    />
+                  </div>
                 </Drawer>
               }
             />
