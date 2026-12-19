@@ -40,7 +40,16 @@ describe("ShopAdminLoginPage", () => {
 
   it("never follows an outside returnTo", async () => {
     await expect(renderLogin({ returnTo: "https://evil.example/" })).rejects.toThrow(
-      /^redirect:\/api\/auth\/login\?returnTo=%2F/,
+      new Error("redirect:/api/auth/login?returnTo=%2Foverview"),
+    );
+  });
+
+  it("shows the error and does not redirect when the session is ok", async () => {
+    loadAdminSession.mockResolvedValue({ status: "ok" });
+    await renderLogin({ error: "mfa_required", returnTo: "/orders" });
+    expect(redirect).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Your LAX staff account needs two-step verification.",
     );
   });
 
