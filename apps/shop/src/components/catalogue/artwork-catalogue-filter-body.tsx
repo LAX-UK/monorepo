@@ -3,13 +3,10 @@
 import { ARTWORK_FILTER_DEFAULT_OPEN } from "@/lib/catalogue/artwork-catalogue-filter-config";
 import type { CatalogueFilterRailVm } from "@/lib/catalogue/catalogue-filter-groups";
 import type { CatalogueSortVm } from "@/lib/catalogue/catalogue-sort";
-import {
-  MarketingFilterAccordionSection,
-  MarketingFilterLinkRow,
-  MarketingFilterSidebar,
-} from "@auction/marketing-ui";
-import { Accordion, Switch, cn } from "@auction/ui";
-import { useId, useState } from "react";
+import { MarketingFilterLinkRow, MarketingFilterSidebar } from "@auction/marketing-ui";
+import { Switch, cn } from "@auction/ui";
+import { Disclosure } from "@auction/ui/lax/disclosure";
+import { type ReactNode, useId, useState } from "react";
 
 type Props = {
   rail: CatalogueFilterRailVm;
@@ -52,6 +49,32 @@ function AvailabilitySwitch({
   );
 }
 
+/** One facet: a titled panel that opens and closes, with a hairline under it. */
+function FilterSection({
+  value,
+  title,
+  open,
+  onToggle,
+  children,
+}: {
+  value: string;
+  title: string;
+  open: boolean;
+  onToggle: (value: string, open: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Disclosure
+      title={title}
+      open={open}
+      onOpenChange={(next) => onToggle(value, next)}
+      className="border-b border-border-hairline"
+    >
+      {children}
+    </Disclosure>
+  );
+}
+
 /**
  * The catalogue's filters, for the rail and the phone sheet: the "Available only" switch, then a
  * collapsible group per facet with a count beside each option. Groups with nothing to choose
@@ -68,6 +91,14 @@ export function ArtworkCatalogueFilterBody({
     "sort",
     ...ARTWORK_FILTER_DEFAULT_OPEN,
   ]);
+  const toggle = (value: string, open: boolean) =>
+    setOpenSections((current) =>
+      open
+        ? current.includes(value)
+          ? current
+          : [...current, value]
+        : current.filter((section) => section !== value),
+    );
 
   return (
     <MarketingFilterSidebar
@@ -81,14 +112,14 @@ export function ArtworkCatalogueFilterBody({
           onNavigate={onNavigate}
         />
       ) : null}
-      <Accordion
-        type="multiple"
-        className="w-full"
-        value={openSections}
-        onValueChange={setOpenSections}
-      >
+      <div className="w-full">
         {sort ? (
-          <MarketingFilterAccordionSection value="sort" title="Sort">
+          <FilterSection
+            value="sort"
+            title="Sort"
+            open={openSections.includes("sort")}
+            onToggle={toggle}
+          >
             <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
               <legend className="sr-only">Sort</legend>
               {sort.options.map((option) => (
@@ -103,10 +134,16 @@ export function ArtworkCatalogueFilterBody({
                 />
               ))}
             </fieldset>
-          </MarketingFilterAccordionSection>
+          </FilterSection>
         ) : null}
         {rail.groups.map((group) => (
-          <MarketingFilterAccordionSection key={group.key} value={group.key} title={group.title}>
+          <FilterSection
+            key={group.key}
+            value={group.key}
+            title={group.title}
+            open={openSections.includes(group.key)}
+            onToggle={toggle}
+          >
             <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
               <legend className="sr-only">{group.title}</legend>
               {group.options.map((option) => (
@@ -121,9 +158,9 @@ export function ArtworkCatalogueFilterBody({
                 />
               ))}
             </fieldset>
-          </MarketingFilterAccordionSection>
+          </FilterSection>
         ))}
-      </Accordion>
+      </div>
     </MarketingFilterSidebar>
   );
 }

@@ -169,20 +169,8 @@
     "apps/shop-admin/src/server/domain/release-alert-sends.vm.ts": {
       "localFormat": 1
     },
-    "apps/shop/src/components/artwork/artwork-image-viewer.client.tsx": {
-      "olderImport": 1
-    },
-    "apps/shop/src/components/artwork/basket-added-panel.client.tsx": {
-      "olderImport": 1
-    },
     "apps/shop/src/components/checkout/checkout-form.tsx": {
       "formNoSummary": 1
-    },
-    "apps/shop/src/lib/account/order-problem.ts": {
-      "localFormat": 1
-    },
-    "apps/shop/src/lib/seo/artwork-structured-data.ts": {
-      "localFormat": 1
     },
     "apps/web/src/app/(client)/organisation/payouts/loading.tsx": {
       "loadingRoute": 1
