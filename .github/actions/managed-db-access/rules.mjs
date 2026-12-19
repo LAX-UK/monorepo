@@ -19,6 +19,21 @@ export function isAddressRule(rule) {
   return rule?.type === "ip_addr";
 }
 
+/**
+ * A single private IPv4 host (10/8, 172.16/12, 192.168/16; optional /32): the app's VPC egress
+ * address, which admits the app in place of the `app` rule once the app is on the private network.
+ */
+export function isPrivateHostRule(rule) {
+  if (!isAddressRule(rule)) return false;
+  const value = normalizeAddress(rule.value);
+  if (!isIPv4(value)) return false;
+  const [a, b] = value.split(".").map(Number);
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
+/** The set already admits the app: an `app` rule or the app's private egress address. */
+const admitsApp = (rules) => rules.some((rule) => rule.type === "app" || isPrivateHostRule(rule));
+
 export function addressRules(rules, address) {
   return rules.filter((rule) => isAddressRule(rule) && sameAddress(rule.value, address));
 }
@@ -27,13 +42,13 @@ export function addressRules(rules, address) {
  * Decide what the main step does with the current rule set.
  * - empty: nothing restricts the cluster, so a lone address rule would only
  *   restrict it. No write.
- * - no `app` rule in a non-empty set: refuse.
+ * - a non-empty set that admits no app (no `app` rule and no private egress address): refuse.
  * - already present: no write.
  * - otherwise: the current set plus this run's address.
  */
 export function planAdd(rules, address) {
   if (rules.length === 0) return { action: "skip" };
-  if (!rules.some((rule) => rule.type === "app")) return { action: "refuse" };
+  if (!admitsApp(rules)) return { action: "refuse" };
   if (addressRules(rules, address).length > 0) return { action: "present" };
   return {
     action: "write",
