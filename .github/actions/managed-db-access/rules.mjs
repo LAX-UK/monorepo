@@ -20,8 +20,9 @@ export function isAddressRule(rule) {
 }
 
 /**
- * A single private IPv4 host (10/8, 172.16/12, 192.168/16; optional /32): the app's VPC egress
- * address, which admits the app in place of the `app` rule once the app is on the private network.
+ * Any single private IPv4 host (10/8, 172.16/12, 192.168/16; optional /32), taken to be the app's
+ * VPC egress address, which admits the app in place of the `app` rule on the private network. Any
+ * private host counts, so this is a check against a misconfigured firewall, not proof of access.
  */
 export function isPrivateHostRule(rule) {
   if (!isAddressRule(rule)) return false;
@@ -31,7 +32,7 @@ export function isPrivateHostRule(rule) {
   return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }
 
-/** The set already admits the app: an `app` rule or the app's private egress address. */
+/** The set looks like it admits the app: an `app` rule or a private host taken as its egress address. */
 const admitsApp = (rules) => rules.some((rule) => rule.type === "app" || isPrivateHostRule(rule));
 
 export function addressRules(rules, address) {
