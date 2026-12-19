@@ -483,6 +483,9 @@
     "apps/web/src/lib/buying/account-buying-figures.ts": {
       "localFormat": 1
     },
+    "apps/web/src/lib/connect/use-connect-appearance.ts": {
+      "rawColour": 2
+    },
     "apps/web/src/lib/dashboard/kpi-slot-conventions.ts": {
       "olderImport": 1
     },
