@@ -33,3 +33,25 @@ describe("unsold choice form", () => {
     );
   });
 });
+
+describe("unsold choice form amounts", () => {
+  const issues = (values: { choice: string; reserve: string }) =>
+    unsoldChoiceFormSchema.safeParse({ ...values, note: "" }).error?.issues ?? [];
+
+  it("refuses a relist reserve that is not an amount, naming the field", () => {
+    for (const reserve of ["?"]) {
+      const [issue] = issues({ choice: "relist", reserve });
+      expect(issue?.message).toBe("Enter an amount in pounds");
+      expect(issue?.path).toEqual(["reserve"]);
+    }
+  });
+
+  it("accepts an empty or readable relist reserve", () => {
+    expect(issues({ choice: "relist", reserve: "" })).toEqual([]);
+    expect(issues({ choice: "relist", reserve: "1000.50" })).toEqual([]);
+  });
+
+  it("ignores the reserve for the other choices, where it is neither shown nor sent", () => {
+    expect(issues({ choice: "collect", reserve: "?" })).toEqual([]);
+  });
+});

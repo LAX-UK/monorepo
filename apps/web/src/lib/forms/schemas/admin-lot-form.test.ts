@@ -290,3 +290,30 @@ describe("framed size", () => {
     );
   });
 });
+
+describe("lot form amounts that are not amounts", () => {
+  const message = "Enter an amount in pounds, like 1200.00";
+  const messagesFor = (field: string, value: string) =>
+    adminLotFormValuesSchema
+      .safeParse({ ...base, [field]: value })
+      .error?.issues.filter((i) => i.path[0] === field)
+      .map((i) => i.message);
+
+  it.each([
+    "reservePrice",
+    "buyNowPrice",
+    "minBidIncrement",
+    "autoBidStepMin",
+    "autoBidStepMax",
+    "dutchDecrementAmount",
+  ])("refuses the unreadable marker on optional %s, and accepts none", (field) => {
+    expect(messagesFor(field, "?")).toEqual([message]);
+    expect(messagesFor(field, "")).toBeUndefined();
+    expect(messagesFor(field, "1000.50")).toBeUndefined();
+  });
+
+  it("refuses the unreadable marker on the required starting price", () => {
+    expect(messagesFor("startingPrice", "?")).toEqual([message]);
+    expect(messagesFor("startingPrice", "1000.50")).toBeUndefined();
+  });
+});

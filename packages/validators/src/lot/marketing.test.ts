@@ -18,3 +18,17 @@ describe("lot estimate currency", () => {
     expect(r.error?.issues[0]?.message).toBe(LOT_ESTIMATE_CURRENCY_MESSAGE);
   });
 });
+
+describe("lot estimate amounts", () => {
+  const parse = (low: string, high: string) =>
+    updateLotMarketingDetailsSchema.safeParse({ estimate: { low, high, currency: "GBP" } });
+
+  it.each(["5k", "1,00", "1e3", "?", " ", "", "£1,000.50"])("refuses %j", (text) => {
+    expect(parse(text, "9000.00").success).toBe(false);
+    expect(parse("1000.00", text).success).toBe(false);
+  });
+
+  it("accepts decimal amounts", () => {
+    expect(parse("1000", "1000.50").success).toBe(true);
+  });
+});

@@ -1,3 +1,4 @@
+import { UNREADABLE_AMOUNT, UNREADABLE_AMOUNT_MESSAGE } from "@/lib/forms/money-field";
 import type { LotMarketingDetails } from "@auction/types";
 import {
   LOT_ESTIMATE_CURRENCY,
@@ -42,17 +43,26 @@ export const adminLotMarketingFormValuesSchema = z
     const highRaw = values.estimate.high.trim();
     const currencyRaw = values.estimate.currency.trim();
     const hasAnyEstimate = Boolean(lowRaw || highRaw || currencyRaw);
+    for (const end of ["low", "high"] as const) {
+      if (values.estimate[end] === UNREADABLE_AMOUNT) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: UNREADABLE_AMOUNT_MESSAGE,
+          path: ["estimate", end],
+        });
+      }
+    }
     if (hasAnyEstimate) {
       const low = Number.parseFloat(lowRaw);
       const high = Number.parseFloat(highRaw);
-      if (!lowRaw || Number.isNaN(low) || low < 1) {
+      if (lowRaw !== UNREADABLE_AMOUNT && (!lowRaw || Number.isNaN(low) || low < 1)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: "Enter the low estimate in pounds",
           path: ["estimate", "low"],
         });
       }
-      if (!highRaw || Number.isNaN(high) || high < 1) {
+      if (highRaw !== UNREADABLE_AMOUNT && (!highRaw || Number.isNaN(high) || high < 1)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: "Enter the high estimate in pounds",

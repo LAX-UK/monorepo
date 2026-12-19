@@ -1,5 +1,6 @@
 "use client";
 
+import { moneyFieldText } from "@/lib/forms/money-field";
 import {
   ChoiceRow,
   DateTimeInput,
@@ -146,7 +147,11 @@ export function poundsStringToPence(value: unknown): number | null {
   return parsed.ok ? parsed.pence : null;
 }
 
-/** A pounds amount kept in the form as a decimal string ("1200.00"), entered through the kit. */
+/**
+ * A pounds amount kept in the form as a decimal string ("1200.00"), entered through the kit. Empty
+ * is "" (none); text that does not read as an amount is `UNREADABLE_AMOUNT`, which the form's
+ * schema refuses, so it is never saved as none.
+ */
 export function StaffMoneyField<T extends FieldValues>(props: Base<T> & { placeholder?: string }) {
   const { field, error } = useBoundField(props);
   return (
@@ -163,7 +168,7 @@ export function StaffMoneyField<T extends FieldValues>(props: Base<T> & { placeh
         ref={field.ref}
         name={field.name}
         value={poundsStringToPence(field.value)}
-        onValueChange={(pence) => field.onChange(penceToPoundsString(pence))}
+        onValueChange={(_pence, parsed) => field.onChange(moneyFieldText(parsed))}
         onBlur={field.onBlur}
         disabled={props.disabled}
         placeholder={props.placeholder}

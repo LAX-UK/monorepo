@@ -92,3 +92,29 @@ describe("admin lot marketing mappers", () => {
     ).toBe(true);
   });
 });
+
+describe("estimate amounts that are not amounts", () => {
+  const base = marketingDetailsToFormValues({} as LotMarketingDetails);
+  const issuesFor = (low: string, high: string) =>
+    adminLotMarketingFormValuesSchema
+      .safeParse({ ...base, estimate: { low, high, currency: "GBP" } })
+      .error?.issues.map((i) => [i.path.join("."), i.message]) ?? [];
+
+  it("refuses an unreadable end with the amount message and does not drop the estimate", () => {
+    expect(issuesFor("?", "9000.00")).toEqual([["estimate.low", "Enter an amount in pounds"]]);
+    expect(issuesFor("1000.00", "?")).toEqual([["estimate.high", "Enter an amount in pounds"]]);
+  });
+
+  it("keeps the messages for an empty end, and accepts none and a readable pair", () => {
+    expect(issuesFor("", "9000.00")).toEqual([
+      ["estimate.low", "Enter the low estimate in pounds"],
+    ]);
+    expect(
+      adminLotMarketingFormValuesSchema.safeParse({
+        ...base,
+        estimate: { low: "", high: "", currency: "" },
+      }).success,
+    ).toBe(true);
+    expect(issuesFor("1000.50", "9000.00")).toEqual([]);
+  });
+});

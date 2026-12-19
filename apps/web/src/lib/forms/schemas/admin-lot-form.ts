@@ -97,7 +97,10 @@ function refineLotFieldsByAuctionType(
   }
 }
 
-const optionalDecimal = zod.union([decimalString, zod.literal("")]);
+/** An amount in pounds, or empty for none; text that is not an amount says so, never "Invalid input". */
+const optionalDecimal = zod
+  .string()
+  .regex(/^(\d+(\.\d{1,2})?)?$/, "Enter an amount in pounds, like 1200.00");
 
 /** Aligned with admin create/edit lot pages (datetime-local strings). */
 export const adminLotFormValuesSchema = zod
@@ -188,8 +191,13 @@ export const adminLotFormValuesSchema = zod
       });
     }
     refineLotFieldsByAuctionType(values, ctx);
-    const starting = values.startingPrice?.trim();
-    const reserve = values.reservePrice?.trim();
+    // Text that is not an amount already has its own message; it is not compared.
+    const readableAmount = (value: string | undefined) => {
+      const trimmed = value?.trim();
+      return trimmed && decimalString.safeParse(trimmed).success ? trimmed : undefined;
+    };
+    const starting = readableAmount(values.startingPrice);
+    const reserve = readableAmount(values.reservePrice);
     if (starting && reserve && moneyLt(reserve, starting)) {
       ctx.addIssue({
         code: zod.ZodIssueCode.custom,
@@ -197,7 +205,7 @@ export const adminLotFormValuesSchema = zod
         path: ["reservePrice"],
       });
     }
-    const buyNow = values.buyNowPrice?.trim();
+    const buyNow = readableAmount(values.buyNowPrice);
     const floor =
       starting && reserve
         ? moneyGte(reserve, starting)
