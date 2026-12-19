@@ -1,15 +1,13 @@
 import {
   ERASED_ENQUIRY,
+  type EnquiryReplySignature,
   type EnquiryStatus,
   canReplyToEnquiry,
   canViewEnquiry,
-} from "@auction/domain";
-import {
-  type IFailedEmailRetry,
-  type ITransactionalEmailOutbox,
+  enquiryReplySignatureOf,
   enquiryReplySubject,
-  firstNameOf,
-} from "@auction/email";
+} from "@auction/domain";
+import type { IFailedEmailRetry, ITransactionalEmailOutbox } from "@auction/email";
 import type {
   IEnquiryReplyRepository,
   IMarketingEnquiryRepository,
@@ -42,8 +40,6 @@ export const ENQUIRY_REPLY_LIMITS = {
 
 /** How many of the latest messages the References header is built from. */
 const THREAD_WINDOW = 50;
-/** The signature when a staff account has no usable name. */
-const FALLBACK_SIGNATURE_NAME = "The team";
 
 /** The key of the acknowledgement's outbox row (see `EmailEnquiryAcknowledgement`). */
 export const acknowledgementKey = (enquiryId: string) => `bid-enquiry-received:${enquiryId}`;
@@ -140,8 +136,9 @@ export class EnquiryReplyService implements IEnquiryReplies {
     if (stateRefusal) return stateRefusal;
 
     return this.withAllowance(sender.userId, enquiry.id, async () => {
-      const staffName = firstNameOf((await this.deps.users.findById(sender.userId))?.name);
-      const result = await this.runQueueing(viewer, sender, enquiry.id, input, staffName);
+      const account = await this.deps.users.findById(sender.userId);
+      const signature = enquiryReplySignatureOf(account?.name, sender.signatureTeam);
+      const result = await this.runQueueing(viewer, sender, enquiry.id, input, signature);
       if (result.ok) {
         this.deps.log.info(
           { enquiryId: enquiry.id, messageId: result.messageId, replayed: result.replayed },
@@ -284,11 +281,11 @@ export class EnquiryReplyService implements IEnquiryReplies {
     sender: EnquiryReplySender,
     enquiryId: string,
     input: AdminEnquiryReply,
-    staffName: string | null,
+    signature: EnquiryReplySignature,
   ): Promise<EnquiryReplyResult> {
     try {
       return await this.deps.transactionRunner.runInTransaction((tx) =>
-        this.queueInTransaction(tx, viewer, sender, enquiryId, input, staffName),
+        this.queueInTransaction(tx, viewer, sender, enquiryId, input, signature),
       );
     } catch (error) {
       if (error instanceof MessageIdTaken) return { ok: false, error: "message_id_in_use" };
@@ -395,7 +392,7 @@ export class EnquiryReplyService implements IEnquiryReplies {
     sender: EnquiryReplySender,
     enquiryId: string,
     input: AdminEnquiryReply,
-    staffName: string | null,
+    signature: EnquiryReplySignature,
   ): Promise<EnquiryReplyResult> {
     const { enquiries, replies, outbox, events } = this.deps;
     // Locked: an erasure, an emailed reply or a second send waits here, and what is read below
@@ -434,8 +431,8 @@ export class EnquiryReplyService implements IEnquiryReplies {
         reference: enquiry.reference,
         recipientName: enquiry.name,
         body: input.body,
-        signatureName: staffName ?? FALLBACK_SIGNATURE_NAME,
-        signatureTeam: sender.signatureTeam,
+        signatureName: signature.name,
+        signatureTeam: signature.team,
         quotedText: quote.body,
         quotedAt: quote.at.toISOString(),
         privacyUrl: `${this.deps.webOrigin.replace(/\/$/, "")}/privacy`,

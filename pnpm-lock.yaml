@@ -1752,6 +1752,9 @@ importers:
       '@auction/db':
         specifier: workspace:^
         version: link:../db
+      '@auction/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@auction/queues':
         specifier: workspace:^
         version: link:../queues

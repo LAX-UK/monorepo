@@ -142,6 +142,7 @@ async function run(c: Case) {
     outboxId: OUTBOX_ID,
     sentByUserId: "cs-1",
     createdAt: NOW,
+    body: "A reply.",
     outboxStatus: row.status,
     template: row.template,
     providerMessageId: row.messageId,
@@ -151,10 +152,14 @@ async function run(c: Case) {
     suppressionReason: c.suppression ?? null,
   };
   const status = new EnquiryReplyStatusService({
-    deliveries: { listOutbound: async () => [delivery] },
+    deliveries: {
+      listOutbound: async () => [delivery],
+      suppressionReasonFor: async () => c.suppression ?? null,
+    },
     addresses: threadAddresses,
+    users: { findById: async () => null },
   });
-  const [view] = await status.forEnquiry(viewer, enquiry);
+  const [view] = (await status.forEnquiry(viewer, enquiry)).staffReplies;
 
   // Done: the retry, with the real outbox rule over a fake transaction.
   const message: ThreadMessageRecord = {

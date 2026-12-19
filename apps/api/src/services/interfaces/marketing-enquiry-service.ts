@@ -63,8 +63,8 @@ export type EnquiryEmailReplyView = {
 };
 
 /**
- * A reply staff sent, with how its email is doing. Ids and the status only: the text, the address
- * and the provider's reports stay where they are.
+ * A reply staff sent, with how its email is doing: the text staff wrote (as the thread shows it),
+ * ids and the status. The address and the provider's reports stay where they are.
  */
 export type EnquiryStaffReplyView = {
   /** The reply's message id on the thread. */
@@ -72,7 +72,11 @@ export type EnquiryStaffReplyView = {
   outboxId: string | null;
   sentByUserId: string | null;
   sentAt: string;
+  /** What staff wrote, without the greeting, signature or footer the email adds. */
+  body: string;
   status: EnquiryReplyDeliveryStatus;
+  /** Whether the client reported this reply as spam: a complaint among its own delivery reports. */
+  reportedAsSpam: boolean;
   /** Whether Try again would be accepted now, by the same rules the retry applies. */
   canRetry: boolean;
 };
@@ -124,6 +128,20 @@ export type MarketingEnquiryView = {
   replies: EnquiryEmailReplyView[];
   /** The replies staff sent, oldest first. Empty while `ENQUIRY_STAFF_REPLIES_ENABLED` is off. */
   staffReplies: EnquiryStaffReplyView[];
+  /**
+   * What this person sees of staff replies on this enquiry: `off` while the flag is off (the page
+   * is as it was), `view_only` when they may read the thread but not answer it, `can_reply`
+   * otherwise. The same rule the send applies (`canReplyToEnquiry`), not a copy of it.
+   */
+  staffReplyAccess: "off" | "view_only" | "can_reply";
+  /**
+   * The client's address is suppressed for replies (it bounced, or the client reported spam), so
+   * the next reply to it would not be sent, whether or not a reply was sent before. False while
+   * staff replies are off.
+   */
+  replyAddressBlocked: boolean;
+  /** How this person's replies are signed (first name and team); null unless they may reply. */
+  replySignature: EnquiryReplySignatureView | null;
   /** When the client replied and nobody has answered yet; null when nothing is waiting. */
   awaitingReplySince: string | null;
 };
@@ -187,7 +205,12 @@ export type EnquiryAttachmentLink = {
 };
 
 /** The person at the desk: who they are, what they may read, and whether they may hand work over. */
-export type EnquiryStaffViewer = EnquiryViewer & { canAssign: boolean; canReply: boolean };
+export type EnquiryStaffViewer = EnquiryViewer & {
+  canAssign: boolean;
+  canReply: boolean;
+  /** The team their replies are signed with; the reply fallback when absent. */
+  signatureTeam?: string;
+};
 
 export type EnquiryUpdateError =
   | "enquiry_not_found"
@@ -254,7 +277,7 @@ export interface IMarketingEnquiryDesk {
 export type EnquiryReplySender = {
   userId: string;
   /** Their team as the client reads it in the signature: "Client services". From their roles. */
-  signatureTeam: string;
+  signatureTeam?: string | undefined;
 };
 
 export type EnquiryReplyError =
@@ -297,13 +320,24 @@ export type EnquiryReplyResult =
       retryAfterSec?: number;
     };
 
+/** How a reply is signed, as the email will carry it. */
+export type EnquiryReplySignatureView = { name: string; team: string };
+
+/** What the thread view reads about staff replies on one enquiry. */
+export type EnquiryReplyThreadView = {
+  /** Oldest first. */
+  staffReplies: EnquiryStaffReplyView[];
+  replyAddressBlocked: boolean;
+  replySignature: EnquiryReplySignatureView | null;
+};
+
 /** How the replies staff sent are doing, for the enquiry thread (SR8). */
 export interface IEnquiryReplyStatus {
-  /** Oldest first. The viewer must already be allowed to see the enquiry. */
+  /** The viewer must already be allowed to see the enquiry. */
   forEnquiry(
     viewer: EnquiryStaffViewer,
     enquiry: MarketingEnquiryRecord,
-  ): Promise<EnquiryStaffReplyView[]>;
+  ): Promise<EnquiryReplyThreadView>;
 }
 
 /** Staff answer the sender of an enquiry by email, from the enquiry page. */
