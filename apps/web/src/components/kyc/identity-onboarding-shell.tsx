@@ -6,7 +6,7 @@ import {
   type IdentityOnboardingStep,
 } from "@/lib/kyc/identity-onboarding";
 import { DisplayHeading, LabelCaps } from "@auction/ui/components/typography";
-import { WizardProgress } from "@auction/ui/components/wizard-progress";
+import { StepperProgress } from "@auction/ui/lax/stepper";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -16,6 +16,12 @@ type Props = {
   children: ReactNode;
   source?: IdentityOnboardingSource;
 };
+
+const PROGRESS_STEPS = IDENTITY_ONBOARDING_STEPS.map((step) => ({
+  id: step.id,
+  label: step.label,
+  hint: `~${step.estimatedMinutes} min`,
+}));
 
 export function IdentityOnboardingShell({ step, title, description, children, source }: Props) {
   const currentIndex = IDENTITY_ONBOARDING_STEPS.findIndex((candidate) => candidate.id === step);
@@ -28,12 +34,11 @@ export function IdentityOnboardingShell({ step, title, description, children, so
       <IdentityOnboardingViewTracker step={step} {...(source ? { source } : {})} />
       <LaxLogo variant="auth" className="shrink-0" />
       <div className="w-full max-w-xl">
-        <WizardProgress
-          steps={IDENTITY_ONBOARDING_STEPS}
+        <StepperProgress
+          steps={PROGRESS_STEPS}
           currentIndex={currentIndex}
-          maxReachableIndex={currentIndex}
-          variant="bar"
           showUpNext
+          className="mb-6"
         />
       </div>
       <header className="flex max-w-3xl flex-col items-center gap-3 text-center">

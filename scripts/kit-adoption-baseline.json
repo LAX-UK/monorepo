@@ -163,12 +163,6 @@
     "apps/web/src/app/(task)/onboarding/identity/page.tsx": {
       "handPill": 1
     },
-    "apps/web/src/app/(task)/onboarding/organisation/org-onboarding-shell.tsx": {
-      "spinner": 1
-    },
-    "apps/web/src/app/(task)/onboarding/organisation/step/connect/loading.tsx": {
-      "loadingRoute": 1
-    },
     "apps/web/src/app/admin/(finance)/finance/loading.tsx": {
       "loadingRoute": 1
     },

@@ -13,14 +13,16 @@ import {
 } from "@/lib/legal-entity/org-onboarding-steps";
 import type { OrgOnboardingStepKey } from "@auction/types";
 import { LabelCaps } from "@auction/ui/components/typography";
-import { WizardProgress } from "@auction/ui/components/wizard-progress";
 import { Button } from "@auction/ui/lax/button";
+import { Drawer, DrawerTitle } from "@auction/ui/lax/drawer";
 import { Skeleton } from "@auction/ui/lax/skeleton";
+import { Stepper, StepperProgress } from "@auction/ui/lax/stepper";
 import type { PublicOrganisationSubkind } from "@auction/validators";
+import { List } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 type Props = {
   children: ReactNode;
@@ -73,8 +75,10 @@ export function OrgOnboardingShell({
   const wizardSteps = ORG_ONBOARDING_STEP_META.map((step) => ({
     id: step.key,
     label: step.label,
-    ...(step.estimatedMinutes != null ? { estimatedMinutes: step.estimatedMinutes } : {}),
+    ...(step.estimatedMinutes != null ? { hint: `~${step.estimatedMinutes} min` } : {}),
   }));
+
+  const [stepsOpen, setStepsOpen] = useState(false);
 
   const onStepClick = (index: number) => {
     const step = ORG_ONBOARDING_STEP_META[index];
@@ -110,31 +114,65 @@ export function OrgOnboardingShell({
             </p>
           </div>
           <div className="lg:hidden">
-            <WizardProgress
+            <StepperProgress
               steps={wizardSteps}
               currentIndex={activeIndex}
-              maxReachableIndex={maxReachableIndex}
-              completedStepIds={completedSteps}
-              variant="bar"
-              enableMobileSheet
-              onStepClick={onStepClick}
-              sidebarContent={
-                <OrgOnboardingSidebar
-                  activeStepKey={stepKey}
-                  subkind={subkind}
-                  completedSteps={completedSteps}
-                  className="border-0 bg-transparent shadow-none"
-                />
+              label="Form progress"
+              inlineActions
+              actions={
+                <Drawer
+                  open={stepsOpen}
+                  onOpenChange={setStepsOpen}
+                  side="bottom"
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-md"
+                      aria-label="Open all steps"
+                      data-testid="wizard-steps-menu"
+                    >
+                      <List className="size-5" aria-hidden />
+                    </Button>
+                  }
+                  header={<DrawerTitle>Steps</DrawerTitle>}
+                >
+                  <Stepper
+                    steps={wizardSteps}
+                    currentIndex={activeIndex}
+                    maxReachableIndex={maxReachableIndex}
+                    completedStepIds={completedSteps}
+                    label="Form steps"
+                    onStepClick={(index) => {
+                      onStepClick(index);
+                      setStepsOpen(false);
+                    }}
+                  />
+                  <div className="mt-4 border-t border-outline-variant/30 pt-4">
+                    <OrgOnboardingSidebar
+                      activeStepKey={stepKey}
+                      subkind={subkind}
+                      completedSteps={completedSteps}
+                      className="border-0 bg-transparent shadow-none"
+                    />
+                  </div>
+                </Drawer>
               }
             />
           </div>
-          <div className="hidden lg:block">
-            <WizardProgress
+          <div className="hidden space-y-2 lg:block">
+            <StepperProgress
+              steps={wizardSteps}
+              currentIndex={activeIndex}
+              label="Form progress"
+              hideBar
+            />
+            <Stepper
               steps={wizardSteps}
               currentIndex={activeIndex}
               maxReachableIndex={maxReachableIndex}
               completedStepIds={completedSteps}
-              variant="chips"
+              label="Form steps"
               onStepClick={onStepClick}
             />
           </div>
