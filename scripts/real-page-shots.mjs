@@ -38,6 +38,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import zlib from "node:zlib";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -179,9 +180,15 @@ const ROUTES = [
     app: "web",
     path: `/lot/lot/${seeded.pictureLot}`,
     setup: "lot-gallery-sheet",
+    viewports: [VIEWPORTS[1]],
   },
   { id: "bid-sales-list", app: "web", path: "/sales", setup: "sales-filters-open" },
-  { id: "bid-sales-pagination", app: "web", path: "/sales?page=2", setup: "scroll-pagination" },
+  {
+    id: "bid-sales-pagination",
+    app: "web",
+    path: "/sales?tab=upcoming&page=2",
+    setup: "scroll-pagination",
+  },
   {
     id: "bid-sales-focus-filter",
     app: "web",
@@ -191,10 +198,16 @@ const ROUTES = [
   {
     id: "bid-sales-focus-pagination",
     app: "web",
-    path: "/sales?page=2",
+    path: "/sales?tab=upcoming&page=2",
     setup: "focus-pagination",
   },
-  { id: "bid-sell-sections", app: "web", path: "/sell", setup: "sell-sections-open" },
+  { id: "bid-how-to-sell", app: "web", path: "/sell/how-to-sell" },
+  {
+    id: "bid-sell-sections",
+    app: "web",
+    path: "/sell/how-to-sell",
+    setup: "sell-sections-open",
+  },
   { id: "bid-my-bids", app: "web", path: "/bids", auth: "buyer" },
   { id: "bid-purchases", app: "web", path: "/purchases", auth: "buyer" },
   { id: "bid-settings", app: "web", path: "/settings", auth: "buyer" },
@@ -760,10 +773,15 @@ async function openSalesFilterSheet(page) {
   }
 }
 
-/** Presses Tab once, so the next focus() counts as keyboard focus and shows its ring. */
+/**
+ * Puts keyboard focus on `target` the way a keyboard user arrives: Shift+Tab away from it, then Tab
+ * back, so its `:focus-visible` ring shows.
+ */
 async function asKeyboard(page, target) {
-  await page.keyboard.press("Tab");
   await target.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await target.scrollIntoViewIfNeeded();
 }
 
 const SETUPS = {
@@ -978,21 +996,37 @@ const fixtureCache = new Map();
 function fixturePicture(index) {
   const hit = fixtureCache.get(index);
   if (hit) return hit;
-  const PNG = loadPngjs()?.PNG;
-  if (!PNG) throw new Error("--stub-images needs pngjs (see loadPngjs)");
   const [a, b] = FIXTURE_PALETTES[index];
   const w = 640;
   const h = 800;
-  const png = new PNG({ width: w, height: h });
+  // A PNG written by hand (filter 0, RGB) so the shots need no image package.
+  const raw = Buffer.alloc((w * 3 + 1) * h);
   for (let y = 0; y < h; y++) {
+    const row = y * (w * 3 + 1);
     for (let x = 0; x < w; x++) {
       const t = (y / h) * 0.75 + (x / w) * 0.25;
-      const i = (y * w + x) * 4;
-      for (let c = 0; c < 3; c++) png.data[i + c] = Math.round(a[c] + (b[c] - a[c]) * t);
-      png.data[i + 3] = 255;
+      for (let c = 0; c < 3; c++) raw[row + 1 + x * 3 + c] = Math.round(a[c] + (b[c] - a[c]) * t);
     }
   }
-  const buf = PNG.sync.write(png);
+  const chunk = (type, data) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(data.length, 0);
+    head.write(type, 4, "ascii");
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(zlib.crc32(Buffer.concat([head.subarray(4), data])) >>> 0, 0);
+    return Buffer.concat([head, data, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // RGB
+  const buf = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", zlib.deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
   fixtureCache.set(index, buf);
   return buf;
 }
