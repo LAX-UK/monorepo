@@ -3,6 +3,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const loadConnectAndInitialize = vi.fn(() => ({ update: vi.fn() }));
+const readCssColor = vi.hoisted(() => vi.fn((_name: string, fallback: string) => fallback));
+
+vi.mock("@auction/ui/lib/read-css-color", () => ({ readCssColor }));
 
 vi.mock("@stripe/connect-js/pure", () => ({
   loadConnectAndInitialize: (...args: unknown[]) =>
@@ -33,6 +36,8 @@ const ACCOUNT = {
 afterEach(() => {
   cleanup();
   loadConnectAndInitialize.mockClear();
+  readCssColor.mockReset();
+  readCssColor.mockImplementation((_name, fallback) => fallback);
 });
 
 describe("PayoutAccountCard", () => {
@@ -70,7 +75,7 @@ describe("PayoutAccountCard Stripe appearance", () => {
     render(<PayoutAccountCard account={ACCOUNT} />);
     fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
     expect(appearanceOf()).toMatchObject({
-      colorPrimary: "#181a1a",
+      colorPrimary: "#0f766e",
       colorBackground: "#ffffff",
       colorText: "#181a1a",
       colorDanger: "#b42318",
@@ -88,5 +93,18 @@ describe("PayoutAccountCard Stripe appearance", () => {
     } finally {
       document.documentElement.classList.remove("dark");
     }
+  });
+
+  it("sets the Stripe primary to the product accent and the background to the surface token", () => {
+    const tokens: Record<string, string> = {
+      "--color-product-accent": "#115e59",
+      "--color-surface": "#101212",
+    };
+    readCssColor.mockImplementation((name: string, fallback: string) => tokens[name] ?? fallback);
+    render(<PayoutAccountCard account={ACCOUNT} />);
+    fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
+    expect(appearanceOf()).toMatchObject({ colorPrimary: "#115e59", colorBackground: "#101212" });
+    expect(readCssColor).toHaveBeenCalledWith("--color-product-accent", "#0f766e");
+    expect(readCssColor).toHaveBeenCalledWith("--color-surface", "#ffffff");
   });
 });
