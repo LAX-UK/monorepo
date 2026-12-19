@@ -18,3 +18,6 @@ Each shot is `<name>-<width>-<theme>.png`.
   problem, listed in the summary and against each field.
 - `payment-notice`: valid UK details, and payment could not start: the "Payment could not start"
   notice beside the pay button, with everything typed kept.
+
+The success hand-off (a valid submit going on to the payment provider's page) is not captured:
+it leaves the site, so there is nothing of the form to show once it happens.

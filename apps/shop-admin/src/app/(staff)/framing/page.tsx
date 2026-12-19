@@ -1,12 +1,13 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { FramingCatalogue } from "@/components/framing/framing-catalogue.client";
+import { FRAMING_COPY } from "@/lib/framing-catalogue-copy";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { staffRoleLabel } from "@/server/domain/staff-role-label.vm";
 import type { FramingOptionList } from "@auction/shop-contracts";
 import { FRAMING_EDIT_CAPABILITY } from "@auction/shop-domain";
 import { redirect } from "next/navigation";
 
-const TITLE = "Framing";
+const TITLE = FRAMING_COPY.title;
 
 export const metadata = { title: TITLE };
 

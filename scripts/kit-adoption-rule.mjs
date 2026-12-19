@@ -278,7 +278,8 @@ function olderModuleImports(text) {
 const count = (text, re) => [...text.matchAll(re)].length;
 
 const SKELETON_NAME = /\bPageSkeleton\b/;
-const STAFF_SKELETON_NAME = /\b(?:ListPageSkeleton|DetailPageSkeleton|FormPageSkeleton)\b/;
+const STAFF_SKELETON_NAME =
+  /\b(?:ListPageSkeleton|DetailPageSkeleton|FormPageSkeleton|SectionsPageSkeleton)\b/;
 const IMPORT_SPEC = /\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
 const RESOLVE_EXT = ["", ".tsx", ".ts", "/index.tsx", "/index.ts"];
 

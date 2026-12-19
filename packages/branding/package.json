@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./brand-identity": {
+      "types": "./dist/brand-identity.d.ts",
+      "default": "./dist/brand-identity.js"
+    },
     "./product-names": {
       "types": "./dist/product-names.d.ts",
       "default": "./dist/product-names.js"

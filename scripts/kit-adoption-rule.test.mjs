@@ -163,6 +163,13 @@ test("loading routes: staff skeletons count in admin folders only", () => {
   assert.deepEqual(f(staff, "app/x/loading.tsx", "shop-admin"), {});
 });
 
+test("loading routes: SectionsPageSkeleton counts as a staff skeleton in admin folders only", () => {
+  const sections = `import { SectionsPageSkeleton } from "@auction/staff-ui"; export default () => <SectionsPageSkeleton title="X" sections={[]} />`;
+  assert.deepEqual(f(sections, "app/admin/x/loading.tsx"), {});
+  assert.deepEqual(f(sections, "app/x/loading.tsx"), { loadingRoute: 1 });
+  assert.deepEqual(f(sections, "app/x/loading.tsx", "shop-admin"), {});
+});
+
 test("loading routes: follows imports at most four levels deep", () => {
   const files = {
     "a1.tsx": `import "./a2";`,
