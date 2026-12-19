@@ -150,3 +150,26 @@ describe("salesStatementCsv", () => {
     );
   });
 });
+
+describe("salesStatementCsv amounts", () => {
+  it("writes plain two-decimal pounds, with no grouping, for small and large amounts", () => {
+    const csv = salesStatementCsv(
+      buildSalesPage(
+        [
+          sale({ grossPence: 5, feesPence: 1, netPence: 4 }),
+          sale({
+            saleId: "66666666-6666-4666-8666-666666666666",
+            grossPence: 123_456_789,
+            feesPence: 0,
+            netPence: 123_456_789,
+          }),
+        ],
+        PAYOUTS,
+        "all",
+        NOW,
+      ).rows,
+    );
+    expect(csv).toContain(",0.05,0.01,0.04,");
+    expect(csv).toContain(",1234567.89,0.00,1234567.89,");
+  });
+});

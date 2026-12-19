@@ -58,3 +58,35 @@ describe("PayoutAccountCard", () => {
     );
   });
 });
+
+describe("PayoutAccountCard Stripe appearance", () => {
+  const appearanceOf = () =>
+    (
+      loadConnectAndInitialize.mock.calls[0] as unknown as [{ appearance: { variables: unknown } }]
+    )[0].appearance.variables;
+
+  it("uses the kit's light fallbacks where tokens cannot be read", () => {
+    document.documentElement.classList.remove("dark");
+    render(<PayoutAccountCard account={ACCOUNT} />);
+    fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
+    expect(appearanceOf()).toMatchObject({
+      colorPrimary: "#181a1a",
+      colorBackground: "#ffffff",
+      colorText: "#181a1a",
+      colorDanger: "#b42318",
+      borderRadius: "8px",
+      fontFamily: "var(--font-body, system-ui, sans-serif)",
+    });
+  });
+
+  it("uses the dark fallbacks when the page is dark", () => {
+    document.documentElement.classList.add("dark");
+    try {
+      render(<PayoutAccountCard account={ACCOUNT} />);
+      fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
+      expect(appearanceOf()).toMatchObject({ colorBackground: "#181a1a", colorText: "#ededeb" });
+    } finally {
+      document.documentElement.classList.remove("dark");
+    }
+  });
+});

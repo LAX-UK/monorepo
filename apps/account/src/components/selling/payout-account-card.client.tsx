@@ -3,10 +3,11 @@
 import { CARD, CARD_PADDING, CARD_TITLE } from "@/components/account-ui";
 import { createPayoutSessionAction } from "@/server/application/selling-actions.server";
 import type { PayoutAccountVm } from "@/server/domain/selling/selling-payouts.vm";
+import { stripeVariables } from "@auction/branding/stripe-appearance";
 import { cn } from "@auction/ui";
 import { Button, Notice } from "@auction/ui/lax";
+import { readLaxColour } from "@auction/ui/lax/read-colour";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
-import { readCssColor } from "@auction/ui/lib/read-css-color";
 import { type StripeConnectInstance, loadConnectAndInitialize } from "@stripe/connect-js/pure";
 import {
   ConnectAccountManagement,
@@ -48,12 +49,11 @@ export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
           appearance: {
             overlays: "dialog",
             variables: {
-              colorPrimary: readCssColor("--color-product-accent", "#0f766e"),
-              colorText: readCssColor("--color-on-surface", "#181a1a"),
-              colorBackground: readCssColor("--color-surface", "#ffffff"),
-              colorDanger: readCssColor("--color-error", "#b42318"),
+              ...stripeVariables(
+                document.documentElement.classList.contains("dark") ? "dark" : "light",
+                readLaxColour,
+              ),
               fontFamily: "var(--font-body, system-ui, sans-serif)",
-              borderRadius: "8px",
             },
           },
         }),
