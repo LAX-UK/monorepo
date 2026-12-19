@@ -5,6 +5,27 @@ import { findingsFor, isExempt, openingTags, stripComments } from "./kit-adoptio
 const f = (text, rel = "components/x.tsx", app = "web", read = () => null) =>
   findingsFor(rel, text, app, read);
 
+test("buttonVariants(): the look of a CardLinkCue is not a finding, a link's is", () => {
+  assert.deepEqual(
+    f(
+      `<CardLinkCue className={buttonVariants({ variant: "primary", size: "md" })}>Go</CardLinkCue>`,
+    ),
+    {},
+  );
+  assert.deepEqual(
+    f(
+      `<CardLinkCue className={cn(buttonVariants({ variant: "secondary" }), "hidden xl:inline-flex")}>Go</CardLinkCue>`,
+    ),
+    {},
+  );
+  assert.deepEqual(
+    f(
+      "<><CardLinkCue className={buttonVariants({})}>Go</CardLinkCue><Link className={buttonVariants({})} /></>",
+    ),
+    { buttonVariants: 1 },
+  );
+});
+
 test("buttonVariants(): fails on a call, passes on Button", () => {
   assert.deepEqual(f(`<a className={buttonVariants({ variant: "primary" })} />`), {
     buttonVariants: 1,

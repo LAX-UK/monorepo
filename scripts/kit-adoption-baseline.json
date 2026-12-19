@@ -4,9 +4,6 @@
     "apps/account/src/components/data-export-ready-actions.client.tsx": {
       "olderImport": 1
     },
-    "apps/account/src/components/selling/payout-account-card.client.tsx": {
-      "rawColour": 1
-    },
     "apps/account/src/lib/format-money.ts": {
       "localFormat": 1
     },
@@ -297,18 +294,9 @@
     "apps/web/src/components/layout/account-switcher/switch-account-action.tsx": {
       "spinner": 3
     },
-    "apps/web/src/components/layout/auctions-menu-aside.tsx": {
-      "pxRadius": 1
-    },
     "apps/web/src/components/layout/bid-header-account.tsx": {
       "whiteBlack": 1,
       "roleAlert": 1
-    },
-    "apps/web/src/components/layout/lax-logo.tsx": {
-      "pxText": 4
-    },
-    "apps/web/src/components/lot-card/lot-card-action.tsx": {
-      "buttonVariants": 1
     },
     "apps/web/src/components/lot-page/bid/bid-dialog.lazy.tsx": {
       "roleAlert": 1
@@ -364,13 +352,7 @@
     "apps/web/src/components/sections/artwork/redesign/lot-more-from-rail.tsx": {
       "brandScale": 1
     },
-    "apps/web/src/components/sections/home/sections/home-also-live-row.tsx": {
-      "buttonVariants": 1
-    },
     "apps/web/src/components/sections/home/sections/home-selling-band.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/web/src/components/sections/results/results-sale-row.tsx": {
       "buttonVariants": 1
     },
     "apps/web/src/components/sections/saleroom/day-gallery/day-gallery-overflow-tile.tsx": {
