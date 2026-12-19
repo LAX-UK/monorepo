@@ -277,4 +277,21 @@ describe("checkoutErrorFields", () => {
       }
     }
   });
+
+  it("matches the fields validation reports for empty details, in both directions", () => {
+    const undeliverable = [saved({ id: "a", country: "FR" })];
+    const cases: Array<[CheckoutDetails, SavedDeliveryAddress[]]> = [
+      [blank, []],
+      [quote, []],
+      [collect, []],
+      [{ ...blank, address: "a" }, undeliverable],
+    ];
+    for (const [details, book] of cases) {
+      for (const requireContactName of [false, true]) {
+        const options = { requireContactName };
+        const reported = Object.keys(validateCheckoutDetails(details, book, options));
+        expect(reported).toEqual(checkoutErrorFields(details, options));
+      }
+    }
+  });
 });

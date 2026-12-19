@@ -76,6 +76,9 @@ describe("PayoutAccountCard Stripe appearance", () => {
     fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
     expect(appearanceOf()).toMatchObject({
       colorPrimary: "#0f766e",
+      buttonPrimaryColorBackground: "#0f766e",
+      buttonPrimaryColorBorder: "#0f766e",
+      buttonPrimaryColorText: "#ffffff",
       colorBackground: "#ffffff",
       colorText: "#181a1a",
       colorDanger: "#b42318",
@@ -89,22 +92,39 @@ describe("PayoutAccountCard Stripe appearance", () => {
     try {
       render(<PayoutAccountCard account={ACCOUNT} />);
       fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
-      expect(appearanceOf()).toMatchObject({ colorBackground: "#181a1a", colorText: "#ededeb" });
+      expect(appearanceOf()).toMatchObject({
+        colorPrimary: "#2dd4bf",
+        buttonPrimaryColorBackground: "#14b8a6",
+        buttonPrimaryColorBorder: "#14b8a6",
+        buttonPrimaryColorText: "#000000",
+        colorBackground: "#181a1a",
+        colorText: "#ededeb",
+      });
     } finally {
       document.documentElement.classList.remove("dark");
     }
   });
 
-  it("sets the Stripe primary to the product accent and the background to the surface token", () => {
+  it("sets the Stripe primary to the product accent, its buttons to the CTA tokens and the background to the surface token", () => {
     const tokens: Record<string, string> = {
       "--color-product-accent": "#115e59",
       "--color-surface": "#101212",
+      "--color-cta-bg": "#0d9488",
+      "--color-cta-on": "#fefefe",
     };
     readCssColor.mockImplementation((name: string, fallback: string) => tokens[name] ?? fallback);
     render(<PayoutAccountCard account={ACCOUNT} />);
     fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
-    expect(appearanceOf()).toMatchObject({ colorPrimary: "#115e59", colorBackground: "#101212" });
+    expect(appearanceOf()).toMatchObject({
+      colorPrimary: "#115e59",
+      colorBackground: "#101212",
+      buttonPrimaryColorBackground: "#0d9488",
+      buttonPrimaryColorBorder: "#0d9488",
+      buttonPrimaryColorText: "#fefefe",
+    });
     expect(readCssColor).toHaveBeenCalledWith("--color-product-accent", "#0f766e");
+    expect(readCssColor).toHaveBeenCalledWith("--color-cta-bg", "#0f766e");
+    expect(readCssColor).toHaveBeenCalledWith("--color-cta-on", "#ffffff");
     expect(readCssColor).toHaveBeenCalledWith("--color-surface", "#ffffff");
   });
 });

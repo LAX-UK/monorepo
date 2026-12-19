@@ -28,7 +28,12 @@ export type RhfFormErrorsOptions<Values extends FieldValues = FieldValues> = {
   formId?: string | undefined;
 };
 
-export type RhfFormErrors = FormErrors & {
+/**
+ * The base hook's `fail`, `failedSubmits` and `announce` are not exposed: a react-hook-form form
+ * counts its own submits (`formState.submitCount` is the summary's `focusKey`) and moves focus with
+ * RHF, so the adapter never drives them.
+ */
+export type RhfFormErrors = Omit<FormErrors, "fail" | "failedSubmits" | "announce"> & {
   /** Every error in page order, for `ErrorSummary` after `summaryOf`. */
   items: readonly ErrorSummaryItem[];
   /** What to hand `ErrorSummary errors`: nothing for a one-field form. */
@@ -158,7 +163,12 @@ export function rhfErrorItems<Values extends FieldValues>({
 export function useRhfFormErrors<Values extends FieldValues>(
   options: RhfFormErrorsOptions<Values>,
 ): RhfFormErrors {
-  const rule = useFormErrors({ fieldCount: options.fieldNames.length });
+  const {
+    fail: _fail,
+    failedSubmits: _failedSubmits,
+    announce: _announce,
+    ...rule
+  } = useFormErrors({ fieldCount: options.fieldNames.length });
   const entries = rhfErrorItems(options);
   const items = entries.map((entry) => entry.item);
   const byName = new Map(entries.map((entry) => [entry.name, entry.item.message]));

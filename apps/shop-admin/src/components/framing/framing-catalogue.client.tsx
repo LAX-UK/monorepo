@@ -3,6 +3,7 @@
 import { FrameSwatch } from "@/components/framing/frame-swatch";
 import { FramingOptionDialog } from "@/components/framing/framing-option-dialog.client";
 import { useAdminAction } from "@/components/use-admin-action.client";
+import { FRAMING_COPY } from "@/lib/framing-catalogue-copy";
 import { setFramingOptionOffered } from "@/server/application/framing-actions.server";
 import {
   type FramingRowAction,
@@ -143,7 +144,7 @@ export function FramingCatalogue({
     () => [
       {
         id: "option",
-        header: "Option",
+        header: FRAMING_COPY.columns.option,
         mobile: "title",
         cell: (row) => (
           <PrimaryCell secondary={framingDetails(row)}>
@@ -154,7 +155,7 @@ export function FramingCatalogue({
       },
       {
         id: "leadTime",
-        header: "Lead time",
+        header: FRAMING_COPY.columns.leadTime,
         width: "168px",
         hideBelow: "lg",
         mobile: "meta",
@@ -184,7 +185,7 @@ export function FramingCatalogue({
       ),
       {
         id: "status",
-        header: "Status",
+        header: FRAMING_COPY.columns.status,
         width: "112px",
         mobile: "badge",
         truncate: false,
@@ -192,7 +193,7 @@ export function FramingCatalogue({
       },
       {
         id: "usedOn",
-        header: "Used on",
+        header: FRAMING_COPY.columns.usedOn,
         width: "120px",
         hideBelow: "xl",
         mobile: "meta",
@@ -214,8 +215,8 @@ export function FramingCatalogue({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Framing"
-        description="The framing options lax shop offers. Each edition chooses which of these to offer. Prices include VAT."
+        title={FRAMING_COPY.title}
+        description={FRAMING_COPY.description}
         {...(!canEdit && viewOnlyRole ? { status: <ViewOnlyBadge role={viewOnlyRole} /> } : {})}
         {...(canEdit
           ? {
@@ -225,7 +226,7 @@ export function FramingCatalogue({
                   icon={<Plus aria-hidden />}
                   onClick={() => setDialog({ kind: "new" })}
                 >
-                  New framing option
+                  {FRAMING_COPY.newOption}
                 </StaffButton>
               ),
             }
@@ -270,7 +271,7 @@ export function FramingCatalogue({
                       icon={<Plus aria-hidden />}
                       onClick={() => setDialog({ kind: "new" })}
                     >
-                      New framing option
+                      {FRAMING_COPY.newOption}
                     </StaffButton>
                   ),
                 }
@@ -280,8 +281,7 @@ export function FramingCatalogue({
       />
       <p className="flex items-center gap-2 text-staff-xs text-staff-muted">
         <Frame aria-hidden className="size-3.5 shrink-0" />
-        Larger than 80 × 100 cm: framing is quoted. Lead times are working days, added to the
-        delivery or collection date.
+        {FRAMING_COPY.footnote}
       </p>
       {dialog?.kind === "new" ? <FramingOptionDialog option={null} onClose={close} /> : null}
       {dialog?.kind === "edit" ? (

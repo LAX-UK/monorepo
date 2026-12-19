@@ -1,6 +1,7 @@
 import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { DeliveryRegionsEditor } from "@/components/delivery-regions/delivery-regions-editor.client";
+import { DELIVERY_REGIONS_COPY } from "@/lib/delivery-regions";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { staffRoleLabel } from "@/server/domain/staff-role-label.vm";
 import type { AdminDeliveryRegions } from "@auction/shop-contracts";
@@ -8,7 +9,7 @@ import { DELIVERY_REGIONS_EDIT_CAPABILITY } from "@auction/shop-domain";
 import { PageHeader, ViewOnlyBadge } from "@auction/staff-ui";
 import { redirect } from "next/navigation";
 
-const TITLE = "Delivery regions";
+const TITLE = DELIVERY_REGIONS_COPY.title;
 
 export const metadata = { title: TITLE };
 
@@ -38,7 +39,7 @@ export default async function DeliveryRegionsPage() {
             <ViewOnlyBadge role={staffRoleLabel(session.data.role)} />
           ) : undefined
         }
-        description="Where LAX delivers, how long it takes and what it costs. Changes apply to new quotes at once."
+        description={DELIVERY_REGIONS_COPY.description}
       />
       <DeliveryRegionsEditor initial={regions.data} canEdit={canEdit} />
     </div>
