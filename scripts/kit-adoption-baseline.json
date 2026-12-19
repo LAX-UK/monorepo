@@ -154,9 +154,6 @@
     "apps/shop/src/lib/seo/artwork-structured-data.ts": {
       "localFormat": 1
     },
-    "apps/web/src/app/(marketing)/lot/[slug]/[id]/loading.tsx": {
-      "loadingRoute": 1
-    },
     "apps/web/src/app/(task)/onboarding/identity/page.tsx": {
       "handPill": 1
     },
@@ -262,18 +259,6 @@
     "apps/web/src/components/gallery/engine/lightbox-styles.ts": {
       "rawColour": 1
     },
-    "apps/web/src/components/gallery/parts/filmstrip.tsx": {
-      "whiteBlack": 1
-    },
-    "apps/web/src/components/gallery/parts/gallery-hero.tsx": {
-      "whiteBlack": 1
-    },
-    "apps/web/src/components/gallery/parts/thumb-pile-3-plus-n.tsx": {
-      "whiteBlack": 5
-    },
-    "apps/web/src/components/gallery/parts/view-all-sheet.tsx": {
-      "olderImport": 1
-    },
     "apps/web/src/components/layout/account-menu/as-dropdown-item.tsx": {
       "olderImport": 1
     },
@@ -307,9 +292,6 @@
     "apps/web/src/components/lot-page/lot-connection-notice.tsx": {
       "spinner": 3
     },
-    "apps/web/src/components/lot-page/lot-media/swipe-view.tsx": {
-      "whiteBlack": 2
-    },
     "apps/web/src/components/lot-timer/lot-timer-pill.tsx": {
       "pxRadius": 2,
       "brandScale": 3,
@@ -331,9 +313,6 @@
     "apps/web/src/components/marketing/lot-quick-look/quick-look-dialog-sections.tsx": {
       "handPill": 1
     },
-    "apps/web/src/components/marketing/sale-card-editorial.tsx": {
-      "whiteBlack": 4
-    },
     "apps/web/src/components/marketing/sale-stream-preview.tsx": {
       "whiteBlack": 1
     },
@@ -352,29 +331,8 @@
     "apps/web/src/components/sections/artwork/online/user-bids-history.tsx": {
       "pxRadius": 1
     },
-    "apps/web/src/components/sections/artwork/redesign/lot-more-from-rail.tsx": {
-      "brandScale": 1
-    },
     "apps/web/src/components/sections/home/sections/home-selling-band.tsx": {
       "buttonVariants": 1
-    },
-    "apps/web/src/components/sections/saleroom/day-gallery/day-gallery-overflow-tile.tsx": {
-      "whiteBlack": 3
-    },
-    "apps/web/src/components/sections/saleroom/day-gallery/day-gallery-view-all-sheet.tsx": {
-      "olderImport": 1
-    },
-    "apps/web/src/components/sections/saleroom/day-gallery/day-media-thumbnail.tsx": {
-      "whiteBlack": 2
-    },
-    "apps/web/src/components/sections/sales/card/sale-card-media.tsx": {
-      "whiteBlack": 1
-    },
-    "apps/web/src/components/sections/sales/featured-auction-card.tsx": {
-      "whiteBlack": 1
-    },
-    "apps/web/src/components/sections/sales/sales-calendar-grid-card.tsx": {
-      "whiteBlack": 1
     },
     "apps/web/src/components/workspace/workspace-tab-bar.tsx": {
       "handPill": 1

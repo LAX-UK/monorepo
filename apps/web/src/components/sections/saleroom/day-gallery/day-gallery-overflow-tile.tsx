@@ -51,9 +51,11 @@ export function DayGalleryOverflowTile({
         />
       ) : null}
 
-      <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/55 px-3 text-center">
-        <span className="font-headline text-2xl font-semibold text-white">+{overflowCount}</span>
-        <span className="mt-1 font-body text-xs font-medium text-white/90">more</span>
+      <div className="absolute inset-0 flex flex-col items-center justify-center bg-lax-media-scrim px-3 text-center">
+        <span className="font-headline text-2xl font-semibold text-lax-on-media">
+          +{overflowCount}
+        </span>
+        <span className="mt-1 font-body text-xs font-medium text-lax-on-media-muted">more</span>
       </div>
     </Button>
   );

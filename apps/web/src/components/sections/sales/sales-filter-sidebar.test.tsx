@@ -1,7 +1,7 @@
 import { SalesFilterSidebar } from "@/components/sections/sales/sales-filter-sidebar";
 import type { SalesFacetCounts } from "@/lib/marketing/sales-calendar-facets";
 import { calendarSalesHrefFromState } from "@/lib/marketing/sales-calendar-params";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -106,13 +106,39 @@ describe("SalesFilterSidebar", () => {
     ]);
   });
 
-  it("keeps a collapsed group's links hidden from view and the accessibility tree", () => {
+  it("keeps a collapsed group's links in the page, inside a closed native panel", () => {
     renderRail();
-    expect(screen.queryByRole("checkbox", { name: "Modern Art, 2" })).toBeNull();
-    expect(
-      screen.getByRole("checkbox", { name: "Modern Art, 2", hidden: true }).closest("[hidden]"),
-    ).not.toBeNull();
-    expect(screen.getByRole("checkbox", { name: "London, 2" }).closest("[hidden]")).toBeNull();
+    // A closed `details` keeps its body out of view, the tab order and the accessibility tree.
+    const closed = screen.getByRole("checkbox", { name: "Modern Art, 2", hidden: true });
+    expect(closed.closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByRole("checkbox", { name: "London, 2" }).closest("details")).toHaveAttribute(
+      "open",
+    );
+  });
+
+  it("opens the groups the rail opens by default, and each title is a summary that toggles its group", () => {
+    renderRail();
+    const titles = [...document.querySelectorAll("summary")].map((s) => s.textContent);
+    expect(titles).toEqual([
+      "Auction type",
+      "Location",
+      "Sort by date",
+      "Price",
+      "Department",
+      "Month",
+      "Year",
+    ]);
+    const open = [...document.querySelectorAll("details")].map((d) => d.hasAttribute("open"));
+    expect(open).toEqual([true, true, true, false, false, false, false]);
+
+    const department = screen.getByText("Department").closest("summary") as HTMLElement;
+    fireEvent.click(department);
+    expect(department.closest("details")).toHaveAttribute("open");
+    // Groups are independent: opening one leaves the others as they were.
+    expect(screen.getByText("Location").closest("details")).toHaveAttribute("open");
+    fireEvent.click(screen.getByText("Location"));
+    expect(screen.getByText("Location").closest("details")).not.toHaveAttribute("open");
+    expect(department.closest("details")).toHaveAttribute("open");
   });
 
   it("groups the sort choices under a legend, not a navigation landmark", () => {

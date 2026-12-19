@@ -202,7 +202,7 @@ export function LotMoreFromRail({
                     <Link
                       href={c.href}
                       className={cn(
-                        "lax-card group relative block aspect-[4/5] w-full overflow-hidden rounded-sm bg-brand-900",
+                        "lax-card group relative block aspect-[4/5] w-full overflow-hidden rounded-sm bg-lax-sunken",
                         FOCUS_RING,
                       )}
                     >

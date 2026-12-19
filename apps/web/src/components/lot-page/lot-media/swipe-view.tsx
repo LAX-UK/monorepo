@@ -87,7 +87,7 @@ export function SwipeView({
         </ul>
         {images.length > 1 ? (
           <p
-            className="pointer-events-none absolute bottom-4 left-4 m-0 rounded-full bg-black/60 px-3 py-1 text-lax-13 text-white"
+            className="pointer-events-none absolute bottom-4 left-4 m-0 rounded-full bg-lax-media-chip px-3 py-1 text-lax-13 text-lax-on-media"
             aria-live="polite"
           >
             {index + 1} / {images.length}

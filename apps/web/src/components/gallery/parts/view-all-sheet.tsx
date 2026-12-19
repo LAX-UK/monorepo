@@ -3,14 +3,8 @@
 import { useGalleryContext } from "@/components/gallery/context/gallery-context";
 import { GALLERY_MEDIA_PLACEHOLDER_LABEL } from "@/components/gallery/parts/gallery-media-placeholder";
 import { MediaImage } from "@/components/ui/media-image";
-import {
-  BottomSheet,
-  BottomSheetContent,
-  BottomSheetDescription,
-  BottomSheetHeader,
-  BottomSheetTitle,
-} from "@auction/ui/components/bottom-sheet";
 import { Button } from "@auction/ui/lax/button";
+import { Drawer, DrawerDescription, DrawerTitle } from "@auction/ui/lax/drawer";
 import { cn } from "@auction/ui/lib/utils";
 import { useCallback, useRef } from "react";
 
@@ -42,29 +36,33 @@ export function ViewAllSheet() {
   if (images.length <= 1) return null;
 
   return (
-    <BottomSheet open={viewAllOpen} onOpenChange={setViewAllOpen}>
-      <BottomSheetContent className="max-h-[85dvh]">
-        <BottomSheetHeader className="px-6 pt-2 text-left">
-          <BottomSheetTitle className="font-label text-sm">All images</BottomSheetTitle>
-          <BottomSheetDescription>
+    <Drawer
+      open={viewAllOpen}
+      onOpenChange={setViewAllOpen}
+      side="bottom"
+      header={
+        <div className="space-y-2 pr-12 text-left">
+          <DrawerTitle className="font-label text-sm">All images</DrawerTitle>
+          <DrawerDescription className="text-sm">
             {images.length} images for {title}
-          </BottomSheetDescription>
-        </BottomSheetHeader>
-        <div className="grid grid-cols-3 gap-2 px-6 pb-6 md:grid-cols-4 lg:grid-cols-5">
-          {images.map((img, i) => (
-            <GridThumb
-              key={`grid-${img.src}__${i}`}
-              image={img}
-              i={i}
-              total={images.length}
-              active={i === index}
-              onSelect={() => selectImage(i)}
-              onLongPress={() => openLightboxAt(i)}
-            />
-          ))}
+          </DrawerDescription>
         </div>
-      </BottomSheetContent>
-    </BottomSheet>
+      }
+    >
+      <div className="grid grid-cols-3 gap-2 md:grid-cols-4 lg:grid-cols-5">
+        {images.map((img, i) => (
+          <GridThumb
+            key={`grid-${img.src}__${i}`}
+            image={img}
+            i={i}
+            total={images.length}
+            active={i === index}
+            onSelect={() => selectImage(i)}
+            onLongPress={() => openLightboxAt(i)}
+          />
+        ))}
+      </div>
+    </Drawer>
   );
 }
 
