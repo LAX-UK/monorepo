@@ -156,9 +156,10 @@ export function validateCheckoutDetails(
 
 /**
  * The fields that can show an error for these choices, in page order: the same branches and the
- * same `requireContactName` option as `validateCheckoutDetails` (a saved address is only chosen by id, so the list is not needed), so a form can count them without
- * a second copy of the rules. Address line 2 is optional and neither the checks nor the shop API's
- * field messages name it, so it is never here.
+ * same `requireContactName` option as `validateCheckoutDetails`, so a form can count them without
+ * a second copy of the rules. A saved address is only chosen by id, so the saved list is not
+ * needed here. Address line 2 is optional and neither the checks nor the shop API's field
+ * messages name it, so it is never here.
  */
 export function checkoutErrorFields(
   details: CheckoutDetails,

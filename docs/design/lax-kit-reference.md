@@ -750,7 +750,7 @@ const { summaryOf } = useFormErrors({ fieldCount: 3 });
 #### react-hook-form adapter
 - **Import:** `@auction/ui/lax/use-form-errors-rhf` only, not the barrel. It imports react-hook-form types only, so forms that do not use it pay nothing.
 - **`useRhfFormErrors({ errors, fieldNames, fieldId?, fallbackMessage?, formId? })`:** `errors` is `formState.errors`; `fieldNames` lists the fields in page order (nested names such as `items.0.name` are covered by their parent name) and sets both the summary order and the field count; `fieldId` maps a name to its control's DOM id (the name itself by default); `fallbackMessage` is used when RHF holds an error without a message ("Check this field"); `formId` is the form's DOM id, which form-level errors (`errors.root`) link to (without it they show as plain text).
-- **Returns:** `items` (every error in page order), `summary` (what to give `ErrorSummary errors`; empty for a one-field form), `messageOf(name)` (what to give `Field error`), plus the rule helpers from `useFormErrors`.
+- **Returns:** `items` (every error in page order), `summary` (what to give `ErrorSummary errors`; empty for a one-field form), `messageOf(name)` (what to give `Field error`), plus `showSummary` and `summaryOf` from `useFormErrors`. Use `formState.submitCount` as the summary's `focusKey`.
 - **Rule:** a one-field form shows the message inline only; a form with two or more fields shows the summary and the inline errors.
 - **Lower level:** `flattenRhfErrors(errors, fallbackMessage?)` turns RHF's nested error object into dotted names with messages; `rhfErrorItems(options)` returns the summary items in page order without the hook.
 
