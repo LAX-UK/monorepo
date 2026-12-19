@@ -29,8 +29,9 @@ export type RhfFormErrorsOptions<Values extends FieldValues = FieldValues> = {
 };
 
 /**
- * The base hook's `fail`, `failedSubmits` and `announce` only work with a `singleFieldId`, which
- * this adapter does not pass, so they are not exposed.
+ * The base hook's `fail`, `failedSubmits` and `announce` are not exposed: a react-hook-form form
+ * counts its own submits (`formState.submitCount` is the summary's `focusKey`) and moves focus with
+ * RHF, so the adapter never drives them.
  */
 export type RhfFormErrors = Omit<FormErrors, "fail" | "failedSubmits" | "announce"> & {
   /** Every error in page order, for `ErrorSummary` after `summaryOf`. */

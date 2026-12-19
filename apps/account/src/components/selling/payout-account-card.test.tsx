@@ -77,6 +77,7 @@ describe("PayoutAccountCard Stripe appearance", () => {
     expect(appearanceOf()).toMatchObject({
       colorPrimary: "#0f766e",
       buttonPrimaryColorBackground: "#0f766e",
+      buttonPrimaryColorBorder: "#0f766e",
       buttonPrimaryColorText: "#ffffff",
       colorBackground: "#ffffff",
       colorText: "#181a1a",
@@ -94,6 +95,7 @@ describe("PayoutAccountCard Stripe appearance", () => {
       expect(appearanceOf()).toMatchObject({
         colorPrimary: "#2dd4bf",
         buttonPrimaryColorBackground: "#14b8a6",
+        buttonPrimaryColorBorder: "#14b8a6",
         buttonPrimaryColorText: "#000000",
         colorBackground: "#181a1a",
         colorText: "#ededeb",
@@ -117,6 +119,7 @@ describe("PayoutAccountCard Stripe appearance", () => {
       colorPrimary: "#115e59",
       colorBackground: "#101212",
       buttonPrimaryColorBackground: "#0d9488",
+      buttonPrimaryColorBorder: "#0d9488",
       buttonPrimaryColorText: "#fefefe",
     });
     expect(readCssColor).toHaveBeenCalledWith("--color-product-accent", "#0f766e");

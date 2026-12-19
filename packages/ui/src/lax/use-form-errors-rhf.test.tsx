@@ -165,9 +165,6 @@ describe("use-form-errors-rhf", () => {
     const { result } = renderHook(() =>
       useRhfFormErrors({ errors: E({ a: err("a") }), fieldNames: ["a", "b"] }),
     );
-    expect(Object.keys(result.current)).not.toEqual(
-      expect.arrayContaining(["fail", "failedSubmits", "announce"]),
-    );
     for (const key of ["fail", "failedSubmits", "announce"]) {
       expect(key in result.current).toBe(false);
     }

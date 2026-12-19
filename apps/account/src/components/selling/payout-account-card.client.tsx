@@ -69,6 +69,7 @@ export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
               // Stripe's primary buttons match ours: the calmer teal in dark mode, white or
               // obsidian text on it, read from the same tokens as the kit's own button.
               buttonPrimaryColorBackground: readCssColor("--color-cta-bg", ctaBg),
+              buttonPrimaryColorBorder: readCssColor("--color-cta-bg", ctaBg),
               buttonPrimaryColorText: readCssColor("--color-cta-on", ctaOn),
               colorBackground: readCssColor(
                 "--color-surface",
