@@ -55,30 +55,56 @@ export async function probe(call, { from, wait = (ms) => new Promise((r) => setT
     },
   });
   if (sent.status !== 200 || sent.json.ErrorCode) {
+    const message = String(sent.json.Message ?? "");
+    // Postmark refuses a From whose domain or address is not set up on this server.
+    const senderMissing = /sender signature/i.test(message);
     return {
       ok: false,
       serverName,
       step: "send",
-      detail: `Postmark refused the send: ${sent.status} code ${sent.json.ErrorCode ?? "?"} ${maskText(sent.json.Message ?? "", 160)}`,
+      senderMissing,
+      detail: `Postmark refused the send: ${sent.status} code ${sent.json.ErrorCode ?? "?"} ${maskText(message, 160)}`,
     };
   }
   const id = sent.json.MessageID;
   let byId = false;
   let inList = false;
+  // Last answer of each lookup: a miss only counts when Postmark answered normally (200 for the
+  // list, 422 with ErrorCode 701 "not found" for the id), never after a rate limit or server error.
+  let byIdAnswer = "none";
+  let listAnswer = "none";
   for (let attempt = 1; attempt <= LOOKUP_ATTEMPTS && !(byId && inList); attempt += 1) {
     await wait(LOOKUP_DELAY_MS);
     if (!byId) {
       const details = await call("GET", `/messages/outbound/${encodeURIComponent(id)}/details`);
       byId = details.status === 200;
+      byIdAnswer =
+        details.status === 200 || (details.status === 422 && details.json.ErrorCode === 701)
+          ? "normal"
+          : `HTTP ${details.status}`;
     }
     if (!inList) {
+      // The newest 50 messages: the probe is the newest unless the test server sends 50 more
+      // within the retry window.
       const list = await call("GET", "/messages/outbound", {
         query: { count: 50, offset: 0, messagestream: "outbound" },
       });
       inList = (list.json.Messages ?? []).some((m) => m.MessageID === id);
+      listAnswer = list.status === 200 ? "normal" : `HTTP ${list.status}`;
     }
   }
-  return { ok: byId && inList, serverName, step: "lookup", id, byId, inList };
+  const conclusive = (byId || byIdAnswer === "normal") && (inList || listAnswer === "normal");
+  return {
+    ok: byId && inList,
+    conclusive,
+    serverName,
+    step: "lookup",
+    id,
+    byId,
+    inList,
+    byIdAnswer,
+    listAnswer,
+  };
 }
 
 export function renderProbe(result, fingerprint) {
@@ -91,16 +117,24 @@ export function renderProbe(result, fingerprint) {
   ];
   if (result.step !== "lookup") {
     lines.push(`**Stopped at ${result.step}.** ${result.detail}`);
+    if (result.senderMissing) {
+      lines.push(
+        "",
+        "The app's sending domain is not set up on this server, so app mail that Postmark accepts goes through another server.",
+      );
+    }
     return `${lines.join("\n")}\n`;
   }
   lines.push(
     `Probe message id: \`${result.id}\``,
-    `- Found by id: ${result.byId ? "yes" : "no"}`,
-    `- Found in the outbound list: ${result.inList ? "yes" : "no"}`,
+    `- Found by id: ${result.byId ? "yes" : `no (last answer: ${result.byIdAnswer})`}`,
+    `- Found in the outbound list: ${result.inList ? "yes" : `no (last answer: ${result.listAnswer})`}`,
     "",
     result.ok
       ? "**The lookup tools work.** App mail that is not found on this server was sent through another server."
-      : '**Postmark accepted the probe but the lookups did not find it.** The lookup tools are wrong; do not trust their "not found".',
+      : result.conclusive
+        ? '**Postmark accepted the probe but the lookups did not find it.** The lookup tools are wrong; do not trust their "not found".'
+        : "**Inconclusive.** Postmark did not answer the lookups normally (see above). Run the probe again.",
   );
   return `${lines.join("\n")}\n`;
 }
