@@ -12,6 +12,12 @@ type Props = {
   onboardingEnabled?: boolean;
 };
 
+/** An em dash when the amount is not a finite number, so the copy never reads "NaN". */
+function amountOrDash(amount: number, currency: string): string {
+  if (typeof amount !== "number" || !Number.isFinite(amount)) return "—";
+  return formatMajorMoney(amount, { currency: normalizeCurrencyCode(currency) });
+}
+
 export function KycVerificationBanner({
   summary,
   proactive = false,
@@ -20,12 +26,8 @@ export function KycVerificationBanner({
   if (!summary.requiresKyc && !proactive) return null;
   const awaitingDecision = isKycAwaitingDecision(summary);
   const href = dashboardIdentityOnboardingHref();
-  const exposure = formatMajorMoney(summary.pendingExposure.total, {
-    currency: normalizeCurrencyCode(summary.pendingExposure.currency),
-  });
-  const threshold = formatMajorMoney(summary.thresholdAmount, {
-    currency: normalizeCurrencyCode(summary.thresholdCurrency),
-  });
+  const exposure = amountOrDash(summary.pendingExposure.total, summary.pendingExposure.currency);
+  const threshold = amountOrDash(summary.thresholdAmount, summary.thresholdCurrency);
   return (
     <Notice
       data-testid="kyc-banner"

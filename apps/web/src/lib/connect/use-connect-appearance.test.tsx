@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// A resolver standing in for the browser: it knows the tokens the page defines in each scheme and
-// hands back the fallback for anything else, which is what `readCssColor` does.
+// A resolver standing in for the browser: it knows the colours the page's tokens resolve to in each
+// scheme and hands back the fallback for anything else, which is what `readCssColor` does.
 const resolved = vi.hoisted(() => ({ tokens: {} as Record<string, string> }));
 vi.mock("@auction/ui/lib/read-css-color", () => ({
   readCssColor: (name: string, fallback: string) => resolved.tokens[name] ?? fallback,
@@ -10,18 +12,20 @@ vi.mock("@auction/ui/lib/read-css-color", () => ({
 
 import { useConnectAppearance } from "./use-connect-appearance";
 
-const PAGE_TOKENS = {
+// What the tokens resolve to in the app, from `globals.css`, `tokens-dark.css` and the lax system
+// (`packages/branding/public/lax-system.css`, `brand-primitives.css`).
+const RESOLVED = {
   light: {
-    "--color-primary": "#111111",
-    "--color-page-bg": "#fefefe",
-    "--color-on-surface": "#181a1a",
-    "--color-error": "#b42318",
+    "--color-primary": "#000000", // --color-brand-obsidian
+    "--color-page-bg": "#ffffff",
+    "--color-on-surface": "#181a1a", // --lax-fg
+    "--color-error": "#b42318", // --lax-danger
   },
   dark: {
-    "--color-primary": "#f4f3e6",
+    "--color-primary": "#f6f4ee", // --brand-paper
     "--color-surface-container": "#333534",
-    "--color-on-surface": "#ededeb",
-    "--color-error": "#ef6a5e",
+    "--color-on-surface": "#ededeb", // --lax-fg
+    "--color-error": "#f6a49c", // --lax-danger-fg
   },
 } as const;
 
@@ -36,54 +40,76 @@ describe("useConnectAppearance", () => {
     setScheme("light");
   });
 
-  it.each(["light", "dark"] as const)(
-    "passes Stripe the colours the page resolves in %s",
-    (scheme) => {
-      setScheme(scheme);
-      resolved.tokens = { ...PAGE_TOKENS[scheme] };
-      const { result } = renderHook(() => useConnectAppearance());
-      const v = result.current.variables;
-      expect(result.current.overlays).toBe("dialog");
-      expect(v?.colorPrimary).toBe(PAGE_TOKENS[scheme]["--color-primary"]);
-      expect(v?.colorBackground).toBe(
-        scheme === "dark"
-          ? PAGE_TOKENS.dark["--color-surface-container"]
-          : PAGE_TOKENS.light["--color-page-bg"],
-      );
-      expect(v?.colorText).toBe(PAGE_TOKENS[scheme]["--color-on-surface"]);
-      expect(v?.colorDanger).toBe(PAGE_TOKENS[scheme]["--color-error"]);
-      expect(v?.fontFamily).toBe("var(--font-body, system-ui, sans-serif)");
-      expect(v?.borderRadius).toBe("8px");
-    },
-  );
-
-  it("falls back to literals when the page defines nothing: light", () => {
+  it("passes Stripe the colours the page resolves in light", () => {
+    resolved.tokens = { ...RESOLVED.light };
     const { result } = renderHook(() => useConnectAppearance());
-    expect(result.current.variables).toMatchObject(FALLBACKS.light);
+    expect(result.current.overlays).toBe("dialog");
+    expect(result.current.variables).toMatchObject({
+      colorPrimary: "#000000",
+      colorBackground: "#ffffff",
+      colorText: "#181a1a",
+      colorDanger: "#b42318",
+      fontFamily: "var(--font-body, system-ui, sans-serif)",
+      borderRadius: "8px",
+    });
   });
 
-  it("falls back to literals when the page defines nothing: dark", () => {
+  it("passes Stripe the colours the page resolves in dark", () => {
+    setScheme("dark");
+    resolved.tokens = { ...RESOLVED.dark };
+    const { result } = renderHook(() => useConnectAppearance());
+    expect(result.current.variables).toMatchObject({
+      colorPrimary: "#f6f4ee",
+      colorBackground: "#333534",
+      colorText: "#ededeb",
+      colorDanger: "#f6a49c",
+      fontFamily: "var(--font-body, system-ui, sans-serif)",
+      borderRadius: "8px",
+    });
+  });
+
+  it("falls back to Bid's accent when the primary token does not resolve: light", () => {
+    const { result } = renderHook(() => useConnectAppearance());
+    expect(result.current.variables).toMatchObject({
+      colorPrimary: "#000000",
+      colorBackground: "#ffffff",
+      colorText: "#181a1a",
+      colorDanger: "#b42318",
+    });
+  });
+
+  it("falls back to Bid's accent when the primary token does not resolve: dark", () => {
     setScheme("dark");
     const { result } = renderHook(() => useConnectAppearance());
-    expect(result.current.variables).toMatchObject(FALLBACKS.dark);
+    expect(result.current.variables).toMatchObject({
+      colorPrimary: "#f2f1df",
+      colorBackground: "#181a1a",
+      colorText: "#ededeb",
+      colorDanger: "#ef6a5e",
+    });
+  });
+
+  it("keeps the other tokens when only the primary fails to resolve", () => {
+    const { "--color-primary": _unresolved, ...rest } = RESOLVED.light;
+    resolved.tokens = rest;
+    const { result } = renderHook(() => useConnectAppearance());
+    expect(result.current.variables?.colorPrimary).toBe("#000000");
+    expect(result.current.variables?.colorText).toBe("#181a1a");
   });
 });
 
-// What Stripe gets when the page defines none of the tokens: the kit's literals for the scheme
-// (`@auction/branding/stripe-appearance`), no longer the hand-written ones (light accent #000000,
-// dark accent #f2f1df, dark surface #1a1614, text #1a1614 / #f2f1df, danger #b3261e). The app's
-// stylesheet defines every token read above, so this only shows before the page has styles.
-const FALLBACKS = {
-  light: {
-    colorPrimary: "#181a1a",
-    colorBackground: "#ffffff",
-    colorText: "#181a1a",
-    colorDanger: "#b42318",
-  },
-  dark: {
-    colorPrimary: "#ededeb",
-    colorBackground: "#181a1a",
-    colorText: "#ededeb",
-    colorDanger: "#ef6a5e",
-  },
-};
+describe("the stylesheet the resolved values above come from", () => {
+  const read = (file: string) => readFileSync(path.resolve(__dirname, file), "utf8");
+
+  it("still maps --color-primary to obsidian", () => {
+    const globals = read("../../app/globals.css");
+    expect(globals).toMatch(/--color-primary:\s*var\(--color-brand-obsidian\)\s*;/);
+    expect(globals).toMatch(/--color-brand-obsidian:\s*#000000\s*;/);
+  });
+
+  it("still maps the dark --color-primary to the brand paper", () => {
+    const dark = read("../../styles/tokens-dark.css");
+    expect(dark).toMatch(/--color-primary:\s*var\(--brand-paper\)\s*;/);
+    expect(dark).toMatch(/--color-surface-container:\s*#333534\s*;/);
+  });
+});
