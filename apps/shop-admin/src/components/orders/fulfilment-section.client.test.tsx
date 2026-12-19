@@ -81,6 +81,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** A refused field's message shows under the field and, word for word, in the error summary. */
+function shownWithSummary(message: string): HTMLElement {
+  const found = screen.getAllByText(message);
+  expect(found).toHaveLength(2);
+  expect(screen.getByRole("alert")).toContainElement(found[0] as HTMLElement);
+  return found[1] as HTMLElement;
+}
+
 describe("the fulfilment section", () => {
   it("shows the facts, in words, with an Edit button for roles that can change fulfilment", () => {
     renderSection(record({ carrier: "Royal Mail", trackingNumber: "AB123", status: "in_transit" }));
@@ -124,8 +132,20 @@ describe("the fulfilment section", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.click(screen.getByRole("button", { name: "Move on" }));
 
-    expect(screen.getByText("Choose the next status.")).toBeInTheDocument();
+    expect(shownWithSummary("Choose the next status.")).toBeInTheDocument();
     expect(updateFulfilment).not.toHaveBeenCalled();
+  });
+
+  it("lists what to fix in a summary whose link moves focus to the field", () => {
+    renderSection(record({}));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move on" }));
+
+    const link = within(screen.getByRole("alert")).getByRole("link", {
+      name: "Choose the next status.",
+    });
+    fireEvent.click(link);
+    expect(screen.getByRole("combobox", { name: /Move to/ })).toHaveFocus();
   });
 
   it("goes back to the facts on Cancel without sending anything", () => {
@@ -162,7 +182,7 @@ describe("moving into the post", () => {
     fireEvent.change(screen.getByLabelText(/^Tracking number/), { target: { value: "AB#1" } });
     fireEvent.click(screen.getByRole("button", { name: "Mark in transit" }));
 
-    expect(screen.getByText("Use letters, numbers, spaces and hyphens only.")).toBeInTheDocument();
+    expect(shownWithSummary("Use letters, numbers, spaces and hyphens only.")).toBeInTheDocument();
     expect(screen.getByLabelText(/^Tracking number/)).toHaveAttribute("aria-invalid", "true");
     expect(updateFulfilment).not.toHaveBeenCalled();
   });
@@ -172,7 +192,7 @@ describe("moving into the post", () => {
     fireEvent.change(screen.getByLabelText(/^Tracking number/), { target: { value: "AB#1" } });
     fireEvent.click(screen.getByRole("button", { name: "Mark in transit" }));
     expect(
-      screen.getByText("Add the carrier this tracking number belongs to."),
+      shownWithSummary("Add the carrier this tracking number belongs to."),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^Carrier/), { target: { value: "DHL" } });
@@ -252,19 +272,19 @@ describe("recording possession", () => {
     fireEvent.change(screen.getByLabelText("Customer took possession"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Mark delivered" }));
     expect(
-      screen.getByText("Enter the date and time the customer took possession."),
+      shownWithSummary("Enter the date and time the customer took possession."),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Customer took possession"), {
       target: { value: "25 Oct 2026" },
     });
     fireEvent.change(screen.getByLabelText("Time, 24-hour clock"), { target: { value: "10:00" } });
-    expect(screen.getByText("Possession cannot be in the future.")).toBeInTheDocument();
+    expect(shownWithSummary("Possession cannot be in the future.")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Customer took possession"), {
       target: { value: "30 Sep 2026" },
     });
-    expect(screen.getByText("Possession cannot be before the order was paid.")).toBeInTheDocument();
+    expect(shownWithSummary("Possession cannot be before the order was paid.")).toBeInTheDocument();
     expect(recordFulfilmentPossession).not.toHaveBeenCalled();
   });
 

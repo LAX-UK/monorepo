@@ -74,6 +74,7 @@ import {
   useSavedViews,
 } from "@auction/staff-ui";
 import { Banknote, CircleX, Copy, Download, Receipt, ShoppingBag } from "@auction/staff-ui/icons";
+import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 import Link from "next/link";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 
@@ -105,7 +106,7 @@ const CREATED_RANGE_PRESETS: DateRangePreset[] = CREATED_PRESETS.map((preset) =>
   range: (today: string) => ({ from: daysBefore(today, preset.days - 1), to: today }),
 }));
 
-function ordersCsv(rows: readonly OrderRow[]): string {
+export function ordersCsv(rows: readonly OrderRow[]): string {
   const quote = (value: string) => `"${value.replaceAll('"', '""')}"`;
   // The channel, payment method and reference let finance match gallery sales to the terminal.
   const header = [
@@ -126,7 +127,7 @@ function ordersCsv(rows: readonly OrderRow[]): string {
       orderBuyerName(row),
       row.buyerEmail ?? "",
       ORDER_STATUS_LABELS[row.status as AdminOrderStatus] ?? row.status,
-      (row.totalPence / 100).toFixed(2),
+      toDecimalAmount(row.totalPence),
       row.createdAt,
       ORDER_CHANNEL_LABELS[row.salesChannel ?? "shop"],
       // Reserved, Sold, Refunded, Partly refunded or Cancelled: refunds are read from the order.

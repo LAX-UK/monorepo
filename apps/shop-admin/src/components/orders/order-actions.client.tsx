@@ -36,6 +36,7 @@ import {
 import {
   ConfirmActionDialog,
   FormErrorSummary,
+  Notice,
   OverflowMenu,
   StaffButton,
   StaffFormDialog,
@@ -458,11 +459,7 @@ export function OrderLineMenu({
       ]}
     />
   );
-  const failure = mutation.message ? (
-    <p role="alert" className="text-staff-sm text-staff-danger">
-      {mutation.message}
-    </p>
-  ) : null;
+  const failure = mutation.message ? <Notice tone="danger" alert title={mutation.message} /> : null;
 
   if (gallerySale) {
     const checked = checkGalleryRefund({ method: galleryMethod, reference: galleryReference });

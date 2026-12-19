@@ -98,6 +98,25 @@ describe("OrderLineMenu: cancel after possession of a gallery sale", () => {
     expect(cancelOrderAfterPossession).not.toHaveBeenCalled();
   });
 
+  it("shows a refused cancellation as an alert in the dialog and keeps it open", async () => {
+    cancelOrderAfterPossession.mockResolvedValue({
+      ok: false,
+      kind: "failed",
+      message: "Action failed. Try again.",
+    });
+    const dialog = renderMenu(true);
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Bank transfer" }));
+    fireEvent.change(within(dialog).getByLabelText("Transfer reference"), {
+      target: { value: "BT-77" },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel and record refund of £450.00" }),
+    );
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent("Action failed. Try again.");
+    expect(screen.getByRole("dialog")).toBe(dialog);
+  });
+
   it("sends galleryRefund with the cancellation", async () => {
     const dialog = renderMenu(true);
     fireEvent.click(within(dialog).getByRole("radio", { name: "Bank transfer" }));
