@@ -171,6 +171,15 @@ const ROUTES = [
     auth: "buyer",
   })),
   {
+    // The phone step-list sheet, open (the trigger only exists below the wide-desktop layout).
+    id: "onboarding-org-steps-sheet",
+    app: "web",
+    resolve: { orgStep: "details" },
+    auth: "buyer",
+    setup: "org-steps-sheet",
+    viewports: [VIEWPORTS[1]],
+  },
+  {
     id: "onboarding-identity-verify",
     app: "web",
     path: "/onboarding/identity/verify",
@@ -751,6 +760,20 @@ const SETUPS = {
     await dialog.getByRole("button", { name: "Authorise" }).click();
     await page.waitForTimeout(2500);
   },
+  /** Opens the organisation onboarding phone step-list sheet. */
+  async "org-steps-sheet"(page) {
+    const trigger = page.getByRole("button", { name: "Open all steps" });
+    await trigger.waitFor({ state: "visible", timeout: 30_000 });
+    const dialog = page.getByRole("dialog");
+    // A dev build hydrates late, so press again until the sheet opens.
+    for (let attempt = 0; attempt < 12; attempt++) {
+      await trigger.click();
+      if (await dialog.isVisible({ timeout: 4000 }).catch(() => false)) break;
+      await page.waitForTimeout(1500);
+    }
+    await dialog.waitFor({ state: "visible", timeout: 15_000 });
+    await page.waitForTimeout(800);
+  },
   /** Opens the Bid admin lot list's filter sheet (as admin-pages-visual.spec.ts does). */
   async "admin-lot-filters"(page) {
     const filters = page.getByRole("button", { name: /^filter\b/i });
@@ -834,6 +857,14 @@ async function capture({ chromium, route, url, baseURL, stateFile, side }) {
             );
           }
           if (res && res.status() >= 500) throw new Error(`HTTP ${res.status()}`);
+          // A saved session the app has since refreshed signs in again on the first visit and lands
+          // on the home page instead of the route; the session is fresh now, so ask once more.
+          if (
+            route.id.startsWith("onboarding-") &&
+            new URL(page.url()).pathname !== new URL(url).pathname
+          ) {
+            await page.goto(url, { waitUntil: "domcontentloaded", timeout: 180_000 });
+          }
           await page.addStyleTag({ content: QUIET_CSS });
           await settle(page);
           if (route.setup) await SETUPS[route.setup](page);
