@@ -29,6 +29,10 @@
     "apps/art/src/components/favorites/art-artist-follow-control.client.tsx": {
       "roleAlert": 1
     },
+    "apps/art/src/components/help/art-help-search-band.tsx": {
+      "buttonVariants": 1,
+      "olderImport": 1
+    },
     "apps/art/src/components/search/art-search-filters.client.tsx": {
       "olderImport": 2
     },

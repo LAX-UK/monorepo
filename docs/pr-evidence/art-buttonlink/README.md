@@ -1,4 +1,4 @@
-# lax art on the kit (buttons, links, help search, editorial accordion): screenshots
+# lax art: buttons and links on the kit: screenshots
 
 Real lax art routes, before (`origin/main`) and after (this branch), at 1440 and 375, light and dark.
 Files are named `<before|after>-<page>-<width>-<theme>.png`. Fixture data only: the local seed
@@ -17,7 +17,6 @@ noted.
 | `story-cta` | `/stories/showcase-welcome` | story call-to-action button |
 | `help-index` | `/help` | category pills |
 | `help-category` | `/help?category=returns` | selected category pill (`aria-current`) |
-| `help-search` | `/help?q=return` | "clear search" icon link |
 | `help-article` | `/help/can-i-return-an-artwork` | "Contact us" |
 | `for-artists` | `/for-artists` | "Apply" |
 | `search-browse` | `/search` | "Browse all" on the browse card |
@@ -25,31 +24,6 @@ noted.
 | `guest-drawer` (820 only) | `/`, header "Account menu" button | "Create account" and "Sign in" in the guest auth section (see below) |
 | `artwork-more-options-sheet` (375 only) | `/artworks/harbour-light`, "More options" open | "More from this category" |
 | `focus-help-article-contact`, `focus-for-artists-apply` (1440) | keyboard Tab then focus | focus ring on a converted link |
-
-## Help search band and editorial accordion
-
-These two change how the page looks, so before and after differ on purpose. Same capture setup;
-`before` is the parent commit of the change, `after` is this branch. Files:
-`<before|after>-<name>-<width>-<theme>.png` at 1440 and 375, light and dark.
-
-| Name | Route | Shows |
-| --- | --- | --- |
-| `help-search-band-empty` | `/help` | the search band, no term |
-| `help-search-band` | `/help?q=return` | the band with a term, the clear button and the results |
-| `story-accordion-closed` | `/stories/showcase-welcome`, accordion scrolled into view | both questions closed |
-| `story-accordion-open` | same, after clicking the first question | first question open |
-
-What changed visually (the kit's own styling, nothing overridden to match the old look):
-
-- **Help search:** the field is now the kit's boxed text field (an edge on all four sides, 8px
-  radius) instead of an underline, and the search icon is smaller. The height (64px), the text size,
-  the placeholder, the clear button, the "Search" button and the form behaviour are the same. The label is still for
-  assistive technology only.
-- **Accordion:** the questions are set in the kit's 14px label type instead of the 16px headline
-  face, rows are 44px high, and the open and closed chevrons and the hairline between rows follow the
-  kit. Each question is still inside an `h3`, both stay independent (any number open), the answers
-  keep their links, and a closed answer is still in the page. The question no longer underlines while
-  the pointer rests on it, it changes colour instead.
 
 ## Guest account drawer
 
@@ -69,9 +43,7 @@ while busy, the "Opening…" label and the button classes).
 
 ## Result
 
-This section is about the button and link pairs above.
-
-Every before/after pair was compared pixel by pixel. 55 of the 56 pairs are identical. The one
+Every before/after pair was compared pixel by pixel. 51 of the 52 pairs are identical. The one
 difference, `catalogue` at 375 dark (7.4% of pixels, inside the category carousel and first card
 images), is image decoding and carousel position between two page loads: the two shots look the same
 side by side, and the same page at 1440 and in light is identical. `ButtonLink` renders the same
@@ -93,3 +65,17 @@ files were 56 MB); the pixel comparison above was run on the full-colour capture
   cases (site path, external, mailto) and the unsafe-link fallback are covered by
   `art-editorial-link.test.ts`.
 - **Signed-in states**: not needed, none of these links changes when signed in.
+
+## Left out, and why
+
+Two swaps were tried and taken out, because they change how client pages look and the established
+design is kept:
+
+- **Story-page FAQ accordion** (`editorial-block-renderer.tsx`, `faqGroup`): the kit `Disclosure` is
+  set in staff label type (14px) and 44px rows, where the page uses 16px headline type for questions
+  and answers. Client editorial pages need a marketing-density `Disclosure` first. Design decision
+  pending. The accordion stays on the older `accordion` component.
+- **Help search band** (`art-help-search-band.tsx`): the kit `Field` is a boxed 64px field that does
+  not line up with the 44px Clear and Search buttons and differs from the underline search in the
+  header. Client pages need an underline search field variant first. Design decision pending. The
+  band, including its Clear link, stays as on `main`.
