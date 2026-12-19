@@ -17,6 +17,7 @@ on:
           - reset-seeded-passwords
           - zoho-sandbox-test
           - email-outbox-report
+          - email-provider-identity
       hours:
         description: Hours to look back (email-outbox-report only)
         type: choice
@@ -102,6 +103,27 @@ jobs:
           APP_ENV: test
           HOURS: ${{ inputs.hours }}
         run: pnpm --filter @auction/db exec tsx scripts/email-outbox-report.ts
+      # Read-only: asks Postmark which server the app's own POSTMARK_SERVER_TOKEN belongs to (name, id, Live or
+      # Sandbox, whether it is Postmark's test token, whether the configured streams exist) and prints a short
+      # fingerprint of the token, never the token. The app's values come from the Terraform state that configures it.
+      - name: Load the app's Postmark settings (masked)
+        if: inputs.task == 'email-provider-identity'
+        run: |
+          set -euo pipefail
+          tf_dir=.infra-config/terraform/ephemeral/test
+          token="$(terraform -chdir="$tf_dir" output -raw postmark_server_token)"
+          test -n "$token"
+          echo "::add-mask::$token"
+          echo "POSTMARK_SERVER_TOKEN=$token" >> "$GITHUB_ENV"
+          for pair in POSTMARK_TRANSACTIONAL_STREAM:postmark_transactional_stream POSTMARK_BROADCAST_STREAM:postmark_broadcast_stream; do
+            value="$(terraform -chdir="$tf_dir" output -raw "${pair#*:}" 2>/dev/null || true)"
+            if test -n "$value"; then echo "${pair%%:*}=$value" >> "$GITHUB_ENV"; fi
+          done
+      - name: Email provider identity
+        if: inputs.task == 'email-provider-identity'
+        env:
+          APP_ENV: test
+        run: pnpm --filter @auction/db exec tsx scripts/email-provider-identity.ts
       # Links payments created between the invoice migration and the release to invoices. Idempotent.
       - name: Backfill bid invoices
         if: inputs.task == 'backfill-bid-invoices'

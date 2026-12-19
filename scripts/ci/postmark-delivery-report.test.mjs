@@ -10,6 +10,7 @@ import {
   parseInputs,
   renderReport,
   resultFor,
+  tokenFingerprint,
   unavailableResult,
 } from "./postmark-delivery-report.mjs";
 
@@ -293,4 +294,23 @@ test("the one-hour window cannot suggest a shorter window", () => {
   assert.match(report, /Showing the newest 50 emails on outbound/);
   assert.ok(!report.includes("Pick a shorter window"));
   assert.equal(unavailableResult(new Error("x@y.com timed out")).detail, "•••@y.com timed out");
+});
+
+test("tokenFingerprint is 8 hex characters and the report shows it without the token", () => {
+  const token = "11111111-2222-3333-4444-555555555555";
+  const fingerprint = tokenFingerprint(token);
+  assert.match(fingerprint, /^[0-9a-f]{8}$/);
+  assert.notEqual(fingerprint, tokenFingerprint("another-token"));
+  const report = renderReport({
+    environment: "test",
+    serverName: "LAX BID TEST",
+    tokenFingerprint: fingerprint,
+    hours: 24,
+    reference: null,
+    rows: [],
+    referenceMatches: [],
+    truncated: [],
+  });
+  assert.ok(report.includes(`Token fingerprint (SHA-256, first 8): \`${fingerprint}\``));
+  assert.ok(!report.includes(token));
 });
