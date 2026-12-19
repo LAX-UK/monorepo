@@ -208,13 +208,6 @@
     "apps/web/src/components/admin/forms/staff-form-fields.tsx": {
       "localFormat": 1
     },
-    "apps/web/src/components/admin/impersonation-banner.tsx": {
-      "handButton": 1,
-      "roleAlert": 1
-    },
-    "apps/web/src/components/admin/legal-entities/buyer-agents/authorise-buyer-agent-dialog.tsx": {
-      "localFormat": 1
-    },
     "apps/web/src/components/admin/qr-code/admin-qr-code-button.tsx": {
       "whiteBlack": 2,
       "rawColour": 2

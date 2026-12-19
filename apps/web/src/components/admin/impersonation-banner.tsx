@@ -3,8 +3,10 @@
 import { ConfirmFormSubmit } from "@/components/admin/confirm-form-submit";
 import { endAdminImpersonationAction } from "@/lib/legal-entity/acting-context.actions";
 import { CLIENT_ROUTES } from "@/lib/navigation/client-routes";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { NoticeBanner } from "@auction/ui/lax/notice-banner";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Props = {
   entityName: string;
@@ -22,7 +24,11 @@ function formatRemaining(totalSeconds: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+/** The CSS variable the admin layout reads for the page's top padding under the fixed bar. */
+const HEIGHT_VARIABLE = "--impersonation-banner-height";
+
 export function ImpersonationBanner({ entityName, expiresAtIso }: Props) {
+  const barRef = useRef<HTMLDivElement>(null);
   const [remainingSec, setRemainingSec] = useState(() =>
     Math.max(0, Math.floor((Date.parse(expiresAtIso) - Date.now()) / 1000)),
   );
@@ -34,48 +40,66 @@ export function ImpersonationBanner({ entityName, expiresAtIso }: Props) {
     return () => window.clearInterval(id);
   }, [expiresAtIso]);
 
+  // The bar is as tall as its content (a long name wraps, the buttons stay inside the red). The
+  // page below it is padded by the bar's measured height, so nothing sits under it.
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const root = document.documentElement;
+    const measure = () => root.style.setProperty(HEIGHT_VARIABLE, `${bar.offsetHeight}px`);
+    measure();
+    if (typeof ResizeObserver === "undefined")
+      return () => root.style.removeProperty(HEIGHT_VARIABLE);
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty(HEIGHT_VARIABLE);
+    };
+  }, []);
+
   return (
-    <div
-      className="fixed inset-x-0 top-0 z-[200] border-b border-error/40 bg-error px-4 py-2 text-on-error shadow-md"
-      style={{ height: "var(--impersonation-banner-height, 3.5rem)" }}
-      // biome-ignore lint/a11y/useSemanticElements: status role on a fixed banner div is intentional
-      role="status"
-      aria-live="polite"
-    >
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <p className="text-sm font-medium sm:text-base">
-          Impersonating <span className="font-semibold">{entityName}</span>
-          <span className="ml-2 text-on-error/80">
-            · Session ends in <span className="tabular-nums">{formatRemaining(remainingSec)}</span>
-          </span>
-        </p>
-        <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
-          <Link
-            href={CLIENT_ROUTES.home}
-            className="inline-flex h-10 items-center justify-center rounded-md border border-on-error/50 px-4 text-sm font-medium text-on-error transition-colors hover:bg-on-error/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-error"
-          >
-            View as client
-          </Link>
-          <form
-            id="end-impersonation-form"
-            action={endAdminImpersonationAction}
-            className="shrink-0"
-          >
-            <ConfirmFormSubmit
-              formId="end-impersonation-form"
-              size="md"
-              variant="secondary"
-              className="w-full bg-on-error text-error hover:bg-error-container dark:bg-surface-container-highest dark:text-error dark:hover:bg-error/10 sm:w-auto"
-              confirmTitle="End impersonation?"
-              confirmBody="You will return to your staff session immediately."
-              confirmLabel="End now"
-              tone="warning"
+    <div ref={barRef} className="fixed inset-x-0 top-0 z-[200] shadow-md">
+      <NoticeBanner
+        tone="danger"
+        // 16px from sm up, and the content centred on a 72rem column (the bar itself spans the page).
+        className="text-sm sm:justify-between sm:gap-4 sm:px-[max(1rem,calc((100%-72rem)/2))] sm:text-base"
+        title={
+          <>
+            Impersonating <span className="font-semibold break-words">{entityName}</span>
+            <span className="ml-2 opacity-80">
+              · Session ends in{" "}
+              <span className="tabular-nums">{formatRemaining(remainingSec)}</span>
+            </span>
+          </>
+        }
+        actions={
+          <>
+            <ButtonLink
+              href={CLIENT_ROUTES.home}
+              Link={Link}
+              variant="link"
+              className="text-lax-on-danger"
             >
-              End now
-            </ConfirmFormSubmit>
-          </form>
-        </div>
-      </div>
+              View as client
+            </ButtonLink>
+            <form id="end-impersonation-form" action={endAdminImpersonationAction}>
+              <ConfirmFormSubmit
+                formId="end-impersonation-form"
+                size="md"
+                variant="secondary"
+                className="border-lax-on-danger bg-lax-on-danger text-lax-danger-solid hover:bg-lax-on-danger/90"
+                confirmTitle="End impersonation?"
+                confirmBody="You will return to your staff session immediately."
+                confirmLabel="End now"
+                tone="warning"
+              >
+                End now
+              </ConfirmFormSubmit>
+            </form>
+          </>
+        }
+      />
     </div>
   );
 }
