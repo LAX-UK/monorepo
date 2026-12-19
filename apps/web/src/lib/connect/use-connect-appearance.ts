@@ -5,23 +5,19 @@ import { readCssColor } from "@auction/ui/lib/read-css-color";
 import type { AppearanceOptions } from "@stripe/connect-js/pure";
 import { useEffect, useState } from "react";
 
-/** Bid's own accent in each scheme, used when `--color-primary` cannot be resolved. */
-const BID_ACCENT_LIGHT = "#000000";
-const BID_ACCENT_DARK = "#f2f1df";
-
 function buildAppearance(): AppearanceOptions {
   const isDark =
     typeof document !== "undefined" && document.documentElement.classList.contains("dark");
   // Each colour is read from the page. When a token cannot be resolved (it is unset, or the browser
-  // cannot turn it into an opaque colour) the literal below is used instead. The primary falls
-  // back to Bid's own accent, so Stripe still gets Bid's accent and not the kit's ink; the other
-  // stand-ins are the kit's literals.
+  // cannot turn it into an opaque colour) a literal stands in. The primary falls
+  // back to Bid's own accent (light #000000, dark #f2f1df), so Stripe still gets Bid's accent and
+  // not the kit's ink; the other stand-ins are the kit's literals.
   const fallback = stripeVariables(isDark ? "dark" : "light");
 
   return {
     overlays: "dialog",
     variables: {
-      colorPrimary: readCssColor("--color-primary", isDark ? BID_ACCENT_DARK : BID_ACCENT_LIGHT),
+      colorPrimary: readCssColor("--color-primary", isDark ? "#f2f1df" : "#000000"),
       colorBackground: readCssColor(
         isDark ? "--color-surface-container" : "--color-page-bg",
         fallback.colorBackground,
