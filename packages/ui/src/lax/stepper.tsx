@@ -203,7 +203,7 @@ export function StepperProgress({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:shrink-0">{actions}</div>
         ) : null}
       </div>
-      {hideBar ? null : <ProgressBar percent={percent} className="mt-2 h-1" />}
+      {hideBar ? null : <ProgressBar percent={percent} className="mt-2 h-1 bg-lax-line" />}
     </div>
   );
 }

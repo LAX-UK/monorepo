@@ -118,6 +118,13 @@ describe("StepperProgress", () => {
     expect(screen.getByText("Step 2 of 3 · Photos · ~2 min")).toBeInTheDocument();
   });
 
+  it("draws the track in bg-lax-line so it stays visible on the dark page", () => {
+    const { container } = render(<StepperProgress steps={steps} currentIndex={1} />);
+    const track = container.querySelector("[data-progress-bar]");
+    expect(track).toHaveClass("bg-lax-line", "mt-2", "h-1");
+    expect(track).not.toHaveClass("bg-lax-sunken");
+  });
+
   it("has no Up next on the last step", () => {
     render(<StepperProgress steps={steps} currentIndex={2} showUpNext />);
     expect(screen.queryByText(/Up next/)).toBeNull();

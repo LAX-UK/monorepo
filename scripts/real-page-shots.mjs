@@ -169,6 +169,7 @@ const ROUTES = [
     app: "web",
     resolve: { orgStep: step },
     auth: "buyer",
+    retryAfterSessionRefresh: true,
   })),
   {
     // The phone step-list sheet, open (the trigger only exists below the wide-desktop layout).
@@ -177,6 +178,7 @@ const ROUTES = [
     resolve: { orgStep: "details" },
     auth: "buyer",
     setup: "org-steps-sheet",
+    retryAfterSessionRefresh: true,
     viewports: [VIEWPORTS[1]],
   },
   {
@@ -184,6 +186,7 @@ const ROUTES = [
     app: "web",
     path: "/onboarding/identity/verify",
     auth: "buyer",
+    retryAfterSessionRefresh: true,
   },
   {
     // The intro with a featured lot (post-verify source) shows the lot chip.
@@ -191,6 +194,7 @@ const ROUTES = [
     app: "web",
     resolve: { api: "lot", path: "/onboarding/identity?source=post_verify&lot=" },
     auth: "buyer",
+    retryAfterSessionRefresh: true,
   },
   // lax account (apps/account)
   { id: "account-overview", app: "account", path: "/account", auth: "collector" },
@@ -768,7 +772,11 @@ const SETUPS = {
     // A dev build hydrates late, so press again until the sheet opens.
     for (let attempt = 0; attempt < 12; attempt++) {
       await trigger.click();
-      if (await dialog.isVisible({ timeout: 4000 }).catch(() => false)) break;
+      const opened = await dialog
+        .waitFor({ state: "visible", timeout: 4000 })
+        .then(() => true)
+        .catch(() => false);
+      if (opened) break;
       await page.waitForTimeout(1500);
     }
     await dialog.waitFor({ state: "visible", timeout: 15_000 });
@@ -847,23 +855,29 @@ async function capture({ chromium, route, url, baseURL, stateFile, side }) {
         const entry = { route: route.id, side: side ?? "shot", width: vp.id, scheme, file: rel };
         try {
           const res = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 180_000 });
-          if (
-            /\/(login|sign-in)(\?|$)/.test(
-              new URL(page.url()).pathname + new URL(page.url()).search,
-            )
-          ) {
-            throw new Error(
-              `redirected to sign-in (${page.url()}): the saved fixture session was not accepted`,
-            );
-          }
-          if (res && res.status() >= 500) throw new Error(`HTTP ${res.status()}`);
+          const checkLanded = (r) => {
+            const here = new URL(page.url());
+            if (/\/(login|sign-in)(\?|$)/.test(here.pathname + here.search)) {
+              throw new Error(
+                `redirected to sign-in (${page.url()}): the saved fixture session was not accepted`,
+              );
+            }
+            if (r && r.status() >= 500) throw new Error(`HTTP ${r.status()}`);
+          };
+          checkLanded(res);
           // A saved session the app has since refreshed signs in again on the first visit and lands
           // on the home page instead of the route; the session is fresh now, so ask once more.
           if (
-            route.id.startsWith("onboarding-") &&
+            route.retryAfterSessionRefresh &&
             new URL(page.url()).pathname !== new URL(url).pathname
           ) {
-            await page.goto(url, { waitUntil: "domcontentloaded", timeout: 180_000 });
+            const retry = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 180_000 });
+            checkLanded(retry);
+            if (new URL(page.url()).pathname !== new URL(url).pathname) {
+              throw new Error(
+                `landed on ${new URL(page.url()).pathname}, not ${new URL(url).pathname}`,
+              );
+            }
           }
           await page.addStyleTag({ content: QUIET_CSS });
           await settle(page);
