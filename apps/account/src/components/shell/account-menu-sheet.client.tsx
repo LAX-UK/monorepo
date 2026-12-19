@@ -50,7 +50,6 @@ export function AccountMenuSheet({
       }
       // Account paints its chrome with its own surface tokens, as the rest of its shell does.
       className="border-outline-variant/20 bg-surface shadow-lg"
-      overlayClassName="bg-black/40"
       header={
         <div className="flex items-center gap-3 pr-10">
           <AccountAvatar viewer={viewer} className="size-11" textClassName="text-sm" />

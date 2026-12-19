@@ -1,22 +1,33 @@
-import { PageHeader, Skeleton } from "@auction/staff-ui";
+import { FRAMING_COPY } from "@/lib/framing-catalogue-copy";
+import { FRAMING_BAND_CODES, framingBandLabel } from "@auction/shop-domain";
+import { ListPageSkeleton } from "@auction/staff-ui";
 
-/** The catalogue's frame while it loads, with its real title, so nothing shifts. */
+/**
+ * The catalogue while it loads: under its title and description, a table with no toolbar at the
+ * comfortable density the page uses, with the page's own column headers, widths and alignment,
+ * its primary action and the note under it.
+ */
 export default function FramingLoading() {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true">
-      <PageHeader title="Framing" />
-      <div className="flex flex-col divide-y divide-staff-line-subtle rounded-staff-lg border border-staff-line bg-staff-surface">
-        {[0, 1, 2, 3].map((row) => (
-          <div key={row} className="flex items-center gap-4 px-4 py-4">
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Skeleton className="h-3.5 w-44" />
-              <Skeleton className="h-3 w-72 max-w-full" />
-            </div>
-            <Skeleton className="hidden h-3.5 w-24 md:block" />
-            <Skeleton className="h-5 w-16" />
-          </div>
-        ))}
-      </div>
-    </div>
+    <ListPageSkeleton
+      title={FRAMING_COPY.title}
+      description={FRAMING_COPY.description}
+      action
+      columns={[
+        FRAMING_COPY.columns.option,
+        { header: FRAMING_COPY.columns.leadTime, width: "168px", hideBelow: "lg" },
+        ...FRAMING_BAND_CODES.map((band) => ({
+          header: framingBandLabel(band),
+          width: "132px",
+          numeric: true,
+        })),
+        { header: FRAMING_COPY.columns.status, width: "112px" },
+        { header: FRAMING_COPY.columns.usedOn, width: "120px", hideBelow: "xl" },
+        { header: "Actions", width: "56px", headerHidden: true },
+      ]}
+      footnote={FRAMING_COPY.footnote}
+      toolbar={false}
+      density="comfortable"
+    />
   );
 }

@@ -1,4 +1,4 @@
-import { laxFaviconMetadataIcons, productTitleTemplate } from "@auction/branding";
+import { laxFaviconMetadataIcons, laxViewport, productTitleTemplate } from "@auction/branding";
 import { BOTTOM_BAR_TOAST_MOBILE_OFFSET } from "@auction/marketing-ui/bottom-bar/bottom-toast-offset";
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { LaxDensityProvider, Toaster, laxDensityAttributes } from "@auction/ui/lax";
@@ -16,12 +16,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#121414" },
-  ],
-};
+export const viewport: Viewport = laxViewport();
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

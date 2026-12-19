@@ -135,4 +135,23 @@ describe("KycVerificationBanner", () => {
       "Your outstanding bids and commitments (£12,000.50) meet our verification threshold (£10,000.00).",
     );
   });
+
+  it("shows an em dash, not NaN, when an amount is not a finite number", () => {
+    render(
+      <KycVerificationBanner
+        summary={
+          {
+            ...summary,
+            requiresKyc: true,
+            pendingExposure: { total: Number.NaN, currency: "GBP" },
+            thresholdAmount: Number.POSITIVE_INFINITY,
+          } as never
+        }
+      />,
+    );
+
+    const copy = screen.getByText(/meet our verification threshold/i);
+    expect(copy).toHaveTextContent("commitments (—) meet our verification threshold (—)");
+    expect(copy).not.toHaveTextContent(/NaN|Infinity/);
+  });
 });

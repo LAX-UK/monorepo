@@ -2,7 +2,7 @@ import { AccountPageHeader } from "@/components/account-ui";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
 import { SELLING_TOOL_AUDIENCE, type SellingTool } from "@/server/domain/selling/selling-access";
 import { SELLING_TOOL_LABELS } from "@/server/domain/selling/selling-routes";
-import { AccessDeniedState } from "@auction/ui/components/access-denied-state";
+import { AccessDeniedState } from "@auction/ui/lax/access-denied-state";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { AccountShell } from "../account-shell";
 import {

@@ -3,6 +3,7 @@ import type { SessionUser } from "@/lib/data/contracts";
 import type { KycStatusSummaryDto } from "@/lib/data/dto/dashboard-dtos";
 import { dashboardIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
 import { laxAccountUrl } from "@/lib/lax-account-url";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { StatusBadge, type StatusBadgeTone } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
 import {
@@ -194,9 +195,11 @@ export function ComplianceStatusStrip({
       )}
     >
       {todo.map((pill) => (
-        <Link
+        <ButtonLink
           key={pill.id}
+          Link={Link}
           href={pill.href}
+          variant="secondary"
           title={pill.hint}
           aria-label={
             pill.hint
@@ -204,15 +207,16 @@ export function ComplianceStatusStrip({
               : `${pill.label}: ${pill.value}`
           }
           className={cn(
-            "group inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 transition-colors hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            "rounded-full",
+            // The kit button sizes every icon to 16px; the status badge keeps its own 14px marks.
+            "[&_[data-shape]_svg]:size-3.5",
             TONE_CLASSES[pill.tone],
           )}
         >
-          <span className={cn("size-2 rounded-full", "sr-only")} aria-hidden />
-          <pill.icon className="size-3.5 opacity-80" aria-hidden />
+          <pill.icon className="opacity-80" aria-hidden />
           <span className="font-label text-xs font-medium">{pill.label}</span>
           <StatusBadge tone={BADGE_TONE[pill.tone]}>{pill.value}</StatusBadge>
-        </Link>
+        </ButtonLink>
       ))}
     </nav>
   );

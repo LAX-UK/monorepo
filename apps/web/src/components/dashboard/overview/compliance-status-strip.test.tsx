@@ -118,6 +118,9 @@ describe("ComplianceStatusStrip", () => {
     render(<ComplianceStatusStrip user={baseUser} addressesCount={0} kyc={null} />);
     const pill = screen.getByRole("link", { name: /address/i });
     expect(pill).toHaveClass("bg-lax-warning-bg", "text-lax-warning-fg");
+    // A kit ButtonLink: the secondary variant's own text colour is replaced, not stacked.
+    expect(pill).not.toHaveClass("text-lax-fg");
+    expect(pill).toHaveClass("rounded-full");
     expect(pill.className).not.toMatch(/lot-orange/);
     // The 12px label must draw at the full warning colour: opacity-80 took it to 4.25:1.
     const label = within(pill).getByText("Address");

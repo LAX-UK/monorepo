@@ -3,6 +3,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const loadConnectAndInitialize = vi.fn(() => ({ update: vi.fn() }));
+const readCssColor = vi.hoisted(() => vi.fn((_name: string, fallback: string) => fallback));
+
+vi.mock("@auction/ui/lib/read-css-color", () => ({ readCssColor }));
 
 vi.mock("@stripe/connect-js/pure", () => ({
   loadConnectAndInitialize: (...args: unknown[]) =>
@@ -33,6 +36,8 @@ const ACCOUNT = {
 afterEach(() => {
   cleanup();
   loadConnectAndInitialize.mockClear();
+  readCssColor.mockReset();
+  readCssColor.mockImplementation((_name, fallback) => fallback);
 });
 
 describe("PayoutAccountCard", () => {
@@ -56,5 +61,70 @@ describe("PayoutAccountCard", () => {
     expect(loadConnectAndInitialize).toHaveBeenCalledWith(
       expect.objectContaining({ publishableKey: "pk_test_123" }),
     );
+  });
+});
+
+describe("PayoutAccountCard Stripe appearance", () => {
+  const appearanceOf = () =>
+    (
+      loadConnectAndInitialize.mock.calls[0] as unknown as [{ appearance: { variables: unknown } }]
+    )[0].appearance.variables;
+
+  it("uses the kit's light fallbacks where tokens cannot be read", () => {
+    document.documentElement.classList.remove("dark");
+    render(<PayoutAccountCard account={ACCOUNT} />);
+    fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
+    expect(appearanceOf()).toMatchObject({
+      colorPrimary: "#0f766e",
+      buttonPrimaryColorBackground: "#0f766e",
+      buttonPrimaryColorBorder: "#0f766e",
+      buttonPrimaryColorText: "#ffffff",
+      colorBackground: "#ffffff",
+      colorText: "#181a1a",
+      colorDanger: "#b42318",
+      borderRadius: "8px",
+      fontFamily: "var(--font-body, system-ui, sans-serif)",
+    });
+  });
+
+  it("uses the dark fallbacks when the page is dark", () => {
+    document.documentElement.classList.add("dark");
+    try {
+      render(<PayoutAccountCard account={ACCOUNT} />);
+      fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
+      expect(appearanceOf()).toMatchObject({
+        colorPrimary: "#2dd4bf",
+        buttonPrimaryColorBackground: "#14b8a6",
+        buttonPrimaryColorBorder: "#14b8a6",
+        buttonPrimaryColorText: "#000000",
+        colorBackground: "#181a1a",
+        colorText: "#ededeb",
+      });
+    } finally {
+      document.documentElement.classList.remove("dark");
+    }
+  });
+
+  it("sets the Stripe primary to the product accent, its buttons to the CTA tokens and the background to the surface token", () => {
+    const tokens: Record<string, string> = {
+      "--color-product-accent": "#115e59",
+      "--color-surface": "#101212",
+      "--color-cta-bg": "#0d9488",
+      "--color-cta-on": "#fefefe",
+    };
+    readCssColor.mockImplementation((name: string, fallback: string) => tokens[name] ?? fallback);
+    render(<PayoutAccountCard account={ACCOUNT} />);
+    fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
+    expect(appearanceOf()).toMatchObject({
+      colorPrimary: "#115e59",
+      colorBackground: "#101212",
+      buttonPrimaryColorBackground: "#0d9488",
+      buttonPrimaryColorBorder: "#0d9488",
+      buttonPrimaryColorText: "#fefefe",
+    });
+    expect(readCssColor).toHaveBeenCalledWith("--color-product-accent", "#0f766e");
+    expect(readCssColor).toHaveBeenCalledWith("--color-cta-bg", "#0f766e");
+    expect(readCssColor).toHaveBeenCalledWith("--color-cta-on", "#ffffff");
+    expect(readCssColor).toHaveBeenCalledWith("--color-surface", "#ffffff");
   });
 });
