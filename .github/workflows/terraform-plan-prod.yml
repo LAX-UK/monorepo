@@ -23,7 +23,9 @@ on:
         required: false
         default: main
 concurrency:
-  group: terraform-plan-prod-ephemeral
+  # Same group as terraform-apply-prod (ephemeral): prod plan and apply never hold prod database
+  # access at the same time, so one job cannot overwrite the other's temporary firewall rule.
+  group: terraform-prod-ephemeral
   cancel-in-progress: false
 permissions:
   contents: read

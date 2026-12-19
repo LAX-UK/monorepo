@@ -200,7 +200,7 @@ jobs:
       # The prod databases admit only the app's private address; this job gets temporary access
       # for the Postgres provider and loses it when the job ends.
       - name: Request temporary database access (prod Postgres)
-        if: vars.MANAGED_DB_ACCESS == 'true' && matrix.env == 'prod' && matrix.layer == 'ephemeral'
+        if: vars.MANAGED_DB_ACCESS == 'true' && matrix.env == 'prod' && matrix.layer == 'ephemeral' && steps.resolve.outputs.skip != 'true'
         uses: ./.github/actions/managed-db-access
         with:
           cluster-id: ${{ secrets.DIGITALOCEAN_PROD_POSTGRES_CLUSTER_ID }}
