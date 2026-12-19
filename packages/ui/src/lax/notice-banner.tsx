@@ -9,15 +9,22 @@ import type { NoticeTitleElement, NoticeTone } from "./notice.js";
  * other tone is the ink bar, its icon in the bar's on-ink colour (tone dots are ~2:1 on the dark bar). Its own module so the
  * `Notice` every page loads does not carry it.
  */
+const INK = "bg-lax-ink text-lax-on-ink [--lax-focus:var(--lax-on-ink)]";
+
 const toneClass = {
-  info: { box: "bg-lax-ink text-lax-on-ink", icon: "", Icon: Info },
-  success: { box: "bg-lax-ink text-lax-on-ink", icon: "", Icon: CircleCheck },
+  info: { box: INK, icon: "", Icon: Info },
+  success: { box: INK, icon: "", Icon: CircleCheck },
   warning: {
-    box: "bg-lax-ink text-lax-on-ink",
+    box: INK,
     icon: "",
     Icon: TriangleAlert,
   },
-  danger: { box: "bg-lax-danger-solid text-lax-on-danger", icon: "", Icon: CircleAlert },
+  // The focus ring is the bar's own on-colour (on-ink for the ink bars): the page's ring colour is under 3:1 on both fills.
+  danger: {
+    box: "bg-lax-danger-solid text-lax-on-danger [--lax-focus:var(--lax-on-danger)]",
+    icon: "",
+    Icon: CircleAlert,
+  },
 } as const;
 
 export type NoticeBannerProps = Omit<
@@ -28,7 +35,13 @@ export type NoticeBannerProps = Omit<
   title: React.ReactNode;
   titleAs?: NoticeTitleElement;
   children?: React.ReactNode;
-  /** One or two plain buttons or links; they inherit the bar's text colour (not kit `Button`s, whose fills match the ink). */
+  /**
+   * One or two buttons or links. They inherit the bar's text colour, so plain links and buttons
+   * need no colour of their own. A kit `Button` or `ButtonLink` is fine when its colours are set for
+   * the bar: its default fills match the ink bar, so on the red bar pass the on-danger colours
+   * (a light fill with red text, or `variant="link"` in the bar's text colour), as the
+   * impersonation bar does.
+   */
   actions?: React.ReactNode;
   /** Announce immediately (a block the person must act on). */
   alert?: boolean;

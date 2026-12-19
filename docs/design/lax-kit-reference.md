@@ -526,7 +526,7 @@ List toolbar.
 
 #### `NoticeBanner`
 - **Import:** `@auction/ui/lax/notice-banner` only
-- **Use for:** a state that holds across the whole page (an impersonation bar, a suspension): a full-width solid bar with no radius or edge. Props: `tone` (`info` · `success` · `warning` · `danger`), `title`, `titleAs`, `children`, `actions`, `alert`. The ink fill for every tone but `danger` (the red solid); the icon takes the tone's colour. Put plain underlined buttons or links in `actions`: a kit `Button`'s fill matches the ink.
+- **Use for:** a state that holds across the whole page (an impersonation bar, a suspension): a full-width solid bar with no radius or edge. Props: `tone` (`info` · `success` · `warning` · `danger`), `title`, `titleAs`, `children`, `actions`, `alert`. The ink fill for every tone but `danger` (the red solid); the icon takes the tone's colour. Put one or two buttons or links in `actions`; they inherit the bar's text colour. A kit `Button` or `ButtonLink` works only with colours set for the bar (its default fill matches the ink): on the red bar the impersonation bar passes a light fill with red text for the primary action and `variant="link"` in the on-danger colour for the other. The bar sets `--lax-focus` to its own on-colour (on-danger, on-ink), so the focus ring stays at 3:1 or more (white on `#b42318` is about 6.5:1, on `#c13a2e` about 5.3:1).
 - **Replaces:** hand-built full-width bars.
 
 #### `BusyMark`

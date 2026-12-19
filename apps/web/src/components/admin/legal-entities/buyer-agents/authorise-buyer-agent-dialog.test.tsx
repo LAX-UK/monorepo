@@ -68,4 +68,36 @@ describe("AuthoriseBuyerAgentDialog bid limit", () => {
       limit: "",
     });
   });
+
+  it.each(["5k", "12.345", "1.2.3", "£ 5,00", "99999999999999999999", "abc"])(
+    "refuses %s with an error and never calls the action",
+    async (typed) => {
+      open();
+      const limit = screen.getByLabelText(/^Bid limit/);
+      fireEvent.change(limit, { target: { value: typed } });
+      fireEvent.click(screen.getByRole("button", { name: "Authorise" }));
+
+      expect((await screen.findAllByText(/Enter an amount in pounds/)).length).toBeGreaterThan(0);
+      expect(adminAuthoriseBuyerAgentAction).not.toHaveBeenCalled();
+    },
+  );
+
+  it("sends again once an unreadable limit is corrected", async () => {
+    vi.mocked(adminAuthoriseBuyerAgentAction).mockResolvedValue({
+      ok: true,
+      authorisation: { userName: "Sam Agent" },
+    } as never);
+    open();
+    const limit = screen.getByLabelText(/^Bid limit/);
+    fireEvent.change(limit, { target: { value: "5k" } });
+    fireEvent.click(screen.getByRole("button", { name: "Authorise" }));
+    await screen.findAllByText(/Enter an amount in pounds/);
+    fireEvent.change(limit, { target: { value: "5,000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Authorise" }));
+
+    await waitFor(() => expect(adminAuthoriseBuyerAgentAction).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(adminAuthoriseBuyerAgentAction).mock.calls[0]?.[1]).toMatchObject({
+      limit: "5000.00",
+    });
+  });
 });

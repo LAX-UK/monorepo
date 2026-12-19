@@ -8,7 +8,6 @@ import {
 import { notify } from "@/lib/ui/notify";
 import {
   Field,
-  FormErrorSummary,
   Notice,
   SegmentedControl,
   StaffButton,
@@ -18,7 +17,7 @@ import {
 import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { PADDLE_NUMBER_RANGE_MESSAGE, paddleNumberSchema } from "@auction/validators";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 /** Who the paddle belongs to, whichever screen asks: just what the dialog shows and sends. */
 export type PaddleChangeTarget = {
@@ -65,14 +64,23 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
   const [failure, setFailure] = useState<string | null>(null);
   const [attempted, setAttempted] = useState(false);
   const [busy, startTransition] = useTransition();
+  // A refusal from the server arrives while the field is still disabled (`busy`), where focus
+  // cannot land; it is carried here and acted on once the transition has ended.
+  const [refocus, setRefocus] = useState(false);
   const fieldId = useId();
   // One field can fail (the number, when chosen by hand): its message sits under it and a failed
-  // submit moves focus there. The hook adds the error summary if a second field ever joins.
-  const { summaryOf, failedSubmits, fail, announce } = useFormErrors({
+  // submit moves focus there. This form has no summary; the hook would add one if a second field
+  // ever joined.
+  const { fail, announce } = useFormErrors({
     fieldCount: mode === "manual" ? 1 : 0,
     singleFieldId: fieldId,
   });
-  const summary = error && mode === "manual" ? [{ fieldId, message: error }] : [];
+
+  useEffect(() => {
+    if (!refocus || busy) return;
+    setRefocus(false);
+    fail();
+  }, [refocus, busy, fail]);
 
   const { bidder } = target;
   const holdsPaddle = target.paddleNumber != null;
@@ -112,7 +120,7 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
         } else if (result.errorCode === "paddle_taken" && chosen != null) {
           // One field in the form: the refusal belongs under it, not in a banner.
           setError(paddleTakenMessage(chosen));
-          fail();
+          setRefocus(true);
         } else {
           setFailure(saleroomCheckInErrorMessage(result.errorCode, result.error));
         }
@@ -156,7 +164,6 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
           submit();
         }}
       >
-        <FormErrorSummary errors={summaryOf(summary)} focusKey={failedSubmits} />
         {failure ? (
           <Notice tone="danger" alert title="That did not go through">
             {failure}

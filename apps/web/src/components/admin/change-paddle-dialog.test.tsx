@@ -132,6 +132,28 @@ describe("ChangePaddleDialog", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  it("moves focus to the field and announces the refusal when the number is taken", async () => {
+    vi.mocked(adminChangePaddleResultAction).mockResolvedValue({
+      ok: false,
+      error: "Paddle number is already assigned in this sale",
+      status: 409,
+      errorCode: "paddle_taken",
+    });
+    open();
+
+    choose("Choose a number");
+    const field = screen.getByLabelText("Paddle number");
+    fireEvent.change(field, { target: { value: "152" } });
+    submit();
+
+    const message = "Paddle 152 is already used in this sale. Choose another number.";
+    await screen.findByText(message);
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(field).toBeEnabled();
+    expect(field).toHaveAccessibleDescription(new RegExp(message));
+    expect(screen.queryByText("There is a problem")).not.toBeInTheDocument();
+  });
+
   it("shows an exhausted range as a notice", async () => {
     vi.mocked(adminChangePaddleResultAction).mockResolvedValue({
       ok: false,

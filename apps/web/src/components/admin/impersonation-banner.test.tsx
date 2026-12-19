@@ -66,4 +66,51 @@ describe("ImpersonationBanner", () => {
     fireEvent.click(confirm);
     await waitFor(() => expect(endAdminImpersonationAction).toHaveBeenCalledTimes(1));
   });
+
+  it("sizes to its content and sets the page's top padding from its measured height", () => {
+    const heights: Array<(entries: unknown[]) => void> = [];
+    class FakeObserver {
+      constructor(callback: (entries: unknown[]) => void) {
+        heights.push(callback);
+      }
+      observe() {}
+      disconnect() {}
+    }
+    const originalObserver = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = FakeObserver as never;
+    let offset = 92;
+    const spy = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockImplementation(() => offset);
+
+    const { container, unmount } = render(
+      <ImpersonationBanner
+        entityName="Harbour Fine Art Holdings Ltd"
+        expiresAtIso="2026-12-01T10:15:00Z"
+      />,
+    );
+    const wrapper = container.firstElementChild as HTMLElement;
+    expect(wrapper.style.height).toBe("");
+    const read = () =>
+      document.documentElement.style.getPropertyValue("--impersonation-banner-height");
+    expect(read()).toBe("92px");
+
+    offset = 128;
+    act(() => {
+      for (const callback of heights) callback([]);
+    });
+    expect(read()).toBe("128px");
+
+    unmount();
+    expect(read()).toBe("");
+    spy.mockRestore();
+    globalThis.ResizeObserver = originalObserver;
+  });
+
+  it("keeps the established look: 16px text from sm up, centred on a 72rem column", () => {
+    open();
+    const bar = screen.getByRole("status");
+    expect(bar).toHaveClass("text-sm", "sm:text-base");
+    expect(bar.className).toContain("sm:px-[max(1rem,calc((100%-72rem)/2))]");
+  });
 });
