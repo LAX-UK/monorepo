@@ -1,4 +1,4 @@
-# SH2: lax shop artwork viewer, basket panel, order problem, structured data, filters
+# lax shop: artwork viewer and filters on the kit
 
 File names: `shop__<state>__<width>__<light|dark>__<before|after>.png`, at 1440 and 375 px.
 Before is `main`, after is this branch.
@@ -8,9 +8,10 @@ Before is `main`, after is this branch.
 The shop's real routes need the API and database, which this run does not have. Each state is the
 real component, with the real shop layout, header, footer and production CSS, mounted on a
 throw-away page in a local `next dev` of the shop and filled with made-up fixture data (an
-invented edition "Vessel Study" by "Flora Powers", an invented order "LAX-1042", a generated
-picture). No real people or data. The throw-away page is not in the PR. The round "N" badge in the
-corner is the Next.js dev indicator.
+invented edition "Vessel Study", invented facets, three pictures from the shop's own public
+folder). No real people or data. The throw-away page is not in the PR. The round "N" badge in the
+corner is the Next.js dev indicator. Before is `main`'s viewer, filter and CSS files on the same
+page; after is this branch.
 
 ## States captured
 
@@ -18,30 +19,39 @@ corner is the Next.js dev indicator.
 |---|---|
 | Artwork viewer, fitted, three images | `viewer` |
 | Artwork viewer, zoomed in | `viewer-zoomed` |
-| Basket panel with an item, a framing and a picture | `basket-added` |
-| Basket panel with an item, no picture, no edition line or framing | `basket-added-no-picture` |
+| Artwork viewer, a single image (no count, no previous/next) | `viewer-single` |
+| Catalogue filters (sort and three facets, one option checked), all sections open | `filters` |
+| Catalogue filters with the Artist section closed | `filters-collapsed` |
+| Catalogue filters with keyboard focus on the Price title | `filters-focus` |
 | Order problem form, untouched | `order-problem` |
-| Order problem form after an empty submit (error summary and field errors) | `order-problem-errors` |
-| Order problem form with 2,001 characters (the "2,000 characters" message, the formatter change) | `order-problem-too-long` |
-| Catalogue filters (sort and three facets, one checked) | `filters` |
+| Order problem form after an empty submit | `order-problem-errors` |
+| Order problem form with 2,001 characters (the "2,000 characters" message) | `order-problem-too-long` |
+
+The order problem shots are unchanged from the earlier capture: the text is identical before and
+after.
 
 ## Not captured, and why
 
-- **Basket panel, empty:** the panel only opens after something is added, so it has no empty state.
-  The empty basket page itself is not part of SH2.
-- **Structured data:** has no screen. It is pinned by `artwork-structured-data.test.ts`, written and
-  passing on `main` before the formatter was swapped, and still passing after.
-- **Filters collapsed:** each section opens and closes (native `details`); the captured state is the
-  default open set. The collapsed state is covered by the component tests.
+- **Basket panel:** not changed by this PR (see below), so it has no before and after.
+- **Structured data:** has no screen. It is pinned by `artwork-structured-data.test.ts`, written
+  and passing on `main` before the formatter was swapped, and still passing after.
 
 ## What differs between before and after
 
-- **Viewer:** the shell is the kit's full-screen dialog, so the background moves from the shop page
-  colour to the kit canvas (a slightly warmer off-white in light mode); bar, controls, image and
-  navigation are otherwise unchanged. The close button is now the kit button, same size and place.
-- **Basket panel:** this is the one visible change. The small card under the header becomes the
-  kit's right-hand side panel: full height, title bar with Close, the item, and the two buttons
-  pinned at the bottom. It is still non-modal (the page behind stays usable), still names the item
-  for screen readers, and focus still goes back to where it was. Needs design sign-off.
+- **Viewer:** the shell is the kit's full-screen dialog. The top bar and the bottom navigation bar
+  change colour in light mode, from white to the kit canvas, a slightly warmer off-white
+  (`#ffffff` to `#f7f7f6`, measured from the 1440 shots). The image area, the controls and the
+  title are otherwise unchanged; in dark mode the difference is one step of one channel. The close
+  button is now the kit button in the bar's flex row, same size. Left and right arrows change
+  image wherever focus is inside the dialog, and the dialog is named once (no separate
+  description).
+- **Filters:** native disclosures replace the accordion. Each facet title is still a heading (an
+  `h3`), there is no hairline under the last facet, and spacing and chevron match within a pixel.
+  Closed sections stay closed while the shopper uses the filters.
 - **Order problem and structured data:** no visible change; the text and the JSON are identical.
-- **Filters:** native disclosures replace the accordion; spacing and chevron match within a pixel.
+
+## Tests
+
+Component tests cover the filter sections closing and reopening (the `open` attribute, an `h3`
+per title), the viewer's arrow keys with focus on a button, the viewer's name, and the kit dialog's
+`description={null}` and `onKeyDown` options. The structured data test pins the JSON.
