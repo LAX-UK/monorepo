@@ -160,4 +160,17 @@ describe("use-form-errors-rhf", () => {
     const { result } = renderHook(() => useRhfFormErrors({ errors, fieldNames: ["email", "x"] }));
     expect(result.current.messageOf("root.serverError")).toBe("503");
   });
+
+  it("does not expose the single-field focus controls it never configures", () => {
+    const { result } = renderHook(() =>
+      useRhfFormErrors({ errors: E({ a: err("a") }), fieldNames: ["a", "b"] }),
+    );
+    expect(Object.keys(result.current)).not.toEqual(
+      expect.arrayContaining(["fail", "failedSubmits", "announce"]),
+    );
+    for (const key of ["fail", "failedSubmits", "announce"]) {
+      expect(key in result.current).toBe(false);
+    }
+    expect(result.current.summary).toHaveLength(1);
+  });
 });

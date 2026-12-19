@@ -28,7 +28,11 @@ export type RhfFormErrorsOptions<Values extends FieldValues = FieldValues> = {
   formId?: string | undefined;
 };
 
-export type RhfFormErrors = FormErrors & {
+/**
+ * The base hook's `fail`, `failedSubmits` and `announce` only work with a `singleFieldId`, which
+ * this adapter does not pass, so they are not exposed.
+ */
+export type RhfFormErrors = Omit<FormErrors, "fail" | "failedSubmits" | "announce"> & {
   /** Every error in page order, for `ErrorSummary` after `summaryOf`. */
   items: readonly ErrorSummaryItem[];
   /** What to hand `ErrorSummary errors`: nothing for a one-field form. */
@@ -158,7 +162,12 @@ export function rhfErrorItems<Values extends FieldValues>({
 export function useRhfFormErrors<Values extends FieldValues>(
   options: RhfFormErrorsOptions<Values>,
 ): RhfFormErrors {
-  const rule = useFormErrors({ fieldCount: options.fieldNames.length });
+  const {
+    fail: _fail,
+    failedSubmits: _failedSubmits,
+    announce: _announce,
+    ...rule
+  } = useFormErrors({ fieldCount: options.fieldNames.length });
   const entries = rhfErrorItems(options);
   const items = entries.map((entry) => entry.item);
   const byName = new Map(entries.map((entry) => [entry.name, entry.item.message]));
