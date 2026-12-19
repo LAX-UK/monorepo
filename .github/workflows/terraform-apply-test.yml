@@ -204,6 +204,7 @@ jobs:
       # persistent apply; test reuses the same registry with lax-test-* repos.)
       TF_VAR_app_deploy_source: ${{ vars.APP_DEPLOY_SOURCE_TEST || 'github' }}
       TF_VAR_app_private_network: ${{ vars.APP_PRIVATE_NETWORK_TEST == 'true' }}
+      TF_VAR_app_egress_ips: ${{ secrets.APP_EGRESS_IPS || '[]' }}
       TF_VAR_enable_auth_ssf_delivery: ${{ inputs.enable_auth_ssf_delivery && 'true' || 'false' }}
       TF_VAR_app_image_tag: ${{ inputs.app_image_tag }}
       TF_VAR_shop_identity_image_tag: ${{ inputs.shop_identity_sha }}
