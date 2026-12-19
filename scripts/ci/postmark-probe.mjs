@@ -57,7 +57,8 @@ export async function probe(call, { from, wait = (ms) => new Promise((r) => setT
   if (sent.status !== 200 || sent.json.ErrorCode) {
     const message = String(sent.json.Message ?? "");
     // Postmark refuses a From whose domain or address is not set up on this server.
-    const senderMissing = /sender signature/i.test(message);
+    const senderMissing =
+      /sender signature/i.test(message) && !/not confirmed|unconfirmed/i.test(message);
     return {
       ok: false,
       serverName,
@@ -120,7 +121,7 @@ export function renderProbe(result, fingerprint) {
     if (result.senderMissing) {
       lines.push(
         "",
-        "The app's sending domain is not set up on this server, so app mail that Postmark accepts goes through another server.",
+        "This sending domain is not set up on this server, so app mail that Postmark accepts from it goes through another server.",
       );
     }
     return `${lines.join("\n")}\n`;

@@ -118,3 +118,13 @@ test("a missing sender signature is explained", async () => {
   const result = await probe(call, { from: "x <a@b.test>", wait: noWait });
   assert.match(renderProbe(result, "abcd1234"), /sending domain is not set up on this server/);
 });
+
+test("an unconfirmed sender signature is not read as a missing domain", async () => {
+  const { call } = fakeCall({
+    sendStatus: 422,
+    sendJson: { ErrorCode: 401, Message: "Sender signature not confirmed." },
+  });
+  const result = await probe(call, { from: "x <a@b.test>", wait: noWait });
+  assert.equal(result.senderMissing, false);
+  assert.doesNotMatch(renderProbe(result, "abcd1234"), /not set up on this server/);
+});
