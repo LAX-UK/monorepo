@@ -111,7 +111,8 @@ jobs:
       TF_VAR_lax_art_dns_enabled: ${{ vars.LAX_ART_DNS_ENABLED || 'false' }}
       # --- Prebuilt-image deploys (DOCR). Match the apply workflows so PR plans are accurate. ---
       TF_VAR_app_deploy_source: ${{ (matrix.env == 'prod' && (vars.APP_DEPLOY_SOURCE_PROD || 'github')) || (vars.APP_DEPLOY_SOURCE_TEST || 'github') }}
-      TF_VAR_app_private_network: ${{ matrix.env == 'test' && vars.APP_PRIVATE_NETWORK_TEST == 'true' }}
+      TF_VAR_app_private_network: ${{ (matrix.env == 'prod' && vars.APP_PRIVATE_NETWORK_PROD == 'true') || (matrix.env == 'test' && vars.APP_PRIVATE_NETWORK_TEST == 'true') }}
+      TF_VAR_app_egress_ips: ${{ secrets.APP_EGRESS_IPS || '[]' }}
       TF_VAR_create_container_registry: ${{ vars.CREATE_CONTAINER_REGISTRY || 'false' }}
       TF_VAR_container_registry_name: ${{ vars.DOCR_REGISTRY || 'lax-bid' }}
       TF_VAR_container_registry_region: ${{ vars.DOCR_REGISTRY_REGION || 'fra1' }}
