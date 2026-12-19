@@ -1,6 +1,6 @@
 "use client";
 
-import { STRIPE_COLOUR_FALLBACKS } from "@auction/branding/stripe-appearance";
+import { stripeVariables } from "@auction/branding/stripe-appearance";
 import { readCssColor } from "@auction/ui/lib/read-css-color";
 import type { AppearanceOptions } from "@stripe/connect-js/pure";
 import { useEffect, useState } from "react";
@@ -10,18 +10,18 @@ function buildAppearance(): AppearanceOptions {
     typeof document !== "undefined" && document.documentElement.classList.contains("dark");
   // The tokens are read from the page as before; only the stand-ins for a token the page does not
   // define come from the kit's literals.
-  const fallback = STRIPE_COLOUR_FALLBACKS[isDark ? "dark" : "light"];
+  const fallback = stripeVariables(isDark ? "dark" : "light");
 
   return {
     overlays: "dialog",
     variables: {
-      colorPrimary: readCssColor("--color-primary", fallback.ink),
+      colorPrimary: readCssColor("--color-primary", fallback.colorPrimary),
       colorBackground: readCssColor(
         isDark ? "--color-surface-container" : "--color-page-bg",
-        fallback.surface,
+        fallback.colorBackground,
       ),
-      colorText: readCssColor("--color-on-surface", fallback.fg),
-      colorDanger: readCssColor("--color-error", fallback.danger),
+      colorText: readCssColor("--color-on-surface", fallback.colorText),
+      colorDanger: readCssColor("--color-error", fallback.colorDanger),
       fontFamily: "var(--font-body, system-ui, sans-serif)",
       borderRadius: "8px",
     },
