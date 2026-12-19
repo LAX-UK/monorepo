@@ -69,17 +69,21 @@ describe("useConnectAppearance", () => {
   });
 });
 
+// What Stripe gets when the page defines none of the tokens: the kit's literals for the scheme
+// (`@auction/branding/stripe-appearance`), no longer the hand-written ones (light accent #000000,
+// dark accent #f2f1df, dark surface #1a1614, text #1a1614 / #f2f1df, danger #b3261e). The app's
+// stylesheet defines every token read above, so this only shows before the page has styles.
 const FALLBACKS = {
   light: {
-    colorPrimary: "#000000",
+    colorPrimary: "#181a1a",
     colorBackground: "#ffffff",
-    colorText: "#1a1614",
-    colorDanger: "#b3261e",
+    colorText: "#181a1a",
+    colorDanger: "#b42318",
   },
   dark: {
-    colorPrimary: "#f2f1df",
-    colorBackground: "#1a1614",
-    colorText: "#f2f1df",
-    colorDanger: "#b3261e",
+    colorPrimary: "#ededeb",
+    colorBackground: "#181a1a",
+    colorText: "#ededeb",
+    colorDanger: "#ef6a5e",
   },
 };
