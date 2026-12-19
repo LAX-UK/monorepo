@@ -13,6 +13,7 @@ import { isIPv4, planAdd, planRemoval, sameAddress } from "./rules.mjs";
 const ADDR = "203.0.113.7";
 const APP = { uuid: "u-app", type: "app", value: "app-1" };
 const OTHER = { uuid: "u-other", type: "ip_addr", value: "198.51.100.9" };
+const EGRESS = { uuid: "u-egress", type: "ip_addr", value: "10.114.0.5" };
 
 function timing() {
   const sleeps = [];
@@ -66,6 +67,39 @@ describe("planAdd", () => {
   it("refuses a non-empty set without the app rule", () => {
     assert.equal(planAdd([OTHER], ADDR).action, "refuse");
   });
+  it("accepts the app's private egress address in place of the app rule", () => {
+    for (const value of [
+      "10.114.0.5",
+      "10.0.0.1/32",
+      "172.16.0.0",
+      "172.31.255.255",
+      "192.168.0.0",
+      "192.168.1.2/32",
+    ]) {
+      const egress = { type: "ip_addr", value };
+      assert.deepEqual(
+        planAdd([egress], ADDR).next,
+        [egress, { type: "ip_addr", value: ADDR }],
+        value,
+      );
+    }
+  });
+  it("does not count a private range, a public address or another rule type as admitting the app", () => {
+    for (const rule of [
+      { type: "ip_addr", value: "10.114.0.0/20" },
+      { type: "ip_addr", value: "10.114.0.5/31" },
+      { type: "ip_addr", value: "010.0.0.1" },
+      { type: "ip_addr", value: "9.255.255.255" },
+      { type: "ip_addr", value: "11.0.0.1" },
+      { type: "ip_addr", value: "172.15.255.255" },
+      { type: "ip_addr", value: "172.32.0.1" },
+      { type: "ip_addr", value: "192.167.1.1" },
+      { type: "ip_addr", value: "192.169.0.1" },
+      { type: "k8s", value: "10.114.0.5" },
+    ]) {
+      assert.equal(planAdd([rule], ADDR).action, "refuse", JSON.stringify(rule));
+    }
+  });
   it("is a no-op when the address is already there, with or without /32", () => {
     assert.equal(planAdd([APP, { type: "ip_addr", value: `${ADDR}/32` }], ADDR).action, "present");
   });
@@ -86,6 +120,12 @@ describe("planRemoval", () => {
   it("refuses rather than produce an empty list", () => {
     assert.equal(planRemoval([own], { addresses: [ADDR] }).action, "refuse");
   });
+  it("leaves the private egress rule when removing this run's address", () => {
+    assert.deepEqual(planRemoval([EGRESS, own], { addresses: [ADDR] }), {
+      action: "write",
+      next: [EGRESS],
+    });
+  });
 });
 
 describe("openAccess: every path has the same shape", () => {
@@ -93,6 +133,7 @@ describe("openAccess: every path has the same shape", () => {
     ["empty list (skip)", [], 0],
     ["already present", [APP, { type: "ip_addr", value: ADDR }], 0],
     ["add", [APP], 1],
+    ["add next to the private egress rule", [EGRESS], 1],
     ["missing cluster (no-op)", null, 0],
   ];
   for (const [name, initial, puts] of cases) {

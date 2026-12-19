@@ -8,10 +8,12 @@ import {
 } from "./message-ids.js";
 
 describe("isValidMessageId", () => {
-  it.each(["<a@b.example>", "<CAF=x+1.2_3@mail.example.com>", "<abc-123@mtasv.net>"])(
-    "accepts %s",
-    (id) => expect(isValidMessageId(id)).toBe(true),
-  );
+  it.each([
+    "<a@b.example>",
+    "<CAF=x+1.2_3@mail.example.com>",
+    "<abc-123@mtasv.net>",
+    "<a@b_c.example>",
+  ])("accepts %s", (id) => expect(isValidMessageId(id)).toBe(true));
 
   it.each([
     ["no brackets", "a@b.example"],
@@ -29,8 +31,23 @@ describe("isValidMessageId", () => {
     ["tab", "<a\t@b.example>"],
     ["unicode line separator", "<a\u2028@b.example>"],
     ["angle inside", "<a<b@c.example>"],
+    ["comma", "<a,b@x.test>"],
+    ["double quote", '<a"b@x.test>'],
+    ["parentheses", "<a(b)@x.test>"],
+    ["colon", "<a:b@x.test>"],
+    ["semicolon", "<a;b@x.test>"],
+    ["brackets", "<a[b]@x.test>"],
+    ["backslash", "<a\\b@x.test>"],
+    ["comma in domain", "<a@x,y.test>"],
+    ["quote in domain", '<a@x"y.test>'],
+    ["non-ASCII", "<ünï@x.test>"],
+    ["leading dot", "<.a@x.test>"],
+    ["double dot", "<a..b@x.test>"],
+    ["trailing dot in local part", "<a.@x.test>"],
+    ["leading dot in domain", "<a@.x.test>"],
+    ["double dot in domain", "<a@x..test>"],
+    ["trailing dot in domain", "<a@x.test.>"],
     ["quote inside", '<a"@c.example>'],
-    ["domain with underscore", "<a@b_c.example>"],
     ["trailing text", "<a@b.example>x"],
   ])("refuses %s", (_name, id) => expect(isValidMessageId(id)).toBe(false));
 

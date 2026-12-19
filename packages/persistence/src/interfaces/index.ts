@@ -1262,6 +1262,17 @@ export type {
   NewQuarantinedMessage,
 } from "./enquiry-inbound.repository.js";
 export type {
+  IEnquiryReplyDeliveryReader,
+  OutboundReplyDelivery,
+} from "./enquiry-reply-delivery.reader.js";
+export type {
+  IEnquiryReplyRepository,
+  NewOutboundReply,
+  ReplyThreadState,
+  ThreadMessageRecord,
+  ThreadMessageSummary,
+} from "./enquiry-reply.repository.js";
+export type {
   IEnquiryInboundThreadReader,
   IEnquiryQuarantineReviewRepository,
   InboundThreadMessage,

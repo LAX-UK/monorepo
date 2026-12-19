@@ -79,6 +79,7 @@ export class DrizzleEnquiryInboundRepository implements IEnquiryInboundRepositor
         providerMessageId: input.providerMessageId,
         matchedBy: input.matchedBy,
         fromEmailHash: input.fromEmailHash,
+        rfcMessageId: input.rfcMessageId ?? null,
         attachments: input.attachments,
         spfResult: input.spfResult,
         dkimResult: input.dkimResult,

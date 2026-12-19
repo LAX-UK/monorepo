@@ -7,7 +7,9 @@ export {
   checkedReferences,
   isValidMessageId,
 } from "./message-ids.js";
+export { failedRowRetryable, type FailedRowFacts } from "./failed-row-retry.js";
 export { emailProductFor } from "./email-product.js";
+export { PermanentSendError, isPermanentSendError } from "./permanent-send-error.js";
 export {
   BUYER_DEFAULT_NO_CHARGES,
   buyerDefaultCopy,
@@ -71,6 +73,8 @@ export type {
   EmailStream,
   IEmailSender,
   IEmailService,
+  FailedEmailRetryOutcome,
+  IFailedEmailRetry,
   ITransactionalEmailOutbox,
 } from "./service.js";
 export {

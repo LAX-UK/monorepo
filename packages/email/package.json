@@ -25,6 +25,7 @@
     "@auction/branding": "workspace:^",
     "@auction/datetime": "workspace:*",
     "@auction/db": "workspace:^",
+    "@auction/domain": "workspace:*",
     "@auction/queues": "workspace:^",
     "@auction/types": "workspace:^",
     "@react-email/components": "^1.0.12",

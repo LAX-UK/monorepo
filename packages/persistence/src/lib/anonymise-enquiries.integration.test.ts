@@ -81,6 +81,8 @@ describe.skipIf(!HAS_DB)("enquiry erasure (integration)", () => {
           notes: 1,
           attachments: 1,
           held: 1,
+          draftsDeleted: 0,
+          outboundRowsScrubbed: 0,
           hold: { until: null, withoutEnd: true },
         });
 
@@ -122,6 +124,8 @@ describe.skipIf(!HAS_DB)("enquiry erasure (integration)", () => {
           notes: 0,
           attachments: 0,
           held: 1,
+          draftsDeleted: 0,
+          outboundRowsScrubbed: 0,
           hold: { until: null, withoutEnd: true },
         });
         throw rollback;
@@ -261,6 +265,8 @@ describe.skipIf(!HAS_DB)("enquiry erasure (integration)", () => {
           notes: 0,
           attachments: 0,
           held: 1,
+          draftsDeleted: 0,
+          outboundRowsScrubbed: 0,
           hold: { until: null, withoutEnd: false },
         });
         expect(await message(tx, enquiryId)).toBe("A painting to sell");

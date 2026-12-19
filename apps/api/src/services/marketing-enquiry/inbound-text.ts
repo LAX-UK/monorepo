@@ -4,6 +4,8 @@
  * capped. Staff screens still escape it when they render it.
  */
 
+import { isValidMessageId } from "@auction/email";
+
 export const INBOUND_BODY_MAX_CHARS = 20_000;
 export const INBOUND_SUBJECT_MAX_CHARS = 300;
 export const INBOUND_FILENAME_MAX_CHARS = 200;
@@ -84,6 +86,17 @@ export function messageIdsFromHeader(value: string | null | undefined): string[]
     if (match[1]) ids.push(match[1]);
   }
   return ids.slice(-20);
+}
+
+/**
+ * The mail's own Message-ID header, kept so a staff reply can quote it in In-Reply-To and
+ * References. Only a header that is exactly one `<local@domain>` of RFC 5322 dot-atom text is kept
+ * (the one rule, `isValidMessageId`, which the email sender applies too); anything else, or a longer
+ * value, is dropped and the reply threads from the acknowledgement instead.
+ */
+export function rfcMessageIdFromHeader(value: string | null | undefined): string | null {
+  const id = value?.trim();
+  return isValidMessageId(id) ? id : null;
 }
 
 /**

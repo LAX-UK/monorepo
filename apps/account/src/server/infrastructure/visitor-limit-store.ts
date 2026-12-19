@@ -3,7 +3,7 @@ import {
   createRedisVisitorLimitStore,
   retryAfterSeconds,
 } from "@auction/identity-rp";
-import Redis from "ioredis";
+import { createRedisClient } from "@auction/observability/redis-client";
 
 /** Keeps the counters in this process; for tests, where there is no Redis. */
 export function createMemoryVisitorLimitStore(): VisitorLimitStore {
@@ -38,7 +38,7 @@ export function createMemoryVisitorLimitStore(): VisitorLimitStore {
 }
 
 export function createRedisBackedVisitorLimitStore(redisUrl: string): VisitorLimitStore {
-  const redis = new Redis(redisUrl, {
+  const redis = createRedisClient(redisUrl, {
     maxRetriesPerRequest: 1,
     connectTimeout: 3_000,
     lazyConnect: true,

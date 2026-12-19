@@ -4,7 +4,15 @@ import { emailOutbox, emailSuppression } from "@auction/db/schema";
 import type { JobsOptions, Queue } from "bullmq";
 import { eq } from "drizzle-orm";
 import stringify from "safe-stable-stringify";
-import type { EmailEnqueueInput, IEmailService, ITransactionalEmailOutbox } from "./service.js";
+import { emailHash } from "./email-hash.js";
+import { failedRowRetryable } from "./failed-row-retry.js";
+import type {
+  EmailEnqueueInput,
+  FailedEmailRetryOutcome,
+  IEmailService,
+  IFailedEmailRetry,
+  ITransactionalEmailOutbox,
+} from "./service.js";
 import { suppressionBlocksTemplate } from "./suppression-policy.js";
 import type { RecipientResolution, TemplateName } from "./types.js";
 import { RECIPIENT_RESOLUTION } from "./types.js";
@@ -23,9 +31,7 @@ export function bindEmailQueue(queue: Queue): EmailQueue {
   return queue as EmailQueue;
 }
 
-export function emailHash(email: string): string {
-  return crypto.createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
-}
+export { emailHash };
 
 function hashPayload(value: unknown): string {
   const canonical = stringify(value, undefined, 0) ?? "";
@@ -63,7 +69,9 @@ function snapshotPurgeDate(now = new Date()): Date {
   return d;
 }
 
-export class PostmarkEmailService implements IEmailService, ITransactionalEmailOutbox {
+export class PostmarkEmailService
+  implements IEmailService, ITransactionalEmailOutbox, IFailedEmailRetry
+{
   constructor(
     private readonly db: Database,
     private readonly emailQueue: EmailQueue,
@@ -202,6 +210,62 @@ export class PostmarkEmailService implements IEmailService, ITransactionalEmailO
     if (existing) return { outboxId: existing.id };
     const row = await this.insertOutboxRow(tx, input, idempotencyKey, resolution);
     return { outboxId: row.id };
+  }
+
+  /**
+   * Re-arms a failed row in place (status pending, attempts from zero, error and provider id
+   * cleared) and leaves everything else as it was queued. As with `enqueueInTransaction`, no job
+   * is added here: the outbox drain picks the committed pending row up. The row is locked, so two
+   * retries made together re-arm it once and the second sees it in flight. A row the provider
+   * already accepted, or whose address is suppressed for this template, is not retryable.
+   */
+  async retryFailedInTransaction(
+    tx: Database,
+    outboxId: string,
+    expected: { template: string; to: string },
+  ): Promise<FailedEmailRetryOutcome> {
+    const [row] = await tx
+      .select({
+        status: emailOutbox.status,
+        template: emailOutbox.template,
+        toEmailHash: emailOutbox.toEmailHash,
+        toSnapshot: emailOutbox.toSnapshot,
+        messageId: emailOutbox.messageId,
+      })
+      .from(emailOutbox)
+      .where(eq(emailOutbox.id, outboxId))
+      .for("update")
+      .limit(1);
+    if (!row) return "not_retryable";
+    if (row.status === "pending" || row.status === "sending") return "in_flight";
+    const facts = {
+      status: row.status,
+      template: row.template,
+      toEmailHash: row.toEmailHash,
+      // Purged: the address and variables are gone, and an emptied row would send nothing.
+      contentRetained: row.toSnapshot !== null,
+      providerMessageId: row.messageId,
+    };
+    if (!failedRowRetryable(facts, expected, null)) return "not_retryable";
+    // An address that bounced or complained since is refused here, at once, instead of being
+    // queued and marked suppressed on the next drain.
+    const [suppression] = await tx
+      .select({ reason: emailSuppression.reason })
+      .from(emailSuppression)
+      .where(eq(emailSuppression.emailHash, row.toEmailHash))
+      .limit(1);
+    if (!failedRowRetryable(facts, expected, suppression?.reason ?? null)) return "not_retryable";
+    await tx
+      .update(emailOutbox)
+      .set({
+        status: "pending",
+        attempts: 0,
+        lastError: null,
+        messageId: null,
+        nextAttemptAt: null,
+      })
+      .where(eq(emailOutbox.id, outboxId));
+    return "requeued";
   }
 
   private async findByIdempotencyKey(idempotencyKey: string, executor: Database = this.db) {

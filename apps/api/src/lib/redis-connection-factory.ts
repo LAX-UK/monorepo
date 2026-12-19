@@ -1,5 +1,5 @@
+import { createRedisClient } from "@auction/observability/redis-client";
 import type { Redis, RedisOptions } from "ioredis";
-import { Redis as RedisClient } from "ioredis";
 import { connectionOptionsFromRedisUrl } from "./redis-url.js";
 
 export type RedisRole = "cache" | "queue" | "pubsub";
@@ -35,7 +35,7 @@ export class RedisConnectionFactory implements IRedisConnectionFactory {
   getClient(role: RedisRole): Redis {
     const existing = this.clients.get(role);
     if (existing) return existing;
-    const client = new RedisClient(this.redisUrl, roleOptions(role, this.redisUrl));
+    const client = createRedisClient(this.redisUrl, roleOptions(role, this.redisUrl));
     this.clients.set(role, client);
     return client;
   }

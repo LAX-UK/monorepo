@@ -3,8 +3,10 @@
 import { CARD, CARD_PADDING, CARD_TITLE } from "@/components/account-ui";
 import { createPayoutSessionAction } from "@/server/application/selling-actions.server";
 import type { PayoutAccountVm } from "@/server/domain/selling/selling-payouts.vm";
+import { STRIPE_COLOUR_FALLBACKS, stripeVariables } from "@auction/branding/stripe-appearance";
 import { cn } from "@auction/ui";
 import { Button, Notice } from "@auction/ui/lax";
+import { readLaxColour } from "@auction/ui/lax/read-colour";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { readCssColor } from "@auction/ui/lib/read-css-color";
 import { type StripeConnectInstance, loadConnectAndInitialize } from "@stripe/connect-js/pure";
@@ -30,6 +32,7 @@ export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
   const open = useCallback(() => {
     if (!publishableKey || !action) return;
     setError(null);
+    const scheme = document.documentElement.classList.contains("dark") ? "dark" : "light";
     try {
       setInstance(
         loadConnectAndInitialize({
@@ -48,12 +51,15 @@ export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
           appearance: {
             overlays: "dialog",
             variables: {
+              ...stripeVariables(scheme, readLaxColour),
+              // One accent per product: teal is lax account, so the Stripe primary is the product
+              // accent, not the kit's ink. The background follows the card in both schemes.
               colorPrimary: readCssColor("--color-product-accent", "#0f766e"),
-              colorText: readCssColor("--color-on-surface", "#181a1a"),
-              colorBackground: readCssColor("--color-surface", "#ffffff"),
-              colorDanger: readCssColor("--color-error", "#b42318"),
+              colorBackground: readCssColor(
+                "--color-surface",
+                STRIPE_COLOUR_FALLBACKS[scheme].surface,
+              ),
               fontFamily: "var(--font-body, system-ui, sans-serif)",
-              borderRadius: "8px",
             },
           },
         }),

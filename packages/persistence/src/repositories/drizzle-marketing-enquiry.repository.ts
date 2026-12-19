@@ -212,6 +212,16 @@ export class DrizzleMarketingEnquiryRepository implements IMarketingEnquiryRepos
     return row ? toRecord(row) : null;
   }
 
+  async lockByIdInTransaction(tx: Database, id: string): Promise<MarketingEnquiryRecord | null> {
+    const [row] = await tx
+      .select()
+      .from(marketingEnquiry)
+      .where(eq(marketingEnquiry.id, id))
+      .limit(1)
+      .for("update");
+    return row ? toRecord(row) : null;
+  }
+
   async findByRef(ref: string): Promise<MarketingEnquiryDetailRecord | null> {
     const match = REFERENCE_PATTERN.test(ref)
       ? eq(marketingEnquiry.reference, ref)

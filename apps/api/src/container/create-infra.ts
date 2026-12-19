@@ -3,6 +3,7 @@ import type { Database } from "@auction/db";
 import {
   ConsoleEmailService,
   type IEmailService,
+  type IFailedEmailRetry,
   type ITransactionalEmailOutbox,
   PostmarkEmailService,
   bindEmailQueue,
@@ -55,7 +56,7 @@ export type ContainerInfra = {
   emailQueue: Queue<{ outboxId: string }>;
   emailService: IEmailService;
   /** The same email service, for queueing an email inside the caller's transaction. */
-  emailOutbox: ITransactionalEmailOutbox;
+  emailOutbox: ITransactionalEmailOutbox & IFailedEmailRetry;
   objectStorage: IObjectStorage;
   stripeClientFactory: StripeClientFactory;
   stripeWebhookVerifier: StripeWebhookVerifier;

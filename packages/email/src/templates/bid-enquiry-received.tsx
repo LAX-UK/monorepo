@@ -1,4 +1,5 @@
 import { LONDON_TIME_ZONE, formatWeekdayDate } from "@auction/datetime";
+import { enquiryGreeting } from "@auction/domain";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
@@ -45,11 +46,6 @@ const SIGN_OFF: Record<Kind, string> = {
 
 const PRIVATE_SALE_KINDS: ReadonlySet<Kind> = new Set<Kind>(["sell", "buy"]);
 
-function greeting(recipientName: string | undefined): string {
-  const first = recipientName?.trim().split(/\s+/)[0];
-  return first ? `Dear ${first},` : "Hello,";
-}
-
 /**
  * The sender's copy of an enquiry to lax bid: the reference, what they asked, and the day to
  * expect an answer. Email is not a confidential channel, so it carries a short summary only:
@@ -68,7 +64,7 @@ export default function BidEnquiryReceivedEmail(vars: Vars) {
       footerReason="You are receiving this because you sent an enquiry on lax bid."
       title="We have your enquiry"
     >
-      <TextBlock>{greeting(vars.recipientName)}</TextBlock>
+      <TextBlock>{enquiryGreeting(vars.recipientName, "Dear")}</TextBlock>
       <TextBlock>{INTRO[kind](vars, by)}</TextBlock>
       <FactCard
         rows={[

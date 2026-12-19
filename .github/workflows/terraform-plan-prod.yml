@@ -217,6 +217,8 @@ jobs:
       TF_VAR_lax_art_dns_enabled: ${{ vars.LAX_ART_DNS_ENABLED || 'false' }}
       # --- Prebuilt-image deploys (DOCR). Set APP_DEPLOY_SOURCE_* repo variable to "image". ---
       TF_VAR_app_deploy_source: ${{ vars.APP_DEPLOY_SOURCE_PROD || 'github' }}
+      TF_VAR_app_private_network: ${{ vars.APP_PRIVATE_NETWORK_PROD == 'true' }}
+      TF_VAR_app_egress_ips: ${{ secrets.APP_EGRESS_IPS || '[]' }}
       # persistent layer: create the account-level DOCR registry (prod state only).
       TF_VAR_create_container_registry: ${{ vars.CREATE_CONTAINER_REGISTRY || 'false' }}
       TF_VAR_container_registry_name: ${{ vars.DOCR_REGISTRY || 'lax-bid' }}

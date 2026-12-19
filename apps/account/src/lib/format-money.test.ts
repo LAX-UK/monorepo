@@ -26,3 +26,16 @@ describe("formatCurrencyTotals", () => {
     ).toBe("£1.00 · €2.00");
   });
 });
+
+describe("formatMinorUnits fallback", () => {
+  it("keeps the plain figure for an unrecognised code, including negatives and large sums", () => {
+    expect(formatMinorUnits(-5, "ZZ9")).toBe("-0.05 ZZ9");
+    expect(formatMinorUnits(123_456_789, "ZZ9")).toBe("1234567.89 ZZ9");
+    expect(formatMinorUnits(0, "ZZ9")).toBe("0.00 ZZ9");
+  });
+
+  it("never throws for a non-integer amount", () => {
+    expect(formatMinorUnits(1050.5, "ZZ9")).toBe("10.51 ZZ9");
+    expect(formatMinorUnits(Number.NaN, "ZZ9")).toBe("NaN ZZ9");
+  });
+});
