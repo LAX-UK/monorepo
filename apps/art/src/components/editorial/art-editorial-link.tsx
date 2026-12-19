@@ -13,13 +13,27 @@ type ArtEditorialLinkProps = {
   children: ReactNode;
 };
 
+type HrefTarget = { kind: "site" | "mailto" | "external"; href: string } | { kind: "unsafe" };
+
+/** The one decision tree: what kind of address this is, decided once. */
+function classifyHref(href: string | null | undefined): HrefTarget {
+  if (!isSafeEditorialHref(href)) return { kind: "unsafe" };
+  if (href.startsWith("/")) return { kind: "site", href };
+  if (href.startsWith("mailto:")) return { kind: "mailto", href };
+  return { kind: "external", href };
+}
+
+const NEW_TAB = { target: "_blank", rel: "noopener noreferrer" } as const;
+
 /**
  * Single choke point for CMS-authored links: unsafe or missing hrefs render as plain text,
  * site paths use client navigation, external https links open in a new tab and say so to
- * screen readers.
+ * screen readers. The button and plain forms share the same decision.
  */
 export function ArtEditorialLink({ href, className, button, children }: ArtEditorialLinkProps) {
-  if (!isSafeEditorialHref(href)) {
+  const target = classifyHref(href);
+
+  if (target.kind === "unsafe") {
     if (button) {
       return (
         <Button asChild {...button} className={className}>
@@ -29,56 +43,42 @@ export function ArtEditorialLink({ href, className, button, children }: ArtEdito
     }
     return <span className={className}>{children}</span>;
   }
+
+  const external = target.kind === "external";
+  const content = (
+    <>
+      {children}
+      {external ? <span className="sr-only"> (opens in a new tab)</span> : null}
+    </>
+  );
+  const newTab = external ? NEW_TAB : {};
+
+  let link: ReactNode;
   if (button) {
-    if (href.startsWith("/")) {
-      return (
-        <ButtonLink Link={Link} href={href} {...button} className={className}>
-          {children}
-        </ButtonLink>
-      );
-    }
-    if (href.startsWith("mailto:")) {
-      return (
-        <EmailOff>
-          <ButtonLink href={href} {...button} className={className}>
-            {children}
-          </ButtonLink>
-        </EmailOff>
-      );
-    }
-    return (
+    link = (
       <ButtonLink
-        href={href}
+        {...(target.kind === "site" ? { Link } : {})}
+        href={target.href}
         {...button}
         className={className}
-        target="_blank"
-        rel="noopener noreferrer"
+        {...newTab}
       >
-        {children}
-        <span className="sr-only"> (opens in a new tab)</span>
+        {content}
       </ButtonLink>
     );
-  }
-  if (href.startsWith("/")) {
-    return (
-      <Link href={href} className={className}>
-        {children}
+  } else if (target.kind === "site") {
+    link = (
+      <Link href={target.href} className={className}>
+        {content}
       </Link>
     );
-  }
-  if (href.startsWith("mailto:")) {
-    return (
-      <EmailOff>
-        <a href={href} className={className}>
-          {children}
-        </a>
-      </EmailOff>
+  } else {
+    link = (
+      <a href={target.href} className={className} {...newTab}>
+        {content}
+      </a>
     );
   }
-  return (
-    <a href={href} className={className} target="_blank" rel="noopener noreferrer">
-      {children}
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
-  );
+
+  return target.kind === "mailto" ? <EmailOff>{link}</EmailOff> : link;
 }

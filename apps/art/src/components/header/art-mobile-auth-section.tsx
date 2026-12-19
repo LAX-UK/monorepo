@@ -53,7 +53,7 @@ function useGuestAuthPending(onNavigate?: () => void) {
   return { pending, handleClick };
 }
 
-function GuestAuthSection({
+export function GuestAuthSection({
   registerHref,
   loginHref,
   onNavigate,

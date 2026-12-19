@@ -18,12 +18,7 @@ import {
   isSafeEditorialHref,
 } from "@auction/shop-contracts";
 import { cn } from "@auction/ui";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@auction/ui/components/accordion";
+import { DisclosureGroup, DisclosureItem } from "@auction/ui/lax/disclosure";
 import { Fragment, type ReactNode } from "react";
 
 type BlockOf<T extends EditorialBlock["type"]> = Extract<EditorialBlock, { type: T }>;
@@ -178,19 +173,20 @@ const RENDERERS: {
       />
     ) : null,
   faqGroup: (block) => (
-    <Accordion type="multiple" className="max-w-prose border-t border-border-hairline">
+    <DisclosureGroup type="multiple" className="max-w-prose border-t border-border-hairline">
       {block.items.map((item, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: FAQ order is authored and stable.
-        <AccordionItem key={index} value={`faq-${index}`} className="border-border-hairline">
-          <AccordionTrigger className="min-h-11 font-headline text-base text-on-surface">
-            {item.question}
-          </AccordionTrigger>
-          <AccordionContent className="text-base leading-relaxed text-on-surface-variant">
-            <InlineSpans spans={item.answer} />
-          </AccordionContent>
-        </AccordionItem>
+        <DisclosureItem
+          // biome-ignore lint/suspicious/noArrayIndexKey: FAQ order is authored and stable.
+          key={index}
+          value={`faq-${index}`}
+          title={item.question}
+          headingAs="h3"
+          className="border-border-hairline"
+        >
+          <InlineSpans spans={item.answer} />
+        </DisclosureItem>
       ))}
-    </Accordion>
+    </DisclosureGroup>
   ),
   cardGrid: (block) => (
     <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

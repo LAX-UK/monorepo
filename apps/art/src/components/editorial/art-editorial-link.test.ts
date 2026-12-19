@@ -1,3 +1,4 @@
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -52,6 +53,10 @@ describe("ArtEditorialLink", () => {
       const html = renderButton("javascript:alert(1)");
       expect(html.startsWith("<span")).toBe(true);
       expect(html).not.toContain("<a ");
+      const classes = html.replaceAll("&amp;", "&");
+      for (const cls of buttonVariants({ variant: "primary", size: "lg" }).split(" ")) {
+        expect(classes).toContain(cls);
+      }
     });
   });
 });
