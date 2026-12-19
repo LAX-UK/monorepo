@@ -95,6 +95,10 @@ jobs:
           [ "$name" = "$EXPECTED_APP_NAME" ] || {
             echo "::error::App is '$name', expected '$EXPECTED_APP_NAME'; refusing to update"; exit 1; }
 
+          others="$(jq -r '[(.static_sites // []), (.functions // []) | .[] | .name] | join(", ")' "$spec")"
+          [ -z "$others" ] || {
+            echo "::error::Static sites or functions would rebuild from source: $others"; exit 1; }
+
           # Every component must run a pinned image (40-character SHA tag, no git source), so the
           # redeploy ships exactly the code that is running now.
           unpinned="$(jq -r '[(.services // []), (.workers // []), (.jobs // []) | .[]
@@ -120,7 +124,7 @@ jobs:
           deployment_id="$(jq -r 'if type == "array" then .[0] else . end
             | .pending_deployment.id // .in_progress_deployment.id // empty' <<<"$result")"
           if [ -z "$deployment_id" ]; then
-            echo "::notice::App Platform started no deployment: the app already holds this token."
+            echo "::notice::App Platform started no deployment (no spec change detected)."
             echo "deployment_id=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
