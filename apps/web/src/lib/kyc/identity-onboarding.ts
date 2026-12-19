@@ -5,8 +5,8 @@ export const IDENTITY_ONBOARDING_PATH = "/onboarding/identity";
 export const DEFAULT_IDENTITY_ONBOARDING_DESTINATION = "/home";
 
 export const IDENTITY_ONBOARDING_STEPS = [
-  { id: "why", label: "Why verify", hint: "~1 min" },
-  { id: "verify", label: "Verify", hint: "~2 min" },
+  { id: "why", label: "Why verify", estimatedMinutes: 1 },
+  { id: "verify", label: "Verify", estimatedMinutes: 2 },
 ] as const;
 
 export type IdentityOnboardingStep = (typeof IDENTITY_ONBOARDING_STEPS)[number]["id"];

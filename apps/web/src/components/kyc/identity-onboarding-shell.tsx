@@ -17,6 +17,12 @@ type Props = {
   source?: IdentityOnboardingSource;
 };
 
+const PROGRESS_STEPS = IDENTITY_ONBOARDING_STEPS.map((step) => ({
+  id: step.id,
+  label: step.label,
+  hint: `~${step.estimatedMinutes} min`,
+}));
+
 export function IdentityOnboardingShell({ step, title, description, children, source }: Props) {
   const currentIndex = IDENTITY_ONBOARDING_STEPS.findIndex((candidate) => candidate.id === step);
 
@@ -28,7 +34,7 @@ export function IdentityOnboardingShell({ step, title, description, children, so
       <IdentityOnboardingViewTracker step={step} {...(source ? { source } : {})} />
       <LaxLogo variant="auth" className="shrink-0" />
       <div className="w-full max-w-xl">
-        <StepperProgress steps={IDENTITY_ONBOARDING_STEPS} currentIndex={currentIndex} showUpNext />
+        <StepperProgress steps={PROGRESS_STEPS} currentIndex={currentIndex} showUpNext />
       </div>
       <header className="flex max-w-3xl flex-col items-center gap-3 text-center">
         <LabelCaps>Identity verification</LabelCaps>
