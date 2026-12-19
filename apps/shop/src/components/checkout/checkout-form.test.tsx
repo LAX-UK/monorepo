@@ -44,7 +44,7 @@ const basket: BasketView = {
   expiresAt: "2026-12-01T00:00:00.000Z",
 };
 
-function renderForm() {
+function renderForm(guest?: { email: string }) {
   return render(
     <CheckoutForm
       basket={basket}
@@ -56,6 +56,16 @@ function renderForm() {
       customerEmail="ada@example.test"
       showTermsNotice
       manageAddressesHref={null}
+      {...(guest
+        ? {
+            guest: {
+              ...guest,
+              marketingConsent: false,
+              onChangeEmail: vi.fn(),
+              onSignInRequired: vi.fn(),
+            },
+          }
+        : {})}
     />,
   );
 }
@@ -367,6 +377,30 @@ describe("CheckoutForm", () => {
     expect((screen.getByRole("textbox", { name: /^Town or city/ }) as HTMLInputElement).value).toBe(
       "Berlin",
     );
+  });
+
+  it("lists the fields with problems and keeps each message under its field", () => {
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Continue to secure payment" }));
+    const summary = screen.getByRole("alert", { name: "There is a problem" });
+    const links = summary.querySelectorAll("a");
+    expect(links.length).toBeGreaterThan(1);
+    for (const link of links) {
+      const field = document.getElementById(link.getAttribute("href")?.slice(1) ?? "");
+      expect(field?.getAttribute("aria-invalid")).toBe("true");
+      expect(document.body.textContent).toContain(link.textContent ?? "");
+    }
+  });
+
+  it("shows a one-field form's problem under the field only, with no summary", () => {
+    renderForm({ email: "guest@example.test" });
+    fireEvent.click(screen.getByRole("radio", { name: /Collect/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue to secure payment" }));
+    expect(screen.queryByRole("alert", { name: "There is a problem" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: /Full name/ }).getAttribute("aria-invalid")).toBe(
+      "true",
+    );
+    expect(startMock).not.toHaveBeenCalled();
   });
 
   it("leaves UK checkout exactly as it was: UK delivery is the starting choice", () => {

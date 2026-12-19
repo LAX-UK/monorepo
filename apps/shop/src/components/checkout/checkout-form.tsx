@@ -41,12 +41,14 @@ import {
 import type { CheckoutPriceChange } from "@/lib/checkout/checkout-price-recheck";
 import type { DeliveryQuoteStartResult } from "@/lib/checkout/delivery-quote-request";
 import { countryName, outsideUkCountryOptions } from "@/lib/checkout/outside-uk";
-import { MarketingFormErrorSummary, MarketingFormField } from "@auction/marketing-ui";
+import { MarketingFormField } from "@auction/marketing-ui";
 import type { BasketView, SavedDeliveryAddress } from "@auction/shop-contracts";
 import { Checkbox, Input, RadioCardGroup } from "@auction/ui";
 import { NativeSelect } from "@auction/ui/lax";
 import { Button } from "@auction/ui/lax/button";
+import { ErrorSummary } from "@auction/ui/lax/error-summary";
 import { Notice } from "@auction/ui/lax/notice";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useState, useTransition } from "react";
 
@@ -112,6 +114,25 @@ function savedAddressOptions(saved: readonly SavedDeliveryAddress[], disabled: b
   ];
 }
 
+/** The fields the shopper can see, and so the fields that can error, for the current choices. */
+function checkoutFieldCount(view: {
+  guest: boolean;
+  choice: CheckoutDeliveryChoice;
+  address: string;
+  hasSavedAddresses: boolean;
+}): number {
+  const name = view.guest ? 1 : 0;
+  if (isQuoteDeliveryChoice(view.choice)) {
+    // Recipient, line 1, city, postal code, country, phone.
+    return name + 6;
+  }
+  if (view.choice !== "uk_insured_delivery") return name;
+  const saved = view.hasSavedAddresses ? 1 : 0;
+  // Recipient, line 1, city, postcode when typing a new address; the phone is always there.
+  const typed = view.address === "new" ? 4 : 0;
+  return name + saved + typed + 1;
+}
+
 export function CheckoutForm({
   basket,
   deliveryOptions,
@@ -175,6 +196,15 @@ export function CheckoutForm({
   const summaryErrors = orderedCheckoutErrors(errors);
   const payable = isPayableDeliveryChoice(details.choice);
   const quoting = isQuoteDeliveryChoice(details.choice);
+  // How many fields can show an error right now. The kit rule: one field, its message under the
+  // field only; two or more, the summary at the top as well as the messages under the fields.
+  const fieldCount = checkoutFieldCount({
+    guest: Boolean(guest),
+    choice: details.choice,
+    address: details.address,
+    hasSavedAddresses: savedAddresses.length > 0,
+  });
+  const { summaryOf } = useFormErrors({ fieldCount });
   const countryOptions = useMemo(() => outsideUkCountryOptions(), []);
 
   const update = (patch: Partial<CheckoutDetails>) => {
@@ -348,7 +378,7 @@ export function CheckoutForm({
     <div className="shop-checkout__layout shop-checkout__layout--with-bar">
       <CheckoutSummaryDisclosure basket={basket} fulfilment={details.choice} />
       <form id={FORM_ID} className="shop-checkout__form" noValidate onSubmit={onSubmit}>
-        <MarketingFormErrorSummary errors={summaryErrors} focusKey={failedSubmits} />
+        <ErrorSummary errors={summaryOf(summaryErrors)} focusKey={failedSubmits} />
         {/* Kept mounted but hidden on the quote paths: nothing is paid there yet. */}
         <ExpressCheckoutRow
           config={expressCheckout ?? null}
