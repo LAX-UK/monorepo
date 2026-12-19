@@ -1,34 +1,22 @@
-# BA2: impersonation bar, settlement, paddle change and buyer-agent limit, screenshots
+# BA2: Bid admin impersonation bar, paddle change and buyer-agent limit, screenshots
 
-Fixture data only (a made-up entity "Harbour Ltd", agents "Sam Agent" and "Robin Agent",
-`example.test` addresses); no real people. Files are named `<screen>-<width>-<theme>.png`, at 1440
-(full page) and 375 (phone viewport), light and dark. Rendered from a throwaway page that mounted the
-real components with stand-in data; the page is not part of this PR.
+Real pages, before (`origin/main`) and after (this branch), captured with
+`node scripts/real-page-shots.mjs --compare origin/main --scale 2` against a local stack seeded with
+`db:seed:local` and `db:seed:demo-full`. Fixture data only. Files are named
+`<before|after>-<screen>-<width>-<theme>.png`, at 1440 and 375, light and dark. The Next dev-tools
+indicator, the query devtools button and the cookie banner are hidden. Captures are the viewport
+of the page after the step described.
 
 | Screen | What it shows |
 | --- | --- |
-| `impersonation-bar-*` | The bar over a client page: solid red `NoticeBanner`, "Impersonating Harbour Ltd · Session ends in …", "View as client" link, "End now" button. On a phone the text sits over the buttons and the bar is taller (`--impersonation-banner-height`). |
-| `settlement-preview-error-*` | Settlement workspace after choosing a legal entity whose preview fails to load (danger notice, role alert). |
-| `paddle-change-errors-*` | Change paddle with "12" typed: message under the field, field focused. |
-| `buyer-agent-limit-*` | Authorise a buyer agent with a bid limit of £12,345.50 typed (shown as "12,345.50") and no agent chosen: error summary plus inline error. |
+| `admin-impersonation-short` | The bar for "Northbank Gallery". |
+| `admin-impersonation-long` | The bar for "Harbour Fine Art Holdings Ltd" (a fixture name). Before, at 375 "View as client" and "End now" fall below the bar; after, the bar is as tall as its content. |
+| `admin-impersonation-focus-view` | Keyboard focus (Tab) on "View as client". |
+| `admin-impersonation-focus-end` | Keyboard focus (Tab) on "End now". |
+| `admin-impersonation-end-confirm` | The end-impersonation confirmation (same words as before). |
+| `admin-paddle-taken` | Assigning paddle 152, which another bidder holds in the sale. After, focus is on the number field and the refusal sits under it. |
+| `admin-buyer-agent-invalid-limit` | The bid limit "5k". After, the field and the form show "Enter an amount in pounds" and nothing is sent. Before, the same input is accepted as no limit. |
 
-Not captured: the "End now" confirmation dialog and the settlement confirm dialog (unchanged
-components).
-
-## Files
-- `buyer-agent-limit-1440-dark.png`
-- `buyer-agent-limit-1440-light.png`
-- `buyer-agent-limit-375-dark.png`
-- `buyer-agent-limit-375-light.png`
-- `impersonation-bar-1440-dark.png`
-- `impersonation-bar-1440-light.png`
-- `impersonation-bar-375-dark.png`
-- `impersonation-bar-375-light.png`
-- `paddle-change-errors-1440-dark.png`
-- `paddle-change-errors-1440-light.png`
-- `paddle-change-errors-375-dark.png`
-- `paddle-change-errors-375-light.png`
-- `settlement-preview-error-1440-dark.png`
-- `settlement-preview-error-1440-light.png`
-- `settlement-preview-error-375-dark.png`
-- `settlement-preview-error-375-light.png`
+Fixture set-up for the last three: a long entity name on one seeded organisation, paddle 152 held by
+one registration of the hybrid sale "The November Room: Mayfair Live", and the seeded organisation
+"Northbank Gallery" with two buyer agents. The capture steps are in `scripts/real-page-shots.mjs`.
