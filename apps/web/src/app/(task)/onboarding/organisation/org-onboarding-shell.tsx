@@ -118,6 +118,7 @@ export function OrgOnboardingShell({
               steps={wizardSteps}
               currentIndex={activeIndex}
               label="Form progress"
+              inlineActions
               actions={
                 <Drawer
                   open={stepsOpen}
@@ -158,7 +159,12 @@ export function OrgOnboardingShell({
             />
           </div>
           <div className="hidden space-y-2 lg:block">
-            <StepperProgress steps={wizardSteps} currentIndex={activeIndex} label="Form progress" />
+            <StepperProgress
+              steps={wizardSteps}
+              currentIndex={activeIndex}
+              label="Form progress"
+              hideBar
+            />
             <Stepper
               steps={wizardSteps}
               currentIndex={activeIndex}

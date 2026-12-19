@@ -96,6 +96,28 @@ describe("StepperProgress", () => {
     );
   });
 
+  it("keeps the actions beside the text on a phone with inlineActions", () => {
+    render(
+      <StepperProgress
+        steps={steps}
+        currentIndex={1}
+        inlineActions
+        actions={<a href="#x">Steps</a>}
+      />,
+    );
+    const row = screen.getByText("Step 2 of 3 · Photos · ~2 min").parentElement?.parentElement;
+    expect(row).toHaveClass("flex-row", "items-center");
+    expect(row).not.toHaveClass("flex-col");
+  });
+
+  it("draws the bar by default and leaves it out with hideBar", () => {
+    const { container, rerender } = render(<StepperProgress steps={steps} currentIndex={1} />);
+    expect(container.querySelector("[data-progress-fill]")).not.toBeNull();
+    rerender(<StepperProgress steps={steps} currentIndex={1} hideBar />);
+    expect(container.querySelector("[data-progress-fill]")).toBeNull();
+    expect(screen.getByText("Step 2 of 3 · Photos · ~2 min")).toBeInTheDocument();
+  });
+
   it("has no Up next on the last step", () => {
     render(<StepperProgress steps={steps} currentIndex={2} showUpNext />);
     expect(screen.queryByText(/Up next/)).toBeNull();

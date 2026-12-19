@@ -34,7 +34,12 @@ export function IdentityOnboardingShell({ step, title, description, children, so
       <IdentityOnboardingViewTracker step={step} {...(source ? { source } : {})} />
       <LaxLogo variant="auth" className="shrink-0" />
       <div className="w-full max-w-xl">
-        <StepperProgress steps={PROGRESS_STEPS} currentIndex={currentIndex} showUpNext />
+        <StepperProgress
+          steps={PROGRESS_STEPS}
+          currentIndex={currentIndex}
+          showUpNext
+          className="mb-6"
+        />
       </div>
       <header className="flex max-w-3xl flex-col items-center gap-3 text-center">
         <LabelCaps>Identity verification</LabelCaps>

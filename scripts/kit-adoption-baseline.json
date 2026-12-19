@@ -166,6 +166,9 @@
     "apps/web/src/app/(marketing)/lot/[slug]/[id]/loading.tsx": {
       "loadingRoute": 1
     },
+    "apps/web/src/app/(task)/onboarding/identity/page.tsx": {
+      "handPill": 1
+    },
     "apps/web/src/app/admin/(finance)/finance/loading.tsx": {
       "loadingRoute": 1
     },

@@ -147,6 +147,10 @@ export type StepperProgressProps = {
   showUpNext?: boolean;
   /** Page actions in the step line ("Save and finish later", a step-list trigger). */
   actions?: React.ReactNode;
+  /** Keeps the actions beside the step text on a phone too, instead of wrapping below it. */
+  inlineActions?: boolean;
+  /** Hides the bar, where a numbered `Stepper` next to it already shows the position. */
+  hideBar?: boolean;
   /** Names the group (it is not a navigation landmark). */
   label?: string;
   className?: string;
@@ -162,6 +166,8 @@ export function StepperProgress({
   currentIndex,
   showUpNext = false,
   actions,
+  inlineActions = false,
+  hideBar = false,
   label = "Progress",
   className,
 }: StepperProgressProps) {
@@ -180,8 +186,13 @@ export function StepperProgress({
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls; this is status text, and a navigation landmark would be wrong
     <div role="group" aria-label={label} className={className}>
-      {/* On a phone the actions wrap below the step text; from `sm` they sit beside it. */}
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+      {/* On a phone the actions wrap below the step text (unless `inlineActions`); from `sm` they sit beside it. */}
+      <div
+        className={cn(
+          "flex gap-1 sm:flex-row sm:items-center sm:gap-3",
+          inlineActions ? "flex-row items-center gap-3" : "flex-col",
+        )}
+      >
         <div className="min-w-0 flex-1">
           <p className="text-lax-13 font-medium text-lax-muted">{text}</p>
           {showUpNext && next ? (
@@ -192,7 +203,7 @@ export function StepperProgress({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:shrink-0">{actions}</div>
         ) : null}
       </div>
-      <ProgressBar percent={percent} className="mt-2 h-1" />
+      {hideBar ? null : <ProgressBar percent={percent} className="mt-2 h-1" />}
     </div>
   );
 }

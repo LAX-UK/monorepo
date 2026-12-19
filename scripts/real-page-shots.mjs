@@ -155,6 +155,27 @@ const ROUTES = [
   { id: "bid-my-bids", app: "web", path: "/bids", auth: "buyer" },
   { id: "bid-purchases", app: "web", path: "/purchases", auth: "buyer" },
   { id: "bid-settings", app: "web", path: "/settings", auth: "buyer" },
+  // Onboarding (apps/web (task)/onboarding). The organisation steps need a seeded draft entity:
+  // PLAYWRIGHT_ORG_ONBOARDING_ENTITY_ID, as the org-onboarding-wizard spec reads it.
+  ...["type", "identity", "details", "documents", "connect"].map((step) => ({
+    id: `onboarding-org-${step}`,
+    app: "web",
+    resolve: { orgStep: step },
+    auth: "buyer",
+  })),
+  {
+    id: "onboarding-identity-verify",
+    app: "web",
+    path: "/onboarding/identity/verify",
+    auth: "buyer",
+  },
+  {
+    // The intro with a featured lot (post-verify source) shows the lot chip.
+    id: "onboarding-identity",
+    app: "web",
+    resolve: { api: "lot", path: "/onboarding/identity?source=post_verify&lot=" },
+    auth: "buyer",
+  },
   // lax account (apps/account)
   { id: "account-overview", app: "account", path: "/account", auth: "collector" },
   { id: "account-security", app: "account", path: "/account/security", auth: "collector" },
@@ -498,10 +519,16 @@ async function resolveRoute(route, baseByApp) {
     if (!row) throw new Error("the API lists no sales");
     return `/sales/sale/${row.sale.id}`;
   }
+  if (route.resolve?.orgStep) {
+    const entityId = process.env.PLAYWRIGHT_ORG_ONBOARDING_ENTITY_ID;
+    if (!entityId) throw new Error("PLAYWRIGHT_ORG_ONBOARDING_ENTITY_ID is not set");
+    return `/onboarding/organisation/step/${route.resolve.orgStep}?entityId=${encodeURIComponent(entityId)}`;
+  }
   if (route.resolve?.api === "lot") {
     const body = await (await fetch(`${api}/lots?limit=50`)).json();
     const row = (body.data ?? []).find((r) => r.status === "active") ?? body.data?.[0];
     if (!row) throw new Error("the API lists no lots");
+    if (route.resolve.path) return `${route.resolve.path}${encodeURIComponent(row.id)}`;
     return `/lot/lot/${row.id}`;
   }
   if (route.resolve?.links) {
@@ -526,6 +553,8 @@ const QUIET_CSS = `
     transition-duration: 0s !important; transition-delay: 0s !important; scroll-behavior: auto !important;
     caret-color: transparent !important; }
   nextjs-portal, [data-nextjs-toast], [data-next-badge-root] { display: none !important; }
+  /* TanStack Query devtools button */
+  .tsqd-parent-container, .tsqd-open-btn-container, [aria-label="Open Tanstack query devtools"] { display: none !important; }
 `;
 
 const SETUPS = {

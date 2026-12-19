@@ -61,6 +61,22 @@ describe("OrgOnboardingShell steps", () => {
     expect(progress).toHaveTextContent("Step 1 of 5 · Organisation type · ~2 min");
   });
 
+  it("hides the bar where the numbered stepper shows, and keeps it on the phone", () => {
+    const { container } = renderShell(null, null);
+    const [phone, desktop] = screen.getAllByRole("group", { name: "Form progress" });
+    expect(phone?.querySelector("[data-progress-fill]")).not.toBeNull();
+    expect(desktop?.querySelector("[data-progress-fill]")).toBeNull();
+    expect(container.querySelectorAll("[data-progress-fill]")).toHaveLength(1);
+  });
+
+  it("keeps the step-list trigger inline with the step text on the phone", () => {
+    renderShell(null, null);
+    const trigger = screen.getByRole("button", { name: "Open all steps" });
+    const row = trigger.closest(".flex-row");
+    expect(row).not.toBeNull();
+    expect(row).not.toHaveClass("flex-col");
+  });
+
   it("opens the step list from the phone trigger", () => {
     renderShell(null, null);
     expect(screen.getByRole("button", { name: "Open all steps" })).toBeInTheDocument();
