@@ -23,7 +23,15 @@ Fixture set-up: two draft organisations "Marlowe & Finch Gallery" owned by the s
 payouts done), a long title on one seeded lot, and the seeded buyer's identity check set to
 "needs more information". The sheet capture step (`org-steps-sheet`) is in `scripts/real-page-shots.mjs`.
 
+Retaken after the dark-mode track fix (review round 4): the org-* and `identity-verify` shots (both
+sides) were captured again on a fresh local seed with the same fixtures. `identity-lot-title` is
+unchanged from the first capture; the stepper bar does not appear on it.
+
 ## Differences before to after
+
+- **Progress track, dark:** the unfilled part of the bar is now drawn in `bg-lax-line` (it was
+  `bg-lax-sunken`, almost the dark page colour), so it reads as a track right of the fill at 1440
+  and 375. The bar is `h-1` with `mt-2`. Light mode shows the same pale grey track as before.
 
 - **Organisation steps, 1440:** the pill chips become the numbered kit stepper (ticks, connecting
   lines). No progress bar is drawn beside it (the numbered stepper already shows the position). The
