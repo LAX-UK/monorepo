@@ -165,8 +165,8 @@ export { Skeleton };
 /**
  * A `Section` while it loads, drawn by the same header and rows so nothing moves when the content
  * arrives: the title, the description and the header action only where the real card has them,
- * then label-and-value rows (`facts`), table rows (`table`) or one switch or checkbox row with
- * its text (`choice`). `rows` is a count, or for `facts` and `choice` the lines each row's text
+ * then label-and-value rows (`facts`), table rows (`table`), picture-and-two-lines rows (`list`)
+ * or one switch or checkbox row with its text (`choice`). `rows` is a count, or for `facts` and `choice` the lines each row's text
  * takes (a value that wraps to two lines is `2`).
  */
 export function SectionSkeleton({
@@ -174,12 +174,15 @@ export function SectionSkeleton({
   body = "facts",
   description = false,
   action = false,
+  title,
   className,
 }: {
   rows: number | readonly number[];
-  body?: "facts" | "table" | "choice";
+  body?: "facts" | "table" | "choice" | "list";
   description?: boolean;
   action?: boolean;
+  /** The card's real title, when the page knows it: shown as text instead of a placeholder bar. */
+  title?: string;
   className?: string;
 }) {
   const lines = typeof rows === "number" ? Array.from({ length: rows }, () => 1) : rows;
@@ -198,7 +201,11 @@ export function SectionSkeleton({
     >
       <div className="flex min-h-12 items-center justify-between gap-3 border-b border-staff-line-subtle px-4 py-2.5">
         <div className="flex flex-col gap-1.5">
-          <Skeleton className="h-4 w-24" />
+          {title ? (
+            <span className="font-staff text-staff-md font-semibold text-staff-fg">{title}</span>
+          ) : (
+            <Skeleton className="h-4 w-24" />
+          )}
           {description ? <Skeleton className="h-3 w-32" /> : null}
         </div>
         {action ? <Skeleton className="h-control-sm w-32 rounded-staff-sm" /> : null}
@@ -210,6 +217,19 @@ export function SectionSkeleton({
             <div key={index} className={cn(KEY_VALUE_ROW, "items-start")}>
               <Skeleton className="mt-1 h-3 w-24" />
               <div className="flex flex-col gap-2 py-1">{text(count)}</div>
+            </div>
+          ))}
+        </div>
+      ) : body === "list" ? (
+        <div className="flex flex-col divide-y divide-staff-line-subtle p-4">
+          {lines.map((_, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
+            <div key={index} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+              <Skeleton className="size-8 shrink-0" />
+              <div className="flex flex-1 flex-col gap-1.5">
+                <Skeleton className="h-3.5 w-40 max-w-full" />
+                <Skeleton className="h-3 w-24" />
+              </div>
             </div>
           ))}
         </div>

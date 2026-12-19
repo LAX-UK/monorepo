@@ -560,6 +560,10 @@ List toolbar.
 - **`PageSkeleton`:** what a page looks like while it loads, at final size. Props: `variant` (`grid` · `table` · `detail` · `split` · `dashboard`), `label` ("Loading artworks"), `toolbar`, `baseColumns` (1 · 2), or `children` for the page's own shape. One busy status; placeholders are hidden from assistive tech.
 - **Motion:** hidden for 150ms, then fades in and pulses opacity every 1.6s; static under reduced motion. No shimmer.
 - **Every `loading.tsx` reaches `PageSkeleton`** (staff skeletons count in admin) — a ratchet finding.
+- **Staff skeletons** (`@auction/staff-ui`, for LAX Admin `loading.tsx`; each draws the page's real title):
+  - `ListPageSkeleton({ title, description?, columns, metrics?, views?, toolbar?, density? })` — a list page. `toolbar` (default `true`) draws the search and filter row; pass `false` for a plain table such as the Framing catalogue (`views` then has nothing to sit in). `density` (`comfortable` default · `compact`) is `DataTable`'s, so rows are already the final height. `description` shows under the title.
+  - `SectionsPageSkeleton({ title, description?, sections })` — a page of stacked section cards. Each section is `{ title?, rows?, body? }`: `title` is the card's real title (a bar when left out), `rows` the row count (3 when left out), `body` is `rows` (table rows, default), `list` (picture and two lines per row) or `form` (label and value rows). Built from `PageHeader` and `SectionSkeleton`, so each card matches `Section`.
+  - `DetailPageSkeleton`, `FormPageSkeleton` — a record page; a page of one form.
 - **Replaces:** `skeleton`, `page-skeleton`; spinners and "Loading…" text.
 
 #### `EmptyState`, `EmptyStateWithAction`

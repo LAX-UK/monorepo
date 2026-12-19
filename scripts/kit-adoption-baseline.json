@@ -106,15 +106,6 @@
     "apps/art/src/lib/seo/art-structured-data.ts": {
       "localFormat": 1
     },
-    "apps/shop-admin/src/app/(staff)/editorial/featured/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop-admin/src/app/(staff)/framing/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop-admin/src/app/(staff)/settings/delivery-regions/loading.tsx": {
-      "loadingRoute": 1
-    },
     "apps/shop-admin/src/app/login/page.tsx": {
       "roleAlert": 1
     },

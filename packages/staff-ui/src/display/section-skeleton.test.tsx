@@ -20,4 +20,10 @@ describe("SectionSkeleton", () => {
     expect(table?.querySelectorAll(".h-11")).toHaveLength(4);
     expect(table?.querySelectorAll(".h-9")).toHaveLength(1);
   });
+
+  it("shows the real title as text, and draws list rows with a picture each", () => {
+    const { container } = render(<SectionSkeleton rows={3} body="list" title="Featured prints" />);
+    expect(container.textContent).toContain("Featured prints");
+    expect(container.querySelectorAll(".size-8")).toHaveLength(3);
+  });
 });
