@@ -404,7 +404,16 @@ export function findingsFor(rel, text, app, read = () => null) {
     if (n > 0) found[key] = (found[key] ?? 0) + n;
   };
 
-  add("buttonVariants", count(src, /(?<![\w.])buttonVariants\s*\(/g));
+  // A `CardLinkCue` is the look of a button on a span that is hidden from assistive technology and
+  // takes no pointer events (the card's own link does the work), so `buttonVariants()` there is
+  // the documented way to draw it and no `ButtonLink` can stand in: a real link would nest inside
+  // the card's link.
+  const BUTTON_VARIANTS = /(?<![\w.])buttonVariants\s*\(/g;
+  const cueCalls = openingTags(src, ["CardLinkCue"]).reduce(
+    (n, { tag }) => n + count(tag, BUTTON_VARIANTS),
+    0,
+  );
+  add("buttonVariants", count(src, BUTTON_VARIANTS) - cueCalls);
 
   for (const { tag } of openingTags(src, ["a", "Link", "button"])) {
     if (isHandButton(tag)) add("handButton", 1);
