@@ -12,7 +12,7 @@ import { FOCUS_RING } from "@auction/branding";
 import type { AccountChromeState } from "@auction/lax-ecosystem";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 import { type MouseEvent, useEffect, useState } from "react";
 
@@ -71,18 +71,17 @@ function GuestAuthSection({
       <p className="font-body text-sm leading-relaxed text-on-surface-variant">
         Sign in to save works, follow artists, and manage enquiries.
       </p>
-      <ArtAuthLink
+      <ButtonLink
+        Link={ArtAuthLink}
         href={registerHref}
-        className={cn(
-          buttonVariants({ variant: "primary", size: "lg" }),
-          "w-full justify-center",
-          busy && "pointer-events-none opacity-60",
-        )}
+        variant="primary"
+        size="lg"
+        className={cn("w-full justify-center", busy && "pointer-events-none opacity-60")}
         aria-disabled={busy}
         onClick={handleClick("register", registerHref)}
       >
         {pending === "register" ? "Opening…" : "Create account"}
-      </ArtAuthLink>
+      </ButtonLink>
       <ArtAuthLink
         href={loginHref}
         className={cn(DRAWER_LINK, "justify-center", busy && "pointer-events-none opacity-60")}

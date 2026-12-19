@@ -11,7 +11,7 @@ import {
   type ProductCopyHrefs,
 } from "@auction/marketing-ui/product-copy/product-copy";
 import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -19,13 +19,16 @@ const content = FOR_ARTISTS_CONTENT;
 
 function ApplyButton() {
   return (
-    <Link
-      className={cn(buttonVariants({ variant: "primary", size: "lg" }), "px-8")}
+    <ButtonLink
+      Link={Link}
+      variant="primary"
+      size="lg"
+      className="px-8"
       href={ARTIST_APPLY_PATH}
       data-testid="for-artists-apply"
     >
       {content.apply.action}
-    </Link>
+    </ButtonLink>
   );
 }
 

@@ -7,7 +7,6 @@ import {
   MarketingEditorialCard,
   type MarketingEditorialCardProps,
 } from "@auction/marketing-ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
 
 type ArtEditorialCardProps = {
   card: EditorialCardVm;
@@ -63,10 +62,7 @@ export function ArtEditorialCard({
               <ArtEditorialLink
                 key={action.href}
                 href={action.href}
-                className={buttonVariants({
-                  variant: index === 0 ? "primary" : "secondary",
-                  size: "lg",
-                })}
+                button={{ variant: index === 0 ? "primary" : "secondary", size: "lg" }}
               >
                 {action.label}
               </ArtEditorialLink>

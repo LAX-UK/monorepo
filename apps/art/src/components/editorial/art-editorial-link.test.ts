@@ -31,4 +31,27 @@ describe("ArtEditorialLink", () => {
     expect(html.startsWith('<span hidden=""><!--email_off--></span>')).toBe(true);
     expect(html.endsWith('<span hidden=""><!--/email_off--></span>')).toBe(true);
   });
+
+  describe("as a button", () => {
+    const button = { variant: "primary", size: "lg" } as const;
+    const renderButton = (href: string | null) =>
+      renderToStaticMarkup(createElement(ArtEditorialLink, { href, button }, "Read more"));
+
+    it("keeps the site-path, external and mailto behaviour", () => {
+      expect(renderButton("/stories/press")).toMatch(/<a [^>]*href="\/stories\/press"/);
+      expect(renderButton("/stories/press")).not.toContain("_blank");
+      const external = renderButton("https://www.theartnewspaper.com/lax");
+      expect(external).toContain('target="_blank"');
+      expect(external).toContain('<span class="sr-only"> (opens in a new tab)</span>');
+      const mail = renderButton("mailto:info@lax.art");
+      expect(mail).toContain('href="mailto:info@lax.art"');
+      expect(mail.startsWith('<span hidden=""><!--email_off--></span>')).toBe(true);
+    });
+
+    it("still renders an unsafe link as text, in the button shape", () => {
+      const html = renderButton("javascript:alert(1)");
+      expect(html.startsWith("<span")).toBe(true);
+      expect(html).not.toContain("<a ");
+    });
+  });
 });
