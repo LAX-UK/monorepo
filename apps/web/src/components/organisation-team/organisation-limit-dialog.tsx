@@ -4,6 +4,7 @@ import { parsePounds } from "@/lib/buyer-agents/authorisation-draft";
 import { setOrganisationBiddingLimitAction } from "@/lib/organisation-team/organisation-team.actions";
 import { notify } from "@/lib/ui/notify";
 import { Button } from "@auction/ui/lax/button";
+import { formatExactCount } from "@auction/ui/lax/count";
 import { Dialog, DialogClose } from "@auction/ui/lax/dialog";
 import { Field } from "@auction/ui/lax/field";
 import { TextInput } from "@auction/ui/lax/input";
@@ -40,7 +41,7 @@ export function OrganisationLimitDialog({
   onClose,
 }: Props) {
   const router = useRouter();
-  const [text, setText] = useState(current ? current.toLocaleString("en-GB") : "");
+  const [text, setText] = useState(current ? formatExactCount(current) : "");
   const [tried, setTried] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();

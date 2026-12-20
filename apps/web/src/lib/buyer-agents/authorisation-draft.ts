@@ -1,5 +1,6 @@
 import { UNREADABLE_AMOUNT } from "@/lib/forms/money-field";
 import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
+import { formatExactCount } from "@auction/ui/lax/count";
 import { parsePounds } from "@auction/ui/lib/money";
 import {
   type AuthoriseBuyerAgentInput,
@@ -113,7 +114,7 @@ function londonDayOf(iso: string): string {
 function poundsText(value: string | null): string {
   if (value == null) return "";
   const n = Number.parseFloat(value);
-  return Number.isFinite(n) ? n.toLocaleString("en-GB", { maximumFractionDigits: 2 }) : "";
+  return Number.isFinite(n) ? formatExactCount(n) : "";
 }
 
 /**

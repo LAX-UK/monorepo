@@ -2,11 +2,13 @@ import type { AccountScope } from "@/lib/account-scope/account-scope";
 import { groupMyBids } from "@/lib/bid/my-bid-status";
 import type { BidWithLot } from "@/lib/data/dto/dashboard-dtos";
 import { lotChargeCurrency } from "@/lib/money/currency";
+import { parseDecimalMinorUnits } from "@/lib/money/minor-units";
 import {
   type AmountOwedEntry,
   type DashboardFigures,
   type MoneyTotal,
   type PurchasePaymentRole,
+  minorUnitsToMoneyString,
   purchasePaymentRole,
   sumMoneyByCurrency,
   summariseAmountsOwed,
@@ -22,11 +24,14 @@ import type { PortfolioRow } from "@auction/types";
 
 /** The most the account has committed on a lot: its highest bid or automatic-bid ceiling. */
 function commitment(rows: readonly BidWithLot[]): string {
-  let top = 0;
+  let top = 0n;
   for (const { bid } of rows) {
-    top = Math.max(top, Number(bid.amount), Number(bid.maxAutoBidAmount ?? 0));
+    for (const raw of [bid.amount, bid.maxAutoBidAmount]) {
+      const minor = parseDecimalMinorUnits(raw);
+      if (minor !== null && minor > top) top = minor;
+    }
   }
-  return top.toFixed(2);
+  return minorUnitsToMoneyString(top);
 }
 
 /** Lots in the Active view of Bids, with the most the account could pay on each, per currency. */

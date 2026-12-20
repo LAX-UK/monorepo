@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@auction/ui/lax/button";
-import { ChevronDown, Loader2 } from "lucide-react";
+import { BusyButton } from "@auction/ui/lax/busy-button";
+import { ChevronDown } from "lucide-react";
 import { useAccountChrome } from "./account-chrome-context";
 import { AccountSwitcherPopover } from "./account-switcher-popover";
 
@@ -25,15 +25,14 @@ export function SwitchAccountAction({ destination, emphasis }: Props) {
       align="center"
       destination={destination}
       trigger={(pendingId) => (
-        <Button
+        <BusyButton
           variant={emphasis === "primary" ? "primary" : "secondary"}
-          aria-busy={pendingId !== null || undefined}
+          busy={pendingId !== null}
           data-testid="no-access-switch"
         >
-          {pendingId ? <Loader2 className="animate-spin" aria-hidden /> : null}
           Switch account
           <ChevronDown strokeWidth={1.75} aria-hidden />
-        </Button>
+        </BusyButton>
       )}
     />
   );

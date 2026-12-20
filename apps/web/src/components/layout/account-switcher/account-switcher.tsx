@@ -2,9 +2,10 @@
 
 import { ActingAsTooltip } from "@/components/layout/acting-as-tooltip";
 import { type AccountChrome, accountRowText } from "@/lib/navigation/account-switcher-model";
+import { BusyMark } from "@auction/ui/lax/busy-mark";
 import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
-import { ChevronsUpDown, Loader2 } from "lucide-react";
+import { ChevronsUpDown } from "lucide-react";
 import { AccountSwitcherPopover } from "./account-switcher-popover";
 import { AccountTile } from "./account-tile";
 
@@ -51,7 +52,7 @@ export function AccountSwitcher({ account, collapsed = false, showHint = false }
           >
             {pendingId ? (
               <span className="inline-flex size-8 shrink-0 items-center justify-center">
-                <Loader2 className="size-4 animate-spin text-lax-muted" aria-hidden />
+                <BusyMark className="text-lax-muted" />
               </span>
             ) : (
               <AccountTile account={current} />

@@ -1,6 +1,7 @@
 "use client";
 
 import { BRAND_COLORS } from "@auction/branding";
+import { formatExactCount } from "@auction/ui/lax/count";
 import { cn } from "@auction/ui/lib/utils";
 import { useId, useMemo } from "react";
 import {
@@ -101,7 +102,7 @@ function RechartsLine({ data, className, height = 180 }: LineProps) {
             className="text-on-surface-variant"
             width={36}
           />
-          <Tooltip {...tooltipStyles} formatter={(v: number) => [v.toLocaleString(), "Value"]} />
+          <Tooltip {...tooltipStyles} formatter={(v: number) => [formatExactCount(v), "Value"]} />
           <Area
             type="monotone"
             dataKey="value"
@@ -149,7 +150,7 @@ function RechartsBar({ data, className, height = 180 }: BarProps) {
             className="text-on-surface-variant"
             width={36}
           />
-          <Tooltip {...tooltipStyles} formatter={(v: number) => [v.toLocaleString(), "Count"]} />
+          <Tooltip {...tooltipStyles} formatter={(v: number) => [formatExactCount(v), "Count"]} />
           <Bar dataKey="value" fill={PRIMARY} radius={[4, 4, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
