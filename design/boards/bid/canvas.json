@@ -4481,6 +4481,87 @@
 			"title": "Contact · send failure · desktop 1440 · light",
 			"page": "info",
 			"expand": "fill"
+		},
+		"Info-terms-1440.dc.html": {
+			"x": 0,
+			"y": 40884,
+			"w": 1440,
+			"h": 1944,
+			"title": "Conditions of business · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-terms-375.dc.html": {
+			"x": 1520,
+			"y": 40884,
+			"w": 375,
+			"h": 2890,
+			"title": "Conditions of business · phone 375 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-terms-dark.dc.html": {
+			"x": 1975,
+			"y": 40884,
+			"w": 1440,
+			"h": 1944,
+			"title": "Conditions of business · desktop 1440 · dark",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-privacy-1440.dc.html": {
+			"x": 0,
+			"y": 43894,
+			"w": 1440,
+			"h": 2268,
+			"title": "Privacy notice · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-privacy-375.dc.html": {
+			"x": 1520,
+			"y": 43894,
+			"w": 375,
+			"h": 2938,
+			"title": "Privacy notice · phone 375 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-legal-1440.dc.html": {
+			"x": 0,
+			"y": 46952,
+			"w": 1440,
+			"h": 1203,
+			"title": "Legal and policies · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-legal-375.dc.html": {
+			"x": 1520,
+			"y": 46952,
+			"w": 375,
+			"h": 1423,
+			"title": "Legal and policies · phone 375 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-cookies-1440.dc.html": {
+			"x": 0,
+			"y": 48495,
+			"w": 1440,
+			"h": 1785,
+			"title": "Cookie policy · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-cookies-375.dc.html": {
+			"x": 1520,
+			"y": 48495,
+			"w": 375,
+			"h": 2319,
+			"title": "Cookie policy · phone 375 · light",
+			"page": "info",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4974,7 +5055,16 @@
 		"Info-contact-errors-dark.dc.html",
 		"Info-contact-errors-375.dc.html",
 		"Info-contact-submitting-1440.dc.html",
-		"Info-contact-failed-1440.dc.html"
+		"Info-contact-failed-1440.dc.html",
+		"Info-terms-1440.dc.html",
+		"Info-terms-375.dc.html",
+		"Info-terms-dark.dc.html",
+		"Info-privacy-1440.dc.html",
+		"Info-privacy-375.dc.html",
+		"Info-legal-1440.dc.html",
+		"Info-legal-375.dc.html",
+		"Info-cookies-1440.dc.html",
+		"Info-cookies-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
