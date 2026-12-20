@@ -82,6 +82,8 @@ export type PayoutRowVm = {
   netPence: number;
   grossPence: number;
   feesPence: number;
+  /** Refunded to the buyer and taken off the payout; never counted in the fees. */
+  refundedPence: number;
   status: PayoutStatusVm;
 };
 
@@ -111,6 +113,7 @@ export function buildPayoutsList(
       netPence: payout.netPence,
       grossPence: payout.grossPence,
       feesPence: payout.deductionsPence,
+      refundedPence: payout.refundedPence ?? 0,
       status: describePayoutStatus(payout.status, payout),
     }));
   const totals = { paidPence: 0, toComePence: 0 };

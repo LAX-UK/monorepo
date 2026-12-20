@@ -9,6 +9,7 @@ import {
   shopOriginalSale,
   shopParty,
   shopPayoutLedger,
+  shopPayoutRefundAdjustment,
   shopSaleAuthorityRequest,
   shopSaleFee,
   shopStockHold,
@@ -51,6 +52,7 @@ import type {
   StockHoldListInput,
   WorkListResult,
 } from "../application/ports/admin-readers.js";
+import { describePayoutHolds } from "../domain/payout-holds.js";
 import {
   type KeysetDirection,
   keysetAfter,
@@ -59,6 +61,7 @@ import {
 } from "./admin-created-at-keyset.js";
 import { containsPattern } from "./drizzle-editorial-search.reader.js";
 import { printLabelOf, printLabelSelection } from "./edition-runs/print-label.js";
+import { payoutHasOpenDispute } from "./payout-dispute-guard.js";
 
 /*
  * The staff work lists for sales and operations. Each one filters by its views' status, a search
@@ -113,6 +116,44 @@ export function createDrizzleAdminWorkListsReader(db: Database) {
   const brokerParty = alias(shopParty, "broker_party");
   const sellerParty = alias(shopParty, "seller_party");
   const buyerParty = alias(shopParty, "buyer_party");
+
+  /** The reasons each of these payouts is held: its own block, its refunds and its order's dispute. */
+  async function readPayoutHolds(
+    payouts: readonly { id: string; blockedReason: string | null }[],
+  ): Promise<Map<string, string[]>> {
+    const holds = new Map<string, string[]>();
+    if (payouts.length === 0) return holds;
+    const ids = payouts.map((payout) => payout.id);
+    const [adjustments, disputes] = await Promise.all([
+      db
+        .select({
+          payoutId: shopPayoutRefundAdjustment.payoutId,
+          status: shopPayoutRefundAdjustment.status,
+        })
+        .from(shopPayoutRefundAdjustment)
+        .where(inArray(shopPayoutRefundAdjustment.payoutId, ids)),
+      db
+        .select({ id: shopPayoutLedger.id })
+        .from(shopPayoutLedger)
+        .where(and(inArray(shopPayoutLedger.id, ids), payoutHasOpenDispute(db))),
+    ]);
+    const statusesByPayout = new Map<string, string[]>();
+    for (const { payoutId, status } of adjustments) {
+      statusesByPayout.set(payoutId, [...(statusesByPayout.get(payoutId) ?? []), status]);
+    }
+    const disputed = new Set(disputes.map((row) => row.id));
+    for (const payout of payouts) {
+      holds.set(
+        payout.id,
+        describePayoutHolds({
+          blockedReason: payout.blockedReason,
+          refundAdjustmentStatuses: statusesByPayout.get(payout.id) ?? [],
+          openDispute: disputed.has(payout.id),
+        }),
+      );
+    }
+    return holds;
+  }
 
   return {
     async listFulfilment(
@@ -242,6 +283,7 @@ export function createDrizzleAdminWorkListsReader(db: Database) {
           .where(and(...filters))
           .groupBy(shopPayoutLedger.status),
       ]);
+      const holdsByPayout = await readPayoutHolds(rows.map(({ payout }) => payout));
       return {
         ...pageOf(
           rows,
@@ -257,10 +299,12 @@ export function createDrizzleAdminWorkListsReader(db: Database) {
             source: payout.source,
             grossPence: payout.grossPence,
             deductionsPence: payout.deductionsPence,
+            refundedPence: payout.refundedPence,
             netPence: payout.netPence,
             status: payout.status,
             payoutDueAt: payout.payoutDueAt.toISOString(),
             paidAt: iso(payout.paidAt),
+            holds: holdsByPayout.get(payout.id) ?? [],
             paidReference: payout.paidReference ?? null,
             createdAt: payout.createdAt.toISOString(),
           }),
