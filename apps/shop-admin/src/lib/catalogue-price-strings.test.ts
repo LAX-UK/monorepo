@@ -70,11 +70,14 @@ describe("startingPriceText", () => {
   });
 
   it("matches toFixed(2) for every whole and half pound and every pence up to £2,000", () => {
+    // One assertion over the whole range: 200,000 `expect` calls are slow enough to time out on CI.
+    const mismatches: string[] = [];
     for (let pence = 1; pence <= 200_000; pence += 1) {
       const typed = `${Math.trunc(pence / 100)}.${String(pence % 100).padStart(2, "0")}`;
-      expect(startingPriceText(typed)).toBe(Number(typed).toFixed(2));
+      if (startingPriceText(typed) !== Number(typed).toFixed(2)) mismatches.push(typed);
     }
-  });
+    expect(mismatches).toEqual([]);
+  }, 30_000);
 });
 
 describe("Zoho price comparison", () => {
@@ -114,6 +117,7 @@ describe("Zoho price comparison", () => {
       const typed = startingPriceText(typedText);
       return typed !== null && typed !== Number(zoho).toFixed(2);
     };
+    const mismatches: string[] = [];
     for (let pence = 1; pence <= 150_000; pence += 7) {
       const zoho = `${Math.trunc(pence / 100)}.${String(pence % 100).padStart(2, "0")}`;
       for (const typed of [
@@ -121,9 +125,12 @@ describe("Zoho price comparison", () => {
         `${Math.trunc(pence / 100)}`,
         `${Math.trunc(pence / 100) + 1}.50`,
       ]) {
-        expect(compareWithZohoPrice(zoho, typed).differs).toBe(old(zoho, typed));
+        if (compareWithZohoPrice(zoho, typed).differs !== old(zoho, typed)) {
+          mismatches.push(`${zoho} vs ${typed}`);
+        }
       }
-      expect(zohoPriceMinor(zoho)).toBe(pence);
+      if (zohoPriceMinor(zoho) !== pence) mismatches.push(`${zoho} minor`);
     }
-  });
+    expect(mismatches).toEqual([]);
+  }, 30_000);
 });
