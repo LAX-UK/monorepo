@@ -6,7 +6,7 @@ import {
   shopPayoutLedger,
   shopRefund,
 } from "@auction/db/schema";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { insertShopAdminAudit } from "./shop-admin-audit.js";
 
 /*
@@ -18,6 +18,9 @@ import { insertShopAdminAudit } from "./shop-admin-audit.js";
 
 /** Who the audit names when a refund the payment provider reports cancels a frame's task. */
 const SETTLEMENT_ACTOR = "system:refund-settlement";
+
+/** The payout block that holds an unpaid payout while a refund on its line has not settled. */
+const REFUND_REVIEW_BLOCK = "refund_review";
 
 /**
  * Splits order-level succeeded refunds across lines by weight, in proportion to each line's
@@ -130,6 +133,11 @@ export async function applyPayoutEffectsForRefund(
     .from(shopRefund)
     .where(and(eq(shopRefund.orderId, orderId), eq(shopRefund.status, "succeeded")));
 
+  const unsettledRefunds = await tx
+    .select({ orderLineId: shopRefund.orderLineId })
+    .from(shopRefund)
+    .where(and(eq(shopRefund.orderId, orderId), inArray(shopRefund.status, ["pending", "failed"])));
+
   const effectiveByLine = computeEffectiveLineRefundedPence(lines, refundRows);
   const orderFullyRefunded = succeededTotal >= orderTotalPence;
 
@@ -199,17 +207,57 @@ export async function applyPayoutEffectsForRefund(
               inArray(shopPayoutLedger.status, ["pending_refund_period", "due"]),
             ),
           );
-      } else if (lineRefunded > 0) {
-        await tx
-          .update(shopPayoutLedger)
-          .set({ blockedReason: "refund_review" })
-          .where(
-            and(
-              eq(shopPayoutLedger.id, payout.id),
-              inArray(shopPayoutLedger.status, ["pending_refund_period", "due"]),
-            ),
-          );
+      } else {
+        await settlePartialRefundOnPayout(tx, payout.id, {
+          lineRefunded,
+          holdForRefund: unsettledRefunds.some(
+            (refund) => refund.orderLineId === null || refund.orderLineId === line.id,
+          ),
+        });
       }
     }
+  }
+}
+
+/**
+ * Brings an unpaid payout in line with the refunds on its line: what has been refunded is taken
+ * off the amount, and the `refund_review` block is set while a refund on the line or order is still
+ * pending or failed and cleared once none is. Worked out from the refunds as they stand, so a
+ * replayed webhook changes nothing. Only a payout with no block, or with this one, is touched: a
+ * dispute, possession or cancellation block is never overwritten or lifted here.
+ */
+async function settlePartialRefundOnPayout(
+  tx: Database,
+  payoutId: string,
+  input: { lineRefunded: number; holdForRefund: boolean },
+): Promise<void> {
+  const unpaid = and(
+    eq(shopPayoutLedger.id, payoutId),
+    inArray(shopPayoutLedger.status, ["pending_refund_period", "due"]),
+  );
+  if (input.lineRefunded > 0) {
+    await tx
+      .update(shopPayoutLedger)
+      .set({
+        deductionsPence: input.lineRefunded,
+        netPence: sql`greatest(${shopPayoutLedger.grossPence} - ${input.lineRefunded}, 0)`,
+      })
+      .where(unpaid);
+  }
+  if (input.holdForRefund) {
+    await tx
+      .update(shopPayoutLedger)
+      .set({ blockedReason: REFUND_REVIEW_BLOCK })
+      .where(
+        and(
+          unpaid,
+          or(isNull(shopPayoutLedger.blockedReason), eq(shopPayoutLedger.blockedReason, "")),
+        ),
+      );
+  } else {
+    await tx
+      .update(shopPayoutLedger)
+      .set({ blockedReason: null })
+      .where(and(unpaid, eq(shopPayoutLedger.blockedReason, REFUND_REVIEW_BLOCK)));
   }
 }

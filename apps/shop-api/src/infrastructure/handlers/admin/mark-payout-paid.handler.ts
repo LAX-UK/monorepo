@@ -7,6 +7,7 @@ import type { ShopUnitOfWorkFactory } from "../../../application/ports/shop-unit
 import { ShopApiError } from "../../../errors/shop-api-error.js";
 import { shopPhaseDbSession } from "../../drizzle-shop-transaction-effects.js";
 import { payoutHasNoOpenDispute } from "../../payout-dispute-guard.js";
+import { payoutHasNoUnsettledRefund } from "../../payout-refund-guard.js";
 
 export type MarkPayoutPaidCommand = {
   payoutId: string;
@@ -44,13 +45,14 @@ export function createMarkPayoutPaidHandler(deps: {
                 eq(shopPayoutLedger.id, command.payoutId),
                 eq(shopPayoutLedger.status, "due"),
                 payoutHasNoOpenDispute(shopPhaseDbSession(tx)),
+                payoutHasNoUnsettledRefund(shopPhaseDbSession(tx)),
               ),
             )
             .returning({ id: shopPayoutLedger.id });
           if (updated.length !== 1) {
             throw new ShopApiError(
               SHOP_API_ERROR_CODES.CONFLICT,
-              "Payout is not due, is held for an open dispute, or does not exist",
+              "Payout is not due, is held for an open dispute or an unsettled refund, or does not exist",
               409,
             );
           }

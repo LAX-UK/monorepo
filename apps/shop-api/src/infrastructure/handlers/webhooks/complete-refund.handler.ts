@@ -211,14 +211,16 @@ export async function completeRefundFromWebhook(
       order.totalPence,
     );
 
-    if (input.status === "succeeded") {
-      await applyPayoutEffectsForRefund(
-        tx as Database,
-        order.orderId,
-        order.totalPence,
-        succeededTotal,
-      );
+    // Run for every status: a refund that fails or stays pending keeps the refund review block
+    // on, and one that settles lifts it.
+    await applyPayoutEffectsForRefund(
+      tx as Database,
+      order.orderId,
+      order.totalPence,
+      succeededTotal,
+    );
 
+    if (input.status === "succeeded") {
       await events.insertInTransaction(tx as Database, {
         aggregateType: "shop_refund",
         aggregateId: refund.id,

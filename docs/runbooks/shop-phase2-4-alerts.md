@@ -32,6 +32,7 @@ Monitor these signals after Phase 2–4 flags are enabled on test or production.
 | --- | --- | --- |
 | Rows in `pending_refund_period` or `due` older than policy window + SLA | Eligibility job not running, compliance block, or refund/dispute hold | Verify `SHOP_PAYOUTS_ENABLED`, scheduler health, payee compliance fields |
 | `blocked_reason` in (`refund_review`, `clawback`, `dispute`) without matching terminal refund/dispute | Stale block after webhook processing | Reconcile order/refund/dispute state; manual finance review |
+| `blocked_reason = 'refund_review'` on a payout whose order has a `failed` refund | The refund failed and nobody has retried it or marked it refunded outside LAX | Open the order in LAX Admin (Overview > Failed refunds) and retry the refund or mark it refunded outside LAX; the block lifts and the payout amount is recalculated once no refund on the line is pending or failed |
 
 **Suggested alert:** SQL or metric on payout ledger rows in `due` with `updated_at` older than 7 days (tune to cancellation policy).
 
