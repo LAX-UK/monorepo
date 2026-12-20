@@ -11,6 +11,7 @@ import {
   moveEntry,
   newSlotDraft,
   planCoverSave,
+  removeStaleFeatured,
   slotBlockers,
   slotIssues,
   titleLengthWarning,
@@ -27,11 +28,19 @@ const lots: CoverLotOption[] = [
   {
     id: LOT_A,
     lotNumber: 1,
+    status: "active",
     title: "Harbour",
     images: ["lots/a1.jpg", "lots/a2.jpg"],
     dimensions: null,
   },
-  { id: LOT_B, lotNumber: 2, title: "Estuary", images: ["lots/b1.jpg"], dimensions: "90 × 120 cm" },
+  {
+    id: LOT_B,
+    lotNumber: 2,
+    status: "active",
+    title: "Estuary",
+    images: ["lots/b1.jpg"],
+    dimensions: "90 × 120 cm",
+  },
 ];
 
 const storedSlot = (overrides: Partial<SaleCoverSlot> = {}): SaleCoverSlot => ({
@@ -390,5 +399,19 @@ describe("helpers", () => {
   it("warns above 40 characters on the title and not at 40", () => {
     expect(titleLengthWarning("x".repeat(40))).toBeNull();
     expect(titleLengthWarning("x".repeat(41))).toContain("41 characters");
+  });
+});
+
+describe("removeStaleFeatured", () => {
+  it("drops only the ids that are not in the sale and keeps the order", () => {
+    expect(removeStaleFeatured(["c", "x", "a", "y", "b"], new Set(["a", "b", "c"]))).toEqual([
+      "c",
+      "a",
+      "b",
+    ]);
+  });
+
+  it("returns an equal list when nothing is stale", () => {
+    expect(removeStaleFeatured(["a", "b"], new Set(["a", "b"]))).toEqual(["a", "b"]);
   });
 });

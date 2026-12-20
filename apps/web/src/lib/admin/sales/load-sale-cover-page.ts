@@ -1,7 +1,11 @@
 import "server-only";
 
 import { loadAdminSaleDetail } from "@/lib/admin/load-sale-detail";
-import type { CoverLotOption, CoverView } from "@/lib/admin/sale-cover/cover-view";
+import type {
+  CoverLotOption,
+  CoverSaleVisibility,
+  CoverView,
+} from "@/lib/admin/sale-cover/cover-view";
 import { getAdminSaleCover } from "@/lib/data/http/admin-sale-cover.server";
 import type { SaleStatus } from "@auction/types";
 import { notFound } from "next/navigation";
@@ -10,6 +14,7 @@ export type SaleCoverPageModel = {
   saleId: string;
   saleTitle: string;
   saleStatus: SaleStatus;
+  saleVisibility: CoverSaleVisibility;
   view: CoverView;
   lots: CoverLotOption[];
 };
@@ -29,8 +34,21 @@ export async function loadAdminSaleCoverPage(saleId: string): Promise<SaleCoverP
       id: lot.id,
       lotNumber: lot.lotNumber ?? null,
       title: lot.title,
+      status: lot.status,
       images: lot.images,
       dimensions: lot.dimensions ?? null,
     }));
-  return { saleId, saleTitle: bundle.sale.title, saleStatus: bundle.sale.status, view, lots };
+  const { isTest, sellingPlatform, atgDistribution } = bundle.sale;
+  return {
+    saleId,
+    saleTitle: bundle.sale.title,
+    saleStatus: bundle.sale.status,
+    saleVisibility: {
+      isTest: isTest ?? null,
+      sellingPlatform: sellingPlatform ?? null,
+      atgDistribution: atgDistribution ?? null,
+    },
+    view,
+    lots,
+  };
 }

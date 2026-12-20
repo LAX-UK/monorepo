@@ -1,8 +1,11 @@
 import type { CoverSlotIssue } from "@auction/domain";
 import type {
+  AtgDistribution,
+  AtgOwnershipState,
   CoverAnalysis,
   CoverAnalysisStatus,
   CoverTextSide,
+  LotStatus,
   SaleCoverSlot,
   SaleCoverSlotName,
 } from "@auction/types";
@@ -43,6 +46,8 @@ export type CoverLotOption = {
   title: string;
   /** Storage keys of the lot's photographs, in order. */
   images: string[];
+  /** The lot's own status, which decides whether the home page may show it. */
+  status: LotStatus;
   /** The catalogue's size text, e.g. "90 × 120 cm". */
   dimensions: string | null;
 };
@@ -50,3 +55,10 @@ export type CoverLotOption = {
 export function lotLabel(lot: Pick<CoverLotOption, "lotNumber" | "title">): string {
   return lot.lotNumber != null ? `Lot ${lot.lotNumber} · ${lot.title}` : lot.title;
 }
+
+/** The sale facts the home page's visibility rules read, besides its status. */
+export type CoverSaleVisibility = {
+  isTest?: boolean | null;
+  sellingPlatform?: AtgOwnershipState | null;
+  atgDistribution?: AtgDistribution | null;
+};

@@ -19,6 +19,7 @@ export default async function AdminSaleCoverPage({ params }: Props) {
       saleId={page.saleId}
       saleTitle={page.saleTitle}
       saleStatus={page.saleStatus}
+      saleVisibility={page.saleVisibility}
       view={page.view}
       lots={page.lots}
       canEdit={canEdit}

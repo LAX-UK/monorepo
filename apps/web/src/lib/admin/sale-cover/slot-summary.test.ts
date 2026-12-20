@@ -4,7 +4,7 @@ import type { CoverLotOption, CoverSlotView } from "./cover-view";
 import { slotSummary } from "./slot-summary";
 
 const lots: CoverLotOption[] = [
-  { id: "lot-4", lotNumber: 4, title: "Estuary", images: [], dimensions: null },
+  { id: "lot-4", lotNumber: 4, status: "active", title: "Estuary", images: [], dimensions: null },
 ];
 
 const upload = (width: number, height: number, over: Partial<SlotDraft> = {}): SlotDraft => ({

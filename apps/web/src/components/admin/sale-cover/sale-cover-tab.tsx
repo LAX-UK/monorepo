@@ -8,7 +8,11 @@ import { FeaturedLotsEditor } from "@/components/admin/sale-cover/featured-lots-
 import { HomeControls } from "@/components/admin/sale-cover/home-controls";
 import { useCoverDraft } from "@/components/admin/sale-cover/use-cover-draft";
 import { isAwaitingAnalysis, measureState } from "@/lib/admin/sale-cover/cover-previews";
-import type { CoverLotOption, CoverView } from "@/lib/admin/sale-cover/cover-view";
+import type {
+  CoverLotOption,
+  CoverSaleVisibility,
+  CoverView,
+} from "@/lib/admin/sale-cover/cover-view";
 import { slotSummary } from "@/lib/admin/sale-cover/slot-summary";
 import { FormActions, Notice, Section, StaffButton, StaffReadOnly } from "@auction/staff-ui";
 import { SALE_COVER_SLOT_NAMES, type SaleCoverSlotName, type SaleStatus } from "@auction/types";
@@ -19,6 +23,8 @@ type Props = {
   saleId: string;
   saleTitle: string;
   saleStatus: SaleStatus;
+  /** The sale's test flag and ATG facts, which decide whether its catalogue is public. */
+  saleVisibility?: CoverSaleVisibility | undefined;
   view: CoverView;
   lots: readonly CoverLotOption[];
   /** The viewer may change the sale's cover (sales access); otherwise it is a read-only view. */
@@ -49,7 +55,15 @@ function useAnalysisPolling(pending: boolean) {
  * pin, subtitle and consigning deadline. Changes are held until Save, and leaving with unsaved
  * changes asks first.
  */
-export function SaleCoverTab({ saleId, saleTitle, saleStatus, view, lots, canEdit }: Props) {
+export function SaleCoverTab({
+  saleId,
+  saleTitle,
+  saleStatus,
+  saleVisibility,
+  view,
+  lots,
+  canEdit,
+}: Props) {
   const panelId = useId();
   const {
     draft,
@@ -154,6 +168,8 @@ export function SaleCoverTab({ saleId, saleTitle, saleStatus, view, lots, canEdi
               featuredLotIds={draft.home.featuredLotIds}
               coverLotId={coverLotId}
               canEdit={canEdit}
+              saleStatus={saleStatus}
+              saleVisibility={saleVisibility}
               onChange={(featuredLotIds) => patchHome({ featuredLotIds })}
             />
           </div>
