@@ -5,7 +5,7 @@ import type { AccountingEvent } from "../finance/accounting/accounting-event-rou
 
 /**
  * What the Books backfill reads. Read-only, and only rows the worker is already
- * granted: the Shop order's id, number and payment time, the accounting queue, the domain events.
+ * granted: the accounting queue and the domain events.
  */
 export interface IBooksBackfillReader {
   /**

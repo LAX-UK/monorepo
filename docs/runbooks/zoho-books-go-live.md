@@ -38,26 +38,40 @@ COMMIT;
 
 ## 1. Test proof
 
-Run on the test environment only, with every product at position 3.
+Run on the test environment only. The proof starts with every product at position 2 and moves them
+to position 3 in step 2.
 
+0. **Keep Xero writes off.** Set `XERO_API_WRITES_DISABLED=true` on the test API and the test worker
+   for the whole proof window, from the first dry run to the exit check, so nothing reaches Xero
+   while both providers are wired.
 1. **Dry run for a week** (every product at position 2). Each day: Finance › Accounting has no
    unexplained "Needs a person", the `accounting_*` alerts are quiet, and the daily reconciliation
    report shows no mismatch.
-2. **Move every product to position 3** (test organisation). Book one of each flow (Bid invoice,
+2. **Move every product from position 2 to position 3** (test organisation). Book one of each flow (Bid invoice,
    payment, refund, Shop order, Shop refund, payouts) and check every document in Books against
    LAX by hand.
 3. **Work through the end-to-end checklist** in section 5 of the plan, recording evidence (Books
    document number, LAX reference, amounts, no personal data) as the plan says.
 4. **Check the exit conditions:** nothing in Finance › Accounting "Needs a person" that is not
-   explained, the accounting alerts quiet for 24 hours, the daily reconciliation report clean, and
-   the accountant's written sign-off on the test ledgers.
+   explained, the accounting alerts quiet for 24 hours, the daily reconciliation report clean for 5 consecutive days, and
+   the accountant's written sign-off on the test ledgers. (The plan's end-to-end checklist in
+   section 5 has the final say on these conditions if it differs.)
 
 If the projector or sender was down during the proof, queue what was missed with `books:backfill`
 (below).
 
 ## 2. Wipe before launch
 
-Before the organisation is used for real, every test record is removed:
+Before the organisation is used for real, every test record is removed.
+
+Before you start:
+
+- Do this only after Xero is removed from test.
+- No document of any kind may be parked or waiting (Finance › Accounting shows none).
+- Unlock any locked accounting period in the organisation first, or its records cannot be deleted.
+- Finish before the organisation is upgraded.
+
+Then:
 
 1. Switch every product on test to `dry_run`.
 2. Unbind the test organisation and disconnect it from test.
@@ -122,7 +136,8 @@ Expected output:
 
 ## Moving a switch back
 
-Move the product's switch back one position (4 → 3, 3 → 2, 2 → 1) with the statement above.
+Move the product's switch back with the statement above. Production steps back from `live` to
+`dry_run` (or `off`); test steps back from `test_org` to `dry_run`. There is no move from 4 to 3.
 Documents queued for the old target stay in the queue under that target and are never sent to a
 new one.
 
