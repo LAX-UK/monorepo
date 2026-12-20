@@ -2897,6 +2897,114 @@
 			"title": "Home · organisation · mobile 375 · light",
 			"page": "workspace",
 			"expand": "fill"
+		},
+		"Bids-nobids-1440.dc.html": {
+			"x": 0,
+			"y": 34105,
+			"w": 1440,
+			"h": 1330,
+			"title": "My bids · none yet · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Bids-error-1440.dc.html": {
+			"x": 1520,
+			"y": 34105,
+			"w": 1440,
+			"h": 1330,
+			"title": "My bids · error · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Purchases-empty-1440.dc.html": {
+			"x": 0,
+			"y": 35555,
+			"w": 1440,
+			"h": 1330,
+			"title": "Purchases · none yet · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Purchases-error-1440.dc.html": {
+			"x": 1520,
+			"y": 35555,
+			"w": 1440,
+			"h": 1330,
+			"title": "Purchases · error · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Bids-nobids-dark.dc.html": {
+			"x": 0,
+			"y": 37005,
+			"w": 1440,
+			"h": 1330,
+			"title": "My bids · none yet · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Bids-error-dark.dc.html": {
+			"x": 1520,
+			"y": 37005,
+			"w": 1440,
+			"h": 1330,
+			"title": "My bids · error · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Purchases-empty-dark.dc.html": {
+			"x": 0,
+			"y": 38455,
+			"w": 1440,
+			"h": 1330,
+			"title": "Purchases · none yet · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Purchases-error-dark.dc.html": {
+			"x": 1520,
+			"y": 38455,
+			"w": 1440,
+			"h": 1330,
+			"title": "Purchases · error · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Bids-nobids-375.dc.html": {
+			"x": 0,
+			"y": 39905,
+			"w": 375,
+			"h": 1725,
+			"title": "My bids · none yet · mobile 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Bids-error-375.dc.html": {
+			"x": 455,
+			"y": 39905,
+			"w": 375,
+			"h": 1725,
+			"title": "My bids · error · mobile 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Purchases-empty-375.dc.html": {
+			"x": 910,
+			"y": 39905,
+			"w": 375,
+			"h": 1597,
+			"title": "Purchases · none yet · mobile 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Purchases-error-375.dc.html": {
+			"x": 0,
+			"y": 41750,
+			"w": 375,
+			"h": 1665,
+			"title": "Purchases · error · mobile 375 · light",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -3214,7 +3322,19 @@
 		"Team-bidding-375.dc.html",
 		"Home-org-1440.dc.html",
 		"Home-org-dark.dc.html",
-		"Home-org-375.dc.html"
+		"Home-org-375.dc.html",
+		"Bids-nobids-1440.dc.html",
+		"Bids-error-1440.dc.html",
+		"Purchases-empty-1440.dc.html",
+		"Purchases-error-1440.dc.html",
+		"Bids-nobids-dark.dc.html",
+		"Bids-error-dark.dc.html",
+		"Purchases-empty-dark.dc.html",
+		"Purchases-error-dark.dc.html",
+		"Bids-nobids-375.dc.html",
+		"Bids-error-375.dc.html",
+		"Purchases-empty-375.dc.html",
+		"Purchases-error-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
