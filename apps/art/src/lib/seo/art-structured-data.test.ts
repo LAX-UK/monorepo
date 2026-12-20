@@ -1,4 +1,5 @@
 import { artworkDetail } from "@/lib/testing/fake-art-services";
+import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 import { describe, expect, it } from "vitest";
 import {
   artSiteJsonLd,
@@ -97,6 +98,39 @@ describe("Art structured data", () => {
         alternateName: ["lax.art"],
         legalName: "London Art Exchange Ltd",
       },
+    });
+  });
+
+  describe("edition price", () => {
+    const priceOf = (printPricePence: number) =>
+      (
+        artworkJsonLd(
+          artworkDetail({
+            eligibleForEditionAllocation: true,
+            printPricePence,
+            availability: { totalEditions: 10, state: "available" },
+          }),
+          SITE,
+        )[0]?.offers as { price: string }
+      ).price;
+
+    it("is the plain decimal amount: no grouping, no symbol, two places", () => {
+      expect(priceOf(123450)).toBe("1234.50");
+      expect(priceOf(1000000)).toBe("10000.00");
+      expect(priceOf(99999999)).toBe("999999.99");
+      expect(priceOf(5)).toBe("0.05");
+      expect(priceOf(0)).toBe("0.00");
+      expect(priceOf(123450)).not.toMatch(/[,£\s]/);
+    });
+
+    it("is the same string the schema.org price has always been, for every price", () => {
+      for (let pence = 0; pence <= 250_000; pence += 1) {
+        expect(toDecimalAmount(pence)).toBe((pence / 100).toFixed(2));
+      }
+    });
+
+    it("refuses a part-penny amount instead of rounding it", () => {
+      expect(() => toDecimalAmount(267.5)).toThrow(RangeError);
     });
   });
 

@@ -21,6 +21,7 @@ import {
   type PublicArtworkDetail,
   editorialBlocksPlainText,
 } from "@auction/shop-contracts";
+import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 
 export const ART_SITE_NAME = LAX_PRODUCT_NAMES.art;
 /** How the gallery was written before the family named itself in lower case; searches for it still match. */
@@ -97,7 +98,7 @@ function artworkOffer(artwork: PublicArtworkDetail, url: string): JsonLd | undef
   return {
     "@type": "Offer",
     url,
-    price: (artwork.printPricePence / 100).toFixed(2),
+    price: toDecimalAmount(artwork.printPricePence),
     priceCurrency: "GBP",
     availability: `${SCHEMA}/${soldOut ? "SoldOut" : "InStock"}`,
     seller: {
