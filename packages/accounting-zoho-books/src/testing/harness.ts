@@ -34,6 +34,7 @@ export function testConfig(overrides: Partial<ZohoBooksConfig> = {}): ZohoBooksC
     maxQueueWaitMs: 30_000,
     dailyCallBudget: 1_000,
     maxResponseBytes: 1_000_000,
+    maxPdfBytes: 1_000_000,
     ...overrides,
   };
 }

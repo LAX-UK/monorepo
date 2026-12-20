@@ -23,7 +23,8 @@ export async function sendWithTimeout(
       controller.abort();
       throw new ZohoNetworkError({ code: "timeout" });
     }
-    if (result.body.length > maxResponseBytes) {
+    const limit = request.binary?.maxBytes ?? maxResponseBytes;
+    if (result.body.length > limit || (result.bytes?.byteLength ?? 0) > limit) {
       throw new ZohoUnknownError({ code: "response_too_large", httpStatus: result.status });
     }
     return result;

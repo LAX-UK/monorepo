@@ -1,15 +1,51 @@
-import type { DocumentPdfPort, PdfOutcome } from "@auction/accounting-domain";
+import type {
+  AccountingDocument,
+  DocumentPdfPort,
+  IssuedDocument,
+  PdfOutcome,
+} from "@auction/accounting-domain";
+import { type ZohoApi, orgFor } from "./api.js";
+import { KIND_SPECS } from "./kinds.js";
+import type { ZohoOrgConfigs } from "./org-config.js";
 import { ZOHO_BOOKS_REJECTIONS } from "./rejections.js";
 
+const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
+
+const unavailable = (reason: string): PdfOutcome => ({ status: "unavailable", reason });
+
 /**
- * The Books PDF of an issued invoice or credit note (`IssuedDocument.pdfRef`, read with
- * `?accept=pdf`). The Books client reads JSON only, so this answers `unavailable` with
- * `zoho_books_pdf_not_built` and fetches nothing; the stored copy is simply not made yet and the
- * buyer's invoice stays "being prepared". It is built with the test-organisation step, when the
- * transport can read bytes. Only the rehearsal adapter is wired at runtime in this phase.
+ * The Books PDF of an issued invoice or credit note (`GET <kind path>/<id>?accept=pdf`), so LAX
+ * keeps its own copy. Only a read: it works in every write mode and sends nothing to Books but the
+ * request for the page. The document is asked for in its own organisation, by the identity Books
+ * gave it. Anything that does not come back as a PDF is `unavailable` (nothing is stored; the copy
+ * is fetched again on a later tick), with a reason that never carries Books' text.
  */
 export class ZohoDocumentPdfGateway implements DocumentPdfPort {
-  fetchPdf(): Promise<PdfOutcome> {
-    return Promise.resolve({ status: "unavailable", reason: ZOHO_BOOKS_REJECTIONS.pdfNotBuilt });
+  constructor(
+    private readonly api: ZohoApi,
+    private readonly orgs: ZohoOrgConfigs,
+  ) {}
+
+  async fetchPdf(document: AccountingDocument, issued: IssuedDocument): Promise<PdfOutcome> {
+    if (document.kind !== "invoice" && document.kind !== "credit_note") {
+      return unavailable(ZOHO_BOOKS_REJECTIONS.pdfNotAvailable);
+    }
+    const choice = orgFor(this.orgs, document);
+    if (!choice.ok) return unavailable(choice.reason);
+
+    const path = `${KIND_SPECS[document.kind].path}/${issued.providerId}`;
+    const result = await this.api.getPdf(choice.org.organizationId, path, { accept: "pdf" });
+    if (!result.ok) return unavailable(result.error.reason);
+    if (!hasPdfHeader(result.value.bytes)) return unavailable(ZOHO_BOOKS_REJECTIONS.pdfInvalid);
+    return {
+      status: "fetched",
+      bytes: result.value.bytes,
+      contentType: result.value.contentType,
+      rehearsal: false,
+    };
   }
+}
+
+function hasPdfHeader(bytes: Uint8Array): boolean {
+  return PDF_MAGIC.every((byte, index) => bytes[index] === byte);
 }

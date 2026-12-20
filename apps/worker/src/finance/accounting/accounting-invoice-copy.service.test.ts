@@ -355,7 +355,7 @@ describe("AccountingInvoiceCopy", () => {
     const unavailable: DocumentPdfPort = {
       fetchPdf: vi.fn(async () => ({
         status: "unavailable" as const,
-        reason: "zoho_books_pdf_not_built",
+        reason: "zoho_books_pdf_not_available",
       })),
     };
     const { service, putObject } = setUp("test_org", { test_org: unavailable });

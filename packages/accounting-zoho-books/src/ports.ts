@@ -12,6 +12,11 @@ export interface TransportRequest {
   /** Contains credentials: never log it. */
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string;
+  /**
+   * Read the reply as bytes, at most `maxBytes` of them, instead of text (a PDF). The transport
+   * answers in `TransportResponse.bytes` and leaves `body` empty.
+   */
+  readonly binary?: { readonly maxBytes: number };
 }
 
 export interface TransportResponse {
@@ -19,6 +24,8 @@ export interface TransportResponse {
   /** Lower-case header names. */
   readonly headers: Readonly<Record<string, string>>;
   readonly body: string;
+  /** The reply's bytes, for a request that asked for `binary`. */
+  readonly bytes?: Uint8Array;
 }
 
 /**
