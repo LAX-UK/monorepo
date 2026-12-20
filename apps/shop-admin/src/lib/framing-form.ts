@@ -24,8 +24,7 @@ import {
   framingSaveIssues,
   nextPlaceholderBands,
 } from "@auction/shop-domain";
-import type { EnumOption } from "@auction/staff-ui";
-import { formatMoney } from "@auction/ui/lib/money-format";
+import { type EnumOption, formatStaffWholeMoney } from "@auction/staff-ui";
 import { type FieldErrors, collectFieldErrors } from "./form-validation";
 
 /*
@@ -58,7 +57,7 @@ export const MOUNT_OPTIONS = optionsOf(FRAMING_MOUNTS, FRAMING_MOUNT_LABELS);
 export const GLAZING_OPTIONS = optionsOf(FRAMING_GLAZINGS, FRAMING_GLAZING_LABELS);
 export const HANGING_OPTIONS = optionsOf(FRAMING_HANGINGS, FRAMING_HANGING_LABELS);
 
-const MAX_PRICE_LABEL = formatMoney(FRAMING_PRICE_MAX_PENCE, { whole: true });
+const MAX_PRICE_LABEL = formatStaffWholeMoney(FRAMING_PRICE_MAX_PENCE);
 
 /** A form for a new option, or one filled from the option being edited. */
 export function framingFormDefaults(option: FramingOption | null): FramingFormValues {

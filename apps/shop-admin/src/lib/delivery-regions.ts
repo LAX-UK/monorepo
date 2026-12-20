@@ -11,8 +11,7 @@ import {
   formatLeadTime,
   restrictedCountryIssues,
 } from "@auction/shop-domain";
-import { formatStaffMoney } from "@auction/staff-ui";
-import { formatMoney } from "@auction/ui/lib/money-format";
+import { formatStaffMoney, formatStaffWholeMoney } from "@auction/staff-ui";
 
 /*
  * lax admin › Settings › Delivery regions, in words. The rules are the domain's, run as staff type
@@ -102,7 +101,7 @@ const REGION_MESSAGES: Record<DeliveryRegionIssueReason, string> = {
   min_above_max: "The shortest time can't be longer than the longest",
   price_not_whole_pence: "Enter a price in pounds and pence",
   price_below_one_penny: "Enter a price of at least 1p",
-  price_too_high: `Enter a price of ${formatMoney(FIXED_PRICE_MAX_PENCE, { whole: true })} or less`,
+  price_too_high: `Enter a price of ${formatStaffWholeMoney(FIXED_PRICE_MAX_PENCE)} or less`,
   uk_price_is_set_in_checkout:
     "UK delivery is charged at its fixed price in checkout, so the price can't be changed here yet",
 };
