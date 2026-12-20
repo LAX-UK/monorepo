@@ -2303,6 +2303,96 @@
 			"title": "Contact message sent · desktop 1440 · light",
 			"page": "info",
 			"expand": "fill"
+		},
+		"StepUp-password-1440.dc.html": {
+			"x": 0,
+			"y": 6860,
+			"w": 1440,
+			"h": 1298,
+			"title": "Confirm it’s you · password dialog · desktop 1440 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"StepUp-password-375.dc.html": {
+			"x": 1520,
+			"y": 6860,
+			"w": 375,
+			"h": 1777,
+			"title": "Confirm it’s you · password dialog · phone 375 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"StepUp-password-dark.dc.html": {
+			"x": 0,
+			"y": 8757,
+			"w": 1440,
+			"h": 1298,
+			"title": "Confirm it’s you · password dialog · desktop 1440 · dark",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"StepUp-setup-1440.dc.html": {
+			"x": 1520,
+			"y": 8757,
+			"w": 1440,
+			"h": 1298,
+			"title": "Confirm it’s you · add a password first · desktop 1440 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"StepUp-setup-375.dc.html": {
+			"x": 0,
+			"y": 10175,
+			"w": 375,
+			"h": 1777,
+			"title": "Confirm it’s you · add a password first · phone 375 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"StepUp-setup-dark.dc.html": {
+			"x": 455,
+			"y": 10175,
+			"w": 1440,
+			"h": 1298,
+			"title": "Confirm it’s you · add a password first · desktop 1440 · dark",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Lot-bidding-dark.dc.html": {
+			"x": 1520,
+			"y": 31754,
+			"w": 1440,
+			"h": 2843,
+			"title": "Lot page · desktop 1440 · dark · timed, signed in, can bid",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Cons-sent-1440.dc.html": {
+			"x": 0,
+			"y": 27343,
+			"w": 1440,
+			"h": 1298,
+			"title": "Selling · sent to our specialists · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-sent-375.dc.html": {
+			"x": 1520,
+			"y": 27343,
+			"w": 375,
+			"h": 1697,
+			"title": "Selling · sent to our specialists · phone 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-sent-dark.dc.html": {
+			"x": 0,
+			"y": 29160,
+			"w": 1440,
+			"h": 1298,
+			"title": "Selling · sent to our specialists · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -2554,7 +2644,17 @@
 		"Info-contact-lot-in-1440.dc.html",
 		"Info-contact-lot-in-375-dark.dc.html",
 		"Info-contact-in-noname-1440.dc.html",
-		"Info-contact-sent-1440.dc.html"
+		"Info-contact-sent-1440.dc.html",
+		"StepUp-password-1440.dc.html",
+		"StepUp-password-375.dc.html",
+		"StepUp-password-dark.dc.html",
+		"StepUp-setup-1440.dc.html",
+		"StepUp-setup-375.dc.html",
+		"StepUp-setup-dark.dc.html",
+		"Lot-bidding-dark.dc.html",
+		"Cons-sent-1440.dc.html",
+		"Cons-sent-375.dc.html",
+		"Cons-sent-dark.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
