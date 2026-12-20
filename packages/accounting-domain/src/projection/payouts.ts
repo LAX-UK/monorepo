@@ -312,9 +312,13 @@ export interface ShopArtistPayoutFacts {
   readonly source: ShopPayoutSource;
   /** The order line, third-party sale or original sale the payout is for. */
   readonly sourceRowId: string;
-  /** The sale, LAX's commission taken from it, and what the payee is owed: gross - deductions. */
+  /**
+   * The sale, LAX's commission taken from it, what came off because the buyer was refunded for the
+   * work (never commission), and what the payee is owed: gross - deductions - refunded.
+   */
   readonly grossPence: Pence;
   readonly deductionsPence: Pence;
+  readonly refundedPence: Pence;
   readonly netPence: Pence;
   /** The day the payout was recorded (the bill's date), and the day it fell due. */
   readonly owedOn: string;
@@ -332,7 +336,7 @@ const SOURCE_TEXT: Readonly<Record<ShopPayoutSource, string>> = {
 
 /**
  * A Shop artist payout paid: the payee's vendor contact, the bill for what they are owed (the
- * ledger row's net: the sale less LAX's commission), and its payment from Stripe clearing. Parked
+ * ledger row's net: the sale less LAX's commission and anything refunded to the buyer), and its payment from Stripe clearing. Parked
  * while the accountant has not said how an artist payout is booked (principal or agent), and the
  * payment when staff marked it paid outside Stripe.
  */
@@ -340,10 +344,10 @@ export function shopArtistPayoutPaidPolicy(
   booking: PayoutBooking | null,
 ): ProjectionPolicy<ShopArtistPayoutFacts> {
   return (facts): Result<Projection, ProjectionCode> => {
-    const money = [facts.grossPence, facts.deductionsPence, facts.netPence];
+    const money = [facts.grossPence, facts.deductionsPence, facts.refundedPence, facts.netPence];
     if (!money.every((p) => isPence(p) && p >= 0)) return badFacts("figures are whole pence");
-    if (facts.grossPence - facts.deductionsPence !== facts.netPence) {
-      return badFacts("the payout's net is not the sale less LAX's commission");
+    if (facts.grossPence - facts.deductionsPence - facts.refundedPence !== facts.netPence) {
+      return badFacts("the payout's net is not the sale less LAX's commission and the refund");
     }
     if (facts.netPence <= 0) return refuse("bad_amount", "a payout with nothing owed has no bill");
     if (![facts.owedOn, facts.dueOn, facts.paidOn].every(isValidIsoDate)) {
@@ -352,6 +356,10 @@ export function shopArtistPayoutPaidPolicy(
     const contact = vendorContact("shop", facts.payee);
     if (!contact.ok) return contact;
     const treatment: VatTreatment = validBooking(booking) ? booking.owedTreatment : "outside_scope";
+    const refundedText =
+      facts.refundedPence > 0
+        ? `, less refunded to the buyer ${poundsText(facts.refundedPence)}`
+        : "";
     const bill = buildBill({
       product: "shop",
       sourceId: String(facts.payoutId).toLowerCase(),
@@ -360,7 +368,7 @@ export function shopArtistPayoutPaidPolicy(
       dueOn: facts.dueOn < facts.owedOn ? facts.owedOn : facts.dueOn,
       lines: [
         {
-          description: `Artist payout for ${SOURCE_TEXT[facts.source]} ${String(facts.sourceRowId).toLowerCase()}: sale ${poundsText(facts.grossPence)} less LAX commission ${poundsText(facts.deductionsPence)}`,
+          description: `Artist payout for ${SOURCE_TEXT[facts.source]} ${String(facts.sourceRowId).toLowerCase()}: sale ${poundsText(facts.grossPence)} less LAX commission ${poundsText(facts.deductionsPence)}${refundedText}`,
           quantity: 1,
           unitNetPence: facts.netPence,
           treatment,

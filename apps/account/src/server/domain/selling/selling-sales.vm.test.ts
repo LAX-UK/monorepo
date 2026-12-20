@@ -107,6 +107,7 @@ describe("buildSalesPage", () => {
       count: 3,
       salePricePence: 135_000,
       feesPence: 23_000,
+      refundedPence: 0,
       netPence: 112_000,
       paidOutPence: 68_000,
       toComePence: 44_000,
@@ -148,6 +149,29 @@ describe("salesStatementCsv", () => {
     expect(lines[2]).toBe(
       "2026-09-10,Harbour Print,Edition 7,lax shop,850.00,170.00,680.00,Paid Fri 18 Sep 2026",
     );
+  });
+});
+
+describe("refunded to the buyer", () => {
+  it("carries the refund beside the fees, and adds it up for the period", () => {
+    const sales = [
+      sale({ feesPence: 0, refundedPence: 6_000, netPence: 79_000 }),
+      sale({ saleId: "44444444-4444-4444-8444-444444444499", refundedPence: 2_500 }),
+    ];
+    const page = buildSalesPage(sales, PAYOUTS, "all", NOW);
+    expect(page.rows.map((row) => [row.feesPence, row.refundedPence])).toEqual(
+      expect.arrayContaining([
+        [0, 6_000],
+        [17_000, 2_500],
+      ]),
+    );
+    expect(page.summary).toMatchObject({ feesPence: 17_000, refundedPence: 8_500 });
+  });
+
+  it("reads none from an older shop-api that sends no refunded figure", () => {
+    const page = buildSalesPage([sale({})], PAYOUTS, "all", NOW);
+    expect(page.rows[0]?.refundedPence).toBe(0);
+    expect(page.summary.refundedPence).toBe(0);
   });
 });
 
