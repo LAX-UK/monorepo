@@ -1108,6 +1108,15 @@ async function capture({ chromium, route, url, baseURL, stateFile, side }) {
           await page.evaluate(() => {
             for (const e of document.querySelectorAll("nextjs-portal")) e.remove();
           });
+          if (process.env.SHOTS_DEBUG)
+            console.error(
+              "active:",
+              await page.evaluate(() => [
+                document.activeElement?.tagName,
+                document.activeElement?.textContent,
+                document.hasFocus(),
+              ]),
+            );
           const file = path.join(outDir, rel);
           mkdirSync(path.dirname(file), { recursive: true });
           // `style` reaches into shadow roots, where Next's dev badge lives.
