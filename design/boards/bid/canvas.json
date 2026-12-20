@@ -5291,6 +5291,51 @@
 			"title": "Offer to the next bidder · 375 · light · Not this time, choose what instead (phone sheet)",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Info-press-empty-1440.dc.html": {
+			"x": 0,
+			"y": 54691,
+			"w": 1440,
+			"h": 1000,
+			"title": "Press centre · 1440 · light · no coverage yet",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-press-filtered-1440.dc.html": {
+			"x": 1520,
+			"y": 54691,
+			"w": 1440,
+			"h": 1000,
+			"title": "Press centre · 1440 · light · no articles match the filters",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-press-empty-375.dc.html": {
+			"x": 0,
+			"y": 55811,
+			"w": 375,
+			"h": 1000,
+			"title": "Press centre · 375 · light · no coverage yet",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-press-empty-dark.dc.html": {
+			"x": 0,
+			"y": 56931,
+			"w": 1440,
+			"h": 1000,
+			"title": "Press centre · 1440 · dark · no coverage yet",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-press-filter-sheet-375.dc.html": {
+			"x": 1520,
+			"y": 56931,
+			"w": 375,
+			"h": 1000,
+			"title": "Press centre · 375 · light · filter sheet open",
+			"page": "info",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -5874,7 +5919,12 @@
 		"Info-ios-install-dark.dc.html",
 		"Info-ios-install-375.dc.html",
 		"Reoffer-sell-agree-375.dc.html",
-		"Reoffer-sell-decline-375.dc.html"
+		"Reoffer-sell-decline-375.dc.html",
+		"Info-press-empty-1440.dc.html",
+		"Info-press-filtered-1440.dc.html",
+		"Info-press-empty-375.dc.html",
+		"Info-press-empty-dark.dc.html",
+		"Info-press-filter-sheet-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
