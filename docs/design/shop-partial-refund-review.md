@@ -1,6 +1,6 @@
 # lax shop: partial refunds, refund review and the artist payout
 
-lax shop (London Art Exchange Ltd). Design for review; nothing here is built yet. No production code changes in this PR.
+lax shop (London Art Exchange Ltd). Design approved 20 Dec 2026 with every recommendation (D1–D21, Q1–Q3). Built in the PR plan below.
 
 The policy this design builds is settled: refunded goods come off the artist's payout, delivery and goodwill refunds stay with LAX, finance confirms each split in LAX Admin before the payout moves on, and a refund is always shown as its own **Refunded** line, never as LAX fees or commission. This document decides how that is built. It replaces the approach in #2242, which should be closed unmerged once this design is approved.
 
@@ -412,14 +412,14 @@ lax shop payouts carry no commission today (`deductionsPence` is 0 on every inse
 - **Dispute lost.** The payouts on the order are cancelled as today (`dispute_lost`), and every open refund adjustment on them becomes `void`, so nothing is left waiting for a review that cannot change anything.
 - **Refund made through a dispute.** When Stripe closes a dispute because the charge was refunded (`charge_refunded`, or `prevented` with a refund), the refund arrives through the refund webhook as a dashboard refund. It is `not_stated` and goes to review (D5), and the dispute stays held for review as #2241 decides. Finance clears both.
 
-## Open questions for the owner
+## Owner answers (20 Dec 2026)
 
-1. **Q1. Recovering from a paid payout (D12).** Should LAX recover the artist part of a refund made after the artist was paid, or absorb it below a threshold? Recommendation: recover above £25.00, absorb below, finance can override.
-2. **Q2. A change you may want (D6).** As approved, every refund holds the payout until finance reviews it, including delivery and goodwill refunds that take nothing off the artist. Would you rather those two pass without a review, to save a confirm each time? Recommendation: keep the approved behaviour for now and revisit once finance has used the screen.
-3. **Q3. Seller email (D17).** Send it, or only show the change in lax account?
-4. **Q4. Accountant.** Is one bill line at the net with the refund named in the text right for Books, or does the accountant want the refund as its own line? And when a refund follows a payout already paid and booked, how is the amount owed back by the artist booked?
+1. **Q1. Recovering from a paid payout (D12).** Recover the artist part above £25.00, absorb below; finance can override.
+2. **Q2. Delivery and goodwill refunds (D6).** Keep the review for every refund; delivery and goodwill come prefilled at £0.00 off the artist.
+3. **Q3. Seller email (D17).** Send one email when a review lowers the payout.
+4. **Q4. Accountant.** Still open: one bill line at the net with the refund named in the text, and how an amount owed back after a paid payout is booked. PR 2 builds the recommended bill; the owed-back booking waits for the answer.
 
-## PR plan (after approval)
+## PR plan
 
 Small PRs, in order. Each one ships its tests; the database PRs include integration tests that run in CI against a real database.
 
