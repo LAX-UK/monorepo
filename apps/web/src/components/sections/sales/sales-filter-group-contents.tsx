@@ -71,15 +71,15 @@ function FilterCheckbox({
   );
 }
 
-/** Class of the box around each group's options inside its `Disclosure` (layout, scroll). */
-export const salesFilterGroupBodyClass: Record<SalesFilterSidebarGroupValue, string> = {
-  delivery: "flex flex-col",
-  location: "flex flex-col",
-  sort: "flex flex-col gap-1",
-  price: "",
-  department: "flex max-h-64 flex-col overflow-y-auto",
-  month: "flex max-h-64 flex-col overflow-y-auto",
-  year: "flex max-h-64 flex-col overflow-y-auto",
+/** AccordionContent `className` per group (layout scroll / spacing). */
+export const salesFilterAccordionContentClass: Record<SalesFilterSidebarGroupValue, string> = {
+  delivery: "flex flex-col pb-3",
+  location: "flex flex-col pb-3",
+  sort: "flex flex-col gap-1 pb-3",
+  price: "pb-3",
+  department: "flex max-h-64 flex-col overflow-y-auto pb-3",
+  month: "flex max-h-64 flex-col overflow-y-auto pb-3",
+  year: "flex max-h-64 flex-col overflow-y-auto pb-3",
 };
 
 export function SalesFilterGroupContents({
