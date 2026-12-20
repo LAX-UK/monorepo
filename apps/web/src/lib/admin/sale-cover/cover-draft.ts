@@ -291,6 +291,14 @@ export function moveEntry<T>(list: readonly T[], from: number, to: number): T[] 
   return next;
 }
 
+/** The featured list without the lots that are no longer in the sale, in the same order. */
+export function removeStaleFeatured(
+  featuredLotIds: readonly string[],
+  lotIdsInSale: ReadonlySet<string>,
+): string[] {
+  return featuredLotIds.filter((id) => lotIdsInSale.has(id));
+}
+
 /** Everything a slot draft needs to be saved, or the reason it cannot be yet. */
 export function slotBlockers(
   name: SaleCoverSlotName,
