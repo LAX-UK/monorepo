@@ -8,7 +8,6 @@ import {
 } from "@/components/orders/refund-dialog.client";
 import { RefundedOutsideDialog } from "@/components/orders/refund-outside-dialog.client";
 import { useAdminAction } from "@/components/use-admin-action.client";
-import { useAdminMutation } from "@/components/use-admin-mutation";
 import {
   cancelOrderAfterPossession,
   createProductionTask,
@@ -433,7 +432,7 @@ export function OrderLineMenu({
   /** The order is a gallery sale: its refund is paid at the gallery, not through Stripe. */
   gallerySale?: boolean;
 }) {
-  const mutation = useAdminMutation();
+  const mutation = useAdminAction();
   const [confirming, setConfirming] = useState(false);
   const idPrefix = useId();
   const [galleryMethod, setGalleryMethod] = useState<AdminGalleryPaymentMethod | null>(null);
@@ -458,11 +457,9 @@ export function OrderLineMenu({
       ]}
     />
   );
-  const failure = mutation.message ? (
-    <p role="alert" className="text-staff-sm text-staff-danger">
-      {mutation.message}
-    </p>
-  ) : null;
+  // `mutation.error` is the danger notice, except for a request that needs a fresh sign-in, which
+  // opens "Confirm it's you" (`mutation.stepUpDialog`) instead of a notice.
+  const failure = mutation.error;
 
   if (gallerySale) {
     const checked = checkGalleryRefund({ method: galleryMethod, reference: galleryReference });
@@ -487,6 +484,7 @@ export function OrderLineMenu({
             idempotencyKey: mutation.idempotencyKey,
           }),
         `Item cancelled. Refund of ${formatGbp(refundPence + framePence)} recorded as paid at the gallery`,
+        `cancel ${orderLineLabel(line)}`,
       );
       if (ok) close(false);
     };
@@ -527,6 +525,7 @@ export function OrderLineMenu({
             onReferenceChange={setGalleryReference}
           />
         </StaffFormDialog>
+        {mutation.stepUpDialog}
       </>
     );
   }
@@ -551,12 +550,14 @@ export function OrderLineMenu({
                 idempotencyKey: mutation.idempotencyKey,
               }),
             "Item cancelled",
+            `cancel ${orderLineLabel(line)}`,
           );
           if (ok) setConfirming(false);
         }}
       >
         {failure}
       </ConfirmActionDialog>
+      {mutation.stepUpDialog}
     </>
   );
 }

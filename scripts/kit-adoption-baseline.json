@@ -55,18 +55,6 @@
     "apps/shop-admin/src/components/artworks/edition-runs/proof-listing-dialog.client.tsx": {
       "formNoSummary": 1
     },
-    "apps/shop-admin/src/components/enquiries/enquiry-conversation.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/shop-admin/src/components/orders/fulfilment-section.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/shop-admin/src/components/orders/order-actions.client.tsx": {
-      "roleAlert": 1
-    },
-    "apps/shop-admin/src/components/orders/order-list.client.tsx": {
-      "localFormat": 1
-    },
     "apps/shop-admin/src/lib/admin-detail-format.ts": {
       "localFormat": 2
     },
@@ -86,9 +74,6 @@
       "localFormat": 1
     },
     "apps/shop-admin/src/lib/zoho-price.ts": {
-      "localFormat": 1
-    },
-    "apps/shop-admin/src/server/domain/order-list.vm.ts": {
       "localFormat": 1
     },
     "apps/shop-admin/src/server/domain/release-alert-metrics.ts": {

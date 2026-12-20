@@ -5,6 +5,7 @@ import {
   PayGallerySaleDialog,
   type ReservedGallerySale,
 } from "@/components/orders/gallery-sale-dialogs.client";
+import { ordersCsv } from "@/components/orders/order-list-csv";
 import { useListNavigation } from "@/components/use-list-navigation.client";
 import {
   type LoadZohoMirrorCells,
@@ -16,7 +17,6 @@ import {
   GALLERY_PAYMENT_METHOD_LABELS,
   GALLERY_PAYMENT_OPTIONS,
   ORDER_CHANNEL_LABELS,
-  gallerySaleStanding,
   gallerySoldInDetail,
 } from "@/server/domain/gallery-sale.vm";
 import { presentOrderStatus } from "@/server/domain/order-detail.vm";
@@ -104,44 +104,6 @@ const CREATED_RANGE_PRESETS: DateRangePreset[] = CREATED_PRESETS.map((preset) =>
   label: preset.label,
   range: (today: string) => ({ from: daysBefore(today, preset.days - 1), to: today }),
 }));
-
-function ordersCsv(rows: readonly OrderRow[]): string {
-  const quote = (value: string) => `"${value.replaceAll('"', '""')}"`;
-  // The channel, payment method and reference let finance match gallery sales to the terminal.
-  const header = [
-    "Order",
-    "Buyer",
-    "Email",
-    "Status",
-    "Total",
-    "Created",
-    "Channel",
-    "Gallery sale",
-    "Payment method",
-    "Payment reference",
-  ];
-  const lines = rows.map((row) =>
-    [
-      orderNumber(row.orderId, row.reference),
-      orderBuyerName(row),
-      row.buyerEmail ?? "",
-      ORDER_STATUS_LABELS[row.status as AdminOrderStatus] ?? row.status,
-      (row.totalPence / 100).toFixed(2),
-      row.createdAt,
-      ORDER_CHANNEL_LABELS[row.salesChannel ?? "shop"],
-      // Reserved, Sold, Refunded, Partly refunded or Cancelled: refunds are read from the order.
-      gallerySaleStanding(row) ?? "",
-      row.gallerySale?.paymentMethod
-        ? GALLERY_PAYMENT_METHOD_LABELS[row.gallerySale.paymentMethod]
-        : "",
-      row.gallerySale?.paymentReference ?? "",
-    ]
-      .map(String)
-      .map(quote)
-      .join(","),
-  );
-  return [header.join(","), ...lines].join("\n");
-}
 
 function download(filename: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
