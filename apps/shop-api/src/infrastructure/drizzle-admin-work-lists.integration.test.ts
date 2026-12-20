@@ -152,9 +152,14 @@ describe.skipIf(!hasShopIntegrationDb)("drizzle admin work lists", () => {
           await client.query(
             `insert into shop_payout_refund_adjustment
                (payout_id, refund_id, share_pence, default_artist_pence, default_delivery_pence,
-                default_goodwill_pence, status)
-             values ($1, $2, 6000, 6000, 0, 0, $3)`,
-            [id, randomUUID(), status],
+                default_goodwill_pence, artist_pence, delivery_pence, goodwill_pence, status)
+             values ($1, $2, 6000, 6000, 0, 0, $3, $4, $5, $6)`,
+            [
+              id,
+              randomUUID(),
+              ...(status === "applied" ? [6_000, 0, 0] : [null, null, null]),
+              status,
+            ],
           );
         }
         payoutIds.push(id);
@@ -162,7 +167,7 @@ describe.skipIf(!hasShopIntegrationDb)("drizzle admin work lists", () => {
       };
       const clear = await insertPayout(0, null, []);
       const waiting = await insertPayout(0, "pending_possession", ["to_review", "refund_failed"]);
-      const reviewed = await insertPayout(6_000, null, ["reviewed", "void"]);
+      const reviewed = await insertPayout(6_000, null, ["applied", "void"]);
       await client.query("set session_replication_role = origin");
 
       const repo = createDrizzleAdminReadRepository(db);
