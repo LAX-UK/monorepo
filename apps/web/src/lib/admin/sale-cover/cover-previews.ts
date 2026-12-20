@@ -19,6 +19,7 @@ import {
   type SaleCoverSlotName,
   type UnitRect,
 } from "@auction/types";
+import { formatDecimal } from "@auction/ui/lib/number";
 import type { SlotDraft } from "./cover-draft";
 import type { CoverSlotView } from "./cover-view";
 
@@ -215,7 +216,7 @@ export function toneBadge(reading: ToneReading): string {
     case "plate":
       return "Type on a plate";
     case "measured":
-      return `AA · ${reading.lowest.ratio.toFixed(2)}:1 lowest`;
+      return `AA · ${formatDecimal(reading.lowest.ratio, 2)}:1 lowest`;
     case "unmeasured":
       if (reading.reason === "pending") return "Analysing…";
       if (reading.reason === "failed") return "Could not be measured";

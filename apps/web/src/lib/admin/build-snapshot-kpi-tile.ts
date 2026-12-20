@@ -1,12 +1,11 @@
-import type { KpiRowTile } from "@/lib/admin/kpi-row-tile.types";
+import type { KpiRowTile, KpiTrendTone } from "@/lib/admin/kpi-row-tile.types";
 import { kpiWithTrend } from "@/lib/admin/kpi-with-trend.vm";
-import type { KpiTileTone } from "@auction/ui/components/kpi-tile";
 
 type SnapshotOpts = {
   compareHint?: string;
   emphasize?: boolean;
   semanticTone?: KpiRowTile["semanticTone"];
-  trendTone?: KpiTileTone;
+  trendTone?: KpiTrendTone;
 };
 
 /**

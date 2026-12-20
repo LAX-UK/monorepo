@@ -4,7 +4,7 @@ import type {
   AdminTableDateTimeDeadlineKind,
   AdminTableDateTimeMode,
 } from "@/lib/admin/format-admin-table-datetime";
-import type { KpiTileTone } from "@auction/ui/components/kpi-tile";
+import type { KpiTrendTone } from "@/lib/admin/kpi-row-tile.types";
 
 export type DetailBoardKpiTile = {
   id: string;
@@ -14,7 +14,7 @@ export type DetailBoardKpiTile = {
   deltaPercent?: string;
   deltaDirection?: "up" | "down" | "neutral";
   trend?: readonly number[];
-  trendTone?: KpiTileTone;
+  trendTone?: KpiTrendTone;
 };
 
 export type DetailBoardFilter<TId extends string = string> = {

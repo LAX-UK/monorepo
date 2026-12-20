@@ -164,6 +164,9 @@ const AUTH = {
 const seeded = {
   // apps/web/e2e/helpers/auth.ts `seededStaffRoutes.lotDetail`
   adminLot: "b1000010-0000-4000-8000-000000000010",
+  // `db:seed:local`: an under-review submission whose last update is long past, so its header
+  // carries the "Over SLA" flag.
+  adminSubmission: "d2000005-0000-4000-8000-000000000005",
 };
 
 /** Seeded legal entities staff impersonate in the Bid admin shots (the long name is a fixture). */
@@ -254,6 +257,17 @@ const ROUTES = [
   // Bid admin (apps/web /admin, staff fixture)
   { id: "admin-list", app: "web", path: "/admin/lots", auth: "staff" },
   { id: "admin-record", app: "web", path: `/admin/lots/${seeded.adminLot}`, auth: "staff" },
+  // Bid admin view models: the dashboard's metric tiles, a submission's header badges, the audit
+  // log (event amounts) and the private sales list. The private sale needs `db:seed:demo-full`.
+  { id: "admin-dashboard", app: "web", path: "/admin", auth: "staff" },
+  {
+    id: "admin-submission-header",
+    app: "web",
+    path: `/admin/submissions/${seeded.adminSubmission}`,
+    auth: "staff",
+  },
+  { id: "admin-audit-log", app: "web", path: "/admin/audit", auth: "staff" },
+  { id: "admin-private-sales", app: "web", path: "/admin/private-sales", auth: "staff" },
   {
     // The lot list's filter sheet, as apps/web/e2e/admin-visual-cases.ts opens it. The Filter
     // button only exists below the wide-desktop layout, so this one is shot at 1023 and 375.
