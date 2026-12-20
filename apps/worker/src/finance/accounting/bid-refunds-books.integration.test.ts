@@ -718,21 +718,48 @@ describe.skipIf(!HAS_DB)(
         expect(await creditNotesOf(invoiceRef, "test_org")).toEqual([]);
       });
 
-      it("an issued invoice gets a full credit note, parked and never sent until the treatment is set; Release then moves it on", async () => {
+      /** A credit note stored by an earlier release: parked, never sent, nothing in Books. */
+      async function parkAsStoredBefore(documentId: string) {
+        await owner.execute(sql`
+          update accounting_document
+             set state = 'needs_review', review_lookup = 'clear',
+                 needs_review_reason = 'accounting_parked_buyer_default_treatment'
+           where id = ${documentId}`);
+      }
+
+      it("a sent invoice gets exactly one credit note for the full gross, sent without a release", async () => {
         const books = new InMemoryAccounting();
         const { event, invoiceRef, raised } = await defaulted(books, true);
-        expect(await projection().project(event)).toMatchObject({ created: 1, parked: 1 });
+        expect(await projection().project(event)).toMatchObject({ created: 1, parked: 0 });
         const noteRef = ref("credit_note", `dft-${raised.invoice.id}`);
         const note = await rowOf(noteRef, "test_org");
         const invoiceRow = await rowOf(invoiceRef, "test_org");
         expect(note).toMatchObject({
-          state: "needs_review",
-          needsReviewReason: "accounting_parked_buyer_default_treatment",
+          state: "pending",
+          needsReviewReason: null,
           grossPence: invoiceRow.grossPence,
           netPence: invoiceRow.netPence,
           vatPence: invoiceRow.vatPence,
         });
         expect((note.payload as unknown as CreditNote).refund).toBeUndefined();
+        await sendAll("test_org", books);
+        expect(await rowOf(noteRef, "test_org")).toMatchObject({ state: "issued" });
+        // The same event again, and the invoice stays cancelled by that one note only.
+        await projection().project(event);
+        expect(await creditNotesOf(invoiceRef, "test_org")).toHaveLength(1);
+        expect(await rowOf(invoiceRef, "test_org")).not.toMatchObject({ state: "cancelled" });
+        // No money went back: nothing to refund from clearing.
+        await refunder("test_org", books).tick();
+        expect(books.creditNoteRefundOf("bid", noteRef)).toBeNull();
+      });
+
+      it("a credit note parked before the treatment was set is released by staff and sent", async () => {
+        const books = new InMemoryAccounting();
+        const { event, raised } = await defaulted(books, true);
+        await projection().project(event);
+        const noteRef = ref("credit_note", `dft-${raised.invoice.id}`);
+        const note = await rowOf(noteRef, "test_org");
+        await parkAsStoredBefore(note.id);
         const issue = vi.spyOn(books.creditNotes, "issueCreditNote");
         await sendAll("test_org", books);
         expect(issue).not.toHaveBeenCalled();
@@ -745,49 +772,36 @@ describe.skipIf(!HAS_DB)(
           expect(out).toMatchObject({ ok: false, refusal: "unresolved" });
           expect(await rowOf(noteRef, "test_org")).toMatchObject({ state: "needs_review" });
         }
-        // Decided in the application (a test stands in for the accountant's answer): the database
-        // still refuses api_app (0385) until the migration that ships the answer lifts its line.
-        const refused = await staff("credit_note")
-          .release({ documentId: note.id, actorUserId: "staff-1" })
-          .then(
-            () => "moved",
-            (error: { cause?: { code?: string } }) => error.cause?.code,
-          );
-        expect(refused).toBe("42501");
-        expect(await rowOf(noteRef, "test_org")).toMatchObject({ state: "needs_review" });
-        // Once lifted, the release moves it on (the owner stands in for that release), then sent.
-        await owner.execute(sql`
-          update accounting_document set state = 'pending', review_lookup = null,
-                 needs_review_reason = null
-           where id = ${note.id}`);
+        // 'credit_note': the database lets api_app release it (0438), and it is then sent.
+        const released = await staff("credit_note").release({
+          documentId: note.id,
+          actorUserId: "staff-1",
+        });
+        expect(released).toMatchObject({ ok: true });
         await sendAll("test_org", books);
         expect(await rowOf(noteRef, "test_org")).toMatchObject({ state: "issued" });
-        // No money went back: nothing to refund from clearing.
-        await refunder("test_org", books).tick();
-        expect(books.creditNoteRefundOf("bid", noteRef)).toBeNull();
       });
 
       it("a parked credit note stored before the Books VAT rule (no marker) is rebuilt with its own cumulative rule on release, not remade", async () => {
         const books = new InMemoryAccounting();
         const { event, raised } = await defaulted(books, true);
-        expect(await projection().project(event)).toMatchObject({ created: 1, parked: 1 });
+        await projection().project(event);
         const noteRef = ref("credit_note", `dft-${raised.invoice.id}`);
         const note = await rowOf(noteRef, "test_org");
         expect((note.payload as unknown as CreditNote).creditVatRule).toBe("books");
         // As a note stored before the marker existed: the same lines, no `creditVatRule`.
+        await parkAsStoredBefore(note.id);
         await owner.execute(sql`
           update accounting_document set payload = payload - 'creditVatRule' where id = ${note.id}`);
         const legacy = await rowOf(noteRef, "test_org");
         expect((legacy.payload as unknown as CreditNote).creditVatRule).toBeUndefined();
-        // Rebuilt under the cumulative rule it is the stored note exactly (not `document_changed`):
-        // the release reaches the database, which still refuses api_app (0385) as above.
-        const refused = await staff("credit_note")
-          .release({ documentId: note.id, actorUserId: "staff-1" })
-          .then(
-            (out) => out,
-            (error: { cause?: { code?: string } }) => error.cause?.code,
-          );
-        expect(refused).toBe("42501");
+        // Rebuilt under the cumulative rule it is the stored note exactly (not `document_changed`).
+        const released = await staff("credit_note").release({
+          documentId: note.id,
+          actorUserId: "staff-1",
+        });
+        expect(released).toMatchObject({ ok: true });
+        expect(await rowOf(noteRef, "test_org")).toMatchObject({ state: "pending" });
       });
     });
 
@@ -1036,7 +1050,7 @@ describe.skipIf(!HAS_DB)(
         expect((await rowOf(noteRef, "test_org")).payload).not.toHaveProperty("refund");
       });
 
-      it("RV3: api_app cannot move a parked buyer-default credit note to pending (the treatment is unset)", async () => {
+      it("RV3: api_app moves a parked buyer-default credit note to pending (0438)", async () => {
         const books = new InMemoryAccounting();
         await aimBooks("test_org");
         const buyer = await seedBuyer(owner);
@@ -1068,18 +1082,16 @@ describe.skipIf(!HAS_DB)(
           }),
         );
         const note = await rowOf(ref("credit_note", `dft-${raised.invoice.id}`), "test_org");
-        expect(note.needsReviewReason).toBe("accounting_parked_buyer_default_treatment");
-        const moved = await api
-          .execute(sql`
-            update accounting_document
-               set state = 'pending', review_lookup = null, needs_review_reason = null
-             where id = ${note.id}`)
-          .then(
-            () => "moved",
-            (error: { cause?: { code?: string } }) => error.cause?.code,
-          );
-        expect(moved).toBe("42501");
-        expect(await rowOf(note.laxReference, "test_org")).toMatchObject({ state: "needs_review" });
+        await owner.execute(sql`
+          update accounting_document
+             set state = 'needs_review', review_lookup = 'clear',
+                 needs_review_reason = 'accounting_parked_buyer_default_treatment'
+           where id = ${note.id}`);
+        await api.execute(sql`
+          update accounting_document
+             set state = 'pending', review_lookup = null, needs_review_reason = null
+           where id = ${note.id}`);
+        expect(await rowOf(note.laxReference, "test_org")).toMatchObject({ state: "pending" });
       });
 
       const reversalOf = async (paymentId: string, counted: typeof paymentRefund.$inferSelect) => {

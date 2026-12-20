@@ -1,3 +1,4 @@
+import { checkVoid } from "../buyer-default-rules.js";
 import {
   type AccountingDocument,
   type CreditNote,
@@ -354,18 +355,17 @@ export const projectBidRefundReversed: ProjectionPolicy<BidRefundReversedFacts> 
 };
 
 /**
- * How the books take an issued Bid invoice cancelled after a buyer default. NOT SET: the
- * accountant has not answered "credit note or void". While it is null the full credit note (plan
- * F13) is built and parked (`buyer_default_treatment`), never sent.
+ * How the books take an issued Bid invoice cancelled after a buyer default: a credit note for its
+ * full gross, queued as the default comes. A sent invoice is credited, never voided; only an
+ * invoice never sent to the books is cancelled (`checkVoid`), and nothing is made for it.
  *
- * Extension point, waiting for the accountant (nothing here chooses):
- * - `credit_note`: the parked credit notes are released by staff (Release, in Accounting), and
- *   later defaults are queued as they come.
- * - `void`: voiding in the books is not built; the credit notes stay parked and Release says so.
+ * Credit notes parked before the treatment was set (`buyer_default_treatment`) are released by
+ * staff (Release, in Accounting). `void` is not built: with it, or while the treatment is null,
+ * the credit note is built and parked, never sent.
  */
 export const BID_DEFAULT_TREATMENTS = ["credit_note", "void"] as const;
 export type BidDefaultTreatment = (typeof BID_DEFAULT_TREATMENTS)[number];
-export const BID_DEFAULT_ACCOUNTING_TREATMENT: BidDefaultTreatment | null = null;
+export const BID_DEFAULT_ACCOUNTING_TREATMENT: BidDefaultTreatment | null = "credit_note";
 
 /** Where the invoice a buyer default cancels stands in the books the switch aims at now. */
 export type DefaultedInvoiceInBooks =
@@ -406,8 +406,8 @@ export function defaultCreditSourceId(invoiceId: string): string {
  * Bid buyer default (`payment.cancelled` from the buyer default service):
  * - the invoice was never sent to the books: it is cancelled there (`cancel`), and nothing is made;
  * - it was issued: a credit note for everything the invoice still holds (its whole gross less any
- *   earlier credit notes), line by line, with no money given back (nothing was paid). Parked
- *   (`buyer_default_treatment`) until the accountant's answer is set, and never sent while it is.
+ *   earlier credit notes), line by line, with no money given back (nothing was paid). Queued
+ *   as it is when the treatment is `credit_note`; parked (`buyer_default_treatment`) otherwise.
  * - in flight, or held for a person: refused (tried again later, or left to the person).
  */
 export function bidBuyerDefaultPolicy(
@@ -430,7 +430,11 @@ function projectDefault(
     case "absent":
       return ok({ documents: [] });
     case "waiting":
-      return ok({ documents: [], cancel: [reference.value] });
+      // Never sent to the books: the only invoice there is a queued one, and it is cancelled. Once
+      // it has been sent the books hold it and only a credit note can cancel it (`checkVoid`).
+      return checkVoid({ sentToBuyer: false }).ok
+        ? ok({ documents: [], cancel: [reference.value] })
+        : refuse("bad_facts", "a sent invoice is credited, never voided");
     case "in_flight":
       return refuse("invoice_in_flight", "the invoice is being sent; decided once it settles");
     case "held_for_review":

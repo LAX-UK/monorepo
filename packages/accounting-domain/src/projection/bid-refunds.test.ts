@@ -407,8 +407,8 @@ describe("buyer default (flow 11)", () => {
     ...over,
   });
 
-  it("the accountant's answer is not set here", () => {
-    expect(BID_DEFAULT_ACCOUNTING_TREATMENT).toBeNull();
+  it("a buyer default is cancelled by a credit note", () => {
+    expect(BID_DEFAULT_ACCOUNTING_TREATMENT).toBe("credit_note");
   });
 
   it("an invoice never sent is cancelled in the books, and nothing is made", () => {
@@ -430,8 +430,15 @@ describe("buyer default (flow 11)", () => {
     });
   });
 
-  it("an issued invoice gets a full credit note, parked until the treatment is decided", () => {
+  it("a sent invoice gets exactly one credit note for the full gross, queued as it is", () => {
     const projection = must(projectBidBuyerDefault(facts()));
+    expect(notes(projection.documents)).toHaveLength(1);
+    expect(projection.cancel).toBeUndefined();
+    expect(projection.parked).toEqual([]);
+  });
+
+  it("while the treatment is not set, the full credit note is built and parked", () => {
+    const projection = must(bidBuyerDefaultPolicy(null)(facts()));
     const invoice = projection.documents[1] as Invoice;
     const [note] = notes(projection.documents);
     expect(note?.reference).toBe(`LAX-BID-CN-dft-${INVOICE_ID}`);
@@ -463,7 +470,7 @@ describe("buyer default (flow 11)", () => {
   });
 
   it("'credit_note' queues it; release then moves a parked one on, unchanged", () => {
-    const parked = must(projectBidBuyerDefault(facts()));
+    const parked = must(bidBuyerDefaultPolicy(null)(facts()));
     const [note] = notes(parked.documents);
     const decided = must(bidBuyerDefaultPolicy("credit_note")(facts()));
     expect(decided.parked).toEqual([]);
@@ -473,7 +480,7 @@ describe("buyer default (flow 11)", () => {
   });
 
   it("'void' keeps it parked: voiding in the books is not built", () => {
-    const [note] = notes(must(projectBidBuyerDefault(facts())).documents);
+    const [note] = notes(must(bidBuyerDefaultPolicy(null)(facts())).documents);
     expect(
       resolveParked(
         { document: note as CreditNote, reason: "buyer_default_treatment" },
@@ -483,7 +490,7 @@ describe("buyer default (flow 11)", () => {
   });
 
   it("unset: release refuses", () => {
-    const projection = must(projectBidBuyerDefault(facts()));
+    const projection = must(bidBuyerDefaultPolicy(null)(facts()));
     const [note] = notes(projection.documents);
     expect(
       resolveParked(
