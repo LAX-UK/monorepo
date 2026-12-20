@@ -127,7 +127,7 @@ organisation is modelled as registered only so the VAT paths have an organisatio
   (`creditVatRule: "books"` in the payload). A note stored before it has no marker and is only ever replayed, or
   rebuilt on release, with the earlier cumulative rule, exactly as it was made; the two rules are never mixed
   within one note or tried one after the other. Once a note with the marker exists the change is forward-fix
-  only (see `docs/runbooks/zoho-books-cutover.md`, Rolling back).
+  only (see `docs/runbooks/zoho-books-go-live.md`, Moving a switch back).
   **To confirm with the accountant, in the Books test organisation:** that Books rounds tax-inclusive lines
   half-up per line, as `vatInsideGross` assumes. The headline case (3p of a 25p line gives 1p VAT) is an exact
   half: under banker's rounding Books would give 0p. No Zoho documentation found states the rule. A wrong
