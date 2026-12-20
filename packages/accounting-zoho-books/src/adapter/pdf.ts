@@ -1,9 +1,13 @@
-import type {
-  AccountingDocument,
-  DocumentPdfPort,
-  IssuedDocument,
-  PdfOutcome,
+import {
+  type AccountingDocument,
+  DEFAULT_PDF_FETCH_ALLOWANCE,
+  type DocumentPdfPort,
+  type IssuedDocument,
+  type PdfOutcome,
+  type StatusCheckAllowance,
 } from "@auction/accounting-domain";
+import { CallBudgetShare } from "../call-budget.js";
+import type { CallBudget } from "../ports.js";
 import { type ZohoApi, orgFor } from "./api.js";
 import { KIND_SPECS } from "./kinds.js";
 import type { ZohoOrgConfigs } from "./org-config.js";
@@ -21,21 +25,53 @@ const unavailable = (reason: string): PdfOutcome => ({ status: "unavailable", re
  * is fetched again on a later tick), with a reason that never carries Books' text.
  */
 export class ZohoDocumentPdfGateway implements DocumentPdfPort {
+  private share: CallBudgetShare | null = null;
+  private shareDay = "";
+
+  /**
+   * `budget` is the daily budget `api` counts every call against. PDFs are fetched within a share
+   * of it, built afresh each UTC day: a PDF that never arrives, tried on every tick, can spend no
+   * more than the share, and never the part kept free for sending.
+   */
   constructor(
     private readonly api: ZohoApi,
     private readonly orgs: ZohoOrgConfigs,
+    private readonly budget: CallBudget,
+    private readonly options: {
+      readonly allowance?: StatusCheckAllowance;
+      readonly now?: () => number;
+    } = {},
   ) {}
 
-  async fetchPdf(document: AccountingDocument, issued: IssuedDocument): Promise<PdfOutcome> {
-    if (document.kind !== "invoice" && document.kind !== "credit_note") {
-      return unavailable(ZOHO_BOOKS_REJECTIONS.pdfNotAvailable);
+  private currentShare(): CallBudgetShare {
+    const day = new Date((this.options.now ?? Date.now)()).toISOString().slice(0, 10);
+    if (!this.share || day !== this.shareDay) {
+      this.share = new CallBudgetShare(
+        this.budget,
+        this.options.allowance ?? DEFAULT_PDF_FETCH_ALLOWANCE,
+      );
+      this.shareDay = day;
     }
+    return this.share;
+  }
+
+  async fetchPdf(document: AccountingDocument, issued: IssuedDocument): Promise<PdfOutcome> {
+    const spec = KIND_SPECS[document.kind];
+    if (!spec.hasPdf) return unavailable(ZOHO_BOOKS_REJECTIONS.pdfNotAvailable);
     const choice = orgFor(this.orgs, document);
     if (!choice.ok) return unavailable(choice.reason);
 
-    const path = `${KIND_SPECS[document.kind].path}/${issued.providerId}`;
-    const result = await this.api.getPdf(choice.org.organizationId, path, { accept: "pdf" });
-    if (!result.ok) return unavailable(result.error.reason);
+    const path = `${spec.path}/${issued.providerId}`;
+    const result = await this.api.getPdf(
+      choice.org.organizationId,
+      path,
+      { accept: "pdf" },
+      { budget: this.currentShare() },
+    );
+    if (!result.ok) {
+      if (result.error.kind === "budget_exhausted") return { status: "budget_spent" };
+      return unavailable(result.error.reason);
+    }
     if (!hasPdfHeader(result.value.bytes)) return unavailable(ZOHO_BOOKS_REJECTIONS.pdfInvalid);
     return {
       status: "fetched",

@@ -17,6 +17,8 @@ import {
   WORKER_ACCOUNTING_BOOKS_STATUS_RUN_UPDATE_COLUMNS,
   WORKER_ACCOUNTING_BOOKS_STATUS_TABLES,
   WORKER_ACCOUNTING_BOOKS_STATUS_UPDATE_COLUMNS,
+  WORKER_ACCOUNTING_COPY_ATTEMPT_TABLES,
+  WORKER_ACCOUNTING_COPY_ATTEMPT_UPDATE_COLUMNS,
   WORKER_ACCOUNTING_DOCUMENT_TABLES,
   WORKER_ACCOUNTING_DOCUMENT_UPDATE_COLUMNS,
   WORKER_ACCOUNTING_HISTORY_READ_COLUMNS,
@@ -540,6 +542,28 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
       );
       expectTablePrivileges(changes, (row) => ["SELECT", "INSERT"].includes(row.privilege));
       expect(await updatableOf("accounting_books_status_change")).toEqual([]);
+    });
+  });
+
+  it("records failed PDF fetches: inserts, reads and updates the counters, never the document id, never deletes", async () => {
+    await withWorkerClient(async (client) => {
+      const rows = await readTablePrivileges(client, WORKER_ACCOUNTING_COPY_ATTEMPT_TABLES, [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+      ]);
+      expectTablePrivileges(rows, (row) => ["SELECT", "INSERT"].includes(row.privilege));
+      const columns = await client.query<{ column_name: string; allowed: boolean }>(
+        `select column_name::text,
+                has_column_privilege(current_user, 'public.accounting_document_copy_attempt', column_name, 'UPDATE') as allowed
+           from information_schema.columns
+          where table_schema = 'public' and table_name = 'accounting_document_copy_attempt'`,
+      );
+      const updatable = columns.rows.filter((row) => row.allowed).map((row) => row.column_name);
+      expect(updatable.sort()).toEqual([...WORKER_ACCOUNTING_COPY_ATTEMPT_UPDATE_COLUMNS].sort());
+      expect(updatable).not.toContain("document_id");
     });
   });
 

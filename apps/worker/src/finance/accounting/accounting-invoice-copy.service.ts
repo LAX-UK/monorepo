@@ -22,6 +22,19 @@ import { composeBidInvoiceEmail } from "./bid-invoice-email.js";
 import { composeShopInvoiceEmail, shopStorefrontBase } from "./shop-invoice-email.js";
 
 const DEFAULT_BATCH = 10;
+/** How many given-up copies one alert names. */
+const GIVEN_UP_LISTED = 10;
+
+/** A lower-case code for an error (its class name), never its message. */
+function errorName(error: unknown): string {
+  const name = error instanceof Error ? error.name : "unknown";
+  return (
+    name
+      .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, "") || "unknown"
+  );
+}
 
 /** The source id of a Shop outside-UK delivery invoice (`<order>-delivery`), not an order's. */
 const DELIVERY_SOURCE = /-delivery$/;
@@ -78,7 +91,9 @@ export interface CopyTick {
  *
  * - The PDF is fetched through the same adapter the document was sent with (in dry run, a page
  *   that says it is a rehearsal), stored in document storage, and recorded. A fetch that fails is
- *   tried again next tick; nothing is recorded until the file is stored.
+ *   tried again after a back-off that doubles each time, and not at all after the cap (an alert
+ *   names it every tick); nothing is recorded as a copy until the file is stored. A fetch the
+ *   day's call budget for PDFs refused counts against nobody and ends the tick's fetching.
  * - The email goes only for an invoice Books issued `live`: never a rehearsal, and never a test
  *   organisation's invoice, which is not a tax invoice (this service and the query each refuse
  *   both; the table refuses to record a rehearsal as emailed). Each message has an idempotency key
@@ -130,33 +145,72 @@ export class AccountingInvoiceCopy {
     }
     let stored = 0;
     for (const document of uncopied.documents) {
-      if (await this.storeCopy(document)) stored += 1;
+      const result = await this.storeCopy(document);
+      if (result === "stored") stored += 1;
+      // The day's share of Books calls for PDFs is used: ask for no more this tick.
+      if (result === "budget_spent") break;
     }
+    await this.raiseGivenUp(modes);
     return stored;
   }
 
-  private async storeCopy(document: StoredAccountingDocument): Promise<boolean> {
+  /**
+   * Copies LAX stopped fetching after the cap: raised every tick while any is left (the same way
+   * a refused Shop email is), naming the documents, so someone fetches them by hand or resets them.
+   */
+  private async raiseGivenUp(modes: readonly TargetMode[]): Promise<void> {
+    let givenUp: Awaited<ReturnType<IAccountingDocumentCopies["listGivenUp"]>>;
+    try {
+      givenUp = await this.deps.copies.listGivenUp(modes, GIVEN_UP_LISTED);
+    } catch (error) {
+      this.deps.log.warn({ err: errorName(error) }, "accounting_copy_given_up_unreadable");
+      return;
+    }
+    if (givenUp.length === 0) return;
+    const details = {
+      count: givenUp.length,
+      documentIds: givenUp.map((copy) => copy.documentId),
+      oldestGaveUpAt: givenUp[0]?.gaveUpAt.toISOString(),
+      lastReason: givenUp[0]?.lastReason,
+      page: "/admin/finance/accounting",
+    };
+    if (this.deps.alerts) {
+      this.deps.alerts.raise(ACCOUNTING_ALERTS.copyGivenUp, details);
+    } else {
+      this.deps.log.error(details, ACCOUNTING_ALERTS.copyGivenUp.message);
+    }
+  }
+
+  private async storeCopy(
+    document: StoredAccountingDocument,
+  ): Promise<"stored" | "not_stored" | "budget_spent"> {
     const { record } = document;
     const mode = document.target?.mode;
     const port = mode ? this.deps.pdfsByMode[mode] : undefined;
-    if (record.status !== "issued" || !mode || !port) return false;
+    if (record.status !== "issued" || !mode || !port) return "not_stored";
     let pdf: PdfOutcome;
     try {
       pdf = await port.fetchPdf(document.document, record.issued);
     } catch (error) {
-      pdf = { status: "unavailable", reason: error instanceof Error ? error.name : "unknown" };
+      pdf = { status: "unavailable", reason: errorName(error) };
+    }
+    if (pdf.status === "budget_spent") {
+      // Not this document's fault, so it is not counted against it.
+      this.deps.log.warn({ documentId: document.id, mode }, "accounting_copy_budget_spent");
+      return "budget_spent";
     }
     if (pdf.status !== "fetched") {
       this.deps.log.warn(
         { documentId: document.id, mode, reason: pdf.reason },
         "accounting_copy_unavailable",
       );
-      return false;
+      await this.noteFailure(document.id, pdf.reason);
+      return "not_stored";
     }
     // A stand-in page is never kept as a provider's document for a test or live invoice.
     if (pdf.rehearsal && mode !== "dry_run") {
       this.deps.log.warn({ documentId: document.id, mode }, "accounting_copy_rehearsal_refused");
-      return false;
+      return "not_stored";
     }
     const body = Buffer.from(pdf.bytes);
     const key = accountingCopyKey(document);
@@ -170,7 +224,25 @@ export class AccountingInvoiceCopy {
       storedAt: this.deps.now(),
     });
     this.deps.log.info({ documentId: document.id, mode, created }, "accounting_copy_stored");
-    return created;
+    return created ? "stored" : "not_stored";
+  }
+
+  /** Backs the document off (and, at the cap, stops asking for it); never fails the tick. */
+  private async noteFailure(documentId: string, reason: string): Promise<void> {
+    try {
+      const failure = await this.deps.copies.recordFailure(documentId, reason, this.deps.now());
+      if (failure.gaveUp) {
+        this.deps.log.error(
+          { documentId, attempts: failure.attempts, reason },
+          "accounting_copy_given_up",
+        );
+      }
+    } catch (error) {
+      this.deps.log.warn(
+        { documentId, err: errorName(error) },
+        "accounting_copy_failure_unrecorded",
+      );
+    }
   }
 
   private async sendEmails(): Promise<number> {

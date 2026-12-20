@@ -1143,7 +1143,7 @@ export function runDocumentPdfContract(
     it("fetches the PDF of an invoice it issued", async () => {
       const { s, doc, issued } = await issuedBidInvoice();
       const pdf = await s.ports.pdfs.fetchPdf(doc, issued);
-      if (pdf.status !== "fetched") throw new Error(`expected fetched, got ${pdf.reason}`);
+      if (pdf.status !== "fetched") throw new Error(`expected fetched, got ${pdf.status}`);
       expect(pdf.contentType).toBe("application/pdf");
       expect(new TextDecoder().decode(pdf.bytes.slice(0, 5))).toBe("%PDF-");
       expect(pdf.rehearsal).toBe(s.rehearsal);
@@ -1167,7 +1167,7 @@ export function runDocumentPdfContract(
       );
       const issued = issuedOf(await s.ports.creditNotes.issueCreditNote(note));
       const pdf = await s.ports.pdfs.fetchPdf(note, issued);
-      if (pdf.status !== "fetched") throw new Error(`expected fetched, got ${pdf.reason}`);
+      if (pdf.status !== "fetched") throw new Error(`expected fetched, got ${pdf.status}`);
       expect(new TextDecoder().decode(pdf.bytes.slice(0, 5))).toBe("%PDF-");
       expect(pdf.rehearsal).toBe(s.rehearsal);
     });

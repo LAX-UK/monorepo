@@ -13,6 +13,7 @@ import {
 import { createAdapterHarness } from "@auction/accounting-zoho-books/testing";
 import type {
   AccountingDocumentCopy,
+  CopyFailure,
   IAccountingDocumentCopies,
   StoredAccountingDocument,
 } from "@auction/persistence/interfaces";
@@ -71,6 +72,12 @@ class Copies implements IAccountingDocumentCopies {
     if (this.copies.has(copy.documentId)) return false;
     this.copies.set(copy.documentId, copy);
     return true;
+  }
+  async recordFailure(): Promise<CopyFailure> {
+    return { attempts: 1, nextAttemptAt: new Date(0), gaveUp: false };
+  }
+  async listGivenUp() {
+    return [];
   }
   async listEmailDue() {
     return { due: [], unreadable: [] };

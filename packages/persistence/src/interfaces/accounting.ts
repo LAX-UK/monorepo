@@ -767,6 +767,21 @@ export interface InvoiceEmailDueList {
   readonly unreadable: readonly string[];
 }
 
+/** What a failed PDF fetch left behind: how many failures so far and when the next may be made. */
+export interface CopyFailure {
+  readonly attempts: number;
+  readonly nextAttemptAt: Date;
+  /** True when this failure reached the cap: no further fetch will be made. */
+  readonly gaveUp: boolean;
+}
+
+export interface GivenUpCopy {
+  readonly documentId: string;
+  readonly attempts: number;
+  readonly gaveUpAt: Date;
+  readonly lastReason: string;
+}
+
 /**
  * The worker's side of the stored copies: which issued invoices have none yet, recording one,
  * and the "Your invoice" email settled once per copy (queued, or skipped for good).
@@ -774,8 +789,18 @@ export interface InvoiceEmailDueList {
 export interface IAccountingDocumentCopies {
   /** Issued Bid and Shop invoices aimed at one of `modes` that have no stored copy yet, newest first. */
   listUncopied(modes: readonly TargetMode[], limit: number): Promise<UncopiedDocuments>;
-  /** Records a copy; false when the document already has one (another worker was first). */
+  /**
+   * Records a copy; false when the document already has one (another worker was first).
+   */
   record(copy: AccountingDocumentCopy): Promise<boolean>;
+  /**
+   * Notes that fetching the document's PDF failed (`reason` is a code, never the provider's
+   * text). The document is not listed by `listUncopied` again before the back-off has passed
+   * (`copyRetryDelayMs`), and not at all once the cap is reached (`copyRetryExhausted`).
+   */
+  recordFailure(documentId: string, reason: string, at: Date): Promise<CopyFailure>;
+  /** Documents whose PDF LAX gave up fetching (cap reached), oldest give-up first. */
+  listGivenUp(modes: readonly TargetMode[], limit: number): Promise<readonly GivenUpCopy[]>;
   /**
    * Copies of Bid and Shop invoices Books issued live whose email is not settled yet, oldest first; never
    * a rehearsal, never a test organisation's invoice. Only `products`' invoices are listed (all of

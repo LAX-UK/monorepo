@@ -1,14 +1,19 @@
 import {
+  DEFAULT_COPY_RETRY_SCHEDULE,
   type DocumentPdfPort,
   type DocumentRecord,
   type Invoice,
   type TargetMode,
+  copyRetryDelayMs,
+  copyRetryExhausted,
   ok,
   projectBidInvoiceRaised,
 } from "@auction/accounting-domain";
 import type {
   AccountingDocumentCopy,
   BidInvoiceEmailFacts,
+  CopyFailure,
+  GivenUpCopy,
   IAccountingDocumentCopies,
   InvoiceEmailDue,
   InvoiceEmailDueList,
@@ -77,18 +82,45 @@ type MemoryCopy = AccountingDocumentCopy & {
  */
 class Copies implements IAccountingDocumentCopies {
   readonly copies = new Map<string, MemoryCopy>();
+  /** Failed fetches, as the attempt table keeps them (same back-off and cap as the real one). */
+  readonly failures = new Map<
+    string,
+    { attempts: number; nextAttemptAt: Date; gaveUpAt: Date | null; reason: string }
+  >();
   constructor(
     private readonly documents: StoredAccountingDocument[],
     /** A store that (wrongly) lists every mode as due, to test the service's own guard. */
     private readonly listsEveryMode = false,
+    private readonly now: () => Date = () => NOW,
   ) {}
   async listUncopied(modes: readonly TargetMode[]) {
     return {
-      documents: this.documents.filter(
-        (d) => d.target && modes.includes(d.target.mode) && !this.copies.has(d.id),
-      ),
+      documents: this.documents.filter((d) => {
+        const failure = this.failures.get(d.id);
+        const waiting = failure && (failure.gaveUpAt || failure.nextAttemptAt > this.now());
+        return d.target && modes.includes(d.target.mode) && !this.copies.has(d.id) && !waiting;
+      }),
       unreadable: [],
     };
+  }
+  async recordFailure(documentId: string, reason: string, at: Date): Promise<CopyFailure> {
+    const attempts = (this.failures.get(documentId)?.attempts ?? 0) + 1;
+    const nextAttemptAt = new Date(at.getTime() + copyRetryDelayMs(attempts));
+    const gaveUp = copyRetryExhausted(attempts);
+    this.failures.set(documentId, {
+      attempts,
+      nextAttemptAt,
+      gaveUpAt: gaveUp ? at : null,
+      reason,
+    });
+    return { attempts, nextAttemptAt, gaveUp };
+  }
+  async listGivenUp(): Promise<readonly GivenUpCopy[]> {
+    return [...this.failures.entries()].flatMap(([documentId, f]) =>
+      f.gaveUpAt
+        ? [{ documentId, attempts: f.attempts, gaveUpAt: f.gaveUpAt, lastReason: f.reason }]
+        : [],
+    );
   }
   async record(copy: AccountingDocumentCopy) {
     if (this.copies.has(copy.documentId)) return false;
@@ -163,9 +195,11 @@ function setUp(
     batch?: number;
     enqueueFails?: boolean;
     listsEveryMode?: boolean;
+    alerts?: { raise: (alert: { message: string }, details: Record<string, unknown>) => void };
   } = {},
 ) {
-  const copies = new Copies(documents, opts.listsEveryMode);
+  const clock = { now: NOW };
+  const copies = new Copies(documents, opts.listsEveryMode, () => clock.now);
   const putObject = vi.fn(async () => ({ url: "unused" }));
   let n = 0;
   const enqueue = vi.fn(async () => {
@@ -198,11 +232,12 @@ function setUp(
     email: { enqueue },
     webBaseUrl: "https://lax.bid/",
     shopStorefrontUrl: "https://shop.example.test",
-    now: () => NOW,
+    now: () => clock.now,
     log,
+    ...(opts.alerts ? { alerts: opts.alerts } : {}),
     ...(opts.batch ? { batch: opts.batch } : {}),
   });
-  return { service, copies, putObject, enqueue, log };
+  return { service, copies, putObject, enqueue, log, clock };
 }
 
 describe("AccountingInvoiceCopy", () => {
@@ -351,17 +386,114 @@ describe("AccountingInvoiceCopy", () => {
     expect(enqueue).not.toHaveBeenCalled();
   });
 
-  it("stores nothing when the PDF cannot be fetched, and tries again next tick", async () => {
-    const unavailable: DocumentPdfPort = {
+  describe("a PDF that cannot be fetched", () => {
+    const unavailable = (): DocumentPdfPort => ({
       fetchPdf: vi.fn(async () => ({
         status: "unavailable" as const,
         reason: "zoho_books_pdf_not_available",
       })),
-    };
-    const { service, putObject } = setUp("test_org", { test_org: unavailable });
-    await service.tick();
-    await service.tick();
-    expect(unavailable.fetchPdf).toHaveBeenCalledTimes(2);
-    expect(putObject).not.toHaveBeenCalled();
+    });
+
+    it("stores nothing, and is not asked for again until its back-off has passed", async () => {
+      const port = unavailable();
+      const { service, putObject, clock } = setUp("test_org", { test_org: port });
+      await service.tick();
+      await service.tick();
+      await service.tick();
+      expect(port.fetchPdf).toHaveBeenCalledTimes(1);
+      // The wait doubles each time: 30 s, then 60 s, then 120 s.
+      clock.now = new Date(NOW.getTime() + copyRetryDelayMs(1));
+      await service.tick();
+      expect(port.fetchPdf).toHaveBeenCalledTimes(2);
+      clock.now = new Date(clock.now.getTime() + copyRetryDelayMs(2) - 1);
+      await service.tick();
+      expect(port.fetchPdf).toHaveBeenCalledTimes(2);
+      clock.now = new Date(clock.now.getTime() + 1);
+      await service.tick();
+      expect(port.fetchPdf).toHaveBeenCalledTimes(3);
+      expect(putObject).not.toHaveBeenCalled();
+    });
+
+    it("stops asking after the cap, and says so every tick until someone acts", async () => {
+      const port = unavailable();
+      const raise = vi.fn();
+      const { service, copies, clock, log } = setUp("test_org", { test_org: port }, undefined, {
+        alerts: { raise },
+      });
+      for (let attempt = 0; attempt < DEFAULT_COPY_RETRY_SCHEDULE.maxAttempts + 5; attempt += 1) {
+        await service.tick();
+        clock.now = new Date(clock.now.getTime() + 24 * 60 * 60 * 1000);
+      }
+      expect(port.fetchPdf).toHaveBeenCalledTimes(DEFAULT_COPY_RETRY_SCHEDULE.maxAttempts);
+      const failure = copies.failures.get("doc-test_org");
+      expect(failure?.attempts).toBe(DEFAULT_COPY_RETRY_SCHEDULE.maxAttempts);
+      expect(failure?.gaveUpAt).not.toBeNull();
+      expect(log.error).toHaveBeenCalledWith(
+        expect.objectContaining({ documentId: "doc-test_org" }),
+        "accounting_copy_given_up",
+      );
+      // Raised on each tick from the one that gave up, naming the document.
+      expect(raise).toHaveBeenCalledTimes(6);
+      expect(raise).toHaveBeenLastCalledWith(
+        expect.objectContaining({ message: "accounting_copy_given_up" }),
+        expect.objectContaining({ count: 1, documentIds: ["doc-test_org"] }),
+      );
+    });
+
+    it("counts a thrown error against the document too, by its class name", async () => {
+      const port: DocumentPdfPort = {
+        fetchPdf: vi.fn(async () => {
+          throw new TypeError("secret text");
+        }),
+      };
+      const { service, copies } = setUp("test_org", { test_org: port });
+      await service.tick();
+      expect(copies.failures.get("doc-test_org")?.reason).toBe("type_error");
+    });
+
+    it("does not count a spent PDF budget against the document, and stops fetching for the tick", async () => {
+      const port: DocumentPdfPort = {
+        fetchPdf: vi.fn(async () => ({ status: "budget_spent" as const })),
+      };
+      const documents = [
+        issuedDocument("test_org", "INV-1", "doc-a"),
+        issuedDocument("test_org", "INV-2", "doc-b"),
+      ];
+      const { service, copies } = setUp("test_org", { test_org: port }, documents);
+      expect(await service.tick()).toEqual({ stored: 0, emailed: 0 });
+      expect(port.fetchPdf).toHaveBeenCalledTimes(1);
+      expect(copies.failures.size).toBe(0);
+    });
+
+    it("keeps trying the next document while one is backed off", async () => {
+      const calls: string[] = [];
+      const port: DocumentPdfPort = {
+        fetchPdf: vi.fn(async (_doc, issued) => {
+          calls.push(issued.providerId);
+          return issued.providerId === "p-test_org"
+            ? { status: "unavailable" as const, reason: "zoho_books_not_found_not_found" }
+            : {
+                status: "fetched" as const,
+                bytes: PDF,
+                contentType: "application/pdf" as const,
+                rehearsal: false,
+              };
+        }),
+      };
+      const other = issuedDocument("test_org", "INV-2", "doc-b");
+      const documents = [
+        issuedDocument("test_org", "INV-1", "doc-a"),
+        other.record.status === "issued"
+          ? {
+              ...other,
+              record: { ...other.record, issued: { ...other.record.issued, providerId: "other" } },
+            }
+          : other,
+      ];
+      const { service } = setUp("test_org", { test_org: port }, documents);
+      expect(await service.tick()).toEqual({ stored: 1, emailed: 0 });
+      expect(await service.tick()).toEqual({ stored: 0, emailed: 0 });
+      expect(calls).toEqual(["p-test_org", "other"]);
+    });
   });
 });

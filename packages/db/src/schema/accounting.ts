@@ -163,6 +163,37 @@ export const accountingDocumentCopy = pgTable(
   ],
 );
 
+/**
+ * Failed attempts to fetch the PDF of an issued document for LAX's copy (migration 0438), one row
+ * per document, created by its first failure. `nextAttemptAt` is the back-off: the worker does not
+ * ask the provider again before it. `gaveUpAt` is set when the cap is reached: the document is no
+ * longer listed for fetching, and an alert names it. Deleting the row (by staff) tries it again.
+ */
+export const accountingDocumentCopyAttempt = pgTable(
+  "accounting_document_copy_attempt",
+  {
+    documentId: uuid("document_id")
+      .primaryKey()
+      .references(() => accountingDocument.id, { onDelete: "restrict" }),
+    attempts: integer("attempts").notNull().default(0),
+    lastAttemptAt: timestamp("last_attempt_at", { mode: "date", withTimezone: true }).notNull(),
+    nextAttemptAt: timestamp("next_attempt_at", { mode: "date", withTimezone: true }).notNull(),
+    /** A code (never the provider's text) for why the last attempt failed. */
+    lastReason: text("last_reason").notNull(),
+    gaveUpAt: timestamp("gave_up_at", { mode: "date", withTimezone: true }),
+  },
+  (table) => [
+    check("accounting_document_copy_attempt_attempts_ck", sql`${table.attempts} >= 0`),
+    check(
+      "accounting_document_copy_attempt_reason_ck",
+      sql`${table.lastReason} ~ '^[a-z0-9_]{1,100}$'`,
+    ),
+    index("accounting_document_copy_attempt_gave_up_idx")
+      .on(table.gaveUpAt)
+      .where(sql`${table.gaveUpAt} IS NOT NULL`),
+  ],
+);
+
 /** What happened to a document, one row per transition. Append-only (trigger and grants). */
 export const accountingDocumentEvent = pgTable(
   "accounting_document_event",

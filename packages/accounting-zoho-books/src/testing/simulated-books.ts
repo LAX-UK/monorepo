@@ -67,6 +67,20 @@ export class SimulatedBooks implements ZohoTransport {
   constructor(private readonly orgs: ZohoOrgConfigs) {}
 
   async send(request: TransportRequest): Promise<TransportResponse> {
+    const response = await this.dispatch(request);
+    // The real transport reads every reply to a binary request as bytes, error replies included,
+    // and leaves `body` empty: so an error here keeps its code through `classifyPdfResponse`.
+    if (request.binary && response.bytes === undefined) {
+      return {
+        ...response,
+        body: "",
+        bytes: new TextEncoder().encode(String(response.body ?? "")),
+      };
+    }
+    return response;
+  }
+
+  private async dispatch(request: TransportRequest): Promise<TransportResponse> {
     const url = new URL(request.url);
     if (url.pathname.endsWith("/oauth/v2/token")) {
       return reply(200, {

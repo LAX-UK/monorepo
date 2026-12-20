@@ -88,7 +88,7 @@ export function createZohoBooksAdapter(deps: {
     contacts: new ZohoContactGateway(gateway, api),
     vendors: new ZohoVendorGateway(gateway, api),
     lookup: new ZohoReadBackLookup(lookup, deps.orgs),
-    pdfs: new ZohoDocumentPdfGateway(api, deps.orgs),
+    pdfs: new ZohoDocumentPdfGateway(api, deps.orgs, deps.budget),
     statuses: zohoStatusReaders(api, deps.orgs, deps.budget),
     destination: booksDestination(deps.orgs),
   };

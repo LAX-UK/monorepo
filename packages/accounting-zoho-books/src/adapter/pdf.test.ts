@@ -6,7 +6,16 @@ import {
   buildPayment,
 } from "@auction/accounting-domain";
 import { describe, expect, it } from "vitest";
-import { ZohoNotFoundError, ZohoUnknownError, zohoFail, zohoOk } from "../errors.js";
+import { InMemoryCallBudget } from "../call-budget.js";
+import {
+  ZohoBudgetExhaustedError,
+  ZohoNotFoundError,
+  ZohoUnknownError,
+  zohoFail,
+  zohoOk,
+} from "../errors.js";
+import type { CallBudget } from "../ports.js";
+import { FakeClock } from "../testing/fake-clock.js";
 import { BID_ORG_ID, testOrgConfigs } from "../testing/index.js";
 import type { ZohoApi } from "./api.js";
 import { ZohoDocumentPdfGateway } from "./pdf.js";
@@ -59,7 +68,29 @@ function gatewayOver(reply: Awaited<ReturnType<ZohoApi["getPdf"]>>) {
       return reply;
     },
   } as unknown as ZohoApi;
-  return { calls, gateway: new ZohoDocumentPdfGateway(api, testOrgConfigs()) };
+  const budget = new InMemoryCallBudget(new FakeClock(), 10_000);
+  return { calls, gateway: new ZohoDocumentPdfGateway(api, testOrgConfigs(), budget) };
+}
+
+/** An api that counts each call against the budget it is given, as the client does, and fails. */
+function failingApi(): { api: ZohoApi; sent: () => number } {
+  let sent = 0;
+  const api = {
+    getPdf: async (
+      organizationId: string,
+      _path: string,
+      _query?: unknown,
+      options?: { budget?: CallBudget },
+    ) => {
+      const decision = await options?.budget?.consume(organizationId);
+      if (decision && !decision.allowed) {
+        return zohoFail(new ZohoBudgetExhaustedError({ code: "daily_budget" }));
+      }
+      sent += 1;
+      return zohoFail(new ZohoNotFoundError({ code: "not_found" }));
+    },
+  } as unknown as ZohoApi;
+  return { api, sent: () => sent };
 }
 
 describe("ZohoDocumentPdfGateway", () => {
@@ -134,5 +165,56 @@ describe("ZohoDocumentPdfGateway", () => {
       reason: R.entityMismatch,
     });
     expect(calls).toEqual([]);
+  });
+
+  it("is budget_spent, not unavailable, when the share of the day's calls is used", async () => {
+    const { gateway } = gatewayOver(zohoFail(new ZohoBudgetExhaustedError({ code: "daily" })));
+    expect(await gateway.fetchPdf(invoice, issued)).toEqual({ status: "budget_spent" });
+  });
+
+  it("asks within a share of the daily budget, never the whole of it", async () => {
+    let given: CallBudget | undefined;
+    const api = {
+      getPdf: async (_o: string, _p: string, _q?: unknown, options?: { budget?: CallBudget }) => {
+        given = options?.budget;
+        return zohoOk({ bytes: PAGE, contentType: "application/pdf" as const });
+      },
+    } as unknown as ZohoApi;
+    const shared = new InMemoryCallBudget(new FakeClock(), 1_000);
+    await new ZohoDocumentPdfGateway(api, testOrgConfigs(), shared).fetchPdf(invoice, issued);
+    expect(given).toBeDefined();
+    expect(given).not.toBe(shared);
+  });
+
+  it("lets a PDF that never arrives spend no more than its share of the day", async () => {
+    const clock = new FakeClock();
+    const shared = new InMemoryCallBudget(clock, 1_000);
+    const { api, sent } = failingApi();
+    const gateway = new ZohoDocumentPdfGateway(api, testOrgConfigs(), shared, {
+      allowance: { maxCalls: 5, keepFree: 100 },
+      now: () => clock.now(),
+    });
+    const outcomes = [];
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      outcomes.push(await gateway.fetchPdf(invoice, issued));
+    }
+    expect(sent()).toBe(5);
+    expect(outcomes.filter((o) => o.status === "unavailable")).toHaveLength(5);
+    expect(outcomes.filter((o) => o.status === "budget_spent")).toHaveLength(45);
+    // What is left of the day's budget is what sending needs: 1000 - 5 taken - 1 refused.
+    const left = await shared.consume(BID_ORG_ID);
+    expect(left.allowed && left.used).toBeLessThanOrEqual(6 + 1);
+  });
+
+  it("keeps part of the day's budget free for sending", async () => {
+    const clock = new FakeClock();
+    const shared = new InMemoryCallBudget(clock, 20);
+    const { api, sent } = failingApi();
+    const gateway = new ZohoDocumentPdfGateway(api, testOrgConfigs(), shared, {
+      allowance: { maxCalls: 500, keepFree: 15 },
+      now: () => clock.now(),
+    });
+    for (let attempt = 0; attempt < 30; attempt += 1) await gateway.fetchPdf(invoice, issued);
+    expect(sent()).toBeLessThanOrEqual(5);
   });
 });
