@@ -77,6 +77,8 @@ const LABELS: Record<string, string> = {
   "failed_job.retried": "Failed job retried",
   "accounting_document.retry_requested": "Accounting document tried again",
   "accounting_document.release_requested": "Parked accounting document released",
+  "books_connection.connected": "Books organisation connected",
+  "books_connection.disconnected": "Books organisation disconnected",
   "failed_job.discarded": "Failed job discarded",
   "failed_job.restored": "Failed job restored",
 

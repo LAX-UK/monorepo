@@ -4,6 +4,10 @@ import type { Redis } from "ioredis";
 /** What a connect request promised, kept server side until Zoho sends the person back. */
 export interface ZohoConnectIntent {
   readonly userId: string;
+  /** The staff sign-in session that asked: the callback must come from the same one. */
+  readonly sessionId: string;
+  /** The PKCE verifier; Zoho is given only its S256 challenge. Never sent to the browser. */
+  readonly codeVerifier: string;
   readonly organizationId: string;
   readonly entity: LegalEntity;
 }
@@ -33,10 +37,18 @@ export class RedisZohoOAuthStateStore implements ZohoOAuthStateStore {
       const value = JSON.parse(raw) as Partial<ZohoConnectIntent>;
       if (
         typeof value.userId === "string" &&
+        typeof value.sessionId === "string" &&
+        typeof value.codeVerifier === "string" &&
         typeof value.organizationId === "string" &&
         (value.entity === "london_auction_xchange" || value.entity === "london_art_exchange")
       ) {
-        return { userId: value.userId, organizationId: value.organizationId, entity: value.entity };
+        return {
+          userId: value.userId,
+          sessionId: value.sessionId,
+          codeVerifier: value.codeVerifier,
+          organizationId: value.organizationId,
+          entity: value.entity,
+        };
       }
     } catch {
       // An unreadable value is as good as none.

@@ -1301,6 +1301,7 @@ export const API_ZOHO_BOOKS_UPDATE_COLUMNS = [
   "legal_entity",
   "connected_by_user_id",
   "connected_at",
+  "last_refreshed_at",
   "connection_status",
   "last_refresh_error_code",
   "row_version",

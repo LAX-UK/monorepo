@@ -1,10 +1,12 @@
--- Rollback for 0438_zoho_books_connection_metadata. Roll the release back first: a later release
+-- Rollback for 0439_zoho_books_connection_metadata. Roll the release back first: a later release
 -- writes these columns. Dropping them loses who connected each organisation and when, and the
--- version counter; the sealed tokens are untouched. Safe when 0438 never ran. Also removes this
+-- version counter; the sealed tokens are untouched. Safe when 0439 never ran. Also removes this
 -- migration's ledger row so a later deploy reapplies it.
 BEGIN;
 
 SET LOCAL lock_timeout = '30s';
+
+DROP INDEX IF EXISTS "zoho_books_connection_legal_entity_uq";
 
 ALTER TABLE IF EXISTS "zoho_books_connection"
   DROP CONSTRAINT IF EXISTS "zoho_books_connection_legal_entity_chk",
@@ -15,6 +17,6 @@ ALTER TABLE IF EXISTS "zoho_books_connection"
   DROP COLUMN IF EXISTS "last_refreshed_at",
   DROP COLUMN IF EXISTS "row_version";
 
-DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1816084800000;
+DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1816171200000;
 
 COMMIT;

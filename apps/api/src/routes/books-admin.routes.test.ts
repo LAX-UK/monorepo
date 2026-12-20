@@ -16,10 +16,11 @@ import {
   type ZohoOAuthStateStore,
 } from "@auction/finance-runtime";
 import type { StaffRoles } from "@auction/types";
-import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { Hono, type MiddlewareHandler } from "hono";
+import { describe, expect, it, vi } from "vitest";
 import { requireFinanceAccess } from "../middleware/require-capability.js";
 import { AdminBooksConnectionApplicationService } from "../services/admin/admin-books-connection-application.service.js";
+import type { IBooksConnectionAuditTrail } from "../services/admin/books-connection-audit-trail.js";
 import { attachBooksAdminRoutes } from "./books-admin.js";
 
 const REDIRECT_URI = "https://test.lax.example/admin/finance/accounting/books-callback";
@@ -32,7 +33,18 @@ const BASE = "/finance/integrations/books";
 class Registry implements ZohoConnectionRegistry {
   readonly records = new Map<string, ZohoConnectionRecord>();
   async connect(record: ZohoConnectionRecord) {
+    const replacedOrganizationIds: string[] = [];
+    for (const other of [...this.records.values()]) {
+      if (
+        other.legalEntity === record.legalEntity &&
+        other.organizationId !== record.organizationId
+      ) {
+        this.records.delete(other.organizationId);
+        replacedOrganizationIds.push(other.organizationId);
+      }
+    }
     this.records.set(record.organizationId, record);
+    return { replacedOrganizationIds };
   }
   async list(): Promise<readonly ZohoConnectionSummary[]> {
     return [...this.records.values()].map((r) => ({
@@ -63,7 +75,20 @@ class States implements ZohoOAuthStateStore {
   }
 }
 
-function mount(options: { staffRoles?: StaffRoles; appEnv?: string; configured?: boolean } = {}) {
+/** Lets the request through the mount's `finance.read` gate, so only the route's own guard decides. */
+const passReadGate: MiddlewareHandler = async (_c, next) => {
+  await next();
+};
+
+function mount(
+  options: {
+    staffRoles?: StaffRoles;
+    appEnv?: string;
+    configured?: boolean;
+    financeGate?: MiddlewareHandler;
+    sessionId?: string | undefined;
+  } = {},
+) {
   const config = testConfig();
   const zoho = new FakeZohoAccountsHost({
     clientId: config.clientId,
@@ -90,24 +115,41 @@ function mount(options: { staffRoles?: StaffRoles; appEnv?: string; configured?:
           registry,
           logger,
         });
-  const books = new AdminBooksConnectionApplicationService(connect, registry, {
-    findById: async (id: string) => ({ id, name: "Fran Finance" }) as never,
-  });
+  const audit = {
+    connected: vi.fn(async (_input: Parameters<IBooksConnectionAuditTrail["connected"]>[0]) => {}),
+    disconnected: vi.fn(
+      async (_input: Parameters<IBooksConnectionAuditTrail["disconnected"]>[0]) => {},
+    ),
+  };
+  const books = new AdminBooksConnectionApplicationService(
+    connect,
+    registry,
+    { findById: async (id: string) => ({ id, name: "Fran Finance" }) as never },
+    audit,
+  );
 
   const app = new Hono<{
-    Variables: { userId?: string; userRole?: string; userStaffRoles?: StaffRoles | undefined };
+    Variables: {
+      userId?: string;
+      userRole?: string;
+      userStaffRoles?: StaffRoles | undefined;
+      identitySessionId?: string;
+    };
   }>();
   app.use("*", async (c, next) => {
     c.set("userId", "staff-1");
+    if (!("sessionId" in options) || options.sessionId) {
+      c.set("identitySessionId", options.sessionId ?? "session-1");
+    }
     c.set("userRole", "staff");
     c.set("userStaffRoles", options.staffRoles ?? (["finance"] as StaffRoles));
     await next();
   });
   // Mounted as /admin mounts the finance shell: the finance capability first, step-up from the gate.
-  app.use("/finance/*", requireFinanceAccess);
+  app.use("/finance/*", options.financeGate ?? requireFinanceAccess);
   const stepUp = async (_c: unknown, next: () => Promise<void>) => next();
   attachBooksAdminRoutes(app as never, { books }, stepUp as never);
-  return { app, zoho, registry, logger };
+  return { app, zoho, registry, logger, audit };
 }
 
 const get = (app: Hono<never>, path: string) => app.request(`${BASE}${path}`);
@@ -120,7 +162,7 @@ const post = (app: Hono<never>, path: string, body: unknown) =>
 
 describe("Books connection routes", () => {
   it("connects an organisation end to end, and the status then shows it without any token", async () => {
-    const { app, zoho, registry, logger } = mount();
+    const { app, zoho, registry, logger, audit } = mount();
     const consent = await get(
       app as never,
       `/oauth/consent-url?organizationId=${BID_ORG}&entity=${BID}`,
@@ -129,7 +171,7 @@ describe("Books connection routes", () => {
     const { url } = ((await consent.json()) as { data: { url: string } }).data;
     expect(new URL(url).origin).toBe("https://accounts.zoho.eu");
     const state = new URL(url).searchParams.get("state") ?? "";
-    const code = zoho.grantCode();
+    const code = zoho.grantCode(new URL(url).searchParams.get("code_challenge"));
 
     const done = await post(app as never, "/oauth/complete", { state, code });
     expect(done.status).toBe(200);
@@ -153,6 +195,7 @@ describe("Books connection routes", () => {
           lastRefreshedAt: null,
           status: "healthy",
           lastRefreshErrorCode: null,
+          orphan: false,
         },
       ],
     });
@@ -171,6 +214,13 @@ describe("Books connection routes", () => {
       expect(everything).not.toContain(secret);
     }
     expect(sealed.startsWith("v1:")).toBe(true);
+    expect(audit.connected).toHaveBeenCalledWith({
+      actorUserId: "staff-1",
+      organizationId: BID_ORG,
+      organizationName: "Test Bid Organisation",
+      legalEntity: BID,
+      replacedOrganizationIds: [],
+    });
   });
 
   it("answers a replayed state, a bad code and a missing body with a fixed code", async () => {
@@ -218,7 +268,7 @@ describe("Books connection routes", () => {
   });
 
   it("disconnects, and then the status shows nothing connected", async () => {
-    const { app, zoho } = mount();
+    const { app, zoho, audit } = mount();
     const consent = await get(
       app as never,
       `/oauth/consent-url?organizationId=${BID_ORG}&entity=${BID}`,
@@ -229,6 +279,13 @@ describe("Books connection routes", () => {
       ) ?? "";
     await post(app as never, "/oauth/complete", { state, code: zoho.grantCode() });
     expect((await post(app as never, "/disconnect", { organizationId: BID_ORG })).status).toBe(200);
+    expect(audit.disconnected).toHaveBeenCalledWith({
+      actorUserId: "staff-1",
+      organizationId: BID_ORG,
+    });
+    // Disconnecting what is not connected writes nothing more.
+    await post(app as never, "/disconnect", { organizationId: BID_ORG });
+    expect(audit.disconnected).toHaveBeenCalledTimes(1);
     const status = (await (await get(app as never, "/status")).json()) as {
       data: { connections: unknown[] };
     };
@@ -268,4 +325,78 @@ describe("Books connection routes", () => {
       expect(registry.records.size).toBe(0);
     },
   );
+
+  describe("write access", () => {
+    // Finance read gate passed, as for a finance role that can read but not write.
+    it.each([["read_only"], ["saleroom_clerk"], ["client_services"]])(
+      "answers 403 to a %s staff member who passes the finance read gate, on every change",
+      async (staffRole) => {
+        const { app, zoho, registry, audit } = mount({
+          staffRoles: [staffRole] as StaffRoles,
+          financeGate: passReadGate,
+        });
+        expect(
+          (await get(app as never, `/oauth/consent-url?organizationId=${BID_ORG}&entity=${BID}`))
+            .status,
+        ).toBe(403);
+        expect(
+          (await post(app as never, "/oauth/complete", { state: "x", code: zoho.grantCode() }))
+            .status,
+        ).toBe(403);
+        expect((await post(app as never, "/disconnect", { organizationId: BID_ORG })).status).toBe(
+          403,
+        );
+        expect(registry.records.size).toBe(0);
+        expect(audit.connected).not.toHaveBeenCalled();
+        expect(audit.disconnected).not.toHaveBeenCalled();
+      },
+    );
+
+    it("lets a finance administrator read the status and make changes", async () => {
+      const { app } = mount({ staffRoles: ["finance"] as StaffRoles });
+      expect((await get(app as never, "/status")).status).toBe(200);
+      expect(
+        (await get(app as never, `/oauth/consent-url?organizationId=${BID_ORG}&entity=${BID}`))
+          .status,
+      ).toBe(200);
+    });
+  });
+
+  it("refuses to start or finish a connection without a sign-in session", async () => {
+    const { app, zoho } = mount({ sessionId: undefined });
+    const consent = await get(
+      app as never,
+      `/oauth/consent-url?organizationId=${BID_ORG}&entity=${BID}`,
+    );
+    expect(consent.status).toBe(400);
+    const done = await post(app as never, "/oauth/complete", {
+      state: "x",
+      code: zoho.grantCode(),
+    });
+    expect(done.status).toBe(400);
+  });
+
+  it("marks a connection with no legal entity as an orphan, and one per entity as normal", async () => {
+    const { app, registry } = mount();
+    registry.records.set("20000000009", {
+      organizationId: "20000000009",
+      organizationName: "Strays",
+      legalEntity: null as never,
+      connectedByUserId: "staff-1",
+      refreshTokenSealed: "v1:x",
+    });
+    registry.records.set(BID_ORG, {
+      organizationId: BID_ORG,
+      organizationName: "Test Bid Organisation",
+      legalEntity: BID,
+      connectedByUserId: "staff-1",
+      refreshTokenSealed: "v1:y",
+    });
+    const status = (await (await get(app as never, "/status")).json()) as {
+      data: { connections: { organizationId: string; orphan: boolean }[] };
+    };
+    expect(
+      Object.fromEntries(status.data.connections.map((c) => [c.organizationId, c.orphan])),
+    ).toEqual({ "20000000009": true, [BID_ORG]: false });
+  });
 });

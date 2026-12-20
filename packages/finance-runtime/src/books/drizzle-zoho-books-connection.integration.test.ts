@@ -6,15 +6,15 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DrizzleZohoConnectionRegistry } from "./drizzle-zoho-connection-registry.js";
 import { DrizzleZohoTokenStore } from "./drizzle-zoho-token-store.js";
+import { dbAsRole } from "./role-scoped-db.test-support.js";
 
 /**
- * Runs as the worker role (the token store) and the API role (the registry) when their URLs are
- * set, so the column grants are exercised too; otherwise as the one `DATABASE_URL` role. The
- * owner connection reads the table back, to look at what is really stored.
+ * The token store runs as `worker_app` and the registry as `api_app`, so the column grants are
+ * exercised in every run: on the role's own URL when `DATABASE_URL_WORKER` / `DATABASE_URL_API` is
+ * set, and otherwise by switching the owner connection to the role. The owner connection reads the
+ * table back, to look at what is really stored. Needs the role grants applied (`db:roles`).
  */
 const OWNER_URL = process.env.DATABASE_URL;
-const WORKER_URL = process.env.DATABASE_URL_WORKER ?? OWNER_URL;
-const API_URL = process.env.DATABASE_URL_API ?? OWNER_URL;
 const ORG = "20091234567";
 const OTHER_ORG = "20091234568";
 const sealer = ZohoBooksTokenSealer.fromKey(TEST_DEK_KEY);
@@ -22,10 +22,12 @@ const sealer = ZohoBooksTokenSealer.fromKey(TEST_DEK_KEY);
 describe.skipIf(!OWNER_URL)("Zoho Books connection table (integration)", () => {
   // biome-ignore lint/style/noNonNullAssertion: gated by the skipIf above
   const owner = createDb(OWNER_URL!);
-  // biome-ignore lint/style/noNonNullAssertion: gated by the skipIf above
-  const store = new DrizzleZohoTokenStore(createDb(WORKER_URL!));
-  // biome-ignore lint/style/noNonNullAssertion: gated by the skipIf above
-  const registry = new DrizzleZohoConnectionRegistry(createDb(API_URL!));
+  const ownerUrl = OWNER_URL as string;
+  const store = new DrizzleZohoTokenStore(
+    dbAsRole(ownerUrl, "worker_app", process.env.DATABASE_URL_WORKER),
+  );
+  const apiDb = dbAsRole(ownerUrl, "api_app", process.env.DATABASE_URL_API);
+  const registry = new DrizzleZohoConnectionRegistry(apiDb);
 
   const rowOf = async (organizationId = ORG) =>
     (
@@ -230,11 +232,70 @@ describe.skipIf(!OWNER_URL)("Zoho Books connection table (integration)", () => {
     it("disconnects one organisation and reports whether there was one", async () => {
       const userId = await anyUserId();
       await registry.connect({ ...record, connectedByUserId: userId });
-      await registry.connect({ ...record, organizationId: OTHER_ORG, connectedByUserId: userId });
+      await registry.connect({
+        ...record,
+        organizationId: OTHER_ORG,
+        legalEntity: "london_art_exchange",
+        connectedByUserId: userId,
+      });
       expect(await registry.disconnect(ORG)).toBe(true);
       expect(await registry.disconnect(ORG)).toBe(false);
       expect((await registry.list()).map((c) => c.organizationId)).toEqual([OTHER_ORG]);
       expect(await store.load(ORG)).toBe(null);
+    });
+
+    it("keeps one organisation per legal entity: connecting another replaces the first", async () => {
+      const userId = await anyUserId();
+      expect(await registry.connect({ ...record, connectedByUserId: userId })).toEqual({
+        replacedOrganizationIds: [],
+      });
+      expect(
+        await registry.connect({ ...record, organizationId: OTHER_ORG, connectedByUserId: userId }),
+      ).toEqual({ replacedOrganizationIds: [ORG] });
+      expect((await registry.list()).map((c) => c.organizationId)).toEqual([OTHER_ORG]);
+      expect(await store.load(ORG)).toBe(null);
+      // Reconnecting the same organisation replaces nothing.
+      expect(
+        await registry.connect({ ...record, organizationId: OTHER_ORG, connectedByUserId: userId }),
+      ).toEqual({ replacedOrganizationIds: [] });
+    });
+
+    it("refuses two organisations for one entity at the database, but allows several with none", async () => {
+      await owner.insert(zohoBooksConnection).values({
+        organizationId: ORG,
+        refreshTokenSealed: sealer.seal("a"),
+        legalEntity: "london_art_exchange",
+      });
+      await expect(
+        owner.insert(zohoBooksConnection).values({
+          organizationId: OTHER_ORG,
+          refreshTokenSealed: sealer.seal("b"),
+          legalEntity: "london_art_exchange",
+        }),
+      ).rejects.toThrow();
+      await store.saveConnection(OTHER_ORG, sealer.seal("c"));
+      const [orphan] = (await registry.list()).filter((c) => c.organizationId === OTHER_ORG);
+      expect(orphan?.legalEntity).toBe(null);
+    });
+
+    it("forgets the last refresh on a reconnect", async () => {
+      const userId = await anyUserId();
+      await registry.connect({ ...record, connectedByUserId: userId });
+      const version = (await store.load(ORG))?.version ?? "";
+      await store.saveRefreshed(ORG, version, {
+        accessTokenSealed: sealer.seal("access"),
+        accessTokenExpiresAtMs: Date.now() + 1_000,
+      });
+      expect((await rowOf())?.lastRefreshedAt).toBeInstanceOf(Date);
+      await registry.connect({ ...record, connectedByUserId: userId });
+      expect((await rowOf())?.lastRefreshedAt).toBe(null);
+    });
+
+    it("runs as the API role: it may not read a sealed column back", async () => {
+      await registry.connect({ ...record, connectedByUserId: await anyUserId() });
+      await expect(
+        apiDb.select({ sealed: zohoBooksConnection.refreshTokenSealed }).from(zohoBooksConnection),
+      ).rejects.toThrow();
     });
 
     it("refuses a refresh token that is not sealed", async () => {

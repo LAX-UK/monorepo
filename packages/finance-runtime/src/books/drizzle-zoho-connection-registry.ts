@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
 import { zohoBooksConnection as connection } from "@auction/db/schema";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import type {
   ZohoConnectionRecord,
   ZohoConnectionRegistry,
@@ -14,13 +14,27 @@ import type {
 export class DrizzleZohoConnectionRegistry implements ZohoConnectionRegistry {
   constructor(private readonly db: Database) {}
 
-  async connect(record: ZohoConnectionRecord): Promise<void> {
+  async connect(
+    record: ZohoConnectionRecord,
+  ): Promise<{ replacedOrganizationIds: readonly string[] }> {
     const { organizationId, organizationName, legalEntity, connectedByUserId, refreshTokenSealed } =
       record;
     // SQL naming only the columns the API role may insert (an ORM insert lists every column, `id`
     // included). Values are bound parameters; `excluded` is not used because it would need SELECT
     // on the sealed column, which the API role does not have.
-    await this.db.execute(sql`
+    return this.db.transaction(async (tx) => {
+      // One organisation per legal entity (also enforced by a unique index): the other one goes
+      // first, in the same transaction, so the entity is never left with none or two.
+      const replaced = await tx
+        .delete(connection)
+        .where(
+          and(
+            eq(connection.legalEntity, legalEntity),
+            ne(connection.organizationId, organizationId),
+          ),
+        )
+        .returning({ organizationId: connection.organizationId });
+      await tx.execute(sql`
       insert into zoho_books_connection
         (organization_id, refresh_token_sealed, organization_name, legal_entity,
          connected_by_user_id, connected_at)
@@ -37,8 +51,11 @@ export class DrizzleZohoConnectionRegistry implements ZohoConnectionRegistry {
         legal_entity = ${legalEntity},
         connected_by_user_id = ${connectedByUserId},
         connected_at = now(),
+        last_refreshed_at = null,
         row_version = zoho_books_connection.row_version + 1,
         updated_at = now()`);
+      return { replacedOrganizationIds: replaced.map((row) => row.organizationId).sort() };
+    });
   }
 
   async list(): Promise<readonly ZohoConnectionSummary[]> {

@@ -32,6 +32,7 @@ import { AdminPayoutApplicationService } from "./admin-payout-application.servic
 import { AdminPayoutSendNowService, type IPayoutSender } from "./admin-payout-send-now.service.js";
 import { AdminStripeConnectApplicationService } from "./admin-stripe-connect-application.service.js";
 import { AdminXeroApplicationService } from "./admin-xero-application.service.js";
+import { DomainEventBooksConnectionAuditTrail } from "./books-connection-audit-trail.js";
 
 export type CreateAdminFinanceServicesInput = {
   accountingQueue: IAccountingQueueService;
@@ -90,6 +91,11 @@ export function createAdminFinanceServices(
       input.booksConnection.connect,
       input.booksConnection.registry,
       input.userRepository,
+      new DomainEventBooksConnectionAuditTrail(input.domainEventSink),
+      (event, organizationId) =>
+        createBaseLogger(input.env)
+          .child({ module: "books-connection" })
+          .error({ event, organizationId }, "books_connection.audit_failed"),
     ),
     payments: new AdminPaymentsApplicationService(
       input.paymentService,

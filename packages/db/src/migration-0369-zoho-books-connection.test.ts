@@ -62,7 +62,7 @@ describe("migration 0369 Zoho Books connection", () => {
     expect(columns).not.toContain("accessToken");
     expect(columns).not.toContain("refreshToken");
     const config = getTableConfig(zohoBooksConnection);
-    // 0438 adds the legal-entity check to the table 0369 created.
+    // 0439 adds the legal-entity check to the table 0369 created.
     for (const check of config.checks.filter((c) => !c.name.endsWith("legal_entity_chk"))) {
       expect(migration).toContain(check.name);
     }

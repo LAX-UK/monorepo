@@ -39,9 +39,22 @@ export class InMemoryZohoConnectionRegistry implements ZohoConnectionRegistry {
   readonly records = new Map<string, ZohoConnectionRecord>();
   failing = false;
 
-  async connect(record: ZohoConnectionRecord): Promise<void> {
+  async connect(
+    record: ZohoConnectionRecord,
+  ): Promise<{ replacedOrganizationIds: readonly string[] }> {
     if (this.failing) throw new Error("registry down");
+    const replacedOrganizationIds: string[] = [];
+    for (const other of [...this.records.values()]) {
+      if (
+        other.legalEntity === record.legalEntity &&
+        other.organizationId !== record.organizationId
+      ) {
+        this.records.delete(other.organizationId);
+        replacedOrganizationIds.push(other.organizationId);
+      }
+    }
     this.records.set(record.organizationId, record);
+    return { replacedOrganizationIds };
   }
 
   async list(): Promise<readonly ZohoConnectionSummary[]> {
@@ -67,6 +80,7 @@ export function buildConnectHarness(
     appEnv?: string | undefined;
     withholdRefreshToken?: boolean;
     newState?: () => string;
+    newCodeVerifier?: () => string;
   } = {},
 ) {
   const config = testConfig();
@@ -96,6 +110,7 @@ export function buildConnectHarness(
     registry,
     logger,
     ...(options.newState ? { newState: options.newState } : {}),
+    ...(options.newCodeVerifier ? { newCodeVerifier: options.newCodeVerifier } : {}),
   });
   return { service, zoho, states, registry, logger, sealer, clock, config };
 }
@@ -103,4 +118,9 @@ export function buildConnectHarness(
 /** The `state` in a consent URL, as the browser would carry it to Zoho and back. */
 export function stateOf(consentUrl: string): string {
   return new URL(consentUrl).searchParams.get("state") ?? "";
+}
+
+/** The PKCE challenge in a consent URL: what Zoho would bind the code to. */
+export function challengeOf(consentUrl: string): string {
+  return new URL(consentUrl).searchParams.get("code_challenge") ?? "";
 }

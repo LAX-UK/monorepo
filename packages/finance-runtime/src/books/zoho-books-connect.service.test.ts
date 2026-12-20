@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { TEST_CLIENT_SECRET, TEST_DEK_KEY } from "@auction/accounting-zoho-books/testing";
 import { describe, expect, it } from "vitest";
 import {
@@ -9,17 +10,24 @@ import {
   BID_ORG,
   REDIRECT_URI,
   buildConnectHarness,
+  challengeOf,
   stateOf,
 } from "./zoho-connect.test-support.js";
 
 const USER = "staff-1";
+const SESSION = "session-1";
 const BID = "london_auction_xchange";
 const ART = "london_art_exchange";
 
 type Harness = ReturnType<typeof buildConnectHarness>;
 
 async function consent(h: Harness, organizationId = BID_ORG, entity: string = BID) {
-  const built = await h.service.buildConsentUrl({ userId: USER, organizationId, entity });
+  const built = await h.service.buildConsentUrl({
+    userId: USER,
+    sessionId: SESSION,
+    organizationId,
+    entity,
+  });
   if (!built.ok) throw new Error(`consent refused: ${built.code}`);
   return built.url;
 }
@@ -48,11 +56,18 @@ describe("Books connect flow against a fake Zoho accounts host", () => {
     expect(url).not.toContain(TEST_CLIENT_SECRET);
 
     const code = h.zoho.grantCode();
-    const result = await h.service.complete({ userId: USER, state: stateOf(url), code });
+    const result = await h.service.complete({
+      userId: USER,
+      sessionId: SESSION,
+      state: stateOf(url),
+      code,
+    });
     expect(result).toEqual({
       ok: true,
       organizationId: BID_ORG,
       organizationName: "Test Bid Organisation",
+      entity: BID,
+      replacedOrganizationIds: [],
     });
 
     const record = h.registry.records.get(BID_ORG);
@@ -74,7 +89,12 @@ describe("Books connect flow against a fake Zoho accounts host", () => {
   it("only ever talks to the EU accounts and Books hosts", async () => {
     const h = buildConnectHarness();
     const url = await consent(h);
-    await h.service.complete({ userId: USER, state: stateOf(url), code: h.zoho.grantCode() });
+    await h.service.complete({
+      userId: USER,
+      sessionId: SESSION,
+      state: stateOf(url),
+      code: h.zoho.grantCode(),
+    });
     expect(h.zoho.requests.map((r) => new URL(r.url).host)).toEqual([
       "accounts.zoho.eu",
       "books.zoho.eu",
@@ -89,29 +109,65 @@ describe("Books connect flow against a fake Zoho accounts host", () => {
     const ok = await consent(h);
     const okCode = h.zoho.grantCode();
     sent.push(stateOf(ok), okCode);
-    await h.service.complete({ userId: USER, state: stateOf(ok), code: okCode });
+    await h.service.complete({
+      userId: USER,
+      sessionId: SESSION,
+      state: stateOf(ok),
+      code: okCode,
+    });
     // wrong code, wrong person, replayed state, Art refused, bad input, unknown org
     const bad = await consent(h);
     sent.push(stateOf(bad), "1000.not-a-real-code.value");
     await h.service.complete({
       userId: USER,
+      sessionId: SESSION,
       state: stateOf(bad),
       code: "1000.not-a-real-code.value",
     });
     const other = await consent(h);
     const otherCode = h.zoho.grantCode();
     sent.push(stateOf(other), otherCode);
-    await h.service.complete({ userId: "someone-else", state: stateOf(other), code: otherCode });
-    await h.service.complete({ userId: USER, state: stateOf(ok), code: okCode });
-    await h.service.buildConsentUrl({ userId: USER, organizationId: ART_ORG, entity: ART });
-    await h.service.buildConsentUrl({ userId: USER, organizationId: "not-an-id", entity: BID });
+    await h.service.complete({
+      userId: "someone-else",
+      sessionId: SESSION,
+      state: stateOf(other),
+      code: otherCode,
+    });
+    await h.service.complete({
+      userId: USER,
+      sessionId: SESSION,
+      state: stateOf(ok),
+      code: okCode,
+    });
+    await h.service.buildConsentUrl({
+      userId: USER,
+      sessionId: SESSION,
+      organizationId: ART_ORG,
+      entity: ART,
+    });
+    await h.service.buildConsentUrl({
+      userId: USER,
+      sessionId: SESSION,
+      organizationId: "not-an-id",
+      entity: BID,
+    });
     const missing = await consent(h, "20199999999");
     sent.push(stateOf(missing));
-    await h.service.complete({ userId: USER, state: stateOf(missing), code: h.zoho.grantCode() });
+    await h.service.complete({
+      userId: USER,
+      sessionId: SESSION,
+      state: stateOf(missing),
+      code: h.zoho.grantCode(),
+    });
     h.registry.failing = true;
     const failing = await consent(h);
     sent.push(stateOf(failing));
-    await h.service.complete({ userId: USER, state: stateOf(failing), code: h.zoho.grantCode() });
+    await h.service.complete({
+      userId: USER,
+      sessionId: SESSION,
+      state: stateOf(failing),
+      code: h.zoho.grantCode(),
+    });
 
     expect(h.logger.entries.length).toBeGreaterThan(0);
     const logged = h.logger.dump();
@@ -123,8 +179,17 @@ describe("Books connect flow against a fake Zoho accounts host", () => {
     const url = await consent(h);
     const state = stateOf(url);
     const code = h.zoho.grantCode();
-    expect((await h.service.complete({ userId: USER, state, code })).ok).toBe(true);
-    expect(await h.service.complete({ userId: USER, state, code: h.zoho.grantCode() })).toEqual({
+    expect((await h.service.complete({ userId: USER, sessionId: SESSION, state, code })).ok).toBe(
+      true,
+    );
+    expect(
+      await h.service.complete({
+        userId: USER,
+        sessionId: SESSION,
+        state,
+        code: h.zoho.grantCode(),
+      }),
+    ).toEqual({
       ok: false,
       code: "invalid_state",
     });
@@ -133,13 +198,19 @@ describe("Books connect flow against a fake Zoho accounts host", () => {
     expect(
       await h.service.complete({
         userId: "someone-else",
+        sessionId: SESSION,
         state: stateOf(second),
         code: h.zoho.grantCode(),
       }),
     ).toEqual({ ok: false, code: "invalid_state" });
     // The person it was meant for cannot use it afterwards either.
     expect(
-      await h.service.complete({ userId: USER, state: stateOf(second), code: h.zoho.grantCode() }),
+      await h.service.complete({
+        userId: USER,
+        sessionId: SESSION,
+        state: stateOf(second),
+        code: h.zoho.grantCode(),
+      }),
     ).toEqual({ ok: false, code: "invalid_state" });
   });
 
@@ -148,7 +219,12 @@ describe("Books connect flow against a fake Zoho accounts host", () => {
     const url = await consent(h);
     await h.clock.advance(ZOHO_CONNECT_STATE_TTL_SECONDS * 1000 + 1);
     expect(
-      await h.service.complete({ userId: USER, state: stateOf(url), code: h.zoho.grantCode() }),
+      await h.service.complete({
+        userId: USER,
+        sessionId: SESSION,
+        state: stateOf(url),
+        code: h.zoho.grantCode(),
+      }),
     ).toEqual({ ok: false, code: "invalid_state" });
     expect(h.registry.records.size).toBe(0);
     expect(ZOHO_CONNECT_STATE_TTL_SECONDS).toBeLessThanOrEqual(600);
@@ -168,6 +244,7 @@ describe("Books connect flow against a fake Zoho accounts host", () => {
     expect(
       await refused.service.complete({
         userId: USER,
+        sessionId: SESSION,
         state: stateOf(url),
         code: "1000.bogus.code",
       }),
@@ -179,6 +256,7 @@ describe("Books connect flow against a fake Zoho accounts host", () => {
     expect(
       await online.service.complete({
         userId: USER,
+        sessionId: SESSION,
         state: stateOf(onlineUrl),
         code: online.zoho.grantCode(),
       }),
@@ -190,17 +268,27 @@ describe("Books connect flow against a fake Zoho accounts host", () => {
     const h = buildConnectHarness();
     const url = await consent(h, "20199999999");
     expect(
-      await h.service.complete({ userId: USER, state: stateOf(url), code: h.zoho.grantCode() }),
+      await h.service.complete({
+        userId: USER,
+        sessionId: SESSION,
+        state: stateOf(url),
+        code: h.zoho.grantCode(),
+      }),
     ).toEqual({ ok: false, code: "organisation_not_available" });
     expect(h.registry.records.size).toBe(0);
   });
 
   it("reports a store that is down without keeping the connection", async () => {
     const h = buildConnectHarness();
-    h.registry.failing = true;
     const url = await consent(h);
+    h.registry.failing = true;
     expect(
-      await h.service.complete({ userId: USER, state: stateOf(url), code: h.zoho.grantCode() }),
+      await h.service.complete({
+        userId: USER,
+        sessionId: SESSION,
+        state: stateOf(url),
+        code: h.zoho.grantCode(),
+      }),
     ).toEqual({ ok: false, code: "store_unavailable" });
   });
 
@@ -213,7 +301,14 @@ describe("Books connect flow against a fake Zoho accounts host", () => {
       ["20121345788; drop", BID],
       [BID_ORG, "somebody_else"],
     ] as const) {
-      expect(await h.service.buildConsentUrl({ userId: USER, organizationId, entity })).toEqual({
+      expect(
+        await h.service.buildConsentUrl({
+          userId: USER,
+          sessionId: SESSION,
+          organizationId,
+          entity,
+        }),
+      ).toEqual({
         ok: false,
         code: "invalid_request",
       });
@@ -221,13 +316,128 @@ describe("Books connect flow against a fake Zoho accounts host", () => {
     expect(h.states.entries.size).toBe(0);
   });
 
+  it("asks Zoho for a PKCE S256 challenge and proves the verifier on the exchange", async () => {
+    const h = buildConnectHarness({ newCodeVerifier: () => "verifier-1".repeat(5) });
+    const url = await consent(h);
+    const parsed = new URL(url);
+    expect(parsed.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(challengeOf(url)).toBe(
+      createHash("sha256").update("verifier-1".repeat(5)).digest("base64url"),
+    );
+    // The verifier itself is not in the link; it is kept with the state.
+    expect(url).not.toContain("verifier-1");
+    const result = await h.service.complete({
+      userId: USER,
+      sessionId: SESSION,
+      state: stateOf(url),
+      code: h.zoho.grantCode(challengeOf(url)),
+    });
+    expect(result.ok).toBe(true);
+    const exchange = h.zoho.requests.find((r) => r.url.endsWith("/oauth/v2/token"));
+    expect(new URLSearchParams(exchange?.body ?? "").get("code_verifier")).toBe(
+      "verifier-1".repeat(5),
+    );
+  });
+
+  it("refuses a code granted for a different PKCE challenge", async () => {
+    const h = buildConnectHarness();
+    const url = await consent(h);
+    const result = await h.service.complete({
+      userId: USER,
+      sessionId: SESSION,
+      state: stateOf(url),
+      code: h.zoho.grantCode("someone-elses-challenge"),
+    });
+    expect(result).toEqual({ ok: false, code: "authorisation_refused" });
+    expect(h.registry.records.size).toBe(0);
+  });
+
+  it("binds the state to the sign-in session as well as the person", async () => {
+    const h = buildConnectHarness();
+    const url = await consent(h);
+    const code = h.zoho.grantCode(challengeOf(url));
+    expect(
+      await h.service.complete({
+        userId: USER,
+        sessionId: "session-2",
+        state: stateOf(url),
+        code,
+      }),
+    ).toEqual({ ok: false, code: "invalid_state" });
+    expect(h.registry.records.size).toBe(0);
+    // The state was spent by the attempt, so the right session cannot reuse it either.
+    expect(
+      await h.service.complete({ userId: USER, sessionId: SESSION, state: stateOf(url), code }),
+    ).toEqual({ ok: false, code: "invalid_state" });
+  });
+
+  it("replaces another organisation connected for the same entity and reports it", async () => {
+    const h = buildConnectHarness();
+    h.registry.records.set("20000000001", {
+      organizationId: "20000000001",
+      organizationName: "Old",
+      legalEntity: BID,
+      connectedByUserId: USER,
+      refreshTokenSealed: h.sealer.seal("old"),
+    });
+    const url = await consent(h);
+    const result = await h.service.complete({
+      userId: USER,
+      sessionId: SESSION,
+      state: stateOf(url),
+      code: h.zoho.grantCode(challengeOf(url)),
+    });
+    expect(result).toMatchObject({ ok: true, replacedOrganizationIds: ["20000000001"] });
+    expect([...h.registry.records.keys()]).toEqual([BID_ORG]);
+  });
+
+  it("names the staff member in every log line, on success and on refusal", async () => {
+    const h = buildConnectHarness();
+    const url = await consent(h);
+    await h.service.complete({
+      userId: USER,
+      sessionId: SESSION,
+      state: stateOf(url),
+      code: h.zoho.grantCode(),
+    });
+    await h.service.buildConsentUrl({
+      userId: USER,
+      sessionId: SESSION,
+      organizationId: "not-an-id",
+      entity: BID,
+    });
+    await h.service.complete({ userId: USER, sessionId: SESSION, state: "", code: "" });
+    await h.service.complete({ userId: USER, sessionId: SESSION, state: "gone", code: "c" });
+    await h.service.disconnect({ organizationId: BID_ORG, actorUserId: USER });
+    const failing = buildConnectHarness();
+    failing.registry.disconnect = async () => {
+      throw new Error("down");
+    };
+    await failing.service.disconnect({ organizationId: BID_ORG, actorUserId: USER });
+    expect(h.logger.entries.length).toBeGreaterThanOrEqual(5);
+    for (const entry of [...h.logger.entries, ...failing.logger.entries]) {
+      expect(entry.fields.actorUserId).toBe(USER);
+    }
+  });
+
   it("disconnects an organisation", async () => {
     const h = buildConnectHarness();
     const url = await consent(h);
-    await h.service.complete({ userId: USER, state: stateOf(url), code: h.zoho.grantCode() });
-    expect(await h.service.disconnect(BID_ORG)).toEqual({ ok: true, removed: true });
+    await h.service.complete({
+      userId: USER,
+      sessionId: SESSION,
+      state: stateOf(url),
+      code: h.zoho.grantCode(),
+    });
+    expect(await h.service.disconnect({ organizationId: BID_ORG, actorUserId: USER })).toEqual({
+      ok: true,
+      removed: true,
+    });
     expect(h.registry.records.size).toBe(0);
-    expect(await h.service.disconnect(BID_ORG)).toEqual({ ok: true, removed: false });
+    expect(await h.service.disconnect({ organizationId: BID_ORG, actorUserId: USER })).toEqual({
+      ok: true,
+      removed: false,
+    });
   });
 });
 
@@ -240,6 +450,7 @@ describe("the Art organisation", () => {
         expect(
           await h.service.buildConsentUrl({
             userId: USER,
+            sessionId: SESSION,
             organizationId: ART_ORG,
             entity,
           }),
@@ -253,11 +464,17 @@ describe("the Art organisation", () => {
   it("is refused in production under the Bid entity, and accepted under London Art Exchange", async () => {
     const h = buildConnectHarness({ appEnv: "production" });
     expect(
-      await h.service.buildConsentUrl({ userId: USER, organizationId: ART_ORG, entity: BID }),
+      await h.service.buildConsentUrl({
+        userId: USER,
+        sessionId: SESSION,
+        organizationId: ART_ORG,
+        entity: BID,
+      }),
     ).toEqual({ ok: false, code: "protected_organization" });
     const url = await consent(h, ART_ORG, ART);
     const result = await h.service.complete({
       userId: USER,
+      sessionId: SESSION,
       state: stateOf(url),
       code: h.zoho.grantCode(),
     });
@@ -268,9 +485,18 @@ describe("the Art organisation", () => {
   it("is checked again when the person returns, before the code is exchanged", async () => {
     const h = buildConnectHarness({ appEnv: "test" });
     // A state minted by something that skipped the first check.
-    await h.states.put("planted", { userId: USER, organizationId: ART_ORG, entity: ART }, 600);
+    await h.states.put(
+      "planted",
+      { userId: USER, sessionId: SESSION, organizationId: ART_ORG, entity: ART },
+      600,
+    );
     expect(
-      await h.service.complete({ userId: USER, state: "planted", code: h.zoho.grantCode() }),
+      await h.service.complete({
+        userId: USER,
+        sessionId: SESSION,
+        state: "planted",
+        code: h.zoho.grantCode(),
+      }),
     ).toEqual({ ok: false, code: "protected_organization" });
     expect(h.zoho.requests).toHaveLength(0);
     expect(h.registry.records.size).toBe(0);
@@ -285,6 +511,7 @@ describe("the Art organisation", () => {
           (
             await h.service.complete({
               userId: USER,
+              sessionId: SESSION,
               state: stateOf(url),
               code: h.zoho.grantCode(),
             })

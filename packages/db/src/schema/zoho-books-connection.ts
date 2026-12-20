@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, check, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, check, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth.js";
 
 /**
@@ -55,6 +55,10 @@ export const zohoBooksConnection = pgTable(
       "zoho_books_connection_status_chk",
       sql`${table.connectionStatus} IN ('healthy', 'needs_reauth')`,
     ),
+    /** One organisation per legal entity; rows with no entity are exempt. */
+    uniqueIndex("zoho_books_connection_legal_entity_uq")
+      .on(table.legalEntity)
+      .where(sql`${table.legalEntity} IS NOT NULL`),
     check(
       "zoho_books_connection_legal_entity_chk",
       sql`${table.legalEntity} IS NULL OR ${table.legalEntity} IN ('london_auction_xchange', 'london_art_exchange')`,

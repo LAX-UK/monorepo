@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { LEGAL_ENTITIES, type LegalEntity } from "@auction/accounting-domain";
 import {
   type Clock,
@@ -46,7 +46,14 @@ export type ZohoConnectFailure =
   | "store_unavailable";
 
 export type ZohoConnectResult =
-  | { readonly ok: true; readonly organizationId: string; readonly organizationName: string }
+  | {
+      readonly ok: true;
+      readonly organizationId: string;
+      readonly organizationName: string;
+      readonly entity: LegalEntity;
+      /** Other organisations that were connected for the same entity and are now gone. */
+      readonly replacedOrganizationIds: readonly string[];
+    }
   | { readonly ok: false; readonly code: ZohoConnectFailure };
 
 export interface ZohoBooksConnectDeps {
@@ -63,6 +70,8 @@ export interface ZohoBooksConnectDeps {
   readonly logger: ZohoLogger;
   /** Overridable so tests can fix the `state`; the default is 32 random bytes. */
   readonly newState?: () => string;
+  /** Overridable so tests can fix the PKCE verifier; the default is 32 random bytes, base64url. */
+  readonly newCodeVerifier?: () => string;
 }
 
 /**
@@ -71,9 +80,10 @@ export interface ZohoBooksConnectDeps {
  *
  *  1. `buildConsentUrl`: refuses the Art organisation unless this is production and the entity is
  *     London Art Exchange, then stores a single-use, ten-minute `state` bound to the signed-in
- *     person, the organisation and the entity.
- *  2. `complete`: takes the `state` (once), checks it is the same person, and runs the Art check
- *     again, all before the code is exchanged. The code is exchanged only on the configured
+ *     person, their sign-in session, the organisation and the entity, with a PKCE verifier that
+ *     never leaves the server (Zoho gets only its S256 challenge).
+ *  2. `complete`: takes the `state` (once), checks it is the same person in the same session, and
+ *     runs the Art check again, all before the code is exchanged (with the verifier). The code is exchanged only on the configured
  *     accounts host. The organisation must be in the list Zoho returns for that authorisation, and
  *     only then is the refresh token sealed and stored. The access token is never stored.
  *
@@ -84,20 +94,28 @@ export class ZohoBooksConnectService {
 
   async buildConsentUrl(input: {
     userId: string;
+    sessionId: string;
     organizationId: string;
     entity: string;
   }): Promise<{ ok: true; url: string } | { ok: false; code: ZohoConnectFailure }> {
+    const actor = { actorUserId: input.userId };
     const request = readRequest(input.organizationId, input.entity);
-    if (!request) return this.refuse("zoho_books.connect_refused", "invalid_request");
+    if (!request) return this.refuse("zoho_books.connect_refused", "invalid_request", actor);
+    const subject = { ...actor, ...request };
     if (!this.artCheckPasses(request.organizationId, request.entity)) {
-      return this.refuse("zoho_books.connect_refused", "protected_organization", request);
+      return this.refuse("zoho_books.connect_refused", "protected_organization", subject);
     }
     const { config, redirectUri, states } = this.deps;
     const state = (this.deps.newState ?? defaultState)();
+    const codeVerifier = (this.deps.newCodeVerifier ?? defaultCodeVerifier)();
     try {
-      await states.put(state, { userId: input.userId, ...request }, ZOHO_CONNECT_STATE_TTL_SECONDS);
+      await states.put(
+        state,
+        { userId: input.userId, sessionId: input.sessionId, codeVerifier, ...request },
+        ZOHO_CONNECT_STATE_TTL_SECONDS,
+      );
     } catch {
-      return this.refuse("zoho_books.connect_refused", "store_unavailable", request);
+      return this.refuse("zoho_books.connect_refused", "store_unavailable", subject);
     }
     const url = new URL(`${config.accountsBaseUrl}/oauth/v2/auth`);
     url.search = new URLSearchParams({
@@ -107,37 +125,42 @@ export class ZohoBooksConnectService {
       redirect_uri: redirectUri,
       access_type: "offline",
       prompt: "consent",
+      code_challenge: codeChallenge(codeVerifier),
+      code_challenge_method: "S256",
       state,
     }).toString();
-    this.deps.logger.log("info", "zoho_books.connect_started", { ...request });
+    this.deps.logger.log("info", "zoho_books.connect_started", subject);
     return { ok: true, url: url.toString() };
   }
 
   async complete(input: {
     userId: string;
+    sessionId: string;
     state: string;
     code: string;
   }): Promise<ZohoConnectResult> {
+    const actor = { actorUserId: input.userId };
     if (input.state === "" || input.code === "") {
-      return this.refuse("zoho_books.connect_failed", "invalid_request");
+      return this.refuse("zoho_books.connect_failed", "invalid_request", actor);
     }
     let intent: Awaited<ReturnType<ZohoOAuthStateStore["take"]>>;
     try {
       intent = await this.deps.states.take(input.state);
     } catch {
-      return this.refuse("zoho_books.connect_failed", "store_unavailable");
+      return this.refuse("zoho_books.connect_failed", "store_unavailable", actor);
     }
-    // Same person who asked: a link followed by someone else, or an expired or reused state, ends here.
-    if (!intent || intent.userId !== input.userId) {
-      return this.refuse("zoho_books.connect_failed", "invalid_state");
+    // Same person, same sign-in session, who asked: a link followed by someone else (or from
+    // another session of the same person), or an expired or reused state, ends here.
+    if (!intent || intent.userId !== input.userId || intent.sessionId !== input.sessionId) {
+      return this.refuse("zoho_books.connect_failed", "invalid_state", actor);
     }
     const { organizationId, entity } = intent;
-    const subject = { organizationId, entity };
+    const subject = { ...actor, organizationId, entity };
     if (!this.artCheckPasses(organizationId, entity)) {
       return this.refuse("zoho_books.connect_failed", "protected_organization", subject);
     }
 
-    const grant = await this.exchangeCode(input.code);
+    const grant = await this.exchangeCode(input.code, intent.codeVerifier);
     if (!grant.ok) return this.refuse("zoho_books.connect_failed", grant.code, subject);
 
     const organisation = await this.findOrganisation(grant.accessToken, organizationId);
@@ -145,28 +168,40 @@ export class ZohoBooksConnectService {
       return this.refuse("zoho_books.connect_failed", organisation.code, subject);
     }
 
+    let replacedOrganizationIds: readonly string[];
     try {
-      await this.deps.registry.connect({
+      const stored = await this.deps.registry.connect({
         organizationId,
         organizationName: organisation.name,
         legalEntity: entity,
         connectedByUserId: intent.userId,
         refreshTokenSealed: this.deps.sealer.seal(grant.refreshToken),
       });
+      replacedOrganizationIds = stored.replacedOrganizationIds;
     } catch {
       return this.refuse("zoho_books.connect_failed", "store_unavailable", subject);
     }
-    this.deps.logger.log("info", "zoho_books.connected", subject);
-    return { ok: true, organizationId, organizationName: organisation.name };
+    this.deps.logger.log("info", "zoho_books.connected", { ...subject, replacedOrganizationIds });
+    return {
+      ok: true,
+      organizationId,
+      organizationName: organisation.name,
+      entity,
+      replacedOrganizationIds,
+    };
   }
 
-  async disconnect(organizationId: string): Promise<{ ok: boolean; removed: boolean }> {
+  async disconnect(input: {
+    organizationId: string;
+    actorUserId: string;
+  }): Promise<{ ok: boolean; removed: boolean }> {
+    const subject = { actorUserId: input.actorUserId, organizationId: input.organizationId };
     try {
-      const removed = await this.deps.registry.disconnect(organizationId);
-      this.deps.logger.log("info", "zoho_books.disconnected", { organizationId, removed });
+      const removed = await this.deps.registry.disconnect(input.organizationId);
+      this.deps.logger.log("info", "zoho_books.disconnected", { ...subject, removed });
       return { ok: true, removed };
     } catch {
-      this.deps.logger.log("error", "zoho_books.disconnect_failed", { organizationId });
+      this.deps.logger.log("error", "zoho_books.disconnect_failed", subject);
       return { ok: false, removed: false };
     }
   }
@@ -184,6 +219,7 @@ export class ZohoBooksConnectService {
 
   private async exchangeCode(
     code: string,
+    codeVerifier: string,
   ): Promise<
     | { ok: true; accessToken: string; refreshToken: string }
     | { ok: false; code: ZohoConnectFailure }
@@ -194,6 +230,7 @@ export class ZohoBooksConnectService {
       client_id: config.clientId,
       client_secret: config.clientSecret.reveal(),
       redirect_uri: redirectUri,
+      code_verifier: codeVerifier,
       code,
     }).toString();
     const reply = await this.send({
@@ -300,4 +337,13 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 function defaultState(): string {
   return randomBytes(32).toString("hex");
+}
+
+function defaultCodeVerifier(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+/** The PKCE S256 challenge: the unpadded base64url SHA-256 of the verifier (RFC 7636). */
+export function codeChallenge(verifier: string): string {
+  return createHash("sha256").update(verifier).digest("base64url");
 }

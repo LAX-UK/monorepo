@@ -4,6 +4,7 @@ import type {
   BooksConnectionStatusPayload,
   IBooksConnectionAdminService,
 } from "../interfaces/admin-routes/admin-finance-routes.js";
+import type { IBooksConnectionAuditTrail } from "./books-connection-audit-trail.js";
 
 /**
  * Finance › Accounting's Books connection: what is connected and to which legal entity, and the
@@ -15,10 +16,18 @@ export class AdminBooksConnectionApplicationService implements IBooksConnectionA
     private readonly connect: ZohoBooksConnectService | null,
     private readonly registry: ZohoConnectionRegistry,
     private readonly users: Pick<IUserRepository, "findById">,
+    private readonly audit: IBooksConnectionAuditTrail,
+    /** Reports an audit row that could not be written; the connection change itself stands. */
+    private readonly onAuditFailure: (event: string, organizationId: string) => void = () => {},
   ) {}
 
   async getStatus(): Promise<BooksConnectionStatusPayload> {
     const rows = await this.registry.list();
+    const perEntity = new Map<string, number>();
+    for (const row of rows) {
+      if (row.legalEntity)
+        perEntity.set(row.legalEntity, (perEntity.get(row.legalEntity) ?? 0) + 1);
+    }
     const connections = await Promise.all(
       rows.map(async (row) => {
         const user = row.connectedByUserId
@@ -33,27 +42,60 @@ export class AdminBooksConnectionApplicationService implements IBooksConnectionA
           lastRefreshedAt: row.lastRefreshedAt?.toISOString() ?? null,
           status: row.status,
           lastRefreshErrorCode: row.lastRefreshErrorCode,
+          orphan: row.legalEntity === null || (perEntity.get(row.legalEntity) ?? 0) > 1,
         };
       }),
     );
     return { configured: this.connect !== null, connections };
   }
 
-  async buildConsentUrl(input: { userId: string; organizationId: string; entity: string }) {
+  async buildConsentUrl(input: {
+    userId: string;
+    sessionId: string;
+    organizationId: string;
+    entity: string;
+  }) {
     if (!this.connect) return { ok: false as const, code: "not_configured" as const };
     return this.connect.buildConsentUrl(input);
   }
 
-  async completeOAuth(input: { userId: string; state: string; code: string }) {
+  async completeOAuth(input: { userId: string; sessionId: string; state: string; code: string }) {
     if (!this.connect) return { ok: false as const, code: "not_configured" as const };
-    return this.connect.complete(input);
+    const result = await this.connect.complete(input);
+    if (!result.ok) return result;
+    await this.record("books_connection.connected", result.organizationId, () =>
+      this.audit.connected({
+        actorUserId: input.userId,
+        organizationId: result.organizationId,
+        organizationName: result.organizationName,
+        legalEntity: result.entity,
+        replacedOrganizationIds: result.replacedOrganizationIds,
+      }),
+    );
+    return {
+      ok: true as const,
+      organizationId: result.organizationId,
+      organizationName: result.organizationName,
+    };
   }
 
-  async disconnect(input: { organizationId: string }) {
+  async disconnect(input: { organizationId: string; actorUserId: string }) {
     if (!this.connect) return { ok: false as const, code: "not_configured" as const };
-    const result = await this.connect.disconnect(input.organizationId);
-    return result.ok
-      ? { ok: true as const }
-      : { ok: false as const, code: "store_unavailable" as const };
+    const result = await this.connect.disconnect(input);
+    if (!result.ok) return { ok: false as const, code: "store_unavailable" as const };
+    if (result.removed) {
+      await this.record("books_connection.disconnected", input.organizationId, () =>
+        this.audit.disconnected(input),
+      );
+    }
+    return { ok: true as const };
+  }
+
+  private async record(event: string, organizationId: string, write: () => Promise<void>) {
+    try {
+      await write();
+    } catch {
+      this.onAuditFailure(event, organizationId);
+    }
   }
 }

@@ -129,6 +129,11 @@ export type BooksConnectionStatusRow = {
   status: "healthy" | "needs_reauth";
   /** A short code such as `zoho_books_invalid_grant`, never Zoho's text. */
   lastRefreshErrorCode: string | null;
+  /**
+   * True for a row that is not the one connection of a legal entity: it has no entity, or shares
+   * one with another row. Staff can only disconnect it.
+   */
+  orphan: boolean;
 };
 
 export type BooksConnectionStatusPayload = {
@@ -151,11 +156,14 @@ export interface IBooksConnectionAdminService {
   getStatus(): Promise<BooksConnectionStatusPayload>;
   buildConsentUrl(input: {
     userId: string;
+    /** The staff sign-in session; the callback must come from the same one. */
+    sessionId: string;
     organizationId: string;
     entity: string;
   }): Promise<{ ok: true; url: string } | { ok: false; code: BooksConnectFailureCode }>;
   completeOAuth(input: {
     userId: string;
+    sessionId: string;
     state: string;
     code: string;
   }): Promise<
@@ -164,6 +172,7 @@ export interface IBooksConnectionAdminService {
   >;
   disconnect(input: {
     organizationId: string;
+    actorUserId: string;
   }): Promise<{ ok: true } | { ok: false; code: "store_unavailable" | "not_configured" }>;
 }
 

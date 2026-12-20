@@ -19,13 +19,16 @@ function build(
   users: Record<string, string> = { "staff-1": "Fran" },
 ) {
   const registry: ZohoConnectionRegistry = {
-    connect: async () => {},
+    connect: async () => ({ replacedOrganizationIds: [] }),
     list: async () => rows,
     disconnect: async () => true,
   };
-  return new AdminBooksConnectionApplicationService(null, registry, {
-    findById: async (id: string) => (users[id] ? ({ id, name: users[id] } as never) : null),
-  });
+  return new AdminBooksConnectionApplicationService(
+    null,
+    registry,
+    { findById: async (id: string) => (users[id] ? ({ id, name: users[id] } as never) : null) },
+    { connected: async () => {}, disconnected: async () => {} },
+  );
 }
 
 describe("AdminBooksConnectionApplicationService status", () => {
@@ -53,14 +56,34 @@ describe("AdminBooksConnectionApplicationService status", () => {
     expect(await service.getStatus()).toMatchObject({ configured: false });
     expect((await service.getStatus()).connections).toHaveLength(1);
     expect(
-      await service.buildConsentUrl({ userId: "u", organizationId: "1", entity: "x" }),
+      await service.buildConsentUrl({
+        userId: "u",
+        sessionId: "s",
+        organizationId: "1",
+        entity: "x",
+      }),
     ).toEqual({
       ok: false,
       code: "not_configured",
     });
-    expect(await service.disconnect({ organizationId: "20121345788" })).toEqual({
+    expect(await service.disconnect({ organizationId: "20121345788", actorUserId: "u" })).toEqual({
       ok: false,
       code: "not_configured",
     });
+  });
+
+  it("flags rows with no legal entity, and every row of an entity that has more than one", async () => {
+    const status = await build([
+      row({ organizationId: "20000000001" }),
+      row({ organizationId: "20000000002", legalEntity: "london_art_exchange" }),
+      row({ organizationId: "20000000003", legalEntity: null }),
+      row({ organizationId: "20000000004", legalEntity: "london_art_exchange" }),
+    ]).getStatus();
+    expect(status.connections.map((c) => [c.organizationId, c.orphan])).toEqual([
+      ["20000000001", false],
+      ["20000000002", true],
+      ["20000000003", true],
+      ["20000000004", true],
+    ]);
   });
 });

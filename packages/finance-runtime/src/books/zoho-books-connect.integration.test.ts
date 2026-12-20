@@ -14,8 +14,9 @@ import { Redis } from "ioredis";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DrizzleZohoConnectionRegistry } from "./drizzle-zoho-connection-registry.js";
 import { DrizzleZohoTokenStore } from "./drizzle-zoho-token-store.js";
+import { dbAsRole } from "./role-scoped-db.test-support.js";
 import { ZohoBooksConnectService } from "./zoho-books-connect.service.js";
-import { BID_ORG, REDIRECT_URI, stateOf } from "./zoho-connect.test-support.js";
+import { BID_ORG, REDIRECT_URI, challengeOf, stateOf } from "./zoho-connect.test-support.js";
 import { RedisZohoOAuthStateStore } from "./zoho-oauth-state-store.js";
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -31,6 +32,11 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)("Books connect flow (integration)",
   // biome-ignore lint/style/noNonNullAssertion: gated by the skipIf above
   const redis = new Redis(REDIS_URL!, { maxRetriesPerRequest: 1 });
   const states = new RedisZohoOAuthStateStore(redis);
+  // The connect writes as the API role and the refresh store reads as the worker role.
+  // biome-ignore lint/style/noNonNullAssertion: gated by the skipIf above
+  const apiDb = dbAsRole(DATABASE_URL!, "api_app", process.env.DATABASE_URL_API);
+  // biome-ignore lint/style/noNonNullAssertion: gated by the skipIf above
+  const workerDb = dbAsRole(DATABASE_URL!, "worker_app", process.env.DATABASE_URL_WORKER);
   const staffId = `books-flow-${Date.now().toString(36)}`;
 
   beforeAll(async () => {
@@ -67,7 +73,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)("Books connect flow (integration)",
       transport: zoho,
       clock: new FakeClock(),
       states,
-      registry: new DrizzleZohoConnectionRegistry(db),
+      registry: new DrizzleZohoConnectionRegistry(apiDb),
       logger,
     });
     return { service, zoho, logger };
@@ -77,14 +83,20 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)("Books connect flow (integration)",
     const { service, zoho, logger } = build();
     const built = await service.buildConsentUrl({
       userId: staffId,
+      sessionId: "session-it",
       organizationId: BID_ORG,
       entity: "london_auction_xchange",
     });
     if (!built.ok) throw new Error(built.code);
     const state = stateOf(built.url);
-    const code = zoho.grantCode();
+    const code = zoho.grantCode(challengeOf(built.url));
 
-    const result = await service.complete({ userId: staffId, state, code });
+    const result = await service.complete({
+      userId: staffId,
+      sessionId: "session-it",
+      state,
+      code,
+    });
     expect(result).toMatchObject({ ok: true, organizationId: BID_ORG });
 
     const [row] = await db
@@ -98,7 +110,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)("Books connect flow (integration)",
     const [refreshToken] = zoho.issuedRefreshTokens;
     expect(
       ZohoBooksTokenSealer.fromKey(TEST_DEK_KEY).open(
-        (await new DrizzleZohoTokenStore(db).load(BID_ORG))?.refreshTokenSealed ?? "",
+        (await new DrizzleZohoTokenStore(workerDb).load(BID_ORG))?.refreshTokenSealed ?? "",
       ),
     ).toBe(refreshToken);
 
@@ -116,7 +128,14 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)("Books connect flow (integration)",
     }
 
     // The state is spent.
-    expect(await service.complete({ userId: staffId, state, code: zoho.grantCode() })).toEqual({
+    expect(
+      await service.complete({
+        userId: staffId,
+        sessionId: "session-it",
+        state,
+        code: zoho.grantCode(),
+      }),
+    ).toEqual({
       ok: false,
       code: "invalid_state",
     });
@@ -125,6 +144,8 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)("Books connect flow (integration)",
   describe("RedisZohoOAuthStateStore", () => {
     const intent = {
       userId: "staff-1",
+      sessionId: "session-1",
+      codeVerifier: "verifier",
       organizationId: BID_ORG,
       entity: "london_auction_xchange" as const,
     };
@@ -149,6 +170,14 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)("Books connect flow (integration)",
     it("treats an unreadable or incomplete value as no state", async () => {
       await redis.set("zoho_books:oauth_state:junk", "not json", "EX", 60);
       await redis.set("zoho_books:oauth_state:partial", JSON.stringify({ userId: "x" }), "EX", 60);
+      // A state written before it carried a session and verifier cannot be completed.
+      await redis.set(
+        "zoho_books:oauth_state:old",
+        JSON.stringify({ userId: "x", organizationId: BID_ORG, entity: "london_art_exchange" }),
+        "EX",
+        60,
+      );
+      expect(await states.take("old")).toBe(null);
       expect(await states.take("junk")).toBe(null);
       expect(await states.take("partial")).toBe(null);
       expect(await states.take("missing")).toBe(null);

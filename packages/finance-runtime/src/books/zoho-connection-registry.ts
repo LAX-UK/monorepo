@@ -27,8 +27,12 @@ export interface ZohoConnectionRecord {
  * it. The API holds this and nothing that reads a token back; the worker's token store does that.
  */
 export interface ZohoConnectionRegistry {
-  /** Creates the connection, or replaces the one for the same organisation (status becomes healthy). */
-  connect(record: ZohoConnectionRecord): Promise<void>;
+  /**
+   * Creates the connection, or replaces the one for the same organisation (status becomes healthy,
+   * the last refresh is forgotten). One organisation per legal entity: any other organisation
+   * connected for the same entity is removed in the same transaction and returned.
+   */
+  connect(record: ZohoConnectionRecord): Promise<{ replacedOrganizationIds: readonly string[] }>;
   list(): Promise<readonly ZohoConnectionSummary[]>;
   /** Removes the stored tokens of one organisation. Returns whether there was a connection. */
   disconnect(organizationId: string): Promise<boolean>;

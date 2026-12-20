@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { TransportRequest, TransportResponse, ZohoTransport } from "../ports.js";
 
 export interface FakeZohoAccountsOptions {
@@ -26,14 +26,18 @@ export class FakeZohoAccountsHost implements ZohoTransport {
   /** Every token the fake has handed out, so a test can search logs and storage for them. */
   readonly issuedAccessTokens: string[] = [];
   readonly issuedRefreshTokens: string[] = [];
-  private readonly codes = new Set<string>();
+  /** Each unused code, with the PKCE challenge it was granted for (if the request had one). */
+  private readonly codes = new Map<string, string | null>();
 
   constructor(private readonly options: FakeZohoAccountsOptions) {}
 
-  /** What Zoho sends the browser back with after the person approves. */
-  grantCode(): string {
+  /**
+   * What Zoho sends the browser back with after the person approves. Pass the consent URL's
+   * `code_challenge` and the exchange then needs the matching `code_verifier`, as Zoho does.
+   */
+  grantCode(codeChallenge?: string | null): string {
     const code = `1000.${randomBytes(12).toString("hex")}.${randomBytes(12).toString("hex")}`;
-    this.codes.add(code);
+    this.codes.set(code, codeChallenge ?? null);
     return code;
   }
 
@@ -65,7 +69,17 @@ export class FakeZohoAccountsHost implements ZohoTransport {
       return reply(200, { error: "invalid_client" });
     }
     const code = form.get("code") ?? "";
-    if (!this.codes.delete(code)) return reply(200, { error: "invalid_code" });
+    const challenge = this.codes.get(code);
+    if (challenge === undefined) return reply(200, { error: "invalid_code" });
+    this.codes.delete(code);
+    if (
+      challenge !== null &&
+      createHash("sha256")
+        .update(form.get("code_verifier") ?? "")
+        .digest("base64url") !== challenge
+    ) {
+      return reply(200, { error: "invalid_code" });
+    }
     const accessToken = `1000.${randomBytes(12).toString("hex")}.${randomBytes(12).toString("hex")}`;
     this.issuedAccessTokens.push(accessToken);
     const body: Record<string, unknown> = {
