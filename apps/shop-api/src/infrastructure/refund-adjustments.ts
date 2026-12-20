@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import {
+  shopDispute,
   shopOrder,
   shopOrderLine,
   shopPayoutLedger,
@@ -132,7 +133,7 @@ async function loadRefund(db: Database, refundId: string): Promise<RefundRow | n
 }
 
 /** Locks every payout of the order, in id order, and returns them as they stand. */
-async function lockOrderPayouts(db: Database, orderId: string): Promise<PayoutRow[]> {
+export async function lockOrderPayouts(db: Database, orderId: string): Promise<PayoutRow[]> {
   return db
     .select({
       id: shopPayoutLedger.id,
@@ -424,6 +425,7 @@ async function settlePayout(db: Database, payoutId: string): Promise<void> {
       blockedReason: shopPayoutLedger.blockedReason,
       grossPence: shopPayoutLedger.grossPence,
       deductionsPence: shopPayoutLedger.deductionsPence,
+      refundedPence: shopPayoutLedger.refundedPence,
     })
     .from(shopPayoutLedger)
     .where(eq(shopPayoutLedger.id, payoutId))
@@ -452,9 +454,12 @@ async function settlePayout(db: Database, payoutId: string): Promise<void> {
   const artistRoom = payout.grossPence - payout.deductionsPence;
 
   if (payout.status === "paid") {
+    // What was reviewed before the payment is already off the net that was paid; only artist
+    // parts not yet reflected in `refunded_pence` can be owed back.
+    const unreflectedReviewedPence = Math.max(0, reviewedArtistPence - payout.refundedPence);
     if (
       payout.blockedReason !== "clawback" &&
-      owesBackAfterPayout(reviewedArtistPence + proposedArtistPence)
+      owesBackAfterPayout(unreflectedReviewedPence + proposedArtistPence)
     ) {
       await db
         .update(shopPayoutLedger)
@@ -488,13 +493,61 @@ async function settlePayout(db: Database, payoutId: string): Promise<void> {
     );
   }
   await recomputePayoutRefunded(db, payoutId);
-  await db
+  const cancelled = await db
     .update(shopPayoutLedger)
     .set({ status: "cancelled", blockedReason: "refund" })
     .where(
       and(
         eq(shopPayoutLedger.id, payoutId),
         inArray(shopPayoutLedger.status, ["pending_refund_period", "due"]),
+      ),
+    )
+    .returning({ id: shopPayoutLedger.id });
+  // Nothing is left to wait for on a payout that is cancelled: a refund still on its way, or
+  // one that failed, would otherwise stay open on it for good.
+  if (cancelled.length > 0) {
+    await voidOpenAdjustments(db, [payoutId], "refunded_in_full", [
+      "waiting_for_refund",
+      "refund_failed",
+    ]);
+  }
+}
+
+/**
+ * A payout cancelled only because the item was refunded in full comes back when the bank sends
+ * that refund back: its refunded figure is worked out again and it returns to the refund period,
+ * where the holds and eligibility apply as they do for any payout. A payout cancelled for any
+ * other reason (a lost dispute, a cancellation) is left as it is, and one already paid is never
+ * rewritten: the reopened review decides what is owed back.
+ */
+async function updatePayoutAfterReopen(
+  db: Database,
+  orderId: string,
+  payout: PayoutRow | undefined,
+): Promise<void> {
+  if (!payout || payout.status === "paid") return;
+  if (payout.status !== "cancelled") {
+    await recomputePayoutRefunded(db, payout.id);
+    return;
+  }
+  if (payout.blockedReason !== "refund") return;
+  const [lost] = await db
+    .select({ id: shopDispute.id })
+    .from(shopDispute)
+    .where(and(eq(shopDispute.orderId, orderId), eq(shopDispute.status, "lost")))
+    .limit(1);
+  if (lost) return;
+
+  await recomputePayoutRefunded(db, payout.id);
+  await db
+    .update(shopPayoutLedger)
+    .set({ status: "pending_refund_period", blockedReason: null })
+    .where(
+      and(
+        eq(shopPayoutLedger.id, payout.id),
+        eq(shopPayoutLedger.status, "cancelled"),
+        eq(shopPayoutLedger.blockedReason, "refund"),
+        sql`${shopPayoutLedger.refundedPence} + ${shopPayoutLedger.deductionsPence} < ${shopPayoutLedger.grossPence}`,
       ),
     );
 }
@@ -509,6 +562,7 @@ export async function reconcileRefundAdjustments(db: Database, refundId: string)
   const refund = await loadRefund(db, refundId);
   if (!refund) return;
   const payouts = await lockOrderPayouts(db, refund.orderId);
+  const payoutById = new Map(payouts.map((payout) => [payout.id, payout]));
   await ensureAdjustments(db, refund, payouts);
 
   const rows = await db
@@ -519,7 +573,9 @@ export async function reconcileRefundAdjustments(db: Database, refundId: string)
   const payoutIds = new Set<string>();
   for (const row of rows) {
     const { reopened } = await followRefund(db, refund, row);
-    if (reopened) await recomputePayoutRefunded(db, row.payoutId);
+    if (reopened) {
+      await updatePayoutAfterReopen(db, refund.orderId, payoutById.get(row.payoutId));
+    }
     payoutIds.add(row.payoutId);
   }
   for (const payoutId of [...payoutIds].sort()) {
@@ -532,6 +588,7 @@ async function voidOpenAdjustments(
   db: Database,
   payoutIds: readonly string[],
   reason: string,
+  statuses: readonly AdjustmentRow["status"][] = HOLDING_REFUND_ADJUSTMENT_STATUSES,
 ): Promise<number> {
   if (payoutIds.length === 0) return 0;
   const open = await db
@@ -540,7 +597,7 @@ async function voidOpenAdjustments(
     .where(
       and(
         inArray(shopPayoutRefundAdjustment.payoutId, [...payoutIds]),
-        inArray(shopPayoutRefundAdjustment.status, [...HOLDING_REFUND_ADJUSTMENT_STATUSES]),
+        inArray(shopPayoutRefundAdjustment.status, [...statuses]),
       ),
     )
     .orderBy(asc(shopPayoutRefundAdjustment.payoutId), asc(shopPayoutRefundAdjustment.refundId));
@@ -560,20 +617,16 @@ async function voidOpenAdjustments(
 }
 
 /**
- * A lost dispute cancels the order's payouts, so no refund review can change anything any more:
- * every open adjustment on the order is closed.
+ * A lost dispute cancels payouts, so no refund review can change anything on them any more:
+ * every open adjustment on the payouts the dispute handler just cancelled is closed. A payout
+ * already paid is not one of them; its review stays open.
  */
-export async function voidOpenAdjustmentsForOrder(
+export async function voidOpenAdjustmentsForPayouts(
   db: Database,
-  orderId: string,
+  payoutIds: readonly string[],
   reason: string,
 ): Promise<number> {
-  const payouts = await lockOrderPayouts(db, orderId);
-  return voidOpenAdjustments(
-    db,
-    payouts.map((payout) => payout.id),
-    reason,
-  );
+  return voidOpenAdjustments(db, payoutIds, reason);
 }
 
 /** A payout cancelled by a print swap no longer has an artist waiting on a review. */
