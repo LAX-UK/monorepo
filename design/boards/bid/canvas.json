@@ -2834,6 +2834,42 @@
 			"title": "Organisation onboarding · payout setup · desktop 1440 · dark",
 			"page": "auth",
 			"expand": "fill"
+		},
+		"Team-bidding-1440.dc.html": {
+			"x": 0,
+			"y": 10663,
+			"w": 1440,
+			"h": 1395,
+			"title": "Team · who can bid · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Team-bidding-dark.dc.html": {
+			"x": 1520,
+			"y": 10663,
+			"w": 1440,
+			"h": 1395,
+			"title": "Team · who can bid · desktop 1440 · dark",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Team-bidding-empty-1440.dc.html": {
+			"x": 0,
+			"y": 12178,
+			"w": 1440,
+			"h": 1292,
+			"title": "Team · who can bid · empty · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Team-bidding-375.dc.html": {
+			"x": 1520,
+			"y": 12178,
+			"w": 375,
+			"h": 2094,
+			"title": "Team · who can bid · mobile 375 · light",
+			"page": "workspace",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -3144,7 +3180,11 @@
 		"Payout-setup-ready-dark.dc.html",
 		"Payout-setup-failure-1440.dc.html",
 		"OrgOnb-connect-1440.dc.html",
-		"OrgOnb-connect-dark.dc.html"
+		"OrgOnb-connect-dark.dc.html",
+		"Team-bidding-1440.dc.html",
+		"Team-bidding-dark.dc.html",
+		"Team-bidding-empty-1440.dc.html",
+		"Team-bidding-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
