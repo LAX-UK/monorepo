@@ -15,19 +15,19 @@ describe("slaBadgeLabel", () => {
 });
 
 describe("header badge tones", () => {
-  /** The `StatusBadge` tone the submission header draws for each badge tone. */
-  const HEADER_TONE: Record<"critical" | "warning", string> = {
+  /** The colour the submission header drew for each badge tone before it read the preset. */
+  const HEADER_TONE_BEFORE: Record<"critical" | "warning", string> = {
     critical: "danger",
     warning: "warning",
   };
 
   it.each(["critical", "warning"] as const)(
-    "the dot-pill preset shows %s as the header does",
+    "the dot-pill preset keeps the colour the header showed for %s",
     (tone) => {
       const badge: SubmissionHeaderBadge = { id: "sla", label: "SLA at risk — 2d left", tone };
       const presented = dotPillStatus(badge.tone, badge.label);
       expect(presented.label).toBe(badge.label);
-      expect(presented.tone).toBe(HEADER_TONE[tone]);
+      expect(presented.tone).toBe(HEADER_TONE_BEFORE[tone]);
     },
   );
 });

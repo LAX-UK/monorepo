@@ -209,7 +209,7 @@ describe("readTone", () => {
     const reading = readTone("desktop", ready, undefined);
     if (reading.kind !== "measured") throw new Error("expected a measured preview");
     for (let hundredths = 100; hundredths <= 2100; hundredths++) {
-      const ratio = Math.round(hundredths) / 100;
+      const ratio = hundredths / 100;
       const text = toneBadge({ ...reading, lowest: { ...reading.lowest, ratio } });
       expect(text).toBe(`AA · ${ratio.toFixed(2)}:1 lowest`);
     }
