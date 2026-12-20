@@ -69,14 +69,14 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentLoading collectionsCollectionsWho is com"
+      "label": null
     },
     "live": [
       {
         "role": "status",
         "live": null,
         "atomic": null,
-        "text": "Loading collectionsCollectionsWho is coming to collect, and when. Hand over afte"
+        "text": "Loading collectionsBuyerCollectorLotsWorkBooking"
       }
     ]
   },
@@ -285,14 +285,14 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentLoading collectionsCollectionsWho is com"
+      "label": null
     },
     "live": [
       {
         "role": "status",
         "live": null,
         "atomic": null,
-        "text": "Loading collectionsCollectionsWho is coming to collect, and when. Hand over afte"
+        "text": "Loading collectionsBuyerCollectorLotsWorkBooking"
       }
     ]
   },
@@ -501,14 +501,14 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentLoading collectionsCollectionsWho is com"
+      "label": null
     },
     "live": [
       {
         "role": "status",
         "live": null,
         "atomic": null,
-        "text": "Loading collectionsCollectionsWho is coming to collect, and when. Hand over afte"
+        "text": "Loading collectionsBuyerCollectorLotsWorkBooking"
       }
     ]
   },
@@ -717,14 +717,14 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentLoading collectionsCollectionsWho is com"
+      "label": null
     },
     "live": [
       {
         "role": "status",
         "live": null,
         "atomic": null,
-        "text": "Loading collectionsCollectionsWho is coming to collect, and when. Hand over afte"
+        "text": "Loading collectionsBuyerCollectorLotsWorkBooking"
       }
     ]
   },
@@ -862,5 +862,101 @@
         "text": "The default picture is 2250 \u00d7 1500px after the zoom and needs at least 2400px wi"
       }
     ]
+  },
+  "create-artist-1440-light": {
+    "active": {
+      "tag": "INPUT",
+      "role": null,
+      "label": "create-artist-profile-name"
+    },
+    "live": []
+  },
+  "create-artist-1440-dark": {
+    "active": {
+      "tag": "INPUT",
+      "role": null,
+      "label": "create-artist-profile-name"
+    },
+    "live": []
+  },
+  "create-artist-375-light": {
+    "active": {
+      "tag": "INPUT",
+      "role": null,
+      "label": "create-artist-profile-name"
+    },
+    "live": []
+  },
+  "create-artist-375-dark": {
+    "active": {
+      "tag": "INPUT",
+      "role": null,
+      "label": "create-artist-profile-name"
+    },
+    "live": []
+  },
+  "guest-two-1440-light": {
+    "active": {
+      "tag": "INPUT",
+      "role": null,
+      "label": "guest-check-in-paddle"
+    },
+    "live": []
+  },
+  "guest-two-1440-dark": {
+    "active": {
+      "tag": "INPUT",
+      "role": null,
+      "label": "guest-check-in-paddle"
+    },
+    "live": []
+  },
+  "guest-two-375-light": {
+    "active": {
+      "tag": "INPUT",
+      "role": null,
+      "label": "guest-check-in-paddle"
+    },
+    "live": []
+  },
+  "guest-two-375-dark": {
+    "active": {
+      "tag": "INPUT",
+      "role": null,
+      "label": "guest-check-in-paddle"
+    },
+    "live": []
+  },
+  "guest-one-1440-light": {
+    "active": {
+      "tag": "INPUT",
+      "role": null,
+      "label": "guest-check-in-paddle"
+    },
+    "live": []
+  },
+  "guest-one-1440-dark": {
+    "active": {
+      "tag": "INPUT",
+      "role": null,
+      "label": "guest-check-in-paddle"
+    },
+    "live": []
+  },
+  "guest-one-375-light": {
+    "active": {
+      "tag": "INPUT",
+      "role": null,
+      "label": "guest-check-in-paddle"
+    },
+    "live": []
+  },
+  "guest-one-375-dark": {
+    "active": {
+      "tag": "INPUT",
+      "role": null,
+      "label": "guest-check-in-paddle"
+    },
+    "live": []
   }
 }

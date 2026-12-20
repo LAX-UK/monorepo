@@ -285,6 +285,30 @@ describe("CollectionsPage, Storage tab", () => {
   });
 });
 
+describe("CollectionsLoadingSkeleton › accessibility", () => {
+  const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+  it.each(["day", "storage", "not_collected"] as const)(
+    "%s: no focusable element sits inside an aria-hidden ancestor",
+    (tab) => {
+      const { container } = render(<CollectionsLoadingSkeleton tab={tab} />);
+      const trapped = Array.from(container.querySelectorAll(FOCUSABLE)).filter((element) =>
+        element.closest('[aria-hidden="true"]'),
+      );
+      expect(trapped).toEqual([]);
+    },
+  );
+
+  it("keeps the page title and the tabs out of aria-hidden, and reads one loading status", () => {
+    render(<CollectionsLoadingSkeleton />);
+    const title = screen.getByRole("heading", { name: "Collections" });
+    const tab = screen.getByRole("link", { name: "Storage" });
+    expect(title.closest('[aria-hidden="true"]')).toBeNull();
+    expect(tab.closest('[aria-hidden="true"]')).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading collections");
+  });
+});
+
 describe("CollectionsPage › Not collected", () => {
   it("shows the lots past collect-by above the missed visits", async () => {
     const { OVERDUE } = await import("@/lib/admin/collections/not-collected.fixture");
@@ -357,6 +381,6 @@ describe("CollectionsPage › Not collected", () => {
 
   it("holds the lots' shape while the tab loads", () => {
     render(<CollectionsLoadingSkeleton tab="not_collected" tabs={["not_collected", "storage"]} />);
-    expect(screen.getByRole("heading", { name: "Past collect-by" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Past collect-by", hidden: true })).toBeTruthy();
   });
 });

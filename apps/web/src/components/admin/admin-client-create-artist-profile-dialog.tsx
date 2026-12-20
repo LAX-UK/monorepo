@@ -3,18 +3,11 @@
 import { adminCreateArtistResultAction } from "@/lib/actions/admin";
 import { ARTIST_KIND_OPTIONS, artistKindMeta } from "@/lib/artists/kind-presenter";
 import { notify } from "@/lib/ui/notify";
-import {
-  EnumSelect,
-  Field,
-  FormErrorSummary,
-  Notice,
-  StaffButton,
-  StaffDialog,
-  TextInput,
-} from "@auction/staff-ui";
+import { EnumSelect, Field, Notice, StaffButton, StaffDialog, TextInput } from "@auction/staff-ui";
 import type { ArtistKind } from "@auction/types";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 const FORM_ID = "create-artist-profile";
 const NAME_ID = `${FORM_ID}-name`;
@@ -43,15 +36,25 @@ export function CreateArtistProfileDialog({ open, onOpenChange, userId, userName
   const [kind, setKind] = useState<ArtistKind>("artist");
   const [nameError, setNameError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  /** Counts failed submits, so the error summary takes focus once per attempt. */
-  const [failedSubmits, setFailedSubmits] = useState(0);
   const [busy, startTransition] = useTransition();
+  // A refusal from the server arrives while the field is still disabled (`busy`), where focus
+  // cannot land; it is carried here and acted on once the transition has ended.
+  const [refocus, setRefocus] = useState(false);
+  // The name is the only field that can fail (the type is a select with a default): its message
+  // sits under it and a failed submit moves focus there. No summary.
+  const { fail, announce } = useFormErrors({ fieldCount: 1, singleFieldId: NAME_ID });
+
+  useEffect(() => {
+    if (!refocus || busy) return;
+    setRefocus(false);
+    fail();
+  }, [refocus, busy, fail]);
 
   const submit = () => {
     const displayName = name.trim();
     if (!displayName) {
       setNameError("Enter the profile's name.");
-      setFailedSubmits((n) => n + 1);
+      fail();
       return;
     }
     setNameError(null);
@@ -73,7 +76,7 @@ export function CreateArtistProfileDialog({ open, onOpenChange, userId, userName
       const fieldMessage = result.fieldErrors?.displayName?.[0];
       if (fieldMessage) {
         setNameError(fieldMessage);
-        setFailedSubmits((n) => n + 1);
+        setRefocus(true);
       } else setFailure(result.error);
     });
   };
@@ -112,16 +115,12 @@ export function CreateArtistProfileDialog({ open, onOpenChange, userId, userName
           submit();
         }}
       >
-        <FormErrorSummary
-          focusKey={failedSubmits}
-          errors={nameError ? [{ fieldId: NAME_ID, message: nameError }] : []}
-        />
         {failure ? (
           <Notice tone="danger" alert title="That did not go through">
             {failure}
           </Notice>
         ) : null}
-        <Field id={NAME_ID} label="Name" error={nameError} disabled={busy}>
+        <Field id={NAME_ID} label="Name" error={nameError} announce={announce} disabled={busy}>
           <TextInput
             value={name}
             maxLength={200}

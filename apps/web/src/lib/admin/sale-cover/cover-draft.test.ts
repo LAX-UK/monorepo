@@ -1,4 +1,5 @@
 import type { SaleCoverSlot } from "@auction/types";
+import { formatDecimal } from "@auction/ui/lib/number";
 import { describe, expect, it } from "vitest";
 import {
   type CoverDraft,
@@ -61,6 +62,26 @@ const pinned = (saleId: string, position: number) => ({
 });
 
 describe("draftFromView", () => {
+  it("hands the zoom stepper hundredths, whatever finer value is stored", () => {
+    for (const stored of [1.005, 1.015, 1.255, 2.499, 1.5]) {
+      const view = viewWith({
+        slots: {
+          default: {
+            source: "slot",
+            slot: storedSlot({ zoom: stored }),
+            issues: [],
+            analysis: { status: "pending", value: null },
+          },
+        },
+      });
+      const zoom = draftFromView(view, lots).slots.default?.zoom ?? Number.NaN;
+      const rounded = Math.round(stored * 100) / 100;
+      expect(zoom).toBe(rounded);
+      // What the stepper shows for it is what toFixed(2) gave for that same hundredth.
+      expect(formatDecimal(zoom)).toBe(rounded.toFixed(2));
+    }
+  });
+
   it("starts from the stored slots and home settings", () => {
     const view = viewWith({
       slots: {

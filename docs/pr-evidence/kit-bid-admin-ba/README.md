@@ -10,9 +10,11 @@ committed, that renders the real components on fixture data inside a staff-densi
 (`lax_theme` cookie plus `colorScheme`), at a device scale of 1, with animations switched off and
 the cookie banner hidden. There is no staff shell (sidebar, top bar) in the shots.
 
-- **Before** is `origin/main`, shot first, before any edit.
+- **Before** is `origin/main`, shot first, before any edit (exceptions: the QR print shots and the QR dialog, see QR codes below).
 - **After** is this branch.
 - Files are named `<before|after>-<scene>-<width>-<theme>.png`.
+- **Where the `after` shot is missing, it was byte-identical to the `before` shot** (same sha256) and was deleted to keep the folder small; the `before` file stands for both. This covers: `loading-finance`, `loading-overview`, `loading-neutral`, `loading-cover`, `loading-collections`, `wizard-saving` and `wizard-saved` (all four sizes each), `dialog-emergency` at 1440 dark, and `qr-dialog` at 1440 light. Every other `after` file is kept.
+- The create-artist, guest-two and guest-one dialog shots were taken again after the form-errors change (same temporary route, same sizes; the fixture names are now "Ada Lovelace" and "Guest User", and `before` was re-shot with the same fixtures from `main`'s versions of the two dialog files, so the pairs differ only by the code). The loading-collections shots were re-taken too, after the skeleton was restructured (see Loading routes), and were again pixel-identical to the `before` shots.
 
 ## Scenes
 
@@ -43,8 +45,8 @@ channel):
 | All five loading routes, 20 shots | **0.000%**: every pixel the same. The skeleton shapes are unchanged. |
 | `wizard-saving`, `wizard-saved` | **0.000%**. The spinner glyph is the same ring. |
 | `dialog-emergency` | **0.000%**. It already had the summary; only the string behind the starting price changed. |
-| `dialog-guest-one` | **0.000%**: one field, inline error only, no summary, as before. |
-| `dialog-create-artist`, `dialog-guest-two` | The summary is new (7% to 48% of pixels, the dialog grows by the summary's height). |
+| `dialog-guest-one` | 0.19% to 0.66%: only the focus ring on the paddle field. One field, inline error only, no summary, as before. |
+| `dialog-create-artist`, `dialog-guest-two` | 0.19% to 0.75%, only the focus ring on the field the failed submit moves focus to. No summary, same height and same messages. |
 | `sale-cover` | 0.10% to 0.16%: the focal point ring and the dashed zone outlines in the previews. |
 | `qr-dialog` | Light: **0.000%**. Dark: 0.2% (1440) and 0.7% (375): the tile's border, now the light hairline. |
 | `qr-print`, `qr-lots` | 0.05% to 0.5%, largest channel difference 9 of 255: the ink and frame colours, see below. |
@@ -59,18 +61,33 @@ text is hidden from assistive technology while it loads, so the page's title is 
 arrives and not twice. Before, these routes had `aria-busy` and no label (the cover one had an
 `aria-label`).
 
+**Collections** is the exception in how it is built: its page title and section tabs are the real
+`FormPage` header with live links, so only the placeholders under them are inside `PageSkeleton`
+(status "Loading collections"). The title and tabs are not `aria-hidden`, and no link or button sits
+inside an `aria-hidden` element; `collections-page.test.tsx` checks both for every tab. The shots
+were taken again after this and are pixel-identical to `before` (0 differing pixels at all four
+sizes), so the shape is unchanged. The status text now reads the placeholders' column headings and
+not the page title (`after-probes.json`, read at 1440 light).
+
 ### Dialogs with errors
+
+The shared rule (`useFormErrors`, `@auction/ui/lax/use-form-errors`): a form with one field that can
+show an error shows its message under the field only, with no summary; a failed submit moves focus
+to that field and the error is announced. The two dialogs below that used their own counters now use
+the hook, the same way `ChangePaddleDialog` does.
 
 Focus after the failed submit, read from the page (`document.activeElement`; `before-probes.json` and `after-probes.json` hold it, with each page's live regions):
 
 | Scene | Before | After |
 |---|---|---|
-| `dialog-create-artist` | the **Create profile** button | the "There is a problem" summary, linking to the name field |
-| `dialog-guest-two` | the **Check in** button | the summary, linking to the paddle field |
-| `dialog-guest-one` | the **Check in** button | the **Check in** button (inline error only, as before) |
+| `dialog-create-artist` | the **Create profile** button | the name field (inline error, no summary) |
+| `dialog-guest-two` | the **Check in** button | the paddle field (inline error, no summary) |
+| `dialog-guest-one` | the **Check in** button | the paddle field (inline error only, as before) |
 | `dialog-emergency` | the summary | the summary |
 
-Messages are word for word the same, in the summary and under the field.
+`dialog-guest-two` has two controls, but the buying-entity select has a default and cannot fail, so
+the paddle is the only field that can show an error and the form is a one-field form under the rule.
+The create-artist type select likewise cannot fail. Messages are word for word the same.
 
 ### QR codes
 
@@ -79,7 +96,8 @@ The tile is white in both themes (`data-lax-scheme="light"`, `bg-lax-surface`). 
 module fills `#FFFFFF` (ground) and `#000000` (modules) in both. The decoding proof is a unit test,
 `qr-tile.test.tsx`: it renders the code as the dialog does, draws the SVG at 2 to 5 pixels a
 module, and decodes it with `@zxing/library` (the decoder the repo already ships for the check-in
-scanner) to the short link, at the dialog's 224px and the lot label's 160px. A control in the same
+scanner) to the short link. The drawing is an SVG, so what is tested is the size of a module in
+pixels (2 to 5), not the box size. A control in the same
 file shows light modules on a dark ground do not decode.
 
 **Print windows.** A new window has none of the page's styles and prints on white paper, so the ink
@@ -89,8 +107,11 @@ root's `color-scheme` is set to light while the colours are read, then put back)
 and in dark. A first version that set `data-lax-scheme="light"` on the root read the dark values
 (`#ededeb` ink on white paper); the page check caught that and the code was changed.
 
-The `before` print shots are the old document string with `#111` and `#ddd`, copied into the
-harness; the `after` shots call the real `qrCodePrintDocument` and `lotQrLabelsPrintDocument`.
+The `before-qr-print` and `before-qr-lots` shots were **not** taken on `origin/main` itself: `main`'s
+document string (`#111` text, `#ddd` frame) was copied into the harness and drawn from there. The
+label in those shots comes from the harness, not from the app. The `after` shots call the real
+`qrCodePrintDocument` and `lotQrLabelsPrintDocument`, so the label text in them is the app's.
+Compare the colours in those pairs, not the label.
 `before-qr-dialog` likewise uses the old tile markup (`bg-white`) copied into the harness, because
 the real dialog loads its data through a server action that needs the API.
 
@@ -107,6 +128,14 @@ the real dialog loads its data through a server action that needs the API.
   colour after (`#ffffff` light, `#f7f7f6` dark). Both sit over a picture and keep their dark shadow.
 - **Draft indicator.** Same text, same polite live region, same ring glyph. The ring now stays still
   under reduced motion (it kept turning before).
+
+## Left out, and why
+
+- **`dialog-create-artist` and `dialog-guest-two`** (and `dialog-guest-one`) stay inline-only. Each
+  is a one-field form under the shared rule (the create-artist name; the check-in paddle), so there
+  is no summary. The only change from `main` is that a failed submit now moves focus to the field
+  and announces the error, as the hook provides.
+- **`dialog-emergency`** already had the summary and is unchanged.
 
 ## Not covered by these shots
 

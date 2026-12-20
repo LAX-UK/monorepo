@@ -670,5 +670,101 @@
     },
     "live": [],
     "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
+  },
+  "create-artist-1440-light": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Create profile"
+    },
+    "live": []
+  },
+  "create-artist-1440-dark": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Create profile"
+    },
+    "live": []
+  },
+  "create-artist-375-light": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Create profile"
+    },
+    "live": []
+  },
+  "create-artist-375-dark": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Create profile"
+    },
+    "live": []
+  },
+  "guest-two-1440-light": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Check in"
+    },
+    "live": []
+  },
+  "guest-two-1440-dark": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Check in"
+    },
+    "live": []
+  },
+  "guest-two-375-light": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Check in"
+    },
+    "live": []
+  },
+  "guest-two-375-dark": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Check in"
+    },
+    "live": []
+  },
+  "guest-one-1440-light": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Check in"
+    },
+    "live": []
+  },
+  "guest-one-1440-dark": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Check in"
+    },
+    "live": []
+  },
+  "guest-one-375-light": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Check in"
+    },
+    "live": []
+  },
+  "guest-one-375-dark": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Check in"
+    },
+    "live": []
   }
 }

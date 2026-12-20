@@ -67,7 +67,7 @@ describe("check-in dialog errors", () => {
   beforeEach(() => vi.mocked(checkInBidder).mockReset());
   afterEach(cleanup);
 
-  it("with a buying entity to choose and a paddle, lists the problem in a summary that takes focus", async () => {
+  it("with a buying entity to choose and a paddle, still shows the problem under the paddle only", async () => {
     await openAndSubmit(
       guest([
         entity("e1", "Guest User", "individual"),
@@ -76,25 +76,22 @@ describe("check-in dialog errors", () => {
       "abc",
     );
 
-    const summary = await screen.findByRole("alert", { name: "There is a problem" });
-    expect(summary).toHaveFocus();
-    expect(screen.getAllByText(PADDLE_ERROR)).toHaveLength(2);
-    expect(screen.getByRole("link", { name: PADDLE_ERROR })).toHaveAttribute(
-      "href",
-      "#guest-check-in-paddle",
-    );
+    expect(await screen.findByText(PADDLE_ERROR)).toBeInTheDocument();
+    expect(screen.queryByRole("alert", { name: "There is a problem" })).toBeNull();
+    await waitFor(() => expect(screen.getByLabelText(/Paddle number/)).toHaveFocus());
     expect(checkInBidder).not.toHaveBeenCalled();
   });
 
-  it("with only the paddle, shows the problem under the field and no summary", async () => {
+  it("with only the paddle, shows the problem under the field, no summary, and focuses the field", async () => {
     await openAndSubmit(guest([entity("e1", "Guest User", "individual")]), "abc");
 
     expect(await screen.findByText(PADDLE_ERROR)).toBeInTheDocument();
     expect(screen.queryByRole("alert", { name: "There is a problem" })).toBeNull();
+    await waitFor(() => expect(screen.getByLabelText(/Paddle number/)).toHaveFocus());
     expect(checkInBidder).not.toHaveBeenCalled();
   });
 
-  it("puts a paddle another guest holds in the summary too, when there are two fields", async () => {
+  it("puts a paddle another guest holds under the field and focuses it, with no summary", async () => {
     vi.mocked(checkInBidder).mockResolvedValue({
       ok: false,
       error: "taken",
@@ -108,8 +105,8 @@ describe("check-in dialog errors", () => {
       "152",
     );
 
-    const summary = await screen.findByRole("alert", { name: "There is a problem" });
-    await waitFor(() => expect(summary).toHaveFocus());
-    expect(summary).toHaveTextContent("152");
+    expect(await screen.findByText(/152/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert", { name: "There is a problem" })).toBeNull();
+    await waitFor(() => expect(screen.getByLabelText(/Paddle number/)).toHaveFocus());
   });
 });

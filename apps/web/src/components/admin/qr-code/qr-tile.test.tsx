@@ -50,11 +50,10 @@ describe("QrTile", () => {
     expect(svg).toMatch(/<path fill="#000000"/);
   });
 
-  it("decodes to the short link when drawn at 2 to 5 pixels a module, at screen (224px) and label (160px) sizes", async () => {
-    for (const size of [224, 160]) {
-      const svg = svgOf(renderToStaticMarkup(code(size)));
-      for (const pixels of [2, 3, 4, 5]) expect(await decode(svg, pixels)).toBe(SHORT_URL);
-    }
+  it("decodes to the short link when drawn at 2, 3, 4 and 5 pixels a module", async () => {
+    // The SVG scales to any size, so what matters is the pixels a module gets, not the box size.
+    const svg = svgOf(renderToStaticMarkup(code(224)));
+    for (const pixels of [2, 3, 4, 5]) expect(await decode(svg, pixels)).toBe(SHORT_URL);
   });
 
   it("is a real check: the same code with light modules on a dark ground does not decode", async () => {

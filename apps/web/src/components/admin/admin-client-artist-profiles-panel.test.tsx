@@ -118,24 +118,20 @@ describe("AdminClientArtistProfilesPanel", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("asks for a name before sending anything", async () => {
+  it("asks for a name before sending anything: inline, no summary, focus on the field", async () => {
     panel();
     openDialog();
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "  " } });
     fireEvent.click(screen.getByRole("button", { name: "Create profile" }));
 
-    // Two fields: the summary takes focus and links to the name, and the field says it too.
-    const summary = await screen.findByRole("alert", { name: "There is a problem" });
-    expect(summary).toHaveFocus();
-    expect(screen.getAllByText("Enter the profile's name.")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Enter the profile's name." })).toHaveAttribute(
-      "href",
-      "#create-artist-profile-name",
-    );
+    // One field can fail (the type select has a default): the message is under it only.
+    expect(await screen.findByText("Enter the profile's name.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert", { name: "There is a problem" })).toBeNull();
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveFocus());
     expect(createArtist).not.toHaveBeenCalled();
   });
 
-  it("puts a name the server refuses in the summary and under the field", async () => {
+  it("puts a name the server refuses under the field and focuses it, with no summary", async () => {
     createArtist.mockResolvedValue({
       ok: false,
       error: "Check the details.",
@@ -146,17 +142,8 @@ describe("AdminClientArtistProfilesPanel", () => {
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Ada L." } });
     fireEvent.click(screen.getByRole("button", { name: "Create profile" }));
 
-    expect(await screen.findByRole("alert", { name: "There is a problem" })).toHaveFocus();
-    expect(screen.getAllByText("That name is too long.")).toHaveLength(2);
-  });
-
-  it("follows the link in the summary to the name field", async () => {
-    panel();
-    openDialog();
-    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create profile" }));
-
-    fireEvent.click(await screen.findByRole("link", { name: "Enter the profile's name." }));
-    expect(screen.getByLabelText("Name")).toHaveFocus();
+    expect(await screen.findByText("That name is too long.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert", { name: "There is a problem" })).toBeNull();
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveFocus());
   });
 });
