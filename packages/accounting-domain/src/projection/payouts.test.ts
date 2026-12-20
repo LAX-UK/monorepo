@@ -325,6 +325,7 @@ function shopFacts(over: Partial<ShopArtistPayoutFacts> = {}): ShopArtistPayoutF
     sourceRowId: "5e5e5e5e-0000-4000-8000-000000000005",
     grossPence: 45_000,
     deductionsPence: 13_500,
+    refundedPence: 0,
     netPence: 31_500,
     owedOn: "2031-11-01",
     dueOn: "2031-11-15",
@@ -382,6 +383,59 @@ describe("Shop artist payout", () => {
       ok: false,
       refusal: { code: "bad_amount" },
     });
+  });
+});
+
+describe("Shop artist payout: refunded to the buyer", () => {
+  const policy = shopArtistPayoutPaidPolicy(BOOKING);
+
+  it("bills the net after the refund and names the refund apart from commission", () => {
+    const p = ok(policy(shopFacts({ refundedPence: 6_000, netPence: 25_500 })));
+    const [bill] = of(p, "bill");
+    const [payment] = of(p, "bill_payment");
+    expect(bill?.totals).toEqual({ netPence: 25_500, vatPence: 0, grossPence: 25_500 });
+    expect(bill?.lines[0]?.description).toBe(
+      "Artist payout for order line 5e5e5e5e-0000-4000-8000-000000000005: sale £450.00 less LAX commission £135.00, less refunded to the buyer £60.00",
+    );
+    expect(payment?.amountPence).toBe(25_500);
+  });
+
+  it("leaves the bill text as it was when nothing was refunded", () => {
+    const [bill] = of(ok(policy(shopFacts())), "bill");
+    expect(bill?.lines[0]?.description).not.toContain("refunded");
+  });
+
+  it("refuses a net that ignores the refund, or counts it twice", () => {
+    expect(policy(shopFacts({ refundedPence: 6_000 }))).toMatchObject({
+      ok: false,
+      refusal: { code: "bad_facts" },
+    });
+    expect(policy(shopFacts({ refundedPence: 6_000, netPence: 19_500 }))).toMatchObject({
+      ok: false,
+      refusal: { code: "bad_facts" },
+    });
+  });
+
+  it("refuses a refund that is not whole, non-negative pence", () => {
+    for (const refundedPence of [-100, 10.5]) {
+      expect(policy(shopFacts({ refundedPence, netPence: 31_500 - refundedPence }))).toMatchObject({
+        ok: false,
+        refusal: { code: "bad_facts" },
+      });
+    }
+  });
+
+  it("refuses a refund larger than what the sale left after commission", () => {
+    expect(policy(shopFacts({ refundedPence: 40_000, netPence: -8_500 }))).toMatchObject({
+      ok: false,
+      refusal: { code: "bad_facts" },
+    });
+  });
+
+  it("gives no bill to a payout the refund took to nothing", () => {
+    expect(
+      policy(shopFacts({ deductionsPence: 0, refundedPence: 45_000, netPence: 0 })),
+    ).toMatchObject({ ok: false, refusal: { code: "bad_amount" } });
   });
 });
 
