@@ -13,6 +13,7 @@ const connection = {
   lastRefreshedAt: "2026-12-20T09:00:00.000Z",
   status: "healthy" as const,
   lastRefreshErrorCode: null,
+  orphan: false,
 };
 
 function renderCard(model: ReturnType<typeof toBooksCardModel>) {
@@ -74,11 +75,16 @@ describe("BooksConnectionCard", () => {
     expect(screen.getByText(/Zoho no longer accepts the saved sign-in/)).toBeTruthy();
     expect(screen.queryByText(/zoho_books_invalid_grant/)).toBeNull();
     expect(screen.getByRole("button", { name: "Reconnect Books" })).toBeTruthy();
+    // The notice is the explanation alone: no second title above it.
+    expect(screen.queryByText("Zoho stopped accepting this connection")).toBeNull();
     const fields = screen.getAllByRole("textbox", {
       name: /Books organisation ID/,
     }) as HTMLInputElement[];
     // Bid's form is filled with the organisation to reconnect; the other company's is empty.
     expect(fields.map((field) => field.value)).toEqual(["20121345788", ""]);
+    // A reconnect keeps the organisation: changing it means disconnecting first.
+    expect(fields.map((field) => field.readOnly)).toEqual([true, false]);
+    expect(screen.getByText(/disconnect this one first/i)).toBeTruthy();
     expect(fields.every((field) => field.name === "organizationId")).toBe(true);
   });
 
@@ -86,6 +92,9 @@ describe("BooksConnectionCard", () => {
     renderCard(toBooksCardModel({ status: null, forbidden: true, canAct: false }));
     expect(screen.getByText("View only")).toBeTruthy();
     expect(screen.getByText(/not manage the Books connection/)).toBeTruthy();
+    expect(
+      screen.getByText(/Ask a finance administrator to connect or disconnect an organisation\./),
+    ).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -105,5 +114,30 @@ describe("BooksConnectionCard", () => {
   it("unavailable: a notice only", () => {
     renderCard(toBooksCardModel({ status: null, forbidden: false, canAct: true }));
     expect(screen.getByText("Books connection unavailable")).toBeTruthy();
+  });
+
+  it("orphan rows: listed with a Disconnect that asks first and submits that organisation", async () => {
+    const stray = {
+      ...connection,
+      organizationId: "20000000009",
+      organizationName: null,
+      legalEntity: null,
+      orphan: true,
+    };
+    const { disconnectAction } = renderCard(ready([connection, stray] as never));
+    expect(screen.getByText("Not in use")).toBeTruthy();
+    expect(screen.getByText("20000000009")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    expect(disconnectAction).not.toHaveBeenCalled();
+    const buttons = await screen.findAllByRole("button", { name: "Disconnect" });
+    fireEvent.click(buttons[buttons.length - 1] as HTMLElement);
+    await vi.waitFor(() => expect(disconnectAction).toHaveBeenCalledTimes(1));
+    expect(disconnectAction.mock.calls[0]?.[0]?.get("organizationId")).toBe("20000000009");
+  });
+
+  it("orphan rows: shown without a Disconnect to someone who cannot manage", () => {
+    renderCard(ready([{ ...connection, legalEntity: null, orphan: true }] as never, false));
+    expect(screen.getByText("Not in use")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
   });
 });

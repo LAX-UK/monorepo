@@ -12,9 +12,12 @@ import {
   isStaffStepUpResponse,
   redirectToStaffReauth,
 } from "@/lib/auth/step-up/staff-step-up.server";
-import { getBooksConsentUrl } from "@/lib/data/http/admin-books-connection.server";
+import {
+  getBooksConnectionStatus,
+  getBooksConsentUrl,
+} from "@/lib/data/http/admin-books-connection.server";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
-import { FINANCE_ACCESS } from "@/lib/navigation/staff-nav-access";
+import { ACCOUNTING_QUEUE_WRITE_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -36,13 +39,24 @@ function leaveWithError(code: BooksCallbackErrorCode): never {
  */
 export async function connectBooksAction(formData: FormData): Promise<void> {
   return instrumentServerAction("connectBooksAction", async () => {
-    const denied = await assertAdminCapabilityForRedirect(FINANCE_ACCESS);
+    const denied = await assertAdminCapabilityForRedirect(ACCOUNTING_QUEUE_WRITE_ACCESS);
     if (!denied.ok) return leaveWithError("not_authorised");
     const organizationId = String(formData.get("organizationId") ?? "").trim();
     const entity = String(formData.get("entity") ?? "");
     if (!ORGANISATION_ID.test(organizationId) || !BOOKS_ENTITIES.some((e) => e.entity === entity)) {
       return leaveWithError("rejected");
     }
+    // One organisation per company: changing it means disconnecting the current one first.
+    let hasOtherOrganisation: boolean;
+    try {
+      const { connections } = await getBooksConnectionStatus();
+      hasOtherOrganisation = connections.some(
+        (c) => c.legalEntity === entity && !c.orphan && c.organizationId !== organizationId,
+      );
+    } catch {
+      return leaveWithError("unavailable");
+    }
+    if (hasOtherOrganisation) return leaveWithError("disconnect_first");
     const consent = await getBooksConsentUrl({ organizationId, entity });
     if (consent.kind === "step_up_required") return redirectToStaffReauth(ACCOUNTING_PATH);
     if (consent.kind === "rejected") {
@@ -53,10 +67,13 @@ export async function connectBooksAction(formData: FormData): Promise<void> {
   });
 }
 
-/** Removes the stored sign-in of one organisation. Access can also be revoked in Zoho. */
+/**
+ * Removes the stored sign-in of one organisation, including one that belongs to no company.
+ * Access can also be revoked in Zoho.
+ */
 export async function disconnectBooksAction(formData: FormData): Promise<void> {
   return instrumentServerAction("disconnectBooksAction", async () => {
-    const denied = await assertAdminCapabilityForRedirect(FINANCE_ACCESS);
+    const denied = await assertAdminCapabilityForRedirect(ACCOUNTING_QUEUE_WRITE_ACCESS);
     if (!denied.ok) return leaveWithError("not_authorised");
     const organizationId = String(formData.get("organizationId") ?? "").trim();
     if (!ORGANISATION_ID.test(organizationId)) return leaveWithError("rejected");

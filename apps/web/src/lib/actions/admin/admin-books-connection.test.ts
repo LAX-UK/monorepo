@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   consentUrl: vi.fn(),
+  status: vi.fn(),
+  capability: vi.fn(),
   fetch: vi.fn(),
   redirect: vi.fn(),
   allowed: vi.fn(),
@@ -20,15 +22,20 @@ vi.mock("@/lib/observability/instrument-server-action", () => ({
   instrumentServerAction: async (_name: string, run: () => Promise<unknown>) => run(),
 }));
 vi.mock("@/lib/auth/assert-admin-action-capability", () => ({
-  assertAdminCapabilityForRedirect: () => mocks.allowed(),
+  assertAdminCapabilityForRedirect: (requirement: unknown) => {
+    mocks.capability(requirement);
+    return mocks.allowed();
+  },
 }));
 vi.mock("@/lib/data/http/admin-books-connection.server", () => ({
   getBooksConsentUrl: mocks.consentUrl,
+  getBooksConnectionStatus: mocks.status,
 }));
 vi.mock("@/lib/data/http/authed-server-fetch", () => ({
   authedServerFetch: (...args: unknown[]) => mocks.fetch(...args),
 }));
 
+const { ACCOUNTING_QUEUE_WRITE_ACCESS } = await import("@/lib/navigation/staff-nav-access");
 const { connectBooksAction, disconnectBooksAction } = await import("./admin-books-connection");
 
 const form = (fields: Record<string, string>) => {
@@ -46,6 +53,19 @@ const staleSignIn = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.allowed.mockResolvedValue({ ok: true });
+  mocks.status.mockResolvedValue({ configured: true, connections: [] });
+});
+
+const connected = (organizationId: string, orphan = false) => ({
+  organizationId,
+  organizationName: "Existing",
+  legalEntity: "london_auction_xchange",
+  connectedBy: null,
+  connectedAt: null,
+  lastRefreshedAt: null,
+  status: "healthy",
+  lastRefreshErrorCode: null,
+  orphan,
 });
 
 describe("connectBooksAction", () => {
@@ -85,10 +105,28 @@ describe("connectBooksAction", () => {
     await expect(connectBooksAction(form(goodConnect))).rejects.toThrow("books=error_rejected");
   });
 
-  it("does nothing for a person without finance access", async () => {
+  it("does nothing for a person without finance write access", async () => {
     mocks.allowed.mockResolvedValue({ ok: false, message: "no" });
     await expect(connectBooksAction(form(goodConnect))).rejects.toThrow("error_not_authorised");
     expect(mocks.consentUrl).not.toHaveBeenCalled();
+    expect(mocks.capability).toHaveBeenCalledWith(ACCOUNTING_QUEUE_WRITE_ACCESS);
+  });
+
+  it("asks to disconnect first when the company already has a different organisation", async () => {
+    mocks.status.mockResolvedValue({ configured: true, connections: [connected("20999999999")] });
+    await expect(connectBooksAction(form(goodConnect))).rejects.toThrow(
+      "books=error_disconnect_first",
+    );
+    expect(mocks.consentUrl).not.toHaveBeenCalled();
+  });
+
+  it("lets the same organisation reconnect, and ignores an orphan row of the company", async () => {
+    mocks.consentUrl.mockResolvedValue({ kind: "url", url: "https://accounts.zoho.test/auth" });
+    mocks.status.mockResolvedValue({
+      configured: true,
+      connections: [connected("20121345788"), connected("20999999999", true)],
+    });
+    await expect(connectBooksAction(form(goodConnect))).rejects.toThrow("redirect:https://");
   });
 });
 
@@ -101,6 +139,15 @@ describe("disconnectBooksAction", () => {
     const [path, init] = mocks.fetch.mock.calls[0] as [string, { body: string }];
     expect(path).toBe("/admin/finance/integrations/books/disconnect");
     expect(JSON.parse(init.body)).toEqual({ organizationId: "20121345788" });
+  });
+
+  it("does nothing for a person without finance write access", async () => {
+    mocks.allowed.mockResolvedValue({ ok: false, message: "no" });
+    await expect(disconnectBooksAction(form({ organizationId: "20121345788" }))).rejects.toThrow(
+      "error_not_authorised",
+    );
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.capability).toHaveBeenCalledWith(ACCOUNTING_QUEUE_WRITE_ACCESS);
   });
 
   it("goes to sign in again on a stale sign-in", async () => {

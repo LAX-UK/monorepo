@@ -26,6 +26,8 @@ export type BooksConnectionDto = {
   lastRefreshedAt: string | null;
   status: "healthy" | "needs_reauth";
   lastRefreshErrorCode: string | null;
+  /** Not the one connection of a legal entity: no entity, or an entity another row also holds. */
+  orphan: boolean;
 };
 
 export type BooksStatusDto = { configured: boolean; connections: BooksConnectionDto[] };
@@ -46,14 +48,30 @@ export type BooksEntityRow = {
   problem: string | null;
 };
 
+/** A stored connection that belongs to no legal entity: staff can only remove it. */
+export type BooksOrphanRow = {
+  organisationId: string;
+  organisationName: string | null;
+  /** Why it is listed here, in words. */
+  reason: string;
+  connectedBy: string | null;
+  connectedAt: string | null;
+};
+
 /** What the card shows. `no_permission` and `unavailable` carry no rows. */
 export type BooksCardModel =
   | { kind: "no_permission" }
   | { kind: "unavailable"; message: string }
-  | { kind: "ready"; configured: boolean; canManage: boolean; rows: BooksEntityRow[] };
+  | {
+      kind: "ready";
+      configured: boolean;
+      canManage: boolean;
+      rows: BooksEntityRow[];
+      orphans: BooksOrphanRow[];
+    };
 
 export const BOOKS_NO_PERMISSION_COPY =
-  "You can see Accounting but not manage the Books connection. Ask someone with finance access to connect or disconnect an organisation.";
+  "You can see Accounting but not manage the Books connection. Ask a finance administrator to connect or disconnect an organisation.";
 export const BOOKS_UNAVAILABLE_COPY =
   "The Books connection could not be loaded. Try again in a moment.";
 
@@ -75,6 +93,21 @@ const BADGES: Record<BooksConnectionState, StatusPresentation> = {
   connected: { label: "Connected", tone: "success" },
   refresh_failing: { label: "Needs reconnecting", tone: "danger" },
 };
+
+const ORPHAN_REASONS = {
+  no_entity: "Not linked to a company, so no documents are sent to it.",
+  shared_entity: "Another organisation is connected for the same company.",
+} as const;
+
+function orphanFor(connection: BooksConnectionDto): BooksOrphanRow {
+  return {
+    organisationId: connection.organizationId,
+    organisationName: connection.organizationName,
+    reason: connection.legalEntity ? ORPHAN_REASONS.shared_entity : ORPHAN_REASONS.no_entity,
+    connectedBy: connection.connectedBy?.name ?? null,
+    connectedAt: connection.connectedAt,
+  };
+}
 
 function rowFor(
   entity: (typeof BOOKS_ENTITIES)[number],
@@ -131,8 +164,9 @@ export function toBooksCardModel(input: {
     rows: BOOKS_ENTITIES.map((entity) =>
       rowFor(
         entity,
-        status.connections.find((c) => c.legalEntity === entity.entity),
+        status.connections.find((c) => c.legalEntity === entity.entity && !c.orphan),
       ),
     ),
+    orphans: status.connections.filter((c) => c.orphan).map(orphanFor),
   };
 }

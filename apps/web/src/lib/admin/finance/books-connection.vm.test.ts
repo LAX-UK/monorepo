@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BOOKS_NO_PERMISSION_COPY,
   type BooksConnectionDto,
   type BooksStatusDto,
   refreshProblemText,
@@ -15,6 +16,7 @@ const bid: BooksConnectionDto = {
   lastRefreshedAt: "2026-12-20T09:00:00.000Z",
   status: "healthy",
   lastRefreshErrorCode: null,
+  orphan: false,
 };
 const status = (connections: BooksConnectionDto[], configured = true): BooksStatusDto => ({
   configured,
@@ -72,6 +74,40 @@ describe("toBooksCardModel", () => {
   it("reports an unreachable service without rows", () => {
     expect(toBooksCardModel({ status: null, forbidden: false, canAct: true }).kind).toBe(
       "unavailable",
+    );
+  });
+
+  it("lists a row with no company, or a second row for one, as an orphan with a way to remove it", () => {
+    const stray: BooksConnectionDto = {
+      ...bid,
+      organizationId: "20000000009",
+      organizationName: null,
+      legalEntity: null,
+      orphan: true,
+    };
+    const duplicate: BooksConnectionDto = {
+      ...bid,
+      organizationId: "20000000010",
+      orphan: true,
+    };
+    const model = toBooksCardModel({
+      status: status([stray, duplicate]),
+      forbidden: false,
+      canAct: true,
+    });
+    if (model.kind !== "ready") throw new Error("expected a ready card");
+    expect(model.orphans.map((o) => o.organisationId)).toEqual(["20000000009", "20000000010"]);
+    expect(model.orphans[0]?.reason).toMatch(/not linked to a company/i);
+    expect(model.orphans[1]?.reason).toMatch(/same company/i);
+    // An orphan never fills the company's own row.
+    expect(model.rows.every((r) => r.state === "not_connected")).toBe(true);
+  });
+
+  it("asks a person who cannot manage to ask a finance administrator", () => {
+    const model = toBooksCardModel({ status: null, forbidden: true, canAct: false });
+    expect(model).toEqual({ kind: "no_permission" });
+    expect(BOOKS_NO_PERMISSION_COPY).toContain(
+      "Ask a finance administrator to connect or disconnect an organisation.",
     );
   });
 });

@@ -17,6 +17,7 @@ const connectionSchema = z.object({
   lastRefreshedAt: z.string().nullable(),
   status: z.enum(["healthy", "needs_reauth"]),
   lastRefreshErrorCode: z.string().nullable(),
+  orphan: z.boolean(),
 });
 const statusSchema: z.ZodType<BooksStatusDto> = z.object({
   configured: z.boolean(),

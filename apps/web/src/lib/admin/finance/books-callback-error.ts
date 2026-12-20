@@ -15,6 +15,8 @@ export const BOOKS_CALLBACK_MESSAGES = {
     "Zoho did not grant access. Start again and approve every permission it asks for.",
   organisation_not_available:
     "The organisation id was not among the organisations that sign-in can reach. Check the id and the Zoho account.",
+  disconnect_first:
+    "That company already has a Books organisation. Disconnect it first, then connect the other one.",
   rejected: "Books could not be connected. Start the connection again.",
   unavailable: "Books could not be connected right now. Try again in a few minutes.",
 } as const;

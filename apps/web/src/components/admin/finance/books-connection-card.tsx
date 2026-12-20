@@ -4,6 +4,7 @@ import {
   BOOKS_NO_PERMISSION_COPY,
   type BooksCardModel,
   type BooksEntityRow,
+  type BooksOrphanRow,
 } from "@/lib/admin/finance/books-connection.vm";
 import {
   ConfirmActionDialog,
@@ -74,7 +75,11 @@ function ConnectForm({
         <Field
           id={id}
           label="Books organisation ID"
-          description="Zoho Books › Settings › Organisation profile."
+          description={
+            reconnect
+              ? "To connect a different organisation, disconnect this one first."
+              : "Zoho Books › Settings › Organisation profile."
+          }
         >
           <TextInput
             name="organizationId"
@@ -82,6 +87,7 @@ function ConnectForm({
             pattern="[1-9][0-9]{5,20}"
             required
             autoComplete="off"
+            readOnly={reconnect}
             defaultValue={reconnect ? (row.organisationId ?? "") : ""}
           />
         </Field>
@@ -118,21 +124,21 @@ function EntityRow({
       : [];
 
   return (
-    <div className="flex flex-col gap-3 px-4 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+      <div className="flex flex-nowrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <h3 className="font-staff text-staff-sm font-semibold text-staff-fg">{row.title}</h3>
           <StatusBadge tone={row.badge.tone}>{row.badge.label}</StatusBadge>
         </div>
         {overflow.length > 0 ? (
-          <OverflowMenu actions={overflow} label={`More actions for ${row.title}`} />
+          <div className="shrink-0">
+            <OverflowMenu actions={overflow} label={`More actions for ${row.title}`} />
+          </div>
         ) : null}
       </div>
 
       {row.problem ? (
-        <Notice tone="danger" title="Zoho stopped accepting this connection">
-          {row.problem} Reconnect so documents can be sent again.
-        </Notice>
+        <Notice tone="danger" title={`${row.problem} Reconnect so documents can be sent again.`} />
       ) : null}
 
       {connected ? <KeyValueList items={detailsFor(row)} columns={2} /> : null}
@@ -166,6 +172,78 @@ function EntityRow({
 }
 
 /**
+ * A stored connection that belongs to no company (or shares one): shown so it can be removed.
+ * Nothing is sent to it.
+ */
+function OrphanRowView({
+  orphan,
+  canManage,
+  disconnectAction,
+}: { orphan: BooksOrphanRow; canManage: boolean } & Pick<Props, "disconnectAction">) {
+  const disconnectForm = useRef<HTMLFormElement>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [disconnecting, startDisconnect] = useTransition();
+  return (
+    <div className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+      <div className="flex flex-nowrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-staff text-staff-sm font-semibold text-staff-fg">
+              {orphan.organisationName ?? "Name not recorded"}
+            </h3>
+            <StatusBadge tone="warning">Not in use</StatusBadge>
+          </div>
+          <p className="text-staff-xs text-staff-muted">{orphan.reason}</p>
+        </div>
+        {canManage ? (
+          <StaffButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="shrink-0"
+            onClick={() => setConfirming(true)}
+          >
+            Disconnect
+          </StaffButton>
+        ) : null}
+      </div>
+      <KeyValueList
+        columns={2}
+        items={[
+          {
+            label: "Organisation ID",
+            value: orphan.organisationId,
+            copyValue: orphan.organisationId,
+          },
+          { label: "Connected by", value: orphan.connectedBy },
+          { label: "Connected", value: when(orphan.connectedAt) },
+        ]}
+      />
+      {canManage ? (
+        <>
+          <form ref={disconnectForm} action={disconnectAction} hidden>
+            <input type="hidden" name="organizationId" value={orphan.organisationId} />
+          </form>
+          <ConfirmActionDialog
+            open={confirming}
+            onOpenChange={(open) => {
+              if (!disconnecting) setConfirming(open);
+            }}
+            title="Disconnect this organisation?"
+            description="This removes its saved sign-in only. You can also revoke access in Zoho."
+            confirmLabel="Disconnect"
+            cancelLabel="Keep it"
+            tone="danger"
+            loading={disconnecting}
+            onConfirm={() => startDisconnect(() => disconnectForm.current?.requestSubmit())}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * Finance › Accounting: which Books organisation each legal entity sends to, who connected it,
  * and whether renewing its access still works. Four states: not connected, connected, refresh
  * failing, and no permission (read only, no actions).
@@ -185,7 +263,7 @@ export function BooksConnectionCard({ model, connectAction, disconnectAction }: 
         status={<ViewOnlyBadge />}
         description="Which Zoho Books organisation each company sends to."
       >
-        <p className="px-4 py-4 text-staff-sm text-staff-muted">{BOOKS_NO_PERMISSION_COPY}</p>
+        <p className="text-staff-sm text-staff-muted">{BOOKS_NO_PERMISSION_COPY}</p>
       </Section>
     );
   }
@@ -197,7 +275,7 @@ export function BooksConnectionCard({ model, connectAction, disconnectAction }: 
       bodyClassName="divide-y divide-staff-line-subtle"
     >
       {model.configured ? null : (
-        <div className="px-4 pt-4">
+        <div className="pb-4">
           <Notice tone="info" title="Books sign-in is not set up here">
             Ask your platform administrator to configure it for this environment.
           </Notice>
@@ -210,6 +288,14 @@ export function BooksConnectionCard({ model, connectAction, disconnectAction }: 
           canManage={model.canManage}
           configured={model.configured}
           connectAction={connectAction}
+          disconnectAction={disconnectAction}
+        />
+      ))}
+      {model.orphans.map((orphan) => (
+        <OrphanRowView
+          key={orphan.organisationId}
+          orphan={orphan}
+          canManage={model.canManage}
           disconnectAction={disconnectAction}
         />
       ))}
