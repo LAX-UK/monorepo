@@ -86,7 +86,7 @@ function positiveInt(
   return value;
 }
 
-/** The Books daily call budget; the one parser the sender and the cutover commands share. */
+/** The Books daily call budget; the one parser the sender and `books:backfill` share. */
 export function parseDailyCallBudget(env: Readonly<Record<string, string | undefined>>): number {
   return positiveInt(env, "ZOHO_BOOKS_DAILY_CALL_BUDGET", 1_000, 1_000_000);
 }
