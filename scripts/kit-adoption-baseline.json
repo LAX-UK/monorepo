@@ -214,9 +214,6 @@
     "apps/web/src/components/layout/account-switcher/account-tile.tsx": {
       "pxRadius": 2
     },
-    "apps/web/src/components/layout/account-switcher/no-access.tsx": {
-      "olderImport": 1
-    },
     "apps/web/src/components/layout/account-switcher/switch-account-action.tsx": {
       "spinner": 3
     },
@@ -265,15 +262,6 @@
     },
     "apps/web/src/components/organisation-team/organisation-limit-dialog.tsx": {
       "localFormat": 1
-    },
-    "apps/web/src/components/organisation-team/workspace-tab-no-access.tsx": {
-      "olderImport": 1
-    },
-    "apps/web/src/components/organisations/organisation-tab-no-access.tsx": {
-      "olderImport": 1
-    },
-    "apps/web/src/components/organisations/workspace-page-no-access.tsx": {
-      "olderImport": 1
     },
     "apps/web/src/components/sections/artwork/online/user-bids-history.tsx": {
       "pxRadius": 1
