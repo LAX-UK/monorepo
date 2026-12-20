@@ -44,7 +44,7 @@ What goes wrong:
 | D3 | What a refund is for | New `shop_refund.purpose`, set when the refund is made: `item`, `frame`, `delivery`, `goodwill`, `whole_order`, `not_stated`. Refund dialog gains a Delivery choice. |
 | D4 | Default split | Item → artist. Frame, delivery, goodwill → LAX. Whole order → each item's price to its artist, the rest to LAX. |
 | D5 | Refunds whose purpose is not known | No default. The reviewer must choose before confirming. |
-| D6 | Which refunds hold a payout | Refunds for an item, the whole order, or not stated hold the payouts they touch. Delivery, frame and goodwill refunds do not hold; they are listed on the payout as paid by LAX. |
+| D6 | Which refunds hold a payout | Every refund on the order holds every artist payout it could touch, as approved. Delivery and goodwill refunds arrive prefilled at £0.00 off the artist, so they are a one-press confirm. Frame refunds touch no artist payout. |
 | D7 | Lifecycle | Hold from the moment a refund is requested until it is reviewed. Failed keeps the hold. A new **Replaced by another refund** action closes a failed refund. A refund reversed by the bank reopens the review. |
 | D8 | Full refund of an item | Payout cancelled automatically, as today, with Refunded = sale price. No review. Only the item part counts towards "full". |
 | D9 | Staff screen | LAX Admin › Payouts › **Needs refund review** view, overview tile, order notice, one review dialog per payout. |
@@ -59,6 +59,7 @@ What goes wrong:
 | D18 | Hold reasons for staff | Payouts list and panel show every reason a payout is held. |
 | D19 | Payouts held today | One-off script, dry run first, turns each `refund_review` payout into adjustments waiting for review and restores the possession block where it was lost. |
 | D20 | Commission later | When lax shop takes commission, it is worked out on the sale price less refunded item value. |
+| D21 | Disputes and refunds together | Both holds must clear. A review can be confirmed during a dispute but releases nothing until the dispute is won or withdrawn. A lost dispute voids open adjustments. A refund made by a dispute is reviewed like any refund made outside LAX Admin. |
 
 ## Terms used below
 
@@ -176,15 +177,15 @@ Both alternatives make one side pay by default for a refund nobody has looked at
 
 ## D6. Which refunds hold a payout
 
-**Recommendation.** A refund holds the payouts it may reduce:
+**Recommendation (as approved).** Every refund holds the artist payouts it could touch until finance reviews it:
 
 - `item`: the payout for that item.
-- `whole_order` (partial is no longer possible, D3) and `not_stated`: every artist payout on the order.
-- `delivery`, `goodwill`, `frame`: no hold. An adjustment is still written for each artist payout on the order for `delivery` and `goodwill`, created already `applied` with artist part 0, so the payout's refund list is complete.
+- `whole_order`, `not_stated`, `delivery`, `goodwill`: every artist payout on the order.
+- `frame`: none. A frame has no artist payout, so nothing is held or written.
 
-**Why.** The policy is that LAX bears delivery and goodwill; when staff recorded that at the time, holding the artist's money for a review that can only confirm zero is a delay with no decision in it.
+A `delivery` or `goodwill` refund arrives prefilled at £0.00 off the artist (D4), so its review is one press of **Confirm and release**. The payout's refund list is complete either way.
 
-**Alternative.** Hold every artist payout on the order for any refund (closest to today's behaviour). Choose this if finance wants to see every refund before any money moves; it adds one review per delivery or goodwill refund.
+**Alternative (a change to the approved policy, Q2).** Delivery and goodwill refunds that staff classified when they made them do not hold the payout: an adjustment is written already `applied` with £0.00 off the artist. This saves one confirm per such refund; the cost is that finance no longer sees those refunds before the artist's money moves.
 
 ## D7. Lifecycle
 
@@ -198,11 +199,14 @@ One adjustment row moves with its refund. "Hold" means the guard stops the payou
 | Staff retry a failed refund (same row, next `submitGeneration`) | back to `waiting_for_refund` | yes | as pending |
 | Staff mark a failed refund **Replaced by another refund** (new) | `void` | no (the new refund has its own adjustment) | "Replaced by refund of £60.00 on 14 Dec" |
 | Stripe reports `cancelled` | `void` | no | "Refund cancelled" |
-| Staff confirm the review | `reviewed`, split stored, `refunded_pence` and `net_pence` updated | no | "Refund reviewed by M. Hale, 15 Dec" |
+| Staff confirm the review | `reviewed`, split stored, `refunded_pence` and `net_pence` updated | no | "Refund reviewed by R. Patel, 15 Dec" |
 | A second refund on the same item while the first is `to_review` | its own row | yes | both listed in one dialog |
 | Refund reversed by the bank after it succeeded (`reversedAt`), before review | stays `to_review`, `reopened_reason = refund_reversed` | yes | "The buyer's bank sent this refund back. Usually nothing comes off the artist." Default artist part becomes 0. |
 | Refund reversed after review, payout not yet paid | back to `to_review`, `reopened_reason = refund_reversed`, split cleared from `refunded_pence` | yes | as above |
 | Refund reversed after the payout was paid | back to `to_review`; outcome recorded as in D12 | no (paid) | as above |
+| A dispute is opened on the order while an adjustment is open | unchanged | yes, twice (both guards) | "On hold: Refund review, Dispute" |
+| The dispute is lost | every open adjustment on the order `void`; payouts cancelled as today (`dispute_lost`) | no | "Cancelled: dispute lost" |
+| A refund created by Stripe while closing a dispute (`charge_refunded`, `prevented`) | created like any dashboard refund: purpose `not_stated`, `to_review` | yes | "Needs refund review"; the dispute stays under review (#2241) |
 | Item fully refunded (artist parts reach the item price) | `applied`, artist part = share | no; payout `cancelled` as today | "Cancelled: refunded in full" |
 | Whole order refunded | each item's adjustment `applied`; payouts cancelled as today | no | as above |
 
@@ -212,7 +216,7 @@ Replays and order of events: the settlement works from the refunds as they stand
 
 ## D8. Full refund of an item
 
-**Recommendation.** As today, a payout whose item is refunded in full is cancelled at once; there is nothing left to release, so no review. The adjustment is `applied` with artist part = share, so the seller and Books see "Refunded £400.00" on a cancelled payout with net £0.00. Only artist parts count towards "full": a goodwill refund that happens to equal the item's price does not cancel the payout.
+**Recommendation.** As today, a payout whose item is refunded in full is cancelled at once; there is nothing left to release, so no review. The adjustment is `applied` with artist part = share, so the seller and Books see "Refunded £400.00" on a cancelled payout with net £0.00. Only artist parts count towards "full": a goodwill refund that happens to equal the item's price does not cancel the payout. Which figure counts: for `item` and `whole_order` refunds, the default artist part, as soon as the refund settles (an item refunded in full by its own refund is not in doubt); for `not_stated` refunds, nothing until the review, and confirming a split whose artist parts reach the item price cancels the payout instead of releasing it (the button then reads **Confirm and cancel payout**).
 
 ## D9. The staff screen in LAX Admin
 
@@ -221,6 +225,7 @@ All of it uses the shared staff-ui kit as it is: `ListPage`, `DetailPanel`, `Key
 ### 9.1 Payouts list
 
 - New view **Needs refund review**, after **Due**, with a count. Shown to everyone who can open Payouts.
+- New view **Owed back**, after **Paid**: paid payouts marked `clawback` (D12), so recoveries done by hand are not lost.
 - New column **On hold** (hidden below xl; at 375 it joins the meta line): the hold reasons, comma separated, or nothing. Reasons and their words:
 
 | Reason | Words |
@@ -241,7 +246,7 @@ All of it uses the shared staff-ui kit as it is: `ListPage`, `DetailPanel`, `Key
 
 ```
 Payout to Mira Hale                               [Due]  On hold: Refund review
-Net to pay £340.00 · Due Thu 18 Dec
+Net to pay £340.00 · Due Fri 18 Dec
 
 Sale price      £400.00
 LAX fees          £0.00
@@ -254,10 +259,10 @@ Refunds on this order
   £60.00 · Damaged in transit · Item · Succeeded 14 Dec      Needs review
   £12.00 · Delivery · Succeeded 14 Dec                       Paid by LAX
 
-[Review refund…]                       (primary; replaces Mark paid while held)
+[Review refund…]                       (primary)
 ```
 
-"Deductions" is renamed **LAX fees**, so the panel and the seller use the same words. While a payout is held, **Mark £x paid** is shown disabled with the first hold reason (PRM-2), for example "On hold until the refund is reviewed".
+"Deductions" is renamed **LAX fees**, so the panel and the seller use the same words. In the panel footer, **Review refund…** takes the place of Mark paid while a refund waits for review. In the row menu, and in the footer for any other hold, **Mark £x paid** is shown disabled with the first hold reason (PRM-2), for example "On hold until the refund is reviewed".
 
 ### 9.3 Overview and order page
 
@@ -277,7 +282,7 @@ Order           LAX-10432
 Item            Harbour Print · Edition 12
 Sale price      £400.00
 
-Refund of £60.00 · Damaged in transit · refunded Sun 14 Dec
+Refund of £60.00 · Damaged in transit · refunded Mon 14 Dec
   Item, off the artist's payout     [ £60.00 ]
   Delivery, paid by LAX             [  £0.00 ]
   Goodwill, paid by LAX             [  £0.00 ]
@@ -292,7 +297,7 @@ Reason for the change  (shown, and required, only when a figure differs from the
   ┌──────────────────────────────────────────────┐
   │ Mira Hale will be paid £340.00                │
   │ Sale £400.00 − LAX fees £0.00 − refunded £60.00 │
-  │ Due Thu 18 Dec once the refund period ends    │
+  │ Due Fri 18 Dec once the refund period ends    │
   └──────────────────────────────────────────────┘
 
                        [Cancel]  [Confirm and release £340.00]
@@ -305,7 +310,7 @@ Behaviour:
 - Changing any figure from the default shows **Reason for the change** (required, up to 500 characters) and a quiet **Reset to default** link.
 - Errors: two or more fields, so an error summary at the top plus inline errors (form errors rule). Copy:
   - "The three parts must add up to £60.00." (on the block)
-  - "The item part can't be more than £340.00, what is left of the sale price." (on the item field)
+  - "The item part can't be more than £400.00, what is left of the sale price." (on the item field)
   - "Say why you changed the split." (on the reason)
 - **Confirm and release £340.00** asks "Confirm it's you" when the sign-in is not recent (kit `StepUpDialog`), then sends once with an idempotency key. The button keeps its width while loading.
 - If the payout is not yet past its refund period, the summary says "Due {date} once the refund period ends"; if it is waiting for delivery, "Becomes due 14 days after delivery". The button still says release: the refund hold is what it releases.
@@ -323,12 +328,13 @@ States:
 | Invalid | Error summary + inline errors; focus moves to the summary on submit |
 | Not stated | Empty fields, hint (D5), confirm disabled with reason until it adds up |
 | Another refund pending | Warning notice, **Confirm review** |
+| Dispute open or under review on the order | `Notice` tone warning "This order has an open dispute. Your review is saved, but the payout stays on hold until the dispute is won or withdrawn." Button **Confirm review** |
 | Sending | Button loading, fields read-only |
 | Conflict (D11) | `Notice` tone warning "This payout changed while you were reviewing it: a refund was added or reviewed by someone else. Check the figures again." Figures reload; nothing was saved. |
 | Permission refused by the server | `Notice` "Your role can't review refunds. Finance or an Administrator can." |
 | Network error | Error toast with **Retry** (same idempotency key) |
 | View only (read-only role) | Same content as `KeyValueList`, no inputs, no confirm button |
-| Already reviewed | Opening the payout shows the split as `KeyValueList` with "Reviewed by M. Hale, Mon 15 Dec" and the note |
+| Already reviewed | Opening the payout shows the split as `KeyValueList` with "Reviewed by R. Patel, Tue 15 Dec" and the note |
 
 Every screen is checked in light and dark, at 1440 and 375, before each UI PR merges.
 
@@ -346,7 +352,7 @@ The review request carries the payout's `version` and the list of adjustment ids
 
 ## D12. A refund after the payout was paid
 
-Today a partial refund after payment does nothing, and a full one marks the paid payout `clawback`. **Recommendation:** the same review happens (the payout cannot be held, it is paid). The dialog's summary reads "Already paid £400.00 on Fri 12 Dec. Mira Hale owes back £60.00" and the button **Confirm review**. An artist part above zero sets `blockedReason = 'clawback'` on the paid payout and lists it under a **Owed back** view; recovery is by hand (runbook), because lax shop has no netting against the next payout yet. Whether to recover small amounts at all is an open question (Q1).
+Today a partial refund after payment does nothing, and a full one marks the paid payout `clawback`. **Recommendation:** the same review happens (the payout cannot be held, it is paid). The dialog's summary reads "Already paid £400.00 on Fri 11 Dec. Mira Hale owes back £60.00" and the button **Confirm review**. An artist part above zero sets `blockedReason = 'clawback'` on the paid payout and lists it under the **Owed back** view; recovery is by hand (runbook), because lax shop has no netting against the next payout yet. Whether to recover small amounts at all is an open question (Q1). Books has already booked the artist's bill at the old net when the payout was paid; the projection does not rewrite it, and how the amount owed back is booked waits for the accountant (Q4).
 
 ## D13. What sellers see in lax account
 
@@ -363,7 +369,7 @@ Contracts (`portal-me.ts` `PortalPayout`, the sales statement, `admin-list.ts` `
 
 ## D14. lax account Money
 
-`deductionsPence` already becomes a `fee` entry. A refund cannot use the existing `refunded` direction: that section means money refunded to you as a buyer and adds to your totals. **Recommendation:** add `refunded_to_buyer` to `LAX_MONEY_DIRECTIONS` (additive), section label **Refunded to buyers**, entry id `payout:{id}:refunded`. **Alternative:** no Money entry; the payout's net already shows the effect and Selling shows the breakdown.
+`deductionsPence` already becomes a `fee` entry. A refund cannot use the existing `refunded` direction: that section means money refunded to you as a buyer and adds to your totals. **Recommendation:** add `refunded_to_buyer` to `LAX_MONEY_DIRECTIONS` (additive), section label **Refunded to buyers**, entry id `payout:{id}:refunded`. lax account must understand the new value before shop-api sends it: the Money view and its contract parser ship first (PR 7), and shop-api starts emitting the entry only after that is deployed. **Alternative:** no Money entry; the payout's net already shows the effect and Selling shows the breakdown.
 
 ## D15. Data export
 
@@ -378,7 +384,7 @@ Contracts (`portal-me.ts` `PortalPayout`, the sales statement, `admin-list.ts` `
 
 ## D17. Notifications
 
-- **Seller:** one transactional email when a review reduces their payout (artist part > 0), and when a full refund cancels it. Subject "Your payout for Harbour Print · Edition 12 has changed". Body: "The buyer was refunded £60.00 for this print, so your payout is now £340.00. You'll be paid on or after Thu 18 Dec. See the details in lax account." Button: **View payout**. No email when LAX bears the whole refund.
+- **Seller:** one transactional email when a review reduces their payout (artist part > 0), and when a full refund cancels it. Subject "Your payout for Harbour Print · Edition 12 has changed". Body: "The buyer was refunded £60.00 for this print, so your payout is now £340.00. You'll be paid on or after Fri 18 Dec. See the details in lax account." Button: **View payout**. No email when LAX bears the whole refund.
 - **Staff:** no email. The overview tile and the view count carry the work. The runbook gains an alert row: an adjustment in `to_review` or `refund_failed` for more than 5 working days.
 
 ## D18. Hold reasons for staff
@@ -393,18 +399,25 @@ A one-off shop-ops command `payout backfill-refund-review`, dry run by default:
 2. Set `blockedReason` back to `pending_possession` when the order has no possession recorded, else to null and, when possession is recorded, set the cancellation period and due date the way `record-possession` would have.
 3. Print every row it would change; `--apply` writes them in one transaction per payout with an audit entry.
 
-lax shop is not in production yet, so this runs on test; the same command is in the production cutover notes in case any row exists there.
+It runs on test first. The same command, dry run first, is noted for production in case any such row exists there.
 
 ## D20. Commission, when lax shop takes it
 
 lax shop payouts carry no commission today (`deductionsPence` is 0 on every insert). When commission is introduced, it is worked out on the sale price less the item value refunded, so an artist never pays commission on money the buyer got back. Noted here so that work picks it up; nothing to build now.
 
+## D21. Disputes and refunds together
+
+- **Both holds clear separately, and both must be clear.** The dispute guard and the refund guard sit side by side on every release path; neither clears the other.
+- **Review during a dispute.** Finance can confirm the split while a dispute is open or held for review (#2241). The review is saved, but nothing is released: the dialog says so and the button reads **Confirm review**. When the dispute is won or withdrawn the payout moves on by itself.
+- **Dispute lost.** The payouts on the order are cancelled as today (`dispute_lost`), and every open refund adjustment on them becomes `void`, so nothing is left waiting for a review that cannot change anything.
+- **Refund made through a dispute.** When Stripe closes a dispute because the charge was refunded (`charge_refunded`, or `prevented` with a refund), the refund arrives through the refund webhook as a dashboard refund. It is `not_stated` and goes to review (D5), and the dispute stays held for review as #2241 decides. Finance clears both.
+
 ## Open questions for the owner
 
 1. **Q1. Recovering from a paid payout (D12).** Should LAX recover the artist part of a refund made after the artist was paid, or absorb it below a threshold? Recommendation: recover above £25.00, absorb below, finance can override.
-2. **Q2. Delivery and goodwill refunds hold nothing (D6).** Confirm, or should finance see every refund before money moves?
+2. **Q2. A change you may want (D6).** As approved, every refund holds the payout until finance reviews it, including delivery and goodwill refunds that take nothing off the artist. Would you rather those two pass without a review, to save a confirm each time? Recommendation: keep the approved behaviour for now and revisit once finance has used the screen.
 3. **Q3. Seller email (D17).** Send it, or only show the change in lax account?
-4. **Q4. Accountant.** Is one bill line at the net with the refund named in the text right for Books, or does the accountant want the refund as its own line?
+4. **Q4. Accountant.** Is one bill line at the net with the refund named in the text right for Books, or does the accountant want the refund as its own line? And when a refund follows a payout already paid and booked, how is the amount owed back by the artist booked?
 
 ## PR plan (after approval)
 
@@ -412,7 +425,7 @@ Small PRs, in order. Each one ships its tests; the database PRs include integrat
 
 1. **Data and contracts.** Migration: `shop_payout_refund_adjustment`, `shop_payout_ledger.refunded_pence` with the net check, `shop_refund.purpose` (existing rows `not_stated`); worker role grants and probes. Optional contract fields (`refundedPence`, `holds`, `refunded_to_buyer`). No behaviour change. Tests: migration up on a copy of the test seed; constraint tests (split must add up, net check, unique pair).
 2. **Books and readers first.** Facts reader and projection accept `refundedPence`; bill text; export `refunded`; portfolio adapter entry; seller view models and admin reader `holds`. All read zero until PR 3. Tests: projection unit tests including refusal cases; export snapshot.
-3. **Refund settlement and the guard.** Adjustments created on request, webhook and refunded-outside; lifecycle in D7; full-refund test on artist parts only; `payoutHasNoRefundToReview` on every release path including shop-ops and print swap; stop writing `refund_review`. Tests: DB integration for each row of the D7 table, replay, out-of-order events, a dispute and a refund hold together, and "delivery refund never touches the artist".
+3. **Refund settlement and the guard.** Adjustments created on request, webhook and refunded-outside; lifecycle in D7; full-refund test on artist parts only; `payoutHasNoRefundToReview` on every release path including shop-ops and print swap; stop writing `refund_review`. Tests: DB integration for each row of the D7 table, replay, out-of-order events, a dispute and a refund hold together, a lost dispute voiding open adjustments, and "delivery refund never touches the artist".
 4. **Refund dialog purpose.** Delivery target, goodwill rule, field error; **Replaced by another refund** action and its API. Tests: dialog component tests; handler integration tests.
 5. **Review API.** `POST /admin/v1/payouts/:id/refund-review` with step-up, idempotency, version check, audit, timeline entry. Tests: DB integration for confirm, edit with reason, conflict, permission, paid payout (D12).
 6. **Review screen.** View, column, row action, panel changes, dialog, overview tile, order notice. Screenshots light and dark, 1440 and 375, every state in 9.4.
