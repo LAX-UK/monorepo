@@ -4139,6 +4139,168 @@
 			"title": "Team activity · desktop 1440 · light · older changes failed to load",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Cons-edit-1440.dc.html": {
+			"x": 1520,
+			"y": 123181,
+			"w": 1440,
+			"h": 1882,
+			"title": "Make changes · desktop 1440 · light · complete, opens at Check answers",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-edit-changes-1440.dc.html": {
+			"x": 0,
+			"y": 125183,
+			"w": 1440,
+			"h": 1982,
+			"title": "Make changes · desktop 1440 · light · specialist asked for changes",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-edit-photos-1440.dc.html": {
+			"x": 1520,
+			"y": 125183,
+			"w": 1440,
+			"h": 1665,
+			"title": "Make changes · desktop 1440 · light · opens at the first step still missing",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Artist-sell-1440.dc.html": {
+			"x": 0,
+			"y": 127285,
+			"w": 1440,
+			"h": 1594,
+			"title": "Artist profile · desktop 1440 · light · request form empty",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-1440.dc.html": {
+			"x": 1520,
+			"y": 127285,
+			"w": 1440,
+			"h": 1247,
+			"title": "Offer to the next bidder · desktop 1440 · light · waiting for an answer",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-agree-1440.dc.html": {
+			"x": 0,
+			"y": 128999,
+			"w": 1440,
+			"h": 1247,
+			"title": "Offer to the next bidder · desktop 1440 · light · confirm Agree",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-edit-dark.dc.html": {
+			"x": 1520,
+			"y": 128999,
+			"w": 1440,
+			"h": 1882,
+			"title": "Make changes · desktop 1440 · dark · complete, opens at Check answers",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-edit-375.dc.html": {
+			"x": 0,
+			"y": 131001,
+			"w": 375,
+			"h": 2245,
+			"title": "Make changes · 375 · light · complete, opens at Check answers",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Artist-sell-dark.dc.html": {
+			"x": 455,
+			"y": 131001,
+			"w": 1440,
+			"h": 1594,
+			"title": "Artist profile · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Artist-sell-375.dc.html": {
+			"x": 1975,
+			"y": 131001,
+			"w": 375,
+			"h": 2063,
+			"title": "Artist profile · 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Artist-sell-filled-1440.dc.html": {
+			"x": 0,
+			"y": 133366,
+			"w": 1440,
+			"h": 1594,
+			"title": "Artist profile · desktop 1440 · light · request ready to send",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-dark.dc.html": {
+			"x": 1520,
+			"y": 133366,
+			"w": 1440,
+			"h": 1247,
+			"title": "Offer to the next bidder · desktop 1440 · dark · waiting for an answer",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-375.dc.html": {
+			"x": 0,
+			"y": 135080,
+			"w": 375,
+			"h": 1937,
+			"title": "Offer to the next bidder · 375 · light · waiting for an answer",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-reserve-1440.dc.html": {
+			"x": 455,
+			"y": 135080,
+			"w": 1440,
+			"h": 1250,
+			"title": "Offer to the next bidder · desktop 1440 · light · below your reserve",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-decline-1440.dc.html": {
+			"x": 0,
+			"y": 137137,
+			"w": 1440,
+			"h": 1247,
+			"title": "Offer to the next bidder · desktop 1440 · light · Not this time, choose what instead",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-agreed-1440.dc.html": {
+			"x": 1520,
+			"y": 137137,
+			"w": 1440,
+			"h": 1247,
+			"title": "Offer to the next bidder · desktop 1440 · light · you agreed",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-closed-1440.dc.html": {
+			"x": 0,
+			"y": 138504,
+			"w": 1440,
+			"h": 1122,
+			"title": "Offer to the next bidder · desktop 1440 · light · request closed, no reply",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-error-1440.dc.html": {
+			"x": 1520,
+			"y": 138504,
+			"w": 1440,
+			"h": 1435,
+			"title": "Offer to the next bidder · desktop 1440 · light · could not be loaded",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4594,7 +4756,25 @@
 		"TeamAct-dark.dc.html",
 		"TeamAct-empty-1440.dc.html",
 		"TeamAct-error-1440.dc.html",
-		"TeamAct-olderror-1440.dc.html"
+		"TeamAct-olderror-1440.dc.html",
+		"Cons-edit-1440.dc.html",
+		"Cons-edit-changes-1440.dc.html",
+		"Cons-edit-photos-1440.dc.html",
+		"Artist-sell-1440.dc.html",
+		"Reoffer-sell-1440.dc.html",
+		"Reoffer-sell-agree-1440.dc.html",
+		"Cons-edit-dark.dc.html",
+		"Cons-edit-375.dc.html",
+		"Artist-sell-dark.dc.html",
+		"Artist-sell-375.dc.html",
+		"Artist-sell-filled-1440.dc.html",
+		"Reoffer-sell-dark.dc.html",
+		"Reoffer-sell-375.dc.html",
+		"Reoffer-sell-reserve-1440.dc.html",
+		"Reoffer-sell-decline-1440.dc.html",
+		"Reoffer-sell-agreed-1440.dc.html",
+		"Reoffer-sell-closed-1440.dc.html",
+		"Reoffer-sell-error-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
