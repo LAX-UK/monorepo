@@ -79,7 +79,11 @@ describe("ArtEnquiryForm", () => {
   it("shows a summary linked to the invalid fields and moves focus to it on a failed submit", async () => {
     await render();
     await submit();
-    const summary = host.querySelector('[role="alert"][data-tone="danger"]') as HTMLElement;
+    const summary = [...host.querySelectorAll<HTMLElement>('[role="alert"]')].find((el) =>
+      /There is a problem/.test(
+        document.getElementById(el.getAttribute("aria-labelledby") ?? "")?.textContent ?? "",
+      ),
+    ) as HTMLElement;
     expect(summary).not.toBeNull();
     expect(document.activeElement).toBe(summary);
     const links = [...summary.querySelectorAll("a")].map((a) => a.getAttribute("href"));

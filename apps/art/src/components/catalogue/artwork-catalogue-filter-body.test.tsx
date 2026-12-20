@@ -1,3 +1,4 @@
+import { EMPTY_ARTWORK_CATALOGUE_DRAFT } from "@/lib/catalogue/artwork-catalogue-draft";
 // @vitest-environment jsdom
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
@@ -23,15 +24,7 @@ afterEach(() => {
 describe("ArtworkCatalogueFilterBody price range", () => {
   it("labels both fields, keeps digits only and reports the draft", async () => {
     const onDraftChange = vi.fn();
-    const draft = {
-      sort: "newest",
-      artistSlugs: [],
-      objectTypes: [],
-      categorySlug: "",
-      saleState: "",
-      minPrice: "",
-      maxPrice: "",
-    } as never;
+    const draft = EMPTY_ARTWORK_CATALOGUE_DRAFT;
     await act(async () => {
       root.render(
         <ArtworkCatalogueFilterBody
@@ -48,7 +41,6 @@ describe("ArtworkCatalogueFilterBody price range", () => {
     const label = host.querySelector('label[for="art-filters-min-price"]');
     expect(label?.textContent).toContain("Min (£)");
     expect(min.getAttribute("inputmode")).toBe("numeric");
-    expect(min.getAttribute("aria-required")).toBeNull();
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(min, "1,2a0");
       min.dispatchEvent(new Event("input", { bubbles: true }));

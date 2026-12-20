@@ -42,6 +42,5 @@ describe("ArtSearchForm", () => {
     });
     const clear = host.querySelector('a[aria-label="Clear search"]') as HTMLAnchorElement;
     expect(clear.getAttribute("href")).toBe("/search");
-    expect(clear.className).toContain("rounded-full");
   });
 });

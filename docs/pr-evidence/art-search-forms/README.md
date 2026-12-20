@@ -15,8 +15,6 @@ pixel comparison was run on the full-colour captures.
 | `search-filters-open` | same, Filters sheet open | identical |
 | `focus-search-price-field` | Filters sheet, keyboard focus on "Min (£)" | differs, see below |
 | `catalogue-filters-open` | `/artworks`, Filters drawer open | identical |
-| `catalogue-filters-price` | drawer scrolled to the Price section | differs, see below |
-| `focus-catalogue-price-field` | keyboard focus on "Min (£)" | differs, see below |
 | `enquiry-empty` | home, "Begin a private enquiry" sheet | identical |
 | `focus-enquiry-field` | keyboard focus on Name | identical |
 | `enquiry-errors` | empty form submitted (summary and inline errors) | identical |
@@ -24,16 +22,25 @@ pixel comparison was run on the full-colour captures.
 
 ## What changed on screen
 
-Only the two price fields ("Min (£)" and "Max (£)") in the search Filters sheet and the catalogue
-Filters drawer. They moved from the older `Input` and `Label` to the kit `Field` and `TextInput`
-(44px, same digits-only behaviour). Differences, all within a token snap:
+Only the two price fields ("Min (£)" and "Max (£)") in the search Filters sheet. They moved from the
+older `Input` and `Label` to the kit `Field` and `TextInput` (44px, same digits-only behaviour).
+Differences, all within a token snap:
 
 - the box edge and corner radius take the kit control tokens (6px radius, control edge colour);
-- the label to box gap is about 4px tighter (the kit's 6px/2px rhythm);
+- the label to box gap is about 2px wider (the kit's 6px gap plus a 20px label line, against the old
+  4px gap with a tight line height);
 - in dark mode the box has the kit surface fill instead of being transparent.
 
-Label size and weight, the 44px height, the two-column row in the drawer and the focus ring are the
-same. The pairs differ in 1–7% of pixels at 1440 and 375 (up to 13% of the narrow sheet in dark).
+The 44px height and the focus ring are the same. The pairs differ in 1–7% of pixels at 1440 and 375
+(up to 13% of the narrow sheet in dark).
+
+## Left out, and why
+
+- **Catalogue Filters drawer price fields** (`PriceInput` in `artwork-catalogue-filter-body.tsx`):
+  the kit `Field` label is fixed at medium weight, while this drawer uses regular-weight labels, so
+  swapping would change how the drawer looks. It stays on the older `Input` and `Label` and keeps its
+  entry in the kit adoption baseline. The drawer is unchanged, which the `catalogue-filters-open`
+  pairs show.
 
 ## Not captured, and why
 

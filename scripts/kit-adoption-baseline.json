@@ -16,6 +16,9 @@
     "apps/art/src/components/artist-application/application-fields.tsx": {
       "olderImport": 1
     },
+    "apps/art/src/components/catalogue/artwork-catalogue-filter-body.tsx": {
+      "olderImport": 2
+    },
     "apps/art/src/components/enquiry/art-enquiry-form.client.tsx": {
       "olderImport": 1
     },
