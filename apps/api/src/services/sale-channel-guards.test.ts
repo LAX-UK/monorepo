@@ -6,13 +6,22 @@ import {
   type SaleStatus,
   resolveSaleSellingPlatform,
 } from "@auction/types";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   assertCanCancelSaleOnAtg,
   assertCanPublishOnLax,
   assertCanSoftDeleteSaleOnAtg,
   assertLotMovableOnAtg,
 } from "./sale-channel-guards.js";
+
+// The snapshots below open on 1 Dec and close on 20 Dec 2026: read every guard on a day inside that
+// window, so the outcome does not change with the date the suite runs.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-12T10:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function ownership(
   saleStatus: SaleStatus,
