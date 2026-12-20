@@ -1,0 +1,716 @@
+import type { Database } from "@auction/db";
+import {
+  shopAdminAudit,
+  shopPayoutLedger,
+  shopPayoutRefundAdjustment,
+  shopRefund,
+} from "@auction/db/schema";
+import { and, eq } from "drizzle-orm";
+import type pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { PaymentRefundGateway } from "../application/ports/payment-refund.gateway.js";
+import {
+  DELIVERY_PENCE,
+  ITEM_PENCE,
+  type RefundWorld,
+  createRefundWorld,
+} from "../test-support/refund-world.js";
+import { requireDefined } from "../test-support/shop-fixtures.js";
+import {
+  createShopDb,
+  hasShopIntegrationDb,
+  setupShopIntegrationPools,
+} from "../test-support/shop-integration-setup.js";
+import { createDrizzleShopUnitOfWork } from "./drizzle-shop-transaction-effects.js";
+import { createMarkRefundSettledOutsideHandler } from "./handlers/admin/mark-refund-settled-outside.handler.js";
+import { createRequestRefundHandler } from "./handlers/admin/request-refund.handler.js";
+import { createRetryRefundHandler } from "./handlers/admin/retry-refund.handler.js";
+import { completeRefundFromWebhook } from "./handlers/webhooks/complete-refund.handler.js";
+import { handleStripeDisputeWebhook } from "./handlers/webhooks/stripe-dispute.handler.js";
+import {
+  adoptRefundsInProgress,
+  recomputePayoutRefunded,
+  reconcileRefundAdjustments,
+} from "./refund-adjustments.js";
+
+const ACTOR = "staff-refund-settlement-test";
+
+type Purpose = "item" | "delivery" | "goodwill" | "whole_order" | "not_stated" | "frame";
+
+describe.skipIf(!hasShopIntegrationDb)(
+  "refund adjustments follow their refund (integration)",
+  () => {
+    let ownerPool!: pg.Pool;
+    let shopPool!: pg.Pool;
+    let db!: Database;
+
+    beforeAll(async () => {
+      ({ ownerPool, shopPool } = await setupShopIntegrationPools());
+      db = createShopDb(shopPool);
+    });
+
+    afterAll(async () => {
+      await Promise.allSettled([ownerPool.end(), shopPool.end()]);
+    });
+
+    const uow = () => createDrizzleShopUnitOfWork(db, "off");
+
+    /** A refund requested through LAX Admin, waiting to be sent. */
+    async function request(
+      world: RefundWorld,
+      input: {
+        amountPence: number;
+        purpose?: Purpose;
+        onLine?: boolean;
+        reason?: "goodwill";
+      },
+    ) {
+      const result = await createRequestRefundHandler({ uow: uow() })({
+        orderId: world.orderId,
+        amountPence: input.amountPence,
+        actorSubjectId: ACTOR,
+        idempotencyKey: `req-${world.nextEventId()}`,
+        ...(input.onLine === false ? {} : { orderLineId: world.lineId }),
+        ...(input.purpose ? { purpose: input.purpose } : {}),
+        ...(input.reason ? { reason: input.reason } : {}),
+      });
+      // The refund has been sent to Stripe, so the submission job does not pick it up and send it
+      // from this shared database during another test's run.
+      await markSent(result.refundId);
+      return result.refundId;
+    }
+
+    const markSent = (refundId: string) =>
+      db
+        .update(shopRefund)
+        .set({ stripeRefundId: `re_${refundId}`, submittedAt: new Date() })
+        .where(eq(shopRefund.id, refundId));
+
+    /** What Stripe tells us about a refund, as the webhook receives it. */
+    async function stripe(
+      world: RefundWorld,
+      refundId: string,
+      status: "succeeded" | "failed" | "pending" | "cancelled",
+      options: { eventId?: string; amountPence?: number } = {},
+    ) {
+      const refund = await world.refund(refundId);
+      return completeRefundFromWebhook(
+        db,
+        {
+          eventId: options.eventId ?? world.nextEventId(),
+          stripeRefundId: refund.stripeRefundId ?? `re_${refundId}`,
+          paymentIntentId: world.paymentIntentId,
+          amountPence: options.amountPence ?? refund.amountPence,
+          status,
+          shopRefundId: refundId,
+          source: "refund.updated",
+        },
+        "off",
+      );
+    }
+
+    /** A refund made in the Stripe dashboard: no row of ours, so the webhook creates one. */
+    async function dashboardRefund(
+      world: RefundWorld,
+      amountPence: number,
+      status: "succeeded" | "pending" = "succeeded",
+    ) {
+      const stripeRefundId = `re_dash_${world.nextEventId()}`;
+      await completeRefundFromWebhook(
+        db,
+        {
+          eventId: world.nextEventId(),
+          stripeRefundId,
+          paymentIntentId: world.paymentIntentId,
+          amountPence,
+          status,
+          source: "refund.created",
+        },
+        "off",
+      );
+      const [row] = await db
+        .select()
+        .from(shopRefund)
+        .where(eq(shopRefund.stripeRefundId, stripeRefundId));
+      return requireDefined(row, "dashboard refund").id;
+    }
+
+    /** What finance's review will write: the split in force, confirmed. Used to stage a reviewed row. */
+    async function markReviewed(
+      world: RefundWorld,
+      refundId: string,
+      split: { artist: number; delivery: number; goodwill: number },
+    ) {
+      await db
+        .update(shopPayoutRefundAdjustment)
+        .set({
+          status: "reviewed",
+          artistPence: split.artist,
+          deliveryPence: split.delivery,
+          goodwillPence: split.goodwill,
+          reviewedBySubjectId: "finance-1",
+          reviewedAt: new Date(),
+        })
+        .where(eq(shopPayoutRefundAdjustment.refundId, refundId));
+      await recomputePayoutRefunded(db, world.payoutId);
+    }
+
+    const must = async (world: RefundWorld, refundId: string) =>
+      requireDefined(await world.adjustmentFor(refundId), "adjustment");
+
+    const split = (row: {
+      artistPence: number | null;
+      deliveryPence: number | null;
+      goodwillPence: number | null;
+    }) => [row.artistPence, row.deliveryPence, row.goodwillPence];
+    const defaults = (row: {
+      defaultArtistPence: number | null;
+      defaultDeliveryPence: number | null;
+      defaultGoodwillPence: number | null;
+    }) => [row.defaultArtistPence, row.defaultDeliveryPence, row.defaultGoodwillPence];
+
+    describe("each row of the lifecycle", () => {
+      it("a refund request creates an adjustment waiting for the refund, with the default split, and holds the payout", async () => {
+        const world = await createRefundWorld(db, "life-request");
+        const refundId = await request(world, { amountPence: 3_000 });
+
+        const row = await world.adjustmentFor(refundId);
+        expect(row).toMatchObject({ status: "waiting_for_refund", sharePence: 3_000, version: 1 });
+        expect(defaults(requireDefined(row, "adjustment"))).toEqual([3_000, 0, 0]);
+        expect(split(requireDefined(row, "adjustment"))).toEqual([null, null, null]);
+        expect(await world.heldForRefund()).toBe(true);
+        // The old single-value block is no longer written, so it cannot overwrite another hold.
+        expect(await world.payout()).toMatchObject({
+          blockedReason: null,
+          status: "due",
+          refundedPence: 0,
+        });
+      });
+
+      it("Stripe reporting the refund succeeded moves it to review, and the payout stays held and unchanged", async () => {
+        const world = await createRefundWorld(db, "life-succeeded");
+        const refundId = await request(world, { amountPence: 3_000 });
+        expect(await stripe(world, refundId, "succeeded")).toBe("processed");
+
+        expect((await world.adjustmentFor(refundId))?.status).toBe("to_review");
+        expect(await world.heldForRefund()).toBe(true);
+        expect(await world.payout()).toMatchObject({
+          status: "due",
+          blockedReason: null,
+          refundedPence: 0,
+          netPence: ITEM_PENCE,
+        });
+      });
+
+      it("a refund recorded as refunded outside LAX moves it to review", async () => {
+        const world = await createRefundWorld(db, "life-outside");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "failed");
+        expect((await world.adjustmentFor(refundId))?.status).toBe("refund_failed");
+
+        await createMarkRefundSettledOutsideHandler({ uow: uow() })({
+          refundId,
+          reason: "Refunded by bank transfer",
+          externalReference: "BT-1",
+          actorSubjectId: ACTOR,
+          idempotencyKey: `outside-${world.nextEventId()}`,
+        });
+
+        expect((await world.adjustmentFor(refundId))?.status).toBe("to_review");
+        expect(await world.heldForRefund()).toBe(true);
+      });
+
+      it("Stripe reporting the refund failed keeps the hold as a failed refund", async () => {
+        const world = await createRefundWorld(db, "life-failed");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "failed");
+
+        expect((await world.adjustmentFor(refundId))?.status).toBe("refund_failed");
+        expect(await world.heldForRefund()).toBe(true);
+      });
+
+      it("retrying a failed refund puts the adjustment back to waiting for the refund", async () => {
+        const world = await createRefundWorld(db, "life-retry");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "failed");
+        const gateway: PaymentRefundGateway = {
+          submitRefund: async () => ({ ok: false, retryable: false, message: "unused" }),
+          retrieveRefund: async () => ({ ok: true, state: "failed" }),
+        };
+
+        await createRetryRefundHandler({ uow: uow(), gateway })({
+          refundId,
+          actorSubjectId: ACTOR,
+          idempotencyKey: `retry-${world.nextEventId()}`,
+        });
+
+        await markSent(refundId);
+        const row = await world.adjustmentFor(refundId);
+        expect(row?.status).toBe("waiting_for_refund");
+        expect(row?.version).toBe(3);
+        expect(await world.heldForRefund()).toBe(true);
+      });
+
+      it("Stripe cancelling the refund voids the adjustment and releases the hold", async () => {
+        const world = await createRefundWorld(db, "life-cancelled");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "cancelled");
+
+        expect((await world.adjustmentFor(refundId))?.status).toBe("void");
+        expect(await world.heldForRefund()).toBe(false);
+      });
+
+      it("a second refund on the same item while the first is in review has its own row, and both hold", async () => {
+        const world = await createRefundWorld(db, "life-two");
+        const first = await request(world, { amountPence: 3_000 });
+        await stripe(world, first, "succeeded");
+        const second = await request(world, { amountPence: 2_000 });
+
+        const rows = await world.adjustments();
+        expect(rows.map((row) => [row.refundId, row.status, row.sharePence])).toEqual([
+          [first, "to_review", 3_000],
+          [second, "waiting_for_refund", 2_000],
+        ]);
+        expect(await world.heldForRefund()).toBe(true);
+      });
+
+      it("a refund the buyer's bank sent back, before review, stays in review, reopened, with nothing off the artist", async () => {
+        const world = await createRefundWorld(db, "life-reversed-before");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "succeeded");
+        await stripe(world, refundId, "failed");
+
+        const row = await world.adjustmentFor(refundId);
+        expect(row).toMatchObject({ status: "to_review", reopenedReason: "refund_reversed" });
+        expect(defaults(requireDefined(row, "adjustment"))).toEqual([0, 0, 3_000]);
+        expect(await world.heldForRefund()).toBe(true);
+      });
+
+      it("a refund reversed after review reopens it and takes it back off refunded and net", async () => {
+        const world = await createRefundWorld(db, "life-reversed-after");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "succeeded");
+        await markReviewed(world, refundId, { artist: 3_000, delivery: 0, goodwill: 0 });
+        expect(await world.payout()).toMatchObject({ refundedPence: 3_000, netPence: 5_000 });
+        expect(await world.heldForRefund()).toBe(false);
+
+        await stripe(world, refundId, "failed");
+
+        const row = await world.adjustmentFor(refundId);
+        expect(row).toMatchObject({
+          status: "to_review",
+          reopenedReason: "refund_reversed",
+          reviewedBySubjectId: null,
+          reviewedAt: null,
+        });
+        expect(split(requireDefined(row, "adjustment"))).toEqual([null, null, null]);
+        expect(await world.payout()).toMatchObject({ refundedPence: 0, netPence: ITEM_PENCE });
+        expect(await world.heldForRefund()).toBe(true);
+      });
+
+      it("a refund reversed after the payout was paid reopens the review but changes nothing that was paid", async () => {
+        const world = await createRefundWorld(db, "life-reversed-paid", { payoutStatus: "paid" });
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "succeeded");
+        await stripe(world, refundId, "failed");
+
+        expect((await world.adjustmentFor(refundId))?.reopenedReason).toBe("refund_reversed");
+        expect(await world.payout()).toMatchObject({ status: "paid" });
+      });
+
+      it("a payout already paid is only marked as owed back for an artist part above £25.00", async () => {
+        const small = await createRefundWorld(db, "life-paid-small", { payoutStatus: "paid" });
+        const smallRefund = await request(small, { amountPence: 2_500 });
+        await stripe(small, smallRefund, "succeeded");
+        expect((await small.adjustmentFor(smallRefund))?.status).toBe("to_review");
+        expect((await small.payout()).blockedReason).toBeNull();
+
+        const large = await createRefundWorld(db, "life-paid-large", { payoutStatus: "paid" });
+        const largeRefund = await request(large, { amountPence: 2_501 });
+        await stripe(large, largeRefund, "succeeded");
+        expect((await large.adjustmentFor(largeRefund))?.status).toBe("to_review");
+        expect((await large.payout()).blockedReason).toBe("clawback");
+      });
+
+      it("an item refunded in full applies the adjustment and cancels the payout, with nothing to review", async () => {
+        const world = await createRefundWorld(db, "life-full");
+        const refundId = await request(world, { amountPence: ITEM_PENCE });
+        expect((await world.payout()).status).toBe("due");
+        await stripe(world, refundId, "succeeded");
+
+        const row = await world.adjustmentFor(refundId);
+        expect(row).toMatchObject({ status: "applied", reviewedBySubjectId: null });
+        expect(split(requireDefined(row, "adjustment"))).toEqual([ITEM_PENCE, 0, 0]);
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          blockedReason: "refund",
+          refundedPence: ITEM_PENCE,
+          netPence: 0,
+        });
+        expect(await world.heldForRefund()).toBe(false);
+      });
+
+      it("refunding the whole order applies each item's adjustment and cancels the payouts", async () => {
+        const world = await createRefundWorld(db, "life-whole");
+        const refundId = await request(world, {
+          amountPence: ITEM_PENCE + DELIVERY_PENCE,
+          onLine: false,
+        });
+        expect((await world.refund(refundId)).purpose).toBe("whole_order");
+        const waiting = await world.adjustmentFor(refundId);
+        expect(defaults(requireDefined(waiting, "adjustment"))).toEqual([
+          ITEM_PENCE,
+          DELIVERY_PENCE,
+          0,
+        ]);
+
+        await stripe(world, refundId, "succeeded");
+
+        expect(await world.adjustmentFor(refundId)).toMatchObject({ status: "applied" });
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          refundedPence: ITEM_PENCE,
+          netPence: 0,
+        });
+      });
+
+      it("a refund made in the Stripe dashboard, including one made by a dispute, goes to review with no default", async () => {
+        const world = await createRefundWorld(db, "life-dashboard");
+        const refundId = await dashboardRefund(world, 3_000);
+
+        expect((await world.refund(refundId)).purpose).toBe("not_stated");
+        const row = await world.adjustmentFor(refundId);
+        expect(row).toMatchObject({ status: "to_review", sharePence: 3_000 });
+        expect(defaults(requireDefined(row, "adjustment"))).toEqual([null, null, null]);
+        expect(await world.heldForRefund()).toBe(true);
+      });
+
+      it("a refund with no stated purpose is not cancelled into a full refund, however much it is", async () => {
+        const world = await createRefundWorld(db, "life-not-stated-full");
+        const refundId = await dashboardRefund(world, ITEM_PENCE + DELIVERY_PENCE);
+
+        expect((await world.adjustmentFor(refundId))?.status).toBe("to_review");
+        expect(await world.payout()).toMatchObject({ status: "due", refundedPence: 0 });
+        expect(await world.heldForRefund()).toBe(true);
+      });
+
+      it("a refund of a frame touches no payout", async () => {
+        const world = await createRefundWorld(db, "life-frame");
+        const refundId = await request(world, { amountPence: 1_000, purpose: "frame" });
+        await stripe(world, refundId, "succeeded");
+
+        expect(await world.adjustments()).toEqual([]);
+        expect(await world.heldForRefund()).toBe(false);
+      });
+
+      it("writes an audit entry for every change", async () => {
+        const world = await createRefundWorld(db, "life-audit");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "succeeded");
+        const row = requireDefined(await world.adjustmentFor(refundId), "adjustment");
+
+        const audit = await db
+          .select({ action: shopAdminAudit.action })
+          .from(shopAdminAudit)
+          .where(eq(shopAdminAudit.targetId, row.id));
+        expect(audit.map((entry) => entry.action).sort()).toEqual([
+          "refund_adjustment.created",
+          "refund_adjustment.status_changed",
+        ]);
+      });
+    });
+
+    describe("a payout that appears after a refund was requested", () => {
+      it("takes on a refund still on its way, and not one that settled before it existed", async () => {
+        const world = await createRefundWorld(db, "adopt", { withPayout: false });
+        const settledBefore = await request(world, { amountPence: 1_000 });
+        await stripe(world, settledBefore, "succeeded");
+        const onItsWay = await request(world, { amountPence: 2_000 });
+        expect(await db.select().from(shopPayoutRefundAdjustment)).not.toContainEqual(
+          expect.objectContaining({ refundId: onItsWay }),
+        );
+
+        await world.addPayout();
+        await db.transaction(async (tx) => adoptRefundsInProgress(tx as Database, world.orderId));
+
+        expect((await world.adjustments()).map((row) => [row.refundId, row.status])).toEqual([
+          [onItsWay, "waiting_for_refund"],
+        ]);
+        expect(await world.heldForRefund()).toBe(true);
+      });
+    });
+
+    describe("a delivery or goodwill refund never touches the artist", () => {
+      it("a delivery refund goes to review with nothing off the artist, and the payout stays whole", async () => {
+        const world = await createRefundWorld(db, "split-delivery");
+        const refundId = await request(world, {
+          amountPence: DELIVERY_PENCE,
+          onLine: false,
+          purpose: "delivery",
+        });
+        expect(defaults(await must(world, refundId))).toEqual([0, DELIVERY_PENCE, 0]);
+        await stripe(world, refundId, "succeeded");
+
+        expect((await world.adjustmentFor(refundId))?.status).toBe("to_review");
+        expect(await world.payout()).toMatchObject({
+          status: "due",
+          refundedPence: 0,
+          netPence: ITEM_PENCE,
+        });
+      });
+
+      it("a goodwill refund as large as the item neither cancels nor reduces the payout", async () => {
+        const world = await createRefundWorld(db, "split-goodwill");
+        const refundId = await request(world, {
+          amountPence: ITEM_PENCE,
+          onLine: false,
+          reason: "goodwill",
+        });
+        expect((await world.refund(refundId)).purpose).toBe("goodwill");
+        expect(defaults(await must(world, refundId))).toEqual([0, 0, ITEM_PENCE]);
+        await stripe(world, refundId, "succeeded");
+
+        expect((await world.adjustmentFor(refundId))?.status).toBe("to_review");
+        expect(await world.payout()).toMatchObject({
+          status: "due",
+          blockedReason: null,
+          refundedPence: 0,
+          netPence: ITEM_PENCE,
+        });
+      });
+
+      it("an item refund above what is left of the sale price puts the rest on LAX as goodwill", async () => {
+        const world = await createRefundWorld(db, "split-item-excess", { deductionsPence: 1_000 });
+        const refundId = await request(world, { amountPence: ITEM_PENCE });
+        // The artist would be paid £70.00, so at most £70.00 can come off.
+        expect(defaults(await must(world, refundId))).toEqual([7_000, 0, 1_000]);
+        await stripe(world, refundId, "succeeded");
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          refundedPence: 7_000,
+          netPence: 0,
+        });
+      });
+    });
+
+    describe("replays and events out of order", () => {
+      it("the same event delivered twice changes nothing the second time", async () => {
+        const world = await createRefundWorld(db, "replay-same");
+        const refundId = await request(world, { amountPence: 3_000 });
+        const eventId = world.nextEventId();
+        expect(await stripe(world, refundId, "succeeded", { eventId })).toBe("processed");
+        const before = await world.adjustmentFor(refundId);
+
+        expect(await stripe(world, refundId, "succeeded", { eventId })).toBe("duplicate");
+        expect(await world.adjustmentFor(refundId)).toEqual(before);
+      });
+
+      it("a second event for the same state, with a new id, changes nothing", async () => {
+        const world = await createRefundWorld(db, "replay-new-id");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "succeeded");
+        const before = await world.adjustmentFor(refundId);
+
+        await stripe(world, refundId, "succeeded");
+
+        expect(await world.adjustments()).toHaveLength(1);
+        expect(await world.adjustmentFor(refundId)).toEqual(before);
+      });
+
+      it("reconciling again and again is a no-op", async () => {
+        const world = await createRefundWorld(db, "replay-reconcile");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "succeeded");
+        const before = await world.adjustmentFor(refundId);
+
+        await db.transaction(async (tx) => {
+          await reconcileRefundAdjustments(tx as Database, refundId);
+          await reconcileRefundAdjustments(tx as Database, refundId);
+        });
+
+        expect(await world.adjustmentFor(refundId)).toEqual(before);
+      });
+
+      it("a late 'pending' event after the refund succeeded does not move the adjustment back", async () => {
+        const world = await createRefundWorld(db, "ooo-pending-after");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "succeeded");
+        await stripe(world, refundId, "pending");
+
+        expect((await world.adjustmentFor(refundId))?.status).toBe("to_review");
+      });
+
+      it("a late 'cancelled' event after the refund succeeded does not void the adjustment", async () => {
+        const world = await createRefundWorld(db, "ooo-succeeded-first");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "succeeded");
+        await stripe(world, refundId, "cancelled");
+
+        expect((await world.refund(refundId)).status).toBe("succeeded");
+        expect((await world.adjustmentFor(refundId))?.status).toBe("to_review");
+      });
+
+      it("a dashboard refund first seen as pending is held, then reviewed once it succeeds", async () => {
+        const world = await createRefundWorld(db, "ooo-dashboard-pending");
+        const refundId = await dashboardRefund(world, 3_000, "pending");
+        expect((await world.adjustmentFor(refundId))?.status).toBe("waiting_for_refund");
+        expect(await world.heldForRefund()).toBe(true);
+
+        const refund = await world.refund(refundId);
+        await completeRefundFromWebhook(
+          db,
+          {
+            eventId: world.nextEventId(),
+            stripeRefundId: requireDefined(refund.stripeRefundId, "stripe id"),
+            paymentIntentId: world.paymentIntentId,
+            amountPence: 3_000,
+            status: "succeeded",
+            source: "refund.updated",
+          },
+          "off",
+        );
+        expect((await world.adjustmentFor(refundId))?.status).toBe("to_review");
+      });
+
+      it("a void adjustment is never brought back by a later event", async () => {
+        const world = await createRefundWorld(db, "ooo-void-stays");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "cancelled");
+        await db.transaction(async (tx) => reconcileRefundAdjustments(tx as Database, refundId));
+
+        expect((await world.adjustmentFor(refundId))?.status).toBe("void");
+        expect(await world.adjustments()).toHaveLength(1);
+      });
+
+      it("two refunds on one payout settling at the same time both get their adjustment, with no deadlock", async () => {
+        const world = await createRefundWorld(db, "ooo-concurrent");
+        const first = await request(world, { amountPence: 2_000 });
+        const second = await request(world, { amountPence: 1_000 });
+
+        await Promise.all([stripe(world, first, "succeeded"), stripe(world, second, "succeeded")]);
+
+        const rows = await world.adjustments();
+        expect(rows.map((row) => row.status)).toEqual(["to_review", "to_review"]);
+        expect(await world.payout()).toMatchObject({ status: "due", refundedPence: 0 });
+      });
+
+      it("two refunds that together cover the item apply together, and the artist never loses more than the item", async () => {
+        const world = await createRefundWorld(db, "ooo-two-full");
+        const first = await request(world, { amountPence: 5_000 });
+        const second = await request(world, { amountPence: 3_000 });
+        expect(defaults(await must(world, second))).toEqual([3_000, 0, 0]);
+
+        await stripe(world, first, "succeeded");
+        expect((await world.payout()).status).toBe("due");
+        await stripe(world, second, "succeeded");
+
+        expect((await world.adjustments()).map((row) => row.status)).toEqual([
+          "applied",
+          "applied",
+        ]);
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          refundedPence: ITEM_PENCE,
+          netPence: 0,
+        });
+      });
+    });
+
+    describe("a dispute and a refund on the same order", () => {
+      const dispute = (
+        world: RefundWorld,
+        status: "opened" | "closed",
+        outcome?: "won" | "lost" | "withdrawn",
+      ) =>
+        handleStripeDisputeWebhook(
+          db,
+          {
+            eventId: world.nextEventId(),
+            stripeDisputeId: `dp_${world.suffix}`,
+            paymentIntentId: world.paymentIntentId,
+            amountPence: 100,
+            status,
+            ...(outcome ? { outcome } : {}),
+          },
+          { domainEventMode: "off" },
+        );
+
+      it("a dispute opened while a refund is open leaves the refund hold in place, and winning the dispute does not clear it", async () => {
+        const world = await createRefundWorld(db, "dispute-both");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "succeeded");
+        await dispute(world, "opened");
+        expect((await world.payout()).blockedReason).toBe("dispute");
+        expect((await world.adjustmentFor(refundId))?.status).toBe("to_review");
+
+        await dispute(world, "closed", "won");
+
+        expect((await world.payout()).blockedReason).toBeNull();
+        expect(await world.heldForRefund()).toBe(true);
+      });
+
+      it("a lost dispute voids every open adjustment and cancels the payout", async () => {
+        const world = await createRefundWorld(db, "dispute-lost");
+        const waiting = await request(world, { amountPence: 1_000 });
+        const inReview = await request(world, { amountPence: 2_000 });
+        await stripe(world, inReview, "succeeded");
+        const failed = await request(world, { amountPence: 500 });
+        await stripe(world, failed, "failed");
+        await dispute(world, "opened");
+
+        await dispute(world, "closed", "lost");
+
+        const rows = await world.adjustments();
+        expect(rows.map((row) => row.status)).toEqual(["void", "void", "void"]);
+        expect(rows.map((row) => row.refundId).sort()).toEqual([waiting, inReview, failed].sort());
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          blockedReason: "dispute_lost",
+        });
+        expect(await world.heldForRefund()).toBe(false);
+      });
+
+      it("a lost dispute leaves an adjustment that is already reviewed or applied as it was", async () => {
+        const world = await createRefundWorld(db, "dispute-lost-reviewed");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await stripe(world, refundId, "succeeded");
+        await markReviewed(world, refundId, { artist: 3_000, delivery: 0, goodwill: 0 });
+        await dispute(world, "opened");
+
+        await dispute(world, "closed", "lost");
+
+        expect((await world.adjustmentFor(refundId))?.status).toBe("reviewed");
+      });
+
+      it("a closed dispute that is not lost releases nothing that a refund still holds", async () => {
+        const world = await createRefundWorld(db, "dispute-withdrawn");
+        const refundId = await request(world, { amountPence: 3_000 });
+        await dispute(world, "opened");
+        await dispute(world, "closed", "withdrawn");
+
+        expect((await world.adjustmentFor(refundId))?.status).toBe("waiting_for_refund");
+        expect(await world.heldForRefund()).toBe(true);
+      });
+    });
+
+    it("never lets the payout's net disagree with what was refunded", async () => {
+      const world = await createRefundWorld(db, "net-check");
+      const refundId = await request(world, { amountPence: 3_000 });
+      await stripe(world, refundId, "succeeded");
+      await markReviewed(world, refundId, { artist: 3_000, delivery: 0, goodwill: 0 });
+
+      // The database refuses a refunded figure the net does not match.
+      await expect(
+        db
+          .update(shopPayoutLedger)
+          .set({ refundedPence: 1 })
+          .where(eq(shopPayoutLedger.id, world.payoutId)),
+      ).rejects.toThrow();
+      const [row] = await db
+        .select()
+        .from(shopPayoutLedger)
+        .where(and(eq(shopPayoutLedger.id, world.payoutId)));
+      expect(row).toMatchObject({ refundedPence: 3_000, netPence: 5_000 });
+    });
+  },
+);

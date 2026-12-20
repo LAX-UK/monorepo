@@ -12,6 +12,7 @@ import type {
   StripeDisputeOutcome,
   StripeMoneyWebhookOutcome,
 } from "../../../application/ports/stripe-money-webhook.types.js";
+import { voidOpenAdjustmentsForOrder } from "../../refund-adjustments.js";
 import { createShopDomainEventPublisher } from "../../shop-domain-event-publisher.js";
 import type { ShopDomainEventPublisherMode } from "../../shop-domain-event-publisher.js";
 
@@ -160,6 +161,8 @@ export async function recordStripeDisputeForOrder(
               inArray(shopPayoutLedger.status, ["pending_refund_period", "due"]),
             ),
           );
+        // No refund review can change what the artist is owed now, so none is left waiting.
+        await voidOpenAdjustmentsForOrder(tx as Database, order.orderId, "dispute_lost");
       } else if (input.status === "opened") {
         await tx
           .update(shopPayoutLedger)

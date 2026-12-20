@@ -6,6 +6,7 @@ import {
   shopEdition,
   shopFulfilment,
   shopOrder,
+  shopOrderLine,
   shopOriginalSale,
   shopParty,
   shopPayoutLedger,
@@ -61,7 +62,6 @@ import {
 } from "./admin-created-at-keyset.js";
 import { containsPattern } from "./drizzle-editorial-search.reader.js";
 import { printLabelOf, printLabelSelection } from "./edition-runs/print-label.js";
-import { payoutHasOpenDispute } from "./payout-dispute-guard.js";
 
 /*
  * The staff work lists for sales and operations. Each one filters by its views' status, a search
@@ -132,16 +132,26 @@ export function createDrizzleAdminWorkListsReader(db: Database) {
         })
         .from(shopPayoutRefundAdjustment)
         .where(inArray(shopPayoutRefundAdjustment.payoutId, ids)),
+      // A dispute still `opened` holds the money; one Stripe closed without a ruling has a
+      // closing time, and waits for staff.
       db
-        .select({ id: shopPayoutLedger.id })
+        .select({
+          id: shopPayoutLedger.id,
+          closedForReview: sql<boolean>`${shopDispute.closedAt} is not null`,
+        })
         .from(shopPayoutLedger)
-        .where(and(inArray(shopPayoutLedger.id, ids), payoutHasOpenDispute(db))),
+        .innerJoin(shopOrderLine, eq(shopOrderLine.id, shopPayoutLedger.orderLineId))
+        .innerJoin(shopDispute, eq(shopDispute.orderId, shopOrderLine.orderId))
+        .where(and(inArray(shopPayoutLedger.id, ids), eq(shopDispute.status, "opened"))),
     ]);
     const statusesByPayout = new Map<string, string[]>();
     for (const { payoutId, status } of adjustments) {
       statusesByPayout.set(payoutId, [...(statusesByPayout.get(payoutId) ?? []), status]);
     }
-    const disputed = new Set(disputes.map((row) => row.id));
+    const disputed = new Set(disputes.filter((row) => !row.closedForReview).map((row) => row.id));
+    const disputeReview = new Set(
+      disputes.filter((row) => row.closedForReview).map((row) => row.id),
+    );
     for (const payout of payouts) {
       holds.set(
         payout.id,
@@ -149,6 +159,7 @@ export function createDrizzleAdminWorkListsReader(db: Database) {
           blockedReason: payout.blockedReason,
           refundAdjustmentStatuses: statusesByPayout.get(payout.id) ?? [],
           openDispute: disputed.has(payout.id),
+          disputeClosedForReview: disputeReview.has(payout.id),
         }),
       );
     }

@@ -3,6 +3,7 @@ import { shopPayeeCompliance, shopPayoutLedger } from "@auction/db/schema";
 import { evaluatePayoutEligibility, resolvePayeeComplianceStatus } from "@auction/shop-domain";
 import { and, eq, isNull, lte, or } from "drizzle-orm";
 import { payoutHasNoOpenDispute } from "../../payout-dispute-guard.js";
+import { payoutHasNoRefundToReview } from "../../payout-refund-guard.js";
 
 export function createRunPayoutEligibilityHandler(db: Database): (now: Date) => Promise<number> {
   return async (now) =>
@@ -22,6 +23,7 @@ export function createRunPayoutEligibilityHandler(db: Database): (now: Date) => 
             eq(shopPayoutLedger.status, "pending_refund_period"),
             isNull(shopPayoutLedger.blockedReason),
             payoutHasNoOpenDispute(tx),
+            payoutHasNoRefundToReview(tx),
             or(
               isNull(shopPayoutLedger.cancellationPeriodEndsAt),
               lte(shopPayoutLedger.cancellationPeriodEndsAt, now),
@@ -58,6 +60,7 @@ export function createRunPayoutEligibilityHandler(db: Database): (now: Date) => 
               eq(shopPayoutLedger.status, "pending_refund_period"),
               isNull(shopPayoutLedger.blockedReason),
               payoutHasNoOpenDispute(tx),
+              payoutHasNoRefundToReview(tx),
             ),
           )
           .returning({ id: shopPayoutLedger.id });

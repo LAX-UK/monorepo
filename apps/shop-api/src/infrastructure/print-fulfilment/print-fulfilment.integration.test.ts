@@ -9,6 +9,8 @@ import {
   shopOrderLine,
   shopParty,
   shopPayoutLedger,
+  shopPayoutRefundAdjustment,
+  shopRefund,
 } from "@auction/db/schema";
 import type { AdminEditionFacts } from "@auction/shop-contracts";
 import { ShopDomainError } from "@auction/shop-domain";
@@ -32,6 +34,7 @@ import { createDrizzleSaleAuthorityWriter } from "../drizzle-sale-authority.writ
 import { createDrizzleShopUnitOfWork } from "../drizzle-shop-transaction-effects.js";
 import { createDrizzleStaffNameReader } from "../drizzle-staff-name.reader.js";
 import { createDrizzleEditionRunUnitOfWork } from "../edition-runs/drizzle-edition-run.unit-of-work.js";
+import { reconcileRefundAdjustments } from "../refund-adjustments.js";
 import { reserveEditionsForCheckoutOrder } from "../shop-checkout-reservation.js";
 import { createShopDomainEventPublisher } from "../shop-domain-event-publisher.js";
 import { createDrizzlePackLineStore } from "./drizzle-pack-line.store.js";
@@ -487,6 +490,85 @@ describe.skipIf(!hasShopIntegrationDb)("packing numbered prints", { timeout: 90_
       listingStatus: "withdrawn",
       withdrawnReason: "Print 1 is missing",
     });
+  });
+
+  /** A refund of an item that has not gone through yet: it holds the artist's payout. */
+  async function refundInProgress(line: { id: string; orderId: string }) {
+    const [refund] = await db
+      .insert(shopRefund)
+      .values({
+        orderId: line.orderId,
+        orderLineId: line.id,
+        amountPence: 5_000,
+        status: "pending",
+        purpose: "item",
+        source: "admin",
+        stripeRefundId: `re_${integrationSuffix("swap")}`,
+        idempotencyKey: `swap-refund-${integrationSuffix("r")}`,
+        requestedBySubjectId: ACTOR,
+      })
+      .returning({ id: shopRefund.id });
+    const refundId = requireDefined(refund?.id, "refund");
+    await db.transaction((tx) => reconcileRefundAdjustments(tx as unknown as Database, refundId));
+    return refundId;
+  }
+
+  const adjustmentsOfRefund = (refundId: string) =>
+    db
+      .select({
+        payoutId: shopPayoutRefundAdjustment.payoutId,
+        status: shopPayoutRefundAdjustment.status,
+      })
+      .from(shopPayoutRefundAdjustment)
+      .where(eq(shopPayoutRefundAdjustment.refundId, refundId));
+
+  it("closes the refund review of a payout that a swap to a LAX-owned print cancels", async () => {
+    const { fulfilment } = setup();
+    const artworkId = await runOfTwelve("swap-refund-to-lax");
+    const { line } = await buyNextPrint(artworkId);
+    await db
+      .update(shopEdition)
+      .set({ listingStatus: "held" })
+      .where(and(eq(shopEdition.artworkId, artworkId), eq(shopEdition.allocation, "artist")));
+    const refundId = await refundInProgress(line);
+    expect((await adjustmentsOfRefund(refundId)).map((row) => row.status)).toEqual([
+      "waiting_for_refund",
+    ]);
+
+    await fulfilment.swap.swap({
+      actorSubjectId: ACTOR,
+      orderLineId: line.id,
+      toEditionId: undefined,
+      reason: "Print 1 is missing",
+      idempotencyKey: key(),
+      canSwapAcrossOwners: true,
+    });
+
+    expect((await adjustmentsOfRefund(refundId)).map((row) => row.status)).toEqual(["void"]);
+    const [ledger] = await db
+      .select()
+      .from(shopPayoutLedger)
+      .where(eq(shopPayoutLedger.orderLineId, line.id));
+    expect(ledger?.status).toBe("cancelled");
+  });
+
+  it("keeps the refund review with the payout when a swap only changes the artist", async () => {
+    const { fulfilment } = setup();
+    const artworkId = await runOfTwelve("swap-refund-same-payout");
+    const { line } = await buyNextPrint(artworkId);
+    const refundId = await refundInProgress(line);
+    const [before] = await adjustmentsOfRefund(refundId);
+
+    await fulfilment.swap.swap({
+      actorSubjectId: ACTOR,
+      orderLineId: line.id,
+      toEditionId: undefined,
+      reason: "Print 1 is missing",
+      idempotencyKey: key(),
+      canSwapAcrossOwners: true,
+    });
+
+    expect(await adjustmentsOfRefund(refundId)).toEqual([before]);
   });
 
   it("issues a LAX certificate on the authority saved with the facts", async () => {

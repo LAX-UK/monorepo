@@ -9,8 +9,10 @@ import { and, eq } from "drizzle-orm";
 import { operatorContextAuditFields } from "../../../application/admin/operator-context.js";
 import { withAdminIdempotency } from "../../../application/admin/with-admin-idempotency.js";
 import type { ShopUnitOfWorkFactory } from "../../../application/ports/shop-unit-of-work.js";
+import type { RefundPurpose } from "../../../domain/refund-split.js";
 import { ShopApiError, notFound } from "../../../errors/shop-api-error.js";
 import { shopPhaseDbSession } from "../../drizzle-shop-transaction-effects.js";
+import { reconcileRefundAdjustments } from "../../refund-adjustments.js";
 import {
   cancelFramingTasksForLines,
   framingLineIdsOfOrder,
@@ -32,6 +34,11 @@ export type RequestRefundCommand = {
   /** Why staff refunded; kept in the audit entry for the order's timeline. */
   reason?: AdminRefundReason;
   note?: string;
+  /**
+   * What the refund is for. When the caller does not say, it follows from what was refunded: a
+   * frame, an item, everything that is left, or goodwill; anything else is `not_stated`.
+   */
+  purpose?: RefundPurpose;
   /** A gallery sale only: how the gallery paid the refund. Required for one, refused otherwise. */
   galleryRefund?: GalleryRefundInput;
   operatorContext?: import("../../../application/admin/operator-context.js").ShopOperatorContext;
@@ -44,6 +51,18 @@ export type RequestRefundResult = {
   /** What was refunded for the frame sold with the print, in pence; 0 when the refund took none. */
   framingRefundPence: number;
 };
+
+/** What a refund is for, from what it refunds, when staff did not say. */
+function inferRefundPurpose(input: {
+  lineKind: string | undefined;
+  reason: AdminRefundReason | undefined;
+  refundsEverythingLeft: boolean;
+}): RefundPurpose {
+  if (input.lineKind === "framing") return "frame";
+  if (input.lineKind !== undefined) return "item";
+  if (input.reason === "goodwill") return "goodwill";
+  return input.refundsEverythingLeft ? "whole_order" : "not_stated";
+}
 
 export function createRequestRefundHandler(deps: {
   uow: ShopUnitOfWorkFactory;
@@ -147,12 +166,21 @@ export function createRequestRefundHandler(deps: {
               idempotencyKey: command.idempotencyKey,
               requestedBySubjectId: command.actorSubjectId,
               source: "admin",
+              purpose:
+                command.purpose ??
+                inferRefundPurpose({
+                  lineKind: line?.kind,
+                  reason: command.reason,
+                  refundsEverythingLeft: command.amountPence >= remaining,
+                }),
               ...(command.orderLineId ? { orderLineId: command.orderLineId } : {}),
             })
             .returning({ id: shopRefund.id });
           if (!refund) {
             throw new Error("Failed to record refund");
           }
+          // From this moment the artist's payout waits for the refund.
+          await reconcileRefundAdjustments(shopPhaseDbSession(tx), refund.id);
           // The work on a frame ends with the refund that takes it back: the frame's own refund in
           // full, its print's refund in full (which takes the frame with it), or the whole order.
           // An order-level refund is not held back by a frame being made: it is a decision about

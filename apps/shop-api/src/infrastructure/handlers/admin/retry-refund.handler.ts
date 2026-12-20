@@ -7,6 +7,7 @@ import type { PaymentRefundGateway } from "../../../application/ports/payment-re
 import type { ShopUnitOfWorkFactory } from "../../../application/ports/shop-unit-of-work.js";
 import { ShopApiError, notFound } from "../../../errors/shop-api-error.js";
 import { shopPhaseDbSession } from "../../drizzle-shop-transaction-effects.js";
+import { reconcileRefundAdjustments } from "../../refund-adjustments.js";
 import { loadOrderRefunds } from "./load-order-refunds.js";
 
 export type RetryRefundCommand = {
@@ -162,6 +163,8 @@ export function createRetryRefundHandler(deps: {
               updatedAt: now,
             })
             .where(eq(shopRefund.id, refund.id));
+          // The payout keeps waiting, now for the refund to go through again.
+          await reconcileRefundAdjustments(db, refund.id);
 
           await tx.audit.append({
             actorSubjectId: command.actorSubjectId,
