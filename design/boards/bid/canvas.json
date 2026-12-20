@@ -2393,6 +2393,213 @@
 			"title": "Selling · sent to our specialists · desktop 1440 · dark",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Lot-bidding-375.dc.html": {
+			"x": 0,
+			"y": 34717,
+			"w": 375,
+			"h": 3821,
+			"title": "Lot page · 375 · light · timed, signed in, can bid",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-outbid-1440.dc.html": {
+			"x": 455,
+			"y": 34717,
+			"w": 1440,
+			"h": 3130,
+			"title": "Lot page · desktop 1440 · light · outbid, the next bid offered",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-outbid-dark.dc.html": {
+			"x": 0,
+			"y": 38658,
+			"w": 1440,
+			"h": 3130,
+			"title": "Lot page · desktop 1440 · dark · outbid, the next bid offered",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-unavailable-1440.dc.html": {
+			"x": 1520,
+			"y": 38658,
+			"w": 1440,
+			"h": 1334,
+			"title": "Lot page · desktop 1440 · light · the lot's sale did not load",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-notfound-1440.dc.html": {
+			"x": 0,
+			"y": 41908,
+			"w": 1440,
+			"h": 1334,
+			"title": "404 · lot · desktop 1440 · light",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-unavailable-375.dc.html": {
+			"x": 1520,
+			"y": 41908,
+			"w": 375,
+			"h": 1586,
+			"title": "Lot page · 375 · light · the lot's sale did not load",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-notfound-375.dc.html": {
+			"x": 1975,
+			"y": 41908,
+			"w": 375,
+			"h": 1586,
+			"title": "404 · lot · 375 · light",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-loading-1440.dc.html": {
+			"x": 0,
+			"y": 43614,
+			"w": 1440,
+			"h": 1572,
+			"title": "Lot page · desktop 1440 · light · loading",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-loading-375.dc.html": {
+			"x": 1520,
+			"y": 43614,
+			"w": 375,
+			"h": 1720,
+			"title": "Lot page · 375 · light · loading",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-bid-deletion-1440.dc.html": {
+			"x": 0,
+			"y": 45454,
+			"w": 1440,
+			"h": 2843,
+			"title": "Lot page · desktop 1440 · light · bid dialog, account deletion pending",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-bid-rejected-1440.dc.html": {
+			"x": 1520,
+			"y": 45454,
+			"w": 1440,
+			"h": 2843,
+			"title": "Lot page · desktop 1440 · light · bid dialog, the bid was not placed",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-bid-deletion-375.dc.html": {
+			"x": 0,
+			"y": 48417,
+			"w": 375,
+			"h": 3918,
+			"title": "Lot page · 375 · light · bid dialog, account deletion pending",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-bid-rejected-375.dc.html": {
+			"x": 455,
+			"y": 48417,
+			"w": 375,
+			"h": 3918,
+			"title": "Lot page · 375 · light · bid dialog, the bid was not placed",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-history-long-1440.dc.html": {
+			"x": 0,
+			"y": 52455,
+			"w": 1440,
+			"h": 3054,
+			"title": "Lot page · desktop 1440 · light · bid history open, all bids, room and phone",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-history-long-375.dc.html": {
+			"x": 1520,
+			"y": 52455,
+			"w": 375,
+			"h": 4255,
+			"title": "Lot page · 375 · light · bid history open, all bids, room and phone",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-history-empty-1440.dc.html": {
+			"x": 0,
+			"y": 56830,
+			"w": 1440,
+			"h": 2843,
+			"title": "Lot page · desktop 1440 · light · no bids yet",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-alerts-following-1440.dc.html": {
+			"x": 1520,
+			"y": 56830,
+			"w": 1440,
+			"h": 2843,
+			"title": "Lot page · desktop 1440 · light · ended lot, following the artist",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-alerts-failed-1440.dc.html": {
+			"x": 0,
+			"y": 59793,
+			"w": 1440,
+			"h": 2843,
+			"title": "Lot page · desktop 1440 · light · ended lot, alert could not be saved",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-alerts-signedout-1440.dc.html": {
+			"x": 1520,
+			"y": 59793,
+			"w": 1440,
+			"h": 2843,
+			"title": "Lot page · desktop 1440 · light · ended lot, signed out",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-share-copied-1440.dc.html": {
+			"x": 0,
+			"y": 62756,
+			"w": 1440,
+			"h": 2843,
+			"title": "Lot page · desktop 1440 · light · share, link copied",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-share-error-1440.dc.html": {
+			"x": 1520,
+			"y": 62756,
+			"w": 1440,
+			"h": 2843,
+			"title": "Lot page · desktop 1440 · light · share, copy failed",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-long-1440.dc.html": {
+			"x": 0,
+			"y": 65719,
+			"w": 1440,
+			"h": 3328,
+			"title": "Lot page · desktop 1440 · light · long catalogue note and many facts",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-long-375.dc.html": {
+			"x": 1520,
+			"y": 65719,
+			"w": 375,
+			"h": 4572,
+			"title": "Lot page · 375 · light · long catalogue note and many facts",
+			"page": "lot",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -2654,7 +2861,30 @@
 		"Lot-bidding-dark.dc.html",
 		"Cons-sent-1440.dc.html",
 		"Cons-sent-375.dc.html",
-		"Cons-sent-dark.dc.html"
+		"Cons-sent-dark.dc.html",
+		"Lot-bidding-375.dc.html",
+		"Lot-outbid-1440.dc.html",
+		"Lot-outbid-dark.dc.html",
+		"Lot-unavailable-1440.dc.html",
+		"Lot-notfound-1440.dc.html",
+		"Lot-unavailable-375.dc.html",
+		"Lot-notfound-375.dc.html",
+		"Lot-loading-1440.dc.html",
+		"Lot-loading-375.dc.html",
+		"Lot-bid-deletion-1440.dc.html",
+		"Lot-bid-rejected-1440.dc.html",
+		"Lot-bid-deletion-375.dc.html",
+		"Lot-bid-rejected-375.dc.html",
+		"Lot-history-long-1440.dc.html",
+		"Lot-history-long-375.dc.html",
+		"Lot-history-empty-1440.dc.html",
+		"Lot-alerts-following-1440.dc.html",
+		"Lot-alerts-failed-1440.dc.html",
+		"Lot-alerts-signedout-1440.dc.html",
+		"Lot-share-copied-1440.dc.html",
+		"Lot-share-error-1440.dc.html",
+		"Lot-long-1440.dc.html",
+		"Lot-long-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
