@@ -2681,6 +2681,69 @@
 			"title": "Payout · desktop 1440 · light · could not be loaded",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Payout-setup-1440.dc.html": {
+			"x": 1520,
+			"y": 64878,
+			"w": 1440,
+			"h": 1687,
+			"title": "Payout setup · desktop 1440 · light · bank details step",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-dark.dc.html": {
+			"x": 0,
+			"y": 66685,
+			"w": 1440,
+			"h": 1687,
+			"title": "Payout setup · desktop 1440 · dark · bank details step",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-375.dc.html": {
+			"x": 1520,
+			"y": 66685,
+			"w": 375,
+			"h": 2034,
+			"title": "Payout setup · 375 · light · bank details step",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-kyc-1440.dc.html": {
+			"x": 0,
+			"y": 68839,
+			"w": 1440,
+			"h": 1395,
+			"title": "Payout setup · desktop 1440 · light · identity not verified",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-kyc-375.dc.html": {
+			"x": 1520,
+			"y": 68839,
+			"w": 375,
+			"h": 1670,
+			"title": "Payout setup · 375 · light · identity not verified",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-unreachable-1440.dc.html": {
+			"x": 0,
+			"y": 70629,
+			"w": 1440,
+			"h": 1056,
+			"title": "Payout setup · desktop 1440 · light · account cannot be reached",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-ready-1440.dc.html": {
+			"x": 1520,
+			"y": 70629,
+			"w": 1440,
+			"h": 1503,
+			"title": "Payout setup · desktop 1440 · light · payout ready",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -2974,7 +3037,14 @@
 		"Payout-list-setup-1440.dc.html",
 		"Payout-detail-dark.dc.html",
 		"Payout-detail-375.dc.html",
-		"Payout-detail-loaderror-1440.dc.html"
+		"Payout-detail-loaderror-1440.dc.html",
+		"Payout-setup-1440.dc.html",
+		"Payout-setup-dark.dc.html",
+		"Payout-setup-375.dc.html",
+		"Payout-setup-kyc-1440.dc.html",
+		"Payout-setup-kyc-375.dc.html",
+		"Payout-setup-unreachable-1440.dc.html",
+		"Payout-setup-ready-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
