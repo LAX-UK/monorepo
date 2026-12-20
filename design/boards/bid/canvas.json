@@ -3005,6 +3005,60 @@
 			"title": "Purchases · error · mobile 375 · light",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Notifications-1440.dc.html": {
+			"x": 0,
+			"y": 43535,
+			"w": 1440,
+			"h": 1484,
+			"title": "Notifications · all · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Notifications-dark.dc.html": {
+			"x": 1520,
+			"y": 43535,
+			"w": 1440,
+			"h": 1484,
+			"title": "Notifications · all · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Notifications-375.dc.html": {
+			"x": 0,
+			"y": 45139,
+			"w": 375,
+			"h": 1805,
+			"title": "Notifications · all · mobile 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Notifications-empty-1440.dc.html": {
+			"x": 455,
+			"y": 45139,
+			"w": 1440,
+			"h": 1330,
+			"title": "Notifications · none yet · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Notifications-error-1440.dc.html": {
+			"x": 0,
+			"y": 47064,
+			"w": 1440,
+			"h": 1330,
+			"title": "Notifications · error · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Notifications-loading-375.dc.html": {
+			"x": 1520,
+			"y": 47064,
+			"w": 375,
+			"h": 1625,
+			"title": "Notifications · loading · mobile 375 · light",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -3334,7 +3388,13 @@
 		"Bids-nobids-375.dc.html",
 		"Bids-error-375.dc.html",
 		"Purchases-empty-375.dc.html",
-		"Purchases-error-375.dc.html"
+		"Purchases-error-375.dc.html",
+		"Notifications-1440.dc.html",
+		"Notifications-dark.dc.html",
+		"Notifications-375.dc.html",
+		"Notifications-empty-1440.dc.html",
+		"Notifications-error-1440.dc.html",
+		"Notifications-loading-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
