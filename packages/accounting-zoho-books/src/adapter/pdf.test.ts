@@ -120,11 +120,17 @@ describe("ZohoDocumentPdfGateway", () => {
       status: "unavailable",
       reason: "zoho_books_not_found_not_found",
     });
-    const validation = gatewayOver(zohoFail(new ZohoValidationError({ code: "invalid_id" })));
-    expect(await validation.gateway.fetchPdf(invoice, issued)).toEqual({
-      status: "unavailable",
-      reason: "zoho_books_validation_invalid_id",
-    });
+    for (const init of [
+      { code: "invalid_request", httpStatus: 400 },
+      { code: "invalid_request", httpStatus: 422 },
+      { code: "bad_path" },
+    ]) {
+      const validation = gatewayOver(zohoFail(new ZohoValidationError(init)));
+      expect(await validation.gateway.fetchPdf(invoice, issued)).toEqual({
+        status: "unavailable",
+        reason: `zoho_books_validation_${init.code}`,
+      });
+    }
     for (const code of ["unexpected_content_type", "empty_pdf"]) {
       const unknown = gatewayOver(zohoFail(new ZohoUnknownError({ code })));
       expect(await unknown.gateway.fetchPdf(invoice, issued)).toEqual({
@@ -141,6 +147,10 @@ describe("ZohoDocumentPdfGateway", () => {
       new ZohoServerError({ code: "http_500", httpStatus: 500 }),
       new ZohoRateLimitedError({ code: "rate_limited" }),
       new ZohoUnknownError({ code: "unexpected" }),
+      new ZohoValidationError({ code: "bad_organization_id" }),
+      new ZohoValidationError({ code: "http_402", httpStatus: 402 }),
+      new ZohoValidationError({ code: "http_405", httpStatus: 405 }),
+      new ZohoValidationError({ code: "rejected_by_zoho", httpStatus: 200, zohoCode: 14 }),
     ]) {
       const { gateway } = gatewayOver(zohoFail(error));
       expect(await gateway.fetchPdf(invoice, issued)).toEqual({

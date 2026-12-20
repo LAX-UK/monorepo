@@ -25,12 +25,23 @@ const transient = (reason: string): PdfOutcome => ({
 
 /**
  * Only these say the document has no PDF to be had (Books has no such document, or refuses its
- * id); every other failure may pass by itself.
+ * id); every other failure may pass by itself. Of the validation errors only Books' own 400/422
+ * about the request, and a path built from a bad provider id, belong to the document. A bad
+ * organisation id, any other 4xx (402, 405, 413...) and a 200 with a non-zero Zoho code (which Zoho
+ * also uses for an invalid or unauthorised organisation) are organisation or configuration faults
+ * that fail every document, so they stay transient and the tick ends.
  */
-function isDocumentFault(error: { readonly kind: string; readonly code: string }): boolean {
+function isDocumentFault(error: {
+  readonly kind: string;
+  readonly code: string;
+  readonly httpStatus?: number | undefined;
+}): boolean {
   return (
     error.kind === "not_found" ||
-    error.kind === "validation" ||
+    (error.kind === "validation" &&
+      (error.code === "bad_path" ||
+        ((error.httpStatus === 400 || error.httpStatus === 422) &&
+          error.code !== "bad_organization_id"))) ||
     (error.kind === "unknown" &&
       (error.code === "empty_pdf" || error.code === "unexpected_content_type"))
   );
