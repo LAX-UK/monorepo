@@ -215,7 +215,7 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
                 className={`absolute right-2.5 top-2.5 flex size-6 items-center justify-center border transition-colors ${
                   checked
                     ? "border-lax-ink bg-lax-ink text-lax-on-ink shadow-sm"
-                    : "border-white bg-black/10 shadow-sm backdrop-blur-[2px]"
+                    : "border-lax-on-media bg-lax-media-chip shadow-sm backdrop-blur-[2px]"
                 }`}
               >
                 {checked ? <Check className="size-4" /> : null}

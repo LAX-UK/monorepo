@@ -114,6 +114,33 @@ const AUTH = {
       PLAYWRIGHT_BUYER_PASSWORD: SEED_PASSWORD,
     },
   },
+  // An organisation owner with no buyer agents (the "no buyer agents yet" state). The setup project
+  // saves its state as buyer.json, so it is moved to `state` and the buyer's own file put back.
+  person: {
+    app: "web",
+    project: "setup-buyer",
+    state: "apps/web/e2e/.auth/org-owner.json",
+    savedAs: "apps/web/e2e/.auth/buyer.json",
+    forceEnv: true,
+    env: {
+      PLAYWRIGHT_BUYER_EMAIL: "company-owner@lax.bid",
+      PLAYWRIGHT_BUYER_PASSWORD: SEED_PASSWORD,
+    },
+  },
+  // The same people with an organisation account in use: signed in as `from`, then the account is
+  // opened from "Your organisations" (the app's own account switch), and that session is saved.
+  northbank: {
+    app: "web",
+    from: "buyer",
+    account: "Northbank Gallery",
+    state: "apps/web/e2e/.auth/northbank.json",
+  },
+  "empty-org": {
+    app: "web",
+    from: "person",
+    account: "Crowley Arts Foundation",
+    state: "apps/web/e2e/.auth/empty-org.json",
+  },
   staff: {
     app: "web",
     project: "setup-staff",
@@ -196,6 +223,30 @@ const ROUTES = [
     auth: "buyer",
     retryAfterSessionRefresh: true,
   },
+  // Account switcher, organisations, workspace and buyer agents (apps/web (client)). The workspace
+  // routes use the seeded buyer with the "Northbank Gallery" account open; the empty state uses a
+  // seeded organisation owner whose organisation has no buyer agents.
+  {
+    id: "workspace-account-switcher",
+    app: "web",
+    path: "/home",
+    auth: "northbank",
+    setup: "account-switcher-open",
+  },
+  {
+    id: "workspace-account-switcher-focus",
+    app: "web",
+    path: "/home",
+    auth: "northbank",
+    setup: "account-switcher-focus",
+  },
+  { id: "workspace-organisations", app: "web", path: "/organisations", auth: "buyer" },
+  { id: "workspace-organisation", app: "web", path: "/organisation", auth: "northbank" },
+  { id: "workspace-shell", app: "web", path: "/home", auth: "northbank" },
+  { id: "workspace-interests", app: "web", path: "/settings/interests", auth: "buyer" },
+  { id: "workspace-no-access", app: "web", path: "/no-access?next=%2Fteam", auth: "buyer" },
+  { id: "workspace-buyer-agents", app: "web", path: "/team/bidding", auth: "northbank" },
+  { id: "workspace-buyer-agents-empty", app: "web", path: "/team/bidding", auth: "empty-org" },
   // lax account (apps/account)
   { id: "account-overview", app: "account", path: "/account", auth: "collector" },
   { id: "account-security", app: "account", path: "/account/security", auth: "collector" },
@@ -426,10 +477,10 @@ function chromiumPath() {
 /** Ensures a saved sign-in exists for a role by running the repo's own e2e setup project. */
 const failedRoles = new Map();
 
-function ensureAuthState(role) {
+async function ensureAuthState(role) {
   if (failedRoles.has(role)) throw failedRoles.get(role);
   try {
-    return signInFixture(role);
+    return AUTH[role].from ? await openAccountFixture(role) : signInFixture(role);
   } catch (err) {
     failedRoles.set(role, err); // one failed sign-in per run, not one per route
     throw err;
@@ -446,8 +497,12 @@ function signInFixture(role) {
     ...process.env,
     PLAYWRIGHT_E2E: "1",
     PLAYWRIGHT_KEEP_AUTH_STATE: "1",
-    ...Object.fromEntries(Object.entries(def.env).filter(([k]) => !process.env[k])),
+    ...Object.fromEntries(Object.entries(def.env).filter(([k]) => def.forceEnv || !process.env[k])),
   };
+  // A role whose setup saves under another role's name keeps that role's own file safe meanwhile.
+  const saved = def.savedAs ? path.join(repoRoot, def.savedAs) : null;
+  const keep = saved && existsSync(saved) ? readFileSync(saved) : null;
+  if (saved) rmSync(saved, { force: true });
   const spec = "e2e/auth.setup.ts";
   spawnSync("node", [path.join(repoRoot, "scripts/ci/flush-auth-rate-limits.mjs")], {
     stdio: "ignore",
@@ -467,6 +522,11 @@ function signInFixture(role) {
     ],
     { cwd, env, stdio: "inherit" },
   );
+  if (saved) {
+    if (existsSync(saved)) writeFileSync(file, readFileSync(saved));
+    if (keep) writeFileSync(saved, keep);
+    else rmSync(saved, { force: true });
+  }
   // The staff setup project saves staff.json first and then signs in two extra sessions; a failure
   // in those later steps still leaves a good primary state, so judge by the file, not the exit code.
   if (!existsSync(file)) {
@@ -477,6 +537,37 @@ function signInFixture(role) {
   if (r.status !== 0)
     log(`warning: the "${role}" setup project exited ${r.status} after saving ${def.state}`);
   if (def.app === "web") forceHttpCookies(file);
+  return file;
+}
+
+/**
+ * Signs in a role as `from`, then opens `account` from "Your organisations" in a browser, exactly as
+ * a person would, and saves that session. Nothing in the session code is touched: this only uses
+ * the app's own account switch.
+ */
+async function openAccountFixture(role) {
+  const def = AUTH[role];
+  const file = path.join(repoRoot, def.state);
+  if (existsSync(file)) return file;
+  const from = await ensureAuthState(def.from);
+  const { chromium } = await loadPlaywright(repoRoot);
+  const base = `http://localhost:${APPS[def.app].port}`;
+  log(`opening "${def.account}" for the "${role}" fixture`);
+  const browser = await chromium.launch({ executablePath: chromiumPath() });
+  try {
+    const ctx = await browser.newContext({ baseURL: base, storageState: from });
+    const page = await ctx.newPage();
+    await page.goto("/organisations", { waitUntil: "domcontentloaded", timeout: 180_000 });
+    await page
+      .getByRole("link", { name: new RegExp(`^Open, ${def.account}`) })
+      .click({ timeout: 120_000 });
+    await page.waitForURL((url) => url.pathname === "/home", { timeout: 120_000 });
+    await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+    mkdirSync(path.dirname(file), { recursive: true });
+    await ctx.storageState({ path: file });
+  } finally {
+    await browser.close();
+  }
   return file;
 }
 
@@ -708,7 +799,46 @@ async function tabTo(page, name) {
   throw new Error(`could not Tab to "${name}"`);
 }
 
+/** Opens the account switcher: the sidebar card on wide screens, More then the account row on a phone. */
+async function openAccountSwitcher(page) {
+  const rows = page.locator('[data-testid^="switch-account-"]');
+  const sidebar = page.getByTestId("account-switcher");
+  if (await sidebar.isVisible().catch(() => false)) {
+    await clickUntil(page, sidebar, rows.first());
+  } else {
+    const more = page.getByRole("button", { name: "More", exact: true });
+    const row = page.getByRole("dialog", { name: "More" }).getByRole("button", {
+      name: /Switch account$/,
+    });
+    await clickUntil(page, more, row);
+    await row.click();
+    await rows.first().waitFor({ state: "visible", timeout: 20_000 });
+  }
+  await page.waitForTimeout(500);
+}
+
 const SETUPS = {
+  "account-switcher-open": openAccountSwitcher,
+  /** The switcher open and a row reached with the Tab key, so its focus-visible ring shows. */
+  async "account-switcher-focus"(page) {
+    await openAccountSwitcher(page);
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press("Tab");
+      const onRow = await page.evaluate(
+        () =>
+          document.activeElement?.getAttribute("data-testid")?.startsWith("switch-account-") ??
+          false,
+      );
+      if (onRow) {
+        // Past the account in use, to one the person can switch to.
+        if (
+          await page.evaluate(() => document.activeElement?.getAttribute("aria-current") !== "true")
+        )
+          return;
+      }
+    }
+    throw new Error("could not Tab to an account row");
+  },
   "impersonate-short": (page) => impersonate(page, IMPERSONATION.short),
   "impersonate-long": (page) => impersonate(page, IMPERSONATION.long),
   async "impersonate-focus-view"(page) {
@@ -944,7 +1074,7 @@ async function pass(root, side) {
         if (route.auth) {
           // A route that needs a recent sign-in (staff step-up allows 15 minutes) signs in again.
           if (route.freshAuth) rmSync(path.join(repoRoot, AUTH[route.auth].state), { force: true });
-          stateFile = ensureAuthState(route.auth);
+          stateFile = await ensureAuthState(route.auth);
         }
         const p = await resolveRoute(route, bases);
         const url = srv.base + p;

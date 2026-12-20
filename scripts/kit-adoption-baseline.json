@@ -228,9 +228,6 @@
     "apps/web/src/components/charts/chart-renderer.tsx": {
       "localFormat": 2
     },
-    "apps/web/src/components/dashboard/auction-interests-settings-form.tsx": {
-      "whiteBlack": 2
-    },
     "apps/web/src/components/dashboard/primitives/kpi-row.tsx": {
       "olderImport": 2
     },
@@ -288,9 +285,6 @@
     "apps/web/src/components/layout/account-switcher/account-tile.tsx": {
       "pxRadius": 2
     },
-    "apps/web/src/components/layout/account-switcher/no-access.tsx": {
-      "olderImport": 1
-    },
     "apps/web/src/components/layout/account-switcher/switch-account-action.tsx": {
       "spinner": 3
     },
@@ -339,15 +333,6 @@
     },
     "apps/web/src/components/organisation-team/organisation-limit-dialog.tsx": {
       "localFormat": 1
-    },
-    "apps/web/src/components/organisation-team/workspace-tab-no-access.tsx": {
-      "olderImport": 1
-    },
-    "apps/web/src/components/organisations/organisation-tab-no-access.tsx": {
-      "olderImport": 1
-    },
-    "apps/web/src/components/organisations/workspace-page-no-access.tsx": {
-      "olderImport": 1
     },
     "apps/web/src/components/sections/artwork/online/user-bids-history.tsx": {
       "pxRadius": 1
@@ -452,17 +437,11 @@
     "apps/web/src/lib/buyer-agents/authorisation-presenter.ts": {
       "localFormat": 2
     },
-    "apps/web/src/lib/buying/account-buying-figures.ts": {
-      "localFormat": 1
-    },
     "apps/web/src/lib/connect/use-connect-appearance.ts": {
       "rawColour": 2
     },
     "apps/web/src/lib/dashboard/kpi-slot-conventions.ts": {
       "olderImport": 1
-    },
-    "apps/web/src/lib/data/view-models/dashboard-portfolio.vm.ts": {
-      "localFormat": 1
     },
     "apps/web/src/lib/forms/error-copy.ts": {
       "localFormat": 1
