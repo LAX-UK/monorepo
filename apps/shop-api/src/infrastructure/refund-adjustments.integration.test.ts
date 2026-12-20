@@ -1,12 +1,17 @@
 import type { Database } from "@auction/db";
 import {
   shopAdminAudit,
+  shopEdition,
   shopFulfilment,
+  shopOrder,
+  shopOrderLine,
+  shopParty,
+  shopPayeeCompliance,
   shopPayoutLedger,
   shopPayoutRefundAdjustment,
   shopRefund,
 } from "@auction/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PaymentRefundGateway } from "../application/ports/payment-refund.gateway.js";
@@ -26,9 +31,12 @@ import { createDrizzleShopUnitOfWork } from "./drizzle-shop-transaction-effects.
 import { createMarkRefundSettledOutsideHandler } from "./handlers/admin/mark-refund-settled-outside.handler.js";
 import { createRequestRefundHandler } from "./handlers/admin/request-refund.handler.js";
 import { createRetryRefundHandler } from "./handlers/admin/retry-refund.handler.js";
+import { createRunPayoutEligibilityHandler } from "./handlers/scheduler/run-payout-eligibility.handler.js";
 import { completeRefundFromWebhook } from "./handlers/webhooks/complete-refund.handler.js";
 import { handleStripeDisputeWebhook } from "./handlers/webhooks/stripe-dispute.handler.js";
 import { createDrizzleFulfilmentWriter } from "./phase/drizzle-fulfilment.writer.js";
+import { createDrizzlePackLineStore } from "./print-fulfilment/drizzle-pack-line.store.js";
+import { createDrizzlePrintSwapStore } from "./print-fulfilment/drizzle-print-swap.store.js";
 import {
   adoptRefundsInProgress,
   recomputePayoutRefunded,
@@ -571,15 +579,24 @@ describe.skipIf(!hasShopIntegrationDb)(
         const world = await createRefundWorld(db, "life-reopen-restores");
         await world.recordPossession();
         const waiting = await request(world, {
-          amountPence: 500,
+          amountPence: 200,
           purpose: "delivery",
           onLine: false,
         });
+        // A refund made in the Stripe dashboard that has succeeded and waits for review.
+        const settled = await dashboardRefund(world, 800);
+        expect((await world.adjustmentFor(settled))?.status).toBe("to_review");
         const full = await request(world, { amountPence: ITEM_PENCE });
         await stripe(world, full, "succeeded");
         expect((await world.adjustmentFor(waiting))?.status).toBe("void");
+        expect((await world.adjustmentFor(settled))?.status).toBe("void");
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          refundedPence: ITEM_PENCE,
+          netPence: 0,
+        });
         const whileCancelled = await request(world, {
-          amountPence: 300,
+          amountPence: 100,
           purpose: "goodwill",
           onLine: false,
         });
@@ -587,10 +604,220 @@ describe.skipIf(!hasShopIntegrationDb)(
 
         await stripe(world, full, "failed");
 
-        expect(await world.payout()).toMatchObject({ status: "pending_refund_period" });
+        expect(await world.payout()).toMatchObject({
+          status: "pending_refund_period",
+          refundedPence: 0,
+          netPence: ITEM_PENCE,
+        });
         expect((await world.adjustmentFor(waiting))?.status).toBe("waiting_for_refund");
+        expect((await world.adjustmentFor(settled))?.status).toBe("to_review");
         expect((await world.adjustmentFor(whileCancelled))?.status).toBe("waiting_for_refund");
         expect((await world.adjustmentFor(full))?.status).toBe("to_review");
+        const restored = requireDefined(await world.adjustmentFor(waiting), "restored row");
+        const [audit] = await db
+          .select({ afterJson: shopAdminAudit.afterJson })
+          .from(shopAdminAudit)
+          .where(
+            and(
+              eq(shopAdminAudit.targetId, restored.id),
+              eq(shopAdminAudit.action, "refund_adjustment.status_changed"),
+              eq(shopAdminAudit.actorSubjectId, "system:refund-settlement"),
+            ),
+          )
+          .orderBy(desc(shopAdminAudit.createdAt))
+          .limit(1);
+        expect(JSON.parse(String(audit?.afterJson))).toMatchObject({ reason: "payout_reopened" });
+      });
+
+      it("a payout cancelled by a full refund before delivery gets its cancellation period when it comes back after delivery", async () => {
+        const dueAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
+        const world = await createRefundWorld(db, "life-reopen-period", {
+          payoutStatus: "pending_refund_period",
+          blockedReason: "pending_possession",
+          payoutDueAt: dueAt,
+        });
+        await db
+          .insert(shopPayeeCompliance)
+          .values({ partyId: world.ownerPartyId, status: "not_required" });
+        // A second line on the order, whose payout the possession writer does stamp.
+        const [first] = await db
+          .select({ artworkId: shopOrderLine.artworkId })
+          .from(shopOrderLine)
+          .where(eq(shopOrderLine.id, world.lineId));
+        const artworkId = requireDefined(first?.artworkId, "artwork");
+        const otherEdition = await db
+          .select()
+          .from(shopEdition)
+          .where(and(eq(shopEdition.artworkId, artworkId), isNull(shopEdition.reservedByOrderId)))
+          .orderBy(shopEdition.editionNumber)
+          .limit(1);
+        const edition = requireDefined(otherEdition[0], "second print");
+        const [lineB] = await db
+          .insert(shopOrderLine)
+          .values({
+            orderId: world.orderId,
+            editionId: edition.id,
+            artworkId,
+            sellerPartyId: world.ownerPartyId,
+            editionNumber: edition.editionNumber,
+            unitPricePence: ITEM_PENCE,
+          })
+          .returning({ id: shopOrderLine.id });
+        const [payoutB] = await db
+          .insert(shopPayoutLedger)
+          .values({
+            orderLineId: requireDefined(lineB?.id, "second line"),
+            ownerPartyId: world.ownerPartyId,
+            grossPence: ITEM_PENCE,
+            deductionsPence: 0,
+            netPence: ITEM_PENCE,
+            payoutDueAt: dueAt,
+            status: "pending_refund_period",
+            source: "order_line",
+            blockedReason: "pending_possession",
+          })
+          .returning({ id: shopPayoutLedger.id });
+
+        const refundId = await request(world, { amountPence: ITEM_PENCE });
+        await stripe(world, refundId, "succeeded");
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          blockedReason: "refund",
+          cancellationPeriodEndsAt: null,
+        });
+
+        // Delivery is recorded through the real writer: it only stamps payouts still held for it.
+        const fulfilmentId = await world.fulfilmentId();
+        await db
+          .update(shopFulfilment)
+          .set({ status: "ready_for_collection" })
+          .where(eq(shopFulfilment.id, fulfilmentId));
+        await createDrizzleFulfilmentWriter(db, {
+          daysAfterPossession: 14,
+          personalisedGoodsExempt: false,
+        }).updateStatus({
+          fulfilmentId,
+          status: "collected",
+          possessionAt: new Date().toISOString(),
+          actorSubjectId: ACTOR,
+        });
+        const [order] = await db
+          .select({ endsAt: shopOrder.refundPeriodEndsAt })
+          .from(shopOrder)
+          .where(eq(shopOrder.id, world.orderId));
+        const periodEnd = requireDefined(order?.endsAt, "refund period end");
+        const [stamped] = await db
+          .select({ endsAt: shopPayoutLedger.cancellationPeriodEndsAt })
+          .from(shopPayoutLedger)
+          .where(eq(shopPayoutLedger.id, requireDefined(payoutB?.id, "second payout")));
+        expect(stamped?.endsAt).toEqual(periodEnd);
+        expect(await world.payout()).toMatchObject({ cancellationPeriodEndsAt: null });
+
+        await stripe(world, refundId, "failed");
+
+        const reopened = await world.payout();
+        expect(reopened).toMatchObject({ status: "pending_refund_period", blockedReason: null });
+        expect(reopened.cancellationPeriodEndsAt).toEqual(periodEnd);
+        expect(reopened.payoutDueAt).toEqual(periodEnd);
+        // Review holds the payout until staff decide, so release it to see the period alone.
+        await db
+          .update(shopPayoutRefundAdjustment)
+          .set({
+            status: "reviewed",
+            artistPence: 0,
+            deliveryPence: 0,
+            goodwillPence: 8_000,
+            reviewedBySubjectId: ACTOR,
+            reviewedAt: new Date(),
+            reviewNote: "LAX bears it",
+          })
+          .where(eq(shopPayoutRefundAdjustment.payoutId, world.payoutId));
+        await createRunPayoutEligibilityHandler(db)(new Date(periodEnd.getTime() - 60_000));
+        expect((await world.payout()).status).toBe("pending_refund_period");
+        await createRunPayoutEligibilityHandler(db)(new Date(periodEnd.getTime() + 60_000));
+        expect((await world.payout()).status).toBe("due");
+      });
+
+      it("a payout cancelled by a full refund and then by a print swap to LAX stays cancelled when the refund is sent back", async () => {
+        const world = await createRefundWorld(db, "life-swap-after-refund");
+        await world.recordPossession();
+        const waiting = await request(world, {
+          amountPence: 500,
+          purpose: "delivery",
+          onLine: false,
+        });
+        const full = await request(world, { amountPence: ITEM_PENCE });
+        await stripe(world, full, "succeeded");
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          blockedReason: "refund",
+        });
+        expect((await world.adjustmentFor(waiting))?.status).toBe("void");
+
+        const [line] = await db
+          .select({ artworkId: shopOrderLine.artworkId })
+          .from(shopOrderLine)
+          .where(eq(shopOrderLine.id, world.lineId));
+        const artworkId = requireDefined(line?.artworkId, "artwork");
+        // The artist sold this print; LAX holds the one that is sent instead.
+        await db
+          .update(shopOrderLine)
+          .set({ sellerPartyId: world.ownerPartyId })
+          .where(eq(shopOrderLine.id, world.lineId));
+        const [laxParty] = await db
+          .select({ id: shopParty.id })
+          .from(shopParty)
+          .where(eq(shopParty.kind, "lax"))
+          .limit(1);
+        const laxPartyId = requireDefined(laxParty?.id, "lax party");
+        const [target] = await db
+          .select()
+          .from(shopEdition)
+          .where(and(eq(shopEdition.artworkId, artworkId), isNull(shopEdition.reservedByOrderId)))
+          .orderBy(shopEdition.editionNumber)
+          .limit(1);
+        const to = requireDefined(target, "print to send");
+        await db
+          .update(shopEdition)
+          .set({ listingStatus: "authorised", ownerPartyId: laxPartyId })
+          .where(eq(shopEdition.id, to.id));
+        const packLine = requireDefined(
+          await createDrizzlePackLineStore(db).lock(world.lineId),
+          "pack line",
+        );
+        await db.transaction((tx) =>
+          createDrizzlePrintSwapStore(tx as unknown as Database).move({
+            line: packLine,
+            to: {
+              editionId: to.id,
+              stockRef: to.stockRef,
+              editionNumber: to.editionNumber,
+              proofNumber: to.proofNumber,
+              labelCode: to.labelCode,
+              ownerPartyId: laxPartyId,
+              saleAuthorisedAt: to.saleAuthorisedAt,
+              freeToSell: true,
+            },
+            fromLabel: "sold",
+            toLabel: "sent",
+            reason: "Creased in the drawer",
+            actorSubjectId: ACTOR,
+          }),
+        );
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          blockedReason: "print_swapped",
+        });
+
+        await stripe(world, full, "failed");
+
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          blockedReason: "print_swapped",
+        });
+        expect((await world.adjustmentFor(waiting))?.status).toBe("void");
+        const open = (await world.adjustments()).filter((row) => row.status !== "void");
+        expect(open.map((row) => row.refundId)).not.toContain(waiting);
       });
 
       it("an item refunded in full voids the refunds still waiting or failed on that payout", async () => {

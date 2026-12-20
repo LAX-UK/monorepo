@@ -8,6 +8,7 @@ import {
   shopPayoutRefundAdjustment,
   shopRefund,
 } from "@auction/db/schema";
+import { computePayoutDueAt } from "@auction/shop-domain";
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { HOLDING_REFUND_ADJUSTMENT_STATUSES } from "../domain/payout-holds.js";
 import {
@@ -318,7 +319,10 @@ async function ensureAdjustments(
   }
 }
 
-/** Moves one adjustment to where its refund now is. A void one never comes back. */
+/**
+ * Moves one adjustment to where its refund now is. A void one stays void here: it only comes
+ * back when its payout is reopened (`restoreRefundsAfterReopen`).
+ */
 async function followRefund(
   db: Database,
   refund: RefundRow,
@@ -566,12 +570,34 @@ async function updatePayoutAfterReopen(
     .where(and(eq(shopFulfilment.orderId, orderId), isNotNull(shopFulfilment.possessionAt)))
     .limit(1);
 
+  // The possession writers only stamp payouts held for possession, so one cancelled before the
+  // item was handed over has no period: it takes the order's, or it could be paid inside it.
+  let periodEndsAt: Date | null = null;
+  if (handedOver) {
+    const [ledger] = await db
+      .select({ endsAt: shopPayoutLedger.cancellationPeriodEndsAt })
+      .from(shopPayoutLedger)
+      .where(eq(shopPayoutLedger.id, payout.id))
+      .limit(1);
+    if (!ledger?.endsAt) {
+      const [order] = await db
+        .select({ endsAt: shopOrder.refundPeriodEndsAt })
+        .from(shopOrder)
+        .where(eq(shopOrder.id, orderId))
+        .limit(1);
+      periodEndsAt = order?.endsAt ?? null;
+    }
+  }
+
   await recomputePayoutRefunded(db, payout.id);
   const reopened = await db
     .update(shopPayoutLedger)
     .set({
       status: "pending_refund_period",
       blockedReason: handedOver ? null : "pending_possession",
+      ...(periodEndsAt
+        ? { cancellationPeriodEndsAt: periodEndsAt, payoutDueAt: computePayoutDueAt(periodEndsAt) }
+        : {}),
     })
     .where(
       and(
@@ -616,6 +642,7 @@ async function restoreRefundsAfterReopen(
       { status: "waiting_for_refund" },
       "refund_adjustment.status_changed",
       REFUND_ADJUSTMENT_ACTOR,
+      "payout_reopened",
     );
   }
   const alive = await db

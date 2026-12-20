@@ -23,6 +23,7 @@ const BLOCKED_REASON_HOLDS: Readonly<Record<string, string>> = {
   dispute: "Dispute",
   cancellation: "Cancellation",
   clawback: "Owed back",
+  print_swapped: "Print swapped",
 };
 
 const REFUND_ADJUSTMENT_HOLDS: Readonly<Record<string, string>> = {
@@ -41,6 +42,7 @@ const HOLD_ORDER = [
   "Dispute review",
   "Cancellation",
   "Owed back",
+  "Print swapped",
 ] as const;
 
 /**

@@ -18,6 +18,9 @@ describe("describePayoutHolds", () => {
       "Waiting for delivery",
     ]);
     expect(describePayoutHolds({ ...none, blockedReason: "clawback" })).toEqual(["Owed back"]);
+    expect(describePayoutHolds({ ...none, blockedReason: "print_swapped" })).toEqual([
+      "Print swapped",
+    ]);
   });
 
   it("names each refund adjustment that holds, and none that is settled", () => {

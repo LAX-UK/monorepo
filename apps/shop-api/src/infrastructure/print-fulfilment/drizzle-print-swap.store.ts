@@ -67,7 +67,7 @@ async function followSwapWithPayout(db: Database, move: SwapMove): Promise<boole
       if (ledger) {
         await db
           .update(shopPayoutLedger)
-          .set({ status: "cancelled" })
+          .set({ status: "cancelled", blockedReason: "print_swapped" })
           .where(eq(shopPayoutLedger.id, ledger.id));
         // LAX now owns the print: no artist is waiting on a refund review for it.
         await voidOpenAdjustmentsForPayout(db, ledger.id, "print_swapped_to_lax");

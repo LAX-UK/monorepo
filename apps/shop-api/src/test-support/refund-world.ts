@@ -38,6 +38,8 @@ export async function createRefundWorld(
     withPayout?: boolean;
     /** What holds the payout from the start; null (the default) is a payout nothing holds. */
     blockedReason?: "pending_possession" | "cancellation" | null;
+    /** When the payout falls due; the default is long past, so only the guards can hold it. */
+    payoutDueAt?: Date;
   } = {},
 ) {
   const suffix = integrationSuffix(label);
@@ -76,7 +78,7 @@ export async function createRefundWorld(
         grossPence: ITEM_PENCE,
         deductionsPence: deductions,
         netPence: ITEM_PENCE - deductions,
-        payoutDueAt: new Date("2000-01-01T00:00:00Z"),
+        payoutDueAt: options.payoutDueAt ?? new Date("2000-01-01T00:00:00Z"),
         status: options.payoutStatus ?? "due",
         source: "order_line",
         blockedReason: options.blockedReason ?? null,
