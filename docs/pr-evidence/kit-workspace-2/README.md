@@ -18,15 +18,9 @@ are in two live sales, so the counts and the limit have a value to show.
 | `ws2-home` | Organisation Home, the whole page: "At a glance" shows "6 works" and its estimate, the two upcoming-sale cards show "4 works" and "2 works", and "Consignments by stage" shows the counts | Byte-identical, all four. |
 | `ws2-limit-dialog` | "Change the bidding limit" for an organisation that already has a limit: the field reads the current value, 25,000.5 | Byte-identical, all four. |
 
-<<<<<<< HEAD
-Strings checked by tests rather than shots: the limit text in
-the change-limits form, the "most you could bid" figure and the portfolio totals (see the output
-tests added to the touched files).
-=======
-Strings checked by tests rather than shots: the buyer agent authorisation amounts, the "most you could
-bid" figure and the portfolio totals (read from the stored decimal strings, with a malformed amount
-skipped).
->>>>>>> origin/kit/bid-workspace-2
+Strings checked by tests rather than shots: the limit text in the buyer agent authorisation form, the
+"most you could bid" figure and the portfolio totals (read from the stored decimal strings, with a
+malformed amount skipped).
 
 ## Not shown, and why
 

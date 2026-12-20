@@ -7,7 +7,7 @@ const DECIMAL = /^\d+(\.\d+)?$/;
  * rounding is involved. A malformed or negative amount gives `null`, so a caller can skip it
  * instead of failing the render.
  */
-export function decimalToMinorUnits(raw: string | null | undefined): bigint | null {
+export function parseDecimalMinorUnits(raw: string | null | undefined): bigint | null {
   const text = raw?.trim();
   if (!text || !DECIMAL.test(text)) return null;
   return parseMoneyToMinorUnits(text);

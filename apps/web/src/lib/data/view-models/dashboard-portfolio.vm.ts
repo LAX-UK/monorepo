@@ -1,8 +1,7 @@
 import { PLATFORM_DEFAULT_CURRENCY, formatMoney, lotChargeCurrency } from "@/lib/format-currency";
-import { decimalToMinorUnits } from "@/lib/money/minor-units";
-import { purchaseEnding, sumMoneyByCurrency } from "@auction/domain";
+import { parseDecimalMinorUnits } from "@/lib/money/minor-units";
+import { minorUnitsToMoneyString, purchaseEnding, sumMoneyByCurrency } from "@auction/domain";
 import type { PortfolioRow } from "@auction/types";
-import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 import { lotTotalMajorUnits } from "./lot-pricing-helpers";
 
 export function filterPortfolioRowsByTitle(rows: PortfolioRow[], qLower: string): PortfolioRow[] {
@@ -57,8 +56,8 @@ function formatTotals(rows: readonly PortfolioRow[]): string {
   const totals = sumMoneyByCurrency(
     rows.map((row) => ({
       currency: lotChargeCurrency(row.lot),
-      amount: toDecimalAmount(
-        Number(decimalToMinorUnits(row.lot.checkoutPricing?.totalMajor) ?? 0n),
+      amount: minorUnitsToMoneyString(
+        parseDecimalMinorUnits(row.lot.checkoutPricing?.totalMajor) ?? 0n,
       ),
     })),
   );

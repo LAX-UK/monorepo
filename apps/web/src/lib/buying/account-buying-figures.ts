@@ -2,18 +2,18 @@ import type { AccountScope } from "@/lib/account-scope/account-scope";
 import { groupMyBids } from "@/lib/bid/my-bid-status";
 import type { BidWithLot } from "@/lib/data/dto/dashboard-dtos";
 import { lotChargeCurrency } from "@/lib/money/currency";
-import { decimalToMinorUnits } from "@/lib/money/minor-units";
+import { parseDecimalMinorUnits } from "@/lib/money/minor-units";
 import {
   type AmountOwedEntry,
   type DashboardFigures,
   type MoneyTotal,
   type PurchasePaymentRole,
+  minorUnitsToMoneyString,
   purchasePaymentRole,
   sumMoneyByCurrency,
   summariseAmountsOwed,
 } from "@auction/domain";
 import type { PortfolioRow } from "@auction/types";
-import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 
 /**
  * The buying figures. Open bids come from the same rows the Bids page lists, with the same rules
@@ -27,11 +27,11 @@ function commitment(rows: readonly BidWithLot[]): string {
   let top = 0n;
   for (const { bid } of rows) {
     for (const raw of [bid.amount, bid.maxAutoBidAmount]) {
-      const minor = decimalToMinorUnits(raw);
+      const minor = parseDecimalMinorUnits(raw);
       if (minor !== null && minor > top) top = minor;
     }
   }
-  return toDecimalAmount(Number(top));
+  return minorUnitsToMoneyString(top);
 }
 
 /** Lots in the Active view of Bids, with the most the account could pay on each, per currency. */
