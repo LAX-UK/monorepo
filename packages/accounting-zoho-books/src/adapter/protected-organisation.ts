@@ -1,5 +1,4 @@
 import { ZohoBooksConfigError } from "../config.js";
-import type { ZohoOrgEnvironment } from "./org-config.js";
 
 /**
  * The Books organisation of London Art Exchange Ltd. It holds the live Square sales, so it must
@@ -29,7 +28,7 @@ export function isProductionProcess(appEnv: string | undefined): boolean {
 export function artOrganisationAllowed(input: {
   readonly appEnv: string | undefined;
   readonly mode: string | undefined;
-  readonly environment: ZohoOrgEnvironment | undefined;
+  readonly environment: "test" | "live" | undefined;
 }): boolean {
   return isProductionProcess(input.appEnv) && input.mode === "live" && input.environment === "live";
 }
