@@ -1,7 +1,6 @@
 import { Breadcrumbs } from "@/components/dashboard/primitives/breadcrumbs";
 import { DashboardDetailHeader } from "@/components/dashboard/primitives/dashboard-detail-header";
 import { DashboardEmptyState } from "@/components/dashboard/primitives/dashboard-empty-state";
-import { KpiRow } from "@/components/dashboard/primitives/kpi-row";
 import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
 import { FilterRow } from "@auction/ui/components/filter-row";
 import { SectionTabs } from "@auction/ui/components/section-tabs";
@@ -123,32 +122,6 @@ describe("StickySaveBar", () => {
     );
     expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
     expect(container.firstChild).not.toHaveClass("sticky");
-  });
-});
-
-describe("KpiRow (v3)", () => {
-  it("renders tiles with semantic tones", () => {
-    render(
-      <KpiRow
-        tiles={[
-          { label: "Active", value: "3", semanticTone: "emphasis" },
-          { label: "Due", value: "1", semanticTone: "warning" },
-        ]}
-      />,
-    );
-    expect(screen.getByText("Active")).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument();
-  });
-
-  it("renders long currency values without breaking layout", () => {
-    render(
-      <div className="w-48">
-        <KpiRow
-          tiles={[{ label: "Portfolio value", value: "£123,456.78", semanticTone: "emphasis" }]}
-        />
-      </div>,
-    );
-    expect(screen.getByText("£123,456.78")).toBeInTheDocument();
   });
 });
 

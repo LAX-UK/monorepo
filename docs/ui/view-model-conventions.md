@@ -14,7 +14,7 @@ Canonical rules for presentation logic in `apps/web` before and during UI redesi
 ## Rules
 
 1. **`lib/admin` must not import `@/components/**`.** Shared contracts live in `lib/admin/**/*.types.ts` or `lib/**` (enforced by `node scripts/check-lib-admin-boundaries.mjs` in CI).
-2. **Components consume VMs; VMs do not import components.** KPI tiles use `KpiRowTile` from `@/lib/admin/kpi-row-tile.types`, not from `@/components/dashboard/primitives/kpi-row`.
+2. **Components consume VMs; VMs do not import components.** KPI tiles use `KpiRowTile` from `@/lib/admin/kpi-row-tile.types`.
 3. **Fetch stays at the data boundary.** HTTP only in `lib/data/http/**`, `*.server.ts`, `*.client.ts` (see `scripts/check-web-guardrails.mjs`).
 4. **Domain derivations belong in `@auction/domain`.** Web VMs format and label; they do not encode business rules that belong in packages.
 5. **Pair tests with VMs.** New or changed `*.vm.ts` files should have a colocated `*.vm.test.ts` when logic is non-trivial.
