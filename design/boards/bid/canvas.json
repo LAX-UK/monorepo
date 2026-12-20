@@ -3059,6 +3059,78 @@
 			"title": "Notifications · loading · mobile 375 · light",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Sell-dept-estate-1440.dc.html": {
+			"x": 0,
+			"y": 12494,
+			"w": 1440,
+			"h": 3678,
+			"title": "Sell · Estate &amp; collections · desktop 1440 · light",
+			"page": "sell",
+			"expand": "fill"
+		},
+		"Sell-dept-corporate-1440.dc.html": {
+			"x": 1520,
+			"y": 12494,
+			"w": 1440,
+			"h": 3678,
+			"title": "Sell · Corporate disposals · desktop 1440 · light",
+			"page": "sell",
+			"expand": "fill"
+		},
+		"Sell-dept-prints-1440.dc.html": {
+			"x": 0,
+			"y": 16292,
+			"w": 1440,
+			"h": 4426,
+			"title": "Sell · Prints &amp; editions · desktop 1440 · light",
+			"page": "sell",
+			"expand": "fill"
+		},
+		"Sell-dept-watches-1440.dc.html": {
+			"x": 1520,
+			"y": 16292,
+			"w": 1440,
+			"h": 4426,
+			"title": "Sell · Watches &amp; clocks · desktop 1440 · light",
+			"page": "sell",
+			"expand": "fill"
+		},
+		"Sell-dept-motor-cars-1440.dc.html": {
+			"x": 0,
+			"y": 20838,
+			"w": 1440,
+			"h": 4426,
+			"title": "Sell · Motor cars · desktop 1440 · light",
+			"page": "sell",
+			"expand": "fill"
+		},
+		"Sell-dept-watches-dark.dc.html": {
+			"x": 1520,
+			"y": 20838,
+			"w": 1440,
+			"h": 4426,
+			"title": "Sell · Watches &amp; clocks · desktop 1440 · dark",
+			"page": "sell",
+			"expand": "fill"
+		},
+		"Sell-dept-watches-375.dc.html": {
+			"x": 0,
+			"y": 25384,
+			"w": 375,
+			"h": 5755,
+			"title": "Sell · Watches &amp; clocks · mobile 375 · light",
+			"page": "sell",
+			"expand": "fill"
+		},
+		"Sell-dept-estate-375.dc.html": {
+			"x": 455,
+			"y": 25384,
+			"w": 375,
+			"h": 4749,
+			"title": "Sell · Estate &amp; collections · mobile 375 · light",
+			"page": "sell",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -3394,7 +3466,15 @@
 		"Notifications-375.dc.html",
 		"Notifications-empty-1440.dc.html",
 		"Notifications-error-1440.dc.html",
-		"Notifications-loading-375.dc.html"
+		"Notifications-loading-375.dc.html",
+		"Sell-dept-estate-1440.dc.html",
+		"Sell-dept-corporate-1440.dc.html",
+		"Sell-dept-prints-1440.dc.html",
+		"Sell-dept-watches-1440.dc.html",
+		"Sell-dept-motor-cars-1440.dc.html",
+		"Sell-dept-watches-dark.dc.html",
+		"Sell-dept-watches-375.dc.html",
+		"Sell-dept-estate-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
