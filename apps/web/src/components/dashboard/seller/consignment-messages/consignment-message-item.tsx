@@ -12,7 +12,7 @@ export function MessageBubble({ mine, children }: { mine: boolean; children: Rea
   return (
     <div
       className={cn(
-        "w-fit max-w-[72ch] rounded-lax-card rounded-tl-[4px] px-3.5 py-2.5 text-lax-14 leading-5 text-lax-fg",
+        "w-fit max-w-[72ch] rounded-lax-card rounded-tl-lax-badge px-3.5 py-2.5 text-lax-14 leading-5 text-lax-fg",
         mine ? "bg-lax-selected" : "bg-lax-sunken",
       )}
     >

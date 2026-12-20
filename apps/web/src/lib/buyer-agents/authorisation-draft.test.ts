@@ -174,4 +174,21 @@ describe("draftFromAuthorisation", () => {
     expect(read(null)).toBe("");
     expect(read("not a number")).toBe("");
   });
+
+  it("reads the same text as the local formatter it replaced", () => {
+    const legacy = (value: string) =>
+      Number.parseFloat(value).toLocaleString("en-GB", { maximumFractionDigits: 2 });
+    for (const stored of ["0.5", "999", "1000", "25000.00", "1234567.89", "0.10", "7.07"]) {
+      const read = draftFromAuthorisation({
+        userId: "a",
+        saleId: null,
+        bidLimit: stored,
+        totalLimit: null,
+        validFrom: "2026-10-01T00:00:00Z",
+        validUntil: null,
+        scheduled: false,
+      }).limit;
+      expect(read).toBe(legacy(stored));
+    }
+  });
 });

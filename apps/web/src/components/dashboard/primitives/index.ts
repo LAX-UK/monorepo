@@ -14,8 +14,6 @@ export {
 export type { DashboardListRowCardProps } from "./dashboard-list-row-card";
 export { DashboardDetailHeader } from "./dashboard-detail-header";
 export type { DashboardDetailHeaderProps } from "./dashboard-detail-header";
-export { KpiRow } from "./kpi-row";
-export type { KpiRowProps, KpiRowTile } from "./kpi-row";
 export { Breadcrumbs } from "./breadcrumbs";
 export type { BreadcrumbsProps, BreadcrumbItem } from "./breadcrumbs";
 export { SplitDetailLayout } from "./split-detail-layout";
