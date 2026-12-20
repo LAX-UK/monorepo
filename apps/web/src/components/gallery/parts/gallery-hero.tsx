@@ -104,7 +104,7 @@ export function GalleryHero({ setCarouselApi, className }: Props) {
           </CarouselContent>
           <HeroCarouselArrows />
         </Carousel>
-        <div className="pointer-events-none absolute inset-0 bg-black/5 opacity-0 transition-opacity group-hover:opacity-100 motion-reduce:transition-none" />
+        <div className="pointer-events-none absolute inset-0 bg-lax-media-scrim/10 opacity-0 transition-opacity group-hover:opacity-100 motion-reduce:transition-none" />
         <HeroControlsCluster
           imageCount={images.length}
           onExpand={openLightbox}
