@@ -3,7 +3,7 @@ import { MarketingCloseIcon, MarketingSearchIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { Input } from "@auction/ui/components/input";
 import { Button } from "@auction/ui/lax/button";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 type ArtSearchFormProps = {
@@ -40,16 +40,16 @@ export function ArtSearchForm({ defaultValue, className }: ArtSearchFormProps) {
           data-testid="art-search-input"
         />
         {defaultValue ? (
-          <Link
-            className={cn(
-              buttonVariants({ variant: "ghost", size: "icon-lg" }),
-              "absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full text-on-surface-variant",
-            )}
+          <ButtonLink
+            Link={Link}
+            variant="ghost"
+            size="icon-lg"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full text-on-surface-variant"
             href="/search"
             aria-label="Clear search"
           >
             <MarketingCloseIcon />
-          </Link>
+          </ButtonLink>
         ) : null}
       </div>
       <Button variant="primary" size="lg" className="hidden lg:inline-flex" type="submit">

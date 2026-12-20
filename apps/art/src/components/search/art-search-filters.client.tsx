@@ -18,8 +18,8 @@ import {
   MarketingFilterTrigger,
 } from "@auction/marketing-ui";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@auction/ui";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
+import { Field } from "@auction/ui/lax/field";
+import { TextInput } from "@auction/ui/lax/input";
 import { RadioGroup } from "@auction/ui/lax/radio-group";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -103,21 +103,17 @@ function PriceField({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={id} className="font-body text-sm">
-        {label}
-      </Label>
-      <Input
-        id={id}
+    <Field label={label} id={id} optional quiet>
+      <TextInput
+        size="lg"
         type="text"
         inputMode="numeric"
         pattern="[0-9]*"
         autoComplete="off"
-        className="min-h-11"
         value={value}
         onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, ""))}
       />
-    </div>
+    </Field>
   );
 }
 

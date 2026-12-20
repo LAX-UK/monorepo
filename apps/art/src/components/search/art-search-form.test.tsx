@@ -31,4 +31,16 @@ describe("ArtSearchForm", () => {
     expect(label.textContent).toBe("Search artists, artworks, exhibitions and stories");
     expect(host.querySelector("#art-search-query")?.getAttribute("name")).toBe("q");
   });
+
+  it("offers a Clear link back to the empty search only when there is a query", async () => {
+    await act(async () => {
+      root.render(<ArtSearchForm defaultValue="" />);
+    });
+    expect(host.querySelector('a[aria-label="Clear search"]')).toBeNull();
+    await act(async () => {
+      root.render(<ArtSearchForm defaultValue="light" />);
+    });
+    const clear = host.querySelector('a[aria-label="Clear search"]') as HTMLAnchorElement;
+    expect(clear.getAttribute("href")).toBe("/search");
+  });
 });

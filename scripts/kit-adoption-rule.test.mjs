@@ -238,6 +238,8 @@ test("forms: fails on 2+ fields with no summary; passes with a summary, one fiel
   assert.deepEqual(f(form), { formNoSummary: 1 });
   assert.deepEqual(f(`${form} useFormErrors()`), {});
   assert.deepEqual(f("<form><ErrorSummary /><Field /><Field /></form>"), {});
+  // The marketing wrapper is the kit's ErrorSummary under its consumer-page name.
+  assert.deepEqual(f("<form><MarketingFormErrorSummary /><input /><input /></form>"), {});
   assert.deepEqual(f(`<form><input name="a" /></form>`), {});
   assert.deepEqual(f(`<div><input name="a" /><input name="b" /></div>`), {});
 });

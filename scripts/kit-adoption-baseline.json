@@ -20,8 +20,7 @@
       "olderImport": 2
     },
     "apps/art/src/components/enquiry/art-enquiry-form.client.tsx": {
-      "olderImport": 1,
-      "formNoSummary": 1
+      "olderImport": 1
     },
     "apps/art/src/components/enquiry/art-general-enquiry-body.client.tsx": {
       "olderImport": 2
@@ -33,11 +32,7 @@
       "buttonVariants": 1,
       "olderImport": 1
     },
-    "apps/art/src/components/search/art-search-filters.client.tsx": {
-      "olderImport": 2
-    },
     "apps/art/src/components/search/art-search-form.tsx": {
-      "buttonVariants": 1,
       "olderImport": 1
     },
     "apps/art/src/components/search/art-search-sort.client.tsx": {
