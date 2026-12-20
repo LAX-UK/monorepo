@@ -5363,6 +5363,60 @@
 			"title": "Private sales · 1440 · light",
 			"page": "sell",
 			"expand": "fill"
+		},
+		"Display-pairing-idle-1440.dc.html": {
+			"x": 0,
+			"y": 27498,
+			"w": 1440,
+			"h": 900,
+			"title": "Saleroom display · pairing · 1440 · dark · ready",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Display-pairing-waiting-1440.dc.html": {
+			"x": 1520,
+			"y": 27498,
+			"w": 1440,
+			"h": 900,
+			"title": "Saleroom display · pairing · 1440 · dark · waiting for approval",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Display-pairing-expired-1440.dc.html": {
+			"x": 0,
+			"y": 28518,
+			"w": 1440,
+			"h": 900,
+			"title": "Saleroom display · pairing · 1440 · dark · code expired",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Display-pairing-error-1440.dc.html": {
+			"x": 1520,
+			"y": 28518,
+			"w": 1440,
+			"h": 900,
+			"title": "Saleroom display · pairing · 1440 · dark · could not pair",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Display-board-live-1440.dc.html": {
+			"x": 0,
+			"y": 29538,
+			"w": 1440,
+			"h": 998,
+			"title": "Saleroom display · 1440 · dark · current lot and bid",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Display-board-sold-1440.dc.html": {
+			"x": 1520,
+			"y": 29538,
+			"w": 1440,
+			"h": 998,
+			"title": "Saleroom display · 1440 · dark · sold",
+			"page": "sales",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -5954,7 +6008,13 @@
 		"Info-press-filter-sheet-375.dc.html",
 		"Sell-how-to-sell-1440.dc.html",
 		"Sell-how-to-sell-dark.dc.html",
-		"Sell-private-sales-1440.dc.html"
+		"Sell-private-sales-1440.dc.html",
+		"Display-pairing-idle-1440.dc.html",
+		"Display-pairing-waiting-1440.dc.html",
+		"Display-pairing-expired-1440.dc.html",
+		"Display-pairing-error-1440.dc.html",
+		"Display-board-live-1440.dc.html",
+		"Display-board-sold-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
