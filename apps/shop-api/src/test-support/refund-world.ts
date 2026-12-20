@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import {
+  shopFulfilment,
   shopOrder,
   shopOrderLine,
   shopPayoutLedger,
@@ -35,6 +36,8 @@ export async function createRefundWorld(
     deductionsPence?: number;
     /** False leaves the item with no artist payout yet; `addPayout` writes it. */
     withPayout?: boolean;
+    /** What holds the payout from the start; null (the default) is a payout nothing holds. */
+    blockedReason?: "pending_possession" | "cancellation" | null;
   } = {},
 ) {
   const suffix = integrationSuffix(label);
@@ -76,6 +79,7 @@ export async function createRefundWorld(
         payoutDueAt: new Date("2000-01-01T00:00:00Z"),
         status: options.payoutStatus ?? "due",
         source: "order_line",
+        blockedReason: options.blockedReason ?? null,
         ...(options.payoutStatus === "paid"
           ? { paidAt: new Date(), paidReference: "ref", paidBySubjectId: "staff" }
           : {}),
@@ -119,6 +123,39 @@ export async function createRefundWorld(
         .from(shopPayoutRefundAdjustment)
         .where(eq(shopPayoutRefundAdjustment.refundId, refundId));
       return row;
+    },
+    /** The order's fulfilment, as the payment made it: not yet handed over. */
+    async fulfilmentId() {
+      const [row] = await db
+        .select({ id: shopFulfilment.id })
+        .from(shopFulfilment)
+        .where(eq(shopFulfilment.orderId, pending.orderId));
+      return requireDefined(row?.id, "fulfilment");
+    },
+    /** The item is handed over: the fulfilment has its possession date, as the staff step writes it. */
+    async recordPossession() {
+      await db
+        .update(shopFulfilment)
+        .set({ status: "collected", possessionAt: new Date() })
+        .where(eq(shopFulfilment.orderId, pending.orderId));
+    },
+    /** What a cancellation after possession records on the sale: its refund, from the cancellation. */
+    async recordCancellation() {
+      const [row] = await db
+        .insert(shopRefund)
+        .values({
+          orderId: pending.orderId,
+          orderLineId: lineId,
+          amountPence: ITEM_PENCE,
+          idempotencyKey: `cancellation:${suffix}`,
+          requestedBySubjectId: "staff",
+          source: "cancellation",
+          purpose: "item",
+          stripeRefundId: `re_cancel_${suffix}`,
+          submittedAt: new Date(),
+        })
+        .returning({ id: shopRefund.id });
+      return requireDefined(row?.id, "cancellation refund");
     },
     async refund(refundId: string) {
       const [row] = await db.select().from(shopRefund).where(eq(shopRefund.id, refundId));

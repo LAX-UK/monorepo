@@ -1,6 +1,7 @@
 import type { Database } from "@auction/db";
 import {
   shopAdminAudit,
+  shopFulfilment,
   shopPayoutLedger,
   shopPayoutRefundAdjustment,
   shopRefund,
@@ -27,6 +28,7 @@ import { createRequestRefundHandler } from "./handlers/admin/request-refund.hand
 import { createRetryRefundHandler } from "./handlers/admin/retry-refund.handler.js";
 import { completeRefundFromWebhook } from "./handlers/webhooks/complete-refund.handler.js";
 import { handleStripeDisputeWebhook } from "./handlers/webhooks/stripe-dispute.handler.js";
+import { createDrizzleFulfilmentWriter } from "./phase/drizzle-fulfilment.writer.js";
 import {
   adoptRefundsInProgress,
   recomputePayoutRefunded,
@@ -385,6 +387,7 @@ describe.skipIf(!hasShopIntegrationDb)(
 
       it("an item refunded in full and then sent back by the bank returns the payout to the refund period, held for review", async () => {
         const world = await createRefundWorld(db, "life-full-reversed");
+        await world.recordPossession();
         const refundId = await request(world, { amountPence: ITEM_PENCE });
         await stripe(world, refundId, "succeeded");
         expect(await world.payout()).toMatchObject({
@@ -428,21 +431,166 @@ describe.skipIf(!hasShopIntegrationDb)(
 
       it("a payout cancelled by a refund stays cancelled when another refund is sent back and the item is still refunded in full", async () => {
         const world = await createRefundWorld(db, "life-full-reversed-still-full");
-        const full = await request(world, { amountPence: ITEM_PENCE });
-        await stripe(world, full, "succeeded");
-        const goodwill = await request(world, {
-          amountPence: 500,
-          purpose: "goodwill",
-          onLine: false,
+        await world.recordPossession();
+        const first = await request(world, { amountPence: 5_000 });
+        const second = await request(world, { amountPence: 3_000 });
+        // The first refund's proposal takes the whole of the artist's share, so the full-refund
+        // loop caps the second's artist part to nothing.
+        await db
+          .update(shopPayoutRefundAdjustment)
+          .set({
+            sharePence: ITEM_PENCE,
+            defaultArtistPence: ITEM_PENCE,
+            defaultDeliveryPence: 0,
+            defaultGoodwillPence: 0,
+          })
+          .where(eq(shopPayoutRefundAdjustment.refundId, first));
+        await stripe(world, second, "succeeded");
+        await stripe(world, first, "succeeded");
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          blockedReason: "refund",
         });
-        await stripe(world, goodwill, "succeeded");
-        await stripe(world, goodwill, "failed");
+        expect(split(await must(world, second))).toEqual([0, 0, 3_000]);
+
+        await stripe(world, second, "failed");
 
         expect(await world.payout()).toMatchObject({
           status: "cancelled",
           refundedPence: ITEM_PENCE,
           netPence: 0,
         });
+        expect((await world.adjustmentFor(second))?.reopenedReason).toBe("refund_reversed");
+      });
+
+      it("a full refund sent back keeps the delivery hold on an item that has not been handed over", async () => {
+        const world = await createRefundWorld(db, "life-reversed-pending-possession", {
+          payoutStatus: "pending_refund_period",
+          blockedReason: "pending_possession",
+        });
+        const fulfilmentId = await world.fulfilmentId();
+        const refundId = await request(world, { amountPence: ITEM_PENCE });
+        await stripe(world, refundId, "succeeded");
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          blockedReason: "refund",
+        });
+
+        await stripe(world, refundId, "failed");
+
+        expect(await world.payout()).toMatchObject({
+          status: "pending_refund_period",
+          blockedReason: "pending_possession",
+          refundedPence: 0,
+          netPence: ITEM_PENCE,
+        });
+
+        // Handing the item over releases it the way it releases any payout.
+        await db
+          .update(shopFulfilment)
+          .set({ status: "ready_for_collection" })
+          .where(eq(shopFulfilment.id, fulfilmentId));
+        await createDrizzleFulfilmentWriter(db, {
+          daysAfterPossession: 14,
+          personalisedGoodsExempt: false,
+        }).updateStatus({
+          fulfilmentId,
+          status: "collected",
+          possessionAt: new Date().toISOString(),
+          actorSubjectId: ACTOR,
+        });
+        expect(await world.payout()).toMatchObject({ blockedReason: null });
+        expect(await world.heldForRefund()).toBe(true);
+      });
+
+      it("a sale cancelled after possession stays cancelled when its refund is sent back", async () => {
+        const world = await createRefundWorld(db, "life-reversed-cancellation", {
+          payoutStatus: "pending_refund_period",
+          blockedReason: "cancellation",
+        });
+        await world.recordPossession();
+        const refundId = await world.recordCancellation();
+        await reconcileRefundAdjustments(db, refundId);
+        await stripe(world, refundId, "succeeded");
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          blockedReason: "refund",
+        });
+
+        await stripe(world, refundId, "failed");
+
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          refundedPence: ITEM_PENCE,
+          netPence: 0,
+        });
+      });
+
+      it("a payout cancelled by a refund stays cancelled when the order's dispute was lost", async () => {
+        const world = await createRefundWorld(db, "life-reversed-dispute-lost");
+        await world.recordPossession();
+        const refundId = await request(world, { amountPence: ITEM_PENCE });
+        await stripe(world, refundId, "succeeded");
+        await handleStripeDisputeWebhook(
+          db,
+          {
+            eventId: world.nextEventId(),
+            stripeDisputeId: `dp_${world.suffix}`,
+            paymentIntentId: world.paymentIntentId,
+            amountPence: 100,
+            status: "opened",
+          },
+          { domainEventMode: "off" },
+        );
+        await handleStripeDisputeWebhook(
+          db,
+          {
+            eventId: world.nextEventId(),
+            stripeDisputeId: `dp_${world.suffix}`,
+            paymentIntentId: world.paymentIntentId,
+            amountPence: 100,
+            status: "closed",
+            outcome: "lost",
+          },
+          { domainEventMode: "off" },
+        );
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          blockedReason: "refund",
+        });
+
+        await stripe(world, refundId, "failed");
+
+        expect(await world.payout()).toMatchObject({
+          status: "cancelled",
+          blockedReason: "refund",
+        });
+      });
+
+      it("a payout that comes back takes its other refunds back: closed rows reopen and refunds raised while it was cancelled get theirs", async () => {
+        const world = await createRefundWorld(db, "life-reopen-restores");
+        await world.recordPossession();
+        const waiting = await request(world, {
+          amountPence: 500,
+          purpose: "delivery",
+          onLine: false,
+        });
+        const full = await request(world, { amountPence: ITEM_PENCE });
+        await stripe(world, full, "succeeded");
+        expect((await world.adjustmentFor(waiting))?.status).toBe("void");
+        const whileCancelled = await request(world, {
+          amountPence: 300,
+          purpose: "goodwill",
+          onLine: false,
+        });
+        expect(await world.adjustmentFor(whileCancelled)).toBeUndefined();
+
+        await stripe(world, full, "failed");
+
+        expect(await world.payout()).toMatchObject({ status: "pending_refund_period" });
+        expect((await world.adjustmentFor(waiting))?.status).toBe("waiting_for_refund");
+        expect((await world.adjustmentFor(whileCancelled))?.status).toBe("waiting_for_refund");
+        expect((await world.adjustmentFor(full))?.status).toBe("to_review");
       });
 
       it("an item refunded in full voids the refunds still waiting or failed on that payout", async () => {
@@ -466,6 +614,21 @@ describe.skipIf(!hasShopIntegrationDb)(
         expect((await world.adjustmentFor(waiting))?.status).toBe("void");
         expect((await world.adjustmentFor(failed))?.status).toBe("void");
         expect(await world.payout()).toMatchObject({ status: "cancelled" });
+        expect(await world.heldForRefund()).toBe(false);
+      });
+
+      it("an item refunded in full also closes a review that has no split proposed", async () => {
+        const world = await createRefundWorld(db, "life-full-voids-no-split", {
+          deductionsPence: 1_000,
+        });
+        const dashboard = await dashboardRefund(world, 1_000);
+        expect(defaults(await must(world, dashboard))).toEqual([null, null, null]);
+        const full = await request(world, { amountPence: ITEM_PENCE - 1_000 });
+
+        await stripe(world, full, "succeeded");
+
+        expect(await world.payout()).toMatchObject({ status: "cancelled" });
+        expect((await world.adjustmentFor(dashboard))?.status).toBe("void");
         expect(await world.heldForRefund()).toBe(false);
       });
 

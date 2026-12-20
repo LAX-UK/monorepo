@@ -1,13 +1,14 @@
 import type { Database } from "@auction/db";
 import {
   shopDispute,
+  shopFulfilment,
   shopOrder,
   shopOrderLine,
   shopPayoutLedger,
   shopPayoutRefundAdjustment,
   shopRefund,
 } from "@auction/db/schema";
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { HOLDING_REFUND_ADJUSTMENT_STATUSES } from "../domain/payout-holds.js";
 import {
   allocateOrderLevelRefundsToLines,
@@ -241,6 +242,8 @@ async function ensureAdjustments(
         eq(shopRefund.orderId, refund.orderId),
         ne(shopRefund.id, refund.id),
         inArray(shopRefund.status, ["pending", "succeeded"]),
+        // Money the bank sent back is not refunded: it takes nothing off what the line has left.
+        isNull(shopRefund.reversedAt),
       ),
     );
 
@@ -506,9 +509,11 @@ async function settlePayout(db: Database, payoutId: string): Promise<void> {
   // Nothing is left to wait for on a payout that is cancelled: a refund still on its way, or
   // one that failed, would otherwise stay open on it for good.
   if (cancelled.length > 0) {
+    // A to-review row with no split is open here too: nothing was proposed that could apply.
     await voidOpenAdjustments(db, [payoutId], "refunded_in_full", [
       "waiting_for_refund",
       "refund_failed",
+      "to_review",
     ]);
   }
 }
@@ -516,14 +521,16 @@ async function settlePayout(db: Database, payoutId: string): Promise<void> {
 /**
  * A payout cancelled only because the item was refunded in full comes back when the bank sends
  * that refund back: its refunded figure is worked out again and it returns to the refund period,
- * where the holds and eligibility apply as they do for any payout. A payout cancelled for any
- * other reason (a lost dispute, a cancellation) is left as it is, and one already paid is never
- * rewritten: the reopened review decides what is owed back.
+ * with the hold it had before the refund cancelled it (waiting for delivery if the item has not
+ * been handed over). A payout cancelled for any other reason (a lost dispute, a sale cancelled
+ * after possession) is left as it is, and one already paid is never rewritten: the reopened
+ * review decides what is owed back.
  */
 async function updatePayoutAfterReopen(
   db: Database,
   orderId: string,
   payout: PayoutRow | undefined,
+  reopenedBy: string,
 ): Promise<void> {
   if (!payout || payout.status === "paid") return;
   if (payout.status !== "cancelled") {
@@ -538,10 +545,34 @@ async function updatePayoutAfterReopen(
     .limit(1);
   if (lost) return;
 
+  // The refund overwrote whatever held the payout before it. A sale cancelled after possession
+  // stays cancelled; otherwise the delivery hold comes back if the item has not been handed over.
+  if (!payout.orderLineId) return;
+  const [cancellation] = await db
+    .select({ id: shopRefund.id })
+    .from(shopRefund)
+    .where(
+      and(
+        eq(shopRefund.orderId, orderId),
+        eq(shopRefund.orderLineId, payout.orderLineId),
+        eq(shopRefund.source, "cancellation"),
+      ),
+    )
+    .limit(1);
+  if (cancellation) return;
+  const [handedOver] = await db
+    .select({ id: shopFulfilment.id })
+    .from(shopFulfilment)
+    .where(and(eq(shopFulfilment.orderId, orderId), isNotNull(shopFulfilment.possessionAt)))
+    .limit(1);
+
   await recomputePayoutRefunded(db, payout.id);
-  await db
+  const reopened = await db
     .update(shopPayoutLedger)
-    .set({ status: "pending_refund_period", blockedReason: null })
+    .set({
+      status: "pending_refund_period",
+      blockedReason: handedOver ? null : "pending_possession",
+    })
     .where(
       and(
         eq(shopPayoutLedger.id, payout.id),
@@ -549,7 +580,58 @@ async function updatePayoutAfterReopen(
         eq(shopPayoutLedger.blockedReason, "refund"),
         sql`${shopPayoutLedger.refundedPence} + ${shopPayoutLedger.deductionsPence} < ${shopPayoutLedger.grossPence}`,
       ),
+    )
+    .returning({ id: shopPayoutLedger.id });
+  if (reopened.length > 0) await restoreRefundsAfterReopen(db, orderId, payout.id, reopenedBy);
+}
+
+/**
+ * A payout that comes back from cancelled takes its other refunds back too: rows closed because
+ * the item was refunded in full are put back where their refund now is, and refunds raised while
+ * it was cancelled (which got no adjustment) get theirs. A closed row whose refund is still
+ * alive was closed for that reason: a lost dispute or a print swap never reopens a payout.
+ */
+async function restoreRefundsAfterReopen(
+  db: Database,
+  orderId: string,
+  payoutId: string,
+  reopenedBy: string,
+): Promise<void> {
+  const voided = await db
+    .select({ adjustment: shopPayoutRefundAdjustment, refundStatus: shopRefund.status })
+    .from(shopPayoutRefundAdjustment)
+    .innerJoin(shopRefund, eq(shopRefund.id, shopPayoutRefundAdjustment.refundId))
+    .where(
+      and(
+        eq(shopPayoutRefundAdjustment.payoutId, payoutId),
+        eq(shopPayoutRefundAdjustment.status, "void"),
+      ),
+    )
+    .orderBy(asc(shopPayoutRefundAdjustment.createdAt), asc(shopPayoutRefundAdjustment.id));
+  for (const { adjustment, refundStatus } of voided) {
+    if (adjustmentStatusForRefund(refundStatus) === "void") continue;
+    await changeAdjustment(
+      db,
+      adjustment,
+      { status: "waiting_for_refund" },
+      "refund_adjustment.status_changed",
+      REFUND_ADJUSTMENT_ACTOR,
     );
+  }
+  const alive = await db
+    .select({ id: shopRefund.id })
+    .from(shopRefund)
+    .where(
+      and(
+        eq(shopRefund.orderId, orderId),
+        ne(shopRefund.id, reopenedBy),
+        inArray(shopRefund.status, ["pending", "failed", "succeeded"]),
+      ),
+    )
+    .orderBy(asc(shopRefund.createdAt), asc(shopRefund.id));
+  for (const refund of alive) {
+    await reconcileRefundAdjustments(db, refund.id);
+  }
 }
 
 /**
@@ -574,7 +656,7 @@ export async function reconcileRefundAdjustments(db: Database, refundId: string)
   for (const row of rows) {
     const { reopened } = await followRefund(db, refund, row);
     if (reopened) {
-      await updatePayoutAfterReopen(db, refund.orderId, payoutById.get(row.payoutId));
+      await updatePayoutAfterReopen(db, refund.orderId, payoutById.get(row.payoutId), refund.id);
     }
     payoutIds.add(row.payoutId);
   }
