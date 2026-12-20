@@ -118,7 +118,7 @@ describe("Accounting page: payments", () => {
       "An issued invoice cancelled after a buyer default. Release this full credit note to send it to Books.",
     );
     expect(ACCOUNTING_RELEASE_UNRESOLVED_TEXT.buyer_default_treatment).toBe(
-      "Voiding is not built, so this stays out of Books.",
+      "No treatment is set for buyer defaults, so this stays out of Books. Ask engineering.",
     );
   });
 

@@ -236,7 +236,8 @@ export const ACCOUNTING_RELEASE_UNRESOLVED_TEXT: Readonly<Record<AccountingParkR
     "The invoice this pays is still cancelled. Reinstate it in Bid first, or refund the buyer.",
   vat_on_outside_uk_delivery:
     "The accountant has not yet confirmed how outside-UK delivery is booked, so this stays out of Books.",
-  buyer_default_treatment: "Voiding is not built, so this stays out of Books.",
+  buyer_default_treatment:
+    "No treatment is set for buyer defaults, so this stays out of Books. Ask engineering.",
   credited_invoice_cancelled:
     "The invoice this credits was cancelled in Accounting, so it cannot be sent to Books.",
   refund_outside_stripe: ACCOUNTING_PARKED_TEXT_OUTSIDE_STRIPE,

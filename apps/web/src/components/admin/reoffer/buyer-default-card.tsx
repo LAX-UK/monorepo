@@ -14,7 +14,7 @@ type Props = {
 };
 
 /**
- * The facts of the void, kept on the rail: when it was recorded and by whom, the original sale,
+ * The facts of the default, kept on the rail: when it was recorded and by whom, the original sale,
  * the cancelled invoice, the reason, and what the default may be worth to LAX. The claimable amount
  * is for staff only and is recorded, never charged.
  */
