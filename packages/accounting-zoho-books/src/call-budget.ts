@@ -49,6 +49,9 @@ export class CallBudgetShare implements CallBudget {
     const decision = await this.shared.consume(organizationId);
     if (!decision.allowed) return decision;
     if (decision.limit - decision.used < this.allowance.keepFree) {
+      // The shared budget has been charged; mark this share spent so later calls today stop here
+      // without touching the shared budget again.
+      this.taken.set(organizationId, this.allowance.maxCalls);
       return { allowed: false, used: decision.used, limit: decision.limit };
     }
     this.taken.set(organizationId, taken + 1);

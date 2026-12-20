@@ -8,8 +8,12 @@ import {
 import { describe, expect, it } from "vitest";
 import { InMemoryCallBudget } from "../call-budget.js";
 import {
+  ZohoAuthError,
   ZohoBudgetExhaustedError,
+  ZohoNetworkError,
   ZohoNotFoundError,
+  ZohoRateLimitedError,
+  ZohoServerError,
   ZohoUnknownError,
   zohoFail,
   zohoOk,
@@ -115,10 +119,30 @@ describe("ZohoDocumentPdfGateway", () => {
       status: "unavailable",
       reason: "zoho_books_not_found_not_found",
     });
-    const unknown = gatewayOver(
-      zohoFail(new ZohoUnknownError({ code: "unexpected_content_type" })),
-    );
-    expect((await unknown.gateway.fetchPdf(invoice, issued)).status).toBe("unavailable");
+    for (const code of ["unexpected_content_type", "empty_pdf"]) {
+      const unknown = gatewayOver(zohoFail(new ZohoUnknownError({ code })));
+      expect(await unknown.gateway.fetchPdf(invoice, issued)).toEqual({
+        status: "unavailable",
+        reason: `zoho_books_unknown_${code}`,
+      });
+    }
+  });
+
+  it("marks a failure that is not the document's as transient", async () => {
+    for (const error of [
+      new ZohoNetworkError({ code: "timeout" }),
+      new ZohoAuthError({ code: "reauth_required" }),
+      new ZohoServerError({ code: "http_500", httpStatus: 500 }),
+      new ZohoRateLimitedError({ code: "rate_limited" }),
+      new ZohoUnknownError({ code: "unexpected" }),
+    ]) {
+      const { gateway } = gatewayOver(zohoFail(error));
+      expect(await gateway.fetchPdf(invoice, issued)).toEqual({
+        status: "unavailable",
+        reason: error.reason,
+        transient: true,
+      });
+    }
   });
 
   it("does not store bytes that are not a PDF", async () => {
@@ -163,6 +187,7 @@ describe("ZohoDocumentPdfGateway", () => {
     expect(await gateway.fetchPdf(mismatched, issued)).toEqual({
       status: "unavailable",
       reason: R.entityMismatch,
+      transient: true,
     });
     expect(calls).toEqual([]);
   });
@@ -216,5 +241,32 @@ describe("ZohoDocumentPdfGateway", () => {
     });
     for (let attempt = 0; attempt < 30; attempt += 1) await gateway.fetchPdf(invoice, issued);
     expect(sent()).toBeLessThanOrEqual(5);
+  });
+
+  it("stops touching the shared budget after the first refusal that keeps the reserve free", async () => {
+    const clock = new FakeClock();
+    const inner = new InMemoryCallBudget(clock, 20);
+    let consumed = 0;
+    const shared: CallBudget = {
+      consume: (organizationId) => {
+        consumed += 1;
+        return inner.consume(organizationId);
+      },
+    };
+    const { api } = failingApi();
+    const gateway = new ZohoDocumentPdfGateway(api, testOrgConfigs(), shared, {
+      allowance: { maxCalls: 500, keepFree: 15 },
+      now: () => clock.now(),
+    });
+    let refused: Awaited<ReturnType<typeof gateway.fetchPdf>> | undefined;
+    while (refused === undefined) {
+      const outcome = await gateway.fetchPdf(invoice, issued);
+      if (outcome.status === "budget_spent") refused = outcome;
+    }
+    const countAfterRefusal = consumed;
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      expect((await gateway.fetchPdf(invoice, issued)).status).toBe("budget_spent");
+    }
+    expect(consumed).toBe(countAfterRefusal);
   });
 });

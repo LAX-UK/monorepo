@@ -16,6 +16,21 @@ import { ZOHO_BOOKS_REJECTIONS } from "./rejections.js";
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
 
 const unavailable = (reason: string): PdfOutcome => ({ status: "unavailable", reason });
+/** A failure that says nothing about the document itself: not counted against it. */
+const transient = (reason: string): PdfOutcome => ({
+  status: "unavailable",
+  reason,
+  transient: true,
+});
+
+/** Only these say the document has no PDF to be had; every other failure may pass by itself. */
+function isDocumentFault(error: { readonly kind: string; readonly code: string }): boolean {
+  return (
+    error.kind === "not_found" ||
+    (error.kind === "unknown" &&
+      (error.code === "empty_pdf" || error.code === "unexpected_content_type"))
+  );
+}
 
 /**
  * The Books PDF of an issued invoice or credit note (`GET <kind path>/<id>?accept=pdf`), so LAX
@@ -59,7 +74,7 @@ export class ZohoDocumentPdfGateway implements DocumentPdfPort {
     const spec = KIND_SPECS[document.kind];
     if (!spec.hasPdf) return unavailable(ZOHO_BOOKS_REJECTIONS.pdfNotAvailable);
     const choice = orgFor(this.orgs, document);
-    if (!choice.ok) return unavailable(choice.reason);
+    if (!choice.ok) return transient(choice.reason);
 
     const path = `${spec.path}/${issued.providerId}`;
     const result = await this.api.getPdf(
@@ -70,7 +85,9 @@ export class ZohoDocumentPdfGateway implements DocumentPdfPort {
     );
     if (!result.ok) {
       if (result.error.kind === "budget_exhausted") return { status: "budget_spent" };
-      return unavailable(result.error.reason);
+      return isDocumentFault(result.error)
+        ? unavailable(result.error.reason)
+        : transient(result.error.reason);
     }
     if (!hasPdfHeader(result.value.bytes)) return unavailable(ZOHO_BOOKS_REJECTIONS.pdfInvalid);
     return {

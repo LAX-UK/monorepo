@@ -63,7 +63,7 @@ to: wiring the test and live organisations (16), and switching over (17). `main`
 | 4. Adapter, fake, contract suite | #1321, #1340 | Ports per kind, mappers, duplicate guard, lookup, read-back, write gate, destination binding. | **Partly.** | The real PDF fetch is built (`adapter/pdf.ts`, `client.getPdf`) but not yet confirmed against the test organisation (that `?accept=pdf` returns credit notes' PDFs as it does invoices'); field names, duplicate-value code, period-lock code 4151, `/vendorpayments`, bank transaction custom field and "apply credits" shape are unconfirmed against real Books (README, "Still to confirm"). |
 | 5. Projector and sender | #1335 | `accounting` consumer, projector, sender, lease/retry/escalation. | **Done (dry run).** | The sender only has `byMode.dry_run` (`create-books-accounting-adapters.ts:50`). |
 | 6. Finance › Accounting, alerts | #1347, #1350 | `/admin/finance/accounting`, Failed jobs source, alerts, cron monitors. | **Done.** | — |
-| 7. Bid invoices | #1356 | `invoice.raised` → Books invoice, LAX's stored PDF copy (0381), "Your invoice" email (live only). | **Done (rehearsal).** | Premium/ARR/import VAT lines refused until Q-PREMIUM; PDF copy needs the real fetch (step 4). |
+| 7. Bid invoices | #1356 | `invoice.raised` → Books invoice, LAX's stored PDF copy (0381), "Your invoice" email (live only). | **Done (rehearsal).** | Premium/ARR/import VAT lines refused until Q-PREMIUM; PDF fetch built; confirm ?accept=pdf in the test organisation. |
 | 8. Payments | #1359 | Card, Pay several, bank transfer payments into Stripe clearing; ordering; Release. | **Done (rehearsal).** | Courier delivery invoice parked until Q-ZERO (`DELIVERY_BOOKING`). |
 | 9. Bid refunds | #1375, #1431 | Credit notes for refunds, delivery refunds, reversals, buyer default. | **Partly.** | Buyer default parked (`BID_DEFAULT_ACCOUNTING_TREATMENT = null`, `projection/bid-refunds.ts:368`) and Release refused for it by the 0385 trigger. D5 decides it; build per #1576. Re-invoice after a credit note and direct bank refunds are not built. |
 | 10. Shop invoices | #1366 | `shop.accounting.order_paid` → invoice under the Shop's `LAX-INV-` number + payment (0383). | **Done (rehearsal).** | Shop lines carry stored standard-rate VAT; London Art Exchange is configured not VAT registered, so they are refused until Q-VATREG. Outside-UK delivery parked (Q-ZERO). |
@@ -104,7 +104,7 @@ Everything here runs against the in-memory fake and `SimulatedBooks`; nothing re
 4. **Books PDF fetch (built).** Binary transport in the client and `adapter/pdf.ts` so LAX keeps its
    own copy of every issued invoice and credit note. Contract-tested on the simulator and over a fake
    HTTP server. Fetched within a share of the day's call budget, with a per-document back-off and a
-   cap (migration 0438), so a PDF that never arrives cannot drain the budget sending needs. Still to
+   cap (migration 0439), so a PDF that never arrives cannot drain the budget sending needs. Still to
    do: confirm `?accept=pdf` for credit notes in the test organisation.
 5. **Compose the HTTP adapter for `test_org` (and `live`, refused until bound).** In
    `createBooksAccountingAdapters`, build `createZohoBooksAdapter` with `createZohoBooksHttpClient({ redis })`

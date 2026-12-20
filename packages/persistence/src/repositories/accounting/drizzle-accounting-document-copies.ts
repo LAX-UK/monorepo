@@ -128,29 +128,31 @@ export class DrizzleAccountingDocumentCopies implements IAccountingDocumentCopie
 
   async recordFailure(documentId: string, reason: string, at: Date): Promise<CopyFailure> {
     const code = /^[a-z0-9_]{1,100}$/.test(reason) ? reason : "unknown";
-    const [row] = await this.db
-      .insert(a)
-      .values({
-        documentId,
-        attempts: 1,
-        lastAttemptAt: at,
-        nextAttemptAt: new Date(at.getTime() + copyRetryDelayMs(1, this.retry)),
-        lastReason: code,
-        gaveUpAt: copyRetryExhausted(1, this.retry) ? at : null,
-      })
-      .onConflictDoUpdate({
-        target: a.documentId,
-        set: { attempts: sql`${a.attempts} + 1`, lastAttemptAt: at, lastReason: code },
-      })
-      .returning({ attempts: a.attempts, gaveUpAt: a.gaveUpAt });
-    if (!row) throw new Error("accounting_copy_attempt_not_recorded");
-    const gaveUp = row.gaveUpAt !== null || copyRetryExhausted(row.attempts, this.retry);
-    const nextAttemptAt = new Date(at.getTime() + copyRetryDelayMs(row.attempts, this.retry));
-    await this.db
-      .update(a)
-      .set({ nextAttemptAt, gaveUpAt: gaveUp ? (row.gaveUpAt ?? at) : null })
-      .where(eq(a.documentId, documentId));
-    return { attempts: row.attempts, nextAttemptAt, gaveUp };
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(a)
+        .values({
+          documentId,
+          attempts: 1,
+          lastAttemptAt: at,
+          nextAttemptAt: new Date(at.getTime() + copyRetryDelayMs(1, this.retry)),
+          lastReason: code,
+          gaveUpAt: copyRetryExhausted(1, this.retry) ? at : null,
+        })
+        .onConflictDoUpdate({
+          target: a.documentId,
+          set: { attempts: sql`${a.attempts} + 1`, lastAttemptAt: at, lastReason: code },
+        })
+        .returning({ attempts: a.attempts, gaveUpAt: a.gaveUpAt });
+      if (!row) throw new Error("accounting_copy_attempt_not_recorded");
+      const gaveUp = row.gaveUpAt !== null || copyRetryExhausted(row.attempts, this.retry);
+      const nextAttemptAt = new Date(at.getTime() + copyRetryDelayMs(row.attempts, this.retry));
+      await tx
+        .update(a)
+        .set({ nextAttemptAt, gaveUpAt: gaveUp ? (row.gaveUpAt ?? at) : null })
+        .where(eq(a.documentId, documentId));
+      return { attempts: row.attempts, nextAttemptAt, gaveUp };
+    });
   }
 
   async listGivenUp(modes: readonly TargetMode[], limit: number): Promise<readonly GivenUpCopy[]> {

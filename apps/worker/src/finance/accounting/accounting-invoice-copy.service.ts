@@ -93,7 +93,10 @@ export interface CopyTick {
  *   that says it is a rehearsal), stored in document storage, and recorded. A fetch that fails is
  *   tried again after a back-off that doubles each time, and not at all after the cap (an alert
  *   names it every tick); nothing is recorded as a copy until the file is stored. A fetch the
- *   day's call budget for PDFs refused counts against nobody and ends the tick's fetching.
+ *   day's call budget for PDFs refused counts against nobody and ends the tick's fetching; so
+ *   does a failure that is not the document's (transport, auth, server, rate limit, an error
+ *   thrown): only a document with no PDF to be had (not found, not an invoice or credit note, not
+ *   a PDF) counts toward the cap.
  * - The email goes only for an invoice Books issued `live`: never a rehearsal, and never a test
  *   organisation's invoice, which is not a tax invoice (this service and the query each refuse
  *   both; the table refuses to record a rehearsal as emailed). Each message has an idempotency key
@@ -148,7 +151,7 @@ export class AccountingInvoiceCopy {
       const result = await this.storeCopy(document);
       if (result === "stored") stored += 1;
       // The day's share of Books calls for PDFs is used: ask for no more this tick.
-      if (result === "budget_spent") break;
+      if (result === "budget_spent" || result === "transient") break;
     }
     await this.raiseGivenUp(modes);
     return stored;
@@ -183,7 +186,7 @@ export class AccountingInvoiceCopy {
 
   private async storeCopy(
     document: StoredAccountingDocument,
-  ): Promise<"stored" | "not_stored" | "budget_spent"> {
+  ): Promise<"stored" | "not_stored" | "budget_spent" | "transient"> {
     const { record } = document;
     const mode = document.target?.mode;
     const port = mode ? this.deps.pdfsByMode[mode] : undefined;
@@ -192,12 +195,21 @@ export class AccountingInvoiceCopy {
     try {
       pdf = await port.fetchPdf(document.document, record.issued);
     } catch (error) {
-      pdf = { status: "unavailable", reason: errorName(error) };
+      pdf = { status: "unavailable", reason: errorName(error), transient: true };
     }
     if (pdf.status === "budget_spent") {
       // Not this document's fault, so it is not counted against it.
       this.deps.log.warn({ documentId: document.id, mode }, "accounting_copy_budget_spent");
       return "budget_spent";
+    }
+    if (pdf.status === "unavailable" && pdf.transient) {
+      // Transport, auth, server, rate limit or a thrown error: nothing about this document, so it
+      // is not counted against it and the tick stops asking.
+      this.deps.log.warn(
+        { documentId: document.id, mode, reason: pdf.reason },
+        "accounting_copy_fetch_interrupted",
+      );
+      return "transient";
     }
     if (pdf.status !== "fetched") {
       this.deps.log.warn(

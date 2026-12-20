@@ -440,15 +440,40 @@ describe("AccountingInvoiceCopy", () => {
       );
     });
 
-    it("counts a thrown error against the document too, by its class name", async () => {
+    it("does not count a thrown error against the document, and ends the tick's fetching", async () => {
       const port: DocumentPdfPort = {
         fetchPdf: vi.fn(async () => {
           throw new TypeError("secret text");
         }),
       };
-      const { service, copies } = setUp("test_org", { test_org: port });
+      const documents = [
+        issuedDocument("test_org", "INV-1", "doc-a"),
+        issuedDocument("test_org", "INV-2", "doc-b"),
+      ];
+      const { service, copies } = setUp("test_org", { test_org: port }, documents);
       await service.tick();
-      expect(copies.failures.get("doc-test_org")?.reason).toBe("type_error");
+      expect(port.fetchPdf).toHaveBeenCalledTimes(1);
+      expect(copies.failures.size).toBe(0);
+    });
+
+    it("does not count a transport, auth, server or rate-limit failure, and ends the tick", async () => {
+      const port: DocumentPdfPort = {
+        fetchPdf: vi.fn(async () => ({
+          status: "unavailable" as const,
+          reason: "zoho_books_network_timeout",
+          transient: true as const,
+        })),
+      };
+      const documents = [
+        issuedDocument("test_org", "INV-1", "doc-a"),
+        issuedDocument("test_org", "INV-2", "doc-b"),
+      ];
+      const { service, copies } = setUp("test_org", { test_org: port }, documents);
+      for (let tick = 0; tick < DEFAULT_COPY_RETRY_SCHEDULE.maxAttempts + 3; tick += 1) {
+        await service.tick();
+      }
+      expect(port.fetchPdf).toHaveBeenCalledTimes(DEFAULT_COPY_RETRY_SCHEDULE.maxAttempts + 3);
+      expect(copies.failures.size).toBe(0);
     });
 
     it("does not count a spent PDF budget against the document, and stops fetching for the tick", async () => {

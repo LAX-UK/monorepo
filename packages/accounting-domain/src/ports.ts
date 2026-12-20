@@ -130,7 +130,15 @@ export type PdfOutcome =
       readonly contentType: "application/pdf";
       readonly rehearsal: boolean;
     }
-  | { readonly status: "unavailable"; readonly reason: string }
+  | {
+      readonly status: "unavailable";
+      readonly reason: string;
+      /**
+       * Set when the failure is not about this document (transport, auth, server, rate limit,
+       * configuration): the caller ends its tick and does not count it against the document.
+       */
+      readonly transient?: true;
+    }
   | { readonly status: "budget_spent" };
 
 /**

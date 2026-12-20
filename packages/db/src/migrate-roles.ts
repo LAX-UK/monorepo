@@ -546,7 +546,7 @@ export const WORKER_ACCOUNTING_COPY_UPDATE_COLUMNS = [
 ] as const;
 export const API_ACCOUNTING_COPY_READ_TABLES = ["accounting_document_copy"] as const;
 /**
- * Failed attempts to fetch a copy's PDF (migration 0438): the worker records each failure
+ * Failed attempts to fetch a copy's PDF (migration 0439): the worker records each failure
  * (insert, read, and these counters updated, never the document id). Nobody deletes: staff try a
  * document again by deleting its row as the database owner. No other role has access.
  */

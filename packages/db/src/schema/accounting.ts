@@ -164,7 +164,7 @@ export const accountingDocumentCopy = pgTable(
 );
 
 /**
- * Failed attempts to fetch the PDF of an issued document for LAX's copy (migration 0438), one row
+ * Failed attempts to fetch the PDF of an issued document for LAX's copy (migration 0439), one row
  * per document, created by its first failure. `nextAttemptAt` is the back-off: the worker does not
  * ask the provider again before it. `gaveUpAt` is set when the cap is reached: the document is no
  * longer listed for fetching, and an alert names it. Deleting the row (by staff) tries it again.
