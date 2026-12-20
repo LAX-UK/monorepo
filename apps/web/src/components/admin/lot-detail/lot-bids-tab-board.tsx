@@ -218,8 +218,8 @@ function ScheduledMaximumsSection({
       <Section title={SCHEDULED_TITLE}>
         <AccessDeniedState
           headingLevel="h3"
-          resource="Scheduled maximums"
-          requiredRoles={scheduledMaximumRoleLabels()}
+          page="Scheduled maximums"
+          openedBy={scheduledMaximumRoleLabels()}
         />
       </Section>
     );

@@ -6,16 +6,16 @@ import {
 } from "./display-session-status-presentation";
 
 describe("displaySessionStatusPresentation", () => {
-  it("maps live session to emerald AV styling", () => {
+  it("maps live session to the display scheme's good colours", () => {
     expect(displaySessionStatusPresentation("live")).toEqual({
       label: "Live",
-      className: "bg-emerald-500/20 text-emerald-100 border-emerald-400/40",
+      className: "bg-lax-display-good-bg text-lax-display-good-fg border-lax-display-good-line",
     });
   });
 
-  it("maps paused to amber AV styling", () => {
+  it("maps paused to the display scheme's warn colours", () => {
     expect(displaySessionStatusPresentation("paused").label).toBe("Paused");
-    expect(displaySessionStatusPresentation("paused").className).toContain("amber");
+    expect(displaySessionStatusPresentation("paused").className).toContain("lax-display-warn");
   });
 
   it("maps pending to standby AV styling", () => {

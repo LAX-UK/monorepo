@@ -38,6 +38,44 @@ describe("AccessDeniedState", () => {
     ).toBeInTheDocument();
   });
 
+  it("takes the same props as the public kit: page, openedBy and actions", () => {
+    render(
+      <AccessDeniedState
+        page="Payments"
+        openedBy={["Finance", "Operations"]}
+        actions={<a href="/admin">Back</a>}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "You don’t have access to Payments" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Payments is open to the Finance and Operations roles. Ask an admin on your team if you need it.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back" })).toBeInTheDocument();
+  });
+
+  it("takes one role as a string in openedBy", () => {
+    render(<AccessDeniedState page="Payments" openedBy="Finance" />);
+    expect(
+      screen.getByText(
+        "Payments is open to the Finance role. Ask an admin on your team if you need it.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("prefers the new props over the deprecated aliases", () => {
+    render(
+      <AccessDeniedState page="Payments" resource="Lots" openedBy="Finance" requiredRole="Sales" />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "You don’t have access to Payments" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/open to the Finance role/)).toBeInTheDocument();
+  });
+
   it("has no axe violations", async () => {
     const axe = (await import("axe-core")).default;
     const { container } = render(

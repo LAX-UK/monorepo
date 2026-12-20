@@ -55,7 +55,7 @@ describe("room display pictures", () => {
     const { container } = renderBoard(null);
     expect(screen.getByRole("img", { name: "No image placeholder" })).toBeInTheDocument();
     expect(screen.getByText("No image")).toBeInTheDocument();
-    expect(container.querySelector("[data-lax-scheme='dark']")).not.toBeNull();
+    expect(container.querySelector("[data-lax-scheme='display']")).not.toBeNull();
     expect(container.querySelector("img[src]")).toBeNull();
   });
 
@@ -63,7 +63,7 @@ describe("room display pictures", () => {
     const { container } = renderBoard("/gone.jpg");
     fireEvent.error(container.querySelector("img") as HTMLImageElement);
     expect(screen.getByText("No image")).toBeInTheDocument();
-    expect(container.querySelector("[data-lax-scheme='dark']")).not.toBeNull();
+    expect(container.querySelector("[data-lax-scheme='display']")).not.toBeNull();
     expect(container.querySelector("img[src]")).toBeNull();
   });
 
@@ -96,7 +96,7 @@ describe("room display pictures", () => {
 
   it("keeps the board and overlays in the dark scheme whatever the page theme", () => {
     const board = renderBoard("/lot.jpg");
-    expect((board.container.firstElementChild as HTMLElement).dataset.laxScheme).toBe("dark");
+    expect((board.container.firstElementChild as HTMLElement).dataset.laxScheme).toBe("display");
     board.unmount();
 
     const overlay = render(
@@ -107,7 +107,7 @@ describe("room display pictures", () => {
         lastHammer={null}
       />,
     );
-    expect((overlay.container.firstElementChild as HTMLElement).dataset.laxScheme).toBe("dark");
+    expect((overlay.container.firstElementChild as HTMLElement).dataset.laxScheme).toBe("display");
   });
 
   it("leaves the pairing screen kit buttons on the page theme, as on main", () => {
@@ -132,11 +132,11 @@ describe("room display pictures", () => {
     expect(tile?.querySelector("svg")).not.toBeNull();
   });
 
-  it("keeps the canvas and sold overlay colours identical to main", () => {
+  it("paints the canvas and sold overlay from the display tokens, whose values are the colours main painted", () => {
     const { container } = renderBoard("/lot.jpg");
     const root = container.firstElementChild as HTMLElement;
-    expect(root.className).toContain("bg-neutral-950");
-    expect(root.className).toContain("text-white");
+    expect(root.className).toContain("bg-lax-display-bg");
+    expect(root.className).toContain("text-lax-display-fg");
     expect(root.className).not.toMatch(/lax-canvas|lax-fg/);
 
     const sold = render(
@@ -148,7 +148,7 @@ describe("room display pictures", () => {
       />,
     );
     const soldClass = (sold.container.firstElementChild as HTMLElement).className;
-    expect(soldClass).toContain("bg-emerald-600/30");
+    expect(soldClass).toContain("bg-lax-display-good-wash");
     expect(soldClass).not.toContain("lax-success-dot");
   });
 
