@@ -46,7 +46,7 @@ export function ThumbPile3PlusN({ total, index, onSelect, onOverflow, className 
         size="md"
         className={cn(
           TAP_MIN,
-          "rounded-full bg-lax-media-chip px-3 in-data-[lax-density=client]:px-3 font-label text-xs font-bold text-lax-on-media hover:bg-lax-media-chip hover:text-lax-on-media",
+          "rounded-full bg-lax-on-media/50 px-3 in-data-[lax-density=client]:px-3 font-label text-xs font-bold text-on-surface hover:bg-lax-on-media/80",
         )}
         aria-label={`View all ${total} images`}
         onClick={() => onOverflow?.()}

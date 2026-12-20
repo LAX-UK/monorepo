@@ -90,7 +90,6 @@ export function MarketingPaginationControls({
           ),
         }}
         pages={pageWindow.pages}
-        {...(showPageLinks && getPageHref ? { getPageHref } : {})}
         showEllipsis={pageWindow.showEllipsis}
         {...(pageWindow.trailingPage ? { trailingPage: pageWindow.trailingPage } : {})}
         renderLink={({ href, className, children, "aria-current": ariaCurrent }) => (

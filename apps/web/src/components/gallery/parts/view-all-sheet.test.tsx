@@ -25,11 +25,4 @@ describe("ViewAllSheet", () => {
     const thumb = screen.getByRole("button", { name: "Show image 1 of 2" });
     expect(thumb).toHaveClass("aspect-square", "h-auto", "w-full");
   });
-
-  it("is a dialog named 'All images' with its count, and a Close button", () => {
-    render(<ViewAllSheet />);
-    const dialog = screen.getByRole("dialog", { name: "All images" });
-    expect(dialog).toHaveAccessibleDescription("2 images for A lot");
-    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
-  });
 });

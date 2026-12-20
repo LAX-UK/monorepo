@@ -92,7 +92,7 @@ export function SaleCardEditorial({
         {adaptiveMedia ? (
           <SaleEditorialBoldScrim />
         ) : (
-          <div className="lax-media-scrim-b pointer-events-none absolute inset-0" aria-hidden />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-lax-media-scrim via-lax-media-scrim/25 to-transparent" aria-hidden />
         )}
         <div
           className="absolute inset-x-0 bottom-0 z-[1] space-y-2 p-6"
