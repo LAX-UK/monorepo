@@ -8,9 +8,10 @@ import {
 } from "@auction/accounting-domain";
 import { ZohoBooksConfigError } from "../config.js";
 import {
-  ART_LIVE_ORGANISATION_ID,
+  ART_LIVE_ORGANISATION_ENTITY,
   type ZohoProtectionOptions,
   artOrganisationAllowed,
+  isArtOrganisation,
   protectedOrganisationMessage,
 } from "./protected-organisation.js";
 
@@ -94,7 +95,7 @@ export interface ZohoOrgConfig {
 
 export type ZohoOrgConfigs = Readonly<Partial<Record<LegalEntity, ZohoOrgConfig>>>;
 
-const ID = /^[0-9]{5,32}$/;
+const ID = /^[1-9][0-9]{4,31}$/;
 const API_NAME = /^cf_[a-z][a-z0-9_]{0,63}$/;
 const PAYMENT_MODE = /^[A-Za-z][A-Za-z0-9 _-]{0,49}$/;
 
@@ -227,13 +228,18 @@ function parseOrg(value: unknown, entity: LegalEntity): ZohoOrgConfig {
   };
 }
 
-function refuseProtectedOrganisation(value: unknown, protection: ZohoProtectionOptions): void {
+function refuseProtectedOrganisation(
+  value: unknown,
+  entity: LegalEntity,
+  protection: ZohoProtectionOptions,
+): void {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return;
   const { organizationId, environment } = value as Raw;
-  if (organizationId !== ART_LIVE_ORGANISATION_ID) return;
+  if (!isArtOrganisation(organizationId)) return;
   // `environment` is both what the organisation says it is and the only mode it could be used in.
   const declared = environment === "test" || environment === "live" ? environment : undefined;
   if (
+    entity !== ART_LIVE_ORGANISATION_ENTITY ||
     !artOrganisationAllowed({ appEnv: protection.appEnv, mode: declared, environment: declared })
   ) {
     throw new ZohoBooksConfigError(
@@ -267,7 +273,7 @@ export function parseOrgConfigs(
   for (const entity of LEGAL_ENTITIES) {
     // Before anything else, on the raw value, so the Art organisation is named as the reason even
     // when its other settings are incomplete.
-    refuseProtectedOrganisation(raw[entity], protection);
+    refuseProtectedOrganisation(raw[entity], entity, protection);
     if (raw[entity] !== undefined) out[entity] = parseOrg(raw[entity], entity);
   }
   const orgs = Object.values(out).map((c) => c.organizationId);

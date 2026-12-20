@@ -7,11 +7,14 @@ import {
   ART_LIVE_ORGANISATION_ID,
   type ZohoProcessEnvironment,
   artOrganisationAllowed,
+  assertArtOrganisationConnectable,
   assertNoArtOrganisationOutsideProduction,
+  isArtOrganisation,
 } from "./protected-organisation.js";
 import { WriteGate } from "./write-gate.js";
 
 const NOT_PRODUCTION = ["test", "development", undefined] as const;
+const PADDED = `00${ART_LIVE_ORGANISATION_ID}`;
 const DECLARED = ["test", "live", undefined] as const;
 
 type Raw = Record<string, Record<string, unknown>>;
@@ -90,6 +93,38 @@ describe("parseOrgConfigs and the Art organisation", () => {
     });
   });
 
+  it("refuses it under the other entity on every environment, production included", () => {
+    for (const appEnv of [...NOT_PRODUCTION, "production" as const]) {
+      const raw = structuredClone(rawOrgSettings()) as Raw;
+      const bid = raw.london_auction_xchange as Record<string, unknown>;
+      bid.organizationId = ART_LIVE_ORGANISATION_ID;
+      bid.environment = "live";
+      expect(codeOf(() => parseOrgConfigs(raw, { appEnv }))).toMatchObject({
+        code: "protected_organization",
+      });
+    }
+  });
+
+  it("refuses a zero-padded id, and an id with a leading zero is not a valid id at all", () => {
+    for (const appEnv of [...NOT_PRODUCTION, "production" as const]) {
+      for (const environment of DECLARED) {
+        const raw = artRaw(environment);
+        (raw.london_art_exchange as Record<string, unknown>).organizationId = PADDED;
+        expect(codeOf(() => parseOrgConfigs(raw, { appEnv }))).not.toBe("accepted");
+      }
+    }
+    for (const appEnv of NOT_PRODUCTION) {
+      const raw = artRaw("test");
+      (raw.london_art_exchange as Record<string, unknown>).organizationId = PADDED;
+      expect(codeOf(() => parseOrgConfigs(raw, { appEnv }))).toMatchObject({
+        code: "protected_organization",
+      });
+    }
+    const other = structuredClone(rawOrgSettings()) as Raw;
+    (other.london_art_exchange as Record<string, unknown>).organizationId = `0${SHOP_ORG_ID}`;
+    expect(codeOf(() => parseOrgConfigs(other, { appEnv: "test" }))).not.toBe("accepted");
+  });
+
   it("accepts it in production when declared live", () => {
     const orgs = parseOrgConfigs(artRaw("live"), { appEnv: "production" });
     expect(orgs.london_art_exchange?.organizationId).toBe(ART_LIVE_ORGANISATION_ID);
@@ -147,26 +182,61 @@ describe("WriteGate and the Art organisation", () => {
     ).toMatchObject({ code: "write_allow_list_protected_org" });
   });
 
-  it("refuses it in production when listed with an organisation that is allowed", () => {
-    const orgs = parseOrgConfigs(
-      {
-        ...artRaw("live"),
-        london_auction_xchange: { ...artRaw("live").london_auction_xchange, environment: "live" },
-      },
-      { appEnv: "production" },
-    );
+  it("refuses it in a live allow-list that also holds a live Bid organisation, when Art is declared test", () => {
+    const live = parseOrgConfigs(artRaw("live"), { appEnv: "production" });
+    const orgs: ZohoOrgConfigs = {
+      london_art_exchange: { ...live.london_art_exchange, environment: "test" },
+      london_auction_xchange: { ...live.london_auction_xchange, environment: "live" },
+    } as ZohoOrgConfigs;
     expect(
       codeOf(
         () =>
           new WriteGate(
-            { mode: "test_org", organizationIds: [ART_LIVE_ORGANISATION_ID, BID_ORG_ID] },
+            { mode: "live", organizationIds: [BID_ORG_ID, ART_LIVE_ORGANISATION_ID] },
             orgs,
-            {
-              appEnv: "production",
-            },
+            { appEnv: "production" },
           ),
       ),
     ).toMatchObject({ code: "write_allow_list_protected_org" });
+  });
+
+  it("keeps the unknown-organisation code in production for an id that is not configured", () => {
+    expect(
+      codeOf(
+        () =>
+          new WriteGate(
+            { mode: "live", organizationIds: [ART_LIVE_ORGANISATION_ID] },
+            parseOrgConfigs(rawOrgSettings(), { appEnv: "test" }),
+            { appEnv: "production" },
+          ),
+      ),
+    ).toMatchObject({ code: "write_allow_list_unknown_org" });
+  });
+
+  it("refuses a zero-padded id on every environment", () => {
+    for (const appEnv of [...NOT_PRODUCTION, "production" as const]) {
+      expect(
+        codeOf(
+          () => new WriteGate({ mode: "live", organizationIds: [PADDED] }, artOrgs(), { appEnv }),
+        ),
+      ).not.toBe("accepted");
+    }
+    for (const appEnv of NOT_PRODUCTION) {
+      expect(
+        codeOf(
+          () => new WriteGate({ mode: "live", organizationIds: [PADDED] }, artOrgs(), { appEnv }),
+        ),
+      ).toMatchObject({ code: "write_allow_list_protected_org" });
+    }
+  });
+
+  it("does not permit a zero-padded id", () => {
+    const gate = new WriteGate(
+      { mode: "live", organizationIds: [ART_LIVE_ORGANISATION_ID] },
+      artOrgs(),
+      { appEnv: "production" },
+    );
+    expect(gate.permits(PADDED)).toBe(false);
   });
 
   it("accepts it in production under live, and permits writes to it only there", () => {
@@ -245,6 +315,34 @@ describe("parseBooksDestinationBinding and the Art organisation", () => {
     expect(
       codeOf(() =>
         parseBooksDestinationBinding({ live: { shop: ART_LIVE_ORGANISATION_ID } }, artOrgs()),
+      ),
+    ).toMatchObject({ code: "destination_binding_protected_org" });
+  });
+
+  it("refuses a zero-padded id under either mode on every environment", () => {
+    for (const appEnv of [...NOT_PRODUCTION, "production" as const]) {
+      for (const mode of ["test_org", "live"] as const) {
+        expect(
+          codeOf(() =>
+            parseBooksDestinationBinding({ [mode]: { shop: PADDED } }, artOrgs(), { appEnv }),
+          ),
+        ).not.toBe("accepted");
+      }
+    }
+    // The binding parser itself rejects an id with a leading zero.
+    expect(
+      codeOf(() =>
+        parseBooksDestinationBinding({ live: { shop: PADDED } }, artOrgs(), { appEnv: "test" }),
+      ),
+    ).toMatchObject({ code: "destination_binding_invalid" });
+  });
+
+  it("refuses it for the Bid product even in production under live", () => {
+    expect(
+      codeOf(() =>
+        parseBooksDestinationBinding({ live: { bid: ART_LIVE_ORGANISATION_ID } }, artOrgs(), {
+          appEnv: "production",
+        }),
       ),
     ).toMatchObject({ code: "destination_binding_protected_org" });
   });
@@ -333,5 +431,47 @@ describe("assertNoArtOrganisationOutsideProduction", () => {
         assertNoArtOrganisationOutsideProduction("test", "ZOHO_BOOKS_ORG_CONFIG", longer),
       ),
     ).toBe("accepted");
+  });
+});
+
+describe("isArtOrganisation", () => {
+  it("compares in canonical form", () => {
+    expect(isArtOrganisation(ART_LIVE_ORGANISATION_ID)).toBe(true);
+    expect(isArtOrganisation(PADDED)).toBe(true);
+    expect(isArtOrganisation(`0${ART_LIVE_ORGANISATION_ID}`)).toBe(true);
+    expect(isArtOrganisation(SHOP_ORG_ID)).toBe(false);
+    expect(isArtOrganisation(`${ART_LIVE_ORGANISATION_ID}0`)).toBe(false);
+    expect(isArtOrganisation(undefined)).toBe(false);
+  });
+});
+
+describe("assertNoArtOrganisationOutsideProduction and zero-padded ids", () => {
+  it("finds a zero-padded id outside production", () => {
+    for (const appEnv of NOT_PRODUCTION) {
+      expect(
+        codeOf(() =>
+          assertNoArtOrganisationOutsideProduction(appEnv, "SETTING", `{"id":"${PADDED}"}`),
+        ),
+      ).toMatchObject({ code: "protected_organization" });
+    }
+  });
+});
+
+describe("assertArtOrganisationConnectable", () => {
+  it("throws outside production for the Art organisation, padded or not", () => {
+    for (const appEnv of NOT_PRODUCTION) {
+      for (const id of [ART_LIVE_ORGANISATION_ID, PADDED]) {
+        expect(codeOf(() => assertArtOrganisationConnectable(appEnv, id))).toMatchObject({
+          code: "protected_organization",
+        });
+      }
+    }
+  });
+
+  it("accepts the Art organisation in production and other organisations anywhere", () => {
+    expect(codeOf(() => assertArtOrganisationConnectable("production", PADDED))).toBe("accepted");
+    for (const appEnv of [...NOT_PRODUCTION, "production" as const]) {
+      expect(codeOf(() => assertArtOrganisationConnectable(appEnv, SHOP_ORG_ID))).toBe("accepted");
+    }
   });
 });

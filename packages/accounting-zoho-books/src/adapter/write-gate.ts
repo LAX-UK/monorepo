@@ -3,9 +3,10 @@ import { ZohoValidationError, zohoFail } from "../errors.js";
 import type { ZohoApi } from "./api.js";
 import type { ZohoOrgConfigs, ZohoOrgEnvironment } from "./org-config.js";
 import {
-  ART_LIVE_ORGANISATION_ID,
   type ZohoProtectionOptions,
   artOrganisationAllowed,
+  isArtOrganisation,
+  isProductionProcess,
   protectedOrganisationMessage,
 } from "./protected-organisation.js";
 
@@ -67,8 +68,12 @@ export class WriteGate {
     const wanted = WRITE_MODE_ENVIRONMENT[mode.mode];
     for (const id of mode.organizationIds) {
       const environment = environmentOf.get(id);
+      // In production an unconfigured id keeps its own error code, Art or not.
+      if (environment === undefined && isProductionProcess(protection.appEnv)) {
+        throw new ZohoBooksConfigError("write_allow_list_unknown_org");
+      }
       if (
-        id === ART_LIVE_ORGANISATION_ID &&
+        isArtOrganisation(id) &&
         !artOrganisationAllowed({ appEnv: protection.appEnv, mode: mode.mode, environment })
       ) {
         throw new ZohoBooksConfigError(
@@ -86,13 +91,13 @@ export class WriteGate {
       }
     }
     this.allowed = new Set(mode.organizationIds);
-    this.artOrganisationUsable = mode.organizationIds.includes(ART_LIVE_ORGANISATION_ID);
+    this.artOrganisationUsable = mode.organizationIds.some(isArtOrganisation);
   }
 
   permits(organizationId: string): boolean {
     // The constructor already refuses the Art organisation; checked again here so a path that got
     // an allow-list some other way still cannot write to it.
-    if (organizationId === ART_LIVE_ORGANISATION_ID && !this.artOrganisationUsable) return false;
+    if (isArtOrganisation(organizationId) && !this.artOrganisationUsable) return false;
     return this.allowed.has(organizationId);
   }
 

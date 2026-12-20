@@ -7,6 +7,19 @@ import { ZohoBooksConfigError } from "../config.js";
  */
 export const ART_LIVE_ORGANISATION_ID = "20111816759";
 
+/** Ids are compared in canonical form: leading zeros do not make a different organisation. */
+function canonicalOrganisationId(id: string): string {
+  return id.replace(/^0+(?=[0-9])/, "");
+}
+
+/** Whether `id` names the Art organisation, however many leading zeros it is written with. */
+export function isArtOrganisation(id: unknown): boolean {
+  return typeof id === "string" && canonicalOrganisationId(id.trim()) === ART_LIVE_ORGANISATION_ID;
+}
+
+/** The entity that owns the Art organisation; no other entity may hold its id on any environment. */
+export const ART_LIVE_ORGANISATION_ENTITY = "london_art_exchange";
+
 /** The `APP_ENV` of the process. An unset value is `development`, which counts as not production. */
 export type ZohoProcessEnvironment = "production" | "test" | "development";
 
@@ -38,7 +51,7 @@ export function protectedOrganisationMessage(where: string): string {
   return `Books organisation ${ART_LIVE_ORGANISATION_ID} (London Art Exchange, live sales) must never be used outside APP_ENV=production with the live write mode; found in ${where}`;
 }
 
-const ART_ID_IN_TEXT = new RegExp(`(?<![0-9])${ART_LIVE_ORGANISATION_ID}(?![0-9])`);
+const ART_ID_IN_TEXT = new RegExp(`(?<![0-9])0*${ART_LIVE_ORGANISATION_ID}(?![0-9])`);
 
 /**
  * Start-up check on the raw Books settings text (for example `ZOHO_BOOKS_ORG_CONFIG`): outside
@@ -56,6 +69,23 @@ export function assertNoArtOrganisationOutsideProduction(
     throw new ZohoBooksConfigError(
       "protected_organization",
       protectedOrganisationMessage(settingName),
+    );
+  }
+}
+
+/**
+ * For the connect flow, before it stores any token: throws `protected_organization` when
+ * `organisationId` is the Art organisation and `appEnv` is not `production`. Any other id, and the
+ * Art organisation in production, passes (the entity and `live` rules are checked by the parsers).
+ */
+export function assertArtOrganisationConnectable(
+  appEnv: string | undefined,
+  organisationId: string,
+): void {
+  if (isArtOrganisation(organisationId) && !isProductionProcess(appEnv)) {
+    throw new ZohoBooksConfigError(
+      "protected_organization",
+      protectedOrganisationMessage("a connection request"),
     );
   }
 }

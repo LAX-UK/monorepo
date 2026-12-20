@@ -8,8 +8,9 @@ import {
 import { ZohoBooksConfigError } from "../config.js";
 import type { ZohoOrgConfigs } from "./org-config.js";
 import {
-  ART_LIVE_ORGANISATION_ID,
+  ART_LIVE_ORGANISATION_ENTITY,
   type ZohoProtectionOptions,
+  isArtOrganisation,
   isProductionProcess,
   protectedOrganisationMessage,
 } from "./protected-organisation.js";
@@ -32,10 +33,14 @@ export function parseBooksDestinationBinding(
   const parsed = parseDestinationBinding(organisations);
   if (!parsed.ok) throw new ZohoBooksConfigError("destination_binding_invalid");
   for (const mode of WRITING_MODES) {
-    const bound = Object.values(parsed.value[mode] ?? {});
+    const bound = Object.entries(parsed.value[mode] ?? {}) as [Product, string][];
     if (
-      bound.includes(ART_LIVE_ORGANISATION_ID) &&
-      !(mode === "live" && isProductionProcess(protection.appEnv))
+      bound.some(
+        ([product, id]) =>
+          isArtOrganisation(id) &&
+          (!(mode === "live" && isProductionProcess(protection.appEnv)) ||
+            legalEntityFor(product) !== ART_LIVE_ORGANISATION_ENTITY),
+      )
     ) {
       throw new ZohoBooksConfigError(
         "destination_binding_protected_org",

@@ -29,7 +29,9 @@ export {
   type ZohoProcessEnvironment,
   type ZohoProtectionOptions,
   artOrganisationAllowed,
+  assertArtOrganisationConnectable,
   assertNoArtOrganisationOutsideProduction,
+  isArtOrganisation,
 } from "./protected-organisation.js";
 export type { AccountingPorts } from "./accounting-ports.js";
 export { DRY_RUN_NUMBER, createZohoBooksDryRunAdapter, dryRunProviderId } from "./dry-run.js";

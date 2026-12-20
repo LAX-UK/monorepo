@@ -159,5 +159,9 @@ is configured `environment: "live"`. An unset `APP_ENV` counts as `development`.
 | `parseBooksDestinationBinding` | `destination_binding_protected_org` |
 | Worker and API start-up (`ZOHO_BOOKS_ORG_CONFIG`, searched as text) | `protected_organization` |
 
-The connect flow does not exist yet: it must call `artOrganisationAllowed` and refuse the id
-before it stores any token.
+Ids are compared in canonical form (`isArtOrganisation`) and may not start with `0`. The Art id is
+also refused under any entity other than `london_art_exchange` on every `APP_ENV`.
+
+The connect flow does not exist yet: the one call it must make, before it stores any token, is
+`assertArtOrganisationConnectable(appEnv, organisationId)`, which throws `protected_organization`
+outside production.
