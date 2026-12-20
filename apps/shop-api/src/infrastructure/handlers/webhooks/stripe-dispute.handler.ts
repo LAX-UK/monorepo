@@ -8,7 +8,10 @@ import {
 } from "@auction/db/schema";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import type { ShopNotificationPublisher } from "../../../application/ports/shop-notification.publisher.js";
-import type { StripeMoneyWebhookOutcome } from "../../../application/ports/stripe-money-webhook.types.js";
+import type {
+  StripeDisputeOutcome,
+  StripeMoneyWebhookOutcome,
+} from "../../../application/ports/stripe-money-webhook.types.js";
 import { createShopDomainEventPublisher } from "../../shop-domain-event-publisher.js";
 import type { ShopDomainEventPublisherMode } from "../../shop-domain-event-publisher.js";
 
@@ -18,8 +21,30 @@ export type StripeDisputeWebhookInput = {
   paymentIntentId: string;
   amountPence: number;
   status: "opened" | "closed";
-  outcome?: "won" | "lost";
+  outcome?: StripeDisputeOutcome;
 };
+
+/**
+ * The dispute row status for a webhook. The payout guard treats only `opened` as holding money, so
+ * `won`, `lost` and a withdrawn inquiry (`closed`) release it, and a closing that needs staff
+ * (`review`, or a closing with no recognised outcome) stays `opened` with `closedAt` recorded.
+ */
+function disputeRowStatus(
+  input: Pick<StripeDisputeWebhookInput, "status" | "outcome">,
+): "opened" | "won" | "lost" | "closed" {
+  if (input.status !== "closed") return "opened";
+  if (input.outcome === "won" || input.outcome === "lost") return input.outcome;
+  if (input.outcome === "withdrawn") return "closed";
+  return "opened";
+}
+
+function disputeAlertSuffix(input: Pick<StripeDisputeWebhookInput, "status" | "outcome">): string {
+  if (input.outcome === "lost") return " (lost — clawback review)";
+  if (input.status === "closed" && disputeRowStatus(input) === "opened") {
+    return " (closed without a ruling — payout hold kept, staff to review)";
+  }
+  return "";
+}
 
 async function resolveShopOrderForPaymentIntent(
   db: Database,
@@ -73,8 +98,7 @@ export async function recordStripeDisputeForOrder(
       .returning({ eventId: shopProcessedPaymentEvent.eventId });
     if (!claim) return "duplicate";
 
-    const disputeStatus =
-      input.outcome === "won" ? "won" : input.outcome === "lost" ? "lost" : "opened";
+    const disputeStatus = disputeRowStatus(input);
 
     const [disputeRow] = await tx
       .insert(shopDispute)
@@ -91,12 +115,13 @@ export async function recordStripeDisputeForOrder(
           status: disputeStatus,
           ...(input.status === "closed" ? { closedAt: new Date() } : {}),
         },
+        // A closed dispute is final: a late or repeated event for it must not reopen it or
+        // re-block the payout.
+        setWhere: eq(shopDispute.status, "opened"),
       })
       .returning({ id: shopDispute.id });
 
-    if (!disputeRow) {
-      throw new Error("Failed to upsert shop dispute");
-    }
+    if (!disputeRow) return "ignored";
 
     const lineIds = (
       await tx
@@ -106,7 +131,7 @@ export async function recordStripeDisputeForOrder(
     ).map((row) => row.id);
 
     if (lineIds.length > 0) {
-      if (input.status === "closed" && input.outcome === "won") {
+      if (input.status === "closed" && (input.outcome === "won" || input.outcome === "withdrawn")) {
         await tx
           .update(shopPayoutLedger)
           .set({ blockedReason: null })
@@ -159,7 +184,8 @@ export async function recordStripeDisputeForOrder(
           schemaVersion: 1,
           disputeId: disputeRow.id,
           orderId: order.orderId,
-          status: input.outcome === "won" ? "won" : input.outcome === "lost" ? "lost" : "closed",
+          status: disputeStatus === "opened" ? "closed" : disputeStatus,
+          outcome: input.outcome ?? "review",
         },
       });
     } else {
@@ -186,7 +212,7 @@ export async function recordStripeDisputeForOrder(
         orderId: order.orderId,
         detail: `Dispute ${input.stripeDisputeId}${
           input.paymentIntentId ? ` on payment intent ${input.paymentIntentId}` : ""
-        }${input.outcome === "lost" ? " (lost — clawback review)" : ""}`,
+        }${disputeAlertSuffix(input)}`,
       });
     }
 

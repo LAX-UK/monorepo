@@ -272,6 +272,56 @@ describe("stripe webhook DTO", () => {
     });
   });
 
+  describe("parseDisputeEvent statuses", () => {
+    function disputeEvent(type: string, status: string): Stripe.Event {
+      return {
+        id: "evt_status",
+        type,
+        data: { object: { id: "dp_s", payment_intent: "pi_shop", amount: 900, status } },
+      } as unknown as Stripe.Event;
+    }
+
+    it.each([
+      ["charge.dispute.created", "warning_needs_response"],
+      ["charge.dispute.updated", "warning_under_review"],
+      ["charge.dispute.created", "needs_response"],
+      ["charge.dispute.updated", "under_review"],
+    ])("keeps %s with status %s open without an outcome", (type, status) => {
+      const parsed = parseDisputeEvent(disputeEvent(type, status));
+      expect(parsed?.status).toBe("opened");
+      expect(parsed?.outcome).toBeUndefined();
+    });
+
+    it.each([
+      ["won", "won"],
+      ["lost", "lost"],
+      ["warning_closed", "withdrawn"],
+      ["prevented", "review"],
+      ["charge_refunded", "review"],
+      ["some_future_status", "review"],
+    ])("closes a %s dispute with outcome %s", (status, outcome) => {
+      const parsed = parseDisputeEvent(disputeEvent("charge.dispute.closed", status));
+      expect(parsed).toMatchObject({ status: "closed", outcome });
+    });
+
+    it("never reads an unknown status on an open event as a closing", () => {
+      expect(
+        parseDisputeEvent(disputeEvent("charge.dispute.updated", "some_future_status")),
+      ).toMatchObject({
+        status: "opened",
+      });
+    });
+
+    it("treats a terminal status on an updated event as closed", () => {
+      expect(
+        parseDisputeEvent(disputeEvent("charge.dispute.updated", "warning_closed")),
+      ).toMatchObject({
+        status: "closed",
+        outcome: "withdrawn",
+      });
+    });
+  });
+
   it("parses refund.created with shop_refund_id metadata", () => {
     const shopRefundId = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
     const event = {
