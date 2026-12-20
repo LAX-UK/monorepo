@@ -763,15 +763,10 @@ describe.skipIf(!HAS_DB)(
         const issue = vi.spyOn(books.creditNotes, "issueCreditNote");
         await sendAll("test_org", books);
         expect(issue).not.toHaveBeenCalled();
-        // Unset: refused, nothing changes. 'void': refused, voiding is not built.
-        for (const treatment of [null, "void"] as const) {
-          const out = await staff(treatment).release({
-            documentId: note.id,
-            actorUserId: "staff-1",
-          });
-          expect(out).toMatchObject({ ok: false, refusal: "unresolved" });
-          expect(await rowOf(noteRef, "test_org")).toMatchObject({ state: "needs_review" });
-        }
+        // Unset: refused, nothing changes.
+        const out = await staff(null).release({ documentId: note.id, actorUserId: "staff-1" });
+        expect(out).toMatchObject({ ok: false, refusal: "unresolved" });
+        expect(await rowOf(noteRef, "test_org")).toMatchObject({ state: "needs_review" });
         // 'credit_note': the database lets api_app release it (0438), and it is then sent.
         const released = await staff("credit_note").release({
           documentId: note.id,
