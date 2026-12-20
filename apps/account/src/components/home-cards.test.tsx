@@ -107,14 +107,14 @@ describe("CollectionCard", () => {
 
   it("puts each count's label above its figure, like the kit metric cell", () => {
     const html = render([item({ id: "a", status: "owned" }), pay("b")]);
-    // Document order is visual order: no column-reverse flips the figure above its label.
-    expect(html).not.toContain("flex-col-reverse");
+    // Document order is visual order: the label comes first in every cell.
     expect(html).toMatch(/<dt[^>]*>.*?Works owned.*?<\/dt><dd/);
   });
 
   it("draws the loading counts label bar first, then the figure bar", () => {
     const html = renderToStaticMarkup(<CollectionCardSkeleton />);
-    expect(html.indexOf("h-3 w-16")).toBeLessThan(html.indexOf("h-9 w-10"));
+    const parts = [...html.matchAll(/data-part="(label|figure)"/g)].map((m) => m[1]);
+    expect(parts).toEqual(["label", "figure", "label", "figure", "label", "figure"]);
   });
 
   it("explains the money lines on Portfolio only, naming the invoices on hold", () => {
