@@ -1,3 +1,4 @@
+import type { LegalEntity } from "@auction/accounting-domain";
 import { ZohoBooksConfigError } from "../config.js";
 
 /**
@@ -75,14 +76,17 @@ export function assertNoArtOrganisationOutsideProduction(
 
 /**
  * For the connect flow, before it stores any token: throws `protected_organization` when
- * `organisationId` is the Art organisation and `appEnv` is not `production`. Any other id, and the
- * Art organisation in production, passes (the entity and `live` rules are checked by the parsers).
+ * `organisationId` is the Art organisation and either `appEnv` is not `production` or `entity` is
+ * not London Art Exchange (the Art organisation belongs to no other entity, on any environment).
+ * Any other id passes; the `live` rule is checked by the parsers.
  */
 export function assertArtOrganisationConnectable(
   appEnv: string | undefined,
   organisationId: string,
+  entity: LegalEntity,
 ): void {
-  if (isArtOrganisation(organisationId) && !isProductionProcess(appEnv)) {
+  if (!isArtOrganisation(organisationId)) return;
+  if (!isProductionProcess(appEnv) || entity !== ART_LIVE_ORGANISATION_ENTITY) {
     throw new ZohoBooksConfigError(
       "protected_organization",
       protectedOrganisationMessage("a connection request"),

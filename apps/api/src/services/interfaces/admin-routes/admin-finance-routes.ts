@@ -118,6 +118,55 @@ export type XeroStatusPayload = {
   orgBaseCurrency: string | null;
 };
 
+/** One connected Zoho Books organisation as the status card shows it. Never a token. */
+export type BooksConnectionStatusRow = {
+  organizationId: string;
+  organizationName: string | null;
+  legalEntity: "london_auction_xchange" | "london_art_exchange" | null;
+  connectedBy: { id: string; name: string } | null;
+  connectedAt: string | null;
+  lastRefreshedAt: string | null;
+  status: "healthy" | "needs_reauth";
+  /** A short code such as `zoho_books_invalid_grant`, never Zoho's text. */
+  lastRefreshErrorCode: string | null;
+};
+
+export type BooksConnectionStatusPayload = {
+  /** Whether the Books sign-in settings are present; without them nothing can be connected. */
+  configured: boolean;
+  connections: BooksConnectionStatusRow[];
+};
+
+export type BooksConnectFailureCode =
+  | "invalid_request"
+  | "protected_organization"
+  | "invalid_state"
+  | "authorisation_refused"
+  | "organisation_not_available"
+  | "zoho_unavailable"
+  | "store_unavailable"
+  | "not_configured";
+
+export interface IBooksConnectionAdminService {
+  getStatus(): Promise<BooksConnectionStatusPayload>;
+  buildConsentUrl(input: {
+    userId: string;
+    organizationId: string;
+    entity: string;
+  }): Promise<{ ok: true; url: string } | { ok: false; code: BooksConnectFailureCode }>;
+  completeOAuth(input: {
+    userId: string;
+    state: string;
+    code: string;
+  }): Promise<
+    | { ok: true; organizationId: string; organizationName: string }
+    | { ok: false; code: BooksConnectFailureCode }
+  >;
+  disconnect(input: {
+    organizationId: string;
+  }): Promise<{ ok: true } | { ok: false; code: "store_unavailable" | "not_configured" }>;
+}
+
 export interface IXeroAdminApplicationService {
   getStatusPayload(): Promise<XeroStatusPayload>;
   buildConsentUrl(
@@ -261,5 +310,7 @@ export type AdminFinanceRouteServices = {
   payments: IAdminPaymentsApplicationService;
   stripeConnect: IAdminStripeConnectApplicationService;
   xero: IXeroAdminApplicationService;
+  /** Finance › Accounting: connect, show and disconnect the Zoho Books organisations. */
+  books: IBooksConnectionAdminService;
   payouts: IAdminPayoutApplicationService;
 };

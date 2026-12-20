@@ -1,6 +1,7 @@
 export * from "./contract.js";
 export * from "./fake-clock.js";
 export * from "./fake-transport.js";
+export * from "./fake-zoho-accounts.js";
 export * from "./fakes.js";
 export * from "./harness.js";
 export * from "./adapter-contract.js";

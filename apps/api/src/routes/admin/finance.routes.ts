@@ -7,6 +7,7 @@ import {
 import { asHttpStatus } from "../../lib/http-status.js";
 import { zValidator } from "../../lib/z-validator.js";
 import type { AdminFinanceShellRoutesContainer } from "../../services/interfaces/admin-routes/admin-route-container-slices.js";
+import { attachBooksAdminRoutes } from "../books-admin.js";
 import { attachXeroAdminRoutes } from "../xero-admin.js";
 import type { AdminHono, AdminStaffMutationGuards } from "./_shared.js";
 
@@ -72,4 +73,5 @@ export function attachAdminFinanceRoutes(
   });
 
   attachXeroAdminRoutes(finance, container.admin, guards.requireStepUp);
+  attachBooksAdminRoutes(finance, container.admin, guards.requireStepUp);
 }

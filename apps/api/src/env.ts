@@ -256,6 +256,18 @@ const envSchema = z
      * notice (503) and stores nothing. Test organisation only while Books is in rehearsal.
      */
     ZOHO_BOOKS_NOTICE_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+    /**
+     * Zoho Books sign-in (the connect flow on Finance › Accounting). All four must be set for
+     * staff to connect an organisation; unset, the page says Books sign-in is not set up. The
+     * client secret and the token key are never logged or returned.
+     */
+    ZOHO_BOOKS_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().optional()),
+    ZOHO_BOOKS_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
+    ZOHO_BOOKS_TOKEN_DEK_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+    /** The web page Zoho sends the person back to, registered with the Zoho client (https, EU accounts). */
+    ZOHO_BOOKS_REDIRECT_URI: z.preprocess(emptyToUndefined, z.string().url().optional()),
+    ZOHO_BOOKS_API_BASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
+    ZOHO_BOOKS_ACCOUNTS_BASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
     EMAIL_UNSUBSCRIBE_SECRET: z.string().min(16).default("dev-email-unsubscribe-secret"),
     /** Signs the confirm and stop links in alert emails. Separate from the account unsubscribe secret. */
     ALERT_LINK_SECRET: z.string().min(16).default(DEV_ALERT_LINK_SECRET),

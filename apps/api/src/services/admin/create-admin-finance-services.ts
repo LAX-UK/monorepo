@@ -9,6 +9,7 @@ import type {
   IXeroConnectionRepository,
   IXeroWebhookEventRepository,
 } from "@auction/persistence/interfaces";
+import type { ContainerBooksConnection } from "../../container/create-books-connection.js";
 import type { Env } from "../../env.js";
 import { createBaseLogger } from "../../lib/logger.js";
 import type { IDomainEventSink } from "../domain-event-sink.js";
@@ -23,6 +24,7 @@ import type { IPaymentGroupDeliveryRefunds } from "../payment-group/payment-grou
 import type { IUnappliedMoneyHandling } from "../payment/unapplied-money-handling.service.js";
 import type { XeroOAuthService } from "../xero-oauth.service.js";
 import { AdminBlockedPayoutResolutionService } from "./admin-blocked-payout-resolution.service.js";
+import { AdminBooksConnectionApplicationService } from "./admin-books-connection-application.service.js";
 import { AdminFailedPayoutRetryService } from "./admin-failed-payout-retry.service.js";
 import type { AdminPaymentListQueryService } from "./admin-payment-list-query.service.js";
 import { AdminPaymentsApplicationService } from "./admin-payments-application.service.js";
@@ -33,6 +35,7 @@ import { AdminXeroApplicationService } from "./admin-xero-application.service.js
 
 export type CreateAdminFinanceServicesInput = {
   accountingQueue: IAccountingQueueService;
+  booksConnection: ContainerBooksConnection;
   paymentService: IPaymentAdminService;
   unappliedMoneyHandling: IUnappliedMoneyHandling;
   paymentGroupDeliveryRefunds: IPaymentGroupDeliveryRefunds;
@@ -83,6 +86,11 @@ export function createAdminFinanceServices(
 ): AdminFinanceServicesCore {
   return {
     accountingQueue: input.accountingQueue,
+    books: new AdminBooksConnectionApplicationService(
+      input.booksConnection.connect,
+      input.booksConnection.registry,
+      input.userRepository,
+    ),
     payments: new AdminPaymentsApplicationService(
       input.paymentService,
       input.adminPaymentListQueryService,

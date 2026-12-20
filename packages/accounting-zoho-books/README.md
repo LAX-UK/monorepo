@@ -51,9 +51,9 @@ client only through `createZohoBooksHttpClient({ redis, ... })` there, which pas
 wired in the worker yet). The in-memory defaults are opted into explicitly with `inProcessZohoBooksLimits()`
 from `@auction/accounting-zoho-books/testing`, for tests and single-process tools only.
 
-## Not here yet
+## The token store and connect flow
 
-A `ZohoTokenStore` adapter over `zoho_books_connection` (its `version` can be the row's `updated_at`).
+The adapter over `zoho_books_connection` is `DrizzleZohoTokenStore` in `@auction/finance-runtime`; the connect flow is `ZohoBooksConnectService` there. It runs `runZohoTokenStoreContract` in a database integration test.
 
 ## The adapter
 
@@ -162,6 +162,7 @@ is configured `environment: "live"`. An unset `APP_ENV` counts as `development`.
 Ids are compared in canonical form (`isArtOrganisation`) and may not start with `0`. The Art id is
 also refused under any entity other than `london_art_exchange` on every `APP_ENV`.
 
-The connect flow does not exist yet: the one call it must make, before it stores any token, is
-`assertArtOrganisationConnectable(appEnv, organisationId)`, which throws `protected_organization`
-outside production.
+The connect flow (API, `/admin/finance/integrations/books/*`) calls
+`assertArtOrganisationConnectable(appEnv, organisationId, entity)` before it stores any token. It
+throws `protected_organization` for the Art organisation outside production, and under any entity
+other than `london_art_exchange` on every environment.
