@@ -4364,6 +4364,78 @@
 			"title": "Results · loading · phone 375 · light",
 			"page": "sales",
 			"expand": "fill"
+		},
+		"Discover-search-nomatch-1440.dc.html": {
+			"x": 0,
+			"y": 27440,
+			"w": 1440,
+			"h": 2022,
+			"title": "Search · no match with past results · desktop 1440 · light",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Discover-search-nomatch-dark.dc.html": {
+			"x": 1520,
+			"y": 27440,
+			"w": 1440,
+			"h": 2022,
+			"title": "Search · no match with past results · desktop 1440 · dark",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Discover-search-filtered-1440.dc.html": {
+			"x": 3040,
+			"y": 27440,
+			"w": 1440,
+			"h": 1333,
+			"title": "Search · no lots match filters · desktop 1440 · light",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Discover-search-error-1440.dc.html": {
+			"x": 0,
+			"y": 29582,
+			"w": 1440,
+			"h": 1165,
+			"title": "Search · lots could not load · desktop 1440 · light",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Discover-search-error-375.dc.html": {
+			"x": 1520,
+			"y": 29582,
+			"w": 375,
+			"h": 1620,
+			"title": "Search · lots could not load · phone 375 · light",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Discover-search-nothing-1440.dc.html": {
+			"x": 1975,
+			"y": 29582,
+			"w": 1440,
+			"h": 1277,
+			"title": "Search · nothing to show yet · desktop 1440 · light",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Discover-search-loading-1440.dc.html": {
+			"x": 0,
+			"y": 31322,
+			"w": 1440,
+			"h": 1755,
+			"title": "Search · loading · desktop 1440 · light",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Discover-search-loading-375.dc.html": {
+			"x": 1520,
+			"y": 31322,
+			"w": 375,
+			"h": 1750,
+			"title": "Search · loading · phone 375 · light",
+			"page": "discover",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4844,7 +4916,15 @@
 		"Sales-results-empty-1440.dc.html",
 		"Sales-results-loading-1440.dc.html",
 		"Sales-results-empty-375.dc.html",
-		"Sales-results-loading-375.dc.html"
+		"Sales-results-loading-375.dc.html",
+		"Discover-search-nomatch-1440.dc.html",
+		"Discover-search-nomatch-dark.dc.html",
+		"Discover-search-filtered-1440.dc.html",
+		"Discover-search-error-1440.dc.html",
+		"Discover-search-error-375.dc.html",
+		"Discover-search-nothing-1440.dc.html",
+		"Discover-search-loading-1440.dc.html",
+		"Discover-search-loading-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
