@@ -103,10 +103,14 @@ export type AdminPayoutListItem = {
   source: string;
   grossPence: number;
   deductionsPence: number;
+  /** Refunded to the buyer and taken off this payout; never part of `deductionsPence`. */
+  refundedPence: number;
   netPence: number;
   status: string;
   payoutDueAt: string;
   paidAt: string | null;
+  /** Every reason the payout is held, in words staff read; empty when nothing holds it. */
+  holds: string[];
   paidReference: string | null;
   createdAt: string;
 };

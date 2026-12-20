@@ -419,7 +419,22 @@ describe("buildShopMoneyEntries", () => {
     expect(entries[0]?.href).toBe("https://shop.lax.art/account/payouts");
   });
 
-  it("reports a due payout as pending, dated by when it is due, and omits a zero fee", () => {
+  it("reports a refund taken off a payout as refunded to buyers, never as a fee", () => {
+    const entries = entriesFor({
+      sales: [sale({ deductionsPence: 0, refundedPence: 6_000, netPence: 94_000 })],
+    });
+    expect(entries.map((e) => [e.id, e.direction, e.status, e.amount])).toEqual([
+      ["payout:99999999-9999-4999-8999-999999999999", "owed_to_you", "completed", 94_000],
+      [
+        "payout:99999999-9999-4999-8999-999999999999:refunded",
+        "refunded_to_buyer",
+        "completed",
+        6_000,
+      ],
+    ]);
+  });
+
+  it("reports a due payout as pending, dated by when it is due, and omits a zero fee and a zero refund", () => {
     const entries = entriesFor({
       sales: [sale({ status: "due", paidAt: null, deductionsPence: 0, netPence: 100_000 })],
     });

@@ -42,6 +42,7 @@ export type PortalPayoutRow = {
   payoutId: string;
   grossPence: number;
   deductionsPence: number;
+  refundedPence: number;
   netPence: number;
   status: string;
   payoutDueAt: string;

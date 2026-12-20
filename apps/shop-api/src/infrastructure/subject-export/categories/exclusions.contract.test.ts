@@ -358,6 +358,7 @@ const cases: Case[] = [
         soldAt: AT,
         grossPence: 12000,
         deductionsPence: 3000,
+        refundedPence: 0,
         netPence: 9000,
         status: "paid",
         payoutDueAt: AT,
@@ -463,7 +464,8 @@ describe("Shop subject export: what each category may contain", () => {
         soldAt: null,
         grossPence: 500000,
         deductionsPence: 100000,
-        netPence: 400000,
+        refundedPence: 25000,
+        netPence: 375000,
         status: "due",
         payoutDueAt: AT,
         paidAt: null,
@@ -478,7 +480,8 @@ describe("Shop subject export: what each category may contain", () => {
     );
     expect(record.gross).toEqual({ minor: 500000, currency: "GBP" });
     expect(record.fees).toEqual({ minor: 100000, currency: "GBP" });
-    expect(record.net).toEqual({ minor: 400000, currency: "GBP" });
+    expect(record.refunded).toEqual({ minor: 25000, currency: "GBP" });
+    expect(record.net).toEqual({ minor: 375000, currency: "GBP" });
     expect(record.soldAt).toBe(AT.toISOString());
     expect(record.paidAt).toBeNull();
     expect(record.work).toEqual({
