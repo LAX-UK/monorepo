@@ -7,7 +7,7 @@ import { type Result, ok, refuse } from "./result.js";
  * docs/design/buyer-default-and-refunds.md for where each rule is wired and what still waits.
  *
  * 1. A sent invoice is always cancelled by a credit note, never voided. Void is only for an
- *    invoice raised in error and never sent to the buyer.
+ *    invoice never sent to the buyer.
  * 2. A payment that arrives after the credit note leaves the credit note in place: one new
  *    invoice is raised for the same lot and the payment is applied to it. Later payments go
  *    against that same invoice; a payment above what is left on it is refused.
@@ -24,25 +24,17 @@ import { type Result, ok, refuse } from "./result.js";
 export interface InvoiceCancellationFacts {
   /** The buyer was given the invoice (email, purchase page, PDF, or the books sent it). */
   readonly sentToBuyer: boolean;
-  /** Staff say the invoice should never have been raised (wrong buyer, wrong lot, duplicate). */
-  readonly raisedInError: boolean;
 }
 
 export type InvoiceCancellation = "void" | "credit_note";
 
-export type VoidCode =
-  /** The buyer has seen the invoice: it is credited, never voided. */
-  | "invoice_sent"
-  /** Not sent, but not raised in error either (a buyer default, say): it is credited. */
-  | "not_raised_in_error";
+/** The buyer has seen the invoice: it is credited, never voided. */
+export type VoidCode = "invoice_sent";
 
-/** Whether this invoice may be voided. Refused unless it was raised in error and never sent. */
+/** Whether this invoice may be voided. Allowed only for an invoice never sent to the buyer. */
 export function checkVoid(facts: InvoiceCancellationFacts): Result<"void", VoidCode> {
   if (facts.sentToBuyer) {
     return refuse("invoice_sent", "the buyer has this invoice: cancel it with a credit note");
-  }
-  if (!facts.raisedInError) {
-    return refuse("not_raised_in_error", "only an invoice raised in error may be voided");
   }
   return ok("void");
 }
