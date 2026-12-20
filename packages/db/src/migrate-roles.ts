@@ -85,6 +85,8 @@ export const SHOP_COMMERCE_TABLES = [
   "shop_order",
   "shop_order_line",
   "shop_payout_ledger",
+  /** Each refund's effect on an artist payout, and finance's review of it (migration 0437). */
+  "shop_payout_refund_adjustment",
   "shop_processed_payment_event",
   "shop_artwork_interest",
   "shop_saved_artwork",

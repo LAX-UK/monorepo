@@ -156,10 +156,14 @@ export const AdminPayoutListItemSchema = Type.Object({
   source: Type.String(),
   grossPence: Type.Integer(),
   deductionsPence: Type.Integer(),
+  /** Refunded to the buyer and taken off this payout, apart from LAX fees. Optional for older shop-api. */
+  refundedPence: Type.Optional(Type.Integer()),
   netPence: Type.Integer(),
   status: Type.String(),
   payoutDueAt: Type.String(),
   paidAt: Type.Union([Type.String(), Type.Null()]),
+  /** Every reason the payout is held, in words staff read; optional for older shop-api. */
+  holds: Type.Optional(Type.Array(Type.String())),
   /** The bank or transfer reference staff entered when paying; optional for older shop-api. */
   paidReference: Type.Optional(Type.Union([Type.String(), Type.Null()])),
   createdAt: Type.Optional(Type.String()),

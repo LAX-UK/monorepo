@@ -17,6 +17,7 @@ export const MONEY_SECTION_KEYS = [
   "paid",
   "refunded",
   "fee",
+  "refunded_to_buyer",
 ] as const;
 export type MoneySectionKey = (typeof MONEY_SECTION_KEYS)[number];
 

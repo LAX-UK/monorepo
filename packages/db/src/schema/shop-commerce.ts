@@ -205,6 +205,26 @@ export const shopRefundStatusEnum = pgEnum("shop_refund_status", [
   "cancelled",
 ]);
 
+/** What a refund is for (migration 0437). Refunds made before it, or outside LAX Admin, are `not_stated`. */
+export const shopRefundPurposeEnum = pgEnum("shop_refund_purpose", [
+  "item",
+  "frame",
+  "delivery",
+  "goodwill",
+  "whole_order",
+  "not_stated",
+]);
+
+/** Where a refund adjustment is in its review (migration 0437). */
+export const shopRefundAdjustmentStatusEnum = pgEnum("shop_refund_adjustment_status", [
+  "waiting_for_refund",
+  "refund_failed",
+  "to_review",
+  "reviewed",
+  "applied",
+  "void",
+]);
+
 export const shopRefundSourceEnum = pgEnum("shop_refund_source", [
   "admin",
   "cancellation",
@@ -1185,6 +1205,11 @@ export const shopPayoutLedger = pgTable(
       .references(() => shopParty.id, { onDelete: "restrict" }),
     grossPence: integer("gross_pence").notNull(),
     deductionsPence: integer("deductions_pence").default(0).notNull(),
+    /**
+     * What came off the payout because the buyer was refunded for the artist's work: the artist
+     * parts of its reviewed and applied refund adjustments. Not a LAX fee. Migration 0437.
+     */
+    refundedPence: integer("refunded_pence").default(0).notNull(),
     netPence: integer("net_pence").notNull(),
     payoutDueAt: timestamp("payout_due_at", { mode: "date", withTimezone: true }).notNull(),
     status: shopPayoutStatusEnum("status").default("pending_refund_period").notNull(),
@@ -1224,6 +1249,12 @@ export const shopPayoutLedger = pgTable(
         OR (${table.source} = 'third_party_sale' AND ${table.thirdPartySaleId} IS NOT NULL AND ${table.orderLineId} IS NULL AND ${table.originalSaleId} IS NULL)
         OR (${table.source} = 'original_sale' AND ${table.originalSaleId} IS NOT NULL AND ${table.orderLineId} IS NULL AND ${table.thirdPartySaleId} IS NULL)
       )`,
+    ),
+    check(
+      "shop_payout_ledger_net_refunded_check",
+      sql`${table.refundedPence} >= 0
+        AND ${table.refundedPence} <= ${table.grossPence} - ${table.deductionsPence}
+        AND ${table.netPence} = ${table.grossPence} - ${table.deductionsPence} - ${table.refundedPence}`,
     ),
   ],
 );
@@ -1651,6 +1682,8 @@ export const shopRefund = pgTable(
      * books take the refund's credit back (`shop.refund.reversed`). Migration 0388.
      */
     reversedAt: timestamp("reversed_at", { mode: "date", withTimezone: true }),
+    /** What the refund is for; `not_stated` until the refund dialog records it. Migration 0437. */
+    purpose: shopRefundPurposeEnum("purpose").default("not_stated").notNull(),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
   },
@@ -1673,6 +1706,79 @@ export const shopRefund = pgTable(
     index("shop_refund_order_idx").on(table.orderId),
     check("shop_refund_submit_generation_nonnegative", sql`${table.submitGeneration} >= 0`),
     check("shop_refund_amount_nonnegative", sql`${table.amountPence} >= 0`),
+  ],
+);
+
+/**
+ * One refund's effect on one artist payout (migration 0437): this payout's share of the refund,
+ * the split the rules proposed, and the split finance confirmed. Nothing reads or writes it yet.
+ */
+export const shopPayoutRefundAdjustment = pgTable(
+  "shop_payout_refund_adjustment",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    payoutId: uuid("payout_id")
+      .notNull()
+      .references(() => shopPayoutLedger.id, { onDelete: "restrict" }),
+    refundId: uuid("refund_id")
+      .notNull()
+      .references(() => shopRefund.id, { onDelete: "restrict" }),
+    sharePence: integer("share_pence").notNull(),
+    defaultArtistPence: integer("default_artist_pence"),
+    defaultDeliveryPence: integer("default_delivery_pence"),
+    defaultGoodwillPence: integer("default_goodwill_pence"),
+    artistPence: integer("artist_pence"),
+    deliveryPence: integer("delivery_pence"),
+    goodwillPence: integer("goodwill_pence"),
+    status: shopRefundAdjustmentStatusEnum("status").notNull(),
+    reopenedReason: text("reopened_reason"),
+    reviewedBySubjectId: text("reviewed_by_subject_id"),
+    reviewedAt: timestamp("reviewed_at", { mode: "date", withTimezone: true }),
+    reviewNote: text("review_note"),
+    version: integer("version").default(1).notNull(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("shop_payout_refund_adjustment_payout_refund_uid").on(
+      table.payoutId,
+      table.refundId,
+    ),
+    index("shop_payout_refund_adjustment_refund_idx").on(table.refundId),
+    index("shop_payout_refund_adjustment_holding_idx")
+      .on(table.status)
+      .where(sql`${table.status} IN ('waiting_for_refund', 'refund_failed', 'to_review')`),
+    check("shop_payout_refund_adjustment_share_check", sql`${table.sharePence} > 0`),
+    check(
+      "shop_payout_refund_adjustment_amounts_check",
+      sql`coalesce(${table.defaultArtistPence}, 0) >= 0 AND coalesce(${table.defaultDeliveryPence}, 0) >= 0
+        AND coalesce(${table.defaultGoodwillPence}, 0) >= 0 AND coalesce(${table.artistPence}, 0) >= 0
+        AND coalesce(${table.deliveryPence}, 0) >= 0 AND coalesce(${table.goodwillPence}, 0) >= 0`,
+    ),
+    check(
+      "shop_payout_refund_adjustment_default_split_check",
+      sql`(${table.defaultArtistPence} IS NULL) = (${table.defaultDeliveryPence} IS NULL)
+        AND (${table.defaultArtistPence} IS NULL) = (${table.defaultGoodwillPence} IS NULL)
+        AND (${table.defaultArtistPence} IS NULL
+          OR ${table.defaultArtistPence} + ${table.defaultDeliveryPence} + ${table.defaultGoodwillPence} = ${table.sharePence})`,
+    ),
+    check(
+      "shop_payout_refund_adjustment_split_check",
+      sql`(${table.artistPence} IS NULL) = (${table.deliveryPence} IS NULL)
+        AND (${table.artistPence} IS NULL) = (${table.goodwillPence} IS NULL)
+        AND (${table.artistPence} IS NULL
+          OR ${table.artistPence} + ${table.deliveryPence} + ${table.goodwillPence} = ${table.sharePence})`,
+    ),
+    check(
+      "shop_payout_refund_adjustment_reviewed_check",
+      sql`(${table.reviewedBySubjectId} IS NULL) = (${table.reviewedAt} IS NULL)
+        AND (${table.reviewedBySubjectId} IS NULL OR ${table.status} = 'reviewed')
+        AND (${table.reviewNote} IS NULL OR ${table.reviewedBySubjectId} IS NOT NULL)`,
+    ),
+    check(
+      "shop_payout_refund_adjustment_reopened_reason_check",
+      sql`${table.reopenedReason} IS NULL OR ${table.reopenedReason} = 'refund_reversed'`,
+    ),
   ],
 );
 

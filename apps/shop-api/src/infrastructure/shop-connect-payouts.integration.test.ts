@@ -89,6 +89,7 @@ describe.skipIf(!hasShopIntegrationDb)("shop Connect payouts integration", () =>
         orderLineId: requireDefined(line?.id, "order line"),
         ownerPartyId: payeePartyId,
         grossPence: 7_500,
+        deductionsPence: 1_500,
         netPence: 6_000,
         payoutDueAt: new Date("2000-01-01T00:00:00Z"),
         status,
