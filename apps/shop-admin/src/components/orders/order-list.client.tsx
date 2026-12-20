@@ -70,11 +70,11 @@ import {
   formatGbp,
   londonToday,
   searchChipLabel,
+  toDecimalAmount,
   toast,
   useSavedViews,
 } from "@auction/staff-ui";
 import { Banknote, CircleX, Copy, Download, Receipt, ShoppingBag } from "@auction/staff-ui/icons";
-import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 import Link from "next/link";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 
