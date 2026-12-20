@@ -10,42 +10,17 @@
     "apps/art/src/app/account/page.tsx": {
       "olderImport": 2
     },
-    "apps/art/src/app/art-hub/page.tsx": {
-      "buttonVariants": 2
-    },
     "apps/art/src/components/artist-application/application-agreement-step.tsx": {
       "olderImport": 1
     },
     "apps/art/src/components/artist-application/application-fields.tsx": {
       "olderImport": 1
     },
-    "apps/art/src/components/artist-application/for-artists-page.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/artwork/art-artwork-mobile-gallery.client.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/catalogue/art-artworks-catalogue-page.tsx": {
-      "buttonVariants": 1
-    },
     "apps/art/src/components/catalogue/artwork-catalogue-filter-body.tsx": {
       "olderImport": 2
     },
-    "apps/art/src/components/editorial/art-editorial-card.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/editorial/art-stories-index.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/editorial/editorial-block-renderer.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/enquiry/art-enquiry-confirmation.tsx": {
-      "buttonVariants": 1
-    },
     "apps/art/src/components/enquiry/art-enquiry-form.client.tsx": {
-      "olderImport": 1,
-      "formNoSummary": 1
+      "olderImport": 1
     },
     "apps/art/src/components/enquiry/art-general-enquiry-body.client.tsx": {
       "olderImport": 2
@@ -53,37 +28,12 @@
     "apps/art/src/components/favorites/art-artist-follow-control.client.tsx": {
       "roleAlert": 1
     },
-    "apps/art/src/components/header/art-mobile-auth-section.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/help/art-help-article.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/help/art-help-index.tsx": {
-      "buttonVariants": 1
-    },
     "apps/art/src/components/help/art-help-search-band.tsx": {
       "buttonVariants": 1,
       "olderImport": 1
     },
-    "apps/art/src/components/home/art-featured-artists.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/home/art-home-page.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/search/art-search-browse-card.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/search/art-search-filters.client.tsx": {
-      "olderImport": 2
-    },
     "apps/art/src/components/search/art-search-form.tsx": {
-      "buttonVariants": 1,
       "olderImport": 1
-    },
-    "apps/art/src/components/search/art-search-results.tsx": {
-      "buttonVariants": 1
     },
     "apps/art/src/components/search/art-search-sort.client.tsx": {
       "olderImport": 1
@@ -99,18 +49,6 @@
     },
     "apps/shop-admin/src/components/artworks/edition-runs/proof-listing-dialog.client.tsx": {
       "formNoSummary": 1
-    },
-    "apps/shop-admin/src/components/enquiries/enquiry-conversation.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/shop-admin/src/components/orders/fulfilment-section.client.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/shop-admin/src/components/orders/order-actions.client.tsx": {
-      "roleAlert": 1
-    },
-    "apps/shop-admin/src/components/orders/order-list.client.tsx": {
-      "localFormat": 1
     },
     "apps/shop-admin/src/lib/admin-detail-format.ts": {
       "localFormat": 2
@@ -133,26 +71,14 @@
     "apps/shop-admin/src/lib/zoho-price.ts": {
       "localFormat": 1
     },
-    "apps/shop-admin/src/server/domain/order-list.vm.ts": {
-      "localFormat": 1
-    },
     "apps/shop-admin/src/server/domain/release-alert-metrics.ts": {
       "localFormat": 1
     },
     "apps/shop-admin/src/server/domain/release-alert-sends.vm.ts": {
       "localFormat": 1
     },
-    "apps/shop/src/components/artwork/artwork-image-viewer.client.tsx": {
-      "olderImport": 1
-    },
     "apps/shop/src/components/artwork/basket-added-panel.client.tsx": {
       "olderImport": 1
-    },
-    "apps/shop/src/lib/account/order-problem.ts": {
-      "localFormat": 1
-    },
-    "apps/shop/src/lib/seo/artwork-structured-data.ts": {
-      "localFormat": 1
     },
     "apps/web/src/app/(marketing)/lot/[slug]/[id]/loading.tsx": {
       "loadingRoute": 1

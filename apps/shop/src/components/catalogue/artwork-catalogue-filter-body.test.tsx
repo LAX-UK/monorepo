@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 /** @vitest-environment jsdom */
 import { ArtworkCatalogueFilterBody } from "@/components/catalogue/artwork-catalogue-filter-body";
 import type { CatalogueFilterRailVm } from "@/lib/catalogue/catalogue-filter-groups";
 import type { CatalogueSortVm } from "@/lib/catalogue/catalogue-sort";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -133,5 +135,63 @@ describe("ArtworkCatalogueFilterBody", () => {
       ["Newest", "/artworks"],
       ["Price low to high", "/artworks?sort=price_asc"],
     ]);
+  });
+
+  it("titles each section as an h3, and a section closes and reopens", () => {
+    const { container } = renderRail({ sort });
+    const titles = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(titles).toEqual(["Sort", "Artist"]);
+
+    const sections = container.querySelectorAll<HTMLDetailsElement>("details");
+    expect(sections).toHaveLength(2);
+    const artist = sections[1] as HTMLDetailsElement;
+    expect(artist.hasAttribute("open")).toBe(true);
+    const summary = artist.querySelector("summary") as HTMLElement;
+    summary.click();
+    artist.open = false;
+    fireEvent(artist, new Event("toggle"));
+    expect(artist.hasAttribute("open")).toBe(false);
+    artist.open = true;
+    fireEvent(artist, new Event("toggle"));
+    expect(artist.hasAttribute("open")).toBe(true);
+    // Sibling untouched.
+    expect(sections[0]?.hasAttribute("open")).toBe(true);
+  });
+
+  it("keeps a closed section closed when the rail or pending changes", () => {
+    const { container, rerender } = renderRail({ sort });
+    const artist = container.querySelectorAll<HTMLDetailsElement>(
+      "details",
+    )[1] as HTMLDetailsElement;
+    artist.open = false;
+    fireEvent(artist, new Event("toggle"));
+    expect(artist.hasAttribute("open")).toBe(false);
+
+    const next = {
+      ...rail,
+      groups: [
+        {
+          ...rail.groups[0],
+          options: [{ value: "mara", label: "Mara Ellison", count: 11, active: true, href: "/a" }],
+        },
+      ],
+    } as unknown as CatalogueFilterRailVm;
+    rerender(<ArtworkCatalogueFilterBody rail={next} sort={sort} onNavigate={vi.fn()} pending />);
+    const after = container.querySelectorAll<HTMLDetailsElement>("details");
+    expect(after[1]).toBe(artist);
+    expect(after[1]?.hasAttribute("open")).toBe(false);
+    expect(after[0]?.hasAttribute("open")).toBe(true);
+  });
+
+  it("keeps facet titles at the shop's semibold (600), not the kit's medium", () => {
+    const css = readFileSync(path.join(process.cwd(), "src/app/catalogue.css"), "utf8");
+    expect(css).toMatch(
+      /\.shop-filter-rail \[data-slot="disclosure-summary"\]\s*\{[^}]*font-weight:\s*600;/,
+    );
+    const { container } = renderRail({ sort });
+    expect(container.querySelector(".shop-filter-rail")).not.toBeNull();
+    expect(
+      container.querySelectorAll('.shop-filter-rail [data-slot="disclosure-summary"]'),
+    ).toHaveLength(2);
   });
 });

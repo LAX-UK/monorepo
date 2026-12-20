@@ -30,7 +30,7 @@ import {
   MarketingSplitFeature,
   MarketingVenueCard,
 } from "@auction/marketing-ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -147,12 +147,9 @@ function HomeSection({
               }
             : {})}
           action={
-            <Link
-              className={buttonVariants({ variant: "secondary", size: "lg" })}
-              href={guidePromo.cta.href}
-            >
+            <ButtonLink Link={Link} variant="secondary" size="lg" href={guidePromo.cta.href}>
               {guidePromo.cta.label}
-            </Link>
+            </ButtonLink>
           }
         />
       );

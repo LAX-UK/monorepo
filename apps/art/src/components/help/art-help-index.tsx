@@ -7,7 +7,7 @@ import { HELP_ROUTE } from "@/lib/help/help.vm";
 import { FOCUS_RING, MARKETING_PAGE_SHELL } from "@auction/branding";
 import { MarketingChipStrip, MarketingLinkList } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -75,16 +75,16 @@ function HelpChip({
   children: ReactNode;
 }) {
   return (
-    <Link
-      className={cn(
-        buttonVariants({ variant: selected ? "primary" : "secondary", size: "lg" }),
-        "shrink-0 snap-start rounded-full normal-case",
-      )}
+    <ButtonLink
+      Link={Link}
+      variant={selected ? "primary" : "secondary"}
+      size="lg"
+      className="shrink-0 snap-start rounded-full normal-case"
       href={href}
       {...(selected ? { "aria-current": "page" as const } : {})}
     >
       {children}
-    </Link>
+    </ButtonLink>
   );
 }
 

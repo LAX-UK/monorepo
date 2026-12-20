@@ -6,12 +6,14 @@ import { SHOP_MEDIA_LABELS } from "@/lib/media/shop-media-labels";
 import {
   MarketingCarouselNextIcon,
   MarketingCarouselPreviousIcon,
+  MarketingCloseIcon,
   MarketingZoomInIcon,
   MarketingZoomOutIcon,
 } from "@auction/marketing-ui";
-import { Dialog, DialogContent, DialogTitle } from "@auction/ui/components/dialog";
 import { Button } from "@auction/ui/lax/button";
-import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DialogClose } from "@auction/ui/lax/dialog";
+import { FullScreenDialog } from "@auction/ui/lax/full-screen-dialog";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 
 const SWIPE_THRESHOLD_PX = 48;
 
@@ -45,20 +47,6 @@ export function ArtworkImageViewer({
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const image = images[index] ?? images[0];
   const count = images.length;
-
-  // The viewer opens from state, not from a Radix trigger, so remember what had focus on open
-  // and give it back on close (the phone menu's pattern).
-  const opener = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    if (!open) return;
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  }, [open]);
-  const returnFocus = (event: Event) => {
-    const target = opener.current;
-    if (!target?.isConnected || target === document.body) return;
-    event.preventDefault();
-    target.focus({ preventScroll: true });
-  };
 
   // A new image or a fresh open starts fitted.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the image or open state changes
@@ -116,27 +104,28 @@ export function ArtworkImageViewer({
     if (Math.abs(dx) > SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
   }
 
+  const name = count > 1 ? `${title} · Image ${index + 1} of ${count}` : title;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="shop-viewer"
-        overlayClassName="shop-viewer__overlay"
-        closeClassName="shop-viewer__close"
-        aria-describedby={undefined}
-        onCloseAutoFocus={returnFocus}
-        onKeyDown={(event) => {
-          if (zoomed || count < 2) return;
-          if (event.key === "ArrowRight") {
-            event.preventDefault();
-            go(1);
-          } else if (event.key === "ArrowLeft") {
-            event.preventDefault();
-            go(-1);
-          }
-        }}
-      >
+    <FullScreenDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={name}
+      description={null}
+      onKeyDown={(event) => {
+        if (zoomed || count < 2) return;
+        if (event.key === "ArrowRight") {
+          event.preventDefault();
+          go(1);
+        } else if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          go(-1);
+        }
+      }}
+    >
+      <div className="shop-viewer">
         <div className="shop-viewer__bar">
-          <DialogTitle className="shop-viewer__title">
+          <p aria-hidden className="shop-viewer__title">
             {title}
             {count > 1 ? (
               <span className="shop-viewer__count">
@@ -144,7 +133,7 @@ export function ArtworkImageViewer({
                 · Image {index + 1} of {count}
               </span>
             ) : null}
-          </DialogTitle>
+          </p>
           <Button
             type="button"
             variant="ghost"
@@ -157,6 +146,16 @@ export function ArtworkImageViewer({
               {zoomed ? "Fit to screen" : "Zoom in"}
             </span>
           </Button>
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              className="shop-viewer__control shop-viewer__control--icon shop-focus-ring"
+              aria-label="Close"
+            >
+              <MarketingCloseIcon aria-hidden className="size-5" />
+            </Button>
+          </DialogClose>
         </div>
 
         <div
@@ -221,7 +220,7 @@ export function ArtworkImageViewer({
             </Button>
           </div>
         ) : null}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FullScreenDialog>
   );
 }
