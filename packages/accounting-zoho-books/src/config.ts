@@ -35,6 +35,8 @@ export interface ZohoBooksConfig {
   readonly maxQueueWaitMs: number;
   readonly dailyCallBudget: number;
   readonly maxResponseBytes: number;
+  /** The largest PDF read from Books (an invoice or credit note); a bigger reply is `unknown`. */
+  readonly maxPdfBytes: number;
 }
 
 /** Only these hosts may ever receive a token: the EU data centre, over https. */
@@ -128,5 +130,6 @@ export function parseZohoBooksConfig(
     maxQueueWaitMs: positiveInt(env, "ZOHO_BOOKS_MAX_QUEUE_WAIT_MS", 30_000, 600_000),
     dailyCallBudget: parseDailyCallBudget(env),
     maxResponseBytes: positiveInt(env, "ZOHO_BOOKS_MAX_RESPONSE_BYTES", 5_000_000, 50_000_000),
+    maxPdfBytes: positiveInt(env, "ZOHO_BOOKS_MAX_PDF_BYTES", 10_000_000, 50_000_000),
   };
 }

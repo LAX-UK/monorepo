@@ -1143,8 +1143,31 @@ export function runDocumentPdfContract(
     it("fetches the PDF of an invoice it issued", async () => {
       const { s, doc, issued } = await issuedBidInvoice();
       const pdf = await s.ports.pdfs.fetchPdf(doc, issued);
-      if (pdf.status !== "fetched") throw new Error(`expected fetched, got ${pdf.reason}`);
+      if (pdf.status !== "fetched") throw new Error(`expected fetched, got ${pdf.status}`);
       expect(pdf.contentType).toBe("application/pdf");
+      expect(new TextDecoder().decode(pdf.bytes.slice(0, 5))).toBe("%PDF-");
+      expect(pdf.rehearsal).toBe(s.rehearsal);
+    });
+
+    it("fetches the PDF of a credit note it issued", async () => {
+      const { s, doc } = await issuedBidInvoice();
+      const note = must(
+        buildCreditNoteFor(doc, {
+          sourceId: "pdf-cn-1",
+          issuedOn: "2026-11-13",
+          buckets: {
+            paidGoodsPence: doc.totals.grossPence,
+            paidDeliveryPence: 0,
+            refundedGoodsPence: 0,
+            refundedDeliveryPence: 0,
+          },
+          request: { goodsPence: 6_000, deliveryPence: 0 },
+          priorCredits: [],
+        }),
+      );
+      const issued = issuedOf(await s.ports.creditNotes.issueCreditNote(note));
+      const pdf = await s.ports.pdfs.fetchPdf(note, issued);
+      if (pdf.status !== "fetched") throw new Error(`expected fetched, got ${pdf.status}`);
       expect(new TextDecoder().decode(pdf.bytes.slice(0, 5))).toBe("%PDF-");
       expect(pdf.rehearsal).toBe(s.rehearsal);
     });

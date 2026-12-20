@@ -67,6 +67,20 @@ export class SimulatedBooks implements ZohoTransport {
   constructor(private readonly orgs: ZohoOrgConfigs) {}
 
   async send(request: TransportRequest): Promise<TransportResponse> {
+    const response = await this.dispatch(request);
+    // The real transport reads every reply to a binary request as bytes, error replies included,
+    // and leaves `body` empty: so an error here keeps its code through `classifyPdfResponse`.
+    if (request.binary && response.bytes === undefined) {
+      return {
+        ...response,
+        body: "",
+        bytes: new TextEncoder().encode(String(response.body ?? "")),
+      };
+    }
+    return response;
+  }
+
+  private async dispatch(request: TransportRequest): Promise<TransportResponse> {
     const url = new URL(request.url);
     if (url.pathname.endsWith("/oauth/v2/token")) {
       return reply(200, {
@@ -89,6 +103,7 @@ export class SimulatedBooks implements ZohoTransport {
         if (kind === "credit_note" && id && action === "refunds") {
           return this.creditNoteRefunds(org, id);
         }
+        if (id && url.searchParams.get("accept") === "pdf") return this.pdf(org, kind, id);
         return id ? this.detail(org, kind, id) : this.list(org, kind, url.searchParams);
       case "POST":
         if (kind === "invoice" && id && action === "credits") {
@@ -173,6 +188,19 @@ export class SimulatedBooks implements ZohoTransport {
       .slice(0, perPage)
       .map((d) => ({ [KIND_SPECS[kind].idField]: d.id }));
     return reply(200, { code: 0, message: "success", [KIND_SPECS[kind].listKey]: rows });
+  }
+
+  /** The page Books renders for an invoice or credit note it holds: a stand-in with its number and reference. */
+  private pdf(org: ZohoOrgConfig, kind: DocumentKind, id: string): TransportResponse {
+    const found = KIND_SPECS[kind].hasPdf ? this.held(org, kind).find((d) => d.id === id) : null;
+    if (!found) return failure(404, 1002, "does not exist");
+    const page = `%PDF-1.4\n% simulated Books ${String(found.record[KIND_SPECS[kind].numberField ?? ""])} ${found.reference}\n%%EOF\n`;
+    return {
+      status: 200,
+      headers: { "content-type": "application/pdf" },
+      body: "",
+      bytes: new TextEncoder().encode(page),
+    };
   }
 
   private detail(org: ZohoOrgConfig, kind: DocumentKind, id: string): TransportResponse {

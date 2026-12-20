@@ -545,6 +545,19 @@ export const WORKER_ACCOUNTING_COPY_UPDATE_COLUMNS = [
   "email_skip_reason",
 ] as const;
 export const API_ACCOUNTING_COPY_READ_TABLES = ["accounting_document_copy"] as const;
+/**
+ * Failed attempts to fetch a copy's PDF (migration 0439): the worker records each failure
+ * (insert, read, and these counters updated, never the document id). Nobody deletes: staff try a
+ * document again by deleting its row as the database owner. No other role has access.
+ */
+export const WORKER_ACCOUNTING_COPY_ATTEMPT_TABLES = ["accounting_document_copy_attempt"] as const;
+export const WORKER_ACCOUNTING_COPY_ATTEMPT_UPDATE_COLUMNS = [
+  "attempts",
+  "last_attempt_at",
+  "next_attempt_at",
+  "last_reason",
+  "gave_up_at",
+] as const;
 export const WORKER_ACCOUNTING_READ_TABLES = ["accounting_source_setting"] as const;
 
 /**
@@ -2379,6 +2392,15 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
             "worker_app",
             tableName,
             WORKER_ACCOUNTING_COPY_UPDATE_COLUMNS,
+          );
+        }
+        for (const tableName of WORKER_ACCOUNTING_COPY_ATTEMPT_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT");
+          await grantColumnUpdateIfExists(
+            client,
+            "worker_app",
+            tableName,
+            WORKER_ACCOUNTING_COPY_ATTEMPT_UPDATE_COLUMNS,
           );
         }
         for (const tableName of WORKER_ZOHO_CAMPAIGNS_SUPPRESSION_TABLES) {

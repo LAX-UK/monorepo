@@ -59,6 +59,8 @@ import {
   SHOP_GALLERY_SALE_TABLES,
   SHOP_SUBJECT_EXPORT_READ_TABLES,
   WORKER_ACCOUNTING_APPEND_ONLY_TABLES,
+  WORKER_ACCOUNTING_COPY_ATTEMPT_TABLES,
+  WORKER_ACCOUNTING_COPY_ATTEMPT_UPDATE_COLUMNS,
   WORKER_ACCOUNTING_COPY_TABLES,
   WORKER_ACCOUNTING_COPY_UPDATE_COLUMNS,
   WORKER_ACCOUNTING_DOCUMENT_TABLES,
@@ -1210,6 +1212,18 @@ describe("migrate-roles invariants", () => {
       "email_skipped_at",
     ]);
     expect([...API_ACCOUNTING_COPY_READ_TABLES]).toEqual(["accounting_document_copy"]);
+    // Failed PDF fetches: the worker's alone, and never the document id.
+    expect([...WORKER_ACCOUNTING_COPY_ATTEMPT_TABLES]).toEqual([
+      "accounting_document_copy_attempt",
+    ]);
+    expect([...WORKER_ACCOUNTING_COPY_ATTEMPT_UPDATE_COLUMNS].sort()).toEqual([
+      "attempts",
+      "gave_up_at",
+      "last_attempt_at",
+      "last_reason",
+      "next_attempt_at",
+    ]);
+    expect(WORKER_ACCOUNTING_COPY_ATTEMPT_UPDATE_COLUMNS).not.toContain("document_id");
     const accounting = [
       ...API_ACCOUNTING_READ_TABLES,
       ...API_ACCOUNTING_SETTING_TABLES,

@@ -304,12 +304,30 @@ nothing; the alert is then for staff only.) The accounting watch (cron `accounti
 **What to do.** Open Finance › Accounting. A document in **Needs a person** says why (a totals
 difference reads "Books worked out £…. The totals must match before it can be issued."); one in
 **Waiting** for long means the sender or Books is stuck (see `accounting_sender_missed`). An invoice
-issued in Books whose PDF could not be fetched shows as issued: the worker fetches it again every
-tick (`accounting_copy_unavailable` in the logs names the document and the reason). Paying is never
-blocked by any of this.
+issued in Books whose PDF could not be fetched shows as issued: the worker asks for it again after a
+wait that doubles each time (30 seconds, then 1, 2, 4 minutes and so on, up to 6 hours;
+`accounting_copy_unavailable` in the logs names the document and the reason), and stops after 12
+failures (see `accounting_copy_given_up` below). Paying is never blocked by any of this.
 
 **Set-up.** Add a Sentry issue alert on the worker project for the message
 `accounting_bid_invoice_delayed`, routed to finance on-call.
+
+### PDF copy given up (`accounting_copy_given_up`)
+
+**What it means.** LAX asked Books for an issued invoice's (or Bid credit note's) PDF 12 times and
+every attempt failed, so it stopped asking: no stored copy, so the buyer's invoice card and the
+"Your invoice" email wait. Fetching is limited this way so a PDF that never arrives cannot use up
+the day's Books calls (it is also fetched within a share of the day's budget that always leaves
+room for sending). It is an error alert, raised on every worker run while any document is given up,
+with `count`, `documentIds` (up to 10), `oldestGaveUpAt`, `lastReason` and the `page`.
+
+**What to do.** Open the document in Finance › Accounting and in Books: the reason says what Books
+answered (`zoho_books_not_found_not_found`: the id is not in that organisation; `zoho_books_pdf_not_available`:
+Books has no PDF for it). Fix the cause in Books, then have a database owner delete the document's
+row in `accounting_document_copy_attempt`: the next run fetches it again, from the first attempt.
+
+**Set-up.** Add a Sentry issue alert on the worker project for the message
+`accounting_copy_given_up`, routed to finance on-call.
 
 ### The "Your invoice" email (Bid, Books live only)
 

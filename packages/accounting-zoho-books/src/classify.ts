@@ -15,6 +15,8 @@ export interface ZohoResponse {
   readonly status: number;
   /** The parsed JSON body, unvalidated: the mappers check its shape. Null when the body is empty. */
   readonly body: unknown;
+  /** A PDF read through `classifyPdfResponse`; `body` is then null. */
+  readonly bytes?: Uint8Array;
 }
 
 /**
@@ -110,4 +112,42 @@ export function classifyResponse(
     };
   }
   return { ok: false, error: new ZohoUnknownError({ code: `http_${status}`, ...base }) };
+}
+
+const PDF_CONTENT_TYPE = "application/pdf";
+
+/**
+ * Like `classifyResponse`, for a request that asked for a PDF. A success is a 2xx whose content type
+ * is a PDF and whose body is not empty; anything else Zoho says (a JSON error with a 200, an HTML
+ * page, an empty body) is not a PDF and is `unknown`. A failure status is read as the JSON error it
+ * is, so it is classified exactly as for any other call.
+ */
+export function classifyPdfResponse(
+  response: TransportResponse,
+  nowMs: number,
+): { ok: true; value: ZohoResponse } | { ok: false; error: ZohoBooksError } {
+  const bytes = response.bytes ?? new Uint8Array();
+  const isSuccess = response.status >= 200 && response.status < 300;
+  const isPdf = contentTypeOf(response) === PDF_CONTENT_TYPE;
+  if (isSuccess && isPdf) {
+    return bytes.byteLength === 0
+      ? {
+          ok: false,
+          error: new ZohoUnknownError({ code: "empty_pdf", httpStatus: response.status }),
+        }
+      : { ok: true, value: { status: response.status, body: null, bytes } };
+  }
+  const classified = classifyResponse(
+    { ...response, body: new TextDecoder().decode(bytes) },
+    nowMs,
+  );
+  if (!classified.ok) return classified;
+  return {
+    ok: false,
+    error: new ZohoUnknownError({ code: "unexpected_content_type", httpStatus: response.status }),
+  };
+}
+
+function contentTypeOf(response: TransportResponse): string {
+  return (response.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
 }

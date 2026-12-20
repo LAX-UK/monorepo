@@ -1,10 +1,35 @@
-import { type TargetMode, parseLaxReference } from "@auction/accounting-domain";
+import {
+  type CopyRetrySchedule,
+  DEFAULT_COPY_RETRY_SCHEDULE,
+  type TargetMode,
+  copyRetryDelayMs,
+  copyRetryExhausted,
+  parseLaxReference,
+} from "@auction/accounting-domain";
 import type { Database } from "@auction/db";
-import { accountingDocument, accountingDocumentCopy } from "@auction/db/schema";
-import { and, asc, desc, eq, inArray, isNull, notExists, or, sql } from "drizzle-orm";
+import {
+  accountingDocument,
+  accountingDocumentCopy,
+  accountingDocumentCopyAttempt,
+} from "@auction/db/schema";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 import type {
   AccountingClock,
   AccountingDocumentCopy,
+  CopyFailure,
+  GivenUpCopy,
   IAccountingDocumentCopies,
   InvoiceEmailDue,
   InvoiceEmailDueList,
@@ -17,6 +42,7 @@ import { rowToStored } from "../../lib/accounting-document-row.js";
 
 const d = accountingDocument;
 const c = accountingDocumentCopy;
+const a = accountingDocumentCopyAttempt;
 
 /** Bid and Shop invoices get a stored copy and an email; lax.art's and other kinds do not yet. */
 const COPIED_PRODUCTS = ["bid", "shop"] as const;
@@ -40,10 +66,12 @@ export class DrizzleAccountingDocumentCopies implements IAccountingDocumentCopie
   constructor(
     private readonly db: Database,
     private readonly clock: AccountingClock,
+    private readonly retry: CopyRetrySchedule = DEFAULT_COPY_RETRY_SCHEDULE,
   ) {}
 
   async listUncopied(modes: readonly TargetMode[], limit: number): Promise<UncopiedDocuments> {
     if (modes.length === 0) return { documents: [], unreadable: [] };
+    const nowMs = this.clock.now().getTime();
     const rows = await this.db
       .select()
       .from(d)
@@ -53,13 +81,25 @@ export class DrizzleAccountingDocumentCopies implements IAccountingDocumentCopie
           eq(d.state, "issued"),
           inArray(d.targetMode, [...modes]),
           notExists(this.db.select({ one: sql`1` }).from(c).where(eq(c.documentId, d.id))),
+          // A document whose PDF could not be fetched waits out its back-off, and is left alone
+          // for good once the cap is reached (it is listed by `listGivenUp`).
+          notExists(
+            this.db
+              .select({ one: sql`1` })
+              .from(a)
+              .where(
+                and(
+                  eq(a.documentId, d.id),
+                  or(isNotNull(a.gaveUpAt), gt(a.nextAttemptAt, new Date(nowMs))),
+                ),
+              ),
+          ),
         ),
       )
-      // Newest first: a copy that cannot be fetched (it is retried every tick, and the delayed
+      // Newest first: a copy that cannot be fetched (it waits out a back-off, and the delayed
       // alert names it) never holds up the invoices issued after it.
       .orderBy(desc(d.updatedAt), desc(d.id))
       .limit(limit);
-    const nowMs = this.clock.now().getTime();
     const documents: StoredAccountingDocument[] = [];
     const unreadable: string[] = [];
     for (const row of rows) {
@@ -84,6 +124,71 @@ export class DrizzleAccountingDocumentCopies implements IAccountingDocumentCopie
       .onConflictDoNothing({ target: c.documentId })
       .returning({ documentId: c.documentId });
     return inserted.length > 0;
+  }
+
+  async recordFailure(documentId: string, reason: string, at: Date): Promise<CopyFailure> {
+    const code = /^[a-z0-9_]{1,100}$/.test(reason) ? reason : "unknown";
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(a)
+        .values({
+          documentId,
+          attempts: 1,
+          lastAttemptAt: at,
+          nextAttemptAt: new Date(at.getTime() + copyRetryDelayMs(1, this.retry)),
+          lastReason: code,
+          gaveUpAt: copyRetryExhausted(1, this.retry) ? at : null,
+        })
+        .onConflictDoUpdate({
+          target: a.documentId,
+          set: { attempts: sql`${a.attempts} + 1`, lastAttemptAt: at, lastReason: code },
+        })
+        .returning({ attempts: a.attempts, gaveUpAt: a.gaveUpAt });
+      if (!row) throw new Error("accounting_copy_attempt_not_recorded");
+      const gaveUp = row.gaveUpAt !== null || copyRetryExhausted(row.attempts, this.retry);
+      const nextAttemptAt = new Date(at.getTime() + copyRetryDelayMs(row.attempts, this.retry));
+      await tx
+        .update(a)
+        .set({ nextAttemptAt, gaveUpAt: gaveUp ? (row.gaveUpAt ?? at) : null })
+        .where(eq(a.documentId, documentId));
+      return { attempts: row.attempts, nextAttemptAt, gaveUp };
+    });
+  }
+
+  async listGivenUp(modes: readonly TargetMode[], limit: number): Promise<readonly GivenUpCopy[]> {
+    if (modes.length === 0) return [];
+    const rows = await this.db
+      .select({
+        documentId: a.documentId,
+        attempts: a.attempts,
+        gaveUpAt: a.gaveUpAt,
+        lastReason: a.lastReason,
+      })
+      .from(a)
+      .innerJoin(d, eq(d.id, a.documentId))
+      .where(
+        and(
+          isNotNull(a.gaveUpAt),
+          or(INVOICE, BID_CREDIT_NOTE),
+          eq(d.state, "issued"),
+          inArray(d.targetMode, [...modes]),
+          notExists(this.db.select({ one: sql`1` }).from(c).where(eq(c.documentId, d.id))),
+        ),
+      )
+      .orderBy(asc(a.gaveUpAt), asc(a.documentId))
+      .limit(limit);
+    return rows.flatMap((row) =>
+      row.gaveUpAt
+        ? [
+            {
+              documentId: row.documentId,
+              attempts: row.attempts,
+              gaveUpAt: row.gaveUpAt,
+              lastReason: row.lastReason,
+            },
+          ]
+        : [],
+    );
   }
 
   async listEmailDue(
