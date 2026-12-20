@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   ACCOUNTING_LOCKED_PERIOD_PROBLEM,
   ACCOUNTING_LOCKED_PERIOD_TEXT,
+  ACCOUNTING_PARKED_STATUS,
   ACCOUNTING_PARKED_TEXT,
+  ACCOUNTING_RELEASE_UNRESOLVED_TEXT,
   accountingDocumentLabel,
   accountingProblemCode,
   accountingProblemText,
@@ -108,6 +110,16 @@ describe("Accounting page: payments", () => {
       "Payment · Bid",
     );
     expect(accountingDocumentLabel("invoice", "shop", "LAX-SHOP-INV-123")).toBe("Invoice · Shop");
+  });
+
+  it("tells staff a parked buyer-default credit note is ready to release", () => {
+    expect(ACCOUNTING_PARKED_STATUS.buyer_default_treatment).toBe("Ready to release");
+    expect(ACCOUNTING_PARKED_TEXT.buyer_default_treatment).toBe(
+      "An issued invoice cancelled after a buyer default. Release this full credit note to send it to Books.",
+    );
+    expect(ACCOUNTING_RELEASE_UNRESOLVED_TEXT.buyer_default_treatment).toBe(
+      "No treatment is set for buyer defaults, so this stays out of Books. Ask engineering.",
+    );
   });
 
   it("says why a parked document is kept out of Books, never the raw code", () => {

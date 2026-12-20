@@ -176,8 +176,8 @@ async function withOwnerDocuments<T>(
       "accounting_parked_vat_on_outside_uk_delivery",
       "shop",
     );
-    // Credit notes parked until the accountant answers (0385): a buyer default's full credit, one
-    // whose invoice was cancelled in the books, and a courier refund's with its delivery invoice.
+    // Credit notes parked for an answer (0385): a buyer default's full credit (released since 0438),
+    // one whose invoice was cancelled in the books, and a courier refund's with its delivery invoice.
     const parkedNote = (tag: string, reason: string) =>
       insert(
         `LAX-BID-CN-${tag}-${suffix}`,
@@ -726,7 +726,7 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
   );
 
   it.skipIf(!OWNER_URL)(
-    "never moves a credit note parked until the accountant answers (buyer default, cancelled invoice, courier refund), not even unchanged",
+    "never moves a credit note parked until the accountant answers (cancelled invoice, courier refund), not even unchanged",
     async () => {
       await withOwnerDocuments(async (docs) => {
         await withApiClient(async (client) => {
@@ -738,7 +738,6 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
                 mismatch_field = null, mismatch_difference_pence = null, updated_at = now()
               where id = $1`;
             for (const [what, id] of [
-              ["a buyer default's credit note", docs.parkedDefaultNote],
               ["a credit note whose invoice was cancelled", docs.parkedCancelledInvoiceNote],
               ["a courier refund's credit note", docs.parkedDeliveryNote],
               ["a Shop refund's credit note settled outside Stripe", docs.parkedOutsideStripeNote],
@@ -757,6 +756,11 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
                 `${what}: any other move`,
               ).toBe("42501");
             }
+            // A buyer default's credit note is released like any parked document (0438).
+            expect(
+              await probe(client, release, [docs.parkedDefaultNote]),
+              "a buyer default's credit note",
+            ).toBeUndefined();
             // The delivery invoices beside them are still released as before (0383's clause).
             expect(await probe(client, release, [docs.parked])).toBeUndefined();
             expect(await probe(client, release, [docs.parkedShop])).toBeUndefined();

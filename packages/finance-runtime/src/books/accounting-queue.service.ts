@@ -38,7 +38,6 @@ import type {
 import {
   ACCOUNTING_ORGANISATIONS,
   ACCOUNTING_RELEASE_CHANGED_TEXT,
-  ACCOUNTING_RELEASE_DEFAULT_VOID_TEXT,
   ACCOUNTING_RELEASE_INVOICE_CANCELLED_TEXT,
   ACCOUNTING_RELEASE_UNRESOLVED_TEXT,
   type AccountingPartFundedTransfer,
@@ -304,13 +303,6 @@ export class AccountingQueueService implements IAccountingQueueService {
     if (rebuilt === null) return unresolved(ACCOUNTING_RELEASE_CHANGED_TEXT);
     const resolved = resolveParked({ document: document.document, reason }, rebuilt);
     if (!resolved.ok) {
-      if (resolved.refusal.code === "unresolved" && reason === "buyer_default_treatment") {
-        return unresolved(
-          this.defaultTreatment() === "void"
-            ? ACCOUNTING_RELEASE_DEFAULT_VOID_TEXT
-            : ACCOUNTING_RELEASE_UNRESOLVED_TEXT[reason],
-        );
-      }
       return unresolved(
         resolved.refusal.code === "unresolved"
           ? ACCOUNTING_RELEASE_UNRESOLVED_TEXT[reason]
