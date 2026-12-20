@@ -4,10 +4,12 @@ import {
   type LaxBusinessKey,
   type LaxMoneyEntryV1,
   type LaxProductId,
+  MONEY_SECTION_KEYS,
   type MoneyFilter,
   type MoneySectionKey,
   type MoneyVm,
   buildMoney,
+  moneySectionOf,
 } from "@auction/lax-ecosystem";
 import { MONEY_SECTION_LABELS } from "./portfolio-labels";
 import { PORTFOLIO_ROUTES } from "./portfolio-routes";
@@ -37,6 +39,12 @@ export type MoneyPageVm = {
   summary: MoneySummaryCardVm[];
   /** Currencies present in the unfiltered entries, so a filter never offers one that has none. */
   currencies: string[];
+  /**
+   * Sections present in the unfiltered entries, in display order, so the Type filter only offers
+   * a type that has entries. A type with none (such as refunds to buyers, before they reach the
+   * Money view) stays out of the options.
+   */
+  sections: MoneySectionKey[];
   /**
    * True only when every product answered in full and had nothing to show. If one could not
    * answer, an empty ledger may only mean "not loaded", so no empty-state claim is made.
@@ -74,6 +82,9 @@ export function buildMoneyPage(
       })),
     })),
     currencies: [...new Set(entries.map((entry) => entry.currency))].sort(),
+    sections: MONEY_SECTION_KEYS.filter((key) =>
+      entries.some((entry) => moneySectionOf(entry) === key),
+    ),
     showEmptyState: complete && money.isEmpty,
   };
 }

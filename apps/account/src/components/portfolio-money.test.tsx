@@ -122,6 +122,18 @@ describe("PortfolioMoney", () => {
     expect(html).not.toContain('role="search"');
   });
 
+  it("offers only the types that have entries, never refunds to buyers before they exist", () => {
+    const html = render(entries);
+    expect(html).toContain("Received");
+    expect(html).not.toContain("Refunded to buyers");
+    expect(buildMoneyPage(entries, {}, true).sections.includes("refunded_to_buyer")).toBe(false);
+    const withRefund = render([
+      ...entries,
+      moneyEntry({ id: "rb", direction: "refunded_to_buyer" }),
+    ]);
+    expect(withRefund).toContain("Refunded to buyers");
+  });
+
   it("reports no results when filters hide every entry", () => {
     const html = render(entries, { currency: "USD" });
     expect(html).toContain("No money entries match these filters");

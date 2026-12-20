@@ -1,5 +1,5 @@
--- Refund adjustments on artist payouts, data only (design docs/design/shop-partial-refund-review.md,
--- D2 and D3). Nothing reads or writes any of this yet: the previous release runs unchanged against
+-- Refund adjustments on artist payouts, data only (design docs/design/shop-partial-refund-review.md).
+-- Nothing reads or writes any of this yet: the previous release runs unchanged against
 -- this schema.
 --
 -- 1. shop_payout_refund_adjustment: one row per refund per payout, with this payout's share of the
@@ -13,7 +13,7 @@
 -- 3. shop_refund.purpose: what a refund is for. Existing rows are 'not_stated'.
 --
 -- Roles (db:roles): shop_app has full DML on the new table, like the other Shop commerce tables;
--- api_app and worker_app have nothing on it.
+-- api_app and worker_app have nothing on it. worker_app can also read shop_payout_ledger.refunded_pence.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
 DO $$ BEGIN
@@ -89,8 +89,12 @@ CREATE TABLE IF NOT EXISTS "shop_payout_refund_adjustment" (
   ),
   CONSTRAINT "shop_payout_refund_adjustment_reviewed_check" CHECK (
     ("reviewed_by_subject_id" IS NULL) = ("reviewed_at" IS NULL)
-    AND ("reviewed_by_subject_id" IS NULL OR "status" = 'reviewed')
+    AND ("reviewed_by_subject_id" IS NOT NULL) = ("status" = 'reviewed')
     AND ("review_note" IS NULL OR "reviewed_by_subject_id" IS NOT NULL)
+  ),
+  CONSTRAINT "shop_payout_refund_adjustment_final_split_check" CHECK (
+    "status" NOT IN ('reviewed', 'applied')
+    OR ("artist_pence" IS NOT NULL AND "delivery_pence" IS NOT NULL AND "goodwill_pence" IS NOT NULL)
   ),
   CONSTRAINT "shop_payout_refund_adjustment_reopened_reason_check"
     CHECK ("reopened_reason" IS NULL OR "reopened_reason" = 'refund_reversed')

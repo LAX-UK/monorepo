@@ -1772,8 +1772,14 @@ export const shopPayoutRefundAdjustment = pgTable(
     check(
       "shop_payout_refund_adjustment_reviewed_check",
       sql`(${table.reviewedBySubjectId} IS NULL) = (${table.reviewedAt} IS NULL)
-        AND (${table.reviewedBySubjectId} IS NULL OR ${table.status} = 'reviewed')
+        AND (${table.reviewedBySubjectId} IS NOT NULL) = (${table.status} = 'reviewed')
         AND (${table.reviewNote} IS NULL OR ${table.reviewedBySubjectId} IS NOT NULL)`,
+    ),
+    check(
+      "shop_payout_refund_adjustment_final_split_check",
+      sql`${table.status} NOT IN ('reviewed', 'applied')
+        OR (${table.artistPence} IS NOT NULL AND ${table.deliveryPence} IS NOT NULL
+          AND ${table.goodwillPence} IS NOT NULL)`,
     ),
     check(
       "shop_payout_refund_adjustment_reopened_reason_check",

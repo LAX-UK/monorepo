@@ -19,6 +19,7 @@ const THROUGH_BEFORE = journal.entries[at - 1]?.when ?? 0;
 const WHEN_0437 = journal.entries[at]?.when ?? 0;
 
 type Pool = import("pg").Pool;
+type PoolClient = import("pg").PoolClient;
 
 /**
  * Inserts a payout and a refund without their parent rows (the order, the line, the party): the
@@ -30,9 +31,8 @@ const insertPayout = async (
   extra: { deductions?: number; net?: number } = {},
 ) => {
   const id = randomUUID();
-  await pool.query("set session_replication_role = replica");
-  try {
-    await pool.query(
+  await withTriggersOff(pool, (client) =>
+    client.query(
       `insert into shop_payout_ledger
          (id, order_line_id, owner_party_id, gross_pence, deductions_pence, net_pence, payout_due_at)
        values ($1, $2, $3, $4, $5, $6, now())`,
@@ -44,25 +44,20 @@ const insertPayout = async (
         extra.deductions ?? 0,
         extra.net ?? gross - (extra.deductions ?? 0),
       ],
-    );
-  } finally {
-    await pool.query("set session_replication_role = origin");
-  }
+    ),
+  );
   return id;
 };
 
 const insertRefund = async (pool: Pool) => {
   const id = randomUUID();
-  await pool.query("set session_replication_role = replica");
-  try {
-    await pool.query(
+  await withTriggersOff(pool, (client) =>
+    client.query(
       `insert into shop_refund (id, order_id, amount_pence, idempotency_key, requested_by_subject_id)
        values ($1, $2, 6000, $3, 'staff-1')`,
       [id, randomUUID(), `key-${id}`],
-    );
-  } finally {
-    await pool.query("set session_replication_role = origin");
-  }
+    ),
+  );
   return id;
 };
 
@@ -80,9 +75,8 @@ type Row = Partial<{
 const insertAdjustment = async (pool: Pool, payout: string, refund: string, row: Row = {}) => {
   const defaults = row.defaults === undefined ? [6000, 0, 0] : row.defaults;
   const split = row.split ?? null;
-  await pool.query("set session_replication_role = replica");
-  try {
-    return await pool.query(
+  return withTriggersOff(pool, (client) =>
+    client.query(
       `insert into shop_payout_refund_adjustment
          (payout_id, refund_id, share_pence,
           default_artist_pence, default_delivery_pence, default_goodwill_pence,
@@ -105,10 +99,8 @@ const insertAdjustment = async (pool: Pool, payout: string, refund: string, row:
         row.note ?? null,
         row.reopened ?? null,
       ],
-    );
-  } finally {
-    await pool.query("set session_replication_role = origin");
-  }
+    ),
+  );
 };
 
 describe.skipIf(!migrationUrl)(
@@ -143,14 +135,14 @@ describe.skipIf(!migrationUrl)(
     it("stops without changing anything when a payout's net does not add up", async () => {
       await withTemporaryDatabase(async (pool) => {
         await runMigrationsPerTransactionThrough(pool, THROUGH_BEFORE);
-        await pool.query("set session_replication_role = replica");
-        await pool.query(
-          `insert into shop_payout_ledger
+        await withTriggersOff(pool, (client) =>
+          client.query(
+            `insert into shop_payout_ledger
            (order_line_id, owner_party_id, gross_pence, deductions_pence, net_pence, payout_due_at)
          values ($1, $2, 40000, 0, 39000, now())`,
-          [randomUUID(), randomUUID()],
+            [randomUUID(), randomUUID()],
+          ),
         );
-        await pool.query("set session_replication_role = origin");
 
         await expect(runMigrationsPerTransactionThrough(pool, WHEN_0437)).rejects.toThrow(
           /shop_payout_ledger_net_refunded_check/,
@@ -301,12 +293,37 @@ describe.skipIf(!migrationUrl)(
           "refund_failed",
         ]) {
           await expect(
-            fresh({ status, reviewedBy: "staff-1", reviewedAt: "2026-12-15" }),
+            fresh({ status, reviewedBy: "staff-1", reviewedAt: "2026-12-15", split }),
           ).rejects.toThrow(/shop_payout_refund_adjustment_reviewed_check/);
         }
         await expect(fresh({ status: "to_review", note: "stray" })).rejects.toThrow(
           /shop_payout_refund_adjustment_reviewed_check/,
         );
+      });
+    });
+
+    it("makes a reviewed adjustment carry who reviewed it, and a final one carry its split", async () => {
+      await withTemporaryDatabase(async (pool) => {
+        await runMigrationsPerTransactionThrough(pool, WHEN_0437);
+        const payout = await insertPayout(pool);
+        const fresh = async (row: Row) =>
+          insertAdjustment(pool, payout, await insertRefund(pool), row);
+        const split: [number, number, number] = [6_000, 0, 0];
+
+        // Reviewed without a reviewer or time.
+        await expect(fresh({ status: "reviewed", split })).rejects.toThrow(
+          /shop_payout_refund_adjustment_reviewed_check/,
+        );
+        // Reviewed or applied without the split in force.
+        await expect(
+          fresh({ status: "reviewed", reviewedBy: "staff-1", reviewedAt: "2026-12-15" }),
+        ).rejects.toThrow(/shop_payout_refund_adjustment_final_split_check/);
+        await expect(fresh({ status: "applied" })).rejects.toThrow(
+          /shop_payout_refund_adjustment_final_split_check/,
+        );
+        // Applied with its split, and a hold that is still open without one.
+        await fresh({ status: "applied", split });
+        await fresh({ status: "to_review" });
       });
     });
 
@@ -418,25 +435,43 @@ describe.skipIf(!migrationUrl)(
 /** Rows as the shop wrote them before 0437 (no refunded or purpose column). */
 async function insertPayoutBefore(pool: Pool): Promise<string> {
   const id = randomUUID();
-  await pool.query("set session_replication_role = replica");
-  await pool.query(
-    `insert into shop_payout_ledger
+  await withTriggersOff(pool, (client) =>
+    client.query(
+      `insert into shop_payout_ledger
        (id, order_line_id, owner_party_id, gross_pence, deductions_pence, net_pence, payout_due_at)
      values ($1, $2, $3, 40000, 0, 40000, now())`,
-    [id, randomUUID(), randomUUID()],
+      [id, randomUUID(), randomUUID()],
+    ),
   );
-  await pool.query("set session_replication_role = origin");
   return id;
 }
 
 async function insertRefundBefore(pool: Pool): Promise<string> {
   const id = randomUUID();
-  await pool.query("set session_replication_role = replica");
-  await pool.query(
-    `insert into shop_refund (id, order_id, amount_pence, idempotency_key, requested_by_subject_id)
+  await withTriggersOff(pool, (client) =>
+    client.query(
+      `insert into shop_refund (id, order_id, amount_pence, idempotency_key, requested_by_subject_id)
      values ($1, $2, 6000, $3, 'staff-1')`,
-    [id, randomUUID(), `key-${id}`],
+      [id, randomUUID(), `key-${id}`],
+    ),
   );
-  await pool.query("set session_replication_role = origin");
   return id;
+}
+
+/**
+ * Runs one statement with triggers and foreign keys off. The setting is per connection, so it is
+ * set, used and reset on a single checked-out client, and reset even when the statement fails.
+ */
+async function withTriggersOff<T>(pool: Pool, run: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query("set session_replication_role = replica");
+    return await run(client);
+  } finally {
+    try {
+      await client.query("set session_replication_role = origin");
+    } finally {
+      client.release();
+    }
+  }
 }

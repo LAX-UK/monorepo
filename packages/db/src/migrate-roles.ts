@@ -708,6 +708,7 @@ export const WORKER_SHOP_INVOICE_READ_COLUMNS = [
       "owner_party_id",
       "gross_pence",
       "deductions_pence",
+      "refunded_pence",
       "net_pence",
       "payout_due_at",
       "status",
