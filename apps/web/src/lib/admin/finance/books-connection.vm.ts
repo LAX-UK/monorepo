@@ -1,3 +1,4 @@
+import { legalEntityFor } from "@/lib/brand";
 import type { StatusPresentation } from "@auction/staff-ui";
 
 /** The two Books organisations, one per legal entity. */
@@ -5,12 +6,12 @@ export const BOOKS_ENTITIES = [
   {
     entity: "london_auction_xchange",
     product: "Bid",
-    legalName: "London Auction Xchange Ltd",
+    legalName: legalEntityFor("bid").name,
   },
   {
     entity: "london_art_exchange",
     product: "Shop and Art",
-    legalName: "London Art Exchange Ltd",
+    legalName: legalEntityFor("shop").name,
   },
 ] as const;
 
