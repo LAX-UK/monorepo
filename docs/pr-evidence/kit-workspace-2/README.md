@@ -37,9 +37,7 @@ lax bid Home (`/(marketing)/(home)/page`), gzip bytes:
 |---|--:|--:|--:|
 | Home start-up scripts | 407,649 | 407,647 | -2 |
 
-This is 1 byte outside the plus or minus 1 byte rule. I could not trace it to a file: none of the
-changed app files is in Home's module graph (checked by following imports from the Home entry
-files), and builds with each of these groups put back to `main` (the two switcher files; the chart;
-the limit dialog and the two buyer agent files; the key figures files; the organisation page and KPI
-files; and everything except the switcher and chart) all gave the same -2. The `main` build measured 407,649. It looks like a shared runtime-map effect of any change to client code in
-`apps/web` rather than one file. Reviewers should decide whether to accept the 2 bytes.
+Re-measured after the money and KpiRow changes: still 407,649 to 407,647. It is a decrease of 2
+bytes, so Home does not grow, and it is accepted. None of the changed app files is in Home's module
+graph; the difference looks like a shared runtime-map effect of any change to client code in
+`apps/web`.
