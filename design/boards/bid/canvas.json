@@ -4139,6 +4139,177 @@
 			"title": "Watching · page load error · phone 375 · light",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Purch-loading-1440.dc.html": {
+			"x": 0,
+			"y": 101701,
+			"w": 1440,
+			"h": 1670,
+			"title": "Purchases · loading · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Purch-loading-375.dc.html": {
+			"x": 1520,
+			"y": 101701,
+			"w": 375,
+			"h": 1753,
+			"title": "Purchases · loading · phone 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Pay-loading-1440.dc.html": {
+			"x": 0,
+			"y": 103574,
+			"w": 1440,
+			"h": 1524,
+			"title": "Pay · loading · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Pay-loading-375.dc.html": {
+			"x": 1520,
+			"y": 103574,
+			"w": 375,
+			"h": 1919,
+			"title": "Pay · loading · phone 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Collect-loading-1440.dc.html": {
+			"x": 0,
+			"y": 105613,
+			"w": 1440,
+			"h": 1524,
+			"title": "Collection · loading · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Collect-loading-375.dc.html": {
+			"x": 1520,
+			"y": 105613,
+			"w": 375,
+			"h": 1919,
+			"title": "Collection · loading · phone 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Pay-loaderror-1440.dc.html": {
+			"x": 0,
+			"y": 107652,
+			"w": 1440,
+			"h": 1114,
+			"title": "Pay · load error · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Pay-loaderror-375.dc.html": {
+			"x": 1520,
+			"y": 107652,
+			"w": 375,
+			"h": 1441,
+			"title": "Pay · load error · phone 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Collect-loaderror-1440.dc.html": {
+			"x": 0,
+			"y": 109213,
+			"w": 1440,
+			"h": 1114,
+			"title": "Collection · load error · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Collect-loaderror-375.dc.html": {
+			"x": 1520,
+			"y": 109213,
+			"w": 375,
+			"h": 1413,
+			"title": "Collection · load error · phone 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Pay-cancelled-sale-1440.dc.html": {
+			"x": 0,
+			"y": 110746,
+			"w": 1440,
+			"h": 1442,
+			"title": "Pay · sale did not go ahead · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Pay-cancelled-sale-375.dc.html": {
+			"x": 1520,
+			"y": 110746,
+			"w": 375,
+			"h": 1757,
+			"title": "Pay · sale did not go ahead · phone 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Collect-visits-empty-1440.dc.html": {
+			"x": 0,
+			"y": 112623,
+			"w": 1440,
+			"h": 1230,
+			"title": "Collection · no collections booked · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Collect-visits-empty-375.dc.html": {
+			"x": 1520,
+			"y": 112623,
+			"w": 375,
+			"h": 1549,
+			"title": "Collection · no collections booked · phone 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Collect-visits-empty-dark.dc.html": {
+			"x": 1975,
+			"y": 112623,
+			"w": 1440,
+			"h": 1230,
+			"title": "Collection · no collections booked · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Collect-invalid-1440.dc.html": {
+			"x": 0,
+			"y": 114292,
+			"w": 1440,
+			"h": 1206,
+			"title": "Collection · link not readable · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Pay-voided-1440.dc.html": {
+			"x": 0,
+			"y": 115618,
+			"w": 1440,
+			"h": 1442,
+			"title": "Pay · invoice cancelled · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Pay-routeerror-1440.dc.html": {
+			"x": 0,
+			"y": 117180,
+			"w": 1440,
+			"h": 1403,
+			"title": "Pay · page load error · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Pay-planchanged-1440.dc.html": {
+			"x": 0,
+			"y": 118703,
+			"w": 1440,
+			"h": 2062,
+			"title": "Pay · total changed · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4594,7 +4765,26 @@
 		"Watch-loading-375.dc.html",
 		"Watch-listerror-1440.dc.html",
 		"Watch-routeerror-1440.dc.html",
-		"Watch-routeerror-375.dc.html"
+		"Watch-routeerror-375.dc.html",
+		"Purch-loading-1440.dc.html",
+		"Purch-loading-375.dc.html",
+		"Pay-loading-1440.dc.html",
+		"Pay-loading-375.dc.html",
+		"Collect-loading-1440.dc.html",
+		"Collect-loading-375.dc.html",
+		"Pay-loaderror-1440.dc.html",
+		"Pay-loaderror-375.dc.html",
+		"Collect-loaderror-1440.dc.html",
+		"Collect-loaderror-375.dc.html",
+		"Pay-cancelled-sale-1440.dc.html",
+		"Pay-cancelled-sale-375.dc.html",
+		"Collect-visits-empty-1440.dc.html",
+		"Collect-visits-empty-375.dc.html",
+		"Collect-visits-empty-dark.dc.html",
+		"Collect-invalid-1440.dc.html",
+		"Pay-voided-1440.dc.html",
+		"Pay-routeerror-1440.dc.html",
+		"Pay-planchanged-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
