@@ -80,44 +80,6 @@
       }
     ]
   },
-  "dialog-create-artist-1440-light": {
-    "active": {
-      "tag": "DIV",
-      "role": "alert",
-      "label": "There is a problemEnter the profile's name."
-    },
-    "live": [
-      {
-        "role": "alert",
-        "live": null,
-        "atomic": null,
-        "text": "There is a problemEnter the profile's name."
-      }
-    ]
-  },
-  "dialog-guest-two-1440-light": {
-    "active": {
-      "tag": "DIV",
-      "role": "alert",
-      "label": "There is a problemPaddle number must be a whole number from "
-    },
-    "live": [
-      {
-        "role": "alert",
-        "live": null,
-        "atomic": null,
-        "text": "There is a problemPaddle number must be a whole number from 100 to 99999, or lea"
-      }
-    ]
-  },
-  "dialog-guest-one-1440-light": {
-    "active": {
-      "tag": "BUTTON",
-      "role": null,
-      "label": "Check in"
-    },
-    "live": []
-  },
   "dialog-emergency-1440-light": {
     "active": {
       "tag": "DIV",
@@ -143,14 +105,14 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentSaving draft\u2026Essential cookies keep lax "
+      "label": "Skip to main contentSaving draft…Essential cookies keep lax "
     },
     "live": [
       {
         "role": null,
         "live": "polite",
         "atomic": "true",
-        "text": "Saving draft\u2026"
+        "text": "Saving draft…"
       }
     ]
   },
@@ -186,7 +148,7 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+      "label": "Skip to main contentPrint window (paper) · paper colours rea"
     },
     "live": [],
     "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
@@ -195,7 +157,7 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+      "label": "Skip to main contentPrint window (paper) · paper colours rea"
     },
     "live": [],
     "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
@@ -211,7 +173,7 @@
         "role": "status",
         "live": null,
         "atomic": null,
-        "text": "The default picture is 2250 \u00d7 1500px after the zoom and needs at least 2400px wi"
+        "text": "The default picture is 2250 × 1500px after the zoom and needs at least 2400px wi"
       }
     ]
   },
@@ -296,44 +258,6 @@
       }
     ]
   },
-  "dialog-create-artist-375-light": {
-    "active": {
-      "tag": "DIV",
-      "role": "alert",
-      "label": "There is a problemEnter the profile's name."
-    },
-    "live": [
-      {
-        "role": "alert",
-        "live": null,
-        "atomic": null,
-        "text": "There is a problemEnter the profile's name."
-      }
-    ]
-  },
-  "dialog-guest-two-375-light": {
-    "active": {
-      "tag": "DIV",
-      "role": "alert",
-      "label": "There is a problemPaddle number must be a whole number from "
-    },
-    "live": [
-      {
-        "role": "alert",
-        "live": null,
-        "atomic": null,
-        "text": "There is a problemPaddle number must be a whole number from 100 to 99999, or lea"
-      }
-    ]
-  },
-  "dialog-guest-one-375-light": {
-    "active": {
-      "tag": "BUTTON",
-      "role": null,
-      "label": "Check in"
-    },
-    "live": []
-  },
   "dialog-emergency-375-light": {
     "active": {
       "tag": "DIV",
@@ -359,14 +283,14 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentSaving draft\u2026Essential cookies keep lax "
+      "label": "Skip to main contentSaving draft…Essential cookies keep lax "
     },
     "live": [
       {
         "role": null,
         "live": "polite",
         "atomic": "true",
-        "text": "Saving draft\u2026"
+        "text": "Saving draft…"
       }
     ]
   },
@@ -402,7 +326,7 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+      "label": "Skip to main contentPrint window (paper) · paper colours rea"
     },
     "live": [],
     "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
@@ -411,7 +335,7 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+      "label": "Skip to main contentPrint window (paper) · paper colours rea"
     },
     "live": [],
     "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
@@ -427,7 +351,7 @@
         "role": "status",
         "live": null,
         "atomic": null,
-        "text": "The default picture is 2250 \u00d7 1500px after the zoom and needs at least 2400px wi"
+        "text": "The default picture is 2250 × 1500px after the zoom and needs at least 2400px wi"
       }
     ]
   },
@@ -512,44 +436,6 @@
       }
     ]
   },
-  "dialog-create-artist-1440-dark": {
-    "active": {
-      "tag": "DIV",
-      "role": "alert",
-      "label": "There is a problemEnter the profile's name."
-    },
-    "live": [
-      {
-        "role": "alert",
-        "live": null,
-        "atomic": null,
-        "text": "There is a problemEnter the profile's name."
-      }
-    ]
-  },
-  "dialog-guest-two-1440-dark": {
-    "active": {
-      "tag": "DIV",
-      "role": "alert",
-      "label": "There is a problemPaddle number must be a whole number from "
-    },
-    "live": [
-      {
-        "role": "alert",
-        "live": null,
-        "atomic": null,
-        "text": "There is a problemPaddle number must be a whole number from 100 to 99999, or lea"
-      }
-    ]
-  },
-  "dialog-guest-one-1440-dark": {
-    "active": {
-      "tag": "BUTTON",
-      "role": null,
-      "label": "Check in"
-    },
-    "live": []
-  },
   "dialog-emergency-1440-dark": {
     "active": {
       "tag": "DIV",
@@ -575,14 +461,14 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentSaving draft\u2026Essential cookies keep lax "
+      "label": "Skip to main contentSaving draft…Essential cookies keep lax "
     },
     "live": [
       {
         "role": null,
         "live": "polite",
         "atomic": "true",
-        "text": "Saving draft\u2026"
+        "text": "Saving draft…"
       }
     ]
   },
@@ -618,7 +504,7 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+      "label": "Skip to main contentPrint window (paper) · paper colours rea"
     },
     "live": [],
     "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
@@ -627,7 +513,7 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+      "label": "Skip to main contentPrint window (paper) · paper colours rea"
     },
     "live": [],
     "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
@@ -643,7 +529,7 @@
         "role": "status",
         "live": null,
         "atomic": null,
-        "text": "The default picture is 2250 \u00d7 1500px after the zoom and needs at least 2400px wi"
+        "text": "The default picture is 2250 × 1500px after the zoom and needs at least 2400px wi"
       }
     ]
   },
@@ -728,44 +614,6 @@
       }
     ]
   },
-  "dialog-create-artist-375-dark": {
-    "active": {
-      "tag": "DIV",
-      "role": "alert",
-      "label": "There is a problemEnter the profile's name."
-    },
-    "live": [
-      {
-        "role": "alert",
-        "live": null,
-        "atomic": null,
-        "text": "There is a problemEnter the profile's name."
-      }
-    ]
-  },
-  "dialog-guest-two-375-dark": {
-    "active": {
-      "tag": "DIV",
-      "role": "alert",
-      "label": "There is a problemPaddle number must be a whole number from "
-    },
-    "live": [
-      {
-        "role": "alert",
-        "live": null,
-        "atomic": null,
-        "text": "There is a problemPaddle number must be a whole number from 100 to 99999, or lea"
-      }
-    ]
-  },
-  "dialog-guest-one-375-dark": {
-    "active": {
-      "tag": "BUTTON",
-      "role": null,
-      "label": "Check in"
-    },
-    "live": []
-  },
   "dialog-emergency-375-dark": {
     "active": {
       "tag": "DIV",
@@ -791,14 +639,14 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentSaving draft\u2026Essential cookies keep lax "
+      "label": "Skip to main contentSaving draft…Essential cookies keep lax "
     },
     "live": [
       {
         "role": null,
         "live": "polite",
         "atomic": "true",
-        "text": "Saving draft\u2026"
+        "text": "Saving draft…"
       }
     ]
   },
@@ -834,7 +682,7 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+      "label": "Skip to main contentPrint window (paper) · paper colours rea"
     },
     "live": [],
     "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
@@ -843,7 +691,7 @@
     "active": {
       "tag": "BODY",
       "role": null,
-      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+      "label": "Skip to main contentPrint window (paper) · paper colours rea"
     },
     "live": [],
     "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
@@ -859,7 +707,7 @@
         "role": "status",
         "live": null,
         "atomic": null,
-        "text": "The default picture is 2250 \u00d7 1500px after the zoom and needs at least 2400px wi"
+        "text": "The default picture is 2250 × 1500px after the zoom and needs at least 2400px wi"
       }
     ]
   },

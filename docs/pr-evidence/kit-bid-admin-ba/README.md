@@ -66,8 +66,9 @@ arrives and not twice. Before, these routes had `aria-busy` and no label (the co
 (status "Loading collections"). The title and tabs are not `aria-hidden`, and no link or button sits
 inside an `aria-hidden` element; `collections-page.test.tsx` checks both for every tab. The shots
 were taken again after this and are pixel-identical to `before` (0 differing pixels at all four
-sizes), so the shape is unchanged. The status text now reads the placeholders' column headings and
-not the page title (`after-probes.json`, read at 1440 light).
+sizes), so the shape is unchanged. In `after-probes.json` (1440 light) the status's
+`textContent` includes the hidden placeholders' column headings; those are `aria-hidden`, so
+assistive technology reads only "Loading collections".
 
 ### Dialogs with errors
 
@@ -142,3 +143,6 @@ the real dialog loads its data through a server action that needs the API.
 - The staff shell, real data, real pictures (fixture gradient) and the real QR dialog load.
 - The telephone booking dialog: left as it was, see the pull request.
 - The two saleroom loading routes: they are in a different change.
+
+The probe files keep the current dialog readings under `create-artist-*`, `guest-two-*` and
+`guest-one-*`; the readings from the earlier error-summary version of the dialogs were removed.

@@ -63,7 +63,14 @@ const pinned = (saleId: string, position: number) => ({
 
 describe("draftFromView", () => {
   it("hands the zoom stepper hundredths, whatever finer value is stored", () => {
-    for (const stored of [1.005, 1.015, 1.255, 2.499, 1.5]) {
+    // Expected values written out (JavaScript doubles: 1.005 is just below 1.005, so it rounds to 1).
+    for (const [stored, rounded] of [
+      [1.005, 1],
+      [1.015, 1.01],
+      [1.255, 1.25],
+      [2.499, 2.5],
+      [1.5, 1.5],
+    ] as const) {
       const view = viewWith({
         slots: {
           default: {
@@ -75,7 +82,6 @@ describe("draftFromView", () => {
         },
       });
       const zoom = draftFromView(view, lots).slots.default?.zoom ?? Number.NaN;
-      const rounded = Math.round(stored * 100) / 100;
       expect(zoom).toBe(rounded);
       // What the stepper shows for it is what toFixed(2) gave for that same hundredth.
       expect(formatDecimal(zoom)).toBe(rounded.toFixed(2));
