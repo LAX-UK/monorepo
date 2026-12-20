@@ -2600,6 +2600,186 @@
 			"title": "Lot page · 375 · light · long catalogue note and many facts",
 			"page": "lot",
 			"expand": "fill"
+		},
+		"Sales-upcoming-1440.dc.html": {
+			"x": 0,
+			"y": 7712,
+			"w": 1440,
+			"h": 2263,
+			"title": "Sale page · desktop 1440 · light · upcoming, signed in",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-upcoming-dark.dc.html": {
+			"x": 1520,
+			"y": 7712,
+			"w": 1440,
+			"h": 2263,
+			"title": "Sale page · desktop 1440 · dark · upcoming, signed in",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-nomatch-1440.dc.html": {
+			"x": 0,
+			"y": 10095,
+			"w": 1440,
+			"h": 2050,
+			"title": "Sale page · desktop 1440 · light · no lots match the filter",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-filters-375.dc.html": {
+			"x": 1520,
+			"y": 10095,
+			"w": 375,
+			"h": 2534,
+			"title": "Sale page · 375 · light · filter sheet open",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-overview-1440.dc.html": {
+			"x": 0,
+			"y": 12749,
+			"w": 1440,
+			"h": 2099,
+			"title": "Sale page · desktop 1440 · light · overview tab, sale terms",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-overview-dark.dc.html": {
+			"x": 1520,
+			"y": 12749,
+			"w": 1440,
+			"h": 2099,
+			"title": "Sale page · desktop 1440 · dark · overview tab, sale terms",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-overview-375.dc.html": {
+			"x": 0,
+			"y": 14968,
+			"w": 375,
+			"h": 2943,
+			"title": "Sale page · 375 · light · overview tab, sale terms",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-loading-1440.dc.html": {
+			"x": 455,
+			"y": 14968,
+			"w": 1440,
+			"h": 2515,
+			"title": "Sale page · desktop 1440 · light · loading",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-loading-375.dc.html": {
+			"x": 1975,
+			"y": 14968,
+			"w": 375,
+			"h": 2411,
+			"title": "Sale page · 375 · light · loading",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-daygallery-1440.dc.html": {
+			"x": 0,
+			"y": 18031,
+			"w": 1440,
+			"h": 2985,
+			"title": "Sale page · desktop 1440 · light · ended, auction day gallery",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-daygallery-375.dc.html": {
+			"x": 1520,
+			"y": 18031,
+			"w": 375,
+			"h": 3130,
+			"title": "Sale page · 375 · light · ended, auction day gallery",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-daygallery-sheet-375.dc.html": {
+			"x": 1975,
+			"y": 18031,
+			"w": 375,
+			"h": 3130,
+			"title": "Sale page · 375 · light · all auction day media sheet",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-hybrid-1440.dc.html": {
+			"x": 0,
+			"y": 21281,
+			"w": 1440,
+			"h": 2382,
+			"title": "Sale page · desktop 1440 · light · hybrid sale live, lot on the block",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Sales-hybrid-stream-1440.dc.html": {
+			"x": 1520,
+			"y": 21281,
+			"w": 1440,
+			"h": 2168,
+			"title": "Sale page · desktop 1440 · light · hybrid sale, live stream on the overview tab",
+			"page": "sales",
+			"expand": "fill"
+		},
+		"Discover-calendar-empty-1440.dc.html": {
+			"x": 0,
+			"y": 21110,
+			"w": 1440,
+			"h": 1399,
+			"title": "Calendar · desktop 1440 · light · no sales scheduled",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Discover-calendar-empty-dark.dc.html": {
+			"x": 1520,
+			"y": 21110,
+			"w": 1440,
+			"h": 1399,
+			"title": "Calendar · desktop 1440 · dark · no sales scheduled",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Discover-calendar-nomatch-1440.dc.html": {
+			"x": 0,
+			"y": 22629,
+			"w": 1440,
+			"h": 1339,
+			"title": "Calendar · desktop 1440 · light · no sales match the filters",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Discover-calendar-filters-375.dc.html": {
+			"x": 1520,
+			"y": 22629,
+			"w": 375,
+			"h": 1986,
+			"title": "Calendar · 375 · light · filter sheet open",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Discover-calendar-loading-1440.dc.html": {
+			"x": 0,
+			"y": 24735,
+			"w": 1440,
+			"h": 2585,
+			"title": "Calendar · desktop 1440 · light · loading",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Discover-calendar-loading-375.dc.html": {
+			"x": 1520,
+			"y": 24735,
+			"w": 375,
+			"h": 2399,
+			"title": "Calendar · 375 · light · loading",
+			"page": "discover",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -2884,7 +3064,27 @@
 		"Lot-share-copied-1440.dc.html",
 		"Lot-share-error-1440.dc.html",
 		"Lot-long-1440.dc.html",
-		"Lot-long-375.dc.html"
+		"Lot-long-375.dc.html",
+		"Sales-upcoming-1440.dc.html",
+		"Sales-upcoming-dark.dc.html",
+		"Sales-nomatch-1440.dc.html",
+		"Sales-filters-375.dc.html",
+		"Sales-overview-1440.dc.html",
+		"Sales-overview-dark.dc.html",
+		"Sales-overview-375.dc.html",
+		"Sales-loading-1440.dc.html",
+		"Sales-loading-375.dc.html",
+		"Sales-daygallery-1440.dc.html",
+		"Sales-daygallery-375.dc.html",
+		"Sales-daygallery-sheet-375.dc.html",
+		"Sales-hybrid-1440.dc.html",
+		"Sales-hybrid-stream-1440.dc.html",
+		"Discover-calendar-empty-1440.dc.html",
+		"Discover-calendar-empty-dark.dc.html",
+		"Discover-calendar-nomatch-1440.dc.html",
+		"Discover-calendar-filters-375.dc.html",
+		"Discover-calendar-loading-1440.dc.html",
+		"Discover-calendar-loading-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
