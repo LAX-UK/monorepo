@@ -1,60 +1,52 @@
-# Pictures, pagination and sell sections on the kit: screenshots
+# Pictures and loading states on the kit: evidence
 
-Real pages, before and after, captured with `node scripts/real-page-shots.mjs --compare <ref> --stub-images`
-(see `docs/design/real-page-shots.md`). Files are `<before|after>-<route>-<width>-<theme>.png`, at 1440
-and 375, light and dark. "Before" is the branch's fork point on `main` (`2dc4fb8d`); "after" is this branch.
+`component-media-swaps-1x-light.png` and `component-media-swaps-1x-dark.png` (made by
+`node scripts/kit-media-swap-shots.mjs`) show every on-media swap in this PR, before (class list on
+`main`) and after (class list on this branch), on a near-black and a near-white picture, at 1x, in
+the light and the dark theme. Each overlay is the real class list on a small stand-in for the real
+markup (same size, text, radius), compiled with the app's own Tailwind setup and tokens, so colours
+and opacities are the real ones; the layout around them is simplified, and the pictures are plain
+gradients. Every row was opened and compared by eye.
 
-**Fixture data.** A local stack seeded with `db:seed:local` and `db:seed:demo-full` (fictional people
-and works only). Extra fixture rows, added by SQL for the shots only: the demo sales were copied so
-Upcoming has 60 sales (three pages of 24), and one demo sale and one demo lot were given picture
-lists. **Pictures are generated placeholders**, not photographs: the seeded picture hosts cannot be
-reached from the capture machine, so `--stub-images` (new, in `scripts/real-page-shots.mjs`) answers
-every picture request with a plain gradient. The set has a near-black and a near-white picture and
-mid-tones, and the same URL gets the same one before and after, so a caption can be judged on the
-darkest and the lightest picture (the near-black lots in `sale-pictures` and `lot-gallery`, the
-near-white sale cards in `sales-list`).
+## Real-page shots: none in this PR
 
-| Screen | Route | What it shows |
-| --- | --- | --- |
-| `sale-pictures` | `/sales/sale/<sale>` | Sale page: cover, highlights, lot cards, sale terms (now a kit disclosure). |
-| `lot-gallery` | `/lot/lot/<lot>` | Lot page with nine pictures: hero, strip, "More from" rail. |
-| `sales-list` | `/sales` | Sales list, rows with covers; the filter rail open at 1440. |
-| `sales-pagination` | `/sales?tab=upcoming&page=2` | Page 2 of 3, scrolled to the pagination. |
-| `sales-focus-filter` | `/sales` | Keyboard focus on the "Department" filter group. |
-| `sales-focus-pagination` | `/sales?tab=upcoming&page=2` | Keyboard focus (`:focus-visible`) on "Next". |
-| `how-to-sell` | `/sell/how-to-sell` | Prepare and photo sections, panels closed. |
-| `sell-sections` | `/sell/how-to-sell` | Same page with "Watches & clocks" and "Step 1" opened. |
+An earlier set of full-page before/after shots was removed. Pagination, sell sections, sale terms and
+the view-all sheets are no longer in this PR, so their shots no longer matched the code. One "after"
+shot was a loading skeleton, and the rest were captured before the later fixes. The full-page seeded
+stack (database, API, auth app, hand-added fixture rows) was not available when this was re-done, so
+no new full-page shots were taken. Nothing here claims a real-page check of the sale, lot or sales list
+pages. The lot page's own media viewer does not use the changed gallery parts, and the day gallery,
+editorial card and swipe counter were not reachable on the seeded routes in the earlier run either;
+the component sheet is the only picture evidence for them.
 
-## What changed on screen
+## What differs between before and after
 
-- **Pagination:** the kit row: "Previous / 01 02 03 / Next", the current page a dark filled cell, 44px
-  targets, a ring on keyboard focus. Before it was bare "01 02 03" text with the current page in bold.
-  It now also links page 1 when the window has moved past it.
-- **Sell sections and sale terms:** the kit disclosure (14px title, chevron, hairlines between panels);
-  the terms sit in the kit's card frame.
-- **Pictures:** captions and counts over pictures use the on-media tokens. Visible changes: the
-  "+N" count on the thumb pile is a dark chip with light text (it was a white 50% pill); the picture
-  counter on the phone swipe view and the video play disc use the chip colour; the day-gallery
-  "more" tile's veil is the scrim colour; card washes on sale pictures are the scrim at 15% and 30%
-  (were black at 10% and 20%); the "More from" card backdrop is the sunken surface (was the brand
-  obsidian; seen only while the picture loads). The filmstrip's top border is the subtle line token.
+Near-identical:
 
-## Not captured, and why
+- **Thumb pile "+N" control and dots:** same on both pictures. In dark, the white on-media value is
+  `#f7f7f6`, not `#fff` (the active dot centre).
+- **Editorial card wash:** the same shape; the bottom is `0.62` (light) or `0.72` (dark) of black, was `0.65`.
+- **Card washes:** row `0.15 x 0.62 = 0.09` light (`0.11` dark), was `0.10`; featured `0.19` light
+  (`0.22` dark), was `0.20`.
 
-- **Lot gallery "View all" sheet, thumb pile, filmstrip, hero hover wash; phone swipe counter:**
-  the lot page in this build renders its own media viewer (`lot-media`), not `components/gallery`, so the
-  hero cluster, "+N" pile and the "View all" sheet are not reachable on any seeded route. The swipe
-  counter only shows over a phone swipe. Covered by unit tests (`view-all-sheet.test.tsx`).
-- **Auction-day gallery, its overflow tile, play disc and "View all" sheet:** the seeded sale with
-  day pictures did not render the gallery section on the capture machine (`bid-sale-day-sheet` timed out
-  on "View all"). Covered by `saleroom-day-gallery.test.tsx`.
-- **Sale cards in the editorial variant:** no route in the seeded set renders it.
-- **Sales filters, kit disclosure:** left out of this PR (see the PR body), so the rail is unchanged.
-- **Filter focus at 375:** the rail sits in a sheet at that width and the capture could not reach the
-  group inside it; 1440 only.
-- **Hover states:** not captured.
-- **Focus rings:** only `after-bid-sales-focus-pagination-1440-light.png` was checked to show the ring
-  on "Next" (it was retaken after the first set showed none, a timing fault in the capture, not in the
-  page: `:focus-visible` matched in a separate check). The other `*-focus-*` files were not retaken
-  (the capture stack was shut down before they could be), so they may show no ring. The "before" focus
-  shots are the older row's own links and were not checked either.
+Visibly different:
+
+- **Swipe counter and play disc:** the chip is `0.68` ink (light) or `0.74` black (dark), was black at
+  `0.60` / `0.55`. A touch darker; on the dark theme over a near-white picture it is clearly darker.
+- **Hero hover wash:** `0.06` light or `0.07` dark of black, was `0.05`.
+- **More-from card backdrop (visible only until the picture loads):** `bg-lax-ink` is the kit's ink
+  but it follows the text colour, so it is near-white in the dark theme. The class is
+  `bg-lax-ink dark:bg-lax-sunken` so it stays dark in both themes: `#181a1a` light, `#141616` dark;
+  `main` had black in both.
+
+## Remaining snaps (nearest token, not the same value)
+
+- **Auction-day gallery overflow tile veil:** `0.55` black on `main`, `0.62` (light) or `0.72` (dark)
+  now: the nearest on-media token. Clearly darker on the near-white picture.
+- Swipe counter and play disc chips, hero hover wash and the card washes (above): token opacities
+  replace the old values, within a few points.
+- The filmstrip's top border is the subtle line token (was white at 10%).
+
+## Left out
+
+Pagination, view-all sheets, sale terms, sell sections and the sales filter rail: see the PR body.
