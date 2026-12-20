@@ -3860,6 +3860,78 @@
 			"title": "Invitation welcome · desktop 1440 · dark",
 			"page": "auth",
 			"expand": "fill"
+		},
+		"Auth-recs-1440.dc.html": {
+			"x": 0,
+			"y": 16131,
+			"w": 1440,
+			"h": 816,
+			"title": "Recommended lots · desktop 1440 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Auth-recs-375.dc.html": {
+			"x": 1520,
+			"y": 16131,
+			"w": 375,
+			"h": 1817,
+			"title": "Recommended lots · phone 375 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Auth-recs-dark.dc.html": {
+			"x": 1975,
+			"y": 16131,
+			"w": 1440,
+			"h": 816,
+			"title": "Recommended lots · desktop 1440 · dark",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Auth-recs-empty-1440.dc.html": {
+			"x": 0,
+			"y": 18068,
+			"w": 1440,
+			"h": 366,
+			"title": "Recommended lots · no live lots · desktop 1440 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Auth-recs-loading-1440.dc.html": {
+			"x": 1520,
+			"y": 18068,
+			"w": 1440,
+			"h": 821,
+			"title": "Recommended lots · loading · desktop 1440 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Auth-recs-loading-375.dc.html": {
+			"x": 3040,
+			"y": 18068,
+			"w": 375,
+			"h": 1633,
+			"title": "Recommended lots · loading · phone 375 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Auth-recs-error-1440.dc.html": {
+			"x": 0,
+			"y": 19821,
+			"w": 1440,
+			"h": 708,
+			"title": "Recommended lots · load error · desktop 1440 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Auth-recs-error-375.dc.html": {
+			"x": 1520,
+			"y": 19821,
+			"w": 375,
+			"h": 777,
+			"title": "Recommended lots · load error · phone 375 · light",
+			"page": "auth",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4284,7 +4356,15 @@
 		"Auth-welcome-1440.dc.html",
 		"Auth-welcome-375.dc.html",
 		"Auth-welcome-none-1440.dc.html",
-		"Auth-welcome-dark.dc.html"
+		"Auth-welcome-dark.dc.html",
+		"Auth-recs-1440.dc.html",
+		"Auth-recs-375.dc.html",
+		"Auth-recs-dark.dc.html",
+		"Auth-recs-empty-1440.dc.html",
+		"Auth-recs-loading-1440.dc.html",
+		"Auth-recs-loading-375.dc.html",
+		"Auth-recs-error-1440.dc.html",
+		"Auth-recs-error-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
