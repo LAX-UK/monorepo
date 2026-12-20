@@ -2785,7 +2785,7 @@
 			"x": 0,
 			"y": 30578,
 			"w": 1440,
-			"h": 1801,
+			"h": 1687,
 			"title": "Payout setup · desktop 1440 · light · not started",
 			"page": "client",
 			"expand": "fill"
@@ -2794,7 +2794,7 @@
 			"x": 1520,
 			"y": 30578,
 			"w": 375,
-			"h": 2072,
+			"h": 2034,
 			"title": "Payout setup · 375 · light · not started",
 			"page": "client",
 			"expand": "fill"
@@ -3464,6 +3464,339 @@
 			"title": "Accept invitation · signed out · mobile 375 · light",
 			"page": "access",
 			"expand": "fill"
+		},
+		"Sell-new-about-1440.dc.html": {
+			"x": 1520,
+			"y": 48809,
+			"w": 1440,
+			"h": 1674,
+			"title": "Sell a work · desktop 1440 · light · step 1, About the work",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-about-dark.dc.html": {
+			"x": 0,
+			"y": 50603,
+			"w": 1440,
+			"h": 1674,
+			"title": "Sell a work · desktop 1440 · dark · step 1, About the work",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-about-375.dc.html": {
+			"x": 1520,
+			"y": 50603,
+			"w": 375,
+			"h": 2037,
+			"title": "Sell a work · 375 · light · step 1, About the work",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-errors-1440.dc.html": {
+			"x": 0,
+			"y": 52760,
+			"w": 1440,
+			"h": 1810,
+			"title": "Sell a work · desktop 1440 · light · step 1, two fields to fix",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-details-1440.dc.html": {
+			"x": 1520,
+			"y": 52760,
+			"w": 1440,
+			"h": 1709,
+			"title": "Sell a work · desktop 1440 · light · step 2, Details",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-photos-1440.dc.html": {
+			"x": 0,
+			"y": 54690,
+			"w": 1440,
+			"h": 1765,
+			"title": "Sell a work · desktop 1440 · light · step 3, Photos uploaded",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-photos-375.dc.html": {
+			"x": 1520,
+			"y": 54690,
+			"w": 375,
+			"h": 1940,
+			"title": "Sell a work · 375 · light · step 3, no photos yet, one to add",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-provenance-1440.dc.html": {
+			"x": 0,
+			"y": 56750,
+			"w": 1440,
+			"h": 1907,
+			"title": "Sell a work · desktop 1440 · light · step 4, Provenance",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-price-1440.dc.html": {
+			"x": 1520,
+			"y": 56750,
+			"w": 1440,
+			"h": 1685,
+			"title": "Sell a work · desktop 1440 · light · step 5, Price and notes",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-review-1440.dc.html": {
+			"x": 0,
+			"y": 58777,
+			"w": 1440,
+			"h": 1938,
+			"title": "Sell a work · desktop 1440 · light · step 6, Check answers",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-review-dark.dc.html": {
+			"x": 1520,
+			"y": 58777,
+			"w": 1440,
+			"h": 1938,
+			"title": "Sell a work · desktop 1440 · dark · step 6, Check answers",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-review-375.dc.html": {
+			"x": 0,
+			"y": 60835,
+			"w": 375,
+			"h": 2325,
+			"title": "Sell a work · 375 · light · step 6, Check answers",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-review-missing-1440.dc.html": {
+			"x": 455,
+			"y": 60835,
+			"w": 1440,
+			"h": 2038,
+			"title": "Sell a work · desktop 1440 · light · step 6, items missing",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-agreement-1440.dc.html": {
+			"x": 0,
+			"y": 63280,
+			"w": 1440,
+			"h": 2724,
+			"title": "Consignment · desktop 1440 · light · Accepted, agreement to accept",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-agreement-dark.dc.html": {
+			"x": 1520,
+			"y": 63280,
+			"w": 1440,
+			"h": 2724,
+			"title": "Consignment · desktop 1440 · dark · Accepted, agreement to accept",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-agreement-375.dc.html": {
+			"x": 0,
+			"y": 66124,
+			"w": 375,
+			"h": 3874,
+			"title": "Consignment · 375 · light · Accepted, agreement to accept",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-inreview-1440.dc.html": {
+			"x": 455,
+			"y": 66124,
+			"w": 1440,
+			"h": 1909,
+			"title": "Consignment · desktop 1440 · light · In review",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-changes-1440.dc.html": {
+			"x": 0,
+			"y": 70118,
+			"w": 1440,
+			"h": 1977,
+			"title": "Consignment · desktop 1440 · light · Needs changes",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-notaccepted-1440.dc.html": {
+			"x": 1520,
+			"y": 70118,
+			"w": 1440,
+			"h": 1475,
+			"title": "Consignment · desktop 1440 · light · Not accepted",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-notaccepted-375.dc.html": {
+			"x": 0,
+			"y": 72215,
+			"w": 375,
+			"h": 2184,
+			"title": "Consignment · 375 · light · Not accepted",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-withdrawn-1440.dc.html": {
+			"x": 455,
+			"y": 72215,
+			"w": 1440,
+			"h": 1471,
+			"title": "Consignment · desktop 1440 · light · Withdrawn",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-sold-1440.dc.html": {
+			"x": 0,
+			"y": 74519,
+			"w": 1440,
+			"h": 1500,
+			"title": "Sold & payouts · desktop 1440 · light · Sold",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-detail-1440.dc.html": {
+			"x": 1520,
+			"y": 74519,
+			"w": 1440,
+			"h": 1440,
+			"title": "Payout · desktop 1440 · light · paid",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-sold-dark.dc.html": {
+			"x": 0,
+			"y": 76139,
+			"w": 1440,
+			"h": 1500,
+			"title": "Sold & payouts · desktop 1440 · dark · Sold",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-sold-375.dc.html": {
+			"x": 1520,
+			"y": 76139,
+			"w": 375,
+			"h": 2349,
+			"title": "Sold & payouts · 375 · light · Sold",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-payouts-1440.dc.html": {
+			"x": 0,
+			"y": 78608,
+			"w": 1440,
+			"h": 1290,
+			"title": "Sold & payouts · desktop 1440 · light · Payouts",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-payouts-375.dc.html": {
+			"x": 1520,
+			"y": 78608,
+			"w": 375,
+			"h": 1830,
+			"title": "Sold & payouts · 375 · light · Payouts",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-delayed-1440.dc.html": {
+			"x": 0,
+			"y": 80558,
+			"w": 1440,
+			"h": 1700,
+			"title": "Sold & payouts · desktop 1440 · light · payout delayed, bank account failed",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-setup-1440.dc.html": {
+			"x": 1520,
+			"y": 80558,
+			"w": 1440,
+			"h": 1600,
+			"title": "Sold & payouts · desktop 1440 · light · payouts not set up yet",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-detail-dark.dc.html": {
+			"x": 0,
+			"y": 82378,
+			"w": 1440,
+			"h": 1440,
+			"title": "Payout · desktop 1440 · dark · paid",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-detail-375.dc.html": {
+			"x": 1520,
+			"y": 82378,
+			"w": 375,
+			"h": 2029,
+			"title": "Payout · 375 · light · paid",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-detail-loaderror-1440.dc.html": {
+			"x": 0,
+			"y": 84527,
+			"w": 1440,
+			"h": 1114,
+			"title": "Payout · desktop 1440 · light · could not be loaded",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-dark.dc.html": {
+			"x": 0,
+			"y": 86334,
+			"w": 1440,
+			"h": 1687,
+			"title": "Payout setup · desktop 1440 · dark · bank details step",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-kyc-1440.dc.html": {
+			"x": 0,
+			"y": 88488,
+			"w": 1440,
+			"h": 1395,
+			"title": "Payout setup · desktop 1440 · light · identity not verified",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-kyc-375.dc.html": {
+			"x": 1520,
+			"y": 88488,
+			"w": 375,
+			"h": 1670,
+			"title": "Payout setup · 375 · light · identity not verified",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-unreachable-1440.dc.html": {
+			"x": 0,
+			"y": 90278,
+			"w": 1440,
+			"h": 1056,
+			"title": "Payout setup · desktop 1440 · light · account cannot be reached",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-ready-1440.dc.html": {
+			"x": 1520,
+			"y": 90278,
+			"w": 1440,
+			"h": 1503,
+			"title": "Payout setup · desktop 1440 · light · payout ready",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -3844,7 +4177,44 @@
 		"Invite-accept-unavailable-1440.dc.html",
 		"Access-invite-signedout-1440.dc.html",
 		"Access-invite-signedout-dark.dc.html",
-		"Access-invite-signedout-375.dc.html"
+		"Access-invite-signedout-375.dc.html",
+		"Sell-new-about-1440.dc.html",
+		"Sell-new-about-dark.dc.html",
+		"Sell-new-about-375.dc.html",
+		"Sell-new-errors-1440.dc.html",
+		"Sell-new-details-1440.dc.html",
+		"Sell-new-photos-1440.dc.html",
+		"Sell-new-photos-375.dc.html",
+		"Sell-new-provenance-1440.dc.html",
+		"Sell-new-price-1440.dc.html",
+		"Sell-new-review-1440.dc.html",
+		"Sell-new-review-dark.dc.html",
+		"Sell-new-review-375.dc.html",
+		"Sell-new-review-missing-1440.dc.html",
+		"Cons-detail-agreement-1440.dc.html",
+		"Cons-detail-agreement-dark.dc.html",
+		"Cons-detail-agreement-375.dc.html",
+		"Cons-detail-inreview-1440.dc.html",
+		"Cons-detail-changes-1440.dc.html",
+		"Cons-detail-notaccepted-1440.dc.html",
+		"Cons-detail-notaccepted-375.dc.html",
+		"Cons-detail-withdrawn-1440.dc.html",
+		"Payout-list-sold-1440.dc.html",
+		"Payout-detail-1440.dc.html",
+		"Payout-list-sold-dark.dc.html",
+		"Payout-list-sold-375.dc.html",
+		"Payout-list-payouts-1440.dc.html",
+		"Payout-list-payouts-375.dc.html",
+		"Payout-list-delayed-1440.dc.html",
+		"Payout-list-setup-1440.dc.html",
+		"Payout-detail-dark.dc.html",
+		"Payout-detail-375.dc.html",
+		"Payout-detail-loaderror-1440.dc.html",
+		"Payout-setup-dark.dc.html",
+		"Payout-setup-kyc-1440.dc.html",
+		"Payout-setup-kyc-375.dc.html",
+		"Payout-setup-unreachable-1440.dc.html",
+		"Payout-setup-ready-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
