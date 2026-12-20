@@ -2582,6 +2582,105 @@
 			"title": "Consignment · desktop 1440 · light · Withdrawn",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Payout-list-sold-1440.dc.html": {
+			"x": 0,
+			"y": 54870,
+			"w": 1440,
+			"h": 1500,
+			"title": "Sold & payouts · desktop 1440 · light · Sold",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-detail-1440.dc.html": {
+			"x": 1520,
+			"y": 54870,
+			"w": 1440,
+			"h": 1440,
+			"title": "Payout · desktop 1440 · light · paid",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-sold-dark.dc.html": {
+			"x": 0,
+			"y": 56490,
+			"w": 1440,
+			"h": 1500,
+			"title": "Sold & payouts · desktop 1440 · dark · Sold",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-sold-375.dc.html": {
+			"x": 1520,
+			"y": 56490,
+			"w": 375,
+			"h": 2349,
+			"title": "Sold & payouts · 375 · light · Sold",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-payouts-1440.dc.html": {
+			"x": 0,
+			"y": 58959,
+			"w": 1440,
+			"h": 1290,
+			"title": "Sold & payouts · desktop 1440 · light · Payouts",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-payouts-375.dc.html": {
+			"x": 1520,
+			"y": 58959,
+			"w": 375,
+			"h": 1830,
+			"title": "Sold & payouts · 375 · light · Payouts",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-delayed-1440.dc.html": {
+			"x": 0,
+			"y": 60909,
+			"w": 1440,
+			"h": 1700,
+			"title": "Sold & payouts · desktop 1440 · light · payout delayed, bank account failed",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-list-setup-1440.dc.html": {
+			"x": 1520,
+			"y": 60909,
+			"w": 1440,
+			"h": 1600,
+			"title": "Sold & payouts · desktop 1440 · light · payouts not set up yet",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-detail-dark.dc.html": {
+			"x": 0,
+			"y": 62729,
+			"w": 1440,
+			"h": 1440,
+			"title": "Payout · desktop 1440 · dark · paid",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-detail-375.dc.html": {
+			"x": 1520,
+			"y": 62729,
+			"w": 375,
+			"h": 2029,
+			"title": "Payout · 375 · light · paid",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-detail-loaderror-1440.dc.html": {
+			"x": 0,
+			"y": 64878,
+			"w": 1440,
+			"h": 1114,
+			"title": "Payout · desktop 1440 · light · could not be loaded",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -2864,7 +2963,18 @@
 		"Cons-detail-changes-1440.dc.html",
 		"Cons-detail-notaccepted-1440.dc.html",
 		"Cons-detail-notaccepted-375.dc.html",
-		"Cons-detail-withdrawn-1440.dc.html"
+		"Cons-detail-withdrawn-1440.dc.html",
+		"Payout-list-sold-1440.dc.html",
+		"Payout-detail-1440.dc.html",
+		"Payout-list-sold-dark.dc.html",
+		"Payout-list-sold-375.dc.html",
+		"Payout-list-payouts-1440.dc.html",
+		"Payout-list-payouts-375.dc.html",
+		"Payout-list-delayed-1440.dc.html",
+		"Payout-list-setup-1440.dc.html",
+		"Payout-detail-dark.dc.html",
+		"Payout-detail-375.dc.html",
+		"Payout-detail-loaderror-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
