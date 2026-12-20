@@ -1875,6 +1875,9 @@ importers:
       '@auction/datetime':
         specifier: workspace:*
         version: link:../datetime
+      '@auction/db':
+        specifier: workspace:*
+        version: link:../db
       '@auction/domain':
         specifier: workspace:*
         version: link:../domain
@@ -1915,9 +1918,6 @@ importers:
       '@auction/config-ts':
         specifier: workspace:*
         version: link:../config-ts
-      '@auction/db':
-        specifier: workspace:*
-        version: link:../db
       typescript:
         specifier: ^5.7.3
         version: 5.9.3

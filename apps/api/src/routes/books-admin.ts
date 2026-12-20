@@ -3,9 +3,9 @@ import { z } from "zod";
 import { zValidator } from "../lib/z-validator.js";
 import type { RequireRecentStaffAuth } from "../middleware/require-recent-staff-auth.js";
 import type {
-  AdminRouteServices,
+  AdminFinanceRouteServices,
   BooksConnectFailureCode,
-} from "../services/interfaces/admin-routes.js";
+} from "../services/interfaces/admin-routes/admin-finance-routes.js";
 
 const consentQuerySchema = z.object({
   organizationId: z.string().trim().min(1).max(32),
@@ -40,7 +40,7 @@ function statusFor(code: BooksConnectFailureCode): 400 | 503 {
  */
 export function attachBooksAdminRoutes(
   r: Hono<{ Variables: { userId?: string; userRole?: string } }>,
-  admin: Pick<AdminRouteServices, "books">,
+  admin: Pick<AdminFinanceRouteServices, "books">,
   requireStepUp: RequireRecentStaffAuth,
 ): void {
   const books = admin.books;

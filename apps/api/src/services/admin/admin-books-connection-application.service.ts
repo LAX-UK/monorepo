@@ -3,7 +3,7 @@ import type { IUserRepository } from "@auction/persistence/interfaces";
 import type {
   BooksConnectionStatusPayload,
   IBooksConnectionAdminService,
-} from "../interfaces/admin-routes.js";
+} from "../interfaces/admin-routes/admin-finance-routes.js";
 
 /**
  * Finance › Accounting's Books connection: what is connected and to which legal entity, and the
