@@ -78,6 +78,7 @@ import {
   WORKER_DOMAIN_EVENT_DELIVERY_TABLES,
   WORKER_EMAIL_SUPPRESSION_UPDATE_COLUMNS,
   WORKER_ENQUIRY_INBOUND_QUARANTINE_PURGE_TABLES,
+  WORKER_ENQUIRY_REPLY_DRAFT_TABLES,
   WORKER_EXPORT_CATEGORY_READ_TABLES,
   WORKER_FULL_TABLES,
   WORKER_INVOICE_RAISE_FULFILMENT_TABLES,
@@ -766,7 +767,7 @@ describe("migrate-roles invariants", () => {
   });
 
   it("lets the worker scrub every column enquiry erasure writes on the emailed replies", () => {
-    // anonymiseEnquiries sets these four on marketing_enquiry_message. Postgres checks UPDATE on
+    // anonymiseEnquiries sets these five on marketing_enquiry_message. Postgres checks UPDATE on
     // every column in the SET list, so one missing here fails the whole scheduled erasure.
     const columns = Object.fromEntries(
       WORKER_ANONYMISATION_SCRUB_COLUMNS.map(([table, cols]) => [table, [...cols]]),
@@ -775,6 +776,7 @@ describe("migrate-roles invariants", () => {
       "attachments",
       "body",
       "review_reason",
+      "rfc_message_id",
       "subject",
     ]);
   });
@@ -1346,6 +1348,7 @@ describe("worker purge repositories hold a DELETE grant", () => {
     ...WORKER_QR_CODE_SCAN_PURGE_DELETE_TABLES,
     ...WORKER_KYC_RETENTION_PURGE_TABLES,
     ...WORKER_ENQUIRY_INBOUND_QUARANTINE_PURGE_TABLES,
+    ...WORKER_ENQUIRY_REPLY_DRAFT_TABLES,
   ]);
   const tableNameByIdentifier = new Map(
     Object.entries(schema)

@@ -467,6 +467,11 @@
   font-size: var(--shop-text-xs);
 }
 
+/* Facet titles keep the shop's semibold; the kit disclosure's default is medium. */
+.shop-filter-rail [data-slot="disclosure-summary"] {
+  font-weight: 600;
+}
+
 /* Off, the track keeps a 3:1 edge against the page (WCAG 1.4.11); on, it is the ink. */
 .shop-filter-switch__control[data-state="unchecked"] {
   background-color: var(--color-input-border);

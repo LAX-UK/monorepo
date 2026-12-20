@@ -43,7 +43,9 @@ export default async function IdentityOnboardingWhyPage({
                 sizes="44px"
                 className="size-11 shrink-0"
               />
-              <span className="max-w-[220px] truncate sm:max-w-[360px]">{featuredLot.title}</span>
+              <span className="max-w-[220px] truncate sm:max-w-[360px]" title={featuredLot.title}>
+                {featuredLot.title}
+              </span>
             </span>
           ) : null}
         </span>

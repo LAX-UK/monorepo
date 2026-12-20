@@ -86,8 +86,8 @@ export function LaxLogo({
     variant === "footer"
       ? "text-lax-2xs md:text-lax-12"
       : variant === "auth"
-        ? "text-[10px] md:text-[11px]"
-        : "text-[9px] md:text-[10px]";
+        ? "text-lax-2xs"
+        : "text-lax-2xs";
   const src = imageSrc === "" ? null : (imageSrc ?? SITE_LOGO_PATH);
   const imgMax =
     variant === "footer"

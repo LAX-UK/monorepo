@@ -31,6 +31,7 @@ jobs:
       TF_VAR_postmark_server_token: ${{ secrets.POSTMARK_SERVER_TOKEN }}
       TF_VAR_postmark_webhook_basic_auth: ${{ secrets.POSTMARK_WEBHOOK_BASIC_AUTH }}
       TF_VAR_enquiry_inbound_replies_enabled: ${{ vars.ENQUIRY_INBOUND_REPLIES_ENABLED || 'false' }}
+      TF_VAR_enquiry_staff_replies_enabled: ${{ vars.ENQUIRY_STAFF_REPLIES_ENABLED || 'false' }}
       TF_VAR_enquiry_reply_to_address: ${{ vars.ENQUIRY_REPLY_TO_ADDRESS || '' }}
       TF_VAR_enquiry_reply_token_secret: ${{ secrets.ENQUIRY_REPLY_TOKEN_SECRET }}
       TF_VAR_postmark_inbound_webhook_basic_auth: ${{ secrets.POSTMARK_INBOUND_WEBHOOK_BASIC_AUTH }}

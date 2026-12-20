@@ -12,7 +12,7 @@ import {
 } from "@auction/marketing-ui";
 import { Carousel, CarouselContent, CarouselDots, CarouselItem, cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -139,13 +139,15 @@ export function ArtArtworkMobileGallery({
           </li>
           {categoryHref ? (
             <li>
-              <Link
+              <ButtonLink
+                Link={Link}
                 href={categoryHref}
-                className={cn(buttonVariants({ variant: "ghost" }), optionRowClass)}
+                variant="ghost"
+                className={optionRowClass}
               >
                 <MarketingImageIcon />
                 More from this category
-              </Link>
+              </ButtonLink>
             </li>
           ) : null}
         </ul>

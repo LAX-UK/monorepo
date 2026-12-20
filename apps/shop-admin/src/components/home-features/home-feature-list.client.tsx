@@ -9,6 +9,7 @@ import {
   homeFeatureDraftIssues,
   homeFeatureIssueMessages,
   homeFeatureLimit,
+  homeFeatureListDescription,
   homeFeaturePickerMeta,
   homeFeatureRowView,
   homeFeatureStatuses,
@@ -223,9 +224,7 @@ export function HomeFeatureList({
           </h2>
           {dirty ? <StatusBadge tone="warning">Unsaved changes</StatusBadge> : null}
         </div>
-        <p className="text-staff-sm text-staff-muted">
-          {copy.description} Up to {limit}.
-        </p>
+        <p className="text-staff-sm text-staff-muted">{homeFeatureListDescription(slot)}</p>
       </div>
 
       {rows.length === 0 ? (

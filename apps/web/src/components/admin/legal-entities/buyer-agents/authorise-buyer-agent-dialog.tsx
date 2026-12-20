@@ -10,6 +10,7 @@ import {
   validateAuthorisationDraft,
 } from "@/lib/buyer-agents/authorisation-draft";
 import { formatLondonDay } from "@/lib/buyer-agents/authorisation-presenter";
+import { moneyFieldText } from "@/lib/forms/money-field";
 import { notify } from "@/lib/ui/notify";
 import {
   DateInput,
@@ -203,9 +204,10 @@ export function AuthoriseBuyerAgentDialog({
         >
           <MoneyInput
             value={limitPence}
-            onValueChange={(pence) => {
+            onValueChange={(pence, parsed) => {
               setLimitPence(pence);
-              update({ limit: pence == null ? "" : (pence / 100).toFixed(2) });
+              // Empty means no limit; text that does not read as an amount must never mean that.
+              update({ limit: moneyFieldText(parsed) });
             }}
           />
         </Field>

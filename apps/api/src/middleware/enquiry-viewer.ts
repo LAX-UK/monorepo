@@ -1,3 +1,4 @@
+import { enquirySignatureTeamOf as enquirySignatureTeam } from "@auction/domain";
 import {
   ENQUIRY_ASSIGN_ACCESS,
   ENQUIRY_REPLY_ACCESS,
@@ -20,5 +21,6 @@ export function enquiryViewerOf(c: Context): EnquiryStaffViewer {
     readsPrivateSale: userHasAccessTo(role, staff, PRIVATE_SALE_ENQUIRIES_READ_ACCESS),
     canAssign: userHasAccessTo(role, staff, ENQUIRY_ASSIGN_ACCESS),
     canReply: userHasAccessTo(role, staff, ENQUIRY_REPLY_ACCESS),
+    signatureTeam: enquirySignatureTeam(staff),
   };
 }

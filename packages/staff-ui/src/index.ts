@@ -348,6 +348,8 @@ export {
 } from "./templates/detail-page.js";
 export type { DetailPageProps, DetailPageReference } from "./templates/detail-page.js";
 export { FormPage, FormPageSkeleton } from "./templates/form-page.js";
+export { SectionsPageSkeleton } from "./templates/sections-page-skeleton.js";
+export type { SectionsPageSkeletonSection } from "./templates/sections-page-skeleton.js";
 export { NEEDS_WIDER_SCREEN_MIN_PX, NeedsWiderScreen } from "./display/needs-wider-screen.js";
 export type { FormPageProps } from "./templates/form-page.js";
 export type { ActiveFilter, DataView, FilterOption } from "./data/toolbar.js";

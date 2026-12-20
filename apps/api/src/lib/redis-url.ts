@@ -1,6 +1,11 @@
+import { withRedisKeepAlive } from "@auction/observability/redis-client";
 import type { RedisOptions } from "ioredis";
 
-/** Parse redis:// or rediss:// URL for BullMQ / ioredis-style clients. */
+/**
+ * Parse redis:// or rediss:// URL for BullMQ / ioredis-style clients. BullMQ builds its own
+ * connections from plain options, so the shared keepalive defaults are applied here to keep
+ * idle connections healthy through gateways that expire idle connections.
+ */
 export function connectionOptionsFromRedisUrl(redisUrl: string): RedisOptions {
   const u = new URL(redisUrl);
   const port = u.port ? Number.parseInt(u.port, 10) : 6379;
@@ -14,5 +19,5 @@ export function connectionOptionsFromRedisUrl(redisUrl: string): RedisOptions {
   if (u.username) opts.username = decodeURIComponent(u.username);
   if (Number.isFinite(db)) opts.db = db as number;
   if (u.protocol === "rediss:") opts.tls = {};
-  return opts;
+  return withRedisKeepAlive(opts);
 }

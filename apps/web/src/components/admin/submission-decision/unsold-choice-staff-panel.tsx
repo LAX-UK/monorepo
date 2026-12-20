@@ -16,6 +16,7 @@ import {
   unsoldChoiceFormDefaults,
   unsoldChoiceFormSchema,
 } from "@/lib/admin/submissions/unsold-choice-form";
+import { readableAmountText } from "@/lib/forms/money-field";
 import { STAFF_PARSE_PARAMS } from "@/lib/forms/staff-error-map";
 import { sellerMoney } from "@/lib/seller/consignment-agreement-view";
 import { unsoldChoiceSummary } from "@/lib/seller/unsold-choice-view";
@@ -45,7 +46,7 @@ type Props = {
   unsold: Unsold;
 };
 
-const floorSchema = z.object({ floor: z.string() });
+const floorSchema = z.object({ floor: readableAmountText });
 
 /** What the panel states; the floor is listed only once it can no longer be edited. */
 function facts(unsold: Unsold, withFloor: boolean): KeyValueItem[] {

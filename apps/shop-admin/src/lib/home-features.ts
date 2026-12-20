@@ -43,6 +43,13 @@ type SlotCopy = {
   emptyText: string;
 };
 
+/** The Featured on home page's own words, shared by the page and its loading route. */
+export const HOME_FEATURES_PAGE_COPY = {
+  title: "Featured on home",
+  description:
+    "The cover image, prints, artists and categories the lax shop home features. The artists also lead on the lax art home. Each part is saved on its own and goes live at once.",
+} as const;
+
 export const HOME_FEATURE_SLOT_ORDER = [
   "featured_prints",
   "featured_artists",
@@ -76,6 +83,11 @@ export const HOME_FEATURE_SLOT_COPY: Record<AdminHomeFeatureSlot, SlotCopy> = {
     emptyText: "No categories chosen. The Shop home orders them by how many editions they hold.",
   },
 };
+
+/** A list card's description line: what the list drives, and how many it holds. */
+export function homeFeatureListDescription(slot: AdminHomeFeatureSlot): string {
+  return `${HOME_FEATURE_SLOT_COPY[slot].description} Up to ${homeFeatureLimit(slot)}.`;
+}
 
 const PRINT_STATUS: Record<FeaturedPrintRole, HomeFeatureStatus> = {
   home_release: { tone: "success", label: "Used as the Shop home release" },

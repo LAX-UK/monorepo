@@ -1,6 +1,7 @@
 import type {
   EnquiryCloseReason,
   EnquiryIntent,
+  EnquiryReplyDeliveryStatus,
   EnquiryRoutingRule,
   EnquiryStatus,
   EnquiryTransitionRefusal,
@@ -16,12 +17,14 @@ import type {
   EnquiryAttachmentRecord,
   EnquiryStatusCounts,
   InboundAttachmentMetadata,
+  MarketingEnquiryRecord,
   PrivateSaleEnquiryDetail,
   UploadOwner,
 } from "@auction/persistence/interfaces";
 import type {
   AdminEnquiryListQuery,
   AdminEnquiryPatch,
+  AdminEnquiryReply,
   EnquiryIntakeInput,
 } from "@auction/validators";
 import type { EnquiryAssignee } from "../marketing-enquiry/enquiry-assignee-directory.js";
@@ -57,6 +60,25 @@ export type EnquiryEmailReplyView = {
   senderVerified: boolean;
   /** Attached by staff only: it came from an address other than the client's. */
   fromOtherAddress: boolean;
+};
+
+/**
+ * A reply staff sent, with how its email is doing: the text staff wrote (as the thread shows it),
+ * ids and the status. The address and the provider's reports stay where they are.
+ */
+export type EnquiryStaffReplyView = {
+  /** The reply's message id on the thread. */
+  id: string;
+  outboxId: string | null;
+  sentByUserId: string | null;
+  sentAt: string;
+  /** What staff wrote, without the greeting, signature or footer the email adds. */
+  body: string;
+  status: EnquiryReplyDeliveryStatus;
+  /** Whether the client reported this reply as spam: a complaint among its own delivery reports. */
+  reportedAsSpam: boolean;
+  /** Whether Try again would be accepted now, by the same rules the retry applies. */
+  canRetry: boolean;
 };
 
 /**
@@ -104,6 +126,22 @@ export type MarketingEnquiryView = {
   notes: EnquiryNoteView[];
   /** The client's emailed replies, oldest first. */
   replies: EnquiryEmailReplyView[];
+  /** The replies staff sent, oldest first. Empty while `ENQUIRY_STAFF_REPLIES_ENABLED` is off. */
+  staffReplies: EnquiryStaffReplyView[];
+  /**
+   * What this person sees of staff replies on this enquiry: `off` while the flag is off (the page
+   * is as it was), `view_only` when they may read the thread but not answer it, `can_reply`
+   * otherwise. The same rule the send applies (`canReplyToEnquiry`), not a copy of it.
+   */
+  staffReplyAccess: "off" | "view_only" | "can_reply";
+  /**
+   * The client's address is suppressed for replies (it bounced, or the client reported spam), so
+   * the next reply to it would not be sent, whether or not a reply was sent before. False while
+   * staff replies are off.
+   */
+  replyAddressBlocked: boolean;
+  /** How this person's replies are signed (first name and team); null unless they may reply. */
+  replySignature: EnquiryReplySignatureView | null;
   /** When the client replied and nobody has answered yet; null when nothing is waiting. */
   awaitingReplySince: string | null;
 };
@@ -167,7 +205,12 @@ export type EnquiryAttachmentLink = {
 };
 
 /** The person at the desk: who they are, what they may read, and whether they may hand work over. */
-export type EnquiryStaffViewer = EnquiryViewer & { canAssign: boolean; canReply: boolean };
+export type EnquiryStaffViewer = EnquiryViewer & {
+  canAssign: boolean;
+  canReply: boolean;
+  /** The team their replies are signed with; the reply fallback when absent. */
+  signatureTeam?: string;
+};
 
 export type EnquiryUpdateError =
   | "enquiry_not_found"
@@ -228,6 +271,93 @@ export interface IMarketingEnquiryDesk {
     id: string,
     actorUserId: string,
   ): Promise<MarketingEnquiryHandledResult>;
+}
+
+/** The staff member sending a reply, as the server knows them (never taken from the request). */
+export type EnquiryReplySender = {
+  userId: string;
+  /** Their team as the client reads it in the signature: "Client services". From their roles. */
+  signatureTeam?: string | undefined;
+};
+
+export type EnquiryReplyError =
+  /** No such enquiry, or one this person may not see. */
+  | "enquiry_not_found"
+  /** They may see it but may not answer it. */
+  | "reply_forbidden"
+  | "enquiry_closed"
+  | "enquiry_erased"
+  /** Someone wrote on the thread after the newest message the person saw. */
+  | "thread_changed"
+  /** This message id belongs to another enquiry or another sender. */
+  | "message_id_in_use"
+  | "rate_limited"
+  /** The rate limit counter cannot be reached: nothing is sent without it. */
+  | "rate_limit_unavailable"
+  /** The thread's reply address could not be made or did not check out. */
+  | "reply_address_unavailable"
+  /** Retry: no such staff reply on this enquiry. */
+  | "reply_not_found"
+  /** Retry: the reply's email is not one that failed, or can no longer be sent. */
+  | "reply_not_retryable";
+
+export type EnquiryReplyResult =
+  | {
+      ok: true;
+      messageId: string;
+      outboxId: string | null;
+      /** The enquiry's status after the reply was queued. */
+      status: EnquiryStatus;
+      /** True when this send had already been made; nothing new was queued. */
+      replayed: boolean;
+    }
+  | {
+      ok: false;
+      error: EnquiryReplyError;
+      /** `thread_changed`: the newest message now on the thread, for the page to show. */
+      newestMessageId?: string | null;
+      /** `rate_limited`: seconds until the next try. */
+      retryAfterSec?: number;
+    };
+
+/** How a reply is signed, as the email will carry it. */
+export type EnquiryReplySignatureView = { name: string; team: string };
+
+/** What the thread view reads about staff replies on one enquiry. */
+export type EnquiryReplyThreadView = {
+  /** Oldest first. */
+  staffReplies: EnquiryStaffReplyView[];
+  replyAddressBlocked: boolean;
+  replySignature: EnquiryReplySignatureView | null;
+};
+
+/** How the replies staff sent are doing, for the enquiry thread (SR8). */
+export interface IEnquiryReplyStatus {
+  /** The viewer must already be allowed to see the enquiry. */
+  forEnquiry(
+    viewer: EnquiryStaffViewer,
+    enquiry: MarketingEnquiryRecord,
+  ): Promise<EnquiryReplyThreadView>;
+}
+
+/** Staff answer the sender of an enquiry by email, from the enquiry page. */
+export interface IEnquiryReplies {
+  send(
+    viewer: EnquiryStaffViewer,
+    sender: EnquiryReplySender,
+    enquiryId: string,
+    input: AdminEnquiryReply,
+  ): Promise<EnquiryReplyResult>;
+  /**
+   * Sends a reply again whose email failed for good ("Not sent"). The same text goes to the same
+   * address from the same outbox row; the request names the reply and nothing else.
+   */
+  retry(
+    viewer: EnquiryStaffViewer,
+    sender: Pick<EnquiryReplySender, "userId">,
+    enquiryId: string,
+    messageId: string,
+  ): Promise<EnquiryReplyResult>;
 }
 
 export type EnquiryRoutingError = "assignee_invalid";

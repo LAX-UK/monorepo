@@ -57,7 +57,9 @@ describe("ArtworkGallery", () => {
     expect(screen.getByRole("button", { name: "Fit to screen" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
-    expect(screen.getByText(/Image 1 of 2/)).toBeTruthy();
+    // Shown in the bar, and part of the dialog's name for screen readers.
+    expect(screen.getAllByText(/Image 1 of 2/).length).toBeGreaterThan(0);
+    expect(screen.getByRole("dialog", { name: /Image 1 of 2/ })).toBeTruthy();
   });
 
   it("shows a single photograph without thumbnails or arrows", () => {

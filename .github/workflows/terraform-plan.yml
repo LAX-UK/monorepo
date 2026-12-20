@@ -18,6 +18,7 @@ jobs:
         layer: [persistent, sentry, ephemeral]
     runs-on: ubuntu-latest
     environment: ${{ matrix.env }}
+    timeout-minutes: 150
     env:
       DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
       TF_VAR_digitalocean_token: ${{ secrets.DIGITALOCEAN_TOKEN }}
@@ -32,6 +33,11 @@ jobs:
       TF_VAR_spaces_secret_access_key: ${{ secrets.MEDIA_SPACES_SECRET_ACCESS_KEY }}
       TF_VAR_postmark_server_token: ${{ secrets.POSTMARK_SERVER_TOKEN }}
       TF_VAR_postmark_webhook_basic_auth: ${{ secrets.POSTMARK_WEBHOOK_BASIC_AUTH }}
+      TF_VAR_enquiry_inbound_replies_enabled: ${{ vars.ENQUIRY_INBOUND_REPLIES_ENABLED || 'false' }}
+      TF_VAR_enquiry_staff_replies_enabled: ${{ vars.ENQUIRY_STAFF_REPLIES_ENABLED || 'false' }}
+      TF_VAR_enquiry_reply_to_address: ${{ vars.ENQUIRY_REPLY_TO_ADDRESS || '' }}
+      TF_VAR_enquiry_reply_token_secret: ${{ secrets.ENQUIRY_REPLY_TOKEN_SECRET }}
+      TF_VAR_postmark_inbound_webhook_basic_auth: ${{ secrets.POSTMARK_INBOUND_WEBHOOK_BASIC_AUTH }}
       TF_VAR_email_unsubscribe_secret: ${{ secrets.EMAIL_UNSUBSCRIBE_SECRET }}
       TF_VAR_zoho_campaigns_api_key: ${{ secrets.ZOHO_CAMPAIGNS_API_KEY }}
       TF_VAR_zoho_campaigns_list_key: ${{ secrets.ZOHO_CAMPAIGNS_LIST_KEY }}
@@ -110,6 +116,8 @@ jobs:
       TF_VAR_lax_art_dns_enabled: ${{ vars.LAX_ART_DNS_ENABLED || 'false' }}
       # --- Prebuilt-image deploys (DOCR). Match the apply workflows so PR plans are accurate. ---
       TF_VAR_app_deploy_source: ${{ (matrix.env == 'prod' && (vars.APP_DEPLOY_SOURCE_PROD || 'github')) || (vars.APP_DEPLOY_SOURCE_TEST || 'github') }}
+      TF_VAR_app_private_network: ${{ (matrix.env == 'prod' && vars.APP_PRIVATE_NETWORK_PROD == 'true') || (matrix.env == 'test' && vars.APP_PRIVATE_NETWORK_TEST == 'true') }}
+      TF_VAR_app_egress_ips: ${{ secrets.APP_EGRESS_IPS || '[]' }}
       TF_VAR_create_container_registry: ${{ vars.CREATE_CONTAINER_REGISTRY || 'false' }}
       TF_VAR_container_registry_name: ${{ vars.DOCR_REGISTRY || 'lax-bid' }}
       TF_VAR_container_registry_region: ${{ vars.DOCR_REGISTRY_REGION || 'fra1' }}
@@ -195,6 +203,22 @@ jobs:
           else
             echo "TF_VAR_enable_sentry_remote_state=false" >> "$GITHUB_ENV"
           fi
+      - name: Request temporary database access (Postgres)
+        if: vars.MANAGED_DB_ACCESS == 'true' && matrix.env == 'test' && matrix.layer == 'ephemeral'
+        uses: ./.github/actions/managed-db-access
+        with:
+          cluster-id: ${{ secrets.DIGITALOCEAN_TEST_POSTGRES_CLUSTER_ID }}
+          token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
+          export-terraform-bootstrap: "true"
+      # The prod databases admit only the app's private address; this job gets temporary access
+      # for the Postgres provider and loses it when the job ends.
+      - name: Request temporary database access (prod Postgres)
+        if: vars.MANAGED_DB_ACCESS == 'true' && matrix.env == 'prod' && matrix.layer == 'ephemeral'
+        uses: ./.github/actions/managed-db-access
+        with:
+          cluster-id: ${{ secrets.DIGITALOCEAN_PROD_POSTGRES_CLUSTER_ID }}
+          token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
+          export-terraform-bootstrap: "true"
       - uses: ./.github/actions/terraform-plan
         with:
           working-directory: .infra-config/terraform/${{ matrix.layer }}/${{ matrix.env }}

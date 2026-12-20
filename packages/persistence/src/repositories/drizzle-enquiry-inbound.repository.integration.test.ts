@@ -77,6 +77,29 @@ describe.skipIf(!HAS_DB)("DrizzleEnquiryInboundRepository", () => {
     });
   });
 
+  it("keeps the mail's own Message-ID on the row, and null when there is none", async () => {
+    await inRollback(async (tx) => {
+      const repo = new DrizzleEnquiryInboundRepository(tx);
+      const enquiry = await newEnquiry(tx);
+      await repo.insertInboundMessageInTransaction(tx, {
+        ...message(enquiry.id, "pm-rfc"),
+        rfcMessageId: "<CAF123@mail.example.com>",
+      });
+      await repo.insertInboundMessageInTransaction(tx, message(enquiry.id, "pm-no-rfc"));
+      const rows = await tx
+        .select({
+          providerMessageId: marketingEnquiryMessage.providerMessageId,
+          rfcMessageId: marketingEnquiryMessage.rfcMessageId,
+        })
+        .from(marketingEnquiryMessage)
+        .where(eq(marketingEnquiryMessage.enquiryId, enquiry.id));
+      expect(rows.find((r) => r.providerMessageId === "pm-rfc")?.rfcMessageId).toBe(
+        "<CAF123@mail.example.com>",
+      );
+      expect(rows.find((r) => r.providerMessageId === "pm-no-rfc")?.rfcMessageId).toBeNull();
+    });
+  });
+
   it("holds a message in quarantine once and never on a thread", async () => {
     await inRollback(async (tx) => {
       const repo = new DrizzleEnquiryInboundRepository(tx);

@@ -1,32 +1,14 @@
 {
   "note": "Kit-adoption baseline: per file, per finding, the count that is allowed today. Counts only go down. Regenerate with `node scripts/check-kit-adoption.mjs --write-baseline`.",
   "files": {
-    "apps/account/src/app/layout.tsx": {
-      "rawColour": 2
-    },
     "apps/account/src/components/data-export-ready-actions.client.tsx": {
       "olderImport": 1
-    },
-    "apps/account/src/components/selling/payout-account-card.client.tsx": {
-      "rawColour": 4
-    },
-    "apps/account/src/components/selling/selling-no-access.tsx": {
-      "olderImport": 1
-    },
-    "apps/account/src/components/shell/account-menu-sheet.client.tsx": {
-      "whiteBlack": 1
     },
     "apps/account/src/lib/format-money.ts": {
       "localFormat": 1
     },
-    "apps/account/src/server/domain/selling/selling-sales.vm.ts": {
-      "localFormat": 1
-    },
     "apps/art/src/app/account/page.tsx": {
       "olderImport": 2
-    },
-    "apps/art/src/app/art-hub/page.tsx": {
-      "buttonVariants": 2
     },
     "apps/art/src/components/artist-application/application-agreement-step.tsx": {
       "olderImport": 1
@@ -34,29 +16,8 @@
     "apps/art/src/components/artist-application/application-fields.tsx": {
       "olderImport": 1
     },
-    "apps/art/src/components/artist-application/for-artists-page.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/artwork/art-artwork-mobile-gallery.client.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/catalogue/art-artworks-catalogue-page.tsx": {
-      "buttonVariants": 1
-    },
     "apps/art/src/components/catalogue/artwork-catalogue-filter-body.tsx": {
       "olderImport": 2
-    },
-    "apps/art/src/components/editorial/art-editorial-card.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/editorial/art-stories-index.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/editorial/editorial-block-renderer.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/enquiry/art-enquiry-confirmation.tsx": {
-      "buttonVariants": 1
     },
     "apps/art/src/components/enquiry/art-enquiry-form.client.tsx": {
       "olderImport": 1,
@@ -68,27 +29,9 @@
     "apps/art/src/components/favorites/art-artist-follow-control.client.tsx": {
       "roleAlert": 1
     },
-    "apps/art/src/components/header/art-mobile-auth-section.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/help/art-help-article.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/help/art-help-index.tsx": {
-      "buttonVariants": 1
-    },
     "apps/art/src/components/help/art-help-search-band.tsx": {
       "buttonVariants": 1,
       "olderImport": 1
-    },
-    "apps/art/src/components/home/art-featured-artists.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/home/art-home-page.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/art/src/components/search/art-search-browse-card.tsx": {
-      "buttonVariants": 1
     },
     "apps/art/src/components/search/art-search-filters.client.tsx": {
       "olderImport": 2
@@ -97,26 +40,11 @@
       "buttonVariants": 1,
       "olderImport": 1
     },
-    "apps/art/src/components/search/art-search-results.tsx": {
-      "buttonVariants": 1
-    },
     "apps/art/src/components/search/art-search-sort.client.tsx": {
       "olderImport": 1
     },
     "apps/art/src/lib/seo/art-structured-data.ts": {
       "localFormat": 1
-    },
-    "apps/shop-admin/src/app/(staff)/editorial/featured/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop-admin/src/app/(staff)/framing/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop-admin/src/app/(staff)/settings/delivery-regions/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/shop-admin/src/app/login/page.tsx": {
-      "roleAlert": 1
     },
     "apps/shop-admin/src/components/artists/artist-create-dialog.client.tsx": {
       "formNoSummary": 1
@@ -154,38 +82,14 @@
     "apps/shop-admin/src/server/domain/release-alert-sends.vm.ts": {
       "localFormat": 1
     },
-    "apps/shop/src/components/artwork/artwork-image-viewer.client.tsx": {
-      "olderImport": 1
-    },
     "apps/shop/src/components/artwork/basket-added-panel.client.tsx": {
       "olderImport": 1
-    },
-    "apps/shop/src/components/checkout/checkout-form.tsx": {
-      "formNoSummary": 1
-    },
-    "apps/shop/src/lib/account/order-problem.ts": {
-      "localFormat": 1
-    },
-    "apps/shop/src/lib/seo/artwork-structured-data.ts": {
-      "localFormat": 1
-    },
-    "apps/web/src/app/(client)/organisation/payouts/loading.tsx": {
-      "loadingRoute": 1
-    },
-    "apps/web/src/app/(client)/selling/payout-setup/loading.tsx": {
-      "loadingRoute": 1
     },
     "apps/web/src/app/(marketing)/lot/[slug]/[id]/loading.tsx": {
       "loadingRoute": 1
     },
     "apps/web/src/app/(task)/onboarding/identity/page.tsx": {
       "handPill": 1
-    },
-    "apps/web/src/app/(task)/onboarding/organisation/org-onboarding-shell.tsx": {
-      "spinner": 1
-    },
-    "apps/web/src/app/(task)/onboarding/organisation/step/connect/loading.tsx": {
-      "loadingRoute": 1
     },
     "apps/web/src/app/admin/(finance)/finance/loading.tsx": {
       "loadingRoute": 1
@@ -226,13 +130,6 @@
     "apps/web/src/components/admin/forms/staff-form-fields.tsx": {
       "localFormat": 1
     },
-    "apps/web/src/components/admin/impersonation-banner.tsx": {
-      "handButton": 1,
-      "roleAlert": 1
-    },
-    "apps/web/src/components/admin/legal-entities/buyer-agents/authorise-buyer-agent-dialog.tsx": {
-      "localFormat": 1
-    },
     "apps/web/src/components/admin/qr-code/admin-qr-code-button.tsx": {
       "whiteBlack": 2,
       "rawColour": 2
@@ -264,12 +161,6 @@
     },
     "apps/web/src/components/dashboard/auction-interests-settings-form.tsx": {
       "whiteBlack": 2
-    },
-    "apps/web/src/components/dashboard/kyc-verification-banner.tsx": {
-      "localFormat": 2
-    },
-    "apps/web/src/components/dashboard/overview/compliance-status-strip.tsx": {
-      "handButton": 1
     },
     "apps/web/src/components/dashboard/primitives/kpi-row.tsx": {
       "olderImport": 2
@@ -341,12 +232,6 @@
       "whiteBlack": 1,
       "roleAlert": 1
     },
-    "apps/web/src/components/layout/lax-logo.tsx": {
-      "pxText": 4
-    },
-    "apps/web/src/components/lot-card/lot-card-action.tsx": {
-      "buttonVariants": 1
-    },
     "apps/web/src/components/lot-page/bid/bid-dialog.lazy.tsx": {
       "roleAlert": 1
     },
@@ -401,13 +286,7 @@
     "apps/web/src/components/sections/artwork/redesign/lot-more-from-rail.tsx": {
       "brandScale": 1
     },
-    "apps/web/src/components/sections/home/sections/home-also-live-row.tsx": {
-      "buttonVariants": 1
-    },
     "apps/web/src/components/sections/home/sections/home-selling-band.tsx": {
-      "buttonVariants": 1
-    },
-    "apps/web/src/components/sections/results/results-sale-row.tsx": {
       "buttonVariants": 1
     },
     "apps/web/src/components/sections/saleroom/day-gallery/day-gallery-overflow-tile.tsx": {
@@ -508,7 +387,7 @@
       "localFormat": 1
     },
     "apps/web/src/lib/connect/use-connect-appearance.ts": {
-      "rawColour": 7
+      "rawColour": 2
     },
     "apps/web/src/lib/dashboard/kpi-slot-conventions.ts": {
       "olderImport": 1

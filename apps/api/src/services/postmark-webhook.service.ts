@@ -21,6 +21,8 @@ export class PostmarkWebhookService {
     const recordType = String(payload.RecordType ?? "");
     const messageId = String(payload.MessageID ?? payload.MessageId ?? "");
     const eventType = mapPostmarkRecordType(recordType, payload);
+    // Auto-replies, list changes and similar bounce-feed noise are not delivery failures.
+    if (eventType === null) return;
 
     await this.emailWebhookIngest.insertEmailEvent({
       messageId: messageId || null,

@@ -31,7 +31,11 @@ function formatZodFailure(context: string | undefined, error: z.ZodError): Error
   return new Error(`${prefix}: ${summary}`);
 }
 
-function parseWithSchema<T>(value: unknown, schema: z.ZodType<T>, context?: string): T {
+function parseWithSchema<T>(
+  value: unknown,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  context?: string,
+): T {
   const result = schema.safeParse(value);
   if (!result.success) {
     throw formatZodFailure(context, result.error);
@@ -68,13 +72,17 @@ export function unwrapEnvelopeData(body: unknown): unknown {
   return envelopeSchema.parse(body).data;
 }
 
-export function readDataEnvelope<T>(body: unknown, schema: z.ZodType<T>, context?: string): T {
+export function readDataEnvelope<T>(
+  body: unknown,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  context?: string,
+): T {
   return parseWithSchema(unwrapEnvelopeData(body), schema, context);
 }
 
 export function readListEnvelope<T>(
   body: unknown,
-  rowSchema: z.ZodType<T>,
+  rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
   context?: string,
 ): { rows: T[]; total: number } {
   const envelope = envelopeSchema.parse(body);
@@ -102,7 +110,7 @@ export function readListEnvelope<T>(
 
 export function readNullableListEnvelope<T>(
   body: unknown,
-  rowSchema: z.ZodType<T | null>,
+  rowSchema: z.ZodType<T | null, z.ZodTypeDef, unknown>,
   context?: string,
 ): { rows: T[]; total: number } {
   const envelope = envelopeSchema.parse(body);
@@ -143,7 +151,7 @@ type ReadDataOptions = EnvelopeParseContext & {
 
 export async function readData<T>(
   res: Response,
-  schema: z.ZodType<T>,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
   options: ReadDataOptions = {},
 ): Promise<T> {
   if (!res.ok) {
@@ -155,7 +163,7 @@ export async function readData<T>(
 
 export async function readList<T>(
   res: Response,
-  rowSchema: z.ZodType<T>,
+  rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
   options: ReadDataOptions = {},
 ): Promise<{ rows: T[]; total: number }> {
   if (!res.ok) {
@@ -172,7 +180,7 @@ type SafeReadDataOptions = EnvelopeParseContext & {
 
 export async function safeReadData<T>(
   res: Response,
-  schema: z.ZodType<T>,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
   options: SafeReadDataOptions = {},
 ): Promise<T | null> {
   const nullStatuses = options.nullStatuses ?? [404, 403];

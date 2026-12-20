@@ -30,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     # The GitHub environment supplies the secrets and, for prod, its approval rules.
     environment: ${{ inputs.environment }}
+    timeout-minutes: 150
     env:
       TARGET_ENV: ${{ inputs.environment }}
       RESTORE_KID: ${{ inputs.kid }}
@@ -90,6 +91,12 @@ jobs:
             echo "$database_ca_cert"
             echo "EOF"
           } >> "$GITHUB_ENV"
+      - name: Request temporary database access (Postgres)
+        if: vars.MANAGED_DB_ACCESS == 'true' && inputs.environment == 'test' && !inputs.dry_run
+        uses: ./.github/actions/managed-db-access
+        with:
+          cluster-id: ${{ secrets.DIGITALOCEAN_TEST_POSTGRES_CLUSTER_ID }}
+          token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
       - name: Restore the active key
         run: |
           set -euo pipefail

@@ -206,7 +206,18 @@ const SKELETON_TAGS = [
 function loadingSkeletonLabels(src) {
   let n = 0;
   for (const { tag } of openingTags(src, SKELETON_TAGS)) n += count(tag, LOADING_TEXT);
-  return n;
+  return n + srOnlyLoadingAfterSkeleton(src);
+}
+
+/**
+ * `<Skeleton … /><span className="sr-only">Loading…</span>`: the skeleton's accessible label
+ * written as the screen-reader-only text right after it (a placeholder inside a line of text,
+ * where `PageSkeleton`'s own `label` does not fit).
+ */
+const SR_ONLY_AFTER_SKELETON =
+  /<Skeleton\b[^>]*\/>\s*<span\b[^>]*(?<![\w-])sr-only(?![\w-])[^>]*>\s*Loading(?:\.\.\.|…)\s*<\/span>/g;
+function srOnlyLoadingAfterSkeleton(src) {
+  return count(src, SR_ONLY_AFTER_SKELETON);
 }
 
 /** Older `@auction/ui/components/*` modules that have a kit replacement. */
@@ -267,7 +278,8 @@ function olderModuleImports(text) {
 const count = (text, re) => [...text.matchAll(re)].length;
 
 const SKELETON_NAME = /\bPageSkeleton\b/;
-const STAFF_SKELETON_NAME = /\b(?:ListPageSkeleton|DetailPageSkeleton|FormPageSkeleton)\b/;
+const STAFF_SKELETON_NAME =
+  /\b(?:ListPageSkeleton|DetailPageSkeleton|FormPageSkeleton|SectionsPageSkeleton)\b/;
 const IMPORT_SPEC = /\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
 const RESOLVE_EXT = ["", ".tsx", ".ts", "/index.tsx", "/index.ts"];
 
@@ -400,7 +412,16 @@ export function findingsFor(rel, text, app, read = () => null) {
     if (n > 0) found[key] = (found[key] ?? 0) + n;
   };
 
-  add("buttonVariants", count(src, /(?<![\w.])buttonVariants\s*\(/g));
+  // A `CardLinkCue` is the look of a button on a span that is hidden from assistive technology and
+  // takes no pointer events (the card's own link does the work), so `buttonVariants()` there is
+  // the documented way to draw it and no `ButtonLink` can stand in: a real link would nest inside
+  // the card's link.
+  const BUTTON_VARIANTS = /(?<![\w.])buttonVariants\s*\(/g;
+  const cueCalls = openingTags(src, ["CardLinkCue"]).reduce(
+    (n, { tag }) => n + count(tag, BUTTON_VARIANTS),
+    0,
+  );
+  add("buttonVariants", count(src, BUTTON_VARIANTS) - cueCalls);
 
   for (const { tag } of openingTags(src, ["a", "Link", "button"])) {
     if (isHandButton(tag)) add("handButton", 1);

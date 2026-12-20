@@ -39,7 +39,7 @@ Options: `--routes`, `--out` (default: a new folder under the system temp direct
 `--scale`, `--no-start`, `--chromium <path>` (or `LAX_SHOTS_CHROMIUM`), `--keep-worktree`.
 
 Default routes: lax bid (`bid-home`, `bid-sale`, `bid-lot`, `bid-search`, `bid-sell`, `bid-my-bids`,
-`bid-purchases`, `bid-settings`), lax account (`account-overview`, `account-security`,
+`bid-purchases`, `bid-settings`, and the onboarding screens `onboarding-org-type`, `onboarding-org-identity`, `onboarding-org-details`, `onboarding-org-documents`, `onboarding-org-connect`, `onboarding-org-steps-sheet` (they need `PLAYWRIGHT_ORG_ONBOARDING_ENTITY_ID`, a seeded draft organisation), `onboarding-identity` (with a featured lot) and `onboarding-identity-verify`), lax account (`account-overview`, `account-security`,
 `account-profile`), Bid admin (`admin-list`, `admin-record`, `admin-dialog`, the lot filter sheet,
 shot at 1023 and 375), lax shop (`shop-home`, `shop-product`) and lax art (`art-home`, `art-product`).
 

@@ -1,3 +1,4 @@
+import { readableAmountText } from "@/lib/forms/money-field";
 import type { AcceptSubmissionBody, ProposeConsignmentTermsBody } from "@auction/validators";
 import { z } from "zod";
 
@@ -9,9 +10,9 @@ import { z } from "zod";
 export const acceptProposalFormSchema = z
   .object({
     reviewNotes: z.string().max(5000),
-    estimateLow: z.string(),
-    estimateHigh: z.string(),
-    reservePrice: z.string(),
+    estimateLow: readableAmountText,
+    estimateHigh: readableAmountText,
+    reservePrice: readableAmountText,
     commissionRate: z.string(),
   })
   .superRefine((values, ctx) => {
@@ -72,9 +73,9 @@ export function acceptProposalBody(values: AcceptProposalFormValues): AcceptSubm
 /** Completing a proposal: the estimate and commission are what the seller is asked to accept. */
 export const termsFormSchema = z
   .object({
-    estimateLow: z.string().min(1, "Enter the low estimate"),
-    estimateHigh: z.string().min(1, "Enter the high estimate"),
-    reservePrice: z.string(),
+    estimateLow: readableAmountText.pipe(z.string().min(1, "Enter the low estimate")),
+    estimateHigh: readableAmountText.pipe(z.string().min(1, "Enter the high estimate")),
+    reservePrice: readableAmountText,
     commissionRate: z.string().min(1, "Enter the seller's commission"),
   })
   .superRefine((values, ctx) => {

@@ -364,3 +364,108 @@ describe("PostmarkEmailService.enqueueInTransaction", () => {
     expect(inTransaction.insertCalls).toHaveLength(0);
   });
 });
+
+describe("PostmarkEmailService.retryFailedInTransaction", () => {
+  const TO = "alex@example.com";
+  const row = (over: Record<string, unknown> = {}) => ({
+    status: "failed",
+    template: "bid-enquiry-reply",
+    toEmailHash: emailHash(TO),
+    toSnapshot: TO,
+    messageId: null,
+    ...over,
+  });
+
+  function retryDb(found: unknown, suppression?: { reason: string }) {
+    const sets: Array<Record<string, unknown>> = [];
+    const locked = vi.fn();
+    const suppressionLookups = vi.fn();
+    const tx = {
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            for: (mode: string) => {
+              locked(mode);
+              return { limit: async () => (found ? [found] : []) };
+            },
+            // Only the suppression lookup has no row lock.
+            limit: async () => {
+              suppressionLookups();
+              return suppression ? [suppression] : [];
+            },
+          }),
+        }),
+      }),
+      update: () => ({
+        set: (values: Record<string, unknown>) => {
+          sets.push(values);
+          return { where: async () => undefined };
+        },
+      }),
+    };
+    return { tx: tx as never, sets, locked, suppressionLookups };
+  }
+
+  const service = new PostmarkEmailService({} as never, { add: vi.fn() });
+  const expected = { template: "bid-enquiry-reply" as const, to: TO };
+
+  it("re-arms a failed row in place, under a row lock, and queues no job itself", async () => {
+    const add = vi.fn();
+    const svc = new PostmarkEmailService({} as never, { add });
+    const t = retryDb(row());
+    expect(await svc.retryFailedInTransaction(t.tx, "o1", expected)).toBe("requeued");
+    expect(t.locked).toHaveBeenCalledWith("update");
+    expect(t.sets).toEqual([
+      { status: "pending", attempts: 0, lastError: null, messageId: null, nextAttemptAt: null },
+    ]);
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("leaves a row that is already queued or being sent, as a repeat of the retry", async () => {
+    for (const status of ["pending", "sending"]) {
+      const t = retryDb(row({ status }));
+      expect(await service.retryFailedInTransaction(t.tx, "o1", expected)).toBe("in_flight");
+      expect(t.sets).toEqual([]);
+    }
+  });
+
+  it("leaves a row that is not failed, is another template, is for another address or was purged", async () => {
+    for (const found of [
+      row({ status: "sent" }),
+      row({ status: "suppressed" }),
+      row({ template: "bid-enquiry-received" }),
+      row({ toEmailHash: emailHash("someone-else@example.com") }),
+      row({ toSnapshot: null }),
+      // Postmark accepted it: a retry would send it twice and unlink its delivery events.
+      row({ messageId: "pm-123" }),
+      undefined,
+    ]) {
+      const t = retryDb(found);
+      expect(await service.retryFailedInTransaction(t.tx, "o1", expected)).toBe("not_retryable");
+      expect(t.sets).toEqual([]);
+    }
+  });
+
+  it("does not look at suppression for a row it already refuses", async () => {
+    const t = retryDb(row({ messageId: "pm-123" }), { reason: "hard_bounce" });
+    expect(await service.retryFailedInTransaction(t.tx, "o1", expected)).toBe("not_retryable");
+    expect(t.suppressionLookups).not.toHaveBeenCalled();
+  });
+
+  it("refuses at once when the address bounced, complained or was blocked by hand", async () => {
+    for (const reason of ["hard_bounce", "complaint", "manual", "soft_bounce_threshold"]) {
+      const t = retryDb(row(), { reason });
+      expect(await service.retryFailedInTransaction(t.tx, "o1", expected)).toBe("not_retryable");
+      expect(t.suppressionLookups).toHaveBeenCalledOnce();
+      expect(t.sets).toEqual([]);
+    }
+  });
+
+  it("still retries when the address only opted out of optional mail or marketing", async () => {
+    for (const reason of ["unsubscribe", "unsubscribed_marketing"]) {
+      const t = retryDb(row(), { reason });
+      expect(await service.retryFailedInTransaction(t.tx, "o1", expected)).toBe("requeued");
+      expect(t.sets).toHaveLength(1);
+    }
+  });
+});

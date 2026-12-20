@@ -18,6 +18,8 @@ describe.skipIf(!ownerUrl || !workerUrl)("enquiry quarantine purge as worker_app
   const due = { pending: `due-pending-${tag}`, reviewed: `due-reviewed-${tag}` };
   const kept = `kept-${tag}`;
   let owner: pg.Pool;
+  const staffId = `purge-staff-${tag}`;
+  let enquiryId = "";
 
   beforeAll(async () => {
     if (!ownerUrl) throw new Error("MIGRATION_TEST_DATABASE_URL is required");
@@ -36,10 +38,29 @@ describe.skipIf(!ownerUrl || !workerUrl)("enquiry quarantine purge as worker_app
           now() + interval '30 days', 'pending', null)`,
       [due.pending, due.reviewed, kept],
     );
+    const enquiry = await owner.query<{ id: string }>(
+      `insert into marketing_enquiry (topic, name, email, message)
+       values ('buying', 'Sam Sender', $1, 'Hello') returning id`,
+      [`purge-${tag}@example.test`],
+    );
+    enquiryId = enquiry.rows[0]?.id ?? "";
+    await owner.query(
+      `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+       values ($1, 'Staff', $2, true, now(), now()), ($3, 'Staff', $4, true, now(), now())`,
+      [staffId, `${staffId}@example.test`, `${staffId}-b`, `${staffId}-b@example.test`],
+    );
+    await owner.query(
+      `insert into marketing_enquiry_reply_draft (enquiry_id, user_id, body, updated_at)
+       values ($1, $2, 'Old draft', now() - interval '31 days'),
+              ($1, $3, 'Recent draft', now() - interval '29 days')`,
+      [enquiryId, staffId, `${staffId}-b`],
+    );
   });
 
   afterAll(async () => {
     if (!owner) return;
+    await owner.query("delete from marketing_enquiry where id = $1", [enquiryId]);
+    await owner.query('delete from "user" where id = any($1::text[])', [[staffId, `${staffId}-b`]]);
     await owner.query(
       "delete from enquiry_inbound_quarantine where provider_message_id = any($1::text[])",
       [[due.pending, due.reviewed, kept]],
@@ -54,6 +75,13 @@ describe.skipIf(!ownerUrl || !workerUrl)("enquiry quarantine purge as worker_app
 
     const first = await purgeEnquiryInboundQuarantine({ repository, log });
     expect(first.deleted).toBeGreaterThanOrEqual(2);
+    // The same run deletes reply drafts last saved 30 days ago or more and keeps newer ones.
+    expect(first.draftsDeleted).toBeGreaterThanOrEqual(1);
+    const drafts = await owner.query<{ body: string }>(
+      "select body from marketing_enquiry_reply_draft where enquiry_id = $1",
+      [enquiryId],
+    );
+    expect(drafts.rows).toEqual([{ body: "Recent draft" }]);
 
     const remaining = await owner.query<{ provider_message_id: string }>(
       "select provider_message_id from enquiry_inbound_quarantine where provider_message_id = any($1::text[])",
@@ -62,6 +90,6 @@ describe.skipIf(!ownerUrl || !workerUrl)("enquiry quarantine purge as worker_app
     expect(remaining.rows.map((row) => row.provider_message_id)).toEqual([kept]);
 
     const second = await purgeEnquiryInboundQuarantine({ repository, log });
-    expect(second).toEqual({ deleted: 0, batches: 0 });
+    expect(second).toEqual({ deleted: 0, batches: 0, draftsDeleted: 0 });
   });
 });

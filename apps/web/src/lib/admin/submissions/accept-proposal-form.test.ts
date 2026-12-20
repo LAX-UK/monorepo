@@ -83,3 +83,42 @@ describe("accept proposal form", () => {
     expect(result.success).toBe(false);
   });
 });
+
+describe("proposal amounts that are not amounts", () => {
+  const message = "Enter an amount in pounds";
+
+  it("refuses them on the optional accept fields instead of reading them as none", () => {
+    for (const field of ["estimateLow", "estimateHigh", "reservePrice"] as const) {
+      const result = acceptProposalFormSchema.safeParse({
+        ...EMPTY_ACCEPT_PROPOSAL,
+        estimateLow: "100.00",
+        estimateHigh: "200.00",
+        [field]: "?",
+      });
+      expect(result.error?.issues.map((i) => [i.path[0], i.message])).toEqual([[field, message]]);
+    }
+  });
+
+  it("refuses them on the required terms fields and keeps the empty messages", () => {
+    const terms = { ...EMPTY_TERMS, commissionRate: "0.15" };
+    expect(
+      termsFormSchema
+        .safeParse({ ...terms, estimateLow: "?", estimateHigh: "?" })
+        .error?.issues.map((i) => [i.path[0], i.message]),
+    ).toEqual([
+      ["estimateLow", message],
+      ["estimateHigh", message],
+    ]);
+    expect(
+      termsFormSchema.safeParse(terms).error?.issues.map((i) => [i.path[0], i.message]),
+    ).toEqual([
+      ["estimateLow", "Enter the low estimate"],
+      ["estimateHigh", "Enter the high estimate"],
+    ]);
+    expect(
+      termsFormSchema
+        .safeParse({ ...terms, estimateLow: "100.00", estimateHigh: "200.00", reservePrice: "?" })
+        .error?.issues.map((i) => [i.path[0], i.message]),
+    ).toEqual([["reservePrice", message]]);
+  });
+});
