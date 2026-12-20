@@ -160,6 +160,12 @@
     "apps/web/src/components/dashboard/primitives/kpi-row.tsx": {
       "olderImport": 2
     },
+    "apps/web/src/components/dashboard/seller/consignment-agreement-panel.tsx": {
+      "olderImport": 1
+    },
+    "apps/web/src/components/dashboard/seller/consignment-messages/consignment-message-item.tsx": {
+      "pxRadius": 1
+    },
     "apps/web/src/components/exports/export-confirm-sheet.tsx": {
       "localFormat": 1,
       "olderImport": 1
@@ -373,6 +379,9 @@
       "localFormat": 1
     },
     "apps/web/src/lib/forms/error-copy.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/lib/forms/schemas/admin-lot-defaults.ts": {
       "localFormat": 1
     },
     "apps/web/src/lib/hang/hang-money.ts": {
