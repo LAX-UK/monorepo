@@ -3959,6 +3959,186 @@
 			"title": "Organisation payouts · desktop 1440 · light · payout account cannot be reached",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Inv-list-1440.dc.html": {
+			"x": 0,
+			"y": 108806,
+			"w": 1440,
+			"h": 1148,
+			"title": "Invitations · desktop 1440 · light · pending",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Inv-list-375.dc.html": {
+			"x": 1520,
+			"y": 108806,
+			"w": 375,
+			"h": 1667,
+			"title": "Invitations · 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Inv-review-1440.dc.html": {
+			"x": 0,
+			"y": 110593,
+			"w": 1440,
+			"h": 1171,
+			"title": "Invitation · desktop 1440 · light · review",
+			"page": "client",
+			"expand": "fill"
+		},
+		"TeamInv-1440.dc.html": {
+			"x": 1520,
+			"y": 110593,
+			"w": 1440,
+			"h": 1325,
+			"title": "Team invitations · desktop 1440 · light · waiting and expired",
+			"page": "client",
+			"expand": "fill"
+		},
+		"TeamInv-375.dc.html": {
+			"x": 0,
+			"y": 112038,
+			"w": 375,
+			"h": 1772,
+			"title": "Team invitations · 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"TeamAct-1440.dc.html": {
+			"x": 455,
+			"y": 112038,
+			"w": 1440,
+			"h": 1698,
+			"title": "Team activity · desktop 1440 · light · history by day",
+			"page": "client",
+			"expand": "fill"
+		},
+		"TeamAct-375.dc.html": {
+			"x": 1975,
+			"y": 112038,
+			"w": 375,
+			"h": 2217,
+			"title": "Team activity · 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Inv-list-dark.dc.html": {
+			"x": 0,
+			"y": 114375,
+			"w": 1440,
+			"h": 1148,
+			"title": "Invitations · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Inv-list-empty-1440.dc.html": {
+			"x": 1520,
+			"y": 114375,
+			"w": 1440,
+			"h": 1200,
+			"title": "Invitations · desktop 1440 · light · none pending",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Inv-list-error-1440.dc.html": {
+			"x": 0,
+			"y": 115695,
+			"w": 1440,
+			"h": 1202,
+			"title": "Invitations · desktop 1440 · light · could not be loaded",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Inv-review-dark.dc.html": {
+			"x": 1520,
+			"y": 115695,
+			"w": 1440,
+			"h": 1171,
+			"title": "Invitation · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Inv-review-375.dc.html": {
+			"x": 0,
+			"y": 117017,
+			"w": 375,
+			"h": 1362,
+			"title": "Invitation · 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"TeamInv-dark.dc.html": {
+			"x": 455,
+			"y": 117017,
+			"w": 1440,
+			"h": 1325,
+			"title": "Team invitations · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"TeamInv-empty-1440.dc.html": {
+			"x": 0,
+			"y": 118499,
+			"w": 1440,
+			"h": 1268,
+			"title": "Team invitations · desktop 1440 · light · none waiting",
+			"page": "client",
+			"expand": "fill"
+		},
+		"TeamInv-error-1440.dc.html": {
+			"x": 1520,
+			"y": 118499,
+			"w": 1440,
+			"h": 1270,
+			"title": "Team invitations · desktop 1440 · light · could not be loaded",
+			"page": "client",
+			"expand": "fill"
+		},
+		"TeamInv-rowerror-1440.dc.html": {
+			"x": 0,
+			"y": 119889,
+			"w": 1440,
+			"h": 1225,
+			"title": "Team invitations · desktop 1440 · light · resend failed",
+			"page": "client",
+			"expand": "fill"
+		},
+		"TeamAct-dark.dc.html": {
+			"x": 1520,
+			"y": 119889,
+			"w": 1440,
+			"h": 1698,
+			"title": "Team activity · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"TeamAct-empty-1440.dc.html": {
+			"x": 0,
+			"y": 121707,
+			"w": 1440,
+			"h": 1352,
+			"title": "Team activity · desktop 1440 · light · nothing yet",
+			"page": "client",
+			"expand": "fill"
+		},
+		"TeamAct-error-1440.dc.html": {
+			"x": 1520,
+			"y": 121707,
+			"w": 1440,
+			"h": 1354,
+			"title": "Team activity · desktop 1440 · light · could not be loaded",
+			"page": "client",
+			"expand": "fill"
+		},
+		"TeamAct-olderror-1440.dc.html": {
+			"x": 0,
+			"y": 123181,
+			"w": 1440,
+			"h": 1760,
+			"title": "Team activity · desktop 1440 · light · older changes failed to load",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4394,7 +4574,27 @@
 		"OrgPay-375.dc.html",
 		"OrgPay-ready-1440.dc.html",
 		"OrgPay-failed-1440.dc.html",
-		"OrgPay-unreachable-1440.dc.html"
+		"OrgPay-unreachable-1440.dc.html",
+		"Inv-list-1440.dc.html",
+		"Inv-list-375.dc.html",
+		"Inv-review-1440.dc.html",
+		"TeamInv-1440.dc.html",
+		"TeamInv-375.dc.html",
+		"TeamAct-1440.dc.html",
+		"TeamAct-375.dc.html",
+		"Inv-list-dark.dc.html",
+		"Inv-list-empty-1440.dc.html",
+		"Inv-list-error-1440.dc.html",
+		"Inv-review-dark.dc.html",
+		"Inv-review-375.dc.html",
+		"TeamInv-dark.dc.html",
+		"TeamInv-empty-1440.dc.html",
+		"TeamInv-error-1440.dc.html",
+		"TeamInv-rowerror-1440.dc.html",
+		"TeamAct-dark.dc.html",
+		"TeamAct-empty-1440.dc.html",
+		"TeamAct-error-1440.dc.html",
+		"TeamAct-olderror-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [

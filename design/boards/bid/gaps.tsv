@@ -60,3 +60,6 @@ lax bid	Sell a work	Who is selling? step	apps/web/src/components/dashboard/selle
 lax bid	Payout detail	Statement unavailable	apps/web/src/components/dashboard/seller/payout-detail.tsx	not-in-code	no such state exists; only load error and not found; load error drawn
 lax bid	Payout setup	Stripe embedded bank form	apps/web/src/components/connect/connect-workspace.tsx	not-mountable	Stripe Connect.js form is mounted at runtime; drawn as a labelled placeholder inside the real page chrome
 lax bid	Consignment detail	Detail load error	apps/web/src/app/(client)/selling/consignments/[id]/page.tsx	not-drawn	load-error variant not drawn; no hero layout for it is confirmed in code
+lax bid	Organisation payouts	Stripe embedded form	apps/web/src/components/connect/connect-workspace.tsx	not-mountable	drawn as a labelled placeholder
+lax bid	Organisation documents	Upload button (OrganisationDocumentUpload)	apps/web/src/components/organisations/organisation-document-upload.tsx	code-deviates	drawn as kit secondary Button; the file-picker flow and upload errors are not drawn
+lax bid	Organisation security	Coverage meter and confirm dialog	apps/web/src/components/organisation-team/two-step-policy-panel.tsx	code-deviates	kit Meter used; two-step dialog drawn with kit Dialog
