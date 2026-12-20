@@ -66,10 +66,10 @@ const BLOCK_STATUS: Record<BuyerDefaultBlock["code"], number> = {
 };
 
 /**
- * Staff mark a won lot as a buyer default: the unpaid invoice is voided (kept, cancelled), the
+ * Staff mark a won lot as a buyer default: the unpaid invoice is cancelled (kept, not deleted), the
  * buyer and the seller are told, and the lot goes back to inventory or is offered on to the
  * next bidder. The rules live in the domain; this service orders the steps, keeps the writes in
- * one transaction and sends the notices afterwards, so a failed notice never undoes the void.
+ * one transaction and sends the notices afterwards, so a failed notice never undoes the default.
  */
 export class BuyerDefaultService {
   constructor(private readonly deps: BuyerDefaultServiceDeps) {}
@@ -173,7 +173,7 @@ export class BuyerDefaultService {
     return ok({ id: recorded.id, outcome: input.outcome });
   }
 
-  /** Everything that can fail without undoing the void: checkout, restriction, notices. */
+  /** Everything that can fail without undoing the default: checkout, restriction, notices. */
   private async afterRecorded(ctx: {
     actor: { userId: string };
     lotId: string;

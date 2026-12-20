@@ -8,24 +8,24 @@ import { zohoBooksConnection } from "./schema/zoho-books-connection.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const read = (name: string) => readFileSync(join(__dirname, "../drizzle", name), "utf8");
-const TAG = "0439_zoho_books_connection_metadata";
+const TAG = "0440_zoho_books_connection_metadata";
 /** The statements only: comments are prose and may name any word. */
 const migration = read(`${TAG}.sql`)
   .split("\n")
   .filter((line) => !line.trimStart().startsWith("--"))
   .join("\n");
-const rollback = read("0439_rollback.sql");
+const rollback = read("0440_rollback.sql");
 const journal = JSON.parse(read("meta/_journal.json")) as {
   entries: { idx: number; tag: string; when: number }[];
 };
 
-describe("migration 0439 Zoho Books connection metadata", () => {
+describe("migration 0440 Zoho Books connection metadata", () => {
   it("is journalled once, after the entry before it", () => {
     expect(journal.entries.filter((e) => e.tag === TAG)).toHaveLength(1);
     const index = journal.entries.findIndex((e) => e.tag === TAG);
     const entry = journal.entries[index];
     const previous = journal.entries[index - 1];
-    expect(entry?.when).toBe(1816171200000);
+    expect(entry?.when).toBe(1816257600000);
     expect(entry?.idx).toBeGreaterThan(previous?.idx ?? Number.POSITIVE_INFINITY);
     expect(entry?.when).toBeGreaterThan(previous?.when ?? Number.POSITIVE_INFINITY);
   });
@@ -76,7 +76,7 @@ describe("migration 0439 Zoho Books connection metadata", () => {
 
   it("rolls back by dropping exactly the added columns and its ledger row", () => {
     expect(rollback).toContain('DROP COLUMN IF EXISTS "row_version"');
-    expect(rollback).toContain("created_at = 1816171200000");
+    expect(rollback).toContain("created_at = 1816257600000");
     expect(rollback).not.toMatch(/DROP TABLE/);
   });
 });
