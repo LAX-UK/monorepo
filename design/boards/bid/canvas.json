@@ -5273,6 +5273,24 @@
 			"title": "Add to home screen sheet · 375 light",
 			"page": "info",
 			"expand": "fill"
+		},
+		"Reoffer-sell-agree-375.dc.html": {
+			"x": 0,
+			"y": 186003,
+			"w": 375,
+			"h": 1000,
+			"title": "Offer to the next bidder · 375 · light · confirm Agree (phone sheet)",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-decline-375.dc.html": {
+			"x": 455,
+			"y": 186003,
+			"w": 375,
+			"h": 1000,
+			"title": "Offer to the next bidder · 375 · light · Not this time, choose what instead (phone sheet)",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -5854,7 +5872,9 @@
 		"Info-press-unavailable-375.dc.html",
 		"Info-ios-install-1440.dc.html",
 		"Info-ios-install-dark.dc.html",
-		"Info-ios-install-375.dc.html"
+		"Info-ios-install-375.dc.html",
+		"Reoffer-sell-agree-375.dc.html",
+		"Reoffer-sell-decline-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [

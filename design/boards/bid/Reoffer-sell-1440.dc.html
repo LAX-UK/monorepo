@@ -8,7 +8,7 @@
 <script src="ds/lax/components/bundle.js"></script>
 </head>
 <body>
-<!-- Source: apps/web/src/app/(client)/selling/payouts/offers/[reofferId]/page.tsx, components/dashboard/seller/seller-reoffer-view.tsx, lib/seller/seller-reoffer.vm.ts (origin/main 159751affe) -->
+<!-- Source: apps/web/src/app/(client)/selling/payouts/offers/[reofferId]/page.tsx, components/dashboard/seller/seller-reoffer-view.tsx, lib/seller/seller-reoffer.vm.ts (origin/main cb8ff8973) -->
 <x-dc>
 <helmet>
 <style>
@@ -27,8 +27,8 @@ class Component extends DCLogic {
     const h = window.React.createElement, L = window.LAX, R = window.React;
 const errActs=h(R.Fragment,null,h(L.Button,{variant:'primary',key:'r'},'Try again'),h(L.ButtonLink,{href:'#',variant:'ghost',key:'c'},'Contact client services'));
 const kinds=[{value:'portrait',label:'Portrait'},{value:'biography',label:'Biography'},{value:'attribution',label:'Attribution'},{value:'links',label:'External links'},{value:'other',label:'Other'}];
-const f1=h(R.Fragment,null,h(L.Button,{variant:'primary',key:'p'},'Yes, agree'),h(L.Button,{variant:'secondary',key:'c'},'Cancel'));
-const f2=h(R.Fragment,null,h(L.Button,{variant:'primary',key:'p'},'Send my answer'),h(L.Button,{variant:'secondary',key:'c'},'Back'));
+const f1=h(R.Fragment,null,h(L.Button,{variant:'secondary',key:'c'},'Cancel'),h(L.Button,{variant:'primary',key:'p'},'Yes, agree'));
+const f2=h(R.Fragment,null,h(L.Button,{variant:'secondary',key:'c'},'Back'),h(L.Button,{variant:'primary',key:'p'},'Send my answer'));
 
     return Object.assign({}, { yes: true, no: false, noop: function () {} }, {errActs, kinds, f1, f2});
   }
