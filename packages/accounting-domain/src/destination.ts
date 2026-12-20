@@ -76,13 +76,16 @@ export function checkDestination(
   return ok(null);
 }
 
+/** A Books organisation id: digits only and never a leading zero, so one organisation has one spelling. */
+const ORGANISATION_ID = /^[1-9][0-9]{4,31}$/;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
  * Read a binding of unknown shape (JSON from the environment). Only writing modes and known
- * products are accepted, every id is a non-empty string, and no organisation may be bound to both
+ * products are accepted, every id is 5 to 32 digits without a leading zero, and no organisation may be bound to both
  * `test_org` and `live`: the real books can never be named as a rehearsal target. Nothing is
  * bound when the input is absent.
  */
@@ -101,7 +104,7 @@ export function parseDestinationBinding(input: unknown): Result<DestinationBindi
       if (!(PRODUCTS as readonly string[]).includes(product)) {
         return bad(`${mode}: unknown product ${product}`);
       }
-      if (typeof id !== "string" || id.trim() === "" || id.trim() !== id) {
+      if (typeof id !== "string" || !ORGANISATION_ID.test(id)) {
         return bad(`${mode}.${product}: not an organisation id`);
       }
       ids[product as Product] = id;

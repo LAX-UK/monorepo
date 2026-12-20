@@ -127,7 +127,7 @@ organisation is modelled as registered only so the VAT paths have an organisatio
   (`creditVatRule: "books"` in the payload). A note stored before it has no marker and is only ever replayed, or
   rebuilt on release, with the earlier cumulative rule, exactly as it was made; the two rules are never mixed
   within one note or tried one after the other. Once a note with the marker exists the change is forward-fix
-  only (see `docs/runbooks/zoho-books-cutover.md`, Rolling back).
+  only (see `docs/runbooks/zoho-books-go-live.md`, Moving a switch back).
   **To confirm with the accountant, in the Books test organisation:** that Books rounds tax-inclusive lines
   half-up per line, as `vatInsideGross` assumes. The headline case (3p of a 25p line gives 1p VAT) is an exact
   half: under banker's rounding Books would give 0p. No Zoho documentation found states the rule. A wrong
@@ -144,3 +144,24 @@ custom field, the duplicate-value code, the field names read back for credit not
 (`invoices[].amount_applied`, `currency_code`, `date`, `customer_id`), `contact_type` on a contact read back,
 that a bill to a customer contact is refused, how Books rounds tax on tax-inclusive credit lines, and applying a
 credit note to its invoice.
+
+## The Art organisation is never reachable outside production
+
+London Art Exchange's Books organisation (`ART_LIVE_ORGANISATION_ID`, `20111816759`) holds live
+sales and must never receive test data. It is refused by id, whatever a deployment's settings
+declare, unless the process is `APP_ENV=production`, the write mode is `live` and the organisation
+is configured `environment: "live"`. An unset `APP_ENV` counts as `development`.
+
+| Where | Refusal |
+| --- | --- |
+| `WriteGate` constructor and `permits()` | `write_allow_list_protected_org` |
+| `parseOrgConfigs` | `protected_organization` |
+| `parseBooksDestinationBinding` | `destination_binding_protected_org` |
+| Worker and API start-up (`ZOHO_BOOKS_ORG_CONFIG`, searched as text) | `protected_organization` |
+
+Ids are compared in canonical form (`isArtOrganisation`) and may not start with `0`. The Art id is
+also refused under any entity other than `london_art_exchange` on every `APP_ENV`.
+
+The connect flow does not exist yet: the one call it must make, before it stores any token, is
+`assertArtOrganisationConnectable(appEnv, organisationId)`, which throws `protected_organization`
+outside production.

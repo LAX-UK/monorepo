@@ -1,5 +1,5 @@
 import { buildContact } from "@auction/accounting-domain";
-import { BOOKS_ORGANISATIONS } from "@auction/accounting-zoho-books";
+import { ART_LIVE_ORGANISATION_ID, BOOKS_ORGANISATIONS } from "@auction/accounting-zoho-books";
 import { BID_ORG_ID, rawOrgSettings } from "@auction/accounting-zoho-books/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBooksAccountingAdapters } from "./create-books-accounting-adapters.js";
@@ -79,5 +79,71 @@ describe("Books accounting adapters", () => {
     const outcome = await built?.byMode.dry_run?.contacts.upsertContact(contact.value);
     expect(outcome?.status).toBe("issued");
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  describe("the Art organisation, which holds live sales", () => {
+    const withArt = (environment: "test" | "live" | null) => {
+      const raw = structuredClone(rawOrgSettings()) as Record<string, Record<string, unknown>>;
+      const shop = raw.london_art_exchange as Record<string, unknown>;
+      shop.organizationId = ART_LIVE_ORGANISATION_ID;
+      shop.environment = environment ?? undefined;
+      return JSON.stringify(raw);
+    };
+
+    it("fails the start-up on test and development whatever the settings declare", () => {
+      for (const APP_ENV of ["test", "development", undefined] as const) {
+        for (const environment of ["test", "live", null] as const) {
+          expect(() =>
+            createBooksAccountingAdapters({ APP_ENV, ZOHO_BOOKS_ORG_CONFIG: withArt(environment) }),
+          ).toThrow("zoho_books_config_protected_organization");
+        }
+      }
+    });
+
+    it("says which setting holds the id and why, without printing the settings", () => {
+      const settings = withArt("live");
+      let message = "";
+      try {
+        createBooksAccountingAdapters({ APP_ENV: "test", ZOHO_BOOKS_ORG_CONFIG: settings });
+      } catch (error) {
+        message = error instanceof Error ? error.message : "";
+      }
+      expect(message).toContain(ART_LIVE_ORGANISATION_ID);
+      expect(message).toContain("ZOHO_BOOKS_ORG_CONFIG");
+      expect(message).toContain("APP_ENV=production");
+      expect(message).not.toContain("cf_lax_reference");
+    });
+
+    it("refuses a binding that names it outside production", () => {
+      expect(() =>
+        createBooksAccountingAdapters(
+          { APP_ENV: "test", ZOHO_BOOKS_ORG_CONFIG: config("test") },
+          { test_org: { shop: ART_LIVE_ORGANISATION_ID } },
+        ),
+      ).toThrow("zoho_books_config_destination_binding_protected_org");
+      expect(() =>
+        createBooksAccountingAdapters(
+          { APP_ENV: "development", ZOHO_BOOKS_ORG_CONFIG: config("test") },
+          { live: { shop: ART_LIVE_ORGANISATION_ID } },
+        ),
+      ).toThrow("zoho_books_config_destination_binding_protected_org");
+    });
+
+    it("starts in production when the organisation is configured live", () => {
+      const built = createBooksAccountingAdapters(
+        { APP_ENV: "production", ZOHO_BOOKS_ORG_CONFIG: withArt("live") },
+        { live: { shop: ART_LIVE_ORGANISATION_ID } },
+      );
+      expect(built?.organisationIds.london_art_exchange).toBe(ART_LIVE_ORGANISATION_ID);
+    });
+
+    it("refuses it in production when configured as a test organisation", () => {
+      expect(() =>
+        createBooksAccountingAdapters({
+          APP_ENV: "production",
+          ZOHO_BOOKS_ORG_CONFIG: withArt("test"),
+        }),
+      ).toThrow("zoho_books_config_protected_organization");
+    });
   });
 });

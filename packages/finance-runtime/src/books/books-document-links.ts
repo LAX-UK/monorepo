@@ -34,7 +34,7 @@ export function createBooksDocumentLinks(env: BooksAccountingEnv): BooksDocument
   if (!raw) return noLinks;
   let orgs: ReturnType<typeof parseOrgConfigs>;
   try {
-    orgs = parseOrgConfigs(JSON.parse(raw));
+    orgs = parseOrgConfigs(JSON.parse(raw), { appEnv: env.APP_ENV });
   } catch {
     return noLinks;
   }

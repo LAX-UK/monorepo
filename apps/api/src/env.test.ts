@@ -519,3 +519,44 @@ describe("LAX_AUCTIONS_RECORDING_FROM", () => {
     expect(parse("next Monday").success).toBe(false);
   });
 });
+
+describe("api Books settings and the Art organisation", () => {
+  const ART = "20111816759";
+  const settings = JSON.stringify({
+    london_art_exchange: { organizationId: ART, environment: "live" },
+    secretLookingValue: "do-not-print-this-value",
+  });
+  const issues = (env: Record<string, unknown>) => {
+    const parsed = envSchema.safeParse(
+      productionEnvBase({ ZOHO_BOOKS_ORG_CONFIG: settings, ...env }),
+    );
+    return parsed.success
+      ? []
+      : parsed.error.issues.filter((issue) => issue.path[0] === "ZOHO_BOOKS_ORG_CONFIG");
+  };
+
+  it("fails fast outside production with a message naming the id and no settings", () => {
+    for (const APP_ENV of ["test", "development"]) {
+      const found = issues({ APP_ENV });
+      expect(found).toHaveLength(1);
+      expect(found[0]?.message).toContain(ART);
+      expect(found[0]?.message).toContain("APP_ENV=production");
+      expect(found[0]?.message).not.toContain("do-not-print-this-value");
+    }
+  });
+
+  it("counts an unset APP_ENV as not production", () => {
+    const { APP_ENV: _unset, ...rest } = productionEnvBase({ ZOHO_BOOKS_ORG_CONFIG: settings });
+    const parsed = envSchema.safeParse(rest);
+    expect(parsed.success).toBe(false);
+    if (parsed.success) return;
+    expect(parsed.error.issues.some((i) => i.path[0] === "ZOHO_BOOKS_ORG_CONFIG")).toBe(true);
+  });
+
+  it("accepts the id in production, and other settings on test", () => {
+    expect(issues({ APP_ENV: "production" })).toEqual([]);
+    expect(
+      issues({ APP_ENV: "test", ZOHO_BOOKS_ORG_CONFIG: JSON.stringify({ x: "9000000000001" }) }),
+    ).toEqual([]);
+  });
+});

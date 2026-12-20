@@ -1,3 +1,4 @@
+import { assertNoArtOrganisationOutsideProduction } from "@auction/accounting-zoho-books";
 import { DEV_ALERT_LINK_SECRET, isUsableAlertLinkSecret } from "@auction/alerts";
 import { LAX_PRODUCT_NAMES } from "@auction/branding";
 import {
@@ -547,6 +548,20 @@ export const envSchema = z
       .default(false),
   })
   .superRefine((e, ctx) => {
+    // The Art organisation holds live sales: no Books setting outside production may name it.
+    try {
+      assertNoArtOrganisationOutsideProduction(
+        e.APP_ENV,
+        "ZOHO_BOOKS_ORG_CONFIG",
+        e.ZOHO_BOOKS_ORG_CONFIG,
+      );
+    } catch (error) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: error instanceof Error ? error.message : "protected Books organisation configured",
+        path: ["ZOHO_BOOKS_ORG_CONFIG"],
+      });
+    }
     if (e.XERO_CLIENT_ID) {
       if (!e.XERO_TOKEN_DEK_KEY) {
         ctx.addIssue({
