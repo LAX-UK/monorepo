@@ -15,22 +15,26 @@ const lot = (id: string, number: number, over: Partial<Lot> = {}) =>
 
 const good = Array.from({ length: 10 }, (_, i) => lot(`g${i + 1}`, i + 1));
 
-const invalid: [string, Lot | null][] = [
-  ["withdrawn", lot("bad", 20, { status: "cancelled" })],
-  ["voided", lot("bad", 20, { status: "voided" })],
-  ["ended", lot("bad", 20, { status: "ended" })],
-  ["unpublished", lot("bad", 20, { status: "draft" })],
-  ["without a photograph", lot("bad", 20, { images: [] })],
-  ["from another sale", null],
+/**
+ * Each row also says what leads the cover and the wall: the cover and the wall may still show a lot
+ * that has closed, so an ended lot leads them; every other invalid lot is skipped.
+ */
+const invalid: [string, Lot | null, string, string[]][] = [
+  ["withdrawn", lot("bad", 20, { status: "cancelled" }), "g3", ["g3", "g1"]],
+  ["voided", lot("bad", 20, { status: "voided" }), "g3", ["g3", "g1"]],
+  ["ended", lot("bad", 20, { status: "ended" }), "bad", ["bad", "g3", "g1"]],
+  ["unpublished", lot("bad", 20, { status: "draft" }), "g3", ["g3", "g1"]],
+  ["without a photograph", lot("bad", 20, { images: [] }), "g3", ["g3", "g1"]],
+  ["from another sale", null, "g3", ["g3", "g1"]],
 ];
 
-const featuredWith = (_bad: Lot | null) => ["bad", "g3", "g1"];
+const featuredWith = ["bad", "g3", "g1"];
 const lotsWith = (bad: Lot | null) => (bad ? [...good, bad] : good);
 
-describe.each(invalid)("a featured lot that is %s", (_name, bad) => {
+describe.each(invalid)("a featured lot that is %s", (_name, bad, coverLead, wall) => {
   it("is skipped by the lots sections, which stay in whole rows", () => {
     const sales: LotPoolSale[] = [
-      { sale: { ...sale, featuredLotIds: featuredWith(bad) }, lots: lotsWith(bad) },
+      { sale: { ...sale, featuredLotIds: featuredWith }, lots: lotsWith(bad) },
     ];
     const ids = pickLotPool({
       sales,
@@ -44,19 +48,13 @@ describe.each(invalid)("a featured lot that is %s", (_name, bad) => {
   });
 
   it("is skipped by the cover, which leads with the next featured lot", () => {
-    expect(pickCoverLeadLot(lotsWith(bad), featuredWith(bad))?.id).toBe(
-      _name === "ended" ? "bad" : "g3",
-    );
+    expect(pickCoverLeadLot(lotsWith(bad), featuredWith)?.id).toBe(coverLead);
   });
 
   it("is skipped by the wall, which keeps its featured order", () => {
-    const hung = pickHangLots(lotsWith(bad), featuredWith(bad)).map((l) => l.id);
-    if (_name === "ended") {
-      // The cover and the wall may still show a lot that has closed.
-      expect(hung.slice(0, 3)).toEqual(["bad", "g3", "g1"]);
-    } else {
-      expect(hung).toEqual(["g3", "g1"]);
-    }
+    const hung = pickHangLots(lotsWith(bad), featuredWith).map((l) => l.id);
+    expect(hung.slice(0, wall.length)).toEqual(wall);
+    expect(hung.includes("bad")).toBe(wall.includes("bad"));
   });
 });
 

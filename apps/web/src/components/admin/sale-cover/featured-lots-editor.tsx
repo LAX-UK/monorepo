@@ -10,8 +10,8 @@ import {
   type FeaturedLotIssue,
   featuredIssueLine,
   featuredLotIssues,
-  featuredSaleLineText,
-} from "@/lib/home-sections/featured-lot-issues";
+  featuredSaleLineParts,
+} from "@/lib/admin/sale-cover/featured-lot-issues";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import {
   EnumSelect,
@@ -30,11 +30,14 @@ type Props = {
   /** The lot the default cover is a detail of, if any. */
   coverLotId: string | null;
   canEdit: boolean;
+  saleId: string;
   /** The sale's status and visibility facts, which the home page's rules read. */
   saleStatus: SaleStatus;
-  saleVisibility?: CoverSaleVisibility | undefined;
+  saleVisibility: CoverSaleVisibility;
   onChange: (lotIds: string[]) => void;
 };
+
+const REMOVE_STALE = "Remove lots no longer in this sale";
 
 type Row = { id: string; lot: CoverLotOption | null; issues: FeaturedLotIssue[] };
 
@@ -47,14 +50,20 @@ export function FeaturedLotsEditor({
   featuredLotIds,
   coverLotId,
   canEdit,
+  saleId,
   saleStatus,
   saleVisibility,
   onChange,
 }: Props) {
   const byId = useMemo(() => new Map(lots.map((lot) => [lot.id, lot])), [lots]);
   const report = useMemo(
-    () => featuredLotIssues({ ...saleVisibility, status: saleStatus }, lots, featuredLotIds),
-    [saleStatus, saleVisibility, lots, featuredLotIds],
+    () =>
+      featuredLotIssues(
+        { ...saleVisibility, status: saleStatus },
+        lots.map((lot) => ({ id: lot.id, saleId, status: lot.status, images: lot.images })),
+        featuredLotIds,
+      ),
+    [saleId, saleStatus, saleVisibility, lots, featuredLotIds],
   );
   const rows = useMemo<Row[]>(
     () =>
@@ -68,6 +77,9 @@ export function FeaturedLotsEditor({
   const hasStale = rows.some((row) => row.lot === null);
   const addable = lots.filter((lot) => !featuredLotIds.includes(lot.id));
   const full = featuredLotIds.length >= SALE_FEATURED_LOTS_MAX;
+  const saleLine = report.saleLine ? featuredSaleLineParts(report.saleLine) : null;
+  const removeStale = () => onChange(removeStaleFeatured(featuredLotIds, new Set(byId.keys())));
+  const firstStaleId = rows.find((row) => row.lot === null)?.id;
 
   return (
     <Section
@@ -80,17 +92,15 @@ export function FeaturedLotsEditor({
       }
     >
       <div className="flex flex-col gap-4">
-        {report.saleLine ? (
-          <Notice tone="info" title={featuredSaleLineText(report.saleLine)} />
+        {saleLine ? (
+          <Notice tone="info" title={saleLine.title}>
+            {saleLine.detail}
+          </Notice>
         ) : null}
         {canEdit && hasStale ? (
-          <StaffButton
-            edits
-            variant="ghost"
-            className="w-full sm:w-auto sm:self-start"
-            onClick={() => onChange(removeStaleFeatured(featuredLotIds, new Set(byId.keys())))}
-          >
-            Remove lots no longer in this sale
+          // Full width under the Notice on a phone; at sm and up the button sits in the stale row.
+          <StaffButton edits variant="ghost" className="w-full sm:hidden" onClick={removeStale}>
+            {REMOVE_STALE}
           </StaffButton>
         ) : null}
         {rows.length === 0 ? null : (
@@ -108,7 +118,13 @@ export function FeaturedLotsEditor({
                 }
               : {})}
             invalid={(row) => row.lot === null}
-            renderItem={(row) => <FeaturedLotRow row={row} isCover={row.id === coverLotId} />}
+            renderItem={(row) => (
+              <FeaturedLotRow
+                row={row}
+                isCover={row.id === coverLotId}
+                onRemoveStale={canEdit && row.id === firstStaleId ? removeStale : undefined}
+              />
+            )}
           />
         )}
         {canEdit && addable.length > 0 ? (
@@ -131,14 +147,37 @@ export function FeaturedLotsEditor({
   );
 }
 
-function FeaturedLotRow({ row, isCover }: { row: Row; isCover: boolean }) {
+function FeaturedLotRow({
+  row,
+  isCover,
+  onRemoveStale,
+}: {
+  row: Row;
+  isCover: boolean;
+  onRemoveStale: (() => void) | undefined;
+}) {
   if (!row.lot) {
     return (
-      <div className="flex min-w-0 flex-col">
-        <span className="text-staff-sm font-medium text-staff-danger-fg">
-          This lot is no longer in the sale
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <span className="flex min-w-0 flex-col">
+          <span className="text-staff-sm font-medium text-staff-danger-fg">
+            This lot is no longer in the sale
+          </span>
+          <span className="text-staff-xs text-staff-muted">
+            Remove it so the list can be saved.
+          </span>
         </span>
-        <span className="text-staff-xs text-staff-muted">Remove it so the list can be saved.</span>
+        {onRemoveStale ? (
+          <StaffButton
+            edits
+            variant="ghost"
+            size="sm"
+            className="hidden shrink-0 sm:inline-flex"
+            onClick={onRemoveStale}
+          >
+            {REMOVE_STALE}
+          </StaffButton>
+        ) : null}
       </div>
     );
   }

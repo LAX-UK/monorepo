@@ -44,12 +44,15 @@ vi.mock("@/components/ui/media-image", () => ({
   MediaImage: ({ alt }: { alt: string }) => <img alt={alt} />,
 }));
 
+const VISIBILITY = { isTest: null, sellingPlatform: null, atgDistribution: null };
+
 const render_ = (props: Partial<Parameters<typeof SaleCoverTab>[0]> = {}) =>
   render(
     <SaleCoverTab
       saleId={SALE_ID}
       saleTitle="Spring Evening Sale"
       saleStatus="active"
+      saleVisibility={VISIBILITY}
       view={coverView()}
       lots={LOTS}
       canEdit
@@ -113,7 +116,7 @@ describe("SaleCoverTab", () => {
       ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Use a lot photo" })).toBeInTheDocument();
       expect(screen.getByText(/Set a default picture to see the three crops/)).toBeInTheDocument();
-      expect(screen.getByText(/^No lots featured\. The home page picks/)).toBeInTheDocument();
+      expect(screen.getByText("No lots featured.")).toBeInTheDocument();
       expect(screen.getByText("All changes saved.")).toBeInTheDocument();
       expect(guard()).toBe("false");
     });
@@ -488,11 +491,8 @@ describe("SaleCoverTab", () => {
         { ...two, id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1", lotNumber: 4, status: "cancelled" },
       ];
       render_({ lots, view: featured([one.id, two.id, three.id, lots[3]?.id as string]) });
-      expect(
-        screen.getByText(
-          "2 featured lots cannot show on the home page. They stay on your list; the page skips them.",
-        ),
-      ).toBeInTheDocument();
+      expect(screen.getByText("2 featured lots cannot show on the home page.")).toBeInTheDocument();
+      expect(screen.getByText("They stay on your list; the page skips them.")).toBeInTheDocument();
       expect(rowOf("Lot 3")).toHaveTextContent("No photo. Add one so it can show.");
       expect(rowOf("Lot 4")).toHaveTextContent("Withdrawn. It will not show on the home page.");
       expect(rowOf("Lot 1")).not.toHaveTextContent("home page");
@@ -500,7 +500,7 @@ describe("SaleCoverTab", () => {
 
     it("says when only one featured lot can hang", () => {
       render_({ lots: [one, { ...two, images: [] }], view: featured([one.id, two.id]) });
-      expect(screen.getByText(/^Only 1 featured lot can hang\./)).toBeInTheDocument();
+      expect(screen.getByText("Only 1 featured lot can hang.")).toBeInTheDocument();
     });
 
     it("says when the catalogue is not public yet", () => {
@@ -514,14 +514,31 @@ describe("SaleCoverTab", () => {
       expect(screen.queryByText(/cannot show on the home page/)).not.toBeInTheDocument();
     });
 
+    it.each(["ended", "cancelled"] as const)(
+      "still says nothing is featured when the sale is %s",
+      (saleStatus) => {
+        render_({ saleStatus, view: featured([]) });
+        expect(screen.getByText("No lots featured.")).toBeInTheDocument();
+        expect(
+          screen.getByText(/^The home page picks this sale's lots itself/),
+        ).toBeInTheDocument();
+      },
+    );
+
+    it("does not call a cancelled sale's lots unpublished", () => {
+      render_({ saleStatus: "cancelled", view: featured([one.id, two.id]) });
+      expect(screen.queryByText(/Not published yet/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/cannot show on the home page/)).not.toBeInTheDocument();
+    });
+
     it("removes only the lots no longer in the sale, in one press, and saves them", async () => {
       render_({ view: featured([GONE, one.id, two.id]) });
-      expect(
-        screen.getByText(
-          "1 featured lot cannot show on the home page. It stays on your list; the page skips it.",
-        ),
-      ).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Remove lots no longer in this sale" }));
+      expect(screen.getByText("1 featured lot cannot show on the home page.")).toBeInTheDocument();
+      expect(screen.getByText("It stays on your list; the page skips it.")).toBeInTheDocument();
+      // One under the Notice (phones) and one in the stale row (desktop); CSS shows one of them.
+      const buttons = screen.getAllByRole("button", { name: "Remove lots no longer in this sale" });
+      expect(buttons).toHaveLength(2);
+      fireEvent.click(buttons[0] as HTMLElement);
       expect(screen.getByText("2 of 12")).toBeInTheDocument();
       expect(screen.queryByText("This lot is no longer in the sale")).not.toBeInTheDocument();
       expect(
@@ -598,6 +615,7 @@ describe("SaleCoverTab", () => {
         saleId={SALE_ID}
         saleTitle="Spring Evening Sale"
         saleStatus="active"
+        saleVisibility={VISIBILITY}
         view={view}
         lots={LOTS}
         canEdit

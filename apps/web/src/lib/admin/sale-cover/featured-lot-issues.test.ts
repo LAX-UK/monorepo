@@ -1,11 +1,12 @@
-import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
-import { hangLotPhoto } from "@/lib/hang/hang-lot";
 import {
   type FeaturedLotIssue,
   featuredIssueLine,
   featuredLotIssues,
+  featuredSaleLineParts,
   featuredSaleLineText,
-} from "@/lib/home-sections/featured-lot-issues";
+} from "@/lib/admin/sale-cover/featured-lot-issues";
+import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
+import { hangLotPhoto } from "@/lib/hang/hang-lot";
 import { isPreviewableLot } from "@/lib/home-sections/previewable-lot";
 import type { Lot, LotStatus, Sale } from "@auction/types";
 import { describe, expect, it } from "vitest";
@@ -67,12 +68,28 @@ describe("featuredLotIssues", () => {
     expect(issuesOf(test, [lot("a")], ["a"])).toEqual([["notPublished"]]);
   });
 
-  it("reports only lots that left an ended sale", () => {
-    const ended = hangSale({ id: "s", status: "ended" });
+  it.each(["ended", "cancelled"] as const)("reports only lots that left a %s sale", (status) => {
+    const over = hangSale({ id: "s", status });
     const lots = [lot("a", { status: "ended" }), lot("b", { images: [] })];
-    const report = featuredLotIssues(ended, lots, ["a", "b", "gone"]);
+    const report = featuredLotIssues(over, lots, ["a", "b", "gone"]);
     expect(report.lots.map((check) => check.issues)).toEqual([[], [], ["notInSale"]]);
     expect(report.saleLine).toBeNull();
+  });
+
+  it.each(["ended", "cancelled"] as const)(
+    "still says nothing is featured when the %s sale has no featured lots",
+    (status) => {
+      const over = hangSale({ id: "s", status });
+      expect(featuredLotIssues(over, [lot("a")], []).saleLine).toEqual({ kind: "nothingFeatured" });
+    },
+  );
+
+  it("never calls a lot of a cancelled sale unpublished", () => {
+    const cancelled = hangSale({ id: "s", status: "cancelled" });
+    expect(issuesOf(cancelled, [lot("a"), lot("b", { status: "draft" })], ["a", "b"])).toEqual([
+      [],
+      [],
+    ]);
   });
 
   describe("sale line", () => {
@@ -128,7 +145,7 @@ describe("featuredLotIssues", () => {
       hangSale({ id: "s", status: "active" }),
       hangSale({ id: "s", status: "scheduled" }),
       hangSale({ id: "s", status: "draft" }),
-      hangSale({ id: "s", status: "cancelled" }),
+      // An ended or cancelled sale is left out on purpose: its lots are never reported (see above).
       hangSale({ id: "s", status: "active", isTest: true }),
       hangSale({
         id: "s",
@@ -166,6 +183,27 @@ describe("featuredLotIssues", () => {
         });
       }
     }
+  });
+
+  it("splits a sale line into its first sentence and the rest, with the same words", () => {
+    const kinds = [
+      { kind: "nothingFeatured" },
+      { kind: "oneCanHang" },
+      { kind: "catalogueNotPublic" },
+      { kind: "lotsCannotShow", count: 1 },
+      { kind: "lotsCannotShow", count: 4 },
+    ] as const;
+    for (const line of kinds) {
+      const { title, detail } = featuredSaleLineParts(line);
+      expect(title.endsWith(".")).toBe(true);
+      expect(title).not.toContain(". ");
+      expect([title, detail].filter(Boolean).join(" ")).toBe(featuredSaleLineText(line));
+    }
+    expect(featuredSaleLineParts({ kind: "catalogueNotPublic" }).detail).toBeUndefined();
+    expect(featuredSaleLineParts({ kind: "lotsCannotShow", count: 3 })).toEqual({
+      title: "3 featured lots cannot show on the home page.",
+      detail: "They stay on your list; the page skips them.",
+    });
   });
 
   it("words every issue and sale line", () => {

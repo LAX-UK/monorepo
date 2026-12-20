@@ -24,7 +24,7 @@ type Props = {
   saleTitle: string;
   saleStatus: SaleStatus;
   /** The sale's test flag and ATG facts, which decide whether its catalogue is public. */
-  saleVisibility?: CoverSaleVisibility | undefined;
+  saleVisibility: CoverSaleVisibility;
   view: CoverView;
   lots: readonly CoverLotOption[];
   /** The viewer may change the sale's cover (sales access); otherwise it is a read-only view. */
@@ -168,6 +168,7 @@ export function SaleCoverTab({
               featuredLotIds={draft.home.featuredLotIds}
               coverLotId={coverLotId}
               canEdit={canEdit}
+              saleId={saleId}
               saleStatus={saleStatus}
               saleVisibility={saleVisibility}
               onChange={(featuredLotIds) => patchHome({ featuredLotIds })}

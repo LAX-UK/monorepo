@@ -1,10 +1,14 @@
+import type { Lot } from "@auction/types";
 import {
+  type PublicCatalogSaleContext,
   isPublicCatalogLot,
   isPublicCatalogSale,
   isPublicLotStatus,
-} from "@/lib/catalog/public-catalog-visibility";
-import type { Lot } from "@auction/types";
-import type { PublicCatalogSaleContext } from "@auction/validators";
+  isWithdrawnLot,
+} from "@auction/validators";
+
+// This file imports only from the shared packages, never from the public home page's code, so the
+// admin Cover tab cannot change the chunks the public routes share.
 
 /** Why a featured lot cannot show on the home page now. */
 export type FeaturedLotIssue =
@@ -16,7 +20,7 @@ export type FeaturedLotIssue =
   | "notRead";
 
 /** The facts about a lot that the home sections' own predicates read. */
-export type FeaturedLotFacts = Pick<Lot, "id" | "status" | "images">;
+export type FeaturedLotFacts = Pick<Lot, "id" | "saleId" | "status" | "images">;
 
 /** What the sale-level line says. At most one applies, the first in this order. */
 export type FeaturedSaleLine =
@@ -66,7 +70,7 @@ export function featuredIssueLine(issue: FeaturedLotIssue): string {
   return ISSUE_LINES[issue];
 }
 
-/** The sale-level sentence for the quiet Notice above the featured list. */
+/** The sale-level sentence for the quiet Notice above the featured list, in one string. */
 export function featuredSaleLineText(line: FeaturedSaleLine): string {
   switch (line.kind) {
     case "nothingFeatured":
@@ -80,6 +84,16 @@ export function featuredSaleLineText(line: FeaturedSaleLine): string {
         ? "1 featured lot cannot show on the home page. It stays on your list; the page skips it."
         : `${line.count} featured lots cannot show on the home page. They stay on your list; the page skips them.`;
   }
+}
+
+/**
+ * The same sentence split as the Cover tab's other Notices are: the first sentence is the title,
+ * the rest (the same words) is the body.
+ */
+export function featuredSaleLineParts(line: FeaturedSaleLine): { title: string; detail?: string } {
+  const text = featuredSaleLineText(line);
+  const match = /^(.+?\.)\s+(.+)$/s.exec(text);
+  return match?.[1] && match[2] ? { title: match[1], detail: match[2] } : { title: text };
 }
 
 /**
@@ -100,9 +114,12 @@ function canHang(lot: FeaturedLotFacts): boolean {
   return isPublicLotStatus(lot.status) && Boolean(lot.images[0]);
 }
 
-/** A lot the public never sees on any surface: withdrawn, or voided at close. */
-function isWithdrawn(lot: Pick<Lot, "status">): boolean {
-  return lot.status === "cancelled" || lot.status === "voided";
+/**
+ * A lot the public never sees on any surface. That is a withdrawn lot (`isWithdrawnLot`, which the
+ * catalogue page still reads) plus a voided one (an invalidated result, off every surface).
+ */
+function isWithdrawnOrVoided(lot: Pick<Lot, "status">): boolean {
+  return isWithdrawnLot(lot) || lot.status === "voided";
 }
 
 /**
@@ -112,8 +129,8 @@ function isWithdrawn(lot: Pick<Lot, "status">): boolean {
  * exactly one `isPreviewableLot` accepts. Nothing here changes the list: the public page skips
  * such lots on its own.
  *
- * Once a sale has ended its lots can no longer lead the home page, so only the lots that left the
- * sale are reported.
+ * Once a sale has ended or been cancelled its lots can no longer lead the home page, so only the
+ * lots that left the sale are reported (and "nothing featured" still says so).
  */
 export function featuredLotIssues(
   sale: PublicCatalogSaleContext,
@@ -123,18 +140,18 @@ export function featuredLotIssues(
 ): FeaturedLotReport {
   const byId = new Map(lots.map((lot) => [lot.id, lot]));
   const out = catalogueIsOut(sale);
-  const sold = sale.status === "ended";
+  const sold = sale.status === "ended" || sale.status === "cancelled";
 
   const checks = featuredLotIds.map((lotId, index): FeaturedLotCheck => {
     const rank = index + 1;
     const lot = byId.get(lotId);
     if (!lot) return { lotId, rank, issues: ["notInSale"] };
     if (sold) return { lotId, rank, issues: [] };
-    if (isWithdrawn(lot)) return { lotId, rank, issues: ["withdrawn"] };
+    if (isWithdrawnOrVoided(lot)) return { lotId, rank, issues: ["withdrawn"] };
 
     const issues: FeaturedLotIssue[] = [];
     if (out && lot.status === "ended") issues.push("closed");
-    if (!isPublicCatalogLot({ status: lot.status, saleId: "sale" }, sale) || !out) {
+    if (!isPublicCatalogLot(lot, sale) || !out) {
       issues.push("notPublished");
     }
     if (!lot.images[0]) issues.push("noPhoto");
@@ -144,7 +161,7 @@ export function featuredLotIssues(
 
   return {
     lots: checks,
-    saleLine: sold ? null : saleLine(byId, featuredLotIds, checks, out),
+    saleLine: saleLine(byId, featuredLotIds, checks, out, sold),
   };
 }
 
@@ -153,8 +170,10 @@ function saleLine(
   featuredLotIds: readonly string[],
   checks: readonly FeaturedLotCheck[],
   out: boolean,
+  sold: boolean,
 ): FeaturedSaleLine | null {
   if (featuredLotIds.length === 0) return { kind: "nothingFeatured" };
+  if (sold) return null;
   const hangable = featuredLotIds.filter((id) => {
     const lot = byId.get(id);
     return lot !== undefined && canHang(lot);
