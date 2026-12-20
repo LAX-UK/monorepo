@@ -3797,6 +3797,168 @@
 			"title": "Payout setup · desktop 1440 · light · payout ready",
 			"page": "client",
 			"expand": "fill"
+		},
+		"OrgDocs-1440.dc.html": {
+			"x": 0,
+			"y": 90919,
+			"w": 1440,
+			"h": 2068,
+			"title": "Organisation documents · desktop 1440 · light · check, agreements, statements",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgDocs-375.dc.html": {
+			"x": 1520,
+			"y": 90919,
+			"w": 375,
+			"h": 2623,
+			"title": "Organisation documents · 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgSec-confirm-1440.dc.html": {
+			"x": 0,
+			"y": 93662,
+			"w": 1440,
+			"h": 1231,
+			"title": "Organisation security · desktop 1440 · light · confirm requiring two-step",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgPay-1440.dc.html": {
+			"x": 1520,
+			"y": 93662,
+			"w": 1440,
+			"h": 1889,
+			"title": "Organisation payouts · desktop 1440 · light · bank details step",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgDocs-dark.dc.html": {
+			"x": 0,
+			"y": 95671,
+			"w": 1440,
+			"h": 2068,
+			"title": "Organisation documents · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgDocs-empty-1440.dc.html": {
+			"x": 1520,
+			"y": 95671,
+			"w": 1440,
+			"h": 1936,
+			"title": "Organisation documents · desktop 1440 · light · nothing yet",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgDocs-error-1440.dc.html": {
+			"x": 0,
+			"y": 97859,
+			"w": 1440,
+			"h": 1096,
+			"title": "Organisation documents · desktop 1440 · light · could not be loaded",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgDocs-finance-1440.dc.html": {
+			"x": 1520,
+			"y": 97859,
+			"w": 1440,
+			"h": 1191,
+			"title": "Organisation documents · desktop 1440 · light · finance sees statements only",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgSec-1440.dc.html": {
+			"x": 0,
+			"y": 99170,
+			"w": 1440,
+			"h": 1231,
+			"title": "Organisation security · desktop 1440 · light · not required",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgSec-dark.dc.html": {
+			"x": 1520,
+			"y": 99170,
+			"w": 1440,
+			"h": 1231,
+			"title": "Organisation security · desktop 1440 · dark · not required",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgSec-375.dc.html": {
+			"x": 0,
+			"y": 100521,
+			"w": 375,
+			"h": 1558,
+			"title": "Organisation security · 375 · light · not required",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgSec-required-1440.dc.html": {
+			"x": 455,
+			"y": 100521,
+			"w": 1440,
+			"h": 1220,
+			"title": "Organisation security · desktop 1440 · light · required, read-only for an admin",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgSec-error-1440.dc.html": {
+			"x": 0,
+			"y": 102199,
+			"w": 1440,
+			"h": 1096,
+			"title": "Organisation security · desktop 1440 · light · policy could not be loaded",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgPay-dark.dc.html": {
+			"x": 1520,
+			"y": 102199,
+			"w": 1440,
+			"h": 1889,
+			"title": "Organisation payouts · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgPay-375.dc.html": {
+			"x": 0,
+			"y": 104208,
+			"w": 375,
+			"h": 2424,
+			"title": "Organisation payouts · 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgPay-ready-1440.dc.html": {
+			"x": 455,
+			"y": 104208,
+			"w": 1440,
+			"h": 1853,
+			"title": "Organisation payouts · desktop 1440 · light · ready, bank changed recently",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgPay-failed-1440.dc.html": {
+			"x": 0,
+			"y": 106752,
+			"w": 1440,
+			"h": 1934,
+			"title": "Organisation payouts · desktop 1440 · light · bank account needs replacing",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgPay-unreachable-1440.dc.html": {
+			"x": 1520,
+			"y": 106752,
+			"w": 1440,
+			"h": 1148,
+			"title": "Organisation payouts · desktop 1440 · light · payout account cannot be reached",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4214,7 +4376,25 @@
 		"Payout-setup-kyc-1440.dc.html",
 		"Payout-setup-kyc-375.dc.html",
 		"Payout-setup-unreachable-1440.dc.html",
-		"Payout-setup-ready-1440.dc.html"
+		"Payout-setup-ready-1440.dc.html",
+		"OrgDocs-1440.dc.html",
+		"OrgDocs-375.dc.html",
+		"OrgSec-confirm-1440.dc.html",
+		"OrgPay-1440.dc.html",
+		"OrgDocs-dark.dc.html",
+		"OrgDocs-empty-1440.dc.html",
+		"OrgDocs-error-1440.dc.html",
+		"OrgDocs-finance-1440.dc.html",
+		"OrgSec-1440.dc.html",
+		"OrgSec-dark.dc.html",
+		"OrgSec-375.dc.html",
+		"OrgSec-required-1440.dc.html",
+		"OrgSec-error-1440.dc.html",
+		"OrgPay-dark.dc.html",
+		"OrgPay-375.dc.html",
+		"OrgPay-ready-1440.dc.html",
+		"OrgPay-failed-1440.dc.html",
+		"OrgPay-unreachable-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
