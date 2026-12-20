@@ -144,3 +144,20 @@ custom field, the duplicate-value code, the field names read back for credit not
 (`invoices[].amount_applied`, `currency_code`, `date`, `customer_id`), `contact_type` on a contact read back,
 that a bill to a customer contact is refused, how Books rounds tax on tax-inclusive credit lines, and applying a
 credit note to its invoice.
+
+## The Art organisation is never reachable outside production
+
+London Art Exchange's Books organisation (`ART_LIVE_ORGANISATION_ID`, `20111816759`) holds live
+sales and must never receive test data. It is refused by id, whatever a deployment's settings
+declare, unless the process is `APP_ENV=production`, the write mode is `live` and the organisation
+is configured `environment: "live"`. An unset `APP_ENV` counts as `development`.
+
+| Where | Refusal |
+| --- | --- |
+| `WriteGate` constructor and `permits()` | `write_allow_list_protected_org` |
+| `parseOrgConfigs` | `protected_organization` |
+| `parseBooksDestinationBinding` | `destination_binding_protected_org` |
+| Worker and API start-up (`ZOHO_BOOKS_ORG_CONFIG`, searched as text) | `protected_organization` |
+
+The connect flow does not exist yet: it must call `artOrganisationAllowed` and refuse the id
+before it stores any token.

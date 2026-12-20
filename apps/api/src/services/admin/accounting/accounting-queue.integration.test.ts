@@ -69,7 +69,7 @@ describe.skipIf(!HAS_DB)("Finance › Accounting API (integration)", { timeout: 
   const { accountingQueue } = createAccountingQueue({
     db: api,
     domainEventSink: mockDomainEventSink(publish),
-    env: {},
+    env: { APP_ENV: "test" },
   });
 
   function app(staffRoles: StaffRoles = ["finance"]) {

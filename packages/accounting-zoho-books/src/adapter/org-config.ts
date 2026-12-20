@@ -7,6 +7,12 @@ import {
   type VatTreatment,
 } from "@auction/accounting-domain";
 import { ZohoBooksConfigError } from "../config.js";
+import {
+  ART_LIVE_ORGANISATION_ID,
+  type ZohoProtectionOptions,
+  artOrganisationAllowed,
+  protectedOrganisationMessage,
+} from "./protected-organisation.js";
 
 /**
  * Everything the mappers need to know about one Books organisation. The accountant owns these
@@ -221,20 +227,47 @@ function parseOrg(value: unknown, entity: LegalEntity): ZohoOrgConfig {
   };
 }
 
+function refuseProtectedOrganisation(value: unknown, protection: ZohoProtectionOptions): void {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return;
+  const { organizationId, environment } = value as Raw;
+  if (organizationId !== ART_LIVE_ORGANISATION_ID) return;
+  // `environment` is both what the organisation says it is and the only mode it could be used in.
+  const declared = environment === "test" || environment === "live" ? environment : undefined;
+  if (
+    !artOrganisationAllowed({ appEnv: protection.appEnv, mode: declared, environment: declared })
+  ) {
+    throw new ZohoBooksConfigError(
+      "protected_organization",
+      protectedOrganisationMessage("the organisation settings"),
+    );
+  }
+}
+
 /**
  * Read the per-organisation settings from plain data (for example JSON from the environment) and
  * refuse anything incomplete, so a missing id is found when the process starts rather than on the
- * first invoice. An entity may be left out (the Bid organisation does not exist yet); a document for
- * it is then refused with a clear reason. Each organisation must say whether it is VAT registered
- * and whether it is a test or the live organisation: the parser never assumes either answer. Two entities may never share one Books organisation.
+ * first invoice. An entity may be left out; a document for it is then refused with a clear reason.
+ * Each organisation must say whether it is VAT registered and whether it is a test or the live
+ * organisation: the parser never assumes either answer. Two entities may never share one Books
+ * organisation.
+ *
+ * The Art organisation (`ART_LIVE_ORGANISATION_ID`, which holds live sales) is refused
+ * (`protected_organization`) unless `protection.appEnv` is `production` and it is declared `live`;
+ * left out, `appEnv` counts as `development`.
  */
-export function parseOrgConfigs(input: unknown): ZohoOrgConfigs {
+export function parseOrgConfigs(
+  input: unknown,
+  protection: ZohoProtectionOptions = {},
+): ZohoOrgConfigs {
   const raw = record(input, "configs");
   for (const key of Object.keys(raw)) {
     if (!(LEGAL_ENTITIES as readonly string[]).includes(key)) fail("configs", "unknown_entity");
   }
   const out: Partial<Record<LegalEntity, ZohoOrgConfig>> = {};
   for (const entity of LEGAL_ENTITIES) {
+    // Before anything else, on the raw value, so the Art organisation is named as the reason even
+    // when its other settings are incomplete.
+    refuseProtectedOrganisation(raw[entity], protection);
     if (raw[entity] !== undefined) out[entity] = parseOrg(raw[entity], entity);
   }
   const orgs = Object.values(out).map((c) => c.organizationId);

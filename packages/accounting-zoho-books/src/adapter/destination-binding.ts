@@ -7,6 +7,12 @@ import {
 } from "@auction/accounting-domain";
 import { ZohoBooksConfigError } from "../config.js";
 import type { ZohoOrgConfigs } from "./org-config.js";
+import {
+  ART_LIVE_ORGANISATION_ID,
+  type ZohoProtectionOptions,
+  isProductionProcess,
+  protectedOrganisationMessage,
+} from "./protected-organisation.js";
 import { WRITE_MODE_ENVIRONMENT } from "./write-gate.js";
 
 /**
@@ -21,9 +27,22 @@ import { WRITE_MODE_ENVIRONMENT } from "./write-gate.js";
 export function parseBooksDestinationBinding(
   organisations: unknown,
   orgs: ZohoOrgConfigs,
+  protection: ZohoProtectionOptions = {},
 ): DestinationBinding {
   const parsed = parseDestinationBinding(organisations);
   if (!parsed.ok) throw new ZohoBooksConfigError("destination_binding_invalid");
+  for (const mode of WRITING_MODES) {
+    const bound = Object.values(parsed.value[mode] ?? {});
+    if (
+      bound.includes(ART_LIVE_ORGANISATION_ID) &&
+      !(mode === "live" && isProductionProcess(protection.appEnv))
+    ) {
+      throw new ZohoBooksConfigError(
+        "destination_binding_protected_org",
+        protectedOrganisationMessage(`the ${mode} destination binding`),
+      );
+    }
+  }
   const configured = Object.entries(orgs).flatMap(([entity, org]) =>
     org ? [{ entity, org }] : [],
   );

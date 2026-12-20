@@ -2,6 +2,12 @@ import { ZohoBooksConfigError } from "../config.js";
 import { ZohoValidationError, zohoFail } from "../errors.js";
 import type { ZohoApi } from "./api.js";
 import type { ZohoOrgConfigs, ZohoOrgEnvironment } from "./org-config.js";
+import {
+  ART_LIVE_ORGANISATION_ID,
+  type ZohoProtectionOptions,
+  artOrganisationAllowed,
+  protectedOrganisationMessage,
+} from "./protected-organisation.js";
 
 /**
  * Whether the adapter may write. `dry_run` (the default) sends no create or update at all, to any
@@ -34,10 +40,19 @@ export const WRITE_MODE_ENVIRONMENT: Readonly<Record<"test_org" | "live", ZohoOr
 export class WriteGate {
   private readonly allowed: ReadonlySet<string>;
 
+  private readonly artOrganisationUsable: boolean;
+
+  /**
+   * `protection.appEnv` is the process's `APP_ENV` (left out: `development`). The Art organisation
+   * is refused unless the process is production, the mode is `live` and the organisation is
+   * configured `live`, whatever else the settings say.
+   */
   constructor(
     readonly mode: ZohoWriteMode,
     orgs: ZohoOrgConfigs,
+    protection: ZohoProtectionOptions = {},
   ) {
+    this.artOrganisationUsable = false;
     if (mode.mode === "dry_run") {
       this.allowed = new Set();
       return;
@@ -52,6 +67,15 @@ export class WriteGate {
     const wanted = WRITE_MODE_ENVIRONMENT[mode.mode];
     for (const id of mode.organizationIds) {
       const environment = environmentOf.get(id);
+      if (
+        id === ART_LIVE_ORGANISATION_ID &&
+        !artOrganisationAllowed({ appEnv: protection.appEnv, mode: mode.mode, environment })
+      ) {
+        throw new ZohoBooksConfigError(
+          "write_allow_list_protected_org",
+          protectedOrganisationMessage("the write allow-list"),
+        );
+      }
       if (environment === undefined) {
         throw new ZohoBooksConfigError("write_allow_list_unknown_org");
       }
@@ -62,9 +86,13 @@ export class WriteGate {
       }
     }
     this.allowed = new Set(mode.organizationIds);
+    this.artOrganisationUsable = mode.organizationIds.includes(ART_LIVE_ORGANISATION_ID);
   }
 
   permits(organizationId: string): boolean {
+    // The constructor already refuses the Art organisation; checked again here so a path that got
+    // an allow-list some other way still cannot write to it.
+    if (organizationId === ART_LIVE_ORGANISATION_ID && !this.artOrganisationUsable) return false;
     return this.allowed.has(organizationId);
   }
 
