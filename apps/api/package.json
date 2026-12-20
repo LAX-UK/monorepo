@@ -37,6 +37,7 @@
   },
   "dependencies": {
     "@auction/accounting-domain": "workspace:*",
+    "@auction/accounting-zoho-books": "workspace:*",
     "@auction/alerts": "workspace:*",
     "@auction/artwork-register-contracts": "workspace:*",
     "@auction/auth": "workspace:*",
