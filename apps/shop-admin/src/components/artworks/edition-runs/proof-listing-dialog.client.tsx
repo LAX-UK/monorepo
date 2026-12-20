@@ -73,10 +73,9 @@ export function ProofListingDialog({
   const context = { canSetPrice: permissions.setPrice };
   const errors = attempted ? validateProofListingForm(values, available, context) : {};
   const typedPence = parsePoundsToPence(values.priceText);
-  const firstChoosableType = TYPES.find(
-    (type) =>
-      available[type.value] > 0 && !(type.value === "hc" && !permissions.approveHorsCommerce),
-  );
+  const needsAdmin = (type: AdminProofType) => type === "hc" && !permissions.approveHorsCommerce;
+  const isChoosable = (type: AdminProofType) => available[type] > 0 && !needsAdmin(type);
+  const firstChoosableType = TYPES.find((type) => isChoosable(type.value));
   const summaryIds = {
     proofType: firstChoosableType ? `proof-type-${firstChoosableType.value}` : "proof-listing-type",
     ...FIELD_IDS,
@@ -161,12 +160,11 @@ export function ProofListingDialog({
           >
             {TYPES.map((type) => {
               const left = available[type.value];
-              const needsAdmin = type.value === "hc" && !permissions.approveHorsCommerce;
-              const blocked = left === 0 || needsAdmin;
+              const blocked = !isChoosable(type.value);
               const description =
                 left === 0
                   ? "None kept on this run, or all already listed"
-                  : needsAdmin
+                  : needsAdmin(type.value)
                     ? "Needs a shop admin's approval"
                     : `${left} kept and not yet listed`;
               return (

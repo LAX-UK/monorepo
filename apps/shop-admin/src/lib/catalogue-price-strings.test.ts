@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { formatAdminDetailGbpPence } from "./admin-detail-format";
 import { quotePrice } from "./delivery-quotes";
 import { regionPriceLabel } from "./delivery-regions";
 import { startingPriceText } from "./offer-at-auction-form";
@@ -13,29 +12,10 @@ import { compareWithZohoPrice, zohoPriceLabel, zohoPriceMinor } from "./zoho-pri
 
 const PENCE = [0, 1, 5, 50, 99, 100, 1250, 8500, 120050, 480000, 999999, 10_000_000, 123_456_789];
 
-const oldDetail = (pence: number) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
 const oldPounds = (pence: number) =>
   new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
     pence / 100,
   );
-
-describe("formatAdminDetailGbpPence", () => {
-  it.each([
-    [0, "£0.00"],
-    [5, "£0.05"],
-    [8500, "£85.00"],
-    [120050, "£1,200.50"],
-    [10_000_000, "£100,000.00"],
-    [123_456_789, "£1,234,567.89"],
-  ])("writes %i pence as %s", (pence, text) => {
-    expect(formatAdminDetailGbpPence(pence)).toBe(text);
-  });
-
-  it("matches the text the Intl currency format gave for every amount staff see", () => {
-    for (const pence of PENCE) expect(formatAdminDetailGbpPence(pence)).toBe(oldDetail(pence));
-  });
-});
 
 describe("quotePrice", () => {
   it.each([

@@ -1,8 +1,4 @@
-import { formatStaffDateTime, formatStaffMoney } from "@auction/staff-ui";
-
-export function formatAdminDetailGbpPence(pence: number): string {
-  return formatStaffMoney(pence);
-}
+import { formatStaffDateTime } from "@auction/staff-ui";
 
 /** The one staff date style, always London time, so server and browser render the same text. */
 export function formatAdminDetailDateTime(iso: string): string {
