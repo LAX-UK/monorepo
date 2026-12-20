@@ -91,9 +91,8 @@ describe("BooksConnectionCard", () => {
   it("no permission: explains and offers nothing", () => {
     renderCard(toBooksCardModel({ status: null, forbidden: true, canAct: false }));
     expect(screen.getByText("View only")).toBeTruthy();
-    expect(screen.getByText(/not manage the Books connection/)).toBeTruthy();
     expect(
-      screen.getByText(/Ask a finance administrator to connect or disconnect an organisation\./),
+      screen.getByText(/Ask someone with finance write access to connect Books\./),
     ).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -101,6 +100,10 @@ describe("BooksConnectionCard", () => {
   it("view only (cannot act): shows the connection without any action", () => {
     renderCard(ready([connection], false));
     expect(screen.getByText("Sam Finance")).toBeTruthy();
+    expect(screen.getByText("View only")).toBeTruthy();
+    expect(
+      screen.getByText(/Ask someone with finance write access to connect Books\./),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Connect Books" })).toBeNull();
     expect(screen.queryByRole("button", { name: /More actions/ })).toBeNull();
   });

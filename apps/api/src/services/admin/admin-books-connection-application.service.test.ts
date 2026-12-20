@@ -66,10 +66,71 @@ describe("AdminBooksConnectionApplicationService status", () => {
       ok: false,
       code: "not_configured",
     });
-    expect(await service.disconnect({ organizationId: "20121345788", actorUserId: "u" })).toEqual({
+  });
+
+  it("removes a leftover connection and audits it even when Books is not configured", async () => {
+    const disconnected: unknown[] = [];
+    const removedIds: string[] = [];
+    const service = new AdminBooksConnectionApplicationService(
+      null,
+      {
+        connect: async () => ({ replacedOrganizationIds: [] }),
+        list: async () => [],
+        disconnect: async (id: string) => {
+          removedIds.push(id);
+          return true;
+        },
+      },
+      { findById: async () => null },
+      { connected: async () => {}, disconnected: async (e) => void disconnected.push(e) },
+    );
+    const input = { organizationId: "20121345788", actorUserId: "u" };
+    expect(await service.disconnect(input)).toEqual({ ok: true });
+    expect(removedIds).toEqual(["20121345788"]);
+    expect(disconnected).toEqual([input]);
+  });
+
+  it("says the store is unavailable when removing the connection fails", async () => {
+    const service = new AdminBooksConnectionApplicationService(
+      null,
+      {
+        connect: async () => ({ replacedOrganizationIds: [] }),
+        list: async () => [],
+        disconnect: async () => {
+          throw new Error("db down");
+        },
+      },
+      { findById: async () => null },
+      { connected: async () => {}, disconnected: async () => {} },
+    );
+    expect(await service.disconnect({ organizationId: "1", actorUserId: "u" })).toEqual({
       ok: false,
-      code: "not_configured",
+      code: "store_unavailable",
     });
+  });
+
+  it("reports a lost audit row through the failure hook and still reports the disconnect done", async () => {
+    const failures: [string, string][] = [];
+    const service = new AdminBooksConnectionApplicationService(
+      null,
+      {
+        connect: async () => ({ replacedOrganizationIds: [] }),
+        list: async () => [],
+        disconnect: async () => true,
+      },
+      { findById: async () => null },
+      {
+        connected: async () => {},
+        disconnected: async () => {
+          throw new Error("audit down");
+        },
+      },
+      (event, organizationId) => failures.push([event, organizationId]),
+    );
+    expect(await service.disconnect({ organizationId: "9", actorUserId: "u" })).toEqual({
+      ok: true,
+    });
+    expect(failures).toEqual([["books_connection.disconnected", "9"]]);
   });
 
   it("flags rows with no legal entity, and every row of an entity that has more than one", async () => {

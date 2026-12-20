@@ -11,6 +11,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { ContainerBooksConnection } from "../../container/create-books-connection.js";
 import type { Env } from "../../env.js";
+import { createBooksConnectionAuditFailureAlert } from "../../infrastructure/books-connection-audit-alerts.js";
 import { createBaseLogger } from "../../lib/logger.js";
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { IAccountingQueueService } from "../interfaces/accounting-queue.js";
@@ -92,10 +93,9 @@ export function createAdminFinanceServices(
       input.booksConnection.registry,
       input.userRepository,
       new DomainEventBooksConnectionAuditTrail(input.domainEventSink),
-      (event, organizationId) =>
-        createBaseLogger(input.env)
-          .child({ module: "books-connection" })
-          .error({ event, organizationId }, "books_connection.audit_failed"),
+      createBooksConnectionAuditFailureAlert(
+        createBaseLogger(input.env).child({ module: "books-connection" }),
+      ),
     ),
     payments: new AdminPaymentsApplicationService(
       input.paymentService,

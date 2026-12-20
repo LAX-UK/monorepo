@@ -103,11 +103,11 @@ describe("toBooksCardModel", () => {
     expect(model.rows.every((r) => r.state === "not_connected")).toBe(true);
   });
 
-  it("asks a person who cannot manage to ask a finance administrator", () => {
+  it("asks a person who cannot manage to ask someone with finance write access", () => {
     const model = toBooksCardModel({ status: null, forbidden: true, canAct: false });
     expect(model).toEqual({ kind: "no_permission" });
     expect(BOOKS_NO_PERMISSION_COPY).toContain(
-      "Ask a finance administrator to connect or disconnect an organisation.",
+      "Ask someone with finance write access to connect Books.",
     );
   });
 });

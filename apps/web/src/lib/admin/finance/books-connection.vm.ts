@@ -71,7 +71,7 @@ export type BooksCardModel =
     };
 
 export const BOOKS_NO_PERMISSION_COPY =
-  "You can see Accounting but not manage the Books connection. Ask a finance administrator to connect or disconnect an organisation.";
+  "You can see Accounting but not change the Books connection. Ask someone with finance write access to connect Books.";
 export const BOOKS_UNAVAILABLE_COPY =
   "The Books connection could not be loaded. Try again in a moment.";
 

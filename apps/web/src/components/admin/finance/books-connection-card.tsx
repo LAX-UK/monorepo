@@ -274,6 +274,9 @@ export function BooksConnectionCard({ model, connectAction, disconnectAction }: 
       description="Which Zoho Books organisation each company sends to. Renewing access happens by itself."
       bodyClassName="divide-y divide-staff-line-subtle"
     >
+      {model.canManage ? null : (
+        <p className="pb-4 text-staff-sm text-staff-muted">{BOOKS_NO_PERMISSION_COPY}</p>
+      )}
       {model.configured ? null : (
         <div className="pb-4">
           <Notice tone="info" title="Books sign-in is not set up here">

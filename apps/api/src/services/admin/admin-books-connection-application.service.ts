@@ -79,11 +79,18 @@ export class AdminBooksConnectionApplicationService implements IBooksConnectionA
     };
   }
 
+  /**
+   * Goes through the registry, not the connect flow: removing a connection needs no Zoho sign-in
+   * settings, so a leftover row can still be removed when Books is not configured.
+   */
   async disconnect(input: { organizationId: string; actorUserId: string }) {
-    if (!this.connect) return { ok: false as const, code: "not_configured" as const };
-    const result = await this.connect.disconnect(input);
-    if (!result.ok) return { ok: false as const, code: "store_unavailable" as const };
-    if (result.removed) {
+    let removed: boolean;
+    try {
+      removed = await this.registry.disconnect(input.organizationId);
+    } catch {
+      return { ok: false as const, code: "store_unavailable" as const };
+    }
+    if (removed) {
       await this.record("books_connection.disconnected", input.organizationId, () =>
         this.audit.disconnected(input),
       );
