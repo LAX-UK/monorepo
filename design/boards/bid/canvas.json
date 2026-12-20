@@ -4436,6 +4436,51 @@
 			"title": "Search · loading · phone 375 · light",
 			"page": "discover",
 			"expand": "fill"
+		},
+		"Info-contact-errors-1440.dc.html": {
+			"x": 0,
+			"y": 34800,
+			"w": 1440,
+			"h": 2676,
+			"title": "Contact · validation errors · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-contact-errors-dark.dc.html": {
+			"x": 1520,
+			"y": 34800,
+			"w": 1440,
+			"h": 2676,
+			"title": "Contact · validation errors · desktop 1440 · dark",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-contact-errors-375.dc.html": {
+			"x": 3040,
+			"y": 34800,
+			"w": 375,
+			"h": 3304,
+			"title": "Contact · validation errors · phone 375 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-contact-submitting-1440.dc.html": {
+			"x": 0,
+			"y": 38224,
+			"w": 1440,
+			"h": 2444,
+			"title": "Contact · sending · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-contact-failed-1440.dc.html": {
+			"x": 1520,
+			"y": 38224,
+			"w": 1440,
+			"h": 2540,
+			"title": "Contact · send failure · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4924,7 +4969,12 @@
 		"Discover-search-error-375.dc.html",
 		"Discover-search-nothing-1440.dc.html",
 		"Discover-search-loading-1440.dc.html",
-		"Discover-search-loading-375.dc.html"
+		"Discover-search-loading-375.dc.html",
+		"Info-contact-errors-1440.dc.html",
+		"Info-contact-errors-dark.dc.html",
+		"Info-contact-errors-375.dc.html",
+		"Info-contact-submitting-1440.dc.html",
+		"Info-contact-failed-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
