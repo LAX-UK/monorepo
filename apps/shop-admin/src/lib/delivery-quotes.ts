@@ -9,7 +9,8 @@ import {
   declineNoteIssue,
   deliveryQuoteInputIssues,
 } from "@auction/shop-domain";
-import { formatPenceAsPounds, formatStaffNumber } from "@auction/staff-ui";
+import { formatStaffMoney } from "@auction/staff-ui";
+import { formatMoney } from "@auction/ui/lib/money-format";
 
 /*
  * lax admin › Orders › Delivery quotes, in words. The rules are the domain's, run as staff type and
@@ -38,7 +39,7 @@ export const QUOTE_FIELD_LABELS: Record<DeliveryQuoteInputField, string> = {
 const QUOTE_MESSAGES: Record<string, string> = {
   not_whole_pence: "Enter a price in pounds and pence",
   below_one_penny: "Enter a price of at least 1p",
-  too_high: `Enter a price of £${formatStaffNumber(QUOTE_PRICE_MAX_PENCE / 100)} or less`,
+  too_high: `Enter a price of ${formatMoney(QUOTE_PRICE_MAX_PENCE, { whole: true })} or less`,
 };
 
 function quoteMessage(field: DeliveryQuoteInputField, reason: string): string {
@@ -137,7 +138,7 @@ export function checkDeclineNote(note: string): string | null {
 }
 
 /** "£85.00". */
-export const quotePrice = (pence: number) => `£${formatPenceAsPounds(pence)}`;
+export const quotePrice = (pence: number) => formatStaffMoney(pence);
 
 const END_REASON_LABELS = {
   cancelled_by_buyer: "Cancelled by the buyer",

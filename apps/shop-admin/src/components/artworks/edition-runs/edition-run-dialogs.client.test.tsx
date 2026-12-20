@@ -249,9 +249,27 @@ describe("Create proof listing", () => {
     fireEvent.click(screen.getByLabelText(/^Hors commerce/));
     expect(screen.getByLabelText("LAX")).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Create proof listing" }));
-    expect(
-      screen.getByText("Approve listing a hors commerce proof, or choose another type"),
-    ).toBeInTheDocument();
+    const message = "Approve listing a hors commerce proof, or choose another type";
+    // Once under the field, once in the summary that takes focus.
+    expect(screen.getAllByText(message)).toHaveLength(2);
+    const summary = screen.getByRole("alert");
+    expect(summary).toHaveFocus();
+    expect(within(summary).getByRole("link", { name: message })).toHaveAttribute(
+      "href",
+      "#proof-hc-approved",
+    );
     expect(createProofListing).not.toHaveBeenCalled();
+  });
+
+  it("lists every problem in the summary and takes each link to its field", () => {
+    open();
+    fireEvent.click(screen.getByLabelText(/^Artist's proof/));
+    fireEvent.change(screen.getByLabelText("How many to list"), { target: { value: "9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create proof listing" }));
+    const summary = screen.getByRole("alert");
+    expect(summary).toHaveFocus();
+    const link = within(summary).getByRole("link", { name: /List 1 to 3/ });
+    fireEvent.click(link);
+    expect(screen.getByLabelText("How many to list")).toHaveFocus();
   });
 });

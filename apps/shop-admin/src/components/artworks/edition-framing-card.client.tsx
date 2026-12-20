@@ -33,6 +33,7 @@ import {
   TextArea,
   UnsavedChangesGuard,
   formatStaffMoney,
+  toDecimalAmount,
   toast,
 } from "@auction/staff-ui";
 import { useRouter } from "next/navigation";
@@ -375,7 +376,7 @@ function OptionsTable({
                         placeholder={
                           option.cataloguePricePence === null
                             ? "0.00"
-                            : (option.cataloguePricePence / 100).toFixed(2)
+                            : toDecimalAmount(option.cataloguePricePence)
                         }
                         onValueChange={(pence) => onPrice(option.optionId, pence)}
                       />

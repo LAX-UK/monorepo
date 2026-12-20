@@ -1,7 +1,7 @@
-import { formatStaffDateTime } from "@auction/staff-ui";
+import { formatStaffDateTime, formatStaffMoney } from "@auction/staff-ui";
 
 export function formatAdminDetailGbpPence(pence: number): string {
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
+  return formatStaffMoney(pence);
 }
 
 /** The one staff date style, always London time, so server and browser render the same text. */

@@ -11,7 +11,8 @@ import {
   formatLeadTime,
   restrictedCountryIssues,
 } from "@auction/shop-domain";
-import { formatPenceAsPounds, formatStaffNumber } from "@auction/staff-ui";
+import { formatStaffMoney } from "@auction/staff-ui";
+import { formatMoney } from "@auction/ui/lib/money-format";
 
 /*
  * lax admin › Settings › Delivery regions, in words. The rules are the domain's, run as staff type
@@ -57,7 +58,7 @@ export type RegionRowView = {
 export function regionPriceLabel(region: Pick<DeliveryRegionView, "fixedPricePence">): string {
   return region.fixedPricePence === null
     ? "Quote"
-    : `${formatPenceAsPounds(region.fixedPricePence)} fixed`.replace(/^/, "£");
+    : `${formatStaffMoney(region.fixedPricePence)} fixed`;
 }
 
 const span = (lead: LeadTimeDays) => formatLeadTime(lead);
@@ -101,7 +102,7 @@ const REGION_MESSAGES: Record<DeliveryRegionIssueReason, string> = {
   min_above_max: "The shortest time can't be longer than the longest",
   price_not_whole_pence: "Enter a price in pounds and pence",
   price_below_one_penny: "Enter a price of at least 1p",
-  price_too_high: `Enter a price of ${`£${formatStaffNumber(FIXED_PRICE_MAX_PENCE / 100)}`} or less`,
+  price_too_high: `Enter a price of ${formatMoney(FIXED_PRICE_MAX_PENCE, { whole: true })} or less`,
   uk_price_is_set_in_checkout:
     "UK delivery is charged at its fixed price in checkout, so the price can't be changed here yet",
 };

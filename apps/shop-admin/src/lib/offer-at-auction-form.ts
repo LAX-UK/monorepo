@@ -1,5 +1,5 @@
 import type { AdminOfferAtAuctionBody } from "@auction/shop-contracts";
-import { formatStaffDate } from "@auction/staff-ui";
+import { formatStaffDate, parsePoundsToPence, toDecimalAmount } from "@auction/staff-ui";
 
 export type OfferAtAuctionForm = {
   saleId: string | null;
@@ -20,8 +20,8 @@ export const emptyOfferAtAuctionForm = (): OfferAtAuctionForm => ({
 export function startingPriceText(priceText: string): string | null {
   const cleaned = priceText.replace(/[£,\s]/g, "");
   if (!/^\d{1,9}(\.\d{1,2})?$/.test(cleaned)) return null;
-  const value = Number(cleaned);
-  return value > 0 ? value.toFixed(2) : null;
+  const parsed = parsePoundsToPence(cleaned);
+  return parsed.ok && parsed.pence > 0 ? toDecimalAmount(parsed.pence) : null;
 }
 
 /**
