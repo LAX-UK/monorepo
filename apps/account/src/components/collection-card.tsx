@@ -55,7 +55,7 @@ export function CollectionCard({
       >
         <dl className="grid grid-cols-3 gap-3">
           {collection.counts.map((count) => (
-            <div key={count.key} className="flex flex-col-reverse justify-end gap-1">
+            <div key={count.key} className="flex flex-col justify-between gap-1">
               <dt className="text-xs leading-4 text-on-surface-variant">
                 <span className="sm:hidden">{count.shortLabel}</span>
                 <span className="max-sm:hidden">{count.label}</span>
@@ -111,8 +111,8 @@ export function CollectionCardSkeleton() {
         <div className="grid grid-cols-3 gap-3">
           {[0, 1, 2].map((cell) => (
             <div key={cell} className="flex flex-col gap-2">
-              <div className={`${bar} h-9 w-10`} />
-              <div className={`${bar} h-3 w-16`} />
+              <div data-part="label" className={`${bar} h-3 w-16`} />
+              <div data-part="figure" className={`${bar} h-9 w-10`} />
             </div>
           ))}
         </div>

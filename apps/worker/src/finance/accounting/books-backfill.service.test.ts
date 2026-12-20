@@ -1,6 +1,6 @@
 import { ok } from "@auction/accounting-domain";
 import { describe, expect, it, vi } from "vitest";
-import type { IBooksHistoryReader } from "../../repositories/drizzle-books-history.reader.js";
+import type { IBooksBackfillReader } from "../../repositories/drizzle-books-backfill.reader.js";
 import type { AccountingEvent } from "./accounting-event-routes.js";
 import {
   AccountingProjectionNotYetError,
@@ -9,7 +9,6 @@ import {
 import { BACKFILL_MAX_LIMIT, BooksBackfill } from "./books-backfill.service.js";
 
 const FROM = new Date("2027-01-01T00:00:00Z");
-const NOT_BEFORE = new Date("2027-01-01T00:00:00Z");
 const TO = new Date("2027-01-08T00:00:00Z");
 const ev = (id: number): AccountingEvent => ({
   id,
@@ -19,10 +18,10 @@ const ev = (id: number): AccountingEvent => ({
 });
 
 function harness(events: AccountingEvent[], shopBooks = "dry_run", unsent = 0) {
-  const asked: Parameters<IBooksHistoryReader["eventsInWindow"]>[0][] = [];
+  const asked: Parameters<IBooksBackfillReader["eventsInWindow"]>[0][] = [];
   const history = {
     unsentDocuments: vi.fn(async () => unsent),
-    eventsInWindow: vi.fn(async (input: Parameters<IBooksHistoryReader["eventsInWindow"]>[0]) => {
+    eventsInWindow: vi.fn(async (input: Parameters<IBooksBackfillReader["eventsInWindow"]>[0]) => {
       asked.push(input);
       return events
         .filter((e) => input.afterId === null || e.id > input.afterId)
@@ -51,7 +50,7 @@ function harness(events: AccountingEvent[], shopBooks = "dry_run", unsent = 0) {
       } as const),
   };
   const service = new BooksBackfill({
-    history: history as never,
+    reader: history as never,
     projection: { project, plan } as never,
     settings: settings as never,
   });
@@ -60,7 +59,6 @@ function harness(events: AccountingEvent[], shopBooks = "dry_run", unsent = 0) {
 
 const input = (over: object = {}) => ({
   product: "shop" as const,
-  notBefore: NOT_BEFORE,
   from: FROM,
   to: TO,
   afterId: null,
@@ -108,16 +106,6 @@ describe("BooksBackfill", () => {
       replayed: 2,
       next: null,
     });
-  });
-
-  it("refuses a window that starts before the cutover, before reading or projecting anything", async () => {
-    const h = harness([ev(1)]);
-    const early = new Date("2026-12-31T23:59:59Z");
-    await expect(h.service.run(input({ from: early }))).rejects.toThrow("before_cutover");
-    expect(h.history.eventsInWindow).not.toHaveBeenCalled();
-    expect(h.project).not.toHaveBeenCalled();
-    // A window that starts exactly at the cutover is allowed.
-    await expect(h.service.run(input())).resolves.toMatchObject({ events: 1 });
   });
 
   it("stops while the target's unsent queue is full, so live documents are not left behind it", async () => {

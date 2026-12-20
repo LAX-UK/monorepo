@@ -493,11 +493,19 @@ function saleEntries(facts: PortalPortfolioFacts, ctx: ShopPortfolioContext) {
         amount: sale.deductionsPence,
       });
     }
+    if (sale.refundedPence > 0) {
+      entries.push({
+        ...base,
+        id: `payout:${sale.payoutId}:refunded`,
+        direction: "refunded_to_buyer",
+        amount: sale.refundedPence,
+      });
+    }
     return entries;
   });
 }
 
-/** Orders paid or awaiting payment, refunds, original-sale invoices, payouts and the fees taken. */
+/** Orders paid or awaiting payment, refunds, original-sale invoices, payouts, the fees taken and what was refunded to buyers. */
 export function buildShopMoneyEntries(
   facts: PortalPortfolioFacts,
   ctx: ShopPortfolioContext,

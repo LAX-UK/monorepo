@@ -1,6 +1,6 @@
 import { type Product, booksTargetMode, documentTarget } from "@auction/accounting-domain";
 import type { IAccountingSourceSettingReader } from "@auction/persistence/interfaces";
-import type { IBooksHistoryReader } from "../../repositories/drizzle-books-history.reader.js";
+import type { IBooksBackfillReader } from "../../repositories/drizzle-books-backfill.reader.js";
 import { ACCOUNTING_EVENT_ROUTES, type AccountingEventRoute } from "./accounting-event-routes.js";
 import {
   type AccountingProjection,
@@ -11,14 +11,18 @@ import {
 export const BACKFILL_MAX_LIMIT = 500;
 export const BACKFILL_DEFAULT_LIMIT = 200;
 
+/** Each document costs Books about this many calls: create, then read back. */
+const BOOKS_CALLS_PER_DOCUMENT = 2;
+/** The share of the Books daily call budget a backfill's queue may use; live work keeps the rest. */
+const BACKFILL_BUDGET_SHARE = 0.25;
+
+/** How many unsent documents a backfill lets the target hold, by default (125 at 1,000 calls a day). */
+export function backfillMaxUnsent(dailyCallBudget: number): number {
+  return Math.floor((dailyCallBudget * BACKFILL_BUDGET_SHARE) / BOOKS_CALLS_PER_DOCUMENT);
+}
+
 export interface BooksBackfillInput {
   readonly product: Product;
-  /**
-   * The cutover: the moment the product went to Books live. A window may not start before it:
-   * what happened earlier belongs to the Xero path that was still booking it (Bid's history
-   * never comes to Books, and an imported Shop sale must not be booked a second time).
-   */
-  readonly notBefore: Date;
   readonly from: Date;
   readonly to: Date;
   /** Resume after this event id (the `next` of the previous run). */
@@ -57,7 +61,7 @@ export class BooksBackfillRefusedError extends Error {
 }
 
 export interface BooksBackfillDeps {
-  readonly history: IBooksHistoryReader;
+  readonly reader: IBooksBackfillReader;
   readonly projection: Pick<AccountingProjection, "project" | "plan">;
   readonly settings: IAccountingSourceSettingReader;
   readonly routes?: Readonly<Record<string, AccountingEventRoute>>;
@@ -73,7 +77,6 @@ export class BooksBackfill {
   constructor(private readonly deps: BooksBackfillDeps) {}
 
   async run(input: BooksBackfillInput): Promise<BooksBackfillReport> {
-    if (input.from < input.notBefore) throw new BooksBackfillRefusedError("before_cutover");
     if (!(input.from < input.to)) throw new BooksBackfillRefusedError("empty_window");
     const limit = Math.min(Math.max(1, input.limit ?? BACKFILL_DEFAULT_LIMIT), BACKFILL_MAX_LIMIT);
     const config = await this.deps.settings.read();
@@ -88,7 +91,7 @@ export class BooksBackfill {
     const eventTypes = Object.entries(routes)
       .filter(([, route]) => route.product === input.product)
       .map(([type]) => type);
-    const events = await this.deps.history.eventsInWindow({
+    const events = await this.deps.reader.eventsInWindow({
       eventTypes,
       from: input.from,
       to: input.to,
@@ -108,7 +111,7 @@ export class BooksBackfill {
     for (const event of events) {
       if (!input.dryRun && target !== null) {
         // Counted before each event, so documents the sender has not taken yet are never piled up.
-        const unsent = await this.deps.history.unsentDocuments({
+        const unsent = await this.deps.reader.unsentDocuments({
           product: input.product,
           provider: target.provider,
           mode: target.mode,

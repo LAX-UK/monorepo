@@ -72,6 +72,7 @@ export type SaleRowVm = {
   channel: string;
   salePricePence: number;
   feesPence: number;
+  refundedPence: number;
   netPence: number;
   payout: PayoutStatusVm;
 };
@@ -80,6 +81,7 @@ export type SalesSummaryVm = {
   count: number;
   salePricePence: number;
   feesPence: number;
+  refundedPence: number;
   netPence: number;
   paidOutPence: number;
   toComePence: number;
@@ -111,6 +113,7 @@ export function buildSaleRows(
       channel: SALE_CHANNEL_LABELS[sale.channel] ?? "lax",
       salePricePence: sale.grossPence,
       feesPence: sale.feesPence,
+      refundedPence: sale.refundedPence ?? 0,
       netPence: sale.netPence,
       payout: describePayoutStatus(sale.payoutStatus, payoutById.get(sale.payoutId) ?? null),
     }));
@@ -121,6 +124,7 @@ export function summariseSales(rows: readonly SaleRowVm[]): SalesSummaryVm {
     count: rows.length,
     salePricePence: 0,
     feesPence: 0,
+    refundedPence: 0,
     netPence: 0,
     paidOutPence: 0,
     toComePence: 0,
@@ -128,6 +132,7 @@ export function summariseSales(rows: readonly SaleRowVm[]): SalesSummaryVm {
   for (const row of rows) {
     summary.salePricePence += row.salePricePence;
     summary.feesPence += row.feesPence;
+    summary.refundedPence += row.refundedPence;
     summary.netPence += row.netPence;
     if (row.payout.stage === "paid") summary.paidOutPence += row.netPence;
     if (row.payout.stage === "to_come") summary.toComePence += row.netPence;

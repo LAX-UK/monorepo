@@ -26,6 +26,7 @@ export type PayoutLedgerRow = {
   soldAt: Date | null;
   grossPence: number;
   deductionsPence: number;
+  refundedPence: number;
   netPence: number;
   status: string;
   payoutDueAt: Date;
@@ -63,6 +64,7 @@ export function mapPayoutLedgerRow(row: PayoutLedgerRow, origins: Origins) {
     soldAt: isoRequired(row.soldAt ?? row.createdAt),
     gross: pence(row.grossPence),
     fees: pence(row.deductionsPence),
+    refunded: pence(row.refundedPence),
     net: pence(row.netPence),
     status: row.status,
     dueAt: isoRequired(row.payoutDueAt),
@@ -101,6 +103,7 @@ export class SellingPayoutsCategory extends SourcedExportCategory {
               originalSaleAt: shopOriginalSale.createdAt,
               grossPence: shopPayoutLedger.grossPence,
               deductionsPence: shopPayoutLedger.deductionsPence,
+              refundedPence: shopPayoutLedger.refundedPence,
               netPence: shopPayoutLedger.netPence,
               status: shopPayoutLedger.status,
               payoutDueAt: shopPayoutLedger.payoutDueAt,

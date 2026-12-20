@@ -1,3 +1,4 @@
+import { assertNoArtOrganisationOutsideProduction } from "@auction/accounting-zoho-books";
 import { DEV_ALERT_LINK_SECRET, isUsableAlertLinkSecret } from "@auction/alerts";
 import { legalEntityFor } from "@auction/branding";
 import { resolveStrictBidEligibilityRollout } from "@auction/domain";
@@ -592,6 +593,20 @@ const envSchema = z
     META_GRAPH_API_VERSION: z.preprocess(trimEmptyToUndefined, z.string().optional()),
   })
   .superRefine((e, ctx) => {
+    // The Art organisation holds live sales: no Books setting outside production may name it.
+    try {
+      assertNoArtOrganisationOutsideProduction(
+        e.APP_ENV,
+        "ZOHO_BOOKS_ORG_CONFIG",
+        e.ZOHO_BOOKS_ORG_CONFIG,
+      );
+    } catch (error) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: error instanceof Error ? error.message : "protected Books organisation configured",
+        path: ["ZOHO_BOOKS_ORG_CONFIG"],
+      });
+    }
     // The test site also runs NODE_ENV=production; only APP_ENV=test tells it apart from prod.
     if (e.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN && e.NODE_ENV === "production" && e.APP_ENV !== "test") {
       ctx.addIssue({

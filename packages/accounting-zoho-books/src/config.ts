@@ -2,8 +2,12 @@ import { WRITE_MARGIN_MS } from "@auction/accounting-domain";
 import { Secret } from "./secret.js";
 
 export class ZohoBooksConfigError extends Error {
-  constructor(readonly code: string) {
-    super(`zoho_books_config_${code}`);
+  constructor(
+    readonly code: string,
+    /** A readable reason for the person reading the start-up log. Never a secret. */
+    detail?: string,
+  ) {
+    super(detail ? `zoho_books_config_${code}: ${detail}` : `zoho_books_config_${code}`);
     this.name = "ZohoBooksConfigError";
   }
 }
@@ -86,7 +90,7 @@ function positiveInt(
   return value;
 }
 
-/** The Books daily call budget; the one parser the sender and the cutover commands share. */
+/** The Books daily call budget; the one parser the sender and `books:backfill` share. */
 export function parseDailyCallBudget(env: Readonly<Record<string, string | undefined>>): number {
   return positiveInt(env, "ZOHO_BOOKS_DAILY_CALL_BUDGET", 1_000, 1_000_000);
 }
