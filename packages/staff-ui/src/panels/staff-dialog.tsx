@@ -91,6 +91,10 @@ export type ConfirmReason = {
   missingMessage?: string;
 };
 
+/** The warning tone's confirm button: an amber fill with a dark label, in every state. */
+const WARNING_CONFIRM =
+  "bg-staff-warning-solid text-staff-on-warning hover:bg-staff-warning-solid-hover active:bg-staff-warning-solid-pressed";
+
 export type ConfirmActionDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -106,7 +110,11 @@ export type ConfirmActionDialogProps = {
    * "Keep it", "Go back" or "Keep editing".
    */
   cancelLabel?: string;
-  tone?: "default" | "danger";
+  /**
+   * `default` for ordinary actions; `danger` (red) for destructive ones that cannot be undone;
+   * `warning` (amber) for risky ones that can be undone. The confirm button stays primary weight.
+   */
+  tone?: "default" | "danger" | "warning";
   loading?: boolean;
   /** Called with the reason, when one is asked for. */
   onConfirm: (details: { reason: string }) => void;
@@ -127,7 +135,7 @@ export type ConfirmActionDialogProps = {
 
 /**
  * Confirms a consequential action. Says exactly what will happen; the confirm button repeats the
- * verb and amount ("Refund £20.00"), and danger actions are red. The dismiss button says
+ * verb and amount ("Refund £20.00"), danger actions are red and risky-but-undoable ones amber. The dismiss button says
  * "Cancel" (see `cancelLabel` for the one exception). Focus starts on it, so Enter never confirms
  * by accident. Friction scales with damage: add
  * a `reason` for actions that are audited, and `typedConfirmation` for the catastrophic few.
@@ -203,6 +211,7 @@ export function ConfirmActionDialog({
           </StaffButton>
           <StaffButton
             variant={tone === "danger" ? "danger" : "primary"}
+            className={tone === "warning" ? WARNING_CONFIRM : undefined}
             loading={loading}
             disabled={!typedMatches || confirmDisabled}
             onClick={confirm}

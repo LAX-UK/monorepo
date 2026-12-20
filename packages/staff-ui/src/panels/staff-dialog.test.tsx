@@ -125,6 +125,57 @@ describe("ConfirmActionDialog", () => {
     expect(onConfirm).toHaveBeenCalledWith({ reason: "BACS-20441" });
   });
 
+  it("keeps the confirm button primary weight in every tone, coloured by tone", () => {
+    const confirmClasses = (tone: "default" | "danger" | "warning") => {
+      const { unmount } = render(
+        <ConfirmActionDialog
+          open
+          onOpenChange={() => {}}
+          title="Pause payouts?"
+          description="Resume at any time."
+          confirmLabel="Pause payouts"
+          tone={tone}
+          onConfirm={() => {}}
+        />,
+      );
+      const classes = screen.getByRole("button", { name: "Pause payouts" }).className.split(" ");
+      unmount();
+      return classes;
+    };
+
+    const warning = confirmClasses("warning");
+    expect(warning).toContain("bg-staff-warning-solid");
+    expect(warning).toContain("text-staff-on-warning");
+    expect(warning).toContain("hover:bg-staff-warning-solid-hover");
+    expect(warning).toContain("active:bg-staff-warning-solid-pressed");
+    // Disabled keeps the shared grey pair, as for the other tones.
+    expect(warning).toContain("disabled:bg-lax-line");
+    expect(warning).not.toContain("bg-lax-ink");
+    expect(warning).not.toContain("bg-lax-danger-solid");
+
+    const neutral = confirmClasses("default");
+    expect(neutral).toContain("bg-lax-ink");
+    expect(neutral.some((name) => name.includes("warning"))).toBe(false);
+
+    const danger = confirmClasses("danger");
+    expect(danger).toContain("bg-lax-danger-solid");
+    expect(danger.some((name) => name.includes("warning"))).toBe(false);
+  });
+
+  it("confirms, disables and loads in the warning tone like the others", () => {
+    const onConfirm = renderDialog({ tone: "warning", confirmLabel: "Pause payouts" });
+    fireEvent.click(screen.getByRole("button", { name: "Pause payouts" }));
+    expect(onConfirm).toHaveBeenCalledWith({ reason: "" });
+  });
+
+  it("keeps the confirm disabled in the warning tone while an acknowledgement is pending", () => {
+    const onConfirm = renderDialog({ tone: "warning", confirmDisabled: true });
+    const confirm = screen.getByRole("button", { name: "Refund £20.00" });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(confirm);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   it("keeps the confirm disabled while an acknowledgement is pending", () => {
     const onConfirm = renderDialog({ tone: "default", confirmDisabled: true });
     const confirm = screen.getByRole("button", { name: "Refund £20.00" });

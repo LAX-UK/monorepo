@@ -219,7 +219,7 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
 - **Panels**: `DetailPanel` (side sheet, full screen below 640px with the footer in view; asks
   before closing over unsaved changes; `queue` and `fullPage` for work queues), `useQueuePanel`,
   `StaffDialog`,
-  `ConfirmActionDialog` (Cancel focused first; optional audited `reason` and
+  `ConfirmActionDialog` (Cancel focused first; `tone` default, `danger` (red, cannot be undone) or `warning` (amber, risky but can be undone); optional audited `reason` and
   `typedConfirmation`; the dismiss button stays "Cancel", or "Keep <object>" only when the action
   is itself a cancel), `StepUpDialog` (with an inline `error`), `StepUpNotice` and
   `useStaffStepUp` (the `step_up_required` contract), `StaffToaster`, `toastUndo`, `useOptimisticState`.

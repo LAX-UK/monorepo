@@ -18,6 +18,7 @@ const SECTIONS = [
   "Pickers",
   "File dropzone",
   "Form section, actions and danger zone",
+  "ConfirmActionDialog",
   "CopyButton",
 ];
 
