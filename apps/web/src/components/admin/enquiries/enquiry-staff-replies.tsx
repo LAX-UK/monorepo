@@ -20,6 +20,7 @@ import { ReplyComposer } from "./reply-composer";
 import { ReplyConfirmDialog, ReplyConflictDialog, newestMessageDetails } from "./reply-dialogs";
 import { ClosedReply, ErasedReply, ViewOnlyReply } from "./reply-states";
 import { ReplyThread } from "./reply-thread";
+import { useRefreshWhileSending } from "./use-refresh-while-sending";
 import { type EnquiryReplyActions, useReplySend } from "./use-reply-send";
 
 /**
@@ -81,6 +82,7 @@ export function EnquiryStaffReplies({
   api,
 }: EnquiryStaffRepliesProps) {
   const send = useReplySend(enquiry, api);
+  useRefreshWhileSending(enquiry.staffReplies);
   const { state, machine } = send;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const view = composerView(enquiry, { canReopen });

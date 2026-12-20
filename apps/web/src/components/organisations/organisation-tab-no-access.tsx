@@ -1,6 +1,6 @@
 import { CLIENT_ROUTES } from "@/lib/navigation/client-routes";
 import type { SectionTabAccess } from "@/lib/navigation/section-tabs";
-import { AccessDeniedState } from "@auction/ui/components/access-denied-state";
+import { AccessDeniedState } from "@auction/ui/lax/access-denied-state";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 

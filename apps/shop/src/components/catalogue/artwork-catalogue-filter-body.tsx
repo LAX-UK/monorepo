@@ -3,13 +3,10 @@
 import { ARTWORK_FILTER_DEFAULT_OPEN } from "@/lib/catalogue/artwork-catalogue-filter-config";
 import type { CatalogueFilterRailVm } from "@/lib/catalogue/catalogue-filter-groups";
 import type { CatalogueSortVm } from "@/lib/catalogue/catalogue-sort";
-import {
-  MarketingFilterAccordionSection,
-  MarketingFilterLinkRow,
-  MarketingFilterSidebar,
-} from "@auction/marketing-ui";
-import { Accordion, Switch, cn } from "@auction/ui";
-import { useId, useState } from "react";
+import { MarketingFilterLinkRow, MarketingFilterSidebar } from "@auction/marketing-ui";
+import { Switch, cn } from "@auction/ui";
+import { DisclosureGroup, DisclosureItem } from "@auction/ui/lax/disclosure";
+import { useId } from "react";
 
 type Props = {
   rail: CatalogueFilterRailVm;
@@ -19,6 +16,9 @@ type Props = {
   pending?: boolean;
   className?: string;
 };
+
+/** A facet section: a hairline under it (the kit's disclosure already drops the last one). */
+const SECTION = "border-border-hairline";
 
 function AvailabilitySwitch({
   availability,
@@ -64,11 +64,6 @@ export function ArtworkCatalogueFilterBody({
   pending = false,
   className,
 }: Props) {
-  const [openSections, setOpenSections] = useState<string[]>([
-    "sort",
-    ...ARTWORK_FILTER_DEFAULT_OPEN,
-  ]);
-
   return (
     <MarketingFilterSidebar
       className={cn("shop-filter-rail space-y-0 pb-0", className)}
@@ -81,14 +76,13 @@ export function ArtworkCatalogueFilterBody({
           onNavigate={onNavigate}
         />
       ) : null}
-      <Accordion
+      <DisclosureGroup
         type="multiple"
+        defaultValue={["sort", ...ARTWORK_FILTER_DEFAULT_OPEN]}
         className="w-full"
-        value={openSections}
-        onValueChange={setOpenSections}
       >
         {sort ? (
-          <MarketingFilterAccordionSection value="sort" title="Sort">
+          <DisclosureItem value="sort" title="Sort" headingAs="h3" className={SECTION}>
             <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
               <legend className="sr-only">Sort</legend>
               {sort.options.map((option) => (
@@ -103,10 +97,16 @@ export function ArtworkCatalogueFilterBody({
                 />
               ))}
             </fieldset>
-          </MarketingFilterAccordionSection>
+          </DisclosureItem>
         ) : null}
         {rail.groups.map((group) => (
-          <MarketingFilterAccordionSection key={group.key} value={group.key} title={group.title}>
+          <DisclosureItem
+            key={group.key}
+            value={group.key}
+            title={group.title}
+            headingAs="h3"
+            className={SECTION}
+          >
             <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
               <legend className="sr-only">{group.title}</legend>
               {group.options.map((option) => (
@@ -121,9 +121,9 @@ export function ArtworkCatalogueFilterBody({
                 />
               ))}
             </fieldset>
-          </MarketingFilterAccordionSection>
+          </DisclosureItem>
         ))}
-      </Accordion>
+      </DisclosureGroup>
     </MarketingFilterSidebar>
   );
 }

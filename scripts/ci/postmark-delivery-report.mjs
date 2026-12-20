@@ -237,10 +237,26 @@ function referenceSection(reference, matches) {
   ];
 }
 
+/**
+ * The server's delivery mode. A Sandbox server accepts every email and delivers none, so the app
+ * shows "Sent" while nobody receives anything.
+ */
+export function deliveryTypeLines(deliveryType) {
+  if (!deliveryType) return [];
+  if (deliveryType === "Sandbox") {
+    return [
+      "> ⚠️ This server is in **Sandbox** mode: Postmark accepts every email and delivers none. Switch it to Live in Postmark.",
+      "",
+    ];
+  }
+  return [`Delivery mode: **${maskText(deliveryType, 20)}**`, ""];
+}
+
 /** The job summary. Takes already-masked rows; never sees a subject. */
 export function renderReport({
   environment,
   serverName,
+  deliveryType = null,
   tokenFingerprint: fingerprint,
   hours,
   reference,
@@ -254,6 +270,7 @@ export function renderReport({
     "",
     `Server **${maskText(serverName, 60)}** · last ${hours} ${hours === 1 ? "hour" : "hours"} · streams ${STREAMS.join(", ")}`,
     "",
+    ...deliveryTypeLines(deliveryType),
     ...(fingerprint
       ? [`Token fingerprint (SHA-256, first ${FINGERPRINT_LENGTH}): \`${fingerprint}\``, ""]
       : []),
@@ -409,7 +426,14 @@ export async function collect(get, { hours, reference, now = new Date() }) {
 
   rows.sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt));
   referenceMatches.sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt));
-  return { serverName: server.Name ?? "(unnamed)", rows, referenceMatches, truncated, problems };
+  return {
+    serverName: server.Name ?? "(unnamed)",
+    deliveryType: typeof server.DeliveryType === "string" ? server.DeliveryType : null,
+    rows,
+    referenceMatches,
+    truncated,
+    problems,
+  };
 }
 
 async function main() {

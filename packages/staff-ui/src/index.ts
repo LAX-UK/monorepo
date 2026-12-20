@@ -10,6 +10,7 @@ export {
 export type { StaffLayerAttributes, StaffProductAccent } from "./lib/staff-layer.js";
 export { formatGbp, formatPenceAsPounds, parsePoundsToPence, readCookie } from "@auction/ui";
 export type { ParsedPence } from "@auction/ui";
+export { toDecimalAmount } from "@auction/ui/lib/money-parse";
 export { formatBpsAsPercent, formatStaffPercent } from "./lib/percent.js";
 export {
   formatStaffDate,

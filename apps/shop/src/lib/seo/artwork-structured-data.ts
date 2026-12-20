@@ -7,6 +7,7 @@ import {
 } from "@auction/branding";
 import type { PublicArtworkDetail } from "@auction/shop-contracts";
 import { FULFILMENT_SURCHARGE_PENCE } from "@auction/shop-domain";
+import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 
 const SCHEMA = "https://schema.org";
 const SHOP_NAME = LAX_PRODUCT_NAMES.shop;
@@ -19,10 +20,6 @@ function absolute(siteUrl: URL, pathOrUrl: string): string {
   return new URL(pathOrUrl, siteUrl).toString();
 }
 
-function pounds(pence: number): string {
-  return (pence / 100).toFixed(2);
-}
-
 function compact(record: Record<string, unknown>): JsonLd {
   return Object.fromEntries(Object.entries(record).filter(([, value]) => value != null));
 }
@@ -30,7 +27,7 @@ function compact(record: Record<string, unknown>): JsonLd {
 function offer(artwork: PublicArtworkDetail, url: string): JsonLd | undefined {
   if (artwork.printPricePence === null) return undefined;
   const soldOut = artwork.saleState === "sold" || artwork.availability.state === "sold_out";
-  const price = pounds(artwork.printPricePence);
+  const price = toDecimalAmount(artwork.printPricePence);
   return {
     "@type": "Offer",
     url,
@@ -55,7 +52,7 @@ function offer(artwork: PublicArtworkDetail, url: string): JsonLd | undefined {
       "@type": "OfferShippingDetails",
       shippingRate: {
         "@type": "MonetaryAmount",
-        value: pounds(FULFILMENT_SURCHARGE_PENCE.uk_insured_delivery),
+        value: toDecimalAmount(FULFILMENT_SURCHARGE_PENCE.uk_insured_delivery),
         currency: "GBP",
       },
       shippingDestination: { "@type": "DefinedRegion", addressCountry: "GB" },

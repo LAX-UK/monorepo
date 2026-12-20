@@ -22,7 +22,7 @@ import {
   MarketingSplitFeature,
 } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -115,12 +115,9 @@ function HubSection({ id, vm }: { id: ArtHubSectionId; vm: ArtHubPageVm }) {
             </div>
           }
           action={
-            <Link
-              className={buttonVariants({ variant: "secondary", size: "lg" })}
-              href={podcast.href}
-            >
+            <ButtonLink Link={Link} variant="secondary" size="lg" href={podcast.href}>
               Explore the episode
-            </Link>
+            </ButtonLink>
           }
           {...(podcast.imageUrl ? { media: panelImage(podcast.imageUrl, "Podcast") } : {})}
         />
@@ -140,12 +137,9 @@ function HubSection({ id, vm }: { id: ArtHubSectionId; vm: ArtHubPageVm }) {
           title={ART_HUB_COLLECTING.title}
           body={<p>{ART_HUB_COLLECTING.body}</p>}
           action={
-            <Link
-              className={buttonVariants({ variant: "primary", size: "lg" })}
-              href={ART_HUB_COLLECTING.cta.href}
-            >
+            <ButtonLink Link={Link} variant="primary" size="lg" href={ART_HUB_COLLECTING.cta.href}>
               {ART_HUB_COLLECTING.cta.label}
-            </Link>
+            </ButtonLink>
           }
           {...(vm.collectingImageUrl
             ? { media: panelImage(vm.collectingImageUrl, "Collecting") }

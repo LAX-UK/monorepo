@@ -66,8 +66,8 @@ function withField(
 
 /**
  * Contact fields and message shared by the artwork and general enquiry sheets (Figma 531:8496,
- * 614:12257). Email is checked on blur and on submit, the first invalid field takes focus, and
- * the form posts to the server action only when the client checks pass; the server repeats them.
+ * 614:12257). Email is checked on blur and on submit, the error summary takes focus (its links lead to each
+ * field), and the form posts to the server action only when the client checks pass; the server repeats them.
  */
 export function ArtEnquiryForm({
   action,

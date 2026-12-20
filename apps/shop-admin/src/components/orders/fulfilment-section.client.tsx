@@ -31,6 +31,7 @@ import {
   Field,
   FieldRow,
   FormActions,
+  FormErrorSummary,
   KeyValueList,
   MappedStatusBadge,
   Section,
@@ -40,7 +41,7 @@ import {
   useBeforeUnloadGuard,
 } from "@auction/staff-ui";
 import { PenLine } from "@auction/staff-ui/icons";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 type FulfilmentRecord = NonNullable<AdminOrderDetail["fulfilmentRecord"]>;
 
@@ -170,6 +171,7 @@ export function FulfilmentEditForm({
   // Possession defaults to now (London time in the field); staff change it when it was earlier.
   const [possessionAt, setPossessionAt] = useState<string | null>(() => possessionDefault(now));
   const [submits, setSubmits] = useState(0);
+  const idPrefix = useId();
 
   const kind = status ? fulfilmentMoveKind(status, { possessionRecorded }) : null;
   const showTracking = status !== null && movesNeedTracking(status);
@@ -189,6 +191,22 @@ export function FulfilmentEditForm({
   });
   // Errors show after the first Save, then clear as each field is put right.
   const errors: FulfilmentEditErrors = submits > 0 && !checked.ok ? checked.errors : {};
+  // The owner rule: a one-field form shows its error inline only; with two or more fields visible
+  // there is a summary as well. "Move to" is always there; possession adds one, tracking adds two.
+  const visibleFields = 1 + (showPossession ? 1 : 0) + (showTracking ? 2 : 0);
+  const summaryErrors =
+    visibleFields >= 2
+      ? [
+          ...(errors.status ? [{ fieldId: `${idPrefix}-status`, message: errors.status }] : []),
+          ...(errors.possessionAt
+            ? [{ fieldId: `${idPrefix}-possession`, message: errors.possessionAt }]
+            : []),
+          ...(errors.carrier ? [{ fieldId: `${idPrefix}-carrier`, message: errors.carrier }] : []),
+          ...(errors.tracking
+            ? [{ fieldId: `${idPrefix}-tracking`, message: errors.tracking }]
+            : []),
+        ]
+      : [];
 
   const save = async () => {
     setSubmits((count) => count + 1);
@@ -231,7 +249,8 @@ export function FulfilmentEditForm({
       }}
     >
       {mutation.error}
-      <Field label="Move to" error={errors.status}>
+      <FormErrorSummary focusKey={submits} errors={summaryErrors} />
+      <Field label="Move to" id={`${idPrefix}-status`} error={errors.status}>
         <EnumSelect
           value={status}
           onValueChange={setStatus}
@@ -242,6 +261,7 @@ export function FulfilmentEditForm({
       {showPossession ? (
         <Field
           label="Customer took possession"
+          id={`${idPrefix}-possession`}
           description="When the customer received or collected the work; now, unless it was earlier. It starts their cancellation period."
           error={errors.possessionAt}
         >
@@ -255,7 +275,7 @@ export function FulfilmentEditForm({
       ) : null}
       {showTracking ? (
         <FieldRow>
-          <Field label="Carrier" optional error={errors.carrier}>
+          <Field label="Carrier" id={`${idPrefix}-carrier`} optional error={errors.carrier}>
             <TextInput
               value={carrier}
               onChange={(event) => setCarrier(event.target.value)}
@@ -263,7 +283,12 @@ export function FulfilmentEditForm({
               placeholder="Royal Mail"
             />
           </Field>
-          <Field label="Tracking number" optional error={errors.tracking}>
+          <Field
+            label="Tracking number"
+            id={`${idPrefix}-tracking`}
+            optional
+            error={errors.tracking}
+          >
             <TextInput
               value={tracking}
               onChange={(event) => setTracking(event.target.value)}

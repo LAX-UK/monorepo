@@ -1,6 +1,5 @@
 import { ArtMediaImage } from "@/components/media/art-media-image";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
-import { cn } from "@auction/ui/lib/utils";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 /**
@@ -33,15 +32,15 @@ export function ArtSearchBrowseCard({ imageUrl }: { imageUrl: string | null }) {
         >
           Looking for something distinctive?
         </h2>
-        <Link
-          className={cn(
-            buttonVariants({ variant: "primary", size: "lg" }),
-            "self-start rounded-sm bg-brand-light-cream px-4 font-body text-sm text-brand-obsidian hover:bg-brand-light-cream/90",
-          )}
+        <ButtonLink
+          Link={Link}
+          variant="primary"
+          size="lg"
+          className="self-start rounded-sm bg-brand-light-cream px-4 font-body text-sm text-brand-obsidian hover:bg-brand-light-cream/90"
           href="/artworks"
         >
           Browse all
-        </Link>
+        </ButtonLink>
       </div>
     </section>
   );

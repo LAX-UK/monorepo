@@ -238,6 +238,8 @@ test("forms: fails on 2+ fields with no summary; passes with a summary, one fiel
   assert.deepEqual(f(form), { formNoSummary: 1 });
   assert.deepEqual(f(`${form} useFormErrors()`), {});
   assert.deepEqual(f("<form><ErrorSummary /><Field /><Field /></form>"), {});
+  // The marketing wrapper is the kit's ErrorSummary under its consumer-page name.
+  assert.deepEqual(f("<form><MarketingFormErrorSummary /><input /><input /></form>"), {});
   assert.deepEqual(f(`<form><input name="a" /></form>`), {});
   assert.deepEqual(f(`<div><input name="a" /><input name="b" /></div>`), {});
 });
@@ -316,6 +318,27 @@ test("forms: a Field and the control inside it count once", () => {
   assert.deepEqual(f(`<form><Field label="A"><span /></Field><TextInput name="b" /></form>`), {
     formNoSummary: 1,
   });
+});
+
+test("forms: fields outside the form do not count towards it", () => {
+  assert.deepEqual(
+    f(
+      `<Field label="A"><TextInput name="a" /></Field><form><Field label="B"><span /></Field></form>`,
+    ),
+    {},
+  );
+  // each form is counted on its own, and the fullest one decides
+  assert.deepEqual(
+    f(`<form><input name="a" /></form><form><input name="b" /><input name="c" /></form>`),
+    { formNoSummary: 1 },
+  );
+  assert.deepEqual(f(`<form><input name="a" /></form><form><input name="b" /></form>`), {});
+  // a one-field form beside a formless dialog with two fields still gets its finding
+  assert.deepEqual(
+    f(`<form><input name="a" /></form><Dialog><input name="b" /><input name="c" /></Dialog>`),
+    { formNoSummary: 1 },
+  );
+  assert.deepEqual(f(`<form><input name="a" /></form><Dialog><input name="b" /></Dialog>`), {});
 });
 
 test("spinners: Loading… as a skeleton label is not a spinner; elsewhere it is", () => {
