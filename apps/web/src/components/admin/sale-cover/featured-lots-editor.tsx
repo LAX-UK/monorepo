@@ -89,7 +89,7 @@ export function FeaturedLotsEditor({
         ) : null}
         {canEdit && hasStale ? (
           // Full width under the Notice on a phone; at sm and up the button sits in the stale row.
-          <StaffButton edits variant="ghost" className="w-full sm:hidden" onClick={removeStale}>
+          <StaffButton edits variant="secondary" className="w-full sm:hidden" onClick={removeStale}>
             {REMOVE_STALE}
           </StaffButton>
         ) : null}

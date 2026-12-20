@@ -554,8 +554,9 @@ describe("SaleCoverTab", () => {
 
     it("removes only the lots no longer in the sale, in one press, and saves them", async () => {
       render_({ view: featured([GONE, one.id, two.id]) });
-      expect(screen.getByText("1 featured lot cannot show on the home page.")).toBeInTheDocument();
-      expect(screen.getByText("It stays on your list; the page skips it.")).toBeInTheDocument();
+      // The row says to remove it, so the sale-level Notice stays quiet.
+      expect(screen.queryByText(/cannot show on the home page/)).not.toBeInTheDocument();
+      expect(rowOf("no longer in the sale")).toBeInTheDocument();
       // One under the Notice (phones) and one in the stale row (desktop); CSS shows one of them.
       const buttons = screen.getAllByRole("button", { name: "Remove lots no longer in this sale" });
       expect(buttons).toHaveLength(2);
@@ -582,7 +583,7 @@ describe("SaleCoverTab", () => {
 
     it("shows read-only staff the same lines without the button", () => {
       render_({ canEdit: false, view: featured([GONE, one.id, two.id]) });
-      expect(screen.getByText(/featured lots? cannot show on the home page/)).toBeInTheDocument();
+      expect(screen.queryByText(/cannot show on the home page/)).not.toBeInTheDocument();
       expect(rowOf("no longer in the sale")).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "Remove lots no longer in this sale" }),

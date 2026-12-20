@@ -134,6 +134,10 @@ function saleLine(
   const hangable = featuredLotIds.filter((id) => facts.lots[id]?.canHang).length;
   if (hangable === 1) return { kind: "oneCanHang" };
   if (!facts.catalogueOut) return { kind: "catalogueNotPublic" };
-  const count = checks.filter((check) => check.issues.length > 0).length;
+  // A lot that left the sale is left out: its own row says to remove it, so the sentence here
+  // does not also say it stays on the list.
+  const count = checks.filter((check) =>
+    check.issues.some((issue) => issue !== "notInSale"),
+  ).length;
   return count > 0 ? { kind: "lotsCannotShow", count } : null;
 }

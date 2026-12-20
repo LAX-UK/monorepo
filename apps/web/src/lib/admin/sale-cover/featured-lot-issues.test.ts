@@ -113,7 +113,7 @@ describe("featuredLotIssues", () => {
       expect(line(draft, lots, ["a", "b"])).toEqual({ kind: "catalogueNotPublic" });
     });
 
-    it("counts the rows with any issue, not the issues", () => {
+    it("counts the rows with any issue except a lot that left the sale, not the issues", () => {
       const lots = [
         lot("a"),
         lot("d"),
@@ -122,8 +122,12 @@ describe("featuredLotIssues", () => {
       ];
       expect(line(live, lots, ["a", "d", "b", "c", "gone"])).toEqual({
         kind: "lotsCannotShow",
-        count: 3,
+        count: 2,
       });
+    });
+
+    it("is silent when the only problem is a lot that left the sale", () => {
+      expect(line(live, [lot("a"), lot("b")], ["a", "b", "gone"])).toBeNull();
     });
 
     it("gives the first match in the order nothing, one lot, catalogue, issues", () => {
