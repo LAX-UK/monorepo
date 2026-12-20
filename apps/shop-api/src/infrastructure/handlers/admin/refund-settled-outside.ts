@@ -9,8 +9,9 @@ import { eq } from "drizzle-orm";
 import type { ShopTransactionEffects } from "../../../application/ports/shop-unit-of-work.js";
 import { ShopApiError } from "../../../errors/shop-api-error.js";
 import { shopPhaseDbSession } from "../../drizzle-shop-transaction-effects.js";
+import { reconcileRefundAdjustments } from "../../refund-adjustments.js";
 import {
-  applyPayoutEffectsForRefund,
+  applyFramingEffectsForRefund,
   recomputeOrderRefundStatus,
 } from "../../refund-settlement.js";
 
@@ -50,7 +51,8 @@ export async function settleRefundOutsideLax(
     input.orderId,
     input.orderTotalPence,
   );
-  await applyPayoutEffectsForRefund(db, input.orderId, input.orderTotalPence, succeededTotal);
+  await applyFramingEffectsForRefund(db, input.orderId, input.orderTotalPence, succeededTotal);
+  await reconcileRefundAdjustments(db, input.refundId);
   await tx.events.append({
     aggregateType: "shop_refund",
     aggregateId: input.refundId,

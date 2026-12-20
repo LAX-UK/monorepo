@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { shopDispute } from "@auction/db/schema";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createRefundWorld } from "../test-support/refund-world.js";
 import {
   importTestArtwork,
   insertTestOwnerParty,
@@ -188,5 +190,33 @@ describe.skipIf(!hasShopIntegrationDb)("drizzle admin work lists", () => {
       await client.query("set session_replication_role = origin").catch(() => undefined);
       client.release();
     }
+  });
+  it("names a dispute Stripe closed without a ruling as a dispute under review, apart from an open one", async () => {
+    const db = createShopDb(shopPool);
+    const open = await createRefundWorld(db, "holds-dispute-open");
+    const review = await createRefundWorld(db, "holds-dispute-review");
+    const won = await createRefundWorld(db, "holds-dispute-won");
+    for (const [world, status, closedAt] of [
+      [open, "opened", null],
+      [review, "opened", new Date()],
+      [won, "won", new Date()],
+    ] as const) {
+      await db.insert(shopDispute).values({
+        orderId: world.orderId,
+        stripeDisputeId: `dp_${world.suffix}`,
+        amountPence: 100,
+        status,
+        closedAt,
+      });
+    }
+
+    const repo = createDrizzleAdminReadRepository(db);
+    const holdsOf = async (payoutId: string) =>
+      (await repo.payouts.listPayouts({ q: payoutId })).items.find(
+        (item) => item.payoutId === payoutId,
+      )?.holds;
+    expect(await holdsOf(open.payoutId)).toEqual(["Dispute"]);
+    expect(await holdsOf(review.payoutId)).toEqual(["Dispute review"]);
+    expect(await holdsOf(won.payoutId)).toEqual([]);
   });
 });

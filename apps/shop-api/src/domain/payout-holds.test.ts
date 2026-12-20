@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { describePayoutHolds } from "./payout-holds.js";
 
-const none = { blockedReason: null, refundAdjustmentStatuses: [], openDispute: false };
+const none = {
+  blockedReason: null,
+  refundAdjustmentStatuses: [],
+  openDispute: false,
+  disputeClosedForReview: false,
+};
 
 describe("describePayoutHolds", () => {
   it("has no reason for a payout nothing holds", () => {
@@ -13,6 +18,9 @@ describe("describePayoutHolds", () => {
       "Waiting for delivery",
     ]);
     expect(describePayoutHolds({ ...none, blockedReason: "clawback" })).toEqual(["Owed back"]);
+    expect(describePayoutHolds({ ...none, blockedReason: "print_swapped" })).toEqual([
+      "Print swapped",
+    ]);
   });
 
   it("names each refund adjustment that holds, and none that is settled", () => {
@@ -36,8 +44,23 @@ describe("describePayoutHolds", () => {
         blockedReason: "pending_possession",
         refundAdjustmentStatuses: ["to_review", "to_review", "refund_failed"],
         openDispute: true,
+        disputeClosedForReview: false,
       }),
     ).toEqual(["Waiting for delivery", "Refund failed", "Refund review", "Dispute"]);
+  });
+
+  it("names a dispute closed for review after a dispute, before the payout's own block", () => {
+    expect(describePayoutHolds({ ...none, disputeClosedForReview: true })).toEqual([
+      "Dispute review",
+    ]);
+    expect(
+      describePayoutHolds({
+        blockedReason: "cancellation",
+        refundAdjustmentStatuses: ["to_review"],
+        openDispute: true,
+        disputeClosedForReview: true,
+      }),
+    ).toEqual(["Refund review", "Dispute", "Dispute review", "Cancellation"]);
   });
 
   it("still names a dispute or a refund review recorded only on the block", () => {

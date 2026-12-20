@@ -18,6 +18,22 @@ vi.mock("../../shop-domain-event-publisher.js", () => ({
   }),
 }));
 
+const voided = vi.hoisted(() => [] as Array<{ payoutIds: readonly string[]; reason: string }>);
+const locked = vi.hoisted(() => [] as string[]);
+
+vi.mock("../../refund-adjustments.js", () => ({
+  lockOrderPayouts: vi.fn(async (_db: unknown, orderId: string) => {
+    locked.push(orderId);
+    return [];
+  }),
+  voidOpenAdjustmentsForPayouts: vi.fn(
+    async (_db: unknown, payoutIds: readonly string[], reason: string) => {
+      voided.push({ payoutIds, reason });
+      return 0;
+    },
+  ),
+}));
+
 type LedgerUpdate = { set: Record<string, unknown> };
 
 /**
@@ -55,8 +71,12 @@ function createDb(options: { claimed: boolean; existingStatus: string | null }) 
     })),
     update: vi.fn((table: unknown) => ({
       set: vi.fn((set: Record<string, unknown>) => ({
-        where: vi.fn(async () => {
+        where: vi.fn(() => {
           if (table === shopPayoutLedger) ledgerUpdates.push({ set });
+          const done = Promise.resolve(undefined);
+          return Object.assign(done, {
+            returning: vi.fn(async () => (set.status === "cancelled" ? [{ id: "payout-1" }] : [])),
+          });
         }),
       })),
     })),
@@ -81,6 +101,8 @@ async function run(
   state: { claimed?: boolean; existingStatus?: string | null } = {},
 ) {
   publishedEvents.length = 0;
+  voided.length = 0;
+  locked.length = 0;
   const { db, ledgerUpdates, disputeWrites } = createDb({
     claimed: state.claimed ?? true,
     existingStatus: state.existingStatus ?? "opened",
@@ -111,7 +133,19 @@ describe("recordStripeDisputeForOrder", () => {
     const { ledgerUpdates, disputeWrites } = await run({ outcome: "lost" });
     expect(disputeWrites[0]?.status).toBe("lost");
     expect(ledgerUpdates.map((u) => u.set.blockedReason)).toEqual(["clawback", "dispute_lost"]);
+    // Refund reviews still open on the order are closed with it.
+    expect(voided).toEqual([{ payoutIds: ["payout-1"], reason: "dispute_lost" }]);
+    // The order's payouts are locked before any is changed.
+    expect(locked).toEqual(["order-1"]);
   });
+
+  it.each(["won", "withdrawn", "review"] as const)(
+    "leaves refund reviews open when the dispute closes as %s",
+    async (o) => {
+      await run({ outcome: o });
+      expect(voided).toEqual([]);
+    },
+  );
 
   it.each([["review"], [undefined]] as const)(
     "keeps the row opened, so the payout guard still holds, when closed with outcome %s",

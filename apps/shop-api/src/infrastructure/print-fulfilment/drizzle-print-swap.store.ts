@@ -15,6 +15,7 @@ import type {
 } from "../../application/print-fulfilment/print-fulfilment.ports.js";
 import { ShopApiError } from "../../errors/shop-api-error.js";
 import { isPgUniqueViolation } from "../../lib/pg-errors.js";
+import { adoptRefundsInProgress, voidOpenAdjustmentsForPayout } from "../refund-adjustments.js";
 
 /** The payout is a placeholder until the print is handed over; this far ahead keeps it from falling due. */
 const PLACEHOLDER_PAYOUT_YEARS_MS = 10 * 365 * 24 * 60 * 60 * 1000;
@@ -66,14 +67,16 @@ async function followSwapWithPayout(db: Database, move: SwapMove): Promise<boole
       if (ledger) {
         await db
           .update(shopPayoutLedger)
-          .set({ status: "cancelled" })
+          .set({ status: "cancelled", blockedReason: "print_swapped" })
           .where(eq(shopPayoutLedger.id, ledger.id));
+        // LAX now owns the print: no artist is waiting on a refund review for it.
+        await voidOpenAdjustmentsForPayout(db, ledger.id, "print_swapped_to_lax");
       }
       return true;
     case "create": {
       if (!ledger) {
         const [unitPrice] = await db
-          .select({ pence: shopOrderLine.unitPricePence })
+          .select({ pence: shopOrderLine.unitPricePence, orderId: shopOrderLine.orderId })
           .from(shopOrderLine)
           .where(eq(shopOrderLine.id, line.orderLineId))
           .limit(1);
@@ -88,6 +91,8 @@ async function followSwapWithPayout(db: Database, move: SwapMove): Promise<boole
           blockedReason: "pending_possession",
           cancellationPeriodEndsAt: null,
         });
+        // A refund still on its way when the artist's payout appears holds it too.
+        if (unitPrice) await adoptRefundsInProgress(db, unitPrice.orderId);
       }
       return true;
     }

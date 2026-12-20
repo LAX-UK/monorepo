@@ -126,6 +126,7 @@ export async function refundFrameWithPrint(
       idempotencyKey: `${input.idempotencyKey}:framing`,
       requestedBySubjectId: input.actorSubjectId,
       source: input.source,
+      purpose: "frame",
     })
     .returning({ id: shopRefund.id });
   if (!refund) throw new Error("Failed to record the frame's refund");

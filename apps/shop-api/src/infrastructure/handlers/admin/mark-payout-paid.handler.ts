@@ -7,6 +7,7 @@ import type { ShopUnitOfWorkFactory } from "../../../application/ports/shop-unit
 import { ShopApiError } from "../../../errors/shop-api-error.js";
 import { shopPhaseDbSession } from "../../drizzle-shop-transaction-effects.js";
 import { payoutHasNoOpenDispute } from "../../payout-dispute-guard.js";
+import { payoutHasNoRefundToReview } from "../../payout-refund-guard.js";
 
 export type MarkPayoutPaidCommand = {
   payoutId: string;
@@ -31,6 +32,13 @@ export function createMarkPayoutPaidHandler(deps: {
         requestPayload: command,
         run: async () => {
           const paidAt = new Date();
+          // Lock the payout first: a refund being recorded holds this row until it commits, and
+          // the guards below are then read afresh, so money never leaves on a hold it just made.
+          await shopPhaseDbSession(tx)
+            .select({ id: shopPayoutLedger.id })
+            .from(shopPayoutLedger)
+            .where(eq(shopPayoutLedger.id, command.payoutId))
+            .for("update");
           const updated = await shopPhaseDbSession(tx)
             .update(shopPayoutLedger)
             .set({
@@ -44,13 +52,14 @@ export function createMarkPayoutPaidHandler(deps: {
                 eq(shopPayoutLedger.id, command.payoutId),
                 eq(shopPayoutLedger.status, "due"),
                 payoutHasNoOpenDispute(shopPhaseDbSession(tx)),
+                payoutHasNoRefundToReview(shopPhaseDbSession(tx)),
               ),
             )
             .returning({ id: shopPayoutLedger.id });
           if (updated.length !== 1) {
             throw new ShopApiError(
               SHOP_API_ERROR_CODES.CONFLICT,
-              "Payout is not due, is held for an open dispute, or does not exist",
+              "Payout is not due, is held for an open dispute or a refund review, or does not exist",
               409,
             );
           }

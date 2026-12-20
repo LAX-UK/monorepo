@@ -6,6 +6,8 @@ export type PayoutHoldFacts = {
   refundAdjustmentStatuses: readonly string[];
   /** The order has a dispute that is still open. */
   openDispute: boolean;
+  /** The order has a dispute Stripe closed without a ruling: it stays held until staff decide. */
+  disputeClosedForReview: boolean;
 };
 
 /** Refund adjustment statuses that hold a payout: the refund is not yet settled and reviewed. */
@@ -21,6 +23,7 @@ const BLOCKED_REASON_HOLDS: Readonly<Record<string, string>> = {
   dispute: "Dispute",
   cancellation: "Cancellation",
   clawback: "Owed back",
+  print_swapped: "Print swapped",
 };
 
 const REFUND_ADJUSTMENT_HOLDS: Readonly<Record<string, string>> = {
@@ -36,8 +39,10 @@ const HOLD_ORDER = [
   "Refund failed",
   "Refund review",
   "Dispute",
+  "Dispute review",
   "Cancellation",
   "Owed back",
+  "Print swapped",
 ] as const;
 
 /**
@@ -50,6 +55,7 @@ export function describePayoutHolds(facts: PayoutHoldFacts): string[] {
   const blocked = facts.blockedReason ? BLOCKED_REASON_HOLDS[facts.blockedReason] : undefined;
   if (blocked) found.add(blocked);
   if (facts.openDispute) found.add("Dispute");
+  if (facts.disputeClosedForReview) found.add("Dispute review");
   for (const status of facts.refundAdjustmentStatuses) {
     const hold = REFUND_ADJUSTMENT_HOLDS[status];
     if (hold) found.add(hold);

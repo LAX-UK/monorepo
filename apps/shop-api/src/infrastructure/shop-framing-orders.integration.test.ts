@@ -43,7 +43,8 @@ import { createCreateProductionTaskHandler } from "./handlers/admin/create-produ
 import { createRequestRefundHandler } from "./handlers/admin/request-refund.handler.js";
 import { createUpdateFramingTaskHandler } from "./handlers/admin/update-framing-task.handler.js";
 import { createUpdateFulfilmentHandler } from "./handlers/admin/update-fulfilment.handler.js";
-import { applyPayoutEffectsForRefund, recomputeOrderRefundStatus } from "./refund-settlement.js";
+import { reconcileRefundAdjustments } from "./refund-adjustments.js";
+import { applyFramingEffectsForRefund, recomputeOrderRefundStatus } from "./refund-settlement.js";
 import { listArtistSalesForArtworkIds } from "./shop-artist-sales-query.js";
 import { ensureOpenBasket } from "./shop-basket.persistence.js";
 import { reserveEditionsForCheckoutOrder } from "./shop-checkout-reservation.js";
@@ -210,18 +211,28 @@ describe.skipIf(!hasShopIntegrationDb)("framing in orders integration", () => {
     });
   }
 
-  async function succeed(orderId: string, amountPence: number, orderLineId?: string) {
-    await db.insert(shopRefund).values({
-      orderId,
-      amountPence,
-      status: "succeeded",
-      idempotencyKey: `r-${orderId}-${amountPence}-${orderLineId ?? "order"}`,
-      source: "admin",
-      requestedBySubjectId: actor,
-      ...(orderLineId ? { orderLineId } : {}),
-    });
+  async function succeed(
+    orderId: string,
+    amountPence: number,
+    purpose: "item" | "frame" | "whole_order",
+    orderLineId?: string,
+  ) {
+    const [refund] = await db
+      .insert(shopRefund)
+      .values({
+        orderId,
+        amountPence,
+        status: "succeeded",
+        purpose,
+        idempotencyKey: `r-${orderId}-${amountPence}-${orderLineId ?? "order"}`,
+        source: "admin",
+        requestedBySubjectId: actor,
+        ...(orderLineId ? { orderLineId } : {}),
+      })
+      .returning({ id: shopRefund.id });
     const { succeededTotal } = await recomputeOrderRefundStatus(db, orderId, ORDER_PENCE);
-    await applyPayoutEffectsForRefund(db, orderId, ORDER_PENCE, succeededTotal);
+    await applyFramingEffectsForRefund(db, orderId, ORDER_PENCE, succeededTotal);
+    await reconcileRefundAdjustments(db, requireDefined(refund?.id, "refund"));
   }
 
   /** Sends the print to production and starts it: framing starts after the print is picked. */
@@ -301,7 +312,7 @@ describe.skipIf(!hasShopIntegrationDb)("framing in orders integration", () => {
       });
       expect(refund.status).toBe("pending");
       expect((await taskOf(order.frame.id)).status).toBe("cancelled");
-      await succeed(order.orderId, FRAME_PENCE, order.frame.id);
+      await succeed(order.orderId, FRAME_PENCE, "frame", order.frame.id);
       expect(await payoutRows(order.print.id)).toMatchObject([
         { status: "due", blockedReason: null },
       ]);
@@ -414,8 +425,8 @@ describe.skipIf(!hasShopIntegrationDb)("framing in orders integration", () => {
       const order = await paidFramedOrder("no-double-credit");
       await giveTheArtistAPayout(order);
       // The print is refunded on its own, in full; then the rest of the order is refunded.
-      await succeed(order.orderId, PRINT_PENCE, order.print.id);
-      await succeed(order.orderId, FRAME_PENCE);
+      await succeed(order.orderId, PRINT_PENCE, "item", order.print.id);
+      await succeed(order.orderId, FRAME_PENCE, "whole_order");
       const [row] = await db.select().from(shopOrder).where(eq(shopOrder.id, order.orderId));
       expect(row?.status).toBe("refunded");
       expect(await payoutRows(order.print.id)).toMatchObject([
@@ -427,7 +438,7 @@ describe.skipIf(!hasShopIntegrationDb)("framing in orders integration", () => {
   describe("a refund reported from outside LAX", () => {
     it("cancels the frame's task and records that in the audit", async () => {
       const order = await paidFramedOrder("external-refund");
-      await succeed(order.orderId, FRAME_PENCE, order.frame.id);
+      await succeed(order.orderId, FRAME_PENCE, "frame", order.frame.id);
       const task = await taskOf(order.frame.id);
       expect(task.status).toBe("cancelled");
       expect(task.version).toBe(2);

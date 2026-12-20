@@ -3,6 +3,7 @@ import { shopOrder, shopRefund } from "@auction/db/schema";
 import { eq } from "drizzle-orm";
 import type { RefundWriter } from "../../application/ports/refund.writer.js";
 import { notFound } from "../../errors/shop-api-error.js";
+import { reconcileRefundAdjustments } from "../refund-adjustments.js";
 import { insertShopAdminAudit } from "../shop-admin-audit.js";
 
 export function createDrizzleRefundWriter(db: Database): RefundWriter {
@@ -39,6 +40,7 @@ export function createDrizzleRefundWriter(db: Database): RefundWriter {
           }
           return { refundId: existing.id, status: "pending" as const };
         }
+        await reconcileRefundAdjustments(tx as Database, refund.id);
         await insertShopAdminAudit(tx as Database, {
           actorSubjectId: command.actorSubjectId,
           capability: "refund.write",

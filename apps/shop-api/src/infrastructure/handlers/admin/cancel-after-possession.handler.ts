@@ -20,6 +20,7 @@ import { withAdminIdempotency } from "../../../application/admin/with-admin-idem
 import type { ShopUnitOfWorkFactory } from "../../../application/ports/shop-unit-of-work.js";
 import { ShopApiError, notFound } from "../../../errors/shop-api-error.js";
 import { shopPhaseDbSession } from "../../drizzle-shop-transaction-effects.js";
+import { reconcileRefundAdjustments } from "../../refund-adjustments.js";
 import { refundFrameWithPrint } from "./framing-refund.js";
 import { loadOrderRefunds } from "./load-order-refunds.js";
 import {
@@ -175,11 +176,14 @@ export function createCancelAfterPossessionHandler(deps: { uow: ShopUnitOfWorkFa
               idempotencyKey: `cancellation:${command.idempotencyKey}`,
               requestedBySubjectId: command.actorSubjectId,
               source: "cancellation",
+              purpose: "item",
             })
             .returning({ id: shopRefund.id });
           if (!refund) {
             throw new Error("Failed to record cancellation refund");
           }
+          // The artist's payout waits for the refund, as for any refund of an item.
+          await reconcileRefundAdjustments(db, refund.id);
 
           // The frame goes back with its print: its own refund for what is left of it, and its
           // task cancelled in the same transaction.

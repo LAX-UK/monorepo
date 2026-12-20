@@ -12,6 +12,7 @@ import type {
   StripeDisputeOutcome,
   StripeMoneyWebhookOutcome,
 } from "../../../application/ports/stripe-money-webhook.types.js";
+import { lockOrderPayouts, voidOpenAdjustmentsForPayouts } from "../../refund-adjustments.js";
 import { createShopDomainEventPublisher } from "../../shop-domain-event-publisher.js";
 import type { ShopDomainEventPublisherMode } from "../../shop-domain-event-publisher.js";
 
@@ -131,6 +132,9 @@ export async function recordStripeDisputeForOrder(
     ).map((row) => row.id);
 
     if (lineIds.length > 0) {
+      // The order's payouts are locked in id order before any is changed, the same order a refund
+      // settling on them uses, so the two can never wait on each other.
+      await lockOrderPayouts(tx as Database, order.orderId);
       if (input.status === "closed" && (input.outcome === "won" || input.outcome === "withdrawn")) {
         await tx
           .update(shopPayoutLedger)
@@ -151,7 +155,7 @@ export async function recordStripeDisputeForOrder(
               eq(shopPayoutLedger.status, "paid"),
             ),
           );
-        await tx
+        const cancelled = await tx
           .update(shopPayoutLedger)
           .set({ status: "cancelled", blockedReason: "dispute_lost" })
           .where(
@@ -159,7 +163,15 @@ export async function recordStripeDisputeForOrder(
               inArray(shopPayoutLedger.orderLineId, lineIds),
               inArray(shopPayoutLedger.status, ["pending_refund_period", "due"]),
             ),
-          );
+          )
+          .returning({ id: shopPayoutLedger.id });
+        // No refund review can change what the artist is owed on a payout cancelled now, so none
+        // is left waiting. A payout already paid keeps its review open.
+        await voidOpenAdjustmentsForPayouts(
+          tx as Database,
+          cancelled.map((row) => row.id),
+          "dispute_lost",
+        );
       } else if (input.status === "opened") {
         await tx
           .update(shopPayoutLedger)
