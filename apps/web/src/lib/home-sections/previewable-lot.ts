@@ -1,12 +1,12 @@
 import { isPublicCatalogLot, isPublicCatalogSale } from "@/lib/catalog/public-catalog-visibility";
 import type { Lot, Sale } from "@auction/types";
-import { PUBLIC_BROWSE_LOT_STATUSES, type PublicCatalogSaleContext } from "@auction/validators";
+import { PUBLIC_BROWSE_LOT_STATUSES } from "@auction/validators";
 
 /** Lots a home section may preview: on sale or coming up, never sold, withdrawn or draft. */
 const PREVIEW_STATUSES: ReadonlySet<Lot["status"]> = new Set(PUBLIC_BROWSE_LOT_STATUSES);
 
 /** The catalogue is out once the sale is open to the public, scheduled or live. */
-export function saleCatalogueIsOut(sale: PublicCatalogSaleContext): boolean {
+export function saleCatalogueIsOut(sale: Sale): boolean {
   return (sale.status === "scheduled" || sale.status === "active") && isPublicCatalogSale(sale);
 }
 

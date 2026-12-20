@@ -1,4 +1,5 @@
 import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
+import { hangLotPhoto } from "@/lib/hang/hang-lot";
 import {
   type FeaturedLotIssue,
   featuredIssueLine,
@@ -147,6 +148,22 @@ describe("featuredLotIssues", () => {
             expect(issues?.length === 0).toBe(isPreviewableLot(subject, sale));
           });
         }
+      }
+    }
+  });
+
+  describe("parity with the wall's predicate", () => {
+    const statuses: LotStatus[] = ["draft", "scheduled", "active", "ended", "cancelled", "voided"];
+    for (const status of statuses) {
+      for (const images of [[], ["/p.jpg"]]) {
+        it(`counts a ${status} lot with ${images.length} photos as hangable exactly when hangLotPhoto draws it`, () => {
+          const subject = lot("x", { status, images });
+          const other = lot("y");
+          const { saleLine } = featuredLotIssues(live, [subject, other], ["x", "y"]);
+          const subjectHangs = hangLotPhoto(subject) !== null;
+          // `y` always hangs, so "one can hang" means `x` does not.
+          expect(saleLine?.kind === "oneCanHang").toBe(!subjectHangs);
+        });
       }
     }
   });

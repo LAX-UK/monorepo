@@ -1,6 +1,8 @@
-import { isPublicCatalogLot } from "@/lib/catalog/public-catalog-visibility";
-import { hangLotPhoto } from "@/lib/hang/hang-lot";
-import { saleCatalogueIsOut } from "@/lib/home-sections/previewable-lot";
+import {
+  isPublicCatalogLot,
+  isPublicCatalogSale,
+  isPublicLotStatus,
+} from "@/lib/catalog/public-catalog-visibility";
 import type { Lot } from "@auction/types";
 import type { PublicCatalogSaleContext } from "@auction/validators";
 
@@ -80,6 +82,24 @@ export function featuredSaleLineText(line: FeaturedSaleLine): string {
   }
 }
 
+/**
+ * The catalogue is out once the sale is scheduled or live and public, the rule
+ * `saleCatalogueIsOut` applies on the home page (the parity test pins the two together).
+ */
+function catalogueIsOut(sale: PublicCatalogSaleContext): boolean {
+  return (sale.status === "scheduled" || sale.status === "active") && isPublicCatalogSale(sale);
+}
+
+/**
+ * Whether the wall and the cover can draw the lot: `hangLotPhoto` returns a photograph exactly for
+ * a lot with a public status and a first image. It is restated here, not imported, so the admin
+ * Cover tab does not pull the wall's layout code into a chunk the public pages share (the parity
+ * test pins it to `hangLotPhoto`).
+ */
+function canHang(lot: FeaturedLotFacts): boolean {
+  return isPublicLotStatus(lot.status) && Boolean(lot.images[0]);
+}
+
 /** A lot the public never sees on any surface: withdrawn, or voided at close. */
 function isWithdrawn(lot: Pick<Lot, "status">): boolean {
   return lot.status === "cancelled" || lot.status === "voided";
@@ -87,8 +107,8 @@ function isWithdrawn(lot: Pick<Lot, "status">): boolean {
 
 /**
  * What stops each featured lot from showing on the home page, and the one line to say about the
- * sale. Every check calls the predicate the sections use (`hangLotPhoto`, `isPublicCatalogLot`,
- * `saleCatalogueIsOut`), so a warning cannot disagree with the page. A lot with no issue is
+ * sale. Every check follows the predicate the sections use (`hangLotPhoto`, `isPublicCatalogLot`,
+ * `saleCatalogueIsOut`), and the parity tests pin each one, so a warning cannot disagree with the page. A lot with no issue is
  * exactly one `isPreviewableLot` accepts. Nothing here changes the list: the public page skips
  * such lots on its own.
  *
@@ -102,7 +122,7 @@ export function featuredLotIssues(
   options: FeaturedLotIssueOptions = {},
 ): FeaturedLotReport {
   const byId = new Map(lots.map((lot) => [lot.id, lot]));
-  const out = saleCatalogueIsOut(sale);
+  const out = catalogueIsOut(sale);
   const sold = sale.status === "ended";
 
   const checks = featuredLotIds.map((lotId, index): FeaturedLotCheck => {
@@ -135,13 +155,11 @@ function saleLine(
   out: boolean,
 ): FeaturedSaleLine | null {
   if (featuredLotIds.length === 0) return { kind: "nothingFeatured" };
-  const canHang = featuredLotIds.filter((id) => {
+  const hangable = featuredLotIds.filter((id) => {
     const lot = byId.get(id);
-    return (
-      lot !== undefined && hangLotPhoto({ ...lot, imageAssets: [], dimensions: null }) !== null
-    );
+    return lot !== undefined && canHang(lot);
   });
-  if (canHang.length === 1) return { kind: "oneCanHang" };
+  if (hangable.length === 1) return { kind: "oneCanHang" };
   if (!out) return { kind: "catalogueNotPublic" };
   const count = checks.filter((check) => check.issues.length > 0).length;
   return count > 0 ? { kind: "lotsCannotShow", count } : null;
