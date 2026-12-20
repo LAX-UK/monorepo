@@ -3131,6 +3131,177 @@
 			"title": "Sell · Estate &amp; collections · mobile 375 · light",
 			"page": "sell",
 			"expand": "fill"
+		},
+		"Alerts-confirm-ready-1440.dc.html": {
+			"x": 0,
+			"y": 24018,
+			"w": 1440,
+			"h": 1334,
+			"title": "Confirm sale alerts · ready · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Alerts-confirm-ready-dark.dc.html": {
+			"x": 1520,
+			"y": 24018,
+			"w": 1440,
+			"h": 1334,
+			"title": "Confirm sale alerts · ready · desktop 1440 · dark",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Alerts-confirm-ready-375.dc.html": {
+			"x": 0,
+			"y": 25472,
+			"w": 375,
+			"h": 1550,
+			"title": "Confirm sale alerts · ready · mobile 375 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Alerts-confirm-done-1440.dc.html": {
+			"x": 455,
+			"y": 25472,
+			"w": 1440,
+			"h": 1334,
+			"title": "Confirm sale alerts · done · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Alerts-confirm-expired-1440.dc.html": {
+			"x": 0,
+			"y": 27142,
+			"w": 1440,
+			"h": 1334,
+			"title": "Confirm sale alerts · expired · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Alerts-confirm-invalid-1440.dc.html": {
+			"x": 1520,
+			"y": 27142,
+			"w": 1440,
+			"h": 1334,
+			"title": "Confirm sale alerts · invalid · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Alerts-confirm-failed-1440.dc.html": {
+			"x": 0,
+			"y": 28596,
+			"w": 1440,
+			"h": 1334,
+			"title": "Confirm sale alerts · failed · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Alerts-stop-ready-1440.dc.html": {
+			"x": 1520,
+			"y": 28596,
+			"w": 1440,
+			"h": 1334,
+			"title": "Stop sale alerts · ready · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Alerts-stop-ready-dark.dc.html": {
+			"x": 0,
+			"y": 30050,
+			"w": 1440,
+			"h": 1334,
+			"title": "Stop sale alerts · ready · desktop 1440 · dark",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Alerts-stop-ready-375.dc.html": {
+			"x": 1520,
+			"y": 30050,
+			"w": 375,
+			"h": 1722,
+			"title": "Stop sale alerts · ready · mobile 375 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Alerts-stop-stopped-1440.dc.html": {
+			"x": 0,
+			"y": 31892,
+			"w": 1440,
+			"h": 1334,
+			"title": "Stop sale alerts · stopped · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Alerts-stop-already-1440.dc.html": {
+			"x": 1520,
+			"y": 31892,
+			"w": 1440,
+			"h": 1334,
+			"title": "Stop sale alerts · already off · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Alerts-stop-invalid-1440.dc.html": {
+			"x": 0,
+			"y": 33346,
+			"w": 1440,
+			"h": 1334,
+			"title": "Stop sale alerts · invalid · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Access-unsub-essential-1440.dc.html": {
+			"x": 1520,
+			"y": 6131,
+			"w": 1440,
+			"h": 900,
+			"title": "Unsubscribe · essential email · desktop 1440 · light",
+			"page": "access",
+			"expand": "fill"
+		},
+		"Access-unsub-invalid-1440.dc.html": {
+			"x": 0,
+			"y": 6131,
+			"w": 1440,
+			"h": 900,
+			"title": "Unsubscribe · invalid link · desktop 1440 · light",
+			"page": "access",
+			"expand": "fill"
+		},
+		"Access-unsub-confirm-375.dc.html": {
+			"x": 0,
+			"y": 5111,
+			"w": 375,
+			"h": 900,
+			"title": "Unsubscribe · confirm · mobile 375 · light",
+			"page": "access",
+			"expand": "fill"
+		},
+		"Access-unsub-done-1440.dc.html": {
+			"x": 455,
+			"y": 5111,
+			"w": 1440,
+			"h": 900,
+			"title": "Unsubscribe · done · desktop 1440 · light",
+			"page": "access",
+			"expand": "fill"
+		},
+		"Access-unsub-confirm-1440.dc.html": {
+			"x": 0,
+			"y": 4091,
+			"w": 1440,
+			"h": 900,
+			"title": "Unsubscribe · confirm · desktop 1440 · light",
+			"page": "access",
+			"expand": "fill"
+		},
+		"Access-unsub-confirm-dark.dc.html": {
+			"x": 1520,
+			"y": 4091,
+			"w": 1440,
+			"h": 900,
+			"title": "Unsubscribe · confirm · desktop 1440 · dark",
+			"page": "access",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -3474,7 +3645,26 @@
 		"Sell-dept-motor-cars-1440.dc.html",
 		"Sell-dept-watches-dark.dc.html",
 		"Sell-dept-watches-375.dc.html",
-		"Sell-dept-estate-375.dc.html"
+		"Sell-dept-estate-375.dc.html",
+		"Alerts-confirm-ready-1440.dc.html",
+		"Alerts-confirm-ready-dark.dc.html",
+		"Alerts-confirm-ready-375.dc.html",
+		"Alerts-confirm-done-1440.dc.html",
+		"Alerts-confirm-expired-1440.dc.html",
+		"Alerts-confirm-invalid-1440.dc.html",
+		"Alerts-confirm-failed-1440.dc.html",
+		"Alerts-stop-ready-1440.dc.html",
+		"Alerts-stop-ready-dark.dc.html",
+		"Alerts-stop-ready-375.dc.html",
+		"Alerts-stop-stopped-1440.dc.html",
+		"Alerts-stop-already-1440.dc.html",
+		"Alerts-stop-invalid-1440.dc.html",
+		"Access-unsub-confirm-1440.dc.html",
+		"Access-unsub-confirm-dark.dc.html",
+		"Access-unsub-confirm-375.dc.html",
+		"Access-unsub-done-1440.dc.html",
+		"Access-unsub-invalid-1440.dc.html",
+		"Access-unsub-essential-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
