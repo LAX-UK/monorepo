@@ -8,8 +8,8 @@ import {
 } from "@/lib/artist-application/artist-application-form";
 import { MarketingFormField } from "@auction/marketing-ui";
 import type { ArtistApplicationStep } from "@auction/shop-domain";
-import { Checkbox } from "@auction/ui/components/checkbox";
 import { Button } from "@auction/ui/lax/button";
+import { Checkbox } from "@auction/ui/lax/checkbox";
 import Link from "next/link";
 
 export const ARTIST_APPLICATION_PRIVACY_HREF = "/legal/privacy";
@@ -105,14 +105,14 @@ export function ApplicationAgreementStep({
 
       <MarketingFormField id={consentId} label="Agreement" error={errors.consentToContact ?? null}>
         {(control) => (
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-3" data-lax-density="client">
             <Checkbox
               id={control.id}
               aria-invalid={control["aria-invalid"]}
               aria-describedby={control["aria-describedby"]}
               checked={form.consentToContact}
               onCheckedChange={(checked) => onConsentChange(checked === true)}
-              className="mt-0.5 size-5 border-input-border"
+              className="mt-0.5"
             />
             <label
               htmlFor={control.id}

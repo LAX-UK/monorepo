@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  escapeHtml,
+  lotQrLabelsPrintDocument,
+  readPaperColours,
+} from "@/components/admin/qr-code/qr-paper";
 import { adminEnsureLotQrCodesForPrintResultAction } from "@/lib/actions/admin-qr-codes";
 import { notify } from "@/lib/ui/notify";
 import { StaffButton } from "@auction/staff-ui";
@@ -51,14 +56,7 @@ export function AdminSaleLotQrPrintButton({ lots }: Props) {
         })
         .join("");
       win.document.open();
-      win.document.write(`<!doctype html><html><head><title>Lot QR labels</title><style>
-        body{font-family:Arial,sans-serif;color:#111;margin:24px}
-        .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-        .label{break-inside:avoid;border:1px solid #ddd;padding:16px;text-align:center}
-        h2{margin:0 0 4px;font-size:16px} p{min-height:36px;margin:0 0 10px;font-size:13px}
-        small{display:block;margin-top:6px;word-break:break-all;font-size:9px}
-        @media print{body{margin:12mm}.grid{gap:10mm}}
-      </style></head><body><h1>Scan to view</h1><div class="grid">${labels}</div></body></html>`);
+      win.document.write(lotQrLabelsPrintDocument(labels, readPaperColours()));
       win.document.close();
       win.focus();
       setTimeout(() => win.print(), 0);
@@ -89,12 +87,4 @@ function openPrintWindow(): Window | null {
   const win = window.open("", "_blank");
   if (win) win.opener = null;
   return win;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }

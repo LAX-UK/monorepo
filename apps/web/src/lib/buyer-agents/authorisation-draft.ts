@@ -1,4 +1,6 @@
+import { UNREADABLE_AMOUNT } from "@/lib/forms/money-field";
 import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
+import { formatExactCount } from "@auction/ui/lax/count";
 import { parsePounds } from "@auction/ui/lib/money";
 import {
   type AuthoriseBuyerAgentInput,
@@ -38,11 +40,8 @@ export const EMPTY_AUTHORISATION_DRAFT: AuthorisationDraft = {
   endDay: "",
 };
 
-/**
- * What the draft holds for an amount field whose text does not read as an amount. It parses to
- * NaN, so validation refuses it ("Enter an amount in pounds") and it is never sent as "no limit".
- */
-export const UNREADABLE_AMOUNT = "?";
+/** The one marker for text that does not read as an amount lives with the money field helpers. */
+export { UNREADABLE_AMOUNT };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -115,7 +114,7 @@ function londonDayOf(iso: string): string {
 function poundsText(value: string | null): string {
   if (value == null) return "";
   const n = Number.parseFloat(value);
-  return Number.isFinite(n) ? n.toLocaleString("en-GB", { maximumFractionDigits: 2 }) : "";
+  return Number.isFinite(n) ? formatExactCount(n) : "";
 }
 
 /**

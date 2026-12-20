@@ -2,7 +2,7 @@ import type { SectionTabAccess } from "@/lib/navigation/section-tabs";
 import { loadAccessAsk } from "@/lib/organisation-team/access-ask.server";
 import { workspaceAccessReason } from "@/lib/presenters/workspace-access/access-reason";
 import type { EntityActor } from "@auction/domain";
-import { AccessDeniedState } from "@auction/ui/components/access-denied-state";
+import { AccessDeniedState } from "@auction/ui/lax/access-denied-state";
 import { NoAccessActions } from "./ask-for-access-button";
 
 type Props = {

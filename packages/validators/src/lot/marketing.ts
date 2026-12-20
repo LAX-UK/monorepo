@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { decimalString } from "./shared-fields.js";
 
 /** Every sale is held in pounds sterling, so a lot's estimate must be too. */
 export const LOT_ESTIMATE_CURRENCY = "GBP";
@@ -8,8 +9,8 @@ export const LOT_ESTIMATE_CURRENCY_MESSAGE =
 
 /** Pre-sale estimate (subset of `LotMarketingDetails.estimate`). */
 export const lotEstimateSchema = z.object({
-  low: z.string().min(1).max(32),
-  high: z.string().min(1).max(32),
+  low: decimalString.max(32),
+  high: decimalString.max(32),
   currency: z
     .string()
     .min(1)

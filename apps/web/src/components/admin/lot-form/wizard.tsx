@@ -22,6 +22,7 @@ import { buildLotSetupStepperViewModel } from "@/lib/data/view-models/lot-setup-
 import {
   type AdminLotFormSaleTiming,
   type AdminLotFormValues,
+  LOT_AMOUNT_FIELDS,
   buildAdminLotFormSchema,
 } from "@/lib/forms/schemas/admin-lot-form";
 import { validateWizardStep } from "@/lib/forms/validate-wizard-step";
@@ -335,9 +336,12 @@ export function AdminLotForm({
                 getValues: () => getValuesRef.current() as Record<string, unknown>,
               }}
               onDraftResume={(payload: WizardDraftPayload) => {
-                form.reset(mergeWizardDraftValues(baselineRef.current, payload.values), {
-                  keepDefaultValues: false,
-                });
+                form.reset(
+                  mergeWizardDraftValues(baselineRef.current, payload.values, LOT_AMOUNT_FIELDS),
+                  {
+                    keepDefaultValues: false,
+                  },
+                );
               }}
               onBeforeNext={async (stepIndex) => {
                 if (stepIndex >= LOT_WIZARD_FIELD_STEPS) return true;

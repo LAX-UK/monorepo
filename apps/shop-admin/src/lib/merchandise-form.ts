@@ -9,18 +9,14 @@ import {
   MERCHANDISE_STOCK_REASON_MAX_LENGTH,
   MERCHANDISE_TITLE_MAX_LENGTH,
 } from "@auction/shop-contracts";
-import { formatStaffNumber, parsePoundsToPence } from "@auction/staff-ui";
+import { formatStaffMoney, parsePoundsToPence } from "@auction/staff-ui";
 import { type FieldErrors, collectFieldErrors, parseWholeNumber } from "./form-validation";
 import { slugify } from "./slugify";
 
 const SLUG_PATTERN = new RegExp(MERCHANDISE_SLUG_PATTERN);
-const MAX_PRICE_LABEL = formatPounds(MERCHANDISE_PRICE_MAX_PENCE);
+const MAX_PRICE_LABEL = formatStaffMoney(MERCHANDISE_PRICE_MAX_PENCE);
 
 export type Validated<T> = { ok: true; value: T } | { ok: false; errors: FieldErrors };
-
-function formatPounds(pence: number): string {
-  return `£${formatStaffNumber(pence / 100, { minimumFractionDigits: 2 })}`;
-}
 
 /** A URL slug from a title: lower case words joined by hyphens, accents dropped. */
 export function slugFromTitle(title: string): string {

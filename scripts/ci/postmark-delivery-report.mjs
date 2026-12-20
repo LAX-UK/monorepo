@@ -9,6 +9,7 @@
  *
  * Read-only: it only calls GET endpoints.
  */
+import { createHash } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -21,6 +22,17 @@ export const ALLOWED_HOURS = [1, 6, 24, 72];
 const REFERENCE_PATTERN = /^[A-Z]{1,4}-\d{1,9}$/;
 /** Anything shaped like an address, including non-ASCII and quoted local parts: masked before printing. */
 const EMAIL_PATTERN = /(?:"[^"]*"|[^\s<>"'(),;:@]+)@([^\s<>"'(),;:@]+)/gu;
+
+export const FINGERPRINT_LENGTH = 8;
+
+/**
+ * First FINGERPRINT_LENGTH hex characters of the token's SHA-256: lets two tokens be compared without showing either.
+ * Same algorithm as tokenFingerprint in packages/db/src/scripts/email-provider-identity-format.ts; both are pinned by
+ * the known-answer vector ("known-answer-token" -> 62e8b199) in each test file.
+ */
+export function tokenFingerprint(token) {
+  return createHash("sha256").update(String(token)).digest("hex").slice(0, FINGERPRINT_LENGTH);
+}
 
 /** "someone@gmail.com" → "•••@gmail.com". Anything that is not an address is hidden entirely. */
 export function maskAddress(address) {
@@ -225,10 +237,27 @@ function referenceSection(reference, matches) {
   ];
 }
 
+/**
+ * The server's delivery mode. A Sandbox server accepts every email and delivers none, so the app
+ * shows "Sent" while nobody receives anything.
+ */
+export function deliveryTypeLines(deliveryType) {
+  if (!deliveryType) return [];
+  if (deliveryType === "Sandbox") {
+    return [
+      "> ⚠️ This server is in **Sandbox** mode: Postmark accepts every email and delivers none. Switch it to Live in Postmark.",
+      "",
+    ];
+  }
+  return [`Delivery mode: **${maskText(deliveryType, 20)}**`, ""];
+}
+
 /** The job summary. Takes already-masked rows; never sees a subject. */
 export function renderReport({
   environment,
   serverName,
+  deliveryType = null,
+  tokenFingerprint: fingerprint,
   hours,
   reference,
   rows,
@@ -241,6 +270,10 @@ export function renderReport({
     "",
     `Server **${maskText(serverName, 60)}** · last ${hours} ${hours === 1 ? "hour" : "hours"} · streams ${STREAMS.join(", ")}`,
     "",
+    ...deliveryTypeLines(deliveryType),
+    ...(fingerprint
+      ? [`Token fingerprint (SHA-256, first ${FINGERPRINT_LENGTH}): \`${fingerprint}\``, ""]
+      : []),
     `> ${verdict(rows)}`,
     "",
     ...referenceSection(reference, referenceMatches),
@@ -393,7 +426,14 @@ export async function collect(get, { hours, reference, now = new Date() }) {
 
   rows.sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt));
   referenceMatches.sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt));
-  return { serverName: server.Name ?? "(unnamed)", rows, referenceMatches, truncated, problems };
+  return {
+    serverName: server.Name ?? "(unnamed)",
+    deliveryType: typeof server.DeliveryType === "string" ? server.DeliveryType : null,
+    rows,
+    referenceMatches,
+    truncated,
+    problems,
+  };
 }
 
 async function main() {
@@ -402,7 +442,13 @@ async function main() {
   const environment = process.env.ENVIRONMENT ?? "test";
   const { hours, reference } = parseInputs(process.env);
   const model = await collect(createPostmarkClient(token), { hours, reference });
-  const report = renderReport({ environment, hours, reference, ...model });
+  const report = renderReport({
+    environment,
+    hours,
+    reference,
+    tokenFingerprint: tokenFingerprint(token),
+    ...model,
+  });
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
   process.stdout.write(report);
 }

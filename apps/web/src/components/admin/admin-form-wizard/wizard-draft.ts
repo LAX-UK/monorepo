@@ -1,3 +1,5 @@
+import { UNREADABLE_AMOUNT } from "@/lib/forms/money-field";
+
 export type WizardDraftPayload = {
   stepIndex: number;
   values: Record<string, unknown>;
@@ -83,13 +85,22 @@ export function clearWizardDraft(key: string): void {
   }
 }
 
-/** Overlay persisted draft field values onto a form baseline (Resume draft). */
+/**
+ * Overlay persisted draft field values onto a form baseline (Resume draft). `amountKeys` names
+ * the amount fields: a draft saved while one held unreadable text holds the marker, which would
+ * come back as an empty-looking field with an error, so it resumes as an empty field.
+ */
 export function mergeWizardDraftValues<T extends Record<string, unknown>>(
   baseline: T,
   draftValues: Record<string, unknown>,
+  amountKeys: readonly string[] = [],
 ): T {
+  const resumed = { ...draftValues };
+  for (const key of amountKeys) {
+    if (resumed[key] === UNREADABLE_AMOUNT) resumed[key] = "";
+  }
   return {
     ...baseline,
-    ...draftValues,
+    ...resumed,
   } as T;
 }

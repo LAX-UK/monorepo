@@ -6,11 +6,11 @@ import {
   type AuthorisationDraft,
   type AuthorisationDraftErrors,
   EMPTY_AUTHORISATION_DRAFT,
-  UNREADABLE_AMOUNT,
   londonToday,
   validateAuthorisationDraft,
 } from "@/lib/buyer-agents/authorisation-draft";
 import { formatLondonDay } from "@/lib/buyer-agents/authorisation-presenter";
+import { moneyFieldText } from "@/lib/forms/money-field";
 import { notify } from "@/lib/ui/notify";
 import {
   DateInput,
@@ -26,7 +26,6 @@ import {
 } from "@auction/staff-ui";
 import type { BuyerAgentAuthorisationOverview } from "@auction/types";
 import { useFormErrors } from "@auction/ui/lax/use-form-errors";
-import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
@@ -208,13 +207,7 @@ export function AuthoriseBuyerAgentDialog({
             onValueChange={(pence, parsed) => {
               setLimitPence(pence);
               // Empty means no limit; text that does not read as an amount must never mean that.
-              update({
-                limit: parsed.ok
-                  ? toDecimalAmount(parsed.pence)
-                  : parsed.reason === "empty"
-                    ? ""
-                    : UNREADABLE_AMOUNT,
-              });
+              update({ limit: moneyFieldText(parsed) });
             }}
           />
         </Field>

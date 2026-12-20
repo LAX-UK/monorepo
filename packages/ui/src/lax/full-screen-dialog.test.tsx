@@ -49,4 +49,31 @@ describe("FullScreenDialog", () => {
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
+
+  it("can leave out the description so the name is not read twice", () => {
+    const { rerender } = render(
+      <FullScreenDialog open onOpenChange={() => {}} title="Images">
+        <p>Stage</p>
+      </FullScreenDialog>,
+    );
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription("Images");
+    rerender(
+      <FullScreenDialog open onOpenChange={() => {}} title="Images" description={null}>
+        <p>Stage</p>
+      </FullScreenDialog>,
+    );
+    expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-describedby");
+    expect(screen.getByRole("dialog")).toHaveAccessibleName("Images");
+  });
+
+  it("hands key presses from anywhere inside to onKeyDown", () => {
+    const onKeyDown = vi.fn();
+    render(
+      <FullScreenDialog open onOpenChange={() => {}} title="Images" onKeyDown={onKeyDown}>
+        <button type="button">Inner</button>
+      </FullScreenDialog>,
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Inner" }), { key: "ArrowRight" });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+  });
 });

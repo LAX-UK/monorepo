@@ -206,7 +206,18 @@ const SKELETON_TAGS = [
 function loadingSkeletonLabels(src) {
   let n = 0;
   for (const { tag } of openingTags(src, SKELETON_TAGS)) n += count(tag, LOADING_TEXT);
-  return n;
+  return n + srOnlyLoadingAfterSkeleton(src);
+}
+
+/**
+ * `<Skeleton … /><span className="sr-only">Loading…</span>`: the skeleton's accessible label
+ * written as the screen-reader-only text right after it (a placeholder inside a line of text,
+ * where `PageSkeleton`'s own `label` does not fit).
+ */
+const SR_ONLY_AFTER_SKELETON =
+  /<Skeleton\b[^>]*\/>\s*<span\b[^>]*(?<![\w-])sr-only(?![\w-])[^>]*>\s*Loading(?:\.\.\.|…)\s*<\/span>/g;
+function srOnlyLoadingAfterSkeleton(src) {
+  return count(src, SR_ONLY_AFTER_SKELETON);
 }
 
 /** Older `@auction/ui/components/*` modules that have a kit replacement. */
@@ -340,10 +351,20 @@ const FIELD_TAG = [
 const HIDDEN_INPUT = /\btype\s*=\s*(?:\{\s*)?["']hidden["']/;
 
 /**
- * Fields in a file: a hidden input is not a field, and a `Field` wrapper with a control inside
+ * Fields in a form: a hidden input is not a field, and a `Field` wrapper with a control inside
  * counts once (as the control), not twice.
  */
 function formFieldCount(src) {
+  // Fields outside a form (a toolbar select next to a one-field form) are not form fields: count
+  // each `<form>…</form>` on its own, and everything outside all forms as one more candidate (a
+  // formless dialog), and report the fullest.
+  const forms = [...src.matchAll(/<form[\s>][\s\S]*?<\/form>/g)];
+  if (forms.length === 0) return countFormFields(src);
+  const outside = src.replace(/<form[\s>][\s\S]*?<\/form>/g, " ");
+  return Math.max(countFormFields(outside), ...forms.map((m) => countFormFields(m[0])));
+}
+
+function countFormFields(src) {
   const tags = openingTags(src, FIELD_TAG).filter((t) => !HIDDEN_INPUT.test(t.tag));
   let n = 0;
   for (const t of tags) {
@@ -393,7 +414,16 @@ export function findingsFor(rel, text, app, read = () => null) {
     if (n > 0) found[key] = (found[key] ?? 0) + n;
   };
 
-  add("buttonVariants", count(src, /(?<![\w.])buttonVariants\s*\(/g));
+  // A `CardLinkCue` is the look of a button on a span that is hidden from assistive technology and
+  // takes no pointer events (the card's own link does the work), so `buttonVariants()` there is
+  // the documented way to draw it and no `ButtonLink` can stand in: a real link would nest inside
+  // the card's link.
+  const BUTTON_VARIANTS = /(?<![\w.])buttonVariants\s*\(/g;
+  const cueCalls = openingTags(src, ["CardLinkCue"]).reduce(
+    (n, { tag }) => n + count(tag, BUTTON_VARIANTS),
+    0,
+  );
+  add("buttonVariants", count(src, BUTTON_VARIANTS) - cueCalls);
 
   for (const { tag } of openingTags(src, ["a", "Link", "button"])) {
     if (isHandButton(tag)) add("handButton", 1);
@@ -440,7 +470,9 @@ export function findingsFor(rel, text, app, read = () => null) {
 
   if (
     /<form[\s>]/.test(src) &&
-    !/\b(?:ErrorSummary|FormErrorSummary|useFormErrors|useMarketingFormErrors)\b/.test(src) &&
+    !/\b(?:ErrorSummary|FormErrorSummary|useFormErrors|useMarketingFormErrors|MarketingFormErrorSummary)\b/.test(
+      src,
+    ) &&
     formFieldCount(src) >= 2
   ) {
     add("formNoSummary", 1);

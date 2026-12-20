@@ -34,6 +34,7 @@ import {
   TextArea,
   TextInput,
   staffButtonVariants,
+  toDecimalAmount,
 } from "@auction/staff-ui";
 import type { CategoryNode, LotAuctionType, SaleDeliveryMode, SaleStatus } from "@auction/types";
 import { lotAuctionTypes } from "@auction/types";
@@ -175,7 +176,7 @@ export function EmergencyAddLotDialog({
       sellerLegalEntityId: draft.seller?.id ?? "",
       categoryIds: draft.categoryIds,
       auctionType: draft.auctionType,
-      startingPrice: draft.startingPence === null ? "" : (draft.startingPence / 100).toFixed(2),
+      startingPrice: draft.startingPence === null ? "" : toDecimalAmount(draft.startingPence),
       startTime: isoToFormString(draft.start, timeZone),
       endTime: isoToFormString(draft.end, timeZone),
     };

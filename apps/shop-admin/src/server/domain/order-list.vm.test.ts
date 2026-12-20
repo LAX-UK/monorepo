@@ -53,6 +53,16 @@ describe("orderMetrics", () => {
     expect(orderMetricsPeriod(summary)).toBe("All orders · last 30 days");
   });
 
+  it("groups the order count in thousands and keeps pounds in full", () => {
+    const metrics = orderMetrics({
+      ...summary,
+      paidPence: { daily: [0], current: 123456789, prior: 0 },
+      orders: { daily: [0], current: 12345, prior: 0 },
+    });
+    expect(metrics[0]?.value).toBe("£1,234,567.89");
+    expect(metrics[1]?.value).toBe("12,345");
+  });
+
   it("leaves out a change with nothing before it, and an average with no paid orders", () => {
     const metrics = orderMetrics({
       ...summary,

@@ -24,7 +24,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@auction/ui/components/accordion";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { Fragment, type ReactNode } from "react";
 
 type BlockOf<T extends EditorialBlock["type"]> = Extract<EditorialBlock, { type: T }>;
@@ -230,10 +229,7 @@ const RENDERERS: {
       <p className={HEADING_CLASS[3]}>{block.title}</p>
       {block.body ? <p className="max-w-prose text-on-surface-variant">{block.body}</p> : null}
       {isSafeEditorialHref(block.href) ? (
-        <ArtEditorialLink
-          href={block.href}
-          className={buttonVariants({ variant: "primary", size: "lg" })}
-        >
+        <ArtEditorialLink href={block.href} button={{ variant: "primary", size: "lg" }}>
           {block.buttonLabel}
         </ArtEditorialLink>
       ) : null}

@@ -26,6 +26,7 @@ import {
   staffCellLinkClass,
 } from "@auction/staff-ui";
 import type { ItemSubmission } from "@auction/types";
+import { dotPillStatus } from "@auction/ui/lax/status-presets";
 import { Building2, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -198,9 +199,7 @@ export function SubmissionDetailShell({
               {status.label}
             </StatusBadge>
             {flag ? (
-              <StatusBadge tone={flag.tone === "critical" ? "danger" : "warning"}>
-                {flag.label}
-              </StatusBadge>
+              <StatusBadge tone={dotPillStatus(flag.tone).tone}>{flag.label}</StatusBadge>
             ) : null}
           </>
         }

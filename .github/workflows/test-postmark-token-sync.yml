@@ -1,0 +1,174 @@
+name: Test app — resync Postmark token
+
+# Copies the test environment's POSTMARK_SERVER_TOKEN secret into every component of the running
+# test app that already reads it, then redeploys the same pinned images.
+#
+# Why: App Platform returns secret values encrypted, so Terraform compares the token in its own
+# state with the secret and sees no change even when the running app holds a different token
+# (for example one changed outside Terraform). Run "Worker task (test)" → email-provider-identity
+# first; use this only when it reports that the app sends through a different Postmark server.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type SYNC-TEST
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Same lock pattern as terraform-test-up.yml: the group-less `wait` job cannot be evicted while
+# pending; the `sync` job then takes the shared app-deploy-test lock at job level. Known gap: a push
+# arriving while `sync` is pending behind another lock holder can still evict it (only one pending
+# job per group) — dispatch again if that happens.
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    timeout-minutes: 130
+    steps:
+      - name: Confirm
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          [ "$CONFIRMATION" = "SYNC-TEST" ] || { echo "::error::Type SYNC-TEST to run"; exit 1; }
+      - name: Wait until no App deploy test run is queued or in progress
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          deadline=$((SECONDS + 7200))
+          fails=0
+          while true; do
+            if out="$(gh api "repos/${REPO}/actions/workflows/app-deploy-test.yml/runs?per_page=100" \
+                --jq '[.workflow_runs[] | select(.status != "completed")] | length' 2>&1)" \
+              && [[ "$out" =~ ^[0-9]+$ ]]; then
+              fails=0
+              [ "$out" -eq 0 ] && { echo "No App deploy test run is queued or in progress."; exit 0; }
+              echo "Waiting: $out App deploy test run(s) queued or in progress."
+            else
+              fails=$((fails + 1))
+              echo "::warning::Run list failed (attempt $fails): ${out:0:200}"
+              [ "$fails" -ge 10 ] && { echo "::error::Giving up after $fails failed API calls"; exit 1; }
+            fi
+            [ $((SECONDS + 60)) -ge "$deadline" ] && { echo "::error::Timed out waiting for test deploys"; exit 1; }
+            sleep 60
+          done
+
+  sync:
+    needs: wait
+    concurrency:
+      group: app-deploy-test
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    environment: test
+    timeout-minutes: 45
+    env:
+      APP_ID: ${{ secrets.DO_TEST_APP_ID }}
+      EXPECTED_APP_NAME: lax-test-app
+    steps:
+      - uses: digitalocean/action-doctl@v2
+        with:
+          version: 2.0.0
+          token: ${{ secrets.DIGITALOCEAN_TOKEN }}
+
+      - name: Write the token into the app spec and update the app
+        id: update
+        # The token is only in this step's environment; jq reads it from $ENV, so it never
+        # appears in a command line, and the plaintext spec is removed on every exit path.
+        env:
+          POSTMARK_SERVER_TOKEN: ${{ secrets.POSTMARK_SERVER_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          spec="$RUNNER_TEMP/test-app-spec.json"
+          trap 'rm -f "$spec" "$spec.new"' EXIT
+          [ -n "$APP_ID" ] || { echo "::error::DO_TEST_APP_ID is not set"; exit 1; }
+          [ -n "$POSTMARK_SERVER_TOKEN" ] || { echo "::error::POSTMARK_SERVER_TOKEN is not set"; exit 1; }
+
+          doctl apps spec get "$APP_ID" --format json > "$spec"
+
+          name="$(jq -r '.name // ""' "$spec")"
+          [ "$name" = "$EXPECTED_APP_NAME" ] || {
+            echo "::error::App is '$name', expected '$EXPECTED_APP_NAME'; refusing to update"; exit 1; }
+
+          others="$(jq -r '[(.static_sites // []), (.functions // []) | .[] | .name] | join(", ")' "$spec")"
+          [ -z "$others" ] || {
+            echo "::error::Static sites or functions would rebuild from source: $others"; exit 1; }
+
+          # Every component must run a pinned image (40-character SHA tag, no git source), so the
+          # redeploy ships exactly the code that is running now.
+          unpinned="$(jq -r '[(.services // []), (.workers // []), (.jobs // []) | .[]
+            | select((.github // .git // .gitlab) != null
+                     or ((.image.tag // "") | test("^[0-9a-f]{40}$") | not))
+            | .name] | join(", ")' "$spec")"
+          [ -z "$unpinned" ] || {
+            echo "::error::Not pinned to a SHA image: $unpinned; deploy pinned images first"; exit 1; }
+          jq -c '[(.services // []), (.workers // []), (.jobs // []) | .[] | {key: .name, value: .image.tag}]
+            | from_entries' "$spec" > "$RUNNER_TEMP/tags-before.json"
+
+          holders="$(jq -r '[(.services // []), (.workers // []), (.jobs // []) | .[]
+            | select(any((.envs // [])[]; .key == "POSTMARK_SERVER_TOKEN")) | .name] | join(", ")' "$spec")"
+          [ -n "$holders" ] || { echo "::error::No component reads POSTMARK_SERVER_TOKEN"; exit 1; }
+          echo "Components that read the token: $holders"
+
+          jq 'walk(if type == "object" and .key? == "POSTMARK_SERVER_TOKEN"
+                   then .value = $ENV.POSTMARK_SERVER_TOKEN | .type = "SECRET"
+                   else . end)' "$spec" > "$spec.new"
+          mv "$spec.new" "$spec"
+
+          result="$(doctl apps update "$APP_ID" --spec "$spec" --output json)"
+          deployment_id="$(jq -r 'if type == "array" then .[0] else . end
+            | .pending_deployment.id // .in_progress_deployment.id // empty' <<<"$result")"
+          if [ -z "$deployment_id" ]; then
+            echo "::notice::App Platform started no deployment (no spec change detected)."
+            echo "deployment_id=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Deployment: $deployment_id"
+          echo "deployment_id=$deployment_id" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the new deployment
+        if: steps.update.outputs.deployment_id != ''
+        env:
+          DEPLOYMENT_ID: ${{ steps.update.outputs.deployment_id }}
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 2400))
+          while (( SECONDS < deadline )); do
+            phase="$(doctl apps get-deployment "$APP_ID" "$DEPLOYMENT_ID" --output json \
+              | jq -r 'if type == "array" then .[0].phase else .phase end // empty')"
+            case "$phase" in
+              ACTIVE) echo "Deployment $DEPLOYMENT_ID is active."; break ;;
+              ERROR|CANCELED|SUPERSEDED)
+                echo "::error::Deployment $DEPLOYMENT_ID ended in $phase"; exit 1 ;;
+            esac
+            echo "Phase: ${phase:-unknown}"
+            sleep 20
+          done
+          [ "${phase:-}" = "ACTIVE" ] || { echo "::error::Timed out waiting for $DEPLOYMENT_ID"; exit 1; }
+
+          active="$(doctl apps get "$APP_ID" --output json | jq -r '.[0].active_deployment.id // empty')"
+          [ "$active" = "$DEPLOYMENT_ID" ] || {
+            echo "::error::Active deployment is $active, not $DEPLOYMENT_ID"; exit 1; }
+
+          doctl apps spec get "$APP_ID" --format json | jq -c '[(.services // []), (.workers // []), (.jobs // [])
+            | .[] | {key: .name, value: .image.tag}] | from_entries' > "$RUNNER_TEMP/tags-after.json"
+          jq -e --slurpfile a "$RUNNER_TEMP/tags-after.json" '. == $a[0]' "$RUNNER_TEMP/tags-before.json" > /dev/null || {
+            echo "::error::Image tags changed during the sync"; exit 1; }
+          echo "Image tags unchanged."
+
+      - name: Summary
+        if: success()
+        run: |
+          {
+            echo "### Test app Postmark token resynced"
+            echo
+            echo "Every test app component that reads POSTMARK_SERVER_TOKEN now holds the test"
+            echo "environment's GitHub secret, on the same pinned images. Emails sent from now on go"
+            echo "through that Postmark server. Send one test email, then run Worker task (test) →"
+            echo "email-provider-identity to confirm."
+          } >> "$GITHUB_STEP_SUMMARY"

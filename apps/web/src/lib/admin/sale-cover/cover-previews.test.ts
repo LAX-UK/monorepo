@@ -204,6 +204,26 @@ describe("readTone", () => {
     expect(toneBadge(reading)).toBe("AA · 4.66:1 lowest");
   });
 
+  it("writes every contrast the analysis can hold exactly as `toFixed(2)` did", () => {
+    // The analysis rounds each ratio to two decimals (1.00 to 21.00), so these are all of them.
+    const reading = readTone("desktop", ready, undefined);
+    if (reading.kind !== "measured") throw new Error("expected a measured preview");
+    for (let hundredths = 100; hundredths <= 2100; hundredths++) {
+      const ratio = hundredths / 100;
+      const text = toneBadge({ ...reading, lowest: { ...reading.lowest, ratio } });
+      expect(text).toBe(`AA · ${ratio.toFixed(2)}:1 lowest`);
+    }
+  });
+
+  it("keeps the trailing zero and the whole ratio", () => {
+    const reading = readTone("desktop", ready, undefined);
+    if (reading.kind !== "measured") throw new Error("expected a measured preview");
+    const show = (ratio: number) => toneBadge({ ...reading, lowest: { ...reading.lowest, ratio } });
+    expect(show(4.5)).toBe("AA · 4.50:1 lowest");
+    expect(show(21)).toBe("AA · 21.00:1 lowest");
+    expect(show(7)).toBe("AA · 7.00:1 lowest");
+  });
+
   it("applies a staff tone override", () => {
     const reading = readTone("wide", ready, "dark");
     expect(reading).toMatchObject({ kind: "measured", tone: "dark", automatic: false });

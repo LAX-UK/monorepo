@@ -3,6 +3,7 @@ import {
   ORDER_PROBLEM_REASONS,
   type OrderProblemReason,
 } from "@auction/shop-contracts";
+import { formatExactCount } from "@auction/ui/lax/count";
 
 export { ORDER_PROBLEM_DETAILS_MAX_LENGTH };
 
@@ -48,7 +49,7 @@ export function validateOrderProblem(input: OrderProblemDetails): OrderProblemEr
   if (!details) {
     errors.details = "Tell us what happened";
   } else if (details.length > ORDER_PROBLEM_DETAILS_MAX_LENGTH) {
-    errors.details = `Keep it to ${new Intl.NumberFormat("en-GB").format(ORDER_PROBLEM_DETAILS_MAX_LENGTH)} characters or fewer`;
+    errors.details = `Keep it to ${formatExactCount(ORDER_PROBLEM_DETAILS_MAX_LENGTH)} characters or fewer`;
   }
   return errors;
 }

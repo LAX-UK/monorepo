@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { releaseAlertMetricStrip, releaseAlertMetrics } from "./release-alert-metrics";
+import { formatReleaseAlertCount } from "./release-alert-sends.vm";
 
 describe("releaseAlertMetrics", () => {
   it("shows who is emailed and who has yet to confirm, with thousands separated", () => {
@@ -29,5 +30,25 @@ describe("releaseAlertMetricStrip", () => {
 
   it("shows no strip when the figures could not be read", () => {
     expect(releaseAlertMetricStrip(null)).toEqual({});
+  });
+});
+
+describe("release alert counts", () => {
+  it.each([
+    [0, "0"],
+    [7, "7"],
+    [999, "999"],
+    [1000, "1,000"],
+    [1204, "1,204"],
+    [1_250_000, "1,250,000"],
+  ])("writes %i as %s", (count, text) => {
+    const [subscribers, waiting] = releaseAlertMetrics({
+      confirmed: count,
+      awaitingConfirmation: count,
+    });
+    expect(subscribers?.value).toBe(text);
+    expect(waiting?.value).toBe(text);
+    expect(formatReleaseAlertCount(count)).toBe(text);
+    expect(text).toBe(new Intl.NumberFormat("en-GB").format(count));
   });
 });

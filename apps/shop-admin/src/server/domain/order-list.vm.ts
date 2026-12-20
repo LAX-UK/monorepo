@@ -17,6 +17,7 @@ import {
   encodeSort,
   formatGbp,
   formatStaffCalendarDay,
+  formatStaffNumber,
   metricChange,
   parseStaffPageSize,
   recordHrefInList,
@@ -350,7 +351,6 @@ export function orderMetricsPeriod(summary: AdminOrderSummary): string {
  */
 export function orderMetrics(summary: AdminOrderSummary): Metric[] {
   const basis = `vs previous ${summary.periodDays} days`;
-  const count = new Intl.NumberFormat("en-GB");
   const average = (pence: number, orders: number) => (orders > 0 ? pence / orders : 0);
   const averageNow = average(summary.paidPence.current, summary.paidOrders.current);
   const averageBefore = average(summary.paidPence.prior, summary.paidOrders.prior);
@@ -373,7 +373,7 @@ export function orderMetrics(summary: AdminOrderSummary): Metric[] {
     {
       id: "orders",
       label: "Orders placed",
-      value: count.format(summary.orders.current),
+      value: formatStaffNumber(summary.orders.current),
       trend: summary.orders.daily,
       trendLabel: `Orders placed each day, last ${days} days`,
       ...(ordersChange ? { comparison: ordersChange } : {}),

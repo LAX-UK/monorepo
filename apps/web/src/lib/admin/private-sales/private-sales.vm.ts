@@ -8,6 +8,7 @@ import type { DealView, PrivateSalePolicyGap } from "@auction/domain";
 import { formatStaffDateTime, formatStaffMoney } from "@auction/staff-ui";
 import type { PrivateSaleDealStage } from "@auction/types";
 import { type StatusPresentation, defineStatusMap } from "@auction/ui/lax/status-badge";
+import { formatDecimal } from "@auction/ui/lib/number";
 import type { StaffDealAction } from "@auction/validators";
 
 /**
@@ -327,7 +328,7 @@ export const TERM_LABELS = {
 /** Basis points as a percentage: 1500 is "15%", 250 is "2.5%". */
 export function formatBps(bps: number): string {
   const percent = bps / 100;
-  return `${Number.isInteger(percent) ? percent : percent.toFixed(2).replace(/0$/, "")}%`;
+  return `${Number.isInteger(percent) ? percent : formatDecimal(percent, 2).replace(/0$/, "")}%`;
 }
 
 /** Every reason a move is off, one sentence each. */

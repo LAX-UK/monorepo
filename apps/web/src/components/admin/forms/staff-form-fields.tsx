@@ -1,5 +1,6 @@
 "use client";
 
+import { moneyFieldText } from "@/lib/forms/money-field";
 import {
   ChoiceRow,
   DateTimeInput,
@@ -17,6 +18,7 @@ import {
   TextArea,
   TextInput,
   parsePoundsToPence,
+  toDecimalAmount,
   wallTimeToIso,
 } from "@auction/staff-ui";
 import { DEFAULT_SALE_TIME_ZONE } from "@auction/validators";
@@ -136,7 +138,7 @@ export function StaffTextAreaField<T extends FieldValues>(
 
 /** "1200.5" in the form as "1200.50" (pounds, two decimals); empty as "". */
 export function penceToPoundsString(pence: number | null): string {
-  return pence == null ? "" : (pence / 100).toFixed(2);
+  return pence == null ? "" : toDecimalAmount(pence);
 }
 
 /** The form's pounds string as pence for the kit money input; null when empty or not money. */
@@ -146,7 +148,11 @@ export function poundsStringToPence(value: unknown): number | null {
   return parsed.ok ? parsed.pence : null;
 }
 
-/** A pounds amount kept in the form as a decimal string ("1200.00"), entered through the kit. */
+/**
+ * A pounds amount kept in the form as a decimal string ("1200.00"), entered through the kit. Empty
+ * is "" (none); text that does not read as an amount is `UNREADABLE_AMOUNT`, which the form's
+ * schema refuses, so it is never saved as none.
+ */
 export function StaffMoneyField<T extends FieldValues>(props: Base<T> & { placeholder?: string }) {
   const { field, error } = useBoundField(props);
   return (
@@ -163,7 +169,7 @@ export function StaffMoneyField<T extends FieldValues>(props: Base<T> & { placeh
         ref={field.ref}
         name={field.name}
         value={poundsStringToPence(field.value)}
-        onValueChange={(pence) => field.onChange(penceToPoundsString(pence))}
+        onValueChange={(_pence, parsed) => field.onChange(moneyFieldText(parsed))}
         onBlur={field.onBlur}
         disabled={props.disabled}
         placeholder={props.placeholder}

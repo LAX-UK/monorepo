@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  FINGERPRINT_LENGTH,
   PAGE_SIZE,
   collect,
   createPostmarkClient,
@@ -10,6 +11,7 @@ import {
   parseInputs,
   renderReport,
   resultFor,
+  tokenFingerprint,
   unavailableResult,
 } from "./postmark-delivery-report.mjs";
 
@@ -82,7 +84,7 @@ function fakePostmark({ messages = [], events = {}, suppressed = [] } = {}) {
   const calls = [];
   const get = async (path, query = {}) => {
     calls.push({ path, query });
-    if (path === "/server") return { Name: "LAX BID TEST" };
+    if (path === "/server") return { Name: "LAX BID TEST", DeliveryType: "Live" };
     if (path.endsWith("/suppressions/dump")) {
       return {
         Suppressions: path.includes("outbound")
@@ -120,6 +122,7 @@ test("collect builds masked rows for the window and finds a reference", async ()
     now: new Date("2026-12-18T01:00:00Z"),
   });
   assert.equal(model.serverName, "LAX BID TEST");
+  assert.equal(model.deliveryType, "Live");
   assert.equal(model.rows.length, 1);
   assert.equal(model.rows[0].to, "•••@gmail.com");
   assert.equal(model.rows[0].result.label, "Delivered");
@@ -293,4 +296,57 @@ test("the one-hour window cannot suggest a shorter window", () => {
   assert.match(report, /Showing the newest 50 emails on outbound/);
   assert.ok(!report.includes("Pick a shorter window"));
   assert.equal(unavailableResult(new Error("x@y.com timed out")).detail, "•••@y.com timed out");
+});
+
+test("tokenFingerprint matches the shared known-answer vector", () => {
+  assert.equal(tokenFingerprint("known-answer-token"), "62e8b199");
+});
+
+test("tokenFingerprint is FINGERPRINT_LENGTH hex characters and the report shows it without the token", () => {
+  const token = "11111111-2222-3333-4444-555555555555";
+  const fingerprint = tokenFingerprint(token);
+  assert.match(fingerprint, new RegExp(`^[0-9a-f]{${FINGERPRINT_LENGTH}}$`));
+  assert.notEqual(fingerprint, tokenFingerprint("another-token"));
+  const report = renderReport({
+    environment: "test",
+    serverName: "LAX BID TEST",
+    tokenFingerprint: fingerprint,
+    hours: 24,
+    reference: null,
+    rows: [],
+    referenceMatches: [],
+    truncated: [],
+  });
+  assert.ok(report.includes(`Token fingerprint (SHA-256, first 8): \`${fingerprint}\``));
+  assert.ok(!report.includes(token));
+});
+
+test("renderReport warns when the server is in Sandbox mode", () => {
+  const report = renderReport({
+    environment: "prod",
+    serverName: "S",
+    deliveryType: "Sandbox",
+    hours: 6,
+    reference: null,
+    rows: [],
+    referenceMatches: [],
+    truncated: [],
+  });
+  assert.match(report, /\*\*Sandbox\*\* mode: Postmark accepts every email and delivers none/);
+});
+
+test("renderReport names a Live server's delivery mode and omits an unknown one", () => {
+  const base = {
+    environment: "prod",
+    serverName: "S",
+    hours: 6,
+    reference: null,
+    rows: [],
+    referenceMatches: [],
+    truncated: [],
+  };
+  assert.match(renderReport({ ...base, deliveryType: "Live" }), /Delivery mode: \*\*Live\*\*/);
+  const unknown = renderReport(base);
+  assert.ok(!unknown.includes("Delivery mode"));
+  assert.ok(!unknown.includes("Sandbox"));
 });

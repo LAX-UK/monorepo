@@ -9,6 +9,7 @@ import {
   formatStaffRelative,
   formatStaffRoles,
   formatStaffTime,
+  formatStaffWholeMoney,
   londonZoneLabel,
   staffShortDateFormat,
 } from "./format.js";
@@ -159,5 +160,17 @@ describe("formatStaffRoles", () => {
   it("falls back to the platform role, never 'No staff role'", () => {
     expect(formatStaffRoles([], "Admin")).toBe("Admin");
     expect(formatStaffRoles(["  "], "Admin")).toBe("Admin");
+  });
+});
+
+describe("formatStaffWholeMoney", () => {
+  it("writes a limit in whole pounds, without pence", () => {
+    expect(formatStaffWholeMoney(10_000_000)).toBe("£100,000");
+    expect(formatStaffWholeMoney(1_000_000)).toBe("£10,000");
+    expect(formatStaffWholeMoney(0)).toBe("£0");
+  });
+
+  it("names any other currency once", () => {
+    expect(formatStaffWholeMoney(500_000, "eur")).toBe("€5,000 EUR");
   });
 });

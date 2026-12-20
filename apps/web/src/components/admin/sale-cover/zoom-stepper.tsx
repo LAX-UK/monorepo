@@ -1,6 +1,7 @@
 "use client";
 
 import { StaffButton, TextInput } from "@auction/staff-ui";
+import { formatDecimal } from "@auction/ui/lib/number";
 import { Minus, Plus } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
@@ -25,10 +26,10 @@ const round = (value: number) => Math.round(value * 100) / 100;
  */
 export function ZoomStepper({ value, min, max, disabled = false, onChange }: Props) {
   const id = useId();
-  const [text, setText] = useState(value.toFixed(2));
+  const [text, setText] = useState(formatDecimal(value));
 
   useEffect(() => {
-    setText(value.toFixed(2));
+    setText(formatDecimal(value));
   }, [value]);
 
   const commit = (next: number) => onChange(round(clamp(next, min, max)));
@@ -62,7 +63,7 @@ export function ZoomStepper({ value, min, max, disabled = false, onChange }: Pro
           onBlur={() => {
             const typed = Number(text.replace(",", "."));
             if (Number.isFinite(typed)) commit(typed);
-            else setText(value.toFixed(2));
+            else setText(formatDecimal(value));
           }}
           onKeyDown={(event) => {
             if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;

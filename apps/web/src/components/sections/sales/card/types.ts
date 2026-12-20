@@ -49,7 +49,7 @@ export type SaleCardMediaProps = Pick<
   linkMode?: SaleCardMediaLinkMode;
   /** Image container rounding (featured uses rounded; row uses rounded-md). */
   imageRoundedClassName?: string;
-  /** Optional scrim over image (`bg-black/10` row, `bg-black/20` featured). */
+  /** Optional scrim over image (`bg-lax-media-scrim/15` row, `/30` featured). */
   scrimClassName?: string;
   /** Row cards use fixed desktop height; featured uses fluid aspect. */
   layout?: "calendarRow" | "featured";
