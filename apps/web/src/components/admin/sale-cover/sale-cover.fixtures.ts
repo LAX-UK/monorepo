@@ -9,7 +9,6 @@ export const LOTS: CoverLotOption[] = [
   {
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
     lotNumber: 1,
-    status: "active",
     title: "Harbour at First Light",
     images: ["https://cdn.example/lots/one.jpg"],
     dimensions: "60 × 80 cm",
@@ -17,7 +16,6 @@ export const LOTS: CoverLotOption[] = [
   {
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
     lotNumber: 2,
-    status: "active",
     title: "Blue Interior with Lemons",
     images: ["https://cdn.example/lots/two.jpg"],
     dimensions: "70 × 90 cm",
@@ -25,7 +23,6 @@ export const LOTS: CoverLotOption[] = [
   {
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
     lotNumber: 3,
-    status: "active",
     title: "The Long Field",
     images: [],
     dimensions: null,

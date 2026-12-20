@@ -1,11 +1,9 @@
 import "server-only";
 
 import { loadAdminSaleDetail } from "@/lib/admin/load-sale-detail";
-import type {
-  CoverLotOption,
-  CoverSaleVisibility,
-  CoverView,
-} from "@/lib/admin/sale-cover/cover-view";
+import type { CoverLotOption, CoverView } from "@/lib/admin/sale-cover/cover-view";
+import { coverHomeFacts } from "@/lib/admin/sale-cover/featured-lot-issues";
+import type { CoverHomeFacts } from "@/lib/admin/sale-cover/featured-lot-report";
 import { getAdminSaleCover } from "@/lib/data/http/admin-sale-cover.server";
 import type { SaleStatus } from "@auction/types";
 import { notFound } from "next/navigation";
@@ -14,7 +12,8 @@ export type SaleCoverPageModel = {
   saleId: string;
   saleTitle: string;
   saleStatus: SaleStatus;
-  saleVisibility: CoverSaleVisibility;
+  /** What the visibility rules say about the sale's lots, worked out here so the browser need not. */
+  homeFacts: CoverHomeFacts;
   view: CoverView;
   lots: CoverLotOption[];
 };
@@ -34,7 +33,6 @@ export async function loadAdminSaleCoverPage(saleId: string): Promise<SaleCoverP
       id: lot.id,
       lotNumber: lot.lotNumber ?? null,
       title: lot.title,
-      status: lot.status,
       images: lot.images,
       dimensions: lot.dimensions ?? null,
     }));
@@ -43,11 +41,15 @@ export async function loadAdminSaleCoverPage(saleId: string): Promise<SaleCoverP
     saleId,
     saleTitle: bundle.sale.title,
     saleStatus: bundle.sale.status,
-    saleVisibility: {
-      isTest: isTest ?? null,
-      sellingPlatform: sellingPlatform ?? null,
-      atgDistribution: atgDistribution ?? null,
-    },
+    homeFacts: coverHomeFacts(
+      {
+        status: bundle.sale.status,
+        isTest: isTest ?? null,
+        sellingPlatform: sellingPlatform ?? null,
+        atgDistribution: atgDistribution ?? null,
+      },
+      bundle.lots,
+    ),
     view,
     lots,
   };

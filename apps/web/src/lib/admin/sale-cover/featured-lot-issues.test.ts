@@ -1,10 +1,12 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { featuredLotIssues } from "@/lib/admin/sale-cover/featured-lot-issues";
 import {
   type FeaturedLotIssue,
   featuredIssueLine,
-  featuredLotIssues,
   featuredSaleLineParts,
   featuredSaleLineText,
-} from "@/lib/admin/sale-cover/featured-lot-issues";
+} from "@/lib/admin/sale-cover/featured-lot-report";
 import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
 import { hangLotPhoto } from "@/lib/hang/hang-lot";
 import { isPreviewableLot } from "@/lib/home-sections/previewable-lot";
@@ -229,5 +231,13 @@ describe("featuredLotIssues", () => {
     expect(featuredSaleLineText({ kind: "catalogueNotPublic" })).toBe(
       "The catalogue is not public yet, so none of this sale's lots show on the home page.",
     );
+  });
+});
+
+describe("the browser half", () => {
+  it("imports no runtime code, so the Cover tab adds nothing to the chunks public routes share", () => {
+    const source = readFileSync(path.join(__dirname, "featured-lot-report.ts"), "utf8");
+    const imports = source.match(/^import .*$/gm) ?? [];
+    expect(imports.filter((line) => !line.startsWith("import type "))).toEqual([]);
   });
 });

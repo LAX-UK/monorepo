@@ -1,6 +1,8 @@
 import { SaleCoverSkeleton } from "@/components/admin/sale-cover/sale-cover-skeleton";
 import { SaleCoverTab } from "@/components/admin/sale-cover/sale-cover-tab";
 import type { CoverLotOption } from "@/lib/admin/sale-cover/cover-view";
+import { coverHomeFacts } from "@/lib/admin/sale-cover/featured-lot-issues";
+import type { LotStatus, SaleStatus } from "@auction/types";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOTS, OTHER_SALE, SALE_ID, coverView, slotView, storedSlot } from "./sale-cover.fixtures";
@@ -44,21 +46,40 @@ vi.mock("@/components/ui/media-image", () => ({
   MediaImage: ({ alt }: { alt: string }) => <img alt={alt} />,
 }));
 
-const VISIBILITY = { isTest: null, sellingPlatform: null, atgDistribution: null };
+/** A lot in a test may carry the status the server would read; the tab itself never sees it. */
+type TestLot = CoverLotOption & { status?: LotStatus };
 
-const render_ = (props: Partial<Parameters<typeof SaleCoverTab>[0]> = {}) =>
-  render(
+/** The facts the Cover page's loader would send for these lots. */
+const factsFor = (lots: readonly TestLot[], saleStatus: SaleStatus) =>
+  coverHomeFacts(
+    { status: saleStatus },
+    lots.map((lot) => ({
+      id: lot.id,
+      saleId: SALE_ID,
+      status: lot.status ?? "active",
+      images: lot.images,
+    })),
+  );
+
+const render_ = (
+  props: Partial<Omit<Parameters<typeof SaleCoverTab>[0], "lots">> & {
+    lots?: readonly TestLot[];
+  } = {},
+) => {
+  const { lots = LOTS, saleStatus = "active", ...rest } = props;
+  return render(
     <SaleCoverTab
       saleId={SALE_ID}
       saleTitle="Spring Evening Sale"
-      saleStatus="active"
-      saleVisibility={VISIBILITY}
+      saleStatus={saleStatus}
+      homeFacts={factsFor(lots, saleStatus)}
       view={coverView()}
-      lots={LOTS}
+      lots={lots}
       canEdit
-      {...props}
+      {...rest}
     />,
   );
+};
 
 const guard = () => screen.getByTestId("guard").getAttribute("data-dirty");
 const saveButton = () => screen.getByRole("button", { name: "Save changes" });
@@ -484,7 +505,7 @@ describe("SaleCoverTab", () => {
     });
 
     it("counts the rows that cannot show and puts the reason under each", () => {
-      const lots: CoverLotOption[] = [
+      const lots: TestLot[] = [
         one,
         two,
         { ...three, images: [] },
@@ -615,7 +636,7 @@ describe("SaleCoverTab", () => {
         saleId={SALE_ID}
         saleTitle="Spring Evening Sale"
         saleStatus="active"
-        saleVisibility={VISIBILITY}
+        homeFacts={factsFor(LOTS, "active")}
         view={view}
         lots={LOTS}
         canEdit

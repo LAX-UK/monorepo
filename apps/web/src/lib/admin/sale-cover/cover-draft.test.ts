@@ -28,7 +28,6 @@ const lots: CoverLotOption[] = [
   {
     id: LOT_A,
     lotNumber: 1,
-    status: "active",
     title: "Harbour",
     images: ["lots/a1.jpg", "lots/a2.jpg"],
     dimensions: null,
@@ -36,7 +35,6 @@ const lots: CoverLotOption[] = [
   {
     id: LOT_B,
     lotNumber: 2,
-    status: "active",
     title: "Estuary",
     images: ["lots/b1.jpg"],
     dimensions: "90 × 120 cm",

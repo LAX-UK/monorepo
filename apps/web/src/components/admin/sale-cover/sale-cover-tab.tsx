@@ -8,11 +8,8 @@ import { FeaturedLotsEditor } from "@/components/admin/sale-cover/featured-lots-
 import { HomeControls } from "@/components/admin/sale-cover/home-controls";
 import { useCoverDraft } from "@/components/admin/sale-cover/use-cover-draft";
 import { isAwaitingAnalysis, measureState } from "@/lib/admin/sale-cover/cover-previews";
-import type {
-  CoverLotOption,
-  CoverSaleVisibility,
-  CoverView,
-} from "@/lib/admin/sale-cover/cover-view";
+import type { CoverLotOption, CoverView } from "@/lib/admin/sale-cover/cover-view";
+import type { CoverHomeFacts } from "@/lib/admin/sale-cover/featured-lot-report";
 import { slotSummary } from "@/lib/admin/sale-cover/slot-summary";
 import { FormActions, Notice, Section, StaffButton, StaffReadOnly } from "@auction/staff-ui";
 import { SALE_COVER_SLOT_NAMES, type SaleCoverSlotName, type SaleStatus } from "@auction/types";
@@ -23,8 +20,8 @@ type Props = {
   saleId: string;
   saleTitle: string;
   saleStatus: SaleStatus;
-  /** The sale's test flag and ATG facts, which decide whether its catalogue is public. */
-  saleVisibility: CoverSaleVisibility;
+  /** What the home page's rules say about each lot, from the server. */
+  homeFacts: CoverHomeFacts;
   view: CoverView;
   lots: readonly CoverLotOption[];
   /** The viewer may change the sale's cover (sales access); otherwise it is a read-only view. */
@@ -59,7 +56,7 @@ export function SaleCoverTab({
   saleId,
   saleTitle,
   saleStatus,
-  saleVisibility,
+  homeFacts,
   view,
   lots,
   canEdit,
@@ -168,9 +165,8 @@ export function SaleCoverTab({
               featuredLotIds={draft.home.featuredLotIds}
               coverLotId={coverLotId}
               canEdit={canEdit}
-              saleId={saleId}
               saleStatus={saleStatus}
-              saleVisibility={saleVisibility}
+              homeFacts={homeFacts}
               onChange={(featuredLotIds) => patchHome({ featuredLotIds })}
             />
           </div>

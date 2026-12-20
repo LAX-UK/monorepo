@@ -1,17 +1,14 @@
 "use client";
 
 import { moveEntry, removeStaleFeatured } from "@/lib/admin/sale-cover/cover-draft";
+import { type CoverLotOption, lotLabel } from "@/lib/admin/sale-cover/cover-view";
 import {
-  type CoverLotOption,
-  type CoverSaleVisibility,
-  lotLabel,
-} from "@/lib/admin/sale-cover/cover-view";
-import {
+  type CoverHomeFacts,
   type FeaturedLotIssue,
   featuredIssueLine,
-  featuredLotIssues,
+  featuredLotReport,
   featuredSaleLineParts,
-} from "@/lib/admin/sale-cover/featured-lot-issues";
+} from "@/lib/admin/sale-cover/featured-lot-report";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import {
   EnumSelect,
@@ -30,10 +27,9 @@ type Props = {
   /** The lot the default cover is a detail of, if any. */
   coverLotId: string | null;
   canEdit: boolean;
-  saleId: string;
-  /** The sale's status and visibility facts, which the home page's rules read. */
   saleStatus: SaleStatus;
-  saleVisibility: CoverSaleVisibility;
+  /** What the home page's rules say about each lot, from the server. */
+  homeFacts: CoverHomeFacts;
   onChange: (lotIds: string[]) => void;
 };
 
@@ -50,20 +46,14 @@ export function FeaturedLotsEditor({
   featuredLotIds,
   coverLotId,
   canEdit,
-  saleId,
   saleStatus,
-  saleVisibility,
+  homeFacts,
   onChange,
 }: Props) {
   const byId = useMemo(() => new Map(lots.map((lot) => [lot.id, lot])), [lots]);
   const report = useMemo(
-    () =>
-      featuredLotIssues(
-        { ...saleVisibility, status: saleStatus },
-        lots.map((lot) => ({ id: lot.id, saleId, status: lot.status, images: lot.images })),
-        featuredLotIds,
-      ),
-    [saleId, saleStatus, saleVisibility, lots, featuredLotIds],
+    () => featuredLotReport(saleStatus, homeFacts, featuredLotIds),
+    [saleStatus, homeFacts, featuredLotIds],
   );
   const rows = useMemo<Row[]>(
     () =>
