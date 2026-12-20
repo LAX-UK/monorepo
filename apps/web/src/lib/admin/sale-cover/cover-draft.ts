@@ -106,7 +106,8 @@ export function draftFromView(view: CoverView, lots: readonly CoverLotOption[]):
       size: { width: stored.width, height: stored.height },
       focal: stored.focal,
       ...(stored.keep ? { keep: stored.keep } : {}),
-      zoom: stored.zoom,
+      // The API takes any number from 1 to 2.5; the stepper works in hundredths.
+      zoom: Math.round(stored.zoom * 100) / 100,
       alt: stored.alt,
       ...(stored.toneOverride ? { toneOverride: stored.toneOverride } : {}),
       ...(stored.sideOverride ? { sideOverride: stored.sideOverride } : {}),

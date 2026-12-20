@@ -23,9 +23,10 @@ import {
   TextInput,
 } from "@auction/staff-ui";
 import type { SaleDeliveryMode } from "@auction/types";
+import { useFormErrors } from "@auction/ui/lax/use-form-errors";
 import { PADDLE_NUMBER_RANGE_MESSAGE, paddleNumberSchema } from "@auction/validators";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
   accountBlockers,
   defaultGuestEntityId,
@@ -43,6 +44,7 @@ function parseOptionalPaddle(text: string): { ok: true; value: number | null } |
 }
 
 const PADDLE_ERROR = `${PADDLE_NUMBER_RANGE_MESSAGE}, or leave it blank.`;
+const PADDLE_ID = "guest-check-in-paddle";
 
 /** Checks a guest in: the buying entity when there is a choice, the paddle when one is wanted, then confirm. */
 function GuestStepDialog({
@@ -62,12 +64,28 @@ function GuestStepDialog({
   const [failure, setFailure] = useState<string | null>(null);
   const [attempted, setAttempted] = useState(false);
   const [busy, startTransition] = useTransition();
+  // A refusal from the server arrives while the field is still disabled (`busy`), where focus
+  // cannot land; it is carried here and acted on once the transition has ended.
+  const [refocus, setRefocus] = useState(false);
 
   const guest = step?.guest;
   const name = guest ? guestDisplayName(guest) : "";
   const heldPaddle = guest?.saleRegistration?.paddleNumber ?? null;
   const choosesPaddle = step?.assignPaddle === true;
   const entities = guest?.eligibleEntities ?? [];
+  const choosesEntity = entities.length > 1;
+  // The paddle is the only field that can fail (the entity choice is a select with a default), so
+  // its message sits under it and a failed submit moves focus there. No summary.
+  const { fail, announce } = useFormErrors({
+    fieldCount: choosesPaddle ? 1 : 0,
+    singleFieldId: PADDLE_ID,
+  });
+
+  useEffect(() => {
+    if (!refocus || busy) return;
+    setRefocus(false);
+    fail();
+  }, [refocus, busy, fail]);
 
   const validate = (text: string) => (parseOptionalPaddle(text).ok ? null : PADDLE_ERROR);
 
@@ -77,7 +95,10 @@ function GuestStepDialog({
       const found = validate(paddle);
       setError(found);
       setAttempted(true);
-      if (found) return;
+      if (found) {
+        fail();
+        return;
+      }
     }
     const parsed = parseOptionalPaddle(paddle);
     const chosen = parsed.ok ? parsed.value : null;
@@ -94,8 +115,9 @@ function GuestStepDialog({
         if (result.ok) {
           setFailure("Check-in failed.");
         } else if (result.errorCode === "paddle_taken" && chosen != null) {
-          // One field in the form: the refusal belongs under it, not in a banner.
+          // The refusal belongs under the paddle field, not in a banner.
           setError(paddleTakenMessage(chosen));
+          setRefocus(true);
         } else {
           setFailure(saleroomCheckInErrorMessage(result.errorCode, result.error));
         }
@@ -158,7 +180,7 @@ function GuestStepDialog({
             {failure}
           </Notice>
         ) : null}
-        {entities.length > 1 ? (
+        {choosesEntity ? (
           <Field label="Buying as" description="The entity this guest bids for in the room.">
             <EnumSelect
               value={entityId || null}
@@ -172,10 +194,12 @@ function GuestStepDialog({
         ) : null}
         {choosesPaddle ? (
           <Field
+            id={PADDLE_ID}
             label="Paddle number"
             description="A whole number from 100 to 99999 that no one else has held in this sale."
             optional
             error={error}
+            announce={announce}
             disabled={busy}
           >
             <TextInput

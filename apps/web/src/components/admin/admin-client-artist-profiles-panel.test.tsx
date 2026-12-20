@@ -118,13 +118,32 @@ describe("AdminClientArtistProfilesPanel", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("asks for a name before sending anything", async () => {
+  it("asks for a name before sending anything: inline, no summary, focus on the field", async () => {
     panel();
     openDialog();
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "  " } });
     fireEvent.click(screen.getByRole("button", { name: "Create profile" }));
 
+    // One field can fail (the type select has a default): the message is under it only.
     expect(await screen.findByText("Enter the profile's name.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert", { name: "There is a problem" })).toBeNull();
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveFocus());
     expect(createArtist).not.toHaveBeenCalled();
+  });
+
+  it("puts a name the server refuses under the field and focuses it, with no summary", async () => {
+    createArtist.mockResolvedValue({
+      ok: false,
+      error: "Check the details.",
+      fieldErrors: { displayName: ["That name is too long."] },
+    });
+    panel();
+    openDialog();
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Ada L." } });
+    fireEvent.click(screen.getByRole("button", { name: "Create profile" }));
+
+    expect(await screen.findByText("That name is too long.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert", { name: "There is a problem" })).toBeNull();
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveFocus());
   });
 });
