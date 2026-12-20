@@ -6,7 +6,7 @@ import { resolveActiveOrganisationActor } from "@/lib/legal-entity/active-organi
 import { type AccessAsk, loadAccessAsk } from "@/lib/organisation-team/access-ask.server";
 import { workspaceAccessReason } from "@/lib/presenters/workspace-access/access-reason";
 import { workspacePageAt } from "@/lib/presenters/workspace-access/workspace-access";
-import { AccessDeniedState } from "@auction/ui/components/access-denied-state";
+import { AccessDeniedState } from "@auction/ui/lax/access-denied-state";
 
 type Props = {
   /** The page's name: "You don't have access to Bids". */
