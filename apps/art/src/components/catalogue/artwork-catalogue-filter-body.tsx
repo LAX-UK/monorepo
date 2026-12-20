@@ -8,8 +8,8 @@ import {
 } from "@/lib/catalogue/artwork-catalogue-filter-config";
 import { MarketingFilterAccordionSection, MarketingFilterFacetGroup } from "@auction/marketing-ui";
 import { Accordion } from "@auction/ui";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
+import { Field } from "@auction/ui/lax/field";
+import { TextInput } from "@auction/ui/lax/input";
 import { useState } from "react";
 
 export type CatalogueFilterOption = {
@@ -45,21 +45,17 @@ function PriceInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="flex flex-1 flex-col gap-1">
-      <Label htmlFor={id} className="font-body text-sm font-normal">
-        {label}
-      </Label>
-      <Input
-        id={id}
+    <Field label={label} id={id} optional quiet className="flex-1">
+      <TextInput
+        size="lg"
         type="text"
         inputMode="numeric"
         pattern="[0-9]*"
         autoComplete="off"
-        className="min-h-11"
         value={value}
         onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, ""))}
       />
-    </div>
+    </Field>
   );
 }
 

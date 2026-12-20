@@ -460,7 +460,9 @@ export function findingsFor(rel, text, app, read = () => null) {
 
   if (
     /<form[\s>]/.test(src) &&
-    !/\b(?:ErrorSummary|FormErrorSummary|useFormErrors|useMarketingFormErrors)\b/.test(src) &&
+    !/\b(?:ErrorSummary|FormErrorSummary|useFormErrors|useMarketingFormErrors|MarketingFormErrorSummary)\b/.test(
+      src,
+    ) &&
     formFieldCount(src) >= 2
   ) {
     add("formNoSummary", 1);

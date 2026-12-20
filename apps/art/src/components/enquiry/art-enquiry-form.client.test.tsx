@@ -76,6 +76,17 @@ describe("ArtEnquiryForm", () => {
     }
   });
 
+  it("shows a summary linked to the invalid fields and moves focus to it on a failed submit", async () => {
+    await render();
+    await submit();
+    const summary = host.querySelector('[role="alert"][data-tone="danger"]') as HTMLElement;
+    expect(summary).not.toBeNull();
+    expect(document.activeElement).toBe(summary);
+    const links = [...summary.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(links).toEqual([field("name"), field("email"), field("message")].map((f) => `#${f.id}`));
+    expect(field("name").getAttribute("aria-describedby")).toContain(`${field("name").id}-error`);
+  });
+
   it("does not post an invalid email", async () => {
     await render();
     await type("name", "Iris Calder");
