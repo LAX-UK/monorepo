@@ -4049,6 +4049,96 @@
 			"title": "Organisation onboarding · details step load error · phone 375 · light",
 			"page": "workspace",
 			"expand": "fill"
+		},
+		"Watch-ended-1440.dc.html": {
+			"x": 0,
+			"y": 91901,
+			"w": 1440,
+			"h": 1418,
+			"title": "Watching · ended lots · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Watch-ended-375.dc.html": {
+			"x": 1520,
+			"y": 91901,
+			"w": 375,
+			"h": 1906,
+			"title": "Watching · ended lots · phone 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Watch-dark.dc.html": {
+			"x": 0,
+			"y": 93927,
+			"w": 1440,
+			"h": 1418,
+			"title": "Watching · ended lots · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Watch-empty-1440.dc.html": {
+			"x": 0,
+			"y": 95465,
+			"w": 1440,
+			"h": 1330,
+			"title": "Watching · empty · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Watch-empty-dark.dc.html": {
+			"x": 1520,
+			"y": 95465,
+			"w": 1440,
+			"h": 1330,
+			"title": "Watching · empty · desktop 1440 · dark",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Watch-loading-1440.dc.html": {
+			"x": 0,
+			"y": 96915,
+			"w": 1440,
+			"h": 1402,
+			"title": "Watching · loading · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Watch-loading-375.dc.html": {
+			"x": 1520,
+			"y": 96915,
+			"w": 375,
+			"h": 1565,
+			"title": "Watching · loading · phone 375 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Watch-listerror-1440.dc.html": {
+			"x": 0,
+			"y": 98600,
+			"w": 1440,
+			"h": 1270,
+			"title": "Watching · list load error · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Watch-routeerror-1440.dc.html": {
+			"x": 0,
+			"y": 99990,
+			"w": 1440,
+			"h": 1403,
+			"title": "Watching · page load error · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Watch-routeerror-375.dc.html": {
+			"x": 1520,
+			"y": 99990,
+			"w": 375,
+			"h": 1591,
+			"title": "Watching · page load error · phone 375 · light",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4494,7 +4584,17 @@
 		"OrgOnb-error-documents-1440.dc.html",
 		"OrgOnb-error-connect-1440.dc.html",
 		"OrgOnb-error-identity-1440.dc.html",
-		"OrgOnb-error-details-375.dc.html"
+		"OrgOnb-error-details-375.dc.html",
+		"Watch-ended-1440.dc.html",
+		"Watch-ended-375.dc.html",
+		"Watch-dark.dc.html",
+		"Watch-empty-1440.dc.html",
+		"Watch-empty-dark.dc.html",
+		"Watch-loading-1440.dc.html",
+		"Watch-loading-375.dc.html",
+		"Watch-listerror-1440.dc.html",
+		"Watch-routeerror-1440.dc.html",
+		"Watch-routeerror-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
