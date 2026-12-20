@@ -1,4 +1,4 @@
-import { dotPillStatus } from "@auction/ui/lax";
+import { dotPillStatus } from "@auction/ui/lax/status-presets";
 import { describe, expect, it } from "vitest";
 import { type SubmissionHeaderBadge, slaBadgeLabel } from "./submission-header-badges";
 

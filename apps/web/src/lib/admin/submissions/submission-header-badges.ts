@@ -1,6 +1,6 @@
 import { evaluateSubmissionQuality } from "@auction/domain";
 import type { ItemSubmission } from "@auction/types";
-import type { DOT_PILL_STATUSES } from "@auction/ui/lax";
+import type { DOT_PILL_STATUSES } from "@auction/ui/lax/status-presets";
 
 import {
   formatSubmissionSlaCountdownLabel,
