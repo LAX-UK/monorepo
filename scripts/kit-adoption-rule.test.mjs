@@ -331,6 +331,12 @@ test("forms: fields outside the form do not count towards it", () => {
     { formNoSummary: 1 },
   );
   assert.deepEqual(f(`<form><input name="a" /></form><form><input name="b" /></form>`), {});
+  // a one-field form beside a formless dialog with two fields still gets its finding
+  assert.deepEqual(
+    f(`<form><input name="a" /></form><Dialog><input name="b" /><input name="c" /></Dialog>`),
+    { formNoSummary: 1 },
+  );
+  assert.deepEqual(f(`<form><input name="a" /></form><Dialog><input name="b" /></Dialog>`), {});
 });
 
 test("spinners: Loading… as a skeleton label is not a spinner; elsewhere it is", () => {

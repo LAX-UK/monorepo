@@ -132,20 +132,10 @@ describe("the fulfilment section", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.click(screen.getByRole("button", { name: "Move on" }));
 
-    expect(shownWithSummary("Choose the next status.")).toBeInTheDocument();
+    // One field on show: the error is inline only, with no summary above the form.
+    expect(screen.getAllByText("Choose the next status.")).toHaveLength(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(updateFulfilment).not.toHaveBeenCalled();
-  });
-
-  it("lists what to fix in a summary whose link moves focus to the field", () => {
-    renderSection(record({}));
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    fireEvent.click(screen.getByRole("button", { name: "Move on" }));
-
-    const link = within(screen.getByRole("alert")).getByRole("link", {
-      name: "Choose the next status.",
-    });
-    fireEvent.click(link);
-    expect(screen.getByRole("combobox", { name: /Move to/ })).toHaveFocus();
   });
 
   it("goes back to the facts on Cancel without sending anything", () => {
@@ -185,6 +175,18 @@ describe("moving into the post", () => {
     expect(shownWithSummary("Use letters, numbers, spaces and hyphens only.")).toBeInTheDocument();
     expect(screen.getByLabelText(/^Tracking number/)).toHaveAttribute("aria-invalid", "true");
     expect(updateFulfilment).not.toHaveBeenCalled();
+  });
+
+  it("lists what to fix in a summary whose link moves focus to the field", () => {
+    startDispatch();
+    fireEvent.change(screen.getByLabelText(/^Tracking number/), { target: { value: "AB 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Mark in transit" }));
+
+    const link = within(screen.getByRole("alert")).getByRole("link", {
+      name: "Add the carrier this tracking number belongs to.",
+    });
+    fireEvent.click(link);
+    expect(screen.getByLabelText(/^Carrier/)).toHaveFocus();
   });
 
   it("clears the error as soon as the field is put right", () => {

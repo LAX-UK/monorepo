@@ -191,6 +191,22 @@ export function FulfilmentEditForm({
   });
   // Errors show after the first Save, then clear as each field is put right.
   const errors: FulfilmentEditErrors = submits > 0 && !checked.ok ? checked.errors : {};
+  // The owner rule: a one-field form shows its error inline only; with two or more fields visible
+  // there is a summary as well. "Move to" is always there; possession adds one, tracking adds two.
+  const visibleFields = 1 + (showPossession ? 1 : 0) + (showTracking ? 2 : 0);
+  const summaryErrors =
+    visibleFields >= 2
+      ? [
+          ...(errors.status ? [{ fieldId: `${idPrefix}-status`, message: errors.status }] : []),
+          ...(errors.possessionAt
+            ? [{ fieldId: `${idPrefix}-possession`, message: errors.possessionAt }]
+            : []),
+          ...(errors.carrier ? [{ fieldId: `${idPrefix}-carrier`, message: errors.carrier }] : []),
+          ...(errors.tracking
+            ? [{ fieldId: `${idPrefix}-tracking`, message: errors.tracking }]
+            : []),
+        ]
+      : [];
 
   const save = async () => {
     setSubmits((count) => count + 1);
@@ -233,19 +249,7 @@ export function FulfilmentEditForm({
       }}
     >
       {mutation.error}
-      <FormErrorSummary
-        focusKey={submits}
-        errors={[
-          ...(errors.status ? [{ fieldId: `${idPrefix}-status`, message: errors.status }] : []),
-          ...(errors.possessionAt
-            ? [{ fieldId: `${idPrefix}-possession`, message: errors.possessionAt }]
-            : []),
-          ...(errors.carrier ? [{ fieldId: `${idPrefix}-carrier`, message: errors.carrier }] : []),
-          ...(errors.tracking
-            ? [{ fieldId: `${idPrefix}-tracking`, message: errors.tracking }]
-            : []),
-        ]}
-      />
+      <FormErrorSummary focusKey={submits} errors={summaryErrors} />
       <Field label="Move to" id={`${idPrefix}-status`} error={errors.status}>
         <EnumSelect
           value={status}

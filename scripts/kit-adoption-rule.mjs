@@ -356,10 +356,12 @@ const HIDDEN_INPUT = /\btype\s*=\s*(?:\{\s*)?["']hidden["']/;
  */
 function formFieldCount(src) {
   // Fields outside a form (a toolbar select next to a one-field form) are not form fields: count
-  // each `<form>…</form>` on its own and report the fullest one.
+  // each `<form>…</form>` on its own, and everything outside all forms as one more candidate (a
+  // formless dialog), and report the fullest.
   const forms = [...src.matchAll(/<form[\s>][\s\S]*?<\/form>/g)];
   if (forms.length === 0) return countFormFields(src);
-  return Math.max(...forms.map((m) => countFormFields(m[0])));
+  const outside = src.replace(/<form[\s>][\s\S]*?<\/form>/g, " ");
+  return Math.max(countFormFields(outside), ...forms.map((m) => countFormFields(m[0])));
 }
 
 function countFormFields(src) {
