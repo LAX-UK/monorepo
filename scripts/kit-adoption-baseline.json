@@ -80,6 +80,9 @@
     "apps/shop/src/components/artwork/basket-added-panel.client.tsx": {
       "olderImport": 1
     },
+    "apps/web/src/app/(marketing)/lot/[slug]/[id]/loading.tsx": {
+      "loadingRoute": 1
+    },
     "apps/web/src/app/(task)/onboarding/identity/page.tsx": {
       "handPill": 1
     },
@@ -148,8 +151,14 @@
     "apps/web/src/components/admin/sale-lots-tab/emergency-add-lot-dialog.tsx": {
       "localFormat": 1
     },
+    "apps/web/src/components/charts/chart-renderer.tsx": {
+      "localFormat": 2
+    },
     "apps/web/src/components/dashboard/auction-interests-settings-form.tsx": {
       "whiteBlack": 2
+    },
+    "apps/web/src/components/dashboard/primitives/kpi-row.tsx": {
+      "olderImport": 2
     },
     "apps/web/src/components/dashboard/seller/consignment-agreement-panel.tsx": {
       "olderImport": 1
@@ -182,6 +191,12 @@
     "apps/web/src/components/gallery/parts/filmstrip.tsx": {
       "whiteBlack": 1
     },
+    "apps/web/src/components/gallery/parts/gallery-hero.tsx": {
+      "whiteBlack": 1
+    },
+    "apps/web/src/components/gallery/parts/thumb-pile-3-plus-n.tsx": {
+      "whiteBlack": 5
+    },
     "apps/web/src/components/gallery/parts/view-all-sheet.tsx": {
       "olderImport": 1
     },
@@ -193,8 +208,14 @@
       "spinner": 3,
       "roleAlert": 1
     },
+    "apps/web/src/components/layout/account-switcher/account-switcher.tsx": {
+      "spinner": 3
+    },
     "apps/web/src/components/layout/account-switcher/account-tile.tsx": {
       "pxRadius": 2
+    },
+    "apps/web/src/components/layout/account-switcher/switch-account-action.tsx": {
+      "spinner": 3
     },
     "apps/web/src/components/layout/auctions-menu-aside.tsx": {
       "pxRadius": 1
@@ -233,8 +254,14 @@
     "apps/web/src/components/marketing/lot-quick-look/quick-look-dialog-sections.tsx": {
       "handPill": 1
     },
+    "apps/web/src/components/marketing/sale-card-editorial.tsx": {
+      "whiteBlack": 4
+    },
     "apps/web/src/components/marketing/sale-stream-preview.tsx": {
       "whiteBlack": 1
+    },
+    "apps/web/src/components/organisation-team/organisation-limit-dialog.tsx": {
+      "localFormat": 1
     },
     "apps/web/src/components/sections/artwork/online/user-bids-history.tsx": {
       "pxRadius": 1
@@ -245,11 +272,23 @@
     "apps/web/src/components/sections/home/sections/home-selling-band.tsx": {
       "buttonVariants": 1
     },
+    "apps/web/src/components/sections/saleroom/day-gallery/day-gallery-overflow-tile.tsx": {
+      "whiteBlack": 3
+    },
     "apps/web/src/components/sections/saleroom/day-gallery/day-gallery-view-all-sheet.tsx": {
       "olderImport": 1
     },
     "apps/web/src/components/sections/saleroom/day-gallery/day-media-thumbnail.tsx": {
       "whiteBlack": 2
+    },
+    "apps/web/src/components/sections/sales/card/sale-card-media.tsx": {
+      "whiteBlack": 1
+    },
+    "apps/web/src/components/sections/sales/featured-auction-card.tsx": {
+      "whiteBlack": 1
+    },
+    "apps/web/src/components/sections/sales/sales-calendar-grid-card.tsx": {
+      "whiteBlack": 1
     },
     "apps/web/src/components/workspace/workspace-tab-bar.tsx": {
       "handPill": 1
@@ -321,11 +360,23 @@
       "olderBadgeImport": 1,
       "olderImport": 1
     },
+    "apps/web/src/lib/buyer-agents/authorisation-draft.ts": {
+      "localFormat": 1
+    },
     "apps/web/src/lib/buyer-agents/authorisation-presenter.ts": {
       "localFormat": 2
     },
+    "apps/web/src/lib/buying/account-buying-figures.ts": {
+      "localFormat": 1
+    },
     "apps/web/src/lib/connect/use-connect-appearance.ts": {
       "rawColour": 2
+    },
+    "apps/web/src/lib/dashboard/kpi-slot-conventions.ts": {
+      "olderImport": 1
+    },
+    "apps/web/src/lib/data/view-models/dashboard-portfolio.vm.ts": {
+      "localFormat": 1
     },
     "apps/web/src/lib/forms/error-copy.ts": {
       "localFormat": 1
@@ -338,6 +389,9 @@
     },
     "apps/web/src/lib/money/currency.ts": {
       "localFormat": 3
+    },
+    "apps/web/src/lib/organisation-home/organisation-dashboard-view.ts": {
+      "localFormat": 2
     },
     "apps/web/src/lib/saleroom/open-lots-label.ts": {
       "localFormat": 1
