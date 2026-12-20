@@ -3797,6 +3797,33 @@
 			"title": "Payout setup · desktop 1440 · light · payout ready",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Auth-signout-failed-1440.dc.html": {
+			"x": 0,
+			"y": 13564,
+			"w": 1440,
+			"h": 581,
+			"title": "LAX Auctions sign-out failed · desktop 1440 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Auth-signout-failed-375.dc.html": {
+			"x": 1520,
+			"y": 13564,
+			"w": 375,
+			"h": 601,
+			"title": "LAX Auctions sign-out failed · phone 375 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Auth-signout-failed-dark.dc.html": {
+			"x": 1975,
+			"y": 13564,
+			"w": 1440,
+			"h": 581,
+			"title": "LAX Auctions sign-out failed · desktop 1440 · dark",
+			"page": "auth",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4214,7 +4241,10 @@
 		"Payout-setup-kyc-1440.dc.html",
 		"Payout-setup-kyc-375.dc.html",
 		"Payout-setup-unreachable-1440.dc.html",
-		"Payout-setup-ready-1440.dc.html"
+		"Payout-setup-ready-1440.dc.html",
+		"Auth-signout-failed-1440.dc.html",
+		"Auth-signout-failed-375.dc.html",
+		"Auth-signout-failed-dark.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
