@@ -3932,6 +3932,123 @@
 			"title": "Recommended lots · load error · phone 375 · light",
 			"page": "auth",
 			"expand": "fill"
+		},
+		"OrgOnb-details-1440.dc.html": {
+			"x": 0,
+			"y": 30185,
+			"w": 1440,
+			"h": 1372,
+			"title": "Organisation details · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"OrgOnb-details-errors-1440.dc.html": {
+			"x": 1520,
+			"y": 30185,
+			"w": 1440,
+			"h": 1382,
+			"title": "Organisation details · validation errors · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"OrgOnb-details-taken-1440.dc.html": {
+			"x": 3040,
+			"y": 30185,
+			"w": 1440,
+			"h": 1372,
+			"title": "Organisation details · name taken · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"OrgOnb-details-errors-375.dc.html": {
+			"x": 0,
+			"y": 31687,
+			"w": 375,
+			"h": 1516,
+			"title": "Organisation details · validation errors · phone 375 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"OrgOnb-details-errors-dark.dc.html": {
+			"x": 455,
+			"y": 31687,
+			"w": 1440,
+			"h": 1382,
+			"title": "Organisation details · validation errors · desktop 1440 · dark",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"OrgOnb-loading-1440.dc.html": {
+			"x": 0,
+			"y": 33323,
+			"w": 1440,
+			"h": 1372,
+			"title": "Organisation onboarding · step loading · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"OrgOnb-loading-375.dc.html": {
+			"x": 1520,
+			"y": 33323,
+			"w": 375,
+			"h": 786,
+			"title": "Organisation onboarding · step loading · phone 375 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"OrgOnb-error-type-1440.dc.html": {
+			"x": 0,
+			"y": 34815,
+			"w": 1440,
+			"h": 1372,
+			"title": "Organisation onboarding · type step load error · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"OrgOnb-error-details-1440.dc.html": {
+			"x": 1520,
+			"y": 34815,
+			"w": 1440,
+			"h": 1372,
+			"title": "Organisation onboarding · details step load error · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"OrgOnb-error-documents-1440.dc.html": {
+			"x": 3040,
+			"y": 34815,
+			"w": 1440,
+			"h": 1372,
+			"title": "Organisation onboarding · documents step load error · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"OrgOnb-error-connect-1440.dc.html": {
+			"x": 0,
+			"y": 36307,
+			"w": 1440,
+			"h": 1372,
+			"title": "Organisation onboarding · connect step load error · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"OrgOnb-error-identity-1440.dc.html": {
+			"x": 1520,
+			"y": 36307,
+			"w": 1440,
+			"h": 1372,
+			"title": "Organisation onboarding · identity step load error · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"OrgOnb-error-details-375.dc.html": {
+			"x": 3040,
+			"y": 36307,
+			"w": 375,
+			"h": 1036,
+			"title": "Organisation onboarding · details step load error · phone 375 · light",
+			"page": "workspace",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4364,7 +4481,20 @@
 		"Auth-recs-loading-1440.dc.html",
 		"Auth-recs-loading-375.dc.html",
 		"Auth-recs-error-1440.dc.html",
-		"Auth-recs-error-375.dc.html"
+		"Auth-recs-error-375.dc.html",
+		"OrgOnb-details-1440.dc.html",
+		"OrgOnb-details-errors-1440.dc.html",
+		"OrgOnb-details-taken-1440.dc.html",
+		"OrgOnb-details-errors-375.dc.html",
+		"OrgOnb-details-errors-dark.dc.html",
+		"OrgOnb-loading-1440.dc.html",
+		"OrgOnb-loading-375.dc.html",
+		"OrgOnb-error-type-1440.dc.html",
+		"OrgOnb-error-details-1440.dc.html",
+		"OrgOnb-error-documents-1440.dc.html",
+		"OrgOnb-error-connect-1440.dc.html",
+		"OrgOnb-error-identity-1440.dc.html",
+		"OrgOnb-error-details-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
