@@ -2780,6 +2780,60 @@
 			"title": "Calendar · 375 · light · loading",
 			"page": "discover",
 			"expand": "fill"
+		},
+		"Payout-setup-1440.dc.html": {
+			"x": 0,
+			"y": 30578,
+			"w": 1440,
+			"h": 1801,
+			"title": "Payout setup · desktop 1440 · light · not started",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-375.dc.html": {
+			"x": 1520,
+			"y": 30578,
+			"w": 375,
+			"h": 2072,
+			"title": "Payout setup · 375 · light · not started",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-ready-dark.dc.html": {
+			"x": 0,
+			"y": 32770,
+			"w": 1440,
+			"h": 1215,
+			"title": "Payout setup · desktop 1440 · dark · payout ready",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Payout-setup-failure-1440.dc.html": {
+			"x": 1520,
+			"y": 32770,
+			"w": 1440,
+			"h": 1184,
+			"title": "Payout setup · desktop 1440 · light · payout account could not be reached",
+			"page": "client",
+			"expand": "fill"
+		},
+		"OrgOnb-connect-1440.dc.html": {
+			"x": 0,
+			"y": 12072,
+			"w": 1440,
+			"h": 1372,
+			"title": "Organisation onboarding · payout setup · desktop 1440 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"OrgOnb-connect-dark.dc.html": {
+			"x": 1520,
+			"y": 12072,
+			"w": 1440,
+			"h": 1372,
+			"title": "Organisation onboarding · payout setup · desktop 1440 · dark",
+			"page": "auth",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -3084,7 +3138,13 @@
 		"Discover-calendar-nomatch-1440.dc.html",
 		"Discover-calendar-filters-375.dc.html",
 		"Discover-calendar-loading-1440.dc.html",
-		"Discover-calendar-loading-375.dc.html"
+		"Discover-calendar-loading-375.dc.html",
+		"Payout-setup-1440.dc.html",
+		"Payout-setup-375.dc.html",
+		"Payout-setup-ready-dark.dc.html",
+		"Payout-setup-failure-1440.dc.html",
+		"OrgOnb-connect-1440.dc.html",
+		"OrgOnb-connect-dark.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
