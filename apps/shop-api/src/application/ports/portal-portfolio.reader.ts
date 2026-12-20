@@ -92,6 +92,8 @@ export type PortfolioSaleFact = {
   work: PortfolioWork | null;
   grossPence: number;
   deductionsPence: number;
+  /** Refunded to the buyer for the work and taken off the payout; never part of the fees. */
+  refundedPence: number;
   netPence: number;
   status: string;
   payoutDueAt: Date;

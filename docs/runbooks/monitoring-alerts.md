@@ -674,7 +674,8 @@ Stripe Invoice, emailed by Stripe, exactly as before: a rehearsal never changes 
 ## Books notices and the nightly status check (Zoho Books, rehearsal)
 
 Books is still in rehearsal (dry run, or the test organisation only). Nothing below changes
-production, and no Books credentials live in the repository.
+production, and no Books credentials live in the repository. The steps from rehearsal to launch are
+in [Zoho Books go-live](./zoho-books-go-live.md).
 
 ### Books notices (`POST /webhooks/zoho-books/notices`, Bid API)
 
@@ -993,6 +994,7 @@ booked by hand. Roll back 0386 before 0385.
 - [Scale monitoring](./scale-monitoring.md)
 - [On-call](./on-call.md)
 - [Buyer payment flow](./buyer-payment-flow.md)
+- [Zoho Books go-live](./zoho-books-go-live.md) (test proof, wipe, `books:backfill` after an outage)
 
 ## Catalog Connect enforcement (Stripe)
 

@@ -2,7 +2,7 @@
 /**
  * Projects again one product's domain events in a window under the current switch, so documents
  * LAX should have sent while Books was off or dry run are queued for the sender. Rehearsal only;
- * see docs/runbooks/zoho-books-cutover.md.
+ * see docs/runbooks/zoho-books-go-live.md.
  */
 import { createDb } from "@auction/db";
 import { createBooksAccountingAdapters } from "@auction/finance-runtime";
@@ -17,8 +17,8 @@ import { loadWorkerEnv } from "../env.js";
 import { createAccountingAlertSink } from "../finance/accounting/accounting-alerts.js";
 import { AccountingProjection } from "../finance/accounting/accounting-projection.service.js";
 import { BooksBackfill } from "../finance/accounting/books-backfill.service.js";
-import { DrizzleBooksHistoryReader } from "../repositories/drizzle-books-history.reader.js";
-import { parseBackfillArgs } from "./books-cutover-args.js";
+import { DrizzleBooksBackfillReader } from "../repositories/drizzle-books-backfill.reader.js";
+import { parseBackfillArgs } from "./books-backfill-args.js";
 
 async function main(): Promise<void> {
   const input = parseBackfillArgs(process.argv.slice(2), process.env);
@@ -37,7 +37,7 @@ async function main(): Promise<void> {
     alerts: createAccountingAlertSink(pino({ name: "books-backfill" })),
   });
   const report = await new BooksBackfill({
-    history: new DrizzleBooksHistoryReader(db),
+    reader: new DrizzleBooksBackfillReader(db),
     projection,
     settings: repos.settingReader,
   }).run(input);

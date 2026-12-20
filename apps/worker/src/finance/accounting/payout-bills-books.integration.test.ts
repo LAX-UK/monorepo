@@ -134,8 +134,9 @@ async function markBidPaid(db: Database, payoutId: string, throughStripe = true)
 /** A Shop artist payout for an original sold in the Shop, paid by a Connect transfer or by hand. */
 async function seedShopPayout(
   db: Database,
-  options: { throughStripe?: boolean; payeeKind?: "artist" | "lax" } = {},
+  options: { throughStripe?: boolean; payeeKind?: "artist" | "lax"; refundedPence?: number } = {},
 ) {
+  const refunded = options.refundedPence ?? 0;
   const tag = randomUUID().slice(0, 8);
   const one = async (query: ReturnType<typeof sql>) =>
     ((await db.execute<{ id: string }>(query)).rows[0]?.id ?? "") as string;
@@ -156,9 +157,10 @@ async function seedShopPayout(
   const createdAt = uniqueDay();
   const paidAt = new Date(createdAt.getTime() + 86_400_000);
   const payoutId = await one(sql`insert into shop_payout_ledger
-      (original_sale_id, owner_party_id, gross_pence, deductions_pence, net_pence, payout_due_at,
-       status, source, payee_kind, paid_at, paid_reference, paid_by_subject_id, created_at)
-    values (${sale}, ${artistParty}, 45000, 13500, 31500, ${paidAt.toISOString()}::timestamptz,
+      (original_sale_id, owner_party_id, gross_pence, deductions_pence, refunded_pence, net_pence,
+       payout_due_at, status, source, payee_kind, paid_at, paid_reference, paid_by_subject_id,
+       created_at)
+    values (${sale}, ${artistParty}, 45000, 13500, ${refunded}, ${31500 - refunded}, ${paidAt.toISOString()}::timestamptz,
       'paid', 'original_sale', ${options.payeeKind ?? "artist"}, ${paidAt.toISOString()}::timestamptz,
       'free text staff wrote (fixture)',
       ${options.throughStripe === false ? "staff:integration" : "system:stripe-connect"},
@@ -1022,6 +1024,30 @@ describe.skipIf(!HAS_DB)(
           .catch((e: { cause?: { code?: string } }) => e.cause?.code ?? "thrown");
         expect(denied).toBe("42501");
       }
+    });
+
+    it("bills a refunded Shop payout at its net and says what was refunded", async () => {
+      await aim("shop", "dry_run");
+      const refunded = await seedShopPayout(owner, { refundedPence: 6_000 });
+      expect(await payoutFacts.shopArtistPayout(refunded.payoutId)).toMatchObject({
+        status: "ready",
+        facts: {
+          grossPence: 45_000,
+          deductionsPence: 13_500,
+          refundedPence: 6_000,
+          netPence: 25_500,
+        },
+      });
+      const paid = await projection(true).project(
+        event("shop.payout.paid", refunded.payoutId, {
+          schemaVersion: 1,
+          payoutId: refunded.payoutId,
+          paidReference: "x",
+        }),
+      );
+      expect(paid).toMatchObject({ created: 3, parked: 0 });
+      const [bill] = await docsOf([`LAX-SHOP-BILL-${refunded.payoutId}`]);
+      expect(bill?.grossPence).toBe(25_500);
     });
 
     it("reconciles the day's payouts against their bills and payments to the penny", async () => {

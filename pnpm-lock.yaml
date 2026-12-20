@@ -179,6 +179,9 @@ importers:
       '@auction/accounting-domain':
         specifier: workspace:*
         version: link:../../packages/accounting-domain
+      '@auction/accounting-zoho-books':
+        specifier: workspace:*
+        version: link:../../packages/accounting-zoho-books
       '@auction/alerts':
         specifier: workspace:*
         version: link:../../packages/alerts

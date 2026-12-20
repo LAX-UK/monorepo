@@ -708,7 +708,7 @@ const SHOP_CATEGORIES = [
     "selling-payouts",
     "Selling payouts",
     ["made_by_us"],
-    "Payouts for your sales on LAX Shop and lax.art, with the gross amount, fees and net amount of each sale. Present only if you sold.",
+    "Payouts for your sales on LAX Shop and lax.art, with the gross amount, fees, amount refunded to the buyer and net amount of each sale. Present only if you sold.",
     [
       f(
         "source",
@@ -719,7 +719,11 @@ const SHOP_CATEGORIES = [
       f("soldAt", "When the sale was made or recorded."),
       f("gross", "The sale amount before fees, as minor units and currency."),
       f("fees", "The fees and deductions taken from the sale, as minor units and currency."),
-      f("net", "The amount due to you after fees, as minor units and currency."),
+      f(
+        "refunded",
+        "The amount refunded to the buyer for your work and taken off the payout, as minor units and currency. Not a fee.",
+      ),
+      f("net", "The amount due to you after fees and refunds, as minor units and currency."),
       f("status", "Whether the payout is waiting for the refund period, due, paid or cancelled."),
       f("dueAt", "When the payout falls due."),
       f("paidAt", "When the payout was paid, or null."),

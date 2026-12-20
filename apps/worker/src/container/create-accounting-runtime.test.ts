@@ -17,13 +17,19 @@ const io = {
 describe("createAccountingRuntime", () => {
   it("builds nothing without Books organisation settings", () => {
     expect(
-      createAccountingRuntime({ env: { WEB_ORIGIN, SHOP_STOREFRONT_URL }, db, log, ...io }),
+      createAccountingRuntime({
+        env: { APP_ENV: "test", WEB_ORIGIN, SHOP_STOREFRONT_URL },
+        db,
+        log,
+        ...io,
+      }),
     ).toBeUndefined();
   });
 
   it("builds the projector and a rehearsal-only sender from the settings", () => {
     const runtime = createAccountingRuntime({
       env: {
+        APP_ENV: "test",
         ZOHO_BOOKS_ORG_CONFIG: JSON.stringify(rawOrgSettings()),
         WEB_ORIGIN,
         SHOP_STOREFRONT_URL,
@@ -50,7 +56,7 @@ describe("createAccountingRuntime", () => {
   it("has no storefront default: unset is said at start-up, and nothing else changes", () => {
     const warn = vi.fn();
     const runtime = createAccountingRuntime({
-      env: { ZOHO_BOOKS_ORG_CONFIG: JSON.stringify(rawOrgSettings()), WEB_ORIGIN },
+      env: { APP_ENV: "test", ZOHO_BOOKS_ORG_CONFIG: JSON.stringify(rawOrgSettings()), WEB_ORIGIN },
       db,
       log: { info: vi.fn(), warn } as unknown as Logger,
       ...io,
@@ -65,11 +71,31 @@ describe("createAccountingRuntime", () => {
   it("refuses broken settings when the worker starts", () => {
     expect(() =>
       createAccountingRuntime({
-        env: { ZOHO_BOOKS_ORG_CONFIG: "{}", WEB_ORIGIN, SHOP_STOREFRONT_URL },
+        env: { APP_ENV: "test", ZOHO_BOOKS_ORG_CONFIG: "{}", WEB_ORIGIN, SHOP_STOREFRONT_URL },
         db,
         log,
         ...io,
       }),
     ).toThrow();
+  });
+
+  it("refuses to start outside production when the Art organisation is configured", () => {
+    const raw = structuredClone(rawOrgSettings()) as Record<string, Record<string, unknown>>;
+    (raw.london_art_exchange as Record<string, unknown>).organizationId = "20111816759";
+    for (const APP_ENV of ["test", "development"] as const) {
+      expect(() =>
+        createAccountingRuntime({
+          env: {
+            APP_ENV,
+            ZOHO_BOOKS_ORG_CONFIG: JSON.stringify(raw),
+            WEB_ORIGIN,
+            SHOP_STOREFRONT_URL,
+          },
+          db,
+          log,
+          ...io,
+        }),
+      ).toThrow(/20111816759.*APP_ENV=production/);
+    }
   });
 });

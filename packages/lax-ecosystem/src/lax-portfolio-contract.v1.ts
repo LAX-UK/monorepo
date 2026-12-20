@@ -179,6 +179,8 @@ export const LAX_MONEY_DIRECTIONS = [
   "paid",
   "refunded",
   "fee",
+  /** A refund to a buyer that came off the seller's payout. Not the buyer's own `refunded`. */
+  "refunded_to_buyer",
 ] as const;
 export type LaxMoneyDirection = (typeof LAX_MONEY_DIRECTIONS)[number];
 

@@ -3004,6 +3004,13 @@
       "when": 1815912000000,
       "tag": "0436_enquiry_reply_data",
       "breakpoints": true
+    },
+    {
+      "idx": 429,
+      "version": "7",
+      "when": 1815998400000,
+      "tag": "0437_shop_refund_adjustment",
+      "breakpoints": true
     }
   ]
 }

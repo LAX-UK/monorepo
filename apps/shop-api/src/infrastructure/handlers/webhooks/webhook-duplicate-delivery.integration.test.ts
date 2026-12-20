@@ -174,6 +174,7 @@ describe.skipIf(!hasShopIntegrationDb)(
           orderLineId: lineId,
           ownerPartyId,
           grossPence: 8_000,
+          deductionsPence: 2_000,
           netPence: 6_000,
           payoutDueAt: new Date("2000-01-01T00:00:00Z"),
           status: "due",

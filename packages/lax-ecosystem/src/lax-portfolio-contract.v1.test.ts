@@ -122,6 +122,9 @@ describe("LaxMoneyEntryV1", () => {
   it("accepts a valid entry and rejects an unknown direction", () => {
     expect(Value.Check(LaxMoneyEntryV1, moneyEntry())).toBe(true);
     expect(Value.Check(LaxMoneyEntryV1, { ...moneyEntry(), direction: "netted" })).toBe(false);
+    expect(Value.Check(LaxMoneyEntryV1, { ...moneyEntry(), direction: "refunded_to_buyer" })).toBe(
+      true,
+    );
   });
 
   it("marks an amount owed as the rest of a part-funded transfer, and only with a boolean", () => {

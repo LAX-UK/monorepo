@@ -3,6 +3,8 @@ import {
   type AccountingPorts,
   BOOKS_ORGANISATIONS,
   TRANSIENT_REJECTION_PREFIXES,
+  type ZohoProcessEnvironment,
+  assertNoArtOrganisationOutsideProduction,
   createZohoBooksDryRunAdapter,
   parseBooksDestinationBinding,
   parseOrgConfigs,
@@ -12,6 +14,11 @@ import {
 export interface BooksAccountingEnv {
   /** The per-organisation Books settings, as JSON (`parseOrgConfigs`). Unset: Books is not built. */
   readonly ZOHO_BOOKS_ORG_CONFIG?: string | undefined;
+  /**
+   * `APP_ENV` of the process. Unset counts as `development`: outside `production` the Art
+   * organisation is refused wherever it appears in the settings or the binding.
+   */
+  readonly APP_ENV?: ZohoProcessEnvironment | undefined;
 }
 
 /**
@@ -45,12 +52,15 @@ export function createBooksAccountingAdapters(
 ): BooksAccountingAdapters | null {
   const raw = env.ZOHO_BOOKS_ORG_CONFIG?.trim();
   if (!raw) return null;
-  const orgs = parseOrgConfigs(readJson(raw, "ZOHO_BOOKS_ORG_CONFIG"));
+  // First, on the raw text, so the Art organisation is refused wherever it appears in it.
+  assertNoArtOrganisationOutsideProduction(env.APP_ENV, "ZOHO_BOOKS_ORG_CONFIG", raw);
+  const protection = { appEnv: env.APP_ENV };
+  const orgs = parseOrgConfigs(readJson(raw, "ZOHO_BOOKS_ORG_CONFIG"), protection);
   return {
     byMode: { dry_run: createZohoBooksDryRunAdapter({ orgs }) },
     // The organisation ids per mode live in one place (`BOOKS_ORGANISATIONS`), checked against
     // the organisation settings here; tests pass their own.
-    destinations: parseBooksDestinationBinding(organisations, orgs),
+    destinations: parseBooksDestinationBinding(organisations, orgs, protection),
     transientErrorPrefixes: TRANSIENT_REJECTION_PREFIXES,
     organisationIds: Object.fromEntries(
       Object.entries(orgs).flatMap(([entity, org]) => (org ? [[entity, org.organizationId]] : [])),

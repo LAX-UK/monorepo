@@ -69,7 +69,8 @@ describe.skipIf(!ownerUrl || !shopUrl)("selling payouts export category", () => 
         ownerPartyId: owner,
         grossPence: 100_000,
         deductionsPence: 25_000,
-        netPence: 75_000,
+        refundedPence: 10_000,
+        netPence: 65_000,
         payoutDueAt: new Date(),
         status: "due",
         blockedReason: "internal hold note",
@@ -92,7 +93,8 @@ describe.skipIf(!ownerUrl || !shopUrl)("selling payouts export category", () => 
       source: "original_sale",
       gross: { minor: 100_000, currency: "GBP" },
       fees: { minor: 25_000, currency: "GBP" },
-      net: { minor: 75_000, currency: "GBP" },
+      refunded: { minor: 10_000, currency: "GBP" },
+      net: { minor: 65_000, currency: "GBP" },
       status: "due",
     });
     const text = JSON.stringify(page.records);

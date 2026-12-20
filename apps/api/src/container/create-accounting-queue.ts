@@ -29,7 +29,7 @@ export type ContainerAccountingQueue = {
 export function createAccountingQueue(input: {
   db: Database;
   domainEventSink: IDomainEventSink;
-  env: Pick<Env, "ZOHO_BOOKS_ORG_CONFIG">;
+  env: Pick<Env, "APP_ENV" | "ZOHO_BOOKS_ORG_CONFIG">;
 }): ContainerAccountingQueue {
   const repos = createAccountingRepositories(input.db, { now: () => new Date() });
   return {
