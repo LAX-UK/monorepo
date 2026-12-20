@@ -3013,6 +3013,13 @@
       "breakpoints": true
     },
     {
+      "idx": 430,
+      "version": "7",
+      "when": 1816084800000,
+      "tag": "0438_buyer_default_credit_note",
+      "breakpoints": true
+    },
+    {
       "idx": 431,
       "version": "7",
       "when": 1816171200000,

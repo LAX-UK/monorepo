@@ -15,25 +15,16 @@ const SENDER = { sortCode: "20-00-00", accountNumber: "5566 7788" };
 const OTHER = { sortCode: "40-11-22", accountNumber: "11112222" };
 
 describe("rule 1: void refused once sent", () => {
-  it("refuses to void an invoice the buyer was sent, even one raised in error", () => {
-    const sent = checkVoid({ sentToBuyer: true, raisedInError: true });
+  it("refuses to void an invoice the buyer was sent", () => {
+    const sent = checkVoid({ sentToBuyer: true });
     expect(sent.ok).toBe(false);
     if (!sent.ok) expect(sent.refusal.code).toBe("invoice_sent");
-    expect(cancellationOf({ sentToBuyer: true, raisedInError: false })).toBe("credit_note");
+    expect(cancellationOf({ sentToBuyer: true })).toBe("credit_note");
   });
 
-  it("refuses to void an unsent invoice that was not raised in error", () => {
-    const r = checkVoid({ sentToBuyer: false, raisedInError: false });
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.refusal.code).toBe("not_raised_in_error");
-  });
-
-  it("voids only an invoice raised in error and never sent", () => {
-    expect(checkVoid({ sentToBuyer: false, raisedInError: true })).toEqual({
-      ok: true,
-      value: "void",
-    });
-    expect(cancellationOf({ sentToBuyer: false, raisedInError: true })).toBe("void");
+  it("voids an invoice never sent", () => {
+    expect(checkVoid({ sentToBuyer: false })).toEqual({ ok: true, value: "void" });
+    expect(cancellationOf({ sentToBuyer: false })).toBe("void");
   });
 });
 
