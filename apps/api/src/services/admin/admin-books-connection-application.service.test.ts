@@ -1,5 +1,5 @@
 import type { ZohoConnectionRegistry, ZohoConnectionSummary } from "@auction/finance-runtime";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AdminBooksConnectionApplicationService } from "./admin-books-connection-application.service.js";
 
 const row = (overrides: Partial<ZohoConnectionSummary> = {}): ZohoConnectionSummary => ({
@@ -69,6 +69,7 @@ describe("AdminBooksConnectionApplicationService status", () => {
   });
 
   it("removes a leftover connection and audits it even when Books is not configured", async () => {
+    const log = { info: vi.fn(), error: vi.fn() };
     const disconnected: unknown[] = [];
     const removedIds: string[] = [];
     const service = new AdminBooksConnectionApplicationService(
@@ -83,14 +84,19 @@ describe("AdminBooksConnectionApplicationService status", () => {
       },
       { findById: async () => null },
       { connected: async () => {}, disconnected: async (e) => void disconnected.push(e) },
+      undefined,
+      log,
     );
     const input = { organizationId: "20121345788", actorUserId: "u" };
     expect(await service.disconnect(input)).toEqual({ ok: true });
     expect(removedIds).toEqual(["20121345788"]);
     expect(disconnected).toEqual([input]);
+    expect(log.info).toHaveBeenCalledWith(input, "books_connection.disconnected");
+    expect(log.error).not.toHaveBeenCalled();
   });
 
-  it("says the store is unavailable when removing the connection fails", async () => {
+  it("says the store is unavailable when removing the connection fails, and logs ids only", async () => {
+    const log = { info: vi.fn(), error: vi.fn() };
     const service = new AdminBooksConnectionApplicationService(
       null,
       {
@@ -102,11 +108,18 @@ describe("AdminBooksConnectionApplicationService status", () => {
       },
       { findById: async () => null },
       { connected: async () => {}, disconnected: async () => {} },
+      undefined,
+      log,
     );
     expect(await service.disconnect({ organizationId: "1", actorUserId: "u" })).toEqual({
       ok: false,
       code: "store_unavailable",
     });
+    expect(log.error).toHaveBeenCalledWith(
+      { organizationId: "1", actorUserId: "u" },
+      "books_connection.disconnect_failed",
+    );
+    expect(log.info).not.toHaveBeenCalled();
   });
 
   it("reports a lost audit row through the failure hook and still reports the disconnect done", async () => {

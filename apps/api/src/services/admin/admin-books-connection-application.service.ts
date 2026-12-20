@@ -1,5 +1,6 @@
 import type { ZohoBooksConnectService, ZohoConnectionRegistry } from "@auction/finance-runtime";
 import type { IUserRepository } from "@auction/persistence/interfaces";
+import type { AppLogger } from "../../lib/logger.js";
 import type {
   BooksConnectionStatusPayload,
   IBooksConnectionAdminService,
@@ -19,6 +20,8 @@ export class AdminBooksConnectionApplicationService implements IBooksConnectionA
     private readonly audit: IBooksConnectionAuditTrail,
     /** Reports an audit row that could not be written; the connection change itself stands. */
     private readonly onAuditFailure: (event: string, organizationId: string) => void = () => {},
+    /** Records who removed which connection, and a removal that failed; ids only. */
+    private readonly log: Pick<AppLogger, "info" | "error"> = { info: () => {}, error: () => {} },
   ) {}
 
   async getStatus(): Promise<BooksConnectionStatusPayload> {
@@ -84,13 +87,16 @@ export class AdminBooksConnectionApplicationService implements IBooksConnectionA
    * settings, so a leftover row can still be removed when Books is not configured.
    */
   async disconnect(input: { organizationId: string; actorUserId: string }) {
+    const subject = { organizationId: input.organizationId, actorUserId: input.actorUserId };
     let removed: boolean;
     try {
       removed = await this.registry.disconnect(input.organizationId);
     } catch {
+      this.log.error(subject, "books_connection.disconnect_failed");
       return { ok: false as const, code: "store_unavailable" as const };
     }
     if (removed) {
+      this.log.info(subject, "books_connection.disconnected");
       await this.record("books_connection.disconnected", input.organizationId, () =>
         this.audit.disconnected(input),
       );

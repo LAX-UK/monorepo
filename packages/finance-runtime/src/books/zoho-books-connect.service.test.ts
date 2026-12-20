@@ -408,36 +408,10 @@ describe("Books connect flow against a fake Zoho accounts host", () => {
     });
     await h.service.complete({ userId: USER, sessionId: SESSION, state: "", code: "" });
     await h.service.complete({ userId: USER, sessionId: SESSION, state: "gone", code: "c" });
-    await h.service.disconnect({ organizationId: BID_ORG, actorUserId: USER });
-    const failing = buildConnectHarness();
-    failing.registry.disconnect = async () => {
-      throw new Error("down");
-    };
-    await failing.service.disconnect({ organizationId: BID_ORG, actorUserId: USER });
     expect(h.logger.entries.length).toBeGreaterThanOrEqual(5);
-    for (const entry of [...h.logger.entries, ...failing.logger.entries]) {
+    for (const entry of h.logger.entries) {
       expect(entry.fields.actorUserId).toBe(USER);
     }
-  });
-
-  it("disconnects an organisation", async () => {
-    const h = buildConnectHarness();
-    const url = await consent(h);
-    await h.service.complete({
-      userId: USER,
-      sessionId: SESSION,
-      state: stateOf(url),
-      code: h.zoho.grantCode(),
-    });
-    expect(await h.service.disconnect({ organizationId: BID_ORG, actorUserId: USER })).toEqual({
-      ok: true,
-      removed: true,
-    });
-    expect(h.registry.records.size).toBe(0);
-    expect(await h.service.disconnect({ organizationId: BID_ORG, actorUserId: USER })).toEqual({
-      ok: true,
-      removed: false,
-    });
   });
 });
 

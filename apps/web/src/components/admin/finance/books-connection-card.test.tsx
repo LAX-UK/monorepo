@@ -77,15 +77,20 @@ describe("BooksConnectionCard", () => {
     expect(screen.getByRole("button", { name: "Reconnect Books" })).toBeTruthy();
     // The notice is the explanation alone: no second title above it.
     expect(screen.queryByText("Zoho stopped accepting this connection")).toBeNull();
+    // Only the other company's connect form has an input; the reconnect form has none.
     const fields = screen.getAllByRole("textbox", {
       name: /Books organisation ID/,
     }) as HTMLInputElement[];
-    // Bid's form is filled with the organisation to reconnect; the other company's is empty.
-    expect(fields.map((field) => field.value)).toEqual(["20121345788", ""]);
-    // A reconnect keeps the organisation: changing it means disconnecting first.
-    expect(fields.map((field) => field.readOnly)).toEqual([true, false]);
+    expect(fields).toHaveLength(1);
+    expect(fields[0]?.value).toBe("");
+    expect(fields[0]?.readOnly).toBe(false);
+    // The reconnect keeps the organisation: it travels as a hidden field.
+    const reconnectForm = screen.getByRole("button", { name: "Reconnect Books" }).closest("form");
+    const hidden = reconnectForm?.querySelector<HTMLInputElement>('input[name="organizationId"]');
+    expect(hidden?.type).toBe("hidden");
+    expect(hidden?.value).toBe("20121345788");
+    expect(reconnectForm?.querySelector('input[type="text"], input:not([type])')).toBeNull();
     expect(screen.getByText(/disconnect this one first/i)).toBeTruthy();
-    expect(fields.every((field) => field.name === "organizationId")).toBe(true);
   });
 
   it("no permission: explains and offers nothing", () => {

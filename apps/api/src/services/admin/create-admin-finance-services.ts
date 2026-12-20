@@ -86,6 +86,7 @@ export type AdminFinanceServicesCore = AdminFinanceRouteServices;
 export function createAdminFinanceServices(
   input: CreateAdminFinanceServicesInput,
 ): AdminFinanceServicesCore {
+  const booksLog = createBaseLogger(input.env).child({ module: "books-connection" });
   return {
     accountingQueue: input.accountingQueue,
     books: new AdminBooksConnectionApplicationService(
@@ -93,9 +94,8 @@ export function createAdminFinanceServices(
       input.booksConnection.registry,
       input.userRepository,
       new DomainEventBooksConnectionAuditTrail(input.domainEventSink),
-      createBooksConnectionAuditFailureAlert(
-        createBaseLogger(input.env).child({ module: "books-connection" }),
-      ),
+      createBooksConnectionAuditFailureAlert(booksLog),
+      booksLog,
     ),
     payments: new AdminPaymentsApplicationService(
       input.paymentService,

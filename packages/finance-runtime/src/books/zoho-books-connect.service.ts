@@ -191,21 +191,6 @@ export class ZohoBooksConnectService {
     };
   }
 
-  async disconnect(input: {
-    organizationId: string;
-    actorUserId: string;
-  }): Promise<{ ok: boolean; removed: boolean }> {
-    const subject = { actorUserId: input.actorUserId, organizationId: input.organizationId };
-    try {
-      const removed = await this.deps.registry.disconnect(input.organizationId);
-      this.deps.logger.log("info", "zoho_books.disconnected", { ...subject, removed });
-      return { ok: true, removed };
-    } catch {
-      this.deps.logger.log("error", "zoho_books.disconnect_failed", subject);
-      return { ok: false, removed: false };
-    }
-  }
-
   /** True when the Art rules allow this organisation for this entity on this process. */
   private artCheckPasses(organizationId: string, entity: LegalEntity): boolean {
     try {

@@ -68,6 +68,20 @@ function ConnectForm({
   reconnect: boolean;
 }) {
   const id = useId();
+  if (reconnect) {
+    return (
+      <form action={action} className="flex flex-wrap items-center gap-3">
+        <input type="hidden" name="entity" value={row.entity} />
+        <input type="hidden" name="organizationId" value={row.organisationId ?? ""} />
+        <StaffButton type="submit" variant="primary">
+          Reconnect Books
+        </StaffButton>
+        <p className="text-staff-xs text-staff-muted">
+          To connect a different organisation, disconnect this one first.
+        </p>
+      </form>
+    );
+  }
   return (
     <form action={action} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="entity" value={row.entity} />
@@ -75,11 +89,7 @@ function ConnectForm({
         <Field
           id={id}
           label="Books organisation ID"
-          description={
-            reconnect
-              ? "To connect a different organisation, disconnect this one first."
-              : "Zoho Books › Settings › Organisation profile."
-          }
+          description="Zoho Books › Settings › Organisation profile."
         >
           <TextInput
             name="organizationId"
@@ -87,13 +97,12 @@ function ConnectForm({
             pattern="[1-9][0-9]{5,20}"
             required
             autoComplete="off"
-            readOnly={reconnect}
-            defaultValue={reconnect ? (row.organisationId ?? "") : ""}
+            defaultValue=""
           />
         </Field>
       </div>
-      <StaffButton type="submit" variant={reconnect ? "primary" : "secondary"}>
-        {reconnect ? "Reconnect Books" : "Connect Books"}
+      <StaffButton type="submit" variant="secondary">
+        Connect Books
       </StaffButton>
     </form>
   );
