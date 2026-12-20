@@ -1,7 +1,6 @@
-import type { KpiRowTile } from "@/lib/admin/kpi-row-tile.types";
+import type { KpiRowTile, KpiTrendTone } from "@/lib/admin/kpi-row-tile.types";
 import { kpiWithTrend } from "@/lib/admin/kpi-with-trend.vm";
 import type { AdminKpiTrendBundle } from "@/lib/data/http/admin-kpi-trends.server";
-import type { KpiTileTone } from "@auction/ui/components/kpi-tile";
 
 export function buildTrendKpiTile(
   label: string,
@@ -10,7 +9,7 @@ export function buildTrendKpiTile(
   opts?: {
     formatValue?: (n: number) => string;
     higherIsBetter?: boolean;
-    trendTone?: KpiTileTone;
+    trendTone?: KpiTrendTone;
     emphasize?: boolean;
     semanticTone?: KpiRowTile["semanticTone"];
   },

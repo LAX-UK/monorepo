@@ -1,6 +1,6 @@
 import { evaluateSubmissionQuality } from "@auction/domain";
 import type { ItemSubmission } from "@auction/types";
-import type { DotStatusPillTone } from "@auction/ui/components/dot-status-pill";
+import type { DOT_PILL_STATUSES } from "@auction/ui/lax";
 
 import {
   formatSubmissionSlaCountdownLabel,
@@ -9,10 +9,13 @@ import {
 } from "@/lib/admin/submissions/submission-queue-age";
 import { buildSubmissionSlaPresentation } from "@/lib/admin/submissions/submission-sla-presentation";
 
+/** A tone of the kit's dot-pill status preset, which says how `StatusBadge` shows it. */
+export type SubmissionHeaderTone = keyof typeof DOT_PILL_STATUSES;
+
 export type SubmissionHeaderBadge = {
   id: string;
   label: string;
-  tone: DotStatusPillTone;
+  tone: SubmissionHeaderTone;
 };
 
 /** The countdown already says "Over SLA" once the deadline has passed; say it once. */

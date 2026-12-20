@@ -140,6 +140,32 @@ describe("formatBps", () => {
   ])("%i is %s", (bps, text) => {
     expect(formatBps(bps)).toBe(text);
   });
+
+  /** The text the function produced before it used the kit's decimal formatter. */
+  function legacyFormatBps(bps: number): string {
+    const percent = bps / 100;
+    return `${Number.isInteger(percent) ? percent : percent.toFixed(2).replace(/0$/, "")}%`;
+  }
+
+  it("reads every whole basis point the database allows exactly as before", () => {
+    // `buyer_fee_bps` and `seller_commission_bps` are integers checked between 0 and 10000.
+    for (let bps = 0; bps <= 10_000; bps++) {
+      expect(formatBps(bps)).toBe(legacyFormatBps(bps));
+    }
+  });
+
+  it("reads negative and very large whole basis points exactly as before", () => {
+    for (const bps of [-1, -5, -250, -10_000, -1_234_567, 99_999, 1_000_000, 123_456_789]) {
+      expect(formatBps(bps)).toBe(legacyFormatBps(bps));
+    }
+  });
+
+  it("keeps the half-cent looking values on the decimal digits", () => {
+    expect(formatBps(1005)).toBe("10.05%");
+    expect(formatBps(2675)).toBe("26.75%");
+    expect(formatBps(5)).toBe("0.05%");
+    expect(formatBps(50)).toBe("0.5%");
+  });
 });
 
 it("links to a deal by its reference", () => {
