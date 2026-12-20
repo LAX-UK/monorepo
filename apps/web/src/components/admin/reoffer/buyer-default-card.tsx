@@ -15,7 +15,7 @@ type Props = {
 
 /**
  * The facts of the void, kept on the rail: when it was recorded and by whom, the original sale,
- * the voided invoice, the reason, and what the default may be worth to LAX. The claimable amount
+ * the cancelled invoice, the reason, and what the default may be worth to LAX. The claimable amount
  * is for staff only and is recorded, never charged.
  */
 export function BuyerDefaultCard({ buyerDefault, latestOffer }: Props) {
@@ -52,7 +52,7 @@ export function BuyerDefaultCard({ buyerDefault, latestOffer }: Props) {
           ...(invoice
             ? [
                 {
-                  label: "Voided invoice",
+                  label: "Cancelled invoice (credit note)",
                   value: (
                     <span className="flex flex-col">
                       {invoice}

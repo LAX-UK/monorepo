@@ -1,4 +1,3 @@
-import { checkVoid } from "../buyer-default-rules.js";
 import {
   type AccountingDocument,
   type CreditNote,
@@ -357,13 +356,13 @@ export const projectBidRefundReversed: ProjectionPolicy<BidRefundReversedFacts> 
 /**
  * How the books take an issued Bid invoice cancelled after a buyer default: a credit note for its
  * full gross, queued as the default comes. A sent invoice is credited, never voided; only an
- * invoice never sent to the books is cancelled (`checkVoid`), and nothing is made for it.
+ * invoice never sent to the books has its queued document cancelled, and nothing is made for it.
  *
  * Credit notes parked before the treatment was set (`buyer_default_treatment`) are released by
- * staff (Release, in Accounting). `void` is not built: with it, or while the treatment is null,
- * the credit note is built and parked, never sent.
+ * staff (Release, in Accounting). While the treatment is null (a test seam), the credit
+ * note is built and parked, never sent.
  */
-export const BID_DEFAULT_TREATMENTS = ["credit_note", "void"] as const;
+export const BID_DEFAULT_TREATMENTS = ["credit_note"] as const;
 export type BidDefaultTreatment = (typeof BID_DEFAULT_TREATMENTS)[number];
 export const BID_DEFAULT_ACCOUNTING_TREATMENT: BidDefaultTreatment | null = "credit_note";
 
@@ -430,11 +429,9 @@ function projectDefault(
     case "absent":
       return ok({ documents: [] });
     case "waiting":
-      // Never sent to the books: the only invoice there is a queued one, and it is cancelled. Once
-      // it has been sent the books hold it and only a credit note can cancel it (`checkVoid`).
-      return checkVoid({ sentToBuyer: false }).ok
-        ? ok({ documents: [], cancel: [reference.value] })
-        : refuse("bad_facts", "a sent invoice is credited, never voided");
+      // Nothing was sent to the books, so the queued document is cancelled. Once it has been sent
+      // the books hold it and only a credit note can cancel it.
+      return ok({ documents: [], cancel: [reference.value] });
     case "in_flight":
       return refuse("invoice_in_flight", "the invoice is being sent; decided once it settles");
     case "held_for_review":

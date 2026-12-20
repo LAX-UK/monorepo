@@ -479,16 +479,6 @@ describe("buyer default (flow 11)", () => {
     ).toEqual({ ok: true, value: { document: note, rebuilt: false } });
   });
 
-  it("'void' keeps it parked: voiding in the books is not built", () => {
-    const [note] = notes(must(bidBuyerDefaultPolicy(null)(facts())).documents);
-    expect(
-      resolveParked(
-        { document: note as CreditNote, reason: "buyer_default_treatment" },
-        must(bidBuyerDefaultPolicy("void")(facts())),
-      ),
-    ).toMatchObject({ ok: false, refusal: { code: "unresolved" } });
-  });
-
   it("unset: release refuses", () => {
     const projection = must(bidBuyerDefaultPolicy(null)(facts()));
     const [note] = notes(projection.documents);

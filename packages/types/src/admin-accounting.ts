@@ -236,8 +236,7 @@ export const ACCOUNTING_RELEASE_UNRESOLVED_TEXT: Readonly<Record<AccountingParkR
     "The invoice this pays is still cancelled. Reinstate it in Bid first, or refund the buyer.",
   vat_on_outside_uk_delivery:
     "The accountant has not yet confirmed how outside-UK delivery is booked, so this stays out of Books.",
-  buyer_default_treatment:
-    "The accountant has not yet confirmed whether a defaulted invoice is credited or voided, so this stays out of Books.",
+  buyer_default_treatment: "Voiding is not built, so this stays out of Books.",
   credited_invoice_cancelled:
     "The invoice this credits was cancelled in Accounting, so it cannot be sent to Books.",
   refund_outside_stripe: ACCOUNTING_PARKED_TEXT_OUTSIDE_STRIPE,
@@ -246,13 +245,6 @@ export const ACCOUNTING_RELEASE_UNRESOLVED_TEXT: Readonly<Record<AccountingParkR
   payout_lines_unmapped: ACCOUNTING_PARKED_TEXT_PAYOUT_UNMAPPED,
   payout_paid_outside_stripe: ACCOUNTING_PARKED_TEXT_PAYOUT_OUTSIDE_STRIPE,
 };
-
-/**
- * Said when the accountant chose to void a defaulted invoice: voiding in Books is not built, so
- * the credit note stays parked.
- */
-export const ACCOUNTING_RELEASE_DEFAULT_VOID_TEXT =
-  "The accountant chose to void defaulted invoices, and voiding in Books is not built yet. Ask engineering; this stays out of Books.";
 
 /** A payment applied to an invoice that was cancelled in Accounting cannot be sent. */
 export const ACCOUNTING_RELEASE_INVOICE_CANCELLED_TEXT =
@@ -271,7 +263,7 @@ const ACCOUNTING_PARKED_TEXT_OUTSIDE_UK =
   "Waiting for the accountant: VAT on outside-UK delivery. This stays out of Books until they confirm how it is booked. Then press Release.";
 
 const ACCOUNTING_PARKED_TEXT_DEFAULT =
-  "Waiting for the accountant: an issued invoice cancelled after a buyer default. This full credit note stays out of Books until they confirm a credit note, not a void. Then press Release.";
+  "An issued invoice cancelled after a buyer default. Release this full credit note to send it to Books.";
 
 const ACCOUNTING_PARKED_TEXT_CREDITED_CANCELLED =
   "The invoice this credits was cancelled in Accounting, so this is not sent to Books. Cancel it, or ask engineering.";
@@ -360,7 +352,7 @@ export const ACCOUNTING_PARKED_STATUS: Readonly<Record<AccountingParkReason, str
   vat_on_delivery: "Waiting for the accountant",
   invoice_cancelled: "Needs a person",
   vat_on_outside_uk_delivery: "Waiting for the accountant",
-  buyer_default_treatment: "Waiting for the accountant",
+  buyer_default_treatment: "Ready to release",
   credited_invoice_cancelled: "Needs a person",
   refund_outside_stripe: "Needs a person",
   seller_payout_treatment: "Waiting for the accountant",

@@ -31,7 +31,7 @@ describe("the Re-offer card", () => {
       "Accepted and invoiced",
     ]);
     expect(step(model, "default")?.details).toEqual([
-      "Invoice LAX-B-2026-0412 voided · by Eleanor Pereira",
+      "Invoice LAX-B-2026-0412 cancelled (credit note) · by Eleanor Pereira",
     ]);
   });
 
