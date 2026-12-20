@@ -26,8 +26,8 @@ import {
 import { entityActorCan } from "@auction/domain";
 import type { LegalEntityStatus } from "@auction/types";
 import { Surface } from "@auction/ui/components/surface";
+import { TimelineStages } from "@auction/ui/components/timeline-stages";
 import { ButtonLink } from "@auction/ui/lax/button-link";
-import { Stepper } from "@auction/ui/lax/stepper";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -120,11 +120,7 @@ export default async function OrganisationProfilePage() {
               Pick up where you left off. Your progress is saved.
             </p>
           </div>
-          <Stepper
-            steps={ORG_ONBOARDING_TIMELINE_STAGES}
-            currentIndex={timelineIndex}
-            label="Progress"
-          />
+          <TimelineStages stages={ORG_ONBOARDING_TIMELINE_STAGES} activeIndex={timelineIndex} />
           <ButtonLink variant="primary" size="md" Link={Link} href={continueSetupHref} prefetch>
             Continue setup
           </ButtonLink>
@@ -139,7 +135,7 @@ export default async function OrganisationProfilePage() {
               Where your organisation is in our review.
             </p>
           </div>
-          <Stepper steps={REVIEW_TIMELINE} currentIndex={reviewIndex} label="Progress" />
+          <TimelineStages stages={REVIEW_TIMELINE} activeIndex={reviewIndex} />
         </Surface>
       ) : null}
 
