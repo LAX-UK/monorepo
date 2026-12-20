@@ -10,9 +10,17 @@ import {
   withArtistName,
 } from "@/lib/artist-form";
 import { createArtist } from "@/server/application/admin-artwork-actions.server";
-import { Field, Notice, StaffButton, StaffDialog, TextInput, toast } from "@auction/staff-ui";
+import {
+  Field,
+  FormErrorSummary,
+  Notice,
+  StaffButton,
+  StaffDialog,
+  TextInput,
+  toast,
+} from "@auction/staff-ui";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 /**
  * Adds an artist with a name, a web address and an optional discipline; the rest (biography,
@@ -31,13 +39,25 @@ export function ArtistCreateDialog({
   const [serverErrors, setServerErrors] = useState<Partial<Record<ArtistFormField, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [submitCount, setSubmitCount] = useState(0);
+  const fieldId = useId();
+  const ids: Record<ArtistFormField, string> = {
+    displayName: `${fieldId}-name`,
+    slug: `${fieldId}-slug`,
+    discipline: `${fieldId}-discipline`,
+  };
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const errors = { ...serverErrors, ...(attempted ? validateArtistForm(values) : {}) };
+  const summary = (["displayName", "slug", "discipline"] as const).flatMap((field) => {
+    const message = errors[field];
+    return message ? [{ fieldId: ids[field], message }] : [];
+  });
 
   function close(next: boolean) {
     if (!next && !saving) {
       setValues(EMPTY_ARTIST_FORM);
       setAttempted(false);
+      setSubmitCount(0);
       setServerErrors({});
       setFormError(null);
     }
@@ -46,7 +66,10 @@ export function ArtistCreateDialog({
 
   async function submit() {
     setAttempted(true);
-    if (Object.keys(validateArtistForm(values)).length > 0) return;
+    if (Object.keys(validateArtistForm(values)).length > 0) {
+      setSubmitCount((count) => count + 1);
+      return;
+    }
     setSaving(true);
     setFormError(null);
     const result = await createArtist({
@@ -55,6 +78,7 @@ export function ArtistCreateDialog({
     }).catch(() => ({ ok: false, kind: "failed", message: "Action failed. Try again." }) as const);
     setSaving(false);
     if (!result.ok) {
+      setSubmitCount((count) => count + 1);
       const field = result.kind === "conflict" ? artistConflictField(result.message) : null;
       if (result.kind === "conflict" && field) setServerErrors({ [field]: result.message });
       else setFormError(adminMutationErrorMessage(result));
@@ -93,8 +117,9 @@ export function ArtistCreateDialog({
           void submit();
         }}
       >
+        <FormErrorSummary focusKey={submitCount} errors={summary} />
         {formError ? <Notice tone="danger" alert title={formError} /> : null}
-        <Field label="Name" error={errors.displayName}>
+        <Field label="Name" id={ids.displayName} error={errors.displayName}>
           <TextInput
             autoFocus
             autoComplete="off"
@@ -107,6 +132,7 @@ export function ArtistCreateDialog({
         </Field>
         <Field
           label="Web address"
+          id={ids.slug}
           description="Lower case words joined by hyphens, such as ada-lovelace."
           error={errors.slug}
         >
@@ -121,7 +147,7 @@ export function ArtistCreateDialog({
             }}
           />
         </Field>
-        <Field label="Discipline" optional error={errors.discipline}>
+        <Field label="Discipline" optional id={ids.discipline} error={errors.discipline}>
           <TextInput
             placeholder="Painter"
             value={values.discipline}

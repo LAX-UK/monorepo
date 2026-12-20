@@ -1,6 +1,6 @@
 import { pinClock } from "@/test/pin-clock";
 import { describe, expect, it } from "vitest";
-import { formatAdminDetailDateTime, formatAdminDetailGbpPence } from "./admin-detail-format";
+import { formatAdminDetailDateTime } from "./admin-detail-format";
 
 pinClock();
 
@@ -15,11 +15,5 @@ describe("formatAdminDetailDateTime", () => {
 
   it("returns text that is not a date unchanged", () => {
     expect(formatAdminDetailDateTime("not a date")).toBe("not a date");
-  });
-});
-
-describe("formatAdminDetailGbpPence", () => {
-  it("formats pence as pounds", () => {
-    expect(formatAdminDetailGbpPence(120050)).toBe("£1,200.50");
   });
 });

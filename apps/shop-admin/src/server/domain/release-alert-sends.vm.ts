@@ -1,6 +1,6 @@
 import { LONDON_TIME_ZONE, formatDateTime } from "@auction/datetime";
 import type { AdminReleaseAlertSend, AdminReleaseAlertSendStatus } from "@auction/shop-contracts";
-import { defineStatusMap } from "@auction/staff-ui";
+import { defineStatusMap, formatStaffNumber } from "@auction/staff-ui";
 import { type RawSearchParams, listHref, singleParam } from "./list-url-state";
 import {
   RELEASE_ALERT_NOT_SENT_REASON,
@@ -80,11 +80,9 @@ export const presentReleaseAlertStatus = defineStatusMap<AdminReleaseAlertSendSt
   },
 });
 
-const COUNT = new Intl.NumberFormat("en-GB");
-
 /** A count as the log writes it: "1,204". */
 export function formatReleaseAlertCount(count: number): string {
-  return COUNT.format(count);
+  return formatStaffNumber(count);
 }
 
 /** A moment in the LAX date style, in London time: "14 Nov 2026, 16:02", with its instant. */

@@ -1,5 +1,5 @@
 import { startingPriceText } from "@/lib/offer-at-auction-form";
-import { formatStaffMoney } from "@auction/staff-ui";
+import { formatStaffMoney, toDecimalAmount } from "@auction/staff-ui";
 
 /** Zoho's price ("4800.00", pounds) as "£4,800.00"; null when Zoho has none. */
 export function zohoPriceLabel(zohoPrice: string | null): string | null {
@@ -23,8 +23,11 @@ export function compareWithZohoPrice(
   zohoPrice: string | null,
   priceText: string,
 ): { label: string | null; differs: boolean } {
-  const label = zohoPriceLabel(zohoPrice);
-  if (label === null || zohoPrice === null) return { label: null, differs: false };
+  const minor = zohoPriceMinor(zohoPrice);
+  if (minor === null) return { label: null, differs: false };
   const typed = startingPriceText(priceText);
-  return { label, differs: typed !== null && typed !== Number(zohoPrice).toFixed(2) };
+  return {
+    label: formatStaffMoney(minor),
+    differs: typed !== null && typed !== toDecimalAmount(minor),
+  };
 }

@@ -13,6 +13,7 @@ import {
   ChoiceFieldset,
   ChoiceRow,
   Field,
+  FormErrorSummary,
   MoneyInput,
   Notice,
   StaffButton,
@@ -28,6 +29,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 const FORM_ID = "create-proof-listing";
+
+const FIELD_IDS = {
+  count: "proof-listing-count",
+  price: "proof-listing-price",
+  approval: "proof-hc-approved",
+} as const;
 
 const TYPES: ReadonlyArray<{ value: AdminProofType; label: string }> = [
   { value: "ap", label: "Artist's proof" },
@@ -60,17 +67,30 @@ export function ProofListingDialog({
   const [values, setValues] = useState(emptyProofListingForm);
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [submitCount, setSubmitCount] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const context = { canSetPrice: permissions.setPrice };
   const errors = attempted ? validateProofListingForm(values, available, context) : {};
   const typedPence = parsePoundsToPence(values.priceText);
+  const needsAdmin = (type: AdminProofType) => type === "hc" && !permissions.approveHorsCommerce;
+  const isChoosable = (type: AdminProofType) => available[type] > 0 && !needsAdmin(type);
+  const firstChoosableType = TYPES.find((type) => isChoosable(type.value));
+  const summaryIds = {
+    proofType: firstChoosableType ? `proof-type-${firstChoosableType.value}` : "proof-listing-type",
+    ...FIELD_IDS,
+  };
+  const summary = (["proofType", "count", "price", "approval"] as const).flatMap((field) => {
+    const message = errors[field];
+    return message ? [{ fieldId: summaryIds[field], message }] : [];
+  });
 
   function reset(next: boolean) {
     if (saving) return;
     if (next) {
       setValues(emptyProofListingForm());
       setAttempted(false);
+      setSubmitCount(0);
       setFormError(null);
       setIdempotencyKey(crypto.randomUUID());
     }
@@ -80,6 +100,7 @@ export function ProofListingDialog({
   async function submit() {
     if (Object.keys(validateProofListingForm(values, available, context)).length > 0) {
       setAttempted(true);
+      setSubmitCount((count) => count + 1);
       return;
     }
     setSaving(true);
@@ -128,6 +149,7 @@ export function ProofListingDialog({
           void submit();
         }}
       >
+        <FormErrorSummary focusKey={submitCount} errors={summary} />
         {formError ? <Notice tone="danger" alert title={formError} /> : null}
         <ChoiceFieldset legend="Proofs" id="proof-listing-type" error={errors.proofType}>
           <StaffRadioGroup
@@ -138,12 +160,11 @@ export function ProofListingDialog({
           >
             {TYPES.map((type) => {
               const left = available[type.value];
-              const needsAdmin = type.value === "hc" && !permissions.approveHorsCommerce;
-              const blocked = left === 0 || needsAdmin;
+              const blocked = !isChoosable(type.value);
               const description =
                 left === 0
                   ? "None kept on this run, or all already listed"
-                  : needsAdmin
+                  : needsAdmin(type.value)
                     ? "Needs a shop admin's approval"
                     : `${left} kept and not yet listed`;
               return (
@@ -167,7 +188,7 @@ export function ProofListingDialog({
         </ChoiceFieldset>
         {values.proofType ? (
           <>
-            <Field label="How many to list" error={errors.count} id="proof-listing-count">
+            <Field label="How many to list" error={errors.count} id={FIELD_IDS.count}>
               <TextInput
                 inputMode="numeric"
                 autoComplete="off"
@@ -208,7 +229,7 @@ export function ProofListingDialog({
                 optional
                 description="In pounds, including VAT. Leave blank until the price is agreed."
                 error={errors.price}
-                id="proof-listing-price"
+                id={FIELD_IDS.price}
               >
                 <MoneyInput
                   value={typedPence.ok ? typedPence.pence : null}
@@ -224,10 +245,10 @@ export function ProofListingDialog({
             {values.proofType === "hc" ? (
               <ChoiceFieldset legend="Approval" id="proof-listing-approval" error={errors.approval}>
                 <ChoiceRow
-                  htmlFor="proof-hc-approved"
+                  htmlFor={FIELD_IDS.approval}
                   control={
                     <StaffCheckbox
-                      id="proof-hc-approved"
+                      id={FIELD_IDS.approval}
                       checked={values.horsCommerceApproved}
                       onCheckedChange={(checked) =>
                         setValues((current) => ({

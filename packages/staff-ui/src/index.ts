@@ -19,6 +19,7 @@ export {
   formatStaffExportDate,
   formatStaffMoney,
   formatStaffMoneyRange,
+  formatStaffWholeMoney,
   formatStaffRoles,
   formatStaffRelative,
   formatStaffTime,

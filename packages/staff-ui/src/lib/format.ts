@@ -138,6 +138,16 @@ export function formatStaffMoney(minor: number, currency = "GBP"): string {
   return withCurrencyCode(formatMoney(minor, { currency: code }), code);
 }
 
+/**
+ * A limit or round figure in whole units, without pence: "£100,000", "£10,000". For sentences such
+ * as "Enter a price of £100,000 or less", where "£100,000.00" would read as false precision. The
+ * amount is rounded to whole units; use `formatStaffMoney` for a price.
+ */
+export function formatStaffWholeMoney(minor: number, currency = "GBP"): string {
+  const code = currency.toUpperCase();
+  return withCurrencyCode(formatMoney(minor, { currency: code, whole: true }), code);
+}
+
 /** The ISO code after any currency other than pounds, once per value or range. */
 function withCurrencyCode(text: string, code: string): string {
   return code === "GBP" ? text : `${text} ${code}`;
