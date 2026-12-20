@@ -5278,7 +5278,7 @@
 			"x": 0,
 			"y": 186003,
 			"w": 375,
-			"h": 1000,
+			"h": 1937,
 			"title": "Offer to the next bidder · 375 · light · confirm Agree (phone sheet)",
 			"page": "client",
 			"expand": "fill"
@@ -5287,7 +5287,7 @@
 			"x": 455,
 			"y": 186003,
 			"w": 375,
-			"h": 1000,
+			"h": 1937,
 			"title": "Offer to the next bidder · 375 · light · Not this time, choose what instead (phone sheet)",
 			"page": "client",
 			"expand": "fill"
@@ -5296,7 +5296,7 @@
 			"x": 0,
 			"y": 54691,
 			"w": 1440,
-			"h": 1000,
+			"h": 2233,
 			"title": "Press centre · 1440 · light · no coverage yet",
 			"page": "info",
 			"expand": "fill"
@@ -5305,36 +5305,63 @@
 			"x": 1520,
 			"y": 54691,
 			"w": 1440,
-			"h": 1000,
+			"h": 2403,
 			"title": "Press centre · 1440 · light · no articles match the filters",
 			"page": "info",
 			"expand": "fill"
 		},
 		"Info-press-empty-375.dc.html": {
 			"x": 0,
-			"y": 55811,
+			"y": 57214,
 			"w": 375,
-			"h": 1000,
+			"h": 2925,
 			"title": "Press centre · 375 · light · no coverage yet",
 			"page": "info",
 			"expand": "fill"
 		},
 		"Info-press-empty-dark.dc.html": {
 			"x": 0,
-			"y": 56931,
+			"y": 60259,
 			"w": 1440,
-			"h": 1000,
+			"h": 2233,
 			"title": "Press centre · 1440 · dark · no coverage yet",
 			"page": "info",
 			"expand": "fill"
 		},
 		"Info-press-filter-sheet-375.dc.html": {
 			"x": 1520,
-			"y": 56931,
+			"y": 60259,
 			"w": 375,
-			"h": 1000,
+			"h": 3061,
 			"title": "Press centre · 375 · light · filter sheet open",
 			"page": "info",
+			"expand": "fill"
+		},
+		"Sell-how-to-sell-1440.dc.html": {
+			"x": 0,
+			"y": 31259,
+			"w": 1440,
+			"h": 3046,
+			"title": "How to sell · 1440 · light",
+			"page": "sell",
+			"expand": "fill"
+		},
+		"Sell-how-to-sell-dark.dc.html": {
+			"x": 1520,
+			"y": 31259,
+			"w": 1440,
+			"h": 3046,
+			"title": "How to sell · 1440 · dark",
+			"page": "sell",
+			"expand": "fill"
+		},
+		"Sell-private-sales-1440.dc.html": {
+			"x": 0,
+			"y": 34425,
+			"w": 1440,
+			"h": 2355,
+			"title": "Private sales · 1440 · light",
+			"page": "sell",
 			"expand": "fill"
 		}
 	},
@@ -5924,7 +5951,10 @@
 		"Info-press-filtered-1440.dc.html",
 		"Info-press-empty-375.dc.html",
 		"Info-press-empty-dark.dc.html",
-		"Info-press-filter-sheet-375.dc.html"
+		"Info-press-filter-sheet-375.dc.html",
+		"Sell-how-to-sell-1440.dc.html",
+		"Sell-how-to-sell-dark.dc.html",
+		"Sell-private-sales-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
