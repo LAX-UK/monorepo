@@ -137,7 +137,7 @@ function MediaShell({
 export function SaleCardMedia({
   linkMode = "area",
   imageRoundedClassName = "rounded-md",
-  scrimClassName = "bg-black/10",
+  scrimClassName = "bg-lax-media-scrim/15",
   layout = "calendarRow",
   ...rest
 }: SaleCardMediaProps) {

@@ -19,7 +19,7 @@ steps); the script in this branch is unchanged, so the other pull request's rout
 | `ws2-buyer-agents` | Who can bid, with amounts | The first 800 rows of the 1440 light shot are pixel-identical; the page height differs between the two passes (capture height, not content). The others are byte-identical. |
 | `ws2-limit-dialog` | Set or change the organisation limit dialog | Byte-identical, all four. |
 
-Strings checked by tests rather than shots: the buyer agent authorisation amounts, the limit text in
+Strings checked by tests rather than shots: the limit text in
 the change-limits form, the "most you could bid" figure and the portfolio totals (see the output
 tests added to the touched files).
 

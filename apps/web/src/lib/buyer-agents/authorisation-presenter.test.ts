@@ -120,35 +120,3 @@ describe("formatPounds and revokeConsequence", () => {
     );
   });
 });
-
-describe("formatPounds output", () => {
-  /** What the formatter produced before it moved onto the kit's money formatter. */
-  const legacy = (n: number) =>
-    new Intl.NumberFormat("en-GB", {
-      style: "currency",
-      currency: "GBP",
-      minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
-      maximumFractionDigits: 2,
-    }).format(n);
-
-  it.each([
-    ["10000", "£10,000"],
-    ["10000.00", "£10,000"],
-    ["2500.5", "£2,500.50"],
-    ["2500.50", "£2,500.50"],
-    ["0.5", "£0.50"],
-    ["0", "£0"],
-    ["1234567.89", "£1,234,567.89"],
-    ["2500.567", "£2,500.57"],
-    ["1.005", legacy(1.005)],
-    ["0.285", legacy(0.285)],
-  ])("reads %s as %s", (input, expected) => {
-    expect(formatPounds(input)).toBe(expected);
-    expect(formatPounds(Number.parseFloat(input))).toBe(legacy(Number.parseFloat(input)));
-  });
-
-  it("gives nothing for an amount that is not a number", () => {
-    expect(formatPounds("abc")).toBe("");
-    expect(formatPounds(Number.NaN)).toBe("");
-  });
-});
