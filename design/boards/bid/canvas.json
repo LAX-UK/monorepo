@@ -2393,6 +2393,123 @@
 			"title": "Selling · sent to our specialists · desktop 1440 · dark",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Sell-new-about-1440.dc.html": {
+			"x": 1520,
+			"y": 29160,
+			"w": 1440,
+			"h": 1674,
+			"title": "Sell a work · desktop 1440 · light · step 1, About the work",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-about-dark.dc.html": {
+			"x": 0,
+			"y": 30954,
+			"w": 1440,
+			"h": 1674,
+			"title": "Sell a work · desktop 1440 · dark · step 1, About the work",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-about-375.dc.html": {
+			"x": 1520,
+			"y": 30954,
+			"w": 375,
+			"h": 2037,
+			"title": "Sell a work · 375 · light · step 1, About the work",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-errors-1440.dc.html": {
+			"x": 0,
+			"y": 33111,
+			"w": 1440,
+			"h": 1810,
+			"title": "Sell a work · desktop 1440 · light · step 1, two fields to fix",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-details-1440.dc.html": {
+			"x": 1520,
+			"y": 33111,
+			"w": 1440,
+			"h": 1709,
+			"title": "Sell a work · desktop 1440 · light · step 2, Details",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-photos-1440.dc.html": {
+			"x": 0,
+			"y": 35041,
+			"w": 1440,
+			"h": 1765,
+			"title": "Sell a work · desktop 1440 · light · step 3, Photos uploaded",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-photos-375.dc.html": {
+			"x": 1520,
+			"y": 35041,
+			"w": 375,
+			"h": 1940,
+			"title": "Sell a work · 375 · light · step 3, no photos yet, one to add",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-provenance-1440.dc.html": {
+			"x": 0,
+			"y": 37101,
+			"w": 1440,
+			"h": 1907,
+			"title": "Sell a work · desktop 1440 · light · step 4, Provenance",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-price-1440.dc.html": {
+			"x": 1520,
+			"y": 37101,
+			"w": 1440,
+			"h": 1685,
+			"title": "Sell a work · desktop 1440 · light · step 5, Price and notes",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-review-1440.dc.html": {
+			"x": 0,
+			"y": 39128,
+			"w": 1440,
+			"h": 1938,
+			"title": "Sell a work · desktop 1440 · light · step 6, Check answers",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-review-dark.dc.html": {
+			"x": 1520,
+			"y": 39128,
+			"w": 1440,
+			"h": 1938,
+			"title": "Sell a work · desktop 1440 · dark · step 6, Check answers",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-review-375.dc.html": {
+			"x": 0,
+			"y": 41186,
+			"w": 375,
+			"h": 2325,
+			"title": "Sell a work · 375 · light · step 6, Check answers",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Sell-new-review-missing-1440.dc.html": {
+			"x": 455,
+			"y": 41186,
+			"w": 1440,
+			"h": 2038,
+			"title": "Sell a work · desktop 1440 · light · step 6, items missing",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -2654,7 +2771,20 @@
 		"Lot-bidding-dark.dc.html",
 		"Cons-sent-1440.dc.html",
 		"Cons-sent-375.dc.html",
-		"Cons-sent-dark.dc.html"
+		"Cons-sent-dark.dc.html",
+		"Sell-new-about-1440.dc.html",
+		"Sell-new-about-dark.dc.html",
+		"Sell-new-about-375.dc.html",
+		"Sell-new-errors-1440.dc.html",
+		"Sell-new-details-1440.dc.html",
+		"Sell-new-photos-1440.dc.html",
+		"Sell-new-photos-375.dc.html",
+		"Sell-new-provenance-1440.dc.html",
+		"Sell-new-price-1440.dc.html",
+		"Sell-new-review-1440.dc.html",
+		"Sell-new-review-dark.dc.html",
+		"Sell-new-review-375.dc.html",
+		"Sell-new-review-missing-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
