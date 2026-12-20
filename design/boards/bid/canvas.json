@@ -3824,6 +3824,42 @@
 			"title": "LAX Auctions sign-out failed · desktop 1440 · dark",
 			"page": "auth",
 			"expand": "fill"
+		},
+		"Auth-welcome-1440.dc.html": {
+			"x": 0,
+			"y": 14285,
+			"w": 1440,
+			"h": 795,
+			"title": "Invitation welcome · desktop 1440 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Auth-welcome-375.dc.html": {
+			"x": 1520,
+			"y": 14285,
+			"w": 375,
+			"h": 811,
+			"title": "Invitation welcome · phone 375 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Auth-welcome-none-1440.dc.html": {
+			"x": 1975,
+			"y": 14285,
+			"w": 1440,
+			"h": 583,
+			"title": "Invitation welcome · accepted, no platforms · desktop 1440 · light",
+			"page": "auth",
+			"expand": "fill"
+		},
+		"Auth-welcome-dark.dc.html": {
+			"x": 0,
+			"y": 15216,
+			"w": 1440,
+			"h": 795,
+			"title": "Invitation welcome · desktop 1440 · dark",
+			"page": "auth",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4244,7 +4280,11 @@
 		"Payout-setup-ready-1440.dc.html",
 		"Auth-signout-failed-1440.dc.html",
 		"Auth-signout-failed-375.dc.html",
-		"Auth-signout-failed-dark.dc.html"
+		"Auth-signout-failed-dark.dc.html",
+		"Auth-welcome-1440.dc.html",
+		"Auth-welcome-375.dc.html",
+		"Auth-welcome-none-1440.dc.html",
+		"Auth-welcome-dark.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
