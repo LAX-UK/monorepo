@@ -14,6 +14,10 @@
 			"name": "Discover"
 		},
 		{
+			"id": "menus",
+			"name": "Header and account menus"
+		},
+		{
 			"id": "sales",
 			"name": "Sales and results"
 		},
@@ -666,7 +670,7 @@
 			"x": 3040,
 			"y": 0,
 			"w": 1440,
-			"h": 2428,
+			"h": 2444,
 			"title": "Contact · desktop 1440 · light",
 			"page": "info",
 			"expand": "fill"
@@ -720,7 +724,7 @@
 			"x": 910,
 			"y": 6415,
 			"w": 375,
-			"h": 3052,
+			"h": 3072,
 			"title": "Contact · 375 · light",
 			"page": "info",
 			"expand": "fill"
@@ -2137,6 +2141,168 @@
 			"title": "Source of funds · 375 · light · additional review needed",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Dept-paintings-1440.dc.html": {
+			"x": 0,
+			"y": 11525,
+			"w": 1440,
+			"h": 3878,
+			"title": "Department · desktop 1440 · light · lots on sale",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Dept-paintings-375.dc.html": {
+			"x": 1520,
+			"y": 11525,
+			"w": 375,
+			"h": 5467,
+			"title": "Department · 375 · light · lots on sale",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Dept-paintings-dark.dc.html": {
+			"x": 0,
+			"y": 17112,
+			"w": 1440,
+			"h": 3878,
+			"title": "Department · desktop 1440 · dark · lots on sale",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Dept-empty-1440.dc.html": {
+			"x": 1520,
+			"y": 17112,
+			"w": 1440,
+			"h": 1866,
+			"title": "Department · desktop 1440 · light · nothing on sale",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Menu-auctions-1440.dc.html": {
+			"x": 0,
+			"y": 0,
+			"w": 1440,
+			"h": 900,
+			"title": "Auctions menu · desktop 1440 · light · live and coming up",
+			"page": "menus",
+			"expand": "fill"
+		},
+		"Menu-auctions-dark.dc.html": {
+			"x": 1520,
+			"y": 0,
+			"w": 1440,
+			"h": 900,
+			"title": "Auctions menu · desktop 1440 · dark · live and coming up",
+			"page": "menus",
+			"expand": "fill"
+		},
+		"Menu-auctions-quiet-1440.dc.html": {
+			"x": 0,
+			"y": 1020,
+			"w": 1440,
+			"h": 900,
+			"title": "Auctions menu · desktop 1440 · light · no sale open, departments",
+			"page": "menus",
+			"expand": "fill"
+		},
+		"Menu-results-1440.dc.html": {
+			"x": 1520,
+			"y": 1020,
+			"w": 1440,
+			"h": 900,
+			"title": "Results menu · desktop 1440 · light",
+			"page": "menus",
+			"expand": "fill"
+		},
+		"Menu-phone-375.dc.html": {
+			"x": 0,
+			"y": 2040,
+			"w": 375,
+			"h": 900,
+			"title": "Phone menu · 375 · light · menu open",
+			"page": "menus",
+			"expand": "fill"
+		},
+		"Account-menu-1440.dc.html": {
+			"x": 455,
+			"y": 2040,
+			"w": 1440,
+			"h": 1418,
+			"title": "Account menu · desktop 1440 · light · open",
+			"page": "menus",
+			"expand": "fill"
+		},
+		"Account-menu-dark.dc.html": {
+			"x": 0,
+			"y": 3578,
+			"w": 1440,
+			"h": 1418,
+			"title": "Account menu · desktop 1440 · dark · open",
+			"page": "menus",
+			"expand": "fill"
+		},
+		"Lot-notsold-enquire-1440.dc.html": {
+			"x": 0,
+			"y": 31754,
+			"w": 1440,
+			"h": 2843,
+			"title": "Lot page · desktop 1440 · light · closed, not sold, enquire",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Info-contact-lot-1440.dc.html": {
+			"x": 0,
+			"y": 14822,
+			"w": 1440,
+			"h": 2620,
+			"title": "Contact about a lot, signed out · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-contact-lot-375.dc.html": {
+			"x": 1520,
+			"y": 14822,
+			"w": 375,
+			"h": 3248,
+			"title": "Contact about a lot, signed out · 375 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-contact-lot-in-1440.dc.html": {
+			"x": 0,
+			"y": 18190,
+			"w": 1440,
+			"h": 2598,
+			"title": "Contact about a lot, signed in · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-contact-lot-in-375-dark.dc.html": {
+			"x": 1520,
+			"y": 18190,
+			"w": 375,
+			"h": 3084,
+			"title": "Contact about a lot, signed in · 375 · dark",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-contact-in-noname-1440.dc.html": {
+			"x": 0,
+			"y": 21394,
+			"w": 1440,
+			"h": 2504,
+			"title": "Contact signed in, no name on the account · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-contact-sent-1440.dc.html": {
+			"x": 1520,
+			"y": 21394,
+			"w": 1440,
+			"h": 2066,
+			"title": "Contact message sent · desktop 1440 · light",
+			"page": "info",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -2370,7 +2536,25 @@
 		"Purch-detail-shipped-375.dc.html",
 		"Purch-problem-375.dc.html",
 		"Purch-sof-upload-375.dc.html",
-		"Purch-sof-rejected-375.dc.html"
+		"Purch-sof-rejected-375.dc.html",
+		"Dept-paintings-1440.dc.html",
+		"Dept-paintings-375.dc.html",
+		"Dept-paintings-dark.dc.html",
+		"Dept-empty-1440.dc.html",
+		"Menu-auctions-1440.dc.html",
+		"Menu-auctions-dark.dc.html",
+		"Menu-auctions-quiet-1440.dc.html",
+		"Menu-results-1440.dc.html",
+		"Menu-phone-375.dc.html",
+		"Account-menu-1440.dc.html",
+		"Account-menu-dark.dc.html",
+		"Lot-notsold-enquire-1440.dc.html",
+		"Info-contact-lot-1440.dc.html",
+		"Info-contact-lot-375.dc.html",
+		"Info-contact-lot-in-1440.dc.html",
+		"Info-contact-lot-in-375-dark.dc.html",
+		"Info-contact-in-noname-1440.dc.html",
+		"Info-contact-sent-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
@@ -2378,8 +2562,8 @@
 			"title": "LAX Design System",
 			"namespace": "lax",
 			"artifact": "https://claude.ai/artifact/1d44bdfb-6a8a-4d69-9498-eb9fc03d1d3d",
-			"version": "1797011042-22e8",
-			"copiedAt": "2026-12-12T00:04:00Z"
+			"version": "1797789461-6bd6",
+			"copiedAt": "2026-12-20T17:57:48Z"
 		}
 	]
 }
