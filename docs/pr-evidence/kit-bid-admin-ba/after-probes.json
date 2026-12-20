@@ -1,0 +1,866 @@
+{
+  "loading-finance-1440-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading financeFinancePayments, payouts,"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading financeFinancePayments, payouts, disputes and the accounts, starting wit"
+      }
+    ]
+  },
+  "loading-overview-1440-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading your overviewOverviewThe work wa"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading your overviewOverviewThe work waiting on you, then the numbers and what "
+      },
+      {
+        "role": null,
+        "live": "polite",
+        "atomic": null,
+        "text": ""
+      }
+    ]
+  },
+  "loading-neutral-1440-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoadingLoadingEssential cookies keep lax"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "LoadingLoading"
+      }
+    ]
+  },
+  "loading-cover-1440-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading the cover and home settingsEssen"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading the cover and home settings"
+      }
+    ]
+  },
+  "loading-collections-1440-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading collectionsCollectionsWho is com"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading collectionsCollectionsWho is coming to collect, and when. Hand over afte"
+      }
+    ]
+  },
+  "dialog-create-artist-1440-light": {
+    "active": {
+      "tag": "DIV",
+      "role": "alert",
+      "label": "There is a problemEnter the profile's name."
+    },
+    "live": [
+      {
+        "role": "alert",
+        "live": null,
+        "atomic": null,
+        "text": "There is a problemEnter the profile's name."
+      }
+    ]
+  },
+  "dialog-guest-two-1440-light": {
+    "active": {
+      "tag": "DIV",
+      "role": "alert",
+      "label": "There is a problemPaddle number must be a whole number from "
+    },
+    "live": [
+      {
+        "role": "alert",
+        "live": null,
+        "atomic": null,
+        "text": "There is a problemPaddle number must be a whole number from 100 to 99999, or lea"
+      }
+    ]
+  },
+  "dialog-guest-one-1440-light": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Check in"
+    },
+    "live": []
+  },
+  "dialog-emergency-1440-light": {
+    "active": {
+      "tag": "DIV",
+      "role": "alert",
+      "label": "There is a problemEnter a lot titleAdd a catalogue descripti"
+    },
+    "live": [
+      {
+        "role": "alert",
+        "live": null,
+        "atomic": null,
+        "text": "There is a problemEnter a lot titleAdd a catalogue descriptionAdd at least one i"
+      },
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "How bidding works in this saleBidders bid remotely. Each lot can close within th"
+      }
+    ]
+  },
+  "wizard-saving-1440-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentSaving draft\u2026Essential cookies keep lax "
+    },
+    "live": [
+      {
+        "role": null,
+        "live": "polite",
+        "atomic": "true",
+        "text": "Saving draft\u2026"
+      }
+    ]
+  },
+  "wizard-saved-1440-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentDraft saved 20 seconds agoEssential cook"
+    },
+    "live": [
+      {
+        "role": null,
+        "live": "polite",
+        "atomic": "true",
+        "text": "Draft saved 20 seconds ago"
+      }
+    ]
+  },
+  "qr-dialog-1440-light": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Copy link"
+    },
+    "live": [],
+    "probe": {
+      "tileBg": "rgb(255, 255, 255)",
+      "tileBorder": "rgb(229, 229, 227)",
+      "svgFills": ["#FFFFFF", "#000000"]
+    }
+  },
+  "qr-print-1440-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+    },
+    "live": [],
+    "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
+  },
+  "qr-lots-1440-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+    },
+    "live": [],
+    "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
+  },
+  "sale-cover-1440-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentCoverWhat the home hero and the sale pag"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "The default picture is 2250 \u00d7 1500px after the zoom and needs at least 2400px wi"
+      }
+    ]
+  },
+  "loading-finance-375-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading financeFinancePayments, payouts,"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading financeFinancePayments, payouts, disputes and the accounts, starting wit"
+      }
+    ]
+  },
+  "loading-overview-375-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading your overviewOverviewThe work wa"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading your overviewOverviewThe work waiting on you, then the numbers and what "
+      },
+      {
+        "role": null,
+        "live": "polite",
+        "atomic": null,
+        "text": ""
+      }
+    ]
+  },
+  "loading-neutral-375-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoadingLoadingEssential cookies keep lax"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "LoadingLoading"
+      }
+    ]
+  },
+  "loading-cover-375-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading the cover and home settingsEssen"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading the cover and home settings"
+      }
+    ]
+  },
+  "loading-collections-375-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading collectionsCollectionsWho is com"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading collectionsCollectionsWho is coming to collect, and when. Hand over afte"
+      }
+    ]
+  },
+  "dialog-create-artist-375-light": {
+    "active": {
+      "tag": "DIV",
+      "role": "alert",
+      "label": "There is a problemEnter the profile's name."
+    },
+    "live": [
+      {
+        "role": "alert",
+        "live": null,
+        "atomic": null,
+        "text": "There is a problemEnter the profile's name."
+      }
+    ]
+  },
+  "dialog-guest-two-375-light": {
+    "active": {
+      "tag": "DIV",
+      "role": "alert",
+      "label": "There is a problemPaddle number must be a whole number from "
+    },
+    "live": [
+      {
+        "role": "alert",
+        "live": null,
+        "atomic": null,
+        "text": "There is a problemPaddle number must be a whole number from 100 to 99999, or lea"
+      }
+    ]
+  },
+  "dialog-guest-one-375-light": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Check in"
+    },
+    "live": []
+  },
+  "dialog-emergency-375-light": {
+    "active": {
+      "tag": "DIV",
+      "role": "alert",
+      "label": "There is a problemEnter a lot titleAdd a catalogue descripti"
+    },
+    "live": [
+      {
+        "role": "alert",
+        "live": null,
+        "atomic": null,
+        "text": "There is a problemEnter a lot titleAdd a catalogue descriptionAdd at least one i"
+      },
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "How bidding works in this saleBidders bid remotely. Each lot can close within th"
+      }
+    ]
+  },
+  "wizard-saving-375-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentSaving draft\u2026Essential cookies keep lax "
+    },
+    "live": [
+      {
+        "role": null,
+        "live": "polite",
+        "atomic": "true",
+        "text": "Saving draft\u2026"
+      }
+    ]
+  },
+  "wizard-saved-375-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentDraft saved 20 seconds agoEssential cook"
+    },
+    "live": [
+      {
+        "role": null,
+        "live": "polite",
+        "atomic": "true",
+        "text": "Draft saved 20 seconds ago"
+      }
+    ]
+  },
+  "qr-dialog-375-light": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Copy link"
+    },
+    "live": [],
+    "probe": {
+      "tileBg": "rgb(255, 255, 255)",
+      "tileBorder": "rgb(229, 229, 227)",
+      "svgFills": ["#FFFFFF", "#000000"]
+    }
+  },
+  "qr-print-375-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+    },
+    "live": [],
+    "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
+  },
+  "qr-lots-375-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+    },
+    "live": [],
+    "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
+  },
+  "sale-cover-375-light": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentCoverWhat the home hero and the sale pag"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "The default picture is 2250 \u00d7 1500px after the zoom and needs at least 2400px wi"
+      }
+    ]
+  },
+  "loading-finance-1440-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading financeFinancePayments, payouts,"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading financeFinancePayments, payouts, disputes and the accounts, starting wit"
+      }
+    ]
+  },
+  "loading-overview-1440-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading your overviewOverviewThe work wa"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading your overviewOverviewThe work waiting on you, then the numbers and what "
+      },
+      {
+        "role": null,
+        "live": "polite",
+        "atomic": null,
+        "text": ""
+      }
+    ]
+  },
+  "loading-neutral-1440-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoadingLoadingEssential cookies keep lax"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "LoadingLoading"
+      }
+    ]
+  },
+  "loading-cover-1440-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading the cover and home settingsEssen"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading the cover and home settings"
+      }
+    ]
+  },
+  "loading-collections-1440-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading collectionsCollectionsWho is com"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading collectionsCollectionsWho is coming to collect, and when. Hand over afte"
+      }
+    ]
+  },
+  "dialog-create-artist-1440-dark": {
+    "active": {
+      "tag": "DIV",
+      "role": "alert",
+      "label": "There is a problemEnter the profile's name."
+    },
+    "live": [
+      {
+        "role": "alert",
+        "live": null,
+        "atomic": null,
+        "text": "There is a problemEnter the profile's name."
+      }
+    ]
+  },
+  "dialog-guest-two-1440-dark": {
+    "active": {
+      "tag": "DIV",
+      "role": "alert",
+      "label": "There is a problemPaddle number must be a whole number from "
+    },
+    "live": [
+      {
+        "role": "alert",
+        "live": null,
+        "atomic": null,
+        "text": "There is a problemPaddle number must be a whole number from 100 to 99999, or lea"
+      }
+    ]
+  },
+  "dialog-guest-one-1440-dark": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Check in"
+    },
+    "live": []
+  },
+  "dialog-emergency-1440-dark": {
+    "active": {
+      "tag": "DIV",
+      "role": "alert",
+      "label": "There is a problemEnter a lot titleAdd a catalogue descripti"
+    },
+    "live": [
+      {
+        "role": "alert",
+        "live": null,
+        "atomic": null,
+        "text": "There is a problemEnter a lot titleAdd a catalogue descriptionAdd at least one i"
+      },
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "How bidding works in this saleBidders bid remotely. Each lot can close within th"
+      }
+    ]
+  },
+  "wizard-saving-1440-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentSaving draft\u2026Essential cookies keep lax "
+    },
+    "live": [
+      {
+        "role": null,
+        "live": "polite",
+        "atomic": "true",
+        "text": "Saving draft\u2026"
+      }
+    ]
+  },
+  "wizard-saved-1440-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentDraft saved 20 seconds agoEssential cook"
+    },
+    "live": [
+      {
+        "role": null,
+        "live": "polite",
+        "atomic": "true",
+        "text": "Draft saved 20 seconds ago"
+      }
+    ]
+  },
+  "qr-dialog-1440-dark": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Copy link"
+    },
+    "live": [],
+    "probe": {
+      "tileBg": "rgb(255, 255, 255)",
+      "tileBorder": "rgb(229, 229, 227)",
+      "svgFills": ["#FFFFFF", "#000000"]
+    }
+  },
+  "qr-print-1440-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+    },
+    "live": [],
+    "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
+  },
+  "qr-lots-1440-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+    },
+    "live": [],
+    "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
+  },
+  "sale-cover-1440-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentCoverWhat the home hero and the sale pag"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "The default picture is 2250 \u00d7 1500px after the zoom and needs at least 2400px wi"
+      }
+    ]
+  },
+  "loading-finance-375-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading financeFinancePayments, payouts,"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading financeFinancePayments, payouts, disputes and the accounts, starting wit"
+      }
+    ]
+  },
+  "loading-overview-375-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading your overviewOverviewThe work wa"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading your overviewOverviewThe work waiting on you, then the numbers and what "
+      },
+      {
+        "role": null,
+        "live": "polite",
+        "atomic": null,
+        "text": ""
+      }
+    ]
+  },
+  "loading-neutral-375-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoadingLoadingEssential cookies keep lax"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "LoadingLoading"
+      }
+    ]
+  },
+  "loading-cover-375-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading the cover and home settingsEssen"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading the cover and home settings"
+      }
+    ]
+  },
+  "loading-collections-375-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentLoading collectionsCollectionsWho is com"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "Loading collectionsCollectionsWho is coming to collect, and when. Hand over afte"
+      }
+    ]
+  },
+  "dialog-create-artist-375-dark": {
+    "active": {
+      "tag": "DIV",
+      "role": "alert",
+      "label": "There is a problemEnter the profile's name."
+    },
+    "live": [
+      {
+        "role": "alert",
+        "live": null,
+        "atomic": null,
+        "text": "There is a problemEnter the profile's name."
+      }
+    ]
+  },
+  "dialog-guest-two-375-dark": {
+    "active": {
+      "tag": "DIV",
+      "role": "alert",
+      "label": "There is a problemPaddle number must be a whole number from "
+    },
+    "live": [
+      {
+        "role": "alert",
+        "live": null,
+        "atomic": null,
+        "text": "There is a problemPaddle number must be a whole number from 100 to 99999, or lea"
+      }
+    ]
+  },
+  "dialog-guest-one-375-dark": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Check in"
+    },
+    "live": []
+  },
+  "dialog-emergency-375-dark": {
+    "active": {
+      "tag": "DIV",
+      "role": "alert",
+      "label": "There is a problemEnter a lot titleAdd a catalogue descripti"
+    },
+    "live": [
+      {
+        "role": "alert",
+        "live": null,
+        "atomic": null,
+        "text": "There is a problemEnter a lot titleAdd a catalogue descriptionAdd at least one i"
+      },
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "How bidding works in this saleBidders bid remotely. Each lot can close within th"
+      }
+    ]
+  },
+  "wizard-saving-375-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentSaving draft\u2026Essential cookies keep lax "
+    },
+    "live": [
+      {
+        "role": null,
+        "live": "polite",
+        "atomic": "true",
+        "text": "Saving draft\u2026"
+      }
+    ]
+  },
+  "wizard-saved-375-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentDraft saved 20 seconds agoEssential cook"
+    },
+    "live": [
+      {
+        "role": null,
+        "live": "polite",
+        "atomic": "true",
+        "text": "Draft saved 20 seconds ago"
+      }
+    ]
+  },
+  "qr-dialog-375-dark": {
+    "active": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "Copy link"
+    },
+    "live": [],
+    "probe": {
+      "tileBg": "rgb(255, 255, 255)",
+      "tileBorder": "rgb(229, 229, 227)",
+      "svgFills": ["#FFFFFF", "#000000"]
+    }
+  },
+  "qr-print-375-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+    },
+    "live": [],
+    "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
+  },
+  "qr-lots-375-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentPrint window (paper) \u00b7 paper colours rea"
+    },
+    "live": [],
+    "colours": "{\"ink\":\"#181a1a\",\"line\":\"#e5e5e3\",\"paper\":\"#ffffff\"}"
+  },
+  "sale-cover-375-dark": {
+    "active": {
+      "tag": "BODY",
+      "role": null,
+      "label": "Skip to main contentCoverWhat the home hero and the sale pag"
+    },
+    "live": [
+      {
+        "role": "status",
+        "live": null,
+        "atomic": null,
+        "text": "The default picture is 2250 \u00d7 1500px after the zoom and needs at least 2400px wi"
+      }
+    ]
+  }
+}

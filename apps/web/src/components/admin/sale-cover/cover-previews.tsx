@@ -100,7 +100,7 @@ function CropFrame({
         <span
           key={zone.line}
           aria-hidden
-          className="absolute rounded-[2px] border border-dashed border-white/90 shadow-[0_0_0_1px_rgb(0_0_0/0.45)]"
+          className="absolute rounded-lax-badge border border-dashed border-lax-on-media-muted shadow-[0_0_0_1px_rgb(0_0_0/0.45)]"
           style={{
             left: `${(zone.x / preview.width) * 100}%`,
             top: `${(zone.y / preview.height) * 100}%`,

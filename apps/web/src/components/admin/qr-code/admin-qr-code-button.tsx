@@ -1,6 +1,8 @@
 "use client";
 
 import { QrAnalyticsPanel } from "@/components/admin/qr-code/qr-analytics-panel";
+import { qrCodePrintDocument, readPaperColours } from "@/components/admin/qr-code/qr-paper";
+import { QrTile } from "@/components/admin/qr-code/qr-tile";
 import {
   adminLoadQrCodeDialogResultAction,
   adminRegenerateQrCodeResultAction,
@@ -121,7 +123,7 @@ export function AdminQrCodeButton({
       canvas.height = 1200;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = readPaperColours().paper;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       canvas.toBlob((png) => {
@@ -151,11 +153,9 @@ export function AdminQrCodeButton({
       notify.error("Could not open print window. Please allow pop-ups and try again.");
       return;
     }
-    win.document.write(`<!doctype html><html><head><title>QR code</title><style>
-      body{font-family:Arial,sans-serif;margin:32px;text-align:center;color:#111}
-      .qr{display:inline-block;border:1px solid #ddd;padding:24px;margin:24px auto}
-      h1{font-size:20px;margin:0 0 8px} p{margin:6px 0}
-    </style></head><body><h1>Scan to view</h1><p>${escapeHtml(title)}</p><div class="qr">${svg}</div><p>${escapeHtml(item.shortUrl)}</p></body></html>`);
+    win.document.write(
+      qrCodePrintDocument({ title, shortUrl: item.shortUrl, svg }, readPaperColours()),
+    );
     win.document.close();
     win.focus();
     setTimeout(() => {
@@ -227,9 +227,9 @@ export function AdminQrCodeButton({
         ) : null}
         {item ? (
           <div className="flex flex-col gap-5">
-            <div className="flex justify-center rounded-staff-lg border border-staff-line bg-white p-5">
+            <QrTile>
               <QRCodeSVG id={qrId} value={item.shortUrl} size={224} level="M" includeMargin />
-            </div>
+            </QrTile>
             <div className="flex flex-col gap-1 text-staff-sm">
               <p className="font-medium text-staff-fg">Short URL</p>
               <p className="break-all text-staff-muted">{item.shortUrl}</p>
@@ -312,9 +312,9 @@ export function AdminQrCodeButton({
 function QrCodeDialogSkeleton() {
   return (
     <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading QR code details">
-      <div className="flex justify-center rounded-staff-lg border border-staff-line bg-white p-5">
+      <QrTile>
         <Skeleton className="size-56 rounded-staff-lg" />
-      </div>
+      </QrTile>
       <div className="flex flex-col gap-2">
         <Skeleton className="h-4 w-20" />
         <Skeleton className="h-4 w-full" />
@@ -362,12 +362,4 @@ function serializeSvg(svg: Element): string {
     clone.setAttribute("viewBox", `0 0 ${width} ${height}`);
   }
   return new XMLSerializer().serializeToString(clone);
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }

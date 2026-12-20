@@ -31,6 +31,7 @@ import {
   TextArea,
 } from "@auction/staff-ui";
 import type { CoverTextSide, CoverTextTone, SaleCoverSlotName } from "@auction/types";
+import { formatDecimal } from "@auction/ui/lib/number";
 import { useState } from "react";
 import { NoValue, readOnlyTextClass } from "./read-only-value";
 import { ZoomStepper } from "./zoom-stepper";
@@ -320,7 +321,7 @@ function ToneControl({
   const strength = recommended ? lead?.[recommended]?.strength : undefined;
   const autoLabel =
     recommended && strength !== undefined
-      ? `Auto · ${TONE_LABEL[recommended]}, ${strength.toFixed(2)}`
+      ? `Auto · ${TONE_LABEL[recommended]}, ${formatDecimal(strength)}`
       : measure.kind === "pending"
         ? "Auto · analysing…"
         : "Auto";

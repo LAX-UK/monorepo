@@ -3,12 +3,21 @@
 import { adminCreateArtistResultAction } from "@/lib/actions/admin";
 import { ARTIST_KIND_OPTIONS, artistKindMeta } from "@/lib/artists/kind-presenter";
 import { notify } from "@/lib/ui/notify";
-import { EnumSelect, Field, Notice, StaffButton, StaffDialog, TextInput } from "@auction/staff-ui";
+import {
+  EnumSelect,
+  Field,
+  FormErrorSummary,
+  Notice,
+  StaffButton,
+  StaffDialog,
+  TextInput,
+} from "@auction/staff-ui";
 import type { ArtistKind } from "@auction/types";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
 const FORM_ID = "create-artist-profile";
+const NAME_ID = `${FORM_ID}-name`;
 
 const KIND_OPTIONS = ARTIST_KIND_OPTIONS.map((option) => ({
   ...option,
@@ -34,12 +43,15 @@ export function CreateArtistProfileDialog({ open, onOpenChange, userId, userName
   const [kind, setKind] = useState<ArtistKind>("artist");
   const [nameError, setNameError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  /** Counts failed submits, so the error summary takes focus once per attempt. */
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const [busy, startTransition] = useTransition();
 
   const submit = () => {
     const displayName = name.trim();
     if (!displayName) {
       setNameError("Enter the profile's name.");
+      setFailedSubmits((n) => n + 1);
       return;
     }
     setNameError(null);
@@ -59,8 +71,10 @@ export function CreateArtistProfileDialog({ open, onOpenChange, userId, userName
         return;
       }
       const fieldMessage = result.fieldErrors?.displayName?.[0];
-      if (fieldMessage) setNameError(fieldMessage);
-      else setFailure(result.error);
+      if (fieldMessage) {
+        setNameError(fieldMessage);
+        setFailedSubmits((n) => n + 1);
+      } else setFailure(result.error);
     });
   };
 
@@ -98,12 +112,16 @@ export function CreateArtistProfileDialog({ open, onOpenChange, userId, userName
           submit();
         }}
       >
+        <FormErrorSummary
+          focusKey={failedSubmits}
+          errors={nameError ? [{ fieldId: NAME_ID, message: nameError }] : []}
+        />
         {failure ? (
           <Notice tone="danger" alert title="That did not go through">
             {failure}
           </Notice>
         ) : null}
-        <Field label="Name" error={nameError} disabled={busy}>
+        <Field id={NAME_ID} label="Name" error={nameError} disabled={busy}>
           <TextInput
             value={name}
             maxLength={200}

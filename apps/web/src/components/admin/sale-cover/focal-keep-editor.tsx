@@ -210,7 +210,7 @@ export function FocalKeepEditor({
           <span
             data-testid="focal-point"
             aria-hidden
-            className="pointer-events-none absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1.5px_rgb(0_0_0/0.7),inset_0_0_0_1.5px_rgb(0_0_0/0.7)]"
+            className="pointer-events-none absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-lax-on-media shadow-[0_0_0_1.5px_rgb(0_0_0/0.7),inset_0_0_0_1.5px_rgb(0_0_0/0.7)]"
             style={{ left: `${focal.x * 100}%`, top: `${focal.y * 100}%` }}
           />
         </div>

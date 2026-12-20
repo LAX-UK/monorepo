@@ -2,7 +2,7 @@
 
 import { formatRelativeTime } from "@/lib/ui/format";
 import { cn } from "@auction/staff-ui";
-import { Loader2 } from "lucide-react";
+import { BusyMark } from "@auction/ui/lax/busy-mark";
 import { useEffect, useState } from "react";
 
 export type WizardDraftSaveStatus = "idle" | "saving" | "saved";
@@ -33,7 +33,7 @@ export function WizardDraftSaveIndicator({ status, savedAt, className }: Props) 
     >
       {status === "saving" ? (
         <>
-          <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          <BusyMark className="size-3.5" />
           Saving draft…
         </>
       ) : savedAt ? (

@@ -18,6 +18,7 @@ import {
   TextArea,
   TextInput,
   parsePoundsToPence,
+  toDecimalAmount,
   wallTimeToIso,
 } from "@auction/staff-ui";
 import { DEFAULT_SALE_TIME_ZONE } from "@auction/validators";
@@ -137,7 +138,7 @@ export function StaffTextAreaField<T extends FieldValues>(
 
 /** "1200.5" in the form as "1200.50" (pounds, two decimals); empty as "". */
 export function penceToPoundsString(pence: number | null): string {
-  return pence == null ? "" : (pence / 100).toFixed(2);
+  return pence == null ? "" : toDecimalAmount(pence);
 }
 
 /** The form's pounds string as pence for the kit money input; null when empty or not money. */
