@@ -124,9 +124,11 @@ describe("Art structured data", () => {
     });
 
     it("is the same string the schema.org price has always been, for every price", () => {
+      const differs: number[] = [];
       for (let pence = 0; pence <= 250_000; pence += 1) {
-        expect(toDecimalAmount(pence)).toBe((pence / 100).toFixed(2));
+        if (toDecimalAmount(pence) !== (pence / 100).toFixed(2)) differs.push(pence);
       }
+      expect(differs).toEqual([]);
     });
 
     it("refuses a part-penny amount instead of rounding it", () => {
