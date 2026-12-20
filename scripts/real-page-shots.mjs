@@ -161,6 +161,22 @@ const AUTH = {
   },
 };
 
+/** Fixture consignments for the selling shots (rows in the seeded buyer's personal account). */
+const SELLING_FIXTURE = {
+  draft: "5e110000-0000-4000-8000-000000000001",
+  review: "5e110000-0000-4000-8000-000000000002",
+};
+
+/** The submission wizard's steps as the seller reads them (apps/web step-validation.ts). */
+const WIZARD_SHOT_STEPS = [
+  { id: "basics", label: "About the work" },
+  { id: "details", label: "Details" },
+  { id: "photos", label: "Photos" },
+  { id: "provenance", label: "Provenance" },
+  { id: "pricing", label: "Price and notes" },
+  { id: "review", label: "Check answers" },
+];
+
 const seeded = {
   // apps/web/e2e/helpers/auth.ts `seededStaffRoutes.lotDetail`
   adminLot: "b1000010-0000-4000-8000-000000000010",
@@ -322,6 +338,51 @@ const ROUTES = [
     auth: "staff",
     freshAuth: true,
     setup: "buyer-agent-invalid-limit",
+  },
+  // Selling (apps/web (client)/selling): the submission wizard, a consignment with its agreement and
+  // messages, and the export confirmation. The two consignments are fixtures in the seeded buyer's
+  // personal account: ids 5e110000-...-0001 (a complete draft) and ...-0002 (under review, with a
+  // proposed agreement and a message thread); see docs/pr-evidence/kit-selling/README.md.
+  ...WIZARD_SHOT_STEPS.filter((step) => step.id !== "photos").map((step) => ({
+    id: `selling-wizard-${step.id}`,
+    app: "web",
+    path: `/selling/consignments/${SELLING_FIXTURE.draft}/edit`,
+    auth: "buyer",
+    retryAfterSessionRefresh: true,
+    setup: `wizard-step:${step.label}`,
+    fullPage: true,
+  })),
+  {
+    id: "selling-wizard-steps-list",
+    app: "web",
+    path: `/selling/consignments/${SELLING_FIXTURE.draft}/edit`,
+    auth: "buyer",
+    retryAfterSessionRefresh: true,
+    setup: "wizard-steps-list",
+  },
+  {
+    id: "selling-consignment",
+    app: "web",
+    path: `/selling/consignments/${SELLING_FIXTURE.review}`,
+    auth: "buyer",
+    retryAfterSessionRefresh: true,
+  },
+  {
+    id: "selling-consignment-messages",
+    app: "web",
+    path: `/selling/consignments/${SELLING_FIXTURE.review}?tab=messages`,
+    auth: "buyer",
+    retryAfterSessionRefresh: true,
+  },
+  {
+    // The export confirmation is staff-only today (the lots list); the same sheet serves every
+    // staff list that exports.
+    id: "selling-export-confirm",
+    app: "web",
+    path: "/admin/lots",
+    auth: "staff",
+    retryAfterSessionRefresh: true,
+    setup: "export-confirm",
   },
   // lax shop (apps/shop) and lax art (apps/art)
   { id: "shop-home", app: "shop", path: "/" },
@@ -817,7 +878,53 @@ async function openAccountSwitcher(page) {
   await page.waitForTimeout(500);
 }
 
+/**
+ * The edit page opens a complete draft at "Check answers", which has no progress bar. "Change" on
+ * a card there opens the wizard at that step, with its progress bar, context strip and footer.
+ */
+async function openWizardStep(page, stepId, stepLabel) {
+  await page
+    .locator(`#check-${stepId}`)
+    .locator("xpath=ancestor::section[1]")
+    .getByRole("button", { name: /^Change/ })
+    .click();
+  await page
+    .getByRole("heading", { level: 2, name: stepLabel })
+    .first()
+    .waitFor({ timeout: 30_000 });
+  await settle(page);
+}
+
+const WIZARD_STEP_ID = Object.fromEntries(WIZARD_SHOT_STEPS.map((step) => [step.label, step.id]));
+
+/** Runs a named setup; `wizard-step:<label>` opens the wizard at that step. */
+async function runSetup(name, page) {
+  const stepLabel = name.startsWith("wizard-step:") ? name.slice("wizard-step:".length) : null;
+  if (stepLabel === null) return SETUPS[name](page);
+  if (stepLabel === "Check answers") return;
+  await openWizardStep(page, WIZARD_STEP_ID[stepLabel], stepLabel);
+}
+
 const SETUPS = {
+  /** Opens the wizard's step list (a sheet) and picks a step by its label. */
+  async "wizard-steps-list"(page) {
+    await openWizardStep(page, "basics", "About the work");
+    await page.getByTestId("wizard-steps-menu").click();
+    await page.getByRole("dialog").waitFor({ state: "visible", timeout: 15_000 });
+    await page.waitForTimeout(500);
+  },
+  async "export-confirm"(page) {
+    await page
+      .getByRole("button", { name: /^Export/ })
+      .first()
+      .click();
+    await page.getByRole("menuitem").first().click();
+    const sheet = page.getByRole("dialog");
+    await sheet.waitFor({ state: "visible", timeout: 15_000 });
+    // The row estimate loads after the sheet opens; shoot once it has an answer.
+    await sheet.getByText(/rows · CSV|^CSV export$|row estimate/).waitFor({ timeout: 30_000 });
+    await page.waitForTimeout(500);
+  },
   "account-switcher-open": openAccountSwitcher,
   /** The switcher open and a row reached with the Tab key, so its focus-visible ring shows. */
   async "account-switcher-focus"(page) {
@@ -1011,7 +1118,7 @@ async function capture({ chromium, route, url, baseURL, stateFile, side }) {
           }
           await page.addStyleTag({ content: QUIET_CSS });
           await settle(page);
-          if (route.setup) await SETUPS[route.setup](page);
+          if (route.setup) await runSetup(route.setup, page);
           await page.addStyleTag({ content: QUIET_CSS });
           await page.waitForTimeout(300);
           // Next's dev badge lives in a shadow root that stylesheets do not reach; drop it.
@@ -1021,7 +1128,11 @@ async function capture({ chromium, route, url, baseURL, stateFile, side }) {
           const file = path.join(outDir, rel);
           mkdirSync(path.dirname(file), { recursive: true });
           // `style` reaches into shadow roots, where Next's dev badge lives.
-          await page.screenshot({ path: file, fullPage: !route.setup, style: QUIET_CSS });
+          await page.screenshot({
+            path: file,
+            fullPage: route.fullPage ?? !route.setup,
+            style: QUIET_CSS,
+          });
           entry.ok = true;
         } catch (err) {
           entry.ok = false;
