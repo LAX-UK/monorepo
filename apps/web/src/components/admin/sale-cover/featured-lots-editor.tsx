@@ -148,8 +148,9 @@ function FeaturedLotRow({
 }) {
   if (!row.lot) {
     return (
-      <div className="flex min-w-0 items-center justify-between gap-3">
-        <span className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+        {/* The message keeps the remaining width and at least 14rem; the button drops under it when the row is too narrow for both. */}
+        <span className="flex min-w-[14rem] flex-1 flex-col">
           <span className="text-staff-sm font-medium text-staff-danger-fg">
             This lot is no longer in the sale
           </span>
@@ -160,7 +161,7 @@ function FeaturedLotRow({
         {onRemoveStale ? (
           <StaffButton
             edits
-            variant="ghost"
+            variant="secondary"
             size="sm"
             className="hidden shrink-0 sm:inline-flex"
             onClick={onRemoveStale}
