@@ -118,12 +118,15 @@ describe("buildPortfolioAnalytics totals", () => {
   it.each([
     [["1250"], "£1,250.00"],
     [["19.99", "0.01"], "£20.00"],
-    [["0.285"], "£0.28"],
-    [["1.005"], "£1.00"],
-    [["8.345", "1.1"], "£9.45"],
+    [["8.35", "1.1"], "£9.45"],
+    [["0.07"], "£0.07"],
     [["1234567.89"], "£1,234,567.89"],
   ])("adds %j up as %s", (totals, expected) => {
     expect(spent(totals)).toBe(expected);
+  });
+
+  it("counts a malformed total as nothing instead of failing the render", () => {
+    expect(spent(["abc", "12.50", "NaN"])).toBe("£12.50");
   });
 
   it("shows nothing won as £0.00", () => {

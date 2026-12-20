@@ -152,17 +152,30 @@ describe("Home, the lists and the menu agree", () => {
 
   it.each([
     ["19.99", "19.99"],
-    ["1250.5", "1250.50"],
-    ["0.285", "0.28"],
-    ["1.005", "1.00"],
-    ["8.345", "8.35"],
+    ["1250.50", "1250.50"],
     ["1250.00", "1250.00"],
-  ])("writes a most committed of %s as %s, the string toFixed(2) gave", (amount, written) => {
+    ["0.07", "0.07"],
+    ["1234567.89", "1234567.89"],
+  ])("writes a most committed of %s as %s, as the database stored it", (amount, written) => {
     const one = lot("lot-9", { currentPrice: amount });
-    expect(Number(amount).toFixed(2)).toBe(written);
     expect(openBidsFigure([bid(one, amount, { winning: true })], ME).totalMax).toEqual([
       { currency: "GBP", amount: written },
     ]);
+  });
+
+  it("takes the higher of the bid and the automatic-bid ceiling", () => {
+    const one = lot("lot-9");
+    const figure = openBidsFigure([bid(one, "19.99", { winning: true, max: "20.05" })], ME);
+    expect(figure.totalMax).toEqual([{ currency: "GBP", amount: "20.05" }]);
+  });
+
+  it("skips a malformed amount instead of failing the render", () => {
+    const one = lot("lot-9");
+    const figure = openBidsFigure(
+      [bid(one, "abc", { winning: true }), bid(one, "12.50"), bid(one, "NaN", { max: "oops" })],
+      ME,
+    );
+    expect(figure.totalMax).toEqual([{ currency: "GBP", amount: "12.50" }]);
   });
 
   it.each(["owner", "admin", "finance"] as const)(
