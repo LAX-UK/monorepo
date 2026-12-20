@@ -1,39 +1,32 @@
-# Account switcher, organisations and figures: before and after
+# Account switcher and figures: before and after
 
-Real-page shots from `scripts/real-page-shots.mjs`-style runs at 1440 and 375, light and dark:
-`before/` is `origin/main`, `after/` is this branch. The seeded local stack (Postgres, Redis, API,
-auth app) and the seeded Northbank Gallery owner and buyer accounts were used. The routes are the
-`ws2-*` ones listed in `summary.md`. They were run with a local copy of the script that adds those
-routes (an account-opened fixture, a held server action for the "switching" state and two dialog
-steps); the script in this branch is unchanged, so the other pull request's routes do not conflict.
+Real-page shots from `scripts/real-page-shots.mjs` at 1440 and 375, light and dark: `before/` is
+`origin/main`, `after/` is this branch. The seeded local stack (Postgres, Redis, API, auth app) and
+the seeded Northbank Gallery owner account were used. The three routes are listed in `summary.md`;
+they were run with a local copy of the script that adds them (a held server action, a tall viewport,
+the limit dialog opened), so the script in this branch is unchanged. Every shot was opened and the
+before and after compared by eye.
+
+Local data for these shots: Northbank Gallery has a bidding limit of 25,000.50 and six of its works
+are in two live sales, so the counts and the limit have a value to show.
 
 ## What the shots show
 
 | Shot | State | Result |
 |---|---|---|
-| `ws2-switching` | Account switcher open, a switch to another account held in progress | Same on screen (68 to 72 anti-aliasing pixels differ on the frozen busy ring; no layout change). 375 byte-identical. |
-| `ws2-no-access-switching` | "Switch account" trigger busy with the list open | Byte-identical except the 1440 dark shot, where the only difference is the cookie banner that appeared in the second pass (bottom band, y 815 to 899). |
-| `ws2-no-access` | Same screen, idle | Byte-identical, all four. |
-| `ws2-home` | Counts and figures on Home | Identical content; the only difference is the first-visit cookie banner at the foot of the 1440 light shot of the second pass. |
-| `ws2-organisation` | Organisation Profile for Northbank | Byte-identical, all four. |
-| `ws2-buyer-agents` | Who can bid, with amounts | The first 800 rows of the 1440 light shot are pixel-identical; the page height differs between the two passes (capture height, not content). The others are byte-identical. |
-| `ws2-limit-dialog` | Set or change the organisation limit dialog | Byte-identical, all four. |
+| `ws2-no-access-held` | The no-access page with the account list open and a switch to Northbank Gallery held in progress: the "Switch account" trigger shows its busy mark and the Northbank row reads "Switching…" | Same on screen in all four. The files differ by a few pixels because the frozen busy ring stops at a different angle. |
+| `ws2-home` | Organisation Home, the whole page: "At a glance" shows "6 works" and its estimate, the two upcoming-sale cards show "4 works" and "2 works", and "Consignments by stage" shows the counts | Byte-identical, all four. |
+| `ws2-limit-dialog` | "Change the bidding limit" for an organisation that already has a limit: the field reads the current value, 25,000.5 | Byte-identical, all four. |
 
-Strings checked by tests rather than shots: the buyer agent authorisation amounts, the limit text in
-the change-limits form, the "most you could bid" figure and the portfolio totals (see the output
-tests added to the touched files).
+Strings checked by tests rather than shots: the buyer agent authorisation amounts, the "most you could
+bid" figure and the portfolio totals (read from the stored decimal strings, with a malformed amount
+skipped).
 
 ## Not shown, and why
 
-- **KPI row.** `KpiRow` is not rendered by any page (it is only exported and used by one component
-  test), so there is no real page to shoot. It now draws kit metric cells; this is invisible on every
-  page today.
-- **Organisation timeline.** Reverted (see the pull request): the read-only `Stepper` changed the look,
-  so no after shots are kept.
-- **Buyer agent "Change limits…" form.** The route could not reach the button on the seeded
-  organisation (no authorisation to change), so no shot; the amount text is covered by tests.
-- **Seeded organisation in setup** (`ws2-organisation-setup`): the seeded organisation cannot be opened
-  from the account list, so it was skipped.
+- **KPI row.** Not rendered by any page; it was only exported and used by one component test, so it
+  is removed rather than migrated.
+- **Organisation timeline.** Reverted (see the pull request); no shots are kept.
 
 ## Home start-up JavaScript
 
