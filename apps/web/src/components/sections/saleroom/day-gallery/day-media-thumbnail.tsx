@@ -102,11 +102,11 @@ export function DayMediaThumbnail({
         >
           <div
             className={cn(
-              "rounded-full bg-lax-media-chip backdrop-blur-sm transition-transform duration-200 motion-safe:group-hover:scale-110",
+              "rounded-full bg-black/55 backdrop-blur-sm transition-transform duration-200 motion-safe:group-hover:scale-110",
               isSheet ? "p-2" : "p-3",
             )}
           >
-            <PlayCircleIcon className={cn("text-lax-on-media", isSheet ? "size-6" : "size-8")} />
+            <PlayCircleIcon className={cn("text-white", isSheet ? "size-6" : "size-8")} />
           </div>
         </div>
       ) : null}

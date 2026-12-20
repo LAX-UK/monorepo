@@ -22,7 +22,7 @@ export function Filmstrip({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "max-w-full shrink-0 border-t border-lax-line-subtle bg-surface-container-low/40 px-3 py-3",
+        "max-w-full shrink-0 border-t border-white/10 bg-surface-container-low/40 px-3 py-3",
         className,
       )}
       aria-label="Image thumbnails"

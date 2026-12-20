@@ -10,8 +10,7 @@
  *
  * Usage: node scripts/kit-media-swap-shots.mjs [--out <dir>] [--chromium <path>]
  */
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -33,9 +32,6 @@ const PICTURES = {
   white: "background:linear-gradient(135deg,#fbfbf8,#f1efe9 60%,#fdfdfb)",
 };
 
-const playIcon = (cls) =>
-  `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`;
-
 /** One row: label, and for each variant the overlay markup placed inside the picture tile. */
 const ROWS = [
   {
@@ -50,16 +46,6 @@ const ROWS = [
       <span class="inline-flex size-6 items-center justify-center rounded-full bg-primary"><span class="block h-2.5 w-2.5 rounded-full bg-lax-on-media"></span></span>
       <span class="inline-flex size-6 items-center justify-center rounded-full bg-lax-on-media/50"><span class="block h-2.5 w-2.5 rounded-full bg-on-surface"></span></span>
       <span class="inline-flex size-6 items-center justify-center rounded-full bg-lax-on-media/50"><span class="block h-2.5 w-2.5 rounded-full bg-on-surface"></span></span></div>`,
-  },
-  {
-    label: "Phone swipe counter",
-    before: `<p class="pointer-events-none absolute bottom-4 left-4 m-0 rounded-full bg-black/60 px-3 py-1 text-lax-13 text-white">3 / 9</p>`,
-    after: `<p class="pointer-events-none absolute bottom-4 left-4 m-0 rounded-full bg-lax-media-chip px-3 py-1 text-lax-13 text-lax-on-media">3 / 9</p>`,
-  },
-  {
-    label: "Video play disc",
-    before: `<div class="absolute inset-0 flex items-center justify-center"><span class="flex size-14 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm">${playIcon("size-8 text-white")}</span></div>`,
-    after: `<div class="absolute inset-0 flex items-center justify-center"><span class="flex size-14 items-center justify-center rounded-full bg-lax-media-chip backdrop-blur-sm">${playIcon("size-8 text-lax-on-media")}</span></div>`,
   },
   {
     label: "Auction-day gallery overflow tile",
@@ -81,16 +67,10 @@ const ROWS = [
     before: `<div class="absolute inset-y-0 left-0 w-1/2 bg-black/10"></div><div class="absolute inset-y-0 right-0 w-1/2 bg-black/20"></div>`,
     after: `<div class="absolute inset-y-0 left-0 w-1/2 bg-lax-media-scrim/15"></div><div class="absolute inset-y-0 right-0 w-1/2 bg-lax-media-scrim/30"></div>`,
   },
-  {
-    label: "More-from card backdrop (before the picture loads)",
-    before: `<div class="absolute inset-0 bg-brand-900"></div>`,
-    after: `<div class="absolute inset-0 bg-lax-ink dark:bg-lax-sunken"></div>`,
-    noPicture: true,
-  },
 ];
 
-const cell = (pic, inner, noPicture) =>
-  `<div class="relative h-36 w-60 overflow-hidden rounded-sm" style="${noPicture ? "" : PICTURES[pic]}">${inner}</div>`;
+const cell = (pic, inner) =>
+  `<div class="relative h-36 w-60 overflow-hidden rounded-sm" style="${PICTURES[pic]}">${inner}</div>`;
 
 const body = `
 <div class="p-6" style="width:1180px">
@@ -102,7 +82,7 @@ const body = `
       r,
     ) => `<div class="mb-4 grid items-center gap-4" style="grid-template-columns:200px repeat(4,240px)">
     <span class="text-sm text-on-surface">${r.label}</span>
-    ${cell("black", r.before, r.noPicture)}${cell("black", r.after, r.noPicture)}${cell("white", r.before, r.noPicture)}${cell("white", r.after, r.noPicture)}
+    ${cell("black", r.before)}${cell("black", r.after)}${cell("white", r.before)}${cell("white", r.after)}
   </div>`,
   ).join("\n")}
 </div>`;
@@ -113,30 +93,34 @@ const page = (theme) =>
   `<!doctype html><html lang="en" class="${theme === "dark" ? "dark" : ""}"><head><meta charset="utf-8"><link rel="stylesheet" href="fixture.css"></head><body class="bg-page-bg text-on-surface">${body}</body></html>`;
 writeFileSync(htmlFile, page("light"));
 
-const postcss = require("postcss");
-const tailwind = require("@tailwindcss/postcss");
-const globals = path.join(WEB, "src/app/globals.css");
-const css = `${readFileSync(globals, "utf8")}\n@source "${htmlFile}";\n`;
-const result = await postcss([tailwind()]).process(css, { from: globals });
-writeFileSync(path.join(work, "fixture.css"), result.css);
+try {
+  const postcss = require("postcss");
+  const tailwind = require("@tailwindcss/postcss");
+  const globals = path.join(WEB, "src/app/globals.css");
+  const css = `${readFileSync(globals, "utf8")}\n@source "${htmlFile}";\n`;
+  const result = await postcss([tailwind()]).process(css, { from: globals });
+  writeFileSync(path.join(work, "fixture.css"), result.css);
 
-const { chromium } = require("playwright");
-const exe = opt("--chromium") ?? process.env.LAX_SHOTS_CHROMIUM;
-const browser = await chromium.launch(exe ? { executablePath: exe } : {});
-for (const theme of ["light", "dark"]) {
-  const file = path.join(work, `fixture-${theme}.html`);
-  writeFileSync(file, page(theme));
-  const ctx = await browser.newContext({
-    viewport: { width: 1230, height: 800 },
-    deviceScaleFactor: 1,
-    colorScheme: theme,
-  });
-  const p = await ctx.newPage();
-  await p.goto(`file://${file}`);
-  await p.evaluate(() => document.fonts.ready);
-  const out = path.join(outDir, `component-media-swaps-1x-${theme}.png`);
-  await p.screenshot({ path: out, fullPage: true });
-  console.log(out);
-  await ctx.close();
+  const { chromium } = require("playwright");
+  const exe = opt("--chromium") ?? process.env.LAX_SHOTS_CHROMIUM;
+  const browser = await chromium.launch(exe ? { executablePath: exe } : {});
+  for (const theme of ["light", "dark"]) {
+    const file = path.join(work, `fixture-${theme}.html`);
+    writeFileSync(file, page(theme));
+    const ctx = await browser.newContext({
+      viewport: { width: 1230, height: 800 },
+      deviceScaleFactor: 1,
+      colorScheme: theme,
+    });
+    const p = await ctx.newPage();
+    await p.goto(`file://${file}`);
+    await p.evaluate(() => document.fonts.ready);
+    const out = path.join(outDir, `component-media-swaps-1x-${theme}.png`);
+    await p.screenshot({ path: out, fullPage: true });
+    console.log(out);
+    await ctx.close();
+  }
+  await browser.close();
+} finally {
+  rmSync(work, { recursive: true, force: true });
 }
-await browser.close();
