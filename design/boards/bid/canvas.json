@@ -4562,6 +4562,51 @@
 			"title": "Cookie policy · phone 375 · light",
 			"page": "info",
 			"expand": "fill"
+		},
+		"Info-press-unavailable-1440.dc.html": {
+			"x": 0,
+			"y": 50934,
+			"w": 1440,
+			"h": 1616,
+			"title": "Press centre unavailable · 1440",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-press-unavailable-375.dc.html": {
+			"x": 1520,
+			"y": 50934,
+			"w": 375,
+			"h": 1939,
+			"title": "Press centre unavailable · 375",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-ios-install-1440.dc.html": {
+			"x": 0,
+			"y": 52993,
+			"w": 1440,
+			"h": 1323,
+			"title": "Add to home screen sheet · 1440 light",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-ios-install-dark.dc.html": {
+			"x": 1520,
+			"y": 52993,
+			"w": 1440,
+			"h": 1323,
+			"title": "Add to home screen sheet · 1440 dark",
+			"page": "info",
+			"expand": "fill"
+		},
+		"Info-ios-install-375.dc.html": {
+			"x": 3040,
+			"y": 52993,
+			"w": 375,
+			"h": 1578,
+			"title": "Add to home screen sheet · 375 light",
+			"page": "info",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -5064,7 +5109,12 @@
 		"Info-legal-1440.dc.html",
 		"Info-legal-375.dc.html",
 		"Info-cookies-1440.dc.html",
-		"Info-cookies-375.dc.html"
+		"Info-cookies-375.dc.html",
+		"Info-press-unavailable-1440.dc.html",
+		"Info-press-unavailable-375.dc.html",
+		"Info-ios-install-1440.dc.html",
+		"Info-ios-install-dark.dc.html",
+		"Info-ios-install-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
