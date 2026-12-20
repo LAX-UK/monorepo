@@ -3338,6 +3338,132 @@
 			"title": "Artist not found · mobile 375 · light",
 			"page": "errors",
 			"expand": "fill"
+		},
+		"Invite-accept-open-1440.dc.html": {
+			"x": 0,
+			"y": 19907,
+			"w": 1440,
+			"h": 1586,
+			"title": "Accept invitation · invitation open · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Invite-accept-open-dark.dc.html": {
+			"x": 1520,
+			"y": 19907,
+			"w": 1440,
+			"h": 1586,
+			"title": "Accept invitation · invitation open · desktop 1440 · dark",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Invite-accept-open-375.dc.html": {
+			"x": 0,
+			"y": 21613,
+			"w": 375,
+			"h": 1643,
+			"title": "Accept invitation · invitation open · mobile 375 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Invite-accept-retry-1440.dc.html": {
+			"x": 455,
+			"y": 21613,
+			"w": 1440,
+			"h": 1640,
+			"title": "Accept invitation · accept failed · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Invite-accept-member-1440.dc.html": {
+			"x": 0,
+			"y": 23376,
+			"w": 1440,
+			"h": 1574,
+			"title": "Accept invitation · already a member · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Invite-accept-expired-1440.dc.html": {
+			"x": 1520,
+			"y": 23376,
+			"w": 1440,
+			"h": 1538,
+			"title": "Accept invitation · invitation expired · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Invite-accept-expired-375.dc.html": {
+			"x": 0,
+			"y": 25070,
+			"w": 375,
+			"h": 1595,
+			"title": "Accept invitation · invitation expired · mobile 375 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Invite-accept-closed-1440.dc.html": {
+			"x": 455,
+			"y": 25070,
+			"w": 1440,
+			"h": 1562,
+			"title": "Accept invitation · invitation closed · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Invite-accept-otheremail-1440.dc.html": {
+			"x": 0,
+			"y": 26785,
+			"w": 1440,
+			"h": 1598,
+			"title": "Accept invitation · for another email · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Invite-accept-otheremail-dark.dc.html": {
+			"x": 1520,
+			"y": 26785,
+			"w": 1440,
+			"h": 1598,
+			"title": "Accept invitation · for another email · desktop 1440 · dark",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Invite-accept-unavailable-1440.dc.html": {
+			"x": 0,
+			"y": 28503,
+			"w": 1440,
+			"h": 1562,
+			"title": "Accept invitation · could not open · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Access-invite-signedout-1440.dc.html": {
+			"x": 0,
+			"y": 7151,
+			"w": 1440,
+			"h": 900,
+			"title": "Accept invitation · signed out · desktop 1440 · light",
+			"page": "access",
+			"expand": "fill"
+		},
+		"Access-invite-signedout-dark.dc.html": {
+			"x": 1520,
+			"y": 7151,
+			"w": 1440,
+			"h": 900,
+			"title": "Accept invitation · signed out · desktop 1440 · dark",
+			"page": "access",
+			"expand": "fill"
+		},
+		"Access-invite-signedout-375.dc.html": {
+			"x": 0,
+			"y": 8171,
+			"w": 375,
+			"h": 900,
+			"title": "Accept invitation · signed out · mobile 375 · light",
+			"page": "access",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -3704,7 +3830,21 @@
 		"Err-task-error-1440.dc.html",
 		"Err-artist-notfound-1440.dc.html",
 		"Err-task-error-375.dc.html",
-		"Err-artist-notfound-375.dc.html"
+		"Err-artist-notfound-375.dc.html",
+		"Invite-accept-open-1440.dc.html",
+		"Invite-accept-open-dark.dc.html",
+		"Invite-accept-open-375.dc.html",
+		"Invite-accept-retry-1440.dc.html",
+		"Invite-accept-member-1440.dc.html",
+		"Invite-accept-expired-1440.dc.html",
+		"Invite-accept-expired-375.dc.html",
+		"Invite-accept-closed-1440.dc.html",
+		"Invite-accept-otheremail-1440.dc.html",
+		"Invite-accept-otheremail-dark.dc.html",
+		"Invite-accept-unavailable-1440.dc.html",
+		"Access-invite-signedout-1440.dc.html",
+		"Access-invite-signedout-dark.dc.html",
+		"Access-invite-signedout-375.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
