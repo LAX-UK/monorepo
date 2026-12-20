@@ -1,14 +1,8 @@
 import { defaultScheduleInstants } from "@auction/datetime";
 import type { LotWithSaleZone } from "@auction/types";
 import { toDatetimeFormString } from "@auction/ui/lib/datetime";
-import { formatDecimal } from "@auction/ui/lib/number";
 import { DEFAULT_SALE_TIME_ZONE } from "@auction/validators";
 import type { AdminLotFormValues } from "./admin-lot-form";
-
-/** A preset step as the form shows it: two decimals, then trailing zeros dropped ("2.50" is "2.5"). */
-export function formatAutoBidStepPreset(amount: number): string {
-  return formatDecimal(amount, 2).replace(/\.?0+$/, "");
-}
 
 export function lotToAdminLotFormValues(auction: LotWithSaleZone): AdminLotFormValues {
   const timeZone = auction.timeZone ?? DEFAULT_SALE_TIME_ZONE;
@@ -42,7 +36,7 @@ export function lotToAdminLotFormValues(auction: LotWithSaleZone): AdminLotFormV
     autoBidStepMin: auction.autoBidStepMin ?? "",
     autoBidStepMax: auction.autoBidStepMax ?? "",
     autoBidStepPresetsCsv:
-      auction.autoBidStepPresets?.map(formatAutoBidStepPreset).join(", ") ?? "",
+      auction.autoBidStepPresets?.map((n) => n.toFixed(2).replace(/\.?0+$/, "")).join(", ") ?? "",
     dutchDecrementAmount: auction.dutchDecrementAmount ?? "",
     dutchDecrementIntervalMs: String(auction.dutchDecrementIntervalMs),
     images: auction.images,
