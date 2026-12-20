@@ -476,6 +476,37 @@ describe("AccountingInvoiceCopy", () => {
       expect(copies.failures.size).toBe(0);
     });
 
+    it("counts a document whose entity disagrees with its product, and still stores the next", async () => {
+      const port: DocumentPdfPort = {
+        fetchPdf: vi.fn(async (_doc, issued) =>
+          issued.providerId === "p-test_org"
+            ? { status: "unavailable" as const, reason: "zoho_books_entity_mismatch" }
+            : {
+                status: "fetched" as const,
+                bytes: PDF,
+                contentType: "application/pdf" as const,
+                rehearsal: false,
+              },
+        ),
+      };
+      const other = issuedDocument("test_org", "INV-2", "doc-b");
+      const documents = [
+        issuedDocument("test_org", "INV-1", "doc-a"),
+        other.record.status === "issued"
+          ? {
+              ...other,
+              record: { ...other.record, issued: { ...other.record.issued, providerId: "other" } },
+            }
+          : other,
+      ];
+      const { service, copies, putObject } = setUp("test_org", { test_org: port }, documents);
+      expect(await service.tick()).toEqual({ stored: 1, emailed: 0 });
+      expect(port.fetchPdf).toHaveBeenCalledTimes(2);
+      expect(copies.failures.get("doc-a")?.attempts).toBe(1);
+      expect(copies.failures.get("doc-a")?.reason).toBe("zoho_books_entity_mismatch");
+      expect(putObject).toHaveBeenCalledTimes(1);
+    });
+
     it("does not count a spent PDF budget against the document, and stops fetching for the tick", async () => {
       const port: DocumentPdfPort = {
         fetchPdf: vi.fn(async () => ({ status: "budget_spent" as const })),

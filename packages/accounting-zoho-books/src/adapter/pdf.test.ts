@@ -15,6 +15,7 @@ import {
   ZohoRateLimitedError,
   ZohoServerError,
   ZohoUnknownError,
+  ZohoValidationError,
   zohoFail,
   zohoOk,
 } from "../errors.js";
@@ -119,6 +120,11 @@ describe("ZohoDocumentPdfGateway", () => {
       status: "unavailable",
       reason: "zoho_books_not_found_not_found",
     });
+    const validation = gatewayOver(zohoFail(new ZohoValidationError({ code: "invalid_id" })));
+    expect(await validation.gateway.fetchPdf(invoice, issued)).toEqual({
+      status: "unavailable",
+      reason: "zoho_books_validation_invalid_id",
+    });
     for (const code of ["unexpected_content_type", "empty_pdf"]) {
       const unknown = gatewayOver(zohoFail(new ZohoUnknownError({ code })));
       expect(await unknown.gateway.fetchPdf(invoice, issued)).toEqual({
@@ -143,6 +149,22 @@ describe("ZohoDocumentPdfGateway", () => {
         transient: true,
       });
     }
+  });
+
+  it("marks a missing organisation as transient: configuration, not the document", async () => {
+    const api = {
+      getPdf: async () => zohoOk({ bytes: PAGE, contentType: "application/pdf" as const }),
+    };
+    const gateway = new ZohoDocumentPdfGateway(
+      api as unknown as ZohoApi,
+      {},
+      new InMemoryCallBudget(new FakeClock(), 10),
+    );
+    expect(await gateway.fetchPdf(invoice, issued)).toEqual({
+      status: "unavailable",
+      reason: R.organisationNotConfigured,
+      transient: true,
+    });
   });
 
   it("does not store bytes that are not a PDF", async () => {
@@ -179,7 +201,7 @@ describe("ZohoDocumentPdfGateway", () => {
     expect(calls).toEqual([]);
   });
 
-  it("asks for nothing for a document whose entity disagrees with its product", async () => {
+  it("asks for nothing, and counts it as the document's fault, when its entity disagrees with its product", async () => {
     const { calls, gateway } = gatewayOver(
       zohoOk({ bytes: PAGE, contentType: "application/pdf" as const }),
     );
@@ -187,7 +209,6 @@ describe("ZohoDocumentPdfGateway", () => {
     expect(await gateway.fetchPdf(mismatched, issued)).toEqual({
       status: "unavailable",
       reason: R.entityMismatch,
-      transient: true,
     });
     expect(calls).toEqual([]);
   });

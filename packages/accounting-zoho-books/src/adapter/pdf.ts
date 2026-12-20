@@ -23,10 +23,14 @@ const transient = (reason: string): PdfOutcome => ({
   transient: true,
 });
 
-/** Only these say the document has no PDF to be had; every other failure may pass by itself. */
+/**
+ * Only these say the document has no PDF to be had (Books has no such document, or refuses its
+ * id); every other failure may pass by itself.
+ */
 function isDocumentFault(error: { readonly kind: string; readonly code: string }): boolean {
   return (
     error.kind === "not_found" ||
+    error.kind === "validation" ||
     (error.kind === "unknown" &&
       (error.code === "empty_pdf" || error.code === "unexpected_content_type"))
   );
@@ -74,7 +78,13 @@ export class ZohoDocumentPdfGateway implements DocumentPdfPort {
     const spec = KIND_SPECS[document.kind];
     if (!spec.hasPdf) return unavailable(ZOHO_BOOKS_REJECTIONS.pdfNotAvailable);
     const choice = orgFor(this.orgs, document);
-    if (!choice.ok) return transient(choice.reason);
+    if (!choice.ok) {
+      // A document stored under another company than its product's fails the same way for ever:
+      // it is the document's fault and is counted. A missing organisation is configuration.
+      return choice.reason === ZOHO_BOOKS_REJECTIONS.entityMismatch
+        ? unavailable(choice.reason)
+        : transient(choice.reason);
+    }
 
     const path = `${spec.path}/${issued.providerId}`;
     const result = await this.api.getPdf(
