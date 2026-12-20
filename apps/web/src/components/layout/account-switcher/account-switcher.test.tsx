@@ -1,10 +1,11 @@
 import type { AccountChrome } from "@/lib/navigation/account-switcher-model";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const switchState: { pendingId: string | null } = { pendingId: null };
 vi.mock("./use-account-switch", () => ({
-  useAccountSwitch: () => ({ pendingId: null, choose: vi.fn() }),
+  useAccountSwitch: () => ({ pendingId: switchState.pendingId, choose: vi.fn() }),
 }));
 vi.mock("@/components/layout/acting-as-tooltip", () => ({
   ActingAsTooltip: ({ children }: { children: ReactNode }) => children,
@@ -34,6 +35,10 @@ const withOrganisations: AccountChrome = {
 };
 
 describe("AccountSwitcher", () => {
+  beforeEach(() => {
+    switchState.pendingId = null;
+  });
+
   it("shows the account in use with the person's role", () => {
     render(<AccountSwitcher account={withOrganisations} />);
     const trigger = screen.getByTestId("account-switcher");
@@ -52,5 +57,29 @@ describe("AccountSwitcher", () => {
       />,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows the account's tile while idle and a busy mark in its place during a switch", () => {
+    const { rerender } = render(<AccountSwitcher account={withOrganisations} />);
+    const trigger = screen.getByTestId("account-switcher");
+    expect(trigger.querySelector("[data-lax-busy-mark]")).toBeNull();
+    expect(trigger).toHaveTextContent("NG");
+
+    switchState.pendingId = "harbour";
+    rerender(<AccountSwitcher account={withOrganisations} />);
+    expect(
+      screen.getByTestId("account-switcher").querySelector("[data-lax-busy-mark]"),
+    ).not.toBeNull();
+    expect(screen.getByTestId("account-switcher")).not.toHaveTextContent("NG");
+  });
+
+  it("still opens and closes the list with the trigger while a switch runs", () => {
+    switchState.pendingId = "harbour";
+    render(<AccountSwitcher account={withOrganisations} />);
+    const trigger = screen.getByTestId("account-switcher");
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "Switch account" })).toBeVisible();
+    fireEvent.click(trigger);
+    expect(screen.queryByRole("dialog", { name: "Switch account" })).toBeNull();
   });
 });

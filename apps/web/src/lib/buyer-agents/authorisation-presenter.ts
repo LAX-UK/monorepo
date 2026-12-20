@@ -1,5 +1,6 @@
 import { LONDON_TIME_ZONE, formatDate } from "@auction/datetime";
 import type { BuyerAgentAuthorisationView } from "@auction/types";
+import { formatMajorMoney } from "@auction/ui/lib/money";
 
 /** "12 Nov 2026", in London time so a day picked in the UK reads back the same. */
 export function formatLondonDay(iso: string): string {
@@ -16,12 +17,7 @@ export function formatDay(day: string): string {
 export function formatPounds(amount: string | number): string {
   const n = typeof amount === "number" ? amount : Number.parseFloat(amount);
   if (!Number.isFinite(n)) return "";
-  return new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(n);
+  return formatMajorMoney(n, { whole: Number.isInteger(n) });
 }
 
 /** The state an authorisation is in, from the bidder's point of view. */

@@ -12,6 +12,7 @@ import {
   summariseAmountsOwed,
 } from "@auction/domain";
 import type { PortfolioRow } from "@auction/types";
+import { toDecimalAmount } from "@auction/ui/lib/money-parse";
 
 /**
  * The buying figures. Open bids come from the same rows the Bids page lists, with the same rules
@@ -26,7 +27,7 @@ function commitment(rows: readonly BidWithLot[]): string {
   for (const { bid } of rows) {
     top = Math.max(top, Number(bid.amount), Number(bid.maxAutoBidAmount ?? 0));
   }
-  return top.toFixed(2);
+  return toDecimalAmount(Math.round(top * 100));
 }
 
 /** Lots in the Active view of Bids, with the most the account could pay on each, per currency. */

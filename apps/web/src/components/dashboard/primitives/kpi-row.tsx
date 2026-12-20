@@ -1,7 +1,7 @@
 import type { KpiRowTile } from "@/lib/admin/kpi-row-tile.types";
 import { type AccentTrack, accentHeroBorderClass } from "@/lib/dashboard/accent-track";
-import { KpiTile } from "@auction/ui/components/kpi-tile";
-import { StatStrip } from "@auction/ui/components/stat-strip";
+import { type KpiTileLike, metricCellFromKpiTile } from "@auction/staff-ui";
+import { MetricCell } from "@auction/ui/lax/metric-cell";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
@@ -14,25 +14,30 @@ export type KpiRowProps = {
   /** When true, skip outer chrome (for use inside OverviewHeroBand). */
   embedded?: boolean;
   columns?: 3 | 4 | 5 | 6;
-  sticky?: boolean;
   track?: AccentTrack;
-  /** `plain` for client pages: sentence-case labels that wrap rather than truncate. */
-  text?: "label" | "plain";
   className?: string;
-  /** Extra responsive grid classes merged into the underlying `StatStrip`. */
+  /** Extra responsive grid classes merged into the underlying grid. */
   stripClassName?: string;
   "aria-label"?: string;
 };
 
-/** Unified KPI row for dashboard and admin — wraps `StatStrip` + `KpiTile`. */
+/** The cell's plain-text label: a tile's label may be a node, which a cell cannot show. */
+function tileLike(tile: KpiRowTile, index: number): KpiTileLike {
+  const { label, id, ...rest } = tile;
+  return {
+    ...rest,
+    id: id ?? `kpi-${index}`,
+    label: typeof label === "string" ? label : `Figure ${index + 1}`,
+  };
+}
+
+/** Unified KPI row for dashboard and admin: the tiles as the kit's `MetricCell`s in one card. */
 export function KpiRow({
   tiles,
   variant = "default",
   embedded = false,
   columns = 4,
-  sticky,
   track = "buying",
-  text = "label",
   className,
   stripClassName,
   "aria-label": ariaLabel = "Summary at a glance",
@@ -47,50 +52,44 @@ export function KpiRow({
           : "md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4";
 
   const showHeroChrome = variant === "hero" && !embedded;
+  const odd = tiles.length % 2 === 1;
 
   return (
     <section
       aria-label={ariaLabel}
       className={cn(
         showHeroChrome &&
-          cn("rounded-xl border bg-lax-surface p-4 shadow-lg sm:p-5", accentHeroBorderClass(track)),
+          cn(
+            "rounded-lax-card border bg-lax-surface p-4 shadow-lax-md sm:p-5",
+            accentHeroBorderClass(track),
+          ),
         className,
       )}
     >
-      <StatStrip {...(sticky ? { sticky: true } : {})} className={cn(columnClass, stripClassName)}>
+      <div
+        className={cn(
+          "grid grid-cols-2 gap-px overflow-hidden rounded-lax-card border border-lax-line bg-lax-line-subtle",
+          columnClass,
+          stripClassName,
+        )}
+      >
         {tiles.map((tile, index) => {
-          const { id, href, ...tileProps } = tile;
-          const content = (
-            <KpiTile
-              {...tileProps}
-              clickable={Boolean(href) || tileProps.clickable === true}
-              variant={tileProps.variant ?? "default"}
-              text={tileProps.text ?? text}
-            />
-          );
-          if (href) {
-            return (
-              <Link
-                key={id ?? `${String(tile.label)}-${index}`}
-                href={href}
-                data-kpi-tile-index={index}
-                className="block h-full min-w-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                {content}
-              </Link>
-            );
-          }
+          const item = metricCellFromKpiTile(tileLike(tile, index));
           return (
             <div
-              key={id ?? `${String(tile.label)}-${index}`}
+              key={item.id}
               data-kpi-tile-index={index}
-              className="h-full min-w-0"
+              className={cn(
+                "flex min-w-0 bg-lax-surface",
+                // The last of an odd number spans the phone row, so no row ends in a gap.
+                odd && index === tiles.length - 1 && "col-span-2 md:col-span-1",
+              )}
             >
-              {content}
+              <MetricCell item={item} Link={Link} className="w-full" />
             </div>
           );
         })}
-      </StatStrip>
+      </div>
     </section>
   );
 }

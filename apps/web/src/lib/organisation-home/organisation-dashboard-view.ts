@@ -15,6 +15,7 @@ import {
   saleCloseLine,
 } from "@auction/domain";
 import { salePath } from "@auction/types";
+import { formatExactCount } from "@auction/ui/lax/count";
 import { CONSIGNMENT_STAGE_LABEL, consignmentStageHref } from "./consignment-stage-links";
 
 /** One figure under "At a glance"; the whole tile links to the page behind it. */
@@ -76,7 +77,7 @@ export type OrganisationDashboardView = {
 type Ctx = { organisationName: string; now?: Date };
 
 const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count.toLocaleString("en-GB")} ${count === 1 ? one : many}`;
+  `${formatExactCount(count)} ${count === 1 ? one : many}`;
 
 const money = (totals: readonly MoneyTotal[]) =>
   totals.map((total) => formatMoney(total.amount, total.currency));
@@ -249,7 +250,7 @@ function saleTiming(
 }
 
 function upcomingSaleView(sale: UpcomingSaleFigure, own: boolean, now: Date): UpcomingSaleView {
-  const works = sale.works.toLocaleString("en-GB");
+  const works = formatExactCount(sale.works);
   return {
     id: sale.id,
     title: sale.title,

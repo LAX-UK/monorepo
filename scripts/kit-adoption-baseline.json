@@ -151,14 +151,8 @@
     "apps/web/src/components/admin/sale-lots-tab/emergency-add-lot-dialog.tsx": {
       "localFormat": 1
     },
-    "apps/web/src/components/charts/chart-renderer.tsx": {
-      "localFormat": 2
-    },
     "apps/web/src/components/dashboard/auction-interests-settings-form.tsx": {
       "whiteBlack": 2
-    },
-    "apps/web/src/components/dashboard/primitives/kpi-row.tsx": {
-      "olderImport": 2
     },
     "apps/web/src/components/dashboard/seller/consignment-agreement-panel.tsx": {
       "olderImport": 1
@@ -208,17 +202,11 @@
       "spinner": 3,
       "roleAlert": 1
     },
-    "apps/web/src/components/layout/account-switcher/account-switcher.tsx": {
-      "spinner": 3
-    },
     "apps/web/src/components/layout/account-switcher/account-tile.tsx": {
       "pxRadius": 2
     },
     "apps/web/src/components/layout/account-switcher/no-access.tsx": {
       "olderImport": 1
-    },
-    "apps/web/src/components/layout/account-switcher/switch-account-action.tsx": {
-      "spinner": 3
     },
     "apps/web/src/components/layout/auctions-menu-aside.tsx": {
       "pxRadius": 1
@@ -262,9 +250,6 @@
     },
     "apps/web/src/components/marketing/sale-stream-preview.tsx": {
       "whiteBlack": 1
-    },
-    "apps/web/src/components/organisation-team/organisation-limit-dialog.tsx": {
-      "localFormat": 1
     },
     "apps/web/src/components/organisation-team/workspace-tab-no-access.tsx": {
       "olderImport": 1
@@ -372,23 +357,8 @@
       "olderBadgeImport": 1,
       "olderImport": 1
     },
-    "apps/web/src/lib/buyer-agents/authorisation-draft.ts": {
-      "localFormat": 1
-    },
-    "apps/web/src/lib/buyer-agents/authorisation-presenter.ts": {
-      "localFormat": 2
-    },
-    "apps/web/src/lib/buying/account-buying-figures.ts": {
-      "localFormat": 1
-    },
     "apps/web/src/lib/connect/use-connect-appearance.ts": {
       "rawColour": 2
-    },
-    "apps/web/src/lib/dashboard/kpi-slot-conventions.ts": {
-      "olderImport": 1
-    },
-    "apps/web/src/lib/data/view-models/dashboard-portfolio.vm.ts": {
-      "localFormat": 1
     },
     "apps/web/src/lib/forms/error-copy.ts": {
       "localFormat": 1
@@ -401,9 +371,6 @@
     },
     "apps/web/src/lib/money/currency.ts": {
       "localFormat": 3
-    },
-    "apps/web/src/lib/organisation-home/organisation-dashboard-view.ts": {
-      "localFormat": 2
     },
     "apps/web/src/lib/saleroom/open-lots-label.ts": {
       "localFormat": 1

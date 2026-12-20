@@ -148,7 +148,7 @@ describe("KpiRow (v3)", () => {
         />
       </div>,
     );
-    expect(screen.getByTitle("£123,456.78")).toBeInTheDocument();
+    expect(screen.getByText("£123,456.78")).toBeInTheDocument();
   });
 });
 

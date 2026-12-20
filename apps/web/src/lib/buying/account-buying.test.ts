@@ -150,6 +150,21 @@ describe("Home, the lists and the menu agree", () => {
     expect(figure.totalMax).toEqual([{ currency: "GBP", amount: "4400.00" }]);
   });
 
+  it.each([
+    ["19.99", "19.99"],
+    ["1250.5", "1250.50"],
+    ["0.285", "0.28"],
+    ["1.005", "1.00"],
+    ["8.345", "8.35"],
+    ["1250.00", "1250.00"],
+  ])("writes a most committed of %s as %s, the string toFixed(2) gave", (amount, written) => {
+    const one = lot("lot-9", { currentPrice: amount });
+    expect(Number(amount).toFixed(2)).toBe(written);
+    expect(openBidsFigure([bid(one, amount, { winning: true })], ME).totalMax).toEqual([
+      { currency: "GBP", amount: written },
+    ]);
+  });
+
   it.each(["owner", "admin", "finance"] as const)(
     "counts the same purchases to pay on Home, in Purchases and in the %s's menu",
     (role) => {
