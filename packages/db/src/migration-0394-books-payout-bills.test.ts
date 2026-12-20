@@ -84,6 +84,7 @@ describe("migration 0394 Books payout bills", () => {
       expect.arrayContaining([
         "gross_pence",
         "deductions_pence",
+        "refunded_pence",
         "net_pence",
         "paid_by_subject_id",
       ]),

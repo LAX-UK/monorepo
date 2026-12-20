@@ -115,6 +115,7 @@ describe.skipIf(!ownerUrl || !shopUrl)("drizzle deletion eligibility repository"
         source: "original_sale",
         ownerPartyId: ownerPartyId as string,
         grossPence: 1000,
+        deductionsPence: 100,
         netPence: 900,
         payoutDueAt: new Date(Date.now() + HOUR),
         status,

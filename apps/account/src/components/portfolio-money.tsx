@@ -28,8 +28,8 @@ import {
   type LaxBusinessKey,
   type LaxMoneyEntryV1,
   type LaxProductId,
-  MONEY_SECTION_KEYS,
   type MoneyFilter,
+  type MoneySectionKey,
   moneyProductOf,
   moneySectionOf,
 } from "@auction/lax-ecosystem";
@@ -251,7 +251,11 @@ function Ledger({ ledger }: { ledger: LaxMoneyEntryV1[] }) {
   );
 }
 
-function toFields(filter: MoneyFilter, currencies: string[]): FilterFieldVm[] {
+function toFields(
+  filter: MoneyFilter,
+  currencies: string[],
+  sections: MoneySectionKey[],
+): FilterFieldVm[] {
   return [
     {
       name: "business",
@@ -263,7 +267,7 @@ function toFields(filter: MoneyFilter, currencies: string[]): FilterFieldVm[] {
       name: "section",
       label: "Type",
       value: filter.section ?? "",
-      options: MONEY_SECTION_KEYS.map((value) => ({
+      options: sections.map((value) => ({
         value,
         label: MONEY_SECTION_LABELS[value],
       })),
@@ -303,7 +307,7 @@ export function PortfolioMoney({
       <FilterToolbar
         action={action}
         noun="entries"
-        fields={toFields(filter, page.currencies)}
+        fields={toFields(filter, page.currencies, page.sections)}
         shown={money.ledger.length}
         total={totalCount}
       />
