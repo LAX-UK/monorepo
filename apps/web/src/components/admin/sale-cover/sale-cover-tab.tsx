@@ -9,6 +9,7 @@ import { HomeControls } from "@/components/admin/sale-cover/home-controls";
 import { useCoverDraft } from "@/components/admin/sale-cover/use-cover-draft";
 import { isAwaitingAnalysis, measureState } from "@/lib/admin/sale-cover/cover-previews";
 import type { CoverLotOption, CoverView } from "@/lib/admin/sale-cover/cover-view";
+import type { CoverHomeFacts } from "@/lib/admin/sale-cover/featured-lot-report";
 import { slotSummary } from "@/lib/admin/sale-cover/slot-summary";
 import { FormActions, Notice, Section, StaffButton, StaffReadOnly } from "@auction/staff-ui";
 import { SALE_COVER_SLOT_NAMES, type SaleCoverSlotName, type SaleStatus } from "@auction/types";
@@ -19,6 +20,8 @@ type Props = {
   saleId: string;
   saleTitle: string;
   saleStatus: SaleStatus;
+  /** What the home page's rules say about each lot, from the server. */
+  homeFacts: CoverHomeFacts;
   view: CoverView;
   lots: readonly CoverLotOption[];
   /** The viewer may change the sale's cover (sales access); otherwise it is a read-only view. */
@@ -49,7 +52,15 @@ function useAnalysisPolling(pending: boolean) {
  * pin, subtitle and consigning deadline. Changes are held until Save, and leaving with unsaved
  * changes asks first.
  */
-export function SaleCoverTab({ saleId, saleTitle, saleStatus, view, lots, canEdit }: Props) {
+export function SaleCoverTab({
+  saleId,
+  saleTitle,
+  saleStatus,
+  homeFacts,
+  view,
+  lots,
+  canEdit,
+}: Props) {
   const panelId = useId();
   const {
     draft,
@@ -154,6 +165,8 @@ export function SaleCoverTab({ saleId, saleTitle, saleStatus, view, lots, canEdi
               featuredLotIds={draft.home.featuredLotIds}
               coverLotId={coverLotId}
               canEdit={canEdit}
+              saleStatus={saleStatus}
+              homeFacts={homeFacts}
               onChange={(featuredLotIds) => patchHome({ featuredLotIds })}
             />
           </div>

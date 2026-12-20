@@ -1,10 +1,24 @@
 "use client";
 
-import { moveEntry } from "@/lib/admin/sale-cover/cover-draft";
+import { moveEntry, removeStaleFeatured } from "@/lib/admin/sale-cover/cover-draft";
 import { type CoverLotOption, lotLabel } from "@/lib/admin/sale-cover/cover-view";
+import {
+  type CoverHomeFacts,
+  type FeaturedLotIssue,
+  featuredIssueLine,
+  featuredLotReport,
+  featuredSaleLineParts,
+} from "@/lib/admin/sale-cover/featured-lot-report";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
-import { EnumSelect, Section, SortableList, StaffPicture } from "@auction/staff-ui";
-import { FEATURED_LOTS_FULL, SALE_FEATURED_LOTS_MAX } from "@auction/types";
+import {
+  EnumSelect,
+  Notice,
+  Section,
+  SortableList,
+  StaffButton,
+  StaffPicture,
+} from "@auction/staff-ui";
+import { FEATURED_LOTS_FULL, SALE_FEATURED_LOTS_MAX, type SaleStatus } from "@auction/types";
 import { useMemo } from "react";
 
 type Props = {
@@ -13,23 +27,49 @@ type Props = {
   /** The lot the default cover is a detail of, if any. */
   coverLotId: string | null;
   canEdit: boolean;
+  saleStatus: SaleStatus;
+  /** What the home page's rules say about each lot, from the server. */
+  homeFacts: CoverHomeFacts;
   onChange: (lotIds: string[]) => void;
 };
 
-type Row = { id: string; lot: CoverLotOption | null };
+const REMOVE_STALE = "Remove lots no longer in this sale";
+
+type Row = { id: string; lot: CoverLotOption | null; issues: FeaturedLotIssue[] };
 
 /**
  * The lots the home page leads with, in order: the hero's plate and the hang read this list.
  * Reorder by dragging the handle or with the keyboard; add from the lots in this sale.
  */
-export function FeaturedLotsEditor({ lots, featuredLotIds, coverLotId, canEdit, onChange }: Props) {
+export function FeaturedLotsEditor({
+  lots,
+  featuredLotIds,
+  coverLotId,
+  canEdit,
+  saleStatus,
+  homeFacts,
+  onChange,
+}: Props) {
   const byId = useMemo(() => new Map(lots.map((lot) => [lot.id, lot])), [lots]);
-  const rows = useMemo<Row[]>(
-    () => featuredLotIds.map((id) => ({ id, lot: byId.get(id) ?? null })),
-    [featuredLotIds, byId],
+  const report = useMemo(
+    () => featuredLotReport(saleStatus, homeFacts, featuredLotIds),
+    [saleStatus, homeFacts, featuredLotIds],
   );
+  const rows = useMemo<Row[]>(
+    () =>
+      featuredLotIds.map((id, index) => ({
+        id,
+        lot: byId.get(id) ?? null,
+        issues: report.lots[index]?.issues ?? [],
+      })),
+    [featuredLotIds, byId, report],
+  );
+  const hasStale = rows.some((row) => row.lot === null);
   const addable = lots.filter((lot) => !featuredLotIds.includes(lot.id));
   const full = featuredLotIds.length >= SALE_FEATURED_LOTS_MAX;
+  const saleLine = report.saleLine ? featuredSaleLineParts(report.saleLine) : null;
+  const removeStale = () => onChange(removeStaleFeatured(featuredLotIds, new Set(byId.keys())));
+  const firstStaleId = rows.find((row) => row.lot === null)?.id;
 
   return (
     <Section
@@ -42,12 +82,18 @@ export function FeaturedLotsEditor({ lots, featuredLotIds, coverLotId, canEdit, 
       }
     >
       <div className="flex flex-col gap-4">
-        {rows.length === 0 ? (
-          <p className="text-staff-sm text-staff-muted">
-            No lots are featured, so the home page leads with this sale's first lots. Add the works
-            you want to show first.
-          </p>
-        ) : (
+        {saleLine ? (
+          <Notice tone="info" title={saleLine.title}>
+            {saleLine.detail}
+          </Notice>
+        ) : null}
+        {canEdit && hasStale ? (
+          // Full width under the Notice on a phone; at sm and up the button sits in the stale row.
+          <StaffButton edits variant="secondary" className="w-full sm:hidden" onClick={removeStale}>
+            {REMOVE_STALE}
+          </StaffButton>
+        ) : null}
+        {rows.length === 0 ? null : (
           <SortableList
             label="Featured lots"
             items={rows}
@@ -62,7 +108,13 @@ export function FeaturedLotsEditor({ lots, featuredLotIds, coverLotId, canEdit, 
                 }
               : {})}
             invalid={(row) => row.lot === null}
-            renderItem={(row) => <FeaturedLotRow row={row} isCover={row.id === coverLotId} />}
+            renderItem={(row) => (
+              <FeaturedLotRow
+                row={row}
+                isCover={row.id === coverLotId}
+                onRemoveStale={canEdit && row.id === firstStaleId ? removeStale : undefined}
+              />
+            )}
           />
         )}
         {canEdit && addable.length > 0 ? (
@@ -85,14 +137,38 @@ export function FeaturedLotsEditor({ lots, featuredLotIds, coverLotId, canEdit, 
   );
 }
 
-function FeaturedLotRow({ row, isCover }: { row: Row; isCover: boolean }) {
+function FeaturedLotRow({
+  row,
+  isCover,
+  onRemoveStale,
+}: {
+  row: Row;
+  isCover: boolean;
+  onRemoveStale: (() => void) | undefined;
+}) {
   if (!row.lot) {
     return (
-      <div className="flex min-w-0 flex-col">
-        <span className="text-staff-sm font-medium text-staff-danger-fg">
-          This lot is no longer in the sale
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+        {/* The message keeps the remaining width and at least 14rem; the button drops under it when the row is too narrow for both. */}
+        <span className="flex min-w-[14rem] flex-1 flex-col">
+          <span className="text-staff-sm font-medium text-staff-danger-fg">
+            This lot is no longer in the sale
+          </span>
+          <span className="text-staff-xs text-staff-muted">
+            Remove it so the list can be saved.
+          </span>
         </span>
-        <span className="text-staff-xs text-staff-muted">Remove it so the list can be saved.</span>
+        {onRemoveStale ? (
+          <StaffButton
+            edits
+            variant="secondary"
+            size="sm"
+            className="hidden shrink-0 sm:inline-flex"
+            onClick={onRemoveStale}
+          >
+            {REMOVE_STALE}
+          </StaffButton>
+        ) : null}
       </div>
     );
   }
@@ -103,6 +179,7 @@ function FeaturedLotRow({ row, isCover }: { row: Row; isCover: boolean }) {
   ]
     .filter((fact): fact is string => fact !== null)
     .join(" · ");
+  const issueLines = row.issues.map(featuredIssueLine);
   return (
     <div className="flex min-w-0 items-center gap-3">
       <StaffPicture
@@ -117,9 +194,13 @@ function FeaturedLotRow({ row, isCover }: { row: Row; isCover: boolean }) {
         <span className="truncate text-staff-sm font-medium text-staff-fg">
           {lotLabel(row.lot)}
         </span>
-        <span className="truncate text-staff-xs text-staff-muted">
-          {facts || "No size recorded"}
-        </span>
+        {issueLines.length > 0 ? (
+          <span className="text-staff-xs text-staff-warning-fg">{issueLines.join(" ")}</span>
+        ) : (
+          <span className="truncate text-staff-xs text-staff-muted">
+            {facts || "No size recorded"}
+          </span>
+        )}
       </span>
     </div>
   );

@@ -64,6 +64,13 @@ export const ACCOUNTING_ALERTS = {
    * is held for a person ("Needs a person"); refund it by hand in Books (see the runbook).
    */
   creditNoteRefundRefused: { message: "accounting_credit_note_refund_refused", level: "error" },
+  /**
+   * LAX stopped fetching the PDF of issued documents after repeated failures (the cap in
+   * `copyRetryExhausted`): no stored copy, no buyer email. Raised every tick while any is left. A
+   * person fetches the PDF from Books, or resets the document's row in
+   * `accounting_document_copy_attempt` to try again.
+   */
+  copyGivenUp: { message: "accounting_copy_given_up", level: "error" },
   /** Documents are queued for Books but the sender has not claimed any for too long. */
   senderMissed: { message: "accounting_sender_missed", level: "error" },
   /** The day's Books calls passed 80% of the budget (`BUDGET_WARNING_EVENT` in the Books client). */

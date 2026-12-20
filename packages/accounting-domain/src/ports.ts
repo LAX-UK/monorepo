@@ -120,6 +120,8 @@ export interface DocumentLookupPort {
  * What fetching a document's rendered PDF ended in. `fetched` carries the bytes; `rehearsal` is
  * true when they were made by a dry run (a stand-in that says so on the page), never by the
  * provider. `unavailable` changes nothing: the copy is fetched again on a later tick.
+ * `budget_spent` means the day's share of provider calls for PDFs is used (nothing was asked of
+ * the provider): the document is not at fault, so it is left alone until the budget allows again.
  */
 export type PdfOutcome =
   | {
@@ -128,7 +130,16 @@ export type PdfOutcome =
       readonly contentType: "application/pdf";
       readonly rehearsal: boolean;
     }
-  | { readonly status: "unavailable"; readonly reason: string };
+  | {
+      readonly status: "unavailable";
+      readonly reason: string;
+      /**
+       * Set when the failure is not about this document (transport, auth, server, rate limit,
+       * configuration): the caller ends its tick and does not count it against the document.
+       */
+      readonly transient?: true;
+    }
+  | { readonly status: "budget_spent" };
 
 /**
  * The provider's PDF of a document it issued, so LAX can keep its own copy. Asked only for a

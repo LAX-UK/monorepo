@@ -1,5 +1,8 @@
 import { SaleCoverSkeleton } from "@/components/admin/sale-cover/sale-cover-skeleton";
 import { SaleCoverTab } from "@/components/admin/sale-cover/sale-cover-tab";
+import type { CoverLotOption } from "@/lib/admin/sale-cover/cover-view";
+import { coverHomeFacts } from "@/lib/admin/sale-cover/featured-lot-issues";
+import type { LotStatus, SaleStatus } from "@auction/types";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOTS, OTHER_SALE, SALE_ID, coverView, slotView, storedSlot } from "./sale-cover.fixtures";
@@ -43,18 +46,40 @@ vi.mock("@/components/ui/media-image", () => ({
   MediaImage: ({ alt }: { alt: string }) => <img alt={alt} />,
 }));
 
-const render_ = (props: Partial<Parameters<typeof SaleCoverTab>[0]> = {}) =>
-  render(
+/** A lot in a test may carry the status the server would read; the tab itself never sees it. */
+type TestLot = CoverLotOption & { status?: LotStatus };
+
+/** The facts the Cover page's loader would send for these lots. */
+const factsFor = (lots: readonly TestLot[], saleStatus: SaleStatus) =>
+  coverHomeFacts(
+    { status: saleStatus },
+    lots.map((lot) => ({
+      id: lot.id,
+      saleId: SALE_ID,
+      status: lot.status ?? "active",
+      images: lot.images,
+    })),
+  );
+
+const render_ = (
+  props: Partial<Omit<Parameters<typeof SaleCoverTab>[0], "lots">> & {
+    lots?: readonly TestLot[];
+  } = {},
+) => {
+  const { lots = LOTS, saleStatus = "active", ...rest } = props;
+  return render(
     <SaleCoverTab
       saleId={SALE_ID}
       saleTitle="Spring Evening Sale"
-      saleStatus="active"
+      saleStatus={saleStatus}
+      homeFacts={factsFor(lots, saleStatus)}
       view={coverView()}
-      lots={LOTS}
+      lots={lots}
       canEdit
-      {...props}
+      {...rest}
     />,
   );
+};
 
 const guard = () => screen.getByTestId("guard").getAttribute("data-dirty");
 const saveButton = () => screen.getByRole("button", { name: "Save changes" });
@@ -112,7 +137,7 @@ describe("SaleCoverTab", () => {
       ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Use a lot photo" })).toBeInTheDocument();
       expect(screen.getByText(/Set a default picture to see the three crops/)).toBeInTheDocument();
-      expect(screen.getByText(/No lots are featured/)).toBeInTheDocument();
+      expect(screen.getByText("No lots featured.")).toBeInTheDocument();
       expect(screen.getByText("All changes saved.")).toBeInTheDocument();
       expect(guard()).toBe("false");
     });
@@ -448,6 +473,124 @@ describe("SaleCoverTab", () => {
     });
   });
 
+  describe("featured lot warnings", () => {
+    const [one, two, three] = LOTS as [CoverLotOption, CoverLotOption, CoverLotOption];
+    const GONE = "99999999-9999-4999-8999-999999999999";
+    const featured = (ids: string[]) =>
+      coverView({
+        home: {
+          subtitle: null,
+          featuredLotIds: ids,
+          consignmentDeadline: null,
+          homePinOrder: null,
+        },
+      });
+    const rowOf = (text: string) =>
+      within(screen.getByRole("list", { name: "Featured lots" }))
+        .getAllByRole("listitem")
+        .find((row) => row.textContent?.includes(text)) as HTMLElement;
+
+    it("says nothing when every featured lot can show", () => {
+      render_({ view: featured([one.id, two.id]) });
+      expect(screen.queryByText(/cannot show on the home page/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/No lots featured/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Only 1 featured lot can hang/)).not.toBeInTheDocument();
+      expect(rowOf("Lot 1")).toHaveTextContent("size 60 × 80 cm");
+    });
+
+    it("explains an empty list in one Notice, not in the list's own text", () => {
+      render_({ view: featured([]) });
+      expect(screen.getAllByText(/No lots featured/)).toHaveLength(1);
+      expect(screen.queryByRole("list", { name: "Featured lots" })).not.toBeInTheDocument();
+    });
+
+    it("counts the rows that cannot show and puts the reason under each", () => {
+      const lots: TestLot[] = [
+        one,
+        two,
+        { ...three, images: [] },
+        { ...two, id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1", lotNumber: 4, status: "cancelled" },
+      ];
+      render_({ lots, view: featured([one.id, two.id, three.id, lots[3]?.id as string]) });
+      expect(screen.getByText("2 featured lots cannot show on the home page.")).toBeInTheDocument();
+      expect(screen.getByText("They stay on your list; the page skips them.")).toBeInTheDocument();
+      expect(rowOf("Lot 3")).toHaveTextContent("No photo. Add one so it can show.");
+      expect(rowOf("Lot 4")).toHaveTextContent("Withdrawn. It will not show on the home page.");
+      expect(rowOf("Lot 1")).not.toHaveTextContent("home page");
+    });
+
+    it("says when only one featured lot can hang", () => {
+      render_({ lots: [one, { ...two, images: [] }], view: featured([one.id, two.id]) });
+      expect(screen.getByText("Only 1 featured lot can hang.")).toBeInTheDocument();
+    });
+
+    it("says when the catalogue is not public yet", () => {
+      render_({ saleStatus: "draft", view: featured([one.id, two.id]) });
+      expect(screen.getByText(/^The catalogue is not public yet/)).toBeInTheDocument();
+      expect(rowOf("Lot 1")).toHaveTextContent("Not published yet. It will show once it is.");
+    });
+
+    it("keeps a sale's lots quiet once it has ended", () => {
+      render_({ saleStatus: "ended", view: featured([one.id, three.id]) });
+      expect(screen.queryByText(/cannot show on the home page/)).not.toBeInTheDocument();
+    });
+
+    it.each(["ended", "cancelled"] as const)(
+      "still says nothing is featured when the sale is %s",
+      (saleStatus) => {
+        render_({ saleStatus, view: featured([]) });
+        expect(screen.getByText("No lots featured.")).toBeInTheDocument();
+        expect(
+          screen.getByText(/^The home page picks this sale's lots itself/),
+        ).toBeInTheDocument();
+      },
+    );
+
+    it("does not call a cancelled sale's lots unpublished", () => {
+      render_({ saleStatus: "cancelled", view: featured([one.id, two.id]) });
+      expect(screen.queryByText(/Not published yet/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/cannot show on the home page/)).not.toBeInTheDocument();
+    });
+
+    it("removes only the lots no longer in the sale, in one press, and saves them", async () => {
+      render_({ view: featured([GONE, one.id, two.id]) });
+      // The row says to remove it, so the sale-level Notice stays quiet.
+      expect(screen.queryByText(/cannot show on the home page/)).not.toBeInTheDocument();
+      expect(rowOf("no longer in the sale")).toBeInTheDocument();
+      // One under the Notice (phones) and one in the stale row (desktop); CSS shows one of them.
+      const buttons = screen.getAllByRole("button", { name: "Remove lots no longer in this sale" });
+      expect(buttons).toHaveLength(2);
+      fireEvent.click(buttons[0] as HTMLElement);
+      expect(screen.getByText("2 of 12")).toBeInTheDocument();
+      expect(screen.queryByText("This lot is no longer in the sale")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Remove lots no longer in this sale" }),
+      ).not.toBeInTheDocument();
+      fireEvent.click(saveButton());
+      await waitFor(() => expect(save).toHaveBeenCalled());
+      expect(save.mock.calls[0]?.[1].home).toEqual({
+        featuredLotIds: [one.id, two.id],
+        expectedFeaturedLotIds: [GONE, one.id, two.id],
+      });
+    });
+
+    it("offers no removal button when every featured lot is still in the sale", () => {
+      render_({ view: featured([one.id, three.id]) });
+      expect(
+        screen.queryByRole("button", { name: "Remove lots no longer in this sale" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows read-only staff the same lines without the button", () => {
+      render_({ canEdit: false, view: featured([GONE, one.id, two.id]) });
+      expect(screen.queryByText(/cannot show on the home page/)).not.toBeInTheDocument();
+      expect(rowOf("no longer in the sale")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Remove lots no longer in this sale" }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe("featured lots changed elsewhere", () => {
     const view = coverView({
       home: {
@@ -494,6 +637,7 @@ describe("SaleCoverTab", () => {
         saleId={SALE_ID}
         saleTitle="Spring Evening Sale"
         saleStatus="active"
+        homeFacts={factsFor(LOTS, "active")}
         view={view}
         lots={LOTS}
         canEdit

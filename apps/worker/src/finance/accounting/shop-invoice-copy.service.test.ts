@@ -8,6 +8,7 @@ import {
 } from "@auction/accounting-domain";
 import type {
   AccountingDocumentCopy,
+  CopyFailure,
   IAccountingDocumentCopies,
   InvoiceEmailDueList,
   InvoiceEmailSkipReason,
@@ -97,6 +98,12 @@ class Copies implements IAccountingDocumentCopies {
       ),
       unreadable: [],
     };
+  }
+  async recordFailure(): Promise<CopyFailure> {
+    return { attempts: 1, nextAttemptAt: new Date(0), gaveUp: false };
+  }
+  async listGivenUp() {
+    return [];
   }
   async record(copy: AccountingDocumentCopy) {
     if (this.copies.has(copy.documentId)) return false;

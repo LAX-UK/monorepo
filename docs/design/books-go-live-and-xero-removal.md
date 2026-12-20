@@ -60,10 +60,10 @@ to: wiring the test and live organisations (16), and switching over (17). `main`
 | 1. Accounting domain | #1300 | `packages/accounting-domain`: documents, ports, life cycle, money rules, source switch. | **Done.** | `source-switch.ts` still models Xero as a provider: simplified by the removal PRs. |
 | 2. Storage and switch | #1306 | `accounting_document`, history, `accounting_source_setting` (migration 0368). | **Done.** | `xero_mode`, `provider IN ('xero','books')` and `accounting_source_setting_one_live_ck` go with Xero. |
 | 3. Books HTTP client | #1311, #1559, #1572 (F17) | Client, sealed per-organisation tokens (`zoho_books_connection`, 0369), EU-only hosts, limits shared through Redis (`createZohoBooksHttpClient`, `packages/finance-runtime/src/books/create-zoho-books-client.ts`). | **Partly.** | No `ZohoTokenStore` over `zoho_books_connection` (README "Not here yet"); no way to connect an organisation (OAuth grant / code exchange); the factory is not called by any runtime. |
-| 4. Adapter, fake, contract suite | #1321, #1340 | Ports per kind, mappers, duplicate guard, lookup, read-back, write gate, destination binding. | **Partly.** | Real PDF fetch answers `zoho_books_pdf_not_built` (`adapter/pdf.ts`); field names, duplicate-value code, period-lock code 4151, `/vendorpayments`, bank transaction custom field and "apply credits" shape are unconfirmed against real Books (README, "Still to confirm"). |
+| 4. Adapter, fake, contract suite | #1321, #1340 | Ports per kind, mappers, duplicate guard, lookup, read-back, write gate, destination binding. | **Partly.** | The real PDF fetch is built (`adapter/pdf.ts`, `client.getPdf`) but not yet confirmed against the test organisation (that `?accept=pdf` returns credit notes' PDFs as it does invoices'); field names, duplicate-value code, period-lock code 4151, `/vendorpayments`, bank transaction custom field and "apply credits" shape are unconfirmed against real Books (README, "Still to confirm"). |
 | 5. Projector and sender | #1335 | `accounting` consumer, projector, sender, lease/retry/escalation. | **Done (dry run).** | The sender only has `byMode.dry_run` (`create-books-accounting-adapters.ts:50`). |
 | 6. Finance › Accounting, alerts | #1347, #1350 | `/admin/finance/accounting`, Failed jobs source, alerts, cron monitors. | **Done.** | — |
-| 7. Bid invoices | #1356 | `invoice.raised` → Books invoice, LAX's stored PDF copy (0381), "Your invoice" email (live only). | **Done (rehearsal).** | Premium/ARR/import VAT lines refused until Q-PREMIUM; PDF copy needs the real fetch (step 4). |
+| 7. Bid invoices | #1356 | `invoice.raised` → Books invoice, LAX's stored PDF copy (0381), "Your invoice" email (live only). | **Done (rehearsal).** | Premium/ARR/import VAT lines refused until Q-PREMIUM; PDF fetch built; confirm ?accept=pdf in the test organisation. |
 | 8. Payments | #1359 | Card, Pay several, bank transfer payments into Stripe clearing; ordering; Release. | **Done (rehearsal).** | Courier delivery invoice parked until Q-ZERO (`DELIVERY_BOOKING`). |
 | 9. Bid refunds | #1375, #1431 | Credit notes for refunds, delivery refunds, reversals, buyer default. | **Partly.** | Buyer default parked (`BID_DEFAULT_ACCOUNTING_TREATMENT = null`, `projection/bid-refunds.ts:368`) and Release refused for it by the 0385 trigger. D5 decides it; build per #1576. Re-invoice after a credit note and direct bank refunds are not built. |
 | 10. Shop invoices | #1366 | `shop.accounting.order_paid` → invoice under the Shop's `LAX-INV-` number + payment (0383). | **Done (rehearsal).** | Shop lines carry stored standard-rate VAT; London Art Exchange is configured not VAT registered, so they are refused until Q-VATREG. Outside-UK delivery parked (Q-ZERO). |
@@ -101,9 +101,11 @@ Everything here runs against the in-memory fake and `SimulatedBooks`; nothing re
    on `version`), and a staff-only connect flow (OAuth authorisation-code grant on `accounts.zoho.eu`,
    sealed with `ZOHO_BOOKS_TOKEN_DEK_KEY`, step-up required, one connection per organisation), with a
    "Books connection" status card on Finance › Accounting replacing the Xero status card.
-4. **Books PDF fetch.** Binary transport in the client and `adapter/pdf.ts` so LAX keeps its own copy
-   of every issued invoice and credit note (today `zoho_books_pdf_not_built`). Contract-tested on the
-   simulator.
+4. **Books PDF fetch (built).** Binary transport in the client and `adapter/pdf.ts` so LAX keeps its
+   own copy of every issued invoice and credit note. Contract-tested on the simulator and over a fake
+   HTTP server. Fetched within a share of the day's call budget, with a per-document back-off and a
+   cap (migration 0439), so a PDF that never arrives cannot drain the budget sending needs. Still to
+   do: confirm `?accept=pdf` for credit notes in the test organisation.
 5. **Compose the HTTP adapter for `test_org` (and `live`, refused until bound).** In
    `createBooksAccountingAdapters`, build `createZohoBooksAdapter` with `createZohoBooksHttpClient({ redis })`
    and `writes: { mode, organizationIds }` from the binding. With the binding empty (as today)
