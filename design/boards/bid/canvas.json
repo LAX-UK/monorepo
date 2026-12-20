@@ -2510,6 +2510,78 @@
 			"title": "Sell a work · desktop 1440 · light · step 6, items missing",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Cons-detail-agreement-1440.dc.html": {
+			"x": 0,
+			"y": 43631,
+			"w": 1440,
+			"h": 2724,
+			"title": "Consignment · desktop 1440 · light · Accepted, agreement to accept",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-agreement-dark.dc.html": {
+			"x": 1520,
+			"y": 43631,
+			"w": 1440,
+			"h": 2724,
+			"title": "Consignment · desktop 1440 · dark · Accepted, agreement to accept",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-agreement-375.dc.html": {
+			"x": 0,
+			"y": 46475,
+			"w": 375,
+			"h": 3874,
+			"title": "Consignment · 375 · light · Accepted, agreement to accept",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-inreview-1440.dc.html": {
+			"x": 455,
+			"y": 46475,
+			"w": 1440,
+			"h": 1909,
+			"title": "Consignment · desktop 1440 · light · In review",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-changes-1440.dc.html": {
+			"x": 0,
+			"y": 50469,
+			"w": 1440,
+			"h": 1977,
+			"title": "Consignment · desktop 1440 · light · Needs changes",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-notaccepted-1440.dc.html": {
+			"x": 1520,
+			"y": 50469,
+			"w": 1440,
+			"h": 1475,
+			"title": "Consignment · desktop 1440 · light · Not accepted",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-notaccepted-375.dc.html": {
+			"x": 0,
+			"y": 52566,
+			"w": 375,
+			"h": 2184,
+			"title": "Consignment · 375 · light · Not accepted",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Cons-detail-withdrawn-1440.dc.html": {
+			"x": 455,
+			"y": 52566,
+			"w": 1440,
+			"h": 1471,
+			"title": "Consignment · desktop 1440 · light · Withdrawn",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -2784,7 +2856,15 @@
 		"Sell-new-review-1440.dc.html",
 		"Sell-new-review-dark.dc.html",
 		"Sell-new-review-375.dc.html",
-		"Sell-new-review-missing-1440.dc.html"
+		"Sell-new-review-missing-1440.dc.html",
+		"Cons-detail-agreement-1440.dc.html",
+		"Cons-detail-agreement-dark.dc.html",
+		"Cons-detail-agreement-375.dc.html",
+		"Cons-detail-inreview-1440.dc.html",
+		"Cons-detail-changes-1440.dc.html",
+		"Cons-detail-notaccepted-1440.dc.html",
+		"Cons-detail-notaccepted-375.dc.html",
+		"Cons-detail-withdrawn-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
