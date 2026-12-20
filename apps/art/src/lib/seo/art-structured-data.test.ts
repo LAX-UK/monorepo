@@ -100,6 +100,35 @@ describe("Art structured data", () => {
     });
   });
 
+  describe("edition price", () => {
+    const priceOf = (printPricePence: number) =>
+      (
+        artworkJsonLd(
+          artworkDetail({
+            eligibleForEditionAllocation: true,
+            printPricePence,
+            availability: { totalEditions: 10, state: "available" },
+          }),
+          SITE,
+        )[0]?.offers as { price: string }
+      ).price;
+
+    it("is the plain decimal amount: no grouping, no symbol, two places", () => {
+      expect(priceOf(123450)).toBe("1234.50");
+      expect(priceOf(1000000)).toBe("10000.00");
+      expect(priceOf(99999999)).toBe("999999.99");
+      expect(priceOf(5)).toBe("0.05");
+      expect(priceOf(0)).toBe("0.00");
+      expect(priceOf(123450)).not.toMatch(/[,£\s]/);
+    });
+
+    it("is the same string the schema.org price has always been, for every price", () => {
+      for (let pence = 0; pence <= 250_000; pence += 1) {
+        expect(priceOf(pence)).toBe((pence / 100).toFixed(2));
+      }
+    });
+  });
+
   it("marks up a story as an article", () => {
     const [article] = storyJsonLd(
       {
