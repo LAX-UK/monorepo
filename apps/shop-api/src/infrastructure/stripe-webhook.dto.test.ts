@@ -296,11 +296,20 @@ describe("stripe webhook DTO", () => {
       ["won", "won"],
       ["lost", "lost"],
       ["warning_closed", "withdrawn"],
-      ["prevented", "withdrawn"],
-      ["charge_refunded", "refunded"],
+      ["prevented", "review"],
+      ["charge_refunded", "review"],
+      ["some_future_status", "review"],
     ])("closes a %s dispute with outcome %s", (status, outcome) => {
       const parsed = parseDisputeEvent(disputeEvent("charge.dispute.closed", status));
       expect(parsed).toMatchObject({ status: "closed", outcome });
+    });
+
+    it("never reads an unknown status on an open event as a closing", () => {
+      expect(
+        parseDisputeEvent(disputeEvent("charge.dispute.updated", "some_future_status")),
+      ).toMatchObject({
+        status: "opened",
+      });
     });
 
     it("treats a terminal status on an updated event as closed", () => {

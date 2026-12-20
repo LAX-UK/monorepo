@@ -24,17 +24,25 @@ export type StripeDisputeWebhookInput = {
   outcome?: StripeDisputeOutcome;
 };
 
-/** The dispute row status for a webhook: `won` and `lost` are kept, other closings are `closed`. */
+/**
+ * The dispute row status for a webhook. The payout guard treats only `opened` as holding money, so
+ * `won`, `lost` and a withdrawn inquiry (`closed`) release it, and a closing that needs staff
+ * (`review`, or a closing with no recognised outcome) stays `opened` with `closedAt` recorded.
+ */
 function disputeRowStatus(
   input: Pick<StripeDisputeWebhookInput, "status" | "outcome">,
 ): "opened" | "won" | "lost" | "closed" {
+  if (input.status !== "closed") return "opened";
   if (input.outcome === "won" || input.outcome === "lost") return input.outcome;
-  return input.status === "closed" ? "closed" : "opened";
+  if (input.outcome === "withdrawn") return "closed";
+  return "opened";
 }
 
-function disputeAlertSuffix(outcome: StripeDisputeOutcome | undefined): string {
-  if (outcome === "lost") return " (lost — clawback review)";
-  if (outcome === "refunded") return " (closed after a charge refund — payout hold kept, review)";
+function disputeAlertSuffix(input: Pick<StripeDisputeWebhookInput, "status" | "outcome">): string {
+  if (input.outcome === "lost") return " (lost — clawback review)";
+  if (input.status === "closed" && disputeRowStatus(input) === "opened") {
+    return " (closed without a ruling — payout hold kept, staff to review)";
+  }
   return "";
 }
 
@@ -177,6 +185,7 @@ export async function recordStripeDisputeForOrder(
           disputeId: disputeRow.id,
           orderId: order.orderId,
           status: disputeStatus === "opened" ? "closed" : disputeStatus,
+          outcome: input.outcome ?? "review",
         },
       });
     } else {
@@ -203,7 +212,7 @@ export async function recordStripeDisputeForOrder(
         orderId: order.orderId,
         detail: `Dispute ${input.stripeDisputeId}${
           input.paymentIntentId ? ` on payment intent ${input.paymentIntentId}` : ""
-        }${disputeAlertSuffix(input.outcome)}`,
+        }${disputeAlertSuffix(input)}`,
       });
     }
 

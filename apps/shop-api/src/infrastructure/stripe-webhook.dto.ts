@@ -285,8 +285,8 @@ const DISPUTE_CLOSED_OUTCOME: Partial<Record<string, StripeDisputeOutcome>> = {
   won: "won",
   lost: "lost",
   warning_closed: "withdrawn",
-  prevented: "withdrawn",
-  charge_refunded: "refunded",
+  prevented: "review",
+  charge_refunded: "review",
 };
 
 export function parseDisputeEvent(event: Stripe.Event): {
@@ -310,14 +310,16 @@ export function parseDisputeEvent(event: Stripe.Event): {
       ? dispute.payment_intent
       : (dispute.payment_intent?.id ?? null);
   if (!dispute.id || !paymentIntentId) return null;
-  const outcome = DISPUTE_CLOSED_OUTCOME[dispute.status];
-  const closed = event.type === "charge.dispute.closed" || outcome !== undefined;
+  const closed = event.type === "charge.dispute.closed";
+  // A closing status that is not recognised is never read as a release: staff review it.
+  const outcome =
+    DISPUTE_CLOSED_OUTCOME[dispute.status] ?? (closed ? ("review" as const) : undefined);
   return {
     eventId: event.id,
     stripeDisputeId: dispute.id,
     paymentIntentId,
     amountPence: dispute.amount,
-    status: closed ? "closed" : "opened",
+    status: closed || outcome !== undefined ? "closed" : "opened",
     ...(outcome ? { outcome } : {}),
   };
 }

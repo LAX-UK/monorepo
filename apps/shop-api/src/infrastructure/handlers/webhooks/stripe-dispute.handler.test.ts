@@ -99,8 +99,12 @@ describe("recordStripeDisputeForOrder", () => {
     const { outcome, ledgerUpdates, disputeWrites } = await run({ outcome: o });
     expect(outcome).toBe("processed");
     expect(ledgerUpdates).toEqual([{ set: { blockedReason: null } }]);
+    // The payout guard releases money only for a row that is not `opened`.
     expect(disputeWrites[0]?.status).toBe(o === "won" ? "won" : "closed");
-    expect(publishedEvents[0]?.eventType).toBe("shop.dispute.closed");
+    expect(publishedEvents[0]).toMatchObject({
+      eventType: "shop.dispute.closed",
+      payload: { outcome: o },
+    });
   });
 
   it("claws back when lost", async () => {
@@ -109,12 +113,20 @@ describe("recordStripeDisputeForOrder", () => {
     expect(ledgerUpdates.map((u) => u.set.blockedReason)).toEqual(["clawback", "dispute_lost"]);
   });
 
-  it("keeps the hold and records a terminal state when the charge was refunded", async () => {
-    const { outcome, ledgerUpdates, disputeWrites } = await run({ outcome: "refunded" });
-    expect(outcome).toBe("processed");
-    expect(ledgerUpdates).toEqual([]);
-    expect(disputeWrites[0]?.status).toBe("closed");
-  });
+  it.each([["review"], [undefined]] as const)(
+    "keeps the row opened, so the payout guard still holds, when closed with outcome %s",
+    async (o) => {
+      const { outcome, ledgerUpdates, disputeWrites } = await run(o ? { outcome: o } : {});
+      expect(outcome).toBe("processed");
+      expect(ledgerUpdates).toEqual([]);
+      expect(disputeWrites[0]?.status).toBe("opened");
+      expect(disputeWrites[0]?.closedAt).toBeInstanceOf(Date);
+      expect(publishedEvents[0]).toMatchObject({
+        eventType: "shop.dispute.closed",
+        payload: { outcome: "review" },
+      });
+    },
+  );
 
   it("blocks the payout when a dispute opens", async () => {
     const { ledgerUpdates, disputeWrites } = await run({ status: "opened" });

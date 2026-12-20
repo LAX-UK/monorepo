@@ -9,11 +9,12 @@ export type StripeRefundWebhookDto = {
 };
 
 /**
- * How a closed Stripe dispute ended: `won` and `lost` are the bank's ruling, `withdrawn` means it
- * closed without funds leaving the account (an inquiry that never became a dispute, or one that
- * was prevented), and `refunded` means the charge was refunded, which needs a staff decision.
+ * How a closed Stripe dispute ended. `won` and `withdrawn` (an inquiry that closed with no dispute,
+ * Stripe's `warning_closed`) release the payout hold. `lost` claws back. `review` covers
+ * `charge_refunded`, `prevented` (prevention can include an automatic refund to the buyer) and any
+ * closing status not recognised: the hold stays until staff have looked.
  */
-export type StripeDisputeOutcome = "won" | "lost" | "withdrawn" | "refunded";
+export type StripeDisputeOutcome = "won" | "lost" | "withdrawn" | "review";
 
 export type StripeDisputeWebhookDto = {
   eventId: string;
