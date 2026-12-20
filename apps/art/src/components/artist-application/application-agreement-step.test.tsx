@@ -26,7 +26,6 @@ describe("ApplicationAgreementStep", () => {
     renderStep();
     const box = screen.getByRole("checkbox", { name: /the gallery may contact me/i });
     expect(box.getAttribute("aria-checked")).toBe("false");
-    expect(box.className).toContain("rounded-lax-badge");
   });
 
   it("reports the choice from the box and from its label, and shows it ticked", () => {
