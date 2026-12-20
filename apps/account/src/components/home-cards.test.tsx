@@ -7,7 +7,7 @@ import { textOf } from "@/test/text-of";
 import { buildPortfolioHeader } from "@auction/lax-ecosystem";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CollectionCard } from "./collection-card";
+import { CollectionCard, CollectionCardSkeleton } from "./collection-card";
 import { NeedsYouCard } from "./home-needs-you-card";
 import { HomeNewPerson } from "./home-new-person";
 
@@ -103,6 +103,18 @@ describe("CollectionCard", () => {
     expect(html).toContain(">To pay<");
     expect(html).toContain(">Works owned<");
     expect(html).toContain(">In sale or consigned<");
+  });
+
+  it("puts each count's label above its figure, like the kit metric cell", () => {
+    const html = render([item({ id: "a", status: "owned" }), pay("b")]);
+    // Document order is visual order: no column-reverse flips the figure above its label.
+    expect(html).not.toContain("flex-col-reverse");
+    expect(html).toMatch(/<dt[^>]*>.*?Works owned.*?<\/dt><dd/);
+  });
+
+  it("draws the loading counts label bar first, then the figure bar", () => {
+    const html = renderToStaticMarkup(<CollectionCardSkeleton />);
+    expect(html.indexOf("h-3 w-16")).toBeLessThan(html.indexOf("h-9 w-10"));
   });
 
   it("explains the money lines on Portfolio only, naming the invoices on hold", () => {

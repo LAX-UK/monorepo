@@ -24,12 +24,14 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+// The masthead date is taken per request, so the page must never be statically cached.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Home" };
 
 /** lax account Home: a greeting, what needs you, the collection, the products, the Security Checkup and any launch links. */
 export default async function AccountOverviewPage() {
+  const now = new Date();
   const session = await loadAccountSession({
     withLiveSecurity: true,
     withLiveName: true,
@@ -68,7 +70,7 @@ export default async function AccountOverviewPage() {
 
   return (
     <AccountShell width="wide" viewer={toAccountViewer(overview)}>
-      <AccountOverviewHeader overview={overview} />
+      <AccountOverviewHeader overview={overview} now={now} />
 
       {gaps.length > 0 ? (
         <CompleteAccountBanner gapsKey={gaps.join(",")} href={ACCOUNT_ROUTES.profile} />
