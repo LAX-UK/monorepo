@@ -4301,6 +4301,168 @@
 			"title": "Offer to the next bidder · desktop 1440 · light · could not be loaded",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Switch-pop-1440.dc.html": {
+			"x": 0,
+			"y": 140059,
+			"w": 1440,
+			"h": 1418,
+			"title": "Account switcher · desktop 1440 · light · open",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Switch-sheet-375.dc.html": {
+			"x": 1520,
+			"y": 140059,
+			"w": 375,
+			"h": 1027,
+			"title": "Account switcher · 375 · light · phone sheet",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Switch-notice-1440.dc.html": {
+			"x": 0,
+			"y": 141597,
+			"w": 1440,
+			"h": 1293,
+			"title": "Account switcher · desktop 1440 · light · switched notice and toast",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Switch-pop-dark.dc.html": {
+			"x": 1520,
+			"y": 141597,
+			"w": 1440,
+			"h": 1418,
+			"title": "Account switcher · desktop 1440 · dark · open",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Switch-pop-switching-1440.dc.html": {
+			"x": 0,
+			"y": 143135,
+			"w": 1440,
+			"h": 1418,
+			"title": "Account switcher · desktop 1440 · light · switching, others wait",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Switch-pop-failed-1440.dc.html": {
+			"x": 1520,
+			"y": 143135,
+			"w": 1440,
+			"h": 1418,
+			"title": "Account switcher · desktop 1440 · light · could not switch",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Switch-pop-filter-1440.dc.html": {
+			"x": 0,
+			"y": 144673,
+			"w": 1440,
+			"h": 1418,
+			"title": "Account switcher · desktop 1440 · light · six accounts, find field",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Export-confirm-1440.dc.html": {
+			"x": 1520,
+			"y": 144673,
+			"w": 1440,
+			"h": 1500,
+			"title": "Export · desktop 1440 · light · confirm, downloads now",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Export-tray-1440.dc.html": {
+			"x": 0,
+			"y": 146293,
+			"w": 1440,
+			"h": 1964,
+			"title": "Export · desktop 1440 · light · tray, running, ready and failed",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Export-manager-1440.dc.html": {
+			"x": 1520,
+			"y": 146293,
+			"w": 1440,
+			"h": 1500,
+			"title": "Export · desktop 1440 · light · history",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Export-confirm-375.dc.html": {
+			"x": 0,
+			"y": 148377,
+			"w": 375,
+			"h": 2349,
+			"title": "Export · 375 · light · confirm",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Export-confirm-dark.dc.html": {
+			"x": 455,
+			"y": 148377,
+			"w": 1440,
+			"h": 1500,
+			"title": "Export · desktop 1440 · dark · confirm",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Export-confirm-bg-1440.dc.html": {
+			"x": 0,
+			"y": 150846,
+			"w": 1440,
+			"h": 1500,
+			"title": "Export · desktop 1440 · light · confirm, runs in the background",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Export-confirm-signin-1440.dc.html": {
+			"x": 1520,
+			"y": 150846,
+			"w": 1440,
+			"h": 1500,
+			"title": "Export · desktop 1440 · light · confirm it is you for the estimate",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Export-tray-dark.dc.html": {
+			"x": 0,
+			"y": 152466,
+			"w": 1440,
+			"h": 1964,
+			"title": "Export · desktop 1440 · dark · tray",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Export-tray-pill-1440.dc.html": {
+			"x": 1520,
+			"y": 152466,
+			"w": 1440,
+			"h": 1964,
+			"title": "Export · desktop 1440 · light · tray closed, one running",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Export-manager-375.dc.html": {
+			"x": 0,
+			"y": 154550,
+			"w": 375,
+			"h": 2349,
+			"title": "Export · 375 · light · history",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Export-manager-empty-1440.dc.html": {
+			"x": 455,
+			"y": 154550,
+			"w": 1440,
+			"h": 1500,
+			"title": "Export · desktop 1440 · light · no exports yet",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -4774,7 +4936,25 @@
 		"Reoffer-sell-decline-1440.dc.html",
 		"Reoffer-sell-agreed-1440.dc.html",
 		"Reoffer-sell-closed-1440.dc.html",
-		"Reoffer-sell-error-1440.dc.html"
+		"Reoffer-sell-error-1440.dc.html",
+		"Switch-pop-1440.dc.html",
+		"Switch-sheet-375.dc.html",
+		"Switch-notice-1440.dc.html",
+		"Switch-pop-dark.dc.html",
+		"Switch-pop-switching-1440.dc.html",
+		"Switch-pop-failed-1440.dc.html",
+		"Switch-pop-filter-1440.dc.html",
+		"Export-confirm-1440.dc.html",
+		"Export-tray-1440.dc.html",
+		"Export-manager-1440.dc.html",
+		"Export-confirm-375.dc.html",
+		"Export-confirm-dark.dc.html",
+		"Export-confirm-bg-1440.dc.html",
+		"Export-confirm-signin-1440.dc.html",
+		"Export-tray-dark.dc.html",
+		"Export-tray-pill-1440.dc.html",
+		"Export-manager-375.dc.html",
+		"Export-manager-empty-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
