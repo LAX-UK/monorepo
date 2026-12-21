@@ -470,9 +470,23 @@ export function createWorkerContainer(): WorkerContainer {
     log,
   });
   const zohoQcReady = createZohoQcReady({ env, log });
+  // Books' call budget, rate window and refresh lock. Not the queue connection: that one retries
+  // forever, so a Redis outage would hold a send inside its lease instead of refusing it. Here a
+  // command fails after two retries and the client sends nothing (it fails closed).
+  const booksRedis = env.ZOHO_BOOKS_ORG_CONFIG
+    ? createRedisClient(env.REDIS_URL, {
+        maxRetriesPerRequest: 2,
+        lazyConnect: true,
+        retryStrategy: (times) => Math.min(times * 200, 5000),
+      })
+    : undefined;
+  booksRedis?.on("error", (err: Error) => {
+    log.error({ err }, "books redis connection error");
+  });
   const accounting = createAccountingRuntime({
     env,
     db,
+    redis: booksRedis ?? redis,
     log,
     sentryMonitorSlugs,
     storage: uploadStorage,
