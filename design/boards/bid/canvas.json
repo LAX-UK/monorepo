@@ -3251,36 +3251,36 @@
 		},
 		"Access-unsub-essential-1440.dc.html": {
 			"x": 1520,
-			"y": 6131,
+			"y": 7324,
 			"w": 1440,
-			"h": 900,
+			"h": 1335,
 			"title": "Unsubscribe · essential email · desktop 1440 · light",
 			"page": "access",
 			"expand": "fill"
 		},
 		"Access-unsub-invalid-1440.dc.html": {
 			"x": 0,
-			"y": 6131,
+			"y": 7324,
 			"w": 1440,
-			"h": 900,
+			"h": 1315,
 			"title": "Unsubscribe · invalid link · desktop 1440 · light",
 			"page": "access",
 			"expand": "fill"
 		},
 		"Access-unsub-confirm-375.dc.html": {
 			"x": 0,
-			"y": 5111,
+			"y": 5554,
 			"w": 375,
-			"h": 900,
+			"h": 1650,
 			"title": "Unsubscribe · confirm · mobile 375 · light",
 			"page": "access",
 			"expand": "fill"
 		},
 		"Access-unsub-done-1440.dc.html": {
 			"x": 455,
-			"y": 5111,
+			"y": 5554,
 			"w": 1440,
-			"h": 900,
+			"h": 1273,
 			"title": "Unsubscribe · done · desktop 1440 · light",
 			"page": "access",
 			"expand": "fill"
@@ -3289,7 +3289,7 @@
 			"x": 0,
 			"y": 4091,
 			"w": 1440,
-			"h": 900,
+			"h": 1343,
 			"title": "Unsubscribe · confirm · desktop 1440 · light",
 			"page": "access",
 			"expand": "fill"
@@ -3298,7 +3298,7 @@
 			"x": 1520,
 			"y": 4091,
 			"w": 1440,
-			"h": 900,
+			"h": 1343,
 			"title": "Unsubscribe · confirm · desktop 1440 · dark",
 			"page": "access",
 			"expand": "fill"
@@ -3440,7 +3440,7 @@
 		},
 		"Access-invite-signedout-1440.dc.html": {
 			"x": 0,
-			"y": 7151,
+			"y": 8779,
 			"w": 1440,
 			"h": 900,
 			"title": "Accept invitation · signed out · desktop 1440 · light",
@@ -3449,7 +3449,7 @@
 		},
 		"Access-invite-signedout-dark.dc.html": {
 			"x": 1520,
-			"y": 7151,
+			"y": 8779,
 			"w": 1440,
 			"h": 900,
 			"title": "Accept invitation · signed out · desktop 1440 · dark",
@@ -3458,7 +3458,7 @@
 		},
 		"Access-invite-signedout-375.dc.html": {
 			"x": 0,
-			"y": 8171,
+			"y": 9799,
 			"w": 375,
 			"h": 900,
 			"title": "Accept invitation · signed out · mobile 375 · light",
