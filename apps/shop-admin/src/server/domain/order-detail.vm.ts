@@ -487,8 +487,10 @@ export function replacementRefundOptions(
       const line = detail.lines.find((candidate) => candidate.orderLineId === refund.orderLineId);
       return {
         id: refund.refundId,
-        label: `${formatGbp(refund.amountPence)} · ${formatStaffDate(refund.createdAt)}`,
-        description: `${line ? orderLineLabel(line) : refund.purpose === "delivery" ? "Delivery" : "Whole order"} · ${staffStatusLabel("refund", refund.status)}`,
+        label: formatGbp(refund.amountPence),
+        description: `${formatStaffDate(refund.createdAt)} · ${staffStatusLabel("refund", refund.status)} · ${
+          line ? orderLineLabel(line) : refund.purpose === "delivery" ? "Delivery" : "Whole order"
+        }`,
       };
     });
 }

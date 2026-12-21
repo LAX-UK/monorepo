@@ -158,7 +158,7 @@ export function OrderDetailView({
           The customer has not been refunded. The artist's payout for a cancelled item stays held
           until its refund goes through.
           {permissions.refund
-            ? " Retry it from the Refunds list below, or mark it as refunded outside LAX if the customer was refunded another way."
+            ? " Retry it from the Refunds list below, mark it as refunded outside LAX if the customer was refunded another way, or close it as replaced if you refunded them again here."
             : ""}
         </Notice>
       ) : null}
@@ -301,44 +301,51 @@ export function OrderDetailView({
                     (candidate) => candidate.orderLineId === refund.orderLineId,
                   );
                   return (
-                    <li
-                      key={refund.refundId}
-                      className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-staff-sm font-medium text-staff-fg tabular-nums">
-                          {formatGbp(refund.amountPence)}
-                        </p>
-                        <p className="text-staff-xs text-staff-muted">
-                          {refundRowContext(
-                            refund,
-                            line,
-                            line ? framedPrintLabel(detail, line) : null,
-                          )}
-                        </p>
-                        {refund.status === "failed" && refund.failureReason ? (
-                          <p className="text-staff-xs text-staff-danger">
-                            Not sent: {refundFailureMessage(refund.failureReason)}
+                    <li key={refund.refundId} className="flex flex-col gap-3 px-4 py-3">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="text-staff-sm font-medium text-staff-fg tabular-nums">
+                            {formatGbp(refund.amountPence)}
                           </p>
-                        ) : null}
-                        {replacedByNote(refund) ? (
-                          <p className="text-staff-xs text-staff-muted">{replacedByNote(refund)}</p>
-                        ) : null}
-                        {settledOutsideNote(refund) ? (
                           <p className="text-staff-xs text-staff-muted">
-                            {settledOutsideNote(refund)}
+                            {refundRowContext(
+                              refund,
+                              line,
+                              line ? framedPrintLabel(detail, line) : null,
+                            )}
                           </p>
-                        ) : null}
+                          {refund.status === "failed" && refund.failureReason ? (
+                            <p className="text-staff-xs text-staff-danger">
+                              Not sent: {refundFailureMessage(refund.failureReason)}
+                            </p>
+                          ) : null}
+                          {replacedByNote(refund) ? (
+                            <p className="text-staff-xs text-staff-muted">
+                              {replacedByNote(refund)}
+                            </p>
+                          ) : null}
+                          {settledOutsideNote(refund) ? (
+                            <p className="text-staff-xs text-staff-muted">
+                              {settledOutsideNote(refund)}
+                            </p>
+                          ) : null}
+                        </div>
+                        <div className="flex shrink-0 items-center">
+                          {refund.settledOutside ? (
+                            <StatusBadge tone="success">Refunded outside LAX</StatusBadge>
+                          ) : refund.replacedBy ? (
+                            <StatusBadge tone="neutral">Replaced by another refund</StatusBadge>
+                          ) : (
+                            <MappedStatusBadge
+                              status={refund.status}
+                              present={presentRefundStatus}
+                            />
+                          )}
+                        </div>
                       </div>
-                      <div className="flex shrink-0 flex-wrap items-center gap-3">
-                        {refund.settledOutside ? (
-                          <StatusBadge tone="success">Refunded outside LAX</StatusBadge>
-                        ) : refund.replacedBy ? (
-                          <StatusBadge tone="neutral">Replaced by another refund</StatusBadge>
-                        ) : (
-                          <MappedStatusBadge status={refund.status} present={presentRefundStatus} />
-                        )}
-                        {refund.status === "failed" && permissions.refund ? (
+                      {/* Three choices do not fit beside the text, so they sit under it. */}
+                      {refund.status === "failed" && permissions.refund ? (
+                        <div className="flex flex-wrap items-center gap-2">
                           <FailedRefundActions
                             refundId={refund.refundId}
                             amountPence={refund.amountPence}
@@ -346,8 +353,8 @@ export function OrderDetailView({
                             failureReason={refundFailureMessage(refund.failureReason)}
                             replacements={replacementRefundOptions(detail, refund.refundId)}
                           />
-                        ) : null}
-                      </div>
+                        </div>
+                      ) : null}
                     </li>
                   );
                 })}

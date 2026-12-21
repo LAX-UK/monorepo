@@ -47,7 +47,7 @@ const LATER = "bbbbbbbb-0000-4000-8000-000000000002";
 const EARLIER = "cccccccc-0000-4000-8000-000000000003";
 
 const replacements = [
-  { id: LATER, label: "£60.00 · 14 Dec 2026", description: "Whole order · Succeeded" },
+  { id: LATER, label: "£60.00", description: "Mon 14 Dec · Refunded · Whole order" },
 ];
 
 function renderDialog(options: readonly (typeof replacements)[number][] = replacements) {
@@ -99,7 +99,7 @@ describe("RefundReplacedDialog", () => {
   it("sends the chosen refund and the trimmed note with the idempotency key", async () => {
     renderDialog();
     fireEvent.click(screen.getByRole("combobox", { name: "Refund that replaced it" }));
-    fireEvent.click(await screen.findByRole("option", { name: /£60\.00 · 14 Dec 2026/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /£60\.00/ }));
     fireEvent.change(screen.getByRole("textbox", { name: "Note" }), {
       target: { value: "  Refunded again from the order page  " },
     });
@@ -117,14 +117,14 @@ describe("RefundReplacedDialog", () => {
     markRefundReplaced.mockResolvedValue({
       ok: false,
       kind: "failed",
-      message: "The replacing refund has not gone through and is not waiting to",
+      message: "The refund you chose is not being sent or paid, so it cannot replace this one",
     });
     renderDialog();
     fireEvent.click(screen.getByRole("combobox", { name: "Refund that replaced it" }));
     fireEvent.click(await screen.findByRole("option", { name: /£60\.00/ }));
     fireEvent.change(screen.getByRole("textbox", { name: "Note" }), { target: { value: "Again" } });
     fireEvent.click(screen.getByRole("button", { name: "Close refund of £60.00" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("has not gone through");
+    expect(await screen.findByRole("alert")).toHaveTextContent("cannot replace this one");
   });
 
   it("asks to confirm it's you when the sign-in is not recent", async () => {
@@ -203,7 +203,8 @@ describe("replacing a failed refund, as the order reads", () => {
       LATER,
     ]);
     // The kit's one date style: the weekday leads ("Mon 14 Dec").
-    expect(options[1]?.label).toMatch(/^£60\.00 · \w{3} 14 Dec/);
+    expect(options[1]?.label).toBe("£60.00");
+    expect(options[1]?.description).toMatch(/^\w{3} 14 Dec( 2026)? · Refunded · Whole order$/);
   });
 
   it("reads the closed refund as replaced, with which refund, who and the note", () => {

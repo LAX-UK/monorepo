@@ -83,7 +83,7 @@ export function createMarkRefundReplacedHandler(deps: {
           const refund = rows.find((row) => row.id === command.refundId);
           if (!refund) throw notFound("Refund");
           const replacement = rows.find((row) => row.id === command.replacedByRefundId);
-          if (!replacement) throw notFound("Replacing refund");
+          if (!replacement) throw notFound("The refund you chose");
           if (refund.status !== "failed") {
             conflict(
               refund.status === "pending"
@@ -92,16 +92,18 @@ export function createMarkRefundReplacedHandler(deps: {
             );
           }
           if (replacement.orderId !== refund.orderId) {
-            invalid("The replacing refund belongs to another order");
+            invalid("The refund you chose belongs to another order");
           }
           if (replacement.createdAt.getTime() <= refund.createdAt.getTime()) {
-            invalid("The replacing refund must be a later refund");
+            invalid("The refund you chose must be a later one");
           }
           if (
             (replacement.status !== "pending" && replacement.status !== "succeeded") ||
             replacement.reversedAt !== null
           ) {
-            conflict("The replacing refund has not gone through and is not waiting to");
+            conflict(
+              "The refund you chose is not being sent or paid, so it cannot replace this one",
+            );
           }
 
           await db
