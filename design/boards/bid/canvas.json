@@ -877,7 +877,7 @@
 			"x": 6080,
 			"y": 0,
 			"w": 1440,
-			"h": 1966,
+			"h": 2188,
 			"title": "Organisation · profile · desktop 1440 · light",
 			"page": "workspace",
 			"expand": "fill"
@@ -886,7 +886,7 @@
 			"x": 910,
 			"y": 1964,
 			"w": 375,
-			"h": 2879,
+			"h": 3101,
 			"title": "Organisation · profile · 375 · light · setup unfinished",
 			"page": "workspace",
 			"expand": "fill"
@@ -895,7 +895,7 @@
 			"x": 7600,
 			"y": 0,
 			"w": 1440,
-			"h": 1966,
+			"h": 2188,
 			"title": "Organisation · profile · desktop 1440 · dark",
 			"page": "workspace",
 			"expand": "fill"
@@ -1622,7 +1622,7 @@
 		},
 		"TeamDlg-remove-1440.dc.html": {
 			"x": 0,
-			"y": 4963,
+			"y": 5185,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · remove member dialog · desktop 1440 · light",
@@ -1631,7 +1631,7 @@
 		},
 		"TeamDlg-remove-dark.dc.html": {
 			"x": 1520,
-			"y": 4963,
+			"y": 5185,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · remove member dialog · desktop 1440 · dark",
@@ -1640,7 +1640,7 @@
 		},
 		"TeamDlg-transfer-1440.dc.html": {
 			"x": 3040,
-			"y": 4963,
+			"y": 5185,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · transfer ownership dialog · desktop 1440 · light · confirm phrase not typed",
@@ -1649,7 +1649,7 @@
 		},
 		"TeamDlg-remove-375.dc.html": {
 			"x": 0,
-			"y": 6381,
+			"y": 6603,
 			"w": 375,
 			"h": 1777,
 			"title": "Team · remove member dialog · 375 · light",
@@ -1658,7 +1658,7 @@
 		},
 		"TeamDlg-transfer-375.dc.html": {
 			"x": 455,
-			"y": 6381,
+			"y": 6603,
 			"w": 375,
 			"h": 1777,
 			"title": "Team · transfer ownership dialog · 375 · light · confirm phrase not typed",
@@ -1703,7 +1703,7 @@
 		},
 		"PrivSale-offer-1440.dc.html": {
 			"x": 0,
-			"y": 8278,
+			"y": 8500,
 			"w": 1440,
 			"h": 1094,
 			"title": "Private sale · buyer · desktop 1440 · light · in discussion",
@@ -1712,7 +1712,7 @@
 		},
 		"PrivSale-paid-1440.dc.html": {
 			"x": 1520,
-			"y": 8278,
+			"y": 8500,
 			"w": 1440,
 			"h": 1135,
 			"title": "Private sale · buyer · desktop 1440 · light · paid",
@@ -1721,7 +1721,7 @@
 		},
 		"PrivSale-cancelled-1440.dc.html": {
 			"x": 3040,
-			"y": 8278,
+			"y": 8500,
 			"w": 1440,
 			"h": 1135,
 			"title": "Private sale · buyer · desktop 1440 · light · cancelled",
@@ -1730,7 +1730,7 @@
 		},
 		"PrivSale-paid-dark.dc.html": {
 			"x": 4560,
-			"y": 8278,
+			"y": 8500,
 			"w": 1440,
 			"h": 1135,
 			"title": "Private sale · buyer · desktop 1440 · dark · paid",
@@ -1739,7 +1739,7 @@
 		},
 		"PrivSale-offer-375.dc.html": {
 			"x": 0,
-			"y": 9533,
+			"y": 9755,
 			"w": 375,
 			"h": 1403,
 			"title": "Private sale · buyer · 375 · light · in discussion",
@@ -2837,7 +2837,7 @@
 		},
 		"Team-bidding-1440.dc.html": {
 			"x": 0,
-			"y": 11056,
+			"y": 11278,
 			"w": 1440,
 			"h": 1395,
 			"title": "Team · who can bid · desktop 1440 · light",
@@ -2846,7 +2846,7 @@
 		},
 		"Team-bidding-dark.dc.html": {
 			"x": 1520,
-			"y": 11056,
+			"y": 11278,
 			"w": 1440,
 			"h": 1395,
 			"title": "Team · who can bid · desktop 1440 · dark",
@@ -2855,7 +2855,7 @@
 		},
 		"Team-bidding-empty-1440.dc.html": {
 			"x": 0,
-			"y": 12571,
+			"y": 12793,
 			"w": 1440,
 			"h": 1292,
 			"title": "Team · who can bid · empty · desktop 1440 · light",
@@ -2864,7 +2864,7 @@
 		},
 		"Team-bidding-375.dc.html": {
 			"x": 1520,
-			"y": 12571,
+			"y": 12793,
 			"w": 375,
 			"h": 2094,
 			"title": "Team · who can bid · mobile 375 · light",
@@ -2873,7 +2873,7 @@
 		},
 		"Home-org-1440.dc.html": {
 			"x": 0,
-			"y": 14785,
+			"y": 15007,
 			"w": 1440,
 			"h": 2009,
 			"title": "Home · organisation · desktop 1440 · light",
@@ -2882,7 +2882,7 @@
 		},
 		"Home-org-dark.dc.html": {
 			"x": 1520,
-			"y": 14785,
+			"y": 15007,
 			"w": 1440,
 			"h": 2009,
 			"title": "Home · organisation · desktop 1440 · dark",
@@ -2891,7 +2891,7 @@
 		},
 		"Home-org-375.dc.html": {
 			"x": 0,
-			"y": 16914,
+			"y": 17136,
 			"w": 375,
 			"h": 3266,
 			"title": "Home · organisation · mobile 375 · light",
@@ -3341,7 +3341,7 @@
 		},
 		"Invite-accept-open-1440.dc.html": {
 			"x": 0,
-			"y": 20300,
+			"y": 20522,
 			"w": 1440,
 			"h": 1586,
 			"title": "Accept invitation · invitation open · desktop 1440 · light",
@@ -3350,7 +3350,7 @@
 		},
 		"Invite-accept-open-dark.dc.html": {
 			"x": 1520,
-			"y": 20300,
+			"y": 20522,
 			"w": 1440,
 			"h": 1586,
 			"title": "Accept invitation · invitation open · desktop 1440 · dark",
@@ -3359,7 +3359,7 @@
 		},
 		"Invite-accept-open-375.dc.html": {
 			"x": 0,
-			"y": 22006,
+			"y": 22228,
 			"w": 375,
 			"h": 1643,
 			"title": "Accept invitation · invitation open · mobile 375 · light",
@@ -3368,7 +3368,7 @@
 		},
 		"Invite-accept-retry-1440.dc.html": {
 			"x": 455,
-			"y": 22006,
+			"y": 22228,
 			"w": 1440,
 			"h": 1640,
 			"title": "Accept invitation · accept failed · desktop 1440 · light",
@@ -3377,7 +3377,7 @@
 		},
 		"Invite-accept-member-1440.dc.html": {
 			"x": 0,
-			"y": 23769,
+			"y": 23991,
 			"w": 1440,
 			"h": 1574,
 			"title": "Accept invitation · already a member · desktop 1440 · light",
@@ -3386,7 +3386,7 @@
 		},
 		"Invite-accept-expired-1440.dc.html": {
 			"x": 1520,
-			"y": 23769,
+			"y": 23991,
 			"w": 1440,
 			"h": 1538,
 			"title": "Accept invitation · invitation expired · desktop 1440 · light",
@@ -3395,7 +3395,7 @@
 		},
 		"Invite-accept-expired-375.dc.html": {
 			"x": 0,
-			"y": 25463,
+			"y": 25685,
 			"w": 375,
 			"h": 1595,
 			"title": "Accept invitation · invitation expired · mobile 375 · light",
@@ -3404,7 +3404,7 @@
 		},
 		"Invite-accept-closed-1440.dc.html": {
 			"x": 455,
-			"y": 25463,
+			"y": 25685,
 			"w": 1440,
 			"h": 1562,
 			"title": "Accept invitation · invitation closed · desktop 1440 · light",
@@ -3413,7 +3413,7 @@
 		},
 		"Invite-accept-otheremail-1440.dc.html": {
 			"x": 0,
-			"y": 27178,
+			"y": 27400,
 			"w": 1440,
 			"h": 1598,
 			"title": "Accept invitation · for another email · desktop 1440 · light",
@@ -3422,7 +3422,7 @@
 		},
 		"Invite-accept-otheremail-dark.dc.html": {
 			"x": 1520,
-			"y": 27178,
+			"y": 27400,
 			"w": 1440,
 			"h": 1598,
 			"title": "Accept invitation · for another email · desktop 1440 · dark",
@@ -3431,7 +3431,7 @@
 		},
 		"Invite-accept-unavailable-1440.dc.html": {
 			"x": 0,
-			"y": 28896,
+			"y": 29118,
 			"w": 1440,
 			"h": 1562,
 			"title": "Accept invitation · could not open · desktop 1440 · light",
@@ -4601,7 +4601,7 @@
 		},
 		"OrgOnb-details-1440.dc.html": {
 			"x": 0,
-			"y": 30578,
+			"y": 30800,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation details · desktop 1440 · light",
@@ -4610,7 +4610,7 @@
 		},
 		"OrgOnb-details-errors-1440.dc.html": {
 			"x": 1520,
-			"y": 30578,
+			"y": 30800,
 			"w": 1440,
 			"h": 1382,
 			"title": "Organisation details · validation errors · desktop 1440 · light",
@@ -4619,7 +4619,7 @@
 		},
 		"OrgOnb-details-taken-1440.dc.html": {
 			"x": 3040,
-			"y": 30578,
+			"y": 30800,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation details · name taken · desktop 1440 · light",
@@ -4628,7 +4628,7 @@
 		},
 		"OrgOnb-details-errors-375.dc.html": {
 			"x": 0,
-			"y": 32080,
+			"y": 32302,
 			"w": 375,
 			"h": 1516,
 			"title": "Organisation details · validation errors · phone 375 · light",
@@ -4637,7 +4637,7 @@
 		},
 		"OrgOnb-details-errors-dark.dc.html": {
 			"x": 455,
-			"y": 32080,
+			"y": 32302,
 			"w": 1440,
 			"h": 1382,
 			"title": "Organisation details · validation errors · desktop 1440 · dark",
@@ -4646,7 +4646,7 @@
 		},
 		"OrgOnb-loading-1440.dc.html": {
 			"x": 0,
-			"y": 33716,
+			"y": 33938,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation onboarding · step loading · desktop 1440 · light",
@@ -4655,7 +4655,7 @@
 		},
 		"OrgOnb-loading-375.dc.html": {
 			"x": 1520,
-			"y": 33716,
+			"y": 33938,
 			"w": 375,
 			"h": 786,
 			"title": "Organisation onboarding · step loading · phone 375 · light",
@@ -4664,7 +4664,7 @@
 		},
 		"OrgOnb-error-type-1440.dc.html": {
 			"x": 0,
-			"y": 35208,
+			"y": 35430,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation onboarding · type step load error · desktop 1440 · light",
@@ -4673,7 +4673,7 @@
 		},
 		"OrgOnb-error-details-1440.dc.html": {
 			"x": 1520,
-			"y": 35208,
+			"y": 35430,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation onboarding · details step load error · desktop 1440 · light",
@@ -4682,7 +4682,7 @@
 		},
 		"OrgOnb-error-documents-1440.dc.html": {
 			"x": 3040,
-			"y": 35208,
+			"y": 35430,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation onboarding · documents step load error · desktop 1440 · light",
@@ -4691,7 +4691,7 @@
 		},
 		"OrgOnb-error-connect-1440.dc.html": {
 			"x": 0,
-			"y": 36700,
+			"y": 36922,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation onboarding · connect step load error · desktop 1440 · light",
@@ -4700,7 +4700,7 @@
 		},
 		"OrgOnb-error-identity-1440.dc.html": {
 			"x": 1520,
-			"y": 36700,
+			"y": 36922,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation onboarding · identity step load error · desktop 1440 · light",
@@ -4709,7 +4709,7 @@
 		},
 		"OrgOnb-error-details-375.dc.html": {
 			"x": 3040,
-			"y": 36700,
+			"y": 36922,
 			"w": 375,
 			"h": 1036,
 			"title": "Organisation onboarding · details step load error · phone 375 · light",
@@ -5438,7 +5438,7 @@
 		},
 		"TeamDlg-invite-1440.dc.html": {
 			"x": 0,
-			"y": 38192,
+			"y": 38414,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · invite members dialog · desktop 1440 · light",
@@ -5447,7 +5447,7 @@
 		},
 		"TeamDlg-invite-agent-1440.dc.html": {
 			"x": 1520,
-			"y": 38192,
+			"y": 38414,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · invite members dialog · buyer agent role · desktop 1440 · light",
@@ -5456,7 +5456,7 @@
 		},
 		"TeamDlg-invite-error-1440.dc.html": {
 			"x": 0,
-			"y": 39610,
+			"y": 39832,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · invite members dialog · address check · desktop 1440 · light",
@@ -5465,7 +5465,7 @@
 		},
 		"TeamDlg-invite-refused-1440.dc.html": {
 			"x": 1520,
-			"y": 39610,
+			"y": 39832,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · invite members dialog · some refused · desktop 1440 · light",
@@ -5474,7 +5474,7 @@
 		},
 		"Team-undo-toast-1440.dc.html": {
 			"x": 0,
-			"y": 41028,
+			"y": 41250,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · role changed, undo toast · desktop 1440 · light",
@@ -5483,7 +5483,7 @@
 		},
 		"Team-nomatch-1440.dc.html": {
 			"x": 1520,
-			"y": 41028,
+			"y": 41250,
 			"w": 1440,
 			"h": 1330,
 			"title": "Team · members search with no matches · desktop 1440 · light",
