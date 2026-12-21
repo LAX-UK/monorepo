@@ -18,7 +18,6 @@ function emptyReader(): IAdminHomeMetricsReader {
     closedSales: vi.fn().mockResolvedValue([]),
     closedSalesPerDepartment: vi.fn().mockResolvedValue([]),
     lotResultsBySale: vi.fn().mockResolvedValue([]),
-    registrationsBySale: vi.fn().mockResolvedValue(new Map()),
     departmentResults: vi.fn().mockResolvedValue([]),
     departmentResultsForSales: vi.fn().mockResolvedValue([]),
     pipeline: vi.fn().mockResolvedValue({
@@ -45,6 +44,71 @@ function memoryCache() {
     }),
   };
 }
+
+describe("AdminHomeMetricsService per role", () => {
+  const ROLE_TABLE = [
+    [["administrator"], ["hammer_total", "sell_through", "unpaid_over_7_days", "payouts_due"]],
+    [["sales_manager"], ["lots_sold", "sell_through", "bidders_approved", "bids_per_lot"]],
+    [
+      ["saleroom_clerk"],
+      ["lots_tonight", "bidders_registered", "telephone_lines", "absentee_bids"],
+    ],
+    [["specialist"], ["consignments_received", "lots_published", "sell_through", "days_to_decide"]],
+    [
+      ["client_services"],
+      ["messages_answered", "reply_time", "onboarding_issues", "registrations_approved"],
+    ],
+    [["finance"], ["cash_in", "unpaid_over_7_days", "payouts_due", "refunded"]],
+    [["fulfilment"], ["to_dispatch", "collections_today", "delivered", "sale_to_delivered"]],
+    [
+      ["compliance"],
+      ["source_of_funds_open", "aml_matches", "data_requests_open", "days_to_clear"],
+    ],
+    [["read_only"], ["sell_through", "lots_sold", "bidders_approved", "bids_per_lot"]],
+  ] as const;
+
+  it.each(ROLE_TABLE)(
+    "answers %s with exactly its four figures, in order (counts where there is no finance access)",
+    async (roles, ids) => {
+      const service = new AdminHomeMetricsService(emptyReader(), null, () => NOW);
+      const dto = await service.getMetrics({
+        staffRoles: [...roles],
+        period: "30d",
+        department: "all",
+      });
+      expect(dto.kpis.map((k) => k.id)).toEqual([...ids]);
+    },
+  );
+
+  it("marks a figure nothing records yet, with null and the marker, never 0", async () => {
+    const service = new AdminHomeMetricsService(emptyReader(), null, () => NOW);
+    const dto = await service.getMetrics({
+      staffRoles: ["compliance"],
+      period: "30d",
+      department: "all",
+    });
+    const requests = dto.kpis.find((k) => k.id === "data_requests_open");
+    expect(requests).toMatchObject({ value: null, notYetAvailable: true });
+    expect(requests?.comparison.value).toBeNull();
+    expect(dto.kpis.find((k) => k.id === "aml_matches")?.notYetAvailable).toBeUndefined();
+  });
+
+  it("ends the comparison window at the same time of day as the current partial period", async () => {
+    const reader = emptyReader();
+    const service = new AdminHomeMetricsService(reader, null, () => NOW);
+    await service.getMetrics({ staffRoles: ["administrator"], period: "30d", department: "all" });
+    const { previous } = buildPeriodWindows(30, NOW);
+    const ends = vi
+      .mocked(reader.flow)
+      .mock.calls.map(([q]) => q)
+      .filter(
+        (q) => q.kind === "lots_sold" && q.range.start.getTime() === previous.range.start.getTime(),
+      )
+      .map((q) => q.range.end.toISOString());
+    // 30 calendar days before 13:00 BST on 15 July, not midnight at the end of that day.
+    expect(ends).toContain("2031-06-15T12:00:00.000Z");
+  });
+});
 
 describe("AdminHomeMetricsService cache", () => {
   it("keeps an answer for five minutes per set of roles, period and department", async () => {

@@ -1,3 +1,4 @@
+import { addCalendarKeyDays, dayKey } from "@auction/datetime";
 import { DEPARTMENTS } from "@auction/domain";
 import type {
   HomeFlowKind,
@@ -12,7 +13,9 @@ import type { StaffRoles } from "@auction/types";
 import {
   HOME_ALL_DEPARTMENTS,
   HOME_METRICS_TIME_ZONE,
+  type HomeBalanceKpiId,
   type HomeChartId,
+  type HomeFlowKpiId,
   type HomeKpiDefinition,
   type HomeKpiDto,
   type HomeMetricsCharts,
@@ -30,6 +33,7 @@ import {
   buildPeriodWindows,
   buildTonightWindow,
   daysAgo,
+  londonDayStart,
   nextDays,
 } from "./home-metrics-window.js";
 
@@ -51,52 +55,66 @@ const bps = (part: number, whole: number): number | null =>
   whole > 0 ? Math.round((part * 10_000) / whole) : null;
 const mean = (a: Agg | undefined): number | null =>
   a && a.m > 0 ? Math.round(a.total / a.m) : null;
+/** Bids per lot in hundredths, from the bids drawn by `lots` closed lots. */
+const perLotHundredths = (bids: number, lots: number): number | null =>
+  lots > 0 ? Math.round((bids * 100) / lots) : null;
 
 type FlowSpec = { kinds: HomeFlowKind[]; measure: (a: Aggs) => number | null };
 
-const FLOW_SPECS: Record<string, FlowSpec> = {
+const hourKeys = (day: string) =>
+  Array.from({ length: 24 }, (_, h) => `${day}T${String(h).padStart(2, "0")}`);
+
+const count = (kind: HomeFlowKind): FlowSpec => ({
+  kinds: [kind],
+  measure: (a) => (a[kind] ?? ZERO).n,
+});
+
+/** Every flow KPI that has data, by id: a KPI added to the registry without one fails typecheck. */
+const FLOW_SPECS: Record<HomeFlowKpiId, FlowSpec> = {
   hammer_total: { kinds: ["lots_sold"], measure: (a) => (a.lots_sold ?? ZERO).total },
-  lots_sold: { kinds: ["lots_sold"], measure: (a) => (a.lots_sold ?? ZERO).n },
+  lots_sold: count("lots_sold"),
   sell_through: {
     kinds: ["lots_sold", "lots_closed"],
     measure: (a) => bps((a.lots_sold ?? ZERO).n, (a.lots_closed ?? ZERO).n),
   },
+  bids_per_lot: {
+    kinds: ["lots_closed_bids"],
+    measure: (a) =>
+      perLotHundredths((a.lots_closed_bids ?? ZERO).total, (a.lots_closed_bids ?? ZERO).n),
+  },
   cash_in: { kinds: ["cash_in"], measure: (a) => (a.cash_in ?? ZERO).total },
-  cash_out: { kinds: ["cash_out"], measure: (a) => (a.cash_out ?? ZERO).total },
-  registrations: { kinds: ["registrations"], measure: (a) => (a.registrations ?? ZERO).n },
-  registrations_tonight: {
-    kinds: ["registrations"],
-    measure: (a) => (a.registrations ?? ZERO).n,
-  },
-  consignments_received: {
-    kinds: ["consignments_received"],
-    measure: (a) => (a.consignments_received ?? ZERO).n,
-  },
-  lots_tonight: { kinds: ["lots_ending"], measure: (a) => (a.lots_ending ?? ZERO).n },
-  bids_tonight: { kinds: ["bids"], measure: (a) => (a.bids ?? ZERO).n },
-  bidders_tonight: {
-    kinds: ["bidders_first_seen"],
-    measure: (a) => (a.bidders_first_seen ?? ZERO).n,
-  },
-  dispatched: { kinds: ["dispatched"], measure: (a) => (a.dispatched ?? ZERO).n },
-  days_to_dispatch: { kinds: ["dispatched"], measure: (a) => mean(a.dispatched) },
-  cases_opened: { kinds: ["cases_opened"], measure: (a) => (a.cases_opened ?? ZERO).n },
-  cases_closed: { kinds: ["cases_closed"], measure: (a) => (a.cases_closed ?? ZERO).n },
+  refunded: { kinds: ["refunds"], measure: (a) => (a.refunds ?? ZERO).total },
+  bidders_approved: count("bidders_approved"),
+  registrations_approved: count("registrations_approved"),
+  bidders_registered: count("registrations"),
+  telephone_lines: count("telephone_bookings"),
+  absentee_bids: count("absentee_bids"),
+  lots_tonight: count("lots_ending"),
+  consignments_received: count("consignments_received"),
+  days_to_decide: { kinds: ["consignments_decided"], measure: (a) => mean(a.consignments_decided) },
+  messages_answered: count("enquiries_answered"),
+  delivered: count("delivered"),
+  sale_to_delivered: { kinds: ["delivered"], measure: (a) => mean(a.delivered) },
   days_to_clear: { kinds: ["cases_closed"], measure: (a) => mean(a.cases_closed) },
 };
 
+const isFlowKpiId = (id: string): id is HomeFlowKpiId => Object.hasOwn(FLOW_SPECS, id);
+
 type BalanceSpec = { interval: HomeIntervalKind; offsetDays: number; measure: "count" | "amount" };
 
-const BALANCE_SPECS: Record<string, BalanceSpec> = {
+/** Balances read from an interval table. `collections_today` is counted from today's bookings instead. */
+const BALANCE_SPECS: Record<Exclude<HomeBalanceKpiId, "collections_today">, BalanceSpec> = {
   unpaid_over_7_days: { interval: "unpaid_invoices", offsetDays: 7, measure: "amount" },
   unpaid_invoices_over_7_days: { interval: "unpaid_invoices", offsetDays: 7, measure: "count" },
   payouts_due: { interval: "payouts_due", offsetDays: 0, measure: "amount" },
   payouts_due_count: { interval: "payouts_due", offsetDays: 0, measure: "count" },
   to_dispatch: { interval: "to_dispatch", offsetDays: 0, measure: "count" },
-  waiting_over_7_days: { interval: "to_dispatch", offsetDays: 7, measure: "count" },
-  open_cases: { interval: "open_cases", offsetDays: 0, measure: "count" },
-  consignments_in_review: { interval: "consignments_in_review", offsetDays: 0, measure: "count" },
+  source_of_funds_open: { interval: "source_of_funds_open", offsetDays: 0, measure: "count" },
+  aml_matches: { interval: "aml_matches", offsetDays: 0, measure: "count" },
 };
+
+const isIntervalBalanceId = (id: string): id is keyof typeof BALANCE_SPECS =>
+  Object.hasOwn(BALANCE_SPECS, id);
 
 const DAY_MS = 86_400_000;
 
@@ -298,18 +316,31 @@ class Computation {
     return out;
   }
 
-  /** A flow over `current` (and the comparison window), with its series. */
+  /**
+   * A flow over `current` and the comparison window. A period still running is compared with the
+   * period before it up to the same moment (`previousEnd`), not with that period's whole last day.
+   */
   private async periodFlow(
     def: HomeKpiDefinition,
     current: HomePeriodWindow,
     previous: HomePeriodWindow,
+    previousEnd: Date,
     windowLabel: HomeKpiDto["window"],
   ): Promise<HomeKpiDto> {
-    const spec = FLOW_SPECS[def.id] as FlowSpec;
-    const span = { start: previous.range.start, end: current.range.end };
-    const by = await this.aggsFor(spec.kinds, span, "day", this.dept(def.departmentScoped));
+    if (!isFlowKpiId(def.id)) throw new Error(`No flow spec for home KPI "${def.id}"`);
+    const spec = FLOW_SPECS[def.id];
+    const department = this.dept(def.departmentScoped);
+    const [by, before] = await Promise.all([
+      this.aggsFor(spec.kinds, current.range, "day", department),
+      this.aggsFor(
+        spec.kinds,
+        { start: previous.range.start, end: previousEnd },
+        "day",
+        department,
+      ),
+    ]);
     const value = spec.measure(Computation.aggsOver(by, current.dayKeys));
-    const comparison = spec.measure(Computation.aggsOver(by, previous.dayKeys));
+    const comparison = spec.measure(Computation.aggsOver(before, previous.dayKeys));
     return this.kpi(def, windowLabel, value, "previous_period", comparison, {
       grain: current.grain,
       cumulative: def.aggregate === "sum",
@@ -333,7 +364,8 @@ class Computation {
   }
 
   private async tonightFlow(def: HomeKpiDefinition): Promise<HomeKpiDto> {
-    const spec = FLOW_SPECS[def.id] as FlowSpec;
+    if (!isFlowKpiId(def.id)) throw new Error(`No flow spec for home KPI "${def.id}"`);
+    const spec = FLOW_SPECS[def.id];
     const t = buildTonightWindow(this.now);
     const [today, before] = await Promise.all([
       this.aggsFor(spec.kinds, t.range, "hour", null),
@@ -360,8 +392,53 @@ class Computation {
     );
   }
 
+  /** Collections booked for today (not cancelled), against yesterday's, hour by hour. */
+  private async collectionsToday(def: HomeKpiDefinition): Promise<HomeKpiDto> {
+    const t = buildTonightWindow(this.now);
+    const yesterday = londonDayStart(
+      addCalendarKeyDays(dayKey(this.now, HOME_METRICS_TIME_ZONE), -1),
+    );
+    const [today, before] = await Promise.all([
+      this.flowChunks("collections", t.range, "hour", null),
+      this.flowChunks("collections", { start: yesterday, end: t.range.start }, "day", null),
+    ]);
+    const todayKey = dayKey(this.now, HOME_METRICS_TIME_ZONE);
+    let running = 0;
+    return this.kpi(
+      def,
+      "now",
+      sumRows(today, hourKeys(todayKey)).n,
+      "previous_day",
+      sumRows(before, [...before.keys()]).n,
+      {
+        grain: "hour",
+        cumulative: false,
+        points: hourKeys(todayKey).map((key) => {
+          running += today.get(key)?.n ?? 0;
+          return { at: key, value: running };
+        }),
+      },
+    );
+  }
+
+  /** A figure nothing records yet: kept in the answer as `null`, never 0, so the page shows "—". */
+  private notYetAvailable(def: HomeKpiDefinition): HomeKpiDto {
+    return {
+      ...this.kpi(
+        def,
+        def.window === "period" ? "period" : def.window,
+        null,
+        def.kind === "balance" ? "balance_30_days_ago" : "previous_period",
+        null,
+        { grain: "day", cumulative: false, points: [] },
+      ),
+      notYetAvailable: true,
+    };
+  }
+
   private async balance(def: HomeKpiDefinition, sampling: HomePeriodWindow): Promise<HomeKpiDto> {
-    const spec = BALANCE_SPECS[def.id] as BalanceSpec;
+    if (!isIntervalBalanceId(def.id)) throw new Error(`No balance spec for home KPI "${def.id}"`);
+    const spec = BALANCE_SPECS[def.id];
     const thirtyAgo = daysAgo(this.now, 30);
     const earliest = new Date(
       Math.min(thirtyAgo.getTime(), sampling.buckets[0]?.readAt.getTime() ?? thirtyAgo.getTime()),
@@ -400,15 +477,15 @@ class Computation {
     );
   }
 
+  /** Lot results for these sales, once per set of sales whatever the order they are asked in. */
+  private saleResults(saleIds: readonly string[]): Promise<HomeSaleResult[]> {
+    const ids = [...saleIds].sort();
+    return this.once(`results|${ids.join(",")}`, () => this.reader.lotResultsBySale(ids));
+  }
+
   private async saleScoped(def: HomeKpiDefinition): Promise<HomeKpiDto> {
     const sales = await this.closedSales(8);
-    const ids = sales.map((s) => s.id);
-    const [results, registrations] = await Promise.all([
-      this.once(`results|${ids.join(",")}`, () => this.reader.lotResultsBySale(ids)),
-      def.id === "registrations"
-        ? this.once(`regs|${ids.join(",")}`, () => this.reader.registrationsBySale(ids))
-        : Promise.resolve(new Map<string, number>()),
-    ]);
+    const results = await this.saleResults(sales.map((s) => s.id));
     const byId = new Map(results.map((r) => [r.saleId, r]));
     const measure = (s: HomeSaleRow): number | null => {
       const r: HomeSaleResult = byId.get(s.id) ?? {
@@ -425,8 +502,10 @@ class Computation {
           return r.soldLots;
         case "sell_through":
           return bps(r.soldLots, r.closedLots);
+        case "bids_per_lot":
+          return perLotHundredths(r.bids, r.closedLots);
         default:
-          return registrations.get(s.id) ?? 0;
+          return null;
       }
     };
     const latest = sales[0];
@@ -474,7 +553,9 @@ class Computation {
 
   private async buildKpi(id: string): Promise<HomeKpiDto> {
     const def = homeKpiDefinition(id);
+    if (def.notYetAvailable) return this.notYetAvailable(def);
     if (def.window === "tonight") return this.tonightFlow(def);
+    if (def.id === "collections_today") return this.collectionsToday(def);
     if (def.kind === "balance") {
       return this.balance(
         def,
@@ -485,11 +566,11 @@ class Computation {
     if (this.period === "sale") {
       if (def.saleScoped) return this.saleScoped(def);
       const { current, previous } = buildPeriodWindows(30, this.now);
-      return this.periodFlow(def, current, previous, "last_30_days");
+      return this.periodFlow(def, current, previous, daysAgo(this.now, 30), "last_30_days");
     }
     const days = this.period === "7d" ? 7 : this.period === "90d" ? 90 : 30;
     const { current, previous } = buildPeriodWindows(days, this.now);
-    return this.periodFlow(def, current, previous, "period");
+    return this.periodFlow(def, current, previous, daysAgo(this.now, days), "period");
   }
 
   /** The window the period shows; By sale charts that are not about a sale use the last 30 days. */
@@ -512,9 +593,7 @@ class Computation {
       case "salesColumns": {
         if (!inSale) return;
         const sales = (await this.closedSales(8)).slice().reverse();
-        const results = await this.once(`results|${sales.map((s) => s.id).join(",")}`, () =>
-          this.reader.lotResultsBySale(sales.map((s) => s.id)),
-        );
+        const results = await this.saleResults(sales.map((s) => s.id));
         const byId = new Map(results.map((r) => [r.saleId, r]));
         charts.salesColumns = {
           sales: sales.map((s) => ({
@@ -587,9 +666,7 @@ class Computation {
       }
       case "sellThroughBySale": {
         const sales = (await this.closedSales(8)).slice().reverse();
-        const results = await this.once(`results|${sales.map((s) => s.id).join(",")}`, () =>
-          this.reader.lotResultsBySale(sales.map((s) => s.id)),
-        );
+        const results = await this.saleResults(sales.map((s) => s.id));
         const byId = new Map(results.map((r) => [r.saleId, r]));
         charts.sellThroughBySale = {
           sales: sales.map((s) => {
@@ -630,7 +707,7 @@ class Computation {
         return;
       }
       case "registrations": {
-        if (this.plan.kpiIds.includes("registrations_tonight")) {
+        if (this.plan.kpiIds.includes("bidders_registered")) {
           const t = buildTonightWindow(this.now);
           const rows = await this.flowChunks("registrations", t.range, "hour", null);
           let total = 0;
@@ -766,9 +843,7 @@ class Computation {
         perDepartment: 2,
       });
       const ids = sales.map((s) => s.id);
-      const results = await this.once(`results|${ids.join(",")}`, () =>
-        this.reader.lotResultsBySale(ids),
-      );
+      const results = await this.saleResults(ids);
       const byId = new Map(results.map((r) => [r.saleId, r]));
       let houseSold = 0;
       let houseClosed = 0;

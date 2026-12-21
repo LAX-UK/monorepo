@@ -106,6 +106,8 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
     switch (kind) {
       case "lots_closed":
         return closedLots(sql``, sql`NULL::bigint`);
+      case "lots_closed_bids":
+        return closedLots(sql``, sql`(SELECT count(*) FROM bid b WHERE b.lot_id = l.id)::bigint`);
       case "lots_sold":
         return closedLots(
           sql`AND l.winner_id IS NOT NULL`,
@@ -115,24 +117,70 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
         return sql`
           SELECT l.end_time AS ts, NULL::bigint AS amount
           FROM lot l
+          JOIN sale s ON s.id = l.sale_id AND s.is_test = false AND s.deleted_at IS NULL
           WHERE l.status IN ('scheduled', 'active', 'ended') AND l.deleted_at IS NULL
             AND l.end_time >= ${start} AND l.end_time < ${end}`;
       case "bids":
         return sql`
           SELECT b.created_at AS ts, NULL::bigint AS amount
-          FROM bid b WHERE b.created_at >= ${start} AND b.created_at < ${end}`;
+          FROM bid b
+          JOIN lot l ON l.id = b.lot_id
+          JOIN sale s ON s.id = l.sale_id AND s.is_test = false AND s.deleted_at IS NULL
+          WHERE b.created_at >= ${start} AND b.created_at < ${end}`;
       case "bidders_first_seen":
         return sql`
           SELECT min(b.created_at) AS ts, NULL::bigint AS amount
-          FROM bid b WHERE b.created_at >= ${start} AND b.created_at < ${end}
+          FROM bid b
+          JOIN lot l ON l.id = b.lot_id
+          JOIN sale s ON s.id = l.sale_id AND s.is_test = false AND s.deleted_at IS NULL
+          WHERE b.created_at >= ${start} AND b.created_at < ${end}
           GROUP BY b.bidder_id`;
       case "registrations":
         return sql`
           SELECT r.requested_at AS ts, NULL::bigint AS amount
           FROM sale_registration r
+          JOIN sale s ON s.id = r.sale_id AND s.is_test = false AND s.deleted_at IS NULL
           WHERE r.requested_at >= ${start} AND r.requested_at < ${end}
             AND r.status <> 'withdrawn'
             ${saleId ? sql`AND r.sale_id = ${saleId}` : sql``}`;
+      case "registrations_approved":
+        return sql`
+          SELECT r.decided_at AS ts, NULL::bigint AS amount
+          FROM sale_registration r
+          JOIN sale s ON s.id = r.sale_id AND s.is_test = false AND s.deleted_at IS NULL
+          WHERE r.status = 'approved' AND r.decided_at >= ${start} AND r.decided_at < ${end}`;
+      case "bidders_approved":
+        return sql`
+          SELECT min(r.decided_at) AS ts, NULL::bigint AS amount
+          FROM sale_registration r
+          JOIN sale s ON s.id = r.sale_id AND s.is_test = false AND s.deleted_at IS NULL
+          WHERE r.status = 'approved' AND r.decided_at >= ${start} AND r.decided_at < ${end}
+          GROUP BY r.user_id`;
+      case "telephone_bookings":
+        return sql`
+          SELECT s.end_time AS ts, NULL::bigint AS amount
+          FROM telephone_bid_booking t
+          JOIN sale s ON s.id = t.sale_id AND s.is_test = false AND s.deleted_at IS NULL
+          WHERE t.status <> 'cancelled' AND s.end_time >= ${start} AND s.end_time < ${end}`;
+      case "absentee_bids":
+        return sql`
+          SELECT l.end_time AS ts, NULL::bigint AS amount
+          FROM absentee_bid a
+          JOIN lot l ON l.id = a.lot_id AND l.deleted_at IS NULL
+          JOIN sale s ON s.id = l.sale_id AND s.is_test = false AND s.deleted_at IS NULL
+          WHERE a.status IN ('scheduled', 'executing', 'executed')
+            AND l.end_time >= ${start} AND l.end_time < ${end}`;
+      case "refunds":
+        return sql`
+          SELECT r.created_at AS ts, r.amount_pence::bigint AS amount
+          FROM payment_refund r
+          WHERE r.created_at >= ${start} AND r.created_at < ${end}`;
+      case "enquiries_answered":
+        return sql`
+          SELECT m.created_at AS ts, NULL::bigint AS amount
+          FROM marketing_enquiry_message m
+          WHERE m.direction = 'outbound' AND m.sent_by_user_id IS NOT NULL
+            AND m.created_at >= ${start} AND m.created_at < ${end}`;
       case "sales_closed": {
         const filter = department
           ? sql`JOIN LATERAL ${departmentOf("sale_categories", "sale_id", sql`s.id`, this.departments)} AS sd(slug) ON sd.slug = ${department}`
@@ -170,22 +218,47 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
           WHERE i.status IN ${SUBMITTED} AND i.deleted_at IS NULL
             AND i.created_at >= ${start} AND i.created_at < ${end}`;
       }
-      case "dispatched":
-        // `updated_at` is never before the dispatch, so it bounds the scan on the indexed column.
+      case "consignments_decided": {
+        const filter = department
+          ? sql`JOIN LATERAL ${departmentOf("submission_categories", "submission_id", sql`i.id`, this.departments)} AS id_(slug) ON id_.slug = ${department}`
+          : sql``;
         return sql`
-          SELECT coalesce(lf.collected_at, lf.updated_at) AS ts,
+          SELECT i.reviewed_at AS ts,
+            round(10 * extract(epoch FROM (i.reviewed_at - i.created_at)) / 86400)::bigint AS amount
+          FROM item_submission i ${filter}
+          WHERE i.status IN ${SUBMITTED} AND i.deleted_at IS NULL AND i.reviewed_at IS NOT NULL
+            AND i.reviewed_at >= ${start} AND i.reviewed_at < ${end}`;
+      }
+      case "dispatched":
+        // `collected_at` is when the work was handed over (to the buyer, or to the carrier). A
+        // fulfilment sent before it was recorded has none and is left out rather than guessed.
+        return sql`
+          SELECT lf.collected_at AS ts,
             CASE WHEN lf.payment_cleared_at IS NULL THEN NULL
-              ELSE round(10 * extract(epoch FROM (coalesce(lf.collected_at, lf.updated_at) - lf.payment_cleared_at)) / 86400)::bigint
+              ELSE round(10 * extract(epoch FROM (lf.collected_at - lf.payment_cleared_at)) / 86400)::bigint
             END AS amount
           FROM lot_fulfilment lf
-          WHERE lf.status IN ('in_transit', 'delivered') AND lf.updated_at >= ${start}
-            AND coalesce(lf.collected_at, lf.updated_at) >= ${start}
-            AND coalesce(lf.collected_at, lf.updated_at) < ${end}`;
+          WHERE lf.status IN ('in_transit', 'delivered')
+            AND lf.collected_at >= ${start} AND lf.collected_at < ${end}`;
+      case "delivered":
+        return sql`
+          SELECT lf.collected_at AS ts,
+            round(10 * extract(epoch FROM (lf.collected_at - s.end_time)) / 86400)::bigint AS amount
+          FROM lot_fulfilment lf
+          JOIN lot l ON l.id = lf.lot_id
+          JOIN sale s ON s.id = l.sale_id AND s.is_test = false AND s.deleted_at IS NULL
+          WHERE lf.status = 'delivered' AND s.end_time IS NOT NULL
+            AND lf.collected_at >= ${start} AND lf.collected_at < ${end}`;
       case "collections_booked":
         return sql`
           SELECT cb.slot_start AS ts, NULL::bigint AS amount
           FROM collection_booking cb
           WHERE cb.status = 'booked' AND cb.slot_start >= ${start} AND cb.slot_start < ${end}`;
+      case "collections":
+        return sql`
+          SELECT cb.slot_start AS ts, NULL::bigint AS amount
+          FROM collection_booking cb
+          WHERE cb.status <> 'cancelled' AND cb.slot_start >= ${start} AND cb.slot_start < ${end}`;
       case "cases_opened":
         return sql`
           SELECT k.created_at AS ts, NULL::bigint AS amount FROM kyc_watchlist_screening k
@@ -290,6 +363,24 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
           FROM source_of_funds f
           WHERE f.created_at <= ${to}
             AND (f.status = 'pending' OR coalesce(f.reviewed_at, f.updated_at) > ${from})`;
+      case "source_of_funds_open":
+        return sql`
+          SELECT f.created_at AS start,
+            CASE WHEN f.status <> 'pending' THEN coalesce(f.reviewed_at, f.updated_at) END AS "end",
+            NULL::bigint AS amount
+          FROM source_of_funds f
+          WHERE f.created_at <= ${to}
+            AND (f.status = 'pending' OR coalesce(f.reviewed_at, f.updated_at) > ${from})`;
+      case "aml_matches":
+        return sql`
+          SELECT k.created_at AS start,
+            CASE WHEN k.review_status IN ('cleared', 'blocked')
+              THEN coalesce(k.reviewed_at, k.created_at) END AS "end",
+            NULL::bigint AS amount
+          FROM kyc_watchlist_screening k
+          WHERE k.review_status <> 'not_required' AND k.created_at <= ${to}
+            AND (k.review_status NOT IN ('cleared', 'blocked')
+              OR coalesce(k.reviewed_at, k.created_at) > ${from})`;
       case "consignments_in_review": {
         const filter = department
           ? sql`JOIN LATERAL ${departmentOf("submission_categories", "submission_id", sql`i.id`, this.departments)} AS id_(slug) ON id_.slug = ${department}`
@@ -378,16 +469,6 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
       hammerPence: num(r.hammer),
       bids: num(r.bids),
     }));
-  }
-
-  async registrationsBySale(saleIds: readonly string[]): Promise<Map<string, number>> {
-    if (saleIds.length === 0) return new Map();
-    const rows = await this.run(sql`
-      SELECT r.sale_id, count(*)::int AS n FROM sale_registration r
-      WHERE r.sale_id IN ${list(saleIds)} AND r.status <> 'withdrawn'
-      GROUP BY r.sale_id
-    `);
-    return new Map(rows.map((r) => [String(r.sale_id), num(r.n)]));
   }
 
   async departmentResults(input: {

@@ -3,8 +3,10 @@ import {
   ADMIN_DASHBOARD_ACCESS,
   AML_REVIEW_ACCESS,
   type CapabilityRequirement,
+  DATA_REQUESTS_MANAGE_ACCESS,
   FINANCE_ACCESS,
   LOT_FULFILMENT_ACCESS,
+  MARKETING_ENQUIRIES_ACCESS,
   SALEROOM_ACCESS,
   SUBMISSIONS_READ_ACCESS,
   type StaffRoles,
@@ -21,7 +23,9 @@ import { z } from "zod";
  * Every figure is a plain integer and nothing is formatted here. Money is whole pence and only
  * ever sits in a field whose name ends in `Pence`; a caller without `finance.read` never receives
  * one (the field is absent, not zero). Rates are basis points (4,812 is 48.12%), days are tenths
- * of a day, and a figure that could not be worked out is `null`, never 0.
+ * of a day, ratios (bids per lot) are hundredths, and a figure that could not be worked out is
+ * `null`, never 0. A KPI whose data does not exist yet is registered with `notYetAvailable` and
+ * always carries `null`.
  */
 
 // ---------------------------------------------------------------------------------------------
@@ -55,7 +59,7 @@ export const HOME_METRICS_TIME_ZONE = "Europe/London";
 // Registry: every KPI and chart, once, with the capability it needs
 // ---------------------------------------------------------------------------------------------
 
-export const HOME_KPI_UNITS = ["count", "rate", "pence", "days"] as const;
+export const HOME_KPI_UNITS = ["count", "rate", "pence", "days", "ratio"] as const;
 export type HomeKpiUnit = (typeof HOME_KPI_UNITS)[number];
 
 /** A flow is counted over the period; a balance is how much there is now. */
@@ -80,6 +84,8 @@ export type HomeKpiDefinition = {
   departmentScoped: boolean;
   /** Series are running totals only where adding the buckets gives the period's total. */
   aggregate: "sum" | "ratio" | "mean" | "balance";
+  /** True while nothing records this figure yet: it is shown, always as `null`, and the page draws "—". */
+  notYetAvailable?: true;
 };
 
 const defineKpis = <const T extends readonly HomeKpiDefinition[]>(defs: T) => defs;
@@ -179,28 +185,6 @@ export const HOME_KPI_DEFINITIONS = defineKpis([
     aggregate: "sum",
   },
   {
-    id: "cash_out",
-    kind: "flow",
-    unit: "pence",
-    riseIsGood: true,
-    requires: FINANCE_ACCESS,
-    window: "period",
-    saleScoped: false,
-    departmentScoped: false,
-    aggregate: "sum",
-  },
-  {
-    id: "registrations",
-    kind: "flow",
-    unit: "count",
-    riseIsGood: true,
-    requires: READ_LOTS,
-    window: "period",
-    saleScoped: true,
-    departmentScoped: false,
-    aggregate: "sum",
-  },
-  {
     id: "consignments_received",
     kind: "flow",
     unit: "count",
@@ -212,51 +196,7 @@ export const HOME_KPI_DEFINITIONS = defineKpis([
     aggregate: "sum",
   },
   {
-    id: "consignments_in_review",
-    kind: "balance",
-    unit: "count",
-    riseIsGood: true,
-    requires: SUBMISSIONS_READ_ACCESS,
-    window: "now",
-    saleScoped: false,
-    departmentScoped: true,
-    aggregate: "balance",
-  },
-  {
     id: "lots_tonight",
-    kind: "flow",
-    unit: "count",
-    riseIsGood: true,
-    requires: readOrWrite(SALEROOM_ACCESS),
-    window: "tonight",
-    saleScoped: false,
-    departmentScoped: false,
-    aggregate: "sum",
-  },
-  {
-    id: "bids_tonight",
-    kind: "flow",
-    unit: "count",
-    riseIsGood: true,
-    requires: readOrWrite(SALEROOM_ACCESS),
-    window: "tonight",
-    saleScoped: false,
-    departmentScoped: false,
-    aggregate: "sum",
-  },
-  {
-    id: "registrations_tonight",
-    kind: "flow",
-    unit: "count",
-    riseIsGood: true,
-    requires: readOrWrite(SALEROOM_ACCESS),
-    window: "tonight",
-    saleScoped: false,
-    departmentScoped: false,
-    aggregate: "sum",
-  },
-  {
-    id: "bidders_tonight",
     kind: "flow",
     unit: "count",
     riseIsGood: true,
@@ -278,50 +218,6 @@ export const HOME_KPI_DEFINITIONS = defineKpis([
     aggregate: "balance",
   },
   {
-    id: "waiting_over_7_days",
-    kind: "balance",
-    unit: "count",
-    riseIsGood: false,
-    requires: readOrWrite(LOT_FULFILMENT_ACCESS),
-    window: "now",
-    saleScoped: false,
-    departmentScoped: false,
-    aggregate: "balance",
-  },
-  {
-    id: "days_to_dispatch",
-    kind: "flow",
-    unit: "days",
-    riseIsGood: false,
-    requires: readOrWrite(LOT_FULFILMENT_ACCESS),
-    window: "period",
-    saleScoped: false,
-    departmentScoped: false,
-    aggregate: "mean",
-  },
-  {
-    id: "dispatched",
-    kind: "flow",
-    unit: "count",
-    riseIsGood: true,
-    requires: readOrWrite(LOT_FULFILMENT_ACCESS),
-    window: "period",
-    saleScoped: false,
-    departmentScoped: false,
-    aggregate: "sum",
-  },
-  {
-    id: "open_cases",
-    kind: "balance",
-    unit: "count",
-    riseIsGood: false,
-    requires: readOrWrite(AML_REVIEW_ACCESS),
-    window: "now",
-    saleScoped: false,
-    departmentScoped: false,
-    aggregate: "balance",
-  },
-  {
     id: "days_to_clear",
     kind: "flow",
     unit: "days",
@@ -333,30 +229,224 @@ export const HOME_KPI_DEFINITIONS = defineKpis([
     aggregate: "mean",
   },
   {
-    id: "cases_opened",
+    id: "bidders_approved",
     kind: "flow",
     unit: "count",
     riseIsGood: true,
-    requires: readOrWrite(AML_REVIEW_ACCESS),
+    requires: READ_LOTS,
     window: "period",
     saleScoped: false,
     departmentScoped: false,
     aggregate: "sum",
   },
   {
-    id: "cases_closed",
+    id: "bids_per_lot",
+    kind: "flow",
+    unit: "ratio",
+    riseIsGood: true,
+    requires: READ_LOTS,
+    window: "period",
+    saleScoped: true,
+    departmentScoped: true,
+    aggregate: "ratio",
+  },
+  {
+    id: "registrations_approved",
     kind: "flow",
     unit: "count",
     riseIsGood: true,
-    requires: readOrWrite(AML_REVIEW_ACCESS),
+    requires: READ_LOTS,
     window: "period",
     saleScoped: false,
     departmentScoped: false,
     aggregate: "sum",
   },
+  {
+    id: "bidders_registered",
+    kind: "flow",
+    unit: "count",
+    riseIsGood: true,
+    requires: readOrWrite(SALEROOM_ACCESS),
+    window: "tonight",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "sum",
+  },
+  {
+    id: "telephone_lines",
+    kind: "flow",
+    unit: "count",
+    riseIsGood: true,
+    requires: readOrWrite(SALEROOM_ACCESS),
+    window: "tonight",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "sum",
+  },
+  {
+    id: "absentee_bids",
+    kind: "flow",
+    unit: "count",
+    riseIsGood: true,
+    requires: readOrWrite(SALEROOM_ACCESS),
+    window: "tonight",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "sum",
+  },
+  {
+    id: "lots_published",
+    kind: "flow",
+    unit: "count",
+    riseIsGood: true,
+    requires: READ_LOTS,
+    window: "period",
+    saleScoped: false,
+    departmentScoped: true,
+    aggregate: "sum",
+    notYetAvailable: true,
+  },
+  {
+    id: "days_to_decide",
+    kind: "flow",
+    unit: "days",
+    riseIsGood: false,
+    requires: SUBMISSIONS_READ_ACCESS,
+    window: "period",
+    saleScoped: false,
+    departmentScoped: true,
+    aggregate: "mean",
+  },
+  {
+    id: "messages_answered",
+    kind: "flow",
+    unit: "count",
+    riseIsGood: true,
+    requires: MARKETING_ENQUIRIES_ACCESS,
+    window: "period",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "sum",
+  },
+  {
+    id: "reply_time",
+    kind: "flow",
+    unit: "days",
+    riseIsGood: false,
+    requires: MARKETING_ENQUIRIES_ACCESS,
+    window: "period",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "mean",
+    notYetAvailable: true,
+  },
+  {
+    id: "onboarding_issues",
+    kind: "balance",
+    unit: "count",
+    riseIsGood: false,
+    requires: MARKETING_ENQUIRIES_ACCESS,
+    window: "now",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "balance",
+    notYetAvailable: true,
+  },
+  {
+    id: "refunded",
+    kind: "flow",
+    unit: "pence",
+    riseIsGood: false,
+    requires: FINANCE_ACCESS,
+    window: "period",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "sum",
+  },
+  {
+    id: "collections_today",
+    kind: "balance",
+    unit: "count",
+    riseIsGood: true,
+    requires: readOrWrite(LOT_FULFILMENT_ACCESS),
+    window: "now",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "balance",
+  },
+  {
+    id: "delivered",
+    kind: "flow",
+    unit: "count",
+    riseIsGood: true,
+    requires: readOrWrite(LOT_FULFILMENT_ACCESS),
+    window: "period",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "sum",
+  },
+  {
+    id: "sale_to_delivered",
+    kind: "flow",
+    unit: "days",
+    riseIsGood: false,
+    requires: readOrWrite(LOT_FULFILMENT_ACCESS),
+    window: "period",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "mean",
+  },
+  {
+    id: "source_of_funds_open",
+    kind: "balance",
+    unit: "count",
+    riseIsGood: false,
+    requires: readOrWrite(AML_REVIEW_ACCESS),
+    window: "now",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "balance",
+  },
+  {
+    id: "aml_matches",
+    kind: "balance",
+    unit: "count",
+    riseIsGood: false,
+    requires: readOrWrite(AML_REVIEW_ACCESS),
+    window: "now",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "balance",
+  },
+  {
+    id: "data_requests_open",
+    kind: "balance",
+    unit: "count",
+    riseIsGood: false,
+    requires: DATA_REQUESTS_MANAGE_ACCESS,
+    window: "now",
+    saleScoped: false,
+    departmentScoped: false,
+    aggregate: "balance",
+    notYetAvailable: true,
+  },
 ] as const satisfies readonly HomeKpiDefinition[]);
 
-export type HomeKpiId = (typeof HOME_KPI_DEFINITIONS)[number]["id"];
+type HomeKpiDefinitionLiteral = (typeof HOME_KPI_DEFINITIONS)[number];
+
+export type HomeKpiId = HomeKpiDefinitionLiteral["id"];
+
+/** The flow KPIs that have data: the server must hold a way to measure each of them. */
+export type HomeFlowKpiId = Extract<
+  Exclude<HomeKpiDefinitionLiteral, { notYetAvailable: true }>,
+  { kind: "flow" }
+>["id"];
+
+/** The balance KPIs that have data. */
+export type HomeBalanceKpiId = Extract<
+  Exclude<HomeKpiDefinitionLiteral, { notYetAvailable: true }>,
+  { kind: "balance" }
+>["id"];
 
 const KPI_BY_ID: ReadonlyMap<string, HomeKpiDefinition> = new Map(
   HOME_KPI_DEFINITIONS.map((d) => [d.id, d]),
@@ -416,6 +506,8 @@ const CHART_BY_ID: ReadonlyMap<string, HomeChartDefinition> = new Map(
 
 export type HomeRoleSet = {
   kpis: readonly HomeKpiId[];
+  /** Used instead of `kpis` when the person has no `finance.read` (Read-only's counts and rates). */
+  withoutFinanceKpis?: readonly HomeKpiId[];
   charts: readonly HomeChartId[];
 };
 
@@ -424,35 +516,41 @@ const ADMINISTRATOR_SET: HomeRoleSet = {
   charts: ["salesPerformance", "salesColumns", "sellThroughByDepartment", "moneyPipeline"],
 };
 const SPECIALIST_SET: HomeRoleSet = {
-  kpis: ["sell_through", "lots_sold", "consignments_received", "consignments_in_review"],
+  kpis: ["consignments_received", "lots_published", "sell_through", "days_to_decide"],
   charts: ["sellThroughBySale", "consignmentsFunnel"],
 };
 
 /** The four figures and the charts each role gets, in the order they are shown. */
 export const HOME_ROLE_SETS: Readonly<Record<UserStaffRole, HomeRoleSet>> = {
   administrator: ADMINISTRATOR_SET,
-  sales_manager: ADMINISTRATOR_SET,
-  read_only: ADMINISTRATOR_SET,
+  sales_manager: {
+    kpis: ["hammer_total", "sell_through", "bidders_approved", "bids_per_lot"],
+    charts: ["salesPerformance", "salesColumns", "registrations", "sellThroughByDepartment"],
+  },
+  read_only: {
+    ...ADMINISTRATOR_SET,
+    withoutFinanceKpis: ["sell_through", "lots_sold", "bidders_approved", "bids_per_lot"],
+  },
   specialist: SPECIALIST_SET,
   cataloguer: SPECIALIST_SET,
   finance: {
-    kpis: ["cash_in", "cash_out", "payouts_due", "unpaid_over_7_days"],
+    kpis: ["cash_in", "unpaid_over_7_days", "payouts_due", "refunded"],
     charts: ["cashInOut", "moneyPipeline", "unpaidInvoicesByAge"],
   },
   saleroom_clerk: {
-    kpis: ["lots_tonight", "bids_tonight", "registrations_tonight", "bidders_tonight"],
+    kpis: ["lots_tonight", "bidders_registered", "telephone_lines", "absentee_bids"],
     charts: ["tonightBidding", "registrations"],
   },
   client_services: {
-    kpis: ["registrations", "sell_through", "consignments_received", "consignments_in_review"],
-    charts: ["registrations", "consignmentsFunnel"],
+    kpis: ["messages_answered", "reply_time", "onboarding_issues", "registrations_approved"],
+    charts: ["registrations"],
   },
   fulfilment: {
-    kpis: ["to_dispatch", "days_to_dispatch", "dispatched", "waiting_over_7_days"],
+    kpis: ["to_dispatch", "collections_today", "delivered", "sale_to_delivered"],
     charts: ["dispatch", "waitingByAge"],
   },
   compliance: {
-    kpis: ["open_cases", "days_to_clear", "cases_opened", "cases_closed"],
+    kpis: ["source_of_funds_open", "aml_matches", "data_requests_open", "days_to_clear"],
     charts: ["caseFlow", "openCasesByAge"],
   },
 };
@@ -485,13 +583,14 @@ export function planHomeMetrics(staffRoles: StaffRoles): HomeMetricsPlan {
   for (const role of roles) {
     const set = HOME_ROLE_SETS[role];
     const forRole: HomeKpiId[] = [];
-    for (const id of set.kpis) {
+    for (const id of !money && set.withoutFinanceKpis ? set.withoutFinanceKpis : set.kpis) {
       let def = homeKpiDefinition(id);
       if (def.unit === "pence" && !money) {
         if (!def.countFallback) continue;
         def = homeKpiDefinition(def.countFallback);
       }
       if (!can(def.requires)) continue;
+      if (forRole.includes(def.id as HomeKpiId)) continue;
       forRole.push(def.id as HomeKpiId);
       if (!kpiIds.includes(def.id as HomeKpiId)) kpiIds.push(def.id as HomeKpiId);
     }
@@ -558,6 +657,8 @@ export const homeKpiSchema = z.object({
   /** What the figure covers: the chosen period, "tonight", "now", or the last 30 days (a flow that is not about one sale under By sale). */
   window: z.enum(["period", "tonight", "now", "last_30_days", "sale"]),
   value: nullableInt,
+  /** True when nothing records this figure yet: `value` is null and the page draws "—", not 0. */
+  notYetAvailable: z.boolean().optional(),
   comparison: z.object({
     basis: z.enum(HOME_COMPARISON_BASES),
     value: nullableInt,

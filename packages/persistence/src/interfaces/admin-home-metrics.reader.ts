@@ -13,6 +13,8 @@ export type HomeMetricsGrain = "day" | "hour";
 export type HomeFlowKind =
   /** Lots that closed (ended), by their end time. */
   | "lots_closed"
+  /** Lots that closed; the amount is the bids each one drew, for bids per lot. */
+  | "lots_closed_bids"
   /** Lots that closed with a winner; the amount is the hammer price in pence. */
   | "lots_sold"
   /** Lots whose closing time falls in the range, whatever happened to them. */
@@ -22,6 +24,22 @@ export type HomeFlowKind =
   | "bidders_first_seen"
   /** Sale registrations asked for. */
   | "registrations"
+  /** Sale registrations approved, by the day they were decided. */
+  | "registrations_approved"
+  /** Each bidder once, at their first approval in the range. */
+  | "bidders_approved"
+  /** Telephone bidding bookings (not cancelled) for sales closing in the range. */
+  | "telephone_bookings"
+  /** Absentee bids (not cancelled or voided) on lots closing in the range. */
+  | "absentee_bids"
+  /** Money given back to buyers, by when it was refunded; the amount is in pence. */
+  | "refunds"
+  /** Consignments decided; the amount is days from receipt to the decision, in tenths. */
+  | "consignments_decided"
+  /** Replies staff sent to enquiries. */
+  | "enquiries_answered"
+  /** Lots handed over and delivered; the amount is days from the sale closing, in tenths. */
+  | "delivered"
   /** Sales that closed, by their end time. */
   | "sales_closed"
   /** Invoices raised; the amount is the invoice total in pence. */
@@ -31,9 +49,11 @@ export type HomeFlowKind =
   /** Payouts sent to sellers; the amount is in pence. */
   | "cash_out"
   | "consignments_received"
-  /** Lots sent or collected; the amount is days from payment to dispatch, in tenths. */
+  /** Lots handed over (`collected_at`); the amount is days from payment to dispatch, in tenths. */
   | "dispatched"
   | "collections_booked"
+  /** Collections at the desk by slot, booked, done or missed (not cancelled). */
+  | "collections"
   | "cases_opened"
   /** Compliance cases decided; the amount is days from opening to the decision, in tenths. */
   | "cases_closed";
@@ -58,6 +78,10 @@ export type HomeIntervalKind =
   | "to_dispatch"
   /** Screening and source-of-funds cases from opening to a decision. */
   | "open_cases"
+  /** Source-of-funds cases from opening to a decision. */
+  | "source_of_funds_open"
+  /** Watchlist screening matches awaiting review, from opening to a decision. */
+  | "aml_matches"
   /** Consignments received and not yet reviewed. */
   | "consignments_in_review";
 
@@ -136,8 +160,6 @@ export interface IAdminHomeMetricsReader {
   }): Promise<HomeSaleRow[]>;
 
   lotResultsBySale(saleIds: readonly string[]): Promise<HomeSaleResult[]>;
-
-  registrationsBySale(saleIds: readonly string[]): Promise<Map<string, number>>;
 
   /** Closed lots, sold lots and bids per department for lots that closed in the range. */
   departmentResults(input: {

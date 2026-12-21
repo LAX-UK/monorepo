@@ -74,9 +74,14 @@ describe("home metrics registry", () => {
         "payouts_due",
         "payouts_due_count",
         "to_dispatch",
-        "waiting_over_7_days",
-        "days_to_dispatch",
-        "open_cases",
+        "days_to_decide",
+        "sale_to_delivered",
+        "refunded",
+        "reply_time",
+        "onboarding_issues",
+        "source_of_funds_open",
+        "aml_matches",
+        "data_requests_open",
         "days_to_clear",
       ].sort(),
     );
@@ -116,32 +121,71 @@ describe("planHomeMetrics", () => {
     ]);
   });
 
-  it("gives each other role its own four", () => {
-    expect(ids(["finance"])).toEqual(["cash_in", "cash_out", "payouts_due", "unpaid_over_7_days"]);
-    expect(ids(["specialist"])).toEqual([
+  it("gives each role the four figures in the approved role table, in order", () => {
+    const table: Record<string, string[]> = {
+      administrator: ["hammer_total", "sell_through", "unpaid_over_7_days", "payouts_due"],
+      sales_manager: ["hammer_total", "sell_through", "bidders_approved", "bids_per_lot"],
+      saleroom_clerk: ["lots_tonight", "bidders_registered", "telephone_lines", "absentee_bids"],
+      specialist: ["consignments_received", "lots_published", "sell_through", "days_to_decide"],
+      cataloguer: ["consignments_received", "lots_published", "sell_through", "days_to_decide"],
+      client_services: [
+        "messages_answered",
+        "reply_time",
+        "onboarding_issues",
+        "registrations_approved",
+      ],
+      finance: ["cash_in", "unpaid_over_7_days", "payouts_due", "refunded"],
+      fulfilment: ["to_dispatch", "collections_today", "delivered", "sale_to_delivered"],
+      compliance: ["source_of_funds_open", "aml_matches", "data_requests_open", "days_to_clear"],
+    };
+    for (const [role, expected] of Object.entries(table)) {
+      const roles = [role] as Parameters<typeof planHomeMetrics>[0];
+      // Without finance access a money tile becomes its count, so check the registry set itself.
+      expect(HOME_ROLE_SETS[role as keyof typeof HOME_ROLE_SETS].kpis, role).toEqual(expected);
+      if (["administrator", "finance"].includes(role)) expect(ids(roles), role).toEqual(expected);
+    }
+  });
+
+  it("swaps the sales manager's hammer total for lots sold without finance access", () => {
+    expect(ids(["sales_manager"])).toEqual([
+      "lots_sold",
+      "sell_through",
+      "bidders_approved",
+      "bids_per_lot",
+    ]);
+  });
+
+  it("gives Read-only the administrator's set, or counts and rates without finance access", () => {
+    expect(HOME_ROLE_SETS.read_only.kpis).toEqual(HOME_ROLE_SETS.administrator.kpis);
+    expect(ids(["read_only"])).toEqual([
       "sell_through",
       "lots_sold",
-      "consignments_received",
-      "consignments_in_review",
+      "bidders_approved",
+      "bids_per_lot",
     ]);
-    expect(ids(["saleroom_clerk"])).toEqual([
-      "lots_tonight",
-      "bids_tonight",
-      "registrations_tonight",
-      "bidders_tonight",
+    const withFinance = planHomeMetrics(["read_only", "finance"]);
+    expect(withFinance.money).toBe(true);
+    expect(withFinance.roleKpis.find((r) => r.role === "read_only")?.kpiIds).toEqual([
+      "hammer_total",
+      "sell_through",
+      "unpaid_over_7_days",
+      "payouts_due",
     ]);
-    expect(ids(["fulfilment"])).toEqual([
-      "to_dispatch",
-      "days_to_dispatch",
-      "dispatched",
-      "waiting_over_7_days",
-    ]);
-    expect(ids(["compliance"])).toEqual([
-      "open_cases",
-      "days_to_clear",
-      "cases_opened",
-      "cases_closed",
-    ]);
+  });
+
+  it("registers a KPI without data as not yet available, and every other one as available", () => {
+    const pending = HOME_KPI_DEFINITIONS.filter((d) => "notYetAvailable" in d).map((d) => d.id);
+    expect(pending.sort()).toEqual(
+      ["lots_published", "reply_time", "onboarding_issues", "data_requests_open"].sort(),
+    );
+  });
+
+  it("gives a clerk tonight's figures, none of them money", () => {
+    for (const id of ids(["saleroom_clerk"])) {
+      const def = homeKpiDefinition(id);
+      expect(def.window).toBe("tonight");
+      expect(def.unit).not.toBe("pence");
+    }
   });
 
   it("swaps money for counts, and drops money charts, without finance.read", () => {
@@ -154,12 +198,6 @@ describe("planHomeMetrics", () => {
       const money = HOME_CHART_DEFINITIONS.filter((c) => c.money).map((c) => c.id);
       for (const chart of plan.chartIds) expect(money, `${role} ${chart}`).not.toContain(chart);
     }
-    expect(ids(["read_only"])).toEqual([
-      "lots_sold",
-      "sell_through",
-      "unpaid_invoices_over_7_days",
-      "payouts_due_count",
-    ]);
     expect(planHomeMetrics(["read_only"]).chartIds).toEqual(["sellThroughByDepartment"]);
   });
 
@@ -168,13 +206,13 @@ describe("planHomeMetrics", () => {
     expect(plan.roles).toEqual(["finance", "fulfilment"]);
     expect(plan.kpiIds).toEqual([
       "cash_in",
-      "cash_out",
-      "payouts_due",
       "unpaid_over_7_days",
+      "payouts_due",
+      "refunded",
       "to_dispatch",
-      "days_to_dispatch",
-      "dispatched",
-      "waiting_over_7_days",
+      "collections_today",
+      "delivered",
+      "sale_to_delivered",
     ]);
     const both = planHomeMetrics(["administrator", "finance"]);
     expect(both.kpiIds.filter((id) => id === "payouts_due")).toHaveLength(1);

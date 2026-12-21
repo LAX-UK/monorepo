@@ -72,10 +72,11 @@ async function seed({ tx }: Fixture) {
     end: string,
     cat: string | null,
     isTest = false,
+    deleted = false,
   ) => {
     const id = randomUUID();
-    await run(sql`INSERT INTO sale (id, title, start_time, end_time, created_by_legal_entity_id, status, is_test)
-      VALUES (${id}, ${`${title}-${tag}`}, ${at(start)}, ${at(end)}, ${seller}, ${status}, ${isTest})`);
+    await run(sql`INSERT INTO sale (id, title, start_time, end_time, created_by_legal_entity_id, status, is_test, deleted_at)
+      VALUES (${id}, ${`${title}-${tag}`}, ${at(start)}, ${at(end)}, ${seller}, ${status}, ${isTest}, ${deleted ? at("2031-07-14T00:00:00Z") : null})`);
     if (cat)
       await run(sql`INSERT INTO sale_categories (sale_id, category_id) VALUES (${id}, ${cat})`);
     return id;
@@ -143,6 +144,15 @@ async function seed({ tx }: Fixture) {
     paintings,
     true,
   );
+  const saleDeleted = await sale(
+    "Sale deleted",
+    "active",
+    "2031-07-14T09:00:00Z",
+    "2031-07-15T21:00:00Z",
+    paintings,
+    false,
+    true,
+  );
   const saleLive = await sale(
     "Sale live",
     "active",
@@ -183,7 +193,7 @@ async function seed({ tx }: Fixture) {
     end: "2031-07-13T16:30:00Z",
     cat: paintings,
   });
-  await lot({
+  const b1 = await lot({
     saleId: saleB,
     status: "ended",
     sold: true,
@@ -215,7 +225,7 @@ async function seed({ tx }: Fixture) {
     end: "2031-07-12T16:10:00Z",
     cat: watches,
   });
-  await lot({
+  const e1 = await lot({
     saleId: saleE,
     status: "ended",
     sold: true,
@@ -276,6 +286,24 @@ async function seed({ tx }: Fixture) {
     cat: paintings,
   });
 
+  // Left out of tonight: lots of a test sale and of a deleted sale, closing this evening.
+  const testTonight = await lot({
+    saleId: saleTest,
+    status: "active",
+    sold: false,
+    hammer: 10,
+    end: "2031-07-15T19:20:00Z",
+    cat: paintings,
+  });
+  const deletedTonight = await lot({
+    saleId: saleDeleted,
+    status: "active",
+    sold: false,
+    hammer: 10,
+    end: "2031-07-15T19:25:00Z",
+    cat: paintings,
+  });
+
   // Bids: sale A's lots have 3, 2 and 1; tonight 3 bids from 2 bidders; one yesterday morning.
   await bid(a1, 0, "2031-07-13T15:00:00Z");
   await bid(a1, 1, "2031-07-13T15:05:00Z");
@@ -287,17 +315,26 @@ async function seed({ tx }: Fixture) {
   await bid(l2, 1, "2031-07-15T10:30:00Z");
   await bid(l2, 0, "2031-07-15T11:00:00Z");
   await bid(l2, 2, "2031-07-14T08:00:00Z", 5);
+  // Left out: bids today on lots of a test sale and of a deleted sale (a third bidder, so a leak
+  // would show as an extra bidder as well as extra bids).
+  await bid(testTonight, 2, "2031-07-15T09:30:00Z");
+  await bid(deletedTonight, 2, "2031-07-15T09:40:00Z");
 
   // Registrations: sale A 3 on 11 Jul and 1 this morning, sale B 1 on 8 Jul.
-  const reg = async (saleId: string, idx: number, when: string) => {
-    await run(sql`INSERT INTO sale_registration (sale_id, user_id, buyer_legal_entity_id, requested_at)
-      VALUES (${saleId}, ${bidders[idx] as string}, ${buyer}, ${at(when)})`);
+  const reg = async (saleId: string, idx: number, when: string, decided: string | null = null) => {
+    await run(sql`INSERT INTO sale_registration (sale_id, user_id, buyer_legal_entity_id, requested_at, status, decided_at)
+      VALUES (${saleId}, ${bidders[idx] as string}, ${buyer}, ${at(when)}, ${decided ? "approved" : "pending"}::sale_registration_status, ${decided ? at(decided) : null})`);
   };
-  await reg(saleA, 0, "2031-07-11T10:00:00Z");
-  await reg(saleA, 1, "2031-07-11T11:00:00Z");
+  await reg(saleA, 0, "2031-07-11T10:00:00Z", "2031-07-12T10:00:00Z");
+  await reg(saleA, 1, "2031-07-11T11:00:00Z", "2031-07-12T11:00:00Z");
   await reg(saleA, 2, "2031-07-11T12:00:00Z");
-  await reg(saleLive, 0, "2031-07-15T09:00:00Z");
-  await reg(saleB, 0, "2031-07-08T10:00:00Z");
+  await reg(saleLive, 0, "2031-07-15T09:00:00Z", "2031-07-15T09:30:00Z");
+  await reg(saleB, 0, "2031-07-08T10:00:00Z", "2031-07-09T10:00:00Z");
+  // The period before: one approval, by the third bidder.
+  await reg(saleE, 2, "2031-06-09T10:00:00Z", "2031-06-10T10:00:00Z");
+  // Left out: today's registrations, approved, for a test sale and a deleted sale.
+  await reg(saleTest, 2, "2031-07-15T09:00:00Z", "2031-07-15T09:30:00Z");
+  await reg(saleDeleted, 2, "2031-07-15T09:00:00Z", "2031-07-15T09:30:00Z");
 
   // Money. Each invoice and payment needs a lot of its own.
   const spare = async () =>
@@ -364,7 +401,29 @@ async function seed({ tx }: Fixture) {
     "2031-06-12T10:00:00Z",
   );
   const lotF2 = await spare();
-  await fulfilment(lotF2, null, "in_transit", "2031-07-10T10:00:00Z", null, "2031-07-13T10:00:00Z");
+  await fulfilment(
+    lotF2,
+    null,
+    "in_transit",
+    "2031-07-10T10:00:00Z",
+    "2031-07-13T10:00:00Z",
+    "2031-07-13T10:00:00Z",
+  );
+  // In transit with no hand-over time recorded: not a dispatch on any day (`updated_at` is not one).
+  const lotF4 = await spare();
+  await fulfilment(lotF4, null, "in_transit", null, null, "2031-07-13T12:00:00Z");
+  // Delivered lots of closed sales: 1 day after sale A closed, 2 days after sale B, 2 days after E.
+  await fulfilment(a1, null, "delivered", null, "2031-07-14T17:00:00Z", "2031-07-14T17:00:00Z");
+  await fulfilment(b1, null, "delivered", null, "2031-07-12T17:00:00Z", "2031-07-12T17:00:00Z");
+  await fulfilment(e1, null, "delivered", null, "2031-06-12T17:00:00Z", "2031-06-12T17:00:00Z");
+  // Refunds to buyers: 200.00 now, 50.00 in the period before.
+  const refund = async (paymentId: string, pence: number, when: string) => {
+    await run(sql`INSERT INTO payment_refund (payment_id, idempotency_key, amount_pence, currency, source, created_at)
+      VALUES (${paymentId}, ${`hm-${randomUUID()}`}, ${pence}, 'GBP', 'staff', ${at(when)})`);
+  };
+  await refund(p1, 20_000, "2031-07-06T10:00:00Z");
+  await refund(p3, 5_000, "2031-06-11T10:00:00Z");
+
   const lotF3 = await spare();
   await fulfilment(
     lotF3,
@@ -442,12 +501,44 @@ async function seed({ tx }: Fixture) {
   const [venue] =
     await run(sql`INSERT INTO venue (legal_entity_id, name, address_line1, city, postcode, country)
     VALUES (${seller}, ${`venue-${tag}`}, '1 High Street', 'London', 'N1 1AA', 'GB') RETURNING id`);
-  const booking = async (start: string) => {
-    await run(sql`INSERT INTO collection_booking (legal_entity_id, venue_id, slot_start, slot_end, seat, collector_kind, collector_name, idempotency_key, request_fingerprint)
-      VALUES (${buyer}, ${String(venue?.id)}, ${at(start)}, ${new Date(at(start).getTime() + 1_800_000)}, 1, 'self', 'Collector', ${randomUUID()}, ${randomUUID()})`);
+  const booking = async (start: string, status = "booked") => {
+    await run(sql`INSERT INTO collection_booking (legal_entity_id, venue_id, slot_start, slot_end, seat, collector_kind, collector_name, idempotency_key, request_fingerprint, status)
+      VALUES (${buyer}, ${String(venue?.id)}, ${at(start)}, ${new Date(at(start).getTime() + 1_800_000)}, 1, 'self', 'Collector', ${randomUUID()}, ${randomUUID()}, ${status})`);
   };
   await booking("2031-07-12T10:00:00Z");
   await booking("2031-07-17T10:00:00Z");
+  // Today two (one already collected, one cancelled and not counted, one still to come) and yesterday one.
+  await booking("2031-07-15T08:00:00Z", "collected");
+  await booking("2031-07-15T15:00:00Z");
+  await booking("2031-07-15T16:00:00Z", "cancelled");
+  await booking("2031-07-14T10:00:00Z", "collected");
+
+  // Tonight's saleroom: two telephone bookings (one cancelled) and two absentee bids (one cancelled).
+  const phone = async (status: string, idx: number) => {
+    await run(sql`INSERT INTO telephone_bid_booking (sale_id, user_id, buyer_legal_entity_id, phone_e164, status)
+      VALUES (${saleLive}, ${bidders[idx] as string}, ${buyer}, '+447700900000', ${status}::telephone_bid_booking_status)`);
+  };
+  await phone("confirmed", 0);
+  await phone("cancelled", 1);
+  const absentee = async (lotId: string, idx: number, status: string) => {
+    await run(sql`INSERT INTO absentee_bid (lot_id, user_id, buyer_legal_entity_id, max_amount, status)
+      VALUES (${lotId}, ${bidders[idx] as string}, ${buyer}, 100, ${status}::absentee_bid_status)`);
+  };
+  await absentee(l1, 0, "scheduled");
+  await absentee(l2, 1, "cancelled");
+
+  // Enquiries: three replies sent (two now, one in the period before) and one the sender wrote.
+  const [enquiry] = await run(sql`INSERT INTO marketing_enquiry (topic, name, email, message)
+    VALUES ('general', ${`hm-${tag}`}, ${`hm-${tag}@integration.test`}, 'Hello') RETURNING id`);
+  const reply = async (when: string, direction = "outbound") => {
+    await run(sql`INSERT INTO marketing_enquiry_message (enquiry_id, sent_by_user_id, subject, body, created_at, direction, provider_message_id, matched_by)
+      VALUES (${String(enquiry?.id)}, ${direction === "outbound" ? staff : null}, 'Re', 'Thanks', ${at(when)}, ${direction},
+        ${direction === "outbound" ? null : `pm-${randomUUID()}`}, ${direction === "outbound" ? null : "token"})`);
+  };
+  await reply("2031-07-10T10:00:00Z");
+  await reply("2031-07-11T10:00:00Z");
+  await reply("2031-06-11T10:00:00Z");
+  await reply("2031-07-11T12:00:00Z", "inbound");
 
   return { saleA, saleB, saleC, tag };
 }
@@ -456,6 +547,7 @@ async function withSeed<T>(
   body: (ctx: {
     fixture: Awaited<ReturnType<typeof seed>>;
     metrics: (r: StaffRoles, p: HomeMetricsPeriod, d?: string) => Promise<HomeMetricsDto>;
+    reader: DrizzleAdminHomeMetricsReader;
     /** What other committed rows already show, read before the seed, for balances. */
     base: {
       admin: HomeMetricsDto;
@@ -491,7 +583,7 @@ async function withSeed<T>(
           compliance: await metrics(["compliance"], "30d"),
         };
         const fixture = await seed({ tx });
-        await body({ fixture, metrics, base });
+        await body({ fixture, metrics, reader, base });
         throw rollback;
       },
       // One snapshot for the baseline and the answers: other tests commit and delete rows in this
@@ -756,13 +848,18 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
       const dto = await metrics(["finance"], "30d");
       expect(dto.kpis.map((k) => k.id)).toEqual([
         "cash_in",
-        "cash_out",
-        "payouts_due",
         "unpaid_over_7_days",
+        "payouts_due",
+        "refunded",
       ]);
       expect(kpi(dto, "cash_in").value).toBe(150_000);
       expect(kpi(dto, "cash_in").comparison.value).toBe(30_000);
-      expect(kpi(dto, "cash_out").value).toBe(100_000);
+      expect(kpi(dto, "refunded")).toMatchObject({
+        value: 20_000,
+        unit: "pence",
+        riseIsGood: false,
+      });
+      expect(kpi(dto, "refunded").comparison.value).toBe(5_000);
       expect(Object.keys(dto.charts).sort()).toEqual([
         "cashInOut",
         "moneyPipeline",
@@ -791,20 +888,21 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
   });
 
   it("specialist: department sell-through, consignments, the last eight sales and the funnel", async () => {
-    await withSeed(async ({ metrics, fixture, base }) => {
+    await withSeed(async ({ metrics, fixture }) => {
       const dto = await metrics(["specialist"], "30d", "paintings");
       expect(dto.kpis.map((k) => k.id)).toEqual([
-        "sell_through",
-        "lots_sold",
         "consignments_received",
-        "consignments_in_review",
+        "lots_published",
+        "sell_through",
+        "days_to_decide",
       ]);
-      expect(kpi(dto, "lots_sold").value).toBe(4);
       expect(kpi(dto, "consignments_received").value).toBe(2); // the two painted submissions; draft left out
       expect(kpi(dto, "consignments_received").comparison.value).toBe(1);
-      const review0 = was(base.specialist, "consignments_in_review");
-      expect(kpi(dto, "consignments_in_review").value).toBe(review0.value + 2);
-      expect(kpi(dto, "consignments_in_review").comparison.value).toBe(review0.comparison);
+      // Nothing records when a lot was published yet: null and the marker, never 0.
+      expect(kpi(dto, "lots_published")).toMatchObject({ value: null, notYetAvailable: true });
+      // Painted submissions decided in the period: none now; one (2 days) in the period before.
+      expect(kpi(dto, "days_to_decide").value).toBeNull();
+      expect(kpi(dto, "days_to_decide").comparison.value).toBe(20);
       expect(dto.charts.consignmentsFunnel?.stages).toEqual([
         { id: "received", count: 2 },
         { id: "reviewed", count: 0 },
@@ -817,6 +915,8 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
       expect(sales?.at(-1)?.sale.id).toBe(fixture.saleA);
 
       const all = await metrics(["specialist"], "30d");
+      expect(kpi(all, "days_to_decide").value).toBe(30); // 3 days, in tenths
+      expect(kpi(all, "days_to_decide").unit).toBe("days");
       expect(all.charts.consignmentsFunnel?.stages).toEqual([
         { id: "received", count: 3 },
         { id: "reviewed", count: 1 },
@@ -831,28 +931,26 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
       const dto = await metrics(["saleroom_clerk"], "90d"); // the period is ignored
       expect(dto.kpis.map((k) => k.id)).toEqual([
         "lots_tonight",
-        "bids_tonight",
-        "registrations_tonight",
-        "bidders_tonight",
+        "bidders_registered",
+        "telephone_lines",
+        "absentee_bids",
       ]);
+      // The test sale's and the deleted sale's lots closing tonight are not counted.
       expect(kpi(dto, "lots_tonight")).toMatchObject({ value: 3, window: "tonight" });
-      const bids = kpi(dto, "bids_tonight");
-      expect(bids.value).toBe(3);
-      expect(bids.comparison).toEqual({ basis: "previous_day", value: 1 });
-      expect(bids.series.grain).toBe("hour");
-      expect(bids.series.points.map((p) => p.at).slice(0, 2)).toEqual([
+      const lots = kpi(dto, "lots_tonight");
+      expect(lots.series.grain).toBe("hour");
+      expect(lots.series.points.map((p) => p.at).slice(0, 2)).toEqual([
         "2031-07-15T00",
         "2031-07-15T01",
       ]);
-      expect(bids.series.points.at(-1)?.at).toBe("2031-07-15T13");
-      // 09:00Z is 10:00 BST; 10:30Z is 11:30 BST; 11:00Z is 12:00 BST.
-      const byHour = new Map(bids.series.points.map((p) => [p.at, p.value]));
-      expect(byHour.get("2031-07-15T09")).toBe(0);
-      expect(byHour.get("2031-07-15T10")).toBe(1);
-      expect(byHour.get("2031-07-15T11")).toBe(2);
-      expect(byHour.get("2031-07-15T12")).toBe(3);
-      expect(kpi(dto, "registrations_tonight").value).toBe(1);
-      expect(kpi(dto, "bidders_tonight").value).toBe(2);
+      expect(lots.series.points.at(-1)?.at).toBe("2031-07-15T13");
+      // 19:45 and 20:05 London are later than the 13:00 the page is read at, so each hour so far
+      // holds nothing yet, but the day's figure is the total.
+      expect(kpi(dto, "bidders_registered").value).toBe(1); // today's registrations, test and deleted sales left out
+      expect(kpi(dto, "bidders_registered").comparison.basis).toBe("previous_day");
+      expect(kpi(dto, "telephone_lines").value).toBe(1); // the cancelled booking is not a line
+      expect(kpi(dto, "absentee_bids").value).toBe(1); // the cancelled absentee bid is not counted
+      expect(kpi(dto, "absentee_bids").unit).toBe("count");
       expect(dto.charts.tonightBidding?.slots).toEqual([
         { startsAt: "2031-07-15T18:45:00.000Z", lots: 1, bids: 1 },
         // Every bid on the lot counts, including yesterday's.
@@ -868,24 +966,30 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
       const dto = await metrics(["fulfilment"], "30d");
       expect(dto.kpis.map((k) => k.id)).toEqual([
         "to_dispatch",
-        "days_to_dispatch",
-        "dispatched",
-        "waiting_over_7_days",
+        "collections_today",
+        "delivered",
+        "sale_to_delivered",
       ]);
       const dispatch0 = was(base.fulfilment, "to_dispatch");
       expect(kpi(dto, "to_dispatch").value).toBe(dispatch0.value + 2);
       expect(kpi(dto, "to_dispatch").comparison.value).toBe(dispatch0.comparison);
-      expect(kpi(dto, "waiting_over_7_days").value).toBe(
-        was(base.fulfilment, "waiting_over_7_days").value + 1,
-      );
-      expect(kpi(dto, "dispatched").value).toBe(2);
-      expect(kpi(dto, "dispatched").comparison.value).toBe(1);
-      expect(kpi(dto, "days_to_dispatch").value).toBe(25); // 2.5 days, in tenths
-      expect(kpi(dto, "days_to_dispatch").comparison.value).toBe(20);
-      expect(kpi(dto, "days_to_dispatch").unit).toBe("days");
+      // Two bookings today that count (collected and still to come), one yesterday.
+      expect(kpi(dto, "collections_today")).toMatchObject({
+        value: 2,
+        window: "now",
+        kind: "balance",
+        comparison: { basis: "previous_day", value: 1 },
+      });
+      expect(kpi(dto, "collections_today").series.points.at(-1)?.value).toBe(2);
+      // Delivered lots of closed sales, by when they were handed over (a lot with no sale is left out).
+      expect(kpi(dto, "delivered").value).toBe(2);
+      expect(kpi(dto, "delivered").comparison.value).toBe(1);
+      // 1 day after sale A closed and 2 days after sale B: 1.5 days, in tenths; 2 days before.
+      expect(kpi(dto, "sale_to_delivered")).toMatchObject({ value: 15, unit: "days" });
+      expect(kpi(dto, "sale_to_delivered").comparison.value).toBe(20);
       const chart = dto.charts.dispatch;
       expect(chart?.points.find((p) => p.at === "2031-07-07")?.dispatched).toBe(1);
-      expect(chart?.points.find((p) => p.at === "2031-07-13")?.dispatched).toBe(1);
+      expect(chart?.points.find((p) => p.at === "2031-07-13")?.dispatched).toBe(1); // lotF4 has no hand-over time and is not counted
       expect(chart?.points.find((p) => p.at === "2031-07-12")?.booked).toBe(1);
       expect(chart?.bookedAhead).toHaveLength(7);
       expect(chart?.bookedAhead.find((p) => p.at === "2031-07-17")?.count).toBe(1);
@@ -906,23 +1010,28 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
     await withSeed(async ({ metrics, base }) => {
       const dto = await metrics(["compliance"], "30d");
       expect(dto.kpis.map((k) => k.id)).toEqual([
-        "open_cases",
+        "source_of_funds_open",
+        "aml_matches",
+        "data_requests_open",
         "days_to_clear",
-        "cases_opened",
-        "cases_closed",
       ]);
-      const open0 = was(base.compliance, "open_cases");
-      expect(kpi(dto, "open_cases").value).toBe(open0.value + 2);
-      expect(kpi(dto, "open_cases").comparison).toEqual({
+      const sof0 = was(base.compliance, "source_of_funds_open");
+      expect(kpi(dto, "source_of_funds_open").value).toBe(sof0.value + 1);
+      expect(kpi(dto, "source_of_funds_open").comparison.value).toBe(sof0.comparison);
+      const aml0 = was(base.compliance, "aml_matches");
+      expect(kpi(dto, "aml_matches").value).toBe(aml0.value + 1);
+      expect(kpi(dto, "aml_matches").comparison).toEqual({
         basis: "balance_30_days_ago",
-        value: open0.comparison + 1,
+        value: aml0.comparison + 1,
       });
-      expect(kpi(dto, "cases_opened").value).toBe(4);
-      expect(kpi(dto, "cases_opened").comparison.value).toBe(1);
-      expect(kpi(dto, "cases_closed").value).toBe(3);
+      expect(kpi(dto, "data_requests_open")).toMatchObject({ value: null, notYetAvailable: true });
       expect(kpi(dto, "days_to_clear").value).toBe(80); // (4 + 1 + 19) / 3 days, in tenths
       expect(kpi(dto, "days_to_clear").comparison.value).toBeNull();
       const flow = dto.charts.caseFlow?.points;
+      const opened = flow?.reduce((t, p) => t + p.opened, 0);
+      const closed = flow?.reduce((t, p) => t + p.closed, 0);
+      expect(opened).toBe(4);
+      expect(closed).toBe(3);
       expect(flow?.find((p) => p.at === "2031-07-09")).toMatchObject({ opened: 0, closed: 1 });
       expect(flow?.find((p) => p.at === "2031-07-12")).toMatchObject({ opened: 1, closed: 0 });
       const cases0 = base.compliance.charts.openCasesByAge?.buckets ?? [];
@@ -940,16 +1049,66 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
     });
   });
 
-  it("registrations by sale in By sale, and for client services by day", async () => {
-    await withSeed(async ({ metrics, fixture }) => {
-      const dto = await metrics(["client_services"], "sale");
-      const regs = kpi(dto, "registrations");
-      expect(regs.value).toBe(3);
-      expect(regs.series.points.at(-1)?.saleId).toBe(fixture.saleA);
-      const thirty = await metrics(["client_services"], "30d");
-      expect(kpi(thirty, "registrations").value).toBe(5);
-      expect(thirty.charts.registrations?.grain).toBe("day");
-      expect(thirty.charts.registrations?.points.at(-1)?.runningCount).toBe(5);
+  it("client services: replies sent, registrations approved, and the figures nothing records yet", async () => {
+    await withSeed(async ({ metrics }) => {
+      const dto = await metrics(["client_services"], "30d");
+      expect(dto.kpis.map((k) => k.id)).toEqual([
+        "messages_answered",
+        "reply_time",
+        "onboarding_issues",
+        "registrations_approved",
+      ]);
+      // Staff replies only: the sender's own message is not an answer.
+      expect(kpi(dto, "messages_answered").value).toBe(2);
+      expect(kpi(dto, "messages_answered").comparison.value).toBe(1);
+      for (const id of ["reply_time", "onboarding_issues"]) {
+        expect(kpi(dto, id)).toMatchObject({ value: null, notYetAvailable: true });
+        expect(kpi(dto, id).comparison.value).toBeNull();
+      }
+      // Four approvals in the period (test and deleted sales left out), one in the period before.
+      expect(kpi(dto, "registrations_approved").value).toBe(4);
+      expect(kpi(dto, "registrations_approved").comparison.value).toBe(1);
+      expect(dto.charts.registrations?.grain).toBe("day");
+      expect(dto.charts.registrations?.points.at(-1)?.runningCount).toBe(5);
+    });
+  });
+
+  it("sales manager: bidders approved and bids per lot, from real sales only", async () => {
+    await withSeed(async ({ metrics }) => {
+      const dto = await metrics(["sales_manager"], "30d");
+      // No finance access, so the hammer total is shown as lots sold.
+      expect(dto.kpis.map((k) => k.id)).toEqual([
+        "lots_sold",
+        "sell_through",
+        "bidders_approved",
+        "bids_per_lot",
+      ]);
+      // Each bidder once, at their first approval: the first two bidders, not the third (whose
+      // approvals are on a test sale and a deleted sale, or in the period before).
+      expect(kpi(dto, "bidders_approved").value).toBe(2);
+      expect(kpi(dto, "bidders_approved").comparison.value).toBe(1);
+      // Eight closed lots in the period drew 6 bids: 0.75 a lot, in hundredths.
+      expect(kpi(dto, "bids_per_lot")).toMatchObject({ value: 75, unit: "ratio" });
+      expect(kpi(dto, "bids_per_lot").comparison.value).toBe(0);
+    });
+  });
+
+  it("leaves test sales and deleted sales out of lots ending, bids, bidders and registrations", async () => {
+    await withSeed(async ({ reader }) => {
+      // Today in London (BST): 23:00Z the day before to 23:00Z.
+      const range = {
+        start: new Date("2031-07-14T23:00:00Z"),
+        end: new Date("2031-07-15T23:00:00Z"),
+      };
+      const total = async (kind: Parameters<typeof reader.flow>[0]["kind"]) => {
+        const rows = await reader.flow({ kind, range, grain: "day", department: null });
+        return rows.reduce((t, r) => t + r.n, 0);
+      };
+      expect(await total("lots_ending")).toBe(3);
+      expect(await total("bids")).toBe(3);
+      expect(await total("bidders_first_seen")).toBe(2);
+      expect(await total("registrations")).toBe(1);
+      expect(await total("registrations_approved")).toBe(1);
     });
   });
 
@@ -985,16 +1144,13 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
       // A read-only person still sees the house, as counts and rates.
       const readOnly = await metrics(["read_only"], "30d");
       expect(readOnly.kpis.map((k) => [k.id, k.unit])).toEqual([
-        ["lots_sold", "count"],
         ["sell_through", "rate"],
-        ["unpaid_invoices_over_7_days", "count"],
-        ["payouts_due_count", "count"],
+        ["lots_sold", "count"],
+        ["bidders_approved", "count"],
+        ["bids_per_lot", "ratio"],
       ]);
-      expect(kpi(readOnly, "unpaid_invoices_over_7_days").value).toBe(
-        (kpi(base.readOnly, "unpaid_invoices_over_7_days").value ?? 0) + 2,
-      );
-      expect(kpi(readOnly, "payouts_due_count").value).toBe(
-        (kpi(base.readOnly, "payouts_due_count").value ?? 0) + 2,
+      expect(kpi(readOnly, "bidders_approved").value).toBe(
+        (kpi(base.readOnly, "bidders_approved").value ?? 0) + 2,
       );
     });
   });
@@ -1005,13 +1161,13 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
       expect(dto.roles.map((r) => r.role)).toEqual(["finance", "fulfilment"]);
       expect(dto.kpis.map((k) => k.id)).toEqual([
         "cash_in",
-        "cash_out",
-        "payouts_due",
         "unpaid_over_7_days",
+        "payouts_due",
+        "refunded",
         "to_dispatch",
-        "days_to_dispatch",
-        "dispatched",
-        "waiting_over_7_days",
+        "collections_today",
+        "delivered",
+        "sale_to_delivered",
       ]);
     });
   });

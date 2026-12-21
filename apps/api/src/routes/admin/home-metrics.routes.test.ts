@@ -2,6 +2,7 @@ import { ADMIN_DASHBOARD_ACCESS, ADMIN_HOME_METRICS_ACCESS, type StaffRoles } fr
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../../container.js";
+import { AdminHomeMetricsService } from "../../services/admin/home-metrics/admin-home-metrics.service.js";
 import type { IAuthenticator } from "../../services/interfaces/authenticator.js";
 import { createAdminRoutes } from "../admin.js";
 
@@ -88,6 +89,57 @@ describe("GET /admin/home/metrics", () => {
     const { app } = appFor({ role: "staff", staffRoles: [role] });
     expect((await app.request("http://test/admin/home/metrics")).status).toBe(200);
   });
+
+  it.each([
+    ["administrator", ["hammer_total", "sell_through", "unpaid_over_7_days", "payouts_due"]],
+    ["sales_manager", ["lots_sold", "sell_through", "bidders_approved", "bids_per_lot"]],
+    ["saleroom_clerk", ["lots_tonight", "bidders_registered", "telephone_lines", "absentee_bids"]],
+    ["specialist", ["consignments_received", "lots_published", "sell_through", "days_to_decide"]],
+    [
+      "client_services",
+      ["messages_answered", "reply_time", "onboarding_issues", "registrations_approved"],
+    ],
+    ["finance", ["cash_in", "unpaid_over_7_days", "payouts_due", "refunded"]],
+    ["fulfilment", ["to_dispatch", "collections_today", "delivered", "sale_to_delivered"]],
+    ["compliance", ["source_of_funds_open", "aml_matches", "data_requests_open", "days_to_clear"]],
+    ["read_only", ["sell_through", "lots_sold", "bidders_approved", "bids_per_lot"]],
+  ] as const)(
+    "answers %s with its four figures, and null for one with no data yet",
+    async (role, ids) => {
+      const reader = {
+        flow: vi.fn().mockResolvedValue([]),
+        intervals: vi.fn().mockResolvedValue([]),
+        closedSales: vi.fn().mockResolvedValue([]),
+        closedSalesPerDepartment: vi.fn().mockResolvedValue([]),
+        lotResultsBySale: vi.fn().mockResolvedValue([]),
+        departmentResults: vi.fn().mockResolvedValue([]),
+        departmentResultsForSales: vi.fn().mockResolvedValue([]),
+        pipeline: vi.fn().mockResolvedValue({
+          invoicedPence: 0,
+          paidPence: 0,
+          owedPence: 0,
+          paidOutPence: 0,
+          failedPence: 0,
+        }),
+        consignmentFunnel: vi
+          .fn()
+          .mockResolvedValue({ received: 0, reviewed: 0, accepted: 0, converted: 0 }),
+        closingSlots: vi.fn().mockResolvedValue([]),
+      };
+      const service = new AdminHomeMetricsService(reader, null);
+      const { app } = appFor(
+        { role: "staff", staffRoles: [role] },
+        vi.fn((input) => service.getMetrics(input)),
+      );
+      const res = await app.request("http://test/admin/home/metrics");
+      expect(res.status).toBe(200);
+      const { data: body } = (await res.json()) as {
+        data: { kpis: { id: string; value: number | null; notYetAvailable?: boolean }[] };
+      };
+      expect(body.kpis.map((k) => k.id)).toEqual([...ids]);
+      for (const k of body.kpis) if (k.notYetAvailable) expect(k.value).toBeNull();
+    },
+  );
 
   it("refuses staff with no roles and clients", async () => {
     const none = appFor({ role: "staff", staffRoles: [] });
