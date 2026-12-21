@@ -23,6 +23,10 @@ test.describe("admin a11y smoke @a11y", () => {
     await assertMainContentA11y(page, "/admin");
   });
 
+  test("admin works has no serious axe violations in main", async ({ page }) => {
+    await assertMainContentA11y(page, "/admin/works");
+  });
+
   test("staff list has no serious axe violations in main", async ({ page }) => {
     await assertMainContentA11y(page, "/admin/staff");
   });

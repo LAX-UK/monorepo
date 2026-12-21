@@ -13,13 +13,17 @@ import AdminWorksPage, { metadata } from "./page";
 describe("/admin/works", () => {
   it("is named Works in its tab, with its one-line description", () => {
     expect(metadata.title).toBe("Works");
-    expect(metadata.description).toBe("Every open task across your areas.");
+    expect(metadata.description).toBe(
+      "Every open task in your areas, then the numbers and what changed.",
+    );
   });
 
   it("renders the shared screen as Works, returning to itself", () => {
     render(AdminWorksPage({ searchParams: Promise.resolve({}) }));
     expect(
-      screen.getByText("screen:Works:/admin/works:Every open task across your areas."),
+      screen.getByText(
+        "screen:Works:/admin/works:Every open task in your areas, then the numbers and what changed.",
+      ),
     ).toBeInTheDocument();
   });
 

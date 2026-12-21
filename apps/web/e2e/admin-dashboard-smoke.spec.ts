@@ -26,4 +26,12 @@ test.describe("admin dashboard home @smoke", () => {
       await expect(page).not.toHaveURL(/\/admin$/);
     }
   });
+
+  test("opens Works with the same work inbox", async ({ page }) => {
+    await gotoAdminPath(page, "/admin/works");
+    await dismissStaffPaletteIfOpen(page);
+    await expect(page.getByRole("heading", { name: /^works$/i, level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^your work$/i })).toBeVisible();
+    await expectNoSeriousAxeViolationsInMain(page);
+  });
 });

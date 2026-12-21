@@ -61,7 +61,7 @@ export async function generateMetadata(): Promise<Metadata> {
   ) {
     return {
       ...base,
-      title: { default: "Admin", template: "%s · Admin · LAX" },
+      title: { default: "Admin", template: "%s · Bid admin" },
     };
   }
   const prefix = `[IMPERSONATING ${impersonation.displayName}] `;
@@ -69,7 +69,7 @@ export async function generateMetadata(): Promise<Metadata> {
     ...base,
     title: {
       default: `${prefix}Admin`,
-      template: `${prefix}%s · Admin · LAX`,
+      template: `${prefix}%s · Bid admin`,
     },
   };
 }

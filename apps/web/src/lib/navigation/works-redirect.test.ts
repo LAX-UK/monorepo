@@ -6,7 +6,6 @@ describe("worksRedirectFor", () => {
     [{ item: "payment:1" }, "/admin/works?item=payment%3A1"],
     [{ area: "finance" }, "/admin/works?area=finance"],
     [{ assignment: "mine" }, "/admin/works?assignment=mine"],
-    [{ period: "7" }, "/admin/works?period=7"],
   ])("sends %j to Works", (query, to) => {
     expect(worksRedirectFor(query)).toBe(to);
   });
@@ -27,5 +26,9 @@ describe("worksRedirectFor", () => {
     expect(worksRedirectFor({})).toBeNull();
     expect(worksRedirectFor({ impersonation_end_warning: "1" })).toBeNull();
     expect(worksRedirectFor({ item: undefined })).toBeNull();
+  });
+
+  it("keeps Home on /admin?period=7, the period menu's own address", () => {
+    expect(worksRedirectFor({ period: "7" })).toBeNull();
   });
 });

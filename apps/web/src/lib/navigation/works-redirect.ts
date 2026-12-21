@@ -1,9 +1,9 @@
 import { ADMIN_WORKS_PATH, WORKS_QUERY_KEYS } from "@/lib/navigation/admin-path";
 
 /**
- * Where the work queue's addresses (`?item=`, `?area=`, `?assignment=`, `?period=`) used to live:
+ * Where the work queue's addresses (`?item=`, `?area=`, and `?assignment=`) used to live:
  * old links and bookmarks go to Works with their query kept. Any other query, such as the
- * impersonation warning, stays on Home.
+ * period choice or the impersonation warning, stays on Home.
  */
 export function worksRedirectFor(
   query: Record<string, string | string[] | undefined>,

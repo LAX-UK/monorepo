@@ -32,12 +32,17 @@ describe("/admin (Home)", () => {
     ["item", "payment:1", "/admin/works?item=payment%3A1"],
     ["area", "finance", "/admin/works?area=finance"],
     ["assignment", "mine", "/admin/works?assignment=mine"],
-    ["period", "7", "/admin/works?period=7"],
   ])("redirects ?%s= to Works with the query kept", async (key, value, to) => {
     await expect(
       AdminHomePage({ searchParams: Promise.resolve({ [key]: value }) }),
     ).rejects.toThrow(`NEXT_REDIRECT:${to}`);
     expect(redirect).toHaveBeenCalledWith(to);
+  });
+
+  it("keeps Home on /admin?period=7, the period menu's own address", async () => {
+    render(await AdminHomePage({ searchParams: Promise.resolve({ period: "7" }) }));
+    expect(screen.getByText("screen:Home:/admin")).toBeInTheDocument();
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("keeps the impersonation warning on Home", async () => {

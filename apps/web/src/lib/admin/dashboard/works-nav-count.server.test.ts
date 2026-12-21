@@ -32,11 +32,12 @@ function item(id: string, dueAt: string | null, domain: AdminWorkItem["domain"] 
   } as AdminWorkItem;
 }
 
-const response = (items: AdminWorkItem[]) => ({
-  items,
-  nextCursor: null,
-  counts: { total: items.length, urgent: 0, byDomain: {} },
-});
+const response = (items: AdminWorkItem[], nextCursor: string | null = null, total?: number) => {
+  const byDomain: Record<string, number> = {};
+  for (const { domain } of items) byDomain[domain] = (byDomain[domain] ?? 0) + 1;
+  if (total !== undefined) byDomain.finance = total;
+  return { items, nextCursor, counts: { total: total ?? items.length, urgent: 0, byDomain } };
+};
 
 beforeEach(() => {
   getAdminWorkItems.mockReset();
@@ -60,6 +61,22 @@ describe("withWorksNavCount", () => {
     const counts = await withWorksNavCount(EMPTY_ADMIN_NAV_COUNTS, "staff", ["administrator"], now);
     expect(counts.worksAssignedToYou).toBe(3);
     expect(counts.worksOverdueForYou).toBe(1);
+  });
+
+  it("counts from the list's own total, past the first page", async () => {
+    getAdminWorkItems.mockResolvedValue(response([item("a", null)], "next", 120));
+    getAdminWorkItems.mockResolvedValueOnce(response([item("a", null)], "next", 120));
+    getAdminWorkItems.mockResolvedValueOnce(
+      response([item("b", "2026-12-20T10:00:00.000Z")], null, 120),
+    );
+    const counts = await withWorksNavCount(EMPTY_ADMIN_NAV_COUNTS, "staff", ["administrator"], now);
+    expect(counts.worksAssignedToYou).toBe(120);
+    expect(counts.worksOverdueForYou).toBe(1);
+    expect(getAdminWorkItems).toHaveBeenLastCalledWith({
+      limit: 50,
+      assignment: "mine",
+      cursor: "next",
+    });
   });
 
   it("leaves the count out when the list cannot load", async () => {

@@ -195,10 +195,12 @@ describe("PersonalDashboard", () => {
     renderDashboard({
       title: "Works",
       pageName: "Works",
-      description: "Every open task across your areas.",
+      description: "Every open task in your areas, then the numbers and what changed.",
     });
     expect(screen.getByRole("heading", { level: 1, name: "Works" })).toBeInTheDocument();
-    expect(screen.getByText("Every open task across your areas.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Every open task in your areas, then the numbers and what changed."),
+    ).toBeInTheDocument();
     expect(sections()).toEqual(homeSections);
     expect(sections()).toEqual(expect.arrayContaining(["Your work", "Recent activity"]));
     expect(screen.getByLabelText("Your numbers")).toBeInTheDocument();
