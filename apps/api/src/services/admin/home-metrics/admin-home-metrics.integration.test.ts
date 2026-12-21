@@ -457,7 +457,14 @@ async function withSeed<T>(
     fixture: Awaited<ReturnType<typeof seed>>;
     metrics: (r: StaffRoles, p: HomeMetricsPeriod, d?: string) => Promise<HomeMetricsDto>;
     /** What other committed rows already show, read before the seed, for balances. */
-    base: { admin: HomeMetricsDto; finance: HomeMetricsDto; readOnly: HomeMetricsDto };
+    base: {
+      admin: HomeMetricsDto;
+      finance: HomeMetricsDto;
+      readOnly: HomeMetricsDto;
+      specialist: HomeMetricsDto;
+      fulfilment: HomeMetricsDto;
+      compliance: HomeMetricsDto;
+    };
   }) => Promise<T>,
 ): Promise<void> {
   // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
@@ -478,6 +485,9 @@ async function withSeed<T>(
         admin: await metrics(["administrator"], "30d"),
         finance: await metrics(["finance"], "30d"),
         readOnly: await metrics(["read_only"], "30d"),
+        specialist: await metrics(["specialist"], "30d", "paintings"),
+        fulfilment: await metrics(["fulfilment"], "30d"),
+        compliance: await metrics(["compliance"], "30d"),
       };
       const fixture = await seed({ tx });
       await body({ fixture, metrics, base });
@@ -487,6 +497,12 @@ async function withSeed<T>(
     if (error !== rollback) throw error;
   }
 }
+
+/** A balance as other committed rows already show it, so a seed is asserted as an addition. */
+const was = (dto: HomeMetricsDto, id: string) => ({
+  value: kpi(dto, id).value ?? 0,
+  comparison: kpi(dto, id).comparison.value ?? 0,
+});
 
 const kpi = (dto: HomeMetricsDto, id: string) => {
   const found = dto.kpis.find((k) => k.id === id);
@@ -533,8 +549,12 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
       expect(unpaid.series.points.at(-1)?.value).toBe((unpaid0.value ?? 0) + 340_000);
 
       const due = kpi(dto, "payouts_due");
-      expect(due.value).toBe(150_000);
-      expect(due.comparison).toEqual({ basis: "balance_30_days_ago", value: 80_000 });
+      const due0 = was(base.admin, "payouts_due");
+      expect(due.value).toBe(due0.value + 150_000);
+      expect(due.comparison).toEqual({
+        basis: "balance_30_days_ago",
+        value: due0.comparison + 80_000,
+      });
     });
   });
 
@@ -766,7 +786,7 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
   });
 
   it("specialist: department sell-through, consignments, the last eight sales and the funnel", async () => {
-    await withSeed(async ({ metrics, fixture }) => {
+    await withSeed(async ({ metrics, fixture, base }) => {
       const dto = await metrics(["specialist"], "30d", "paintings");
       expect(dto.kpis.map((k) => k.id)).toEqual([
         "sell_through",
@@ -777,8 +797,9 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
       expect(kpi(dto, "lots_sold").value).toBe(4);
       expect(kpi(dto, "consignments_received").value).toBe(2); // the two painted submissions; draft left out
       expect(kpi(dto, "consignments_received").comparison.value).toBe(1);
-      expect(kpi(dto, "consignments_in_review").value).toBe(2);
-      expect(kpi(dto, "consignments_in_review").comparison.value).toBe(0);
+      const review0 = was(base.specialist, "consignments_in_review");
+      expect(kpi(dto, "consignments_in_review").value).toBe(review0.value + 2);
+      expect(kpi(dto, "consignments_in_review").comparison.value).toBe(review0.comparison);
       expect(dto.charts.consignmentsFunnel?.stages).toEqual([
         { id: "received", count: 2 },
         { id: "reviewed", count: 0 },
@@ -838,7 +859,7 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
   });
 
   it("fulfilment: to dispatch, days to dispatch, dispatch by day with booked days, waiting by age", async () => {
-    await withSeed(async ({ metrics }) => {
+    await withSeed(async ({ metrics, base }) => {
       const dto = await metrics(["fulfilment"], "30d");
       expect(dto.kpis.map((k) => k.id)).toEqual([
         "to_dispatch",
@@ -846,9 +867,12 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
         "dispatched",
         "waiting_over_7_days",
       ]);
-      expect(kpi(dto, "to_dispatch").value).toBe(2);
-      expect(kpi(dto, "to_dispatch").comparison.value).toBe(0);
-      expect(kpi(dto, "waiting_over_7_days").value).toBe(1);
+      const dispatch0 = was(base.fulfilment, "to_dispatch");
+      expect(kpi(dto, "to_dispatch").value).toBe(dispatch0.value + 2);
+      expect(kpi(dto, "to_dispatch").comparison.value).toBe(dispatch0.comparison);
+      expect(kpi(dto, "waiting_over_7_days").value).toBe(
+        was(base.fulfilment, "waiting_over_7_days").value + 1,
+      );
       expect(kpi(dto, "dispatched").value).toBe(2);
       expect(kpi(dto, "dispatched").comparison.value).toBe(1);
       expect(kpi(dto, "days_to_dispatch").value).toBe(25); // 2.5 days, in tenths
@@ -860,18 +884,21 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
       expect(chart?.points.find((p) => p.at === "2031-07-12")?.booked).toBe(1);
       expect(chart?.bookedAhead).toHaveLength(7);
       expect(chart?.bookedAhead.find((p) => p.at === "2031-07-17")?.count).toBe(1);
-      expect(dto.charts.waitingByAge?.buckets).toEqual([
-        { id: "d0_1", count: 0 },
-        { id: "d2_3", count: 1 },
-        { id: "d4_7", count: 0 },
-        { id: "d8_14", count: 1 },
-        { id: "d15_plus", count: 0 },
-      ]);
+      const waiting0 = base.fulfilment.charts.waitingByAge?.buckets ?? [];
+      expect(dto.charts.waitingByAge?.buckets).toEqual(
+        [
+          { id: "d0_1", count: 0 },
+          { id: "d2_3", count: 1 },
+          { id: "d4_7", count: 0 },
+          { id: "d8_14", count: 1 },
+          { id: "d15_plus", count: 0 },
+        ].map((b, i) => ({ id: b.id, count: b.count + (waiting0[i]?.count ?? 0) })),
+      );
     });
   });
 
   it("compliance: open cases, days to clear, cases opened and closed, open cases by age", async () => {
-    await withSeed(async ({ metrics }) => {
+    await withSeed(async ({ metrics, base }) => {
       const dto = await metrics(["compliance"], "30d");
       expect(dto.kpis.map((k) => k.id)).toEqual([
         "open_cases",
@@ -879,8 +906,12 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
         "cases_opened",
         "cases_closed",
       ]);
-      expect(kpi(dto, "open_cases").value).toBe(2);
-      expect(kpi(dto, "open_cases").comparison).toEqual({ basis: "balance_30_days_ago", value: 1 });
+      const open0 = was(base.compliance, "open_cases");
+      expect(kpi(dto, "open_cases").value).toBe(open0.value + 2);
+      expect(kpi(dto, "open_cases").comparison).toEqual({
+        basis: "balance_30_days_ago",
+        value: open0.comparison + 1,
+      });
       expect(kpi(dto, "cases_opened").value).toBe(4);
       expect(kpi(dto, "cases_opened").comparison.value).toBe(1);
       expect(kpi(dto, "cases_closed").value).toBe(3);
@@ -889,13 +920,16 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
       const flow = dto.charts.caseFlow?.points;
       expect(flow?.find((p) => p.at === "2031-07-09")).toMatchObject({ opened: 0, closed: 1 });
       expect(flow?.find((p) => p.at === "2031-07-12")).toMatchObject({ opened: 1, closed: 0 });
-      expect(dto.charts.openCasesByAge?.buckets).toEqual([
-        { id: "d0_7", count: 1 },
-        { id: "d8_14", count: 1 },
-        { id: "d15_30", count: 0 },
-        { id: "d31_60", count: 0 },
-        { id: "d61_plus", count: 0 },
-      ]);
+      const cases0 = base.compliance.charts.openCasesByAge?.buckets ?? [];
+      expect(dto.charts.openCasesByAge?.buckets).toEqual(
+        [
+          { id: "d0_7", count: 1 },
+          { id: "d8_14", count: 1 },
+          { id: "d15_30", count: 0 },
+          { id: "d31_60", count: 0 },
+          { id: "d61_plus", count: 0 },
+        ].map((b, i) => ({ id: b.id, count: b.count + (cases0[i]?.count ?? 0) })),
+      );
       // Ageing for compliance has no amount column.
       expect(JSON.stringify(dto)).not.toMatch(/pence/i);
     });
