@@ -1,12 +1,14 @@
 import { existsSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import HomeLoading from "./(platform)/(dashboard)/loading";
 import PlatformLoading from "./(platform)/loading";
 import HomePageLoading from "./(platform)/settings/home-page/loading";
 import PagePictureLoading from "./(platform)/settings/page-pictures/[page]/loading";
 import PagePicturesLoading from "./(platform)/settings/page-pictures/loading";
 import SecurityLoading from "./(platform)/settings/security/loading";
 import UnlinkedLoading from "./(platform)/settings/unlinked-originals/loading";
+import WorksLoading from "./(platform)/works/loading";
 import KitLoading from "./(shared)/kit/loading";
 
 describe("Bid admin loading screens", () => {
@@ -27,6 +29,16 @@ describe("Bid admin loading screens", () => {
     render(<Loading />);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("Loading…");
+  });
+
+  it.each([
+    ["Home", HomeLoading],
+    ["Works", WorksLoading],
+  ])("%s keeps its title while it loads, in the hidden skeleton", (title, Loading) => {
+    render(<Loading />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: title, hidden: true }),
+    ).toBeInTheDocument();
   });
 
   it("the no-access page has no loading file, so the neutral fallback is used", () => {

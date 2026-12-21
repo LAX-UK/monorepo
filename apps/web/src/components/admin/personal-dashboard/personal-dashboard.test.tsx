@@ -183,4 +183,35 @@ describe("PersonalDashboard", () => {
       expect(screen.queryByRole("region", { name: "Sales on ATG" })).toBeNull();
     });
   });
+
+  it("shows Works the same sections as Home, with only its title and description changed", () => {
+    const sections = () =>
+      screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+    const home = renderDashboard({ title: "Home" });
+    const homeSections = sections();
+    const homeButtons = screen.getAllByRole("button").map((b) => b.textContent);
+    home.unmount();
+
+    renderDashboard({
+      title: "Works",
+      pageName: "Works",
+      description: "Every open task across your areas.",
+    });
+    expect(screen.getByRole("heading", { level: 1, name: "Works" })).toBeInTheDocument();
+    expect(screen.getByText("Every open task across your areas.")).toBeInTheDocument();
+    expect(sections()).toEqual(homeSections);
+    expect(sections()).toEqual(expect.arrayContaining(["Your work", "Recent activity"]));
+    expect(screen.getByLabelText("Your numbers")).toBeInTheDocument();
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(homeButtons);
+    expect(screen.getByRole("button", { name: /customise/i })).toBeInTheDocument();
+  });
+
+  it("names the screen in a load warning", () => {
+    renderDashboard({
+      title: "Works",
+      pageName: "Works",
+      loadWarning: "Could not load work inbox.",
+    });
+    expect(screen.getByText("Some of Works could not load")).toBeInTheDocument();
+  });
 });

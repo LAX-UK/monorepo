@@ -10,6 +10,7 @@ import SavedRepliesLoading from "@/app/admin/(platform)/inbox/saved-replies/load
 import LegalEntityError from "@/app/admin/(platform)/legal-entities/[id]/error";
 import AccessReviewError from "@/app/admin/(platform)/staff/access/error";
 import AccessReviewLoading from "@/app/admin/(platform)/staff/access/loading";
+import WorksError from "@/app/admin/(platform)/works/error";
 import AdminRouteError from "@/components/admin/admin-route-error";
 import { ADMIN_SERVER_ERROR_MESSAGE } from "@/lib/admin/admin-route-error-message";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -34,7 +35,8 @@ const boundaries = [
   ["Condition reports", ConditionReportsError],
   ["Disputes", DisputesError],
   ["Payments", PaymentsError],
-  ["Dashboard", DashboardError],
+  ["Home", DashboardError],
+  ["Works", WorksError],
 ] as const;
 
 describe("Bid admin route errors use the staff kit", () => {
@@ -45,14 +47,11 @@ describe("Bid admin route errors use the staff kit", () => {
     ).toBeInTheDocument();
   });
 
-  it("goes back to /admin as 'Back to overview', then Try again resets", () => {
+  it("goes back to /admin as 'Back to Home', then Try again resets", () => {
     const reset = vi.fn();
     render(<PaymentsError error={new Error("boom")} reset={reset} />);
 
-    expect(screen.getByRole("link", { name: "Back to overview" })).toHaveAttribute(
-      "href",
-      "/admin",
-    );
+    expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/admin");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(reset).toHaveBeenCalledTimes(1);
   });

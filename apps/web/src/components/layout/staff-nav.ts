@@ -7,6 +7,7 @@ import {
   type AdminNavCounts,
   EMPTY_ADMIN_NAV_COUNTS,
 } from "@/lib/data/http/admin-nav-counts.types";
+import { ADMIN_WORKS_PATH } from "@/lib/navigation/admin-path";
 import { canOpenAdminRoute } from "@/lib/navigation/admin-route-access";
 /**
  * Single source of truth for staff (platform + finance shell) sidebar navigation.
@@ -69,6 +70,7 @@ import {
   Inbox,
   KeyRound,
   Link2Off,
+  ListChecks,
   ListTree,
   Mail,
   MapPin,
@@ -205,10 +207,24 @@ function buildStaffNavGroupSpecs(
         {
           id: "home",
           href: "/admin",
-          label: "Dashboard",
+          label: "Home",
           icon: Gauge,
           match: (pathname) => pathname === "/admin",
           requirement: STAFF_OVERVIEW_ACCESS,
+        },
+        {
+          // Today's home content, on its own screen: the count is the open tasks assigned to
+          // this person, red only when one is overdue.
+          id: "works",
+          href: ADMIN_WORKS_PATH,
+          label: "Works",
+          icon: ListChecks,
+          match: exactOrNested(ADMIN_WORKS_PATH),
+          requirement: STAFF_OVERVIEW_ACCESS,
+          ...navBadge(
+            navCounts.worksAssignedToYou,
+            navCounts.worksOverdueForYou > 0 ? "danger" : "default",
+          ),
         },
         {
           // A daily queue, so it sits in the top block: the count is the unanswered client
@@ -692,7 +708,7 @@ const ADMIN_ROOT = "/admin";
  * The navigation item a path belongs to (longest matching link), whatever the person's role:
  * the page's name and the capability it needs, e.g. to explain an access refusal. A detail
  * route resolves to its parent section; a route with no section of its own resolves to null
- * (the Dashboard is matched only by `/admin` itself).
+ * (Home is matched only by `/admin` itself).
  */
 export function findStaffNavItemForPath(pathname: string): StaffNavItemSpec | null {
   const path = pathname.split(/[?#]/)[0] ?? pathname;
