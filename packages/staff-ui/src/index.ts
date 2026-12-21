@@ -169,7 +169,13 @@ export { StepList } from "./display/step-list.js";
 export type { StepItem, StepState } from "./display/step-list.js";
 export type { ChecklistItem } from "./display/checklist.js";
 export type { IssueItem } from "./display/issue-list.js";
-export type { AttentionItem } from "./display/attention-list.js";
+export type { AttentionFooter, AttentionItem } from "./display/attention-list.js";
+export { LIVE_SALE_BANNER_MAX, LiveDot, LiveSaleBanner } from "./display/live-sale-banner.js";
+export type { LiveSale } from "./display/live-sale-banner.js";
+export { AGENDA_TIMELINE_MAX, AgendaTimeline } from "./display/agenda-timeline.js";
+export type { AgendaEvent } from "./display/agenda-timeline.js";
+export { ProgressList, ProgressListRow } from "./display/progress-list-row.js";
+export type { ProgressListRowProps } from "./display/progress-list-row.js";
 export type { TimelineEvent, UndatedTimelineEvent } from "./display/timeline.js";
 export {
   AccessDeniedState,

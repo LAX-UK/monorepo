@@ -58,4 +58,19 @@ describe("AttentionList", () => {
     expect(screen.getByText("Nothing needs you right now.")).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
+
+  it("closes with a summary and an action when given a footer, and not otherwise", () => {
+    const items = [{ id: "a", label: "x", count: 2, href: "/a" }];
+    const { rerender } = render(<AttentionList Link={PlainLink} items={items} />);
+    expect(screen.queryByRole("link", { name: /Open Works/ })).toBeNull();
+    rerender(
+      <AttentionList
+        Link={PlainLink}
+        items={items}
+        footer={{ summary: "All 50 in Works", actionLabel: "Open Works", href: "/works" }}
+      />,
+    );
+    expect(screen.getByText("All 50 in Works")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Works" })).toHaveAttribute("href", "/works");
+  });
 });
