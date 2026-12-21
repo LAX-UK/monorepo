@@ -1828,3 +1828,19 @@ export type {
   PageCoverCreditLot,
   StoredPageCover,
 } from "./page-cover.repository.js";
+
+export type {
+  HomeClosingSlot,
+  HomeConsignmentFunnel,
+  HomeDepartmentResult,
+  HomeFlowKind,
+  HomeFlowRow,
+  HomeInterval,
+  HomeIntervalKind,
+  HomeMetricsGrain,
+  HomeMetricsRange,
+  HomePipeline,
+  HomeSaleResult,
+  HomeSaleRow,
+  IAdminHomeMetricsReader,
+} from "./admin-home-metrics.reader.js";

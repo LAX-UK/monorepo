@@ -44,6 +44,9 @@ export type AdminOpsMetricsRoutesContainer = AdminRoutePick<
   | "workItems"
 >;
 
+/** The numbers behind the Bid admin home. */
+export type AdminHomeMetricsRoutesContainer = AdminRoutePick<"homeMetrics">;
+
 export type AdminOpsDashboardRoutesContainer = AdminRoutePick<
   "financeIssueSnapshot" | "onboardingIssues" | "stripeConnectRequirements"
 >;
