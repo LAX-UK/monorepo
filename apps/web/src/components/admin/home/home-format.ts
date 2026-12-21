@@ -106,7 +106,7 @@ export function metricForEntry(entry: HomeKpiEntry): MetricDefinition {
     unit: definition.unit,
     changeUnit: changeUnitFor(definition),
     riseIsGood: definition.riseIsGood,
-    capability: entry.money ? "finance.read" : "admin.read",
+    capability: entry.money ? "finance access" : "dashboard access",
   };
 }
 
