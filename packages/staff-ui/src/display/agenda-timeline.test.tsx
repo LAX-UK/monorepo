@@ -20,7 +20,8 @@ describe("AgendaTimeline", () => {
     render(<AgendaTimeline events={events} now={NOW} Link={PlainLink} />);
     const list = screen.getByRole("list");
     expect(within(list).getAllByRole("listitem")).toHaveLength(6); // five events and the marker
-    expect(screen.getByText("2 more today")).toBeInTheDocument();
+    // The earlier event the window leaves out is counted too: 8 events, 5 drawn.
+    expect(screen.getByText("3 more today")).toBeInTheDocument();
   });
 
   it("says the zone, marks past events muted and the next one in 600", () => {
@@ -53,7 +54,11 @@ describe("AgendaTimeline", () => {
     );
     expect(screen.getByText("Legal").className).toContain("danger");
     expect(screen.getByText("Sale").className).not.toContain("danger");
-    expect(container.querySelectorAll("[data-live-dot]")).toHaveLength(1);
+    expect(container.querySelectorAll(".lax-live-dot-pulse")).toHaveLength(1);
+    expect(container.querySelector(".lax-live-dot-pulse")?.closest("[data-tone]")).toHaveAttribute(
+      "data-tone",
+      "live",
+    );
   });
 
   it("links an event that has a destination", () => {
@@ -65,7 +70,7 @@ describe("AgendaTimeline", () => {
 
   it("says when nothing is scheduled", () => {
     render(<AgendaTimeline events={[]} now={NOW} Link={PlainLink} />);
-    expect(screen.getByText("Nothing scheduled today.")).toBeInTheDocument();
+    expect(screen.getByText("Nothing is scheduled for today.")).toBeInTheDocument();
   });
 
   it("places the marker between the events either side of now", () => {
@@ -73,6 +78,43 @@ describe("AgendaTimeline", () => {
     expect(nowPosition(shown, NOW)).toBeCloseTo(0.267, 2);
     expect(nowPosition(shown, new Date("2026-12-21T13:00:00Z"))).toBe(0);
     expect(nowPosition(shown, new Date("2026-12-21T20:00:00Z"))).toBe(0.75);
+  });
+
+  it("counts earlier events outside the window as well as later ones", () => {
+    const events = ["06:00", "07:00", "08:00", "09:00", "10:00", "15:00"].map((t, i) =>
+      ev(String(i + 1), t),
+    );
+    const { shown, more } = agendaWindow(events, NOW);
+    expect(shown.map((e) => e.id)).toEqual(["4", "5", "6"]);
+    expect(more).toBe(3);
+  });
+
+  it("draws a skeleton of the same height as its error, with the title kept", () => {
+    const { container, rerender } = render(
+      <AgendaTimeline events={[]} now={NOW} Link={PlainLink} state="loading" />,
+    );
+    expect(screen.getByRole("region", { name: "Today" })).toHaveAttribute("aria-busy", "true");
+    const skeletonBody = container.querySelector("[aria-hidden].min-h-34");
+    expect(skeletonBody?.className).toContain("max-md:min-h-96");
+    rerender(
+      <AgendaTimeline
+        events={[]}
+        now={NOW}
+        Link={PlainLink}
+        state="error"
+        retry={<button type="button">Try again</button>}
+        listHref="/agenda"
+      />,
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert.className).toContain("min-h-34");
+    expect(alert.className).toContain("max-md:min-h-96");
+    expect(alert).toHaveTextContent("Today could not load");
+    expect(alert).toHaveTextContent(
+      "The rest of Home is up to date. Try again, or open the agenda.",
+    );
+    expect(within(alert).getByRole("link", { name: "agenda" })).toHaveAttribute("href", "/agenda");
+    expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
   it("has no axe violations", async () => {

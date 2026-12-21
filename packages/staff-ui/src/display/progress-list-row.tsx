@@ -1,6 +1,16 @@
-import { type LinkComponent, StatusBadge, type StatusPresentation, Tooltip } from "@auction/ui/lax";
-import { ChevronRight } from "lucide-react";
+import {
+  type LinkComponent,
+  PlainLink,
+  Skeleton,
+  StatusBadge,
+  type StatusPresentation,
+  Tooltip,
+} from "@auction/ui/lax";
+import { ChevronRight, Tag } from "lucide-react";
+import * as React from "react";
 import { cn } from "../lib/cn.js";
+import { StaffButtonLink } from "../primitives/button-link.js";
+import { HomePieceError, type HomePieceState } from "./home-piece-states.js";
 import { ProgressBar, type ProgressTone } from "./progress-bar.js";
 import { StaffPicture } from "./staff-picture.js";
 
@@ -60,7 +70,7 @@ export function ProgressListRow({
   return (
     <li
       className={cn(
-        "group relative flex min-h-11 flex-wrap items-center gap-3 sm:flex-nowrap px-4 py-3 transition-colors hover:staff-overlay-hover",
+        "group relative flex min-h-20 flex-wrap items-center gap-3 sm:flex-nowrap px-4 py-3 transition-colors hover:staff-overlay-hover",
         className,
       )}
     >
@@ -81,12 +91,10 @@ export function ProgressListRow({
             {title}
           </Link>
           {tags.map((tag) => (
-            <span
-              key={tag}
-              className="inline-flex h-5 items-center rounded-staff-xs bg-staff-neutral-bg px-1.5 text-staff-xs font-medium text-staff-neutral-fg"
-            >
+            // A tag names a kind, not a state: the badge with a tag glyph in place of the cue.
+            <StatusBadge key={tag} tone="neutral" icon={<Tag className="size-3" />}>
               {tag}
-            </span>
+            </StatusBadge>
           ))}
         </div>
         <p className="text-staff-xs text-staff-muted">
@@ -104,7 +112,8 @@ export function ProgressListRow({
           </span>
         </div>
       </div>
-      <div className="relative z-10 flex shrink-0 items-center gap-2 max-sm:w-full max-sm:justify-between max-sm:pl-[68px]">
+      {/* On a phone the badge lines up under the text: the picture (size-14) plus the gap (gap-3) is 17 units. */}
+      <div className="relative z-10 flex shrink-0 items-center gap-2 max-sm:w-full max-sm:justify-between max-sm:pl-17">
         {blockers.length > 0 ? (
           <Tooltip label={`Blocking: ${blockers.join("; ")}`} side="left" multiline>
             <span
@@ -124,26 +133,125 @@ export function ProgressListRow({
   );
 }
 
-/** The card that holds ProgressListRows, with a title and an optional closing link. */
+/** The row's height in every state: a 56px picture and 12px above and below. */
+const ROW_HEIGHT = "min-h-20";
+
+function RowSkeleton() {
+  return (
+    <li aria-hidden className={cn("flex items-center gap-3 px-4 py-3", ROW_HEIGHT)}>
+      <Skeleton className="size-14 shrink-0 rounded-staff-sm" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <Skeleton className="h-4 w-56 max-w-full" />
+        <Skeleton className="h-3 w-40 max-w-full" />
+        <Skeleton className="h-1 w-48 max-w-full" />
+      </div>
+      <Skeleton className="h-5 w-20 shrink-0 max-sm:hidden" />
+    </li>
+  );
+}
+
+/** How many rows the skeleton and the error draw: what a short list of sales looks like. */
+const PLACEHOLDER_ROWS = 3;
+
+/**
+ * The card that holds ProgressListRows, with a title and an optional closing link. With no rows
+ * it says so and, for a person who can create sales, offers to create the first one. Loading
+ * draws three rows at their final size; a failure keeps the same height.
+ */
 export function ProgressList({
   title,
   children,
   footer,
+  state = "ready",
+  retry,
+  listName = "sales list",
+  listHref,
+  emptyTitle = "No sales yet",
+  emptyDetail = "Create a sale, add its lots, then publish it. Live and upcoming sales appear here with what still needs doing.",
+  canCreate = false,
+  createLabel = "Create your first sale",
+  createHref,
+  Link = PlainLink,
   className,
 }: {
   title: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   footer?: React.ReactNode;
+  state?: HomePieceState;
+  /** The Try again control for the error state. */
+  retry?: React.ReactNode;
+  /** What the error says to open instead: "sales list". */
+  listName?: string;
+  listHref?: string;
+  emptyTitle?: string;
+  emptyDetail?: string;
+  /** Whether the viewer may create sales: only then does the empty state offer the action. */
+  canCreate?: boolean;
+  createLabel?: string;
+  createHref?: string;
+  Link?: LinkComponent;
   className?: string;
 }) {
+  const frame = cn("rounded-staff-lg border border-staff-line bg-staff-surface", className);
+  const heading = (
+    <h2 className="border-b border-staff-line-subtle px-4 py-3 font-staff text-staff-md font-semibold text-staff-fg">
+      {title}
+    </h2>
+  );
+  if (state === "loading") {
+    return (
+      <section aria-label={title} aria-busy="true" className={frame}>
+        {heading}
+        <ul className="divide-y divide-staff-line-subtle">
+          {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
+            <RowSkeleton key={index} />
+          ))}
+        </ul>
+      </section>
+    );
+  }
+  if (state === "error") {
+    return (
+      <section aria-label={title} className={frame}>
+        {heading}
+        <HomePieceError
+          title={title}
+          listName={listName}
+          {...(listHref ? { listHref } : {})}
+          {...(retry ? { retry } : {})}
+          Link={Link}
+          heightClassName="min-h-60"
+        />
+      </section>
+    );
+  }
+  if (React.Children.toArray(children).length === 0) {
+    return (
+      <section aria-label={title} className={frame}>
+        {heading}
+        <div className="flex flex-col items-start gap-1 px-4 py-4 text-staff-sm">
+          <p className="font-medium text-staff-fg">{emptyTitle}</p>
+          <p className="max-w-prose text-staff-muted">{emptyDetail}</p>
+          {canCreate && createHref ? (
+            <StaffButtonLink
+              href={createHref}
+              variant="primary"
+              size="sm"
+              Link={Link}
+              className="mt-2"
+            >
+              {createLabel}
+            </StaffButtonLink>
+          ) : null}
+        </div>
+        {footer}
+      </section>
+    );
+  }
   return (
-    <section
-      aria-label={title}
-      className={cn("rounded-staff-lg border border-staff-line bg-staff-surface", className)}
-    >
-      <h2 className="border-b border-staff-line-subtle px-4 py-3 font-staff text-staff-md font-semibold text-staff-fg">
-        {title}
-      </h2>
+    <section aria-label={title} className={frame}>
+      {heading}
       <ul className="divide-y divide-staff-line-subtle">{children}</ul>
       {footer}
     </section>

@@ -56,10 +56,69 @@ describe("ProgressListRow", () => {
     expect(screen.getByText("On ATG")).toBeInTheDocument();
   });
 
+  it("draws tags with the kit's badge", () => {
+    renderRow({ tags: ["On ATG"] });
+    expect(screen.getByText("On ATG").closest("[data-tone]")).toHaveAttribute(
+      "data-tone",
+      "neutral",
+    );
+  });
+
+  it("aligns the phone badge row under the text with a derived offset, not a pixel value", () => {
+    renderRow();
+    const badgeRow = screen.getByText("2 blockers").closest(".max-sm\\:pl-17");
+    expect(badgeRow).not.toBeNull();
+    expect(document.body.innerHTML).not.toContain("68px");
+  });
+
   it("has no axe violations", async () => {
     const axe = (await import("axe-core")).default;
     const { container } = renderRow({ blockers: ["x"], tags: ["On ATG"] });
     const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+});
+
+describe("ProgressList states", () => {
+  it("says there are no sales and offers the first one only to people who can create them", () => {
+    const { rerender } = render(
+      <ProgressList title="Sales" canCreate createHref="/sales/new" Link={PlainLink} />,
+    );
+    expect(screen.getByText("No sales yet")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Create a sale, add its lots, then publish it. Live and upcoming sales appear here with what still needs doing.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Create your first sale" })).toHaveAttribute(
+      "href",
+      "/sales/new",
+    );
+    rerender(<ProgressList title="Sales" createHref="/sales/new" Link={PlainLink} />);
+    expect(screen.getByText("No sales yet")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("draws three skeleton rows at the row height, then an error of the same height", () => {
+    const { container, rerender } = render(<ProgressList title="Sales" state="loading" />);
+    expect(screen.getByRole("region", { name: "Sales" })).toHaveAttribute("aria-busy", "true");
+    const rows = container.querySelectorAll("li.min-h-20");
+    expect(rows).toHaveLength(3);
+    rerender(
+      <ProgressList
+        title="Sales"
+        state="error"
+        listHref="/sales"
+        retry={<button type="button">Try again</button>}
+        Link={PlainLink}
+      />,
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert.className).toContain("min-h-60");
+    expect(alert).toHaveTextContent("Sales could not load");
+    expect(alert).toHaveTextContent(
+      "The rest of Home is up to date. Try again, or open the sales list.",
+    );
+    expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });

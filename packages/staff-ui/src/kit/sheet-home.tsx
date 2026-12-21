@@ -11,14 +11,20 @@ const ACTIONS = [
   { label: "View sale", href: "#sale" },
 ] as const;
 
+const CLOCK = new Date("2026-12-21T14:32:00Z");
+const after = (minutes: number, seconds = 0) =>
+  new Date(CLOCK.getTime() + (minutes * 60 + seconds) * 1000).toISOString();
+
 const WATCHES: LiveSale = {
   id: "w",
   title: "Watches and Fine Jewellery",
   department: "Watches",
   cover: null,
-  countdown: "First lot closes in 3h 28m",
-  bids: "412",
-  bidders: "96",
+  firstLotClosesAt: after(3 * 60 + 28),
+  bids: 412,
+  bidders: 96,
+  closesFrom: "18:00 GMT",
+  href: "#sale",
   actions: ACTIONS,
 };
 
@@ -27,9 +33,9 @@ const WINE: LiveSale = {
   title: "Fine Wine and Spirits",
   department: "Wine",
   cover: null,
-  countdown: "Lot 17 of 180 · closing now",
-  bids: "1,208",
-  bidders: "211",
+  lot: { number: 17, of: 180, closingNow: true },
+  bids: 1240,
+  bidders: 318,
   hammer: "£213k",
   actions: ACTIONS,
 };
@@ -39,33 +45,71 @@ const ART: LiveSale = {
   title: "Modern and Contemporary Art, Part II, with a very long title that has to wrap",
   department: "Art",
   cover: null,
-  countdown: "Lot 3 of 90 · 42m 10s to close",
-  bids: "88",
-  bidders: "40",
+  lot: { number: 3, of: 90, closesAt: after(42, 10) },
+  bids: 88,
+  bidders: 40,
   hammer: "£4.86m",
 };
+
+const BOOKS: LiveSale = {
+  id: "b",
+  title: "Rare Books",
+  department: "Books",
+  cover: null,
+  firstLotClosesAt: after(0, 48),
+  bids: 31,
+  bidders: 12,
+  actions: ACTIONS,
+};
+
+const RETRY = (
+  <button type="button" className="staff-focus font-medium underline">
+    Try again
+  </button>
+);
 
 export function SheetLiveSales() {
   return (
     <KitSection
       id="kit-live-sales"
       title="LiveSaleBanner"
-      description="Sales that are live now, up to three. The caller words the countdown; hammer and actions appear only for people who may see them. The dot pulses every 2 seconds and holds still under reduced motion."
+      description="Sales that are live now, busiest first, up to three; a fourth becomes a link to the saleroom. The wording follows the clock: hours and minutes before the first lot, seconds in the final hour, then the lot that is closing. Hammer and actions appear only for people who may see them. The dots pulse every 2 seconds and hold still under reduced motion."
     >
       <KitState label="One sale, before the first lot closes">
-        <LiveSaleBanner sales={[WATCHES]} Link={Link} />
+        <LiveSaleBanner sales={[WATCHES]} now={CLOCK} Link={Link} />
       </KitState>
-      <KitState label="Three sales, with hammer and a lot closing now">
-        <LiveSaleBanner sales={[WINE, WATCHES, ART]} Link={Link} />
+      <KitState label="Closing: a lot is closing now, and seconds in the final hour">
+        <LiveSaleBanner sales={[WINE, BOOKS, ART]} now={CLOCK} Link={Link} />
       </KitState>
-      <KitState label="Without saleroom access">
-        <LiveSaleBanner sales={[{ ...WATCHES, actions: [] }]} Link={Link} />
+      <KitState label="Four live sales: the busiest three and a link">
+        <LiveSaleBanner
+          sales={[WINE, WATCHES, ART, BOOKS]}
+          now={CLOCK}
+          Link={Link}
+          saleroomHref="#saleroom"
+        />
+      </KitState>
+      <KitState label="Without saleroom access: the quiet line">
+        <LiveSaleBanner variant="quiet" sales={[WATCHES]} now={CLOCK} Link={Link} />
+      </KitState>
+      <KitState label="Loading">
+        <LiveSaleBanner sales={[]} now={CLOCK} Link={Link} state="loading" />
+      </KitState>
+      <KitState label="Failed">
+        <LiveSaleBanner
+          sales={[]}
+          now={CLOCK}
+          Link={Link}
+          state="error"
+          saleroomHref="#saleroom"
+          retry={RETRY}
+        />
       </KitState>
     </KitSection>
   );
 }
 
-const NOW = new Date("2026-12-21T14:32:00Z");
+const NOW = CLOCK;
 
 const DAY: readonly AgendaEvent[] = [
   {
@@ -139,6 +183,19 @@ export function SheetAgenda() {
       <KitState label="Empty">
         <AgendaTimeline events={[]} now={NOW} Link={Link} />
       </KitState>
+      <KitState label="Loading">
+        <AgendaTimeline events={[]} now={NOW} Link={Link} state="loading" />
+      </KitState>
+      <KitState label="Failed">
+        <AgendaTimeline
+          events={[]}
+          now={NOW}
+          Link={Link}
+          state="error"
+          listHref="#agenda"
+          retry={RETRY}
+        />
+      </KitState>
     </KitSection>
   );
 }
@@ -203,6 +260,18 @@ export function SheetProgressRows() {
             status={{ tone: "success", label: "Ready" }}
           />
         </ProgressList>
+      </KitState>
+      <KitState label="Empty, for someone who can create sales">
+        <ProgressList title="Sales" canCreate createHref="#new-sale" Link={Link} />
+      </KitState>
+      <KitState label="Empty, for someone who cannot">
+        <ProgressList title="Sales" Link={Link} />
+      </KitState>
+      <KitState label="Loading">
+        <ProgressList title="Sales" state="loading" />
+      </KitState>
+      <KitState label="Failed">
+        <ProgressList title="Sales" state="error" listHref="#sales" retry={RETRY} Link={Link} />
       </KitState>
     </KitSection>
   );

@@ -1,7 +1,8 @@
-import type { LinkComponent } from "@auction/ui/lax";
+import { type LinkComponent, PlainLink, Skeleton, StatusBadge } from "@auction/ui/lax";
+import type * as React from "react";
 import { cn } from "../lib/cn.js";
 import { formatStaffTime, londonZoneLabel } from "../lib/format.js";
-import { LiveDot } from "./live-sale-banner.js";
+import { HomePieceError, type HomePieceState } from "./home-piece-states.js";
 
 export type AgendaEvent = {
   id: string;
@@ -24,7 +25,16 @@ export type AgendaEvent = {
 /** The most events the timeline lays out; the rest are counted. */
 export const AGENDA_TIMELINE_MAX = 5;
 
-/** The events to draw: the last two that have passed, then what is next, five in all. */
+/**
+ * Body height in every state: five columns side by side from 768px, five stacked rows below it.
+ * The skeleton and the error share it, so the card does not change size when either appears.
+ */
+const BODY_HEIGHT = "min-h-34 max-md:min-h-96";
+
+/**
+ * The events to draw: the last two that have passed, then what is next, five in all. `more` is
+ * everything else that day, the earlier events left out of the window as well as the later ones.
+ */
 export function agendaWindow(events: readonly AgendaEvent[], now: Date) {
   const sorted = [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const nowMs = now.getTime();
@@ -32,7 +42,7 @@ export function agendaWindow(events: readonly AgendaEvent[], now: Date) {
   const upcomingStart = firstUpcoming === -1 ? sorted.length : firstUpcoming;
   const start = Math.max(0, upcomingStart - 2);
   const shown = sorted.slice(start, start + AGENDA_TIMELINE_MAX);
-  const more = Math.max(0, sorted.length - (start + shown.length));
+  const more = sorted.length - shown.length;
   return { shown, more, nextId: sorted[firstUpcoming]?.id ?? null };
 }
 
@@ -56,15 +66,14 @@ function Tag({ kind, live }: { kind: "legal" | "sale"; live: boolean }) {
       </span>
     );
   }
-  return (
-    <span className="inline-flex h-5 items-center gap-1 rounded-staff-xs bg-staff-neutral-bg pr-1.5 pl-1.5 text-staff-xs font-medium text-staff-neutral-fg">
-      {live ? (
-        <LiveDot />
-      ) : (
-        <span aria-hidden className="size-1.5 rounded-full bg-staff-live-dot" />
-      )}
+  return live ? (
+    <StatusBadge tone="live" live className="[--lax-motion-pulse:2s]">
       Sale
-    </span>
+    </StatusBadge>
+  ) : (
+    <StatusBadge tone="live" shape="dot">
+      Sale
+    </StatusBadge>
   );
 }
 
@@ -77,18 +86,69 @@ function Tag({ kind, live }: { kind: "legal" | "sale"; live: boolean }) {
 export function AgendaTimeline({
   events,
   now,
-  Link,
+  Link = PlainLink,
   title = "Today",
-  empty = "Nothing scheduled today.",
+  empty = "Nothing is scheduled for today.",
+  state = "ready",
+  retry,
+  listHref,
   className,
 }: {
   events: readonly AgendaEvent[];
   now: Date;
-  Link: LinkComponent;
+  Link?: LinkComponent;
   title?: string;
   empty?: string;
+  state?: HomePieceState;
+  /** The Try again control for the error state. */
+  retry?: React.ReactNode;
+  /** The full agenda, which the error state names. */
+  listHref?: string;
   className?: string;
 }) {
+  const frame = cn("rounded-staff-lg border border-staff-line bg-staff-surface", className);
+  const heading = (
+    <h2 className="flex items-baseline justify-between gap-3 border-b border-staff-line-subtle px-4 py-3 font-staff text-staff-md font-semibold text-staff-fg">
+      {title}
+      <span className="text-staff-xs font-normal text-staff-muted">
+        London time, {londonZoneLabel(now)}
+      </span>
+    </h2>
+  );
+  if (state === "loading") {
+    return (
+      <section aria-label={title} aria-busy="true" className={frame}>
+        {heading}
+        <div aria-hidden className={cn("px-4 py-4", BODY_HEIGHT)}>
+          <div className="flex flex-col gap-4 md:grid md:grid-cols-5 md:gap-x-4 md:gap-y-0">
+            {Array.from({ length: AGENDA_TIMELINE_MAX }, (_, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
+              <div key={index} className="flex min-w-0 flex-col gap-1 md:pt-11">
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="h-4 w-full max-w-40" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+  if (state === "error") {
+    return (
+      <section aria-label={title} className={frame}>
+        {heading}
+        <HomePieceError
+          title={title}
+          listName="agenda"
+          {...(listHref ? { listHref } : {})}
+          {...(retry ? { retry } : {})}
+          Link={Link}
+          heightClassName={BODY_HEIGHT}
+        />
+      </section>
+    );
+  }
   const { shown, more, nextId } = agendaWindow(events, now);
   const nowMs = now.getTime();
   const pastCount = shown.filter((event) => Date.parse(event.at) < nowMs).length;
@@ -171,16 +231,8 @@ export function AgendaTimeline({
   // The marker sits after the events that have passed (or first when none have).
   list.splice(pastCount, 0, nowRow);
   return (
-    <section
-      aria-label={title}
-      className={cn("rounded-staff-lg border border-staff-line bg-staff-surface", className)}
-    >
-      <h2 className="flex items-baseline justify-between gap-3 border-b border-staff-line-subtle px-4 py-3 font-staff text-staff-md font-semibold text-staff-fg">
-        {title}
-        <span className="text-staff-xs font-normal text-staff-muted">
-          London time, {londonZoneLabel(now)}
-        </span>
-      </h2>
+    <section aria-label={title} className={frame}>
+      {heading}
       {shown.length === 0 ? (
         <p className="px-4 py-4 text-staff-sm text-staff-muted">{empty}</p>
       ) : (
@@ -188,7 +240,9 @@ export function AgendaTimeline({
           <ol
             className={cn(
               "relative flex flex-col gap-4 md:grid md:gap-x-4 md:gap-y-0",
-              "before:absolute md:before:top-[31px] before:top-[3px] before:left-[3px] before:h-full before:w-px before:bg-staff-line md:before:h-px md:before:w-full",
+              // From 768px the rule runs through the dots' centres: the dots sit 7 units down (md:top-7)
+              // and are 2 wide (size-2), so the centre is 8 down (md:before:top-8).
+              "before:absolute before:top-[3px] md:before:top-8 md:before:-translate-y-1/2 before:left-[3px] before:h-full before:w-px before:bg-staff-line md:before:h-px md:before:w-full",
             )}
             style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}
           >
