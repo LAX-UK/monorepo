@@ -267,13 +267,23 @@ describe("loaders", () => {
     const m = buildHomeModel(session("administrator"), STATE, loaders);
     await Promise.all(m.blocks.map((b) => b.load()));
     await Promise.all(m.blocks.map((b) => b.load()));
-    expect(calls).toEqual({ metrics: 1, summary: 1, today: 1, sales: 1 });
+    expect(calls).toEqual({ metrics: 1, summary: 1, today: 1, sales: 1, liveCount: 0 });
+  });
+
+  it("gives the live strip its own count-only read, once, apart from the sales read", async () => {
+    const { loaders, calls } = fakeLoaders({ liveCount: async () => homeReady(3) });
+    const m = buildHomeModel(session("administrator"), STATE, loaders);
+    const strip = m.blocks.find((b) => b.id === "liveStrip");
+    if (strip?.id !== "liveStrip") throw new Error("no live strip");
+    expect(await strip.liveCount()).toEqual({ status: "ready", data: 3 });
+    await strip.liveCount();
+    expect(calls.sales).toBe(0);
   });
 
   it("reads nothing until a block loads", () => {
     const { loaders, calls } = fakeLoaders();
     buildHomeModel(session("administrator"), STATE, loaders);
-    expect(calls).toEqual({ metrics: 0, summary: 0, today: 0, sales: 0 });
+    expect(calls).toEqual({ metrics: 0, summary: 0, today: 0, sales: 0, liveCount: 0 });
   });
 
   it("asks the metrics endpoint for the chosen period and department", async () => {
@@ -360,8 +370,6 @@ describe("the sales blocks' reads", () => {
   it("gives the strip only the live rows and the sales read's count of live sales", async () => {
     const { loaders } = fakeLoaders({
       sales: async () => homeReady(salesRead),
-      // The summary's count is a different population (saleroom sessions) and is not used.
-      summary: async () => homeReady({ liveSales: 99 } as never),
     });
     const m = buildHomeModel(session("administrator"), STATE, loaders);
     const strip = await m.blocks.find((b) => b.id === "liveStrip")?.load();

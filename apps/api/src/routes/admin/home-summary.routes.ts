@@ -3,6 +3,7 @@ import { adminHomeSalesQuerySchema } from "@auction/validators";
 import { zValidator } from "../../lib/z-validator.js";
 import { requireAdminHomeSummary } from "../../middleware/require-capability.js";
 import { saleReadinessForViewer } from "../../services/admin/admin-sale-readiness.service.js";
+import { HomeTodayUnavailableError } from "../../services/admin/home-summary/admin-home-today.service.js";
 import type { AdminHomeSummaryRoutesContainer } from "../../services/interfaces/admin-routes/admin-route-container-slices.js";
 import type { AdminHono } from "./_shared.js";
 
@@ -38,12 +39,28 @@ export function attachAdminHomeSummaryRoutes(
   });
 
   app.get("/home/today", requireAdminHomeSummary, async (c) => {
-    const data = await container.admin.homeToday.getToday({
-      role: (c.get("userRole") ?? "client") as UserRole,
-      staffRoles: c.get("userStaffRoles") ?? NO_STAFF_ROLES,
-    });
     c.header("Cache-Control", "private, no-store");
-    return c.json({ data });
+    try {
+      const data = await container.admin.homeToday.getToday({
+        role: (c.get("userRole") ?? "client") as UserRole,
+        staffRoles: c.get("userStaffRoles") ?? NO_STAFF_ROLES,
+      });
+      return c.json({ data });
+    } catch (error) {
+      // Every source failed: nothing is known about today, so the block is unavailable.
+      if (error instanceof HomeTodayUnavailableError) {
+        return c.json({ error: "home_today_unavailable" }, 503);
+      }
+      throw error;
+    }
+  });
+
+  // Count only: how many listed sales are live, so the live strip's skeleton is drawn only for
+  // a house that has one. No rows, so it is cheap and the same for everyone who may open Home.
+  app.get("/home/sales/live-count", requireAdminHomeSummary, async (c) => {
+    const live = await container.admin.saleReadiness.countLiveSales();
+    c.header("Cache-Control", "private, no-store");
+    return c.json({ data: { live } });
   });
 
   app.get(

@@ -1,6 +1,7 @@
 import "server-only";
 
 import {
+  loadHomeLiveCount,
   loadHomeMetrics,
   loadHomeSales,
   loadHomeSummary,
@@ -15,6 +16,7 @@ export const HOME_API_LOADERS: HomeLoaders = {
   summary: loadHomeSummary,
   today: loadHomeToday,
   sales: loadHomeSales,
+  liveCount: loadHomeLiveCount,
 };
 
 /** The model for this person and this URL, wired to the API. Nothing is fetched until a block loads. */

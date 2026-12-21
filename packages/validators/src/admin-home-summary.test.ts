@@ -124,7 +124,6 @@ describe("summary contract", () => {
       viewer: { viewOnly: false, department: null },
       queues: [queue],
       queueTotal: 31,
-      liveSales: 1,
       unavailable: [],
     };
     expect(homeSummarySchema.safeParse({ ...base, assigned: null }).success).toBe(true);

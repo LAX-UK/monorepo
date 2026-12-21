@@ -1,32 +1,24 @@
-import {
-  PersonalDashboardScreen,
-  type PersonalDashboardSearchParams,
-} from "@/components/admin/personal-dashboard/personal-dashboard-screen";
+import { HOME_DESCRIPTION, HomeScreen } from "@/components/admin/home/home-screen";
+import type { HomeSearchParams } from "@/lib/admin/home/home-url-state";
 import { worksRedirectFor } from "@/lib/navigation/works-redirect";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-// The masthead date is taken per request, so the page must never be statically cached.
+// The masthead date and every figure are taken per request, so the page is never cached.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = metadataForPrivate(
-  "Home",
-  "The work waiting on you, your role's numbers and recent activity.",
-);
+export const metadata: Metadata = metadataForPrivate("Home", HOME_DESCRIPTION);
 
 export default async function AdminHomePage({
   searchParams,
 }: {
-  searchParams: Promise<
-    PersonalDashboardSearchParams & Record<string, string | string[] | undefined>
-  >;
+  searchParams: Promise<HomeSearchParams>;
 }) {
-  const moved = worksRedirectFor(await searchParams);
+  const query = await searchParams;
+  const moved = worksRedirectFor(query);
   // A server-side 307, so the address bar and the page agree before anything renders.
   if (moved) redirect(moved);
 
-  return (
-    <PersonalDashboardScreen searchParams={searchParams} returnTo="/admin" name="Home" greet />
-  );
+  return <HomeScreen searchParams={query} />;
 }

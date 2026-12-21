@@ -57,6 +57,11 @@ export type HomeLoaders = {
   today: () => Promise<HomeLoad<HomeTodayDto>>;
   /** The live and coming-up sales of a department ("all" for every one), with the counts of each. */
   sales: (limit: number, department: string) => Promise<HomeLoad<HomeSalesData>>;
+  /**
+   * How many listed sales are live: a count-only read, cheap enough to wait for before anything is
+   * drawn. It gates the live strip's skeleton; the strip itself reads the sales.
+   */
+  liveCount: () => Promise<HomeLoad<number>>;
 };
 
 type BlockBase<Id extends HomeBlockId, Data> = {
@@ -75,6 +80,8 @@ export type HomeLiveStripBlock = BlockBase<"liveStrip", HomeLiveStripData> & {
   /** Hammer so far, only with finance access (H10). */
   showHammer: boolean;
   rows: number;
+  /** The count of live sales the skeleton waits for, so it never flashes for a house with none. */
+  liveCount: () => Promise<HomeLoad<number>>;
 };
 
 export type HomeKpiBandBlock = BlockBase<"kpiBand", HomeMetricsDto> & {
@@ -184,6 +191,7 @@ export function buildHomeModel(
             ? salesAll()
             : chosen;
         });
+  const liveCount = onceHomeLoad(() => loaders.liveCount());
   const liveStrip = onceHomeLoad(async (): Promise<HomeLoad<HomeLiveStripData>> => {
     const read = await salesAll();
     if (read.status !== "ready") return read;
@@ -214,6 +222,7 @@ export function buildHomeModel(
       variant: can(HOME_LIVE_STRIP_FULL_ACCESS) ? "full" : "quiet",
       showHammer: money,
       rows: LIVE_STRIP_ROWS,
+      liveCount,
       load: liveStrip,
     }),
     kpiBand: (): HomeKpiBandBlock => ({

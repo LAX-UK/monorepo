@@ -35,6 +35,7 @@ const NO_LOADERS: HomeLoaders = {
   summary: async () => HOME_UNAVAILABLE,
   today: async () => HOME_UNAVAILABLE,
   sales: async () => homeReady({ rows: [], total: 0, live: 0, departments: [] }),
+  liveCount: async () => homeReady(0),
 };
 
 const blockOf = <T extends HomeBlock>(model: HomeModel, id: T["id"]): T | undefined =>

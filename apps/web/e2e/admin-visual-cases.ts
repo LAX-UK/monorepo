@@ -28,7 +28,7 @@ export const adminVisualCases: readonly AdminVisualCase[] = [
   {
     path: "/admin",
     slug: "admin-home",
-    heading: /good day/i,
+    heading: /^home$/i,
     variants: ["desktop-light", "desktop-dark", "mobile-light", "mobile-dark"],
     capture: "main",
   },

@@ -45,7 +45,6 @@ const summaryOf = (
   queues,
   queueTotal: queues.reduce((sum, q) => sum + q.count, 0),
   assigned: null,
-  liveSales: 0,
   unavailable: [],
   unavailableQueues,
 });

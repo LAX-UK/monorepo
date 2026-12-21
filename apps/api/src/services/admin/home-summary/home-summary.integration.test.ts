@@ -325,7 +325,6 @@ describe.skipIf(!HAS_DB)("home summary and today (integration)", () => {
       );
       expect(summary.viewer).toEqual({ viewOnly: true, department: "watches-clocks" });
       expect(summary.assigned).toBeNull();
-      expect(summary.liveSales).toBe(1);
       expect(londonDaySpan(NOW).key).toBe("2031-07-15");
     });
   });

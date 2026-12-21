@@ -147,6 +147,14 @@ export class AdminSaleReadinessService {
     };
   }
 
+  /**
+   * How many listed sales are live: one grouped count, no rows, no covers, no progress. Home's
+   * live strip reads it first so a house with nothing live never sees the strip's skeleton.
+   */
+  async countLiveSales(): Promise<number> {
+    return (await this.reader.countListedSales()).live;
+  }
+
   private async toRows(rows: AdminSaleReadinessSourceRow[]): Promise<AdminSaleReadinessRowDto[]> {
     const now = Date.now();
     // One grouped read for all the live sales, never one per sale.

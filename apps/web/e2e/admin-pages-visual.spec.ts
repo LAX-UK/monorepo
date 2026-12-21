@@ -52,13 +52,9 @@ function captureTarget(page: Page, capture: VisualCapture): Page | Locator {
 }
 
 function adminHomeMasks(page: Page): Locator[] {
-  return [
-    // Overview's live data: the work list, the numbers and the sections under them.
-    page.getByRole("region", { name: "Your work" }),
-    page.getByRole("region", { name: "Your numbers" }),
-    page.getByRole("region", { name: "Upcoming sales" }),
-    page.getByRole("region", { name: "Recent activity" }),
-  ];
+  // Home's blocks are live data (live strip, figures, charts, queues, timeline, sales); what is
+  // compared is the page's frame: the header, the block headings and their spacing.
+  return [page.locator("#main-content section")];
 }
 
 function adminLotsMasks(page: Page): Locator[] {
@@ -77,7 +73,8 @@ function screenshotOptions(page: Page, visualCase: (typeof adminVisualCases)[num
     maxDiffPixelRatio: visualCase.slug === "admin-lots" ? 0.03 : 0.01,
     mask: [
       page.locator("time"),
-      page.getByRole("heading", { name: /good day|your dashboard/i }),
+      // Home's greeting follows the real London hour, which the page clock does not set.
+      page.getByRole("heading", { name: /^good (morning|afternoon|evening)/i }),
       ...(visualCase.slug === "admin-home" ? adminHomeMasks(page) : []),
       ...(visualCase.slug === "admin-lots" ? adminLotsMasks(page) : []),
     ],

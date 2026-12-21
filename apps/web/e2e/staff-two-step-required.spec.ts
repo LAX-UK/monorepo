@@ -103,7 +103,12 @@ test.describe("staff two-step required on first sign-in @journey @staff-policy",
       await test.step("admin pages do not load before enrolment", async () => {
         await admin.page.goto("/admin", { waitUntil: "domcontentloaded" });
         await expect(admin.page).not.toHaveURL(/\/admin(\/|$|\?)/);
-        await expect(admin.page.getByRole("heading", { name: /good day/i })).toHaveCount(0);
+        await expect(
+          admin.page.getByRole("heading", {
+            name: /^(Home|Good (morning|afternoon|evening), .+)$/,
+            level: 1,
+          }),
+        ).toHaveCount(0);
       });
     } finally {
       if ((await readPolicy(adminPage).catch(() => wasRequired)) !== wasRequired) {
