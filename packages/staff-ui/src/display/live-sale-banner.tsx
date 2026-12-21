@@ -60,6 +60,8 @@ export function formatLiveCountdown(ms: number): string | null {
   return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
 }
 
+const HOUR_MS = 3_600_000;
+
 /**
  * Where a sale is, in words: "First lot closes in 3h 28m · 18:00 GMT" before the first lot (and
  * "First lot closes in 42m 18s", with no time, in the final hour), then "Lot 17 of 180 · closing now".
@@ -68,10 +70,10 @@ export function liveSaleStatus(sale: LiveSale, now: Date): string {
   if (sale.lot)
     return `Lot ${formatCount(sale.lot.number)} of ${formatCount(sale.lot.of)} · closing now`;
   if (sale.firstLotClosesAt) {
-    const left = formatLiveCountdown(Date.parse(sale.firstLotClosesAt) - now.getTime());
-    if (!left) return "First lot closing now";
     const msLeft = Date.parse(sale.firstLotClosesAt) - now.getTime();
-    return sale.closesFrom && msLeft >= 3_600_000
+    const left = formatLiveCountdown(msLeft);
+    if (!left) return "First lot closing now";
+    return sale.closesFrom && msLeft >= HOUR_MS
       ? `First lot closes in ${left} · ${sale.closesFrom}`
       : `First lot closes in ${left}`;
   }
