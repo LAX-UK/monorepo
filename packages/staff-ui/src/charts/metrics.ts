@@ -7,13 +7,13 @@
  */
 
 /** How a metric's value is written. */
-export type MetricUnit = "money" | "count" | "percent" | "days";
+export type MetricUnit = "count" | "rate" | "pence" | "days";
 
 /** How the change against the comparison is written. */
-export type MetricChangeUnit = "percent" | "points" | "money" | "count" | "days";
+export type MetricChangeUnit = "percent" | "points" | "pence" | "count" | "days";
 
 export type MetricDefinition<Capability extends string = string> = {
-  /** Stable key, also used in URLs and tests: "hammer-total". */
+  /** Stable key, also used in URLs and tests: "hammer_total". */
   id: string;
   /** "Hammer total". */
   label: string;
@@ -23,10 +23,13 @@ export type MetricDefinition<Capability extends string = string> = {
    */
   kind: "flow" | "balance";
   unit: MetricUnit;
-  /** The unit of the change: a rate moves in points, an amount in pounds, a count in a count. */
+  /**
+   * The unit the change is written in: a rate moves in points, an amount in pounds, a count in a
+   * count. The inputs are in the contract's integers (basis points, pence, tenths of a day).
+   */
   changeUnit: MetricChangeUnit;
-  /** Whether a rise is good news or bad news. Never decided by colour alone: the arrow says it. */
-  rise: "good" | "bad";
+  /** Whether a rise is good news. Never decided by colour alone: the arrow says it. */
+  riseIsGood: boolean;
   /** The permission needed to see it, as the app names it ("finance.read"). */
   capability: Capability;
 };
@@ -132,12 +135,14 @@ function formatOneDecimal(value: number): string {
   );
 }
 
-/** A rate such as sell-through: "62.4%". */
-function formatPercent(value: number): string {
-  return `${formatOneDecimal(value)}%`;
+/** A rate such as sell-through, from basis points: 6,240 is "62.4%". */
+function formatRate(basisPoints: number): string {
+  return `${formatOneDecimal(basisPoints / 100)}%`;
 }
 
-function formatDays(value: number): string {
+/** Days from tenths of a day: 15 is "1.5 days". */
+function formatDays(tenths: number): string {
+  const value = tenths / 10;
   const text = formatOneDecimal(value);
   return `${text} ${Math.abs(Math.round(value * 10) / 10) === 1 ? "day" : "days"}`;
 }
@@ -149,10 +154,10 @@ export function formatMetricValue(
 ): { text: string; exact: string } {
   if (value === null || !Number.isFinite(value)) return { text: "—", exact: "No data" };
   switch (metric.unit) {
-    case "money":
+    case "pence":
       return { text: formatCompactMoney(value), exact: formatExactMoney(value) };
-    case "percent":
-      return { text: formatPercent(value), exact: formatPercent(value) };
+    case "rate":
+      return { text: formatRate(value), exact: formatRate(value) };
     case "days":
       return { text: formatDays(value), exact: formatDays(value) };
     case "count": {
@@ -165,11 +170,11 @@ export function formatMetricValue(
 export type MetricChangeTone = "good" | "bad" | "neutral";
 
 export type MetricChange = {
-  /** The signed change in `unit` (percent and points to one decimal, money in pence). */
+  /** The signed change in `unit` (percent, points and days to one decimal; pence in pence). */
   value: number;
   unit: MetricChangeUnit;
   direction: "up" | "down" | "flat";
-  /** Good or bad news by the metric's `rise`; neutral when nothing moved. */
+  /** Good or bad news by the metric's `riseIsGood`; neutral when nothing moved. */
   tone: MetricChangeTone;
   /** What the chip shows beside the arrow: "21%", "3.2 pts", "£86.4k", "3", "1.5 days". */
   text: string;
@@ -187,7 +192,7 @@ export type MetricChange = {
  * "up 0%". Green or red follows whether the move is good or bad, not which way it points.
  */
 export function metricChange(
-  metric: Pick<MetricDefinition, "changeUnit" | "rise">,
+  metric: Pick<MetricDefinition, "changeUnit" | "riseIsGood">,
   current: number | null | undefined,
   previous: number | null | undefined,
 ): MetricChange | null {
@@ -208,6 +213,9 @@ export function metricChange(
     raw = ((current - previous) / Math.abs(previous)) * 100;
   } else {
     raw = current - previous;
+    // Rates arrive in basis points and days in tenths: a change is written in points and days.
+    if (unit === "points") raw /= 100;
+    else if (unit === "days") raw /= 10;
   }
   const value = roundChange(unit, raw);
   const { text, exact } = formatChange(unit, value);
@@ -223,7 +231,7 @@ export function metricChange(
     };
   }
   const direction = value > 0 ? "up" : "down";
-  const good = value > 0 === (metric.rise === "good");
+  const good = value > 0 === metric.riseIsGood;
   const tone: MetricChangeTone = good ? "good" : "bad";
   return {
     value,
@@ -245,7 +253,7 @@ function roundChange(unit: MetricChangeUnit, raw: number): number {
     case "points":
     case "days":
       return Math.round(raw * 10) / 10;
-    case "money":
+    case "pence":
       // Money moves in pence; zero only when no whole pound moved.
       return poundsFromPence(raw) === 0 ? 0 : raw;
     case "count":
@@ -264,14 +272,14 @@ function formatChange(unit: MetricChangeUnit, value: number): { text: string; ex
       const text = `${formatOneDecimal(abs)} pts`;
       return { text, exact: text };
     }
-    case "money":
+    case "pence":
       return { text: formatCompactMoney(abs), exact: formatExactMoney(abs) };
     case "count": {
       const text = WHOLE.format(abs);
       return { text, exact: text };
     }
     case "days": {
-      const text = formatDays(abs);
+      const text = formatDays(abs * 10);
       return { text, exact: text };
     }
   }

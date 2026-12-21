@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ChartCard } from "./chart-card.js";
+import { attachCharts } from "./chart-island-core.js";
 import { StaffChartIsland } from "./chart-island.js";
 import { ColumnChart } from "./columns.js";
 import { MONEY_FORMAT, TrendChart } from "./trend-chart.js";
@@ -198,5 +199,66 @@ describe("chart island", () => {
     document.body.append(element);
     fireEvent.keyDown(element, { key: "End" });
     expect(document.querySelector("[data-chart-tip]")).toHaveAttribute("hidden");
+    element.remove();
+  });
+
+  it("does not rebuild the tooltip while the pointer stays on the same point", () => {
+    render(<Chart />);
+    const element = plot();
+    fireEvent.pointerMove(element, { clientX: 190, pointerType: "mouse" });
+    const first = tip()?.firstElementChild;
+    fireEvent.pointerMove(element, { clientX: 195, pointerType: "mouse" });
+    expect(tip()?.firstElementChild).toBe(first);
+    fireEvent.pointerMove(element, { clientX: 5, pointerType: "mouse" });
+    expect(tip()?.firstElementChild).not.toBe(first);
+    expect(tip()?.textContent).toContain("Day 1");
+  });
+
+  it("handles only Left, Right, Home and End, leaving Up and Down to the page", () => {
+    render(<Chart />);
+    const element = plot();
+    act(() => element.focus());
+    for (const key of ["ArrowUp", "ArrowDown"]) {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      element.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+      expect(tip()?.textContent).toContain("Day 3");
+    }
+    const left = new KeyboardEvent("keydown", {
+      key: "ArrowLeft",
+      bubbles: true,
+      cancelable: true,
+    });
+    element.dispatchEvent(left);
+    expect(left.defaultPrevented).toBe(true);
+  });
+
+  it("binds once when two islands are mounted, and unbinds after the last unmounts", () => {
+    const add = vi.spyOn(document, "addEventListener");
+    const remove = vi.spyOn(document, "removeEventListener");
+    const first = attachCharts();
+    const bound = add.mock.calls.length;
+    const second = attachCharts();
+    expect(add.mock.calls.length).toBe(bound);
+    first();
+    first();
+    expect(remove).not.toHaveBeenCalled();
+    second();
+    expect(remove.mock.calls.length).toBe(bound);
+    add.mockRestore();
+    remove.mockRestore();
+  });
+
+  it("rebuilds the tooltip once per move with two islands mounted", () => {
+    render(
+      <>
+        <StaffChartIsland />
+        <Chart />
+      </>,
+    );
+    const element = plot();
+    const replace = vi.spyOn(tip() as HTMLElement, "replaceChildren");
+    fireEvent.pointerMove(element, { clientX: 190, pointerType: "mouse" });
+    expect(replace).toHaveBeenCalledTimes(1);
   });
 });

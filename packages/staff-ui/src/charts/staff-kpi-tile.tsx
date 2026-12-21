@@ -24,7 +24,7 @@ const HEADROOM = 0.15;
  * mountain.
  */
 export function isRunningTotal(metric: Pick<MetricDefinition, "kind" | "unit">): boolean {
-  return metric.kind === "flow" && (metric.unit === "money" || metric.unit === "count");
+  return metric.kind === "flow" && (metric.unit === "pence" || metric.unit === "count");
 }
 
 function FittedSpark({

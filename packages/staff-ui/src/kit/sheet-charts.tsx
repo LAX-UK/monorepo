@@ -24,49 +24,49 @@ import { Link } from "./kit-data.js";
 import { KitSection, KitState } from "./kit-frame.js";
 
 const METRICS = defineMetrics({
-  hammer: {
-    id: "hammer",
+  hammer_total: {
+    id: "hammer_total",
     label: "Hammer total",
     kind: "flow",
-    unit: "money",
+    unit: "pence",
     changeUnit: "percent",
-    rise: "good",
+    riseIsGood: true,
     capability: "finance.read",
   },
-  sellThrough: {
-    id: "sellThrough",
+  sell_through: {
+    id: "sell_through",
     label: "Sell-through",
     kind: "flow",
-    unit: "percent",
+    unit: "rate",
     changeUnit: "points",
-    rise: "good",
+    riseIsGood: true,
     capability: "admin.read",
   },
-  unpaid: {
-    id: "unpaid",
+  unpaid_over_7_days: {
+    id: "unpaid_over_7_days",
     label: "Unpaid over 7 days",
     kind: "balance",
-    unit: "money",
-    changeUnit: "money",
-    rise: "bad",
+    unit: "pence",
+    changeUnit: "pence",
+    riseIsGood: false,
     capability: "finance.read",
   },
-  toDispatch: {
-    id: "toDispatch",
+  to_dispatch: {
+    id: "to_dispatch",
     label: "To dispatch",
     kind: "balance",
     unit: "count",
     changeUnit: "count",
-    rise: "bad",
+    riseIsGood: false,
     capability: "fulfilment.read",
   },
-  daysToClear: {
-    id: "daysToClear",
+  days_to_clear: {
+    id: "days_to_clear",
     label: "Days to clear",
     kind: "balance",
     unit: "days",
     changeUnit: "days",
-    rise: "bad",
+    riseIsGood: false,
     capability: "compliance.read",
   },
 });
@@ -113,7 +113,7 @@ const GHOST = PREVIOUS.map((value) => ({ value }));
 const LAST = POINTS[POINTS.length - 1] as TrendPoint;
 
 const TREND_SUMMARY = `Hammer, running total: ${MONEY_FORMAT.exact(LAST.value)} after 21 days, up ${
-  metricChange(METRICS.hammer, LAST.value, LAST.ghostValue ?? null)?.text ?? "0%"
+  metricChange(METRICS.hammer_total, LAST.value, LAST.ghostValue ?? null)?.text ?? "0%"
 } on the previous 30 days.`;
 
 function Trend({ compact = false }: { compact?: boolean }) {
@@ -193,7 +193,7 @@ const DEPARTMENT_ROWS: BarListRow[] = [
     sold: 126,
     offered: 150,
     bidsPerLot: 6.4,
-    change: metricChange(METRICS.sellThrough, 84, 79.8),
+    change: metricChange(METRICS.sell_through, 8400, 7980),
     href: "#watches",
   },
   {
@@ -203,7 +203,7 @@ const DEPARTMENT_ROWS: BarListRow[] = [
     sold: 204,
     offered: 300,
     bidsPerLot: 4.1,
-    change: metricChange(METRICS.sellThrough, 68, 71.2),
+    change: metricChange(METRICS.sell_through, 6800, 7120),
     href: "#jewellery",
   },
   {
@@ -213,7 +213,7 @@ const DEPARTMENT_ROWS: BarListRow[] = [
     sold: 78,
     offered: 150,
     bidsPerLot: 3.2,
-    change: metricChange(METRICS.sellThrough, 52, 52),
+    change: metricChange(METRICS.sell_through, 5200, 5200),
     href: "#art",
   },
   {
@@ -223,7 +223,7 @@ const DEPARTMENT_ROWS: BarListRow[] = [
     sold: 90,
     offered: 90,
     bidsPerLot: 9.8,
-    change: metricChange(METRICS.sellThrough, 100, 93),
+    change: metricChange(METRICS.sell_through, 10000, 9300),
     href: "#wine",
   },
   {
@@ -299,9 +299,9 @@ export function SheetCharts() {
         <KitState label="Flow, money (running total, soft fill)">
           <Tiles>
             <StaffKpiTile
-              metric={METRICS.hammer}
+              metric={METRICS.hammer_total}
               value={LAST.value}
-              change={metricChange(METRICS.hammer, LAST.value, LAST.ghostValue ?? null)}
+              change={metricChange(METRICS.hammer_total, LAST.value, LAST.ghostValue ?? null)}
               basis="vs previous 30 days"
               series={RUN_HAMMER}
               context="Finance acts on this"
@@ -309,9 +309,9 @@ export function SheetCharts() {
               Link={Link}
             />
             <StaffKpiTile
-              metric={METRICS.hammer}
+              metric={METRICS.hammer_total}
               value={pounds(86_432)}
-              change={metricChange(METRICS.hammer, pounds(86_432), pounds(112_000))}
+              change={metricChange(METRICS.hammer_total, pounds(86_432), pounds(112_000))}
               basis="vs previous 7 days"
               series={[2, 5, 9, 14, 20, 31, 86].map((v) => pounds(v * 1000))}
               context="Under £10k shows in full"
@@ -319,15 +319,15 @@ export function SheetCharts() {
               Link={Link}
             />
             <StaffKpiTile
-              metric={METRICS.hammer}
+              metric={METRICS.hammer_total}
               value={pounds(4_864_000)}
-              change={metricChange(METRICS.hammer, pounds(4_864_000), pounds(4_864_000))}
+              change={metricChange(METRICS.hammer_total, pounds(4_864_000), pounds(4_864_000))}
               basis="vs last sale"
               series={[1, 2, 3, 4, 4.5, 4.864].map((v) => pounds(v * 1_000_000))}
               context="Flat, so neutral"
             />
             <StaffKpiTile
-              metric={METRICS.hammer}
+              metric={METRICS.hammer_total}
               value={pounds(412_380)}
               change={null}
               series={[]}
@@ -338,19 +338,19 @@ export function SheetCharts() {
         <KitState label="Rates and balances (fitted, no fill, “now”)">
           <Tiles>
             <StaffKpiTile
-              metric={METRICS.sellThrough}
-              value={62.4}
-              change={metricChange(METRICS.sellThrough, 62.4, 58.1)}
+              metric={METRICS.sell_through}
+              value={6240}
+              change={metricChange(METRICS.sell_through, 6240, 5810)}
               basis="vs previous 30 days"
-              series={[58, 59, 57, 60, 61, 60, 62, 62.4]}
+              series={[5800, 5900, 5700, 6000, 6100, 6000, 6200, 6240]}
               context="Specialists chase the low rows"
               href="#sell-through"
               Link={Link}
             />
             <StaffKpiTile
-              metric={METRICS.unpaid}
+              metric={METRICS.unpaid_over_7_days}
               value={pounds(86_400)}
-              change={metricChange(METRICS.unpaid, pounds(86_400), pounds(61_000))}
+              change={metricChange(METRICS.unpaid_over_7_days, pounds(86_400), pounds(61_000))}
               basis="vs 30 days ago"
               series={[40, 44, 52, 51, 60, 61, 75, 86].map((v) => pounds(v * 1000))}
               context="Finance chases 14 buyers"
@@ -358,37 +358,41 @@ export function SheetCharts() {
               Link={Link}
             />
             <StaffKpiTile
-              metric={METRICS.toDispatch}
+              metric={METRICS.to_dispatch}
               value={42}
-              change={metricChange(METRICS.toDispatch, 42, 51)}
+              change={metricChange(METRICS.to_dispatch, 42, 51)}
               basis="vs 30 days ago"
               series={[50, 55, 51, 49, 47, 44, 43, 42]}
               context="Down is better"
             />
             <StaffKpiTile
-              metric={METRICS.daysToClear}
-              value={3.5}
-              change={metricChange(METRICS.daysToClear, 3.5, 2)}
+              metric={METRICS.days_to_clear}
+              value={35}
+              change={metricChange(METRICS.days_to_clear, 35, 20)}
               basis="vs 30 days ago"
-              series={[2, 2, 2.4, 3, 3.2, 3.1, 3.4, 3.5]}
+              series={[20, 20, 24, 30, 32, 31, 34, 35]}
               context="Up is worse"
             />
           </Tiles>
         </KitState>
         <KitState label="Loading, failed">
           <Tiles>
-            <StaffKpiTile metric={METRICS.hammer} value={null} state="loading" />
+            <StaffKpiTile metric={METRICS.hammer_total} value={null} state="loading" />
             <StaffKpiTile
-              metric={METRICS.sellThrough}
+              metric={METRICS.sell_through}
               value={null}
               state="error"
               errorAction={<Retry />}
             />
-            <StaffKpiTile metric={METRICS.toDispatch} value={null} context="Nothing to show yet" />
+            <StaffKpiTile metric={METRICS.to_dispatch} value={null} context="Nothing to show yet" />
             <StaffKpiTile
-              metric={METRICS.unpaid}
+              metric={METRICS.unpaid_over_7_days}
               value={pounds(1_234_567)}
-              change={metricChange(METRICS.unpaid, pounds(1_234_567), pounds(1_034_567))}
+              change={metricChange(
+                METRICS.unpaid_over_7_days,
+                pounds(1_234_567),
+                pounds(1_034_567),
+              )}
               basis="vs 30 days ago"
               series={[1, 1.1, 1.05, 1.2, 1.234].map((v) => pounds(v * 1_000_000))}
               context="Long figure, never cut off"

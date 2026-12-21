@@ -47,8 +47,14 @@ export type ChartCardProps = {
   skeletonRows?: number;
   /** Height of the body in the empty and error states, so a block never changes height. */
   bodyHeight?: "plot" | "bars";
+  /** First line of the empty state. Default "No trend yet". */
   emptyText?: string;
+  /** Second line of the empty state. Default "The chart starts after the first sale closes." with the default first line, otherwise none. */
+  emptyDetail?: string;
+  /** First line of the error state. Default "<title> couldn't load". */
   errorText?: string;
+  /** Second line of the error state. Default "The figures above are up to date." */
+  errorDetail?: string;
   /** "Try again" control for the error state and the failed refresh. */
   retry?: React.ReactNode;
   /** "14:30", shown as "· updated 14:30" once the figures are more than a minute old. */
@@ -201,8 +207,10 @@ export function ChartCard({
   skeleton = "plot",
   skeletonRows = 5,
   bodyHeight = "plot",
-  emptyText = "No trend yet",
-  errorText = "Couldn't load this chart",
+  emptyText,
+  emptyDetail,
+  errorText = `${title} couldn't load`,
+  errorDetail = "The figures above are up to date.",
   retry,
   updated,
   refreshFailed,
@@ -213,6 +221,9 @@ export function ChartCard({
 }: ChartCardProps) {
   const headingId = `chart-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   const ready = state === "ready";
+  const emptyLine = emptyText ?? "No trend yet";
+  const emptyMore =
+    emptyDetail ?? (emptyText === undefined ? "The chart starts after the first sale closes." : "");
   const bodyHeightClass = bodyHeight === "plot" ? "min-h-66 max-sm:min-h-58" : "min-h-56";
   return (
     <section
@@ -282,21 +293,23 @@ export function ChartCard({
       ) : state === "empty" ? (
         <div
           className={cn(
-            "flex items-center justify-center rounded-staff-md bg-staff-sunken text-staff-sm text-staff-muted",
+            "flex flex-col items-center justify-center gap-1 rounded-staff-md bg-staff-sunken px-4 text-center text-staff-sm text-staff-muted",
             bodyHeightClass,
           )}
         >
-          {emptyText}
+          <p className="m-0 font-medium text-staff-fg">{emptyLine}</p>
+          {emptyMore ? <p className="m-0">{emptyMore}</p> : null}
         </div>
       ) : state === "error" ? (
         <div
           role="alert"
           className={cn(
-            "flex flex-col items-center justify-center gap-2 rounded-staff-md bg-staff-sunken text-staff-sm text-staff-fg",
+            "flex flex-col items-center justify-center gap-1 rounded-staff-md bg-staff-sunken px-4 text-center text-staff-sm text-staff-fg",
             bodyHeightClass,
           )}
         >
-          <p className="m-0">{errorText}</p>
+          <p className="m-0 font-medium">{errorText}</p>
+          <p className="m-0 text-staff-muted">{errorDetail}</p>
           {retry}
         </div>
       ) : (

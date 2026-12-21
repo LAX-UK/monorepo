@@ -9,21 +9,21 @@ import { StageBars } from "./stage-bars.js";
 import { COUNT_FORMAT, MONEY_FORMAT, TrendChart } from "./trend-chart.js";
 
 const hammer: MetricDefinition = {
-  id: "hammer",
+  id: "hammer_total",
   label: "Hammer total",
   kind: "flow",
-  unit: "money",
+  unit: "pence",
   changeUnit: "percent",
-  rise: "good",
+  riseIsGood: true,
   capability: "finance.read",
 };
 const unpaid: MetricDefinition = {
-  id: "unpaid",
+  id: "unpaid_over_7_days",
   label: "Unpaid over 7 days",
   kind: "balance",
-  unit: "money",
-  changeUnit: "money",
-  rise: "bad",
+  unit: "pence",
+  changeUnit: "pence",
+  riseIsGood: false,
   capability: "finance.read",
 };
 
@@ -131,7 +131,7 @@ describe("StaffKpiTile", () => {
   it("fills a running total from zero and draws a rate fitted with no fill", () => {
     const flow = render(<StaffKpiTile metric={hammer} value={4} series={[1, 2, 3, 4]} />).container;
     expect(flow.querySelectorAll("svg linearGradient").length).toBeGreaterThan(0);
-    const rate: MetricDefinition = { ...hammer, unit: "percent", changeUnit: "points" };
+    const rate: MetricDefinition = { ...hammer, unit: "rate", changeUnit: "points" };
     const fitted = render(
       <StaffKpiTile metric={rate} value={62} series={[58, 60, 62, 61]} />,
     ).container;
@@ -350,7 +350,7 @@ describe("BarList", () => {
       sold: 126,
       offered: 150,
       bidsPerLot: 6.4,
-      change: metricChange({ changeUnit: "points", rise: "good" }, 84, 79.8),
+      change: metricChange({ changeUnit: "points", riseIsGood: true }, 8400, 7980),
       href: "/lots?department=watches",
     },
     {
@@ -564,7 +564,8 @@ describe("ChartCard", () => {
 
   it("says 'No trend yet' when empty, at the plot's height", () => {
     render(<ChartCard title="Sales" state="empty" />);
-    const empty = screen.getByText("No trend yet");
+    const empty = screen.getByText("No trend yet").closest("div") as HTMLElement;
+    expect(screen.getByText("The chart starts after the first sale closes.")).toBeInTheDocument();
     expect(empty.className).toContain("min-h-66");
     expect(empty.className).toContain("max-sm:min-h-58");
   });
@@ -575,7 +576,8 @@ describe("ChartCard", () => {
         <Body />
       </ChartCard>,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load this chart");
+    expect(screen.getByRole("alert")).toHaveTextContent("Sales couldn't load");
+    expect(screen.getByRole("alert")).toHaveTextContent("The figures above are up to date.");
     expect(screen.getByRole("link", { name: "Try again" })).toBeInTheDocument();
     expect(screen.queryByText("The chart")).toBeNull();
   });

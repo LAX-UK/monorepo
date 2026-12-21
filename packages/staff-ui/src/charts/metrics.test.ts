@@ -88,12 +88,12 @@ describe("formatExactMoney", () => {
 });
 
 const hammer: MetricDefinition = {
-  id: "hammer-total",
+  id: "hammer_total",
   label: "Hammer total",
   kind: "flow",
-  unit: "money",
+  unit: "pence",
   changeUnit: "percent",
-  rise: "good",
+  riseIsGood: true,
   capability: "finance.read",
 };
 
@@ -106,12 +106,12 @@ describe("formatMetricValue", () => {
   });
 
   it("writes rates, days and counts in their own unit", () => {
-    expect(formatMetricValue({ unit: "percent" }, 62.44)).toEqual({
+    expect(formatMetricValue({ unit: "rate" }, 6244)).toEqual({
       text: "62.4%",
       exact: "62.4%",
     });
-    expect(formatMetricValue({ unit: "days" }, 1)).toEqual({ text: "1 day", exact: "1 day" });
-    expect(formatMetricValue({ unit: "days" }, 2.5)).toEqual({
+    expect(formatMetricValue({ unit: "days" }, 10)).toEqual({ text: "1 day", exact: "1 day" });
+    expect(formatMetricValue({ unit: "days" }, 25)).toEqual({
       text: "2.5 days",
       exact: "2.5 days",
     });
@@ -128,11 +128,11 @@ describe("formatMetricValue", () => {
 });
 
 describe("metricChange", () => {
-  const rate = { changeUnit: "points", rise: "good" } as const;
-  const owed = { changeUnit: "money", rise: "bad" } as const;
-  const count = { changeUnit: "count", rise: "bad" } as const;
-  const days = { changeUnit: "days", rise: "bad" } as const;
-  const percent = { changeUnit: "percent", rise: "good" } as const;
+  const rate = { changeUnit: "points", riseIsGood: true } as const;
+  const owed = { changeUnit: "pence", riseIsGood: false } as const;
+  const count = { changeUnit: "count", riseIsGood: false } as const;
+  const days = { changeUnit: "days", riseIsGood: false } as const;
+  const percent = { changeUnit: "percent", riseIsGood: true } as const;
 
   it("writes a percentage change against the period before", () => {
     const change = metricChange(percent, 2104500, 1738200);
@@ -173,7 +173,7 @@ describe("metricChange", () => {
   });
 
   it("writes a rate's change in points", () => {
-    expect(metricChange(rate, 62.4, 58.1)).toMatchObject({
+    expect(metricChange(rate, 6240, 5810)).toMatchObject({
       value: 4.3,
       unit: "points",
       direction: "up",
@@ -181,7 +181,7 @@ describe("metricChange", () => {
       text: "4.3 pts",
       spoken: "Up 4.3 pts, better",
     });
-    expect(metricChange(rate, 58.1, 62.4)).toMatchObject({
+    expect(metricChange(rate, 5810, 6240)).toMatchObject({
       value: -4.3,
       direction: "down",
       tone: "bad",
@@ -190,7 +190,7 @@ describe("metricChange", () => {
 
   it("calls a rise bad and a fall good when a rise is bad", () => {
     expect(metricChange(owed, pounds(86400), pounds(40000))).toMatchObject({
-      unit: "money",
+      unit: "pence",
       direction: "up",
       tone: "bad",
       text: "£46.4k",
@@ -212,21 +212,21 @@ describe("metricChange", () => {
       tone: "bad",
     });
     expect(metricChange(count, 1250, 0)).toMatchObject({ text: "1,250" });
-    expect(metricChange(days, 2.5, 4)).toMatchObject({
+    expect(metricChange(days, 25, 40)).toMatchObject({
       value: -1.5,
       unit: "days",
       text: "1.5 days",
       direction: "down",
       tone: "good",
     });
-    expect(metricChange(days, 3, 2)).toMatchObject({ text: "1 day" });
+    expect(metricChange(days, 30, 20)).toMatchObject({ text: "1 day" });
   });
 
   it("is flat and neutral when nothing moved, or the move would read as zero", () => {
     for (const change of [
       metricChange(percent, 1000, 1000),
       metricChange(percent, 1000.01, 1000),
-      metricChange(rate, 62.41, 62.4),
+      metricChange(rate, 6241, 6240),
       metricChange(count, 5, 5),
       metricChange(owed, 10040, 10000),
     ]) {
@@ -236,8 +236,8 @@ describe("metricChange", () => {
   });
 
   it("is neutral, never good or bad, for a flat change whichever way a rise points", () => {
-    expect(metricChange({ changeUnit: "count", rise: "good" }, 4, 4)?.tone).toBe("neutral");
-    expect(metricChange({ changeUnit: "count", rise: "bad" }, 4, 4)?.tone).toBe("neutral");
+    expect(metricChange({ changeUnit: "count", riseIsGood: true }, 4, 4)?.tone).toBe("neutral");
+    expect(metricChange({ changeUnit: "count", riseIsGood: false }, 4, 4)?.tone).toBe("neutral");
   });
 
   it("has no change when either figure is missing", () => {
@@ -249,14 +249,14 @@ describe("metricChange", () => {
   });
 
   it("is deterministic for the same inputs", () => {
-    expect(metricChange(rate, 62.4, 58.1)).toEqual(metricChange(rate, 62.4, 58.1));
+    expect(metricChange(rate, 6240, 5810)).toEqual(metricChange(rate, 6240, 5810));
   });
 });
 
 describe("defineMetrics", () => {
   it("returns the registry unchanged", () => {
-    const registry = defineMetrics({ "hammer-total": hammer });
-    expect(registry["hammer-total"]).toBe(hammer);
+    const registry = defineMetrics({ hammer_total: hammer });
+    expect(registry.hammer_total).toBe(hammer);
   });
 
   it("rejects an entry whose id differs from its key", () => {

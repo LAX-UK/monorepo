@@ -56,7 +56,7 @@ export type TrendChartProps = {
 
 /** The change against the ghost on the same day, "▲ 21%", with its spoken form. */
 function ghostChange(value: number, ghost: number | null | undefined): string | null {
-  const change = metricChange({ changeUnit: "percent", rise: "good" }, value, ghost);
+  const change = metricChange({ changeUnit: "percent", riseIsGood: true }, value, ghost);
   if (!change) return null;
   const arrow = change.direction === "up" ? "▲" : change.direction === "down" ? "▼" : "–";
   return spoken(
@@ -284,7 +284,7 @@ function TrendTable({
       className="max-h-80 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-staff-focus focus-visible:outline-solid"
     >
       <table className="w-full border-collapse text-left text-staff-sm tabular-nums">
-        <caption className="sr-only">{name}, one row per day</caption>
+        <caption className="sr-only">{name}</caption>
         <thead>
           <tr className="border-b border-staff-line text-staff-xs text-staff-muted">
             <th scope="col" className="py-2 pr-3 font-medium">
@@ -308,7 +308,7 @@ function TrendTable({
         <tbody>
           {points.map((point) => {
             const change = metricChange(
-              { changeUnit: "percent", rise: "good" },
+              { changeUnit: "percent", riseIsGood: true },
               point.value,
               point.ghostValue,
             );

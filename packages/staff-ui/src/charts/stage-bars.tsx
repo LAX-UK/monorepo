@@ -11,7 +11,7 @@ export type StageRow = {
   label: string;
   /** Pence for money, a plain number for a count. */
   value: number;
-  unit?: "money" | "count";
+  unit?: "pence" | "count";
   /** The list behind it. Every row is a 44px link. */
   href: string;
   /**

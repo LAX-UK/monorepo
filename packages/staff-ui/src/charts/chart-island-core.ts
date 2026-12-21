@@ -19,7 +19,40 @@ type PlotData = { xs: number[]; ys: number[]; tips: string[][] };
 
 const OFFSET = 12;
 
+/** Documents that already carry the listeners: a second mount must not bind them again. */
+const bound = new WeakMap<Document, { count: number; detach: () => void }>();
+
+/**
+ * Bind the chart listeners to the document. Safe to call twice (two islands on one page, a
+ * remount in development): the listeners are added once and removed when the last caller
+ * detaches.
+ */
 export function attachCharts(doc: Document = document): () => void {
+  const existing = bound.get(doc);
+  if (existing) {
+    existing.count += 1;
+    return release(doc);
+  }
+  const entry = { count: 1, detach: bind(doc) };
+  bound.set(doc, entry);
+  return release(doc);
+}
+
+function release(doc: Document): () => void {
+  let released = false;
+  return () => {
+    const entry = bound.get(doc);
+    if (released || !entry) return;
+    released = true;
+    entry.count -= 1;
+    if (entry.count <= 0) {
+      bound.delete(doc);
+      entry.detach();
+    }
+  };
+}
+
+function bind(doc: Document): () => void {
   const cache = new WeakMap<Element, PlotData>();
   const current = new Map<Element, number>();
 
@@ -64,6 +97,9 @@ export function attachCharts(doc: Document = document): () => void {
     const tip = tips[i];
     const x = xs[i];
     if (!tip || x === undefined) return;
+    // Pointer moves fire many times a frame: rebuilding the polite tooltip for the same point
+    // would make a screen reader repeat it.
+    if (current.get(plot) === i) return;
     current.set(plot, i);
     const root = plot.closest("[data-chart]") ?? plot;
     const width = plot.clientWidth;
@@ -157,9 +193,9 @@ export function attachCharts(doc: Document = document): () => void {
     const last = read(plot).xs.length - 1;
     const at = current.get(plot) ?? last;
     const next =
-      key === "ArrowRight" || key === "ArrowUp"
+      key === "ArrowRight"
         ? at + 1
-        : key === "ArrowLeft" || key === "ArrowDown"
+        : key === "ArrowLeft"
           ? at - 1
           : key === "Home"
             ? 0
