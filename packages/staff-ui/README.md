@@ -153,6 +153,8 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
   - Parts: `MetricStrip`, `AttentionStrip`, `FilterSheet`, `DisplayMenu` and
     `useColumnVisibility`, `RowActions` and `rowActionsColumn`, `AccessDeniedState`,
     `ViewOnlyBadge`, `OverflowTabs`.
+  - `AccessDeniedState` takes `page` (required), `openedBy` and `actions`, as the public kit does.
+    The staff `openedBy` accepts `string | readonly string[]`; the public kit takes `string | null`.
   - `RouteErrorState` for every staff `error.tsx`: the nav label as the title ("Payments could
     not load", from `loadFailedTitle`, which is also the `ListPage` error default), one
     sentence, "Back to overview", then "Try again" as the primary action, last, and a `report`

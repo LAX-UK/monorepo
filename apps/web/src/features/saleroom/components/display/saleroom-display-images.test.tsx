@@ -94,7 +94,7 @@ describe("room display pictures", () => {
     expect(screen.getByText("Between lots")).toBeInTheDocument();
   });
 
-  it("keeps the board and overlays in the dark scheme whatever the page theme", () => {
+  it("keeps the board and overlays in the display scheme whatever the page theme", () => {
     const board = renderBoard("/lot.jpg");
     expect((board.container.firstElementChild as HTMLElement).dataset.laxScheme).toBe("display");
     board.unmount();

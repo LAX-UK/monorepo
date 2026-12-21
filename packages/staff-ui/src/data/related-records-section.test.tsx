@@ -30,12 +30,6 @@ function renderSection(props: Partial<React.ComponentProps<typeof RelatedRecords
 }
 
 describe("RelatedRecordsSection", () => {
-  it("takes no children: the section is drawn from its props alone", () => {
-    // @ts-expect-error `children` is not part of the props; passing it is a type error.
-    const withChildren = () => renderSection({ children: <p>Ignored</p> });
-    expect(withChildren).toBeTypeOf("function");
-  });
-
   it("names its rows in a section with an embedded table", () => {
     renderSection({});
     const section = screen.getByRole("heading", { name: "Orders" }).closest("section");

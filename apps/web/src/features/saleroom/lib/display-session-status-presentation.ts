@@ -39,7 +39,7 @@ export function displaySessionStatusPresentation(
   return DISPLAY_STATUS_MAP[normalizeDisplaySessionStatus(status)];
 }
 
-/** Leading bid row on the AV board — emerald for legibility at distance. */
+/** Leading bid row on the AV board — the display scheme's "good" tone for legibility at distance. */
 export const displayLeadingBidRowClassName =
   "motion-safe:animate-artwork-slide-up-fade flex items-center justify-between gap-4 rounded-xl border border-lax-display-good-soft-line bg-lax-display-good-soft-bg px-5 py-4 motion-reduce:animate-none motion-reduce:opacity-100";
 

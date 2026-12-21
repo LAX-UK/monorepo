@@ -98,13 +98,9 @@ export function AccessDeniedState({
   contact = "an admin on your team",
   className,
   headingLevel,
-  resource,
-  requiredRole,
-  requiredRoles,
-  action,
 }: {
   /** What is locked: "Payments". The same prop as `LAX.AccessDeniedState`. */
-  page?: string;
+  page: string;
   /** Who can open it: "Finance", or several roles: ["Catalogue manager", "Operations"]. */
   openedBy?: string | readonly string[];
   /** A way on, e.g. back to the person's own overview. The same prop as `LAX.AccessDeniedState`. */
@@ -112,19 +108,10 @@ export function AccessDeniedState({
   contact?: string;
   className?: string;
   headingLevel?: "h1" | "h2" | "h3";
-  /** @deprecated Use `page`. */
-  resource?: string;
-  /** @deprecated Use `openedBy`. */
-  requiredRole?: string;
-  /** @deprecated Use `openedBy`. */
-  requiredRoles?: readonly string[];
-  /** @deprecated Use `actions`. */
-  action?: React.ReactNode;
 }) {
-  const name = page ?? resource ?? "this page";
-  const opened = openedBy ?? (requiredRoles?.length ? requiredRoles : requiredRole);
-  const roles = typeof opened === "string" ? [opened] : (opened ?? []);
-  const way = actions ?? action;
+  const name = page;
+  const roles = typeof openedBy === "string" ? [openedBy] : (openedBy ?? []);
+  const way = actions;
   const who =
     roles.length > 0
       ? `${sentenceStart(name)} is open to the ${ROLE_LIST.format(roles)} ${roles.length === 1 ? "role" : "roles"}. `
