@@ -5606,6 +5606,96 @@
 			"title": "Offer · desktop 1440 · light · open, member cannot answer",
 			"page": "client",
 			"expand": "fill"
+		},
+		"Lot-viewer-1440.dc.html": {
+			"x": 0,
+			"y": 70411,
+			"w": 1440,
+			"h": 900,
+			"title": "Lot · picture viewer · desktop 1440 · light",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-viewer-dark.dc.html": {
+			"x": 1520,
+			"y": 70411,
+			"w": 1440,
+			"h": 900,
+			"title": "Lot · picture viewer · desktop 1440 · dark",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Lot-viewer-375.dc.html": {
+			"x": 0,
+			"y": 71431,
+			"w": 375,
+			"h": 900,
+			"title": "Lot · picture viewer · 375 · light",
+			"page": "lot",
+			"expand": "fill"
+		},
+		"Dept-quicklook-1440.dc.html": {
+			"x": 0,
+			"y": 33197,
+			"w": 1440,
+			"h": 3878,
+			"title": "Department · lot quick look · desktop 1440 · light",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Artists-featured-1440.dc.html": {
+			"x": 0,
+			"y": 9963,
+			"w": 1440,
+			"h": 2663,
+			"title": "Artists featured · desktop 1440 · light · featured first",
+			"page": "artists",
+			"expand": "fill"
+		},
+		"Artists-decade-1440.dc.html": {
+			"x": 1520,
+			"y": 9963,
+			"w": 1440,
+			"h": 2127,
+			"title": "Artists by decade · desktop 1440 · light · born in the 1960s",
+			"page": "artists",
+			"expand": "fill"
+		},
+		"Artists-letter-1440.dc.html": {
+			"x": 0,
+			"y": 12746,
+			"w": 1440,
+			"h": 2127,
+			"title": "Artists by letter · desktop 1440 · light · starting with B",
+			"page": "artists",
+			"expand": "fill"
+		},
+		"Sell-how-to-sell-375.dc.html": {
+			"x": 0,
+			"y": 36900,
+			"w": 375,
+			"h": 4631,
+			"title": "How to sell · 375 · light",
+			"page": "sell",
+			"expand": "fill"
+		},
+		"Home-in-foryou-1440.dc.html": {
+			"x": 0,
+			"y": 37195,
+			"w": 1440,
+			"h": 6530,
+			"title": "Home · desktop 1440 · light · signed in, live sale, for you",
+			"page": "discover",
+			"expand": "fill"
+		},
+		"Home-loading-1440.dc.html": {
+			"x": 1520,
+			"y": 37195,
+			"w": 1440,
+			"h": 2324,
+			"title": "Home · desktop 1440 · light · loading",
+			"page": "discover",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -6224,7 +6314,17 @@
 		"Reoffer-sell-notneeded-1440.dc.html",
 		"Bids-offer-declined-1440.dc.html",
 		"Bids-offer-withdrawn-1440.dc.html",
-		"Bids-offer-cantanswer-1440.dc.html"
+		"Bids-offer-cantanswer-1440.dc.html",
+		"Lot-viewer-1440.dc.html",
+		"Lot-viewer-dark.dc.html",
+		"Lot-viewer-375.dc.html",
+		"Dept-quicklook-1440.dc.html",
+		"Artists-featured-1440.dc.html",
+		"Artists-decade-1440.dc.html",
+		"Artists-letter-1440.dc.html",
+		"Sell-how-to-sell-375.dc.html",
+		"Home-in-foryou-1440.dc.html",
+		"Home-loading-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
