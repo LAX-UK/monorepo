@@ -98,6 +98,22 @@ test.describe("admin viewport audit @a11y", () => {
     await assertNoHorizontalOverflow(page);
   });
 
+  // The filter sheet is a modal dialog that locks page scroll; a picker list opened inside it must
+  // still take the wheel.
+  test("sale list in the lots filter sheet scrolls with the wheel", async ({ page }) => {
+    await page.goto("/admin/lots");
+    await page.getByRole("button", { name: /^filter\b/i }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("combobox", { name: "Sale" }).click();
+    const list = page.getByRole("listbox");
+    await expect(list).toBeVisible();
+    const scrollable = await list.evaluate((el) => el.scrollHeight - el.clientHeight);
+    test.skip(scrollable <= 0, "The seeded sales fit without scrolling");
+    await list.hover();
+    await page.mouse.wheel(0, 200);
+    await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  });
+
   // A long, unbreakable value (email, reference) in a panel header must not widen the phone.
   for (const queue of QUEUE_PANELS) {
     test(`mobile ${queue.name} panel does not overflow horizontally`, async ({ page }) => {

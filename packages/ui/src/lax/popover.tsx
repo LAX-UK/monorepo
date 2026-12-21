@@ -2,6 +2,7 @@
 
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
+import { usePortalContainer } from "../lib/portal-container.js";
 import { cn } from "../lib/utils.js";
 import { useLayerAttributes } from "./density.js";
 
@@ -31,8 +32,9 @@ export const PopoverContent = React.forwardRef<
   PopoverContentProps
 >(({ className, align = "center", sideOffset = 6, collisionPadding = 16, ...props }, ref) => {
   const layer = useLayerAttributes();
+  const container = usePortalContainer();
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal {...(container ? { container } : {})}>
       <PopoverPrimitive.Content
         ref={ref}
         data-slot="popover-content"

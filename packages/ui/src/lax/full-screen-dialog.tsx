@@ -2,6 +2,7 @@
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type * as React from "react";
+import { usePortalContainerScope } from "../lib/portal-container.js";
 import { cn } from "../lib/utils.js";
 import { useLayerAttributes } from "./density.js";
 import { useReturnFocus } from "./return-focus.js";
@@ -44,12 +45,14 @@ export function FullScreenDialog({
   returnFocusFallback,
 }: FullScreenDialogProps) {
   const layer = useLayerAttributes();
+  const scope = usePortalContainerScope<HTMLDivElement>();
   const returnFocus = useReturnFocus(open, returnFocusFallback);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <Scrim className="bg-transparent" />
         <DialogPrimitive.Content
+          ref={scope.ref}
           {...layer}
           data-lax-motion="dialog"
           data-placement="full"
@@ -70,13 +73,17 @@ export function FullScreenDialog({
             "bg-lax-canvas text-lax-fg outline-none",
           )}
         >
-          <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
-          {description === null ? null : (
-            <DialogPrimitive.Description className="sr-only">
-              {description ?? title}
-            </DialogPrimitive.Description>
+          {scope.provide(
+            <>
+              <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+              {description === null ? null : (
+                <DialogPrimitive.Description className="sr-only">
+                  {description ?? title}
+                </DialogPrimitive.Description>
+              )}
+              <div className="relative min-h-0 flex-1">{children}</div>
+            </>,
           )}
-          <div className="relative min-h-0 flex-1">{children}</div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
