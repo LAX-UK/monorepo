@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "../shell/page-header.js";
+import { SheetCharts } from "./sheet-charts.js";
 import { SheetConfirmDialogs } from "./sheet-dialogs.js";
 import { SheetDropzone, SheetFormSections, SheetPickers } from "./sheet-forms.js";
 import { SheetAgenda, SheetLiveSales, SheetProgressRows } from "./sheet-home.js";
@@ -39,6 +40,7 @@ export function StaffKitSheet({ withHeader = true }: { withHeader?: boolean }) {
       <SheetDetail />
       <SheetKeyValue />
       <SheetStats />
+      <SheetCharts />
       <SheetTimeline />
       <SheetAttention />
       <SheetLiveSales />
