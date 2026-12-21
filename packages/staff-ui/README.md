@@ -35,6 +35,15 @@ import { Receipt } from "@auction/staff-ui/icons";
 
 The kit never imports a router: pass your `Link` (e.g. `next/link`) and a `navigate` function.
 
+## Charts and KPI tiles
+
+`src/charts` holds the Home chart kit: the metric registry type and `metricChange`, compact money
+(`formatCompactMoney`, `formatExactMoney`), `StaffKpiTile`, `ChartCard` with `TrendChart`,
+`SaleColumns`, `ColumnChart`, `BarList` and `StageBars`. Everything is drawn on the server; mount
+`<StaffChartIsland />` once on a page with charts for the crosshair, tooltip, arrow keys, phone
+readout and table toggle. There is no chart library. The kit sheet shows every component in every
+state.
+
 ## Tokens
 
 The values live in the LAX system layer (`@auction/branding/lax-system.css`), which the client

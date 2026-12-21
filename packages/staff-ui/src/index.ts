@@ -188,6 +188,9 @@ export type { RouteErrorStateProps } from "./display/route-error-state.js";
 export { DashboardEyebrow } from "@auction/ui/lax/dashboard-eyebrow";
 export type { DashboardEyebrowProps } from "@auction/ui/lax/dashboard-eyebrow";
 export { METRIC_STRIP_MAX, MetricStrip } from "./display/metric-strip.js";
+
+// Charts and KPI tiles
+export * from "./charts/index.js";
 export {
   MetricCell,
   MetricDelta,
