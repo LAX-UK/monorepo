@@ -34,7 +34,7 @@ export function LiveDot({ className }: { className?: string }) {
       aria-hidden
       data-live-dot
       className={cn(
-        "lax-live-dot-pulse size-1.5 shrink-0 rounded-full bg-staff-live-dot [animation-duration:2s]",
+        "lax-live-dot-pulse size-1.5 shrink-0 rounded-full bg-staff-live-dot [--lax-motion-pulse:2s]",
         className,
       )}
     />

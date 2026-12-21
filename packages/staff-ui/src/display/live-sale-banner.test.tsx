@@ -62,11 +62,11 @@ describe("LiveSaleBanner", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("pulses its dot every two seconds, and the pulse is the kit's reduced-motion-aware one", () => {
+  it("pulses its dot every two seconds through the pulse token, and the pulse is the kit's reduced-motion-aware one", () => {
     const { container } = render(<LiveSaleBanner sales={[sale()]} Link={PlainLink} />);
     const dot = container.querySelector("[data-live-dot]");
     expect(dot).toHaveClass("lax-live-dot-pulse");
-    expect(dot?.className).toContain("[animation-duration:2s]");
+    expect(dot?.className).toContain("[--lax-motion-pulse:2s]");
   });
 
   it("has no axe violations", async () => {
