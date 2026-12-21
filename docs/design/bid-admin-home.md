@@ -36,7 +36,21 @@ Up to three rows, busiest first. Open console for people with saleroom access; e
 
 Each tile has the value, the change against the period before (arrow and words, so colour is never the only cue), a sparkline in ink and a link to the list behind it. Every tile must answer "who acts when this moves". Every KPI is declared in one registry with kind (flow over the period, or balance now, marked "now"), unit and whether a rise is good or bad. Fixed tile of four rows (label; value with sparkline; change; context), 112px tall, value 24/32 Montserrat 600 with tabular figures (20/28 on a phone). The change uses its own unit (%, pts, £, count, days); green when the move is good and red when it is bad, whichever way it points, with "better" or "worse" for screen readers; no amber chips. Sparklines 88×24 (56 wide on a phone), 1.5px ink, 2px end dot; running totals from zero with a soft fill, rates and balances fitted with 15% headroom and no fill.
 
-KPI sets: Administrator: Hammer total, Sell-through, Unpaid over 7 days, Payouts due. Other roles get their own four (finance: cash and payouts; specialist: their department's sell-through and consignments; clerk: tonight's lots, bids, registrations, bidders; fulfilment: to dispatch and days to dispatch; compliance: open cases and days to clear). Roles without finance access get counts and rates, never money.
+| Role | First five seconds | KPI band | Charts | Needs you | Header action |
+| --- | --- | --- | --- | --- | --- |
+| Administrator | Live strip, then hammer and money | Hammer total · Sell-through · Unpaid over 7 days (now) · Payouts due (now) | Sales performance (hammer, running total) · Money pipeline (from buyers, to sellers) · Sell-through by department | Every area | New sale |
+| Sales manager | Live strip, then sell-through and blockers | Hammer total · Sell-through · Bidders approved · Bids per lot | Sales performance · Registrations and approvals · By department | Sale blockers, registrations, telephone bidders | New sale |
+| Saleroom clerk | Live strip with Open console, tonight | Lots tonight · Bidders registered · Telephone lines · Absentee bids (no money; tonight only, so no period switch) | Where tonight's bidding is (bids per 15-minute slot) · Registrations for tonight | Telephone bidders, registrations, absentee bids | None (console is in the strip) |
+| Specialist / Cataloguer | Their department's consignments and sell-through | Consignments received · Lots published · Sell-through · Days to decide (their department; no money) | Sell-through by sale · Consignments funnel | Missing photos, drafts past start, submissions, condition reports | New lot |
+| Client services | Client messages waiting | Messages answered · Reply time · Onboarding issues · Registrations approved | Registrations and approvals · Reply time by week | Inbox, onboarding issues, purchase problems | Open inbox |
+| Finance | Failed payouts and cash | Collected · Unpaid over 7 days (now) · Payouts due (now) · Refunded | Cash in and out · Money pipeline · Unpaid invoices by age | Failed payouts, disputes, payments in review | Review payments |
+| Fulfilment | Today's collections | To dispatch (now) · Collections today (now) · Delivered · Sale to delivered (no money) | Dispatch and collection by day (done, today, booked) · Waiting by age (no amounts) | Collections today, delivery prices, lots to fulfil | Open fulfilment |
+| Compliance | Legal due dates | Source of funds open (now) · AML matches (now) · Data requests open (now) · Days to clear (no money) | Cases opened and closed · Open cases by age (no amounts) | Data requests, source of funds, AML | Review source of funds |
+| Read-only | The house at a glance, View only | The Administrator's set; without finance access the money tiles become Sell-through · Lots sold · Bidders approved · Bids per lot | Same charts; money charts only with finance access | Everyone's queues, nothing to act on | None |
+
+Sections come from permissions, not role names, so a person with two roles gets both sets. A section someone can never use is absent, not greyed. Money needs finance access.
+
+People who don't run the room (Cataloguer, Specialist, Client services, Finance, Fulfilment, Compliance) see a live sale as one quiet line instead of the full strip.
 
 ### H9. One period switch for the band and the charts
 
@@ -122,10 +136,39 @@ KPIs 2×2 at 104px with sparklines, period switch full width, charts stacked ful
 - One compact-money rule everywhere, the live strip included (£213k; exact on hover and for screen readers).
 - A rise is bad for Payouts due, Unpaid over 7 days, Refunded, To dispatch, open compliance cases and the days measures; good for everything else.
 
+## Every heading, button and message
+
+| Where | Copy |
+| --- | --- |
+| Menu | Home · Works · Inbox |
+| Browser tab | Home · Bid admin / Works · Bid admin |
+| Eyebrow | Monday 21 December |
+| Greeting | Good morning, Alex / Good afternoon, Alex / Good evening, Alex (London time); "Home" when the name is unknown |
+| Summary line | 3 overdue · 8 assigned to you · 1 sale live. Parts with nothing to say are left out; with none: "Nothing needs you right now." |
+| Live strip | Live · First lot closes in 3h 28m · 18:00 GMT · 1,240 bids · 318 bidders · Open console · View sale. Final hour: First lot closes in 42m 18s. Closing: Lot 17 of 180 · closing now · 16 sold · Hammer so far £213k · 1,412 bids · 324 bidders |
+| Quiet live line | Live · Modern and Contemporary Art is live · closing from 18:00 GMT · View sale |
+| Performance band | Performance · Last 30 days against the previous 30 · balances as of now · one point a day · 7 days / 30 days / 90 days / By sale. Stale: "· updated 14:30". Failed refresh: "Couldn't refresh · showing 14:25 · Try again". Empty: "Figures appear after the first sale closes." |
+| By sale caption | Last closed sale, Vintage Watches (Watches, Sun 20 Dec), against the previous Watches sale, Wristwatches (Tue 8 Dec) · balances as of now |
+| Tiles | Hammer total · Sell-through · Unpaid over 7 days now · Payouts due now · "▲ 18% from £4.12m" · "▲ £12.1k from £74.3k on 21 Nov" · "9 sellers · 2 failed" · no trend: "No trend yet" |
+| Screen reader, a tile | "Unpaid over 7 days, now: £86,400, up £12,100, worse, from £74,300. 12 invoices · oldest 34 days." |
+| Sales performance | Sales performance · Hammer, running total · Last 30 days / Previous 30 days · tooltip "Day 12 · Thu 3 Dec £2,104,500 · Tue 3 Nov £1,738,200 · Change ▲ 21% · Sales closed 3" · By sale: "Hammer per sale, last 8 closed" · Latest sale / Earlier sales |
+| Sell-through | Sell-through and bidding by department · Closed lots in the period · House average 74% · Department / Sell-through / Lots sold / Bids per lot · "▲ 3 pts" · "No lots closed" |
+| Money pipeline | Money pipeline · Sales closed in the period · From buyers: Invoiced, Paid, Unpaid "£1,001,800 unpaid" · To sellers: Owed, Paid out, Due "9 sellers · 2 failed" |
+| Chart controls | Show as table / Show as chart (a pressed button) · the table's caption is the chart's title, with no suffix |
+| Chart states | No trend yet · The chart starts after the first sale closes. · Sales performance couldn't load · The figures above are up to date. · Try again |
+| Needs you | Needs you · Your areas (Read-only: Everyone's queues) · "31 payments waiting for manual review · oldest 6 days" · footer "All 50 in Works" · Open Works |
+| Needs you, empty | Nothing needs you right now. |
+| Assigned to you | Assigned to you · All 8 · "Overdue since Sat", "Due today, 17:00", "Due tomorrow" · empty "Nothing is assigned to you." |
+| Today | Today · London time · now 14:32 GMT · Sale · Legal · "3 more today" · empty "Nothing is scheduled for today." |
+| Sales | Sales · Live and coming up · New sale · All sales · "96 of 120 published" · "Opens Thu 24 Dec, 10:00 GMT · In 3 days" · On ATG · Ready · "2 blockers" with its list: "12 lots missing photos", "12 drafts past their start" |
+| Sales, empty | No sales yet · Create a sale, add its lots, then publish it. Live and upcoming sales appear here with what still needs doing. · Create your first sale |
+| Section failed | Sales could not load · The rest of Home is up to date. Try again, or open the Sales list. · Try again (same pattern for each section) |
+| Works header | Works · Every open task in your areas, then the numbers and what changed. |
+
 ## PR plan
 
-1. Works screen: /admin/works rendering today's dashboard unchanged, titled Works; menu Home · Works · Inbox with the assigned-to-you count; redirects for old ?item, ?area and ?assignment links; loading and error pages. /admin keeps today's content until PR 8. Web only.
-2. KPI and series API: a typed contract in packages/validators and GET /admin/home/metrics?period=7d|30d|90d|sale&dept=: per-role KPI values with the comparison value (previous period, previous sale in the department, or the balance 30 days ago), daily series (weekly for 90 days, per sale for By sale) as running totals where the KPI is a flow, plus the chart series (hammer running total and its aligned previous period, the last eight closed sales, sell-through by department with the house average, the pipeline in two groups, cash in and out, invoice ageing, consignments, registrations, dispatch with booked days, compliance cases). Exact amounts in pence; formatting is the client's job. Money fields only for finance.read. Aggregates from reporting views, cached for 5 minutes.
+1. Works screen: /admin/works rendering today's dashboard unchanged, titled Works; menu Home · Works · Inbox with the assigned-to-you count; redirects for old ?item, ?area and ?assignment links; loading and error pages. /admin keeps today's content until PR 8. Updates the staff design standard's top-block menu rule (Home · Works · Inbox). Web only.
+2. KPI and series API: a typed contract in packages/validators and GET /admin/home/metrics?period=7d|30d|90d|sale&dept=: per-role KPI values with the comparison value (previous period, previous sale in the department, or the balance 30 days ago), daily series (weekly for 90 days, per sale for By sale) as running totals where the KPI is a flow, plus the chart series (hammer running total and its aligned previous period, the last eight closed sales, sell-through by department with the house average, the pipeline in two groups, cash in and out, invoice ageing, consignments, registrations, dispatch with booked days, compliance cases). Exact amounts in pence; formatting is the client's job. Money fields only for finance.read. The reader aggregates from base tables with bounded, batched queries, cached for 5 minutes.
 3. Queues, Today and Sales data: GET /admin/home/summary (queues with oldest and due times, the tone rule, the same counters as the menu badges); GET /admin/home/today; sale readiness gains department, cover, closing time and live progress; optional staff department. After PR 2.
 4. Chart kit in @auction/staff-ui: the metric registry type (label, kind, unit, change unit, rise, capability), metricChange and compact money formatting with unit tests; StaffKpiTile, TrendChart, SaleColumns, BarList, StageBars, ColumnChart, ChartCard (legend in header, filters as links, table toggle, skeleton, empty, error, stale and refresh-failed captions); one client island at most 3 kB gzipped; no chart library. Updates the staff design standard DSH-2: charts are allowed on Home in this style. Light, dark, 375, axe, kit sheet page.
 5. Kit list pieces: AttentionList footer action; LiveSaleBanner; AgendaTimeline (horizontal and vertical); ProgressListRow for Sales.
@@ -133,6 +176,6 @@ KPIs 2×2 at 104px with sparklines, period switch full width, charts stacked ful
 7. Charts on Home: the KPI band and charts row wired to the series API, By sale, every state at its final size, table view. After PR 6.
 8. The new Home: /admin renders the new Home; Customise removed from Home; Playwright and axe per role at 1440 and 375, light and dark. After PRs 1 and 7.
 9. Freshness: real-time live strip with the countdown and the lot closing now; focus and 60-second refresh; 5-minute KPI and chart refresh; stale caption, refresh-failed line, 60% busy state. After PR 8.
-10. Docs and design sync: the staff standard's menu rule for Works; design canvas synced. With PR 8.
+10. Docs and design sync: design canvas synced. With PR 8. (The staff standard's top-block menu rule is updated in PR 1.)
 
 Quality gate for every UI PR: screenshots light, dark and 375 in every state; no clipped numbers; skeleton heights equal loaded heights.
