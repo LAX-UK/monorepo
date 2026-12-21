@@ -137,6 +137,23 @@ export function SheetAttention() {
           ]}
         />
       </KitState>
+      <KitState label="With a closing action">
+        <AttentionList
+          Link={Link}
+          footer={{ summary: "All 50 in Works", actionLabel: "Open Works", href: "#works" }}
+          items={[
+            {
+              id: "a",
+              label: "data requests past their legal date",
+              count: 2,
+              href: "#a",
+              oldest: "oldest 3 days",
+              tone: "danger",
+            },
+            { id: "b", label: "lots awaiting photography", count: 12, href: "#b" },
+          ]}
+        />
+      </KitState>
       <KitState label="All clear">
         <AttentionList Link={Link} items={[{ id: "d", label: "holds", count: 0, href: "#d" }]} />
       </KitState>

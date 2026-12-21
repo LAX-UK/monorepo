@@ -408,6 +408,8 @@
   --lax-motion-panel-exit: 150ms;
   --lax-motion-page-out: 100ms;
   --lax-motion-page-in: 150ms;
+  /* The live dot's breath: slower than the 1.6s skeleton pulse, so a live sale reads as calm. */
+  --staff-motion-live-pulse: 2s;
 }
 
 [data-staff-returned] {

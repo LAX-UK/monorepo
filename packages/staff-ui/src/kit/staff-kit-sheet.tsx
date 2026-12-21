@@ -4,6 +4,7 @@ import { PageHeader } from "../shell/page-header.js";
 import { SheetCharts } from "./sheet-charts.js";
 import { SheetConfirmDialogs } from "./sheet-dialogs.js";
 import { SheetDropzone, SheetFormSections, SheetPickers } from "./sheet-forms.js";
+import { SheetAgenda, SheetLiveSales, SheetProgressRows } from "./sheet-home.js";
 import { SheetDataTable, SheetListPage, SheetViewsAndFilters } from "./sheet-lists.js";
 import {
   SheetAttention,
@@ -42,6 +43,9 @@ export function StaffKitSheet({ withHeader = true }: { withHeader?: boolean }) {
       <SheetCharts />
       <SheetTimeline />
       <SheetAttention />
+      <SheetLiveSales />
+      <SheetAgenda />
+      <SheetProgressRows />
       <SheetShell />
       <SheetPickers />
       <SheetDropzone />

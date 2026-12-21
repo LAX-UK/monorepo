@@ -24,6 +24,15 @@ export type AttentionItem = {
   keepWhenZero?: boolean;
 };
 
+/** A closing line under the list: how many there are in all, and where to see them. */
+export type AttentionFooter = {
+  /** What the list leaves out, in words: "All 50 in Works". */
+  summary: string;
+  /** The action's name: "Open Works". */
+  actionLabel: string;
+  href: string;
+};
+
 const countTone = {
   neutral: "bg-staff-neutral-bg text-staff-neutral-fg",
   warning: "bg-staff-warning-bg text-staff-warning-fg",
@@ -40,12 +49,15 @@ export function AttentionList({
   Link,
   title = "Needs attention",
   allClear = "Nothing needs you right now.",
+  footer,
   className,
 }: {
   items: readonly AttentionItem[];
   Link: LinkComponent;
   title?: string;
   allClear?: React.ReactNode;
+  /** Optional closing line for a list that shows only its top rows; existing lists leave it out. */
+  footer?: AttentionFooter;
   className?: string;
 }) {
   const waiting = items.filter((item) => item.count > 0 || item.keepWhenZero);
@@ -90,6 +102,18 @@ export function AttentionList({
           ))}
         </ul>
       )}
+      {footer ? (
+        <div className="flex min-h-11 items-center justify-between gap-3 border-t border-staff-line-subtle px-4 py-2 text-staff-sm">
+          <span className="min-w-0 text-staff-muted">{footer.summary}</span>
+          <Link
+            href={footer.href}
+            className="staff-focus -mx-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-staff-xs px-2 font-medium text-staff-fg hover:underline"
+          >
+            {footer.actionLabel}
+            <ChevronRight aria-hidden className="size-4 text-staff-subtle" />
+          </Link>
+        </div>
+      ) : null}
     </section>
   );
 }
