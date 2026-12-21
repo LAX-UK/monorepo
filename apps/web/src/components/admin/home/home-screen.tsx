@@ -4,8 +4,8 @@ import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 import { ADMIN_HOME_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { PageHeader, StaffButtonLink } from "@auction/staff-ui";
 import { NO_STAFF_ROLES } from "@auction/types";
-import { StatusBadge } from "@auction/ui/lax";
 import { DashboardEyebrow } from "@auction/ui/lax/dashboard-eyebrow";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import Link from "next/link";
 import { HomeBlocks } from "./home-blocks";
 
