@@ -2,8 +2,6 @@ import {
   ADMIN_REFUND_REASONS,
   type AdminOrderDetail,
   type AdminRefundReason,
-  REFUND_REPLACEMENT_ALREADY_USED_MESSAGE,
-  refundReplacementTooSmallMessage,
 } from "@auction/shop-contracts";
 import {
   type CancellationStockOutcome,
@@ -492,9 +490,9 @@ export function replacementRefundOptions(
         (other) => other.replacedBy?.refundId === refund.refundId,
       );
       const disabledReason = alreadyUsed
-        ? REFUND_REPLACEMENT_ALREADY_USED_MESSAGE
+        ? "Already replaced another refund."
         : refund.amountPence < failed.amountPence
-          ? refundReplacementTooSmallMessage(formatGbp(failed.amountPence))
+          ? `Smaller than the ${formatGbp(failed.amountPence)} refund it would replace.`
           : null;
       return {
         id: refund.refundId,
@@ -564,10 +562,11 @@ function describeActivity(entry: AdminOrderDetail["activity"][number]): {
     case "refund_replaced": {
       const note = text(detail.note);
       const replacement = money(detail.replacedByAmountPence);
+      const amount = money(detail.amountPence);
       return {
-        title: `Refund of ${money(detail.amountPence) ?? "an amount"} replaced by another refund${
-          replacement ? ` of ${replacement}` : ""
-        }`,
+        title: amount
+          ? `Refund of ${amount} replaced by another refund${replacement ? ` of ${replacement}` : ""}`
+          : "A refund was replaced by another refund",
         ...(note ? { detail: note } : {}),
         tone: "neutral",
       };

@@ -761,10 +761,8 @@ describe("refunding delivery", () => {
     ]);
     const options = replacementRefundOptions(detail, "failed");
     const reason = (id: string) => options.find((o) => o.id === id)?.disabledReason;
-    expect(reason("small")).toBe(
-      "The refund you chose is smaller than the £30.00 refund it would replace.",
-    );
-    expect(reason("taken")).toBe("The refund you chose already replaced another refund.");
+    expect(reason("small")).toBe("Smaller than the £30.00 refund it would replace.");
+    expect(reason("taken")).toBe("Already replaced another refund.");
     expect(reason("same")).toBeUndefined();
   });
 
@@ -816,12 +814,22 @@ describe("refunding delivery", () => {
           createdAt: "2026-10-15T11:00:00Z",
           detail: { amountPence: 6_000, replacedByAmountPence: 6_000, note: "Sent again" },
         },
+        {
+          auditId: "u3",
+          action: "refund_replaced",
+          targetType: "shop_refund",
+          actorSubjectId: "s",
+          actorName: "R. Patel",
+          createdAt: "2026-10-15T12:00:00Z",
+          detail: {},
+        },
       ],
     });
     expect(timeline.map((event) => event.title)).toEqual(
       expect.arrayContaining([
         "Delivery refund of £12.00 requested",
         "Refund of £60.00 replaced by another refund of £60.00",
+        "A refund was replaced by another refund",
       ]),
     );
     expect(timeline.find((event) => event.id === "u2")?.detail).toBe("Sent again");
