@@ -42,7 +42,9 @@ export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReade
       // Draft, upcoming and live as staff see them: a sale ATG owns is upcoming or live, never a
       // draft, and one ATG has closed is out.
       or(buckets.draft, buckets.upcoming, buckets.live),
-      or(isNull(sale.startTime), gte(sale.startTime, sql`now() - interval '7 days'`)),
+      // The start-time window trims old drafts and upcoming sales; a live sale is always listed,
+      // however long ago it started.
+      or(buckets.live, isNull(sale.startTime), gte(sale.startTime, sql`now() - interval '7 days'`)),
     );
   }
 

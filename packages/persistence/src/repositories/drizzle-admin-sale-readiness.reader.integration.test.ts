@@ -299,4 +299,58 @@ describe.skipIf(!HAS_DB)("dashboard sale readiness reads the state staff see (in
       if (error !== rollback) throw error;
     }
   });
+
+  it("keeps a live sale listed and counted however long ago it started", async () => {
+    const databaseUrl = process.env.DATABASE_URL;
+    if (!databaseUrl) throw new Error("DATABASE_URL required");
+    const db = createDb(databaseUrl);
+    const rollback = new Error("rollback_sale_readiness_long_running");
+    const now = new Date();
+    const at = (offsetMs: number) => new Date(now.getTime() + offsetMs);
+    const seededAt = new Date("2026-10-01T00:00:00Z");
+    const seller = "sale-readiness-long-seller";
+    const entity = "5c1d0000-0000-4000-8000-000000000001";
+    const longRunning = uuid("d", 1);
+
+    try {
+      await db.transaction(async (tx) => {
+        const reader = new DrizzleAdminSaleReadinessReader(tx as unknown as Database, () => now);
+        const liveBefore = (await reader.countListedSales()).live;
+        await tx.insert(user).values({
+          id: seller,
+          name: "Seller",
+          email: "sale-readiness-long@integration.test",
+          emailVerified: true,
+          createdAt: seededAt,
+          updatedAt: seededAt,
+        });
+        await tx.insert(legalEntity).values({
+          id: entity,
+          displayName: "Gallery",
+          kind: "organisation",
+          subkind: "gallery",
+          createdByUserId: seller,
+          status: "approved",
+          createdAt: seededAt,
+          updatedAt: seededAt,
+        });
+        await tx.insert(sale).values({
+          id: longRunning,
+          title: "SRD 01",
+          status: "active",
+          deliveryMode: "online" as const,
+          startTime: at(-10 * DAY),
+          endTime: at(2 * DAY),
+          createdByLegalEntityId: entity,
+        });
+
+        const rows = await reader.listUpcomingAndLiveSales(100);
+        expect(rows.find((r) => r.saleId === longRunning)).toMatchObject({ staffBucket: "live" });
+        expect((await reader.countListedSales()).live - liveBefore).toBe(1);
+        throw rollback;
+      });
+    } catch (error) {
+      if (error !== rollback) throw error;
+    }
+  });
 });

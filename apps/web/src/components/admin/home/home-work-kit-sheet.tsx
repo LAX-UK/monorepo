@@ -291,7 +291,7 @@ export async function resolveHomeWorkSheet(
     ),
     sheet(
       "live/more",
-      "Five live sales: the busiest three, then “N more” from the sales count",
+      "Seven live sales: the busiest three, then “4 more” from the sales count",
       admin,
       {
         mode: "ready",
