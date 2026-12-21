@@ -699,6 +699,7 @@ export function createContainer(env: Env): Container {
   });
   const departmentLabels = new Map<string, string>(DEPARTMENTS.map((d) => [d.slug, d.label]));
   const homeToday = new AdminHomeTodayService({
+    log: createAppLogger(env),
     reader: new DrizzleAdminHomeTodayReader(
       db,
       DEPARTMENTS.map((d) => d.slug),

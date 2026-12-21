@@ -72,7 +72,7 @@ export type HomeFlowRow = {
 export type HomeIntervalKind =
   /** Invoices raised and not yet paid; the amount is the total in pence. */
   | "unpaid_invoices"
-  /** Payouts created and not yet paid out; the amount is the net in pence. */
+  /** Payouts owed to sellers (positive net only; clawbacks excluded), created and not yet paid out; the amount is the net in pence. */
   | "payouts_due"
   /** Fulfilments paid and not yet dispatched, from the day the payment cleared. */
   | "to_dispatch"

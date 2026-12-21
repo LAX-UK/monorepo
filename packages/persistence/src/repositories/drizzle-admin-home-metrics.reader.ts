@@ -19,8 +19,12 @@ import { type Rows, departmentOf, list, num, rowsOf } from "./home-sql.js";
 
 const LONDON = "Europe/London";
 
-/** Statuses of a payout that is neither paid out nor cancelled: money owed to a seller. */
-const PAYOUT_LIVE = sql`('scheduled', 'sending', 'in_transit', 'failed', 'transfer_blocked', 'clawback_pending', 'paid')`;
+/**
+ * A payout the house owes a seller: a live status and a positive net. A clawback (status
+ * `clawback_pending`, negative net) is money owed back to the house, so it is never counted here.
+ * Reads the `po` alias of `payout`.
+ */
+const PAYOUT_OWED = sql`po.status IN ('scheduled', 'sending', 'in_transit', 'failed', 'transfer_blocked', 'paid') AND po.net_amount > 0`;
 const SUBMITTED = sql`('submitted', 'under_review', 'approved', 'rejected', 'withdrawn', 'converted', 'changes_requested')`;
 
 /** The slugs the registry holds are passed in by the caller; a filter names one of them. */
@@ -298,7 +302,7 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
             CASE WHEN po.status = 'paid' THEN coalesce(po.processed_at, po.created_at) END AS "end",
             round(po.net_amount * 100)::bigint AS amount
           FROM payout po
-          WHERE po.status IN ${PAYOUT_LIVE} AND po.created_at <= ${to}
+          WHERE ${PAYOUT_OWED} AND po.created_at <= ${to}
             AND (po.status <> 'paid' OR coalesce(po.processed_at, po.created_at) > ${from})`;
       case "to_dispatch":
         return sql`
@@ -492,7 +496,7 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
         coalesce(sum(round(po.net_amount * 100)) FILTER (WHERE po.status = 'paid'), 0)::bigint AS paid_out,
         coalesce(sum(round(po.net_amount * 100)) FILTER (WHERE po.status = 'failed'), 0)::bigint AS failed
       FROM payout po
-      WHERE po.status IN ${PAYOUT_LIVE}
+      WHERE ${PAYOUT_OWED}
         AND po.created_at >= ${range.start} AND po.created_at < ${range.end}
     `);
     return {
