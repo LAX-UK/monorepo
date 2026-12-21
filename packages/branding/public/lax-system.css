@@ -95,6 +95,12 @@
   --lax-warning-bg: light-dark(#fdf3dc, rgb(232 166 48 / 0.16));
   --lax-warning-fg: light-dark(#7d4a00, #f2c46d);
   --lax-warning-dot: light-dark(#c17e0a, #e8a630);
+  /* Warning as a solid fill, for the confirm button of a risky action that can be undone. Amber is
+     too light for white text, so the label is a near-black brown; hover and pressed go darker. */
+  --lax-warning-solid: light-dark(#e8a630, #f0b43e);
+  --lax-warning-solid-hover: light-dark(#d99a22, #e0a52f);
+  --lax-warning-solid-pressed: light-dark(#c58a18, #cc9322);
+  --lax-on-warning: light-dark(#1c1200, #1c1200);
   --lax-danger-bg: light-dark(#fcecea, rgb(240 82 70 / 0.16));
   --lax-danger-fg: light-dark(#a8261b, #f6a49c);
   --lax-danger-dot: light-dark(#d93a2b, #f0675b);

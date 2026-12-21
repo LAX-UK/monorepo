@@ -266,6 +266,7 @@ describe("contrast in light and dark", () => {
     const fills = [
       ["primary", "on-ink", ["ink", "ink-hover", "ink-pressed"]],
       ["danger", "on-danger", ["danger-solid", "danger-solid-hover", "danger-solid-pressed"]],
+      ["warning", "on-warning", ["warning-solid", "warning-solid-hover", "warning-solid-pressed"]],
     ] as const;
 
     it.each(
@@ -295,6 +296,7 @@ describe("contrast in light and dark", () => {
     const pairs = [
       ...LAX_STATUS_TONES.map((tone) => [tone, `${tone}-fg`, `${tone}-bg`] as const),
       ["danger solid", "on-danger", "danger-solid"] as const,
+      ["warning solid", "on-warning", "warning-solid"] as const,
     ];
     it.each(
       pairs.flatMap(([tone, fg, bg]) =>

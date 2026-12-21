@@ -458,20 +458,39 @@ describe("assertNoArtOrganisationOutsideProduction and zero-padded ids", () => {
 });
 
 describe("assertArtOrganisationConnectable", () => {
-  it("throws outside production for the Art organisation, padded or not", () => {
+  it("throws outside production for the Art organisation, padded or not, under either entity", () => {
     for (const appEnv of NOT_PRODUCTION) {
       for (const id of [ART_LIVE_ORGANISATION_ID, PADDED]) {
-        expect(codeOf(() => assertArtOrganisationConnectable(appEnv, id))).toMatchObject({
-          code: "protected_organization",
-        });
+        for (const entity of ["london_art_exchange", "london_auction_xchange"] as const) {
+          expect(codeOf(() => assertArtOrganisationConnectable(appEnv, id, entity))).toMatchObject({
+            code: "protected_organization",
+          });
+        }
       }
     }
   });
 
-  it("accepts the Art organisation in production and other organisations anywhere", () => {
-    expect(codeOf(() => assertArtOrganisationConnectable("production", PADDED))).toBe("accepted");
+  it("throws for the Art organisation under the Bid entity even in production", () => {
+    for (const id of [ART_LIVE_ORGANISATION_ID, PADDED]) {
+      expect(
+        codeOf(() => assertArtOrganisationConnectable("production", id, "london_auction_xchange")),
+      ).toMatchObject({ code: "protected_organization" });
+    }
+  });
+
+  it("accepts the Art organisation only in production under London Art Exchange", () => {
+    expect(
+      codeOf(() => assertArtOrganisationConnectable("production", PADDED, "london_art_exchange")),
+    ).toBe("accepted");
+  });
+
+  it("accepts other organisations anywhere, under either entity", () => {
     for (const appEnv of [...NOT_PRODUCTION, "production" as const]) {
-      expect(codeOf(() => assertArtOrganisationConnectable(appEnv, SHOP_ORG_ID))).toBe("accepted");
+      for (const entity of ["london_art_exchange", "london_auction_xchange"] as const) {
+        expect(codeOf(() => assertArtOrganisationConnectable(appEnv, SHOP_ORG_ID, entity))).toBe(
+          "accepted",
+        );
+      }
     }
   });
 });

@@ -13,6 +13,7 @@ import {
 import { bindEmailAddressReactivationQueue } from "@auction/queues";
 import type { Env } from "../env.js";
 import { RedisIdempotencyStore } from "../infrastructure/redis-idempotency.store.js";
+import { createBaseLogger } from "../lib/logger.js";
 import { AdminLotAttentionService } from "../services/admin/admin-lot-attention.service.js";
 import { AdminLotDetailMetricsService } from "../services/admin/admin-lot-detail-metrics.service.js";
 import { AdminLotOverviewKpiTrendService } from "../services/admin/admin-lot-overview-kpi-trend.service.js";
@@ -50,6 +51,7 @@ import type { AdminRouteServices } from "../services/interfaces/admin-routes.js"
 import type { IPayoutStatementApplicationService } from "../services/interfaces/finance-routes/finance-payout-statement.js";
 import { createAccountingQueue } from "./create-accounting-queue.js";
 import type { ContainerBiddingSaleroom } from "./create-bidding-saleroom.js";
+import { createBooksConnection } from "./create-books-connection.js";
 import type { ContainerCatalogServices } from "./create-catalog-services.js";
 import type { ContainerComplianceMedia } from "./create-compliance-media.js";
 import { createAdminDisputeDesk } from "./create-dispute-services.js";
@@ -270,6 +272,12 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     disputeAllocationQueueReader,
     disputeDesk: createAdminDisputeDesk({ db, allocator: payments.disputeAllocationService }),
     accountingQueue: accounting.accountingQueue,
+    booksConnection: createBooksConnection({
+      db,
+      redis,
+      env,
+      logger: createBaseLogger(env).child({ module: "books-connection" }),
+    }),
     bidRepo: repoFactory.root.bid,
     payoutService: platform.payoutService,
     payoutRepository,

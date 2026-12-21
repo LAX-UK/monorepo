@@ -26,7 +26,7 @@ export function AdminFetchState({
   if (status === "forbidden") {
     return (
       <div className="rounded-staff-lg border border-staff-line bg-staff-surface">
-        <AccessDeniedState resource={title ?? "this page"} />
+        <AccessDeniedState page={title ?? "this page"} />
       </div>
     );
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "../shell/page-header.js";
+import { SheetConfirmDialogs } from "./sheet-dialogs.js";
 import { SheetDropzone, SheetFormSections, SheetPickers } from "./sheet-forms.js";
 import { SheetDataTable, SheetListPage, SheetViewsAndFilters } from "./sheet-lists.js";
 import {
@@ -43,6 +44,7 @@ export function StaffKitSheet({ withHeader = true }: { withHeader?: boolean }) {
       <SheetPickers />
       <SheetDropzone />
       <SheetFormSections />
+      <SheetConfirmDialogs />
       <SheetCopy />
     </div>
   );

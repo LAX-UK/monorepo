@@ -263,6 +263,11 @@ export {
   FormSection,
 } from "./forms/form-section.js";
 export type { FormErrorSummaryProps } from "./forms/form-section.js";
+// The public kit and the docs call it ErrorSummary: both names resolve to the same component.
+export {
+  FormErrorSummary as ErrorSummary,
+  type FormErrorSummaryProps as ErrorSummaryProps,
+} from "./forms/form-section.js";
 export { ChoiceFieldset } from "./forms/choice-fieldset.js";
 export type { ChoiceFieldsetProps } from "./forms/choice-fieldset.js";
 export { ReviewSection, StepHeader, StepIndicator } from "./forms/wizard.js";

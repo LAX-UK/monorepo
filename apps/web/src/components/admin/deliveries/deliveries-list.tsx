@@ -280,8 +280,8 @@ export function DeliveriesList(props: DeliveriesListProps) {
       <div className="rounded-staff-lg border border-staff-line bg-staff-surface">
         <AccessDeniedState
           headingLevel="h1"
-          resource={DELIVERIES_COPY.denied.resource}
-          requiredRoles={DELIVERIES_COPY.denied.roles}
+          page={DELIVERIES_COPY.denied.resource}
+          openedBy={DELIVERIES_COPY.denied.roles}
         />
       </div>
     );

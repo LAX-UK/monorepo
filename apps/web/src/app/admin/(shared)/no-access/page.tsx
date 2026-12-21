@@ -25,9 +25,9 @@ export default async function AdminNoAccessPage({
     <AccessDeniedState
       headingLevel="h1"
       className="min-h-[60vh]"
-      resource={data.resource}
-      requiredRoles={data.roles}
-      action={
+      page={data.resource}
+      openedBy={data.roles}
+      actions={
         <StaffButtonLink variant="secondary" href={data.home} Link={Link}>
           Back to your overview
         </StaffButtonLink>

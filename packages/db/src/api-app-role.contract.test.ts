@@ -17,6 +17,9 @@ import {
   API_SSF_RECEIVER_TABLES,
   API_STAFF_ACCESS_REQUEST_READ_COLUMNS,
   API_UNLINKED_ORIGINALS_READ_COLUMNS,
+  API_ZOHO_BOOKS_INSERT_COLUMNS,
+  API_ZOHO_BOOKS_SELECT_COLUMNS,
+  API_ZOHO_BOOKS_UPDATE_COLUMNS,
   FINANCE_SETTING_READ_TABLES,
   LAX_AUCTIONS_USE_TABLES,
   SELLER_TERMS_INSERT_SELECT_TABLES,
@@ -353,9 +356,14 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
     });
   });
 
-  it("has no privilege at all on the sealed Zoho Books tokens", async () => {
+  it("writes the sealed Zoho Books tokens but never reads them, and may disconnect a connection", async () => {
     await withApiClient(async (client) => {
-      await expectZohoBooksConnectionGrants(client);
+      await expectZohoBooksConnectionGrants(client, {
+        select: [...API_ZOHO_BOOKS_SELECT_COLUMNS],
+        insert: [...API_ZOHO_BOOKS_INSERT_COLUMNS],
+        update: [...API_ZOHO_BOOKS_UPDATE_COLUMNS],
+        canDelete: true,
+      });
     });
   });
 
