@@ -17,6 +17,7 @@ import {
   type HomeTodayEventDto,
   type HomeTodayEventType,
 } from "@auction/validators";
+import type { AppLogger } from "../../../lib/logger.js";
 import { londonDaySpan } from "../home-metrics/home-metrics-window.js";
 import {
   collectionEvents,
@@ -46,6 +47,7 @@ export type AdminHomeTodayDeps = {
   /** Open data requests whose legal due date is this London day ("YYYY-MM-DD"). */
   dataRequestsDue: (dateKey: string) => Promise<{ reference: string }[]>;
   now?: () => Date;
+  log?: Pick<AppLogger, "warn">;
 };
 
 /**
@@ -81,6 +83,10 @@ export class AdminHomeTodayService {
       source: HomeTodayDto["unavailable"][number],
     ): readonly T[] => {
       if (result.status === "fulfilled") return result.value;
+      this.deps.log?.warn(
+        { source, error: result.reason instanceof Error ? result.reason.message : "unknown error" },
+        "admin home today: source unavailable",
+      );
       unavailable.push(source);
       return [];
     };
