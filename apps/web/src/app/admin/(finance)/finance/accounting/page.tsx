@@ -1,10 +1,18 @@
 import { AccountingQueueList } from "@/components/admin/finance/accounting-queue-list";
+import { BooksConnectionCard } from "@/components/admin/finance/books-connection-card";
+import {
+  connectBooksAction,
+  disconnectBooksAction,
+} from "@/lib/actions/admin/admin-books-connection";
 import {
   ACCOUNTING_DESCRIPTION,
   type AccountingSearch,
 } from "@/lib/admin/finance/accounting-queue.vm";
+import { booksCallbackNotice } from "@/lib/admin/finance/books-callback-error";
 import { loadAdminAccountingPage } from "@/lib/admin/finance/load-accounting-page";
+import { loadBooksCardModel } from "@/lib/admin/finance/load-books-connection";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { Notice } from "@auction/staff-ui";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate("Accounting", ACCOUNTING_DESCRIPTION);
@@ -14,7 +22,10 @@ export default async function AdminAccountingPage({
 }: {
   searchParams: Promise<AccountingSearch>;
 }) {
-  const page = await loadAdminAccountingPage(await searchParams);
+  const sp = await searchParams;
+  const page = await loadAdminAccountingPage(sp);
+  const booksModel = await loadBooksCardModel(page.canAct);
+  const notice = booksCallbackNotice(typeof sp.books === "string" ? sp.books : undefined);
   return (
     <AccountingQueueList
       search={page.search}
@@ -35,6 +46,18 @@ export default async function AdminAccountingPage({
       unreadable={page.unreadable}
       partFunded={page.partFunded}
       unattributed={page.unattributed}
+      booksConnection={
+        <>
+          {notice ? (
+            <Notice tone={notice.tone === "success" ? "success" : "danger"} title={notice.text} />
+          ) : null}
+          <BooksConnectionCard
+            model={booksModel}
+            connectAction={connectBooksAction}
+            disconnectAction={disconnectBooksAction}
+          />
+        </>
+      }
     />
   );
 }

@@ -81,7 +81,7 @@ export type AdminEmailRoutesContainer = AdminRoutePick<
 export type AdminAuditRoutesContainer = AdminRoutePick<"domainEvents" | "auditLog">;
 
 export type AdminFinanceShellRoutesContainer = AdminRoutePick<
-  "domainEvents" | "disputeCases" | "payments" | "xero"
+  "domainEvents" | "disputeCases" | "payments" | "xero" | "books"
 >;
 
 export type AdminFinancePayoutRoutesContainer = Pick<

@@ -86,7 +86,7 @@ export function accountingHref(
   patch: Record<string, string | number | null | undefined>,
 ): string {
   const base: AccountingSearch = { ...search };
-  for (const key of ["error", "success"]) delete base[key];
+  for (const key of ["error", "success", "books"]) delete base[key];
   return buildListHref(ACCOUNTING_PATH, base, {
     ...("offset" in patch ? {} : { offset: null }),
     ...patch,

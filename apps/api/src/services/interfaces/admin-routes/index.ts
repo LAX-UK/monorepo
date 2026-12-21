@@ -10,6 +10,10 @@ export type {
 
 export type {
   AdminFinanceRouteServices,
+  BooksConnectFailureCode,
+  BooksConnectionStatusPayload,
+  BooksConnectionStatusRow,
+  IBooksConnectionAdminService,
   FinanceIssueSnapshot,
   IAdminCatalogListSummariesQueryService,
   IAdminDashboardMetricsService,

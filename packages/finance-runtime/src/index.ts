@@ -8,6 +8,26 @@ export {
   AccountingQueueService,
   type AccountingQueueDeps,
 } from "./books/accounting-queue.service.js";
+export { DrizzleZohoConnectionRegistry } from "./books/drizzle-zoho-connection-registry.js";
+export { DrizzleZohoTokenStore } from "./books/drizzle-zoho-token-store.js";
+export {
+  ZOHO_BOOKS_CONNECT_SCOPES,
+  ZOHO_CONNECT_STATE_TTL_SECONDS,
+  ZohoBooksConnectService,
+  type ZohoBooksConnectDeps,
+  type ZohoConnectFailure,
+  type ZohoConnectResult,
+} from "./books/zoho-books-connect.service.js";
+export type {
+  ZohoConnectionRecord,
+  ZohoConnectionRegistry,
+  ZohoConnectionSummary,
+} from "./books/zoho-connection-registry.js";
+export {
+  RedisZohoOAuthStateStore,
+  type ZohoConnectIntent,
+  type ZohoOAuthStateStore,
+} from "./books/zoho-oauth-state-store.js";
 export { createBooksDocumentLinks } from "./books/books-document-links.js";
 export {
   createZohoBooksHttpClient,

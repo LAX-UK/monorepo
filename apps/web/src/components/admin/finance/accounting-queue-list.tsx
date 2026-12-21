@@ -48,7 +48,7 @@ import {
   type AccountingQueueTab,
 } from "@auction/types";
 import { useRouter } from "next/navigation";
-import { useCallback, useId, useMemo, useState, useTransition } from "react";
+import { type ReactNode, useCallback, useId, useMemo, useState, useTransition } from "react";
 import { AccountingDetailsSheet } from "./accounting-details-sheet";
 import {
   MetaLine,
@@ -89,6 +89,8 @@ export type AccountingQueueListProps = {
   partFunded?: AccountingPartFundedRow[];
   /** "Pay several" refunds waiting to be assigned (Bid): no Books document until they are. */
   unattributed?: AccountingUnattributedRow[];
+  /** The Books connection card, built by the page; shown above the queue. */
+  booksConnection?: ReactNode;
 };
 
 /**
@@ -295,9 +297,11 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
     props.unreadable > 0 ||
     props.referenceError !== null ||
     partFunded.length > 0 ||
-    unattributed.length > 0;
+    unattributed.length > 0 ||
+    Boolean(props.booksConnection);
   const notices = (
     <>
+      {props.booksConnection}
       {props.referenceError ? (
         <Notice tone="warning" title="That is not a LAX reference">
           {props.referenceError}

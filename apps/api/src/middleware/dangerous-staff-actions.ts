@@ -10,7 +10,7 @@
  * (payouts, buyer refunds); they are listed so the inventory stays complete.
  *
  * The list holds the routes that change something. A read that only asks the person to sign in
- * first (the Xero consent link) mounts the step-up itself in its route and is not listed here.
+ * first (the Xero and Books consent links) mounts the step-up itself in its route and is not listed here.
  *
  * LAX Admin (Shop) has its own list in apps/shop-api and is not covered here.
  */
@@ -187,6 +187,13 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
   // Connecting or cutting off the books: every later invoice and payment sync runs through it
   a("accounting_sync", "xero.oauth-complete", "POST", "/admin/integrations/xero/oauth/complete"),
   a("accounting_sync", "xero.disconnect", "POST", "/admin/integrations/xero/disconnect"),
+  a(
+    "accounting_sync",
+    "books.oauth-complete",
+    "POST",
+    "/admin/finance/integrations/books/oauth/complete",
+  ),
+  a("accounting_sync", "books.disconnect", "POST", "/admin/finance/integrations/books/disconnect"),
   a("job_queue", "failed-jobs.retry", "POST", "/admin/system/failed-jobs/retry"),
   a("job_queue", "failed-jobs.discard", "POST", "/admin/system/failed-jobs/discard"),
   a("job_queue", "failed-jobs.restore", "POST", "/admin/system/failed-jobs/restore"),

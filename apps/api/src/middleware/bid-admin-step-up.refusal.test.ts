@@ -100,6 +100,8 @@ const GROUPS: Record<string, readonly string[]> = {
   "accounting books: connect, disconnect, try again, release": [
     "xero.oauth-complete",
     "xero.disconnect",
+    "books.oauth-complete",
+    "books.disconnect",
     "accounting.try-again",
     "accounting.release",
   ],
@@ -144,6 +146,17 @@ describe("the API refuses Bid admin's step-up actions on a stale sign-in, withou
     const res = await app.request("/admin/integrations/xero/oauth/consent-url", {
       headers: { "content-type": "application/json" },
     });
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { code?: string }).code).toBe(STAFF_STEP_UP_REQUIRED);
+    expect(isRecent).toHaveBeenCalledWith({ subjectId: "staff-1", sessionId: "sid-stale" });
+  });
+
+  it("asks for a recent sign-in before sending a person to Zoho to connect Books", async () => {
+    isRecent.mockClear();
+    const res = await app.request(
+      "/admin/finance/integrations/books/oauth/consent-url?organizationId=20121345788&entity=london_auction_xchange",
+      { headers: { "content-type": "application/json" } },
+    );
     expect(res.status).toBe(403);
     expect(((await res.json()) as { code?: string }).code).toBe(STAFF_STEP_UP_REQUIRED);
     expect(isRecent).toHaveBeenCalledWith({ subjectId: "staff-1", sessionId: "sid-stale" });

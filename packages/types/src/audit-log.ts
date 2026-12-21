@@ -16,6 +16,7 @@ export const AUDIT_LOG_VIEW_PREFIXES: Readonly<Record<AuditLogView, readonly str
     "payout.",
     "xero.",
     "accounting_document.",
+    "books_connection.",
     "shop.refund.",
     "shop.payout.",
     "shop.dispute.",

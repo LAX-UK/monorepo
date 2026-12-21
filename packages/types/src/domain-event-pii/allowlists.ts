@@ -611,6 +611,14 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "parked",
     "rebuilt",
   ]),
+  /** A Books organisation was connected or removed: ids, its name and the legal entity; never a token. */
+  "books_connection.connected": new Set([
+    "organizationId",
+    "organizationName",
+    "legalEntity",
+    "replacedOrganizationIds",
+  ]),
+  "books_connection.disconnected": new Set(["organizationId"]),
   "failed_job.discarded": new Set(["queue", "jobName", "reason", "note"]),
   "failed_job.restored": new Set(["queue", "jobName"]),
   /** A contact form message arrived or was handled: the topic only; what the sender wrote stays on the enquiry. */
