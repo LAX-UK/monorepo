@@ -34,14 +34,16 @@ function build(
     collections: vi.fn(async () => data.collections ?? []),
     disputesDue: vi.fn(async () => data.disputes ?? []),
   } satisfies IAdminHomeTodayReader;
+  const log = { warn: vi.fn() };
   const dataRequestsDue = vi.fn(async (_dateKey: string) => data.dataRequests ?? []);
   const service = new AdminHomeTodayService({
     reader,
     departmentName: (slug) => (slug === "watches-clocks" ? "Watches & clocks" : null),
     dataRequestsDue,
     now: () => now,
+    log,
   });
-  return { service, reader, dataRequestsDue };
+  return { service, reader, dataRequestsDue, log };
 }
 
 const finance = { role: "staff" as const, staffRoles: ["finance"] as never };
@@ -279,6 +281,17 @@ describe("each source fails on its own", () => {
     const today = homeTodaySchema.parse(await service.getToday(admin));
     expect(today.unavailable).toEqual(["collections"]);
     expect(today.events.map((e) => e.type)).toEqual(["sale_opens", "dispute_due"]);
+  });
+
+  it("logs the name and message of a failing source at warn level", async () => {
+    const { service, reader, log } = build();
+    reader.collections.mockRejectedValueOnce(new Error("connection reset"));
+    await service.getToday(admin);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect(log.warn).toHaveBeenCalledWith(
+      { source: "collections", error: "connection reset" },
+      expect.stringContaining("source unavailable"),
+    );
   });
 
   it("names every failing source, and says nothing is unavailable when all answered", async () => {
