@@ -50,6 +50,9 @@ describe("live sale wording", () => {
     expect(liveSaleStatus(sale({ firstLotClosesAt: at(42, 18) }), NOW)).toBe(
       "First lot closes in 42m 18s",
     );
+    expect(
+      liveSaleStatus(sale({ firstLotClosesAt: at(42, 18), closesFrom: "18:00 GMT" }), NOW),
+    ).toBe("First lot closes in 42m 18s");
     expect(liveSaleStatus(sale({ lot: { number: 17, of: 180 } }), NOW)).toBe(
       "Lot 17 of 180 · closing now",
     );
