@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+const getAdminLotList = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/data/http/admin.server", () => ({ getAdminLotList }));
 import {
   type LotForBrowseFallback,
   filterAndPaginateAttachableLots,
+  getAdminLotBrowseFallback,
   isAttachableLot,
   mapLotToPickerRow,
   matchesBrowseState,
@@ -128,6 +131,22 @@ describe("lot-browse-fallback", () => {
       expect(page.total).toBe(1);
       expect(page.rows).toHaveLength(1);
       expect(page.rows[0]?.id).toBe("a");
+    });
+  });
+
+  describe("getAdminLotBrowseFallback", () => {
+    it("does not resolve images for picker rows", async () => {
+      getAdminLotList.mockResolvedValueOnce([]);
+
+      await getAdminLotBrowseFallback({ q: " vase " });
+
+      expect(getAdminLotList).toHaveBeenCalledWith({
+        status: "draft",
+        q: "vase",
+        limit: 100,
+        offset: 0,
+        resolveImages: false,
+      });
     });
   });
 });
