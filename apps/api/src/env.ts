@@ -1,3 +1,4 @@
+import { assertNoArtOrganisationOutsideProduction } from "@auction/accounting-zoho-books";
 import { DEV_ALERT_LINK_SECRET, isUsableAlertLinkSecret } from "@auction/alerts";
 import { legalEntityFor } from "@auction/branding";
 import { resolveStrictBidEligibilityRollout } from "@auction/domain";
@@ -255,6 +256,18 @@ const envSchema = z
      * notice (503) and stores nothing. Test organisation only while Books is in rehearsal.
      */
     ZOHO_BOOKS_NOTICE_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+    /**
+     * Zoho Books sign-in (the connect flow on Finance › Accounting). All four must be set for
+     * staff to connect an organisation; unset, the page says Books sign-in is not set up. The
+     * client secret and the token key are never logged or returned.
+     */
+    ZOHO_BOOKS_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().optional()),
+    ZOHO_BOOKS_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
+    ZOHO_BOOKS_TOKEN_DEK_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+    /** The web page Zoho sends the person back to, registered with the Zoho client (https, EU accounts). */
+    ZOHO_BOOKS_REDIRECT_URI: z.preprocess(emptyToUndefined, z.string().url().optional()),
+    ZOHO_BOOKS_API_BASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
+    ZOHO_BOOKS_ACCOUNTS_BASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
     EMAIL_UNSUBSCRIBE_SECRET: z.string().min(16).default("dev-email-unsubscribe-secret"),
     /** Signs the confirm and stop links in alert emails. Separate from the account unsubscribe secret. */
     ALERT_LINK_SECRET: z.string().min(16).default(DEV_ALERT_LINK_SECRET),
@@ -592,6 +605,20 @@ const envSchema = z
     META_GRAPH_API_VERSION: z.preprocess(trimEmptyToUndefined, z.string().optional()),
   })
   .superRefine((e, ctx) => {
+    // The Art organisation holds live sales: no Books setting outside production may name it.
+    try {
+      assertNoArtOrganisationOutsideProduction(
+        e.APP_ENV,
+        "ZOHO_BOOKS_ORG_CONFIG",
+        e.ZOHO_BOOKS_ORG_CONFIG,
+      );
+    } catch (error) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: error instanceof Error ? error.message : "protected Books organisation configured",
+        path: ["ZOHO_BOOKS_ORG_CONFIG"],
+      });
+    }
     // The test site also runs NODE_ENV=production; only APP_ENV=test tells it apart from prod.
     if (e.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN && e.NODE_ENV === "production" && e.APP_ENV !== "test") {
       ctx.addIssue({

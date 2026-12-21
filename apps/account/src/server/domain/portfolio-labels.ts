@@ -106,6 +106,7 @@ export const MONEY_SECTION_LABELS: Readonly<Record<MoneySectionKey, string>> = {
   paid: "Paid",
   refunded: "Refunded",
   fee: "Fees",
+  refunded_to_buyer: "Refunded to buyers",
 };
 
 export const MONEY_STATUS_LABELS: Readonly<Record<LaxMoneyStatus, string>> = {

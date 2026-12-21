@@ -37,7 +37,7 @@ export function InboxThreadUnavailable({
       />
       <div className="rounded-staff-lg border border-staff-line bg-staff-surface">
         {reason === "forbidden" ? (
-          <AccessDeniedState resource="this thread" requiredRole={inboxReadRoles()} />
+          <AccessDeniedState page="this thread" openedBy={inboxReadRoles()} />
         ) : (
           <ErrorState
             title="This thread didn’t load"

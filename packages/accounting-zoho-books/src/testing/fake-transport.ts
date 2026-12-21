@@ -3,6 +3,11 @@ import type { TransportRequest, TransportResponse, ZohoTransport } from "../port
 export type Reply =
   | { readonly status: number; readonly body?: unknown; readonly headers?: Record<string, string> }
   | { readonly raw: string; readonly status: number; readonly headers?: Record<string, string> }
+  | {
+      readonly bytes: Uint8Array;
+      readonly status: number;
+      readonly headers?: Record<string, string>;
+    }
   | { readonly fail: Error }
   | { readonly hang: true };
 
@@ -49,6 +54,9 @@ export class FakeZohoTransport implements ZohoTransport {
         });
       }
       if ("fail" in reply) throw reply.fail;
+      if ("bytes" in reply) {
+        return { status: reply.status, headers: reply.headers ?? {}, body: "", bytes: reply.bytes };
+      }
       if ("raw" in reply)
         return { status: reply.status, headers: reply.headers ?? {}, body: reply.raw };
       if ("hang" in reply) throw new Error("unreachable");

@@ -15,6 +15,7 @@ envelope). `lint:layers` forbids anything else in the workspace, apps, the datab
 | --- | --- | --- |
 | Data centre | `config.ts` | EU only: API host `books.zoho.eu` or `www.zohoapis.eu`, accounts host `accounts.zoho.eu`, https, no port or credentials. Anything else fails at start-up, so a token can never be sent elsewhere. |
 | Tokens at rest | `token-sealer.ts`, `token-manager.ts` | Refresh and access tokens are sealed with the same AES-256-GCM `v1:` envelope as Xero's (#1299). The key (`ZOHO_BOOKS_TOKEN_DEK_KEY`) is required: no key, no client. A value that is not an envelope is refused, never read as plaintext. Table: `zoho_books_connection` (migration 0369). |
+| Base URLs | `config.ts` `validateBaseUrl` | `ZOHO_BOOKS_API_BASE_URL` and `ZOHO_BOOKS_ACCOUNTS_BASE_URL` are optional and strictly checked, because tokens are only ever sent to them: https only, no port, credentials, query or fragment, and the host must be `books.zoho.eu` or `www.zohoapis.eu` (API) / `accounts.zoho.eu` (accounts). Anything else fails with `api_base_url_not_allowed` / `accounts_base_url_not_allowed` and stops the API at start-up. Unset they default to the EU data centre. |
 | Refresh | `token-manager.ts` | Single-flight per organisation (across processes with a `RefreshLock`); a refused refresh token marks the organisation `needs_reauth` and stops calls. The store's `saveRefreshed` and `markNeedsReauth` are compare-and-set on the `version` that was read, so a refresh that began before a reconnect cannot flag or overwrite the new connection. One attempt per refresh: after a timeout, a lost reply or a 5xx it is not repeated (Zoho may already have minted a token or rotated the refresh token); the next call re-reads the store first. The lifetime is read in seconds (`expires_in_sec`, or `expires_in` unless implausibly large, then milliseconds) and capped at 3600 s. |
 | Limits | `gate.ts`, `call-budget.ts` | Per organisation: 100 requests a minute (sliding window), 5 in flight, and a daily call budget that stops hard (`budget_exhausted`, metric `zoho_books_daily_budget_exhausted_total`). A budget or shared rate window that cannot be read stops calls too. The window and budget are shared across processes when the shared ports are passed (below). |
 | Timeouts, retries | `client.ts` | A timeout per request. GETs retry on 429, 500/502/503/504, timeouts and connection failures; any other method retries only on 429. Backoff is exponential with jitter and honours `Retry-After`. A 401 gets one token refresh and replay. |
@@ -51,9 +52,9 @@ client only through `createZohoBooksHttpClient({ redis, ... })` there, which pas
 wired in the worker yet). The in-memory defaults are opted into explicitly with `inProcessZohoBooksLimits()`
 from `@auction/accounting-zoho-books/testing`, for tests and single-process tools only.
 
-## Not here yet
+## The token store and connect flow
 
-A `ZohoTokenStore` adapter over `zoho_books_connection` (its `version` can be the row's `updated_at`).
+The adapter over `zoho_books_connection` is `DrizzleZohoTokenStore` in `@auction/finance-runtime`; the connect flow is `ZohoBooksConnectService` there. It runs `runZohoTokenStoreContract` in a database integration test.
 
 ## The adapter
 
@@ -87,7 +88,7 @@ organisation exists) is refused with a clear reason.
 | Dependencies | `adapter/resolve.ts` | A contact or invoice we refer to is found by reference in the document's organisation. Missing is a rejection; not confirmable is `unknown`. |
 | Totals | `adapter/kinds.ts` | Books' sub total, tax and total are read back as whole pence (a fraction of a penny is `unknown`). The domain compares them with ours; a difference goes to review. |
 
-| Stored copy (PDF) | `adapter/pdf.ts`, `adapter/dry-run.ts`, `adapter/rehearsal-pdf.ts` | `pdfs.fetchPdf(document, issued)` gives the PDF of an issued invoice or credit note so LAX keeps its own copy (buyers download that copy, never a Books link). The dry run answers with a one-page PDF that says it is a rehearsal and carries only the reference and totals. The Books adapter answers `zoho_books_pdf_not_built` until the client can read bytes (the PDF endpoint is not JSON); it is built with the test-organisation step. Contract: `runDocumentPdfContract`, run against the fake and the dry run. |
+| Stored copy (PDF) | `adapter/pdf.ts`, `adapter/dry-run.ts`, `adapter/rehearsal-pdf.ts` | `pdfs.fetchPdf(document, issued)` gives the PDF of an issued invoice or credit note so LAX keeps its own copy (buyers download that copy, never a Books link). The dry run answers with a one-page PDF that says it is a rehearsal and carries only the reference and totals. The Books adapter reads it with `GET /invoices/<id>` or `/creditnotes/<id>` and `?accept=pdf` (`client.getPdf`): `Accept: application/pdf`, at most `ZOHO_BOOKS_MAX_PDF_BYTES` (10 MB by default), and only a 2xx whose content type is `application/pdf` and whose bytes start `%PDF-` counts; anything else is `unavailable` (the copy is fetched again on a later tick) and nothing Books sent is logged, only the size. It is a read, so it works in every write mode. The worker's copy service stores the result (invoices and Bid credit notes). Contract: `runDocumentPdfContract`, run against the fake, the dry run, the adapter over the simulator, and the adapter and real fetch transport over a fake HTTP server on the loopback (`adapter/http-pdf.test.ts`). To confirm in the test organisation: that `?accept=pdf` returns the PDF for credit notes as for invoices. |
 
 Every reason the adapter itself refuses with is in `ZOHO_BOOKS_REJECTIONS` (`adapter/rejections.ts`).
 
@@ -127,7 +128,7 @@ organisation is modelled as registered only so the VAT paths have an organisatio
   (`creditVatRule: "books"` in the payload). A note stored before it has no marker and is only ever replayed, or
   rebuilt on release, with the earlier cumulative rule, exactly as it was made; the two rules are never mixed
   within one note or tried one after the other. Once a note with the marker exists the change is forward-fix
-  only (see `docs/runbooks/zoho-books-cutover.md`, Rolling back).
+  only (see `docs/runbooks/zoho-books-go-live.md`, Moving a switch back).
   **To confirm with the accountant, in the Books test organisation:** that Books rounds tax-inclusive lines
   half-up per line, as `vatInsideGross` assumes. The headline case (3p of a 25p line gives 1p VAT) is an exact
   half: under banker's rounding Books would give 0p. No Zoho documentation found states the rule. A wrong
@@ -144,3 +145,25 @@ custom field, the duplicate-value code, the field names read back for credit not
 (`invoices[].amount_applied`, `currency_code`, `date`, `customer_id`), `contact_type` on a contact read back,
 that a bill to a customer contact is refused, how Books rounds tax on tax-inclusive credit lines, and applying a
 credit note to its invoice.
+
+## The Art organisation is never reachable outside production
+
+London Art Exchange's Books organisation (`ART_LIVE_ORGANISATION_ID`, `20111816759`) holds live
+sales and must never receive test data. It is refused by id, whatever a deployment's settings
+declare, unless the process is `APP_ENV=production`, the write mode is `live` and the organisation
+is configured `environment: "live"`. An unset `APP_ENV` counts as `development`.
+
+| Where | Refusal |
+| --- | --- |
+| `WriteGate` constructor and `permits()` | `write_allow_list_protected_org` |
+| `parseOrgConfigs` | `protected_organization` |
+| `parseBooksDestinationBinding` | `destination_binding_protected_org` |
+| Worker and API start-up (`ZOHO_BOOKS_ORG_CONFIG`, searched as text) | `protected_organization` |
+
+Ids are compared in canonical form (`isArtOrganisation`) and may not start with `0`. The Art id is
+also refused under any entity other than `london_art_exchange` on every `APP_ENV`.
+
+The connect flow (API, `/admin/finance/integrations/books/*`) calls
+`assertArtOrganisationConnectable(appEnv, organisationId, entity)` before it stores any token. It
+throws `protected_organization` for the Art organisation outside production, and under any entity
+other than `london_art_exchange` on every environment.

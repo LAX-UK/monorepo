@@ -52,7 +52,11 @@ const SENDER_CHECK_IN_EVERY_MS = 5 * 60_000;
 export function createAccountingRuntime(deps: {
   env: Pick<
     WorkerEnv,
-    "ZOHO_BOOKS_ORG_CONFIG" | "WEB_ORIGIN" | "SHOP_STOREFRONT_URL" | "STRIPE_BOOKS_READ_KEYS"
+    | "APP_ENV"
+    | "ZOHO_BOOKS_ORG_CONFIG"
+    | "WEB_ORIGIN"
+    | "SHOP_STOREFRONT_URL"
+    | "STRIPE_BOOKS_READ_KEYS"
   >;
   db: ReturnType<typeof createDb>;
   log: Logger;

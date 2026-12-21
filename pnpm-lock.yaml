@@ -179,6 +179,9 @@ importers:
       '@auction/accounting-domain':
         specifier: workspace:*
         version: link:../../packages/accounting-domain
+      '@auction/accounting-zoho-books':
+        specifier: workspace:*
+        version: link:../../packages/accounting-zoho-books
       '@auction/alerts':
         specifier: workspace:*
         version: link:../../packages/alerts
@@ -1872,6 +1875,9 @@ importers:
       '@auction/datetime':
         specifier: workspace:*
         version: link:../datetime
+      '@auction/db':
+        specifier: workspace:*
+        version: link:../db
       '@auction/domain':
         specifier: workspace:*
         version: link:../domain
@@ -1912,9 +1918,6 @@ importers:
       '@auction/config-ts':
         specifier: workspace:*
         version: link:../config-ts
-      '@auction/db':
-        specifier: workspace:*
-        version: link:../db
       typescript:
         specifier: ^5.7.3
         version: 5.9.3

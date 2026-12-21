@@ -1,6 +1,6 @@
 import type { WriteFence } from "@auction/accounting-domain";
 import { InMemoryCallBudget } from "./call-budget.js";
-import { type ZohoResponse, classifyResponse } from "./classify.js";
+import { type ZohoResponse, classifyPdfResponse, classifyResponse } from "./classify.js";
 import type { ZohoBooksConfig } from "./config.js";
 import {
   ZohoAuthError,
@@ -61,6 +61,14 @@ export interface ZohoCall {
    * (`CallBudgetShare` around the same budget), for work that must stay within its share.
    */
   readonly budget?: CallBudget;
+  /** Read the reply as a PDF (a GET only): the reply's bytes come back in `ZohoResponse.bytes`. */
+  readonly pdf?: boolean;
+}
+
+/** A PDF read from Books. */
+export interface ZohoPdfResponse {
+  readonly bytes: Uint8Array;
+  readonly contentType: "application/pdf";
 }
 
 /** Options for a single read. */
@@ -173,6 +181,30 @@ export class ZohoBooksClient {
     });
   }
 
+  /**
+   * Reads a PDF (`application/pdf`, at most `maxPdfBytes`). A reply that is not a PDF is `unknown`;
+   * its bytes are never logged.
+   */
+  async getPdf(
+    organizationId: string,
+    path: string,
+    query?: ZohoQuery,
+    options?: ZohoReadOptions,
+  ): Promise<ZohoResult<ZohoPdfResponse>> {
+    const result = await this.request({
+      organizationId,
+      method: "GET",
+      path,
+      pdf: true,
+      ...(query ? { query } : {}),
+      ...(options?.budget ? { budget: options.budget } : {}),
+    });
+    if (!result.ok) return result;
+    const { bytes } = result.value;
+    if (!bytes) return zohoFail(new ZohoUnknownError({ code: "unexpected" }));
+    return zohoOk({ bytes, contentType: "application/pdf" });
+  }
+
   post(
     organizationId: string,
     path: string,
@@ -265,6 +297,9 @@ export class ZohoBooksClient {
     if (!ORG_PATTERN.test(call.organizationId)) {
       return zohoFail(new ZohoValidationError({ code: "bad_organization_id" }));
     }
+    if (call.pdf && call.method !== "GET") {
+      return zohoFail(new ZohoValidationError({ code: "pdf_needs_get" }));
+    }
     if (!PATH_PATTERN.test(call.path) || call.path.includes("..") || call.path.includes("//")) {
       return zohoFail(new ZohoValidationError({ code: "bad_path" }));
     }
@@ -310,10 +345,11 @@ export class ZohoBooksClient {
         url: built.url,
         headers: {
           authorization: `Zoho-oauthtoken ${token}`,
-          accept: "application/json",
+          accept: call.pdf ? "application/pdf" : "application/json",
           ...(built.body === undefined ? {} : { "content-type": "application/json" }),
         },
         ...(built.body === undefined ? {} : { body: built.body }),
+        ...(call.pdf ? { binary: { maxBytes: config.maxPdfBytes } } : {}),
       };
       // The last moment before the request leaves: a send that lost its lease writes nothing.
       if (call.method !== "GET" && call.fence && !(await call.fence.mayWrite())) {
@@ -335,12 +371,18 @@ export class ZohoBooksClient {
         config.maxResponseBytes,
       );
       status = response.status;
-      const classified = classifyResponse(response, this.clock.now());
+      const classified = (call.pdf ? classifyPdfResponse : classifyResponse)(
+        response,
+        this.clock.now(),
+      );
       result = classified.ok ? zohoOk(classified.value) : zohoFail(classified.error);
       this.logger.log("debug", "zoho_books.response", {
         organizationId: call.organizationId,
         status,
-        body: redactBody(classified.ok ? classified.value.body : safeBody(response.body)),
+        // A PDF's bytes are never logged, only how many there were.
+        ...(call.pdf
+          ? { sizeBytes: response.bytes?.byteLength ?? 0 }
+          : { body: redactBody(classified.ok ? classified.value.body : safeBody(response.body)) }),
       });
     } catch (error) {
       result = zohoFail(

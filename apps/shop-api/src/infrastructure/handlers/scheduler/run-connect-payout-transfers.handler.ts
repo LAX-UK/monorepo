@@ -8,6 +8,7 @@ import type { ShopUnitOfWork } from "../../../application/ports/shop-unit-of-wor
 import type { ShopPayeeConnectAccountRepository } from "../../drizzle-shop-payee-connect-account.repository.js";
 import { shopPhaseDbSession } from "../../drizzle-shop-transaction-effects.js";
 import { payoutHasNoOpenDispute } from "../../payout-dispute-guard.js";
+import { payoutHasNoRefundToReview } from "../../payout-refund-guard.js";
 
 export const CONNECT_TRANSFER_ACTOR = SHOP_CONNECT_TRANSFER_ACTOR;
 
@@ -42,6 +43,7 @@ export function createRunConnectPayoutTransfersHandler(deps: {
           eq(shopPayoutLedger.status, "due"),
           isNull(shopPayoutLedger.blockedReason),
           payoutHasNoOpenDispute(deps.db),
+          payoutHasNoRefundToReview(deps.db),
           ne(shopPayoutLedger.payeeKind, "lax"),
           gt(shopPayoutLedger.netPence, 0),
         ),
@@ -75,10 +77,24 @@ export function createRunConnectPayoutTransfersHandler(deps: {
                 eq(shopPayoutLedger.status, "due"),
                 isNull(shopPayoutLedger.blockedReason),
                 payoutHasNoOpenDispute(session),
+                payoutHasNoRefundToReview(session),
               ),
             )
             .for("update", { skipLocked: true });
           if (!locked) return false;
+          // The row is ours now. Look again in a new statement, so a refund or dispute that
+          // committed while we were locking cannot be missed: the money must not leave on a hold.
+          const [clear] = await session
+            .select({ id: shopPayoutLedger.id })
+            .from(shopPayoutLedger)
+            .where(
+              and(
+                eq(shopPayoutLedger.id, locked.id),
+                payoutHasNoOpenDispute(session),
+                payoutHasNoRefundToReview(session),
+              ),
+            );
+          if (!clear) return false;
 
           const { transferId } = await deps.gateway.createTransfer({
             payoutId: locked.id,

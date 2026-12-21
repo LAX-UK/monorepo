@@ -16,6 +16,7 @@ import {
 import { ZohoDocumentLookup } from "./lookup.js";
 import type { ZohoOrgConfigs } from "./org-config.js";
 import { ZohoDocumentPdfGateway } from "./pdf.js";
+import type { ZohoProcessEnvironment } from "./protected-organisation.js";
 import { ZohoReadBackLookup } from "./read-back.js";
 import { ZohoPaymentRemainderGateway } from "./remainder.js";
 import { zohoStatusReaders } from "./status.js";
@@ -23,6 +24,15 @@ import { DRY_RUN, WriteGate, type ZohoWriteMode } from "./write-gate.js";
 import { DocumentWriter } from "./writer.js";
 
 export * from "./org-config.js";
+export {
+  ART_LIVE_ORGANISATION_ID,
+  type ZohoProcessEnvironment,
+  type ZohoProtectionOptions,
+  artOrganisationAllowed,
+  assertArtOrganisationConnectable,
+  assertNoArtOrganisationOutsideProduction,
+  isArtOrganisation,
+} from "./protected-organisation.js";
 export type { AccountingPorts } from "./accounting-ports.js";
 export { DRY_RUN_NUMBER, createZohoBooksDryRunAdapter, dryRunProviderId } from "./dry-run.js";
 export { rehearsalPdf } from "./rehearsal-pdf.js";
@@ -57,8 +67,10 @@ export function createZohoBooksAdapter(deps: {
    */
   readonly budget: CallBudget;
   readonly writes?: ZohoWriteMode;
+  /** `APP_ENV` of the process; the write gate refuses the Art organisation outside production. */
+  readonly appEnv?: ZohoProcessEnvironment | undefined;
 }): AccountingPorts {
-  const gate = new WriteGate(deps.writes ?? DRY_RUN, deps.orgs);
+  const gate = new WriteGate(deps.writes ?? DRY_RUN, deps.orgs, { appEnv: deps.appEnv });
   const api = gate.guard(deps.api);
   const lookup = new ZohoDocumentLookup(api, deps.orgs);
   const writer = new DocumentWriter(api, lookup);
@@ -76,7 +88,7 @@ export function createZohoBooksAdapter(deps: {
     contacts: new ZohoContactGateway(gateway, api),
     vendors: new ZohoVendorGateway(gateway, api),
     lookup: new ZohoReadBackLookup(lookup, deps.orgs),
-    pdfs: new ZohoDocumentPdfGateway(),
+    pdfs: new ZohoDocumentPdfGateway(api, deps.orgs, deps.budget),
     statuses: zohoStatusReaders(api, deps.orgs, deps.budget),
     destination: booksDestination(deps.orgs),
   };

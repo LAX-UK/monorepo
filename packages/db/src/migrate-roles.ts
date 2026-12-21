@@ -85,6 +85,8 @@ export const SHOP_COMMERCE_TABLES = [
   "shop_order",
   "shop_order_line",
   "shop_payout_ledger",
+  /** Each refund's effect on an artist payout, and finance's review of it (migration 0437). */
+  "shop_payout_refund_adjustment",
   "shop_processed_payment_event",
   "shop_artwork_interest",
   "shop_saved_artwork",
@@ -212,8 +214,6 @@ export const API_DENY_TABLES = [
    */
   "artwork_location",
   "artwork_location_move",
-  /** Sealed Zoho Books OAuth tokens: only the worker, the process that calls Books, may touch them. */
-  "zoho_books_connection",
   /** The demo seeds' database mark (0398): only the owner writes it; the Shop seed reads it. */
   "demo_seed_target",
   /**
@@ -543,6 +543,19 @@ export const WORKER_ACCOUNTING_COPY_UPDATE_COLUMNS = [
   "email_skip_reason",
 ] as const;
 export const API_ACCOUNTING_COPY_READ_TABLES = ["accounting_document_copy"] as const;
+/**
+ * Failed attempts to fetch a copy's PDF (migration 0439): the worker records each failure
+ * (insert, read, and these counters updated, never the document id). Nobody deletes: staff try a
+ * document again by deleting its row as the database owner. No other role has access.
+ */
+export const WORKER_ACCOUNTING_COPY_ATTEMPT_TABLES = ["accounting_document_copy_attempt"] as const;
+export const WORKER_ACCOUNTING_COPY_ATTEMPT_UPDATE_COLUMNS = [
+  "attempts",
+  "last_attempt_at",
+  "next_attempt_at",
+  "last_reason",
+  "gave_up_at",
+] as const;
 export const WORKER_ACCOUNTING_READ_TABLES = ["accounting_source_setting"] as const;
 
 /**
@@ -706,6 +719,7 @@ export const WORKER_SHOP_INVOICE_READ_COLUMNS = [
       "owner_party_id",
       "gross_pence",
       "deductions_pence",
+      "refunded_pence",
       "net_pence",
       "payout_due_at",
       "status",
@@ -1235,12 +1249,15 @@ export const WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES = [
   "zoho_catalogue_sync_run",
 ] as const;
 /**
- * Zoho Books connections (sealed OAuth tokens). Only the worker, the process that calls Books, is
- * granted anything, and only by column: it reads the token columns, creates a connection and updates
- * the token and status columns. It never deletes, truncates or rewrites `id`, `organization_id` or
- * `created_at`. `api_app` is denied (API_DENY_TABLES); `shop_app` and `auth_app` get nothing. If a
- * staff "connect Books" route is added to the API later, give it column-level INSERT/UPDATE on the
- * write columns and no SELECT on the sealed ones.
+ * Zoho Books connections (sealed OAuth tokens), granted by column only, never table-wide.
+ *
+ * `worker_app`, the process that calls Books, reads the token columns, creates a connection and
+ * updates the token and status columns. It never deletes, truncates or rewrites `id`,
+ * `organization_id` or `created_at`.
+ *
+ * `api_app` runs the staff connect flow. It WRITES the sealed token columns and never reads them:
+ * SELECT covers only the facts the status card shows (organisation, who and when, status, version).
+ * It may delete a connection (disconnect) and never truncates. `shop_app` and `auth_app` get nothing.
  */
 export const WORKER_ZOHO_BOOKS_TABLES = ["zoho_books_connection"] as const;
 export const WORKER_ZOHO_BOOKS_SELECT_COLUMNS = [
@@ -1250,6 +1267,8 @@ export const WORKER_ZOHO_BOOKS_SELECT_COLUMNS = [
   "access_token_expires_at",
   "connection_status",
   "last_refresh_error_code",
+  "last_refreshed_at",
+  "row_version",
   "updated_at",
 ] as const;
 export const WORKER_ZOHO_BOOKS_INSERT_COLUMNS = WORKER_ZOHO_BOOKS_SELECT_COLUMNS;
@@ -1259,6 +1278,46 @@ export const WORKER_ZOHO_BOOKS_UPDATE_COLUMNS = [
   "access_token_expires_at",
   "connection_status",
   "last_refresh_error_code",
+  "last_refreshed_at",
+  "row_version",
+  "updated_at",
+] as const;
+export const API_ZOHO_BOOKS_TABLES = ["zoho_books_connection"] as const;
+export const API_ZOHO_BOOKS_SELECT_COLUMNS = [
+  "organization_id",
+  "organization_name",
+  "legal_entity",
+  "connected_by_user_id",
+  "connected_at",
+  "last_refreshed_at",
+  "connection_status",
+  "last_refresh_error_code",
+  "row_version",
+  "updated_at",
+] as const;
+export const API_ZOHO_BOOKS_INSERT_COLUMNS = [
+  "organization_id",
+  "refresh_token_sealed",
+  "organization_name",
+  "legal_entity",
+  "connected_by_user_id",
+  "connected_at",
+  "connection_status",
+  "last_refresh_error_code",
+  "updated_at",
+] as const;
+export const API_ZOHO_BOOKS_UPDATE_COLUMNS = [
+  "refresh_token_sealed",
+  "access_token_sealed",
+  "access_token_expires_at",
+  "organization_name",
+  "legal_entity",
+  "connected_by_user_id",
+  "connected_at",
+  "last_refreshed_at",
+  "connection_status",
+  "last_refresh_error_code",
+  "row_version",
   "updated_at",
 ] as const;
 /**
@@ -1785,9 +1844,9 @@ async function grantIfExists(
     | "SELECT, DELETE"
     | "SELECT, UPDATE, DELETE"
     | "INSERT"
+    | "DELETE"
     | "INSERT, SELECT"
     | "INSERT, SELECT, DELETE"
-    | "SELECT, DELETE"
     | "INSERT, SELECT, UPDATE"
     | "INSERT, SELECT, UPDATE, DELETE"
     | "ALL PRIVILEGES",
@@ -1952,6 +2011,19 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         for (const tableName of tables) {
           if ((API_DENY_TABLES as readonly string[]).includes(tableName)) {
             await revokeIfExists(client, "api_app", tableName);
+            continue;
+          }
+          if ((API_ZOHO_BOOKS_TABLES as readonly string[]).includes(tableName)) {
+            // Start from nothing so a table-level grant from an earlier run is removed, then grant by column.
+            await revokeIfExists(client, "api_app", tableName);
+            for (const [privilege, columns] of [
+              ["select", API_ZOHO_BOOKS_SELECT_COLUMNS],
+              ["insert", API_ZOHO_BOOKS_INSERT_COLUMNS],
+              ["update", API_ZOHO_BOOKS_UPDATE_COLUMNS],
+            ] as const) {
+              await grantColumnPrivilegeIfExists(client, "api_app", tableName, privilege, columns);
+            }
+            await grantIfExists(client, "api_app", tableName, "DELETE");
             continue;
           }
           if ((API_READ_TABLES as readonly string[]).includes(tableName)) {
@@ -2376,6 +2448,15 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
             "worker_app",
             tableName,
             WORKER_ACCOUNTING_COPY_UPDATE_COLUMNS,
+          );
+        }
+        for (const tableName of WORKER_ACCOUNTING_COPY_ATTEMPT_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT");
+          await grantColumnUpdateIfExists(
+            client,
+            "worker_app",
+            tableName,
+            WORKER_ACCOUNTING_COPY_ATTEMPT_UPDATE_COLUMNS,
           );
         }
         for (const tableName of WORKER_ZOHO_CAMPAIGNS_SUPPRESSION_TABLES) {

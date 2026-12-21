@@ -18,6 +18,7 @@ const staticFiles = [
   "src/routes/admin-queues.ts",
   "src/routes/telephone-bookings/admin.routes.ts",
   "src/routes/xero-admin.ts",
+  "src/routes/books-admin.ts",
 ];
 
 const adminDir = join(root, "src/routes/admin");

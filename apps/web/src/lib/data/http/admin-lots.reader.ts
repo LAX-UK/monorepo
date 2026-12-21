@@ -26,11 +26,14 @@ import type { Lot } from "@auction/types";
 /** Matches {@link listLotsQuerySchema} max on the API. */
 const ADMIN_LOT_LIST_MAX_LIMIT = 100;
 
+/**
+ * Lists lots for staff screens. Images are resolved by the API (storage key to CDN URL) unless a
+ * caller that never draws pictures passes `resolveImages: false`; raw keys 404 as `<img src>`.
+ */
 export async function getAdminLotList(params: ListLotsParams = {}): Promise<AdminLotListRow[]> {
   const qs = new URLSearchParams(
     buildLotListQuery({
       ...params,
-      resolveImages: params.resolveImages ?? false,
       limit: Math.min(params.limit ?? ADMIN_LOT_LIST_MAX_LIMIT, ADMIN_LOT_LIST_MAX_LIMIT),
       offset: params.offset ?? 0,
     }),

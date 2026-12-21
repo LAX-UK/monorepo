@@ -111,7 +111,7 @@ export function BuyerDefaultDialog(props: BuyerDefaultDialogViewProps) {
       open={props.open}
       onOpenChange={props.onOpenChange}
       title={`Record a buyer default for ${props.lotTitle}?`}
-      description="Use this when the buyer has not paid and the sale is being cancelled. The invoice is voided and kept on record, and no seller payout is made."
+      description="Use this when the buyer has not paid and the sale is being cancelled. The invoice is cancelled with a credit note and kept on record, and no seller payout is made."
       confirmLabel="Record buyer default"
       tone="danger"
       loading={busy}

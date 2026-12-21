@@ -29,3 +29,10 @@ describe("stored copy: rehearsal (dry run)", () => {
     rehearsal: true,
   }));
 });
+
+describe("stored copy: Books adapter over the simulated Books", () => {
+  runDocumentPdfContract({ describe, it, expect }, async () => ({
+    ports: (await createAdapterHarness()).ports,
+    rehearsal: false,
+  }));
+});

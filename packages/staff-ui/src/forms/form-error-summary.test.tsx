@@ -68,3 +68,10 @@ describe("FormErrorSummary", () => {
     expect(list).toHaveClass("lax-error-summary__list");
   });
 });
+
+describe("ErrorSummary alias", () => {
+  it("is the same component as FormErrorSummary, so both names resolve", async () => {
+    const kit = await import("../index.js");
+    expect(kit.ErrorSummary).toBe(kit.FormErrorSummary);
+  });
+});

@@ -83,6 +83,11 @@ export const PortalPayoutSchema = Type.Object({
   grossPence: Type.Integer(),
   deductionsPence: Type.Integer(),
   netPence: Type.Integer(),
+  /**
+   * What came off the payout because the buyer was refunded for the work; never part of
+   * `deductionsPence`. Optional so an older shop-api, which sends none, still parses.
+   */
+  refundedPence: Type.Optional(Type.Integer()),
   status: Type.String(),
   payoutDueAt: Type.String(),
   paidAt: Type.Union([Type.String(), Type.Null()]),
@@ -117,6 +122,8 @@ export const PortalSaleStatementSchema = Type.Object({
   soldAt: Type.String(),
   grossPence: Type.Integer(),
   feesPence: Type.Integer(),
+  /** Refunded to the buyer for this sale, apart from fees. Optional so an older shop-api parses. */
+  refundedPence: Type.Optional(Type.Integer()),
   netPence: Type.Integer(),
   payoutId: Type.String({ format: "uuid" }),
   payoutStatus: Type.String(),

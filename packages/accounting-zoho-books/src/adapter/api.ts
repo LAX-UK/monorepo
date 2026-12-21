@@ -9,8 +9,8 @@ import type { ZohoBooksClient } from "../client.js";
 import type { ZohoOrgConfig, ZohoOrgConfigs } from "./org-config.js";
 import { ZOHO_BOOKS_REJECTIONS } from "./rejections.js";
 
-/** The only part of the HTTP client the adapter uses: three calls, so a test can stand in for it. */
-export type ZohoApi = Pick<ZohoBooksClient, "get" | "post" | "put">;
+/** The only part of the HTTP client the adapter uses: four calls, so a test can stand in for it. */
+export type ZohoApi = Pick<ZohoBooksClient, "get" | "getPdf" | "post" | "put">;
 
 export type OrgChoice =
   | { readonly ok: true; readonly org: ZohoOrgConfig; readonly entity: LegalEntity }

@@ -92,6 +92,7 @@ const EXPLICIT_ALLOWLIST = new Set([
   "src/routes/organization-onboarding.ts",
   "src/routes/organizations.ts",
   "src/routes/xero-admin.ts",
+  "src/routes/books-admin.ts",
   "src/routes/auth.ts",
   "src/routes/internal-cron.ts",
   "src/routes/internal-identity-deletion-eligibility.routes.ts",

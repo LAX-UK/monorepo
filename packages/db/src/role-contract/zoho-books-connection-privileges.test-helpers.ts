@@ -17,11 +17,14 @@ export interface ZohoBooksColumnGrants {
   readonly select: readonly string[];
   readonly insert: readonly string[];
   readonly update: readonly string[];
+  /** Whether the role may delete a connection (the API's disconnect). No role may truncate. */
+  readonly canDelete?: boolean;
 }
 
 /**
  * Asserts the connected role holds exactly these privileges on the sealed Zoho Books token table:
- * no table-level privilege at all, and column privileges only where listed (REFERENCES never).
+ * no table-level privilege except DELETE where `canDelete` is set, and column privileges only where
+ * listed (REFERENCES never).
  * Pass nothing for a role that must have no access.
  */
 export async function expectZohoBooksConnectionGrants(
@@ -39,7 +42,9 @@ export async function expectZohoBooksConnectionGrants(
       "select has_table_privilege(current_user, $1, $2) as allowed",
       [TABLE, privilege],
     );
-    expect(row.rows[0]?.allowed, `table ${privilege}`).toBe(false);
+    expect(row.rows[0]?.allowed, `table ${privilege}`).toBe(
+      privilege === "DELETE" && granted.canDelete === true,
+    );
   }
   const expected: Record<string, readonly string[]> = {
     SELECT: granted.select,

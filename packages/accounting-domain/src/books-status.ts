@@ -315,3 +315,12 @@ export function fairAccountTurns<T>(
   }
   return order;
 }
+
+/**
+ * The share of each account's day that fetching PDF copies may spend, built afresh each UTC day:
+ * a PDF that cannot be fetched can never spend more than this, however often it is tried.
+ */
+export const DEFAULT_PDF_FETCH_ALLOWANCE: StatusCheckAllowance = {
+  maxCalls: 200,
+  keepFree: 400,
+};

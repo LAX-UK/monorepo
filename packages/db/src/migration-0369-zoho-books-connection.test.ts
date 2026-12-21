@@ -6,6 +6,9 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import {
   API_DENY_TABLES,
+  API_ZOHO_BOOKS_SELECT_COLUMNS,
+  API_ZOHO_BOOKS_TABLES,
+  API_ZOHO_BOOKS_UPDATE_COLUMNS,
   WORKER_DENY_TABLES,
   WORKER_ZOHO_BOOKS_SELECT_COLUMNS,
   WORKER_ZOHO_BOOKS_TABLES,
@@ -59,18 +62,32 @@ describe("migration 0369 Zoho Books connection", () => {
     expect(columns).not.toContain("accessToken");
     expect(columns).not.toContain("refreshToken");
     const config = getTableConfig(zohoBooksConnection);
-    for (const check of config.checks) expect(migration).toContain(check.name);
-    expect(config.checks).toHaveLength(3);
+    // 0440 adds the legal-entity check to the table 0369 created.
+    for (const check of config.checks.filter((c) => !c.name.endsWith("legal_entity_chk"))) {
+      expect(migration).toContain(check.name);
+    }
+    expect(config.checks).toHaveLength(4);
   });
 
   it("rolls back by dropping the table", () => {
     expect(rollback).toContain('DROP TABLE IF EXISTS "zoho_books_connection"');
   });
 
-  it("grants only the worker, by column, and denies the API", () => {
+  it("grants the worker and the API by column only, never table-wide", () => {
     expect([...WORKER_ZOHO_BOOKS_TABLES]).toEqual(["zoho_books_connection"]);
     expect([...WORKER_DENY_TABLES]).not.toContain("zoho_books_connection");
-    expect([...API_DENY_TABLES]).toContain("zoho_books_connection");
+    expect([...API_ZOHO_BOOKS_TABLES]).toEqual(["zoho_books_connection"]);
+    expect([...API_DENY_TABLES]).not.toContain("zoho_books_connection");
+    // The API writes the sealed columns and never reads them.
+    for (const column of [
+      "refresh_token_sealed",
+      "access_token_sealed",
+      "access_token_expires_at",
+    ]) {
+      expect([...API_ZOHO_BOOKS_SELECT_COLUMNS]).not.toContain(column);
+    }
+    expect([...API_ZOHO_BOOKS_UPDATE_COLUMNS]).not.toContain("organization_id");
+    expect([...API_ZOHO_BOOKS_UPDATE_COLUMNS]).not.toContain("created_at");
     const columns = Object.keys(getTableColumns(zohoBooksConnection)).length;
     expect(WORKER_ZOHO_BOOKS_SELECT_COLUMNS.length).toBeLessThan(columns);
     for (const column of ["id", "created_at"]) {
@@ -80,5 +97,8 @@ describe("migration 0369 Zoho Books connection", () => {
     expect([...WORKER_ZOHO_BOOKS_UPDATE_COLUMNS]).not.toContain("organization_id");
     const roles = readFileSync(join(__dirname, "migrate-roles.ts"), "utf8");
     expect(roles).not.toMatch(/WORKER_ZOHO_BOOKS_TABLES\) \{\s*await grantIfExists/);
+    expect(roles).not.toMatch(
+      /API_ZOHO_BOOKS_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s*await grantIfExists\(client, "api_app", tableName, "(?!DELETE)/,
+    );
   });
 });

@@ -42,6 +42,7 @@ import type {
   IXeroWebhookEventRepository,
 } from "@auction/persistence/interfaces";
 import type { Redis } from "ioredis";
+import type { ContainerBooksConnection } from "../../container/create-books-connection.js";
 import type { Env } from "../../env.js";
 import type { PlatformCatalogLegalEntityIdProvider } from "../../lib/platform-catalog-legal-entity.js";
 import type { AdminMetricsService } from "../admin-metrics.service.js";
@@ -225,6 +226,7 @@ export type CreateAdminRouteServicesInput = {
   disputeAllocationQueueReader: IDisputeAllocationQueueReader;
   disputeDesk: IAdminDisputeDeskService;
   accountingQueue: IAccountingQueueService;
+  booksConnection: ContainerBooksConnection;
   bidRepo: IBidRepository;
   payoutService: IPayoutAdminService;
   payoutRepository: Pick<
@@ -323,6 +325,7 @@ export function createAdminRouteServices(
 
   const finance = createAdminFinanceServices({
     accountingQueue: input.accountingQueue,
+    booksConnection: input.booksConnection,
     paymentService: input.paymentService,
     unappliedMoneyHandling: input.unappliedMoneyHandling,
     paymentGroupDeliveryRefunds: input.paymentGroupDeliveryRefunds,

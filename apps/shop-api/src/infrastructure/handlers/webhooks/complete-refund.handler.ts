@@ -4,8 +4,9 @@ import { and, eq, isNull, or } from "drizzle-orm";
 import type { ShopNotificationPublisher } from "../../../application/ports/shop-notification.publisher.js";
 import type { StripeMoneyWebhookOutcome } from "../../../application/ports/stripe-money-webhook.types.js";
 import { ShopPaymentWebhookError } from "../../../errors/shop-payment-webhook.error.js";
+import { reconcileRefundAdjustments } from "../../refund-adjustments.js";
 import {
-  applyPayoutEffectsForRefund,
+  applyFramingEffectsForRefund,
   recomputeOrderRefundStatus,
 } from "../../refund-settlement.js";
 import type { ShopDomainEventPublisherMode } from "../../shop-domain-event-publisher.js";
@@ -181,6 +182,8 @@ export async function completeRefundFromWebhook(
         .update(shopRefund)
         .set({ reversedAt: new Date() })
         .where(and(eq(shopRefund.id, refund.id), isNull(shopRefund.reversedAt)));
+      // The payout waits for finance to look again: usually nothing comes off the artist.
+      await reconcileRefundAdjustments(tx as Database, refund.id);
       await events.insertInTransaction(tx as Database, {
         aggregateType: "shop_refund",
         aggregateId: refund.id,
@@ -211,8 +214,12 @@ export async function completeRefundFromWebhook(
       order.totalPence,
     );
 
+    // The artist's payout follows the refund as it now stands, whichever event reported it: held
+    // while the refund is on its way or failed, waiting for review once it has gone through.
+    await reconcileRefundAdjustments(tx as Database, refund.id);
+
     if (input.status === "succeeded") {
-      await applyPayoutEffectsForRefund(
+      await applyFramingEffectsForRefund(
         tx as Database,
         order.orderId,
         order.totalPence,

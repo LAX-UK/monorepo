@@ -95,6 +95,8 @@ export const shopDisputeClosedPayloadSchemaV1 = z.object({
   disputeId: z.string().uuid(),
   orderId: z.string().uuid(),
   status: z.enum(["won", "lost", "closed"]),
+  /** `review`: closed, but the payout hold stays until staff have looked. */
+  outcome: z.enum(["won", "lost", "withdrawn", "review"]).optional(),
 });
 
 export const shopPayoutPaidPayloadSchemaV1 = z.object({

@@ -19,27 +19,29 @@ export function createFetchTransport(options: {
       };
       if (request.body !== undefined) init.body = request.body;
       const response = await doFetch(request.url, init);
+      const limit = request.binary?.maxBytes ?? options.maxResponseBytes;
       const declared = Number(response.headers.get("content-length") ?? "0");
-      if (declared > options.maxResponseBytes) {
+      if (declared > limit) {
         await response.body?.cancel();
         throw new Error("response_too_large");
       }
-      const body = await readCapped(response, options.maxResponseBytes);
+      const chunks = await readCapped(response, limit);
       const headers: Record<string, string> = {};
       response.headers.forEach((value, key) => {
         headers[key.toLowerCase()] = value;
       });
-      return { status: response.status, headers, body };
+      return request.binary
+        ? { status: response.status, headers, body: "", bytes: joinChunks(chunks) }
+        : { status: response.status, headers, body: decodeChunks(chunks) };
     },
   };
 }
 
-async function readCapped(response: Response, maxBytes: number): Promise<string> {
-  if (!response.body) return "";
+async function readCapped(response: Response, maxBytes: number): Promise<Uint8Array[]> {
+  if (!response.body) return [];
   const reader = response.body.getReader();
-  const decoder = new TextDecoder();
+  const chunks: Uint8Array[] = [];
   let total = 0;
-  let text = "";
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -48,7 +50,22 @@ async function readCapped(response: Response, maxBytes: number): Promise<string>
       await reader.cancel();
       throw new Error("response_too_large");
     }
-    text += decoder.decode(value, { stream: true });
+    chunks.push(value);
   }
-  return text + decoder.decode();
+  return chunks;
+}
+
+function joinChunks(chunks: readonly Uint8Array[]): Uint8Array {
+  const bytes = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0));
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+function decodeChunks(chunks: readonly Uint8Array[]): string {
+  const decoder = new TextDecoder();
+  return chunks.map((chunk) => decoder.decode(chunk, { stream: true })).join("") + decoder.decode();
 }

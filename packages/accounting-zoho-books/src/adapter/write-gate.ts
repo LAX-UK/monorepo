@@ -2,6 +2,13 @@ import { ZohoBooksConfigError } from "../config.js";
 import { ZohoValidationError, zohoFail } from "../errors.js";
 import type { ZohoApi } from "./api.js";
 import type { ZohoOrgConfigs, ZohoOrgEnvironment } from "./org-config.js";
+import {
+  type ZohoProtectionOptions,
+  artOrganisationAllowed,
+  isArtOrganisation,
+  isProductionProcess,
+  protectedOrganisationMessage,
+} from "./protected-organisation.js";
 
 /**
  * Whether the adapter may write. `dry_run` (the default) sends no create or update at all, to any
@@ -34,10 +41,19 @@ export const WRITE_MODE_ENVIRONMENT: Readonly<Record<"test_org" | "live", ZohoOr
 export class WriteGate {
   private readonly allowed: ReadonlySet<string>;
 
+  private readonly artOrganisationUsable: boolean;
+
+  /**
+   * `protection.appEnv` is the process's `APP_ENV` (left out: `development`). The Art organisation
+   * is refused unless the process is production, the mode is `live` and the organisation is
+   * configured `live`, whatever else the settings say.
+   */
   constructor(
     readonly mode: ZohoWriteMode,
     orgs: ZohoOrgConfigs,
+    protection: ZohoProtectionOptions = {},
   ) {
+    this.artOrganisationUsable = false;
     if (mode.mode === "dry_run") {
       this.allowed = new Set();
       return;
@@ -52,6 +68,19 @@ export class WriteGate {
     const wanted = WRITE_MODE_ENVIRONMENT[mode.mode];
     for (const id of mode.organizationIds) {
       const environment = environmentOf.get(id);
+      // In production an unconfigured id keeps its own error code, Art or not.
+      if (environment === undefined && isProductionProcess(protection.appEnv)) {
+        throw new ZohoBooksConfigError("write_allow_list_unknown_org");
+      }
+      if (
+        isArtOrganisation(id) &&
+        !artOrganisationAllowed({ appEnv: protection.appEnv, mode: mode.mode, environment })
+      ) {
+        throw new ZohoBooksConfigError(
+          "write_allow_list_protected_org",
+          protectedOrganisationMessage("the write allow-list"),
+        );
+      }
       if (environment === undefined) {
         throw new ZohoBooksConfigError("write_allow_list_unknown_org");
       }
@@ -62,9 +91,13 @@ export class WriteGate {
       }
     }
     this.allowed = new Set(mode.organizationIds);
+    this.artOrganisationUsable = mode.organizationIds.some(isArtOrganisation);
   }
 
   permits(organizationId: string): boolean {
+    // The constructor already refuses the Art organisation; checked again here so a path that got
+    // an allow-list some other way still cannot write to it.
+    if (isArtOrganisation(organizationId) && !this.artOrganisationUsable) return false;
     return this.allowed.has(organizationId);
   }
 
@@ -74,6 +107,8 @@ export class WriteGate {
       Promise.resolve(zohoFail(new ZohoValidationError({ code: "writes_disabled" })));
     return {
       get: (organizationId, path, query, options) => api.get(organizationId, path, query, options),
+      getPdf: (organizationId, path, query, options) =>
+        api.getPdf(organizationId, path, query, options),
       post: (organizationId, path, body, query, options) =>
         this.permits(organizationId)
           ? api.post(organizationId, path, body, query, options)

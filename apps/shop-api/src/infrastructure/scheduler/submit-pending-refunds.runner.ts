@@ -7,6 +7,7 @@ import {
   refundSubmitIdempotencyKey,
 } from "../../application/ports/payment-refund.gateway.js";
 import { createDrizzleShopNotificationPublisher } from "../drizzle-shop-notification.publisher.js";
+import { reconcileRefundAdjustments } from "../refund-adjustments.js";
 
 const MAX_SUBMIT_ATTEMPTS = 8;
 const BASE_BACKOFF_MS = 60_000;
@@ -196,8 +197,10 @@ export function createSubmitPendingRefundsRunner(
         if (terminal) {
           alertRefundSubmitTerminalFailure(claim.id, stripeOutcome.message);
           await recomputeOrderStatusAfterRefundChange(tx as Database, row.orderId);
-          // The artist's payout stays blocked: the customer is still owed this money. It is
-          // released only when the refund succeeds (a retry completes) and the payout rules run.
+          // The artist's payout stays held: the customer is still owed this money. Its refund
+          // adjustment is now failed, and clears only when the refund goes through (a retry
+          // completes) and finance has reviewed it, or staff replace the refund.
+          await reconcileRefundAdjustments(tx as Database, row.id);
           if (opsAlertEmail?.includes("@")) {
             await notifications.queueCheckoutOpsAlert(tx as Database, {
               idempotencyKey: `refund-submit-failed:${claim.id}`,

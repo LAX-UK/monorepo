@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import type { StripeDisputeOutcome } from "../application/ports/stripe-money-webhook.types.js";
 import type {
   StripeCheckoutAsyncFailedDto,
   StripeCheckoutCompletedDto,
@@ -280,13 +281,21 @@ function parseStripeRefundObject(
   };
 }
 
+const DISPUTE_CLOSED_OUTCOME: Partial<Record<string, StripeDisputeOutcome>> = {
+  won: "won",
+  lost: "lost",
+  warning_closed: "withdrawn",
+  prevented: "review",
+  charge_refunded: "review",
+};
+
 export function parseDisputeEvent(event: Stripe.Event): {
   eventId: string;
   stripeDisputeId: string;
   paymentIntentId: string;
   amountPence: number;
   status: "opened" | "closed";
-  outcome?: "won" | "lost";
+  outcome?: StripeDisputeOutcome;
 } | null {
   if (
     event.type !== "charge.dispute.created" &&
@@ -301,17 +310,16 @@ export function parseDisputeEvent(event: Stripe.Event): {
       ? dispute.payment_intent
       : (dispute.payment_intent?.id ?? null);
   if (!dispute.id || !paymentIntentId) return null;
-  const closed =
-    event.type === "charge.dispute.closed" || dispute.status === "lost" || dispute.status === "won";
-  let outcome: "won" | "lost" | undefined;
-  if (dispute.status === "won") outcome = "won";
-  if (dispute.status === "lost") outcome = "lost";
+  const closed = event.type === "charge.dispute.closed";
+  // A closing status that is not recognised is never read as a release: staff review it.
+  const outcome =
+    DISPUTE_CLOSED_OUTCOME[dispute.status] ?? (closed ? ("review" as const) : undefined);
   return {
     eventId: event.id,
     stripeDisputeId: dispute.id,
     paymentIntentId,
     amountPence: dispute.amount,
-    status: closed ? "closed" : "opened",
+    status: closed || outcome !== undefined ? "closed" : "opened",
     ...(outcome ? { outcome } : {}),
   };
 }

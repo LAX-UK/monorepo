@@ -109,6 +109,7 @@ export function sale(overrides: Partial<PortfolioSaleFact> = {}): PortfolioSaleF
     work: work(),
     grossPence: 100_000,
     deductionsPence: 20_000,
+    refundedPence: 0,
     netPence: 80_000,
     status: "paid",
     payoutDueAt: new Date("2026-04-01T00:00:00.000Z"),

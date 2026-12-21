@@ -72,6 +72,21 @@ describe("buildPayoutsList", () => {
     expect(buildPayoutsList([payout]).rows[0]?.title).toBe("Payout");
   });
 
+  it("carries what was refunded to the buyer apart from the fees, none when not sent", () => {
+    const base = {
+      payoutId: "33333333-3333-4333-8333-333333333333",
+      grossPence: 85_000,
+      deductionsPence: 0,
+      netPence: 79_000,
+      status: "due",
+      payoutDueAt: "2026-11-01T00:00:00Z",
+      paidAt: null,
+    };
+    const [refunded] = buildPayoutsList([{ ...base, refundedPence: 6_000 }]).rows;
+    expect([refunded?.feesPence, refunded?.refundedPence]).toEqual([0, 6_000]);
+    expect(buildPayoutsList([base]).rows[0]?.refundedPence).toBe(0);
+  });
+
   it("totals what was paid apart from what is to come, and leaves cancelled out", () => {
     const list = buildPayoutsList([
       {

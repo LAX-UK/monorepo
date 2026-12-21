@@ -78,7 +78,9 @@ const when = (iso: string | null) => (iso ? formatStaffDateTime(iso) : null);
 function defaultStep(input: Input): ReofferStep {
   const { buyerDefault } = input;
   const facts = [
-    buyerDefault.voidedInvoiceNumber ? `Invoice ${buyerDefault.voidedInvoiceNumber} voided` : null,
+    buyerDefault.voidedInvoiceNumber
+      ? `Invoice ${buyerDefault.voidedInvoiceNumber} cancelled (credit note)`
+      : null,
     buyerDefault.recordedByName ? `by ${buyerDefault.recordedByName}` : null,
   ].filter((fact): fact is string => fact !== null);
   return {

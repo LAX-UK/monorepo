@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
+import { shopDispute } from "@auction/db/schema";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createRefundWorld } from "../test-support/refund-world.js";
 import {
   importTestArtwork,
   insertTestOwnerParty,
@@ -119,5 +122,101 @@ describe.skipIf(!hasShopIntegrationDb)("drizzle admin work lists", () => {
       note: "Seller note 0",
       declineReason: "The certificate is for another edition.",
     });
+  });
+
+  it("lists a payout's refunded amount apart from its fees, with every reason it is held", async () => {
+    const db = createShopDb(shopPool);
+    const marker = integrationSuffix("payout").replace(/[^a-z0-9]/gi, "");
+    const ownerPartyId = await insertTestOwnerParty(db, {
+      identitySubjectId: `${marker}-owner`,
+      displayName: `Payee ${marker}`,
+    });
+    const client = await ownerPool.connect();
+    const payoutIds: string[] = [];
+    try {
+      // The order, sale and refund behind each row are not read, so their rows are not made.
+      await client.query("set session_replication_role = replica");
+      const insertPayout = async (
+        refunded: number,
+        blockedReason: string | null,
+        adjustments: string[],
+      ) => {
+        const { rows } = await client.query<{ id: string }>(
+          `insert into shop_payout_ledger
+             (original_sale_id, source, owner_party_id, gross_pence, deductions_pence,
+              refunded_pence, net_pence, payout_due_at, blocked_reason)
+           values ($1, 'original_sale', $2, 40000, 0, $3, $4, now(), $5)
+           returning id`,
+          [randomUUID(), ownerPartyId, refunded, 40_000 - refunded, blockedReason],
+        );
+        const id = rows[0]?.id ?? "";
+        for (const status of adjustments) {
+          await client.query(
+            `insert into shop_payout_refund_adjustment
+               (payout_id, refund_id, share_pence, default_artist_pence, default_delivery_pence,
+                default_goodwill_pence, artist_pence, delivery_pence, goodwill_pence, status)
+             values ($1, $2, 6000, 6000, 0, 0, $3, $4, $5, $6)`,
+            [
+              id,
+              randomUUID(),
+              ...(status === "applied" ? [6_000, 0, 0] : [null, null, null]),
+              status,
+            ],
+          );
+        }
+        payoutIds.push(id);
+        return id;
+      };
+      const clear = await insertPayout(0, null, []);
+      const waiting = await insertPayout(0, "pending_possession", ["to_review", "refund_failed"]);
+      const reviewed = await insertPayout(6_000, null, ["applied", "void"]);
+      await client.query("set session_replication_role = origin");
+
+      const repo = createDrizzleAdminReadRepository(db);
+      const page = await repo.payouts.listPayouts({ q: marker });
+      const byId = new Map(page.items.map((item) => [item.payoutId, item]));
+      expect(byId.get(clear)).toMatchObject({ refundedPence: 0, holds: [] });
+      expect(byId.get(waiting)).toMatchObject({
+        refundedPence: 0,
+        holds: ["Waiting for delivery", "Refund failed", "Refund review"],
+      });
+      expect(byId.get(reviewed)).toMatchObject({
+        deductionsPence: 0,
+        refundedPence: 6_000,
+        netPence: 34_000,
+        holds: [],
+      });
+    } finally {
+      await client.query("set session_replication_role = origin").catch(() => undefined);
+      client.release();
+    }
+  });
+  it("names a dispute Stripe closed without a ruling as a dispute under review, apart from an open one", async () => {
+    const db = createShopDb(shopPool);
+    const open = await createRefundWorld(db, "holds-dispute-open");
+    const review = await createRefundWorld(db, "holds-dispute-review");
+    const won = await createRefundWorld(db, "holds-dispute-won");
+    for (const [world, status, closedAt] of [
+      [open, "opened", null],
+      [review, "opened", new Date()],
+      [won, "won", new Date()],
+    ] as const) {
+      await db.insert(shopDispute).values({
+        orderId: world.orderId,
+        stripeDisputeId: `dp_${world.suffix}`,
+        amountPence: 100,
+        status,
+        closedAt,
+      });
+    }
+
+    const repo = createDrizzleAdminReadRepository(db);
+    const holdsOf = async (payoutId: string) =>
+      (await repo.payouts.listPayouts({ q: payoutId })).items.find(
+        (item) => item.payoutId === payoutId,
+      )?.holds;
+    expect(await holdsOf(open.payoutId)).toEqual(["Dispute"]);
+    expect(await holdsOf(review.payoutId)).toEqual(["Dispute review"]);
+    expect(await holdsOf(won.payoutId)).toEqual([]);
   });
 });

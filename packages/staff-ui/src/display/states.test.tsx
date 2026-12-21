@@ -4,7 +4,7 @@ import { AccessDeniedState, NotFoundState, Section } from "./states.js";
 
 describe("AccessDeniedState", () => {
   it("names the resource and the one role that can open it", () => {
-    render(<AccessDeniedState resource="Payments" requiredRole="Finance" />);
+    render(<AccessDeniedState page="Payments" openedBy="Finance" />);
     expect(
       screen.getByRole("heading", { name: "You don’t have access to Payments" }),
     ).toBeInTheDocument();
@@ -17,10 +17,7 @@ describe("AccessDeniedState", () => {
 
   it("lists several roles in plain English", () => {
     render(
-      <AccessDeniedState
-        resource="Lots"
-        requiredRoles={["Cataloguer", "Sales manager", "Operations"]}
-      />,
+      <AccessDeniedState page="Lots" openedBy={["Cataloguer", "Sales manager", "Operations"]} />,
     );
     expect(
       screen.getByText(
@@ -30,7 +27,7 @@ describe("AccessDeniedState", () => {
   });
 
   it("starts its sentence with a capital, even for a resource passed in lower case", () => {
-    render(<AccessDeniedState resource="enquiries" requiredRole="Sales" />);
+    render(<AccessDeniedState page="enquiries" openedBy="Sales" />);
     expect(
       screen.getByText(
         "Enquiries is open to the Sales role. Ask an admin on your team if you need it.",
@@ -38,10 +35,38 @@ describe("AccessDeniedState", () => {
     ).toBeInTheDocument();
   });
 
+  it("takes the same props as the public kit: page, openedBy and actions", () => {
+    render(
+      <AccessDeniedState
+        page="Payments"
+        openedBy={["Finance", "Operations"]}
+        actions={<a href="/admin">Back</a>}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "You don’t have access to Payments" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Payments is open to the Finance and Operations roles. Ask an admin on your team if you need it.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back" })).toBeInTheDocument();
+  });
+
+  it("takes one role as a string in openedBy", () => {
+    render(<AccessDeniedState page="Payments" openedBy="Finance" />);
+    expect(
+      screen.getByText(
+        "Payments is open to the Finance role. Ask an admin on your team if you need it.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("has no axe violations", async () => {
     const axe = (await import("axe-core")).default;
     const { container } = render(
-      <AccessDeniedState resource="Payments" requiredRoles={["Finance", "Operations"]} />,
+      <AccessDeniedState page="Payments" openedBy={["Finance", "Operations"]} />,
     );
     const results = await axe.run(container, {
       runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
@@ -53,9 +78,9 @@ describe("AccessDeniedState", () => {
   it("can be the page heading and offer a way on", () => {
     render(
       <AccessDeniedState
-        resource="Staff"
+        page="Staff"
         headingLevel="h1"
-        action={<a href="/admin/finance">Back to your overview</a>}
+        actions={<a href="/admin/finance">Back to your overview</a>}
       />,
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Staff");

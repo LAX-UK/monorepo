@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { check, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, check, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { user } from "./auth.js";
 
 /**
  * One Zoho Books organisation the platform may call (EU data centre). OAuth tokens are only ever
@@ -26,6 +27,18 @@ export const zohoBooksConnection = pgTable(
       .default("healthy"),
     /** A short code, never Zoho's response text: for example `zoho_books_invalid_grant`. */
     lastRefreshErrorCode: text("last_refresh_error_code"),
+    /** The Books organisation's name as Zoho reported it when staff connected it. */
+    organizationName: text("organization_name"),
+    /** The legal entity the organisation was connected for (`london_auction_xchange` or `london_art_exchange`). */
+    legalEntity: text("legal_entity"),
+    connectedByUserId: text("connected_by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    connectedAt: timestamp("connected_at", { mode: "date", withTimezone: true }),
+    /** When an access token was last minted from the refresh token. */
+    lastRefreshedAt: timestamp("last_refreshed_at", { mode: "date", withTimezone: true }),
+    /** Counts every write to the connection: the compare-and-set `version` of the token store. */
+    rowVersion: bigint("row_version", { mode: "number" }).notNull().default(1),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
@@ -41,6 +54,14 @@ export const zohoBooksConnection = pgTable(
     check(
       "zoho_books_connection_status_chk",
       sql`${table.connectionStatus} IN ('healthy', 'needs_reauth')`,
+    ),
+    /** One organisation per legal entity; rows with no entity are exempt. */
+    uniqueIndex("zoho_books_connection_legal_entity_uq")
+      .on(table.legalEntity)
+      .where(sql`${table.legalEntity} IS NOT NULL`),
+    check(
+      "zoho_books_connection_legal_entity_chk",
+      sql`${table.legalEntity} IS NULL OR ${table.legalEntity} IN ('london_auction_xchange', 'london_art_exchange')`,
     ),
   ],
 );
