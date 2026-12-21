@@ -4538,14 +4538,24 @@
     "Selling-sales-route-loading-phone.dc.html",
     "Selling-sales-route-loading.dc.html"
   ],
-  "notes": {},
+  "notes": {
+    "stamp": {
+      "x": 0,
+      "y": -1200,
+      "w": 800,
+      "text": "Matches main @726673b49 (LAX-UK/monorepo, 21 December 2026). Kit: LAX Design System version 1797817416-1769.\n\nOther canvases: lax bid — screens (https://claude.ai/artifact/51vzSTAUu8J4DpTuj3MLpG), lax bid — client workspace (https://claude.ai/artifact/Y6kUu7cSHY5mpJMuqq33EQ) and Bid admin — screens (https://claude.ai/artifact/UL7XPo4XGuB8jGatvpCb1L).",
+      "size": "l",
+      "fill": "gray",
+      "page": "home"
+    }
+  },
   "designSystems": [
     {
       "title": "LAX Design System",
       "namespace": "lax",
       "artifact": "https://claude.ai/artifact/1d44bdfb-6a8a-4d69-9498-eb9fc03d1d3d",
-      "version": "1797011042-22e8",
-      "copiedAt": "2026-12-12T00:04:00Z"
+      "version": "1797817416-1769",
+      "copiedAt": "2026-12-21T04:18:26Z"
     }
   ]
 }
