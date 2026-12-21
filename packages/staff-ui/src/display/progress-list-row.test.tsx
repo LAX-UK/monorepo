@@ -96,6 +96,11 @@ describe("ProgressList states", () => {
     );
     rerender(<ProgressList title="Sales" createHref="/sales/new" Link={PlainLink} />);
     expect(screen.getByText("No sales yet")).toBeInTheDocument();
+    // Someone who cannot create sales is never told to create one.
+    expect(
+      screen.getByText("Live and upcoming sales appear here with what still needs doing."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Create a sale/)).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
   });
 

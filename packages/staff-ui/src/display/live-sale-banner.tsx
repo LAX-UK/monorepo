@@ -1,5 +1,6 @@
 import { type LinkComponent, PlainLink, Skeleton, StatusBadge } from "@auction/ui/lax";
 import { formatCount } from "@auction/ui/lax/helpers";
+import { ChevronRight } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
 import { StaffButtonLink } from "../primitives/button-link.js";
@@ -14,29 +15,27 @@ export type LiveSale = {
   cover: string | null;
   /** When the first lot closes (ISO), while no lot has started closing yet. */
   firstLotClosesAt?: string;
-  /** The lot closing now or next, once lots have started to close. */
+  /** The lot closing now, once lots have started to close. */
   lot?: {
     /** Its position in the sale: the 17 of "Lot 17 of 180". */
     number: number;
     /** How many lots the sale has. */
     of: number;
-    /** When it closes (ISO). Without it, only the position is shown. */
-    closesAt?: string;
-    /** It is closing right now (in its closing minutes), whatever the clock says. */
-    closingNow?: boolean;
   };
+  /** Lots sold so far, once lots have started to close: "16 sold". */
+  sold?: number;
   /** Bids so far. */
   bids: number;
   /** Bidders registered or active. */
   bidders: number;
   /** Hammer so far, already formatted. Leave out without finance access, or before any lot closes. */
   hammer?: string;
-  /** For the quiet line: when lots start to close, already formatted: "18:00 GMT". */
+  /** When lots start to close, already formatted: "18:00 GMT". Shown before the first lot closes. */
   closesFrom?: string;
-  /** The sale's own page, for the quiet line's "View sale". */
+  /** The sale's own page: "View sale", in every variant. */
   href?: string;
-  /** Up to two actions; leave out for people without saleroom access. */
-  actions?: readonly { label: string; href: string; ariaLabel?: string }[];
+  /** The sale's console: "Open console", shown only when the banner's `canOpenConsole` is set. */
+  consoleHref?: string;
 };
 
 /** The most sales the banner shows. */
@@ -62,21 +61,18 @@ export function formatLiveCountdown(ms: number): string | null {
 }
 
 /**
- * Where a sale is, in words: "First lot closes in 3h 28m" before the first lot, then "Lot 17 of
- * 180 · 42m 10s to close", and "Lot 17 of 180 · closing now" while a lot closes.
+ * Where a sale is, in words: "First lot closes in 3h 28m · 18:00 GMT" before the first lot (and
+ * "First lot closes in 42m 18s" in the final hour), then "Lot 17 of 180 · closing now".
  */
 export function liveSaleStatus(sale: LiveSale, now: Date): string {
-  const nowMs = now.getTime();
-  if (sale.lot) {
-    const { number, of, closesAt, closingNow } = sale.lot;
-    const place = `Lot ${formatCount(number)} of ${formatCount(of)}`;
-    const left = closesAt ? formatLiveCountdown(Date.parse(closesAt) - nowMs) : null;
-    if (closingNow || (closesAt && left === null)) return `${place} · closing now`;
-    return left ? `${place} · ${left} to close` : place;
-  }
+  if (sale.lot)
+    return `Lot ${formatCount(sale.lot.number)} of ${formatCount(sale.lot.of)} · closing now`;
   if (sale.firstLotClosesAt) {
-    const left = formatLiveCountdown(Date.parse(sale.firstLotClosesAt) - nowMs);
-    return left ? `First lot closes in ${left}` : "First lot closing now";
+    const left = formatLiveCountdown(Date.parse(sale.firstLotClosesAt) - now.getTime());
+    if (!left) return "First lot closing now";
+    return sale.closesFrom
+      ? `First lot closes in ${left} · ${sale.closesFrom}`
+      : `First lot closes in ${left}`;
   }
   return "Live now";
 }
@@ -88,24 +84,29 @@ export function busiestFirst(sales: readonly LiveSale[]): LiveSale[] {
   );
 }
 
-/** "1,240 bids · 318 bidders", with the hammer after them when the caller has it. */
+/**
+ * "1,240 bids · 318 bidders"; once lots close, "16 sold · Hammer so far £213k · 1,412 bids · 324
+ * bidders" (the hammer only when the caller has it).
+ */
 export function liveSaleFigures(sale: LiveSale): string {
-  const parts = [
+  const parts: string[] = [];
+  if (sale.sold !== undefined) parts.push(`${formatCount(sale.sold)} sold`);
+  if (sale.hammer) parts.push(`Hammer so far ${sale.hammer}`);
+  parts.push(
     `${formatCount(sale.bids)} ${sale.bids === 1 ? "bid" : "bids"}`,
     `${formatCount(sale.bidders)} ${sale.bidders === 1 ? "bidder" : "bidders"}`,
-  ];
-  if (sale.hammer) parts.push(`${sale.hammer} hammer so far`);
+  );
   return parts.join(" · ");
 }
 
-/** The live dot: the kit's opacity breath, every 2 seconds; it holds still under reduced motion. */
+/** The live dot: the kit's opacity breath, every `--staff-motion-live-pulse` (2 seconds); it holds still under reduced motion. */
 export function LiveDot({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
       data-live-dot
       className={cn(
-        "lax-live-dot-pulse size-1.5 shrink-0 rounded-full bg-staff-live-dot [--lax-motion-pulse:2s]",
+        "lax-live-dot-pulse size-1.5 shrink-0 rounded-full bg-staff-live-dot [--lax-motion-pulse:var(--staff-motion-live-pulse)]",
         className,
       )}
     />
@@ -115,11 +116,14 @@ export function LiveDot({ className }: { className?: string }) {
 /** The "Live" tag: the kit's badge with its live dot, pulsing every 2 seconds. */
 function LiveTag() {
   return (
-    <StatusBadge tone="live" live className="[--lax-motion-pulse:2s]">
+    <StatusBadge tone="live" live className="[--lax-motion-pulse:var(--staff-motion-live-pulse)]">
       Live
     </StatusBadge>
   );
 }
+
+/** The quiet line's height in every state. */
+const LINE_HEIGHT = "min-h-11";
 
 function SaleRowSkeleton() {
   return (
@@ -143,11 +147,18 @@ function SaleRowSkeleton() {
   );
 }
 
+/** The separator between the quiet line's parts: kept with the part before it when the line wraps. */
+function Sep() {
+  return <span aria-hidden>{"\u00a0· "}</span>;
+}
+
 /**
  * The Live now strip: one row per sale that is live, busiest first, up to three, with where the
- * sale is, "1,240 bids · 318 bidders" and, only when the caller has them, the hammer and the
- * actions. A fourth live sale becomes a "1 more live sale" link to the saleroom. Draws nothing
- * when no sale is live. For people without saleroom access, `variant="quiet"` is one line.
+ * sale is, "1,240 bids · 318 bidders" and, only when the caller has them, the hammer. The
+ * actions follow the viewer, not the row: with `canOpenConsole` every row has Open console and
+ * View sale, without it every row has View sale only, so the figures stay in one column. A
+ * fourth live sale becomes a "1 more live sale" link to the saleroom (or the sale list). Draws
+ * nothing when no sale is live. For people without saleroom access, `variant="quiet"` is one line.
  */
 export function LiveSaleBanner({
   sales,
@@ -156,7 +167,9 @@ export function LiveSaleBanner({
   title = "Live now",
   headingLevel = 2,
   variant = "full",
+  canOpenConsole = false,
   saleroomHref,
+  salesHref,
   state = "ready",
   retry,
   className,
@@ -169,22 +182,33 @@ export function LiveSaleBanner({
   title?: string;
   /** The level of each sale's title, so the page's heading order holds: 2 under the page title. */
   headingLevel?: 2 | 3 | 4;
-  /** `quiet` is one line with no actions, for people without saleroom access. */
+  /** `quiet` is one line with only View sale, for people without saleroom access. */
   variant?: "full" | "quiet";
+  /** Whether the viewer may open the console: the permission is the viewer's, so it is given once. */
+  canOpenConsole?: boolean;
   /** The saleroom: the "N more live sales" link goes here, and the error names it. */
   saleroomHref?: string;
+  /** The sale list: where "N more live sales" goes when there is no saleroom link. */
+  salesHref?: string;
   state?: HomePieceState;
   /** The Try again control for the error state. */
   retry?: React.ReactNode;
   className?: string;
 }) {
   const frame = cn("rounded-staff-lg border border-staff-line bg-staff-surface", className);
+  const quiet = variant === "quiet";
   if (state === "loading") {
     return (
       <section aria-label={title} aria-busy="true" className={frame}>
-        <ul>
-          <SaleRowSkeleton />
-        </ul>
+        {quiet ? (
+          <div aria-hidden className={cn("flex items-center px-4 py-2", LINE_HEIGHT)}>
+            <Skeleton className="h-4 w-72 max-w-full" />
+          </div>
+        ) : (
+          <ul>
+            <SaleRowSkeleton />
+          </ul>
+        )}
       </section>
     );
   }
@@ -197,14 +221,15 @@ export function LiveSaleBanner({
           {...(saleroomHref ? { listHref: saleroomHref } : {})}
           {...(retry ? { retry } : {})}
           Link={Link}
-          heightClassName={ROW_HEIGHT}
+          heightClassName={quiet ? LINE_HEIGHT : ROW_HEIGHT}
+          compact={quiet}
         />
       </section>
     );
   }
   const ordered = busiestFirst(sales);
   if (ordered.length === 0) return null;
-  if (variant === "quiet") {
+  if (quiet) {
     const [first] = ordered as [LiveSale, ...LiveSale[]];
     const others = ordered.length - 1;
     return (
@@ -212,50 +237,52 @@ export function LiveSaleBanner({
         aria-label={title}
         className={cn(
           frame,
-          "flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 text-staff-sm text-staff-fg",
+          "flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 text-staff-sm text-staff-fg",
+          LINE_HEIGHT,
         )}
       >
         <LiveTag />
-        <span>
-          <span aria-hidden>· </span>
-          {first.title} is live
-          {others > 0 ? ` and ${others} more` : ""}
-        </span>
-        {first.closesFrom ? (
-          <span>
-            <span aria-hidden>· </span>
-            closing from {first.closesFrom}
-          </span>
-        ) : null}
-        {first.href ? (
-          <span>
-            <span aria-hidden>· </span>
-            <Link
-              href={first.href}
-              className="staff-focus rounded-staff-xs font-medium text-staff-fg underline"
-            >
-              View sale
-            </Link>
-          </span>
-        ) : null}
+        <p className="min-w-0">
+          {first.title} is live{others > 0 ? ` and ${others} more` : ""}
+          {first.closesFrom ? (
+            <>
+              <Sep />
+              closing from {first.closesFrom}
+            </>
+          ) : null}
+          {first.href ? (
+            <>
+              <Sep />
+              <Link
+                href={first.href}
+                className="staff-focus rounded-staff-xs font-medium text-staff-fg underline"
+              >
+                View sale
+              </Link>
+            </>
+          ) : null}
+        </p>
       </section>
     );
   }
   const shown = ordered.slice(0, LIVE_SALE_BANNER_MAX);
   const hidden = ordered.length - shown.length;
+  const moreHref = saleroomHref ?? salesHref;
   const Heading = `h${headingLevel}` as const;
   return (
     <section aria-label={title} className={frame}>
-      <ul className="divide-y divide-staff-line-subtle">
+      {/* From 768px the rows share three columns (the sale, the figures, the actions), so the
+          figures line up from one row to the next. */}
+      <ul className="divide-y divide-staff-line-subtle md:grid md:grid-cols-[minmax(0,1fr)_max-content_max-content]">
         {shown.map((sale) => (
           <li
             key={sale.id}
             className={cn(
-              "flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:gap-4",
+              "flex flex-col gap-3 px-4 py-3 md:grid md:grid-cols-subgrid md:col-span-3 md:items-center md:gap-x-4",
               ROW_HEIGHT,
             )}
           >
-            <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <StaffPicture
                 src={sale.cover}
                 alt=""
@@ -275,35 +302,44 @@ export function LiveSaleBanner({
                 <p className="text-staff-sm text-staff-fg">{liveSaleStatus(sale, now)}</p>
               </div>
             </div>
-            <p className="shrink-0 text-staff-sm tabular-nums text-staff-fg md:text-right">
+            <p className="text-staff-sm tabular-nums text-staff-fg md:text-right">
               {liveSaleFigures(sale)}
             </p>
-            {sale.actions && sale.actions.length > 0 ? (
-              <div className="flex shrink-0 flex-wrap gap-2">
-                {sale.actions.map((action, index) => (
-                  <StaffButtonLink
-                    key={action.href}
-                    href={action.href}
-                    variant={index === 0 ? "primary" : "secondary"}
-                    size="sm"
-                    {...(Link ? { Link } : {})}
-                    {...(action.ariaLabel ? { "aria-label": action.ariaLabel } : {})}
-                  >
-                    {action.label}
-                  </StaffButtonLink>
-                ))}
-              </div>
-            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {canOpenConsole && sale.consoleHref ? (
+                <StaffButtonLink
+                  href={sale.consoleHref}
+                  variant="primary"
+                  size="sm"
+                  Link={Link}
+                  aria-label={`Open console for ${sale.title}`}
+                >
+                  Open console
+                </StaffButtonLink>
+              ) : null}
+              {sale.href ? (
+                <StaffButtonLink
+                  href={sale.href}
+                  variant="secondary"
+                  size="sm"
+                  Link={Link}
+                  aria-label={`View sale, ${sale.title}`}
+                >
+                  View sale
+                </StaffButtonLink>
+              ) : null}
+            </div>
           </li>
         ))}
       </ul>
-      {hidden > 0 && saleroomHref ? (
+      {hidden > 0 && moreHref ? (
         <div className="flex min-h-11 items-center border-t border-staff-line-subtle px-4 py-2 text-staff-sm">
           <Link
-            href={saleroomHref}
-            className="staff-focus -mx-2 inline-flex min-h-11 items-center rounded-staff-xs px-2 font-medium text-staff-fg hover:underline"
+            href={moreHref}
+            className="staff-focus -mx-2 inline-flex min-h-11 items-center gap-1 rounded-staff-xs px-2 font-medium text-staff-fg hover:underline focus-visible:underline"
           >
             {hidden} more live {hidden === 1 ? "sale" : "sales"}
+            <ChevronRight aria-hidden className="size-4 text-staff-subtle" />
           </Link>
         </div>
       ) : null}

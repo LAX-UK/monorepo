@@ -6,6 +6,7 @@ import {
   LiveSaleBanner,
   busiestFirst,
   formatLiveCountdown,
+  liveSaleFigures,
   liveSaleStatus,
 } from "./live-sale-banner.js";
 
@@ -43,18 +44,24 @@ describe("live sale wording", () => {
 
   it("says when the first lot closes, then which lot is closing", () => {
     expect(liveSaleStatus(sale(), NOW)).toBe("First lot closes in 3h 28m");
-    expect(liveSaleStatus(sale({ firstLotClosesAt: at(42, 10) }), NOW)).toBe(
-      "First lot closes in 42m 10s",
+    expect(liveSaleStatus(sale({ closesFrom: "18:00 GMT" }), NOW)).toBe(
+      "First lot closes in 3h 28m · 18:00 GMT",
     );
-    expect(liveSaleStatus(sale({ lot: { number: 17, of: 180, closingNow: true } }), NOW)).toBe(
+    expect(liveSaleStatus(sale({ firstLotClosesAt: at(42, 18) }), NOW)).toBe(
+      "First lot closes in 42m 18s",
+    );
+    expect(liveSaleStatus(sale({ lot: { number: 17, of: 180 } }), NOW)).toBe(
       "Lot 17 of 180 · closing now",
     );
-    expect(liveSaleStatus(sale({ lot: { number: 3, of: 90, closesAt: at(42, 10) } }), NOW)).toBe(
-      "Lot 3 of 90 · 42m 10s to close",
-    );
-    expect(liveSaleStatus(sale({ lot: { number: 3, of: 90, closesAt: at(-1) } }), NOW)).toBe(
-      "Lot 3 of 90 · closing now",
-    );
+  });
+
+  it("writes the closing figures as the spec does", () => {
+    expect(
+      liveSaleFigures(
+        sale({ lot: { number: 17, of: 180 }, sold: 16, hammer: "£213k", bids: 1412, bidders: 324 }),
+      ),
+    ).toBe("16 sold · Hammer so far £213k · 1,412 bids · 324 bidders");
+    expect(liveSaleFigures(sale({ bids: 1240, bidders: 318 }))).toBe("1,240 bids · 318 bidders");
   });
 
   it("puts the busiest sale first", () => {
@@ -73,23 +80,26 @@ describe("LiveSaleBanner", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("shows three sales, busiest first, with inline figures and the caller's actions", () => {
+  it("shows three sales, busiest first, with the spec's rows", () => {
     render(
       <LiveSaleBanner
         Link={PlainLink}
         now={NOW}
+        canOpenConsole
         sales={[
           sale({ id: "d", title: "Books", bids: 5 }),
           sale({
             id: "a",
             title: "Wine",
-            bids: 1240,
-            bidders: 318,
-            lot: { number: 17, of: 180, closingNow: true },
+            bids: 1412,
+            bidders: 324,
+            lot: { number: 17, of: 180 },
+            sold: 16,
             hammer: "£213k",
-            actions: [{ label: "Open console", href: "/console" }],
+            consoleHref: "/console",
+            href: "/sale",
           }),
-          sale({ id: "b", title: "Watches", bids: 300 }),
+          sale({ id: "b", title: "Watches", bids: 300, closesFrom: "18:00 GMT" }),
           sale({ id: "c", title: "Art", bids: 20 }),
         ]}
       />,
@@ -102,26 +112,70 @@ describe("LiveSaleBanner", () => {
         .map((h) => h.textContent),
     ).toEqual(["Wine", "Watches", "Art"]);
     expect(within(region).queryByText("Books")).toBeNull();
-    expect(within(region).getByText("Lot 17 of 180 · closing now")).toBeInTheDocument();
-    expect(
-      within(region).getByText("1,240 bids · 318 bidders · £213k hammer so far"),
-    ).toBeInTheDocument();
-    expect(within(region).queryByText("Bidders")).toBeNull();
-    expect(within(region).getByRole("link", { name: "Open console" })).toHaveAttribute(
+    const [wine, watches] = within(region).getAllByRole("listitem");
+    expect(wine?.textContent).toContain("Lot 17 of 180 · closing now");
+    expect(wine?.textContent).toContain("16 sold · Hammer so far £213k · 1,412 bids · 324 bidders");
+    expect(watches?.textContent).toContain("First lot closes in 3h 28m · 18:00 GMT");
+    expect(watches?.textContent).toContain("300 bids · 96 bidders");
+    expect(within(region).queryByText(/to close/)).toBeNull();
+  });
+
+  it("gives every row the same actions: both for a viewer who may open the console", () => {
+    const rows = ["a", "b", "c"].map((id, i) =>
+      sale({ id, title: `Sale ${id}`, bids: 9 - i, href: `/s/${id}`, consoleHref: `/c/${id}` }),
+    );
+    render(<LiveSaleBanner sales={rows} now={NOW} Link={PlainLink} canOpenConsole />);
+    for (const row of screen.getAllByRole("listitem")) {
+      expect(
+        within(row)
+          .getAllByRole("link")
+          .map((l) => l.textContent),
+      ).toEqual(["Open console", "View sale"]);
+    }
+    expect(screen.getByRole("link", { name: "Open console for Sale a" })).toHaveAttribute(
       "href",
-      "/console",
+      "/c/a",
     );
   });
 
-  it("links a fourth sale as '1 more live sale' and pluralises more", () => {
+  it("gives every row View sale only for a viewer who may not, even when a console link exists", () => {
+    const rows = ["a", "b"].map((id, i) =>
+      sale({ id, title: `Sale ${id}`, bids: 9 - i, href: `/s/${id}`, consoleHref: `/c/${id}` }),
+    );
+    render(<LiveSaleBanner sales={rows} now={NOW} Link={PlainLink} />);
+    for (const row of screen.getAllByRole("listitem")) {
+      expect(
+        within(row)
+          .getAllByRole("link")
+          .map((l) => l.textContent),
+      ).toEqual(["View sale"]);
+    }
+  });
+
+  it("shares three columns between the rows, so the figures line up", () => {
+    const { container } = render(
+      <LiveSaleBanner
+        sales={[sale({ id: "a", href: "/a" }), sale({ id: "b", bids: 1, href: "/b" })]}
+        now={NOW}
+        Link={PlainLink}
+      />,
+    );
+    expect(container.querySelector("ul")?.className).toContain("md:grid-cols-[");
+    for (const row of container.querySelectorAll("li")) {
+      expect(row.className).toContain("md:grid-cols-subgrid");
+    }
+  });
+
+  it("links a fourth sale as '1 more live sale', as a link with an arrow, and pluralises more", () => {
     const four = ["a", "b", "c", "d"].map((id, i) => sale({ id, title: id, bids: 100 - i }));
     const { rerender } = render(
       <LiveSaleBanner sales={four} now={NOW} Link={PlainLink} saleroomHref="/saleroom" />,
     );
-    expect(screen.getByRole("link", { name: "1 more live sale" })).toHaveAttribute(
-      "href",
-      "/saleroom",
-    );
+    const link = screen.getByRole("link", { name: "1 more live sale" });
+    expect(link).toHaveAttribute("href", "/saleroom");
+    expect(link.className).toContain("hover:underline");
+    expect(link.className).toContain("focus-visible:underline");
+    expect(link.querySelector("svg")).not.toBeNull();
     rerender(
       <LiveSaleBanner
         sales={[...four, sale({ id: "e", title: "e", bids: 1 })]}
@@ -131,6 +185,19 @@ describe("LiveSaleBanner", () => {
       />,
     );
     expect(screen.getByRole("link", { name: "2 more live sales" })).toBeInTheDocument();
+  });
+
+  it("falls back to the sale list for the 'more' link, and hides it when there is neither link", () => {
+    const four = ["a", "b", "c", "d"].map((id, i) => sale({ id, title: id, bids: 100 - i }));
+    const { rerender } = render(
+      <LiveSaleBanner sales={four} now={NOW} Link={PlainLink} salesHref="/sales" />,
+    );
+    expect(screen.getByRole("link", { name: "1 more live sale" })).toHaveAttribute(
+      "href",
+      "/sales",
+    );
+    rerender(<LiveSaleBanner sales={four} now={NOW} Link={PlainLink} />);
+    expect(screen.queryByText(/more live sale/)).toBeNull();
   });
 
   it("takes the sale title's heading level from the caller", () => {
@@ -144,7 +211,7 @@ describe("LiveSaleBanner", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Fine Wine" })).toBeInTheDocument();
   });
 
-  it("leaves out the hammer and the actions when they are not given", () => {
+  it("leaves out the hammer and the links when they are not given", () => {
     render(<LiveSaleBanner sales={[sale({ bids: 1, bidders: 1 })]} now={NOW} Link={PlainLink} />);
     expect(screen.getByText("1 bid · 1 bidder")).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull();
@@ -160,7 +227,12 @@ describe("LiveSaleBanner", () => {
       />,
     );
     const line = screen.getByRole("region", { name: "Live now" });
-    expect(line.textContent).toBe("Live· Fine Wine is live· closing from 18:00 GMT· View sale");
+    // The badge is the first item, with no separator after it; the parts after it have one each.
+    expect(line.textContent?.replaceAll("\u00a0", " ")).toBe(
+      "LiveFine Wine is live · closing from 18:00 GMT · View sale",
+    );
+    expect(line.firstElementChild?.textContent).toBe("Live");
+    expect(line.className).toContain("min-h-11");
     expect(within(line).getByRole("link", { name: "View sale" })).toHaveAttribute(
       "href",
       "/sales/1",
@@ -172,7 +244,9 @@ describe("LiveSaleBanner", () => {
     const { container } = render(<LiveSaleBanner sales={[sale()]} now={NOW} Link={PlainLink} />);
     const dot = container.querySelector(".lax-live-dot-pulse");
     expect(dot).not.toBeNull();
-    expect(dot?.closest("[data-tone]")?.className).toContain("[--lax-motion-pulse:2s]");
+    expect(dot?.closest("[data-tone]")?.className).toContain(
+      "[--lax-motion-pulse:var(--staff-motion-live-pulse)]",
+    );
   });
 
   it("draws a one-row skeleton, and an error that keeps the row's height", () => {
@@ -200,12 +274,37 @@ describe("LiveSaleBanner", () => {
     expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
+  it("draws the quiet line's skeleton and error as one line, not a full row", () => {
+    const { container, rerender } = render(
+      <LiveSaleBanner sales={[]} now={NOW} Link={PlainLink} state="loading" variant="quiet" />,
+    );
+    expect(container.querySelector("li")).toBeNull();
+    expect(container.querySelector(".min-h-11")).not.toBeNull();
+    expect(container.querySelector(".min-h-20")).toBeNull();
+    rerender(
+      <LiveSaleBanner
+        sales={[]}
+        now={NOW}
+        Link={PlainLink}
+        state="error"
+        variant="quiet"
+        retry={<button type="button">Try again</button>}
+      />,
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert.className).toContain("min-h-11");
+    expect(alert.className).not.toContain("min-h-20");
+    expect(alert).toHaveTextContent("Live now could not load");
+    expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(
       <LiveSaleBanner
         Link={PlainLink}
         now={NOW}
-        sales={[sale({ hammer: "£213k", actions: [{ label: "Open console", href: "/c" }] })]}
+        canOpenConsole
+        sales={[sale({ hammer: "£213k", href: "/s", consoleHref: "/c" })]}
       />,
     );
     expect(await axeViolations(container)).toEqual([]);

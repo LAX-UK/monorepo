@@ -80,13 +80,19 @@ describe("AgendaTimeline", () => {
     expect(nowPosition(shown, new Date("2026-12-21T20:00:00Z"))).toBe(0.75);
   });
 
-  it("counts earlier events outside the window as well as later ones", () => {
+  it("fills the window to five from earlier events when few are left, and counts the rest", () => {
     const events = ["06:00", "07:00", "08:00", "09:00", "10:00", "15:00"].map((t, i) =>
       ev(String(i + 1), t),
     );
     const { shown, more } = agendaWindow(events, NOW);
-    expect(shown.map((e) => e.id)).toEqual(["4", "5", "6"]);
-    expect(more).toBe(3);
+    expect(shown.map((e) => e.id)).toEqual(["2", "3", "4", "5", "6"]);
+    expect(more).toBe(1);
+    // Everything has passed: the last five, not the last two.
+    const done = agendaWindow(events.slice(0, 5), new Date("2026-12-21T20:00:00Z"));
+    expect(done.shown.map((e) => e.id)).toEqual(["1", "2", "3", "4", "5"]);
+    expect(done.more).toBe(0);
+    // A short day shows everything.
+    expect(agendaWindow(events.slice(0, 3), NOW).shown).toHaveLength(3);
   });
 
   it("draws a skeleton of the same height as its error, with the title kept", () => {

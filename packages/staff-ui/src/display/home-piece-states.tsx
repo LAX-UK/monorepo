@@ -17,6 +17,7 @@ export function HomePieceError({
   retry,
   Link = PlainLink,
   heightClassName,
+  compact = false,
   className,
 }: {
   /** The section's title: "Live now", "Today", "Sales". */
@@ -30,8 +31,25 @@ export function HomePieceError({
   Link?: LinkComponent;
   /** The body height class shared with the piece's skeleton. */
   heightClassName: string;
+  /** One line: the title and Try again, for a piece that is one line tall. */
+  compact?: boolean;
   className?: string;
 }) {
+  if (compact) {
+    return (
+      <div
+        role="alert"
+        className={cn(
+          "flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-staff-sm",
+          heightClassName,
+          className,
+        )}
+      >
+        <p className="font-medium text-staff-fg">{title} could not load</p>
+        {retry}
+      </div>
+    );
+  }
   return (
     <div
       role="alert"

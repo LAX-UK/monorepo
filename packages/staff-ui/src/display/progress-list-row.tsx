@@ -150,6 +150,9 @@ function RowSkeleton() {
   );
 }
 
+const EMPTY_DETAIL = "Live and upcoming sales appear here with what still needs doing.";
+const EMPTY_DETAIL_CREATE = `Create a sale, add its lots, then publish it. ${EMPTY_DETAIL}`;
+
 /** How many rows the skeleton and the error draw: what a short list of sales looks like. */
 const PLACEHOLDER_ROWS = 3;
 
@@ -167,7 +170,7 @@ export function ProgressList({
   listName = "sales list",
   listHref,
   emptyTitle = "No sales yet",
-  emptyDetail = "Create a sale, add its lots, then publish it. Live and upcoming sales appear here with what still needs doing.",
+  emptyDetail,
   canCreate = false,
   createLabel = "Create your first sale",
   createHref,
@@ -184,8 +187,13 @@ export function ProgressList({
   listName?: string;
   listHref?: string;
   emptyTitle?: string;
+  /**
+   * Replaces the empty copy. By default a person who can create sales reads "Create a sale, add
+   * its lots, then publish it. Live and upcoming sales appear here with what still needs
+   * doing."; anyone else reads only the second sentence, and is never told to create one.
+   */
   emptyDetail?: string;
-  /** Whether the viewer may create sales: only then does the empty state offer the action. */
+  /** Whether the viewer may create sales: only then does the empty state tell them to, and offer the action. */
   canCreate?: boolean;
   createLabel?: string;
   createHref?: string;
@@ -232,7 +240,9 @@ export function ProgressList({
         {heading}
         <div className="flex flex-col items-start gap-1 px-4 py-4 text-staff-sm">
           <p className="font-medium text-staff-fg">{emptyTitle}</p>
-          <p className="max-w-prose text-staff-muted">{emptyDetail}</p>
+          <p className="max-w-prose text-staff-muted">
+            {emptyDetail ?? (canCreate ? EMPTY_DETAIL_CREATE : EMPTY_DETAIL)}
+          </p>
           {canCreate && createHref ? (
             <StaffButtonLink
               href={createHref}

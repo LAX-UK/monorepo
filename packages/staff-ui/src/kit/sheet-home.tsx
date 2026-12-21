@@ -6,11 +6,6 @@ import { ProgressList, ProgressListRow } from "../display/progress-list-row.js";
 import { Link } from "./kit-data.js";
 import { KitSection, KitState } from "./kit-frame.js";
 
-const ACTIONS = [
-  { label: "Open console", href: "#console" },
-  { label: "View sale", href: "#sale" },
-] as const;
-
 const CLOCK = new Date("2026-12-21T14:32:00Z");
 const after = (minutes: number, seconds = 0) =>
   new Date(CLOCK.getTime() + (minutes * 60 + seconds) * 1000).toISOString();
@@ -25,7 +20,7 @@ const WATCHES: LiveSale = {
   bidders: 96,
   closesFrom: "18:00 GMT",
   href: "#sale",
-  actions: ACTIONS,
+  consoleHref: "#console",
 };
 
 const WINE: LiveSale = {
@@ -33,11 +28,13 @@ const WINE: LiveSale = {
   title: "Fine Wine and Spirits",
   department: "Wine",
   cover: null,
-  lot: { number: 17, of: 180, closingNow: true },
-  bids: 1240,
-  bidders: 318,
+  lot: { number: 17, of: 180 },
+  sold: 16,
+  bids: 1412,
+  bidders: 324,
   hammer: "£213k",
-  actions: ACTIONS,
+  href: "#sale",
+  consoleHref: "#console",
 };
 
 const ART: LiveSale = {
@@ -45,10 +42,13 @@ const ART: LiveSale = {
   title: "Modern and Contemporary Art, Part II, with a very long title that has to wrap",
   department: "Art",
   cover: null,
-  lot: { number: 3, of: 90, closesAt: after(42, 10) },
+  lot: { number: 3, of: 90 },
+  sold: 2,
   bids: 88,
   bidders: 40,
   hammer: "£4.86m",
+  href: "#sale",
+  consoleHref: "#console",
 };
 
 const BOOKS: LiveSale = {
@@ -59,7 +59,9 @@ const BOOKS: LiveSale = {
   firstLotClosesAt: after(0, 48),
   bids: 31,
   bidders: 12,
-  actions: ACTIONS,
+  closesFrom: "14:33 GMT",
+  href: "#sale",
+  consoleHref: "#console",
 };
 
 const RETRY = (
@@ -73,12 +75,15 @@ export function SheetLiveSales() {
     <KitSection
       id="kit-live-sales"
       title="LiveSaleBanner"
-      description="Sales that are live now, busiest first, up to three; a fourth becomes a link to the saleroom. The wording follows the clock: hours and minutes before the first lot, seconds in the final hour, then the lot that is closing. Hammer and actions appear only for people who may see them. The dots pulse every 2 seconds and hold still under reduced motion."
+      description="Sales that are live now, busiest first, up to three; a fourth becomes a link to the saleroom. The wording follows the clock: hours and minutes before the first lot, seconds in the final hour, then the lot that is closing. The hammer appears only for people who may see money, and Open console only when the viewer may open the console: that is set once on the banner, so every row has the same actions and the figures stay in one column. The dots pulse every 2 seconds and hold still under reduced motion."
     >
       <KitState label="One sale, before the first lot closes">
-        <LiveSaleBanner sales={[WATCHES]} now={CLOCK} Link={Link} />
+        <LiveSaleBanner sales={[WATCHES]} now={CLOCK} Link={Link} canOpenConsole />
       </KitState>
       <KitState label="Closing: a lot is closing now, and seconds in the final hour">
+        <LiveSaleBanner sales={[WINE, BOOKS, ART]} now={CLOCK} Link={Link} canOpenConsole />
+      </KitState>
+      <KitState label="Without console access: every row is View sale only, figures in the same column">
         <LiveSaleBanner sales={[WINE, BOOKS, ART]} now={CLOCK} Link={Link} />
       </KitState>
       <KitState label="Four live sales: the busiest three and a link">
@@ -86,6 +91,7 @@ export function SheetLiveSales() {
           sales={[WINE, WATCHES, ART, BOOKS]}
           now={CLOCK}
           Link={Link}
+          canOpenConsole
           saleroomHref="#saleroom"
         />
       </KitState>
@@ -94,6 +100,19 @@ export function SheetLiveSales() {
       </KitState>
       <KitState label="Loading">
         <LiveSaleBanner sales={[]} now={CLOCK} Link={Link} state="loading" />
+      </KitState>
+      <KitState label="Quiet line, loading: one line tall">
+        <LiveSaleBanner sales={[]} now={CLOCK} Link={Link} state="loading" variant="quiet" />
+      </KitState>
+      <KitState label="Quiet line, failed: one line tall">
+        <LiveSaleBanner
+          sales={[]}
+          now={CLOCK}
+          Link={Link}
+          state="error"
+          variant="quiet"
+          retry={RETRY}
+        />
       </KitState>
       <KitState label="Failed">
         <LiveSaleBanner

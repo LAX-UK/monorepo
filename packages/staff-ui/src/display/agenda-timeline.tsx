@@ -40,7 +40,8 @@ export function agendaWindow(events: readonly AgendaEvent[], now: Date) {
   const nowMs = now.getTime();
   const firstUpcoming = sorted.findIndex((event) => Date.parse(event.at) >= nowMs);
   const upcomingStart = firstUpcoming === -1 ? sorted.length : firstUpcoming;
-  const start = Math.max(0, upcomingStart - 2);
+  // Two past events before the next one, but five in all: with few left, fill from earlier ones.
+  const start = Math.max(0, Math.min(upcomingStart - 2, sorted.length - AGENDA_TIMELINE_MAX));
   const shown = sorted.slice(start, start + AGENDA_TIMELINE_MAX);
   const more = sorted.length - shown.length;
   return { shown, more, nextId: sorted[firstUpcoming]?.id ?? null };
@@ -67,7 +68,7 @@ function Tag({ kind, live }: { kind: "legal" | "sale"; live: boolean }) {
     );
   }
   return live ? (
-    <StatusBadge tone="live" live className="[--lax-motion-pulse:2s]">
+    <StatusBadge tone="live" live className="[--lax-motion-pulse:var(--staff-motion-live-pulse)]">
       Sale
     </StatusBadge>
   ) : (
@@ -242,7 +243,7 @@ export function AgendaTimeline({
               "relative flex flex-col gap-4 md:grid md:gap-x-4 md:gap-y-0",
               // From 768px the rule runs through the dots' centres: the dots sit 7 units down (md:top-7)
               // and are 2 wide (size-2), so the centre is 8 down (md:before:top-8).
-              "before:absolute before:top-[3px] md:before:top-8 md:before:-translate-y-1/2 before:left-[3px] before:h-full before:w-px before:bg-staff-line md:before:h-px md:before:w-full",
+              "before:absolute before:top-0.75 md:before:top-8 md:before:-translate-y-1/2 before:left-0.75 before:h-full before:w-px before:bg-staff-line md:before:h-px md:before:w-full",
             )}
             style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}
           >
