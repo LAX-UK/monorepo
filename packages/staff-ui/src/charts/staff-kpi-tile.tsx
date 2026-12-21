@@ -234,7 +234,7 @@ export function StaffKpiTile({
           {metric.label}
         </span>
         {metric.kind === "balance" ? (
-          <span className="shrink-0 rounded-staff-xs bg-staff-neutral-bg px-1 text-staff-2xs text-staff-neutral-fg">
+          <span className="shrink-0 rounded-staff-xs bg-staff-neutral-bg px-1 text-staff-2xs text-staff-neutral-fg max-sm:hidden">
             now
           </span>
         ) : null}
@@ -285,9 +285,20 @@ export function StaffKpiTile({
             {errorAction}
           </>
         ) : (
-          <span className="truncate" title={typeof context === "string" ? context : undefined}>
-            {context}
-          </span>
+          <>
+            {metric.kind === "balance" ? (
+              // On a phone the label gets the whole row, so the chip sits here instead.
+              <span
+                aria-hidden
+                className="shrink-0 rounded-staff-xs bg-staff-neutral-bg px-1 text-staff-2xs text-staff-neutral-fg sm:hidden"
+              >
+                now
+              </span>
+            ) : null}
+            <span className="truncate" title={typeof context === "string" ? context : undefined}>
+              {context}
+            </span>
+          </>
         )}
       </div>
     </div>

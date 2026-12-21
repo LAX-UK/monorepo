@@ -27,6 +27,8 @@ type ColumnsProps = {
   format: ValueFormat;
   /** The series' name: "Hammer", "Dispatched". */
   name: string;
+  /** The table view's caption, when it is not the series' name: the card's title. */
+  tableTitle?: string | undefined;
   summary: string;
   /** Which column carries its value as a label; the rest are read by hover, focus and the table. */
   labelled: number;
@@ -38,7 +40,15 @@ type ColumnsProps = {
  * column. The kit's two column charts (`SaleColumns`, `ColumnChart`) differ only in which
  * column is ink and which is labelled.
  */
-function Columns({ columns, format, name, summary, labelled, className }: ColumnsProps) {
+function Columns({
+  columns,
+  format,
+  name,
+  tableTitle,
+  summary,
+  labelled,
+  className,
+}: ColumnsProps) {
   const top = Math.max(0, ...columns.map((column) => column.value));
   const count = columns.length;
   const xs = columns.map((_, index) => Number(columnShare(index, count).toFixed(4)));
@@ -151,13 +161,13 @@ function Columns({ columns, format, name, summary, labelled, className }: Column
       <section
         data-chart-view="table"
         hidden
-        aria-label={`${name}, table`}
+        aria-label={`${tableTitle ?? name}, table`}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling table must be reachable by keyboard
         tabIndex={0}
         className="max-h-80 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-staff-focus focus-visible:outline-solid"
       >
         <table className="w-full border-collapse text-left text-staff-sm tabular-nums">
-          <caption className="sr-only">{name}</caption>
+          <caption className="sr-only">{tableTitle ?? name}</caption>
           <thead>
             <tr className="border-b border-staff-line text-staff-xs text-staff-muted">
               <th scope="col" className="py-2 pr-3 font-medium">
