@@ -34,7 +34,7 @@ const NO_LOADERS: HomeLoaders = {
   metrics: async () => HOME_UNAVAILABLE,
   summary: async () => HOME_UNAVAILABLE,
   today: async () => HOME_UNAVAILABLE,
-  sales: async () => homeReady({ rows: [], total: 0, departments: [] }),
+  sales: async () => homeReady({ rows: [], total: 0, live: 0, departments: [] }),
 };
 
 const blockOf = <T extends HomeBlock>(model: HomeModel, id: T["id"]): T | undefined =>

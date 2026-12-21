@@ -111,6 +111,7 @@ describe("AttentionList", () => {
         {...common}
         state="error"
         listName="Works"
+        listProper
         listHref="/works"
         retry={<button type="button">Try again</button>}
       />,
@@ -118,9 +119,7 @@ describe("AttentionList", () => {
     expect(header()).toBe(loadingHeader);
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("Needs you could not load");
-    expect(alert).toHaveTextContent(
-      "The rest of Home is up to date. Try again, or open the Works.",
-    );
+    expect(alert).toHaveTextContent("The rest of Home is up to date. Try again, or open Works.");
     expect(within(alert).getByRole("link", { name: "Works" })).toHaveAttribute("href", "/works");
     // Five rows and a closing line of 44px, with the rules between them.
     expect(alert.style.minHeight).toBe(`${6 * 44 + 5}px`);

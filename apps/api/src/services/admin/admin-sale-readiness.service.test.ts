@@ -37,10 +37,13 @@ function readerOf(rows: AdminSaleReadinessSourceRow[]): IAdminSaleReadinessReade
   return {
     listUpcomingAndLiveSales: async (limit, department) =>
       rows.filter((r) => department === undefined || r.department === department).slice(0, limit),
-    countUpcomingAndLiveByDepartment: async () => {
+    countListedSales: async () => {
       const counts = new Map<string | null, number>();
       for (const r of rows) counts.set(r.department, (counts.get(r.department) ?? 0) + 1);
-      return [...counts].map(([department, count]) => ({ department, count }));
+      return {
+        departments: [...counts].map(([department, count]) => ({ department, count })),
+        live: rows.filter((r) => r.staffBucket === "live").length,
+      };
     },
   };
 }
@@ -221,10 +224,23 @@ describe("AdminSaleReadinessService.listHomeSales", () => {
     const result = await service(rows).listHomeSales(2, "watches-clocks");
     expect(result.items.map((r) => r.saleId)).toEqual(["a", "c"]);
     expect(result.total).toBe(5);
+    expect(result.live).toBe(0);
     expect(result.departments).toEqual([
       { slug: "paintings", count: 1 },
       { slug: "watches-clocks", count: 3 },
     ]);
+  });
+
+  it("counts the live sales whatever the department chosen", async () => {
+    const withLive = [
+      source({ saleId: "a", department: "paintings", staffBucket: "live", status: "active" }),
+      source({ saleId: "b", department: "watches-clocks" }),
+      source({ saleId: "c", department: null, staffBucket: "live", status: "active" }),
+    ];
+    const result = await service(withLive).listHomeSales(5, "watches-clocks");
+    expect(result.items.map((r) => r.saleId)).toEqual(["b"]);
+    expect(result.live).toBe(2);
+    expect(result.total).toBe(3);
   });
 
   it("returns every department's sales, up to the limit, under all", async () => {

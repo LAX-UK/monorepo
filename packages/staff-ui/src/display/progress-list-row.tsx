@@ -10,8 +10,8 @@ import { ChevronRight, Tag } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/cn.js";
 import { StaffButtonLink } from "../primitives/button-link.js";
-import { ListHeader } from "./attention-list.js";
 import { HomePieceError, type HomePieceState } from "./home-piece-states.js";
+import { ListHeader } from "./list-chrome.js";
 import { ProgressBar, type ProgressTone } from "./progress-bar.js";
 import { StaffPicture } from "./staff-picture.js";
 

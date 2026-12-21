@@ -265,9 +265,11 @@ describe("home sales contract", () => {
     const parsed = adminHomeSalesResponseSchema.parse({
       items: [],
       total: 9,
+      live: 3,
       departments: [{ slug: "paintings", count: 4 }],
     });
     expect(parsed.total).toBe(9);
+    expect(parsed.live).toBe(3);
     expect(adminHomeSalesResponseSchema.safeParse({ items: [] }).success).toBe(false);
   });
 });

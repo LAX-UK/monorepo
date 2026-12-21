@@ -2,8 +2,8 @@ import { Count, type LinkComponent, Skeleton } from "@auction/ui/lax";
 import { ChevronRight } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
-import { type AttentionFooter, ListFooter, ListHeader } from "./attention-list.js";
 import { HomePieceError, type HomePieceState } from "./home-piece-states.js";
+import { type AttentionFooter, ListFooter, ListHeader } from "./list-chrome.js";
 
 /** A two-line row (a name and a line under it): 56px, which is what a skeleton row is. */
 const TWO_LINE_ROW_PX = 56;
@@ -32,10 +32,12 @@ export function LinkList({
   title,
   description,
   footer,
+  reserveFooter = false,
   state = "ready",
   retry,
   listName,
   listHref,
+  listProper,
   placeholderRows = LINK_LIST_PLACEHOLDER_ROWS,
   Link,
   className,
@@ -45,6 +47,8 @@ export function LinkList({
   description?: React.ReactNode;
   /** A closing line under the rows, in the style of `AttentionList`'s: "All 8" and where to see them. */
   footer?: AttentionFooter;
+  /** Keep the closing line's height while loading or failed, when the loaded list will have a footer. */
+  reserveFooter?: boolean;
   /** Loading draws placeholder rows (and the closing line, with a footer); error says so at the same height. */
   state?: HomePieceState;
   /** The Try again control for the error state. */
@@ -52,12 +56,15 @@ export function LinkList({
   /** What the error says to open instead: "Works". */
   listName?: string;
   listHref?: string;
+  /** The list's name is a proper name ("Works"): the error says "open Works", not "open the Works". */
+  listProper?: boolean;
   /** The rows the loading and error bodies are as tall as. */
   placeholderRows?: number;
   Link: LinkComponent;
   className?: string;
 }) {
   const frameClass = cn("rounded-staff-lg border border-staff-line bg-staff-surface", className);
+  const hasFooter = Boolean(footer) || reserveFooter;
   const header = <ListHeader title={title} description={description} />;
   if (state === "loading") {
     return (
@@ -71,7 +78,7 @@ export function LinkList({
               <Skeleton className="h-3 w-32" />
             </li>
           ))}
-          {footer ? (
+          {hasFooter ? (
             <li className="flex min-h-11 items-center px-4 py-2">
               <Skeleton className="h-4 w-24" />
             </li>
@@ -81,7 +88,7 @@ export function LinkList({
     );
   }
   if (state === "error") {
-    const rules = placeholderRows + (footer ? 1 : 0) - 1;
+    const rules = placeholderRows + (hasFooter ? 1 : 0) - 1;
     return (
       <section aria-label={title} className={frameClass}>
         {header}
@@ -89,10 +96,11 @@ export function LinkList({
           title={title}
           {...(listName ? { listName } : {})}
           {...(listHref ? { listHref } : {})}
+          {...(listProper ? { listProper } : {})}
           {...(retry ? { retry } : {})}
           Link={Link}
           heightStyle={{
-            minHeight: placeholderRows * TWO_LINE_ROW_PX + (footer ? 44 : 0) + rules,
+            minHeight: placeholderRows * TWO_LINE_ROW_PX + (hasFooter ? 44 : 0) + rules,
           }}
         />
       </section>

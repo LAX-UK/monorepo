@@ -305,6 +305,7 @@ describe("the sales blocks' reads", () => {
   const salesRead = {
     rows: [sale("a", "paintings", true), sale("b", "paintings"), sale("c", "motor-cars")],
     total: 9,
+    live: 4,
     departments: [
       { slug: "motor-cars", count: 4 },
       { slug: "paintings", count: 5 },
@@ -344,7 +345,7 @@ describe("the sales blocks' reads", () => {
         homeReady(
           department === "all"
             ? salesRead
-            : { rows: [], total: 9, departments: salesRead.departments },
+            : { rows: [], total: 9, live: 1, departments: salesRead.departments },
         ),
     });
     const m = buildHomeModel(
@@ -356,24 +357,25 @@ describe("the sales blocks' reads", () => {
     expect(await block?.load()).toEqual({ status: "ready", data: salesRead });
   });
 
-  it("gives the strip only the live rows and the summary's count of live sales", async () => {
+  it("gives the strip only the live rows and the sales read's count of live sales", async () => {
     const { loaders } = fakeLoaders({
       sales: async () => homeReady(salesRead),
-      summary: async () => homeReady({ liveSales: 5 } as never),
+      // The summary's count is a different population (saleroom sessions) and is not used.
+      summary: async () => homeReady({ liveSales: 99 } as never),
     });
     const m = buildHomeModel(session("administrator"), STATE, loaders);
     const strip = await m.blocks.find((b) => b.id === "liveStrip")?.load();
-    expect(strip).toMatchObject({ status: "ready", data: { liveSales: 5 } });
+    expect(strip).toMatchObject({ status: "ready", data: { liveSales: 4 } });
     expect(
       strip?.status === "ready" && (strip.data as unknown as { rows: unknown[] }).rows,
     ).toHaveLength(1);
   });
 
-  it("keeps the strip when the summary fails: the count is then unknown", async () => {
+  it("keeps the strip and its count when the summary fails", async () => {
     const { loaders } = fakeLoaders({ sales: async () => homeReady(salesRead), summary: failing });
     const m = buildHomeModel(session("administrator"), STATE, loaders);
     const strip = await m.blocks.find((b) => b.id === "liveStrip")?.load();
-    expect(strip).toMatchObject({ status: "ready", data: { liveSales: null } });
+    expect(strip).toMatchObject({ status: "ready", data: { liveSales: 4 } });
   });
 
   it("says who may create sales, and carries the URL state to the Sales block", () => {

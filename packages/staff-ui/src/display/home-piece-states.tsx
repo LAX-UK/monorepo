@@ -14,6 +14,7 @@ export function HomePieceError({
   title,
   listName,
   listHref,
+  listProper = false,
   retry,
   Link = PlainLink,
   heightClassName,
@@ -30,6 +31,8 @@ export function HomePieceError({
   listName?: string;
   /** Where that list is; the name is plain text when it is left out. */
   listHref?: string;
+  /** The name is a proper name ("Works"): it reads "open Works", not "open the Works". */
+  listProper?: boolean;
   /** The Try again control, supplied by the page. */
   retry?: React.ReactNode;
   Link?: LinkComponent;
@@ -55,7 +58,7 @@ export function HomePieceError({
         <p className="font-medium text-staff-fg">{title} could not load</p>
         {listName && listHref ? (
           <p className="text-staff-muted">
-            Open the{" "}
+            Open {listProper ? "" : "the "}
             <Link href={listHref} className="staff-focus rounded-staff-xs text-staff-fg underline">
               {listName}
             </Link>
@@ -80,7 +83,7 @@ export function HomePieceError({
       <p className="text-staff-muted">
         {listName ? (
           <>
-            The rest of Home is up to date. Try again, or open the{" "}
+            The rest of Home is up to date. Try again, or open {listProper ? "" : "the "}
             {listHref ? (
               <Link
                 href={listHref}

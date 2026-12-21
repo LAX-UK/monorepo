@@ -59,7 +59,7 @@ export function Assigned({ load, now, Link = HomePageLink, retry }: AssignedProp
   if (load === "loading") {
     return (
       <div {...marker}>
-        <LinkList title={TITLE} items={[]} state="loading" Link={Link} footer={LOADING_FOOTER} />
+        <LinkList title={TITLE} items={[]} state="loading" Link={Link} reserveFooter />
       </div>
     );
   }
@@ -72,9 +72,10 @@ export function Assigned({ load, now, Link = HomePageLink, retry }: AssignedProp
           items={[]}
           state="error"
           listName="Works"
+          listProper
           listHref={ADMIN_WORKS_PATH}
           Link={Link}
-          footer={LOADING_FOOTER}
+          reserveFooter
           {...(retry ? { retry } : {})}
         />
       </div>
@@ -107,9 +108,6 @@ export function Assigned({ load, now, Link = HomePageLink, retry }: AssignedProp
     </div>
   );
 }
-
-/** Loading and failed bodies are as tall as the list with its closing line. */
-const LOADING_FOOTER = { summary: "", actionLabel: "", href: ADMIN_WORKS_PATH } as const;
 
 export function AssignedSkeleton() {
   return <Assigned load="loading" now={new Date()} />;

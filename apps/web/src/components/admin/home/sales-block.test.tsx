@@ -87,6 +87,12 @@ describe("Sales", () => {
     expect(saleDates(art, HOME_FIXTURE_NOW)).toContain("In\u00a03\u00a0days");
   });
 
+  it("says 'Live now' for a live sale with no close time, never a date to be set", () => {
+    const live = all.find((row) => row.live);
+    if (!live) throw new Error("fixture");
+    expect(saleDates({ ...live, closesAt: null }, HOME_FIXTURE_NOW)).toBe("Live now");
+  });
+
   it("puts 'Live and coming up' under the title, and the footer is only All sales", () => {
     draw();
     const list = screen.getByRole("region", { name: "Sales" });
@@ -183,7 +189,7 @@ describe("Sales toolbar", () => {
   });
 
   it("leaves out New sale beside the empty state's own 'Create your first sale'", () => {
-    draw({ load: homeReady({ rows: [], total: 0, departments: [] }) });
+    draw({ load: homeReady({ rows: [], total: 0, live: 0, departments: [] }) });
     expect(screen.queryByRole("link", { name: "New sale" })).toBeNull();
     expect(screen.getByRole("link", { name: "Create your first sale" })).toBeInTheDocument();
   });
@@ -221,7 +227,7 @@ describe("Sales states", () => {
   });
 
   it("has empty copy per permission", () => {
-    const empty = homeReady({ rows: [], total: 0, departments: [] });
+    const empty = homeReady({ rows: [], total: 0, live: 0, departments: [] });
     const creator = draw({ load: empty });
     const card = screen.getByRole("region", { name: "Sales" });
     expect(card).toHaveTextContent("No sales yet");
@@ -250,7 +256,7 @@ describe("Sales states", () => {
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("Sales could not load");
     expect(alert).toHaveTextContent(
-      "The rest of Home is up to date. Try again, or open the Sales list.",
+      "The rest of Home is up to date. Try again, or open the sales list.",
     );
     expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
     failed.unmount();

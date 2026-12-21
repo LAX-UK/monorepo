@@ -10,7 +10,7 @@ import {
 import type { StaffSaleBucket } from "@auction/domain";
 import { and, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type {
-  AdminSaleDepartmentCount,
+  AdminListedSaleCounts,
   AdminSaleReadinessSourceRow,
   IAdminSaleReadinessReader,
 } from "../interfaces/admin-sale-readiness.reader.js";
@@ -46,17 +46,23 @@ export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReade
     );
   }
 
-  async countUpcomingAndLiveByDepartment(): Promise<AdminSaleDepartmentCount[]> {
+  async countListedSales(): Promise<AdminListedSaleCounts> {
+    const buckets = saleStaffStateSql(this.now());
+    const department = this.departmentSql();
+    // One grouped read in the database: a count per department, and how many of them are live.
     const rows = await this.db
-      .select({ department: this.departmentSql() })
+      .select({
+        department,
+        count: sql<number>`count(*)::int`,
+        live: sql<number>`(count(*) filter (where ${buckets.live}))::int`,
+      })
       .from(sale)
-      .where(this.listedSalesWhere());
-    const counts = new Map<string | null, number>();
-    for (const row of rows) {
-      const department = row.department ?? null;
-      counts.set(department, (counts.get(department) ?? 0) + 1);
-    }
-    return [...counts].map(([department, count]) => ({ department, count }));
+      .where(this.listedSalesWhere())
+      .groupBy(sql`1`);
+    return {
+      departments: rows.map((row) => ({ department: row.department ?? null, count: row.count })),
+      live: rows.reduce((sum, row) => sum + row.live, 0),
+    };
   }
 
   async listUpcomingAndLiveSales(
@@ -84,7 +90,11 @@ export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReade
           ? this.listedSalesWhere()
           : and(this.listedSalesWhere(), sql`${this.departmentSql()} = ${department}`),
       )
-      .orderBy(sql`${sale.startTime} ASC NULLS LAST`)
+      // Live first, so the cap on the rows can never drop a live sale for one that is not.
+      .orderBy(
+        sql`(case when ${buckets.live} then 0 else 1 end)`,
+        sql`${sale.startTime} ASC NULLS LAST`,
+      )
       .limit(limit);
 
     if (sales.length === 0) return [];

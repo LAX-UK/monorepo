@@ -130,16 +130,19 @@ export class AdminSaleReadinessService {
    */
   async listHomeSales(limit: number, department: string): Promise<AdminHomeSalesDto> {
     const filter = department === HOME_ALL_DEPARTMENTS ? undefined : department;
-    const [sources, counts] = await Promise.all([
+    // One counting read serves the total, the live count and the department chips.
+    const [sources, counted] = await Promise.all([
       this.reader.listUpcomingAndLiveSales(limit, filter),
-      this.reader.countUpcomingAndLiveByDepartment(),
+      this.reader.countListedSales(),
     ]);
+    const counts = counted.departments;
     const departments = counts
       .flatMap(({ department: slug, count }) => (slug && count > 0 ? [{ slug, count }] : []))
       .sort((a, b) => a.slug.localeCompare(b.slug, "en-GB"));
     return {
       items: await this.toRows(sources),
       total: counts.reduce((sum, entry) => sum + entry.count, 0),
+      live: counted.live,
       departments,
     };
   }

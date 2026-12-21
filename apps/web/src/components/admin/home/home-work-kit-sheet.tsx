@@ -1,9 +1,9 @@
-import type { HomeLoad } from "@/lib/admin/home/home-load";
 import {
+  type HomeAssignedBlock,
   type HomeBlock,
-  type HomeLiveStripBlock,
+  type HomeChartsBlock,
+  type HomeKpiBandBlock,
   type HomeModel,
-  type HomeSalesBlock,
   buildHomeModel,
 } from "@/lib/admin/home/home-model";
 import {
@@ -13,7 +13,6 @@ import {
 } from "@/lib/admin/home/home-url-state";
 import type { LinkComponent } from "@auction/ui/lax/link";
 import { PlainLink } from "@auction/ui/lax/link";
-import type { HomeSummaryDto } from "@auction/validators";
 import type * as React from "react";
 import { Assigned, hasAssigned } from "./assigned";
 import { HOME_KIT_ROLES, type HomeKitRole } from "./home-kit-roles";
@@ -34,14 +33,14 @@ import { Today } from "./today";
  * build. Which sections a person gets, in what order and in which variant is the model's decision.
  */
 
-/** The work blocks, in the order the model gives them; the KPI band and charts are the other sheet's. */
-const WORK_BLOCK_IDS: ReadonlySet<HomeBlock["id"]> = new Set([
-  "liveStrip",
-  "needsYou",
-  "assigned",
-  "today",
-  "sales",
-]);
+/** The work blocks: every block but the KPI band and charts, which are the other sheet's. */
+type WorkBlock = Exclude<HomeBlock, HomeKpiBandBlock | HomeChartsBlock>;
+
+/** A block with what its own read answered (or "loading"), typed to that block's data. */
+type BlockEntry<B extends WorkBlock> = B extends WorkBlock
+  ? { id: B["id"]; block: B; load: Awaited<ReturnType<B["load"]>> | "loading" }
+  : never;
+type WorkEntry = BlockEntry<WorkBlock>;
 
 type Shown = "liveStrip" | "needsYou" | "today" | "sales";
 
@@ -50,7 +49,7 @@ export type ResolvedHomeWork = {
   model: HomeModel;
   now: Date;
   /** What each work block's own read answered, or "loading". */
-  loads: ReadonlyArray<{ block: HomeBlock; load: HomeLoad<unknown> | "loading" }>;
+  loads: readonly WorkEntry[];
   /** Draw only these blocks (a scenario shows one piece of the page). */
   only?: readonly Shown[];
   /** A note under the state's label, for a state that draws nothing. */
@@ -76,20 +75,32 @@ export async function resolveHomeWork(
     state,
     homeWorkLoaders(role, mode === "loading" ? "ready" : mode, scenario, now),
   );
-  const loads = await Promise.all(
-    model.blocks
-      .filter((block) => WORK_BLOCK_IDS.has(block.id))
-      .map(async (block) => ({
-        block,
-        load: mode === "loading" ? ("loading" as const) : await block.load(),
-      })),
+  const loading = mode === "loading";
+  const read = async (block: HomeBlock): Promise<WorkEntry | null> => {
+    switch (block.id) {
+      case "liveStrip":
+        return { id: block.id, block, load: loading ? "loading" : await block.load() };
+      case "needsYou":
+        return { id: block.id, block, load: loading ? "loading" : await block.load() };
+      case "assigned":
+        return { id: block.id, block, load: loading ? "loading" : await block.load() };
+      case "today":
+        return { id: block.id, block, load: loading ? "loading" : await block.load() };
+      case "sales":
+        return { id: block.id, block, load: loading ? "loading" : await block.load() };
+      default:
+        return null;
+    }
+  };
+  const loads = (await Promise.all(model.blocks.map(read))).filter(
+    (entry): entry is WorkEntry => entry !== null,
   );
   return { role, model, now, loads, ...(only ? { only } : {}), ...(note ? { note } : {}) };
 }
 
 type Links = { Link: LinkComponent; StateLink: LinkComponent };
 
-function retryFor(block: HomeBlock, StateLink: LinkComponent) {
+function retryFor(block: WorkBlock, StateLink: LinkComponent) {
   return <HomeRetry href={buildHomeHref(block.state)} StateLink={StateLink} />;
 }
 
@@ -101,24 +112,26 @@ export function HomeWorkBlocks({
 }: { resolved: ResolvedHomeWork } & Links) {
   const { loads, now, only } = resolved;
   const wanted = (id: Shown) => only === undefined || only.includes(id);
-  const loadOf = (id: HomeBlock["id"]) => loads.find((entry) => entry.block.id === id);
-  const assigned = loadOf("assigned");
+  const assigned = loads.find(
+    (entry): entry is BlockEntry<HomeAssignedBlock> => entry.id === "assigned",
+  );
   const rendered: Array<{ id: string; node: React.ReactNode }> = [];
-  for (const { block, load } of loads) {
-    switch (block.id) {
-      case "liveStrip":
+  for (const entry of loads) {
+    switch (entry.id) {
+      case "liveStrip": {
         if (!wanted("liveStrip")) break;
+        const { block, load } = entry;
         rendered.push({
-          id: block.id,
+          id: entry.id,
           node:
             load === "loading" ? (
-              // While the strip loads it is drawn only when the summary says a sale is live.
-              <LiveStripSkeleton variant={(block as HomeLiveStripBlock).variant} liveSales={2} />
+              // While the strip loads it is drawn only when the sales read counts a live sale.
+              <LiveStripSkeleton variant={block.variant} liveSales={2} />
             ) : (
               <LiveStrip
-                load={load as never}
-                variant={(block as HomeLiveStripBlock).variant}
-                showHammer={(block as HomeLiveStripBlock).showHammer}
+                load={load}
+                variant={block.variant}
+                showHammer={block.showHammer}
                 now={now}
                 Link={Link}
                 retry={retryFor(block, StateLink)}
@@ -126,21 +139,23 @@ export function HomeWorkBlocks({
             ),
         });
         break;
-      case "needsYou":
+      }
+      case "needsYou": {
         if (!wanted("needsYou")) break;
+        const { block, load } = entry;
         rendered.push({
           id: "needsYouRow",
           node: (
             <NeedsYouRowLayout>
               <NeedsYou
-                load={load as never}
+                load={load}
                 scope={block.scope}
                 Link={Link}
                 retry={retryFor(block, StateLink)}
               />
               {assigned && drawsAssigned(assigned.load) ? (
                 <Assigned
-                  load={assigned.load as never}
+                  load={assigned.load}
                   now={now}
                   Link={Link}
                   retry={retryFor(assigned.block, StateLink)}
@@ -150,26 +165,28 @@ export function HomeWorkBlocks({
           ),
         });
         break;
-      case "today":
+      }
+      case "today": {
         if (!wanted("today")) break;
+        const { block, load } = entry;
         rendered.push({
-          id: block.id,
-          node: (
-            <Today load={load as never} now={now} Link={Link} retry={retryFor(block, StateLink)} />
-          ),
+          id: entry.id,
+          node: <Today load={load} now={now} Link={Link} retry={retryFor(block, StateLink)} />,
         });
         break;
-      case "sales":
+      }
+      case "sales": {
         if (!wanted("sales")) break;
+        const { block, load } = entry;
         rendered.push({
-          id: block.id,
+          id: entry.id,
           node: (
             <SalesBlock
-              load={load as never}
+              load={load}
               state={block.state}
               now={now}
-              rows={(block as HomeSalesBlock).rows}
-              canCreate={(block as HomeSalesBlock).canCreate}
+              rows={block.rows}
+              canCreate={block.canCreate}
               Link={Link}
               StateLink={StateLink}
               retry={retryFor(block, StateLink)}
@@ -177,6 +194,7 @@ export function HomeWorkBlocks({
           ),
         });
         break;
+      }
       default:
         break;
     }
@@ -194,8 +212,8 @@ export function HomeWorkBlocks({
 }
 
 /** While loading the column is kept (Assigned has a skeleton); once read, `hasAssigned` decides. */
-function drawsAssigned(load: HomeLoad<unknown> | "loading"): boolean {
-  return load === "loading" ? true : hasAssigned(load as HomeLoad<HomeSummaryDto>);
+function drawsAssigned(load: BlockEntry<HomeAssignedBlock>["load"]): boolean {
+  return load === "loading" ? true : hasAssigned(load);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -273,17 +291,17 @@ export async function resolveHomeWorkSheet(
     ),
     sheet(
       "live/more",
-      "Five live sales: the busiest three, then “N more” from the summary's count",
+      "Five live sales: the busiest three, then “N more” from the sales count",
       admin,
       {
         mode: "ready",
-        scenario: { live: "many", summary: { liveSales: 7 } },
+        scenario: { live: "many", liveCount: 7 },
         only: ["liveStrip"],
       },
     ),
     sheet("live/without", "No live sale: the strip, and its skeleton, are absent", admin, {
       mode: "ready",
-      scenario: { live: "none", summary: { liveSales: 0 } },
+      scenario: { live: "none" },
       only: ["liveStrip"],
       note: "Nothing is drawn here.",
     }),

@@ -82,6 +82,8 @@ export const adminHomeSalesResponseSchema = z.object({
   items: z.array(adminSaleReadinessRowSchema),
   /** Every live and coming-up sale, whatever the department chosen. */
   total: z.number().int().nonnegative(),
+  /** How many of them are live, whatever the department chosen: what "N more live sales" counts. */
+  live: z.number().int().nonnegative(),
   /** Each department that has one, with how many; sales with no department are only in `total`. */
   departments: z.array(adminHomeSalesDepartmentCountSchema),
 });

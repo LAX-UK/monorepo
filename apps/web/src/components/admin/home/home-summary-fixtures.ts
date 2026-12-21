@@ -249,6 +249,8 @@ export function homeSalesRead(
   all: readonly AdminSaleReadinessRow[],
   limit: number,
   department: string,
+  /** More live sales than the fixture has rows for (the API counts all of them, rows or not). */
+  liveCount?: number,
 ): HomeSalesData {
   const counts = new Map<string, number>();
   for (const row of all) {
@@ -258,6 +260,7 @@ export function homeSalesRead(
   return {
     rows: rows.slice(0, limit),
     total: all.length,
+    live: liveCount ?? all.filter((row) => row.live).length,
     departments: [...counts].map(([slug, count]) => ({ slug, count })),
   };
 }
@@ -629,6 +632,8 @@ export type HomeWorkScenario = {
   live?: HomeLiveShape;
   summary?: HomeSummaryFixtureOptions;
   today?: HomeTodayFixtureOptions;
+  /** How many sales are live in all, when more than the rows the fixture has. */
+  liveCount?: number;
 };
 
 /** The default live shape of a role: the clerk sees one sale closing, finance the same with money. */
@@ -671,7 +676,11 @@ export function homeWorkLoaders(
       homeReady(
         empty
           ? homeEmptySummaryFixture(role, now)
-          : homeSummaryFixture(role, { now, liveSales: running, ...scenario.summary }),
+          : homeSummaryFixture(role, {
+              now,
+              liveSales: scenario.liveCount ?? running,
+              ...scenario.summary,
+            }),
       ),
     today: async () =>
       homeReady(
@@ -679,6 +688,7 @@ export function homeWorkLoaders(
           ? { ...homeTodayFixture(role, { now }), events: [], total: 0 }
           : homeTodayFixture(role, { now, ...scenario.today }),
       ),
-    sales: async (limit, department) => homeReady(homeSalesRead(sales, limit, department)),
+    sales: async (limit, department) =>
+      homeReady(homeSalesRead(sales, limit, department, scenario.liveCount)),
   };
 }

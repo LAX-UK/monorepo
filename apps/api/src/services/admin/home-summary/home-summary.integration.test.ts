@@ -282,9 +282,11 @@ describe.skipIf(!HAS_DB)("home summary and today (integration)", () => {
       expect(await readiness.listUpcomingAndLiveSales(500, "fine-prints")).toEqual([]);
       const one = await readiness.listUpcomingAndLiveSales(1, "watches-clocks");
       expect(one).toHaveLength(1);
-      const counts = await readiness.countUpcomingAndLiveByDepartment();
+      const counted = await readiness.countListedSales();
+      const counts = counted.departments;
       expect(counts.find((c) => c.department === "watches-clocks")?.count).toBe(watches.length);
       expect(counts.reduce((sum, c) => sum + c.count, 0)).toBe(rows.length);
+      expect(counted.live).toBe(rows.filter((r) => r.staffBucket === "live").length);
     });
   });
 

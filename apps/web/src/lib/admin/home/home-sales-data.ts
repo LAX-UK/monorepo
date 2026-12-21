@@ -11,12 +11,14 @@ export type HomeSalesDepartmentCount = { slug: string; count: number };
 export type HomeSalesData = {
   rows: readonly AdminSaleReadinessRow[];
   total: number;
+  /** How many of them are live now, whatever the department; "N more live sales" counts this. */
+  live: number;
   departments: readonly HomeSalesDepartmentCount[];
 };
 
 /** What the Live now strip draws: the live sales it has rows for, and how many are live in all. */
 export type HomeLiveStripData = {
   rows: readonly AdminSaleReadinessRow[];
-  /** The summary's count of sales running now; null when the summary could not say. */
-  liveSales: number | null;
+  /** Every live sale, counted by the same read the rows come from (the 5-row cap never hides one). */
+  liveSales: number;
 };

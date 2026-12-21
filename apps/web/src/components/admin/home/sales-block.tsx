@@ -100,7 +100,7 @@ export function SalesBlock({
           title={TITLE}
           description={DESCRIPTION}
           state="error"
-          listName="Sales list"
+          listName="sales list"
           listHref={ALL_SALES_HREF}
           Link={Link}
           {...(retry ? { retry } : {})}

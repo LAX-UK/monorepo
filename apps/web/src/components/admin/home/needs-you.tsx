@@ -97,6 +97,7 @@ export function NeedsYou({ load, scope, Link = HomePageLink, retry }: NeedsYouPr
         items={[]}
         state="error"
         listName="Works"
+        listProper
         listHref={ADMIN_WORKS_PATH}
         {...(retry ? { retry } : {})}
       />

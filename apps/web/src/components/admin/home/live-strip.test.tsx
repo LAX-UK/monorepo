@@ -9,7 +9,7 @@ import { LiveStrip, LiveStripSkeleton, toLiveSale } from "./live-strip";
 
 const operator = homeSalesFixture({ live: "both", operator: true });
 const finance = homeSalesFixture({ live: "both", money: true, operator: true });
-const live = (rows: typeof operator, liveSales: number | null = null): HomeLiveStripData => ({
+const live = (rows: typeof operator, liveSales = 0): HomeLiveStripData => ({
   rows: rows.filter((row) => row.live),
   liveSales,
 });
@@ -66,9 +66,9 @@ describe("Live now strip", () => {
     );
   });
 
-  it("counts 'N more' from the rows when the summary could not say", () => {
+  it("counts 'N more' from the sales read's count of live sales", () => {
     const many = homeSalesFixture({ live: "many", operator: true });
-    strip({ load: homeReady(live(many, null)) });
+    strip({ load: homeReady(live(many, many.filter((row) => row.live).length)) });
     expect(screen.getByRole("link", { name: /2 more live sales/ })).toBeInTheDocument();
   });
 
@@ -159,7 +159,7 @@ describe("Live now strip", () => {
     expect(screen.getByRole("region", { name: "Live now" })).toHaveAttribute("aria-busy", "true");
   });
 
-  it("draws its skeleton only when the summary says a sale is live, so nothing flashes", () => {
+  it("draws its skeleton only when the sales read counts a live sale, so nothing flashes", () => {
     expect(
       render(<LiveStripSkeleton variant="full" liveSales={0} />).container,
     ).toBeEmptyDOMElement();

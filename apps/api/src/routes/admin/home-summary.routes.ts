@@ -59,7 +59,9 @@ export function attachAdminHomeSummaryRoutes(
         c.get("userStaffRoles") ?? NO_STAFF_ROLES,
       );
       c.header("Cache-Control", "private, no-store");
-      return c.json({ data: { items, total: sales.total, departments: sales.departments } });
+      return c.json({
+        data: { items, total: sales.total, live: sales.live, departments: sales.departments },
+      });
     },
   );
 }

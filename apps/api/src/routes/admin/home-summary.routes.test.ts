@@ -45,6 +45,7 @@ function appFor(user: { role: "staff" | "client"; staffRoles?: StaffRoles }) {
   const listHomeSales = vi.fn().mockResolvedValue({
     items: [liveSale],
     total: 7,
+    live: 2,
     departments: [{ slug: "paintings", count: 7 }],
   });
   const container = {
@@ -136,7 +137,12 @@ describe("GET /admin/home/summary and /admin/home/today", () => {
 
 describe("GET /admin/home/sales (the Sales block)", () => {
   type Body = {
-    data?: { items: Record<string, unknown>[]; total?: number; departments?: unknown };
+    data?: {
+      items: Record<string, unknown>[];
+      total?: number;
+      live?: number;
+      departments?: unknown;
+    };
   };
   const read = async (staffRoles: string[]) => {
     const { app, listHomeSales } = appFor({ role: "staff", staffRoles: staffRoles as never });
@@ -182,6 +188,7 @@ describe("GET /admin/home/sales (the Sales block)", () => {
     const body = (await res.json()) as Body;
     expect(listHomeSales).toHaveBeenCalledWith(5, "paintings");
     expect(body.data?.total).toBe(7);
+    expect(body.data?.live).toBe(2);
     expect(body.data?.departments).toEqual([{ slug: "paintings", count: 7 }]);
   });
 

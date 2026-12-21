@@ -80,12 +80,19 @@ export function loadHomeSales(
 ): Promise<HomeLoad<HomeSalesData>> {
   const query = new URLSearchParams({ limit: String(limit), dept: department });
   return readHome(`/admin/home/sales?${query}`, (data): HomeSalesData | null => {
-    const body = data as { items?: unknown; total?: unknown; departments?: unknown } | null;
+    const body = data as {
+      items?: unknown;
+      total?: unknown;
+      live?: unknown;
+      departments?: unknown;
+    } | null;
     if (!body || !Array.isArray(body.items) || !Array.isArray(body.departments)) return null;
-    if (typeof body.total !== "number") return null;
+    if (typeof body.total !== "number" || typeof body.live !== "number") return null;
     const rows = parseAdminSaleReadinessItems(body.items);
     if (rows.length !== body.items.length) return null;
     const departments = adminHomeSalesDepartmentCountSchema.array().safeParse(body.departments);
-    return departments.success ? { rows, total: body.total, departments: departments.data } : null;
+    return departments.success
+      ? { rows, total: body.total, live: body.live, departments: departments.data }
+      : null;
   });
 }

@@ -72,7 +72,7 @@ export type LiveStripProps = {
 /**
  * Live now (H7): drawn only while a sale is live, up to three rows, busiest first. Every live row
  * is handed to the kit's banner, which sorts them and keeps the busiest three; "N more" counts
- * from the summary's number of live sales. People with saleroom access get Open console and the
+ * from the sales read's count of live sales (the same read the rows come from). People with saleroom access get Open console and the
  * saleroom link; everyone else gets one quiet line and the sales list, never a page they cannot
  * open. A failed read shows the kit's error at the strip's own height with Try again; a refusal
  * leaves the strip out.
@@ -104,7 +104,7 @@ export function LiveStrip({
   return (
     <LiveSaleBanner
       sales={toLiveSales(load.data.rows, showHammer)}
-      {...(load.data.liveSales !== null ? { totalLive: load.data.liveSales } : {})}
+      totalLive={load.data.liveSales}
       {...links}
       {...common}
     />
@@ -113,7 +113,7 @@ export function LiveStrip({
 
 /**
  * What the page shows while the strip's own read is on its way: the strip's final height, but only
- * when the summary already says a sale is live. With none, or without knowing, nothing is drawn,
+ * when the sales read already counts a live sale. With none, or without knowing, nothing is drawn,
  * so a house with no live sale never sees a card appear and vanish.
  */
 export function LiveStripSkeleton({
@@ -121,7 +121,7 @@ export function LiveStripSkeleton({
   liveSales,
 }: {
   variant: "full" | "quiet";
-  /** The summary's count of sales running now. */
+  /** The sales read's count of live sales. */
   liveSales: number | null | undefined;
 }) {
   if (!liveSales || liveSales <= 0) return null;

@@ -172,7 +172,7 @@ describe("Needs you", () => {
     const failed = draw(HOME_UNAVAILABLE, "yours", <button type="button">Try again</button>);
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("Needs you could not load");
-    expect(alert).toHaveTextContent("The rest of Home is up to date. Try again, or open the Works");
+    expect(alert).toHaveTextContent("The rest of Home is up to date. Try again, or open Works");
     expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
     failed.unmount();
     const loading = draw("loading");

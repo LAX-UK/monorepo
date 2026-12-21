@@ -185,11 +185,12 @@ export function buildHomeModel(
             : chosen;
         });
   const liveStrip = onceHomeLoad(async (): Promise<HomeLoad<HomeLiveStripData>> => {
-    const [read, counted] = await Promise.all([salesAll(), summary()]);
+    const read = await salesAll();
     if (read.status !== "ready") return read;
+    // Rows and count come from the one read, so "N more" counts the sales the rows are drawn from.
     return homeReady({
       rows: read.data.rows.filter((row) => row.live),
-      liveSales: counted.status === "ready" ? counted.data.liveSales : null,
+      liveSales: read.data.live,
     });
   });
 

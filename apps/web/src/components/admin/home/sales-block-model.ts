@@ -27,7 +27,7 @@ const NBSP = "\u00a0";
  */
 export function saleDates(row: AdminSaleReadinessRow, now: Date): string {
   if (row.live) {
-    return row.closesAt ? `Closes ${formatStaffDate(row.closesAt, now)}` : "Closing date to be set";
+    return row.closesAt ? `Closes ${formatStaffDate(row.closesAt, now)}` : "Live now";
   }
   if (!row.startTime) return "Date to be set";
   const opens = `Opens ${formatDateAndTime(row.startTime, now)}`;
