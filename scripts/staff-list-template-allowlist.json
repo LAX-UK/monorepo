@@ -7,6 +7,10 @@
       "reason": "Overview: work inbox"
     },
     {
+      "page": "bid-admin:(platform)/works/page.tsx",
+      "reason": "Works: work inbox"
+    },
+    {
       "page": "bid-admin:(finance)/finance/page.tsx",
       "reason": "Finance hub"
     },
