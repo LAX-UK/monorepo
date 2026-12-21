@@ -39,9 +39,9 @@ Each tile has the value, the change against the period before (arrow and words, 
 | Role | First five seconds | KPI band | Charts | Needs you | Header action |
 | --- | --- | --- | --- | --- | --- |
 | Administrator | Live strip, then hammer and money | Hammer total · Sell-through · Unpaid over 7 days (now) · Payouts due (now) | Sales performance (hammer, running total) · Money pipeline (from buyers, to sellers) · Sell-through by department | Every area | New sale |
-| Sales manager | Live strip, then sell-through and blockers | Hammer total · Sell-through · Bidders approved · Bids per lot | Sales performance · Registrations and approvals · By department | Sale blockers, registrations, telephone bidders | New sale |
+| Sales manager | Live strip, then sell-through and blockers | Hammer total · Sell-through · Bidders approved · Bids per lot | Sales performance (only with finance access) · Registrations and approvals · By department | Sale blockers, registrations, telephone bidders | New sale |
 | Saleroom clerk | Live strip with Open console, tonight | Lots tonight · Bidders registered · Telephone lines · Absentee bids (no money; tonight only, so no period switch) | Where tonight's bidding is (bids per 15-minute slot) · Registrations for tonight | Telephone bidders, registrations, absentee bids | None (console is in the strip) |
-| Specialist / Cataloguer | Their department's consignments and sell-through | Consignments received · Lots published · Sell-through · Days to decide (their department; no money) | Sell-through by sale · Consignments funnel | Missing photos, drafts past start, submissions, condition reports | New lot |
+| Specialist / Cataloguer | Their department's consignments and sell-through | Consignments received · Lots published · Sell-through · Days to decide (their department; no money) | Sell-through by sale · Consignments funnel | Missing photos, drafts past start, submissions, condition reports | New lot (only if they may create lots) |
 | Client services | Client messages waiting | Messages answered · Reply time · Onboarding issues · Registrations approved | Registrations and approvals · Reply time by week | Inbox, onboarding issues, purchase problems | Open inbox |
 | Finance | Failed payouts and cash | Collected · Unpaid over 7 days (now) · Payouts due (now) · Refunded | Cash in and out · Money pipeline · Unpaid invoices by age | Failed payouts, disputes, payments in review | Review payments |
 | Fulfilment | Today's collections | To dispatch (now) · Collections today (now) · Delivered · Sale to delivered (no money) | Dispatch and collection by day (done, today, booked) · Waiting by age (no amounts) | Collections today, delivery prices, lots to fulfil | Open fulfilment |
@@ -58,7 +58,7 @@ People who don't run the room (Cataloguer, Specialist, Client services, Finance,
 
 ### H10. Money only with finance access
 
-Amounts, hammer, cash and payout figures need finance.read (Administrator has it). Other roles get counts and rates instead; a money chart is absent for them, not blurred. Money is compact to three significant figures from £10,000 (£4.86m, £412k, £86.4k), in full below that, never with pence; the exact amount is in the tooltip, the table and the screen-reader label. Numbers are never cut off.
+Amounts, hammer, cash and payout figures need finance.read (Administrator has it). Other roles get counts and rates instead; a money chart is absent for them, not blurred. Sales performance is a money chart, so a Sales manager sees it only with finance access; without it their row shows the remaining charts. Money is compact to three significant figures from £10,000 (£4.86m, £412k, £86.4k), in full below that, never with pence; the exact amount is in the tooltip, the table and the screen-reader label. Numbers are never cut off.
 
 ### H11. Sales performance chart
 
@@ -102,7 +102,7 @@ Up to five, live first, department on every row, the kit segmented control with 
 
 ### H21. One header action per role
 
-New sale, New lot, Open inbox, Review payments, Open fulfilment, Review source of funds; none for the clerk or Read-only.
+New sale, New lot, Open inbox, Review payments, Open fulfilment, Review source of funds; none for the clerk or Read-only. As H22 says, the action follows permissions: New lot shows only to someone who may create lots, so a Specialist without that permission gets no header action.
 
 ### H22. Sections follow permissions through one registry
 
