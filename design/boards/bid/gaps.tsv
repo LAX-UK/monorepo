@@ -85,9 +85,5 @@ bid	Lot page	media gallery, zoom and lightbox	apps/web/src/components/lot-page/l
 bid	Lot card	quick look dialog	apps/web/src/components/marketing/lot-quick-look/quick-look-dialog.tsx	not-mountable	not drawn in this batch
 bid	Home	signed in (for-you, my bids strip, no live sale, loading)	apps/web/src/app/(marketing)/(home)/page.tsx	not-mountable	not drawn in this batch
 bid	Artists	artist work page, other listing variants	apps/web/src/app/(marketing)/artist/[slug]/[id]/page.tsx	not-mountable	not drawn in this batch; living empty result drawn
-bid	Team	invite dialog	apps/web/src/components/organisation-team/	not-mountable	not drawn in this batch
-bid	Toasts	Undo toast	apps/web/src/lib/ui/notify.ts	not-mountable	not drawn in this batch
-bid	Bids offer	extra re-offer states (bidder side)	apps/web/src/components/dashboard/bids/offers/	not-mountable	not drawn in this batch
-bid	Export	loading and error lines	apps/web/src/components/	not-mountable	not drawn in this batch
-bid	Settings	section error	apps/web/src/components/dashboard/	not-mountable	not drawn in this batch
-bid	Lists	filtered no-results	apps/web/src/components/	not-mountable	not drawn in this batch
+bid	Export history	loading and error lines	apps/web/src/components/exports/export-manager-sheet.tsx	code-deviates	plain paragraphs with the legacy font-body, on-surface-variant and warning-on-surface classes; drawn with lax text-muted and warning tokens
+bid	Team	members list search and role filter	apps/web/src/components/legal-entity/member-list.tsx	code-deviates	the code shows the search field and role filter whenever the team has two or more people; the older Team boards omit them, Team-nomatch shows them

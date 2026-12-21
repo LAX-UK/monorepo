@@ -5435,6 +5435,177 @@
 			"title": "Living artists · desktop 1440 · dark · no artists match the filters",
 			"page": "artists",
 			"expand": "fill"
+		},
+		"TeamDlg-invite-1440.dc.html": {
+			"x": 0,
+			"y": 37799,
+			"w": 1440,
+			"h": 1298,
+			"title": "Team · invite members dialog · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"TeamDlg-invite-agent-1440.dc.html": {
+			"x": 1520,
+			"y": 37799,
+			"w": 1440,
+			"h": 1298,
+			"title": "Team · invite members dialog · buyer agent role · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"TeamDlg-invite-error-1440.dc.html": {
+			"x": 0,
+			"y": 39217,
+			"w": 1440,
+			"h": 1298,
+			"title": "Team · invite members dialog · address check · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"TeamDlg-invite-refused-1440.dc.html": {
+			"x": 1520,
+			"y": 39217,
+			"w": 1440,
+			"h": 1298,
+			"title": "Team · invite members dialog · some refused · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Team-undo-toast-1440.dc.html": {
+			"x": 0,
+			"y": 40635,
+			"w": 1440,
+			"h": 1298,
+			"title": "Team · role changed, undo toast · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Team-nomatch-1440.dc.html": {
+			"x": 1520,
+			"y": 40635,
+			"w": 1440,
+			"h": 1330,
+			"title": "Team · members search with no matches · desktop 1440 · light",
+			"page": "workspace",
+			"expand": "fill"
+		},
+		"Export-manager-loading-1440.dc.html": {
+			"x": 0,
+			"y": 188060,
+			"w": 1440,
+			"h": 1500,
+			"title": "Export history · loading · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Export-manager-error-1440.dc.html": {
+			"x": 1520,
+			"y": 188060,
+			"w": 1440,
+			"h": 1500,
+			"title": "Export history · could not load · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Settings-routeerror-1440.dc.html": {
+			"x": 0,
+			"y": 189680,
+			"w": 1440,
+			"h": 1403,
+			"title": "Settings · page load error · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Bids-nomatch-1440.dc.html": {
+			"x": 1520,
+			"y": 189680,
+			"w": 1440,
+			"h": 1330,
+			"title": "My bids · search with no matches · desktop 1440 · light",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-sold-1440.dc.html": {
+			"x": 0,
+			"y": 191203,
+			"w": 1440,
+			"h": 1050,
+			"title": "Offer to the next bidder · desktop 1440 · light · sold after the auction",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-declined-1440.dc.html": {
+			"x": 1520,
+			"y": 191203,
+			"w": 1440,
+			"h": 1142,
+			"title": "Offer to the next bidder · desktop 1440 · light · you said not this time",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-withdrawn-1440.dc.html": {
+			"x": 0,
+			"y": 192465,
+			"w": 1440,
+			"h": 1102,
+			"title": "Offer to the next bidder · desktop 1440 · light · withdrawn",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-nottaken-1440.dc.html": {
+			"x": 1520,
+			"y": 192465,
+			"w": 1440,
+			"h": 1050,
+			"title": "Offer to the next bidder · desktop 1440 · light · offer not taken up",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-cantanswer-1440.dc.html": {
+			"x": 0,
+			"y": 193687,
+			"w": 1440,
+			"h": 1232,
+			"title": "Offer to the next bidder · desktop 1440 · light · waiting, member cannot answer",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Reoffer-sell-notneeded-1440.dc.html": {
+			"x": 1520,
+			"y": 193687,
+			"w": 1440,
+			"h": 1050,
+			"title": "Offer to the next bidder · desktop 1440 · light · nothing to answer",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Bids-offer-declined-1440.dc.html": {
+			"x": 0,
+			"y": 195039,
+			"w": 1440,
+			"h": 1199,
+			"title": "Offer · desktop 1440 · light · declined",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Bids-offer-withdrawn-1440.dc.html": {
+			"x": 1520,
+			"y": 195039,
+			"w": 1440,
+			"h": 1199,
+			"title": "Offer · desktop 1440 · light · withdrawn",
+			"page": "client",
+			"expand": "fill"
+		},
+		"Bids-offer-cantanswer-1440.dc.html": {
+			"x": 0,
+			"y": 196358,
+			"w": 1440,
+			"h": 1210,
+			"title": "Offer · desktop 1440 · light · open, member cannot answer",
+			"page": "client",
+			"expand": "fill"
 		}
 	},
 	"order": [
@@ -6034,7 +6205,26 @@
 		"Display-board-live-1440.dc.html",
 		"Display-board-sold-1440.dc.html",
 		"Artists-living-empty-1440.dc.html",
-		"Artists-living-empty-dark.dc.html"
+		"Artists-living-empty-dark.dc.html",
+		"TeamDlg-invite-1440.dc.html",
+		"TeamDlg-invite-agent-1440.dc.html",
+		"TeamDlg-invite-error-1440.dc.html",
+		"TeamDlg-invite-refused-1440.dc.html",
+		"Team-undo-toast-1440.dc.html",
+		"Team-nomatch-1440.dc.html",
+		"Export-manager-loading-1440.dc.html",
+		"Export-manager-error-1440.dc.html",
+		"Settings-routeerror-1440.dc.html",
+		"Bids-nomatch-1440.dc.html",
+		"Reoffer-sell-sold-1440.dc.html",
+		"Reoffer-sell-declined-1440.dc.html",
+		"Reoffer-sell-withdrawn-1440.dc.html",
+		"Reoffer-sell-nottaken-1440.dc.html",
+		"Reoffer-sell-cantanswer-1440.dc.html",
+		"Reoffer-sell-notneeded-1440.dc.html",
+		"Bids-offer-declined-1440.dc.html",
+		"Bids-offer-withdrawn-1440.dc.html",
+		"Bids-offer-cantanswer-1440.dc.html"
 	],
 	"notes": {},
 	"designSystems": [
