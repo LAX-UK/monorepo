@@ -121,6 +121,10 @@
   --color-staff-warning-bg: var(--lax-warning-bg);
   --color-staff-warning-fg: var(--lax-warning-fg);
   --color-staff-warning-dot: var(--lax-warning-dot);
+  --color-staff-warning-solid: var(--lax-warning-solid);
+  --color-staff-warning-solid-hover: var(--lax-warning-solid-hover);
+  --color-staff-warning-solid-pressed: var(--lax-warning-solid-pressed);
+  --color-staff-on-warning: var(--lax-on-warning);
   --color-staff-danger-bg: var(--lax-danger-bg);
   --color-staff-danger-fg: var(--lax-danger-fg);
   --color-staff-danger-dot: var(--lax-danger-dot);
