@@ -59,7 +59,7 @@ describe("Today", () => {
     expect(screen.getByText("Nothing is scheduled for today.")).toBeInTheDocument();
   });
 
-  it("does not claim an empty day when a source could not be read", () => {
+  it("says nothing is scheduled, with the partial line and Try again, when a source failed on an empty day", () => {
     const day: HomeTodayDto = {
       ...homeTodayFixture(role("clerk")),
       events: [],
@@ -67,8 +67,11 @@ describe("Today", () => {
       unavailable: ["sales"],
     };
     draw(homeReady(day), <button type="button">Try again</button>);
-    expect(screen.getByRole("alert")).toHaveTextContent("Today could not load");
-    expect(screen.queryByText("Nothing is scheduled for today.")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    const region = screen.getByRole("region", { name: "Today" });
+    expect(region).toHaveTextContent("Nothing is scheduled for today.");
+    expect(region).toHaveTextContent("Some events could not load");
+    expect(within(region).getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
   it("draws what could be read when one source failed, with a muted line and Try again", () => {

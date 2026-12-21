@@ -2,6 +2,7 @@ import { ADMIN_DASHBOARD_ACCESS, ADMIN_HOME_SUMMARY_ACCESS, type StaffRoles } fr
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../../container.js";
+import { HomeTodayUnavailableError } from "../../services/admin/home-summary/admin-home-today.service.js";
 import type { IAuthenticator } from "../../services/interfaces/authenticator.js";
 import { createAdminRoutes } from "../admin.js";
 
@@ -97,6 +98,15 @@ describe("GET /admin/home/summary and /admin/home/today", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(getToday).toHaveBeenCalledWith({ role: "staff", staffRoles: ["fulfilment"] });
+  });
+
+  it("answers 503, never cached, when every source of today failed", async () => {
+    const { app, getToday } = appFor({ role: "staff", staffRoles: ["administrator"] });
+    getToday.mockRejectedValueOnce(new HomeTodayUnavailableError());
+    const res = await app.request("http://test/admin/home/today");
+    expect(res.status).toBe(503);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(await res.json()).toEqual({ error: "home_today_unavailable" });
   });
 
   it.each([

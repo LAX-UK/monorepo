@@ -6,7 +6,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import { homeTodaySchema } from "@auction/validators";
 import { describe, expect, it, vi } from "vitest";
-import { AdminHomeTodayService } from "./admin-home-today.service.js";
+import { AdminHomeTodayService, HomeTodayUnavailableError } from "./admin-home-today.service.js";
 
 const sale = (patch: Partial<HomeTodaySaleRow> = {}): HomeTodaySaleRow => ({
   saleId: "sale-1",
@@ -305,5 +305,29 @@ describe("each source fails on its own", () => {
       "disputes",
       "sales",
     ]);
+  });
+
+  it("is a partial empty day when one of several sources fails and nothing else is scheduled", async () => {
+    const { service, dataRequestsDue } = build();
+    dataRequestsDue.mockRejectedValueOnce(new Error("down"));
+    const today = homeTodaySchema.parse(await service.getToday(admin));
+    expect(today.events).toEqual([]);
+    expect(today.total).toBe(0);
+    expect(today.unavailable).toEqual(["data_requests"]);
+  });
+
+  it("is unavailable as a whole when every source it read failed", async () => {
+    const { service, reader, dataRequestsDue } = build();
+    reader.sales.mockRejectedValueOnce(new Error("down"));
+    reader.collections.mockRejectedValueOnce(new Error("down"));
+    reader.disputesDue.mockRejectedValueOnce(new Error("down"));
+    dataRequestsDue.mockRejectedValueOnce(new Error("down"));
+    await expect(service.getToday(admin)).rejects.toBeInstanceOf(HomeTodayUnavailableError);
+  });
+
+  it("counts only the sources read for this person: their one source failing is unavailable", async () => {
+    const { service, reader } = build();
+    reader.sales.mockRejectedValueOnce(new Error("down"));
+    await expect(service.getToday(clerk)).rejects.toBeInstanceOf(HomeTodayUnavailableError);
   });
 });

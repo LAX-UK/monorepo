@@ -38,6 +38,17 @@ export const HOME_TODAY_EVENT_ACCESS: Record<HomeTodayEventType, CapabilityRequi
   data_request_due: DATA_REQUESTS_MANAGE_ACCESS,
 };
 
+/**
+ * Thrown when every source read for this viewer failed: nothing is known about today, so the read
+ * as a whole is unavailable (the route answers 503) rather than an empty day with a note.
+ */
+export class HomeTodayUnavailableError extends Error {
+  constructor(message = "Today's events are unavailable") {
+    super(message);
+    this.name = "HomeTodayUnavailableError";
+  }
+}
+
 export type HomeTodayViewer = { role: UserRole; staffRoles: StaffRoles };
 
 export type AdminHomeTodayDeps = {
@@ -53,7 +64,8 @@ export type AdminHomeTodayDeps = {
 /**
  * `GET /admin/home/today`: what is scheduled for today in London, as the timeline's events.
  * Each kind of event is read only when the person may see it, and each read fails on its own:
- * a source that cannot be read is named in `unavailable`, never shown as nothing scheduled.
+ * a source that cannot be read is named in `unavailable`, never shown as nothing scheduled. When
+ * every source read for the person fails, `HomeTodayUnavailableError` is thrown instead.
  */
 export class AdminHomeTodayService {
   private readonly now: () => Date;
@@ -70,6 +82,12 @@ export class AdminHomeTodayService {
 
     const wantsSales = may("sale_opens") || may("telephone_bidding");
     const none = Promise.resolve<never[]>([]);
+    const requested = [
+      wantsSales,
+      may("collections"),
+      may("dispute_due"),
+      may("data_request_due"),
+    ].filter(Boolean).length;
     const unavailable: HomeTodayDto["unavailable"] = [];
     // Each source is read on its own: one that fails is named, and the rest still draw.
     const [sales, collections, disputes, requests] = await Promise.allSettled([
@@ -91,11 +109,20 @@ export class AdminHomeTodayService {
       return [];
     };
 
+    const sourceEvents = {
+      sales: read(sales, "sales"),
+      collections: read(collections, "collections"),
+      disputes: read(disputes, "disputes"),
+      requests: read(requests, "data_requests"),
+    };
+    // Every source this viewer reads failed: nothing is known, which is not an empty day.
+    if (requested > 0 && unavailable.length === requested) throw new HomeTodayUnavailableError();
+
     const events: HomeTodayEventDto[] = [
-      ...saleEvents(read(sales, "sales"), range, this.deps.departmentName, now),
-      ...collectionEvents(read(collections, "collections"), now),
-      ...disputeEvents(read(disputes, "disputes"), now),
-      ...dataRequestEvents(read(requests, "data_requests"), range),
+      ...saleEvents(sourceEvents.sales, range, this.deps.departmentName, now),
+      ...collectionEvents(sourceEvents.collections, now),
+      ...disputeEvents(sourceEvents.disputes, now),
+      ...dataRequestEvents(sourceEvents.requests, range),
     ].filter((event) => may(event.type));
 
     const sorted = sortEvents(events);

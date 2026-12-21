@@ -34,12 +34,12 @@ export async function openHome(
 /** What a failed render or a failed block would leave in the page. */
 export async function expectNoFailedBlocks(page: Page): Promise<void> {
   const main = page.locator("#main-content");
-  // A block that failed says so in its own title. Today is left out: its timeline also reads the
-  // data-requests source, which needs the identity service's client credentials that the e2e
-  // stack does not configure, so on a quiet day it reports itself as failed here ("Some events
-  // could not load", or the whole block). Every other block must be healthy.
+  // A block that failed says so in its own title. Only Today's partial line ("Some events could
+  // not load") is tolerated: the e2e stack has no identity data-request client credentials, so the
+  // data_requests source fails there while the other sources answer. A whole-block Today failure
+  // ("Today could not load") is still a failure.
   await expect(
-    main.getByText(/(could not|couldn.t) load/i).filter({ hasNotText: /^(Some events|Today)/ }),
+    main.getByText(/(could not|couldn.t) load/i).filter({ hasNotText: /^Some events/ }),
   ).toHaveCount(0);
   const html = await page.content();
   expect(html).not.toMatch(/Digest:\s*\d+/i);

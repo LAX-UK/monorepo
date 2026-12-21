@@ -36,16 +36,15 @@ export type TodayProps = {
 /**
  * Today as one timeline (H19, H26): the kit's AgendaTimeline, left to right with a now marker from
  * 768px and top to bottom on a phone, up to five events then "N more today". When some kinds of
- * event could not be read, the ones that could are still drawn; an empty day is only claimed when
- * every source answered, and a partial day says so, with Try again, under the events.
+ * event could not be read, the ones that could are still drawn, and the partial line says so with
+ * Try again, under the events or under the empty-day copy. The whole block fails only when the read
+ * as a whole is unavailable (the API answers 503 when every source it read failed).
  */
 export function Today({ load, now, Link = HomePageLink, retry }: TodayProps) {
   if (load === "loading")
     return <AgendaTimeline events={[]} now={now} Link={Link} state="loading" />;
   if (load.status === "forbidden") return null;
-  const failedEverything =
-    load.status === "ready" && load.data.events.length === 0 && load.data.unavailable.length > 0;
-  if (load.status === "unavailable" || failedEverything) {
+  if (load.status === "unavailable") {
     return (
       <AgendaTimeline
         events={[]}
