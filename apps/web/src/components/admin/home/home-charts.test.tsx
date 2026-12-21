@@ -10,6 +10,7 @@ import type {
 import { buildHomeHref } from "@/lib/admin/home/home-url-state";
 import type { HomeUrlState } from "@/lib/admin/home/home-url-state";
 import type { UserStaffRole } from "@auction/types";
+import type { LinkComponent } from "@auction/ui/lax/link";
 import {
   HOME_CHART_IDS,
   HOME_ROLE_SETS,
@@ -19,15 +20,15 @@ import {
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildHomeChart, homeChartTitle } from "./home-chart-cards";
+import { HomeChartsKitSheet } from "./home-charts-kit-sheet";
 import { HomeChartsRowSkeleton, HomeChartsRowView } from "./home-charts-row";
+import { HomeKpiBandSkeleton, HomeKpiBandView, bandCaption } from "./home-kpi-band";
 import {
   HOME_FIXTURE_NOW,
   HOME_FIXTURE_TONIGHT,
   homeEmptyMetricsFixture,
   homeMetricsFixture,
-} from "./home-fixtures";
-import { HomeChartsKitSheet } from "./home-kit-sheet";
-import { HomeKpiBandSkeleton, HomeKpiBandView, bandCaption } from "./home-kpi-band";
+} from "./home-metrics-fixtures";
 
 const NO_LOADERS: HomeLoaders = {
   metrics: async () => HOME_UNAVAILABLE,
@@ -143,10 +144,11 @@ describe("the KPI band, per role", () => {
     ).toBeTruthy();
   });
 
-  it("gives Read-only the same sets, marked View only, without money", () => {
+  it("gives Read-only the same sets, without money and without a chip of its own", () => {
     const model = modelFor(["read_only"]);
     const { container } = render(<Both model={model} load={ready(model.state)} />);
-    expect(screen.getByText("View only")).toBeTruthy();
+    // The page header carries "View only" once; the band does not repeat it.
+    expect(screen.queryByText("View only")).toBeNull();
     expect(container.textContent).not.toContain("£");
     expect(container.textContent).toContain("Bidders approved");
   });
@@ -182,7 +184,7 @@ describe("the period switch", () => {
       buildHomeHref({ period: "90d", dept: "watches-clocks" }),
       buildHomeHref({ period: "sale", dept: "watches-clocks" }),
     ]);
-    expect(links.map((l) => l.getAttribute("aria-current"))).toEqual([null, "true", null, null]);
+    expect(links.map((l) => l.getAttribute("aria-current"))).toEqual([null, "page", null, null]);
   });
 
   it("is not drawn for the clerk's tonight-only band", () => {
@@ -240,8 +242,8 @@ describe("captions", () => {
     expect(screen.getByText("Latest sale")).toBeTruthy();
     expect(screen.getByText("Earlier sales")).toBeTruthy();
     expect(screen.queryByText("Hammer, running total")).toBeNull();
-    // The money pipeline stays on 30 days and says so.
-    expect(screen.getByText(/stays on 30 days under By sale/)).toBeTruthy();
+    // The money pipeline stays on 30 days and says so, in the caption's own words.
+    expect(screen.getByText("Sales closed in the last 30 days")).toBeTruthy();
   });
 });
 
@@ -275,9 +277,32 @@ describe("the charts", () => {
     expect(rows[0]?.textContent).toContain("Paintings");
     expect(within(list).getAllByText("No lots closed").length).toBe(2);
     expect(rows[0]?.querySelector("a")?.getAttribute("href")).toBe(
-      "/admin/lots?department=paintings&period=30d",
+      "/admin/lots?dept=paintings&period=30d",
     );
     expect(screen.getByText("House average 74%")).toBeTruthy();
+    // The legend is the house average alone: the bars need no key of their own.
+    const card = screen.getByRole("region", { name: "Sell-through and bidding by department" });
+    const legend = [...card.querySelectorAll("header li")].map((li) => li.textContent);
+    expect(legend).toEqual(["House average 74%"]);
+    // A department with no lot closed says that and nothing else.
+    const empty = within(list)
+      .getAllByRole("listitem")
+      .find((row) => row.textContent?.includes("No lots closed"));
+    expect(empty?.textContent).not.toContain("%");
+    expect(empty?.textContent).not.toContain("0 of 0");
+    expect(empty?.textContent).not.toContain("—");
+  });
+
+  it("gives the failed payouts in compact money, the exact amount in the title and for readers", () => {
+    const model = modelFor(["finance"]);
+    render(<Both model={model} load={ready(model.state)} />);
+    const pipeline = screen.getByRole("region", { name: "Money pipeline" });
+    const short = within(pipeline).getByText("£34.8k in failed payouts");
+    expect(short.getAttribute("aria-hidden")).toBe("true");
+    expect(short.parentElement?.getAttribute("title")).toBe("£34,800 in failed payouts");
+    expect(short.parentElement?.querySelector(".sr-only")?.textContent).toBe(
+      "£34,800 in failed payouts",
+    );
   });
 
   it("marks failed payouts with a warning in words", () => {
@@ -286,7 +311,7 @@ describe("the charts", () => {
     const pipeline = screen.getByRole("region", { name: "Money pipeline" });
     expect(within(pipeline).getByText("From buyers")).toBeTruthy();
     expect(within(pipeline).getByText("To sellers")).toBeTruthy();
-    expect(within(pipeline).getByText("£34,800 in failed payouts")).toBeTruthy();
+    expect(within(pipeline).getByText("£34.8k in failed payouts")).toBeTruthy();
     expect(within(pipeline).getByText("£1,001,800")).toBeTruthy();
   });
 
@@ -455,6 +480,88 @@ describe("every state", () => {
     expect(container.querySelectorAll("section[aria-busy=true]").length).toBeGreaterThan(1);
     expect(container.querySelector(".opacity-60")).not.toBeNull();
     expect(document.querySelectorAll("[data-kpi-tile=ready]")).toHaveLength(4);
+  });
+});
+
+describe("links", () => {
+  const Tagged =
+    (kind: string): LinkComponent =>
+    ({ href, className, children, ...rest }) => (
+      <a href={href} className={className} data-link={kind} {...rest}>
+        {children}
+      </a>
+    );
+  const Page = Tagged("page");
+  const Stay = Tagged("state");
+
+  it("keeps a period, a department and Try again on the page, and sends everything else away", () => {
+    const model = modelFor(["administrator"]);
+    const { band, charts } = blocks(model);
+    render(
+      <div>
+        <HomeKpiBandView
+          block={band as HomeKpiBandBlock}
+          state={model.state}
+          load={ready(model.state)}
+          now={NOW}
+          Link={Page}
+          StateLink={Stay}
+        />
+        <HomeChartsRowView
+          block={charts as HomeChartsBlock}
+          state={model.state}
+          departmentFilter={model.departmentFilter}
+          load={ready(model.state)}
+          now={NOW}
+          Link={Page}
+          StateLink={Stay}
+        />
+      </div>,
+    );
+    for (const link of within(screen.getByRole("navigation", { name: "Period" })).getAllByRole(
+      "link",
+    ))
+      expect(link.getAttribute("data-link")).toBe("state");
+    for (const link of within(screen.getByRole("navigation", { name: "Department" })).getAllByRole(
+      "link",
+    ))
+      expect(link.getAttribute("data-link")).toBe("state");
+    const tile = document.querySelector("[data-kpi-tile=ready] a") as HTMLElement;
+    expect(tile.getAttribute("data-link")).toBe("page");
+    const list = screen.getByRole("list", { name: "Sell-through and bidding by department" });
+    for (const link of within(list).getAllByRole("link"))
+      expect(link.getAttribute("data-link")).toBe("page");
+  });
+
+  it("sends Try again and the money rows through the matching link", () => {
+    const model = modelFor(["finance"]);
+    const { band, charts } = blocks(model);
+    const { unmount } = render(
+      <HomeKpiBandView
+        block={band as HomeKpiBandBlock}
+        state={model.state}
+        load={HOME_UNAVAILABLE}
+        Link={Page}
+        StateLink={Stay}
+      />,
+    );
+    for (const retry of screen.getAllByRole("link", { name: "Try again" }))
+      expect(retry.getAttribute("data-link")).toBe("state");
+    unmount();
+    render(
+      <HomeChartsRowView
+        block={charts as HomeChartsBlock}
+        state={model.state}
+        departmentFilter={model.departmentFilter}
+        load={ready(model.state)}
+        now={NOW}
+        Link={Page}
+        StateLink={Stay}
+      />,
+    );
+    const pipeline = screen.getByRole("region", { name: "Money pipeline" });
+    for (const link of within(pipeline).getAllByRole("link"))
+      expect(link.getAttribute("data-link")).toBe("page");
   });
 });
 

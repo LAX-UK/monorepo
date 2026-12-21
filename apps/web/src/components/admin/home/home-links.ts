@@ -1,5 +1,9 @@
 import type { HomeUrlState } from "@/lib/admin/home/home-url-state";
-import type { HomeChartId, HomeKpiId } from "@auction/validators";
+import type { HomeKpiId } from "@auction/validators";
+
+// ---------------------------------------------------------------------------------------------
+// KPI and chart targets: where each figure on the KPI band and the charts leads
+// ---------------------------------------------------------------------------------------------
 
 /**
  * Where each Home figure leads: the list behind the number. Kept in one place so a list that
@@ -44,7 +48,7 @@ export function homeKpiHref(id: HomeKpiId): string {
 
 /** Lots filtered to a department and the period the page is showing. */
 export function homeLotsHref(department: string, state: Pick<HomeUrlState, "period">): string {
-  const query = new URLSearchParams({ department, period: state.period });
+  const query = new URLSearchParams({ dept: department, period: state.period });
   return `/admin/lots?${query}`;
 }
 
@@ -59,4 +63,4 @@ export const HOME_CHART_LISTS = {
 } as const satisfies Record<string, string>;
 
 export type HomeChartLink = keyof typeof HOME_CHART_LISTS;
-export type { HomeChartId };
+// End of the KPI and chart targets.

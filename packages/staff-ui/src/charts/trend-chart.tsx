@@ -46,6 +46,11 @@ export type TrendChartProps = {
   name: string;
   /** What the ghost is: "Previous 30 days". */
   ghostName?: string | undefined;
+  /**
+   * Whether the tooltip shows the change against the ghost ("▲ 21%"). Default true. Leave it off
+   * when the ghost is not the same measure a second time, such as cash out beside cash in.
+   */
+  ghostCompare?: boolean;
   /** The table view's caption, when it is not the series' name: the card's title. */
   tableTitle?: string | undefined;
   format: ValueFormat;
@@ -82,6 +87,7 @@ export function TrendChart({
   ghost,
   name,
   ghostName,
+  ghostCompare = true,
   tableTitle,
   format,
   summary,
@@ -105,7 +111,7 @@ export function TrendChart({
   const xs = line.map(([x]) => Number(x.toFixed(4)));
   const ys = line.map(([, y]) => Number(y.toFixed(4)));
   const tips = points.map((point) => {
-    const change = ghostChange(point.value, point.ghostValue);
+    const change = ghostCompare ? ghostChange(point.value, point.ghostValue) : null;
     return [
       point.heading,
       [format.exact(point.value), change].filter(Boolean).join(" · "),

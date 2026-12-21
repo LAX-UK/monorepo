@@ -31,13 +31,10 @@ import {
 
 type ChartFrame = Pick<
   ChartCardProps,
-  "tableToggle" | "skeleton" | "skeletonRows" | "bodyHeight" | "filters" | "filterLabel"
+  "tableToggle" | "skeleton" | "skeletonRows" | "filters" | "filterLabel"
 >;
 
-type FrameShape = Pick<
-  ChartCardProps,
-  "skeleton" | "tableToggle" | "skeletonRows" | "bodyHeight"
-> & {
+type FrameShape = Pick<ChartCardProps, "skeleton" | "tableToggle" | "skeletonRows"> & {
   /** Carries the department filter when it is the page's one filterable chart. */
   filterable?: true;
 };
@@ -50,7 +47,6 @@ const FRAMES: Readonly<Record<HomeChartId, FrameShape>> = {
   sellThroughByDepartment: {
     skeleton: "bars",
     skeletonRows: DEPARTMENTS.length,
-    bodyHeight: "bars",
     tableToggle: false,
   },
   moneyPipeline: { skeleton: "stages", tableToggle: false },
@@ -174,21 +170,6 @@ export function homeChartHead(
   };
 }
 
-/**
- * The empty and failed body of the two charts whose skeleton is taller than the card's default
- * (a row per department, two groups of rows), so a block that fails or turns out empty does not
- * shorten under the skeleton that stood in for it.
- */
-const BODY_MIN: Partial<Record<HomeChartId, string>> = {
-  sellThroughByDepartment:
-    "[&>[role=alert]]:min-h-[584px]! [&>div.bg-staff-sunken]:min-h-[584px]! max-[640px]:[&>[role=alert]]:min-h-[952px]! max-[640px]:[&>div.bg-staff-sunken]:min-h-[952px]!",
-  moneyPipeline: "[&>[role=alert]]:min-h-[360px]! [&>div.bg-staff-sunken]:min-h-[360px]!",
-};
-
-export function homeChartBodyClass(id: HomeChartId): string | undefined {
-  return BODY_MIN[id];
-}
-
 /** The title a chart carries before its data arrives (the loading and error states). */
 export function homeChartTitle(
   id: HomeChartId,
@@ -198,6 +179,3 @@ export function homeChartTitle(
   if (id === "registrations" && ctx.tonightOnly) return "Registrations for tonight";
   return HOME_CHART_LABELS[id];
 }
-
-export type { BuiltChart, ChartBuildContext } from "./home-chart-shared";
-export { departmentFilters } from "./home-chart-shared";

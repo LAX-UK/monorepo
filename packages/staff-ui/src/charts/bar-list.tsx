@@ -32,8 +32,9 @@ const oneDecimal = new Intl.NumberFormat("en-GB", {
  * One row per department, in the order the caller gives (one registry, one order): a sell-through
  * bar, the percentage, lots sold of offered and bids per lot, with the change against the period
  * before and the house average as a 1px tick on every bar. Each row is a 44px link to the list
- * behind it. At 640px and below a row is two lines: the name and percentage, then the bar and
- * the counts.
+ * behind it. At 640px and below a row is two lines: the name (which wraps rather than truncates)
+ * with the percentage beside it, then the bar and the counts. A department with no closed lot
+ * says "No lots closed" and nothing else.
  */
 export function BarList({
   rows,
@@ -77,13 +78,26 @@ export function BarList({
                   "h-10 rounded-staff-sm px-2 py-1 pointer-coarse:min-[641px]:min-h-11 max-[640px]:h-auto max-[640px]:min-h-17 text-staff-sm text-staff-fg transition-colors outline-none hover:bg-staff-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-staff-focus focus-visible:outline-solid",
                 )}
               >
-                <span className="flex min-w-0 flex-col max-[640px]:col-start-1 max-[640px]:row-start-1">
-                  <span className="truncate font-medium" title={row.name}>
-                    {row.name}
+                <span className="contents max-[640px]:col-span-2 max-[640px]:row-start-1 max-[640px]:flex max-[640px]:items-start max-[640px]:gap-3">
+                  <span className="flex min-w-0 flex-col min-[641px]:col-start-1 min-[641px]:row-start-1 max-[640px]:flex-1">
+                    <span
+                      className="truncate font-medium max-[640px]:overflow-visible max-[640px]:text-clip max-[640px]:whitespace-normal"
+                      title={row.name}
+                    >
+                      {row.name}
+                    </span>
+                    {row.change ? <KpiChange change={row.change} /> : null}
                   </span>
-                  {row.change ? <KpiChange change={row.change} /> : null}
+                  <span className="text-right font-medium tabular-nums min-[641px]:col-start-3 min-[641px]:row-start-1 max-[640px]:shrink-0">
+                    {hasBar ? (
+                      <>
+                        {Math.round(row.percent ?? 0)}%
+                        <span className="sr-only"> sell-through</span>
+                      </>
+                    ) : null}
+                  </span>
                 </span>
-                <span className="min-w-0 max-[640px]:col-start-1 max-[640px]:row-start-2">
+                <span className="min-w-0 min-[641px]:col-start-2 min-[641px]:row-start-1 max-[640px]:col-start-1 max-[640px]:row-start-2">
                   {hasBar ? (
                     <span aria-hidden className="relative block">
                       <Meter
@@ -103,31 +117,29 @@ export function BarList({
                     <span className="text-staff-xs text-staff-muted">No lots closed</span>
                   )}
                 </span>
-                <span className="text-right font-medium tabular-nums max-[640px]:col-start-2 max-[640px]:row-start-1">
+                <span className="tabular-nums text-staff-muted min-[641px]:col-start-4 min-[641px]:row-start-1 max-[640px]:col-start-2 max-[640px]:row-start-2 max-[640px]:text-right">
                   {hasBar ? (
                     <>
-                      {Math.round(row.percent ?? 0)}%<span className="sr-only"> sell-through</span>
+                      {number.format(row.sold)} of {number.format(row.offered)}
+                      <span className="sr-only"> lots sold</span>
+                      <span className="hidden max-[640px]:inline" aria-hidden>
+                        {" "}
+                        lots
+                        {row.bidsPerLot !== null
+                          ? ` · ${oneDecimal.format(row.bidsPerLot)} bids`
+                          : ""}
+                      </span>
                     </>
-                  ) : (
-                    <>
-                      <span aria-hidden>—</span>
-                      <span className="sr-only">No sell-through</span>
-                    </>
-                  )}
+                  ) : null}
                 </span>
-                <span className="tabular-nums text-staff-muted max-[640px]:col-start-2 max-[640px]:row-start-2 max-[640px]:text-right">
-                  {number.format(row.sold)} of {number.format(row.offered)}
-                  <span className="sr-only"> lots sold</span>
-                  <span className="hidden max-[640px]:inline" aria-hidden>
-                    {" "}
-                    lots
-                    {row.bidsPerLot !== null ? ` · ${oneDecimal.format(row.bidsPerLot)} bids` : ""}
-                  </span>
-                </span>
-                <span className="flex items-center justify-between gap-1 tabular-nums text-staff-muted max-[640px]:sr-only">
+                <span className="flex items-center justify-between gap-1 tabular-nums text-staff-muted min-[641px]:col-start-5 min-[641px]:row-start-1 max-[640px]:sr-only">
                   <span>
-                    {row.bidsPerLot !== null ? oneDecimal.format(row.bidsPerLot) : "—"}
-                    <span className="sr-only"> bids per lot</span>
+                    {hasBar ? (
+                      <>
+                        {row.bidsPerLot !== null ? oneDecimal.format(row.bidsPerLot) : "—"}
+                        <span className="sr-only"> bids per lot</span>
+                      </>
+                    ) : null}
                   </span>
                   <ChevronRight aria-hidden className="size-3.5 shrink-0 text-staff-subtle" />
                 </span>

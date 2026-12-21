@@ -1,10 +1,18 @@
 import type { LinkComponent } from "@auction/ui/lax/link";
-import Link from "next/link";
+import NextLink from "next/link";
 
 /**
- * The link Home draws: Next's, without moving the page. A period, department or Try again link
- * changes the figures where the person is looking (H9), so the scroll position stays.
+ * The link for anything that leaves Home: a KPI tile, a department row, a money pipeline row.
+ * Next's own, so the next page opens at the top.
  */
-export const HomeLink: LinkComponent = ({ prefetch, ...props }) => (
-  <Link scroll={false} {...(prefetch === undefined ? {} : { prefetch })} {...props} />
+export const HomePageLink: LinkComponent = ({ prefetch, ...props }) => (
+  <NextLink {...(prefetch === undefined ? {} : { prefetch })} {...props} />
+);
+
+/**
+ * The link for a change that stays on Home: a period, a department or Try again. It changes the
+ * figures where the person is looking (H9), so the scroll position stays.
+ */
+export const HomeStateLink: LinkComponent = ({ prefetch, ...props }) => (
+  <NextLink scroll={false} {...(prefetch === undefined ? {} : { prefetch })} {...props} />
 );

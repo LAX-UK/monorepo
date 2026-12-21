@@ -12,12 +12,7 @@ import type { LinkComponent } from "@auction/ui/lax/link";
 import type { HomeMetricsSaleRef } from "@auction/validators";
 import { dayLabel, departmentLabel } from "./home-format";
 
-/**
- * What each Home chart draws from the series API: its title, caption, legend, the kit chart and
- * the words for its summary. A chart whose data is empty says so through the card's empty state;
- * a chart the response did not carry (though the person may see it) is an error for that card
- * alone. Money appears only in the money charts, which the model leaves out without finance.
- */
+/** The context and helpers the Home chart builders share. */
 
 export type ChartBuildContext = {
   state: HomeUrlState;
@@ -75,5 +70,3 @@ export function against(current: number, before: number | null | undefined, what
 export function saleHeading(sale: HomeMetricsSaleRef): string {
   return `${sale.title} · ${departmentLabel(sale.department)} · ${dayLabel(sale.endedAt)}`;
 }
-
-// ---------------------------------------------------------------------------------------------

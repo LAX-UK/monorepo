@@ -3,6 +3,7 @@ import type { HomeKpiBandBlock } from "@/lib/admin/home/home-model";
 import type { HomeKpiEntry } from "@/lib/admin/home/home-registry";
 import { buildHomeHref } from "@/lib/admin/home/home-url-state";
 import type { HomeUrlState } from "@/lib/admin/home/home-url-state";
+import { LONDON_TIME_ZONE, addCalendarKeyDays, dayKey } from "@auction/datetime";
 import { formatStaffTime } from "@auction/staff-ui";
 import { StaffKpiTile, metricChange } from "@auction/staff-ui/charts";
 import type { MetricDefinition } from "@auction/staff-ui/charts";
@@ -31,11 +32,14 @@ import { HomeRetry } from "./home-retry";
  */
 
 export type HomeBandProps = {
-  block: Pick<HomeKpiBandBlock, "label" | "tiles" | "periodSwitch" | "viewOnly">;
+  block: Pick<HomeKpiBandBlock, "label" | "tiles" | "periodSwitch">;
   state: HomeUrlState;
   /** "Now", fixed for tests and screenshots; the page leaves it out. */
   now?: Date;
+  /** For anything that leaves Home: the tiles. */
   Link?: LinkComponent;
+  /** For a change that stays on Home: the period switch and Try again. */
+  StateLink?: LinkComponent;
   freshness?: HomeFreshness;
 };
 
@@ -87,7 +91,10 @@ function seriesOf(kpi: HomeKpiDto): number[] {
   return kpi.series.points.flatMap((point) => (point.value === null ? [] : [point.value]));
 }
 
-const DAY_MS = 86_400_000;
+/** The London day 30 calendar days before the figures were generated, as a day key. */
+function thirtyDaysBefore(generatedAt: string): string {
+  return addCalendarKeyDays(dayKey(new Date(generatedAt), LONDON_TIME_ZONE), -30);
+}
 
 function tileFor(
   entry: HomeKpiEntry,
@@ -96,6 +103,7 @@ function tileFor(
   metrics: HomeMetricsDto,
   state: HomeUrlState,
   Link: LinkComponent,
+  StateLink: LinkComponent,
   retryHref: string,
 ) {
   if (!kpi) {
@@ -105,7 +113,7 @@ function tileFor(
         metric={metric}
         value={null}
         state="error"
-        errorAction={<HomeRetry href={retryHref} Link={Link} />}
+        errorAction={<HomeRetry href={retryHref} StateLink={StateLink} />}
       />
     );
   }
@@ -114,7 +122,7 @@ function tileFor(
   const trend = change !== null || series.length >= 2;
   const since =
     kpi.comparison.basis === "balance_30_days_ago"
-      ? ` on ${tickLabel(new Date(Date.parse(metrics.generatedAt) - 30 * DAY_MS).toISOString())}`
+      ? ` on ${tickLabel(thirtyDaysBefore(metrics.generatedAt))}`
       : "";
   return (
     <StaffKpiTile
@@ -134,14 +142,14 @@ function tileFor(
 function BandFrame({
   block,
   state,
-  Link,
+  StateLink,
   caption,
   children,
   busy,
 }: {
   block: HomeBandProps["block"];
   state: HomeUrlState;
-  Link: LinkComponent;
+  StateLink: LinkComponent;
   caption: React.ReactNode;
   children: React.ReactNode;
   busy?: boolean | undefined;
@@ -157,15 +165,10 @@ function BandFrame({
         <div className="flex min-w-0 flex-1 flex-col gap-1 max-sm:basis-full">
           <h2 id={HEADING_ID} className="font-staff text-staff-md font-semibold text-staff-fg">
             {block.label}
-            {block.viewOnly ? (
-              <span className="ml-2 rounded-staff-xs bg-staff-neutral-bg px-1.5 py-0.5 align-middle text-staff-2xs font-medium text-staff-neutral-fg">
-                View only
-              </span>
-            ) : null}
           </h2>
           <p className="m-0 min-h-4 text-staff-xs text-staff-muted">{caption}</p>
         </div>
-        {block.periodSwitch ? <HomePeriodSwitch state={state} Link={Link} /> : null}
+        {block.periodSwitch ? <HomePeriodSwitch state={state} StateLink={StateLink} /> : null}
       </header>
       {children}
     </section>
@@ -182,6 +185,7 @@ export function HomeKpiBandView({
   load,
   now = new Date(),
   Link = PlainLink,
+  StateLink = PlainLink,
   freshness = {},
 }: HomeBandProps & { load: HomeLoad<HomeMetricsDto> }) {
   if (load.status === "forbidden") return null;
@@ -194,7 +198,7 @@ export function HomeKpiBandView({
       <BandFrame
         block={block}
         state={state}
-        Link={Link}
+        StateLink={StateLink}
         caption={bandCaption(state, block.periodSwitch, undefined)}
       >
         <div className={TILES}>
@@ -204,7 +208,7 @@ export function HomeKpiBandView({
               metric={registry[entry.id] as MetricDefinition}
               value={null}
               state="error"
-              errorAction={<HomeRetry href={retryHref} Link={Link} />}
+              errorAction={<HomeRetry href={retryHref} StateLink={StateLink} />}
             />
           ))}
         </div>
@@ -229,14 +233,14 @@ export function HomeKpiBandView({
     <BandFrame
       block={block}
       state={state}
-      Link={Link}
+      StateLink={StateLink}
       busy={freshness.busy}
       caption={
         <HomeFreshnessCaption
           caption={caption}
           updated={updated}
           refreshFailed={freshness.refreshFailed}
-          retry={<HomeRetry href={retryHref} Link={Link} />}
+          retry={<HomeRetry href={retryHref} StateLink={StateLink} />}
         />
       }
     >
@@ -249,6 +253,7 @@ export function HomeKpiBandView({
             metrics,
             state,
             Link,
+            StateLink,
             retryHref,
           ),
         )}
@@ -261,14 +266,14 @@ export function HomeKpiBandView({
 export function HomeKpiBandSkeleton({
   block,
   state,
-  Link = PlainLink,
-}: Pick<HomeBandProps, "block" | "state" | "Link">) {
+  StateLink = PlainLink,
+}: Pick<HomeBandProps, "block" | "state" | "StateLink">) {
   const registry = buildHomeMetrics(block.tiles);
   return (
     <BandFrame
       block={block}
       state={state}
-      Link={Link}
+      StateLink={StateLink}
       busy
       caption={
         state.period === "sale" && block.periodSwitch ? (
@@ -298,6 +303,7 @@ export async function HomeKpiBand({
   state,
   now,
   Link,
+  StateLink,
   freshness,
 }: HomeBandProps & { block: HomeKpiBandBlock }) {
   const load = await block.load();
@@ -308,6 +314,7 @@ export async function HomeKpiBand({
       load={load}
       {...(now ? { now } : {})}
       {...(Link ? { Link } : {})}
+      {...(StateLink ? { StateLink } : {})}
       {...(freshness ? { freshness } : {})}
     />
   );

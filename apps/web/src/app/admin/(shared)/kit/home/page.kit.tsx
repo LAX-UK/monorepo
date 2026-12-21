@@ -1,5 +1,5 @@
-import { HomeChartsKitSheet } from "@/components/admin/home/home-kit-sheet";
-import { HomeLink } from "@/components/admin/home/home-link";
+import { HomeChartsKitSheet } from "@/components/admin/home/home-charts-kit-sheet";
+import { HomePageLink, HomeStateLink } from "@/components/admin/home/home-link";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import { PageHeader } from "@auction/staff-ui";
 import type { Metadata } from "next";
@@ -22,7 +22,7 @@ export default function AdminHomeChartsKitPage() {
         title="Home charts"
         description="The KPI band and the charts row for each role, in every state, from fixtures."
       />
-      <HomeChartsKitSheet Link={HomeLink} />
+      <HomeChartsKitSheet Link={HomePageLink} StateLink={HomeStateLink} />
     </div>
   );
 }

@@ -7,13 +7,8 @@ import { ChartCard, StaffChartIsland } from "@auction/staff-ui/charts";
 import { PlainLink } from "@auction/ui/lax/link";
 import type { LinkComponent } from "@auction/ui/lax/link";
 import type { HomeMetricsDto } from "@auction/validators";
-import {
-  type ChartBuildContext,
-  buildHomeChart,
-  homeChartBodyClass,
-  homeChartFrame,
-  homeChartHead,
-} from "./home-chart-cards";
+import { buildHomeChart, homeChartFrame, homeChartHead } from "./home-chart-cards";
+import type { ChartBuildContext } from "./home-chart-shared";
 import { type HomeFreshness, staleSince } from "./home-freshness";
 import { HomeRetry } from "./home-retry";
 
@@ -31,17 +26,15 @@ export type HomeChartsRowProps = {
   /** Whether a KPI follows the department: the filter then sits on the first chart that has one. */
   departmentFilter: boolean;
   now?: Date;
+  /** For rows that open another page: the departments and the money pipeline. */
   Link?: LinkComponent;
+  /** For a change that stays on Home: the department filter and Try again. */
+  StateLink?: LinkComponent;
   freshness?: HomeFreshness;
 };
 
 const HEADING_ID = "home-charts";
 
-/** A card's classes: the full width when it takes a whole row, and its failed or empty height. */
-const cardClass = (id: HomeChartEntry["id"], wide: boolean) => {
-  const className = [wide ? WIDE : "", homeChartBodyClass(id) ?? ""].filter(Boolean).join(" ");
-  return className ? { className } : {};
-};
 const FILTERABLE = ["salesPerformance", "salesColumns", "sellThroughBySale"] as const;
 
 function contextFor(
@@ -117,13 +110,14 @@ export function HomeChartsRowView({
   load,
   now = new Date(),
   Link = PlainLink,
+  StateLink = PlainLink,
   freshness = {},
   ...props
 }: HomeChartsRowProps & { load: HomeLoad<HomeMetricsDto> }) {
   if (load.status === "forbidden") return null;
   const { block, state } = props;
   const filterOn = filterOnFor(block.charts);
-  const retry = <HomeRetry href={buildHomeHref(state)} Link={Link} />;
+  const retry = <HomeRetry href={buildHomeHref(state)} StateLink={StateLink} />;
   const metrics = load.status === "ready" ? load.data : null;
   const updated = metrics ? (freshness.updated ?? staleSince(metrics.generatedAt, now)) : undefined;
 
@@ -145,8 +139,8 @@ export function HomeChartsRowView({
               {...homeChartHead(entry.id, ctx)}
               state="error"
               retry={retry}
-              Link={Link}
-              {...cardClass(entry.id, wide)}
+              Link={StateLink}
+              {...(wide ? { className: WIDE } : {})}
               {...frame}
             />
           );
@@ -158,11 +152,11 @@ export function HomeChartsRowView({
             caption={built.caption}
             {...(built.legend ? { legend: built.legend } : {})}
             state={built.empty ? "empty" : "ready"}
-            {...(built.empty ? cardClass(entry.id, wide) : wide ? { className: WIDE } : {})}
+            {...(wide ? { className: WIDE } : {})}
             busy={freshness.busy ?? false}
             {...(updated ? { updated } : {})}
             {...(freshness.refreshFailed ? { refreshFailed: freshness.refreshFailed, retry } : {})}
-            Link={Link}
+            Link={StateLink}
             {...frame}
           >
             {built.body}
@@ -177,8 +171,9 @@ export function HomeChartsRowView({
 /** The row while it loads: every card as a skeleton of the plot, bars or stages it becomes. */
 export function HomeChartsRowSkeleton({
   Link = PlainLink,
+  StateLink = PlainLink,
   ...props
-}: Pick<HomeChartsRowProps, "block" | "state" | "departmentFilter" | "Link">) {
+}: Pick<HomeChartsRowProps, "block" | "state" | "departmentFilter" | "Link" | "StateLink">) {
   const filterOn = filterOnFor(props.block.charts);
   return (
     <ChartsFrame block={props.block} busy>
@@ -190,7 +185,7 @@ export function HomeChartsRowSkeleton({
             {...homeChartHead(entry.id, ctx)}
             state="loading"
             {...(wide ? { className: WIDE } : {})}
-            Link={Link}
+            Link={StateLink}
             {...homeChartFrame(entry.id, ctx)}
           />
         );
@@ -204,6 +199,7 @@ export async function HomeChartsRow({
   block,
   now,
   Link,
+  StateLink,
   freshness,
   ...props
 }: HomeChartsRowProps & { block: HomeChartsBlock }) {
@@ -215,6 +211,7 @@ export async function HomeChartsRow({
       {...props}
       {...(now ? { now } : {})}
       {...(Link ? { Link } : {})}
+      {...(StateLink ? { StateLink } : {})}
       {...(freshness ? { freshness } : {})}
     />
   );

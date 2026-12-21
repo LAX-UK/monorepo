@@ -6,10 +6,13 @@ import { HOME_PERIOD_OPTIONS } from "./home-format";
 
 /**
  * The one period switch for the band and the charts (H9): 7 days, 30 days, 90 days, By sale, as
- * links kept in the URL with `aria-current`. The department is kept when the period changes.
+ * links kept in the URL with `aria-current="page"`. The department is kept when the period changes.
  * Full width on a phone, with 44px targets.
  */
-export function HomePeriodSwitch({ state, Link }: { state: HomeUrlState; Link: LinkComponent }) {
+export function HomePeriodSwitch({
+  state,
+  StateLink,
+}: { state: HomeUrlState; StateLink: LinkComponent }) {
   return (
     <nav
       aria-label="Period"
@@ -18,10 +21,10 @@ export function HomePeriodSwitch({ state, Link }: { state: HomeUrlState; Link: L
       {HOME_PERIOD_OPTIONS.map((option) => {
         const current = isCurrentHomeState(state, { period: option.period });
         return (
-          <Link
+          <StateLink
             key={option.period}
             href={buildHomeHref({ period: option.period, dept: state.dept })}
-            {...(current ? { "aria-current": "true" as const } : {})}
+            {...(current ? { "aria-current": "page" as const } : {})}
             className={cn(
               "inline-flex h-7 shrink-0 items-center justify-center rounded-staff-sm px-3 text-staff-xs font-medium whitespace-nowrap transition-colors outline-none max-sm:h-11 max-sm:flex-1 pointer-coarse:h-11 focus-visible:outline-2 focus-visible:outline-staff-focus focus-visible:outline-solid",
               current
@@ -30,7 +33,7 @@ export function HomePeriodSwitch({ state, Link }: { state: HomeUrlState; Link: L
             )}
           >
             {option.label}
-          </Link>
+          </StateLink>
         );
       })}
     </nav>

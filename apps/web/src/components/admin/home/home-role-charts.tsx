@@ -12,8 +12,6 @@ import type { HomeMetricsDto } from "@auction/validators";
 import { HOME_AGE_BUCKETS, HOME_WAITING_BUCKETS } from "@auction/validators";
 import { type BuiltChart, type ChartBuildContext, plural } from "./home-chart-shared";
 import { dayLabel, periodDays, tickLabel } from "./home-format";
-// Role charts (H14)
-// ---------------------------------------------------------------------------------------------
 
 function periodPoints<T extends { at: string }>(
   rows: readonly T[],
@@ -69,6 +67,7 @@ export function cashInOut(
         name="Cash in"
         tableTitle="Cash in and out"
         ghostName="Cash out"
+        ghostCompare={false}
         format={MONEY_FORMAT}
         summary={
           last
@@ -337,6 +336,7 @@ export function caseFlow(data: NonNullable<HomeMetricsDto["charts"]["caseFlow"]>
         name="Opened"
         tableTitle="Cases opened and closed"
         ghostName="Closed"
+        ghostCompare={false}
         format={COUNT_FORMAT}
         summary={`${openedTotal} cases opened and ${closedTotal} closed in the period.`}
       />

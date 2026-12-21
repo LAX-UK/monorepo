@@ -28,7 +28,7 @@
     },
     {
       "page": "bid-admin:(shared)/kit/home/page.kit.tsx",
-      "reason": "Component sheet: the Home band and charts for each role in every state"
+      "reason": "Component sheet: the Home KPI band and charts in every state"
     },
     {
       "page": "lax-admin:kit/page.kit.tsx",

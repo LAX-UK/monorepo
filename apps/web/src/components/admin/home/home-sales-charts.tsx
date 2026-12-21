@@ -8,6 +8,7 @@ import {
   type StageGroup,
   TrendChart,
   type TrendPoint,
+  formatCompactMoney,
   formatExactMoney,
   formatMetricValue,
   metricChange,
@@ -25,8 +26,6 @@ import {
 } from "./home-chart-shared";
 import { dayLabel, departmentLabel, periodDays, tickLabel } from "./home-format";
 import { HOME_CHART_LISTS, homeLotsHref } from "./home-links";
-// Sales performance (H11)
-// ---------------------------------------------------------------------------------------------
 
 export function salesPerformance(
   data: NonNullable<HomeMetricsDto["charts"]["salesPerformance"]>,
@@ -134,7 +133,7 @@ export function sellThroughByDepartment(
     href: homeLotsHref(row.department, ctx.state),
   }));
   const house = percent(data.houseSellThroughBps);
-  const legend: LegendEntry[] = [{ label: "Sell-through", mark: "ink" }];
+  const legend: LegendEntry[] = [];
   if (house !== null) {
     legend.push({
       label: `House average ${formatMetricValue({ unit: "rate" }, data.houseSellThroughBps).text}`,
@@ -215,7 +214,8 @@ export function moneyPipeline(
           ...(toSellers.failedPence > 0
             ? {
                 tone: "warning" as const,
-                warning: `${formatExactMoney(toSellers.failedPence)} in failed payouts`,
+                warning: `${formatCompactMoney(toSellers.failedPence)} in failed payouts`,
+                warningExact: `${formatExactMoney(toSellers.failedPence)} in failed payouts`,
               }
             : {}),
         },
@@ -226,14 +226,13 @@ export function moneyPipeline(
     title: "Money pipeline",
     caption:
       ctx.state.period === "sale"
-        ? "Sales closed in the last 30 days · stays on 30 days under By sale"
+        ? "Sales closed in the last 30 days"
         : "Sales closed in the period",
     empty: fromBuyers.invoicedPence === 0 && toSellers.owedPence === 0,
     body: <StageBars groups={groups} Link={ctx.Link} />,
   };
 }
 
-// ---------------------------------------------------------------------------------------------
 export function sellThroughBySale(
   data: NonNullable<HomeMetricsDto["charts"]["sellThroughBySale"]>,
   ctx: ChartBuildContext,
