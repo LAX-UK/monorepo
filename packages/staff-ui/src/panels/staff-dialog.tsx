@@ -93,7 +93,7 @@ export type ConfirmReason = {
 
 /** The warning tone's confirm button: an amber fill with a dark label, in every state. */
 const WARNING_CONFIRM =
-  "bg-staff-warning-solid text-staff-on-warning hover:bg-staff-warning-solid-hover active:bg-staff-warning-solid-pressed";
+  "bg-lax-warning-solid text-lax-on-warning hover:bg-lax-warning-solid-hover active:bg-lax-warning-solid-pressed";
 
 export type ConfirmActionDialogProps = {
   open: boolean;

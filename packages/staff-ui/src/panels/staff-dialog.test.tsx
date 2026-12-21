@@ -144,10 +144,10 @@ describe("ConfirmActionDialog", () => {
     };
 
     const warning = confirmClasses("warning");
-    expect(warning).toContain("bg-staff-warning-solid");
-    expect(warning).toContain("text-staff-on-warning");
-    expect(warning).toContain("hover:bg-staff-warning-solid-hover");
-    expect(warning).toContain("active:bg-staff-warning-solid-pressed");
+    expect(warning).toContain("bg-lax-warning-solid");
+    expect(warning).toContain("text-lax-on-warning");
+    expect(warning).toContain("hover:bg-lax-warning-solid-hover");
+    expect(warning).toContain("active:bg-lax-warning-solid-pressed");
     // Disabled keeps the shared grey pair, as for the other tones.
     expect(warning).toContain("disabled:bg-lax-line");
     expect(warning).not.toContain("bg-lax-ink");
@@ -164,14 +164,31 @@ describe("ConfirmActionDialog", () => {
 
   it("confirms, disables and loads in the warning tone like the others", () => {
     const onConfirm = renderDialog({ tone: "warning", confirmLabel: "Pause payouts" });
-    fireEvent.click(screen.getByRole("button", { name: "Pause payouts" }));
+    const confirm = screen.getByRole("button", { name: "Pause payouts" });
+    expect(confirm).toBeEnabled();
+    expect(confirm).not.toHaveAttribute("aria-busy");
+    fireEvent.click(confirm);
     expect(onConfirm).toHaveBeenCalledWith({ reason: "" });
+  });
+
+  it("blocks the confirm and marks it busy while loading in the warning tone", () => {
+    const onConfirm = renderDialog({
+      tone: "warning",
+      confirmLabel: "Pause payouts",
+      loading: true,
+    });
+    const confirm = screen.getByRole("button", { name: "Pause payouts" });
+    expect(confirm).toHaveAttribute("aria-busy", "true");
+    expect(confirm.className.split(" ")).toContain("bg-lax-warning-solid");
+    fireEvent.click(confirm);
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it("keeps the confirm disabled in the warning tone while an acknowledgement is pending", () => {
     const onConfirm = renderDialog({ tone: "warning", confirmDisabled: true });
     const confirm = screen.getByRole("button", { name: "Refund £20.00" });
     expect(confirm).toBeDisabled();
+    expect(confirm.className.split(" ")).toContain("bg-lax-warning-solid");
     fireEvent.click(confirm);
     expect(onConfirm).not.toHaveBeenCalled();
   });
