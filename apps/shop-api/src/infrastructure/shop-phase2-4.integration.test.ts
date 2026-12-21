@@ -62,12 +62,14 @@ describe.skipIf(!hasShopIntegrationDb)("shop phase 2–4 money and merge integra
       requestRefund({
         orderId: pending.orderId,
         amountPence: 3_000,
+        reason: "goodwill",
         actorSubjectId: actor,
         idempotencyKey: `refund-a-${suffix}`,
       }),
       requestRefund({
         orderId: pending.orderId,
         amountPence: 3_000,
+        reason: "goodwill",
         actorSubjectId: actor,
         idempotencyKey: `refund-b-${suffix}`,
       }),

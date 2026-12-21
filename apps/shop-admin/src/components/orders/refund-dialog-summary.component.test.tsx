@@ -15,7 +15,9 @@ vi.mock("@/server/application/admin-operations-actions.server", () => ({
 vi.mock("@/server/domain/order-detail.vm", () => ({
   REFUND_REASON_OPTIONS: [{ value: "goodwill", label: "Goodwill" }],
   refundTargetOptions: () => [{ id: "", label: "Whole order" }],
-  refundableRemainingPence: () => 10000,
+  refundTargetRemainingPence: () => 10000,
+  refundPurposeMissing: () => false,
+  DELIVERY_REFUND_TARGET: "delivery",
   frameRefundWithPrint: () => ({ framePence: 0, frameMade: false }),
   refundSuccessMessage: (amount: number) => `Refund of ${amount} requested`,
 }));

@@ -3,6 +3,7 @@ export {
   createBooksAccountingAdapters,
   type BooksAccountingAdapters,
   type BooksAccountingEnv,
+  type BooksHttpDeps,
 } from "./books/create-books-accounting-adapters.js";
 export {
   AccountingQueueService,
@@ -30,6 +31,7 @@ export {
 } from "./books/zoho-oauth-state-store.js";
 export { createBooksDocumentLinks } from "./books/books-document-links.js";
 export {
+  createZohoBooksHttpApi,
   createZohoBooksHttpClient,
   type ZohoBooksHttpClientDeps,
 } from "./books/create-zoho-books-client.js";

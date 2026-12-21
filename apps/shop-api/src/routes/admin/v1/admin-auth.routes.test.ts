@@ -271,6 +271,45 @@ describe("admin auth and authz", () => {
     expect(noReference.statusCode).toBe(400);
   });
 
+  const replaceBody = {
+    refundId: REFUND_ID,
+    replacedByRefundId: "00000000-0000-4000-8000-000000000014",
+    note: "Refunded again the same day",
+  };
+
+  it("asks for a recent sign-in before a failed refund is marked as replaced", async () => {
+    const response = await postAs(
+      "finance-subject",
+      "/admin/v1/refunds/replaced",
+      replaceBody,
+      Math.floor(Date.now() / 1000) - 10_000,
+    );
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ code: SHOP_API_ERROR_CODES.STEP_UP_REQUIRED });
+  });
+
+  it("lets finance mark a failed refund as replaced by another refund, and not operations", async () => {
+    const finance = await postAs("finance-subject", "/admin/v1/refunds/replaced", replaceBody);
+    expect(finance.statusCode).toBe(200);
+    expect(finance.json()).toMatchObject({ status: "cancelled" });
+    const operations = await postAs("ops-subject", "/admin/v1/refunds/replaced", replaceBody);
+    expect(operations.statusCode).toBe(403);
+    expect(operations.json()).toMatchObject({ code: SHOP_API_ERROR_CODES.FORBIDDEN });
+  });
+
+  it("needs the replacing refund and a note to mark a refund as replaced", async () => {
+    const noNote = await postAs("finance-subject", "/admin/v1/refunds/replaced", {
+      ...replaceBody,
+      note: "",
+    });
+    expect(noNote.statusCode).toBe(400);
+    const noRefund = await postAs("finance-subject", "/admin/v1/refunds/replaced", {
+      refundId: REFUND_ID,
+      note: "Refunded again",
+    });
+    expect(noRefund.statusCode).toBe(400);
+  });
+
   it("lets operations put a held order back in the checkout clean-up, and not finance", async () => {
     const url = "/admin/v1/orders/00000000-0000-4000-8000-000000000013/retry-checkout-cleanup";
     const operations = await postAs("ops-subject", url, {});

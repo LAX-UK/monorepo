@@ -8,6 +8,7 @@ import type {
   BidRefundsFacts,
   BooksStatusDecision,
   BooksStatusSnapshot,
+  BooksSwitchConfig,
   CreditNote,
   DocumentKind,
   DocumentRecord,
@@ -351,8 +352,9 @@ export interface IAccountingDocumentDueWork {
   listDue(request: DueWorkRequest): Promise<DueWork>;
 }
 
+/** The Books modes, read from `books_mode` alone: every Books decision reads this, never the Xero mode. */
 export interface IAccountingSourceSettingReader {
-  read(): Promise<Result<SwitchConfig, SwitchCode>>;
+  read(): Promise<Result<BooksSwitchConfig, SwitchCode>>;
 }
 
 export interface SourceSettingChange {

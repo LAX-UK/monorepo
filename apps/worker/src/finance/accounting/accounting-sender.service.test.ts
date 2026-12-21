@@ -133,7 +133,7 @@ const refuseAll = async () =>
 describe("accounting sender", () => {
   it("with the switch on Xero, nothing runs and nothing is claimed", async () => {
     const { store, sender, queue } = setUp({ books: "off" });
-    store.setBooks("off", "live");
+    store.setBooks("off");
     await queue();
     expect(await sender.tick()).toMatchObject({ active: false, sent: 0 });
     expect(store.claims).toBe(0);
@@ -302,9 +302,9 @@ describe("accounting sender", () => {
   it("claims only documents aimed at a mode it has an adapter for", async () => {
     const { store, sender, queue, statusOf } = setUp();
     store.config = {
-      bid: { xero: "off", books: "test_org" },
-      shop: { xero: "off", books: "dry_run" },
-      lax_art: { xero: "off", books: "off" },
+      bid: { books: "test_org" },
+      shop: { books: "dry_run" },
+      lax_art: { books: "off" },
     };
     await queue([bidDocuments()[0] as AccountingDocument]);
     const shop = buildContact({ product: "shop", sourceId: "buyer-9", name: "Shop Buyer" });
@@ -315,13 +315,22 @@ describe("accounting sender", () => {
     expect(statusOf(shop.value.reference)).toBe("issued");
   });
 
-  it("with Xero live and Books in rehearsal, stays idle exactly as the projector does", async () => {
-    const { store, sender, queue } = setUp();
-    await queue();
-    const shadow = { xero: "live", books: "dry_run" } as const;
-    store.config = { bid: shadow, shop: shadow, lax_art: shadow };
-    expect(await sender.tick()).toMatchObject({ active: false, sent: 0 });
-    expect(store.claims).toBe(0);
+  it("sends in the Books mode whatever the Xero mode is, and nothing when Books is off", async () => {
+    for (const xero of ["off", "dry_run", "test_org", "live"] as const) {
+      const { store, sender, queue } = setUp();
+      await queue();
+      const shadow = { xero, books: "dry_run" } as const;
+      store.config = { bid: shadow, shop: shadow, lax_art: shadow };
+      expect(await sender.tick()).toMatchObject({ active: true, sent: 3 });
+    }
+    for (const xero of ["off", "dry_run", "test_org", "live"] as const) {
+      const { store, sender, queue } = setUp();
+      await queue();
+      const shadow = { xero, books: "off" } as const;
+      store.config = { bid: shadow, shop: shadow, lax_art: shadow };
+      expect(await sender.tick()).toMatchObject({ active: false, sent: 0 });
+      expect(store.claims).toBe(0);
+    }
   });
 
   it("a reference rehearsed in dry run is queued again, pending, for the test organisation and sent there", async () => {
@@ -388,9 +397,9 @@ describe("accounting sender", () => {
       ports: { dry_run: rehearsing(rehearsal), test_org: testOrg },
     });
     store.config = {
-      bid: { xero: "off", books: "test_org" },
-      shop: { xero: "off", books: "dry_run" },
-      lax_art: { xero: "off", books: "off" },
+      bid: { books: "test_org" },
+      shop: { books: "dry_run" },
+      lax_art: { books: "off" },
     };
     await queue([bidDocuments()[0] as AccountingDocument]);
     const shop = buildContact({ product: "shop", sourceId: "buyer-9", name: "Shop Buyer" });
@@ -626,6 +635,49 @@ describe("accounting sender, writes tied to the lease", () => {
     });
     expect((await fake.lookup.findDocument(PAYMENT_DOC)).status).toBe("not_found");
     expect(store.byReference(PAYMENT)?.record).toMatchObject({ status: "failed" });
+  });
+
+  it("a token store that cannot be read is retried with back-off, and is not charged to the document", async () => {
+    const { store, fake, queue, sender: plain } = setUp();
+    await queue(bidDocuments().slice(0, 2));
+    await plain.tick();
+    await plain.tick();
+    const recordPayment = vi.fn(async (payment: Payment, fence?: WriteFence) =>
+      recordPayment.mock.calls.length === 1
+        ? ({
+            status: "rejected",
+            reason: "zoho_books_auth_token_store_unavailable",
+          } satisfies IssueOutcome)
+        : fake.payments.recordPayment(payment, fence),
+    );
+    let n = 0;
+    const sender = new AccountingSender({
+      workQueue: store,
+      dueWork: store,
+      transitions: store,
+      settings: store,
+      portsByMode: { dry_run: { ...rehearsing(fake), payments: { recordPayment } } },
+      destinations: BOUND,
+      transientErrorPrefixes: TRANSIENT_REJECTION_PREFIXES,
+      newLeaseToken: () => `blip-lease-${++n}`,
+      log,
+    });
+    await queue([PAYMENT_DOC]);
+    const first = await sender.tick();
+    // Not parked for a person: it is failed with the reason, waiting to be sent again.
+    expect(first.parked).toBe(0);
+    expect(store.byReference(PAYMENT)?.record).toMatchObject({
+      status: "failed",
+      reason: "zoho_books_auth_token_store_unavailable",
+    });
+    // Nothing is retried before its back-off has passed.
+    await sender.tick();
+    expect(recordPayment).toHaveBeenCalledTimes(1);
+    store.nowMs += retryDelayMs(1) + 1;
+    await sender.tick();
+    await sender.tick();
+    expect(store.byReference(PAYMENT)?.record.status).toBe("issued");
+    expect(recordPayment).toHaveBeenCalledTimes(2);
   });
 
   it("a lease lost after the create went out is looked up, never created again", async () => {
