@@ -315,13 +315,22 @@ describe("accounting sender", () => {
     expect(statusOf(shop.value.reference)).toBe("issued");
   });
 
-  it("with Xero live and Books in rehearsal, stays idle exactly as the projector does", async () => {
-    const { store, sender, queue } = setUp();
-    await queue();
-    const shadow = { xero: "live", books: "dry_run" } as const;
-    store.config = { bid: shadow, shop: shadow, lax_art: shadow };
-    expect(await sender.tick()).toMatchObject({ active: false, sent: 0 });
-    expect(store.claims).toBe(0);
+  it("sends in the Books mode whatever the Xero mode is, and nothing when Books is off", async () => {
+    for (const xero of ["off", "dry_run", "test_org", "live"] as const) {
+      const { store, sender, queue } = setUp();
+      await queue();
+      const shadow = { xero, books: "dry_run" } as const;
+      store.config = { bid: shadow, shop: shadow, lax_art: shadow };
+      expect(await sender.tick()).toMatchObject({ active: true, sent: 3 });
+    }
+    for (const xero of ["off", "dry_run", "test_org", "live"] as const) {
+      const { store, sender, queue } = setUp();
+      await queue();
+      const shadow = { xero, books: "off" } as const;
+      store.config = { bid: shadow, shop: shadow, lax_art: shadow };
+      expect(await sender.tick()).toMatchObject({ active: false, sent: 0 });
+      expect(store.claims).toBe(0);
+    }
   });
 
   it("a reference rehearsed in dry run is queued again, pending, for the test organisation and sent there", async () => {

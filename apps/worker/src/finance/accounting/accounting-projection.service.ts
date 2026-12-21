@@ -174,7 +174,7 @@ const NO_SHOP_FACTS: IShopAccountingFactsReader = {
   originalSalePaid: async () => ({ status: "skip", reason: "shop_facts_not_wired" }),
 };
 
-/** Does the switch aim this product's new documents at Books (in any mode)? Same rule as the sender. */
+/** Is Books on for this product (any mode but off)? Same rule as the sender. */
 function aimsAtBooks(config: SwitchConfig, product: Product): boolean {
   return booksTargetMode(config[product]) !== null;
 }
@@ -184,8 +184,7 @@ function aimsAtBooks(config: SwitchConfig, product: Product): boolean {
  * names, runs the flow's pure policy, and registers each document in order (contact, invoice, then
  * what refers to them). A document the policy parks is stored parked, never queued. Idempotent by
  * LAX reference, so a redelivered event changes nothing.
- * Products whose switch does not aim at Books are skipped: with the switch on Xero, nothing new
- * is written.
+ * Products whose Books mode is off are skipped: nothing new is written.
  */
 export class AccountingProjection {
   private readonly routes: Readonly<Record<string, AccountingEventRoute>>;

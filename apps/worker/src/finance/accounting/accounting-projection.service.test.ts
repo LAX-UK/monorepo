@@ -219,18 +219,27 @@ describe("accounting projection", () => {
     expect(await projection.project(refunded)).toMatchObject({ created: 1, replayed: 2 });
   });
 
-  it("with Xero live, takes nothing whatever Books says, like the sender", async () => {
-    const { store, projection, facts } = setUp();
-    for (const books of ["dry_run", "test_org"] as const) {
-      const shadow = { xero: "live", books } as const;
-      store.config = { bid: shadow, shop: shadow, lax_art: shadow };
-      expect(await projection.activity()).toBe("inactive");
-      expect(await projection.project(raised)).toEqual({
-        outcome: "skipped",
-        reason: "books_not_selected",
-      });
+  it("decides from the Books mode alone: no Xero mode changes what is projected", async () => {
+    const modes = ["off", "dry_run", "test_org", "live"] as const;
+    for (const books of modes) {
+      for (const xero of modes) {
+        if (xero === "live" && books === "live") continue;
+        const { store, projection, facts } = setUp();
+        const shadow = { xero, books } as const;
+        store.config = { bid: shadow, shop: shadow, lax_art: shadow };
+        expect(await projection.activity()).toBe(books === "off" ? "inactive" : "active");
+        const outcome = await projection.project(raised);
+        if (books === "off") {
+          expect(outcome).toEqual({ outcome: "skipped", reason: "books_not_selected" });
+          expect(facts.invoiceRaised).not.toHaveBeenCalled();
+          expect(store.documents()).toHaveLength(0);
+        } else {
+          expect(outcome).toMatchObject({ outcome: "projected" });
+          expect(store.documents().length).toBeGreaterThan(0);
+          expect(store.documents().every((d) => d.target?.mode === books)).toBe(true);
+        }
+      }
     }
-    expect(facts.invoiceRaised).not.toHaveBeenCalled();
   });
 
   it("keeps a contact already queued with other details, and refuses any other clash", async () => {

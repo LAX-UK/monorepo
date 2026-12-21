@@ -372,36 +372,32 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
         )
       ).rows[0];
 
-    it("records the target from the switch when the document is created", async () => {
-      await setModes("test_org", "live");
-      const live = await register(invoice("bid", newId()));
-      expect(live.stored.target).toEqual({ provider: "xero", mode: "live" });
-      expect(await targetOf(live.stored.id)).toEqual({
-        target_provider: "xero",
-        target_mode: "live",
-      });
-      await setModes("test_org");
-      const rehearsal = await register(invoice("bid", newId()));
-      expect(rehearsal.stored.target).toEqual({ provider: "books", mode: "test_org" });
-      await setModes("off");
-      const none = await register(invoice("bid", newId()));
-      expect(none.stored.target).toBeNull();
-      expect(await targetOf(none.stored.id)).toEqual({ target_provider: null, target_mode: null });
+    it("records the target from the Books mode alone when the document is created", async () => {
+      const modes = ["off", "dry_run", "test_org", "live"] as const;
+      for (const books of modes) {
+        for (const xero of modes) {
+          if (xero === "live" && books === "live") continue;
+          await setModes(books, xero);
+          const doc = await register(invoice("bid", newId()));
+          const expected = books === "off" ? null : { provider: "books", mode: books };
+          expect(doc.stored.target, `${xero}/${books}`).toEqual(expected);
+          expect(await targetOf(doc.stored.id), `${xero}/${books}`).toEqual({
+            target_provider: expected?.provider ?? null,
+            target_mode: expected?.mode ?? null,
+          });
+        }
+      }
     });
 
-    it("probe: Xero live and Books test_org or dry_run, so a Books claim takes nothing live", async () => {
+    it("with Xero live, a Books document is still claimed in its own mode, and Xero takes none", async () => {
       for (const books of ["test_org", "dry_run"] as const) {
         await drain();
         await setModes(books, "live");
         const doc = await register(invoice("bid", newId()));
-        expect(must(await claim("books")), books).toBeNull();
-        const row = await owner.execute<{ state: string; provider: string | null }>(
-          sql`select state, provider from accounting_document where id = ${doc.stored.id}`,
-        );
-        expect(row.rows[0], books).toEqual({ state: "pending", provider: null });
-        const owned = must(await claim("xero"));
+        expect(must(await claim("xero")), books).toBeNull();
+        const owned = must(await claim("books"));
         expect(owned?.id, books).toBe(doc.stored.id);
-        expect(owned?.provider).toBe("xero");
+        expect(owned?.provider).toBe("books");
       }
     });
 
@@ -415,28 +411,27 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
       }
     });
 
-    it("hands a live document only to the live provider", async () => {
-      await setModes("off", "live");
-      const doc = await register(invoice("bid", newId()));
-      expect(must(await claim("books"))).toBeNull();
-      expect(must(await claim("xero"))?.id).toBe(doc.stored.id);
+    it("hands a live document only to Books, whatever the Xero mode is", async () => {
+      for (const xero of ["off", "dry_run", "test_org"] as const) {
+        await drain();
+        await setModes("live", xero);
+        const doc = await register(invoice("bid", newId()));
+        expect(must(await claim("xero")), xero).toBeNull();
+        expect(must(await claim("books"))?.id, xero).toBe(doc.stored.id);
+      }
     });
 
-    it("never re-aims a document when the switch is flipped", async () => {
-      await setModes("off", "live");
-      const toXero = await register(invoice("bid", newId()));
+    it("never re-aims a document when the switch is flipped, and Xero changes nothing", async () => {
+      await setModes("test_org", "live");
+      const first = await register(invoice("bid", newId()));
+      // Flipping Xero alone neither frees nor blocks the document.
+      await setModes("test_org", "off");
+      expect((await targetOf(first.stored.id))?.target_provider).toBe("books");
+      // Flipping Books to another mode leaves it unclaimable; flipping back makes it claimable.
       await setModes("live", "off");
       expect(must(await claim("books"))).toBeNull();
-      expect(must(await claim("xero"))).toBeNull();
-      expect((await targetOf(toXero.stored.id))?.target_provider).toBe("xero");
-      // A document made after the flip is aimed at the new live source only.
-      const toBooks = await register(invoice("bid", newId()));
-      expect(must(await claim("xero"))).toBeNull();
-      expect(must(await claim("books"))?.id).toBe(toBooks.stored.id);
-      // Flipping back makes the Xero document claimable again, and by Xero alone.
-      await setModes("off", "live");
-      expect(must(await claim("books"))).toBeNull();
-      expect(must(await claim("xero"))?.id).toBe(toXero.stored.id);
+      await setModes("test_org", "live");
+      expect(must(await claim("books"))?.id).toBe(first.stored.id);
     });
 
     it("does not take a rehearsal document once its mode has moved on", async () => {
