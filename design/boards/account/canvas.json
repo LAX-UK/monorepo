@@ -3697,7 +3697,7 @@
       "x": 0,
       "y": 27098,
       "w": 375,
-      "h": 3264,
+      "h": 2350,
       "title": "Selling · editions · request dialog, error · 375 · light",
       "page": "selling",
       "expand": "fill"
@@ -3767,7 +3767,7 @@
     },
     "Selling-artworks-error-phone.dc.html": {
       "x": 0,
-      "y": 30482,
+      "y": 29568,
       "w": 375,
       "h": 1500,
       "title": "Selling · artworks · could not load · 375 · light",
@@ -3776,7 +3776,7 @@
     },
     "Selling-no-access-artworks-phone.dc.html": {
       "x": 455,
-      "y": 30482,
+      "y": 29568,
       "w": 375,
       "h": 1500,
       "title": "Selling · artworks · no access · 375 · light",
@@ -3785,7 +3785,7 @@
     },
     "Selling-no-access-sales-phone.dc.html": {
       "x": 910,
-      "y": 30482,
+      "y": 29568,
       "w": 375,
       "h": 1500,
       "title": "Selling · sales and payouts · no access · 375 · light",
@@ -3794,7 +3794,7 @@
     },
     "Selling-editions-error-phone.dc.html": {
       "x": 1365,
-      "y": 30482,
+      "y": 29568,
       "w": 375,
       "h": 1500,
       "title": "Selling · editions · could not load · 375 · light",
@@ -3803,34 +3803,34 @@
     },
     "Selling-editions-request-phone.dc.html": {
       "x": 1820,
-      "y": 30482,
+      "y": 29568,
       "w": 375,
-      "h": 3264,
+      "h": 2350,
       "title": "Selling · editions · request more, dialog · 375 · light",
       "page": "selling",
       "expand": "fill"
     },
     "Selling-editions-request-fewer-phone.dc.html": {
       "x": 2275,
-      "y": 30482,
+      "y": 29568,
       "w": 375,
-      "h": 3264,
+      "h": 2350,
       "title": "Selling · editions · sell fewer, dialog · 375 · light",
       "page": "selling",
       "expand": "fill"
     },
     "Selling-editions-withdraw-phone.dc.html": {
       "x": 2730,
-      "y": 30482,
+      "y": 29568,
       "w": 375,
-      "h": 3264,
+      "h": 2350,
       "title": "Selling · editions · withdraw, confirm · 375 · light",
       "page": "selling",
       "expand": "fill"
     },
     "Selling-payouts-none-phone.dc.html": {
       "x": 3185,
-      "y": 30482,
+      "y": 29568,
       "w": 375,
       "h": 1750,
       "title": "Selling · payouts · not set up · 375 · light",
@@ -3839,7 +3839,7 @@
     },
     "Selling-payouts-action-phone.dc.html": {
       "x": 0,
-      "y": 33866,
+      "y": 32038,
       "w": 375,
       "h": 1750,
       "title": "Selling · payouts · action needed · 375 · light",
@@ -3848,7 +3848,7 @@
     },
     "Selling-payouts-error-phone.dc.html": {
       "x": 455,
-      "y": 33866,
+      "y": 32038,
       "w": 375,
       "h": 1500,
       "title": "Selling · payouts · could not load · 375 · light",
@@ -3857,7 +3857,7 @@
     },
     "Selling-load-error-phone.dc.html": {
       "x": 910,
-      "y": 33866,
+      "y": 32038,
       "w": 375,
       "h": 1500,
       "title": "Selling · sales · could not load · 375 · light",
@@ -3866,7 +3866,7 @@
     },
     "Selling-sales-statement-unavailable-phone.dc.html": {
       "x": 1365,
-      "y": 33866,
+      "y": 32038,
       "w": 375,
       "h": 1500,
       "title": "Selling · sales · statement unavailable · 375 · light",
@@ -4037,7 +4037,7 @@
     },
     "Selling-application-route-loading-phone.dc.html": {
       "x": 1520,
-      "y": 35736,
+      "y": 33908,
       "w": 375,
       "h": 1156,
       "title": "Selling · application · route loading (loading.tsx) · 375 · light",
@@ -4046,7 +4046,7 @@
     },
     "Selling-application-route-loading.dc.html": {
       "x": 0,
-      "y": 35736,
+      "y": 33908,
       "w": 1440,
       "h": 1214,
       "title": "Selling · application · route loading (loading.tsx) · desktop 1440 · light",
@@ -4055,7 +4055,7 @@
     },
     "Selling-artworks-route-loading-phone.dc.html": {
       "x": 1520,
-      "y": 37070,
+      "y": 35242,
       "w": 375,
       "h": 1384,
       "title": "Selling · artworks · route loading (loading.tsx) · 375 · light",
@@ -4064,7 +4064,7 @@
     },
     "Selling-artworks-route-loading.dc.html": {
       "x": 0,
-      "y": 37070,
+      "y": 35242,
       "w": 1440,
       "h": 1426,
       "title": "Selling · artworks · route loading (loading.tsx) · desktop 1440 · light",
@@ -4073,7 +4073,7 @@
     },
     "Selling-sales-route-loading-phone.dc.html": {
       "x": 1520,
-      "y": 38616,
+      "y": 36788,
       "w": 375,
       "h": 1300,
       "title": "Selling · sales · route loading (loading.tsx) · 375 · light",
@@ -4082,7 +4082,7 @@
     },
     "Selling-sales-route-loading.dc.html": {
       "x": 0,
-      "y": 38616,
+      "y": 36788,
       "w": 1440,
       "h": 1290,
       "title": "Selling · sales · route loading (loading.tsx) · desktop 1440 · light",
