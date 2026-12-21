@@ -214,6 +214,21 @@ describe("chart island", () => {
     expect(tip()?.textContent).toContain("Day 1");
   });
 
+  it("shows the new figures when the data changes in place, as on a period switch", () => {
+    render(<Chart />);
+    const element = plot();
+    fireEvent.pointerMove(element, { clientX: 5, pointerType: "mouse" });
+    expect(tip()?.textContent).toContain("Day 1");
+    const tips = JSON.parse(element.getAttribute("data-tips") ?? "[]") as string[][];
+    tips[0] = ["Week 1", "\u0001£999\u0002999 pounds\u0001"];
+    element.setAttribute("data-tips", JSON.stringify(tips));
+    // Same point under the pointer: it must still be redrawn from the new data.
+    fireEvent.pointerMove(element, { clientX: 5, pointerType: "mouse" });
+    expect(tip()?.textContent).toContain("Week 1");
+    expect(tip()?.textContent).toContain("£999");
+    expect(tip()?.textContent).not.toContain("Day 1");
+  });
+
   it("handles only Left, Right, Home and End, leaving Up and Down to the page", () => {
     render(<Chart />);
     const element = plot();

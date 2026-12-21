@@ -2,15 +2,15 @@
  * The metric registry type and the rules that turn two numbers into a headline and a change.
  * Every KPI the staff pages show is declared once with `defineMetrics`, so its label, its unit,
  * the unit its change is written in, whether a rise is good news and the capability that lets a
- * person see it live in one place. Amounts are whole pence; rates are percentages (62.4, not
- * 0.624). Formatting is done here and nowhere else, so a number never reads two ways.
+ * person see it live in one place. Amounts are whole pence; rates are basis points (6,240 is
+ * 62.4%); days are tenths of a day; ratios are hundredths (312 is 3.12). Formatting is done here and nowhere else, so a number never reads two ways.
  */
 
 /** How a metric's value is written. */
-export type MetricUnit = "count" | "rate" | "pence" | "days";
+export type MetricUnit = "count" | "rate" | "pence" | "days" | "ratio";
 
 /** How the change against the comparison is written. */
-export type MetricChangeUnit = "percent" | "points" | "pence" | "count" | "days";
+export type MetricChangeUnit = "percent" | "points" | "pence" | "count" | "days" | "ratio";
 
 export type MetricDefinition<Capability extends string = string> = {
   /** Stable key, also used in URLs and tests: "hammer_total". */
@@ -25,7 +25,7 @@ export type MetricDefinition<Capability extends string = string> = {
   unit: MetricUnit;
   /**
    * The unit the change is written in: a rate moves in points, an amount in pounds, a count in a
-   * count. The inputs are in the contract's integers (basis points, pence, tenths of a day).
+   * count. The inputs are in the contract's integers (basis points, pence, tenths of a day, hundredths for a ratio).
    */
   changeUnit: MetricChangeUnit;
   /** Whether a rise is good news. Never decided by colour alone: the arrow says it. */
@@ -147,6 +147,17 @@ function formatDays(tenths: number): string {
   return `${text} ${Math.abs(Math.round(value * 10) / 10) === 1 ? "day" : "days"}`;
 }
 
+/** A ratio from hundredths, always two decimals: 312 is "3.12", 50 is "0.50". */
+function formatRatio(hundredths: number): string {
+  const value = hundredths / 100;
+  return signed(
+    value,
+    new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+      Math.abs(value),
+    ),
+  );
+}
+
 /** A metric's value as shown ("£412k") and as spoken or hovered ("£412,380"). */
 export function formatMetricValue(
   metric: Pick<MetricDefinition, "unit">,
@@ -160,6 +171,8 @@ export function formatMetricValue(
       return { text: formatRate(value), exact: formatRate(value) };
     case "days":
       return { text: formatDays(value), exact: formatDays(value) };
+    case "ratio":
+      return { text: formatRatio(value), exact: formatRatio(value) };
     case "count": {
       const text = formatCount(value);
       return { text, exact: text };
@@ -170,7 +183,7 @@ export function formatMetricValue(
 export type MetricChangeTone = "good" | "bad" | "neutral";
 
 export type MetricChange = {
-  /** The signed change in `unit` (percent, points and days to one decimal; pence in pence). */
+  /** The signed change in `unit` (percent, points and days to one decimal; ratio to two; pence in pence). */
   value: number;
   unit: MetricChangeUnit;
   direction: "up" | "down" | "flat";
@@ -216,6 +229,7 @@ export function metricChange(
     // Rates arrive in basis points and days in tenths: a change is written in points and days.
     if (unit === "points") raw /= 100;
     else if (unit === "days") raw /= 10;
+    else if (unit === "ratio") raw /= 100;
   }
   const value = roundChange(unit, raw);
   const { text, exact } = formatChange(unit, value);
@@ -258,6 +272,8 @@ function roundChange(unit: MetricChangeUnit, raw: number): number {
       return poundsFromPence(raw) === 0 ? 0 : raw;
     case "count":
       return Math.round(raw);
+    case "ratio":
+      return Math.round(raw * 100) / 100;
   }
 }
 
@@ -280,6 +296,10 @@ function formatChange(unit: MetricChangeUnit, value: number): { text: string; ex
     }
     case "days": {
       const text = formatDays(abs * 10);
+      return { text, exact: text };
+    }
+    case "ratio": {
+      const text = formatRatio(abs * 100);
       return { text, exact: text };
     }
   }

@@ -17,6 +17,9 @@
 
 type PlotData = { xs: number[]; ys: number[]; tips: string[][] };
 
+/** The parsed data with the raw attribute strings it came from, so a change is noticed. */
+type Cached = { raw: string; data: PlotData };
+
 const OFFSET = 12;
 
 /** Documents that already carry the listeners: a second mount must not bind them again. */
@@ -53,20 +56,28 @@ function release(doc: Document): () => void {
 }
 
 function bind(doc: Document): () => void {
-  const cache = new WeakMap<Element, PlotData>();
+  const cache = new WeakMap<Element, Cached>();
   const current = new Map<Element, number>();
 
   const plotOf = (target: EventTarget | null): HTMLElement | null =>
     target instanceof Element ? target.closest<HTMLElement>("[data-chart-plot]") : null;
 
   const read = (plot: HTMLElement): PlotData => {
-    let data = cache.get(plot);
-    if (!data) {
-      const parse = (name: string) => JSON.parse(plot.getAttribute(name) || "[]");
-      data = { xs: parse("data-xs"), ys: parse("data-ys"), tips: parse("data-tips") };
-      cache.set(plot, data);
+    const attr = (name: string) => plot.getAttribute(name) || "[]";
+    const raw = [attr("data-xs"), attr("data-ys"), attr("data-tips")];
+    const key = raw.join("\u0000");
+    let entry = cache.get(plot);
+    if (!entry || entry.raw !== key) {
+      // The period switched under us: parse again and forget which point was shown.
+      const [xs = "[]", ys = "[]", tips = "[]"] = raw;
+      entry = {
+        raw: key,
+        data: { xs: JSON.parse(xs), ys: JSON.parse(ys), tips: JSON.parse(tips) },
+      };
+      cache.set(plot, entry);
+      current.delete(plot);
     }
-    return data;
+    return entry.data;
   };
 
   const lines = (parent: Element, tip: string[]) => {

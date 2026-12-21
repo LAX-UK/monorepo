@@ -121,6 +121,12 @@ describe("formatMetricValue", () => {
     });
   });
 
+  it("writes a ratio from hundredths with two decimals", () => {
+    expect(formatMetricValue({ unit: "ratio" }, 312)).toEqual({ text: "3.12", exact: "3.12" });
+    expect(formatMetricValue({ unit: "ratio" }, 50)).toEqual({ text: "0.50", exact: "0.50" });
+    expect(formatMetricValue({ unit: "ratio" }, 120000).text).toBe("1,200.00");
+  });
+
   it("shows a dash, never zero, when there is no value", () => {
     expect(formatMetricValue(hammer, null)).toEqual({ text: "—", exact: "No data" });
     expect(formatMetricValue({ unit: "count" }, Number.NaN).text).toBe("—");
@@ -133,6 +139,20 @@ describe("metricChange", () => {
   const count = { changeUnit: "count", riseIsGood: false } as const;
   const days = { changeUnit: "days", riseIsGood: false } as const;
   const percent = { changeUnit: "percent", riseIsGood: true } as const;
+
+  it("writes a ratio's change in two decimals", () => {
+    const ratio = { changeUnit: "ratio", riseIsGood: true } as const;
+    expect(metricChange(ratio, 312, 287)).toMatchObject({
+      value: 0.25,
+      unit: "ratio",
+      direction: "up",
+      tone: "good",
+      text: "0.25",
+      spoken: "Up 0.25, better",
+    });
+    expect(metricChange(ratio, 287, 312)).toMatchObject({ direction: "down", tone: "bad" });
+    expect(metricChange(ratio, 312, 312)).toMatchObject({ direction: "flat", text: "0.00" });
+  });
 
   it("writes a percentage change against the period before", () => {
     const change = metricChange(percent, 2104500, 1738200);
