@@ -66,5 +66,7 @@ export async function persistAdminDashboardWidgetsAction(
     });
 
     revalidatePath("/admin");
+
+    revalidatePath("/admin/works");
   });
 }

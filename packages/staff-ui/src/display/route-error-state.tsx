@@ -27,6 +27,8 @@ export type RouteErrorStateProps = {
   report?: (error: Error & { digest?: string }) => void;
   /** The staff tool's overview: "/admin" in Bid admin, "/overview" in lax admin. */
   backHref: string;
+  /** The back link's words, for a tool whose first page is not called the overview ("Back to Home"). */
+  backLabel?: string;
   /** The app's link component (e.g. `next/link`); a plain anchor when left out. */
   Link?: React.ElementType;
   /**
@@ -50,6 +52,7 @@ export function RouteErrorState({
   label,
   report,
   backHref,
+  backLabel = ROUTE_ERROR_COPY.back,
   Link,
   description = ROUTE_ERROR_COPY.description,
   headingLevel = "h1",
@@ -66,7 +69,7 @@ export function RouteErrorState({
       action={
         <>
           <StaffButtonLink href={backHref} variant="secondary" {...(Link ? { Link } : {})}>
-            {ROUTE_ERROR_COPY.back}
+            {backLabel}
           </StaffButtonLink>
           <StaffButton variant="primary" onClick={() => reset()}>
             {ROUTE_ERROR_COPY.retry}

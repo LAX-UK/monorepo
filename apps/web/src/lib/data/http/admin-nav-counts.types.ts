@@ -20,6 +20,9 @@ export type AdminNavCounts = {
   legalEntityStripeRequirementsCount: number;
   /** Unanswered client messages the signed-in person has (per person, not from the shared cache). */
   inboxWaitingForYou: number;
+  /** Open tasks assigned to the signed-in person on Works, and how many are overdue (per person). */
+  worksAssignedToYou: number;
+  worksOverdueForYou: number;
   /** New enquiries on this person's queue, and how many are past their reply time (per person). */
   enquiriesWaiting: number;
   enquiriesLate: number;
@@ -57,6 +60,8 @@ export const EMPTY_ADMIN_NAV_COUNTS: AdminNavCounts = {
   telephoneBookingsPending: 0,
   legalEntityStripeRequirementsCount: 0,
   inboxWaitingForYou: 0,
+  worksAssignedToYou: 0,
+  worksOverdueForYou: 0,
   enquiriesWaiting: 0,
   enquiriesLate: 0,
   purchaseProblemsOpen: 0,

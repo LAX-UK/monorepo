@@ -127,7 +127,7 @@ function showQueue(openItemId: string | null = null) {
 
 describe("work inbox queue panel", () => {
   beforeEach(() => {
-    window.history.replaceState(null, "", "/admin");
+    window.history.replaceState(null, "", "/admin/works");
   });
   afterEach(() => {
     window.history.replaceState(null, "", "/");
@@ -160,7 +160,7 @@ describe("work inbox queue panel", () => {
   });
 
   it("reopens the item from its address", () => {
-    window.history.replaceState(null, "", "/admin?item=w_c");
+    window.history.replaceState(null, "", "/admin/works?item=w_c");
     showQueue("w_c");
     expect(queuePanel.title("Last due")).toBeVisible();
   });

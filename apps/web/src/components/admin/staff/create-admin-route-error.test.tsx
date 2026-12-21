@@ -45,7 +45,7 @@ describe("clerk console error boundary", () => {
 });
 
 describe("createAdminRouteError", () => {
-  it("names the page by its nav label, with Back to overview and Try again", () => {
+  it("names the page by its nav label, with Back to Home and Try again", () => {
     const InboxError = createAdminRouteError({
       label: "Inbox",
     });
@@ -55,10 +55,7 @@ describe("createAdminRouteError", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(screen.getByText("Inbox could not load")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to overview" })).toHaveAttribute(
-      "href",
-      "/admin",
-    );
+    expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/admin");
     expect(reset).toHaveBeenCalledTimes(1);
   });
 });

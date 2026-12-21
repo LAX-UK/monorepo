@@ -76,7 +76,8 @@ with the rest left to each page, counts as `MET`.
 **NAV-1. The sidebar has at most two levels: groups, then items. Items never nest.**
 
 - **Rule:** use 4–7 groups, each with 2–7 items, and sentence-case group titles. An ungrouped top
-  block may hold only Overview and Inbox.
+  block may hold only Home, Works and Inbox, in that order. Works is every open task in your
+  areas.
 - **Why:** anything deeper turns the nav into a tree that people scan instead of recall. Primer
   caps NavList at four levels and asks designers to rethink before going deeper. Spectrum keeps
   icons on the first level only. Two levels is plenty for our object count.

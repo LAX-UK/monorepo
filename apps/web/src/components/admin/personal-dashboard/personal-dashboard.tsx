@@ -34,8 +34,14 @@ import Link from "next/link";
 
 const NextLink: StaffLinkComponent = Link;
 
+const DEFAULT_DESCRIPTION = "The work waiting on you, then the numbers and what changed.";
+
 export type PersonalDashboardProps = {
   title: string;
+  /** The screen's one-line description under its title. */
+  description?: string;
+  /** What a load warning calls this screen: "Some of <name> could not load". */
+  pageName?: string;
   /** The request's moment, taken once on the server; the masthead shows its London day. */
   now: Date;
   actorUserId: string;
@@ -71,7 +77,7 @@ export type PersonalDashboardProps = {
 };
 
 /**
- * Bid admin's Overview, a work inbox first: the work waiting on this person, then their role's
+ * The work screen of Bid admin (shown on Works, and for now on Home), a work inbox first: the work waiting on this person, then their role's
  * numbers with trends, then the saleroom and upcoming sales beside the latest lot activity. Each
  * block can be hidden from Customise.
  */
@@ -90,7 +96,7 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
         <DashboardEyebrow date={props.now} />
         <PageHeader
           title={props.title}
-          description="The work waiting on you, then the numbers and what changed."
+          description={props.description ?? DEFAULT_DESCRIPTION}
           primaryAction={
             <StaffButton asChild variant="primary">
               <Link href={props.primaryAction.href}>{props.primaryAction.label}</Link>
@@ -110,7 +116,7 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
       </div>
 
       {props.loadWarning ? (
-        <Notice tone="warning" title="Some of Overview could not load">
+        <Notice tone="warning" title={`Some of ${props.pageName ?? "Home"} could not load`}>
           {props.loadWarning}
         </Notice>
       ) : null}

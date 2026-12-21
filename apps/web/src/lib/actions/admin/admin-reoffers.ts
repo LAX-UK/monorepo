@@ -29,6 +29,7 @@ function refresh(lotId: string) {
   revalidatePath(`/admin/lots/${lotId}`);
   revalidatePath("/admin/lots");
   revalidatePath("/admin");
+  revalidatePath("/admin/works");
 }
 
 function failure(r: Extract<ServiceResult<unknown>, { ok: false }>): ActionResult<never> {

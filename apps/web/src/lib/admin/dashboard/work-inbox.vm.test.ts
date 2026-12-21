@@ -65,12 +65,16 @@ describe("work inbox view model", () => {
     expect(parseWorkAssignment("everyone")).toBe("all");
   });
 
-  it("keeps the period and drops defaults in the Overview URL", () => {
+  it("keeps the period and drops defaults in the Works URL", () => {
     const base = { area: "all" as const, assignment: "all" as const, period: "7" };
-    expect(workInboxHref(base)).toBe("/admin?period=7");
+    expect(workInboxHref(base)).toBe("/admin/works?period=7");
     expect(workInboxHref(base, { area: "finance", item: "x:1" })).toBe(
-      "/admin?area=finance&period=7&item=x%3A1",
+      "/admin/works?area=finance&period=7&item=x%3A1",
     );
+  });
+
+  it("is the plain Works address when nothing is chosen", () => {
+    expect(workInboxHref({ area: "all", assignment: "all" })).toBe("/admin/works");
   });
 
   it("builds a tab per area with its count after All", () => {
@@ -78,7 +82,7 @@ describe("work inbox view model", () => {
       areas: ["finance", "clients"],
       counts: { finance: 2 },
       total: 5,
-      href: (area) => `/admin?area=${area}`,
+      href: (area) => `/admin/works?area=${area}`,
     });
     expect(views.map((view) => [view.label, view.count])).toEqual([
       ["All", 5],

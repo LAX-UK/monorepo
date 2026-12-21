@@ -18,6 +18,7 @@ export const staffCatalogListRoutes = [
 /** Staff list routes checked for horizontal overflow across breakpoints. */
 export const staffViewportListRoutes = [
   "/admin",
+  "/admin/works",
   "/admin/lots",
   "/admin/sales",
   "/admin/submissions",
@@ -57,6 +58,7 @@ export const staffViewportDetailRoutes = [
 /** Routes exercised in dark-mode rollout accessibility checks. */
 export const staffRolloutA11yRoutes = [
   "/admin",
+  "/admin/works",
   "/admin/lots",
   "/admin/sales",
   "/admin/categories",

@@ -17,7 +17,7 @@ export type WorkInboxLoadResult = {
   loadWarning: string | null;
 };
 
-function domainAllowed(domain: string, queueDomains: readonly AttentionDomain[]): boolean {
+export function domainAllowed(domain: string, queueDomains: readonly AttentionDomain[]): boolean {
   const map: Record<string, AttentionDomain> = {
     finance: "Finance",
     compliance: "Compliance",
