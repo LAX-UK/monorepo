@@ -76,7 +76,12 @@ describe("StaffKpiTile", () => {
 
   it("marks a balance as now and a flow not", () => {
     const { rerender } = render(<StaffKpiTile metric={unpaid} value={0} />);
-    expect(screen.getByText("now")).toBeInTheDocument();
+    // Two chips: beside the label from sm up, and in the last row on a phone, where the label
+    // keeps the whole row. Only one of them shows at a time.
+    const chips = screen.getAllByText("now");
+    expect(chips).toHaveLength(2);
+    expect(chips.map((chip) => chip.className.includes("max-sm:hidden"))).toEqual([true, false]);
+    expect(chips[1]?.className).toContain("sm:hidden");
     rerender(<StaffKpiTile metric={hammer} value={0} />);
     expect(screen.queryByText("now")).toBeNull();
   });
@@ -280,6 +285,36 @@ describe("TrendChart", () => {
   });
 });
 
+describe("TrendChart tooltip change", () => {
+  const points = [
+    { heading: "Day 1", tick: "1", value: 20_000, ghostValue: 10_000 },
+    { heading: "Day 2", tick: "2", value: 40_000, ghostValue: 20_000 },
+  ];
+  const tipsOf = (compare?: boolean) => {
+    const { container } = render(
+      <TrendChart
+        points={points}
+        name="Cash in"
+        ghostName="Cash out"
+        format={COUNT_FORMAT}
+        summary="Cash in."
+        {...(compare === undefined ? {} : { ghostCompare: compare })}
+      />,
+    );
+    return container.querySelector("[data-tips]")?.getAttribute("data-tips") ?? "";
+  };
+
+  it("shows the change against the ghost by default", () => {
+    expect(tipsOf()).toContain("▲");
+  });
+
+  it("drops the change row when the ghost is not a comparison", () => {
+    const tips = tipsOf(false);
+    expect(tips).not.toContain("▲");
+    expect(tips).toContain("Cash out");
+  });
+});
+
 describe("SaleColumns and ColumnChart", () => {
   const sales = Array.from({ length: 10 }, (_, index) => ({
     tick: `${index + 1} Nov`,
@@ -392,10 +427,28 @@ describe("BarList", () => {
     expect(container.querySelectorAll("[data-house-average]")).toHaveLength(1);
   });
 
-  it("says 'No lots closed' in place of an empty bar", () => {
+  it("says 'No lots closed' in place of an empty bar, and nothing else", () => {
     render(<BarList rows={rows} label="By department" />);
     expect(screen.getByText("No lots closed")).toBeInTheDocument();
     expect(screen.getAllByRole("meter", { hidden: true })).toHaveLength(1);
+    const books = screen.getAllByRole("link")[1] as HTMLElement;
+    expect(books).toHaveTextContent(/^BooksNo lots closed$/);
+  });
+
+  it("lets a long name wrap on a phone, in one row with the percentage", () => {
+    const { container } = render(
+      <BarList
+        rows={[{ ...(rows[0] as (typeof rows)[0]), name: "Design & decorative arts" }]}
+        label="By department"
+      />,
+    );
+    const name = screen.getByText("Design & decorative arts");
+    expect(name.className).toContain("max-[640px]:whitespace-normal");
+    const first = name.parentElement?.parentElement as HTMLElement;
+    expect(first.className).toContain("max-[640px]:flex");
+    expect(first.className).toContain("max-[640px]:col-span-2");
+    expect(first).toHaveTextContent("84%");
+    expect(container.querySelectorAll("a")).toHaveLength(1);
   });
 });
 
@@ -427,6 +480,27 @@ describe("StageBars", () => {
       ],
     },
   ];
+
+  it("gives a shortened warning its exact form in the title and for screen readers", () => {
+    const [first, second] = groups as [(typeof groups)[0], (typeof groups)[1]];
+    const sellers = {
+      ...second,
+      rows: second.rows.map((row) =>
+        row.id === "due"
+          ? {
+              ...row,
+              warning: "£34.8k in failed payouts",
+              warningExact: "£34,800 in failed payouts",
+            }
+          : row,
+      ),
+    };
+    render(<StageBars groups={[first, sellers]} />);
+    const short = screen.getByText("£34.8k in failed payouts");
+    expect(short).toHaveAttribute("aria-hidden", "true");
+    expect(short.parentElement).toHaveAttribute("title", "£34,800 in failed payouts");
+    expect(screen.getByText("£34,800 in failed payouts")).toHaveClass("sr-only");
+  });
 
   it("draws one bar per group from the parts, with 2px gaps and a 6px minimum", () => {
     const { container } = render(<StageBars groups={groups} />);
@@ -570,6 +644,35 @@ describe("ChartCard", () => {
     expect(empty.className).toContain("max-sm:min-h-58");
   });
 
+  it.each([
+    ["plot", 5, "min-h-66 max-sm:min-h-58"],
+    ["stages", 5, "min-h-90"],
+    ["bars", 14, "--chart-rows"],
+    ["rows", 3, "--chart-rows"],
+  ] as const)("sizes the empty and error bodies to the %s skeleton", (skeleton, rows, expected) => {
+    for (const state of ["empty", "error"] as const) {
+      const { container, unmount } = render(
+        <ChartCard title="Sales" state={state} skeleton={skeleton} skeletonRows={rows} />,
+      );
+      const body = container.querySelector(
+        state === "empty" ? "div.bg-staff-sunken" : "[role=alert]",
+      ) as HTMLElement;
+      expect(body.className).toContain(expected);
+      if (skeleton === "bars" || skeleton === "rows")
+        expect(body.style.getPropertyValue("--chart-rows")).toBe(String(rows));
+      unmount();
+    }
+  });
+
+  it("makes the bars body as tall as its rows: 24px of header and 40px a row, 68px on a phone", () => {
+    const { container } = render(
+      <ChartCard title="Sales" state="error" skeleton="bars" skeletonRows={14} />,
+    );
+    const body = container.querySelector("[role=alert]") as HTMLElement;
+    expect(body.className).toContain("min-h-[calc(1.5rem_+_var(--chart-rows)_*_2.5rem)]");
+    expect(body.className).toContain("max-[640px]:min-h-[calc(var(--chart-rows)_*_4.25rem)]");
+  });
+
   it("replaces the chart with a message and Try again when the first load fails", () => {
     render(
       <ChartCard title="Sales" state="error" retry={retry}>
@@ -693,5 +796,41 @@ describe("charts and axe", () => {
         (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("the table view's caption", () => {
+  it("is the card's title when one is given, and the series' name otherwise", () => {
+    const points = [1, 2].map((n) => ({ heading: `Day ${n}`, tick: `${n}`, value: n * 100 }));
+    const { container, rerender } = render(
+      <TrendChart points={points} name="Cash in" format={COUNT_FORMAT} summary="Cash in." />,
+    );
+    expect(container.querySelector("caption")?.textContent).toBe("Cash in");
+    rerender(
+      <TrendChart
+        points={points}
+        name="Cash in"
+        tableTitle="Cash in and out"
+        format={COUNT_FORMAT}
+        summary="Cash in."
+      />,
+    );
+    expect(container.querySelector("caption")?.textContent).toBe("Cash in and out");
+    expect(container.querySelector("[data-chart-view=table]")).toHaveAttribute(
+      "aria-label",
+      "Cash in and out, table",
+    );
+    // The series' name still heads its column.
+    expect(container.querySelector("th:nth-child(2)")?.textContent).toBe("Cash in");
+    rerender(
+      <ColumnChart
+        columns={[{ tick: "a", heading: "A", value: 3 }]}
+        name="Bids"
+        tableTitle="Where tonight's bidding is"
+        format={COUNT_FORMAT}
+        summary="Bids."
+      />,
+    );
+    expect(container.querySelector("caption")?.textContent).toBe("Where tonight's bidding is");
   });
 });

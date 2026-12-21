@@ -23,6 +23,11 @@ export type StageRow = {
   tone?: StageTone;
   /** What is wrong, in words, for a warning row: "2 payouts failed". */
   warning?: string;
+  /**
+   * The same in full when `warning` is shortened: it is the tooltip, and what a screen reader
+   * hears in place of the short form.
+   */
+  warningExact?: string;
 };
 
 export type StageGroup = {
@@ -127,8 +132,16 @@ export function StageBars({
                       <span className="min-w-0 flex-1 truncate text-staff-fg">
                         {row.label}
                         {row.warning ? (
-                          <span className="ml-2 text-staff-xs text-staff-warning-fg">
-                            {row.warning}
+                          <span
+                            title={row.warningExact}
+                            className="ml-2 text-staff-xs text-staff-warning-fg"
+                          >
+                            <span aria-hidden={row.warningExact ? true : undefined}>
+                              {row.warning}
+                            </span>
+                            {row.warningExact ? (
+                              <span className="sr-only">{row.warningExact}</span>
+                            ) : null}
                           </span>
                         ) : null}
                       </span>

@@ -626,7 +626,7 @@ export function SheetCharts() {
               title="Sell-through by department"
               legend={DEPT_LEGEND}
               state="empty"
-              bodyHeight="bars"
+              skeleton="bars"
               emptyText="No lots closed yet"
               Link={Link}
             />
@@ -634,7 +634,7 @@ export function SheetCharts() {
               title="Sell-through by department"
               legend={DEPT_LEGEND}
               state="error"
-              bodyHeight="bars"
+              skeleton="bars"
               retry={<Retry />}
               Link={Link}
             />

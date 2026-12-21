@@ -41,12 +41,13 @@ export type ChartCardProps = {
   /** Show the "Show as table" button. Leave off for bars that are already rows of text. */
   tableToggle?: boolean;
   state?: ChartCardState;
-  /** The loading placeholder's shape, at the size of the thing it becomes. */
+  /**
+   * The loading placeholder's shape, at the size of the thing it becomes. The empty and error
+   * bodies are as tall as this skeleton, so a block never changes height between states.
+   */
   skeleton?: "plot" | "bars" | "rows" | "stages";
   /** Rows of a "bars" or "rows" skeleton; plot height follows the screen. */
   skeletonRows?: number;
-  /** Height of the body in the empty and error states, so a block never changes height. */
-  bodyHeight?: "plot" | "bars";
   /** First line of the empty state. Default "No trend yet". */
   emptyText?: string;
   /** Second line of the empty state. Default "The chart starts after the first sale closes." with the default first line, otherwise none. */
@@ -102,6 +103,36 @@ function Filters({
       ))}
     </nav>
   );
+}
+
+type SkeletonShape = NonNullable<ChartCardProps["skeleton"]>;
+
+/**
+ * The height of the skeleton of `shape`, as classes and the row count it reads, for the empty and
+ * error bodies to match. A plot is 264px (232px on a phone, with the readout above it); bars are
+ * 24px of header (none on a phone) and a 40px row each (68px on a phone); rows are the same
+ * without the header; stages are two groups of title, bar and three 44px rows, 360px.
+ */
+function bodyMinHeight(shape: SkeletonShape, rows: number) {
+  const style = { "--chart-rows": rows } as React.CSSProperties;
+  switch (shape) {
+    case "plot":
+      return { className: "min-h-66 max-sm:min-h-58" };
+    case "stages":
+      return { className: "min-h-90" };
+    case "bars":
+      return {
+        className:
+          "min-h-[calc(1.5rem_+_var(--chart-rows)_*_2.5rem)] max-[640px]:min-h-[calc(var(--chart-rows)_*_4.25rem)]",
+        style,
+      };
+    case "rows":
+      return {
+        className:
+          "min-h-[calc(var(--chart-rows)_*_2.5rem)] max-[640px]:min-h-[calc(var(--chart-rows)_*_4.25rem)]",
+        style,
+      };
+  }
 }
 
 function ChartSkeleton({
@@ -206,7 +237,6 @@ export function ChartCard({
   state = "ready",
   skeleton = "plot",
   skeletonRows = 5,
-  bodyHeight = "plot",
   emptyText,
   emptyDetail,
   errorText = `${title} couldn't load`,
@@ -224,7 +254,7 @@ export function ChartCard({
   const emptyLine = emptyText ?? "No trend yet";
   const emptyMore =
     emptyDetail ?? (emptyText === undefined ? "The chart starts after the first sale closes." : "");
-  const bodyHeightClass = bodyHeight === "plot" ? "min-h-66 max-sm:min-h-58" : "min-h-56";
+  const body = bodyMinHeight(skeleton, skeletonRows);
   return (
     <section
       data-chart=""
@@ -294,8 +324,9 @@ export function ChartCard({
         <div
           className={cn(
             "flex flex-col items-center justify-center gap-1 rounded-staff-md bg-staff-sunken px-4 text-center text-staff-sm text-staff-muted",
-            bodyHeightClass,
+            body.className,
           )}
+          style={body.style}
         >
           <p className="m-0 font-medium text-staff-fg">{emptyLine}</p>
           {emptyMore ? <p className="m-0">{emptyMore}</p> : null}
@@ -305,8 +336,9 @@ export function ChartCard({
           role="alert"
           className={cn(
             "flex flex-col items-center justify-center gap-1 rounded-staff-md bg-staff-sunken px-4 text-center text-staff-sm text-staff-fg",
-            bodyHeightClass,
+            body.className,
           )}
+          style={body.style}
         >
           <p className="m-0 font-medium">{errorText}</p>
           <p className="m-0 text-staff-muted">{errorDetail}</p>

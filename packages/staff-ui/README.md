@@ -44,6 +44,10 @@ The kit never imports a router: pass your `Link` (e.g. `next/link`) and a `navig
 readout and table toggle. There is no chart library. The kit sheet shows every component in every
 state.
 
+Import the chart kit from `@auction/staff-ui/charts`. The package root also exports a `metricChange`
+(the shared metric cells' comparison), which hides the chart kit's of the same name; the
+`/charts` path carries the chart kit's alone.
+
 ## Tokens
 
 The values live in the LAX system layer (`@auction/branding/lax-system.css`), which the client
