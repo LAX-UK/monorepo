@@ -1,0 +1,136 @@
+import { shopRefund } from "@auction/db/schema";
+import { REFUND_REPLACED_NOTE_MAX_LENGTH, SHOP_API_ERROR_CODES } from "@auction/shop-contracts";
+import { eq } from "drizzle-orm";
+import { withAdminIdempotency } from "../../../application/admin/with-admin-idempotency.js";
+import type { ShopUnitOfWorkFactory } from "../../../application/ports/shop-unit-of-work.js";
+import { ShopApiError, notFound } from "../../../errors/shop-api-error.js";
+import { shopPhaseDbSession } from "../../drizzle-shop-transaction-effects.js";
+import { reconcileRefundAdjustments } from "../../refund-adjustments.js";
+
+export type MarkRefundReplacedCommand = {
+  /** The failed refund being closed. */
+  refundId: string;
+  /** The later refund of the same order that took its place. */
+  replacedByRefundId: string;
+  /** What replaced it, for the record. */
+  note: string;
+  actorSubjectId: string;
+  idempotencyKey: string;
+  now?: Date;
+};
+
+export type MarkRefundReplacedResult = { refundId: string; status: "cancelled" };
+
+function invalid(message: string): never {
+  throw new ShopApiError(SHOP_API_ERROR_CODES.VALIDATION, message, 400);
+}
+
+function conflict(message: string): never {
+  throw new ShopApiError(SHOP_API_ERROR_CODES.CONFLICT, message, 409);
+}
+
+/**
+ * Closes a failed refund because staff made another refund instead. The failed one becomes
+ * `cancelled`, which releases the hold it kept on the artist's payout: the new refund has its own
+ * hold. Only a failed refund qualifies (a pending one may still go through, a succeeded one is
+ * already paid), and what replaces it must be a later refund of the same order that is pending or
+ * has succeeded, so closing it never leaves the customer unrefunded.
+ */
+export function createMarkRefundReplacedHandler(deps: {
+  uow: ShopUnitOfWorkFactory;
+}): (command: MarkRefundReplacedCommand) => Promise<MarkRefundReplacedResult> {
+  return async (command) => {
+    const now = command.now ?? new Date();
+    const note = command.note.trim();
+    return deps.uow.run(async (tx) =>
+      withAdminIdempotency({
+        tx,
+        commandType: "refund.replaced",
+        idempotencyKey: command.idempotencyKey,
+        actorSubjectId: command.actorSubjectId,
+        requestPayload: {
+          refundId: command.refundId,
+          replacedByRefundId: command.replacedByRefundId,
+          note,
+        },
+        run: async () => {
+          if (!note) invalid("Say what replaced this refund");
+          if (note.length > REFUND_REPLACED_NOTE_MAX_LENGTH) invalid("The note is too long");
+          if (command.replacedByRefundId === command.refundId) {
+            invalid("A refund cannot replace itself");
+          }
+          const db = shopPhaseDbSession(tx);
+          // Both rows are locked, in id order, so two people closing refunds at once cannot cross.
+          const ids = [command.refundId, command.replacedByRefundId].sort();
+          const rows = [];
+          for (const id of ids) {
+            const [row] = await db
+              .select({
+                id: shopRefund.id,
+                orderId: shopRefund.orderId,
+                orderLineId: shopRefund.orderLineId,
+                amountPence: shopRefund.amountPence,
+                status: shopRefund.status,
+                createdAt: shopRefund.createdAt,
+                reversedAt: shopRefund.reversedAt,
+              })
+              .from(shopRefund)
+              .where(eq(shopRefund.id, id))
+              .for("update")
+              .limit(1);
+            if (row) rows.push(row);
+          }
+          const refund = rows.find((row) => row.id === command.refundId);
+          if (!refund) throw notFound("Refund");
+          const replacement = rows.find((row) => row.id === command.replacedByRefundId);
+          if (!replacement) throw notFound("Replacing refund");
+          if (refund.status !== "failed") {
+            conflict(
+              refund.status === "pending"
+                ? "This refund is still being sent. Wait for it to fail, or let it go through"
+                : "Only a failed refund can be marked as replaced by another refund",
+            );
+          }
+          if (replacement.orderId !== refund.orderId) {
+            invalid("The replacing refund belongs to another order");
+          }
+          if (replacement.createdAt.getTime() <= refund.createdAt.getTime()) {
+            invalid("The replacing refund must be a later refund");
+          }
+          if (
+            (replacement.status !== "pending" && replacement.status !== "succeeded") ||
+            replacement.reversedAt !== null
+          ) {
+            conflict("The replacing refund has not gone through and is not waiting to");
+          }
+
+          await db
+            .update(shopRefund)
+            .set({ status: "cancelled", updatedAt: now })
+            .where(eq(shopRefund.id, refund.id));
+          // The failed refund no longer holds the payout; the replacement's own row does.
+          await reconcileRefundAdjustments(db, refund.id);
+
+          await tx.audit.append({
+            actorSubjectId: command.actorSubjectId,
+            capability: "refund.write",
+            action: "refund_replaced",
+            targetType: "shop_refund",
+            targetId: refund.id,
+            afterJson: {
+              orderId: refund.orderId,
+              amountPence: refund.amountPence,
+              ...(refund.orderLineId ? { orderLineId: refund.orderLineId } : {}),
+              replacedByRefundId: replacement.id,
+              replacedByAmountPence: replacement.amountPence,
+              replacedByCreatedAt: replacement.createdAt.toISOString(),
+              note,
+            },
+          });
+
+          return { refundId: refund.id, status: "cancelled" as const };
+        },
+      }),
+    );
+  };
+}

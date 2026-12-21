@@ -1,6 +1,10 @@
 "use server";
 
-import type { AdminGalleryRefund, AdminRefundReason } from "@auction/shop-contracts";
+import type {
+  AdminGalleryRefund,
+  AdminRefundPurpose,
+  AdminRefundReason,
+} from "@auction/shop-contracts";
 import type { ShopReturnDisposition } from "@auction/shop-domain";
 import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 
@@ -99,6 +103,8 @@ export async function requestOrderRefund(input: {
   orderLineId?: string;
   reason?: AdminRefundReason;
   note?: string;
+  /** `delivery` refunds the delivery charge; omitted for an item or the order. */
+  purpose?: AdminRefundPurpose;
   galleryRefund?: AdminGalleryRefund;
   idempotencyKey?: string;
 }) {
@@ -111,7 +117,27 @@ export async function requestOrderRefund(input: {
       ...(input.orderLineId ? { orderLineId: input.orderLineId } : {}),
       ...(input.reason ? { reason: input.reason } : {}),
       ...(input.note ? { note: input.note } : {}),
+      ...(input.purpose ? { purpose: input.purpose } : {}),
       ...(input.galleryRefund ? { galleryRefund: input.galleryRefund } : {}),
+    },
+    ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+  });
+}
+
+/** Closes a failed refund because a later refund replaced it. */
+export async function markRefundReplaced(input: {
+  refundId: string;
+  replacedByRefundId: string;
+  note: string;
+  idempotencyKey?: string;
+}) {
+  return forwardAdminJsonMutation<{ id: string; status: string }>({
+    bffPath: "refunds/replaced",
+    method: "POST",
+    jsonBody: {
+      refundId: input.refundId,
+      replacedByRefundId: input.replacedByRefundId,
+      note: input.note,
     },
     ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
   });

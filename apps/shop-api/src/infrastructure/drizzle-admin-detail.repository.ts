@@ -58,6 +58,29 @@ export function parseAuditDetail(json: string | null): Record<string, unknown> |
   }
 }
 
+/** Who closed a failed refund as replaced by another, from the audit entry; null for any other. */
+function replacedBy(
+  entry: { actorSubjectId: string; createdAt: Date; afterJson: string | null } | undefined,
+  status: string,
+  names: ReadonlyMap<string, string | null>,
+) {
+  if (!entry || status !== "cancelled") return null;
+  const detail = parseAuditDetail(entry.afterJson);
+  const refundId = detail?.replacedByRefundId;
+  if (typeof refundId !== "string") return null;
+  const amount = detail?.replacedByAmountPence;
+  const createdAt = detail?.replacedByCreatedAt;
+  const note = detail?.note;
+  return {
+    refundId,
+    amountPence: typeof amount === "number" ? amount : null,
+    createdAt: typeof createdAt === "string" ? createdAt : null,
+    note: typeof note === "string" ? note : null,
+    at: entry.createdAt.toISOString(),
+    byName: names.get(entry.actorSubjectId) ?? null,
+  };
+}
+
 export function createDrizzleAdminDetailReaders(db: Database) {
   return {
     async getClientDetail(partyId: string): Promise<AdminClientDetail> {
@@ -379,12 +402,40 @@ export function createDrizzleAdminDetailReaders(db: Database) {
             .where(inArray(shopReturn.orderLineId, lineIds))
             .orderBy(desc(shopReturn.createdAt))
         : [];
+      // A failed refund staff closed because another refund replaced it: who, when and the note.
+      const replacedAudit = refunds.length
+        ? await db
+            .select({
+              targetId: shopAdminAudit.targetId,
+              actorSubjectId: shopAdminAudit.actorSubjectId,
+              createdAt: shopAdminAudit.createdAt,
+              afterJson: shopAdminAudit.afterJson,
+            })
+            .from(shopAdminAudit)
+            .where(
+              and(
+                eq(shopAdminAudit.action, "refund_replaced"),
+                inArray(
+                  shopAdminAudit.targetId,
+                  refunds.map((row) => row.id),
+                ),
+              ),
+            )
+            .orderBy(desc(shopAdminAudit.createdAt))
+        : [];
+      const replacedByRefund = new Map<string, (typeof replacedAudit)[number]>();
+      for (const row of replacedAudit) {
+        if (row.targetId && !replacedByRefund.has(row.targetId)) {
+          replacedByRefund.set(row.targetId, row);
+        }
+      }
       const settlerIds = [
-        ...new Set(
-          refunds.flatMap((row) =>
+        ...new Set([
+          ...refunds.flatMap((row) =>
             row.settledOutsideBySubjectId ? [row.settledOutsideBySubjectId] : [],
           ),
-        ),
+          ...[...replacedByRefund.values()].map((row) => row.actorSubjectId),
+        ]),
       ];
       const settlerNames = new Map(
         settlerIds.length
@@ -451,6 +502,7 @@ export function createDrizzleAdminDetailReaders(db: Database) {
         status: order.status,
         fulfilment: order.fulfilment,
         totalPence: order.totalPence,
+        deliveryPence: order.fulfilmentSurchargePence,
         buyerSubjectId: order.identitySubjectId,
         ...orderBuyer(order.identitySubjectId, found),
         guestCustomerId: order.guestCustomerId,
@@ -526,7 +578,9 @@ export function createDrizzleAdminDetailReaders(db: Database) {
           status: row.status,
           source: row.source,
           createdAt: row.createdAt.toISOString(),
+          purpose: row.purpose,
           ...(row.status === "failed" ? { failureReason: row.lastError } : {}),
+          replacedBy: replacedBy(replacedByRefund.get(row.id), row.status, settlerNames),
           settledOutside:
             row.settledOutsideAt && row.settledOutsideReference && row.settledOutsideReason
               ? {

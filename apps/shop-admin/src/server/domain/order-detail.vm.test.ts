@@ -1,10 +1,12 @@
 import type { AdminOrderDetail } from "@auction/shop-contracts";
 import { describe, expect, it } from "vitest";
 import {
+  DELIVERY_REFUND_TARGET,
   buildOrderTimeline,
   canRefundOrder,
   cancelAfterPossessionDescription,
   cancelledLineBadge,
+  deliveryRefundState,
   failedRefunds,
   frameRefundWithPrint,
   framedPrintLabel,
@@ -21,9 +23,11 @@ import {
   presentOrderStatus,
   productionCandidateLines,
   refundFailureMessage,
+  refundPurposeMissing,
   refundRowContext,
   refundSuccessMessage,
   refundTargetOptions,
+  refundTargetRemainingPence,
   refundableRemainingPence,
   settledOutsideNote,
 } from "./order-detail.vm";
@@ -669,5 +673,139 @@ describe("a framed print", () => {
       "Refund of £510.00 requested: £300.00 for the item and £210.00 for its frame",
     );
     expect(refundSuccessMessage(30_000)).toBe("Refund of £300.00 requested");
+  });
+});
+
+describe("refunding delivery", () => {
+  const refund = (
+    id: string,
+    status: "pending" | "succeeded" | "failed" | "cancelled",
+    purpose: string,
+    amountPence: number,
+    orderLineId: string | null = null,
+  ): AdminOrderDetail["refunds"][number] => ({
+    refundId: id,
+    orderLineId,
+    amountPence,
+    status,
+    source: "admin",
+    purpose,
+    createdAt: "2026-10-15T00:00:00Z",
+  });
+  const withDelivery = (refunds: AdminOrderDetail["refunds"] = []) =>
+    order({ totalPence: 101_200, deliveryPence: 1_200, refunds });
+
+  it("offers Delivery, with what was paid, only when the order had a delivery charge", () => {
+    const ids = (detail: AdminOrderDetail) => refundTargetOptions(detail).map((o) => o.id);
+    expect(ids(withDelivery())).toEqual(["", DELIVERY_REFUND_TARGET, LINE_A, LINE_B]);
+    expect(refundTargetOptions(withDelivery())[1]).toEqual({
+      id: DELIVERY_REFUND_TARGET,
+      label: "Delivery (£12.00 paid)",
+    });
+    expect(ids(order())).toEqual(["", LINE_A, LINE_B]);
+    expect(ids(order({ deliveryPence: 0 }))).toEqual(["", LINE_A, LINE_B]);
+  });
+
+  it("counts pending and paid delivery refunds, not failed or cancelled ones", () => {
+    expect(deliveryRefundState(withDelivery())).toEqual({ paidPence: 1_200, leftPence: 1_200 });
+    expect(deliveryRefundState(withDelivery([refund("a", "succeeded", "delivery", 500)]))).toEqual({
+      paidPence: 1_200,
+      leftPence: 700,
+    });
+    expect(
+      deliveryRefundState(
+        withDelivery([
+          refund("a", "failed", "delivery", 1_200),
+          refund("b", "cancelled", "delivery", 1_200),
+          refund("c", "pending", "goodwill", 1_200),
+        ]),
+      ),
+    ).toEqual({ paidPence: 1_200, leftPence: 1_200 });
+  });
+
+  it("says how much delivery is left, and locks Delivery once it is refunded in full", () => {
+    expect(
+      refundTargetOptions(withDelivery([refund("a", "pending", "delivery", 500)]))[1],
+    ).toMatchObject({ description: "£7.00 left to refund" });
+    expect(
+      refundTargetOptions(withDelivery([refund("a", "pending", "delivery", 1_200)]))[1],
+    ).toMatchObject({ disabledReason: "Delivery has been refunded in full" });
+  });
+
+  it("never offers more delivery than is left on the order", () => {
+    const refunded = withDelivery([refund("a", "succeeded", "goodwill", 101_000)]);
+    expect(deliveryRefundState(refunded).leftPence).toBe(200);
+    expect(refundTargetRemainingPence(refunded, DELIVERY_REFUND_TARGET)).toBe(200);
+  });
+
+  it("reads the remainder for the whole order, delivery and an item", () => {
+    const detail = withDelivery([refund("a", "succeeded", "delivery", 1_200)]);
+    expect(refundTargetRemainingPence(detail, "")).toBe(100_000);
+    expect(refundTargetRemainingPence(detail, DELIVERY_REFUND_TARGET)).toBe(0);
+    expect(refundTargetRemainingPence(detail, LINE_A)).toBe(60_000);
+  });
+
+  it("names a delivery or goodwill refund in the Refunds list and the timeline", () => {
+    const line = (r: AdminOrderDetail["refunds"][number]) => refundRowContext(r, undefined);
+    expect(line(refund("a", "succeeded", "delivery", 1_200))).toMatch(/^Delivery · /);
+    expect(line(refund("b", "succeeded", "goodwill", 1_200))).toMatch(/^Whole order, goodwill · /);
+    expect(line(refund("c", "succeeded", "whole_order", 1_200))).toMatch(/^Whole order · /);
+    const timeline = buildOrderTimeline({
+      ...withDelivery(),
+      activity: [
+        {
+          auditId: "u1",
+          action: "request_refund",
+          targetType: "shop_refund",
+          actorSubjectId: "s",
+          actorName: "R. Patel",
+          createdAt: "2026-10-15T10:00:00Z",
+          detail: { amountPence: 1_200, purpose: "delivery" },
+        },
+        {
+          auditId: "u2",
+          action: "refund_replaced",
+          targetType: "shop_refund",
+          actorSubjectId: "s",
+          actorName: "R. Patel",
+          createdAt: "2026-10-15T11:00:00Z",
+          detail: { amountPence: 6_000, replacedByAmountPence: 6_000, note: "Sent again" },
+        },
+      ],
+    });
+    expect(timeline.map((event) => event.title)).toEqual(
+      expect.arrayContaining([
+        "Delivery refund of £12.00 requested",
+        "Refund of £60.00 replaced by another refund of £60.00",
+      ]),
+    );
+    expect(timeline.find((event) => event.id === "u2")?.detail).toBe("Sent again");
+  });
+});
+
+describe("refundPurposeMissing", () => {
+  const base = { target: "", amountPence: 3_000, reason: "damaged_in_transit" as const };
+
+  it("catches part of the whole order with no goodwill reason", () => {
+    expect(refundPurposeMissing({ ...base, remainingPence: 9_200 })).toBe(true);
+    expect(refundPurposeMissing({ ...base, reason: null, remainingPence: 9_200 })).toBe(true);
+  });
+
+  it("lets goodwill, an item, delivery, and everything that is left through", () => {
+    expect(refundPurposeMissing({ ...base, reason: "goodwill", remainingPence: 9_200 })).toBe(
+      false,
+    );
+    expect(refundPurposeMissing({ ...base, target: LINE_A, remainingPence: 9_200 })).toBe(false);
+    expect(
+      refundPurposeMissing({ ...base, target: DELIVERY_REFUND_TARGET, remainingPence: 9_200 }),
+    ).toBe(false);
+    expect(refundPurposeMissing({ ...base, amountPence: 9_200, remainingPence: 9_200 })).toBe(
+      false,
+    );
+  });
+
+  it("says nothing while the amount is missing or invalid", () => {
+    expect(refundPurposeMissing({ ...base, amountPence: null, remainingPence: 9_200 })).toBe(false);
+    expect(refundPurposeMissing({ ...base, amountPence: 0, remainingPence: 9_200 })).toBe(false);
   });
 });

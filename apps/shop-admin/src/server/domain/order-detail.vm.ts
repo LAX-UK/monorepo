@@ -80,9 +80,38 @@ export function orderLineLabel(line: OrderLine): string {
   return line.editionNumber == null ? title : `${title}, edition ${line.editionNumber}`;
 }
 
-/** The lines as picker options: the whole order first, then each line with its price. */
+/** The refund dialog's choice for the delivery charge; the whole order is "" and an item is its line id. */
+export const DELIVERY_REFUND_TARGET = "delivery";
+
+/**
+ * The delivery charge: what the buyer paid, and what of it can still be refunded. A refund that
+ * is pending or paid counts; a failed one is not money paid. Never more than is left on the order.
+ */
+export function deliveryRefundState(detail: AdminOrderDetail): {
+  paidPence: number;
+  leftPence: number;
+} {
+  const paidPence = detail.deliveryPence ?? 0;
+  const refundedPence = detail.refunds
+    .filter(
+      (refund) =>
+        refund.purpose === "delivery" &&
+        (refund.status === "pending" || refund.status === "succeeded"),
+    )
+    .reduce((sum, refund) => sum + refund.amountPence, 0);
+  return {
+    paidPence,
+    leftPence: Math.max(
+      0,
+      Math.min(paidPence - refundedPence, refundableRemainingPence(detail, null)),
+    ),
+  };
+}
+
+/** The lines as picker options: the whole order first, then delivery, then each line with its price. */
 export function refundTargetOptions(detail: AdminOrderDetail): EntityOption[] {
   const hasCancelledItems = cancelledLineIds(orderRefundInputs(detail)).size > 0;
+  const delivery = deliveryRefundState(detail);
   return [
     {
       id: "",
@@ -91,6 +120,20 @@ export function refundTargetOptions(detail: AdminOrderDetail): EntityOption[] {
         hasCancelledItems ? " · cancelled items excluded" : ""
       }`,
     },
+    // Shown only when the order had a delivery charge.
+    ...(delivery.paidPence > 0
+      ? [
+          {
+            id: DELIVERY_REFUND_TARGET,
+            label: `Delivery (${formatGbp(delivery.paidPence)} paid)`,
+            ...(delivery.leftPence === 0
+              ? { disabledReason: "Delivery has been refunded in full" }
+              : delivery.leftPence < delivery.paidPence
+                ? { description: `${formatGbp(delivery.leftPence)} left to refund` }
+                : {}),
+          },
+        ]
+      : []),
     ...detail.lines.map((line) => ({
       id: line.orderLineId,
       label: orderLineLabel(line),
@@ -141,6 +184,36 @@ export function refundableRemainingPence(detail: AdminOrderDetail, orderLineId: 
       totalPence: candidate.unitPricePence,
     })),
   });
+}
+
+/**
+ * What may still be refunded for the dialog's choice: the whole order, the delivery charge, or one
+ * item (its line id).
+ */
+export function refundTargetRemainingPence(detail: AdminOrderDetail, target: string): number {
+  return target === DELIVERY_REFUND_TARGET
+    ? deliveryRefundState(detail).leftPence
+    : refundableRemainingPence(detail, target || null);
+}
+
+/**
+ * Part of the order, with no item, no Delivery and no Goodwill reason, says nothing about what it
+ * is for, so the artist's payout could not be reviewed fairly. Only a whole-order refund of less
+ * than what is left is caught.
+ */
+export function refundPurposeMissing(input: {
+  target: string;
+  amountPence: number | null;
+  reason: AdminRefundReason | null;
+  remainingPence: number;
+}): boolean {
+  return (
+    input.target === "" &&
+    input.amountPence !== null &&
+    input.amountPence >= 1 &&
+    input.amountPence < input.remainingPence &&
+    input.reason !== "goodwill"
+  );
 }
 
 /**
@@ -372,8 +445,52 @@ export function refundRowContext(
   const origin = refund.settledOutside ? "Refunded outside LAX" : refundSourceLabel(refund.source);
   const subject = line
     ? [orderLineLabel(line), printLabel].filter(Boolean).join(" for ")
-    : "Whole order";
+    : refund.purpose === "delivery"
+      ? "Delivery"
+      : refund.purpose === "goodwill"
+        ? "Whole order, goodwill"
+        : "Whole order";
   return `${subject} · ${origin} · ${formatStaffDateTime(refund.createdAt)}`;
+}
+
+/**
+ * The note under a failed refund that another refund replaced: which one, when, and what staff
+ * wrote. Null for any other refund.
+ */
+export function replacedByNote(refund: Refund): string | null {
+  const replaced = refund.replacedBy;
+  if (!replaced) return null;
+  const which =
+    replaced.amountPence !== null && replaced.createdAt
+      ? `Replaced by refund of ${formatGbp(replaced.amountPence)} on ${formatStaffDate(replaced.createdAt)}.`
+      : "Replaced by another refund.";
+  const who = replaced.byName ? ` Recorded by ${replaced.byName}.` : "";
+  return `${which} ${replaced.note ?? ""}${who}`.replace(/\s+/g, " ").trim();
+}
+
+/** The later refunds a failed one can be replaced by: pending or paid, and made after it. */
+export function replacementRefundOptions(
+  detail: AdminOrderDetail,
+  failedRefundId: string,
+): EntityOption[] {
+  const failed = detail.refunds.find((refund) => refund.refundId === failedRefundId);
+  if (!failed) return [];
+  return detail.refunds
+    .filter(
+      (refund) =>
+        refund.refundId !== failedRefundId &&
+        (refund.status === "pending" || refund.status === "succeeded") &&
+        Date.parse(refund.createdAt) > Date.parse(failed.createdAt),
+    )
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .map((refund) => {
+      const line = detail.lines.find((candidate) => candidate.orderLineId === refund.orderLineId);
+      return {
+        id: refund.refundId,
+        label: `${formatGbp(refund.amountPence)} · ${formatStaffDate(refund.createdAt)}`,
+        description: `${line ? orderLineLabel(line) : refund.purpose === "delivery" ? "Delivery" : "Whole order"} · ${staffStatusLabel("refund", refund.status)}`,
+      };
+    });
 }
 
 /** Only orders the customer paid for can be refunded. */
@@ -423,9 +540,22 @@ function describeActivity(entry: AdminOrderDetail["activity"][number]): {
           : null;
       const note = text(detail.note);
       return {
-        title: `Refund of ${money(detail.amountPence) ?? "an amount"} requested`,
+        title: `${detail.purpose === "delivery" ? "Delivery refund" : "Refund"} of ${
+          money(detail.amountPence) ?? "an amount"
+        } requested`,
         ...(label || note ? { detail: [label, note].filter(Boolean).join(" — ") } : {}),
         tone: "info",
+      };
+    }
+    case "refund_replaced": {
+      const note = text(detail.note);
+      const replacement = money(detail.replacedByAmountPence);
+      return {
+        title: `Refund of ${money(detail.amountPence) ?? "an amount"} replaced by another refund${
+          replacement ? ` of ${replacement}` : ""
+        }`,
+        ...(note ? { detail: note } : {}),
+        tone: "neutral",
       };
     }
     case "retry_refund":

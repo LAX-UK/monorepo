@@ -31,6 +31,8 @@ import {
   presentRefundStatus,
   refundFailureMessage,
   refundRowContext,
+  replacedByNote,
+  replacementRefundOptions,
   settledOutsideNote,
 } from "@/server/domain/order-detail.vm";
 import { orderBuyerAccountLabel, orderNumber } from "@/server/domain/order-list.vm";
@@ -319,6 +321,9 @@ export function OrderDetailView({
                             Not sent: {refundFailureMessage(refund.failureReason)}
                           </p>
                         ) : null}
+                        {replacedByNote(refund) ? (
+                          <p className="text-staff-xs text-staff-muted">{replacedByNote(refund)}</p>
+                        ) : null}
                         {settledOutsideNote(refund) ? (
                           <p className="text-staff-xs text-staff-muted">
                             {settledOutsideNote(refund)}
@@ -328,6 +333,8 @@ export function OrderDetailView({
                       <div className="flex shrink-0 flex-wrap items-center gap-3">
                         {refund.settledOutside ? (
                           <StatusBadge tone="success">Refunded outside LAX</StatusBadge>
+                        ) : refund.replacedBy ? (
+                          <StatusBadge tone="neutral">Replaced by another refund</StatusBadge>
                         ) : (
                           <MappedStatusBadge status={refund.status} present={presentRefundStatus} />
                         )}
@@ -337,6 +344,7 @@ export function OrderDetailView({
                             amountPence={refund.amountPence}
                             itemLabel={line ? orderLineLabel(line) : "Whole order"}
                             failureReason={refundFailureMessage(refund.failureReason)}
+                            replacements={replacementRefundOptions(detail, refund.refundId)}
                           />
                         ) : null}
                       </div>

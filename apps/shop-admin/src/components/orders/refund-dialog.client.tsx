@@ -9,11 +9,13 @@ import {
   galleryReferenceLabel,
 } from "@/server/domain/gallery-sale.vm";
 import {
+  DELIVERY_REFUND_TARGET,
   REFUND_REASON_OPTIONS,
   frameRefundWithPrint,
+  refundPurposeMissing,
   refundSuccessMessage,
   refundTargetOptions,
-  refundableRemainingPence,
+  refundTargetRemainingPence,
 } from "@/server/domain/order-detail.vm";
 import { orderNumber } from "@/server/domain/order-list.vm";
 import {
@@ -23,6 +25,7 @@ import {
   type AdminGalleryRefund,
   type AdminOrderDetail,
   type AdminRefundReason,
+  REFUND_PURPOSE_REQUIRED_MESSAGE,
 } from "@auction/shop-contracts";
 import {
   ChoiceFieldset,
@@ -43,7 +46,9 @@ import {
 } from "@auction/staff-ui";
 import { useEffect, useRef, useState } from "react";
 
-type Errors = Partial<Record<"amount" | "reason" | "gallery-method" | "gallery-reference", string>>;
+type Errors = Partial<
+  Record<"target" | "amount" | "reason" | "gallery-method" | "gallery-reference", string>
+>;
 
 /** What a refund kept for the return from signing in again: the form, never a request. */
 export type RefundDraft = {
@@ -197,12 +202,15 @@ export function galleryRefundSuccessMessage(amountPence: number, framePence = 0)
 
 /** Validates the refund before anything is sent; amounts are pence, shown as pounds. */
 export function validateRefund(input: {
+  /** The dialog's choice: "" for the whole order, "delivery", or an item's line id. */
+  target?: string;
   amountPence: number | null;
   amountText: boolean;
   reason: AdminRefundReason | null;
   remainingPence: number;
 }): Errors {
   const errors: Errors = {};
+  const delivery = input.target === DELIVERY_REFUND_TARGET;
   if (input.amountPence === null) {
     errors.amount = input.amountText
       ? "Enter an amount in pounds, like 25 or 25.50."
@@ -210,7 +218,20 @@ export function validateRefund(input: {
   } else if (input.amountPence < 1) {
     errors.amount = "Enter an amount of at least £0.01.";
   } else if (input.amountPence > input.remainingPence) {
-    errors.amount = `At most ${formatGbp(input.remainingPence)} can still be refunded.`;
+    errors.amount = delivery
+      ? `At most ${formatGbp(input.remainingPence)} of delivery can still be refunded.`
+      : `At most ${formatGbp(input.remainingPence)} can still be refunded.`;
+  }
+  // Part of an order has to say what it is for: an item, Delivery, or the reason Goodwill.
+  if (
+    refundPurposeMissing({
+      target: input.target ?? "",
+      amountPence: input.amountPence,
+      reason: input.reason,
+      remainingPence: input.remainingPence,
+    })
+  ) {
+    errors.target = REFUND_PURPOSE_REQUIRED_MESSAGE;
   }
   if (!input.reason) errors.reason = "Choose why you are refunding.";
   return errors;
@@ -300,8 +321,10 @@ export function RefundDialog({
     onOpenChangeRef.current(true);
   }, [orderId]);
 
-  const lineId = target || null;
-  const remaining = refundableRemainingPence(detail, lineId);
+  const refundsDelivery = target === DELIVERY_REFUND_TARGET;
+  const refundOptions = refundTargetOptions(detail);
+  const lineId = target && !refundsDelivery ? target : null;
+  const remaining = refundTargetRemainingPence(detail, target);
   const printLine = lineId
     ? detail.lines.find((candidate) => candidate.orderLineId === lineId)
     : undefined;
@@ -317,6 +340,7 @@ export function RefundDialog({
     : null;
   const validate = (): Errors => {
     const found: Errors = validateRefund({
+      target,
       amountPence,
       amountText: amountTyped,
       reason,
@@ -358,6 +382,7 @@ export function RefundDialog({
           orderId: detail.orderId,
           amountPence,
           ...(lineId ? { orderLineId: lineId } : {}),
+          ...(refundsDelivery ? { purpose: "delivery" as const } : {}),
           reason,
           ...(note.trim() ? { note: note.trim() } : {}),
           ...(galleryChecked?.ok ? { galleryRefund: galleryChecked.galleryRefund } : {}),
@@ -436,11 +461,20 @@ export function RefundDialog({
               Nothing has been sent. Check it, then refund again.
             </Notice>
           ) : null}
-          <Field label="Refund" description="The whole order, or one item on it.">
+          <Field
+            id="refund-target"
+            label="Refund"
+            description={
+              refundOptions.some((option) => option.id === DELIVERY_REFUND_TARGET)
+                ? "The whole order, one item on it, or the delivery charge."
+                : "The whole order, or one item on it."
+            }
+            error={live.target}
+          >
             <EntityPicker
               value={target}
               onValueChange={(option) => setTarget(option?.id ?? "")}
-              options={refundTargetOptions(detail)}
+              options={refundOptions}
               searchPlaceholder="Search items…"
             />
           </Field>
