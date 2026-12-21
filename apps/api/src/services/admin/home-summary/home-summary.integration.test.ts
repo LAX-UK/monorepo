@@ -274,6 +274,17 @@ describe.skipIf(!HAS_DB)("home summary and today (integration)", () => {
       });
       expect(row?.endTime?.toISOString()).toBe("2031-07-15T20:00:00.000Z");
       expect(rows.find((r) => r.saleId === f.upcoming)?.coverKey).toBeNull();
+
+      // The department is filtered in the database, and counted over every sale, not the rows read.
+      const watches = await readiness.listUpcomingAndLiveSales(500, "watches-clocks");
+      expect(watches.every((r) => r.department === "watches-clocks")).toBe(true);
+      expect(watches.map((r) => r.saleId)).toContain(f.live);
+      expect(await readiness.listUpcomingAndLiveSales(500, "fine-prints")).toEqual([]);
+      const one = await readiness.listUpcomingAndLiveSales(1, "watches-clocks");
+      expect(one).toHaveLength(1);
+      const counts = await readiness.countUpcomingAndLiveByDepartment();
+      expect(counts.find((c) => c.department === "watches-clocks")?.count).toBe(watches.length);
+      expect(counts.reduce((sum, c) => sum + c.count, 0)).toBe(rows.length);
     });
   });
 
