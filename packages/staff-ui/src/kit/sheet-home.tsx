@@ -206,14 +206,10 @@ export function SheetAgenda() {
         <AgendaTimeline events={[]} now={NOW} Link={Link} state="loading" />
       </KitState>
       <KitState label="Failed">
-        <AgendaTimeline
-          events={[]}
-          now={NOW}
-          Link={Link}
-          state="error"
-          listHref="#agenda"
-          retry={RETRY}
-        />
+        <AgendaTimeline events={[]} now={NOW} Link={Link} state="error" retry={RETRY} />
+      </KitState>
+      <KitState label="Some events could not load">
+        <AgendaTimeline events={DAY.slice(1, 6)} now={NOW} Link={Link} partial retry={RETRY} />
       </KitState>
     </KitSection>
   );

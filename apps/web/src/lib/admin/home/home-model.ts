@@ -1,6 +1,6 @@
-import type { AdminSaleReadinessRow } from "@/lib/data/http/admin-sale-readiness.schema";
 import {
   type CapabilityRequirement,
+  SALES_ACCESS,
   type StaffRoles,
   type UserStaffRole,
   holdsOnlyStaffRole,
@@ -8,6 +8,7 @@ import {
   userHasAccessTo,
 } from "@auction/types";
 import {
+  HOME_ALL_DEPARTMENTS,
   type HomeChartId,
   type HomeMetricsDto,
   type HomeSummaryDto,
@@ -15,7 +16,7 @@ import {
   planHomeMetrics,
 } from "@auction/validators";
 import type { HomeLoad } from "./home-load";
-import { onceHomeLoad } from "./home-load";
+import { homeReady, onceHomeLoad } from "./home-load";
 import {
   HOME_BLOCK_DEFINITIONS,
   HOME_BLOCK_ORDER,
@@ -30,6 +31,7 @@ import {
   homeChartEntry,
   homeKpiEntry,
 } from "./home-registry";
+import type { HomeLiveStripData, HomeSalesData } from "./home-sales-data";
 import type { HomeUrlState } from "./home-url-state";
 
 /**
@@ -53,18 +55,21 @@ export type HomeLoaders = {
   metrics: (state: HomeUrlState) => Promise<HomeLoad<HomeMetricsDto>>;
   summary: () => Promise<HomeLoad<HomeSummaryDto>>;
   today: () => Promise<HomeLoad<HomeTodayDto>>;
-  sales: (limit: number) => Promise<HomeLoad<readonly AdminSaleReadinessRow[]>>;
+  /** The live and coming-up sales of a department ("all" for every one), with the counts of each. */
+  sales: (limit: number, department: string) => Promise<HomeLoad<HomeSalesData>>;
 };
 
 type BlockBase<Id extends HomeBlockId, Data> = {
   id: Id;
   label: string;
+  /** The URL's state, so a block's own links (Try again, a department) keep the page as it is. */
+  state: HomeUrlState;
   /** Read-only: marked View only and nothing to act on (H23). */
   viewOnly: boolean;
   load: () => Promise<HomeLoad<Data>>;
 };
 
-export type HomeLiveStripBlock = BlockBase<"liveStrip", readonly AdminSaleReadinessRow[]> & {
+export type HomeLiveStripBlock = BlockBase<"liveStrip", HomeLiveStripData> & {
   /** The full strip with Open console, or one quiet line (H7). */
   variant: "full" | "quiet";
   /** Hammer so far, only with finance access (H10). */
@@ -90,8 +95,10 @@ export type HomeNeedsYouBlock = BlockBase<"needsYou", HomeSummaryDto> & {
 
 export type HomeAssignedBlock = BlockBase<"assigned", HomeSummaryDto>;
 export type HomeTodayBlock = BlockBase<"today", HomeTodayDto>;
-export type HomeSalesBlock = BlockBase<"sales", readonly AdminSaleReadinessRow[]> & {
+export type HomeSalesBlock = BlockBase<"sales", HomeSalesData> & {
   rows: number;
+  /** Whether the viewer may create sales: the empty copy and "New sale" follow it. */
+  canCreate: boolean;
 };
 
 export type HomeBlock =
@@ -158,12 +165,34 @@ export function buildHomeModel(
   const plan = planHomeMetrics(roles);
   const money = can(HOME_MONEY_ACCESS);
   const viewOnly = holdsOnlyStaffRole(roles, "read_only");
+  const canCreate = can(SALES_ACCESS);
 
   // One read per source, shared by the blocks that draw from it.
   const metrics = onceHomeLoad(() => loaders.metrics(state));
   const summary = onceHomeLoad(() => loaders.summary());
   const today = onceHomeLoad(() => loaders.today());
-  const sales = onceHomeLoad(() => loaders.sales(SALES_ROWS));
+  // The live strip is the house's, whatever department the Sales filter has chosen.
+  const salesAll = onceHomeLoad(() => loaders.sales(SALES_ROWS, HOME_ALL_DEPARTMENTS));
+  const sales =
+    state.salesDept === HOME_ALL_DEPARTMENTS
+      ? salesAll
+      : onceHomeLoad(async () => {
+          const chosen = await loaders.sales(SALES_ROWS, state.salesDept);
+          // A department with no sale is not a choice the filter offers: show everything instead.
+          return chosen.status === "ready" &&
+            !chosen.data.departments.some((entry) => entry.slug === state.salesDept)
+            ? salesAll()
+            : chosen;
+        });
+  const liveStrip = onceHomeLoad(async (): Promise<HomeLoad<HomeLiveStripData>> => {
+    const read = await salesAll();
+    if (read.status !== "ready") return read;
+    // Rows and count come from the one read, so "N more" counts the sales the rows are drawn from.
+    return homeReady({
+      rows: read.data.rows.filter((row) => row.live),
+      liveSales: read.data.live,
+    });
+  });
 
   // The plan already swaps money for counts without finance.read; this is the second lock.
   const tiles = plan.kpiIds
@@ -180,15 +209,17 @@ export function buildHomeModel(
     liveStrip: (): HomeLiveStripBlock => ({
       id: "liveStrip",
       label: HOME_BLOCK_DEFINITIONS.liveStrip.label,
+      state,
       viewOnly,
       variant: can(HOME_LIVE_STRIP_FULL_ACCESS) ? "full" : "quiet",
       showHammer: money,
       rows: LIVE_STRIP_ROWS,
-      load: sales,
+      load: liveStrip,
     }),
     kpiBand: (): HomeKpiBandBlock => ({
       id: "kpiBand",
       label: HOME_BLOCK_DEFINITIONS.kpiBand.label,
+      state,
       viewOnly,
       tiles,
       periodSwitch,
@@ -197,6 +228,7 @@ export function buildHomeModel(
     chartsRow: (): HomeChartsBlock => ({
       id: "chartsRow",
       label: HOME_BLOCK_DEFINITIONS.chartsRow.label,
+      state,
       viewOnly,
       charts,
       periodSwitch,
@@ -205,6 +237,7 @@ export function buildHomeModel(
     needsYou: (): HomeNeedsYouBlock => ({
       id: "needsYou",
       label: HOME_BLOCK_DEFINITIONS.needsYou.label,
+      state,
       viewOnly,
       scope: viewOnly ? "everyone" : "yours",
       load: summary,
@@ -212,20 +245,24 @@ export function buildHomeModel(
     assigned: (): HomeAssignedBlock => ({
       id: "assigned",
       label: HOME_BLOCK_DEFINITIONS.assigned.label,
+      state,
       viewOnly,
       load: summary,
     }),
     today: (): HomeTodayBlock => ({
       id: "today",
       label: HOME_BLOCK_DEFINITIONS.today.label,
+      state,
       viewOnly,
       load: today,
     }),
     sales: (): HomeSalesBlock => ({
       id: "sales",
       label: HOME_BLOCK_DEFINITIONS.sales.label,
+      state,
       viewOnly,
       rows: SALES_ROWS,
+      canCreate,
       load: sales,
     }),
   } satisfies Record<HomeBlockId, () => HomeBlock>;

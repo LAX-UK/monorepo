@@ -23,7 +23,7 @@ export function HomePeriodSwitch({
         return (
           <StateLink
             key={option.period}
-            href={buildHomeHref({ period: option.period, dept: state.dept })}
+            href={buildHomeHref({ ...state, period: option.period })}
             {...(current ? { "aria-current": "page" as const } : {})}
             className={cn(
               "inline-flex h-7 shrink-0 items-center justify-center rounded-staff-sm px-3 text-staff-xs font-medium whitespace-nowrap transition-colors outline-none max-sm:h-11 max-sm:flex-1 pointer-coarse:h-11 focus-visible:outline-2 focus-visible:outline-staff-focus focus-visible:outline-solid",

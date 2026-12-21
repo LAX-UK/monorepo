@@ -1,5 +1,11 @@
+"use client";
+
 import type { LinkComponent } from "@auction/ui/lax/link";
 import NextLink from "next/link";
+
+// A client module, so the two links can be handed as props to kit components that are client
+// components themselves (the button links of the live strip and Sales): a function made on the
+// server cannot cross that boundary, a client reference can.
 
 /**
  * The link for anything that leaves Home: a KPI tile, a department row, a money pipeline row.

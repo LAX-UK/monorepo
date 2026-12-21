@@ -10,6 +10,7 @@ import {
 import type { StaffSaleBucket } from "@auction/domain";
 import { and, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type {
+  AdminListedSaleCounts,
   AdminSaleReadinessSourceRow,
   IAdminSaleReadinessReader,
 } from "../interfaces/admin-sale-readiness.reader.js";
@@ -24,7 +25,52 @@ export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReade
     private readonly departments: readonly string[] = [],
   ) {}
 
-  async listUpcomingAndLiveSales(limit: number): Promise<AdminSaleReadinessSourceRow[]> {
+  /** The department slug of a sale, from the one registry. */
+  private departmentSql() {
+    return sql<
+      string | null
+    >`${departmentOf("sale_categories", "sale_id", sql`${sale.id}`, this.departments)}`;
+  }
+
+  /** Draft, upcoming and live as staff see them, without a test sale or one long gone. */
+  private listedSalesWhere() {
+    const buckets = saleStaffStateSql(this.now());
+    return and(
+      saleNotDeleted(),
+      // A test sale is never the house's work, here as on the metrics.
+      eq(sale.isTest, false),
+      // Draft, upcoming and live as staff see them: a sale ATG owns is upcoming or live, never a
+      // draft, and one ATG has closed is out.
+      or(buckets.draft, buckets.upcoming, buckets.live),
+      // The start-time window trims old drafts and upcoming sales; a live sale is always listed,
+      // however long ago it started.
+      or(buckets.live, isNull(sale.startTime), gte(sale.startTime, sql`now() - interval '7 days'`)),
+    );
+  }
+
+  async countListedSales(): Promise<AdminListedSaleCounts> {
+    const buckets = saleStaffStateSql(this.now());
+    const department = this.departmentSql();
+    // One grouped read in the database: a count per department, and how many of them are live.
+    const rows = await this.db
+      .select({
+        department,
+        count: sql<number>`count(*)::int`,
+        live: sql<number>`(count(*) filter (where ${buckets.live}))::int`,
+      })
+      .from(sale)
+      .where(this.listedSalesWhere())
+      .groupBy(sql`1`);
+    return {
+      departments: rows.map((row) => ({ department: row.department ?? null, count: row.count })),
+      live: rows.reduce((sum, row) => sum + row.live, 0),
+    };
+  }
+
+  async listUpcomingAndLiveSales(
+    limit: number,
+    department?: string,
+  ): Promise<AdminSaleReadinessSourceRow[]> {
     const buckets = saleStaffStateSql(this.now());
     const sales = await this.db
       .select({
@@ -38,23 +84,19 @@ export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReade
         startTime: sale.startTime,
         endTime: sale.endTime,
         coverKey: sql<string | null>`${sale.coverImages}[1]`,
-        department: sql<
-          string | null
-        >`${departmentOf("sale_categories", "sale_id", sql`${sale.id}`, this.departments)}`,
+        department: this.departmentSql(),
       })
       .from(sale)
       .where(
-        and(
-          saleNotDeleted(),
-          // A test sale is never the house's work, here as on the metrics.
-          eq(sale.isTest, false),
-          // Draft, upcoming and live as staff see them: a sale ATG owns is upcoming or live, never a
-          // draft, and one ATG has closed is out.
-          or(buckets.draft, buckets.upcoming, buckets.live),
-          or(isNull(sale.startTime), gte(sale.startTime, sql`now() - interval '7 days'`)),
-        ),
+        department === undefined
+          ? this.listedSalesWhere()
+          : and(this.listedSalesWhere(), sql`${this.departmentSql()} = ${department}`),
       )
-      .orderBy(sql`${sale.startTime} ASC NULLS LAST`)
+      // Live first, so the cap on the rows can never drop a live sale for one that is not.
+      .orderBy(
+        sql`(case when ${buckets.live} then 0 else 1 end)`,
+        sql`${sale.startTime} ASC NULLS LAST`,
+      )
       .limit(limit);
 
     if (sales.length === 0) return [];

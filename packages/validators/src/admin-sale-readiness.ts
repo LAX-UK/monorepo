@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { HOME_ALL_DEPARTMENTS, homeMetricsDepartmentSchema } from "./admin-home-metrics.js";
 
 export const adminSaleReadinessBlockerSchema = z.object({
   id: z.string(),
@@ -60,6 +61,33 @@ export const adminSaleReadinessRowSchema = z.object({
 export const adminSaleReadinessQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(20).optional().default(6),
 });
+
+/**
+ * `GET /admin/home/sales`: the readiness query plus the Sales block's department filter. With a
+ * department only its sales come back, and `departments` still counts every department's, so the
+ * filter's chips and counts cover all the live and coming-up sales, not the five that are drawn.
+ */
+export const adminHomeSalesQuerySchema = adminSaleReadinessQuerySchema.extend({
+  dept: homeMetricsDepartmentSchema.optional().default(HOME_ALL_DEPARTMENTS),
+});
+export type AdminHomeSalesQuery = z.infer<typeof adminHomeSalesQuerySchema>;
+
+export const adminHomeSalesDepartmentCountSchema = z.object({
+  slug: z.string(),
+  count: z.number().int().positive(),
+});
+
+export const adminHomeSalesResponseSchema = z.object({
+  /** The sales to draw: the chosen department's (or all), soonest first, at most `limit`. */
+  items: z.array(adminSaleReadinessRowSchema),
+  /** Every live and coming-up sale, whatever the department chosen. */
+  total: z.number().int().nonnegative(),
+  /** How many of them are live, whatever the department chosen: what "N more live sales" counts. */
+  live: z.number().int().nonnegative(),
+  /** Each department that has one, with how many; sales with no department are only in `total`. */
+  departments: z.array(adminHomeSalesDepartmentCountSchema),
+});
+export type AdminHomeSalesDto = z.infer<typeof adminHomeSalesResponseSchema>;
 
 export const adminSaleReadinessResponseSchema = z.object({
   items: z.array(adminSaleReadinessRowSchema),

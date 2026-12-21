@@ -42,6 +42,12 @@ function appFor(user: { role: "staff" | "client"; staffRoles?: StaffRoles }) {
   const getSummary = vi.fn().mockResolvedValue({ queues: [] });
   const getToday = vi.fn().mockResolvedValue({ events: [] });
   const listReadiness = vi.fn().mockResolvedValue([liveSale]);
+  const listHomeSales = vi.fn().mockResolvedValue({
+    items: [liveSale],
+    total: 7,
+    live: 2,
+    departments: [{ slug: "paintings", count: 7 }],
+  });
   const container = {
     env: { LOG_LEVEL: "silent", NODE_ENV: "test" } as never,
     admin: {
@@ -51,7 +57,7 @@ function appFor(user: { role: "staff" | "client"; staffRoles?: StaffRoles }) {
       },
       homeSummary: { getSummary },
       homeToday: { getToday },
-      saleReadiness: { listReadiness },
+      saleReadiness: { listReadiness, listHomeSales },
     },
   } as unknown as Container;
   const authenticator: IAuthenticator = {
@@ -64,7 +70,7 @@ function appFor(user: { role: "staff" | "client"; staffRoles?: StaffRoles }) {
   };
   const app = new Hono();
   app.route("/admin", createAdminRoutes(container, authenticator));
-  return { app, getSummary, getToday, listReadiness };
+  return { app, getSummary, getToday, listReadiness, listHomeSales };
 }
 
 describe("GET /admin/home/summary and /admin/home/today", () => {
@@ -130,11 +136,18 @@ describe("GET /admin/home/summary and /admin/home/today", () => {
 });
 
 describe("GET /admin/home/sales (the Sales block)", () => {
-  type Body = { data?: { items: Record<string, unknown>[] } };
+  type Body = {
+    data?: {
+      items: Record<string, unknown>[];
+      total?: number;
+      live?: number;
+      departments?: unknown;
+    };
+  };
   const read = async (staffRoles: string[]) => {
-    const { app, listReadiness } = appFor({ role: "staff", staffRoles: staffRoles as never });
+    const { app, listHomeSales } = appFor({ role: "staff", staffRoles: staffRoles as never });
     const res = await app.request("http://test/admin/home/sales");
-    return { res, listReadiness, body: (await res.json()) as Body };
+    return { res, listHomeSales, body: (await res.json()) as Body };
   };
 
   it.each([["read_only"], ["finance"], ["administrator"], ["saleroom_clerk"], ["client_services"]])(
@@ -169,11 +182,29 @@ describe("GET /admin/home/sales (the Sales block)", () => {
     expect(await live("read_only")).not.toHaveProperty("hammerPence");
   });
 
+  it("passes the limit and department to the read and returns every department's count", async () => {
+    const { app, listHomeSales } = appFor({ role: "staff", staffRoles: ["administrator"] });
+    const res = await app.request("http://test/admin/home/sales?limit=5&dept=paintings");
+    const body = (await res.json()) as Body;
+    expect(listHomeSales).toHaveBeenCalledWith(5, "paintings");
+    expect(body.data?.total).toBe(7);
+    expect(body.data?.live).toBe(2);
+    expect(body.data?.departments).toEqual([{ slug: "paintings", count: 7 }]);
+  });
+
+  it("reads every department when none is given, and refuses one that does not exist", async () => {
+    const { app, listHomeSales } = appFor({ role: "staff", staffRoles: ["administrator"] });
+    await app.request("http://test/admin/home/sales");
+    expect(listHomeSales).toHaveBeenCalledWith(6, "all");
+    const bad = await app.request("http://test/admin/home/sales?dept=nonsense");
+    expect(bad.status).toBe(400);
+  });
+
   it("refuses staff with no roles and clients, without reading the sales", async () => {
     for (const user of [{ role: "staff", staffRoles: [] }, { role: "client" }] as const) {
-      const { app, listReadiness } = appFor(user);
+      const { app, listHomeSales } = appFor(user);
       expect((await app.request("http://test/admin/home/sales")).status).toBe(403);
-      expect(listReadiness).not.toHaveBeenCalled();
+      expect(listHomeSales).not.toHaveBeenCalled();
     }
   });
 });

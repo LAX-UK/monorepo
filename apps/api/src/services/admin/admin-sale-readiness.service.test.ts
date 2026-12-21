@@ -32,8 +32,24 @@ const source = (patch: Partial<AdminSaleReadinessSourceRow>): AdminSaleReadiness
   ...patch,
 });
 
+/** A reader over fixed rows that filters and counts by department the way the real one does. */
+function readerOf(rows: AdminSaleReadinessSourceRow[]): IAdminSaleReadinessReader {
+  return {
+    listUpcomingAndLiveSales: async (limit, department) =>
+      rows.filter((r) => department === undefined || r.department === department).slice(0, limit),
+    countListedSales: async () => {
+      const counts = new Map<string | null, number>();
+      for (const r of rows) counts.set(r.department, (counts.get(r.department) ?? 0) + 1);
+      return {
+        departments: [...counts].map(([department, count]) => ({ department, count })),
+        live: rows.filter((r) => r.staffBucket === "live").length,
+      };
+    },
+  };
+}
+
 function service(rows: AdminSaleReadinessSourceRow[]) {
-  const reader: IAdminSaleReadinessReader = { listUpcomingAndLiveSales: async () => rows };
+  const reader = readerOf(rows);
   return new AdminSaleReadinessService(reader);
 }
 
@@ -104,7 +120,7 @@ describe("sale readiness: department, cover, closing time and live progress", ()
     const resolveMany = vi.fn(async (keys: readonly string[]) =>
       keys.map((key) => `https://cdn.example.test/${key}`),
     );
-    const reader: IAdminSaleReadinessReader = { listUpcomingAndLiveSales: async () => rows };
+    const reader = readerOf(rows);
     return {
       service: new AdminSaleReadinessService(reader, {
         liveProgress: { readProgress },
@@ -195,9 +211,48 @@ describe("sale readiness: department, cover, closing time and live progress", ()
   });
 });
 
+describe("AdminSaleReadinessService.listHomeSales", () => {
+  const rows = [
+    source({ saleId: "a", department: "watches-clocks" }),
+    source({ saleId: "b", department: "paintings" }),
+    source({ saleId: "c", department: "watches-clocks" }),
+    source({ saleId: "d", department: null }),
+    source({ saleId: "e", department: "watches-clocks" }),
+  ];
+
+  it("filters on the server and still counts every department's sales", async () => {
+    const result = await service(rows).listHomeSales(2, "watches-clocks");
+    expect(result.items.map((r) => r.saleId)).toEqual(["a", "c"]);
+    expect(result.total).toBe(5);
+    expect(result.live).toBe(0);
+    expect(result.departments).toEqual([
+      { slug: "paintings", count: 1 },
+      { slug: "watches-clocks", count: 3 },
+    ]);
+  });
+
+  it("counts the live sales whatever the department chosen", async () => {
+    const withLive = [
+      source({ saleId: "a", department: "paintings", staffBucket: "live", status: "active" }),
+      source({ saleId: "b", department: "watches-clocks" }),
+      source({ saleId: "c", department: null, staffBucket: "live", status: "active" }),
+    ];
+    const result = await service(withLive).listHomeSales(5, "watches-clocks");
+    expect(result.items.map((r) => r.saleId)).toEqual(["b"]);
+    expect(result.live).toBe(2);
+    expect(result.total).toBe(3);
+  });
+
+  it("returns every department's sales, up to the limit, under all", async () => {
+    const result = await service(rows).listHomeSales(3, "all");
+    expect(result.items.map((r) => r.saleId)).toEqual(["a", "b", "c"]);
+    expect(result.total).toBe(5);
+  });
+});
+
 describe("sale readiness: covers in one batch", () => {
   const reader = (rows: AdminSaleReadinessSourceRow[]): IAdminSaleReadinessReader => ({
-    listUpcomingAndLiveSales: async () => rows,
+    ...readerOf(rows),
   });
 
   it("resolves every cover in one call, leaving sales with no cover without one", async () => {

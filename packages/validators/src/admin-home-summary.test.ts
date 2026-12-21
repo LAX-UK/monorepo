@@ -3,6 +3,7 @@ import {
   ADMIN_NAV_BADGE_KEYS,
   HOME_ASSIGNED_ROWS,
   HOME_NAV_BADGES,
+  HOME_QUEUE_COPY,
   HOME_QUEUE_IDS,
   HOME_QUEUE_RULES,
   HOME_TODAY_MAX_EVENTS,
@@ -13,7 +14,11 @@ import {
   homeSummarySchema,
   homeTodaySchema,
 } from "./admin-home-summary.js";
-import { adminSaleReadinessRowSchema } from "./admin-sale-readiness.js";
+import {
+  adminHomeSalesQuerySchema,
+  adminHomeSalesResponseSchema,
+  adminSaleReadinessRowSchema,
+} from "./admin-sale-readiness.js";
 
 const input = (count: number, oldestAgeMinutes: number | null = null, pastDeadline = 0) => ({
   count,
@@ -243,9 +248,43 @@ describe("sale readiness rows", () => {
   });
 });
 
+describe("home sales contract", () => {
+  it("defaults to every department and six rows, and takes one department", () => {
+    expect(adminHomeSalesQuerySchema.parse({})).toEqual({ limit: 6, dept: "all" });
+    expect(adminHomeSalesQuerySchema.parse({ limit: "5", dept: "paintings" })).toEqual({
+      limit: 5,
+      dept: "paintings",
+    });
+  });
+
+  it("refuses a department that does not exist", () => {
+    expect(adminHomeSalesQuerySchema.safeParse({ dept: "nonsense" }).success).toBe(false);
+  });
+
+  it("carries the total and each department's count beside the rows", () => {
+    const parsed = adminHomeSalesResponseSchema.parse({
+      items: [],
+      total: 9,
+      live: 3,
+      departments: [{ slug: "paintings", count: 4 }],
+    });
+    expect(parsed.total).toBe(9);
+    expect(parsed.live).toBe(3);
+    expect(adminHomeSalesResponseSchema.safeParse({ items: [] }).success).toBe(false);
+  });
+});
+
 describe("the registry the menu and Home share", () => {
   it("has a tone rule for every queue, and no other", () => {
     expect(Object.keys(HOME_QUEUE_RULES).sort()).toEqual([...HOME_QUEUE_IDS].sort());
+  });
+
+  it("words and links every queue, and no other", () => {
+    expect(Object.keys(HOME_QUEUE_COPY).sort()).toEqual([...HOME_QUEUE_IDS].sort());
+    for (const id of HOME_QUEUE_IDS) {
+      expect(HOME_QUEUE_COPY[id].label, id).not.toBe("");
+      expect(HOME_QUEUE_COPY[id].href, id).toMatch(/^\/admin\//);
+    }
   });
 
   it("answers for every badge key: a queue that exists, or a reason it is not one", () => {

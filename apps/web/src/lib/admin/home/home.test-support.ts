@@ -23,7 +23,7 @@ export function fakeLoaders(overrides: Partial<HomeLoaders> = {}) {
     },
     sales: async () => {
       calls.sales++;
-      return homeReady([]);
+      return homeReady({ rows: [], total: 0, live: 0, departments: [] });
     },
     ...overrides,
   };

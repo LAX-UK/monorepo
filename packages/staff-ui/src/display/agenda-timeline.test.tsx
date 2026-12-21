@@ -109,18 +109,33 @@ describe("AgendaTimeline", () => {
         Link={PlainLink}
         state="error"
         retry={<button type="button">Try again</button>}
-        listHref="/agenda"
       />,
     );
     const alert = screen.getByRole("alert");
     expect(alert.className).toContain("min-h-34");
     expect(alert.className).toContain("max-md:min-h-96");
     expect(alert).toHaveTextContent("Today could not load");
-    expect(alert).toHaveTextContent(
-      "The rest of Home is up to date. Try again, or open the agenda.",
-    );
-    expect(within(alert).getByRole("link", { name: "agenda" })).toHaveAttribute("href", "/agenda");
+    // Today has no list to open, so the message ends at the reassurance.
+    expect(alert).toHaveTextContent("The rest of Home is up to date.");
+    expect(alert).not.toHaveTextContent("open the");
+    expect(within(alert).queryByRole("link")).toBeNull();
     expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("draws the events it has with a muted line and Try again when some could not load", () => {
+    render(
+      <AgendaTimeline
+        events={[ev("1", "09:00"), ev("2", "17:00")]}
+        now={NOW}
+        Link={PlainLink}
+        partial
+        retry={<button type="button">Try again</button>}
+      />,
+    );
+    const region = screen.getByRole("region", { name: "Today" });
+    expect(within(region).getByText(/Some events could not load/)).toBeInTheDocument();
+    expect(within(region).getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(within(region).queryByRole("alert")).toBeNull();
   });
 
   it("has no axe violations", async () => {

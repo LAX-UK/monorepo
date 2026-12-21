@@ -25,6 +25,21 @@ export type AdminSaleReadinessSourceRow = {
   sessionStatus: string | null;
 };
 
+/** How many of the listed sales a department has; a null department is a sale with none. */
+export type AdminSaleDepartmentCount = { department: string | null; count: number };
+
+/**
+ * The listed sales counted: by department, and how many are live (a timed or ATG sale counts
+ * without a saleroom session; a test sale never does). The same sales the rows come from.
+ */
+export type AdminListedSaleCounts = { departments: AdminSaleDepartmentCount[]; live: number };
+
 export interface IAdminSaleReadinessReader {
-  listUpcomingAndLiveSales(limit: number): Promise<AdminSaleReadinessSourceRow[]>;
+  /** Live sales first, then coming-up and draft, soonest first; with `department`, only that one's. */
+  listUpcomingAndLiveSales(
+    limit: number,
+    department?: string,
+  ): Promise<AdminSaleReadinessSourceRow[]>;
+  /** The same sales counted by department and live, however many there are. */
+  countListedSales(): Promise<AdminListedSaleCounts>;
 }

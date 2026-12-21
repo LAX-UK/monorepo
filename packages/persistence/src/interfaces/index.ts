@@ -889,6 +889,7 @@ export type { OpenUnappliedMoneyFilter } from "./unapplied-money.reader.js";
 export type { IUnappliedMoneyReader, OpenUnappliedMoney } from "./unapplied-money.reader.js";
 
 export type {
+  AdminSaleDepartmentCount,
   AdminSaleReadinessSourceRow,
   IAdminSaleReadinessReader,
 } from "./admin-sale-readiness.reader.js";

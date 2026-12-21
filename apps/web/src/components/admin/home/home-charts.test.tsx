@@ -22,6 +22,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { buildHomeChart, homeChartTitle } from "./home-chart-cards";
 import { HomeChartsKitSheet } from "./home-charts-kit-sheet";
 import { HomeChartsRowSkeleton, HomeChartsRowView } from "./home-charts-row";
+import { HOME_KIT_ROLES } from "./home-kit-roles";
 import { HomeKpiBandSkeleton, HomeKpiBandView, bandCaption } from "./home-kpi-band";
 import {
   HOME_FIXTURE_NOW,
@@ -34,10 +35,14 @@ const NO_LOADERS: HomeLoaders = {
   metrics: async () => HOME_UNAVAILABLE,
   summary: async () => HOME_UNAVAILABLE,
   today: async () => HOME_UNAVAILABLE,
-  sales: async () => homeReady([]),
+  sales: async () => homeReady({ rows: [], total: 0, live: 0, departments: [] }),
 };
 
-const at = (period: HomeUrlState["period"], dept = "all"): HomeUrlState => ({ period, dept });
+const at = (period: HomeUrlState["period"], dept = "all"): HomeUrlState => ({
+  period,
+  dept,
+  salesDept: "all",
+});
 const NOW = HOME_FIXTURE_NOW;
 
 function modelFor(roles: UserStaffRole[], state = at("30d")): HomeModel {
@@ -179,10 +184,10 @@ describe("the period switch", () => {
     const links = within(nav).getAllByRole("link");
     expect(links.map((l) => l.textContent)).toEqual(["7 days", "30 days", "90 days", "By sale"]);
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
-      buildHomeHref({ period: "7d", dept: "watches-clocks" }),
-      buildHomeHref({ period: "30d", dept: "watches-clocks" }),
-      buildHomeHref({ period: "90d", dept: "watches-clocks" }),
-      buildHomeHref({ period: "sale", dept: "watches-clocks" }),
+      buildHomeHref({ period: "7d", dept: "watches-clocks", salesDept: "all" }),
+      buildHomeHref({ period: "30d", dept: "watches-clocks", salesDept: "all" }),
+      buildHomeHref({ period: "90d", dept: "watches-clocks", salesDept: "all" }),
+      buildHomeHref({ period: "sale", dept: "watches-clocks", salesDept: "all" }),
     ]);
     expect(links.map((l) => l.getAttribute("aria-current"))).toEqual([null, "page", null, null]);
   });
@@ -210,7 +215,9 @@ describe("the period switch", () => {
     const links = within(filters[0] as HTMLElement).getAllByRole("link");
     expect(links[0]?.textContent).toBe("All");
     expect(links[0]?.getAttribute("aria-current")).toBe("true");
-    expect(links[1]?.getAttribute("href")).toBe(buildHomeHref({ period: "7d", dept: "paintings" }));
+    expect(links[1]?.getAttribute("href")).toBe(
+      buildHomeHref({ period: "7d", dept: "paintings", salesDept: "all" }),
+    );
     expect(links).toHaveLength(15);
   });
 });
@@ -397,7 +404,7 @@ describe("every state", () => {
     const retries = screen.getAllByRole("link", { name: "Try again" });
     expect(retries.length).toBe(4 + alerts.length);
     for (const retry of retries)
-      expect(retry.getAttribute("href")).toBe("/admin?period=30d&dept=all");
+      expect(retry.getAttribute("href")).toBe("/admin?period=30d&dept=all&salesDept=all");
   });
 
   it("fails one chart alone when the response does not carry it", () => {
@@ -614,7 +621,7 @@ describe("accessibility", () => {
 describe("the kit sheet", () => {
   it("draws every role in every state without throwing", () => {
     const { container } = render(<HomeChartsKitSheet />);
-    expect(container.querySelectorAll("[data-kit-role]")).toHaveLength(5);
+    expect(container.querySelectorAll("[data-kit-role]")).toHaveLength(HOME_KIT_ROLES.length);
     expect(container.querySelectorAll("[data-kit-state]").length).toBeGreaterThan(40);
   });
 });

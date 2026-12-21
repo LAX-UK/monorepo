@@ -273,6 +273,10 @@ export interface IAdminWorkItemsQueryService {
 
 export interface IAdminSaleReadinessQueryService {
   listReadiness(limit: number): Promise<import("@auction/validators").AdminSaleReadinessRowDto[]>;
+  listHomeSales(
+    limit: number,
+    department: string,
+  ): Promise<import("@auction/validators").AdminHomeSalesDto>;
 }
 
 export type AdminOperationsRouteServices = {

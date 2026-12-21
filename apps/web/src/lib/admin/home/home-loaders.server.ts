@@ -1,15 +1,14 @@
 import "server-only";
 
-import {
-  type AdminSaleReadinessRow,
-  parseAdminSaleReadinessItems,
-} from "@/lib/data/http/admin-sale-readiness.schema";
+import { parseAdminSaleReadinessItems } from "@/lib/data/http/admin-sale-readiness.schema";
 import { AdminSessionExpiredError } from "@/lib/data/http/admin-session-expired";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import {
+  HOME_ALL_DEPARTMENTS,
   type HomeMetricsDto,
   type HomeSummaryDto,
   type HomeTodayDto,
+  adminHomeSalesDepartmentCountSchema,
   homeMetricsSchema,
   homeSummarySchema,
   homeTodaySchema,
@@ -22,6 +21,7 @@ import {
   homeReady,
   settleHomeLoad,
 } from "./home-load";
+import type { HomeSalesData } from "./home-sales-data";
 import type { HomeUrlState } from "./home-url-state";
 
 /** The longest a Home read waits, so a slow endpoint costs one block, not the page. */
@@ -52,7 +52,9 @@ const parseWith =
   };
 
 /** The figures and chart series for the chosen period and department. */
-export function loadHomeMetrics(state: HomeUrlState): Promise<HomeLoad<HomeMetricsDto>> {
+export function loadHomeMetrics(
+  state: Pick<HomeUrlState, "period" | "dept">,
+): Promise<HomeLoad<HomeMetricsDto>> {
   const query = new URLSearchParams({ period: state.period, dept: state.dept });
   return readHome(`/admin/home/metrics?${query}`, parseWith(homeMetricsSchema));
 }
@@ -67,12 +69,30 @@ export function loadHomeToday(): Promise<HomeLoad<HomeTodayDto>> {
   return readHome("/admin/home/today", parseWith(homeTodaySchema));
 }
 
-/** Live and coming-up sales, with readiness and live progress. One bad row fails the read. */
-export function loadHomeSales(limit: number): Promise<HomeLoad<readonly AdminSaleReadinessRow[]>> {
-  return readHome(`/admin/home/sales?limit=${limit}`, (data) => {
-    const items = (data as { items?: unknown } | null | undefined)?.items;
-    if (!Array.isArray(items)) return null;
-    const rows = parseAdminSaleReadinessItems(items);
-    return rows.length === items.length ? rows : null;
+/**
+ * Live and coming-up sales of a department ("all" for every one), with every department's count.
+ * One bad row, or counts that cannot be read, fail the read: a filter with wrong numbers is worse
+ * than none.
+ */
+export function loadHomeSales(
+  limit: number,
+  department: string = HOME_ALL_DEPARTMENTS,
+): Promise<HomeLoad<HomeSalesData>> {
+  const query = new URLSearchParams({ limit: String(limit), dept: department });
+  return readHome(`/admin/home/sales?${query}`, (data): HomeSalesData | null => {
+    const body = data as {
+      items?: unknown;
+      total?: unknown;
+      live?: unknown;
+      departments?: unknown;
+    } | null;
+    if (!body || !Array.isArray(body.items) || !Array.isArray(body.departments)) return null;
+    if (typeof body.total !== "number" || typeof body.live !== "number") return null;
+    const rows = parseAdminSaleReadinessItems(body.items);
+    if (rows.length !== body.items.length) return null;
+    const departments = adminHomeSalesDepartmentCountSchema.array().safeParse(body.departments);
+    return departments.success
+      ? { rows, total: body.total, live: body.live, departments: departments.data }
+      : null;
   });
 }

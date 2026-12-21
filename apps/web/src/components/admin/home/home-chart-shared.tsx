@@ -40,10 +40,10 @@ export const SELL_THROUGH_METRIC = { changeUnit: "points", riseIsGood: true } as
 /** One department link per entry, in the registry's order, after All. */
 export function departmentFilters(state: HomeUrlState): ChartFilter[] {
   return [
-    { label: "All", href: buildHomeHref({ period: state.period, dept: "all" }) },
+    { label: "All", href: buildHomeHref({ ...state, dept: "all" }) },
     ...DEPARTMENTS.map((department) => ({
       label: department.label,
-      href: buildHomeHref({ period: state.period, dept: department.slug }),
+      href: buildHomeHref({ ...state, dept: department.slug }),
       ...(state.dept === department.slug ? { current: true } : {}),
     })),
   ].map((filter, index) =>
