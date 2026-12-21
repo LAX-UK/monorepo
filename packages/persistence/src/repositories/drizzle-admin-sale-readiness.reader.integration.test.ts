@@ -17,6 +17,9 @@ const HAS_DB = Boolean(process.env.DATABASE_URL);
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
+// Each test counts against what the database already holds. One snapshot for the whole transaction
+// keeps sales that other test files commit meanwhile out of the before and after reads.
+const SNAPSHOT = { isolationLevel: "repeatable read" } as const;
 const SELLER = "sale-readiness-atg-seller";
 const ENTITY = "5c1a0000-0000-4000-8000-000000000001";
 const uuid = (kind: string, n: number) =>
@@ -150,7 +153,7 @@ describe.skipIf(!HAS_DB)("dashboard sale readiness reads the state staff see (in
         // saleroom session, both count; the sale ATG has closed does not.
         expect((await reader.countListedSales()).live - liveBefore).toBe(2);
         throw rollback;
-      });
+      }, SNAPSHOT);
     } catch (error) {
       if (error !== rollback) throw error;
     }
@@ -294,7 +297,7 @@ describe.skipIf(!HAS_DB)("dashboard sale readiness reads the state staff see (in
         expect(all.map((r) => r.saleId)).not.toContain(countIds.ended);
         expect(all.map((r) => r.saleId)).not.toContain(countIds.tooOld);
         throw rollback;
-      });
+      }, SNAPSHOT);
     } catch (error) {
       if (error !== rollback) throw error;
     }
@@ -348,7 +351,7 @@ describe.skipIf(!HAS_DB)("dashboard sale readiness reads the state staff see (in
         expect(rows.find((r) => r.saleId === longRunning)).toMatchObject({ staffBucket: "live" });
         expect((await reader.countListedSales()).live - liveBefore).toBe(1);
         throw rollback;
-      });
+      }, SNAPSHOT);
     } catch (error) {
       if (error !== rollback) throw error;
     }
