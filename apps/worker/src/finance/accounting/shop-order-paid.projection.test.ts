@@ -152,7 +152,7 @@ describe("Shop order paid, projected", () => {
 
   it("with the Shop on Xero it reads nothing", async () => {
     const { store, projection, orderPaid } = setUp();
-    store.setBooks("off", "live");
+    store.setBooks("off");
     expect(await projection.project(event())).toEqual({
       outcome: "skipped",
       reason: "books_not_selected",

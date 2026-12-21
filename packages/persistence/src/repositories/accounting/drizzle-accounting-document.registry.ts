@@ -74,9 +74,7 @@ export class DrizzleAccountingDocumentRegistry implements IAccountingDocumentReg
         .select()
         .from(accountingSourceSetting)
         .where(eq(accountingSourceSetting.product, document.product));
-      const target = setting
-        ? documentTarget({ xero: setting.xeroMode, books: setting.booksMode })
-        : null;
+      const target = setting ? documentTarget({ books: setting.booksMode }) : null;
       if (document.kind === "credit_note") {
         const fits = await creditFitsInvoice(tx, document, target, creditBasis);
         if (!fits.ok) return fits;

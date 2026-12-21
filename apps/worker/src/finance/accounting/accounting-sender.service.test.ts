@@ -133,7 +133,7 @@ const refuseAll = async () =>
 describe("accounting sender", () => {
   it("with the switch on Xero, nothing runs and nothing is claimed", async () => {
     const { store, sender, queue } = setUp({ books: "off" });
-    store.setBooks("off", "live");
+    store.setBooks("off");
     await queue();
     expect(await sender.tick()).toMatchObject({ active: false, sent: 0 });
     expect(store.claims).toBe(0);
@@ -302,9 +302,9 @@ describe("accounting sender", () => {
   it("claims only documents aimed at a mode it has an adapter for", async () => {
     const { store, sender, queue, statusOf } = setUp();
     store.config = {
-      bid: { xero: "off", books: "test_org" },
-      shop: { xero: "off", books: "dry_run" },
-      lax_art: { xero: "off", books: "off" },
+      bid: { books: "test_org" },
+      shop: { books: "dry_run" },
+      lax_art: { books: "off" },
     };
     await queue([bidDocuments()[0] as AccountingDocument]);
     const shop = buildContact({ product: "shop", sourceId: "buyer-9", name: "Shop Buyer" });
@@ -315,13 +315,22 @@ describe("accounting sender", () => {
     expect(statusOf(shop.value.reference)).toBe("issued");
   });
 
-  it("with Xero live and Books in rehearsal, stays idle exactly as the projector does", async () => {
-    const { store, sender, queue } = setUp();
-    await queue();
-    const shadow = { xero: "live", books: "dry_run" } as const;
-    store.config = { bid: shadow, shop: shadow, lax_art: shadow };
-    expect(await sender.tick()).toMatchObject({ active: false, sent: 0 });
-    expect(store.claims).toBe(0);
+  it("sends in the Books mode whatever the Xero mode is, and nothing when Books is off", async () => {
+    for (const xero of ["off", "dry_run", "test_org", "live"] as const) {
+      const { store, sender, queue } = setUp();
+      await queue();
+      const shadow = { xero, books: "dry_run" } as const;
+      store.config = { bid: shadow, shop: shadow, lax_art: shadow };
+      expect(await sender.tick()).toMatchObject({ active: true, sent: 3 });
+    }
+    for (const xero of ["off", "dry_run", "test_org", "live"] as const) {
+      const { store, sender, queue } = setUp();
+      await queue();
+      const shadow = { xero, books: "off" } as const;
+      store.config = { bid: shadow, shop: shadow, lax_art: shadow };
+      expect(await sender.tick()).toMatchObject({ active: false, sent: 0 });
+      expect(store.claims).toBe(0);
+    }
   });
 
   it("a reference rehearsed in dry run is queued again, pending, for the test organisation and sent there", async () => {
@@ -388,9 +397,9 @@ describe("accounting sender", () => {
       ports: { dry_run: rehearsing(rehearsal), test_org: testOrg },
     });
     store.config = {
-      bid: { xero: "off", books: "test_org" },
-      shop: { xero: "off", books: "dry_run" },
-      lax_art: { xero: "off", books: "off" },
+      bid: { books: "test_org" },
+      shop: { books: "dry_run" },
+      lax_art: { books: "off" },
     };
     await queue([bidDocuments()[0] as AccountingDocument]);
     const shop = buildContact({ product: "shop", sourceId: "buyer-9", name: "Shop Buyer" });
