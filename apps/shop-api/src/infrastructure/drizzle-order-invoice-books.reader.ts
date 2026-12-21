@@ -1,9 +1,4 @@
-import {
-  type TargetMode,
-  booksTargetMode,
-  laxReference,
-  parseSwitchConfig,
-} from "@auction/accounting-domain";
+import { MODES, type TargetMode, booksTargetMode, laxReference } from "@auction/accounting-domain";
 import type { Database } from "@auction/db";
 import {
   accountingDocument,
@@ -20,22 +15,17 @@ import type {
 const d = accountingDocument;
 
 /**
- * The mode the per-product switch aims Shop documents at in Books now, or null when it does not
- * (Books off, Xero live, or a switch that cannot be read): the one rule for whether Books takes the
- * Shop's invoices, read as shop_app from `accounting_source_setting`.
+ * The mode the Shop's Books mode aims its documents at now, or null when Books is off or the
+ * setting cannot be read: the one rule for whether Books takes the Shop's invoices, read as
+ * shop_app from `accounting_source_setting.books_mode` alone (never `xero_mode`).
  */
 export async function readShopBooksMode(db: Database): Promise<TargetMode | null> {
-  const settings = await db
-    .select({
-      product: accountingSourceSetting.product,
-      xero: accountingSourceSetting.xeroMode,
-      books: accountingSourceSetting.booksMode,
-    })
-    .from(accountingSourceSetting);
-  const config = parseSwitchConfig(
-    Object.fromEntries(settings.map((s) => [s.product, { xero: s.xero, books: s.books }])),
-  );
-  return config.ok ? booksTargetMode(config.value.shop) : null;
+  const [row] = await db
+    .select({ books: accountingSourceSetting.booksMode })
+    .from(accountingSourceSetting)
+    .where(eq(accountingSourceSetting.product, "shop"));
+  if (!row || !MODES.includes(row.books)) return null;
+  return booksTargetMode({ books: row.books });
 }
 
 /**

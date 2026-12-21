@@ -39,7 +39,7 @@ export default async function AdminStaffPage({
   if (denied) {
     return (
       <div className="rounded-staff-lg border border-staff-line bg-staff-surface">
-        <AccessDeniedState headingLevel="h1" resource="Staff" />
+        <AccessDeniedState headingLevel="h1" page="Staff" />
       </div>
     );
   }

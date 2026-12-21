@@ -145,6 +145,10 @@
   --color-lax-danger-solid-hover: var(--lax-danger-solid-hover);
   --color-lax-danger-solid-pressed: var(--lax-danger-solid-pressed);
   --color-lax-on-danger: var(--lax-on-danger);
+  --color-lax-warning-solid: var(--lax-warning-solid);
+  --color-lax-warning-solid-hover: var(--lax-warning-solid-hover);
+  --color-lax-warning-solid-pressed: var(--lax-warning-solid-pressed);
+  --color-lax-on-warning: var(--lax-on-warning);
   --color-lax-live-dot: var(--lax-live-dot);
 
   /* Over a picture (K6): text, a quieter line of text, the scrim at the dense end of a gradient and

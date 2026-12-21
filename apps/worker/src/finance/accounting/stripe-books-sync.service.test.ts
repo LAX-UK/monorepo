@@ -1,4 +1,4 @@
-import { type Product, type SwitchConfig, ok } from "@auction/accounting-domain";
+import { type BooksSwitchConfig, type Product, ok } from "@auction/accounting-domain";
 import type {
   IStripeBooksLedger,
   StripeAccountState,
@@ -43,16 +43,16 @@ class MemoryLedger implements IStripeBooksLedger {
   }
 }
 
-const aimed: SwitchConfig = {
-  bid: { xero: "off", books: "dry_run" },
-  shop: { xero: "off", books: "dry_run" },
-  lax_art: { xero: "off", books: "off" },
+const aimed: BooksSwitchConfig = {
+  bid: { books: "dry_run" },
+  shop: { books: "dry_run" },
+  lax_art: { books: "off" },
 };
 
 function setUp(
   product: Product,
   charges: ReadonlyMap<string, readonly Product[]> = new Map(),
-  config: SwitchConfig = aimed,
+  config: BooksSwitchConfig = aimed,
 ) {
   const ledger = new MemoryLedger(
     {

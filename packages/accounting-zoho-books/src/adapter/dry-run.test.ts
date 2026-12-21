@@ -10,7 +10,12 @@ import {
   vendorContactSourceId,
 } from "@auction/accounting-domain";
 import { describe, expect, it } from "vitest";
-import { ZohoBudgetExhaustedError, ZohoRateLimitedError, ZohoValidationError } from "../errors.js";
+import {
+  ZohoAuthError,
+  ZohoBudgetExhaustedError,
+  ZohoRateLimitedError,
+  ZohoValidationError,
+} from "../errors.js";
 import { isTransientRejection } from "../outcome.js";
 import { rawOrgSettings, testOrgConfigs } from "../testing/index.js";
 import { DRY_RUN_NUMBER, createZohoBooksDryRunAdapter, dryRunProviderId } from "./dry-run.js";
@@ -192,6 +197,12 @@ describe("transient refusals", () => {
     expect(isTransientRejection(new ZohoValidationError({ code: "rejected_by_zoho" }).reason)).toBe(
       false,
     );
+    // A token store that cannot be read is a blip; a missing or revoked connection is not.
+    expect(
+      isTransientRejection(new ZohoAuthError({ code: "token_store_unavailable" }).reason),
+    ).toBe(true);
+    expect(isTransientRejection(new ZohoAuthError({ code: "not_connected" }).reason)).toBe(false);
+    expect(isTransientRejection(new ZohoAuthError({ code: "reauth_required" }).reason)).toBe(false);
     expect(isTransientRejection(R.vatDiffersFromBooks)).toBe(false);
     expect(isTransientRejection(R.writesDisabled)).toBe(false);
   });

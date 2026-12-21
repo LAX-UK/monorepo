@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { TargetMode } from "@auction/accounting-domain";
+import { BOOKS_ORGANISATIONS } from "@auction/accounting-zoho-books";
 import type { createDb } from "@auction/db";
 import type { IEmailService } from "@auction/email";
 import {
+  DrizzleZohoTokenStore,
   StripeClientFactory,
   UnappliedMoneyRecorder,
   createBooksAccountingAdapters,
@@ -15,6 +17,7 @@ import {
   DrizzleUnappliedMoneyReader,
   createAccountingRepositories,
 } from "@auction/persistence/repositories";
+import type { Redis } from "ioredis";
 import type { Logger } from "pino";
 import type { WorkerEnv } from "../env.js";
 import { createAccountingAlertSink } from "../finance/accounting/accounting-alerts.js";
@@ -46,19 +49,27 @@ const SENDER_CHECK_IN_EVERY_MS = 5 * 60_000;
 /**
  * Builds the accounting projector and sender for Books. Without Books organisation settings
  * nothing is built, so neither runs and nothing new touches the database. With them, both still
- * do nothing until the accounting switch aims a product at Books, and then only in rehearsal: the
- * adapters come from `createBooksAccountingAdapters`, which builds the dry run alone.
+ * do nothing until the accounting switch aims a product at Books. The adapters come from
+ * `createBooksAccountingAdapters`: the dry run, plus the real HTTP adapter for `test_org` and
+ * `live` where organisations are bound to that mode in code (none yet, so none are built).
  */
 export function createAccountingRuntime(deps: {
   env: Pick<
     WorkerEnv,
     | "APP_ENV"
     | "ZOHO_BOOKS_ORG_CONFIG"
+    | "ZOHO_BOOKS_CLIENT_ID"
+    | "ZOHO_BOOKS_CLIENT_SECRET"
+    | "ZOHO_BOOKS_TOKEN_DEK_KEY"
+    | "ZOHO_BOOKS_API_BASE_URL"
+    | "ZOHO_BOOKS_ACCOUNTS_BASE_URL"
     | "WEB_ORIGIN"
     | "SHOP_STOREFRONT_URL"
     | "STRIPE_BOOKS_READ_KEYS"
   >;
   db: ReturnType<typeof createDb>;
+  /** Shared with every replica: Books' daily call budget, rate window and token refresh lock. */
+  redis: Redis;
   log: Logger;
   sentryMonitorSlugs?: Record<string, string>;
   /** Document storage, where LAX keeps its copy of each issued invoice's PDF. */
@@ -68,7 +79,13 @@ export function createAccountingRuntime(deps: {
   /** Where the status check's finance tasks are written (domain events, with their alert). */
   domainEventSink: IWorkerDomainEventSink;
 }): AccountingRuntime | undefined {
-  const adapters = createBooksAccountingAdapters(deps.env);
+  const adapters = createBooksAccountingAdapters(deps.env, BOOKS_ORGANISATIONS, {
+    redis: deps.redis,
+    tokenStore: new DrizzleZohoTokenStore(deps.db),
+    logger: {
+      log: (level, event, fields) => deps.log[level]({ ...fields, event }, event),
+    },
+  });
   if (!adapters) return undefined;
   const repos = createAccountingRepositories(deps.db, { now: () => new Date() });
   // One sink for every accounting alert: logged, and sent to Sentry where the alert rules page.
