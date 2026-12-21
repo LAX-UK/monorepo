@@ -99,7 +99,7 @@ export type CreateAdminOperationsServicesInput = {
   adminSaleReadinessReader: IAdminSaleReadinessReader;
   adminSaleLiveProgressReader: IAdminSaleLiveProgressReader;
   /** Turns a stored cover key into a URL a browser can load. */
-  mediaUrlResolver: Pick<IMediaUrlResolver, "resolve">;
+  mediaUrlResolver: Pick<IMediaUrlResolver, "resolve" | "resolveMany">;
   bidRepo: IBidRepository;
   /** The most one online payment takes, in pounds; manual-review rows above it say so. */
   onlineLimitMajor?: number;

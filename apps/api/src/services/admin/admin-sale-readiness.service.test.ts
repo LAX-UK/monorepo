@@ -101,17 +101,17 @@ describe("sale readiness: department, cover, closing time and live progress", ()
         ? new Map([[p.saleId, p]])
         : new Map<string, SaleLiveProgressRow>(),
     );
-    const resolve = vi.fn(async (key: string | null | undefined) =>
-      key ? `https://cdn.example.test/${key}` : null,
+    const resolveMany = vi.fn(async (keys: readonly string[]) =>
+      keys.map((key) => `https://cdn.example.test/${key}`),
     );
     const reader: IAdminSaleReadinessReader = { listUpcomingAndLiveSales: async () => rows };
     return {
       service: new AdminSaleReadinessService(reader, {
         liveProgress: { readProgress },
-        media: { resolve },
+        media: { resolveMany },
       }),
       readProgress,
-      resolve,
+      resolveMany,
     };
   };
 
@@ -192,5 +192,99 @@ describe("sale readiness: department, cover, closing time and live progress", ()
     expect(finance[0]?.live?.hammerPence).toBe(21_300_000);
     const admin = saleReadinessForViewer(rows, "staff", ["administrator"]);
     expect(admin[0]?.live?.hammerPence).toBe(21_300_000);
+  });
+});
+
+describe("sale readiness: covers in one batch", () => {
+  const reader = (rows: AdminSaleReadinessSourceRow[]): IAdminSaleReadinessReader => ({
+    listUpcomingAndLiveSales: async () => rows,
+  });
+
+  it("resolves every cover in one call, leaving sales with no cover without one", async () => {
+    const resolveMany = vi.fn(async (keys: readonly string[]) =>
+      keys.map((key) => `https://cdn.example.test/${key}`),
+    );
+    const service = new AdminSaleReadinessService(
+      reader([
+        source({ saleId: "a", coverKey: "a.jpg" }),
+        source({ saleId: "b", coverKey: null }),
+        source({ saleId: "c", coverKey: "c.jpg" }),
+      ]),
+      { liveProgress: { readProgress: async () => new Map() }, media: { resolveMany } },
+    );
+    const rows = await service.listReadiness(6);
+    expect(resolveMany).toHaveBeenCalledTimes(1);
+    expect(resolveMany).toHaveBeenCalledWith(["a.jpg", "c.jpg"]);
+    expect(rows.map((r) => r.coverUrl)).toEqual([
+      "https://cdn.example.test/a.jpg",
+      null,
+      "https://cdn.example.test/c.jpg",
+    ]);
+  });
+
+  it("never lets a storage key through when the resolver could not sign it", async () => {
+    const service = new AdminSaleReadinessService(reader([source({ coverKey: "sales/x.jpg" })]), {
+      liveProgress: { readProgress: async () => new Map() },
+      media: { resolveMany: async (keys) => [...keys] },
+    });
+    expect((await service.listReadiness(6))[0]?.coverUrl).toBeNull();
+  });
+
+  it("does not call the resolver when no sale has a cover", async () => {
+    const resolveMany = vi.fn(async (keys: readonly string[]) => [...keys]);
+    const service = new AdminSaleReadinessService(reader([source({ coverKey: null })]), {
+      liveProgress: { readProgress: async () => new Map() },
+      media: { resolveMany },
+    });
+    await service.listReadiness(6);
+    expect(resolveMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("sale readiness: what only running the room needs", () => {
+  const row = (): Parameters<typeof saleReadinessForViewer>[0][number] => ({
+    saleId: "s1",
+    title: "Evening sale",
+    status: "active",
+    deliveryMode: "hybrid",
+    runsOn: "lax",
+    startTime: null,
+    closesAt: null,
+    department: null,
+    coverUrl: null,
+    live: null,
+    daysToStart: 0,
+    lotsTotal: 10,
+    lotsPublished: 10,
+    lotsDraft: 0,
+    lotsMissingPhotos: 0,
+    lotsMissingEstimates: 0,
+    pendingRegistrations: 0,
+    pendingTelephoneBookings: 3,
+    sessionStatus: "live",
+    blockers: [
+      { id: "pending-telephone", label: "3 telephone bookings", count: 3, href: "/admin/saleroom" },
+    ],
+    href: "/admin/sales/s1",
+    consoleHref: "/admin/saleroom/console/s1",
+  });
+
+  it("keeps the console, session and telephone lines for the people who run the room", () => {
+    const [clerk] = saleReadinessForViewer([row()], "staff", ["saleroom_clerk"]);
+    expect(clerk?.consoleHref).toBe("/admin/saleroom/console/s1");
+    expect(clerk?.sessionStatus).toBe("live");
+    expect(clerk?.pendingTelephoneBookings).toBe(3);
+  });
+
+  it("leaves them out for read-only staff, who still see the sale", () => {
+    const [readOnly] = saleReadinessForViewer([row()], "staff", ["read_only"]);
+    expect(readOnly).toMatchObject({
+      title: "Evening sale",
+      href: "/admin/sales/s1",
+      consoleHref: null,
+      sessionStatus: null,
+      pendingTelephoneBookings: 0,
+    });
+    expect(readOnly?.blockers.map((b) => b.id)).not.toContain("pending-telephone");
   });
 });

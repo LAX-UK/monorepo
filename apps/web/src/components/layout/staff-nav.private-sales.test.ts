@@ -18,7 +18,7 @@ describe("staff nav: Private sales count", () => {
   it("counts the settled deals whose artwork was not marked sold", () => {
     expect(privateSales({ privateSalesAttention: 2 })).toMatchObject({
       badge: 2,
-      badgeTone: "warning",
+      badgeTone: "default",
     });
   });
 

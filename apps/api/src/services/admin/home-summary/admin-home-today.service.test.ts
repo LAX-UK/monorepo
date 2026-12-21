@@ -25,6 +25,7 @@ function build(
     sales?: HomeTodaySaleRow[];
     collections?: HomeTodayCollectionRow[];
     disputes?: HomeTodayDisputeRow[];
+    dataRequests?: { reference: string }[];
   } = {},
   now = new Date("2026-12-21T09:30:00Z"),
 ) {
@@ -33,17 +34,20 @@ function build(
     collections: vi.fn(async () => data.collections ?? []),
     disputesDue: vi.fn(async () => data.disputes ?? []),
   } satisfies IAdminHomeTodayReader;
+  const dataRequestsDue = vi.fn(async (_dateKey: string) => data.dataRequests ?? []);
   const service = new AdminHomeTodayService({
     reader,
     departmentName: (slug) => (slug === "watches-clocks" ? "Watches & clocks" : null),
+    dataRequestsDue,
     now: () => now,
   });
-  return { service, reader };
+  return { service, reader, dataRequestsDue };
 }
 
 const finance = { role: "staff" as const, staffRoles: ["finance"] as never };
 const admin = { role: "staff" as const, staffRoles: ["administrator"] as never };
 const clerk = { role: "staff" as const, staffRoles: ["saleroom_clerk"] as never };
+const compliance = { role: "staff" as const, staffRoles: ["compliance"] as never };
 const fulfilment = { role: "staff" as const, staffRoles: ["fulfilment"] as never };
 
 describe("today's timeline", () => {
@@ -194,5 +198,99 @@ describe("today is a London day", () => {
     );
     const { events } = await service.getToday(admin);
     expect(events[0]?.at).toBe("2031-07-15T09:00:00.000Z");
+  });
+});
+
+describe("what already happened today stays, muted", () => {
+  it("flags events that are over, and keeps a sale that closed earlier today", async () => {
+    const { service } = build(
+      {
+        sales: [
+          sale({
+            startTime: new Date("2026-12-21T08:00:00Z"),
+            endTime: new Date("2026-12-21T12:00:00Z"),
+            firstLotClosesAt: new Date("2026-12-21T09:00:00Z"),
+          }),
+        ],
+        collections: [
+          {
+            venueId: "v",
+            venueName: "W",
+            slotStart: new Date("2026-12-21T16:00:00Z"),
+            bookings: 1,
+          },
+        ],
+      },
+      new Date("2026-12-21T13:00:00Z"),
+    );
+    const { events } = await service.getToday(admin);
+    expect(events.map((e) => [e.type, e.past === true])).toEqual([
+      ["sale_opens", true],
+      ["first_lot_closes", true],
+      ["sale_closes", true],
+      ["collections", false],
+    ]);
+  });
+
+  it("does not flag what is still ahead", async () => {
+    const { service } = build(
+      { disputes: [{ id: "d1", dueBy: new Date("2026-12-21T16:00:00Z") }] },
+      new Date("2026-12-21T09:30:00Z"),
+    );
+    const { events } = await service.getToday(admin);
+    expect(events[0]).not.toHaveProperty("past");
+  });
+});
+
+describe("data requests due today", () => {
+  it("puts a legal due date on the timeline for people who manage data requests", async () => {
+    const { service, dataRequestsDue } = build({ dataRequests: [{ reference: "DR-12" }] });
+    const today = homeTodaySchema.parse(await service.getToday(compliance));
+    expect(dataRequestsDue).toHaveBeenCalledWith("2026-12-21");
+    expect(today.events).toMatchObject([
+      {
+        type: "data_request_due",
+        kind: "legal",
+        at: "2026-12-21T23:59:00.000Z",
+        href: "/admin/compliance/data-requests/DR-12",
+      },
+    ]);
+    expect(today.events[0]).not.toHaveProperty("past");
+  });
+
+  it("does not read them, or show them, for anyone else", async () => {
+    const { service, dataRequestsDue } = build({ dataRequests: [{ reference: "DR-12" }] });
+    for (const viewer of [finance, clerk, fulfilment]) {
+      expect((await service.getToday(viewer)).events.map((e) => e.type)).not.toContain(
+        "data_request_due",
+      );
+    }
+    expect(dataRequestsDue).not.toHaveBeenCalled();
+  });
+});
+
+describe("each source fails on its own", () => {
+  it("names the source that failed and still draws the rest", async () => {
+    const { service, reader } = build({
+      sales: [sale()],
+      disputes: [{ id: "d1", dueBy: new Date("2026-12-21T16:00:00Z") }],
+    });
+    reader.collections.mockRejectedValueOnce(new Error("down"));
+    const today = homeTodaySchema.parse(await service.getToday(admin));
+    expect(today.unavailable).toEqual(["collections"]);
+    expect(today.events.map((e) => e.type)).toEqual(["sale_opens", "dispute_due"]);
+  });
+
+  it("names every failing source, and says nothing is unavailable when all answered", async () => {
+    const { service, reader, dataRequestsDue } = build();
+    expect((await service.getToday(admin)).unavailable).toEqual([]);
+    reader.sales.mockRejectedValueOnce(new Error("down"));
+    reader.disputesDue.mockRejectedValueOnce(new Error("down"));
+    dataRequestsDue.mockRejectedValueOnce(new Error("down"));
+    expect((await service.getToday(admin)).unavailable.sort()).toEqual([
+      "data_requests",
+      "disputes",
+      "sales",
+    ]);
   });
 });

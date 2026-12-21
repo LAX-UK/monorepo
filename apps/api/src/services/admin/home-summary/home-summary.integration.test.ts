@@ -171,6 +171,7 @@ describe.skipIf(!HAS_DB)("home summary and today (integration)", () => {
       const service = new AdminHomeTodayService({
         reader,
         departmentName: (slug) => (slug ? (labels.get(slug) ?? null) : null),
+        dataRequestsDue: async () => [],
         now: () => NOW,
       });
       const today = homeTodaySchema.parse(
@@ -295,14 +296,13 @@ describe.skipIf(!HAS_DB)("home summary and today (integration)", () => {
           dataRequests: async () => ({ dueSoon: 0, overdue: 0 }),
           deliveriesWaiting: async () => 0,
           purchaseProblemsOpen: async () => 0,
+          inbox: async () => ({ waiting: 0, overdue: 0 }),
+          enquiries: async () => ({ waiting: 0, late: 0 }),
+          privateSales: async () => ({ total: 0, urgent: 0 }),
         },
         ages: new DrizzleAdminHomeQueueAgesReader(db),
         workItems: {
-          listWorkItems: async () => ({
-            items: [],
-            nextCursor: null,
-            counts: { total: 0, urgent: 0, byDomain: {} as never },
-          }),
+          assignedTo: async () => ({ total: 0, overdue: 0, items: [] }),
         },
         departments: new DrizzleStaffDepartmentReader(db),
         now: () => NOW,

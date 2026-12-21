@@ -3,6 +3,7 @@ import {
   ADMIN_DASHBOARD_ACCESS,
   COLLECTIONS_READ_ACCESS,
   type CapabilityRequirement,
+  DATA_REQUESTS_MANAGE_ACCESS,
   FINANCE_ACCESS,
   SALEROOM_ACCESS,
   type StaffRoles,
@@ -17,7 +18,13 @@ import {
   type HomeTodayEventType,
 } from "@auction/validators";
 import { londonDaySpan } from "../home-metrics/home-metrics-window.js";
-import { collectionEvents, disputeEvents, saleEvents, sortEvents } from "./home-today-events.js";
+import {
+  collectionEvents,
+  dataRequestEvents,
+  disputeEvents,
+  saleEvents,
+  sortEvents,
+} from "./home-today-events.js";
 
 /** What a person needs to see each kind of event: the page that event lives on. */
 export const HOME_TODAY_EVENT_ACCESS: Record<HomeTodayEventType, CapabilityRequirement> = {
@@ -27,6 +34,7 @@ export const HOME_TODAY_EVENT_ACCESS: Record<HomeTodayEventType, CapabilityRequi
   telephone_bidding: SALEROOM_ACCESS,
   collections: COLLECTIONS_READ_ACCESS,
   dispute_due: FINANCE_ACCESS,
+  data_request_due: DATA_REQUESTS_MANAGE_ACCESS,
 };
 
 export type HomeTodayViewer = { role: UserRole; staffRoles: StaffRoles };
@@ -35,12 +43,15 @@ export type AdminHomeTodayDeps = {
   reader: IAdminHomeTodayReader;
   /** The department's name for a slug, or null; the one registry stays with the caller. */
   departmentName: (slug: string | null) => string | null;
+  /** Open data requests whose legal due date is this London day ("YYYY-MM-DD"). */
+  dataRequestsDue: (dateKey: string) => Promise<{ reference: string }[]>;
   now?: () => Date;
 };
 
 /**
  * `GET /admin/home/today`: what is scheduled for today in London, as the timeline's events.
- * Each kind of event is read only when the person may see it, and each read fails on its own.
+ * Each kind of event is read only when the person may see it, and each read fails on its own:
+ * a source that cannot be read is named in `unavailable`, never shown as nothing scheduled.
  */
 export class AdminHomeTodayService {
   private readonly now: () => Date;
@@ -56,16 +67,29 @@ export class AdminHomeTodayService {
       userHasAccessTo(viewer.role, viewer.staffRoles, HOME_TODAY_EVENT_ACCESS[type]);
 
     const wantsSales = may("sale_opens") || may("telephone_bidding");
-    const [sales, collections, disputes] = await Promise.all([
-      wantsSales ? this.deps.reader.sales(range, now) : Promise.resolve([]),
-      may("collections") ? this.deps.reader.collections(range) : Promise.resolve([]),
-      may("dispute_due") ? this.deps.reader.disputesDue(range) : Promise.resolve([]),
+    const none = Promise.resolve<never[]>([]);
+    const unavailable: HomeTodayDto["unavailable"] = [];
+    // Each source is read on its own: one that fails is named, and the rest still draw.
+    const [sales, collections, disputes, requests] = await Promise.allSettled([
+      wantsSales ? this.deps.reader.sales(range, now) : none,
+      may("collections") ? this.deps.reader.collections(range) : none,
+      may("dispute_due") ? this.deps.reader.disputesDue(range) : none,
+      may("data_request_due") ? this.deps.dataRequestsDue(key) : none,
     ]);
+    const read = <T>(
+      result: PromiseSettledResult<readonly T[]>,
+      source: HomeTodayDto["unavailable"][number],
+    ): readonly T[] => {
+      if (result.status === "fulfilled") return result.value;
+      unavailable.push(source);
+      return [];
+    };
 
     const events: HomeTodayEventDto[] = [
-      ...saleEvents(sales, range, this.deps.departmentName),
-      ...collectionEvents(collections),
-      ...disputeEvents(disputes),
+      ...saleEvents(read(sales, "sales"), range, this.deps.departmentName, now),
+      ...collectionEvents(read(collections, "collections"), now),
+      ...disputeEvents(read(disputes, "disputes"), now),
+      ...dataRequestEvents(read(requests, "data_requests"), range),
     ].filter((event) => may(event.type));
 
     const sorted = sortEvents(events);
@@ -75,6 +99,7 @@ export class AdminHomeTodayService {
       date: key,
       events: sorted.slice(0, HOME_TODAY_MAX_EVENTS),
       total: sorted.length,
+      unavailable,
     };
   }
 }

@@ -4,35 +4,39 @@ import {
   ARTISTS_ACCESS,
   COLLECTIONS_READ_ACCESS,
   CONDITION_REPORTS_READ_ACCESS,
+  CONSIGNMENT_INBOX_READ_ACCESS,
   type CapabilityRequirement,
   DATA_REQUESTS_MANAGE_ACCESS,
   DELIVERIES_READ_ACCESS,
+  ENQUIRIES_ACCESS,
   FAILED_JOBS_ANY_SOURCE_READ_ACCESS,
   FINANCE_ACCESS,
   LEGAL_ENTITY_BROWSE_ACCESS,
   LOTS_READ_ACCESS,
   LOT_FULFILMENT_ACCESS,
   ONBOARDING_QUEUES_ACCESS,
+  PRIVATE_SALE_DEALS_READ_ACCESS,
   PURCHASE_PROBLEMS_ACCESS,
   SALEROOM_ACCESS,
   SUBMISSIONS_READ_ACCESS,
   adminRoutes,
 } from "@auction/types";
-import type { HomeQueueToneRule } from "@auction/validators";
-import type { AdminNavCounts } from "../admin-nav-counts.service.js";
-
-const HOUR = 60;
+import { HOME_QUEUE_RULES, type HomeQueueId, type HomeQueueToneRule } from "@auction/validators";
+import type { AdminNavCountKey } from "../admin-nav-count-keys.js";
 
 /** Where a queue's number comes from: the same counters the menu badges are drawn from. */
 export type HomeQueueSource =
-  | { from: "nav"; key: keyof AdminNavCounts }
+  | { from: "nav"; key: AdminNavCountKey }
   | { from: "dataRequests" }
   | { from: "deliveries" }
-  | { from: "purchaseProblems" };
+  | { from: "purchaseProblems" }
+  | { from: "inbox" }
+  | { from: "enquiries" }
+  | { from: "privateSales" };
 
 export type HomeQueueDefinition = {
-  /** One id per menu badge. */
-  id: string;
+  /** One id per menu badge, from the registry the menu's tones are read from. */
+  id: HomeQueueId;
   /** What is waiting, without the number. */
   label: string;
   /** The page the menu item opens, which the count is the length of. */
@@ -50,8 +54,10 @@ export type HomeQueueDefinition = {
 
 /**
  * Every menu badge that counts work, once. A queue is listed here exactly when the menu draws a
- * count for it, with the menu item's own capability. Targets are our own (the work-item SLAs);
- * a queue with no deadline and no target stays neutral.
+ * count for it, with the menu item's own capability. The tone rules live in `HOME_QUEUE_RULES`
+ * (shared with the menu); a queue with no deadline and no target stays neutral. What the menu
+ * counts and Home leaves out is named, with the reason, in `HOME_NAV_BADGES`, and a test checks
+ * the two cover every badge key.
  */
 export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
   {
@@ -60,7 +66,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: "/admin/payouts",
     requires: FINANCE_ACCESS,
     source: { from: "nav", key: "payoutsFailed" },
-    rule: { kind: "failed" },
+    rule: HOME_QUEUE_RULES.failed_payouts,
     age: "failed_payouts",
   },
   {
@@ -69,7 +75,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: "/admin/compliance/data-requests",
     requires: DATA_REQUESTS_MANAGE_ACCESS,
     source: { from: "dataRequests" },
-    rule: { kind: "deadline" },
+    rule: HOME_QUEUE_RULES.data_requests,
     legalDeadline: true,
   },
   {
@@ -78,7 +84,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: "/admin/disputes",
     requires: FINANCE_ACCESS,
     source: { from: "nav", key: "disputesOpen" },
-    rule: { kind: "deadline" },
+    rule: HOME_QUEUE_RULES.disputes,
     age: "disputes",
   },
   {
@@ -87,7 +93,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: adminRoutes.payments.manualReview(),
     requires: FINANCE_ACCESS,
     source: { from: "nav", key: "manualReviewCount" },
-    rule: { kind: "target", targetMinutes: 48 * HOUR },
+    rule: HOME_QUEUE_RULES.manual_review,
     age: "manual_review",
   },
   {
@@ -96,7 +102,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: adminRoutes.aml.list(),
     requires: AML_REVIEW_ACCESS,
     source: { from: "nav", key: "amlScreeningsPending" },
-    rule: { kind: "neutral" },
+    rule: HOME_QUEUE_RULES.aml,
   },
   {
     id: "source_of_funds",
@@ -104,7 +110,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: adminRoutes.sourceOfFunds.list(),
     requires: AML_REVIEW_ACCESS,
     source: { from: "nav", key: "sourceOfFundsPending" },
-    rule: { kind: "neutral" },
+    rule: HOME_QUEUE_RULES.source_of_funds,
   },
   {
     id: "submissions",
@@ -112,7 +118,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: "/admin/submissions",
     requires: SUBMISSIONS_READ_ACCESS,
     source: { from: "nav", key: "submissionsPending" },
-    rule: { kind: "target", targetMinutes: 72 * HOUR },
+    rule: HOME_QUEUE_RULES.submissions,
     age: "submissions",
   },
   {
@@ -121,7 +127,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: adminRoutes.conditionReports.list(),
     requires: CONDITION_REPORTS_READ_ACCESS,
     source: { from: "nav", key: "conditionReportsPending" },
-    rule: { kind: "target", targetMinutes: 48 * HOUR },
+    rule: HOME_QUEUE_RULES.condition_reports,
     age: "condition_reports",
   },
   {
@@ -130,7 +136,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: "/admin/saleroom",
     requires: SALEROOM_ACCESS,
     source: { from: "nav", key: "telephoneBookingsPending" },
-    rule: { kind: "target", targetMinutes: 24 * HOUR },
+    rule: HOME_QUEUE_RULES.telephone_bookings,
     age: "telephone_bookings",
   },
   {
@@ -139,7 +145,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: adminRoutes.lotFulfilment.list(),
     requires: LOT_FULFILMENT_ACCESS,
     source: { from: "nav", key: "lotFulfilmentPending" },
-    rule: { kind: "neutral" },
+    rule: HOME_QUEUE_RULES.lot_fulfilment,
   },
   {
     id: "deliveries",
@@ -147,7 +153,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: "/admin/deliveries",
     requires: DELIVERIES_READ_ACCESS,
     source: { from: "deliveries" },
-    rule: { kind: "neutral" },
+    rule: HOME_QUEUE_RULES.deliveries,
   },
   {
     id: "collections",
@@ -155,7 +161,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: "/admin/collections",
     requires: COLLECTIONS_READ_ACCESS,
     source: { from: "nav", key: "collectionsToHandOver" },
-    rule: { kind: "neutral" },
+    rule: HOME_QUEUE_RULES.collections,
   },
   {
     id: "withdrawals",
@@ -163,7 +169,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: adminRoutes.lots.list(),
     requires: LOTS_READ_ACCESS,
     source: { from: "nav", key: "withdrawalsPending" },
-    rule: { kind: "neutral" },
+    rule: HOME_QUEUE_RULES.withdrawals,
   },
   {
     id: "onboarding_issues",
@@ -171,7 +177,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: adminRoutes.onboardingIssues(),
     requires: ONBOARDING_QUEUES_ACCESS,
     source: { from: "nav", key: "onboardingIssuesTotal" },
-    rule: { kind: "neutral" },
+    rule: HOME_QUEUE_RULES.onboarding_issues,
   },
   {
     id: "purchase_problems",
@@ -179,7 +185,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: adminRoutes.purchaseProblems.list(),
     requires: PURCHASE_PROBLEMS_ACCESS,
     source: { from: "purchaseProblems" },
-    rule: { kind: "neutral" },
+    rule: HOME_QUEUE_RULES.purchase_problems,
   },
   {
     id: "stripe_requirements",
@@ -187,7 +193,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: "/admin/legal-entities",
     requires: LEGAL_ENTITY_BROWSE_ACCESS,
     source: { from: "nav", key: "legalEntityStripeRequirementsCount" },
-    rule: { kind: "neutral" },
+    rule: HOME_QUEUE_RULES.stripe_requirements,
   },
   {
     id: "failed_jobs",
@@ -195,7 +201,7 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: "/admin/failed-jobs",
     requires: FAILED_JOBS_ANY_SOURCE_READ_ACCESS,
     source: { from: "nav", key: "failedJobsNeedsReview" },
-    rule: { kind: "neutral" },
+    rule: HOME_QUEUE_RULES.failed_jobs,
   },
   {
     id: "artists",
@@ -203,6 +209,30 @@ export const HOME_QUEUES: readonly HomeQueueDefinition[] = [
     href: "/admin/artists",
     requires: ARTISTS_ACCESS,
     source: { from: "nav", key: "artistsPending" },
-    rule: { kind: "neutral" },
+    rule: HOME_QUEUE_RULES.artists,
+  },
+  {
+    id: "inbox",
+    label: "client messages waiting for you",
+    href: "/admin/inbox",
+    requires: CONSIGNMENT_INBOX_READ_ACCESS,
+    source: { from: "inbox" },
+    rule: HOME_QUEUE_RULES.inbox,
+  },
+  {
+    id: "enquiries",
+    label: "new enquiries waiting",
+    href: "/admin/enquiries",
+    requires: ENQUIRIES_ACCESS,
+    source: { from: "enquiries" },
+    rule: HOME_QUEUE_RULES.enquiries,
+  },
+  {
+    id: "private_sales",
+    label: "private sales waiting for the register",
+    href: adminRoutes.privateSales.needsAttention(),
+    requires: PRIVATE_SALE_DEALS_READ_ACCESS,
+    source: { from: "privateSales" },
+    rule: HOME_QUEUE_RULES.private_sales,
   },
 ];

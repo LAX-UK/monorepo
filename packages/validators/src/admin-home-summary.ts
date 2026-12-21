@@ -27,13 +27,15 @@ export const homeQueueToneSchema = z.enum(HOME_QUEUE_TONES);
  * - `deadline`: some items carry a legal or agreed due date (a data request, a dispute reply-by).
  *   Red once any of them is past it.
  * - `failed`: the work is a failure that was already due (a failed payout). Red while any remain.
- * - `target`: our own target for how long an item may wait. Amber once the oldest has waited longer.
+ * - `target`: our own target for how long an item may wait. Amber once the oldest has waited longer,
+ *   or once the counter itself reports items past their reply time (`pastTarget`); a null target
+ *   means only the counter's own late count counts.
  * - `neutral`: no deadline and no target.
  */
 export type HomeQueueToneRule =
   | { kind: "deadline" }
   | { kind: "failed" }
-  | { kind: "target"; targetMinutes: number }
+  | { kind: "target"; targetMinutes: number | null }
   | { kind: "neutral" };
 
 export type HomeQueueToneInput = {
@@ -42,6 +44,8 @@ export type HomeQueueToneInput = {
   oldestAgeMinutes: number | null;
   /** How many items are past a legal or agreed deadline. */
   pastDeadline: number;
+  /** How many items are past our own reply time, when the counter itself knows (enquiries, inbox). */
+  pastTarget?: number;
 };
 
 /** The tone of one queue. The menu badge and the Needs you row both use this, so they agree. */
@@ -52,14 +56,167 @@ export function homeQueueTone(rule: HomeQueueToneRule, input: HomeQueueToneInput
       return "danger";
     case "deadline":
       return input.pastDeadline > 0 ? "danger" : "neutral";
-    case "target":
-      return input.oldestAgeMinutes !== null && input.oldestAgeMinutes > rule.targetMinutes
+    case "target": {
+      if ((input.pastTarget ?? 0) > 0) return "warning";
+      return rule.targetMinutes !== null &&
+        input.oldestAgeMinutes !== null &&
+        input.oldestAgeMinutes > rule.targetMinutes
         ? "warning"
         : "neutral";
+    }
     case "neutral":
       return "neutral";
   }
 }
+
+const HOUR = 60;
+
+/** Every queue Needs you can show, one per menu badge that counts work. */
+export const HOME_QUEUE_IDS = [
+  "failed_payouts",
+  "data_requests",
+  "disputes",
+  "manual_review",
+  "aml",
+  "source_of_funds",
+  "submissions",
+  "condition_reports",
+  "telephone_bookings",
+  "lot_fulfilment",
+  "deliveries",
+  "collections",
+  "withdrawals",
+  "onboarding_issues",
+  "purchase_problems",
+  "stripe_requirements",
+  "failed_jobs",
+  "artists",
+  "inbox",
+  "enquiries",
+  "private_sales",
+] as const;
+export type HomeQueueId = (typeof HOME_QUEUE_IDS)[number];
+
+/**
+ * How each queue earns its tone, once. The API draws Needs you rows and the menu's tones from it,
+ * and the web computes the menu badges of per-person counts from it, so the two always agree.
+ * Red only past a legal or agreed deadline; amber past our own target; everything else neutral.
+ */
+export const HOME_QUEUE_RULES: Record<HomeQueueId, HomeQueueToneRule> = {
+  failed_payouts: { kind: "failed" },
+  data_requests: { kind: "deadline" },
+  disputes: { kind: "deadline" },
+  manual_review: { kind: "target", targetMinutes: 48 * HOUR },
+  aml: { kind: "neutral" },
+  source_of_funds: { kind: "neutral" },
+  submissions: { kind: "target", targetMinutes: 72 * HOUR },
+  condition_reports: { kind: "target", targetMinutes: 48 * HOUR },
+  telephone_bookings: { kind: "target", targetMinutes: 24 * HOUR },
+  lot_fulfilment: { kind: "neutral" },
+  deliveries: { kind: "neutral" },
+  collections: { kind: "neutral" },
+  withdrawals: { kind: "neutral" },
+  onboarding_issues: { kind: "neutral" },
+  purchase_problems: { kind: "neutral" },
+  stripe_requirements: { kind: "neutral" },
+  failed_jobs: { kind: "neutral" },
+  artists: { kind: "neutral" },
+  // A reply is owed within our own time: amber once the counter reports one late.
+  inbox: { kind: "target", targetMinutes: null },
+  enquiries: { kind: "target", targetMinutes: null },
+  // Settled deals whose artwork is not yet shown as sold: urgent ones are past an agreed date.
+  private_sales: { kind: "deadline" },
+};
+
+/**
+ * Every count the menu draws a badge from, across the shared nav counts and the per-person ones the
+ * web adds. Each one is either a Home queue or listed with the reason it is not one, so a new badge
+ * cannot be added to the menu without Home answering for it.
+ */
+export const ADMIN_NAV_BADGE_KEYS = [
+  "submissionsPending",
+  "artistsPending",
+  "conditionReportsPending",
+  "manualReviewCount",
+  "onboardingIssuesTotal",
+  "lotFulfilmentPending",
+  "collectionsToHandOver",
+  "withdrawalsPending",
+  "disputesOpen",
+  "payoutsFailed",
+  "saleroomLiveCount",
+  "invitationsPending",
+  "draftSalesNeedingSetup",
+  "draftLotsMissingPhotos",
+  "amlScreeningsPending",
+  "sourceOfFundsPending",
+  "telephoneBookingsPending",
+  "legalEntityStripeRequirementsCount",
+  "failedJobsNeedsReview",
+  "inboxWaitingForYou",
+  "inboxOverdueForYou",
+  "worksAssignedToYou",
+  "worksOverdueForYou",
+  "enquiriesWaiting",
+  "enquiriesLate",
+  "purchaseProblemsOpen",
+  "dataRequestsDueSoon",
+  "dataRequestsOverdue",
+  "privateSalesAttention",
+  "privateSalesUrgent",
+  "deliveriesWaiting",
+] as const;
+export type AdminNavBadgeKey = (typeof ADMIN_NAV_BADGE_KEYS)[number];
+
+export type HomeNavBadge =
+  | { queue: HomeQueueId }
+  | {
+      /** Not a Needs you queue, and why. */
+      excluded: string;
+    };
+
+export const HOME_NAV_BADGES: Record<AdminNavBadgeKey, HomeNavBadge> = {
+  submissionsPending: { queue: "submissions" },
+  artistsPending: { queue: "artists" },
+  conditionReportsPending: { queue: "condition_reports" },
+  manualReviewCount: { queue: "manual_review" },
+  onboardingIssuesTotal: { queue: "onboarding_issues" },
+  lotFulfilmentPending: { queue: "lot_fulfilment" },
+  collectionsToHandOver: { queue: "collections" },
+  withdrawalsPending: { queue: "withdrawals" },
+  disputesOpen: { queue: "disputes" },
+  payoutsFailed: { queue: "failed_payouts" },
+  saleroomLiveCount: { excluded: "Sales running now are the Live strip, not work waiting." },
+  invitationsPending: {
+    excluded: "Invitations sent and not yet accepted wait on the invitee, not on staff.",
+  },
+  draftSalesNeedingSetup: {
+    excluded: "Drawn as each sale's blockers in the Sales block, not as a queue.",
+  },
+  draftLotsMissingPhotos: {
+    excluded: "Drawn as each sale's blockers in the Sales block, not as a queue.",
+  },
+  amlScreeningsPending: { queue: "aml" },
+  sourceOfFundsPending: { queue: "source_of_funds" },
+  telephoneBookingsPending: { queue: "telephone_bookings" },
+  legalEntityStripeRequirementsCount: { queue: "stripe_requirements" },
+  failedJobsNeedsReview: { queue: "failed_jobs" },
+  inboxWaitingForYou: { queue: "inbox" },
+  inboxOverdueForYou: { queue: "inbox" },
+  worksAssignedToYou: { excluded: "Shown as Assigned to you, beside Needs you." },
+  worksOverdueForYou: { excluded: "Shown as Assigned to you, beside Needs you." },
+  enquiriesWaiting: { queue: "enquiries" },
+  enquiriesLate: { queue: "enquiries" },
+  purchaseProblemsOpen: { queue: "purchase_problems" },
+  dataRequestsDueSoon: { queue: "data_requests" },
+  dataRequestsOverdue: { queue: "data_requests" },
+  privateSalesAttention: { queue: "private_sales" },
+  privateSalesUrgent: { queue: "private_sales" },
+  deliveriesWaiting: { queue: "deliveries" },
+};
+
+/** The tones the menu is told, by queue, so a badge is drawn in the colour its Needs you row is. */
+export type HomeQueueTones = Partial<Record<HomeQueueId, HomeQueueTone>>;
 
 const TONE_RANK: Record<HomeQueueTone, number> = { danger: 0, warning: 1, neutral: 2 };
 
@@ -155,6 +312,8 @@ export const homeSummarySchema = z.object({
   liveSales: z.number().int().nonnegative(),
   /** Sections that failed to read; their figures are absent, not zero. */
   unavailable: z.array(homeSummarySectionSchema),
+  /** Queues the person may open whose count could not be read: the page shows "—", never 0. */
+  unavailableQueues: z.array(z.string()).default([]),
 });
 export type HomeSummaryDto = z.infer<typeof homeSummarySchema>;
 
@@ -169,6 +328,7 @@ export const HOME_TODAY_EVENT_TYPES = [
   "collections",
   "telephone_bidding",
   "dispute_due",
+  "data_request_due",
 ] as const;
 export const homeTodayEventTypeSchema = z.enum(HOME_TODAY_EVENT_TYPES);
 export type HomeTodayEventType = z.infer<typeof homeTodayEventTypeSchema>;
@@ -186,6 +346,8 @@ export const homeTodayEventSchema = z.object({
   kind: z.enum(["legal", "sale", "other"]),
   /** A sale that is live now. */
   live: z.boolean().optional(),
+  /** Already over at `generatedAt`: the timeline draws it muted. */
+  past: z.boolean().optional(),
   href: z.string().optional(),
   /** What the event is, for icons and filters. */
   type: homeTodayEventTypeSchema,
@@ -201,5 +363,7 @@ export const homeTodaySchema = z.object({
   events: z.array(homeTodayEventSchema).max(HOME_TODAY_MAX_EVENTS),
   /** How many events there are in all, which may exceed what is listed. */
   total: z.number().int().nonnegative(),
+  /** Kinds of event that could not be read; their events are absent, not "nothing scheduled". */
+  unavailable: z.array(z.enum(["sales", "collections", "disputes", "data_requests"])).default([]),
 });
 export type HomeTodayDto = z.infer<typeof homeTodaySchema>;

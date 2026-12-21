@@ -8,23 +8,24 @@ import {
   HOME_ASSIGNED_ROWS,
   type HomeAssignedDto,
   type HomeQueueDto,
+  type HomeQueueTone,
   type HomeSummaryDto,
   type HomeSummarySection,
   compareHomeQueues,
-  homeQueueTone,
 } from "@auction/validators";
 import type { IAdminWorkItemsQueryService } from "../../interfaces/admin-routes/admin-operations-routes.js";
 import { type IHomeQueueCounters, loadHomeQueueCounts } from "./home-queue-counters.js";
+import { type CountedQueue, queueAging, queueTone } from "./home-queue-tone.js";
 import { HOME_QUEUES, type HomeQueueDefinition } from "./home-queues.js";
 
-const MINUTE = 60_000;
 /** Works filtered to Mine: where "All 8" goes. */
 export const HOME_ASSIGNED_HREF = "/admin/works?assignment=mine";
 
 export type AdminHomeSummaryDeps = {
   counters: IHomeQueueCounters;
   ages: IAdminHomeQueueAgesReader;
-  workItems: Pick<IAdminWorkItemsQueryService, "listWorkItems">;
+  /** The one count of assigned work, shared with the menu's Works badge. */
+  workItems: Pick<IAdminWorkItemsQueryService, "assignedTo">;
   departments: IStaffDepartmentReader;
   now?: () => Date;
 };
@@ -40,19 +41,19 @@ export function isViewOnly(staffRoles: StaffRoles): boolean {
   return staffRoles.length > 0 && staffRoles.every((r) => r === "read_only");
 }
 
-/** One queue as the page draws it, or null when it is empty or could not be counted. */
+/**
+ * One queue as the page draws it, or null when it is empty or could not be counted. `tone` is the
+ * one the menu was told when the counter is the menu's own, so the two cannot differ.
+ */
 export function buildHomeQueue(
   def: HomeQueueDefinition,
-  counted: { count: number; overdue: number } | null,
+  counted: CountedQueue | null,
   ages: HomeQueueAges,
   now: Date,
+  tone?: HomeQueueTone,
 ): HomeQueueDto | null {
   if (!counted || counted.count <= 0) return null;
-  const age = def.age ? ages[def.age] : undefined;
-  const oldestAgeMinutes = age?.oldestAt
-    ? Math.max(0, Math.floor((now.getTime() - age.oldestAt.getTime()) / MINUTE))
-    : undefined;
-  const pastDeadline = Math.max(counted.overdue, age?.pastDeadline ?? 0);
+  const { age, oldestAgeMinutes, pastDeadline } = queueAging(def, counted, ages, now);
   return {
     id: def.id,
     label: def.label,
@@ -61,11 +62,7 @@ export function buildHomeQueue(
     ...(age?.oldestAt ? { oldestAt: age.oldestAt.toISOString() } : {}),
     ...(oldestAgeMinutes !== undefined ? { oldestAgeMinutes } : {}),
     ...(age?.dueAt ? { dueAt: age.dueAt.toISOString() } : {}),
-    tone: homeQueueTone(def.rule, {
-      count: counted.count,
-      oldestAgeMinutes: oldestAgeMinutes ?? null,
-      pastDeadline,
-    }),
+    tone: tone ?? queueTone(def, counted, ages, now),
     legal: def.legalDeadline === true && pastDeadline > 0,
   };
 }
@@ -91,7 +88,7 @@ export class AdminHomeSummaryService {
       this.deps.departments.getDepartment(viewer.userId).catch(() => null),
     ]);
     const unavailable: HomeSummarySection[] = [];
-    if (queues.failed) unavailable.push("queues");
+    if (queues.failed || queues.unavailableQueues.length > 0) unavailable.push("queues");
     if ("failed" in assigned && assigned.failed) unavailable.push("assigned");
     return {
       generatedAt: now.toISOString(),
@@ -101,6 +98,7 @@ export class AdminHomeSummaryService {
       assigned: assigned.value,
       liveSales: queues.liveSales,
       unavailable,
+      unavailableQueues: queues.unavailableQueues,
     };
   }
 
@@ -113,17 +111,27 @@ export class AdminHomeSummaryService {
     sources.add("nav");
     const wantsAges = visible.some((d) => d.age !== undefined);
     const [reader, ages] = await Promise.all([
-      loadHomeQueueCounts(this.deps.counters, sources),
+      loadHomeQueueCounts(this.deps.counters, sources, viewer),
       wantsAges ? this.readAges(now) : Promise.resolve<HomeQueueAges>({}),
     ]);
-    const items = visible
-      .map((def) => buildHomeQueue(def, reader.read(def.source), ages, now))
-      .filter((q): q is HomeQueueDto => q !== null)
-      .sort(compareHomeQueues);
+    const unavailableQueues: string[] = [];
+    const items: HomeQueueDto[] = [];
+    for (const def of visible) {
+      const counted = reader.read(def.source);
+      if (counted === null) {
+        unavailableQueues.push(def.id);
+        continue;
+      }
+      const tone = def.source.from === "nav" ? reader.navTone(def.id) : undefined;
+      const queue = buildHomeQueue(def, counted, ages, now, tone);
+      if (queue) items.push(queue);
+    }
+    items.sort(compareHomeQueues);
     return {
       items,
       liveSales: reader.liveSales ?? 0,
       failed: reader.navFailed && visible.some((d) => d.source.from === "nav"),
+      unavailableQueues,
     };
   }
 
@@ -141,27 +149,19 @@ export class AdminHomeSummaryService {
     now: Date,
   ): Promise<{ value: HomeAssignedDto | null; failed?: true }> {
     try {
-      const page = await this.deps.workItems.listWorkItems({
-        actorUserId: viewer.userId,
-        actorRole: viewer.role,
-        actorStaffRoles: viewer.staffRoles,
-        query: { assignment: "mine", urgentOnly: false, limit: 25 },
-      });
-      const total = page.counts.total;
+      // The total and the overdue count are over the whole set, by the same function as the menu.
+      const { total, overdue, items } = await this.deps.workItems.assignedTo(
+        viewer,
+        HOME_ASSIGNED_ROWS,
+      );
       if (total === 0) return { value: null };
       const isOverdue = (dueAt: string | null) =>
         dueAt !== null && Date.parse(dueAt) < now.getTime();
-      // The list leads with the most pressing; take the first by due time, undated ones last.
-      const byDue = [...page.items].sort((a, b) => {
-        const da = a.dueAt ? Date.parse(a.dueAt) : Number.POSITIVE_INFINITY;
-        const db = b.dueAt ? Date.parse(b.dueAt) : Number.POSITIVE_INFINITY;
-        return da - db;
-      });
       return {
         value: {
           total,
-          overdue: page.items.filter((i) => isOverdue(i.dueAt)).length,
-          items: byDue.slice(0, HOME_ASSIGNED_ROWS).map((i) => ({
+          overdue,
+          items: items.slice(0, HOME_ASSIGNED_ROWS).map((i) => ({
             id: i.id,
             title: i.title,
             subtitle: i.subtitle,

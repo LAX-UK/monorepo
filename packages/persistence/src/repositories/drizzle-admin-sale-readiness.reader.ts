@@ -46,6 +46,8 @@ export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReade
       .where(
         and(
           saleNotDeleted(),
+          // A test sale is never the house's work, here as on the metrics.
+          eq(sale.isTest, false),
           // Draft, upcoming and live as staff see them: a sale ATG owns is upcoming or live, never a
           // draft, and one ATG has closed is out.
           or(buckets.draft, buckets.upcoming, buckets.live),

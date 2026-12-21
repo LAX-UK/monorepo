@@ -109,6 +109,7 @@ import { AdminDataRequestsService } from "./services/admin/data-requests/admin-d
 import { DomainEventDataRequestAuditTrail } from "./services/admin/data-requests/data-request-audit-trail.js";
 import { AdminHomeSummaryService } from "./services/admin/home-summary/admin-home-summary.service.js";
 import { AdminHomeTodayService } from "./services/admin/home-summary/admin-home-today.service.js";
+import { createHomePersonCounters } from "./services/admin/home-summary/home-person-counters.js";
 import { StaffAccessAdminService } from "./services/admin/staff-access-admin.service.js";
 import { AuctionsBidderProfileService } from "./services/auctions-sign-in/auctions-bidder-profile.service.js";
 import { ProfileAuctionsSignInAccounts } from "./services/auctions-sign-in/profile-accounts.adapter.js";
@@ -686,6 +687,11 @@ export function createContainer(env: Env): Container {
       dataRequests: () => adminDataRequests.summary(),
       deliveriesWaiting: async () => (await adminDeliveries.summary()).waitingCount,
       purchaseProblemsOpen: () => adminPurchaseProblems.openCount(),
+      ...createHomePersonCounters({
+        inbox: consignmentMessages.inboxQueries,
+        enquiries: marketingEnquiries.desk,
+        privateSales: payments.privateSaleDeals.desk,
+      }),
     },
     ages: new DrizzleAdminHomeQueueAgesReader(db),
     workItems: admin.admin.workItems,
@@ -698,6 +704,25 @@ export function createContainer(env: Env): Container {
       DEPARTMENTS.map((d) => d.slug),
     ),
     departmentName: (slug) => (slug ? (departmentLabels.get(slug) ?? null) : null),
+    dataRequestsDue: async (dateKey) => {
+      // Open requests come earliest-due first, so read on only while a page can still hold today's.
+      const due: { reference: string }[] = [];
+      let cursor: string | undefined;
+      for (let page = 0; page < 4; page += 1) {
+        const list = await adminDataRequests.list({
+          view: "open",
+          sort: "due",
+          ...(cursor ? { cursor } : {}),
+        });
+        for (const item of list.items) {
+          if (item.dueOn === dateKey) due.push({ reference: item.reference });
+        }
+        const last = list.items.at(-1)?.dueOn ?? null;
+        if (!list.nextCursor || (last !== null && last > dateKey)) break;
+        cursor = list.nextCursor;
+      }
+      return due;
+    },
   });
 
   return {

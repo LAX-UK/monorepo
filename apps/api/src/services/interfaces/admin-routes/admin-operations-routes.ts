@@ -260,6 +260,15 @@ export interface IAdminWorkItemsQueryService {
     actorStaffRoles: StaffRoles | undefined;
     query: import("@auction/validators").AdminWorkItemsQuery;
   }): Promise<import("@auction/validators").AdminWorkItemsResponseDto>;
+  /** Work assigned to one person: the total and overdue over the whole set, and the top rows. */
+  assignedTo(
+    viewer: {
+      userId: string;
+      role: import("@auction/types").UserRole;
+      staffRoles: StaffRoles | undefined;
+    },
+    rows: number,
+  ): Promise<import("../../admin/admin-work-items.service.js").AssignedWorkSummary>;
 }
 
 export interface IAdminSaleReadinessQueryService {

@@ -27,7 +27,8 @@ export class DrizzleAdminHomeTodayReader implements IAdminHomeTodayReader {
   }
 
   async sales({ start, end }: HomeTodaySpan, now: Date): Promise<HomeTodaySaleRow[]> {
-    // The same twin the Sales list counts with: live and upcoming as staff see them, ATG's included.
+    // The same twin the Sales list counts with: live and upcoming as staff see them, ATG's
+    // included, and a sale that ended earlier today, so its events stay on the timeline, muted.
     const buckets = saleStaffStateSql(now);
     const rows = await this.run(sql`
       SELECT sale.id, sale.title, sale.start_time, sale.end_time,
@@ -40,7 +41,7 @@ export class DrizzleAdminHomeTodayReader implements IAdminHomeTodayReader {
           WHERE t.sale_id = sale.id AND t.status <> 'cancelled') AS phones
       FROM sale
       WHERE sale.is_test = false AND sale.deleted_at IS NULL
-        AND (${buckets.live} OR ${buckets.upcoming})
+        AND (${buckets.live} OR ${buckets.upcoming} OR ${buckets.ended})
         AND (
           (sale.start_time >= ${start} AND sale.start_time < ${end})
           OR (sale.end_time >= ${start} AND sale.end_time < ${end})

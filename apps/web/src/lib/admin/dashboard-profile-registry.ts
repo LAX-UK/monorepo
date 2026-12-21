@@ -6,22 +6,18 @@ import {
   type CapabilityRequirement,
   FINANCE_ACCESS,
   LOT_FULFILMENT_ACCESS,
-  NO_STAFF_ROLES,
   SALEROOM_ACCESS,
   SUBMISSIONS_ACCESS,
   type StaffRoles,
-  type UserStaffRole,
-  normalizeStaffRoles,
 } from "@auction/types";
+import {
+  type DashboardProfileId,
+  PROFILE_PRIORITY,
+  PROFILE_QUEUE_DOMAINS,
+  profilesForStaffRoles,
+} from "@auction/validators";
 
-export type DashboardProfileId =
-  | "oversight"
-  | "auction_operations"
-  | "catalogue"
-  | "finance"
-  | "compliance"
-  | "service_fulfilment"
-  | "read_only";
+export type { DashboardProfileId };
 
 export type DashboardPrimaryAction = {
   href: string;
@@ -68,7 +64,7 @@ const PROFILES: Record<DashboardProfileId, DashboardProfile> = {
       fallbackHref: "/admin/lots",
       fallbackLabel: "Open lots",
     },
-    queueDomains: ["Finance", "Compliance", "Operations", "Catalog", "People"],
+    queueDomains: PROFILE_QUEUE_DOMAINS.oversight,
     kpiIds: ["live-lots", "new-lots", "stale-payments", "revenue-today"],
     showLiveOperations: true,
     secondaryWidgets: ["activity"],
@@ -89,7 +85,7 @@ const PROFILES: Record<DashboardProfileId, DashboardProfile> = {
       fallbackHref: "/admin/lots",
       fallbackLabel: "Open lots",
     },
-    queueDomains: ["Operations", "Catalog", "Finance"],
+    queueDomains: PROFILE_QUEUE_DOMAINS.auction_operations,
     kpiIds: ["live-lots", "bids-per-minute", "new-lots", "stale-payments"],
     showLiveOperations: true,
     secondaryWidgets: ["saleroom-live", "onsite-radar", "activity"],
@@ -104,7 +100,7 @@ const PROFILES: Record<DashboardProfileId, DashboardProfile> = {
       "What catalogue work is blocking go-live?",
     ],
     primaryAction: SHARED_PRIMARY_SUBMISSIONS,
-    queueDomains: ["Catalog", "Operations", "People"],
+    queueDomains: PROFILE_QUEUE_DOMAINS.catalogue,
     kpiIds: ["submissions", "new-lots", "live-lots"],
     showLiveOperations: false,
     secondaryWidgets: ["activity"],
@@ -125,7 +121,7 @@ const PROFILES: Record<DashboardProfileId, DashboardProfile> = {
       fallbackHref: "/admin/finance",
       fallbackLabel: "Finance hub",
     },
-    queueDomains: ["Finance", "Compliance"],
+    queueDomains: PROFILE_QUEUE_DOMAINS.finance,
     kpiIds: ["stale-payments", "payments", "revenue-today"],
     showLiveOperations: false,
     secondaryWidgets: [],
@@ -146,7 +142,7 @@ const PROFILES: Record<DashboardProfileId, DashboardProfile> = {
       fallbackHref: "/admin/compliance/source-of-funds",
       fallbackLabel: "Source of funds",
     },
-    queueDomains: ["Compliance", "Finance", "People"],
+    queueDomains: PROFILE_QUEUE_DOMAINS.compliance,
     kpiIds: ["stale-payments", "payments"],
     showLiveOperations: false,
     secondaryWidgets: [],
@@ -167,7 +163,7 @@ const PROFILES: Record<DashboardProfileId, DashboardProfile> = {
       fallbackHref: "/admin/clients",
       fallbackLabel: "Open clients",
     },
-    queueDomains: ["Operations", "People", "Catalog"],
+    queueDomains: PROFILE_QUEUE_DOMAINS.service_fulfilment,
     kpiIds: ["live-lots", "new-lots", "submissions"],
     showLiveOperations: false,
     secondaryWidgets: ["activity"],
@@ -184,44 +180,13 @@ const PROFILES: Record<DashboardProfileId, DashboardProfile> = {
       fallbackHref: "/admin/sales",
       fallbackLabel: "Browse sales",
     },
-    queueDomains: ["Finance", "Compliance", "Catalog", "Operations", "People"],
+    queueDomains: PROFILE_QUEUE_DOMAINS.read_only,
     kpiIds: ["live-lots", "new-lots", "bids-per-minute"],
     showLiveOperations: false,
     secondaryWidgets: ["activity"],
     emptyStateNextStep: "Use hub shortcuts to browse accessible areas.",
   },
 };
-
-const STAFF_ROLE_PROFILE: Record<UserStaffRole, DashboardProfileId> = {
-  administrator: "oversight",
-  sales_manager: "auction_operations",
-  saleroom_clerk: "auction_operations",
-  cataloguer: "catalogue",
-  specialist: "catalogue",
-  finance: "finance",
-  compliance: "compliance",
-  fulfilment: "service_fulfilment",
-  client_services: "service_fulfilment",
-  read_only: "read_only",
-};
-
-const PROFILE_PRIORITY: readonly DashboardProfileId[] = [
-  "oversight",
-  "auction_operations",
-  "finance",
-  "compliance",
-  "catalogue",
-  "service_fulfilment",
-  "read_only",
-];
-
-/** The profiles of every role in force, each once, most senior first. */
-function profilesForStaffRoles(staffRoles: StaffRoles | undefined): DashboardProfileId[] {
-  const held = new Set(
-    normalizeStaffRoles(staffRoles ?? NO_STAFF_ROLES).map((r) => STAFF_ROLE_PROFILE[r]),
-  );
-  return PROFILE_PRIORITY.filter((id) => held.has(id));
-}
 
 function union<T>(lists: readonly (readonly T[])[]): T[] {
   return [...new Set(lists.flat())];

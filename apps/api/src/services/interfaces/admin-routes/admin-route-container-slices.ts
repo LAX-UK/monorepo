@@ -1,3 +1,4 @@
+import type { AdminOperationsRouteServices } from "./admin-operations-routes.js";
 import type {
   AdminEnquiryRouteServices,
   AdminIntegrationRouteServices,
@@ -49,7 +50,8 @@ export type AdminHomeMetricsRoutesContainer = AdminRoutePick<"homeMetrics">;
 
 /** The queues and today's timeline on the Bid admin home. */
 export type AdminHomeSummaryRoutesContainer = {
-  admin: Pick<AdminIntegrationRouteServices, "homeSummary" | "homeToday">;
+  admin: Pick<AdminIntegrationRouteServices, "homeSummary" | "homeToday"> &
+    Pick<AdminOperationsRouteServices, "saleReadiness">;
 };
 
 export type AdminOpsDashboardRoutesContainer = AdminRoutePick<

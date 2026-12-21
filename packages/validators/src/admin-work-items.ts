@@ -116,6 +116,8 @@ export const adminWorkItemsResponseSchema = z.object({
     total: z.number().int().nonnegative(),
     urgent: z.number().int().nonnegative(),
     byDomain: z.record(adminWorkItemDomainSchema, z.number().int().nonnegative()),
+    /** Items past their due time, by domain, counted over the whole list rather than a page. */
+    overdueByDomain: z.record(adminWorkItemDomainSchema, z.number().int().nonnegative()).optional(),
   }),
 });
 

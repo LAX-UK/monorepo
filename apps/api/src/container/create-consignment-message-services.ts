@@ -56,6 +56,8 @@ export type ConsignmentReplyRuntime = {
 };
 
 export type ConsignmentMessageServices = {
+  /** The inbox's own reader: the numbers behind its tabs and the sidebar badge. */
+  inboxQueries: Pick<ConsignmentInboxQueryService, "summary">;
   messageHttp: IConsignmentMessageHttpApplicationService;
   savedReplyHttp: IConsignmentSavedReplyHttp;
   replyRuntime: ConsignmentReplyRuntime;
@@ -94,6 +96,7 @@ export function createConsignmentMessageServices(
     images: new ImageLinks(input.media),
   });
   return {
+    inboxQueries: queries,
     messageHttp: new ConsignmentMessageHttpApplicationService(
       new ConsignmentMessageService({
         messages: input.messages,

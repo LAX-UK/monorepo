@@ -1,5 +1,6 @@
 import { londonDateOf, londonMidnight } from "@auction/domain";
 import type {
+  IAdminHomeQueueAgesReader,
   ICollectionBookingReader,
   IFailedJobReviewReader,
   ILotFulfilmentRepository,
@@ -29,6 +30,8 @@ export type CreateAdminNavCountsDepsInput = {
   collectionBookings: Pick<ICollectionBookingReader, "countBookedInRange">;
   /** One count of the jobs waiting for review, no rows. */
   failedJobs: Pick<IFailedJobReviewReader, "countNeedsReview">;
+  /** How long the age-tracked queues have waited, so the menu's tones match Needs you. */
+  queueAges?: IAdminHomeQueueAgesReader;
   now: () => Date;
 };
 
@@ -40,7 +43,7 @@ export function createAdminNavCountsDeps(input: CreateAdminNavCountsDepsInput): 
     "released",
     "in_transit",
   ]);
-  const { authority } = input;
+  const { authority, queueAges } = input;
 
   return {
     getSubmissionsPending: () => authority.countPendingSubmissions({ status: "under_review" }),
@@ -97,6 +100,8 @@ export function createAdminNavCountsDeps(input: CreateAdminNavCountsDepsInput): 
     getTelephoneBookingsPending: () => input.telephoneBidBookingService.countGlobalPending(),
     getLegalEntityStripeRequirements: () => authority.getStripeRequirementsCount(),
     getFailedJobsNeedsReview: () => input.failedJobs.countNeedsReview(),
+    ...(queueAges ? { getQueueAges: (now: Date) => queueAges.readQueueAges(now) } : {}),
+    now: input.now,
   };
 }
 

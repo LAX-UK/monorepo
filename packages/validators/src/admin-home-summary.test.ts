@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  ADMIN_NAV_BADGE_KEYS,
   HOME_ASSIGNED_ROWS,
+  HOME_NAV_BADGES,
+  HOME_QUEUE_IDS,
+  HOME_QUEUE_RULES,
   HOME_TODAY_MAX_EVENTS,
   type HomeQueueToneRule,
   compareHomeQueues,
@@ -48,6 +52,13 @@ describe("the tone rule: urgency is earned", () => {
     expect(homeQueueTone({ kind: "target", targetMinutes: 1 }, input(9, 10_000_000))).toBe(
       "warning",
     );
+  });
+
+  it("is amber for a reply owed once the counter itself reports one late", () => {
+    const rule: HomeQueueToneRule = { kind: "target", targetMinutes: null };
+    expect(homeQueueTone(rule, { ...input(5), pastTarget: 0 })).toBe("neutral");
+    expect(homeQueueTone(rule, { ...input(5, 100_000), pastTarget: 0 })).toBe("neutral");
+    expect(homeQueueTone(rule, { ...input(5), pastTarget: 2 })).toBe("warning");
   });
 
   it("is neutral where there is no deadline and no target", () => {
@@ -153,6 +164,11 @@ describe("today contract", () => {
   it("accepts events in the timeline's own shape", () => {
     expect(homeTodaySchema.safeParse(today).success).toBe(true);
     expect(homeTodaySchema.safeParse({ ...today, date: "21 Dec" }).success).toBe(false);
+    expect(homeTodaySchema.parse(today).unavailable).toEqual([]);
+    expect(
+      homeTodaySchema.safeParse({ ...today, unavailable: ["sales", "data_requests"] }).success,
+    ).toBe(true);
+    expect(homeTodaySchema.safeParse({ ...today, unavailable: ["weather"] }).success).toBe(false);
     expect(homeTodaySchema.safeParse({ ...today, timeZone: "UTC" }).success).toBe(false);
     expect(
       homeTodaySchema.safeParse({ ...today, events: [{ ...event, kind: "urgent" }] }).success,
@@ -216,5 +232,40 @@ describe("sale readiness rows", () => {
       adminSaleReadinessRowSchema.parse({ ...row, live: { ...live, hammerPence: 21_300_000 } }).live
         ?.hammerPence,
     ).toBe(21_300_000);
+  });
+});
+
+describe("the registry the menu and Home share", () => {
+  it("has a tone rule for every queue, and no other", () => {
+    expect(Object.keys(HOME_QUEUE_RULES).sort()).toEqual([...HOME_QUEUE_IDS].sort());
+  });
+
+  it("answers for every badge key: a queue that exists, or a reason it is not one", () => {
+    expect(Object.keys(HOME_NAV_BADGES).sort()).toEqual([...ADMIN_NAV_BADGE_KEYS].sort());
+    for (const key of ADMIN_NAV_BADGE_KEYS) {
+      const entry = HOME_NAV_BADGES[key];
+      if ("queue" in entry) expect(HOME_QUEUE_IDS).toContain(entry.queue);
+      else expect(entry.excluded).not.toBe("");
+    }
+  });
+
+  it("gives every queue at least one badge key, so none is unreachable from the menu", () => {
+    const covered = new Set(
+      Object.values(HOME_NAV_BADGES).flatMap((entry) => ("queue" in entry ? [entry.queue] : [])),
+    );
+    expect([...covered].sort()).toEqual([...HOME_QUEUE_IDS].sort());
+  });
+
+  it("keeps the earned tones the menu now shares: AML neutral, manual review amber, disputes red only past reply-by", () => {
+    const tone = (id: keyof typeof HOME_QUEUE_RULES, ageMin: number | null, past: number) =>
+      homeQueueTone(HOME_QUEUE_RULES[id], input(3, ageMin, past));
+    expect(tone("aml", 100_000, 0)).toBe("neutral");
+    expect(tone("manual_review", 49 * 60, 0)).toBe("warning");
+    expect(tone("manual_review", 10 * 60, 0)).toBe("neutral");
+    expect(tone("disputes", 100_000, 0)).toBe("neutral");
+    expect(tone("disputes", 100, 1)).toBe("danger");
+    expect(tone("failed_payouts", null, 0)).toBe("danger");
+    expect(tone("data_requests", null, 0)).toBe("neutral");
+    expect(tone("data_requests", null, 1)).toBe("danger");
   });
 });

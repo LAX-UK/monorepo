@@ -6,6 +6,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import {
   FINANCE_ACCESS,
+  SALEROOM_ACCESS,
   type StaffRoles,
   type UserRole,
   adminRoutes,
@@ -18,6 +19,10 @@ import type { IMediaUrlResolver } from "../interfaces/media-url-resolver.js";
 /**
  * The readiness rows with only the links this person can open: blockers they cannot act on are
  * left out, and a sale they cannot open in the sale pages opens in the saleroom console instead.
+ *
+ * Anyone who may open Home reads the rows (the Sales block is the house at a glance, View only
+ * for Read-only staff), so what only running the room needs is left out for the rest: the console
+ * link, the session state and the telephone line bookings.
  */
 export function saleReadinessForViewer(
   rows: readonly AdminSaleReadinessRowDto[],
@@ -26,14 +31,24 @@ export function saleReadinessForViewer(
 ): AdminSaleReadinessRowDto[] {
   // Hammer so far is money: only `finance.read` gets it (the field is absent, never zero).
   const mayReadMoney = userHasAccessTo(role, staffRoles, FINANCE_ACCESS);
-  return rows.map((row) => ({
-    ...row,
-    ...(row.live ? { live: withoutMoney(row.live, mayReadMoney) } : {}),
-    blockers: row.blockers.filter((blocker) => canOpenAdminLink(role, staffRoles, blocker.href)),
-    href: canOpenAdminLink(role, staffRoles, row.href)
-      ? row.href
-      : adminRoutes.saleroom.console(row.saleId),
-  }));
+  const mayOperate = userHasAccessTo(role, staffRoles, SALEROOM_ACCESS);
+  return rows.map((row) => {
+    const openable = canOpenAdminLink(role, staffRoles, row.href);
+    return {
+      ...row,
+      ...(row.live ? { live: withoutMoney(row.live, mayReadMoney) } : {}),
+      blockers: row.blockers.filter(
+        (blocker) =>
+          canOpenAdminLink(role, staffRoles, blocker.href) &&
+          (mayOperate || blocker.id !== "pending-telephone"),
+      ),
+      // Someone who can open neither the sale nor the console is left on the sale's own link.
+      href: openable || !mayOperate ? row.href : adminRoutes.saleroom.console(row.saleId),
+      ...(mayOperate
+        ? {}
+        : { consoleHref: null, sessionStatus: null, pendingTelephoneBookings: 0 }),
+    };
+  });
 }
 
 function withoutMoney(live: AdminSaleLiveProgressDto, mayReadMoney: boolean) {
@@ -58,6 +73,8 @@ export function liveProgressOf(p: SaleLiveProgressRow | undefined): AdminSaleLiv
   };
 }
 
+const isUrl = (value: string) => /^(https?:)?\/\//.test(value) || value.startsWith("/");
+
 /**
  * A sale ATG owns has its catalogue set up on ATG's side, so its lots are never LAX setup tasks:
  * no draft lots, photos or estimates to fix. Every other sale reads as it is.
@@ -78,9 +95,24 @@ export class AdminSaleReadinessService {
     private readonly reader: IAdminSaleReadinessReader,
     private readonly extras?: {
       liveProgress: IAdminSaleLiveProgressReader;
-      media: Pick<IMediaUrlResolver, "resolve">;
+      media: Pick<IMediaUrlResolver, "resolveMany">;
     },
   ) {}
+
+  /** The cover pictures as URLs, resolved in one batch; a sale with no cover has none. */
+  private async coverUrls(keys: readonly (string | null)[]): Promise<(string | null)[]> {
+    if (!this.extras) return keys.map(() => null);
+    const present = keys.filter((key): key is string => key !== null);
+    if (present.length === 0) return keys.map(() => null);
+    const resolved = await this.extras.media.resolveMany(present);
+    let next = 0;
+    return keys.map((key) => {
+      if (key === null) return null;
+      const url = resolved[next++] ?? null;
+      // The resolver hands a key back when it cannot sign it; a cover is a URL, never a key.
+      return url !== null && url === key && !isUrl(key) ? null : url;
+    });
+  }
 
   async listReadiness(limit: number): Promise<AdminSaleReadinessRowDto[]> {
     const rows = await this.reader.listUpcomingAndLiveSales(limit);
@@ -90,9 +122,7 @@ export class AdminSaleReadinessService {
     const progress = this.extras
       ? await this.extras.liveProgress.readProgress(liveIds)
       : new Map<string, SaleLiveProgressRow>();
-    const covers = await Promise.all(
-      rows.map((r) => (this.extras ? this.extras.media.resolve(r.coverKey) : null)),
-    );
+    const covers = await this.coverUrls(rows.map((r) => r.coverKey));
 
     return rows.map((source, index) => {
       const row = withoutLotSetupOnAtg(source);

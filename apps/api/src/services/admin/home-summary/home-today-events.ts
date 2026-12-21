@@ -25,7 +25,9 @@ export function saleEvents(
   rows: readonly HomeTodaySaleRow[],
   span: { start: Date; end: Date },
   department: (slug: string | null) => string | null,
+  now: Date = new Date(),
 ): HomeTodayEventDto[] {
+  const pastFlag = (at: Date) => (at.getTime() < now.getTime() ? { past: true as const } : {});
   const events: HomeTodayEventDto[] = [];
   for (const sale of rows) {
     const dept = department(sale.department);
@@ -38,6 +40,7 @@ export function saleEvents(
         ...detailOf(dept),
         kind: "sale",
         ...(sale.live ? { live: true } : {}),
+        ...pastFlag(sale.startTime),
         href,
         type: "sale_opens",
       });
@@ -50,6 +53,7 @@ export function saleEvents(
         ...detailOf(dept),
         kind: "sale",
         ...(sale.live ? { live: true } : {}),
+        ...pastFlag(sale.firstLotClosesAt),
         href,
         type: "first_lot_closes",
       });
@@ -61,6 +65,7 @@ export function saleEvents(
         title: `${sale.title} closes`,
         ...detailOf(dept),
         kind: "sale",
+        ...pastFlag(sale.endTime),
         href,
         type: "sale_closes",
       });
@@ -74,6 +79,7 @@ export function saleEvents(
           title: `${plural(sale.telephoneBookings, "telephone line", "telephone lines")} booked`,
           ...detailOf(sale.title),
           kind: "other",
+          ...pastFlag(at),
           href: adminRoutes.sale.telephoneBookings(sale.saleId),
           type: "telephone_bidding",
         });
@@ -83,27 +89,55 @@ export function saleEvents(
   return events;
 }
 
-export function collectionEvents(rows: readonly HomeTodayCollectionRow[]): HomeTodayEventDto[] {
+export function collectionEvents(
+  rows: readonly HomeTodayCollectionRow[],
+  now: Date = new Date(),
+): HomeTodayEventDto[] {
   return rows.map((row) => ({
     id: `collections:${row.venueId}:${row.slotStart.toISOString()}`,
     at: row.slotStart.toISOString(),
     title: plural(row.bookings, "collection", "collections"),
     ...detailOf(row.venueName),
     kind: "other" as const,
+    ...(row.slotStart.getTime() < now.getTime() ? { past: true as const } : {}),
     href: "/admin/collections",
     type: "collections" as const,
   }));
 }
 
 /** A card network's respond-by time is a legal deadline: the only kind the timeline draws red. */
-export function disputeEvents(rows: readonly HomeTodayDisputeRow[]): HomeTodayEventDto[] {
+export function disputeEvents(
+  rows: readonly HomeTodayDisputeRow[],
+  now: Date = new Date(),
+): HomeTodayEventDto[] {
   return rows.map((row) => ({
     id: `dispute-due:${row.id}`,
     at: row.dueBy.toISOString(),
     title: "Dispute reply due",
     kind: "legal" as const,
+    ...(row.dueBy.getTime() < now.getTime() ? { past: true as const } : {}),
     href: adminRoutes.disputes.case(row.id),
     type: "dispute_due" as const,
+  }));
+}
+
+/**
+ * A data request's legal due date is a calendar date, so it falls due at the end of that London
+ * day: it stays ahead of the others all day and turns muted only once the day is over.
+ */
+export function dataRequestEvents(
+  rows: readonly { reference: string }[],
+  span: { end: Date },
+): HomeTodayEventDto[] {
+  const at = new Date(span.end.getTime() - 60_000).toISOString();
+  return rows.map((row) => ({
+    id: `data-request-due:${row.reference}`,
+    at,
+    title: `Data request ${row.reference} due`,
+    detail: "Legal due date",
+    kind: "legal" as const,
+    href: `/admin/compliance/data-requests/${encodeURIComponent(row.reference)}`,
+    type: "data_request_due" as const,
   }));
 }
 
