@@ -73,4 +73,29 @@ describe("AttentionList", () => {
     expect(screen.getByText("All 50 in Works")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Works" })).toHaveAttribute("href", "/works");
   });
+
+  it("keeps a queue whose count could not be read, with a dash and never a 0", () => {
+    render(
+      <AttentionList
+        Link={PlainLink}
+        items={[{ id: "a", label: "payments waiting", count: 0, href: "/a", unavailable: true }]}
+      />,
+    );
+    const link = screen.getByRole("link");
+    expect(link).toHaveTextContent("—payments waiting");
+    expect(within(link).getByRole("img", { name: "Count unavailable" })).toBeInTheDocument();
+    expect(screen.queryByText("Nothing needs you right now.")).not.toBeInTheDocument();
+  });
+
+  it("marks a row past its legal date with a warning icon, and shows a description", () => {
+    render(
+      <AttentionList
+        Link={PlainLink}
+        description="Your areas"
+        items={[{ id: "a", label: "data requests", count: 2, href: "/a", legal: true }]}
+      />,
+    );
+    expect(screen.getByRole("img", { name: "Past its legal date" })).toBeInTheDocument();
+    expect(screen.getByText("Your areas")).toBeInTheDocument();
+  });
 });

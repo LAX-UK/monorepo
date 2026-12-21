@@ -1,6 +1,6 @@
 import type { LinkComponent } from "@auction/ui/lax";
 import { formatCount } from "@auction/ui/lax/helpers";
-import { ChevronRight, CircleCheck } from "lucide-react";
+import { ChevronRight, CircleCheck, TriangleAlert } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
 import type { StaffStatusTone } from "../tokens.js";
@@ -22,6 +22,13 @@ export type AttentionItem = {
    * edition with no prints on sale), not a cleared queue.
    */
   keepWhenZero?: boolean;
+  /**
+   * What the count chip says when the count could not be read: "—". The row stays, so the queue
+   * is not mistaken for a cleared one, and the number is never a 0 that was not counted.
+   */
+  unavailable?: boolean;
+  /** Past a legal date: the row carries a warning icon, read as "Past its legal date". */
+  legal?: boolean;
 };
 
 /** A closing line under the list: how many there are in all, and where to see them. */
@@ -48,6 +55,7 @@ export function AttentionList({
   items,
   Link,
   title = "Needs attention",
+  description,
   allClear = "Nothing needs you right now.",
   footer,
   className,
@@ -55,20 +63,27 @@ export function AttentionList({
   items: readonly AttentionItem[];
   Link: LinkComponent;
   title?: string;
+  /** A line under the title: whose queues these are. */
+  description?: React.ReactNode;
   allClear?: React.ReactNode;
   /** Optional closing line for a list that shows only its top rows; existing lists leave it out. */
   footer?: AttentionFooter;
   className?: string;
 }) {
-  const waiting = items.filter((item) => item.count > 0 || item.keepWhenZero);
+  const waiting = items.filter((item) => item.count > 0 || item.keepWhenZero || item.unavailable);
   return (
     <section
       aria-label={title}
       className={cn("rounded-staff-lg border border-staff-line bg-staff-surface", className)}
     >
-      <h2 className="border-b border-staff-line-subtle px-4 py-3 font-staff text-staff-md font-semibold text-staff-fg">
-        {title}
-      </h2>
+      <div className="border-b border-staff-line-subtle px-4 py-3">
+        <h2 className="font-staff text-staff-md font-semibold text-staff-fg">{title}</h2>
+        {description ? (
+          <p className="flex flex-wrap items-center gap-2 text-staff-xs text-staff-muted">
+            {description}
+          </p>
+        ) : null}
+      </div>
       {waiting.length === 0 ? (
         <p className="flex items-center gap-2 px-4 py-4 text-staff-sm text-staff-muted">
           <CircleCheck aria-hidden className="size-4 text-staff-success-dot" />
@@ -88,10 +103,25 @@ export function AttentionList({
                     countTone[item.tone ?? "neutral"],
                   )}
                 >
-                  {formatCount(item.count)}
+                  {item.unavailable ? (
+                    <span role="img" aria-label="Count unavailable">
+                      —
+                    </span>
+                  ) : (
+                    formatCount(item.count)
+                  )}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-                  <span className="text-staff-fg">{item.label}</span>
+                  <span className="inline-flex items-center gap-1.5 text-staff-fg">
+                    {item.legal ? (
+                      <TriangleAlert
+                        role="img"
+                        aria-label="Past its legal date"
+                        className="size-4 shrink-0 text-staff-danger-fg"
+                      />
+                    ) : null}
+                    {item.label}
+                  </span>
                   {item.oldest ? (
                     <span className="shrink-0 text-staff-xs text-staff-muted">{item.oldest}</span>
                   ) : null}
