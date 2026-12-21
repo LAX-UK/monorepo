@@ -29,7 +29,10 @@ import type { IAdminManualReviewPaymentEnrichmentReader } from "@auction/persist
 import type { IAdminManualReviewPaymentReader } from "@auction/persistence/interfaces";
 import type { IAdminOnboardingIssuesReader } from "@auction/persistence/interfaces";
 import type { IAdminReviewTaskReader } from "@auction/persistence/interfaces";
-import type { IAdminSaleReadinessReader } from "@auction/persistence/interfaces";
+import type {
+  IAdminSaleLiveProgressReader,
+  IAdminSaleReadinessReader,
+} from "@auction/persistence/interfaces";
 import type { IAdminWorkItemsReader } from "@auction/persistence/interfaces";
 import type { IImpersonationDomainEventReader } from "@auction/persistence/interfaces";
 import type { IAttentionFeedReader } from "@auction/persistence/interfaces";
@@ -221,6 +224,7 @@ export type CreateAdminRouteServicesInput = {
   adminReviewTaskReader: IAdminReviewTaskReader;
   adminWorkItemsReader: IAdminWorkItemsReader;
   adminSaleReadinessReader: IAdminSaleReadinessReader;
+  adminSaleLiveProgressReader: IAdminSaleLiveProgressReader;
   adminLegalEntityBrowseReader: IAdminLegalEntityBrowseReader;
   adminDisputeCaseEnrichmentReader: IAdminDisputeCaseEnrichmentReader;
   disputeAllocationQueueReader: IDisputeAllocationQueueReader;
@@ -292,6 +296,8 @@ export function createAdminRouteServices(
     adminReviewTaskReader: input.adminReviewTaskReader,
     adminWorkItemsReader: input.adminWorkItemsReader,
     adminSaleReadinessReader: input.adminSaleReadinessReader,
+    adminSaleLiveProgressReader: input.adminSaleLiveProgressReader,
+    mediaUrlResolver: input.mediaUrlResolver,
     bidRepo: input.bidRepo,
   });
 

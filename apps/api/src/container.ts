@@ -1,9 +1,12 @@
 import { SITE_CONTACT_EMAIL } from "@auction/branding";
 import { createDb } from "@auction/db";
 import { XeroTokenSealer } from "@auction/db/xero-token-sealing";
+import { DEPARTMENTS } from "@auction/domain";
 import {
   DrizzleAdminDeliveriesReader,
   DrizzleAdminDomainEventReader,
+  DrizzleAdminHomeQueueAgesReader,
+  DrizzleAdminHomeTodayReader,
   DrizzleAdminSavedViewRepository,
   DrizzleBiddingExposureReader,
   DrizzleBuyerAgentAuthorisationRepository,
@@ -29,6 +32,7 @@ import {
   DrizzlePaymentGroupFactsReader,
   DrizzleRecordPeopleReader,
   DrizzleStaffAccessReviewReader,
+  DrizzleStaffDepartmentReader,
   DrizzleStaffNoticeRecipientReader,
   DrizzleStaffRoleAssignmentReader,
   DrizzleStaffRoster,
@@ -103,6 +107,9 @@ import { AdminTwoFactorResetService } from "./services/admin/admin-two-factor-re
 import { AtgAdminService } from "./services/admin/atg-admin.service.js";
 import { AdminDataRequestsService } from "./services/admin/data-requests/admin-data-requests.service.js";
 import { DomainEventDataRequestAuditTrail } from "./services/admin/data-requests/data-request-audit-trail.js";
+import { AdminHomeSummaryService } from "./services/admin/home-summary/admin-home-summary.service.js";
+import { AdminHomeTodayService } from "./services/admin/home-summary/admin-home-today.service.js";
+import { createHomePersonCounters } from "./services/admin/home-summary/home-person-counters.js";
 import { StaffAccessAdminService } from "./services/admin/staff-access-admin.service.js";
 import { AuctionsBidderProfileService } from "./services/auctions-sign-in/auctions-bidder-profile.service.js";
 import { ProfileAuctionsSignInAccounts } from "./services/auctions-sign-in/profile-accounts.adapter.js";
@@ -636,6 +643,88 @@ export function createContainer(env: Env): Container {
     resolveHouseSellerLegalEntityId: catalog.resolvePlatformCatalogLegalEntityId,
   });
 
+  const adminPurchaseProblems = createPurchaseProblemDesk({
+    db,
+    transactionRunner: platform.transactionRunner,
+    events: platform.domainEventSink,
+    notices: purchaseProblemNotices,
+  });
+
+  const adminDataRequests = new AdminDataRequestsService({
+    identity: new HttpIdentityDataRequestsClient({
+      issuerBaseUrl: env.OIDC_INTERNAL_BASE_URL ?? env.OIDC_ISSUER_URL,
+      clientId: env.IDENTITY_DATA_REQUESTS_CLIENT_ID,
+      clientSecret: env.IDENTITY_DATA_REQUESTS_CLIENT_SECRET,
+    }),
+    audit: new DomainEventDataRequestAuditTrail(platform.domainEventSink),
+    enquiryErasure: marketingEnquiries.erasure,
+    erasureHistory: new DrizzleDataRequestErasureHistory(db),
+    heldErasures: new DrizzleHeldErasures(db),
+    onNeedsStaff: reportHeldErasureNeedsStaff,
+    dealHolds: new PartyDealRetentionHolds(
+      new DrizzlePartyDealRecordReader(db),
+      env.PRIVATE_SALE_RECORD_RETENTION_YEARS,
+    ),
+    accounts: {
+      findByEmail: async (email) => {
+        const subject = await identityIssuer.findSubjectByEmail(email);
+        if (!subject) return null;
+        return {
+          subjectId: subject.id,
+          name: subject.name,
+          status: subject.identityDisabledAt ? "disabled" : "active",
+        };
+      },
+    },
+  });
+
+  const adminDeliveries = new AdminDeliveriesService(new DrizzleAdminDeliveriesReader(db));
+
+  // The Bid admin home reads the very counters the menu badges are drawn from.
+  const homeSummary = new AdminHomeSummaryService({
+    counters: {
+      navCounts: () => admin.admin.navCounts.getNavCounts(),
+      dataRequests: () => adminDataRequests.summary(),
+      deliveriesWaiting: async () => (await adminDeliveries.summary()).waitingCount,
+      purchaseProblemsOpen: () => adminPurchaseProblems.openCount(),
+      ...createHomePersonCounters({
+        inbox: consignmentMessages.inboxQueries,
+        enquiries: marketingEnquiries.desk,
+        privateSales: payments.privateSaleDeals.desk,
+      }),
+    },
+    ages: new DrizzleAdminHomeQueueAgesReader(db),
+    workItems: admin.admin.workItems,
+    departments: new DrizzleStaffDepartmentReader(db),
+  });
+  const departmentLabels = new Map<string, string>(DEPARTMENTS.map((d) => [d.slug, d.label]));
+  const homeToday = new AdminHomeTodayService({
+    reader: new DrizzleAdminHomeTodayReader(
+      db,
+      DEPARTMENTS.map((d) => d.slug),
+    ),
+    departmentName: (slug) => (slug ? (departmentLabels.get(slug) ?? null) : null),
+    dataRequestsDue: async (dateKey) => {
+      // Open requests come earliest-due first, so read on only while a page can still hold today's.
+      const due: { reference: string }[] = [];
+      let cursor: string | undefined;
+      for (let page = 0; page < 4; page += 1) {
+        const list = await adminDataRequests.list({
+          view: "open",
+          sort: "due",
+          ...(cursor ? { cursor } : {}),
+        });
+        for (const item of list.items) {
+          if (item.dueOn === dateKey) due.push({ reference: item.reference });
+        }
+        const last = list.items.at(-1)?.dueOn ?? null;
+        if (!list.nextCursor || (last !== null && last > dateKey)) break;
+        cursor = list.nextCursor;
+      }
+      return due;
+    },
+  });
+
   return {
     env,
     db,
@@ -912,6 +1001,8 @@ export function createContainer(env: Env): Container {
     }),
     admin: {
       ...admin.admin,
+      homeSummary,
+      homeToday,
       inventoryMoves,
       collectionSettings,
       collectionStorage,
@@ -927,7 +1018,7 @@ export function createContainer(env: Env): Container {
       atg,
       buyerAgentAuthorisations,
       deliveryQuotes: organisationBuying.staffDeliveryQuotes,
-      deliveries: new AdminDeliveriesService(new DrizzleAdminDeliveriesReader(db)),
+      deliveries: adminDeliveries,
       marketingEnquiries: marketingEnquiries.desk,
       enquiryReplies: marketingEnquiries.replies,
       enquiryQuarantine: marketingEnquiries.quarantine,
@@ -939,39 +1030,8 @@ export function createContainer(env: Env): Container {
         lockLinks: createDealLockLinks({ db, env }),
       }),
       enquiryRouting: marketingEnquiries.routing,
-      purchaseProblems: createPurchaseProblemDesk({
-        db,
-        transactionRunner: platform.transactionRunner,
-        events: platform.domainEventSink,
-        notices: purchaseProblemNotices,
-      }),
-      dataRequests: new AdminDataRequestsService({
-        identity: new HttpIdentityDataRequestsClient({
-          issuerBaseUrl: env.OIDC_INTERNAL_BASE_URL ?? env.OIDC_ISSUER_URL,
-          clientId: env.IDENTITY_DATA_REQUESTS_CLIENT_ID,
-          clientSecret: env.IDENTITY_DATA_REQUESTS_CLIENT_SECRET,
-        }),
-        audit: new DomainEventDataRequestAuditTrail(platform.domainEventSink),
-        enquiryErasure: marketingEnquiries.erasure,
-        erasureHistory: new DrizzleDataRequestErasureHistory(db),
-        heldErasures: new DrizzleHeldErasures(db),
-        onNeedsStaff: reportHeldErasureNeedsStaff,
-        dealHolds: new PartyDealRetentionHolds(
-          new DrizzlePartyDealRecordReader(db),
-          env.PRIVATE_SALE_RECORD_RETENTION_YEARS,
-        ),
-        accounts: {
-          findByEmail: async (email) => {
-            const subject = await identityIssuer.findSubjectByEmail(email);
-            if (!subject) return null;
-            return {
-              subjectId: subject.id,
-              name: subject.name,
-              status: subject.identityDisabledAt ? "disabled" : "active",
-            };
-          },
-        },
-      }),
+      purchaseProblems: adminPurchaseProblems,
+      dataRequests: adminDataRequests,
       stepUp: staffStepUp,
       idempotencyStore: new RedisIdempotencyStore(infra.redis),
     },

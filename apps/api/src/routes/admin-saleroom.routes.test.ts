@@ -90,6 +90,75 @@ describe("admin saleroom routes (DIP facade)", () => {
     expect(listReadiness).toHaveBeenCalledWith(6);
   });
 
+  describe("hammer so far on a live sale", () => {
+    const liveRow = {
+      saleId: SALE_ID,
+      title: "Modern Art Evening",
+      status: "active",
+      deliveryMode: "hybrid",
+      startTime: "2026-08-01T18:00:00.000Z",
+      closesAt: "2026-08-01T21:00:00.000Z",
+      department: "paintings",
+      coverUrl: "https://cdn.example.test/sales/cover.jpg",
+      daysToStart: 0,
+      lotsTotal: 180,
+      lotsPublished: 180,
+      lotsDraft: 0,
+      lotsMissingPhotos: 0,
+      lotsMissingEstimates: 0,
+      pendingRegistrations: 0,
+      pendingTelephoneBookings: 0,
+      sessionStatus: "live",
+      blockers: [],
+      href: `/admin/sales/${SALE_ID}`,
+      consoleHref: null,
+      live: {
+        firstLotClosesAt: null,
+        lot: { number: 17, of: 180 },
+        sold: 16,
+        bids: 1412,
+        bidders: 324,
+        hammerPence: 21_300_000,
+      },
+    };
+
+    async function readiness(staffRoles: string[]) {
+      const listReadiness = vi.fn().mockResolvedValue([liveRow]);
+      const container = createSaleroomContainer({ saleReadiness: { listReadiness } });
+      const authenticator: IAuthenticator = {
+        getSessionUser: vi.fn().mockResolvedValue({
+          id: "u-1",
+          role: "staff",
+          staffRoles,
+          scopes: ["bid.read"],
+        }),
+      };
+      const app = new Hono();
+      app.route("/admin", createAdminRoutes(container, authenticator));
+      const res = await app.request("http://test/admin/sales/readiness");
+      return { res, body: (await res.json()) as { data?: { items: (typeof liveRow)[] } } };
+    }
+
+    it("is left out for a clerk, who still gets the rest of the progress", async () => {
+      const { res, body } = await readiness(["saleroom_clerk"]);
+      expect(res.status).toBe(200);
+      const live = body.data?.items[0]?.live;
+      expect(live).toMatchObject({ sold: 16, bids: 1412, bidders: 324 });
+      expect(live).not.toHaveProperty("hammerPence");
+      expect(JSON.stringify(body)).not.toContain("21300000");
+    });
+
+    it("is given to someone who has finance access and may open the saleroom", async () => {
+      const { body } = await readiness(["administrator"]);
+      expect(body.data?.items[0]?.live?.hammerPence).toBe(21_300_000);
+    });
+
+    it("is never asked for by finance-only staff, who may not open the saleroom", async () => {
+      const { res } = await readiness(["finance"]);
+      expect(res.status).toBe(403);
+    });
+  });
+
   it("GET /sales/:saleId/operations-snapshot uses admin.saleroom", async () => {
     const snapshot = { sale: { id: SALE_ID, title: "Live sale" } };
     const getOperationsSnapshot = vi.fn().mockResolvedValue(snapshot);

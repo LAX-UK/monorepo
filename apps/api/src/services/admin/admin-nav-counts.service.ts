@@ -1,25 +1,20 @@
+import type { HomeQueueAges } from "@auction/persistence/interfaces";
+import type { HomeQueueTones } from "@auction/validators";
+import { navQueueTones } from "./home-summary/nav-queue-tones.js";
+
+import { ADMIN_NAV_COUNT_KEYS, type AdminNavCountKey } from "./admin-nav-count-keys.js";
+
+export { ADMIN_NAV_COUNT_KEYS, type AdminNavCountKey };
+
+/**
+ * The shared nav counts. A counter that could not be read is `null`, never 0: the menu draws no
+ * badge for it and Home marks its queue unavailable.
+ */
 export type AdminNavCounts = {
-  submissionsPending: number;
-  artistsPending: number;
-  conditionReportsPending: number;
-  manualReviewCount: number;
-  onboardingIssuesTotal: number;
-  lotFulfilmentPending: number;
-  /** Collections booked for today that staff have yet to hand over. */
-  collectionsToHandOver: number;
-  withdrawalsPending: number;
-  disputesOpen: number;
-  payoutsFailed: number;
-  saleroomLiveCount: number;
-  invitationsPending: number;
-  draftSalesNeedingSetup: number;
-  draftLotsMissingPhotos: number;
-  amlScreeningsPending: number;
-  sourceOfFundsPending: number;
-  telephoneBookingsPending: number;
-  legalEntityStripeRequirementsCount: number;
-  /** Background jobs that ran out of attempts and wait for review on Failed jobs. */
-  failedJobsNeedsReview: number;
+  [K in AdminNavCountKey]: number | null;
+} & {
+  /** The tone each queue's badge is drawn in; the same one its Needs you row has. */
+  tones?: HomeQueueTones;
 };
 
 export type AdminNavCountsDeps = {
@@ -42,9 +37,37 @@ export type AdminNavCountsDeps = {
   getTelephoneBookingsPending: () => Promise<number>;
   getLegalEntityStripeRequirements: () => Promise<number>;
   getFailedJobsNeedsReview: () => Promise<number>;
+  /**
+   * How long the work in the age-tracked queues has waited, so the menu can be told the tone each
+   * Needs you row has. Optional: without it those queues are neutral, as on Home.
+   */
+  getQueueAges?: (now: Date) => Promise<HomeQueueAges>;
+  now?: () => Date;
 };
 
-const NAV_COUNTS_CACHE_KEY = "admin:nav-counts:v3";
+const NAV_COUNTS_CACHE_KEY = "admin:nav-counts:v4";
+
+const LOADERS: Record<AdminNavCountKey, keyof AdminNavCountsDeps> = {
+  submissionsPending: "getSubmissionsPending",
+  artistsPending: "getArtistsPending",
+  conditionReportsPending: "getConditionReportsPending",
+  manualReviewCount: "getManualReviewCount",
+  onboardingIssuesTotal: "getOnboardingIssuesTotal",
+  lotFulfilmentPending: "getLotFulfilmentPending",
+  collectionsToHandOver: "getCollectionsToHandOver",
+  withdrawalsPending: "getWithdrawalsPending",
+  disputesOpen: "getDisputesOpen",
+  payoutsFailed: "getPayoutsFailed",
+  saleroomLiveCount: "getSaleroomLiveCount",
+  invitationsPending: "getInvitationsPending",
+  draftSalesNeedingSetup: "getDraftSalesNeedingSetup",
+  draftLotsMissingPhotos: "getDraftLotsMissingPhotos",
+  amlScreeningsPending: "getAmlScreeningsPending",
+  sourceOfFundsPending: "getSourceOfFundsPending",
+  telephoneBookingsPending: "getTelephoneBookingsPending",
+  legalEntityStripeRequirementsCount: "getLegalEntityStripeRequirements",
+  failedJobsNeedsReview: "getFailedJobsNeedsReview",
+};
 
 /**
  * Nav badge counts for the admin sidebar.
@@ -59,7 +82,7 @@ const NAV_COUNTS_CACHE_KEY = "admin:nav-counts:v3";
  * - Typical stale window: 0–30s (acceptable for badge counts)
  *
  * **Monitoring:**
- * - Silent fallback to 0 for individual count failures (graceful degradation)
+ * - A counter that fails is `null` (never 0), so its badge is left out rather than shown as nothing waiting
  * - Console warnings emitted for fetch failures in development
  */
 export class AdminNavCountsService {
@@ -103,77 +126,22 @@ export class AdminNavCountsService {
   }
 
   private async loadCounts(): Promise<AdminNavCounts> {
-    const wrapWithLogging = (name: string, fn: () => Promise<number>): Promise<number> =>
-      fn().catch((err) => {
-        console.warn(`[AdminNavCountsService] ${name} failed:`, err);
-        return 0;
-      });
-
-    const [
-      submissionsPending,
-      artistsPending,
-      conditionReportsPending,
-      manualReviewCount,
-      onboardingIssuesTotal,
-      lotFulfilmentPending,
-      collectionsToHandOver,
-      withdrawalsPending,
-      disputesOpen,
-      payoutsFailed,
-      saleroomLiveCount,
-      invitationsPending,
-      draftSalesNeedingSetup,
-      draftLotsMissingPhotos,
-      amlScreeningsPending,
-      sourceOfFundsPending,
-      telephoneBookingsPending,
-      legalEntityStripeRequirementsCount,
-      failedJobsNeedsReview,
-    ] = await Promise.all([
-      wrapWithLogging("submissionsPending", this.deps.getSubmissionsPending),
-      wrapWithLogging("artistsPending", this.deps.getArtistsPending),
-      wrapWithLogging("conditionReportsPending", this.deps.getConditionReportsPending),
-      wrapWithLogging("manualReviewCount", this.deps.getManualReviewCount),
-      wrapWithLogging("onboardingIssuesTotal", this.deps.getOnboardingIssuesTotal),
-      wrapWithLogging("lotFulfilmentPending", this.deps.getLotFulfilmentPending),
-      wrapWithLogging("collectionsToHandOver", this.deps.getCollectionsToHandOver),
-      wrapWithLogging("withdrawalsPending", this.deps.getWithdrawalsPending),
-      wrapWithLogging("disputesOpen", this.deps.getDisputesOpen),
-      wrapWithLogging("payoutsFailed", this.deps.getPayoutsFailed),
-      wrapWithLogging("saleroomLiveCount", this.deps.getSaleroomLiveCount),
-      wrapWithLogging("invitationsPending", this.deps.getInvitationsPending),
-      wrapWithLogging("draftSalesNeedingSetup", this.deps.getDraftSalesNeedingSetup),
-      wrapWithLogging("draftLotsMissingPhotos", this.deps.getDraftLotsMissingPhotos),
-      wrapWithLogging("amlScreeningsPending", this.deps.getAmlScreeningsPending),
-      wrapWithLogging("sourceOfFundsPending", this.deps.getSourceOfFundsPending),
-      wrapWithLogging("telephoneBookingsPending", this.deps.getTelephoneBookingsPending),
-      wrapWithLogging(
-        "legalEntityStripeRequirementsCount",
-        this.deps.getLegalEntityStripeRequirements,
-      ),
-      wrapWithLogging("failedJobsNeedsReview", this.deps.getFailedJobsNeedsReview),
-    ]);
-
-    return {
-      submissionsPending,
-      artistsPending,
-      conditionReportsPending,
-      manualReviewCount,
-      onboardingIssuesTotal,
-      lotFulfilmentPending,
-      collectionsToHandOver,
-      withdrawalsPending,
-      disputesOpen,
-      payoutsFailed,
-      saleroomLiveCount,
-      invitationsPending,
-      draftSalesNeedingSetup,
-      draftLotsMissingPhotos,
-      amlScreeningsPending,
-      sourceOfFundsPending,
-      telephoneBookingsPending,
-      legalEntityStripeRequirementsCount,
-      failedJobsNeedsReview,
+    const count = async (key: AdminNavCountKey): Promise<number | null> => {
+      const loader = this.deps[LOADERS[key]] as () => Promise<number>;
+      try {
+        return await loader();
+      } catch (err) {
+        console.warn(`[AdminNavCountsService] ${key} failed:`, err);
+        return null;
+      }
     };
+    const values = await Promise.all(ADMIN_NAV_COUNT_KEYS.map(count));
+    const counts = Object.fromEntries(
+      ADMIN_NAV_COUNT_KEYS.map((key, i) => [key, values[i] ?? null]),
+    ) as Record<AdminNavCountKey, number | null>;
+
+    const now = (this.deps.now ?? (() => new Date()))();
+    const ages = await this.deps.getQueueAges?.(now).catch(() => ({}) as HomeQueueAges);
+    return { ...counts, tones: navQueueTones(counts, ages ?? {}, now) };
   }
 }

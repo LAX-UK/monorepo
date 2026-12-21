@@ -553,6 +553,48 @@ describe("admin dashboard metrics routes", () => {
     expect(listWorkItems).not.toHaveBeenCalled();
   });
 
+  it("GET /work-items/assigned-count gives the menu's Works badge the shared count", async () => {
+    const assignedTo = vi.fn().mockResolvedValue({ total: 120, overdue: 4, items: [{ id: "x" }] });
+    const container = createDashboardMetricsContainer({}, {}, {}, {}, { assignedTo });
+    const authenticator: IAuthenticator = {
+      getSessionUser: vi.fn().mockResolvedValue({
+        id: "staff-1",
+        role: "staff",
+        staffRoles: ["administrator"],
+        scopes: ["bid.read"],
+      }),
+    };
+    const app = new Hono();
+    app.route("/admin", createAdminRoutes(container, authenticator));
+
+    const res = await app.request("http://test/admin/work-items/assigned-count");
+
+    expect(res.status).toBe(200);
+    // Only the two numbers leave: no task rows.
+    expect(await res.json()).toEqual({ data: { total: 120, overdue: 4 } });
+    expect(assignedTo).toHaveBeenCalledWith(
+      { userId: "staff-1", role: "staff", staffRoles: ["administrator"] },
+      0,
+    );
+  });
+
+  it("GET /work-items/assigned-count is refused to clients", async () => {
+    const assignedTo = vi.fn();
+    const container = createDashboardMetricsContainer({}, {}, {}, {}, { assignedTo });
+    const authenticator: IAuthenticator = {
+      getSessionUser: vi.fn().mockResolvedValue({
+        id: "client-1",
+        role: "client",
+        staffRoles: [],
+        scopes: ["bid.read"],
+      }),
+    };
+    const app = new Hono();
+    app.route("/admin", createAdminRoutes(container, authenticator));
+    expect((await app.request("http://test/admin/work-items/assigned-count")).status).toBe(403);
+    expect(assignedTo).not.toHaveBeenCalled();
+  });
+
   it("GET /work-items does not leak compliance rows to catalogue staff", async () => {
     const empty = vi.fn().mockResolvedValue([]);
     const reader: IAdminWorkItemsReader = {

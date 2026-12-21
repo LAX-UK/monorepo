@@ -1,27 +1,79 @@
 import type {
   AdminSaleReadinessSourceRow,
+  IAdminSaleLiveProgressReader,
   IAdminSaleReadinessReader,
+  SaleLiveProgressRow,
 } from "@auction/persistence/interfaces";
-import { type StaffRoles, type UserRole, adminRoutes, canOpenAdminLink } from "@auction/types";
-import type { AdminSaleReadinessRowDto } from "@auction/validators";
+import {
+  FINANCE_ACCESS,
+  SALEROOM_ACCESS,
+  type StaffRoles,
+  type UserRole,
+  adminRoutes,
+  canOpenAdminLink,
+  userHasAccessTo,
+} from "@auction/types";
+import type { AdminSaleLiveProgressDto, AdminSaleReadinessRowDto } from "@auction/validators";
+import type { IMediaUrlResolver } from "../interfaces/media-url-resolver.js";
 
 /**
  * The readiness rows with only the links this person can open: blockers they cannot act on are
  * left out, and a sale they cannot open in the sale pages opens in the saleroom console instead.
+ *
+ * Anyone who may open Home reads the rows (the Sales block is the house at a glance, View only
+ * for Read-only staff), so what only running the room needs is left out for the rest: the console
+ * link, the session state and the telephone line bookings.
  */
 export function saleReadinessForViewer(
   rows: readonly AdminSaleReadinessRowDto[],
   role: UserRole,
   staffRoles: StaffRoles | undefined,
 ): AdminSaleReadinessRowDto[] {
-  return rows.map((row) => ({
-    ...row,
-    blockers: row.blockers.filter((blocker) => canOpenAdminLink(role, staffRoles, blocker.href)),
-    href: canOpenAdminLink(role, staffRoles, row.href)
-      ? row.href
-      : adminRoutes.saleroom.console(row.saleId),
-  }));
+  // Hammer so far is money: only `finance.read` gets it (the field is absent, never zero).
+  const mayReadMoney = userHasAccessTo(role, staffRoles, FINANCE_ACCESS);
+  const mayOperate = userHasAccessTo(role, staffRoles, SALEROOM_ACCESS);
+  return rows.map((row) => {
+    const openable = canOpenAdminLink(role, staffRoles, row.href);
+    return {
+      ...row,
+      ...(row.live ? { live: withoutMoney(row.live, mayReadMoney) } : {}),
+      blockers: row.blockers.filter(
+        (blocker) =>
+          canOpenAdminLink(role, staffRoles, blocker.href) &&
+          (mayOperate || blocker.id !== "pending-telephone"),
+      ),
+      // Someone who can open neither the sale nor the console is left on the sale's own link.
+      href: openable || !mayOperate ? row.href : adminRoutes.saleroom.console(row.saleId),
+      ...(mayOperate
+        ? {}
+        : { consoleHref: null, sessionStatus: null, pendingTelephoneBookings: 0 }),
+    };
+  });
 }
+
+function withoutMoney(live: AdminSaleLiveProgressDto, mayReadMoney: boolean) {
+  if (mayReadMoney) return live;
+  const { hammerPence: _hammer, ...rest } = live;
+  return rest;
+}
+
+/**
+ * How a live sale is going. `lot` is the lot closing now, so it only appears once lots have begun
+ * to close; until then the first closing time stands in for it. Hammer is left out until a lot sold.
+ */
+export function liveProgressOf(p: SaleLiveProgressRow | undefined): AdminSaleLiveProgressDto {
+  const started = p !== undefined && p.lotsClosed > 0;
+  return {
+    firstLotClosesAt: !started && p?.nextLotClosesAt ? p.nextLotClosesAt.toISOString() : null,
+    lot: started && p.nextLotNumber !== null ? { number: p.nextLotNumber, of: p.lotsTotal } : null,
+    sold: started ? p.lotsSold : null,
+    bids: p?.bids ?? 0,
+    bidders: p?.bidders ?? 0,
+    ...(started && p.lotsSold > 0 ? { hammerPence: p.hammerPence } : {}),
+  };
+}
+
+const isUrl = (value: string) => /^(https?:)?\/\//.test(value) || value.startsWith("/");
 
 /**
  * A sale ATG owns has its catalogue set up on ATG's side, so its lots are never LAX setup tasks:
@@ -39,13 +91,40 @@ function withoutLotSetupOnAtg(row: AdminSaleReadinessSourceRow): AdminSaleReadin
 }
 
 export class AdminSaleReadinessService {
-  constructor(private readonly reader: IAdminSaleReadinessReader) {}
+  constructor(
+    private readonly reader: IAdminSaleReadinessReader,
+    private readonly extras?: {
+      liveProgress: IAdminSaleLiveProgressReader;
+      media: Pick<IMediaUrlResolver, "resolveMany">;
+    },
+  ) {}
+
+  /** The cover pictures as URLs, resolved in one batch; a sale with no cover has none. */
+  private async coverUrls(keys: readonly (string | null)[]): Promise<(string | null)[]> {
+    if (!this.extras) return keys.map(() => null);
+    const present = keys.filter((key): key is string => key !== null);
+    if (present.length === 0) return keys.map(() => null);
+    const resolved = await this.extras.media.resolveMany(present);
+    let next = 0;
+    return keys.map((key) => {
+      if (key === null) return null;
+      const url = resolved[next++] ?? null;
+      // The resolver hands a key back when it cannot sign it; a cover is a URL, never a key.
+      return url !== null && url === key && !isUrl(key) ? null : url;
+    });
+  }
 
   async listReadiness(limit: number): Promise<AdminSaleReadinessRowDto[]> {
     const rows = await this.reader.listUpcomingAndLiveSales(limit);
     const now = Date.now();
+    // One grouped read for all the live sales, never one per sale.
+    const liveIds = rows.filter((r) => r.staffBucket === "live").map((r) => r.saleId);
+    const progress = this.extras
+      ? await this.extras.liveProgress.readProgress(liveIds)
+      : new Map<string, SaleLiveProgressRow>();
+    const covers = await this.coverUrls(rows.map((r) => r.coverKey));
 
-    return rows.map((source) => {
+    return rows.map((source, index) => {
       const row = withoutLotSetupOnAtg(source);
       const daysToStart =
         row.startTime != null
@@ -105,6 +184,10 @@ export class AdminSaleReadinessService {
         deliveryMode: row.deliveryMode,
         runsOn: row.atgOwned ? ("atg" as const) : ("lax" as const),
         startTime: row.startTime?.toISOString() ?? null,
+        closesAt: row.endTime?.toISOString() ?? null,
+        department: row.department,
+        coverUrl: covers[index] ?? null,
+        live: isLive ? liveProgressOf(progress.get(row.saleId)) : null,
         daysToStart,
         lotsTotal: row.lotsTotal,
         lotsPublished: row.lotsPublished,

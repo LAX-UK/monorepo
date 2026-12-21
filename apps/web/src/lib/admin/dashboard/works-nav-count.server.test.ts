@@ -1,94 +1,37 @@
 import { EMPTY_ADMIN_NAV_COUNTS } from "@/lib/data/http/admin-nav-counts.types";
-import type { AdminWorkItem } from "@/lib/data/http/admin-work-items.schema";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const getAdminWorkItems = vi.fn();
+const getAdminAssignedWorkCount = vi.fn();
 vi.mock("@/lib/data/http/admin-work-items.server", () => ({
-  getAdminWorkItems: (...args: unknown[]) => getAdminWorkItems(...args),
+  getAdminAssignedWorkCount: () => getAdminAssignedWorkCount(),
 }));
 
 import { withWorksNavCount } from "./works-nav-count.server";
 
-const now = new Date("2026-12-21T10:00:00.000Z");
-
-function item(id: string, dueAt: string | null, domain: AdminWorkItem["domain"] = "finance") {
-  return {
-    id,
-    kind: "payment_manual_review",
-    domain,
-    title: id,
-    href: `/admin/payments/${id}`,
-    createdAt: "2026-12-01T10:00:00.000Z",
-    sourceUpdatedAt: "2026-12-01T10:00:00.000Z",
-    severity: "medium",
-    subtitle: null,
-    hint: null,
-    saleId: null,
-    dueAt,
-    assignedToUserId: "me",
-    heldPayment: null,
-    actions: [],
-  } as AdminWorkItem;
-}
-
-const response = (items: AdminWorkItem[], nextCursor: string | null = null, total?: number) => {
-  const byDomain: Record<string, number> = {};
-  for (const { domain } of items) byDomain[domain] = (byDomain[domain] ?? 0) + 1;
-  if (total !== undefined) byDomain.finance = total;
-  return { items, nextCursor, counts: { total: total ?? items.length, urgent: 0, byDomain } };
-};
-
 beforeEach(() => {
-  getAdminWorkItems.mockReset();
+  getAdminAssignedWorkCount.mockReset();
 });
 
 describe("withWorksNavCount", () => {
-  it("asks for the items assigned to this person, the dashboard's Mine filter", async () => {
-    getAdminWorkItems.mockResolvedValue(response([]));
-    await withWorksNavCount(EMPTY_ADMIN_NAV_COUNTS, "staff", ["administrator"], now);
-    expect(getAdminWorkItems).toHaveBeenCalledWith({ limit: 50, assignment: "mine" });
-  });
-
-  it("counts them, and the overdue ones", async () => {
-    getAdminWorkItems.mockResolvedValue(
-      response([
-        item("a", null),
-        item("b", "2026-12-22T10:00:00.000Z"),
-        item("c", "2026-12-20T10:00:00.000Z"),
-      ]),
-    );
-    const counts = await withWorksNavCount(EMPTY_ADMIN_NAV_COUNTS, "staff", ["administrator"], now);
-    expect(counts.worksAssignedToYou).toBe(3);
-    expect(counts.worksOverdueForYou).toBe(1);
-  });
-
-  it("counts from the list's own total, past the first page", async () => {
-    getAdminWorkItems.mockResolvedValue(response([item("a", null)], "next", 120));
-    getAdminWorkItems.mockResolvedValueOnce(response([item("a", null)], "next", 120));
-    getAdminWorkItems.mockResolvedValueOnce(
-      response([item("b", "2026-12-20T10:00:00.000Z")], null, 120),
-    );
-    const counts = await withWorksNavCount(EMPTY_ADMIN_NAV_COUNTS, "staff", ["administrator"], now);
+  it("takes the total and the overdue count from the API's one counting function", async () => {
+    getAdminAssignedWorkCount.mockResolvedValue({ total: 120, overdue: 4 });
+    const counts = await withWorksNavCount(EMPTY_ADMIN_NAV_COUNTS, "staff", ["administrator"]);
     expect(counts.worksAssignedToYou).toBe(120);
-    expect(counts.worksOverdueForYou).toBe(1);
-    expect(getAdminWorkItems).toHaveBeenLastCalledWith({
-      limit: 50,
-      assignment: "mine",
-      cursor: "next",
-    });
+    expect(counts.worksOverdueForYou).toBe(4);
+    expect(getAdminAssignedWorkCount).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves the count out when the list cannot load", async () => {
-    getAdminWorkItems.mockRejectedValue(new Error("down"));
-    const counts = await withWorksNavCount(EMPTY_ADMIN_NAV_COUNTS, "staff", ["administrator"], now);
+  it("leaves the badge out when the count cannot load", async () => {
+    getAdminAssignedWorkCount.mockRejectedValue(new Error("down"));
+    const counts = await withWorksNavCount(EMPTY_ADMIN_NAV_COUNTS, "staff", ["administrator"]);
     expect(counts.worksAssignedToYou).toBe(0);
     expect(counts.worksOverdueForYou).toBe(0);
   });
 
-  it("does not ask for anyone who cannot open Works", async () => {
-    const counts = await withWorksNavCount(EMPTY_ADMIN_NAV_COUNTS, "client", [], now);
-    expect(getAdminWorkItems).not.toHaveBeenCalled();
+  it("does not ask for someone who cannot open Home", async () => {
+    const counts = await withWorksNavCount(EMPTY_ADMIN_NAV_COUNTS, "client", undefined);
+    expect(getAdminAssignedWorkCount).not.toHaveBeenCalled();
     expect(counts.worksAssignedToYou).toBe(0);
   });
 });

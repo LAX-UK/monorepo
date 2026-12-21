@@ -56,7 +56,7 @@ describe("staff nav: Failed jobs", () => {
       })
         .flatMap((group) => group.items)
         .find((entry) => entry.label === "Failed jobs");
-    expect(failedJobs(7)).toMatchObject({ badge: 7, badgeTone: "warning" });
+    expect(failedJobs(7)).toMatchObject({ badge: 7, badgeTone: "default" });
     expect(failedJobs(0)?.badge).toBeUndefined();
   });
 });

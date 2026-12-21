@@ -44,7 +44,7 @@ describe("staff nav: Deliveries", () => {
     expect(item(operations("fulfilment"))?.badge).toBeUndefined();
     expect(item(operations("fulfilment", { deliveriesWaiting: 3 }))).toMatchObject({
       badge: 3,
-      badgeTone: "warning",
+      badgeTone: "default",
     });
   });
 

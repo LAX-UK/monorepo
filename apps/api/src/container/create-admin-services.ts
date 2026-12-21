@@ -2,6 +2,7 @@ import type { Database } from "@auction/db";
 import { DEPARTMENTS } from "@auction/domain";
 import {
   DrizzleAdminHomeMetricsReader,
+  DrizzleAdminHomeQueueAgesReader,
   DrizzleAdminSubmissionsSummaryReader,
   DrizzleAtgHammerReader,
   DrizzleCollectionBookingRepository,
@@ -112,6 +113,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     adminReviewTaskRepository,
     adminWorkItemsReader,
     adminSaleReadinessReader,
+    adminSaleLiveProgressReader,
     adminLegalEntityBrowseReader,
     adminDisputeCaseEnrichmentReader,
     disputeAllocationQueueReader,
@@ -270,6 +272,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     adminReviewTaskReader,
     adminWorkItemsReader,
     adminSaleReadinessReader,
+    adminSaleLiveProgressReader,
     adminLegalEntityBrowseReader,
     adminDisputeCaseEnrichmentReader,
     disputeAllocationQueueReader,
@@ -355,6 +358,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
       telephoneBidBookingService,
       collectionBookings: new DrizzleCollectionBookingRepository(db),
       failedJobs: failedJobReviewRepository,
+      queueAges: new DrizzleAdminHomeQueueAgesReader(db),
       now: () => new Date(),
     }),
     cache,

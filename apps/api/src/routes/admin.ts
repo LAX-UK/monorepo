@@ -44,6 +44,7 @@ import { attachAdminEnquiryQuarantineRoutes } from "./admin/enquiry-quarantine.r
 import { attachAdminFailedJobsRoutes } from "./admin/failed-jobs.routes.js";
 import { attachAdminFinanceRoutes } from "./admin/finance.routes.js";
 import { attachAdminHomeMetricsRoutes } from "./admin/home-metrics.routes.js";
+import { attachAdminHomeSummaryRoutes } from "./admin/home-summary.routes.js";
 import { attachAdminImpersonationRoutes } from "./admin/impersonation.routes.js";
 import { attachAdminLegalEntityBuyerAgentRoutes } from "./admin/legal-entity-buyer-agents.routes.js";
 import { attachAdminLotFulfilmentRoutes } from "./admin/lot-fulfilment.routes.js";
@@ -223,6 +224,7 @@ export function createAdminRoutes(
   attachAdminFinanceIssueRoutes(finance, container);
   // The numbers behind Home: everyone who opens Home, finance staff included.
   attachAdminHomeMetricsRoutes(finance, container);
+  attachAdminHomeSummaryRoutes(finance, container);
   attachAdminFinanceRoutes(finance, container, guards);
   attachAdminDisputeDeskRoutes(finance, container, guards);
   attachAdminAccountingRoutes(finance, container, guards);

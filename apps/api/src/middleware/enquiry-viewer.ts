@@ -13,10 +13,21 @@ import type { EnquiryStaffViewer } from "../services/interfaces/marketing-enquir
 
 /** What the signed-in person may read and do on enquiries, from their capabilities. */
 export function enquiryViewerOf(c: Context): EnquiryStaffViewer {
-  const role = c.get("userRole") as UserRole;
-  const staff = c.get("userStaffRoles") as StaffRoles | undefined;
+  return enquiryViewerFor(
+    c.get("userId") as string,
+    c.get("userRole") as UserRole,
+    c.get("userStaffRoles") as StaffRoles | undefined,
+  );
+}
+
+/** The same, for a person known by id and roles rather than by a request. */
+export function enquiryViewerFor(
+  userId: string,
+  role: UserRole,
+  staff: StaffRoles | undefined,
+): EnquiryStaffViewer {
   return {
-    userId: c.get("userId") as string,
+    userId,
     readsGeneral: userHasAccessTo(role, staff, MARKETING_ENQUIRIES_ACCESS),
     readsPrivateSale: userHasAccessTo(role, staff, PRIVATE_SALE_ENQUIRIES_READ_ACCESS),
     canAssign: userHasAccessTo(role, staff, ENQUIRY_ASSIGN_ACCESS),

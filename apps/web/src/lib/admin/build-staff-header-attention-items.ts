@@ -10,10 +10,11 @@ import {
   adminRoutes,
   userHasAccessTo,
 } from "@auction/types";
+import type { AdminNavBadgeKey } from "@auction/validators";
 
 type StaffHeaderAttentionSpec = {
   id: string;
-  countKey: keyof AdminNavCounts;
+  countKey: AdminNavBadgeKey;
   requirement: CapabilityRequirement;
   buildItem: (
     count: number,

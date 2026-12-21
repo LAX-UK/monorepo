@@ -36,3 +36,20 @@ export async function getAdminWorkItems(
   }
   return parsed;
 }
+
+/**
+ * Work assigned to the signed-in person, counted by the API over the whole set and in the areas
+ * their roles work in: the same function Home's "All N in Works" uses.
+ */
+export async function getAdminAssignedWorkCount(): Promise<{ total: number; overdue: number }> {
+  const res = await authedServerFetch("/admin/work-items/assigned-count");
+  if (!res.ok) {
+    throw new Error(`assigned work count failed: ${res.status}`);
+  }
+  const body = (await res.json()) as { data?: { total?: unknown; overdue?: unknown } };
+  const { total, overdue } = body.data ?? {};
+  if (typeof total !== "number" || typeof overdue !== "number") {
+    throw new Error("assigned work count invalid");
+  }
+  return { total, overdue };
+}

@@ -10,6 +10,11 @@ export type AdminSaleReadinessSourceRow = {
   atgOwned: boolean;
   deliveryMode: string;
   startTime: Date | null;
+  endTime: Date | null;
+  /** The sale's department slug; null when none of its categories is a department. */
+  department: string | null;
+  /** The first cover picture's storage key, resolved to a URL by the caller. */
+  coverKey: string | null;
   lotsTotal: number;
   lotsPublished: number;
   lotsDraft: number;

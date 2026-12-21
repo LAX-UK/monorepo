@@ -250,6 +250,20 @@ export function attachAdminOpsRoutes(
     },
   );
 
+  /** The menu's Works badge: the same count Home's "All N in Works" is drawn from. */
+  platform.get("/work-items/assigned-count", requireAdminDashboard, async (c) => {
+    const { total, overdue } = await container.admin.workItems.assignedTo(
+      {
+        userId: c.get("userId") as string,
+        role: (c.get("userRole") ?? "client") as UserRole,
+        staffRoles: c.get("userStaffRoles"),
+      },
+      0,
+    );
+    c.header("Cache-Control", "private, no-store");
+    return c.json({ data: { total, overdue } });
+  });
+
   platform.get(
     "/work-items",
     requireAdminDashboard,

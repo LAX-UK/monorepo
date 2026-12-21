@@ -15,48 +15,13 @@ import type {
   HomeSaleRow,
   IAdminHomeMetricsReader,
 } from "../interfaces/admin-home-metrics.reader.js";
+import { type Rows, departmentOf, list, num, rowsOf } from "./home-sql.js";
 
 const LONDON = "Europe/London";
 
 /** Statuses of a payout that is neither paid out nor cancelled: money owed to a seller. */
 const PAYOUT_LIVE = sql`('scheduled', 'sending', 'in_transit', 'failed', 'transfer_blocked', 'clawback_pending', 'paid')`;
 const SUBMITTED = sql`('submitted', 'under_review', 'approved', 'rejected', 'withdrawn', 'converted', 'changes_requested')`;
-
-type Rows = Record<string, unknown>[];
-
-function rowsOf(result: unknown): Rows {
-  return (Array.isArray(result) ? result : ((result as { rows?: Rows }).rows ?? [])) as Rows;
-}
-
-const num = (v: unknown): number => (v === null || v === undefined ? 0 : Number(v));
-
-function list(values: readonly string[]): SQL {
-  return values.length === 0
-    ? sql`(NULL)`
-    : sql`(${sql.join(
-        values.map((v) => sql`${v}`),
-        sql`, `,
-      )})`;
-}
-
-/**
- * The first of the fourteen departments among a thing's categories (by sort order): the one
- * department each lot, sale or consignment is counted under.
- */
-function departmentOf(
-  link: "lot_categories" | "sale_categories" | "submission_categories",
-  idColumn: "lot_id" | "sale_id" | "submission_id",
-  ownerId: SQL,
-  departments: readonly string[],
-): SQL {
-  return sql`(
-    SELECT c.slug FROM ${sql.raw(link)} lk
-    JOIN category c ON c.id = lk.category_id
-    WHERE lk.${sql.raw(idColumn)} = ${ownerId} AND c.slug IN ${list(departments)}
-    ORDER BY lk.sort_order, c.slug
-    LIMIT 1
-  )`;
-}
 
 /** The slugs the registry holds are passed in by the caller; a filter names one of them. */
 type Dept = { department: string | null; departments: readonly string[] };
