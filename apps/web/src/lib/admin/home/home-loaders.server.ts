@@ -4,6 +4,7 @@ import {
   type AdminSaleReadinessRow,
   parseAdminSaleReadinessItems,
 } from "@/lib/data/http/admin-sale-readiness.schema";
+import { AdminSessionExpiredError } from "@/lib/data/http/admin-session-expired";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import {
   type HomeMetricsDto,
@@ -27,13 +28,15 @@ import type { HomeUrlState } from "./home-url-state";
 const HOME_READ_TIMEOUT_MS = 8_000;
 
 /**
- * One Home read: GET `path`, take `data` from the envelope and parse it. A 401 or 403 is
- * `forbidden`; everything else that is not a good, readable answer is `unavailable`.
+ * One Home read: GET `path`, take `data` from the envelope and parse it. A 403 is `forbidden`;
+ * a 401 means the session has ended and throws `AdminSessionExpiredError` for the page to send the
+ * person to sign in (`redirectIfSessionExpired`); everything else that is not a good, readable answer is `unavailable`.
  */
 async function readHome<T>(path: string, parse: (data: unknown) => T | null): Promise<HomeLoad<T>> {
   return settleHomeLoad(async () => {
     const res = await authedServerFetch(path, { timeoutMs: HOME_READ_TIMEOUT_MS });
-    if (res.status === 401 || res.status === 403) return HOME_FORBIDDEN;
+    if (res.status === 401) throw new AdminSessionExpiredError();
+    if (res.status === 403) return HOME_FORBIDDEN;
     if (!res.ok) return HOME_UNAVAILABLE;
     const body = (await res.json().catch(() => null)) as { data?: unknown } | null;
     const parsed = parse(body?.data);

@@ -53,8 +53,10 @@ export function parseHomeUrlState(
 }
 
 /**
- * The link to Home with a state. Values equal to the defaults are left out so the plain address
- * stays the plain address; `extra` carries any other query the page keeps (such as `item`).
+ * The link to Home with a state. A value that is given is always written, even when it equals the
+ * default: a missing value falls back to the person's remembered choice, so leaving it out would
+ * make the default unreachable. Only a value not given is left out (the nav's plain `/admin`);
+ * `extra` carries any other query the page keeps (such as `item`).
  */
 export function buildHomeHref(
   state: Partial<HomeUrlState> = {},
@@ -64,10 +66,8 @@ export function buildHomeHref(
   for (const [key, value] of Object.entries(extra)) {
     if (value !== undefined && key !== "period" && key !== "dept") query.set(key, value);
   }
-  if (state.period && state.period !== DEFAULT_HOME_URL_STATE.period) {
-    query.set("period", state.period);
-  }
-  if (state.dept && state.dept !== DEFAULT_HOME_URL_STATE.dept) query.set("dept", state.dept);
+  if (state.period) query.set("period", state.period);
+  if (state.dept) query.set("dept", state.dept);
   const search = query.toString();
   return search ? `${ADMIN_HOME_PATH}?${search}` : ADMIN_HOME_PATH;
 }

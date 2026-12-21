@@ -46,9 +46,22 @@ describe("parseHomeUrlState", () => {
 });
 
 describe("buildHomeHref", () => {
-  it("leaves the defaults out", () => {
+  it("is the plain address only when nothing is given", () => {
     expect(buildHomeHref()).toBe("/admin");
-    expect(buildHomeHref({ period: "30d", dept: "all" })).toBe("/admin");
+  });
+
+  it("writes the defaults too, so they stay reachable from a remembered choice", () => {
+    expect(buildHomeHref({ period: "30d", dept: "all" })).toBe("/admin?period=30d&dept=all");
+    const remembered = { period: "90d", dept: "watches-clocks" } as const;
+    const parse = (href: string) =>
+      parseHomeUrlState(Object.fromEntries(new URL(href, "http://x").searchParams), remembered);
+    expect(parse(buildHomeHref({ period: "30d" })).period).toBe("30d");
+    expect(parse(buildHomeHref({ dept: "all" })).dept).toBe("all");
+    expect(parse(buildHomeHref({ period: "30d", dept: "all" }))).toEqual({
+      period: "30d",
+      dept: "all",
+    });
+    expect(parse(buildHomeHref())).toEqual(remembered);
   });
 
   it("writes what differs", () => {

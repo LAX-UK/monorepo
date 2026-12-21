@@ -1,3 +1,4 @@
+import { AdminSessionExpiredError } from "@/lib/data/http/admin-session-expired";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -30,6 +31,14 @@ describe("Home loaders", () => {
   it("answer forbidden for a refusal", async () => {
     authedServerFetch.mockResolvedValue({ ok: false, status: 403 });
     expect(await loadHomeSummary()).toEqual({ status: "forbidden" });
+  });
+
+  it("do not treat an ended session as a refusal: they raise it for the sign-in redirect", async () => {
+    authedServerFetch.mockResolvedValue({ ok: false, status: 401 });
+    await expect(loadHomeSummary()).rejects.toBeInstanceOf(AdminSessionExpiredError);
+    await expect(loadHomeMetrics({ period: "30d", dept: "all" })).rejects.toBeInstanceOf(
+      AdminSessionExpiredError,
+    );
   });
 
   it("answer unavailable for a server error, a throw and an unreadable body", async () => {

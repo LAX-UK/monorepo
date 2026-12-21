@@ -18,7 +18,7 @@ import {
   homeChartEntry,
   homeKpiEntry,
 } from "./home-registry";
-import { STATE, fakeLoaders, session } from "./home-test-support";
+import { STATE, fakeLoaders, session } from "./home.test-support";
 
 describe("the registry", () => {
   it("names every KPI and chart in the contract", () => {

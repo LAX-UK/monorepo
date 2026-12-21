@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { HOME_FORBIDDEN, homeReady } from "./home-load";
 import { buildHomeModel } from "./home-model";
-import { STATE, failing, fakeLoaders, session } from "./home-test-support";
 import { buildHomeHref } from "./home-url-state";
+import { STATE, failing, fakeLoaders, session } from "./home.test-support";
 
 const model = (roles: Parameters<typeof session>, state = STATE) =>
   buildHomeModel(session(...roles), state, fakeLoaders().loaders);
@@ -37,8 +37,11 @@ describe("each role's Home (the design's role table)", () => {
 
   it("Sales manager", () => {
     const m = model(["sales_manager"]);
-    expect(kpis(m)).toHaveLength(4);
-    expect(kpis(m)).toContain("Bids per lot");
+    expect(kpis(m)).toEqual(["Lots sold", "Sell-through", "Bidders approved", "Bids per lot"]);
+    expect(charts(m)).toEqual([
+      "Registrations and approvals",
+      "Sell-through and bidding by department",
+    ]);
     expect(m.headerAction).toMatchObject({ label: "New sale" });
   });
 
