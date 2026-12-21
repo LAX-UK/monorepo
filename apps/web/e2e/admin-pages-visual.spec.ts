@@ -73,7 +73,8 @@ function screenshotOptions(page: Page, visualCase: (typeof adminVisualCases)[num
     maxDiffPixelRatio: visualCase.slug === "admin-lots" ? 0.03 : 0.01,
     mask: [
       page.locator("time"),
-      page.getByRole("heading", { name: /good day/i }),
+      // Home's greeting follows the real London hour, which the page clock does not set.
+      page.getByRole("heading", { name: /^good (morning|afternoon|evening)/i }),
       ...(visualCase.slug === "admin-home" ? adminHomeMasks(page) : []),
       ...(visualCase.slug === "admin-lots" ? adminLotsMasks(page) : []),
     ],

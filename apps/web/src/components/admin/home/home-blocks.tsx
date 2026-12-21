@@ -1,20 +1,25 @@
-import type { HomeBlock, HomeLiveStripBlock, HomeModel } from "@/lib/admin/home/home-model";
+import { HOME_UNAVAILABLE } from "@/lib/admin/home/home-load";
+import type {
+  HomeAssignedBlock,
+  HomeBlock,
+  HomeLiveStripBlock,
+  HomeModel,
+} from "@/lib/admin/home/home-model";
 import { buildHomeHref } from "@/lib/admin/home/home-url-state";
 import { redirectIfSessionExpired } from "@/lib/admin/redirect-if-session-expired.server";
-import { Notice } from "@auction/staff-ui";
 import type * as React from "react";
 import { Suspense } from "react";
-import { AssignedSection, AssignedSkeleton } from "./assigned";
+import { Assigned, AssignedSection, AssignedSkeleton } from "./assigned";
 import { HomeBlockBoundary } from "./home-block-boundary";
-import { HomeChartsRow, HomeChartsRowSkeleton } from "./home-charts-row";
-import { HomeKpiBand, HomeKpiBandSkeleton } from "./home-kpi-band";
+import { HomeChartsRow, HomeChartsRowSkeleton, HomeChartsRowView } from "./home-charts-row";
+import { HomeKpiBand, HomeKpiBandSkeleton, HomeKpiBandView } from "./home-kpi-band";
 import { HomePageLink, HomeStateLink } from "./home-link";
 import { HomeRetry } from "./home-retry";
-import { LiveStripSection, LiveStripSkeleton } from "./live-strip";
-import { NeedsYouSection, NeedsYouSkeleton } from "./needs-you";
+import { LiveStrip, LiveStripSection, LiveStripSkeleton } from "./live-strip";
+import { NeedsYou, NeedsYouSection, NeedsYouSkeleton } from "./needs-you";
 import { NeedsYouRowLayout } from "./needs-you-row";
-import { SalesBlockSection, SalesBlockSkeleton } from "./sales-block";
-import { TodaySection, TodaySkeleton } from "./today";
+import { SalesBlock, SalesBlockSection, SalesBlockSkeleton } from "./sales-block";
+import { Today, TodaySection, TodaySkeleton } from "./today";
 
 /**
  * The blocks of Home, composed from the model: each one in its own boundary and its own Suspense,
@@ -23,34 +28,117 @@ import { TodaySection, TodaySkeleton } from "./today";
  * and in what order; nothing here names a role.
  */
 
-/** Runs a block's own read; an ended session sends the person to sign in instead of failing. */
-async function Streamed({ render }: { render: () => Promise<React.ReactNode> | React.ReactNode }) {
+/**
+ * Runs a block's own read inside the block's boundary, so an ended session sends the person to
+ * sign in instead of reaching the boundary as a failure. The read is the model's memoised one, so
+ * the section below reuses the same settled promise.
+ */
+async function Streamed({
+  load,
+  render,
+}: {
+  load: () => Promise<unknown>;
+  render: () => Promise<React.ReactNode> | React.ReactNode;
+}) {
+  await redirectIfSessionExpired(load);
   return redirectIfSessionExpired(async () => render());
 }
 
-/** What stands in for a block that threw while being drawn: the same words as a failed read. */
-function BlockFailed({ block }: { block: HomeBlock }) {
-  return (
-    <Notice tone="danger" alert title={`${block.label} could not load`}>
-      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        The rest of Home is up to date.
-        <HomeRetry href={buildHomeHref(block.state)} StateLink={HomeStateLink} />
-      </span>
-    </Notice>
-  );
+function assertNever(value: never): never {
+  throw new Error(`Unhandled Home block: ${JSON.stringify(value)}`);
+}
+
+/**
+ * What stands in for a block that threw while being drawn: the block's own failed state, with the
+ * copy and the list to open that its section uses, at the height of its skeleton.
+ */
+export function BlockFailed({
+  block,
+  now,
+  departmentFilter,
+}: {
+  block: HomeBlock;
+  now: Date;
+  departmentFilter: boolean;
+}) {
+  const retry = <HomeRetry href={buildHomeHref(block.state)} StateLink={HomeStateLink} />;
+  switch (block.id) {
+    case "liveStrip":
+      return (
+        <LiveStrip
+          load={HOME_UNAVAILABLE}
+          variant={block.variant}
+          showHammer={block.showHammer}
+          now={now}
+          retry={retry}
+        />
+      );
+    case "kpiBand":
+      return (
+        <HomeKpiBandView
+          block={block}
+          state={block.state}
+          load={HOME_UNAVAILABLE}
+          now={now}
+          Link={HomePageLink}
+          StateLink={HomeStateLink}
+        />
+      );
+    case "chartsRow":
+      return (
+        <HomeChartsRowView
+          block={block}
+          state={block.state}
+          departmentFilter={departmentFilter}
+          load={HOME_UNAVAILABLE}
+          now={now}
+          Link={HomePageLink}
+          StateLink={HomeStateLink}
+        />
+      );
+    case "needsYou":
+      return <NeedsYou load={HOME_UNAVAILABLE} scope={block.scope} retry={retry} />;
+    case "assigned":
+      return <Assigned load={HOME_UNAVAILABLE} now={now} retry={retry} />;
+    case "today":
+      return <Today load={HOME_UNAVAILABLE} now={now} retry={retry} />;
+    case "sales":
+      return (
+        <SalesBlock
+          load={HOME_UNAVAILABLE}
+          state={block.state}
+          now={now}
+          rows={block.rows}
+          canCreate={block.canCreate}
+          retry={retry}
+        />
+      );
+    default:
+      return assertNever(block);
+  }
 }
 
 function Slot({
   block,
   skeleton,
+  now,
+  departmentFilter,
+  resetKey,
   children,
 }: {
   block: HomeBlock;
   skeleton: React.ReactNode;
+  now: Date;
+  departmentFilter: boolean;
+  /** Changes with every request, so Try again clears a block's failure. */
+  resetKey: number;
   children: React.ReactNode;
 }) {
   return (
-    <HomeBlockBoundary fallback={<BlockFailed block={block} />}>
+    <HomeBlockBoundary
+      resetKey={resetKey}
+      fallback={<BlockFailed block={block} now={now} departmentFilter={departmentFilter} />}
+    >
       <Suspense fallback={skeleton}>{children}</Suspense>
     </HomeBlockBoundary>
   );
@@ -74,7 +162,19 @@ export async function LiveStripGate({ block }: { block: HomeLiveStripBlock }) {
 export function HomeBlocks({ model, now }: { model: HomeModel; now: Date }) {
   const { state } = model;
   const assigned = model.blocks.find((block) => block.id === "assigned");
+  const hasNeedsYou = model.blocks.some((block) => block.id === "needsYou");
   const nodes: React.ReactNode[] = [];
+  const slot = {
+    now,
+    departmentFilter: model.departmentFilter,
+    resetKey: now.getTime(),
+  } as const;
+
+  const assignedSlot = (block: HomeAssignedBlock) => (
+    <Slot block={block} skeleton={<AssignedSkeleton />} {...slot}>
+      <Streamed load={block.load} render={() => <AssignedSection block={block} now={now} />} />
+    </Slot>
+  );
 
   for (const block of model.blocks) {
     switch (block.id) {
@@ -88,8 +188,12 @@ export function HomeBlocks({ model, now }: { model: HomeModel; now: Date }) {
                 <LiveStripGate block={block} />
               </Suspense>
             }
+            {...slot}
           >
-            <Streamed render={() => <LiveStripSection block={block} now={now} />} />
+            <Streamed
+              load={block.load}
+              render={() => <LiveStripSection block={block} now={now} />}
+            />
           </Slot>,
         );
         break;
@@ -99,8 +203,10 @@ export function HomeBlocks({ model, now }: { model: HomeModel; now: Date }) {
             key={block.id}
             block={block}
             skeleton={<HomeKpiBandSkeleton block={block} state={state} StateLink={HomeStateLink} />}
+            {...slot}
           >
             <Streamed
+              load={block.load}
               render={() => (
                 <HomeKpiBand
                   block={block}
@@ -128,8 +234,10 @@ export function HomeBlocks({ model, now }: { model: HomeModel; now: Date }) {
                 StateLink={HomeStateLink}
               />
             }
+            {...slot}
           >
             <Streamed
+              load={block.load}
               render={() => (
                 <HomeChartsRow
                   block={block}
@@ -147,21 +255,23 @@ export function HomeBlocks({ model, now }: { model: HomeModel; now: Date }) {
       case "needsYou":
         nodes.push(
           <NeedsYouRowLayout key={block.id}>
-            <Slot block={block} skeleton={<NeedsYouSkeleton scope={block.scope} />}>
-              <Streamed render={() => <NeedsYouSection block={block} />} />
+            <Slot block={block} skeleton={<NeedsYouSkeleton scope={block.scope} />} {...slot}>
+              <Streamed load={block.load} render={() => <NeedsYouSection block={block} />} />
             </Slot>
-            {assigned?.id === "assigned" ? (
-              <Slot block={assigned} skeleton={<AssignedSkeleton />}>
-                <Streamed render={() => <AssignedSection block={assigned} now={now} />} />
-              </Slot>
-            ) : null}
+            {assigned?.id === "assigned" ? assignedSlot(assigned) : null}
           </NeedsYouRowLayout>,
         );
         break;
+      case "assigned":
+        // Beside Needs you when the role has it; on its own when it does not.
+        if (!hasNeedsYou) {
+          nodes.push(<NeedsYouRowLayout key={block.id}>{assignedSlot(block)}</NeedsYouRowLayout>);
+        }
+        break;
       case "today":
         nodes.push(
-          <Slot key={block.id} block={block} skeleton={<TodaySkeleton />}>
-            <Streamed render={() => <TodaySection block={block} now={now} />} />
+          <Slot key={block.id} block={block} skeleton={<TodaySkeleton />} {...slot}>
+            <Streamed load={block.load} render={() => <TodaySection block={block} now={now} />} />
           </Slot>,
         );
         break;
@@ -171,14 +281,17 @@ export function HomeBlocks({ model, now }: { model: HomeModel; now: Date }) {
             key={block.id}
             block={block}
             skeleton={<SalesBlockSkeleton block={block} now={now} />}
+            {...slot}
           >
-            <Streamed render={() => <SalesBlockSection block={block} now={now} />} />
+            <Streamed
+              load={block.load}
+              render={() => <SalesBlockSection block={block} now={now} />}
+            />
           </Slot>,
         );
         break;
       default:
-        // Assigned to you is drawn beside Needs you.
-        break;
+        assertNever(block);
     }
   }
   return <>{nodes}</>;

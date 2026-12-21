@@ -34,28 +34,20 @@ type PersonalDashboardScreenProps = {
   searchParams: Promise<PersonalDashboardSearchParams>;
   /** Where to send someone who is signed out, or may not open it. */
   returnTo: string;
-  /** The page's name: its title unless the person's greeting is shown instead. */
+  /** The page's name, its title. */
   name: string;
   description?: string;
-  /** Show "Good day, <first name>" in place of the name, where the screen allows it. */
-  greet?: boolean;
 };
-
-function greeting(name: string, fallback: string): string {
-  const first = name.trim().split(/\s+/)[0];
-  return first ? `Good day, ${first}` : fallback;
-}
 
 /**
  * The inbox, numbers, sale readiness, recent activity and Customise, loaded for the signed-in
- * person. Works shows it, and Home shows the same until it has content of its own.
+ * person. It is the Works screen; Home has its own.
  */
 export async function PersonalDashboardScreen({
   searchParams,
   returnTo,
   name,
   description,
-  greet = false,
 }: PersonalDashboardScreenProps) {
   const now = new Date();
   const sp = await searchParams;
@@ -74,7 +66,6 @@ export async function PersonalDashboardScreen({
     parseDashboardWidgetsCookie(jar.get(ADMIN_DASHBOARD_WIDGETS_COOKIE)?.value, staffRoles),
   );
   const greetingVisible = isDashboardWidgetVisible(widgets, "greeting");
-  const showGreeting = greet && greetingVisible;
 
   const dashboard = await loadAdminDashboardPage({
     periodDays,
@@ -95,7 +86,7 @@ export async function PersonalDashboardScreen({
   return (
     <PersonalDashboard
       now={now}
-      title={showGreeting ? greeting(user.name, name) : name}
+      title={name}
       pageName={name}
       {...(description ? { description } : {})}
       actorUserId={user.id}

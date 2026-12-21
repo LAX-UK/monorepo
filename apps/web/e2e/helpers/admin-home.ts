@@ -19,7 +19,10 @@ export async function openHome(
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await gotoAdminPath(page, path);
   await dismissStaffPaletteIfOpen(page);
-  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible({
+  // The title is the greeting ("Good morning, Alex"), or plain "Home" when the name is unknown.
+  await expect(
+    page.getByRole("heading", { name: /^(Home|Good (morning|afternoon|evening), .+)$/, level: 1 }),
+  ).toBeVisible({
     timeout: 60_000,
   });
   // A block that is still loading is marked busy; Home is settled when none is.

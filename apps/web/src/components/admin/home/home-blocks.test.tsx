@@ -9,12 +9,15 @@ import { HOME_FIXTURE_NOW } from "./home-metrics-fixtures";
 import { homeWorkLoaders } from "./home-summary-fixtures";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/admin/redirect-if-session-expired.server", () => ({
-  redirectIfSessionExpired: <T,>(load: () => Promise<T>) => load(),
+const redirectMock = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ redirect: redirectMock }));
+vi.mock("@/lib/admin/admin-return-path.server", () => ({
+  resolveAdminReturnPath: async () => "/admin",
 }));
 
+import { AdminSessionExpiredError } from "@/lib/data/http/admin-session-expired";
 import { HomeBlockBoundary } from "./home-block-boundary";
-import { HomeBlocks, LiveStripGate } from "./home-blocks";
+import { BlockFailed, HomeBlocks, LiveStripGate } from "./home-blocks";
 
 const role = (id: string): HomeKitRole => {
   const found = HOME_KIT_ROLES.find((entry) => entry.id === id);
@@ -118,6 +121,54 @@ describe("a block's own boundary", () => {
     expect(screen.getByText("The rest of Home")).toBeInTheDocument();
   });
 
+  it("clears a failure when the page is asked for again, so Try again works", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let broken = true;
+    const Flaky = (): React.ReactNode => {
+      if (broken) throw new Error("boom");
+      return <p>Sales are here</p>;
+    };
+    const page = (key: number) => (
+      <HomeBlockBoundary resetKey={key} fallback={<p>Sales could not load</p>}>
+        <Flaky />
+      </HomeBlockBoundary>
+    );
+    const { rerender } = render(page(1));
+    expect(screen.getByText("Sales could not load")).toBeInTheDocument();
+    // The same request again keeps what it has.
+    rerender(page(1));
+    expect(screen.getByText("Sales could not load")).toBeInTheDocument();
+    // A new request (Try again is a link to the same URL) draws the block afresh.
+    broken = false;
+    rerender(page(2));
+    expect(screen.getByText("Sales are here")).toBeInTheDocument();
+  });
+
+  it("logs a real failure but not a redirect", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const Broken = (): React.ReactNode => {
+      throw new Error("boom");
+    };
+    render(
+      <HomeBlockBoundary fallback={<p>could not load</p>}>
+        <Broken />
+      </HomeBlockBoundary>,
+    );
+    expect(log.mock.calls.some(([first]) => first === "Home block failed")).toBe(true);
+    log.mockClear();
+    const Redirecting = (): React.ReactNode => {
+      throw Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/x" });
+    };
+    expect(() =>
+      render(
+        <HomeBlockBoundary fallback={<p>could not load</p>}>
+          <Redirecting />
+        </HomeBlockBoundary>,
+      ),
+    ).toThrow();
+    expect(log.mock.calls.some(([first]) => first === "Home block failed")).toBe(false);
+  });
+
   it("passes a redirect on instead of calling it a failure", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const Redirecting = (): React.ReactNode => {
@@ -130,5 +181,63 @@ describe("a block's own boundary", () => {
         </HomeBlockBoundary>,
       ),
     ).toThrow("NEXT_REDIRECT");
+  });
+});
+
+describe("an ended session inside a block", () => {
+  it("redirects to sign in instead of falling back to the block's failure", async () => {
+    redirectMock.mockImplementation((to: string) => {
+      throw Object.assign(new Error("NEXT_REDIRECT"), { digest: `NEXT_REDIRECT;replace;${to}` });
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const model = buildHomeModel({ staffRoles: ["administrator"] }, DEFAULT_HOME_URL_STATE, {
+      ...homeWorkLoaders(role("administrator"), "ready"),
+      sales: async () => {
+        throw new AdminSessionExpiredError();
+      },
+    });
+    const tree = HomeBlocks({ model, now: HOME_FIXTURE_NOW }) as React.ReactElement<{
+      children: React.ReactElement[];
+    }>;
+    // Each slot's child is the block's Streamed element; run it the way React would.
+    const slot = tree.props.children.find((node) => node.key === "sales") as React.ReactElement<{
+      children: React.ReactElement<object, (props: object) => Promise<React.ReactNode>>;
+    }>;
+    const streamed = slot.props.children;
+    await expect(streamed.type(streamed.props)).rejects.toMatchObject({
+      digest: expect.stringContaining("NEXT_REDIRECT"),
+    });
+    expect(redirectMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a failed block", () => {
+  const failed = (id: string, block: string) => {
+    const model = modelFor(id);
+    const found = model.blocks.find((entry) => entry.id === block);
+    if (!found) throw new Error(`no ${block}`);
+    return render(
+      <BlockFailed
+        block={found}
+        now={HOME_FIXTURE_NOW}
+        departmentFilter={model.departmentFilter}
+      />,
+    );
+  };
+
+  it.each([
+    ["needsYou", "Needs you could not load", "Works"],
+    ["assigned", "Assigned to you could not load", "Works"],
+    ["sales", "Sales could not load", "sales list"],
+  ])("%s says what the copy table says and offers its list", (block, title, list) => {
+    failed("administrator", block);
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: list })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("keeps the band's tiles and the charts' cards, each with Try again", () => {
+    failed("administrator", "kpiBand");
+    expect(screen.getAllByRole("link", { name: "Try again" }).length).toBeGreaterThan(1);
   });
 });

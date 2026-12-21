@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { HOME_SCHEMES, HOME_VIEWPORTS, expectNoFailedBlocks, openHome } from "./helpers/admin-home";
 import {
+  dismissStaffPaletteIfOpen,
   e2eEnabled,
   e2eSkipReason,
   expectNoSeriousAxeViolationsInMain,
@@ -10,6 +11,11 @@ import { roleAuthState } from "./helpers/auth-state";
 import { expect, test } from "./helpers/auth.fixture";
 
 type Expect = (page: Page) => Promise<void>;
+
+async function openWorks(page: Page): Promise<void> {
+  await gotoAdminPath(page, "/admin/works");
+  await dismissStaffPaletteIfOpen(page);
+}
 
 const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 const action = (page: Page, name: string) =>
@@ -91,5 +97,38 @@ test.describe("admin home, finance @roles", () => {
     await expect(page).toHaveURL(/\/admin\/finance(?:\?|$)/);
     await expect(page.getByRole("heading", { name: /^finance$/i, level: 1 })).toBeVisible();
     await expectNoSeriousAxeViolationsInMain(page);
+  });
+});
+
+test.describe("admin works inline action permissions @roles", () => {
+  test.use({ storageState: roleAuthState.readonlyStaff });
+
+  test.skip(!e2eEnabled, e2eSkipReason);
+
+  test("read-only staff does not see capture or assign bulk actions on inbox", async ({ page }) => {
+    await openWorks(page);
+    const inbox = page.getByRole("heading", { name: /^your work$/i });
+    await expect(inbox).toBeVisible();
+    const forbidden = /^(capture|capture payment|assign to me)$/i;
+    // Nothing on the page offers them directly.
+    await expect(page.getByRole("button", { name: forbidden })).toHaveCount(0);
+    // Each row's actions live in its menu: none may offer capture or assign.
+    const table = page.getByRole("table", { name: /^your work$/i });
+    const menus = table.getByRole("button", { name: /^actions for /i });
+    const rows = Math.min(await menus.count(), 5);
+    for (let index = 0; index < rows; index += 1) {
+      await menus.nth(index).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await expect(page.getByRole("menuitem", { name: forbidden })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      // Wait for the exit animation to unmount the menu before opening the next row's.
+      await expect(page.getByRole("menu")).toHaveCount(0);
+    }
+    // Selecting a row must not bring capture or assign into the bulk bar either.
+    const select = table.getByRole("checkbox").nth(1);
+    if ((await select.count()) > 0 && (await select.isVisible())) {
+      await select.check();
+      await expect(page.getByRole("button", { name: forbidden })).toHaveCount(0);
+    }
   });
 });
