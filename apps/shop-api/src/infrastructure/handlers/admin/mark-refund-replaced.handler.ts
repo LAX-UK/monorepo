@@ -1,5 +1,11 @@
 import { shopRefund } from "@auction/db/schema";
-import { REFUND_REPLACED_NOTE_MAX_LENGTH, SHOP_API_ERROR_CODES } from "@auction/shop-contracts";
+import {
+  REFUND_REPLACED_NOTE_MAX_LENGTH,
+  REFUND_REPLACED_NOTE_REQUIRED_MESSAGE,
+  REFUND_REPLACEMENT_ALREADY_USED_MESSAGE,
+  SHOP_API_ERROR_CODES,
+  refundReplacementTooSmallMessage,
+} from "@auction/shop-contracts";
 import { eq } from "drizzle-orm";
 import { withAdminIdempotency } from "../../../application/admin/with-admin-idempotency.js";
 import type { ShopUnitOfWorkFactory } from "../../../application/ports/shop-unit-of-work.js";
@@ -19,6 +25,10 @@ export type MarkRefundReplacedCommand = {
   now?: Date;
 };
 
+function pounds(pence: number): string {
+  return `£${(pence / 100).toFixed(2)}`;
+}
+
 export type MarkRefundReplacedResult = { refundId: string; status: "cancelled" };
 
 function invalid(message: string): never {
@@ -34,7 +44,8 @@ function conflict(message: string): never {
  * `cancelled`, which releases the hold it kept on the artist's payout: the new refund has its own
  * hold. Only a failed refund qualifies (a pending one may still go through, a succeeded one is
  * already paid), and what replaces it must be a later refund of the same order that is pending or
- * has succeeded, so closing it never leaves the customer unrefunded.
+ * has succeeded, so closing it never leaves the customer unrefunded. The replacement must be at
+ * least as large as the failed refund, and one replacement closes one failed refund.
  */
 export function createMarkRefundReplacedHandler(deps: {
   uow: ShopUnitOfWorkFactory;
@@ -54,7 +65,7 @@ export function createMarkRefundReplacedHandler(deps: {
           note,
         },
         run: async () => {
-          if (!note) invalid("Say what replaced this refund");
+          if (!note) invalid(REFUND_REPLACED_NOTE_REQUIRED_MESSAGE);
           if (note.length > REFUND_REPLACED_NOTE_MAX_LENGTH) invalid("The note is too long");
           if (command.replacedByRefundId === command.refundId) {
             invalid("A refund cannot replace itself");
@@ -106,9 +117,20 @@ export function createMarkRefundReplacedHandler(deps: {
             );
           }
 
+          if (replacement.amountPence < refund.amountPence) {
+            invalid(refundReplacementTooSmallMessage(pounds(refund.amountPence)));
+          }
+          // Read under the replacement's row lock, so two people cannot both claim it.
+          const [alreadyUsed] = await db
+            .select({ id: shopRefund.id })
+            .from(shopRefund)
+            .where(eq(shopRefund.replacedByRefundId, replacement.id))
+            .limit(1);
+          if (alreadyUsed) conflict(REFUND_REPLACEMENT_ALREADY_USED_MESSAGE);
+
           await db
             .update(shopRefund)
-            .set({ status: "cancelled", updatedAt: now })
+            .set({ status: "cancelled", replacedByRefundId: replacement.id, updatedAt: now })
             .where(eq(shopRefund.id, refund.id));
           // The failed refund no longer holds the payout; the replacement's own row does.
           await reconcileRefundAdjustments(db, refund.id);

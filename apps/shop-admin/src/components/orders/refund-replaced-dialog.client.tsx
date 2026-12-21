@@ -2,7 +2,10 @@
 
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { markRefundReplaced } from "@/server/application/admin-operations-actions.server";
-import { REFUND_REPLACED_NOTE_MAX_LENGTH } from "@auction/shop-contracts";
+import {
+  REFUND_REPLACED_NOTE_MAX_LENGTH,
+  REFUND_REPLACED_NOTE_REQUIRED_MESSAGE,
+} from "@auction/shop-contracts";
 import {
   type EntityOption,
   EntityPicker,
@@ -23,7 +26,7 @@ type Errors = Partial<Record<"replacement" | "note", string>>;
 export function validateRefundReplaced(input: { replacementId: string; note: string }): Errors {
   const errors: Errors = {};
   if (!input.replacementId) errors.replacement = "Choose the refund that replaced this one.";
-  if (!input.note.trim()) errors.note = "Say what replaced it.";
+  if (!input.note.trim()) errors.note = REFUND_REPLACED_NOTE_REQUIRED_MESSAGE;
   return errors;
 }
 

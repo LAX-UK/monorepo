@@ -29,6 +29,7 @@ import {
   refundTargetOptions,
   refundTargetRemainingPence,
   refundableRemainingPence,
+  replacementRefundOptions,
   settledOutsideNote,
 } from "./order-detail.vm";
 
@@ -721,6 +722,50 @@ describe("refunding delivery", () => {
         ]),
       ),
     ).toEqual({ paidPence: 1_200, leftPence: 1_200 });
+  });
+
+  it("does not count a delivery refund Stripe reversed, as the server does not", () => {
+    const reversed = { ...refund("a", "succeeded", "delivery", 1_200), reversed: true };
+    expect(deliveryRefundState(withDelivery([reversed]))).toEqual({
+      paidPence: 1_200,
+      leftPence: 1_200,
+    });
+    expect(refundTargetOptions(withDelivery([reversed]))[1]).toEqual({
+      id: DELIVERY_REFUND_TARGET,
+      label: "Delivery (£12.00 paid)",
+    });
+  });
+
+  it("offers a replacement only if it is as large as the failed refund and replaced nothing else", () => {
+    const at = (id: string, status: "failed" | "pending", amount: number, day: number) => ({
+      ...refund(id, status, "item", amount),
+      createdAt: `2026-10-${10 + day}T00:00:00Z`,
+    });
+    const detail = withDelivery([
+      at("failed", "failed", 3_000, 0),
+      at("small", "pending", 2_000, 1),
+      at("same", "pending", 3_000, 2),
+      {
+        ...at("closed", "failed", 3_000, 0),
+        status: "cancelled",
+        replacedBy: {
+          refundId: "taken",
+          amountPence: 3_000,
+          createdAt: null,
+          note: null,
+          at: "2026-10-12T00:00:00Z",
+          byName: null,
+        },
+      },
+      at("taken", "pending", 3_000, 3),
+    ]);
+    const options = replacementRefundOptions(detail, "failed");
+    const reason = (id: string) => options.find((o) => o.id === id)?.disabledReason;
+    expect(reason("small")).toBe(
+      "The refund you chose is smaller than the £30.00 refund it would replace.",
+    );
+    expect(reason("taken")).toBe("The refund you chose already replaced another refund.");
+    expect(reason("same")).toBeUndefined();
   });
 
   it("says how much delivery is left, and locks Delivery once it is refunded in full", () => {

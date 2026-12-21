@@ -85,14 +85,14 @@ describe("RefundReplacedDialog", () => {
   it("asks for both fields: a summary at the top and an error on each field", () => {
     expect(validateRefundReplaced({ replacementId: "", note: " " })).toEqual({
       replacement: "Choose the refund that replaced this one.",
-      note: "Say what replaced it.",
+      note: "Say what replaced this refund.",
     });
     renderDialog();
     fireEvent.click(screen.getByRole("button", { name: "Close refund of £60.00" }));
     const summary = screen.getByRole("alert");
     expect(within(summary).getByText("Choose the refund that replaced this one.")).toBeVisible();
-    expect(within(summary).getByText("Say what replaced it.")).toBeVisible();
-    expect(screen.getAllByText("Say what replaced it.")).toHaveLength(2);
+    expect(within(summary).getByText("Say what replaced this refund.")).toBeVisible();
+    expect(screen.getAllByText("Say what replaced this refund.")).toHaveLength(2);
     expect(markRefundReplaced).not.toHaveBeenCalled();
   });
 

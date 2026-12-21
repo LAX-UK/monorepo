@@ -3,6 +3,7 @@ import {
   type AdminRefundReason,
   REFUND_PURPOSE_REQUIRED_MESSAGE,
   SHOP_API_ERROR_CODES,
+  deliveryRefundCapMessage,
 } from "@auction/shop-contracts";
 import {
   framingRefundBlock,
@@ -209,7 +210,7 @@ export function createRequestRefundHandler(deps: {
             if (command.amountPence > deliveryLeft) {
               throw new ShopApiError(
                 SHOP_API_ERROR_CODES.VALIDATION,
-                `At most ${pounds(deliveryLeft)} of delivery can still be refunded`,
+                deliveryRefundCapMessage(pounds(deliveryLeft)),
                 400,
               );
             }

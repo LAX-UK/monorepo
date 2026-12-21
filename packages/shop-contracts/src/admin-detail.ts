@@ -195,6 +195,8 @@ export const AdminOrderRefundDetailSchema = Type.Object({
   createdAt: Type.String(),
   /** What the refund is for (`item`, `delivery`, `goodwill`, ...). Absent from an older shop-api. */
   purpose: Type.Optional(Type.String()),
+  /** True when Stripe reported the refund failed after it succeeded; it no longer counts as paid. */
+  reversed: Type.Optional(Type.Boolean()),
   /**
    * Why a failed refund could not be sent to the payment provider, for staff. Absent unless the
    * refund failed, and from an older shop-api.
@@ -332,6 +334,18 @@ export const REFUND_PURPOSE_REQUIRED_MESSAGE =
   "Choose an item, Delivery, or the reason Goodwill. Part of an order can't be refunded without saying what it's for.";
 /** The note kept with a failed refund that another refund replaced. */
 export const REFUND_REPLACED_NOTE_MAX_LENGTH = 500;
+export const REFUND_REPLACED_NOTE_REQUIRED_MESSAGE = "Say what replaced this refund.";
+/** One replacement refund closes one failed refund, never two. */
+export const REFUND_REPLACEMENT_ALREADY_USED_MESSAGE =
+  "The refund you chose already replaced another refund.";
+/** A replacement smaller than the failed refund would leave the customer short. `failed` is formatted money. */
+export function refundReplacementTooSmallMessage(failed: string): string {
+  return `The refund you chose is smaller than the ${failed} refund it would replace.`;
+}
+/** What is left of the delivery charge to refund. `left` is formatted money, such as "£7.00". */
+export function deliveryRefundCapMessage(left: string): string {
+  return `At most ${left} of delivery can still be refunded.`;
+}
 /** Evidence note on an approval and reason on a decline of a sale-authority request. */
 export const SALE_AUTHORITY_NOTE_MAX_LENGTH = 1000;
 export const FULFILMENT_CARRIER_MAX_LENGTH = 80;

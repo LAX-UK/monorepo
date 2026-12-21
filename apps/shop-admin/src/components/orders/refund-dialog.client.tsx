@@ -26,6 +26,7 @@ import {
   type AdminOrderDetail,
   type AdminRefundReason,
   REFUND_PURPOSE_REQUIRED_MESSAGE,
+  deliveryRefundCapMessage,
 } from "@auction/shop-contracts";
 import {
   ChoiceFieldset,
@@ -219,7 +220,7 @@ export function validateRefund(input: {
     errors.amount = "Enter an amount of at least £0.01.";
   } else if (input.amountPence > input.remainingPence) {
     errors.amount = delivery
-      ? `At most ${formatGbp(input.remainingPence)} of delivery can still be refunded.`
+      ? deliveryRefundCapMessage(formatGbp(input.remainingPence))
       : `At most ${formatGbp(input.remainingPence)} can still be refunded.`;
   }
   // Part of an order has to say what it is for: an item, Delivery, or the reason Goodwill.

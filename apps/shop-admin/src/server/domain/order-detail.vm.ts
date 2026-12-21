@@ -2,6 +2,8 @@ import {
   ADMIN_REFUND_REASONS,
   type AdminOrderDetail,
   type AdminRefundReason,
+  REFUND_REPLACEMENT_ALREADY_USED_MESSAGE,
+  refundReplacementTooSmallMessage,
 } from "@auction/shop-contracts";
 import {
   type CancellationStockOutcome,
@@ -96,6 +98,7 @@ export function deliveryRefundState(detail: AdminOrderDetail): {
     .filter(
       (refund) =>
         refund.purpose === "delivery" &&
+        !refund.reversed &&
         (refund.status === "pending" || refund.status === "succeeded"),
     )
     .reduce((sum, refund) => sum + refund.amountPence, 0);
@@ -485,9 +488,18 @@ export function replacementRefundOptions(
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .map((refund) => {
       const line = detail.lines.find((candidate) => candidate.orderLineId === refund.orderLineId);
+      const alreadyUsed = detail.refunds.some(
+        (other) => other.replacedBy?.refundId === refund.refundId,
+      );
+      const disabledReason = alreadyUsed
+        ? REFUND_REPLACEMENT_ALREADY_USED_MESSAGE
+        : refund.amountPence < failed.amountPence
+          ? refundReplacementTooSmallMessage(formatGbp(failed.amountPence))
+          : null;
       return {
         id: refund.refundId,
         label: formatGbp(refund.amountPence),
+        ...(disabledReason ? { disabledReason } : {}),
         description: `${formatStaffDate(refund.createdAt)} · ${staffStatusLabel("refund", refund.status)} · ${
           line ? orderLineLabel(line) : refund.purpose === "delivery" ? "Delivery" : "Whole order"
         }`,

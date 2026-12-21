@@ -1,6 +1,9 @@
 import type { Database } from "@auction/db";
 import { shopAdminAudit, shopOrder, shopRefund } from "@auction/db/schema";
-import { REFUND_PURPOSE_REQUIRED_MESSAGE } from "@auction/shop-contracts";
+import {
+  REFUND_PURPOSE_REQUIRED_MESSAGE,
+  REFUND_REPLACEMENT_ALREADY_USED_MESSAGE,
+} from "@auction/shop-contracts";
 import { and, eq } from "drizzle-orm";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -110,7 +113,7 @@ describe.skipIf(!hasShopIntegrationDb)("what a refund is for, and replacing a fa
         request(world, { amountPence: DELIVERY_PENCE, purpose: "delivery" }),
       ).rejects.toMatchObject({
         statusCode: 400,
-        message: "At most £7.00 of delivery can still be refunded",
+        message: "At most £7.00 of delivery can still be refunded.",
       });
       expect(await refundRows(world)).toHaveLength(1);
     });
@@ -225,13 +228,17 @@ describe.skipIf(!hasShopIntegrationDb)("what a refund is for, and replacing a fa
       expect(await world.payout()).toMatchObject({ refundedPence: 0, netPence: ITEM_PENCE });
     });
 
-    it("releases the payout when the failed refund was the only hold and the replacement is paid", async () => {
+    it("leaves the payout held for review by the paid replacement alone, with the closed refund void", async () => {
       const { world, failed, replacement } = await failedAndReplacement("replace-release");
       await replace(world, { refundId: failed, replacedByRefundId: replacement });
       await stripe(world, replacement, "succeeded");
       // The replacement now waits for finance's review; the closed one adds no second hold.
       const rows = await world.adjustments();
       expect(rows.map((row) => row.status).sort()).toEqual(["to_review", "void"]);
+      expect((await world.adjustmentFor(failed))?.status).toBe("void");
+      expect((await world.adjustmentFor(replacement))?.status).toBe("to_review");
+      // The hold is real, and it is the replacement's: the closed refund holds nothing.
+      expect(await world.heldForRefund()).toBe(true);
     });
 
     it("keeps who, when and the note in the audit log, and shows them on the order", async () => {
@@ -337,6 +344,46 @@ describe.skipIf(!hasShopIntegrationDb)("what a refund is for, and replacing a fa
           replacedByRefundId: "00000000-0000-4000-8000-000000000999",
         }),
       ).rejects.toMatchObject({ statusCode: 404 });
+      expect((await world.refund(failed)).status).toBe("failed");
+      expect((await world.adjustmentFor(failed))?.status).toBe("refund_failed");
+    });
+
+    it("refuses a replacement that already replaced another failed refund, and changes nothing", async () => {
+      const world = await createRefundWorld(db, "replace-twice");
+      const first = await request(world, { amountPence: 3_000, orderLineId: world.lineId });
+      await stripe(world, first, "failed");
+      const second = await request(world, { amountPence: 3_000, orderLineId: world.lineId });
+      await stripe(world, second, "failed");
+      const replacement = await request(world, { amountPence: 3_000, orderLineId: world.lineId });
+
+      await replace(world, { refundId: first, replacedByRefundId: replacement });
+      await expect(
+        replace(world, { refundId: second, replacedByRefundId: replacement }),
+      ).rejects.toMatchObject({
+        statusCode: 409,
+        message: REFUND_REPLACEMENT_ALREADY_USED_MESSAGE,
+      });
+
+      expect((await world.refund(first)).status).toBe("cancelled");
+      expect((await world.refund(second)).status).toBe("failed");
+      expect((await world.adjustmentFor(second))?.status).toBe("refund_failed");
+      const rows = await refundRows(world);
+      expect(rows.find((row) => row.id === first)?.replacedByRefundId).toBe(replacement);
+      expect(rows.find((row) => row.id === second)?.replacedByRefundId).toBeNull();
+    });
+
+    it("refuses a replacement smaller than the failed refund, and changes nothing", async () => {
+      const world = await createRefundWorld(db, "replace-smaller");
+      const failed = await request(world, { amountPence: 3_000, orderLineId: world.lineId });
+      await stripe(world, failed, "failed");
+      const smaller = await request(world, { amountPence: 2_999, orderLineId: world.lineId });
+
+      await expect(
+        replace(world, { refundId: failed, replacedByRefundId: smaller }),
+      ).rejects.toMatchObject({
+        statusCode: 400,
+        message: "The refund you chose is smaller than the £30.00 refund it would replace.",
+      });
       expect((await world.refund(failed)).status).toBe("failed");
       expect((await world.adjustmentFor(failed))?.status).toBe("refund_failed");
     });

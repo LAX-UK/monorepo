@@ -579,6 +579,7 @@ export function createDrizzleAdminDetailReaders(db: Database) {
           source: row.source,
           createdAt: row.createdAt.toISOString(),
           purpose: row.purpose,
+          ...(row.reversedAt ? { reversed: true } : {}),
           ...(row.status === "failed" ? { failureReason: row.lastError } : {}),
           replacedBy: replacedBy(replacedByRefund.get(row.id), row.status, settlerNames),
           settledOutside:
