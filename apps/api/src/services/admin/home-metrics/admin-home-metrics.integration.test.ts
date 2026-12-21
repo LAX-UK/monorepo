@@ -943,9 +943,15 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
         "2031-07-15T00",
         "2031-07-15T01",
       ]);
-      expect(lots.series.points.at(-1)?.at).toBe("2031-07-15T13");
-      // 19:45 and 20:05 London are later than the 13:00 the page is read at, so each hour so far
-      // holds nothing yet, but the day's figure is the total.
+      // Lots closing tonight are scheduled, so the series covers the whole London day and the
+      // evening hours already hold what is booked: 19:45 London, then 20:05 and 20:10.
+      expect(lots.series.points).toHaveLength(24);
+      expect(lots.series.points.at(-1)?.at).toBe("2031-07-15T23");
+      const lotsByHour = new Map(lots.series.points.map((p) => [p.at, p.value]));
+      expect(lotsByHour.get("2031-07-15T18")).toBe(0);
+      expect(lotsByHour.get("2031-07-15T19")).toBe(1);
+      expect(lotsByHour.get("2031-07-15T20")).toBe(3);
+      expect(lotsByHour.get("2031-07-15T23")).toBe(3);
       expect(kpi(dto, "bidders_registered").value).toBe(1); // today's registrations, test and deleted sales left out
       expect(kpi(dto, "bidders_registered").comparison.basis).toBe("previous_day");
       expect(kpi(dto, "telephone_lines").value).toBe(1); // the cancelled booking is not a line
