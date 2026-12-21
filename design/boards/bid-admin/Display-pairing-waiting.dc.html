@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Saleroom display · pairing · waiting · Bid admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/lax/components/bundle.css">
+<script src="ds/lax/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Outfit;src:url(ds/lax/fonts/outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(ds/lax/fonts/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="dark"><div data-lax-scheme="display" style="position: relative; width: 1920px; height: 1080px; overflow: hidden; display: flex; flex-direction: column; background: var(--lax-display-bg); color: var(--lax-display-fg); font-family: var(--font-lax)">
+<!-- Source (apps/web/src, packages/staff-ui/src): apps/web/src/app/display/[saleId]/page.tsx + apps/web/src/app/display/layout.tsx + apps/web/src/features/saleroom/components/display/saleroom-display-shell.tsx + apps/web/src/features/saleroom/components/display/saleroom-display-pairing.tsx (origin/main fd3cf215546a94fc98232759bb31aea6392d732b) -->
+<main style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 24px"><div style="max-width: 512px; text-align: center"><p style="margin: 0; font-size: 14px; color: var(--lax-display-fg-50)">Connect this display</p><p style="margin: 24px 0 0; font-size: 60px; line-height: 1; font-weight: 700; letter-spacing: 0.35em">K7QM-4D2X</p><p style="margin: 24px 0 0; font-size: 18px; color: var(--lax-display-fg-60)">Ask staff to enter this code in the clerk console for sale <span style="font-family: var(--font-lax-mono, ui-monospace, monospace); color: var(--lax-display-fg-80)">4c1d9e2a…</span></p><p style="margin: 16px 0 0; font-size: 14px; color: var(--lax-display-fg-40)">Clerk console: <a href="#" style="color: inherit; text-decoration: underline; text-underline-offset: 4px">Open saleroom</a></p><p style="margin: 32px 0 0; font-size: 14px; color: var(--lax-display-fg-40)">Waiting for approval…</p></div></main></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1920, "height": 1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { yes: true, no: false };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Sales list · 375 · Bid admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/lax/components/bundle.css">
+<script src="ds/lax/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Outfit;src:url(ds/lax/fonts/outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(ds/lax/fonts/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="light" data-lax-density="staff" data-staff-ui="" style="min-height: 1000px; background: var(--lax-canvas); color: var(--lax-fg); font-family: var(--font-lax); display: flex; flex-direction: column">
+<!-- Source (apps/web/src, packages/staff-ui/src): apps/web/src/components/admin/sales/sales-staff-list.tsx + apps/web/src/lib/admin/sales/sales-staff-list.vm.ts + apps/web/src/app/admin/(platform)/sales/loading.tsx (origin/main fd3cf215546a94fc98232759bb31aea6392d732b) -->
+
+<div style="display: flex; flex: 1; min-height: 0"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><header style="position: sticky; top: 0; z-index: 30; height: 52px; flex: none; display: flex; align-items: center; gap: calc(var(--spacing) * 2); padding: 0 calc(var(--spacing) * 3); border-bottom: 1px solid var(--lax-line); background: var(--lax-canvas)"><x-import component-from-global-scope="LAX.Button" variant="ghost" size="icon-sm" aria-label="Open navigation"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block; color: currentColor"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></x-import><span style="display: flex; min-width: 0; align-items: center; gap: calc(var(--spacing) * 2.5)"><span class="sr-only" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Bid admin</span><img src="/_blob/c1c59895951dae03742b4cdbfb1c8e44" alt="" aria-hidden="true" style="flex: none; height: 15px; width: auto"><span aria-hidden="true" style="flex: none; width: 1px; height: calc(var(--spacing) * 4); background: var(--lax-line)"></span><span class="font-lax-display text-lax-13" style="min-width: 0; font-weight: 600; white-space: nowrap; color: var(--lax-fg)">Bid admin</span></span><button type="button" aria-label="Search pages and records" class="text-lax-13" style="flex: 1; min-width: 0; height: calc(var(--spacing) * 8); display: flex; align-items: center; gap: calc(var(--spacing) * 2); padding: 0 calc(var(--spacing) * 2.5); border: 1px solid var(--lax-line); border-radius: var(--lax-radius-control); background: var(--lax-surface); box-shadow: var(--lax-shadow-xs); color: var(--lax-subtle); font-family: inherit; text-align: left"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block; color: currentColor"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Search pages and records…</span></button><div aria-label="Account: Alex Morgan" role="img" style="margin-left: auto; display: flex; align-items: center; gap: calc(var(--spacing) * 1)"><span style="display: flex; align-items: center; height: calc(var(--spacing) * 8); gap: calc(var(--spacing) * 2); padding: 0 calc(var(--spacing) * 2) 0 calc(var(--spacing) * 1); border-radius: var(--lax-radius-control)"><span aria-hidden="true" class="font-lax-display text-lax-12" style="display: flex; align-items: center; justify-content: center; width: calc(var(--spacing) * 6); height: calc(var(--spacing) * 6); border-radius: var(--lax-radius-pill); background: var(--lax-neutral-bg); color: var(--lax-neutral-fg); font-weight: 600; box-shadow: inset 0 0 0 1px var(--lax-line)">AM</span></span></div></header><main id="main-content" style="width: 100%; max-width: 80rem; margin: 0 auto; box-sizing: border-box; padding: calc(var(--spacing) * 5) calc(var(--spacing) * 4) calc(var(--spacing) * 16); display: flex; flex-direction: column; gap: calc(var(--spacing) * 6)"><x-import component-from-global-scope="LAX.Staff.StaffTooltipProvider"><x-import component-from-global-scope="LAX.Staff.ListPage" title="Sales" description="Auction sales. Plan and publish them, follow them live and close them out." -link="{{H_Link}}" list-key="bid-admin.sales" access="full" views="{{H_sviews}}" search="{{H_ssearch}}" filters="{{H_sfilters}}" metrics="{{H_smetrics}}" attention="{{H_sattn}}" table="{{H_stable_plain}}" filtered="{{no}}" empty="{{H_sempty}}" no-results="{{H_snores}}" pagination="{{H_spag}}" primary-action="{{H_sprim}}" export-action="{{H_sexp}}"></x-import></x-import></main></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 375, "height": 1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const noop = () => {};
+    const h = window.React.createElement, L = window.LAX, S = window.LAX.Staff;
+
+    const R = window.React;
+    const Link = (p) => h("a", Object.assign({}, p, { href: p.href || "#" }));
+    const ico = (paths, size) => h("svg", { "aria-hidden": true, xmlns: "http://www.w3.org/2000/svg", width: size || 16, height: size || 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", style: { flex: "none" }, dangerouslySetInnerHTML: { __html: paths } });
+    const I = {
+      plus: ico('<path d="M5 12h14"/><path d="M12 5v14"/>'),
+      pencil: ico('<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>'),
+      external: ico('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'),
+      upload: ico('<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>'),
+    };
+    const sk = (cls, key) => h(S.Skeleton, { className: cls, key });
+    const btn = (label, variant, extra) => h(S.StaffButton, Object.assign({ variant, key: label }, extra || {}), label);
+    const foot = (cancel, ok, extra) => h(R.Fragment, null, btn(cancel, "secondary"), btn(ok, "primary", extra));
+    const crumbs = (items) => h(S.StaffBreadcrumbs, { items, Link });
+    const mi = (label, v) => h(S.MetaItem, { label, key: label }, v);
+    const bdg = (tone, text, extra) => h(S.StatusBadge, Object.assign({ tone }, extra || {}), text);
+    const rowId = (r) => r.id;
+    const rowHref = (r) => "/admin/lots/" + r.id;
+    const muted = { color: "var(--lax-muted)" };
+    const dash = h("span", { style: muted }, "—");
+    const SALE_ST = { draft: ["neutral", "Draft", "ring"], upcoming: ["info", "Upcoming", "dot"], live: ["live", "Live", null], ended: ["neutral", "Ended", "check"], cancelled: ["neutral", "Cancelled", "alert"] };
+    const saleBadge = (k) => { const s = SALE_ST[k]; return bdg(s[0], s[1], Object.assign(s[2] ? { shape: s[2] } : {}, k === "live" ? { live: true } : {})); };
+    const tabItems = (items, counts) => items.map(([id, label]) => Object.assign({ id, label, href: "#" }, counts && counts[id] ? counts[id] : {}));
+    const saleTabs = (group, page, o) => {
+      o = o || {};
+      const sale = !!o.saleroom;
+      const groups = [["overview", "Overview"], ["lots", "Lots"], ["bidders", "Bidders"]].concat(sale ? [["sale-day", "Sale day"]] : []).concat([["content", "Content"], ["settings", "Settings"]]);
+      const counts = { overview: o.attention ? { count: o.attention } : null, lots: { count: o.lots == null ? 64 : o.lots }, bidders: o.waiting ? { count: o.waiting, countTone: "attention", countLabel: "waiting" } : null };
+      const SUB = { bidders: [["registrations", "Registrations"]].concat(sale ? [["telephone-bookings", "Telephone bookings"]] : []), content: [["cover", "Cover and home"]].concat(sale ? [["media", "Media"]] : []).concat([["press", "Press"], ["documents", "Documents", ]]), settings: [["schedule", "Schedule"], ["atg", "ATG"]] };
+      const subCounts = { registrations: o.regs ? { count: o.regs } : null, documents: { count: o.docs == null ? 3 : o.docs } };
+      const sub = SUB[group];
+      return h("div", { className: "flex flex-col gap-4" },
+        h(S.TabNav, { items: tabItems(groups, counts), activeId: group, label: "Sale sections", Link }),
+        sub ? h(S.SecondaryTabNav, { items: tabItems(sub, subCounts), activeId: page, label: { bidders: "Bidders", content: "Content", settings: "Settings" }[group], Link }) : null);
+    };
+    const saleMenu = (o) => h(S.OverflowMenu, { label: "More sale actions", Link, actions: [
+      { id: "view", label: "View on site", icon: I.external.type ? undefined : undefined, onSelect: () => {} },
+      { id: "qr", label: "Marketing QR code", onSelect: () => {} },
+      { id: "pin", label: "Pin to sidebar", onSelect: () => {} },
+      { id: "cancel", label: "Cancel sale…", tone: "danger", onSelect: () => {}, separatorBefore: true },
+    ] });
+    
+const SALES = [
+  { id: "s1", title: "Important watches", cover: null, facts: "Watches · Online · 64 lots", notes: "", status: ["info", "Upcoming", "dot"], lots: 64, starts: "2026-12-15T18:00:00Z", ends: "2026-12-17T20:00:00Z" },
+  { id: "s2", title: "Evening sale: modern and contemporary", cover: null, facts: "Paintings · Hybrid · 112 lots", notes: "Bidding is open", status: ["live", "Live", null], lots: 112, starts: "2026-12-12T18:30:00Z", ends: "2026-12-12T21:30:00Z" },
+  { id: "s3", title: "Jewellery and silver", cover: null, facts: "Jewellery · Online · 38 lots", notes: "Needs a cover image", status: ["neutral", "Draft", "ring"], lots: 38, starts: "2027-01-20T10:00:00Z", ends: "2027-01-22T18:00:00Z" },
+  { id: "s4", title: "Classic motor cars", cover: null, facts: "Motor cars · Online · 21 lots", notes: "", status: ["neutral", "Ended", "check"], lots: 21, starts: "2026-11-24T10:00:00Z", ends: "2026-11-26T18:00:00Z" },
+];
+const SALE_COLS = [
+  { id: "sale", header: "Sale", mobile: "title", truncate: false, cell: (r) => h(S.PrimaryCell, { href: "#", Link, thumbnail: { src: null, missingLabel: "No cover image yet" }, secondary: r.facts + (r.notes ? " · " + r.notes : "") }, r.title) },
+  { id: "status", header: "Status", width: "148px", mobile: "badge", truncate: false, cell: (r) => bdg(r.status[0], r.status[1], Object.assign(r.status[2] ? { shape: r.status[2] } : {}, r.status[1] === "Live" ? { live: true } : {})) },
+  { id: "lots", header: "Lots", width: "88px", numeric: true, hideBelow: "lg", mobile: "hidden", cell: (r) => r.lots },
+  { id: "starts", header: "Starts", width: "176px", sortable: true, mobile: "hidden", truncate: false, cell: (r) => h(S.StaffDate, { value: r.starts, withTime: true }) },
+  { id: "ends", header: "Ends", width: "176px", hideBelow: "md", mobile: "hidden", truncate: false, cell: (r) => h(S.StaffDate, { value: r.ends, withTime: true }) },
+];
+const SALE_VIEWS = h(S.DataViews, { views: [["all", "All", 24], ["upcoming", "Upcoming", 5], ["live", "Live", 2], ["closed", "Closed", 11], ["settled", "Settled", 4], ["setup", "Needs setup", 2]].map(([id, label, count]) => ({ id, label, count, href: "#" })), activeId: "all", Link });
+const SALE_SEARCH = h(S.TableSearch, { fullWidth: true, label: "Search sales", placeholder: "Search by sale title", value: "", onSearch: noop });
+const SALE_FILTERS = h(S.FilterSheet, { title: "Filter sales", description: "The time window is set by the tabs above the list.", sections: [{ kind: "radio", id: "delivery", label: "How it is sold", anyLabel: "Any", value: "", options: [{ value: "online", label: "Online" }, { value: "onsite", label: "Onsite" }, { value: "hybrid", label: "Hybrid" }] }], onApply: noop });
+const SALE_METRICS = { label: "Sales summary", period: "Now", items: [{ id: "live", label: "Live", value: "2" }, { id: "up", label: "Upcoming", value: "5" }, { id: "draft", label: "Drafts", value: "2", hint: "2 need setup" }, { id: "ham", label: "Hammer, last 12 months", value: "£1,284,600.00", hint: "incl. £212,400.00 on ATG" }] };
+const SALE_PRIMARY = h(S.StaffButton, { variant: "primary", size: "sm", icon: I.plus }, "New sale");
+const SALE_EXPORT = h(S.StaffButton, { variant: "secondary", size: "sm" }, "Export");
+const SALE_ATTN = [{ id: "setup", count: 2, label: "draft sales need setting up", href: "#" }];
+const saleTable = (sel) => Object.assign({ columns: SALE_COLS, data: SALES, getRowId: (r) => r.id, defaultDensity: "comfortable", rowHref: () => "#", rowActions: { label: (r) => "Actions for sale " + r.title, actions: () => [{ id: "page", label: "Open sale page", href: "#" }, { id: "lots", label: "Open lots", href: "#" }, { id: "edit", label: "Edit sale", href: "#" }, { id: "site", label: "View on site", onSelect: () => {} }, { id: "cancel", label: "Cancel sale…", tone: "danger", onSelect: () => {} }] } },
+  sel ? { selectedIds: new Set(["s1", "s3"]), onSelectedIdsChange: noop, bulkNoun: { one: "sale", other: "sales" }, bulkActions: () => h(R.Fragment, null, btn("Copy IDs", "secondary", { size: "sm" }), btn("Publish", "secondary", { size: "sm" }), btn("Cancel", "secondary", { size: "sm" }), btn("Delete drafts", "danger-secondary", { size: "sm" })) } : {});
+
+    const H_Link = Link;
+    const H_sviews = SALE_VIEWS;
+    const H_ssearch = SALE_SEARCH;
+    const H_sfilters = SALE_FILTERS;
+    const H_smetrics = SALE_METRICS;
+    const H_sattn = SALE_ATTN;
+    const H_stable_plain = saleTable(false);
+    const H_sempty = { title: "No sales yet", description: "Create a sale to group lots for a session or a season." };
+    const H_snores = { noun: "sales" };
+    const H_spag = { summary: "1\u20134 of 24", prevHref: null, nextHref: "#" };
+    const H_sprim = SALE_PRIMARY;
+    const H_sexp = SALE_EXPORT;
+
+    return Object.assign({ yes: true, no: false, noop }, { H_Link, H_sviews, H_ssearch, H_sfilters, H_smetrics, H_sattn, H_stable_plain, H_sempty, H_snores, H_spag, H_sprim, H_sexp });
+  }
+}
+</script>
+</body>
+</html>

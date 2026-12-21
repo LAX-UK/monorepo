@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Impersonation bar · long name, 375 · Bid admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/lax/components/bundle.css">
+<script src="ds/lax/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Outfit;src:url(ds/lax/fonts/outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(ds/lax/fonts/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="light" data-lax-density="staff" data-staff-ui="" style="min-height: 1100px; background: var(--lax-canvas); color: var(--lax-fg); font-family: var(--font-lax); display: flex; flex-direction: column">
+<!-- Source (apps/web/src, packages/staff-ui/src): apps/web/src/components/admin/impersonation-banner.tsx + apps/web/src/app/admin/layout.tsx + apps/web/src/components/admin/confirm-form-submit.tsx (origin/main fd3cf215546a94fc98232759bb31aea6392d732b) -->
+<div style="position: relative; z-index: 200; box-shadow: var(--lax-shadow-md)"><x-import component-from-global-scope="LAX.NoticeBanner" tone="danger" title="{{H_title}}" actions="{{H_acts}}" class-name="text-sm sm:justify-between sm:gap-4 sm:text-base" style="padding-inline: max(1rem, calc((100% - 72rem) / 2))"></x-import></div>
+
+<div style="display: flex; flex: 1; min-height: 0"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><header style="position: sticky; top: 0; z-index: 30; height: 52px; flex: none; display: flex; align-items: center; gap: calc(var(--spacing) * 2); padding: 0 calc(var(--spacing) * 3); border-bottom: 1px solid var(--lax-line); background: var(--lax-canvas)"><x-import component-from-global-scope="LAX.Button" variant="ghost" size="icon-sm" aria-label="Open navigation"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block; color: currentColor"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></x-import><span style="display: flex; min-width: 0; align-items: center; gap: calc(var(--spacing) * 2.5)"><span class="sr-only" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Bid admin</span><img src="/_blob/c1c59895951dae03742b4cdbfb1c8e44" alt="" aria-hidden="true" style="flex: none; height: 15px; width: auto"><span aria-hidden="true" style="flex: none; width: 1px; height: calc(var(--spacing) * 4); background: var(--lax-line)"></span><span class="font-lax-display text-lax-13" style="min-width: 0; font-weight: 600; white-space: nowrap; color: var(--lax-fg)">Bid admin</span></span><button type="button" aria-label="Search pages and records" class="text-lax-13" style="flex: 1; min-width: 0; height: calc(var(--spacing) * 8); display: flex; align-items: center; gap: calc(var(--spacing) * 2); padding: 0 calc(var(--spacing) * 2.5); border: 1px solid var(--lax-line); border-radius: var(--lax-radius-control); background: var(--lax-surface); box-shadow: var(--lax-shadow-xs); color: var(--lax-subtle); font-family: inherit; text-align: left"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block; color: currentColor"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Search pages and records…</span></button><div aria-label="Account: Alex Morgan" role="img" style="margin-left: auto; display: flex; align-items: center; gap: calc(var(--spacing) * 1)"><span style="display: flex; align-items: center; height: calc(var(--spacing) * 8); gap: calc(var(--spacing) * 2); padding: 0 calc(var(--spacing) * 2) 0 calc(var(--spacing) * 1); border-radius: var(--lax-radius-control)"><span aria-hidden="true" class="font-lax-display text-lax-12" style="display: flex; align-items: center; justify-content: center; width: calc(var(--spacing) * 6); height: calc(var(--spacing) * 6); border-radius: var(--lax-radius-pill); background: var(--lax-neutral-bg); color: var(--lax-neutral-fg); font-weight: 600; box-shadow: inset 0 0 0 1px var(--lax-line)">AM</span></span></div></header><main id="main-content" style="width: 100%; max-width: 80rem; margin: 0 auto; box-sizing: border-box; padding: calc(var(--spacing) * 5) calc(var(--spacing) * 4) calc(var(--spacing) * 16); display: flex; flex-direction: column; gap: calc(var(--spacing) * 6)"><x-import component-from-global-scope="LAX.Staff.PageHeader" title="Harbour Fine Art Holdings Ltd" breadcrumbs="{{H_bc}}" status="{{H_st}}" meta="{{H_meta}}" tabs="{{H_tabs}}"></x-import><x-import component-from-global-scope="LAX.Staff.StatGrid" label="Organisation summary" items="{{H_stats}}"></x-import></main></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 375, "height": 1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const noop = () => {};
+    const h = window.React.createElement, L = window.LAX, S = window.LAX.Staff;
+
+    const R = window.React;
+    const Link = (p) => h("a", Object.assign({}, p, { href: p.href || "#" }));
+    const ico = (paths, size) => h("svg", { "aria-hidden": true, xmlns: "http://www.w3.org/2000/svg", width: size || 16, height: size || 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", style: { flex: "none" }, dangerouslySetInnerHTML: { __html: paths } });
+    const sk = (cls, key) => h(S.Skeleton, { className: cls, key });
+    const btn = (label, variant, extra) => h(S.StaffButton, Object.assign({ variant, key: label }, extra || {}), label);
+    const foot = (cancel, ok, extra) => h(R.Fragment, null, btn(cancel, "secondary"), btn(ok, "primary", extra));
+    const crumbs = (items) => h(S.StaffBreadcrumbs, { items, Link });
+    const H_bc = crumbs([{ label: "Legal entities", href: "/admin/legal-entities" }, { label: "Harbour Fine Art Holdings Ltd" }]);
+    const H_st = h(S.StatusBadge, { tone: "success" }, "Approved");
+    const H_meta = h(R.Fragment, null, h(S.MetaItem, { label: "Kind" }, "Organisation · Gallery"), h(S.MetaItem, { label: "Stripe Connect" }, "Payouts enabled"));
+    const H_tabs = h(S.TabNav, { label: "Legal entity sections", Link, activeId: "overview", items: ["Overview", "Documents", "Compliance", "Stripe", "Sales", "Buyer agents", "Activity"].map((t) => ({ id: t.toLowerCase().replace(" ", "-"), label: t, href: "#" })) });
+    const H_stats = [{ id: "a", label: "Stripe Connect", value: "Payouts enabled" }, { id: "b", label: "Requirements due", value: "None" }, { id: "c", label: "Pending documents", value: "0" }];
+    const H_title = h(R.Fragment, null, "Impersonating ", h("span", { style: { fontWeight: 600, overflowWrap: "anywhere" } }, "Harbour Fine Art Holdings Ltd"), h("span", { style: { marginLeft: "calc(var(--spacing) * 2)", opacity: 0.8 } }, " · Session ends in ", h("span", { style: { fontVariantNumeric: "tabular-nums" } }, "3:59:55")));
+    const H_acts = h(R.Fragment, null, h(L.ButtonLink, { href: "#", Link, variant: "link", className: "text-lax-on-danger" }, "View as client"), h("form", null, h(S.StaffButton, { variant: "secondary", size: "md", className: "border-lax-on-danger bg-lax-on-danger text-lax-danger-solid hover:bg-lax-on-danger/90" }, "End now")));
+
+    return Object.assign({ yes: true, no: false, noop }, { H_bc, H_st, H_meta, H_tabs, H_stats, H_title, H_acts });
+  }
+}
+</script>
+</body>
+</html>

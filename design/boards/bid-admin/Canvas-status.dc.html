@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Canvas status · Bid admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/lax/components/bundle.css">
+<script src="ds/lax/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Outfit;src:url(ds/lax/fonts/outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(ds/lax/fonts/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{margin:0}
+</style>
+</helmet>
+<!-- Canvas status stamp, 21 Dec 2026 -->
+<div data-theme="light" data-lax-density="staff" style="min-height: 760px; background: var(--lax-canvas); color: var(--lax-fg); font-family: var(--font-lax); padding: calc(var(--spacing) * 16) calc(var(--spacing) * 20); box-sizing: border-box">
+<p style="margin: 0 0 calc(var(--spacing) * 2); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--lax-muted)">Canvas status</p>
+<h1 style="margin: 0 0 calc(var(--spacing) * 6); font-size: 40px; line-height: 1.15; font-weight: 600">Matches main @cb8ff89739</h1>
+<p style="margin: calc(var(--spacing) * -3) 0 calc(var(--spacing) * 8); font-size: 17px; color: var(--lax-muted)">For every screen and state drawn here. What is not drawn yet is listed on the right.</p>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--spacing) * 12)">
+<section>
+<h2 style="margin: 0 0 calc(var(--spacing) * 3); font-size: 20px; font-weight: 600">What this means</h2>
+<p style="margin: 0 0 calc(var(--spacing) * 3); font-size: 15px; line-height: 1.55; color: var(--lax-fg-muted, var(--lax-muted))">Every board here was checked against the Bid admin code on main at cb8ff89739 (21 Dec 2026). Copy, components and states are taken from the code. Kit parts are mounted live from the LAX Design System (version 1797789461-6bd6).</p>
+<p style="margin: 0 0 calc(var(--spacing) * 3); font-size: 15px; line-height: 1.55; color: var(--lax-fg-muted, var(--lax-muted))">436 boards: each screen at 1440 light, plus dark and 375 per flow, plus state sheets and open dialogs. An independent review checked the new areas against the code, and its findings are fixed.</p>
+<p style="margin: 0 0 calc(var(--spacing) * 3); font-size: 15px; line-height: 1.55; color: var(--lax-fg-muted, var(--lax-muted))">Sample people and emails are made up (example.com).</p>
+<h2 style="margin: calc(var(--spacing) * 8) 0 calc(var(--spacing) * 3); font-size: 20px; font-weight: 600">Known differences</h2>
+<p style="margin: 0 0 calc(var(--spacing) * 3); font-size: 15px; line-height: 1.55; color: var(--lax-fg-muted, var(--lax-muted))">gaps.tsv in this canvas lists 45 places where a board cannot copy the code exactly: kit parts that cannot be mounted, code that breaks a system rule, and parts drawn with tokens. Read it before redesigning a screen.</p>
+</section>
+<section>
+<h2 style="margin: 0 0 calc(var(--spacing) * 3); font-size: 20px; font-weight: 600">Not drawn yet</h2>
+<p style="margin: 0 0 calc(var(--spacing) * 3); font-size: 15px; line-height: 1.55; color: var(--lax-fg-muted, var(--lax-muted))">174 states that exist in the code have no board yet. Each is listed as a not-drawn row in gaps.tsv, by screen. By area:</p>
+<ul style="margin: 0; padding-left: calc(var(--spacing) * 5); columns: 2; font-size: 14px; line-height: 1.7; color: var(--lax-fg)"><li>sales: 23</li><li>lots: 21</li><li>inbox: 15</li><li>compliance: 12</li><li>collections: 12</li><li>private sales: 12</li><li>settings: 9</li><li>dashboard: 9</li><li>submissions: 9</li><li>staff: 6</li><li>deliveries: 6</li><li>event rsvps: 5</li><li>categories: 4</li><li>lot fulfilment: 4</li><li>audit: 4</li><li>failed jobs: 4</li><li>saleroom: 3</li><li>venues: 3</li><li>finance: 3</li><li>payments: 3</li><li>disputes: 3</li><li>artists: 1</li><li>clients: 1</li><li>payouts: 1</li><li>no access: 1</li></ul>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

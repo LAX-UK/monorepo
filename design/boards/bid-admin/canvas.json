@@ -1,1637 +1,4448 @@
 {
-"v": 3,
-"createdOnFiles": {
-"v": 1,
-"at": "2026-12-12T12:00:00Z"
-},
-"title": "Bid admin — screens",
-"launch": {
-"view": "canvas"
-},
-"pages": [
-{
-"id": "overview",
-"name": "Dashboard"
-},
-{
-"id": "inbox",
-"name": "Inbox"
-},
-{
-"id": "sales",
-"name": "Sales and lots"
-},
-{
-"id": "lots",
-"name": "Lot record"
-},
-{
-"id": "private-sales",
-"name": "Private sales"
-},
-{
-"id": "clients",
-"name": "Clients"
-},
-{
-"id": "consignments",
-"name": "Consignments"
-},
-{
-"id": "operations",
-"name": "Operations"
-},
-{
-"id": "money",
-"name": "Money"
-},
-{
-"id": "compliance",
-"name": "Compliance"
-},
-{
-"id": "staff",
-"name": "Staff and roles"
-},
-{
-"id": "settings",
-"name": "Settings"
-},
-{
-"id": "saleroom",
-"name": "Saleroom console"
-}
-],
-"boards": {
-"Main.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Overview · desktop 1440 · light",
-"page": "overview",
-"expand": "fill"
-},
-"Overview-phone.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 375,
-"h": 1650,
-"title": "Overview · 375 · light",
-"page": "overview",
-"expand": "fill"
-},
-"Overview-dark.dc.html": {
-"x": 1975,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Overview · desktop 1440 · dark",
-"page": "overview",
-"expand": "fill"
-},
-"Inbox-list.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Inbox · unanswered · 1 selected · light",
-"page": "inbox",
-"expand": "fill"
-},
-"Inbox-list-empty.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Inbox · unanswered, empty",
-"page": "inbox",
-"expand": "fill"
-},
-"Inbox-list-error.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Inbox · did not load",
-"page": "inbox",
-"expand": "fill"
-},
-"Inbox-list-phone.dc.html": {
-"x": 4560,
-"y": 0,
-"w": 375,
-"h": 850,
-"title": "Inbox · 375 · light",
-"page": "inbox",
-"expand": "fill"
-},
-"Inbox-record.dc.html": {
-"x": 0,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Inbox thread · light",
-"page": "inbox",
-"expand": "fill"
-},
-"Inbox-record-dark.dc.html": {
-"x": 1520,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Inbox thread · dark",
-"page": "inbox",
-"expand": "fill"
-},
-"Inbox-saved-replies.dc.html": {
-"x": 3040,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Saved replies · light",
-"page": "inbox",
-"expand": "fill"
-},
-"Inbox-saved-replies-dialog.dc.html": {
-"x": 4560,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Saved replies · new reply · empty fields",
-"page": "inbox",
-"expand": "fill"
-},
-"Sales-list.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Sales list · desktop 1440 · light",
-"page": "sales",
-"expand": "fill"
-},
-"Sales-list-no-results.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Sales list · filtered, no results",
-"page": "sales",
-"expand": "fill"
-},
-"Sales-record.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Sale record · overview · light",
-"page": "sales",
-"expand": "fill"
-},
-"Sales-dark.dc.html": {
-"x": 4560,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Sale record · overview · dark",
-"page": "sales",
-"expand": "fill"
-},
-"Sales-lots.dc.html": {
-"x": 0,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Lots in a sale · light",
-"page": "sales",
-"expand": "fill"
-},
-"Sales-registrations-paddle.dc.html": {
-"x": 1520,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Registrations · assign a paddle · error",
-"page": "sales",
-"expand": "fill"
-},
-"Sales-lot-editor.dc.html": {
-"x": 3040,
-"y": 1820,
-"w": 1440,
-"h": 2200,
-"title": "Lot editor · auction setup · light",
-"page": "sales",
-"expand": "fill"
-},
-"Sales-lot-editor-error.dc.html": {
-"x": 4560,
-"y": 1820,
-"w": 1440,
-"h": 2450,
-"title": "Lot editor · validation errors",
-"page": "sales",
-"expand": "fill"
-},
-"Sales-lot-editor-premium.dc.html": {
-"x": 0,
-"y": 4390,
-"w": 1440,
-"h": 2250,
-"title": "Lot editor · lot has its own premium",
-"page": "sales",
-"expand": "fill"
-},
-"Sales-lots-list.dc.html": {
-"x": 1520,
-"y": 4390,
-"w": 1440,
-"h": 1700,
-"title": "Lots list · desktop 1440 · light",
-"page": "sales",
-"expand": "fill"
-},
-"LotRecord-overview.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Lot record · overview · light",
-"page": "lots",
-"expand": "fill"
-},
-"LotRecord-overview-dark.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Lot record · overview · dark",
-"page": "lots",
-"expand": "fill"
-},
-"LotRecord-bids.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Lot record · bidding · light",
-"page": "lots",
-"expand": "fill"
-},
-"LotRecord-bids-empty.dc.html": {
-"x": 4560,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Lot record · bidding · no bids, scheduled maximums",
-"page": "lots",
-"expand": "fill"
-},
-"LotRecord-activity.dc.html": {
-"x": 0,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Lot record · activity · light",
-"page": "lots",
-"expand": "fill"
-},
-"LotRecord-images.dc.html": {
-"x": 1520,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Lot record · media · light",
-"page": "lots",
-"expand": "fill"
-},
-"LotRecord-documents.dc.html": {
-"x": 3040,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Lot record · documents · light",
-"page": "lots",
-"expand": "fill"
-},
-"LotRecord-documents-empty.dc.html": {
-"x": 4560,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Lot record · documents · none yet",
-"page": "lots",
-"expand": "fill"
-},
-"PrivateSales-list.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Private sales list · light",
-"page": "private-sales",
-"expand": "fill"
-},
-"PrivateSales-list-dark.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Private sales list · dark",
-"page": "private-sales",
-"expand": "fill"
-},
-"PrivateSales-list-empty.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Private sales list · empty",
-"page": "private-sales",
-"expand": "fill"
-},
-"PrivateSales-list-error.dc.html": {
-"x": 4560,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Private sales list · load error",
-"page": "private-sales",
-"expand": "fill"
-},
-"PrivateSales-record.dc.html": {
-"x": 0,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Private sale record · offer · light",
-"page": "private-sales",
-"expand": "fill"
-},
-"PrivateSales-record-dark.dc.html": {
-"x": 1520,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Private sale record · offer · dark",
-"page": "private-sales",
-"expand": "fill"
-},
-"Clients-list.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Clients list · desktop 1440 · light",
-"page": "clients",
-"expand": "fill"
-},
-"Clients-list-loading.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Clients list · loading",
-"page": "clients",
-"expand": "fill"
-},
-"Clients-list-phone.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 375,
-"h": 1050,
-"title": "Clients list · 375 · light",
-"page": "clients",
-"expand": "fill"
-},
-"Clients-record.dc.html": {
-"x": 3495,
-"y": 0,
-"w": 1440,
-"h": 1800,
-"title": "Client record · KYC · light",
-"page": "clients",
-"expand": "fill"
-},
-"Clients-dark.dc.html": {
-"x": 0,
-"y": 1920,
-"w": 1440,
-"h": 1800,
-"title": "Client record · dark",
-"page": "clients",
-"expand": "fill"
-},
-"Consignments-list.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Submissions list · 2 selected · light",
-"page": "consignments",
-"expand": "fill"
-},
-"Consignments-list-empty.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Submissions list · empty",
-"page": "consignments",
-"expand": "fill"
-},
-"Consignments-dark.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Submissions list · dark",
-"page": "consignments",
-"expand": "fill"
-},
-"Consignments-record.dc.html": {
-"x": 4560,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Submission record · light",
-"page": "consignments",
-"expand": "fill"
-},
-"Deliveries-list.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Deliveries list · waiting for a price · light",
-"page": "operations",
-"expand": "fill"
-},
-"Deliveries-list-empty.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Deliveries list · empty",
-"page": "operations",
-"expand": "fill"
-},
-"Deliveries-list-error.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Deliveries list · did not load",
-"page": "operations",
-"expand": "fill"
-},
-"Deliveries-panel.dc.html": {
-"x": 4560,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Deliveries · delivery panel open · light",
-"page": "operations",
-"expand": "fill"
-},
-"Collections-day.dc.html": {
-"x": 0,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Collections · day · light",
-"page": "operations",
-"expand": "fill"
-},
-"Collections-day-dark.dc.html": {
-"x": 1520,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Collections · day · dark",
-"page": "operations",
-"expand": "fill"
-},
-"Collections-day-closed.dc.html": {
-"x": 3040,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Collections · closed day · empty",
-"page": "operations",
-"expand": "fill"
-},
-"Collections-not-collected.dc.html": {
-"x": 4560,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Collections · not collected · light",
-"page": "operations",
-"expand": "fill"
-},
-"Collections-error.dc.html": {
-"x": 0,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Collections · did not load",
-"page": "operations",
-"expand": "fill"
-},
-"Fulfilment-list.dc.html": {
-"x": 1520,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Lot fulfilment · list · light",
-"page": "operations",
-"expand": "fill"
-},
-"Fulfilment-panel.dc.html": {
-"x": 3040,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Lot fulfilment · lot panel open",
-"page": "operations",
-"expand": "fill"
-},
-"Fulfilment-list-empty.dc.html": {
-"x": 4560,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Lot fulfilment · empty",
-"page": "operations",
-"expand": "fill"
-},
-"AuditLog-list.dc.html": {
-"x": 0,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "Audit log · list · light",
-"page": "operations",
-"expand": "fill"
-},
-"AuditLog-event.dc.html": {
-"x": 1520,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "Audit log · event panel (640px sheet)",
-"page": "operations",
-"expand": "fill"
-},
-"AuditLog-list-empty.dc.html": {
-"x": 3040,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "Audit log · empty",
-"page": "operations",
-"expand": "fill"
-},
-"FailedJobs-list.dc.html": {
-"x": 4560,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "Failed jobs · needs review · light",
-"page": "operations",
-"expand": "fill"
-},
-"FailedJobs-list-empty.dc.html": {
-"x": 0,
-"y": 7280,
-"w": 1440,
-"h": 1700,
-"title": "Failed jobs · empty",
-"page": "operations",
-"expand": "fill"
-},
-"Money-finance.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Finance overview · light",
-"page": "money",
-"expand": "fill"
-},
-"Money-payments.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Payments list · light",
-"page": "money",
-"expand": "fill"
-},
-"Money-payments-refund.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Payments · refund dialog",
-"page": "money",
-"expand": "fill"
-},
-"Money-dark.dc.html": {
-"x": 4560,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Payments list · dark",
-"page": "money",
-"expand": "fill"
-},
-"Money-payouts.dc.html": {
-"x": 0,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Payouts list · light",
-"page": "money",
-"expand": "fill"
-},
-"Disputes-list.dc.html": {
-"x": 1520,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Disputes list · open · light",
-"page": "money",
-"expand": "fill"
-},
-"Disputes-list-empty.dc.html": {
-"x": 3040,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Disputes list · empty",
-"page": "money",
-"expand": "fill"
-},
-"Disputes-record.dc.html": {
-"x": 4560,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Dispute case · allocate · light",
-"page": "money",
-"expand": "fill"
-},
-"Disputes-dark.dc.html": {
-"x": 0,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Dispute case · allocate · dark",
-"page": "money",
-"expand": "fill"
-},
-"Compliance-list.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Data requests list · light",
-"page": "compliance",
-"expand": "fill"
-},
-"Compliance-dark.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Data requests list · dark",
-"page": "compliance",
-"expand": "fill"
-},
-"Compliance-record.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Data request record · light",
-"page": "compliance",
-"expand": "fill"
-},
-"Compliance-extend.dc.html": {
-"x": 4560,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Data request · extend dialog",
-"page": "compliance",
-"expand": "fill"
-},
-"Aml-list.dc.html": {
-"x": 0,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "AML screening · list · light",
-"page": "compliance",
-"expand": "fill"
-},
-"Aml-record.dc.html": {
-"x": 1520,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "AML screening · screening panel · light",
-"page": "compliance",
-"expand": "fill"
-},
-"Aml-record-dark.dc.html": {
-"x": 3040,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "AML screening · screening panel · dark",
-"page": "compliance",
-"expand": "fill"
-},
-"Aml-list-empty.dc.html": {
-"x": 4560,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "AML screening · empty",
-"page": "compliance",
-"expand": "fill"
-},
-"SourceOfFunds-list.dc.html": {
-"x": 0,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Source of funds · pending · light",
-"page": "compliance",
-"expand": "fill"
-},
-"SourceOfFunds-record.dc.html": {
-"x": 1520,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Source of funds · case record · light",
-"page": "compliance",
-"expand": "fill"
-},
-"SourceOfFunds-record-dark.dc.html": {
-"x": 3040,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Source of funds · case record · dark",
-"page": "compliance",
-"expand": "fill"
-},
-"Staff-list.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Staff list · light",
-"page": "staff",
-"expand": "fill"
-},
-"Staff-record.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Staff record · roles · light",
-"page": "staff",
-"expand": "fill"
-},
-"Staff-add-role-error.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Staff record · add role · errors",
-"page": "staff",
-"expand": "fill"
-},
-"Staff-dark.dc.html": {
-"x": 4560,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Staff record · dark",
-"page": "staff",
-"expand": "fill"
-},
-"Settings-security.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Security settings · optional · light",
-"page": "settings",
-"expand": "fill"
-},
-"Settings-security-confirm.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Security settings · confirm",
-"page": "settings",
-"expand": "fill"
-},
-"Settings-dark.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Security settings · required (after saving) · dark",
-"page": "settings",
-"expand": "fill"
-},
-"Saleroom-hub.dc.html": {
-"x": 0,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Saleroom hub · light",
-"page": "saleroom",
-"expand": "fill"
-},
-"Saleroom-console.dc.html": {
-"x": 1520,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Clerk console · live · light",
-"page": "saleroom",
-"expand": "fill"
-},
-"Saleroom-console-phone.dc.html": {
-"x": 3040,
-"y": 0,
-"w": 375,
-"h": 950,
-"title": "Clerk console · 375 · read-only",
-"page": "saleroom",
-"expand": "fill"
-},
-"Saleroom-dark.dc.html": {
-"x": 3495,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Clerk console · live · dark",
-"page": "saleroom",
-"expand": "fill"
-},
-"Payouts-list-empty.dc.html": {
-"x": 1520,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Payouts list · empty · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Payouts-list-error.dc.html": {
-"x": 3040,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Payouts list · error · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Payouts-list-read-only.dc.html": {
-"x": 4560,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Payouts list · read-only role · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Payouts-send-now-confirm.dc.html": {
-"x": 0,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "Payouts · send now confirm · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Payouts-reverse.dc.html": {
-"x": 1520,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "Payouts · reverse payout · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Payouts-failed-retry.dc.html": {
-"x": 3040,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "Payouts · payout failed · retry · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"NoAccess-default.dc.html": {
-"x": 3495,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "No access · desktop 1440 · light",
-"page": "overview",
-"expand": "fill"
-},
-"Settlement-default.dc.html": {
-"x": 4560,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "Settlement run · default · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Settlement-error.dc.html": {
-"x": 0,
-"y": 7280,
-"w": 1440,
-"h": 1700,
-"title": "Settlement run · error · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Settlement-partial-failure.dc.html": {
-"x": 1520,
-"y": 7280,
-"w": 1440,
-"h": 1700,
-"title": "Settlement run · run refused, one sale held · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Payments-list-empty.dc.html": {
-"x": 3040,
-"y": 7280,
-"w": 1440,
-"h": 1700,
-"title": "Payments list · empty · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Payments-list-error.dc.html": {
-"x": 4560,
-"y": 7280,
-"w": 1440,
-"h": 1700,
-"title": "Payments list · error · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Payments-refund-step-up.dc.html": {
-"x": 0,
-"y": 9100,
-"w": 1440,
-"h": 1700,
-"title": "Payments · refund step-up · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Payments-manual-review-release.dc.html": {
-"x": 1520,
-"y": 9100,
-"w": 1440,
-"h": 1700,
-"title": "Payments · manual review · release for checkout · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Payments-manual-review-refund.dc.html": {
-"x": 3040,
-"y": 9100,
-"w": 1440,
-"h": 1700,
-"title": "Payments · manual review · refund · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Accounting-queue.dc.html": {
-"x": 4560,
-"y": 9100,
-"w": 1440,
-"h": 1700,
-"title": "Accounting queue · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Accounting-queue-empty.dc.html": {
-"x": 0,
-"y": 10920,
-"w": 1440,
-"h": 1700,
-"title": "Accounting queue · empty · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Accounting-queue-error.dc.html": {
-"x": 1520,
-"y": 10920,
-"w": 1440,
-"h": 1700,
-"title": "Accounting queue · error · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Accounting-queue-read-only.dc.html": {
-"x": 3040,
-"y": 10920,
-"w": 1440,
-"h": 1700,
-"title": "Accounting queue · read-only role · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Finance-overview-error.dc.html": {
-"x": 4560,
-"y": 10920,
-"w": 1440,
-"h": 1700,
-"title": "Finance overview · error · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Xero-disconnect-confirm.dc.html": {
-"x": 0,
-"y": 12740,
-"w": 1440,
-"h": 1700,
-"title": "Xero integration · disconnect confirm · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Xero-needs-reconnecting.dc.html": {
-"x": 1520,
-"y": 12740,
-"w": 1440,
-"h": 1700,
-"title": "Xero integration · token expired · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Disputes-list-error.dc.html": {
-"x": 3040,
-"y": 12740,
-"w": 1440,
-"h": 1700,
-"title": "Disputes list · error · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Disputes-case-error.dc.html": {
-"x": 4560,
-"y": 12740,
-"w": 1440,
-"h": 1700,
-"title": "Dispute case · error · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Disputes-allocation-save.dc.html": {
-"x": 0,
-"y": 14560,
-"w": 1440,
-"h": 1700,
-"title": "Dispute case · save allocation · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Disputes-allocation-step-up.dc.html": {
-"x": 1520,
-"y": 14560,
-"w": 1440,
-"h": 1700,
-"title": "Dispute case · save allocation step-up · desktop 1440 · light",
-"page": "money",
-"expand": "fill"
-},
-"Saleroom-hub-empty.dc.html": {
-"x": 0,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Saleroom hub · empty · desktop 1440 · light",
-"page": "saleroom",
-"expand": "fill"
-},
-"Saleroom-hub-error.dc.html": {
-"x": 1520,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Saleroom hub · error · desktop 1440 · light",
-"page": "saleroom",
-"expand": "fill"
-},
-"Saleroom-console-error.dc.html": {
-"x": 3040,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Clerk console · error · desktop 1440 · light",
-"page": "saleroom",
-"expand": "fill"
-},
-"Saleroom-console-connection-lost.dc.html": {
-"x": 0,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Clerk console · connection lost · desktop 1440 · light",
-"page": "saleroom",
-"expand": "fill"
-},
-"Sales-list-empty.dc.html": {
-"x": 3040,
-"y": 4390,
-"w": 1440,
-"h": 1700,
-"title": "Sales list · empty · desktop 1440 · light",
-"page": "sales",
-"expand": "fill"
-},
-"Sales-list-error.dc.html": {
-"x": 4560,
-"y": 4390,
-"w": 1440,
-"h": 1700,
-"title": "Sales list · error · desktop 1440 · light",
-"page": "sales",
-"expand": "fill"
-},
-"Sales-record-error.dc.html": {
-"x": 0,
-"y": 6760,
-"w": 1440,
-"h": 1700,
-"title": "Sale record · overview · error · desktop 1440 · light",
-"page": "sales",
-"expand": "fill"
-},
-"Sales-lots-error.dc.html": {
-"x": 1520,
-"y": 6760,
-"w": 1440,
-"h": 1700,
-"title": "Sale lots tab · error · desktop 1440 · light",
-"page": "sales",
-"expand": "fill"
-},
-"Lots-list-empty.dc.html": {
-"x": 3040,
-"y": 6760,
-"w": 1440,
-"h": 1700,
-"title": "Lots list · empty · desktop 1440 · light",
-"page": "sales",
-"expand": "fill"
-},
-"Lots-list-error.dc.html": {
-"x": 4560,
-"y": 6760,
-"w": 1440,
-"h": 1700,
-"title": "Lots list · error · desktop 1440 · light",
-"page": "sales",
-"expand": "fill"
-},
-"Lots-list-read-only.dc.html": {
-"x": 0,
-"y": 8580,
-"w": 1440,
-"h": 1700,
-"title": "Lots list · read-only role · desktop 1440 · light",
-"page": "sales",
-"expand": "fill"
-},
-"LotRecord-overview-error.dc.html": {
-"x": 0,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Lot record · overview · error · desktop 1440 · light",
-"page": "lots",
-"expand": "fill"
-},
-"LotRecord-bids-error.dc.html": {
-"x": 1520,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Lot record · bidding · error · desktop 1440 · light",
-"page": "lots",
-"expand": "fill"
-},
-"Consignments-list-error.dc.html": {
-"x": 0,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Submissions list · error · desktop 1440 · light",
-"page": "consignments",
-"expand": "fill"
-},
-"Consignments-record-error.dc.html": {
-"x": 1520,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Submission record · error · desktop 1440 · light",
-"page": "consignments",
-"expand": "fill"
-},
-"Inbox-list-read-only.dc.html": {
-"x": 0,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Inbox · read-only role · desktop 1440 · light",
-"page": "inbox",
-"expand": "fill"
-},
-"Inbox-thread-error.dc.html": {
-"x": 1520,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "Inbox thread · error · desktop 1440 · light",
-"page": "inbox",
-"expand": "fill"
-},
-"Clients-list-empty.dc.html": {
-"x": 1520,
-"y": 1920,
-"w": 1440,
-"h": 1700,
-"title": "Clients list · empty · desktop 1440 · light",
-"page": "clients",
-"expand": "fill"
-},
-"Clients-list-error.dc.html": {
-"x": 3040,
-"y": 1920,
-"w": 1440,
-"h": 1700,
-"title": "Clients list · error · desktop 1440 · light",
-"page": "clients",
-"expand": "fill"
-},
-"Clients-record-error.dc.html": {
-"x": 4560,
-"y": 1920,
-"w": 1440,
-"h": 1700,
-"title": "Client record · error · desktop 1440 · light",
-"page": "clients",
-"expand": "fill"
-},
-"Deliveries-list-read-only.dc.html": {
-"x": 1520,
-"y": 7280,
-"w": 1440,
-"h": 1700,
-"title": "Deliveries list · read-only role · desktop 1440 · light",
-"page": "operations",
-"expand": "fill"
-},
-"FailedJobs-list-read-only.dc.html": {
-"x": 3040,
-"y": 7280,
-"w": 1440,
-"h": 1700,
-"title": "Failed jobs · read-only role · desktop 1440 · light",
-"page": "operations",
-"expand": "fill"
-},
-"FailedJobs-list-error.dc.html": {
-"x": 4560,
-"y": 7280,
-"w": 1440,
-"h": 1700,
-"title": "Failed jobs · error · desktop 1440 · light",
-"page": "operations",
-"expand": "fill"
-},
-"AuditLog-list-error.dc.html": {
-"x": 0,
-"y": 9100,
-"w": 1440,
-"h": 1700,
-"title": "Audit log · error · desktop 1440 · light",
-"page": "operations",
-"expand": "fill"
-},
-"Fulfilment-list-error.dc.html": {
-"x": 1520,
-"y": 9100,
-"w": 1440,
-"h": 1700,
-"title": "Lot fulfilment · error · desktop 1440 · light",
-"page": "operations",
-"expand": "fill"
-},
-"Aml-list-error.dc.html": {
-"x": 4560,
-"y": 3640,
-"w": 1440,
-"h": 1700,
-"title": "AML screening · error · desktop 1440 · light",
-"page": "compliance",
-"expand": "fill"
-},
-"SourceOfFunds-list-empty.dc.html": {
-"x": 0,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "Source of funds · empty · desktop 1440 · light",
-"page": "compliance",
-"expand": "fill"
-},
-"SourceOfFunds-list-error.dc.html": {
-"x": 1520,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "Source of funds · error · desktop 1440 · light",
-"page": "compliance",
-"expand": "fill"
-},
-"SourceOfFunds-record-error.dc.html": {
-"x": 3040,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "Source of funds case · error · desktop 1440 · light",
-"page": "compliance",
-"expand": "fill"
-},
-"Compliance-list-error.dc.html": {
-"x": 4560,
-"y": 5460,
-"w": 1440,
-"h": 1700,
-"title": "Data requests list · error · desktop 1440 · light",
-"page": "compliance",
-"expand": "fill"
-},
-"Compliance-record-error.dc.html": {
-"x": 0,
-"y": 7280,
-"w": 1440,
-"h": 1700,
-"title": "Data request record · error · desktop 1440 · light",
-"page": "compliance",
-"expand": "fill"
-},
-"Staff-list-empty.dc.html": {
-"x": 0,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Staff list · empty · desktop 1440 · light",
-"page": "staff",
-"expand": "fill"
-},
-"Staff-list-error.dc.html": {
-"x": 1520,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Staff list · error · desktop 1440 · light",
-"page": "staff",
-"expand": "fill"
-},
-"Staff-access-review-error.dc.html": {
-"x": 3040,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Access review · error · desktop 1440 · light",
-"page": "staff",
-"expand": "fill"
-},
-"Settings-security-save-failed.dc.html": {
-"x": 4560,
-"y": 0,
-"w": 1440,
-"h": 1700,
-"title": "Security settings · save failed · desktop 1440 · light",
-"page": "settings",
-"expand": "fill"
-},
-"Overview-error.dc.html": {
-"x": 0,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Dashboard · error · desktop 1440 · light",
-"page": "overview",
-"expand": "fill"
-},
-"Overview-held-payment-dialog.dc.html": {
-"x": 1520,
-"y": 1820,
-"w": 1440,
-"h": 1700,
-"title": "Dashboard · held payment request · desktop 1440 · light",
-"page": "overview",
-"expand": "fill"
-}
-},
-"order": [
-"Main.dc.html",
-"Overview-phone.dc.html",
-"Overview-dark.dc.html",
-"Inbox-list.dc.html",
-"Inbox-list-empty.dc.html",
-"Inbox-list-error.dc.html",
-"Inbox-list-phone.dc.html",
-"Inbox-record.dc.html",
-"Inbox-record-dark.dc.html",
-"Inbox-saved-replies.dc.html",
-"Inbox-saved-replies-dialog.dc.html",
-"Sales-list.dc.html",
-"Sales-list-no-results.dc.html",
-"Sales-record.dc.html",
-"Sales-dark.dc.html",
-"Sales-lots.dc.html",
-"Sales-registrations-paddle.dc.html",
-"Sales-lot-editor.dc.html",
-"Sales-lot-editor-error.dc.html",
-"Sales-lot-editor-premium.dc.html",
-"Sales-lots-list.dc.html",
-"LotRecord-overview.dc.html",
-"LotRecord-overview-dark.dc.html",
-"LotRecord-bids.dc.html",
-"LotRecord-bids-empty.dc.html",
-"LotRecord-activity.dc.html",
-"LotRecord-images.dc.html",
-"LotRecord-documents.dc.html",
-"LotRecord-documents-empty.dc.html",
-"PrivateSales-list.dc.html",
-"PrivateSales-list-dark.dc.html",
-"PrivateSales-list-empty.dc.html",
-"PrivateSales-list-error.dc.html",
-"PrivateSales-record.dc.html",
-"PrivateSales-record-dark.dc.html",
-"Clients-list.dc.html",
-"Clients-list-loading.dc.html",
-"Clients-list-phone.dc.html",
-"Clients-record.dc.html",
-"Clients-dark.dc.html",
-"Consignments-list.dc.html",
-"Consignments-list-empty.dc.html",
-"Consignments-dark.dc.html",
-"Consignments-record.dc.html",
-"Deliveries-list.dc.html",
-"Deliveries-list-empty.dc.html",
-"Deliveries-list-error.dc.html",
-"Deliveries-panel.dc.html",
-"Collections-day.dc.html",
-"Collections-day-dark.dc.html",
-"Collections-day-closed.dc.html",
-"Collections-not-collected.dc.html",
-"Collections-error.dc.html",
-"Fulfilment-list.dc.html",
-"Fulfilment-panel.dc.html",
-"Fulfilment-list-empty.dc.html",
-"AuditLog-list.dc.html",
-"AuditLog-event.dc.html",
-"AuditLog-list-empty.dc.html",
-"FailedJobs-list.dc.html",
-"FailedJobs-list-empty.dc.html",
-"Money-finance.dc.html",
-"Money-payments.dc.html",
-"Money-payments-refund.dc.html",
-"Money-dark.dc.html",
-"Money-payouts.dc.html",
-"Disputes-list.dc.html",
-"Disputes-list-empty.dc.html",
-"Disputes-record.dc.html",
-"Disputes-dark.dc.html",
-"Compliance-list.dc.html",
-"Compliance-dark.dc.html",
-"Compliance-record.dc.html",
-"Compliance-extend.dc.html",
-"Aml-list.dc.html",
-"Aml-record.dc.html",
-"Aml-record-dark.dc.html",
-"Aml-list-empty.dc.html",
-"SourceOfFunds-list.dc.html",
-"SourceOfFunds-record.dc.html",
-"SourceOfFunds-record-dark.dc.html",
-"Staff-list.dc.html",
-"Staff-record.dc.html",
-"Staff-add-role-error.dc.html",
-"Staff-dark.dc.html",
-"Settings-security.dc.html",
-"Settings-security-confirm.dc.html",
-"Settings-dark.dc.html",
-"Saleroom-hub.dc.html",
-"Saleroom-console.dc.html",
-"Saleroom-console-phone.dc.html",
-"Saleroom-dark.dc.html",
-"Payouts-list-empty.dc.html",
-"Payouts-list-error.dc.html",
-"Payouts-list-read-only.dc.html",
-"Payouts-send-now-confirm.dc.html",
-"Payouts-reverse.dc.html",
-"Payouts-failed-retry.dc.html",
-"NoAccess-default.dc.html",
-"Settlement-default.dc.html",
-"Settlement-error.dc.html",
-"Settlement-forbidden.dc.html",
-"Settlement-partial-failure.dc.html",
-"Payments-list-empty.dc.html",
-"Payments-list-error.dc.html",
-"Payments-refund-step-up.dc.html",
-"Payments-manual-review-release.dc.html",
-"Payments-manual-review-refund.dc.html",
-"Accounting-queue.dc.html",
-"Accounting-queue-empty.dc.html",
-"Accounting-queue-error.dc.html",
-"Accounting-queue-read-only.dc.html",
-"Finance-overview-error.dc.html",
-"Xero-disconnect-confirm.dc.html",
-"Xero-needs-reconnecting.dc.html",
-"Disputes-list-error.dc.html",
-"Disputes-case-error.dc.html",
-"Disputes-case-forbidden.dc.html",
-"Disputes-allocation-save.dc.html",
-"Disputes-allocation-step-up.dc.html",
-"Saleroom-hub-empty.dc.html",
-"Saleroom-hub-error.dc.html",
-"Saleroom-console-error.dc.html",
-"Saleroom-console-forbidden.dc.html",
-"Saleroom-console-connection-lost.dc.html",
-"Sales-list-empty.dc.html",
-"Sales-list-error.dc.html",
-"Sales-record-error.dc.html",
-"Sales-lots-error.dc.html",
-"Lots-list-empty.dc.html",
-"Lots-list-error.dc.html",
-"Lots-list-read-only.dc.html",
-"LotRecord-overview-error.dc.html",
-"LotRecord-bids-error.dc.html",
-"Consignments-list-error.dc.html",
-"Consignments-record-error.dc.html",
-"Inbox-list-read-only.dc.html",
-"Inbox-thread-error.dc.html",
-"Clients-list-empty.dc.html",
-"Clients-list-error.dc.html",
-"Clients-record-error.dc.html",
-"Clients-record-forbidden.dc.html",
-"Deliveries-list-read-only.dc.html",
-"FailedJobs-list-read-only.dc.html",
-"FailedJobs-list-error.dc.html",
-"AuditLog-list-error.dc.html",
-"Fulfilment-list-error.dc.html",
-"Aml-list-error.dc.html",
-"Aml-list-forbidden.dc.html",
-"SourceOfFunds-list-empty.dc.html",
-"SourceOfFunds-list-error.dc.html",
-"SourceOfFunds-record-error.dc.html",
-"SourceOfFunds-record-forbidden.dc.html",
-"Compliance-list-error.dc.html",
-"Compliance-list-forbidden.dc.html",
-"Compliance-record-error.dc.html",
-"Compliance-record-forbidden.dc.html",
-"Staff-list-empty.dc.html",
-"Staff-list-error.dc.html",
-"Staff-access-review-error.dc.html",
-"Settings-security-save-failed.dc.html",
-"Overview-error.dc.html",
-"Overview-held-payment-dialog.dc.html"
-],
-"notes": {},
-"designSystems": [
-{
-"title": "LAX Design System",
-"namespace": "lax",
-"artifact": "https://claude.ai/artifact/1d44bdfb-6a8a-4d69-9498-eb9fc03d1d3d",
-"version": "1797011042-22e8",
-"copiedAt": "2026-12-12T00:04:00Z"
-}
-]
+	"v": 3,
+	"attachments": {},
+	"boards": {
+		"Accounting-queue-details.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "money",
+			"title": "Accounting · details sheet",
+			"w": 1440,
+			"x": 0,
+			"y": 17380
+		},
+		"Accounting-queue-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Accounting queue · empty · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 10920
+		},
+		"Accounting-queue-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Accounting queue · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 10920
+		},
+		"Accounting-queue-read-only.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Accounting queue · read-only role · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 10920
+		},
+		"Accounting-queue-states.dc.html": {
+			"expand": "fill",
+			"h": 3592,
+			"page": "money",
+			"title": "Accounting queue · states",
+			"w": 1440,
+			"x": 1520,
+			"y": 17380
+		},
+		"Accounting-queue.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Accounting queue · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 9100
+		},
+		"Admin-not-found.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "overview",
+			"title": "Admin not-found page",
+			"w": 1440,
+			"x": 0,
+			"y": 4740
+		},
+		"Aml-decide-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "compliance",
+			"title": "AML screening · MLRO block decision dialog",
+			"w": 1440,
+			"x": 0,
+			"y": 9180
+		},
+		"Aml-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "AML screening · empty",
+			"w": 1440,
+			"x": 4560,
+			"y": 1820
+		},
+		"Aml-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "AML screening · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 3640
+		},
+		"Aml-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "AML screening · list · light",
+			"w": 1440,
+			"x": 0,
+			"y": 1820
+		},
+		"Aml-record-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "AML screening · screening panel · dark",
+			"w": 1440,
+			"x": 3040,
+			"y": 1820
+		},
+		"Aml-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "AML screening · screening panel · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 1820
+		},
+		"Artists-delete-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "settings",
+			"title": "Delete artist dialog",
+			"w": 1440,
+			"x": 0,
+			"y": 1900
+		},
+		"Artists-duplicates-states.dc.html": {
+			"expand": "fill",
+			"h": 3792,
+			"page": "settings",
+			"title": "Artist duplicates · empty, chosen, error, loading",
+			"w": 1440,
+			"x": 1520,
+			"y": 1900
+		},
+		"Artists-duplicates.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Artist duplicates",
+			"w": 1440,
+			"x": 3040,
+			"y": 1900
+		},
+		"Artists-edit-states.dc.html": {
+			"expand": "fill",
+			"h": 7040,
+			"page": "settings",
+			"title": "Edit artist · errors, merged, loading, not found",
+			"w": 1440,
+			"x": 4560,
+			"y": 1900
+		},
+		"Artists-edit.dc.html": {
+			"expand": "fill",
+			"h": 2600,
+			"page": "settings",
+			"title": "Edit artist",
+			"w": 1440,
+			"x": 6080,
+			"y": 1900
+		},
+		"Artists-list-states.dc.html": {
+			"expand": "fill",
+			"h": 4940,
+			"page": "settings",
+			"title": "Artists list · states",
+			"w": 1440,
+			"x": 7600,
+			"y": 1900
+		},
+		"Artists-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Artists list",
+			"w": 1440,
+			"x": 0,
+			"y": 9060
+		},
+		"Artists-merge-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "settings",
+			"title": "Merge artists dialog",
+			"w": 1440,
+			"x": 1520,
+			"y": 9060
+		},
+		"Artists-new-states.dc.html": {
+			"expand": "fill",
+			"h": 5992,
+			"page": "settings",
+			"title": "New artist · errors, failed, submitting, loading",
+			"w": 1440,
+			"x": 3040,
+			"y": 9060
+		},
+		"Artists-new.dc.html": {
+			"expand": "fill",
+			"h": 2600,
+			"page": "settings",
+			"title": "New artist",
+			"w": 1440,
+			"x": 4560,
+			"y": 9060
+		},
+		"Artists-record-states.dc.html": {
+			"expand": "fill",
+			"h": 5588,
+			"page": "settings",
+			"title": "Artist record · loading, pending, read-only, merged, errors",
+			"w": 1440,
+			"x": 6080,
+			"y": 9060
+		},
+		"Artists-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Artist record · Overview",
+			"w": 1440,
+			"x": 7600,
+			"y": 9060
+		},
+		"Artists-review-states.dc.html": {
+			"expand": "fill",
+			"h": 2744,
+			"page": "settings",
+			"title": "Artist review · failed, reviewed, error",
+			"w": 1440,
+			"x": 0,
+			"y": 15172
+		},
+		"Artists-review.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Artist review",
+			"w": 1440,
+			"x": 1520,
+			"y": 15172
+		},
+		"AuditLog-event.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Audit log · event panel (640px sheet)",
+			"w": 1440,
+			"x": 1520,
+			"y": 5460
+		},
+		"AuditLog-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Audit log · empty",
+			"w": 1440,
+			"x": 3040,
+			"y": 5460
+		},
+		"AuditLog-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Audit log · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 9100
+		},
+		"AuditLog-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Audit log · list · light",
+			"w": 1440,
+			"x": 0,
+			"y": 5460
+		},
+		"Canvas-status.dc.html": {
+			"expand": "fill",
+			"h": 760,
+			"page": "overview",
+			"title": "Canvas status · matches main @cb8ff89739",
+			"w": 1440,
+			"x": -1600,
+			"y": 0
+		},
+		"Categories-delete-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "settings",
+			"title": "Delete category dialog",
+			"w": 1440,
+			"x": 3040,
+			"y": 15172
+		},
+		"Categories-edit.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Edit category",
+			"w": 1440,
+			"x": 4560,
+			"y": 15172
+		},
+		"Categories-form-states.dc.html": {
+			"expand": "fill",
+			"h": 6640,
+			"page": "settings",
+			"title": "Category new and edit · states",
+			"w": 1440,
+			"x": 6080,
+			"y": 15172
+		},
+		"Categories-list-states.dc.html": {
+			"expand": "fill",
+			"h": 4640,
+			"page": "settings",
+			"title": "Categories list · states",
+			"w": 1440,
+			"x": 7600,
+			"y": 15172
+		},
+		"Categories-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Categories list",
+			"w": 1440,
+			"x": 0,
+			"y": 21932
+		},
+		"Categories-new.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "New category",
+			"w": 1440,
+			"x": 1520,
+			"y": 21932
+		},
+		"Categories-record-states.dc.html": {
+			"expand": "fill",
+			"h": 4340,
+			"page": "settings",
+			"title": "Category record · states",
+			"w": 1440,
+			"x": 3040,
+			"y": 21932
+		},
+		"Categories-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Category record · Overview",
+			"w": 1440,
+			"x": 4560,
+			"y": 21932
+		},
+		"Clients-dark.dc.html": {
+			"expand": "fill",
+			"h": 1800,
+			"page": "clients",
+			"title": "Client record · dark",
+			"w": 1440,
+			"x": 0,
+			"y": 1920
+		},
+		"Clients-export-step-up.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Export step-up dialog",
+			"w": 1440,
+			"x": 0,
+			"y": 6160
+		},
+		"Clients-impersonation-bar-end-confirm.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "clients",
+			"title": "Impersonation bar · end confirmation",
+			"w": 1440,
+			"x": 7600,
+			"y": 3840
+		},
+		"Clients-impersonation-bar-focus-end.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "clients",
+			"title": "Impersonation bar · focus on End now",
+			"w": 1440,
+			"x": 6080,
+			"y": 3840
+		},
+		"Clients-impersonation-bar-long.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "clients",
+			"title": "Impersonation bar · long name",
+			"w": 1440,
+			"x": 4560,
+			"y": 3840
+		},
+		"Clients-impersonation-bar-phone.dc.html": {
+			"expand": "fill",
+			"h": 1100,
+			"page": "clients",
+			"title": "Impersonation bar · long name, 375",
+			"w": 375,
+			"x": 0,
+			"y": 4860
+		},
+		"Clients-impersonation-bar-short.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "clients",
+			"title": "Impersonation bar · short name",
+			"w": 1440,
+			"x": 3040,
+			"y": 3840
+		},
+		"Clients-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Clients list · empty · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 1920
+		},
+		"Clients-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Clients list · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 1920
+		},
+		"Clients-list-loading.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Clients list · loading",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"Clients-list-phone.dc.html": {
+			"expand": "fill",
+			"h": 1050,
+			"page": "clients",
+			"title": "Clients list · 375 · light",
+			"w": 375,
+			"x": 3040,
+			"y": 0
+		},
+		"Clients-list-states.dc.html": {
+			"expand": "fill",
+			"h": 1596,
+			"page": "clients",
+			"title": "Clients list · filtered, forbidden",
+			"w": 1440,
+			"x": 1520,
+			"y": 6160
+		},
+		"Clients-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Clients list · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Clients-record-commerce-states.dc.html": {
+			"expand": "fill",
+			"h": 5208,
+			"page": "clients",
+			"title": "Client record · commerce tabs",
+			"w": 1440,
+			"x": 3040,
+			"y": 6160
+		},
+		"Clients-record-compliance-states.dc.html": {
+			"expand": "fill",
+			"h": 3944,
+			"page": "clients",
+			"title": "Client record · AML and source of funds",
+			"w": 1440,
+			"x": 4560,
+			"y": 6160
+		},
+		"Clients-record-create-artist-dialog.dc.html": {
+			"expand": "fill",
+			"h": 700,
+			"page": "clients",
+			"title": "Create artist profile dialog · name error",
+			"w": 1440,
+			"x": 0,
+			"y": 3840
+		},
+		"Clients-record-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Client record · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 1920
+		},
+		"Clients-record-identity-check-detail.dc.html": {
+			"expand": "fill",
+			"h": 948,
+			"page": "clients",
+			"title": "Client record · identity check panel",
+			"w": 1440,
+			"x": 6080,
+			"y": 6160
+		},
+		"Clients-record-identity-states.dc.html": {
+			"expand": "fill",
+			"h": 1616,
+			"page": "clients",
+			"title": "Client record · identity checks",
+			"w": 1440,
+			"x": 7600,
+			"y": 6160
+		},
+		"Clients-record-standing-states.dc.html": {
+			"expand": "fill",
+			"h": 2296,
+			"page": "clients",
+			"title": "Client record · suspended, read only",
+			"w": 1440,
+			"x": 0,
+			"y": 11488
+		},
+		"Clients-record-states.dc.html": {
+			"expand": "fill",
+			"h": 3192,
+			"page": "clients",
+			"title": "Client record · loading, not found, forbidden, error",
+			"w": 1440,
+			"x": 1520,
+			"y": 11488
+		},
+		"Clients-record.dc.html": {
+			"expand": "fill",
+			"h": 1800,
+			"page": "clients",
+			"title": "Client record · KYC · light",
+			"w": 1440,
+			"x": 3495,
+			"y": 0
+		},
+		"Collections-day-closed.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Collections · closed day · empty",
+			"w": 1440,
+			"x": 3040,
+			"y": 1820
+		},
+		"Collections-day-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Collections · day · dark",
+			"w": 1440,
+			"x": 1520,
+			"y": 1820
+		},
+		"Collections-day.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Collections · day · light",
+			"w": 1440,
+			"x": 0,
+			"y": 1820
+		},
+		"Collections-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Collections · did not load",
+			"w": 1440,
+			"x": 0,
+			"y": 3640
+		},
+		"Collections-loading.dc.html": {
+			"expand": "fill",
+			"h": 800,
+			"page": "operations",
+			"title": "Collections · loading",
+			"w": 1440,
+			"x": 0,
+			"y": 10920
+		},
+		"Collections-not-collected.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Collections · not collected · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 1820
+		},
+		"Compliance-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "Data requests list · dark",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"Compliance-erase-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "compliance",
+			"title": "Data request · erase enquiries · typed confirm, validation",
+			"w": 1440,
+			"x": 1520,
+			"y": 9180
+		},
+		"Compliance-erase-failed.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "compliance",
+			"title": "Data request · erase enquiries · write failure",
+			"w": 1440,
+			"x": 3040,
+			"y": 9180
+		},
+		"Compliance-erase-step-up.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "compliance",
+			"title": "Data request · erase enquiries · step-up",
+			"w": 1440,
+			"x": 4560,
+			"y": 9180
+		},
+		"Compliance-extend.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "Data request · extend dialog",
+			"w": 1440,
+			"x": 4560,
+			"y": 0
+		},
+		"Compliance-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "Data requests list · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 5460
+		},
+		"Compliance-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "Data requests list · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Compliance-record-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "Data request record · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 7280
+		},
+		"Compliance-record-states.dc.html": {
+			"expand": "fill",
+			"h": 4128,
+			"page": "compliance",
+			"title": "Data request record · notices and view only",
+			"w": 1440,
+			"x": 6080,
+			"y": 9180
+		},
+		"Compliance-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "Data request record · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 0
+		},
+		"Compliance-states.dc.html": {
+			"expand": "fill",
+			"h": 6784,
+			"page": "compliance",
+			"title": "Compliance · loading and not-found states",
+			"w": 1440,
+			"x": 7600,
+			"y": 9180
+		},
+		"ConditionReports-list-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Condition reports list · dark",
+			"w": 1440,
+			"x": 0,
+			"y": 11920
+		},
+		"ConditionReports-list-phone.dc.html": {
+			"expand": "fill",
+			"h": 930,
+			"page": "operations",
+			"title": "Condition reports list · 375",
+			"w": 375,
+			"x": 1520,
+			"y": 11920
+		},
+		"ConditionReports-list-states.dc.html": {
+			"expand": "fill",
+			"h": 4300,
+			"page": "operations",
+			"title": "Condition reports list · states",
+			"w": 1440,
+			"x": 1975,
+			"y": 11920
+		},
+		"ConditionReports-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Condition reports list",
+			"w": 1440,
+			"x": 3495,
+			"y": 11920
+		},
+		"ConditionReports-panel.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Condition reports · fulfil panel",
+			"w": 1440,
+			"x": 5015,
+			"y": 11920
+		},
+		"Consignments-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "consignments",
+			"title": "Submissions list · dark",
+			"w": 1440,
+			"x": 3040,
+			"y": 0
+		},
+		"Consignments-decision-dark.dc.html": {
+			"expand": "fill",
+			"h": 1980,
+			"page": "consignments",
+			"title": "Decision · dark",
+			"w": 1440,
+			"x": 0,
+			"y": 3720
+		},
+		"Consignments-decision-phone.dc.html": {
+			"expand": "fill",
+			"h": 2300,
+			"page": "consignments",
+			"title": "Decision · 375",
+			"w": 375,
+			"x": 1520,
+			"y": 3720
+		},
+		"Consignments-decision-reject-confirm.dc.html": {
+			"expand": "fill",
+			"h": 1980,
+			"page": "consignments",
+			"title": "Reject confirm dialog",
+			"w": 1440,
+			"x": 1975,
+			"y": 3720
+		},
+		"Consignments-decision-states-2.dc.html": {
+			"expand": "fill",
+			"h": 6202,
+			"page": "consignments",
+			"title": "Decision · by status",
+			"w": 1440,
+			"x": 3495,
+			"y": 3720
+		},
+		"Consignments-decision-states-3.dc.html": {
+			"expand": "fill",
+			"h": 4950,
+			"page": "consignments",
+			"title": "Decision · after review",
+			"w": 1440,
+			"x": 5015,
+			"y": 3720
+		},
+		"Consignments-decision-states.dc.html": {
+			"expand": "fill",
+			"h": 5104,
+			"page": "consignments",
+			"title": "Decision · form states",
+			"w": 1440,
+			"x": 6535,
+			"y": 3720
+		},
+		"Consignments-decision.dc.html": {
+			"expand": "fill",
+			"h": 1980,
+			"page": "consignments",
+			"title": "Decision",
+			"w": 1440,
+			"x": 0,
+			"y": 10042
+		},
+		"Consignments-documents-states.dc.html": {
+			"expand": "fill",
+			"h": 4800,
+			"page": "consignments",
+			"title": "Documents · states",
+			"w": 1440,
+			"x": 1520,
+			"y": 10042
+		},
+		"Consignments-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "consignments",
+			"title": "Submissions list · empty",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"Consignments-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "consignments",
+			"title": "Submissions list · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 1820
+		},
+		"Consignments-list-states.dc.html": {
+			"expand": "fill",
+			"h": 1048,
+			"page": "consignments",
+			"title": "List · loading",
+			"w": 1440,
+			"x": 3040,
+			"y": 10042
+		},
+		"Consignments-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "consignments",
+			"title": "Submissions list · 2 selected · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Consignments-messages-states.dc.html": {
+			"expand": "fill",
+			"h": 1756,
+			"page": "consignments",
+			"title": "Messages · states",
+			"w": 1440,
+			"x": 4560,
+			"y": 10042
+		},
+		"Consignments-record-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "consignments",
+			"title": "Submission record · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 1820
+		},
+		"Consignments-record-states.dc.html": {
+			"expand": "fill",
+			"h": 1796,
+			"page": "consignments",
+			"title": "Record · loading, not found",
+			"w": 1440,
+			"x": 6080,
+			"y": 10042
+		},
+		"Consignments-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "consignments",
+			"title": "Submission record · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 0
+		},
+		"Deliveries-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Deliveries list · empty",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"Deliveries-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Deliveries list · did not load",
+			"w": 1440,
+			"x": 3040,
+			"y": 0
+		},
+		"Deliveries-list-read-only.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Deliveries list · read-only role · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 7280
+		},
+		"Deliveries-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Deliveries list · waiting for a price · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Deliveries-panel.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Deliveries · delivery panel open · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 0
+		},
+		"Display-awaiting-session.dc.html": {
+			"expand": "fill",
+			"h": 1080,
+			"page": "display",
+			"title": "Saleroom display · awaiting session",
+			"w": 1920,
+			"x": 10000,
+			"y": 0
+		},
+		"Display-between-lots.dc.html": {
+			"expand": "fill",
+			"h": 1080,
+			"page": "display",
+			"title": "Saleroom display · between lots (stand-by with catalogue QR)",
+			"w": 1920,
+			"x": 8000,
+			"y": 0
+		},
+		"Display-fair-warning.dc.html": {
+			"expand": "fill",
+			"h": 1080,
+			"page": "display",
+			"title": "Saleroom display · fair warning overlay",
+			"w": 1920,
+			"x": 0,
+			"y": 1200
+		},
+		"Display-live-bidding.dc.html": {
+			"expand": "fill",
+			"h": 1080,
+			"page": "display",
+			"title": "Saleroom display · live lot, bids coming in",
+			"w": 1920,
+			"x": 4000,
+			"y": 0
+		},
+		"Display-live-paused.dc.html": {
+			"expand": "fill",
+			"h": 1080,
+			"page": "display",
+			"title": "Saleroom display · session paused (lot shown, no bid feed)",
+			"w": 1920,
+			"x": 6000,
+			"y": 0
+		},
+		"Display-pairing-idle.dc.html": {
+			"expand": "fill",
+			"h": 1080,
+			"page": "display",
+			"title": "Saleroom display · pairing, not connected",
+			"w": 1920,
+			"x": 0,
+			"y": 0
+		},
+		"Display-pairing-waiting.dc.html": {
+			"expand": "fill",
+			"h": 1080,
+			"page": "display",
+			"title": "Saleroom display · pairing, waiting for approval",
+			"w": 1920,
+			"x": 2000,
+			"y": 0
+		},
+		"Display-passed.dc.html": {
+			"expand": "fill",
+			"h": 1080,
+			"page": "display",
+			"title": "Saleroom display · passed overlay",
+			"w": 1920,
+			"x": 4000,
+			"y": 1200
+		},
+		"Display-sold.dc.html": {
+			"expand": "fill",
+			"h": 1080,
+			"page": "display",
+			"title": "Saleroom display · sold overlay with hammer price and paddle",
+			"w": 1920,
+			"x": 2000,
+			"y": 1200
+		},
+		"Disputes-allocation-save.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Dispute case · save allocation · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 14560
+		},
+		"Disputes-allocation-step-up.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Dispute case · save allocation step-up · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 14560
+		},
+		"Disputes-case-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Dispute case · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 12740
+		},
+		"Disputes-case-states.dc.html": {
+			"expand": "fill",
+			"h": 2544,
+			"page": "money",
+			"title": "Dispute case · loading and not found; settlement loading",
+			"w": 1440,
+			"x": 3040,
+			"y": 17380
+		},
+		"Disputes-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Dispute case · allocate · dark",
+			"w": 1440,
+			"x": 0,
+			"y": 3640
+		},
+		"Disputes-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Disputes list · empty",
+			"w": 1440,
+			"x": 3040,
+			"y": 1820
+		},
+		"Disputes-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Disputes list · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 12740
+		},
+		"Disputes-list-states.dc.html": {
+			"expand": "fill",
+			"h": 1696,
+			"page": "money",
+			"title": "Disputes list · states",
+			"w": 1440,
+			"x": 4560,
+			"y": 17380
+		},
+		"Disputes-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Disputes list · open · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 1820
+		},
+		"Disputes-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Dispute case · allocate · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 1820
+		},
+		"Enquiries-held-attach-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "enquiries",
+			"title": "Held email · Attach dialog",
+			"w": 1440,
+			"x": 1975,
+			"y": 14810
+		},
+		"Enquiries-held-discard-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "enquiries",
+			"title": "Held email · Discard dialog",
+			"w": 1440,
+			"x": 3495,
+			"y": 14810
+		},
+		"Enquiries-held-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "enquiries",
+			"title": "Held email · list · empty",
+			"w": 1440,
+			"x": 6535,
+			"y": 13690
+		},
+		"Enquiries-held-list-phone.dc.html": {
+			"expand": "fill",
+			"h": 700,
+			"page": "enquiries",
+			"title": "Held email · list",
+			"w": 375,
+			"x": 0,
+			"y": 14810
+		},
+		"Enquiries-held-list.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "enquiries",
+			"title": "Held email · list",
+			"w": 1440,
+			"x": 5015,
+			"y": 13690
+		},
+		"Enquiries-held-message.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "enquiries",
+			"title": "Held email · message",
+			"w": 1440,
+			"x": 455,
+			"y": 14810
+		},
+		"Enquiries-list-assigned-empty.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "enquiries",
+			"title": "Enquiries · Assigned to me · empty",
+			"w": 1440,
+			"x": 4560,
+			"y": 10910
+		},
+		"Enquiries-list-dark.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "enquiries",
+			"title": "Enquiries · list · Open view",
+			"w": 1440,
+			"x": 0,
+			"y": 13690
+		},
+		"Enquiries-list-error.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "enquiries",
+			"title": "Enquiries · load error",
+			"w": 1440,
+			"x": 7600,
+			"y": 10910
+		},
+		"Enquiries-list-loading.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "enquiries",
+			"title": "Enquiries · list · loading",
+			"w": 1440,
+			"x": 3495,
+			"y": 13690
+		},
+		"Enquiries-list-no-results.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "enquiries",
+			"title": "Enquiries · filtered, no results",
+			"w": 1440,
+			"x": 6080,
+			"y": 10910
+		},
+		"Enquiries-list-phone.dc.html": {
+			"expand": "fill",
+			"h": 920,
+			"page": "enquiries",
+			"title": "Enquiries · list · Open view",
+			"w": 375,
+			"x": 1520,
+			"y": 13690
+		},
+		"Enquiries-list-routing-dialog-no-fallback.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "enquiries",
+			"title": "Enquiries · Routing dialog · no fallback person",
+			"w": 1440,
+			"x": 0,
+			"y": 15930
+		},
+		"Enquiries-list-routing-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "enquiries",
+			"title": "Enquiries · Routing dialog",
+			"w": 1440,
+			"x": 1975,
+			"y": 13690
+		},
+		"Enquiries-list.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "enquiries",
+			"title": "Enquiries · list · Open view",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Enquiries-record-assign-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1640,
+			"page": "enquiries",
+			"title": "Enquiry record · Assign dialog",
+			"w": 1440,
+			"x": 5015,
+			"y": 2520
+		},
+		"Enquiries-record-close-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1640,
+			"page": "enquiries",
+			"title": "Enquiry record · Close dialog",
+			"w": 1440,
+			"x": 6535,
+			"y": 2520
+		},
+		"Enquiries-record-closed.dc.html": {
+			"expand": "fill",
+			"h": 2400,
+			"page": "enquiries",
+			"title": "Enquiry record · closed · replies on",
+			"w": 1440,
+			"x": 4560,
+			"y": 0
+		},
+		"Enquiries-record-convert-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1720,
+			"page": "enquiries",
+			"title": "Enquiry record · Convert to deal dialog",
+			"w": 1440,
+			"x": 0,
+			"y": 5140
+		},
+		"Enquiries-record-converted.dc.html": {
+			"expand": "fill",
+			"h": 2110,
+			"page": "enquiries",
+			"title": "Enquiry record · converted to a deal",
+			"w": 1440,
+			"x": 6080,
+			"y": 0
+		},
+		"Enquiries-record-dark.dc.html": {
+			"expand": "fill",
+			"h": 1640,
+			"page": "enquiries",
+			"title": "Enquiry record · sell privately · new",
+			"w": 1440,
+			"x": 0,
+			"y": 2520
+		},
+		"Enquiries-record-error.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "enquiries",
+			"title": "Enquiry record · error",
+			"w": 1440,
+			"x": 3495,
+			"y": 2520
+		},
+		"Enquiries-record-loading.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "enquiries",
+			"title": "Enquiry record · loading",
+			"w": 1440,
+			"x": 1975,
+			"y": 2520
+		},
+		"Enquiries-record-lot.dc.html": {
+			"expand": "fill",
+			"h": 1210,
+			"page": "enquiries",
+			"title": "Enquiry record · lot enquiry · new",
+			"w": 1440,
+			"x": 3040,
+			"y": 0
+		},
+		"Enquiries-record-phone.dc.html": {
+			"expand": "fill",
+			"h": 2500,
+			"page": "enquiries",
+			"title": "Enquiry record · sell privately · new",
+			"w": 375,
+			"x": 1520,
+			"y": 2520
+		},
+		"Enquiries-record-private-sale.dc.html": {
+			"expand": "fill",
+			"h": 1640,
+			"page": "enquiries",
+			"title": "Enquiry record · sell privately · new",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"Enquiries-record-view-only.dc.html": {
+			"expand": "fill",
+			"h": 1630,
+			"page": "enquiries",
+			"title": "Enquiry record · view only (no work access)",
+			"w": 1440,
+			"x": 7600,
+			"y": 0
+		},
+		"Enquiries-reply-already-sent.dc.html": {
+			"expand": "fill",
+			"h": 2500,
+			"page": "enquiries",
+			"title": "Reply composer · earlier version already sent",
+			"w": 1440,
+			"x": 1520,
+			"y": 10910
+		},
+		"Enquiries-reply-blocked.dc.html": {
+			"expand": "fill",
+			"h": 2480,
+			"page": "enquiries",
+			"title": "Reply composer · blocked address",
+			"w": 1440,
+			"x": 1520,
+			"y": 8160
+		},
+		"Enquiries-reply-bounced.dc.html": {
+			"expand": "fill",
+			"h": 2520,
+			"page": "enquiries",
+			"title": "Reply thread · bounced, with banner",
+			"w": 1440,
+			"x": 0,
+			"y": 8160
+		},
+		"Enquiries-reply-composer-text.dc.html": {
+			"expand": "fill",
+			"h": 2420,
+			"page": "enquiries",
+			"title": "Reply composer · text written",
+			"w": 1440,
+			"x": 1520,
+			"y": 5140
+		},
+		"Enquiries-reply-confirm.dc.html": {
+			"expand": "fill",
+			"h": 2420,
+			"page": "enquiries",
+			"title": "Reply · Send this reply? dialog",
+			"w": 1440,
+			"x": 4560,
+			"y": 5140
+		},
+		"Enquiries-reply-conflict.dc.html": {
+			"expand": "fill",
+			"h": 2580,
+			"page": "enquiries",
+			"title": "Reply · The thread changed dialog",
+			"w": 1440,
+			"x": 3040,
+			"y": 8160
+		},
+		"Enquiries-reply-counter.dc.html": {
+			"expand": "fill",
+			"h": 2490,
+			"page": "enquiries",
+			"title": "Reply composer · counter near the limit",
+			"w": 1440,
+			"x": 0,
+			"y": 10910
+		},
+		"Enquiries-reply-delivered-blocked.dc.html": {
+			"expand": "fill",
+			"h": 2660,
+			"page": "enquiries",
+			"title": "Reply thread · delivered, then address blocked (spam complaint)",
+			"w": 1440,
+			"x": 3040,
+			"y": 10910
+		},
+		"Enquiries-reply-erased.dc.html": {
+			"expand": "fill",
+			"h": 1440,
+			"page": "enquiries",
+			"title": "Reply composer · erased enquiry",
+			"w": 1440,
+			"x": 7600,
+			"y": 8160
+		},
+		"Enquiries-reply-not-sent.dc.html": {
+			"expand": "fill",
+			"h": 2630,
+			"page": "enquiries",
+			"title": "Reply thread · not sent, Try again · network failure",
+			"w": 1440,
+			"x": 6080,
+			"y": 8160
+		},
+		"Enquiries-reply-preview.dc.html": {
+			"expand": "fill",
+			"h": 2900,
+			"page": "enquiries",
+			"title": "Reply composer · preview open",
+			"w": 1440,
+			"x": 3040,
+			"y": 5140
+		},
+		"Enquiries-reply-rate-limited.dc.html": {
+			"expand": "fill",
+			"h": 2390,
+			"page": "enquiries",
+			"title": "Reply composer · too many replies (429)",
+			"w": 1440,
+			"x": 4560,
+			"y": 8160
+		},
+		"Enquiries-reply-sending.dc.html": {
+			"expand": "fill",
+			"h": 2420,
+			"page": "enquiries",
+			"title": "Reply · sending",
+			"w": 1440,
+			"x": 6080,
+			"y": 5140
+		},
+		"Enquiries-reply-statuses.dc.html": {
+			"expand": "fill",
+			"h": 2780,
+			"page": "enquiries",
+			"title": "Reply thread · sending, sent, delayed, delivered",
+			"w": 1440,
+			"x": 7600,
+			"y": 5140
+		},
+		"EventRsvps-check-in-go-live-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Event check-in · go live dialog",
+			"w": 1440,
+			"x": 6535,
+			"y": 11920
+		},
+		"EventRsvps-check-in-states.dc.html": {
+			"expand": "fill",
+			"h": 7128,
+			"page": "operations",
+			"title": "Event check-in · states",
+			"w": 1440,
+			"x": 0,
+			"y": 16340
+		},
+		"EventRsvps-check-in.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Event check-in · scan, dry run",
+			"w": 1440,
+			"x": 1520,
+			"y": 16340
+		},
+		"EventRsvps-edit.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Edit event",
+			"w": 1440,
+			"x": 3040,
+			"y": 16340
+		},
+		"EventRsvps-form-states.dc.html": {
+			"expand": "fill",
+			"h": 6132,
+			"page": "operations",
+			"title": "Event form · states",
+			"w": 1440,
+			"x": 4560,
+			"y": 16340
+		},
+		"EventRsvps-list-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Event RSVPs list · dark",
+			"w": 1440,
+			"x": 6080,
+			"y": 16340
+		},
+		"EventRsvps-list-phone.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Event RSVPs list · 375",
+			"w": 375,
+			"x": 7600,
+			"y": 16340
+		},
+		"EventRsvps-list-states.dc.html": {
+			"expand": "fill",
+			"h": 5188,
+			"page": "operations",
+			"title": "Event RSVPs list · states",
+			"w": 1440,
+			"x": 0,
+			"y": 23588
+		},
+		"EventRsvps-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Event RSVPs list",
+			"w": 1440,
+			"x": 1520,
+			"y": 23588
+		},
+		"EventRsvps-new.dc.html": {
+			"expand": "fill",
+			"h": 1740,
+			"page": "operations",
+			"title": "New event",
+			"w": 1440,
+			"x": 3040,
+			"y": 23588
+		},
+		"EventRsvps-record-states.dc.html": {
+			"expand": "fill",
+			"h": 7976,
+			"page": "operations",
+			"title": "Event record · states",
+			"w": 1440,
+			"x": 4560,
+			"y": 23588
+		},
+		"EventRsvps-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Event record · guest list",
+			"w": 1440,
+			"x": 6080,
+			"y": 23588
+		},
+		"FailedJobs-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Failed jobs · empty",
+			"w": 1440,
+			"x": 0,
+			"y": 7280
+		},
+		"FailedJobs-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Failed jobs · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 7280
+		},
+		"FailedJobs-list-read-only.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Failed jobs · read-only role · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 7280
+		},
+		"FailedJobs-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Failed jobs · needs review · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 5460
+		},
+		"FailedJobs-record-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Failed job record · dark",
+			"w": 1440,
+			"x": 7600,
+			"y": 23588
+		},
+		"FailedJobs-record-phone.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Failed job record · 375",
+			"w": 375,
+			"x": 0,
+			"y": 31684
+		},
+		"FailedJobs-record-states.dc.html": {
+			"expand": "fill",
+			"h": 6788,
+			"page": "operations",
+			"title": "Failed job record · states",
+			"w": 1440,
+			"x": 455,
+			"y": 31684
+		},
+		"FailedJobs-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Failed job record",
+			"w": 1440,
+			"x": 1975,
+			"y": 31684
+		},
+		"FailedJobs-retry-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Failed jobs · retry dialog (tick required)",
+			"w": 1440,
+			"x": 3495,
+			"y": 31684
+		},
+		"Finance-hub-loading.dc.html": {
+			"expand": "fill",
+			"h": 800,
+			"page": "money",
+			"title": "Finance hub · loading",
+			"w": 1440,
+			"x": 0,
+			"y": 16380
+		},
+		"Finance-overview-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Finance overview · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 10920
+		},
+		"Fulfilment-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Lot fulfilment · empty",
+			"w": 1440,
+			"x": 4560,
+			"y": 3640
+		},
+		"Fulfilment-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Lot fulfilment · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 9100
+		},
+		"Fulfilment-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Lot fulfilment · list · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 3640
+		},
+		"Fulfilment-panel.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Lot fulfilment · lot panel open",
+			"w": 1440,
+			"x": 3040,
+			"y": 3640
+		},
+		"Impersonation-form.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Support session",
+			"w": 1440,
+			"x": 3040,
+			"y": 11488
+		},
+		"Impersonation-start-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "clients",
+			"title": "Start support session dialog",
+			"w": 1440,
+			"x": 4560,
+			"y": 11488
+		},
+		"Impersonation-states.dc.html": {
+			"expand": "fill",
+			"h": 5736,
+			"page": "clients",
+			"title": "Support session · states",
+			"w": 1440,
+			"x": 6080,
+			"y": 11488
+		},
+		"Inbox-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "inbox",
+			"title": "Inbox · unanswered, empty",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"Inbox-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "inbox",
+			"title": "Inbox · did not load",
+			"w": 1440,
+			"x": 3040,
+			"y": 0
+		},
+		"Inbox-list-phone.dc.html": {
+			"expand": "fill",
+			"h": 850,
+			"page": "inbox",
+			"title": "Inbox · 375 · light",
+			"w": 375,
+			"x": 4560,
+			"y": 0
+		},
+		"Inbox-list-read-only.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "inbox",
+			"title": "Inbox · read-only role · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 3640
+		},
+		"Inbox-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "inbox",
+			"title": "Inbox · unanswered · 1 selected · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Inbox-record-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "inbox",
+			"title": "Inbox thread · dark",
+			"w": 1440,
+			"x": 1520,
+			"y": 1820
+		},
+		"Inbox-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "inbox",
+			"title": "Inbox thread · light",
+			"w": 1440,
+			"x": 0,
+			"y": 1820
+		},
+		"Inbox-saved-replies-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "inbox",
+			"title": "Saved replies · new reply · empty fields",
+			"w": 1440,
+			"x": 4560,
+			"y": 1820
+		},
+		"Inbox-saved-replies.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "inbox",
+			"title": "Saved replies · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 1820
+		},
+		"Inbox-thread-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "inbox",
+			"title": "Inbox thread · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 3640
+		},
+		"Invitations-invite-dialog-errors.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Invite people dialog · invalid email",
+			"w": 1440,
+			"x": 7600,
+			"y": 11488
+		},
+		"Invitations-invite-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Invite people dialog",
+			"w": 1440,
+			"x": 0,
+			"y": 17344
+		},
+		"Invitations-list-states.dc.html": {
+			"expand": "fill",
+			"h": 5288,
+			"page": "clients",
+			"title": "Invitations list · states",
+			"w": 1440,
+			"x": 1520,
+			"y": 17344
+		},
+		"Invitations-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Invitations list",
+			"w": 1440,
+			"x": 3040,
+			"y": 17344
+		},
+		"LegalEntities-activity.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Legal entity · Activity",
+			"w": 1440,
+			"x": 4560,
+			"y": 17344
+		},
+		"LegalEntities-archive-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "clients",
+			"title": "Archive organisation dialog",
+			"w": 1440,
+			"x": 6080,
+			"y": 17344
+		},
+		"LegalEntities-buyer-agents-authorise-invalid-limit.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "clients",
+			"title": "Authorise a buyer agent · invalid limit",
+			"w": 1440,
+			"x": 1520,
+			"y": 3840
+		},
+		"LegalEntities-buyer-agents.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Legal entity · Buyer agents",
+			"w": 1440,
+			"x": 7600,
+			"y": 17344
+		},
+		"LegalEntities-compliance.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Legal entity · Compliance",
+			"w": 1440,
+			"x": 0,
+			"y": 22752
+		},
+		"LegalEntities-documents.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Legal entity · Documents",
+			"w": 1440,
+			"x": 1520,
+			"y": 22752
+		},
+		"LegalEntities-lift-restriction-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "clients",
+			"title": "Lift restriction dialog",
+			"w": 1440,
+			"x": 3040,
+			"y": 22752
+		},
+		"LegalEntities-list-states.dc.html": {
+			"expand": "fill",
+			"h": 4440,
+			"page": "clients",
+			"title": "Legal entities list · states",
+			"w": 1440,
+			"x": 4560,
+			"y": 22752
+		},
+		"LegalEntities-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Legal entities list",
+			"w": 1440,
+			"x": 6080,
+			"y": 22752
+		},
+		"LegalEntities-record-states.dc.html": {
+			"expand": "fill",
+			"h": 4540,
+			"page": "clients",
+			"title": "Legal entity record · states",
+			"w": 1440,
+			"x": 7600,
+			"y": 22752
+		},
+		"LegalEntities-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Legal entity record · Overview",
+			"w": 1440,
+			"x": 0,
+			"y": 27412
+		},
+		"LegalEntities-restrict-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "clients",
+			"title": "Restrict organisation dialog",
+			"w": 1440,
+			"x": 1520,
+			"y": 27412
+		},
+		"LegalEntities-revoke-authorisation-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "clients",
+			"title": "Revoke authorisation dialog",
+			"w": 1440,
+			"x": 3040,
+			"y": 27412
+		},
+		"LegalEntities-sales.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Legal entity · Sales",
+			"w": 1440,
+			"x": 4560,
+			"y": 27412
+		},
+		"LegalEntities-stripe-step-up.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "clients",
+			"title": "Confirm it's you dialog",
+			"w": 1440,
+			"x": 6080,
+			"y": 27412
+		},
+		"LegalEntities-stripe.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "clients",
+			"title": "Legal entity · Stripe",
+			"w": 1440,
+			"x": 7600,
+			"y": 27412
+		},
+		"LegalEntities-tabs-states.dc.html": {
+			"expand": "fill",
+			"h": 7284,
+			"page": "clients",
+			"title": "Legal entity tabs · empty, error, role states",
+			"w": 1440,
+			"x": 0,
+			"y": 29232
+		},
+		"LotRecord-activity.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "lots",
+			"title": "Lot record · activity · light",
+			"w": 1440,
+			"x": 0,
+			"y": 1820
+		},
+		"LotRecord-bids-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "lots",
+			"title": "Lot record · bidding · no bids, scheduled maximums",
+			"w": 1440,
+			"x": 4560,
+			"y": 0
+		},
+		"LotRecord-bids-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "lots",
+			"title": "Lot record · bidding · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 3640
+		},
+		"LotRecord-bids.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "lots",
+			"title": "Lot record · bidding · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 0
+		},
+		"LotRecord-documents-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "lots",
+			"title": "Lot record · documents · none yet",
+			"w": 1440,
+			"x": 4560,
+			"y": 1820
+		},
+		"LotRecord-documents.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "lots",
+			"title": "Lot record · documents · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 1820
+		},
+		"LotRecord-images.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "lots",
+			"title": "Lot record · media · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 1820
+		},
+		"LotRecord-overview-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "lots",
+			"title": "Lot record · overview · dark",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"LotRecord-overview-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "lots",
+			"title": "Lot record · overview · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 3640
+		},
+		"LotRecord-overview.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "lots",
+			"title": "Lot record · overview · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Lots-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Lots list · empty · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 6760
+		},
+		"Lots-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Lots list · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 6760
+		},
+		"Lots-list-phone.dc.html": {
+			"expand": "fill",
+			"h": 1010,
+			"page": "lots",
+			"title": "Lots list · 375",
+			"w": 375,
+			"x": 0,
+			"y": 5540
+		},
+		"Lots-list-read-only.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Lots list · read-only role · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 8580
+		},
+		"Lots-list-states.dc.html": {
+			"expand": "fill",
+			"h": 3044,
+			"page": "lots",
+			"title": "Lots list · loading, read-only, bulk",
+			"w": 1440,
+			"x": 455,
+			"y": 5540
+		},
+		"Lots-record-approve-withdrawal-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "lots",
+			"title": "Approve withdrawal dialog",
+			"w": 1440,
+			"x": 1975,
+			"y": 5540
+		},
+		"Lots-record-delete-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "lots",
+			"title": "Delete lot dialog",
+			"w": 1440,
+			"x": 3495,
+			"y": 5540
+		},
+		"Lots-record-publish-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "lots",
+			"title": "Publish lot dialog",
+			"w": 1440,
+			"x": 5015,
+			"y": 5540
+		},
+		"Lots-record-states.dc.html": {
+			"expand": "fill",
+			"h": 1896,
+			"page": "lots",
+			"title": "Lot record · loading and error",
+			"w": 1440,
+			"x": 6535,
+			"y": 5540
+		},
+		"Lots-record-withdraw-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "lots",
+			"title": "Withdraw lot dialog",
+			"w": 1440,
+			"x": 0,
+			"y": 8704
+		},
+		"Main.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "overview",
+			"title": "Overview · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Money-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payments list · dark",
+			"w": 1440,
+			"x": 4560,
+			"y": 0
+		},
+		"Money-finance.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Finance overview · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Money-payments-refund.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payments · refund dialog",
+			"w": 1440,
+			"x": 3040,
+			"y": 0
+		},
+		"Money-payments.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payments list · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"Money-payouts.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payouts list · light",
+			"w": 1440,
+			"x": 0,
+			"y": 1820
+		},
+		"NoAccess-default.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "overview",
+			"title": "No access · desktop 1440 · light",
+			"w": 1440,
+			"x": 3495,
+			"y": 0
+		},
+		"Onboarding-issues-list-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Onboarding issues list · dark",
+			"w": 1440,
+			"x": 5015,
+			"y": 31684
+		},
+		"Onboarding-issues-list-phone.dc.html": {
+			"expand": "fill",
+			"h": 870,
+			"page": "operations",
+			"title": "Onboarding issues list · 375",
+			"w": 375,
+			"x": 6535,
+			"y": 31684
+		},
+		"Onboarding-issues-list-states.dc.html": {
+			"expand": "fill",
+			"h": 5168,
+			"page": "operations",
+			"title": "Onboarding issues · states",
+			"w": 1440,
+			"x": 0,
+			"y": 38592
+		},
+		"Onboarding-issues-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Onboarding issues list",
+			"w": 1440,
+			"x": 1520,
+			"y": 38592
+		},
+		"Onboarding-issues-quick-view.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "operations",
+			"title": "Onboarding issues · item panel",
+			"w": 1440,
+			"x": 3040,
+			"y": 38592
+		},
+		"Overview-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "overview",
+			"title": "Overview · desktop 1440 · dark",
+			"w": 1440,
+			"x": 1975,
+			"y": 0
+		},
+		"Overview-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "overview",
+			"title": "Dashboard · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 1820
+		},
+		"Overview-held-payment-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "overview",
+			"title": "Dashboard · held payment request · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 1820
+		},
+		"Overview-loading.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "overview",
+			"title": "Overview · loading",
+			"w": 1440,
+			"x": 0,
+			"y": 3640
+		},
+		"Overview-phone.dc.html": {
+			"expand": "fill",
+			"h": 1650,
+			"page": "overview",
+			"title": "Overview · 375 · light",
+			"w": 375,
+			"x": 1520,
+			"y": 0
+		},
+		"PagePictures-editor-states.dc.html": {
+			"expand": "fill",
+			"h": 6988,
+			"page": "settings",
+			"title": "Page picture editor · states",
+			"w": 1440,
+			"x": 6080,
+			"y": 21932
+		},
+		"PagePictures-editor.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Page picture editor",
+			"w": 1440,
+			"x": 7600,
+			"y": 21932
+		},
+		"PagePictures-list-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Page pictures list · dark",
+			"w": 1440,
+			"x": 0,
+			"y": 29040
+		},
+		"PagePictures-list-phone.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Page pictures list · 375",
+			"w": 375,
+			"x": 1520,
+			"y": 29040
+		},
+		"PagePictures-list-states.dc.html": {
+			"expand": "fill",
+			"h": 4200,
+			"page": "settings",
+			"title": "Page pictures list · states",
+			"w": 1440,
+			"x": 1975,
+			"y": 29040
+		},
+		"PagePictures-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Page pictures list",
+			"w": 1440,
+			"x": 3495,
+			"y": 29040
+		},
+		"Payments-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payments list · empty · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 7280
+		},
+		"Payments-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payments list · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 7280
+		},
+		"Payments-list-states.dc.html": {
+			"expand": "fill",
+			"h": 1796,
+			"page": "money",
+			"title": "Payments list · states",
+			"w": 1440,
+			"x": 6080,
+			"y": 17380
+		},
+		"Payments-manual-review-refund.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payments · manual review · refund · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 9100
+		},
+		"Payments-manual-review-release.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payments · manual review · release for checkout · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 9100
+		},
+		"Payments-quick-view.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "money",
+			"title": "Payments · payment panel",
+			"w": 1440,
+			"x": 7600,
+			"y": 17380
+		},
+		"Payments-refund-step-up.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payments · refund step-up · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 9100
+		},
+		"Payouts-failed-retry.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payouts · payout failed · retry · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 5460
+		},
+		"Payouts-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payouts list · empty · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 3640
+		},
+		"Payouts-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payouts list · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 3640
+		},
+		"Payouts-list-read-only.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payouts list · read-only role · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 3640
+		},
+		"Payouts-list-states.dc.html": {
+			"expand": "fill",
+			"h": 1796,
+			"page": "money",
+			"title": "Payouts list · states",
+			"w": 1440,
+			"x": 0,
+			"y": 21092
+		},
+		"Payouts-reverse.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payouts · reverse payout · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 5460
+		},
+		"Payouts-send-now-confirm.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Payouts · send now confirm · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 5460
+		},
+		"Platform-page-loading-neutral.dc.html": {
+			"expand": "fill",
+			"h": 800,
+			"page": "overview",
+			"title": "Neutral page · loading (no title)",
+			"w": 1440,
+			"x": 1520,
+			"y": 3640
+		},
+		"PrivateSales-list-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "private-sales",
+			"title": "Private sales list · dark",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"PrivateSales-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "private-sales",
+			"title": "Private sales list · empty",
+			"w": 1440,
+			"x": 3040,
+			"y": 0
+		},
+		"PrivateSales-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "private-sales",
+			"title": "Private sales list · load error",
+			"w": 1440,
+			"x": 4560,
+			"y": 0
+		},
+		"PrivateSales-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "private-sales",
+			"title": "Private sales list · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"PrivateSales-record-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "private-sales",
+			"title": "Private sale record · offer · dark",
+			"w": 1440,
+			"x": 1520,
+			"y": 1820
+		},
+		"PrivateSales-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "private-sales",
+			"title": "Private sale record · offer · light",
+			"w": 1440,
+			"x": 0,
+			"y": 1820
+		},
+		"PurchaseProblems-assign-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "operations",
+			"title": "Purchase problem · assign dialog",
+			"w": 1440,
+			"x": 4560,
+			"y": 38592
+		},
+		"PurchaseProblems-list-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Purchase problems list · dark",
+			"w": 1440,
+			"x": 6080,
+			"y": 38592
+		},
+		"PurchaseProblems-list-phone.dc.html": {
+			"expand": "fill",
+			"h": 630,
+			"page": "operations",
+			"title": "Purchase problems list · 375",
+			"w": 375,
+			"x": 7600,
+			"y": 38592
+		},
+		"PurchaseProblems-list-states.dc.html": {
+			"expand": "fill",
+			"h": 6624,
+			"page": "operations",
+			"title": "Purchase problems list · states",
+			"w": 1440,
+			"x": 0,
+			"y": 43880
+		},
+		"PurchaseProblems-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Purchase problems list",
+			"w": 1440,
+			"x": 1520,
+			"y": 43880
+		},
+		"PurchaseProblems-record-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Purchase problem record · in progress · dark",
+			"w": 1440,
+			"x": 3040,
+			"y": 43880
+		},
+		"PurchaseProblems-record-phone.dc.html": {
+			"expand": "fill",
+			"h": 1590,
+			"page": "operations",
+			"title": "Purchase problem record · 375",
+			"w": 375,
+			"x": 4560,
+			"y": 43880
+		},
+		"PurchaseProblems-record-states.dc.html": {
+			"expand": "fill",
+			"h": 5788,
+			"page": "operations",
+			"title": "Purchase problem record · states",
+			"w": 1440,
+			"x": 5015,
+			"y": 43880
+		},
+		"PurchaseProblems-record-write-states.dc.html": {
+			"expand": "fill",
+			"h": 3994,
+			"page": "operations",
+			"title": "Purchase problem record · write failures",
+			"w": 1440,
+			"x": 6535,
+			"y": 43880
+		},
+		"PurchaseProblems-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "operations",
+			"title": "Purchase problem record · open",
+			"w": 1440,
+			"x": 0,
+			"y": 50624
+		},
+		"PurchaseProblems-resolve-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1200,
+			"page": "operations",
+			"title": "Purchase problem · resolve dialog",
+			"w": 1440,
+			"x": 1520,
+			"y": 50624
+		},
+		"Saleroom-console-bid-states.dc.html": {
+			"expand": "fill",
+			"h": 6992,
+			"page": "saleroom",
+			"title": "Clerk console · bid refused, alerts",
+			"w": 1440,
+			"x": 0,
+			"y": 5540
+		},
+		"Saleroom-console-close-session-confirm.dc.html": {
+			"expand": "fill",
+			"h": 1100,
+			"page": "saleroom",
+			"title": "Close session confirm",
+			"w": 1440,
+			"x": 1520,
+			"y": 5540
+		},
+		"Saleroom-console-close-session-failed.dc.html": {
+			"expand": "fill",
+			"h": 1100,
+			"page": "saleroom",
+			"title": "Close session confirm · failed",
+			"w": 1440,
+			"x": 3040,
+			"y": 5540
+		},
+		"Saleroom-console-connection-lost.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "saleroom",
+			"title": "Clerk console · connection lost · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 3640
+		},
+		"Saleroom-console-display-states.dc.html": {
+			"expand": "fill",
+			"h": 1528,
+			"page": "saleroom",
+			"title": "Clerk console · venue display loading and error",
+			"w": 1440,
+			"x": 4560,
+			"y": 5540
+		},
+		"Saleroom-console-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "saleroom",
+			"title": "Clerk console · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 1820
+		},
+		"Saleroom-console-load-states.dc.html": {
+			"expand": "fill",
+			"h": 4492,
+			"page": "saleroom",
+			"title": "Clerk console · loading, not found, closed, not live",
+			"w": 1440,
+			"x": 6080,
+			"y": 5540
+		},
+		"Saleroom-console-phone.dc.html": {
+			"expand": "fill",
+			"h": 950,
+			"page": "saleroom",
+			"title": "Clerk console · 375 · read-only",
+			"w": 375,
+			"x": 3040,
+			"y": 0
+		},
+		"Saleroom-console-session-states.dc.html": {
+			"expand": "fill",
+			"h": 5972,
+			"page": "saleroom",
+			"title": "Clerk console · paused, pending, between lots, concluded",
+			"w": 1440,
+			"x": 7600,
+			"y": 5540
+		},
+		"Saleroom-console.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "saleroom",
+			"title": "Clerk console · live · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"Saleroom-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "saleroom",
+			"title": "Clerk console · live · dark",
+			"w": 1440,
+			"x": 3495,
+			"y": 0
+		},
+		"Saleroom-hub-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "saleroom",
+			"title": "Saleroom hub · empty · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 1820
+		},
+		"Saleroom-hub-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "saleroom",
+			"title": "Saleroom hub · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 1820
+		},
+		"Saleroom-hub.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "saleroom",
+			"title": "Saleroom hub · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Sales-atg-push-confirm.dc.html": {
+			"expand": "fill",
+			"h": 1020,
+			"page": "sales",
+			"title": "ATG push confirm dialog",
+			"w": 1440,
+			"x": 0,
+			"y": 14330
+		},
+		"Sales-atg-sold-lots.dc.html": {
+			"expand": "fill",
+			"h": 1300,
+			"page": "sales",
+			"title": "Sale ATG tab · sold lots and hammer prices",
+			"w": 1440,
+			"x": 6080,
+			"y": 12320
+		},
+		"Sales-atg.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "ATG tab · not pushed",
+			"w": 1440,
+			"x": 1520,
+			"y": 14330
+		},
+		"Sales-cover-featured-all.dc.html": {
+			"expand": "fill",
+			"h": 1830,
+			"page": "sales",
+			"title": "Sale cover · every lot is featured",
+			"w": 1440,
+			"x": 1520,
+			"y": 48048
+		},
+		"Sales-cover-featured-changed-elsewhere.dc.html": {
+			"expand": "fill",
+			"h": 1820,
+			"page": "sales",
+			"title": "Sale cover · featured lots changed elsewhere",
+			"w": 1440,
+			"x": 3040,
+			"y": 14330
+		},
+		"Sales-cover-featured-draft-dark.dc.html": {
+			"expand": "fill",
+			"h": 1800,
+			"page": "sales",
+			"title": "Sale cover · catalogue not public yet (draft sale) · dark",
+			"w": 1440,
+			"x": 4560,
+			"y": 14330
+		},
+		"Sales-cover-featured-draft-phone-dark.dc.html": {
+			"expand": "fill",
+			"h": 3440,
+			"page": "sales",
+			"title": "Sale cover · catalogue not public yet (draft sale) · 375 dark",
+			"w": 375,
+			"x": 6080,
+			"y": 14330
+		},
+		"Sales-cover-featured-draft-phone.dc.html": {
+			"expand": "fill",
+			"h": 3440,
+			"page": "sales",
+			"title": "Sale cover · catalogue not public yet (draft sale) · 375",
+			"w": 375,
+			"x": 6535,
+			"y": 14330
+		},
+		"Sales-cover-featured-draft.dc.html": {
+			"expand": "fill",
+			"h": 1800,
+			"page": "sales",
+			"title": "Sale cover · catalogue not public yet (draft sale)",
+			"w": 1440,
+			"x": 0,
+			"y": 17870
+		},
+		"Sales-cover-featured-empty.dc.html": {
+			"expand": "fill",
+			"h": 1640,
+			"page": "sales",
+			"title": "Sale cover · no lots featured",
+			"w": 1440,
+			"x": 1520,
+			"y": 17870
+		},
+		"Sales-cover-featured-full.dc.html": {
+			"expand": "fill",
+			"h": 2240,
+			"page": "sales",
+			"title": "Sale cover · 12 of 12 featured",
+			"w": 1440,
+			"x": 0,
+			"y": 48048
+		},
+		"Sales-cover-featured-many-dark.dc.html": {
+			"expand": "fill",
+			"h": 2030,
+			"page": "sales",
+			"title": "Sale cover · several warnings at once · dark",
+			"w": 1440,
+			"x": 3040,
+			"y": 17870
+		},
+		"Sales-cover-featured-many-phone-dark.dc.html": {
+			"expand": "fill",
+			"h": 3790,
+			"page": "sales",
+			"title": "Sale cover · several warnings at once · 375 dark",
+			"w": 375,
+			"x": 4560,
+			"y": 17870
+		},
+		"Sales-cover-featured-many-phone.dc.html": {
+			"expand": "fill",
+			"h": 3790,
+			"page": "sales",
+			"title": "Sale cover · several warnings at once · 375",
+			"w": 375,
+			"x": 5015,
+			"y": 17870
+		},
+		"Sales-cover-featured-many.dc.html": {
+			"expand": "fill",
+			"h": 2030,
+			"page": "sales",
+			"title": "Sale cover · several warnings at once",
+			"w": 1440,
+			"x": 5470,
+			"y": 17870
+		},
+		"Sales-cover-featured-one-can-hang.dc.html": {
+			"expand": "fill",
+			"h": 1750,
+			"page": "sales",
+			"title": "Sale cover · only one lot can hang",
+			"w": 1440,
+			"x": 0,
+			"y": 21760
+		},
+		"Sales-cover-featured-read-only.dc.html": {
+			"expand": "fill",
+			"h": 1500,
+			"page": "sales",
+			"title": "Sale cover · read only, a lot left the sale",
+			"w": 1440,
+			"x": 1520,
+			"y": 21760
+		},
+		"Sales-cover-featured-stale-dark.dc.html": {
+			"expand": "fill",
+			"h": 1770,
+			"page": "sales",
+			"title": "Sale cover · a featured lot left the sale · dark",
+			"w": 1440,
+			"x": 3040,
+			"y": 21760
+		},
+		"Sales-cover-featured-stale-phone-dark.dc.html": {
+			"expand": "fill",
+			"h": 3360,
+			"page": "sales",
+			"title": "Sale cover · a featured lot left the sale · 375 dark",
+			"w": 375,
+			"x": 4560,
+			"y": 21760
+		},
+		"Sales-cover-featured-stale-phone.dc.html": {
+			"expand": "fill",
+			"h": 3360,
+			"page": "sales",
+			"title": "Sale cover · a featured lot left the sale · 375",
+			"w": 375,
+			"x": 5015,
+			"y": 21760
+		},
+		"Sales-cover-featured-stale.dc.html": {
+			"expand": "fill",
+			"h": 1770,
+			"page": "sales",
+			"title": "Sale cover · a featured lot left the sale",
+			"w": 1440,
+			"x": 5470,
+			"y": 21760
+		},
+		"Sales-cover-loading.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Sale cover · loading",
+			"w": 1440,
+			"x": 4560,
+			"y": 12320
+		},
+		"Sales-cover-picture-too-small.dc.html": {
+			"expand": "fill",
+			"h": 1810,
+			"page": "sales",
+			"title": "Sale cover · picture too small",
+			"w": 1440,
+			"x": 3040,
+			"y": 12320
+		},
+		"Sales-cover-tab-states.dc.html": {
+			"expand": "fill",
+			"h": 5992,
+			"page": "sales",
+			"title": "Sale cover · tab states",
+			"w": 1440,
+			"x": 3040,
+			"y": 48048
+		},
+		"Sales-cover.dc.html": {
+			"expand": "fill",
+			"h": 1730,
+			"page": "sales",
+			"title": "Sale cover · default",
+			"w": 1440,
+			"x": 1520,
+			"y": 12320
+		},
+		"Sales-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Sale record · overview · dark",
+			"w": 1440,
+			"x": 4560,
+			"y": 0
+		},
+		"Sales-documents.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Documents tab",
+			"w": 1440,
+			"x": 0,
+			"y": 25220
+		},
+		"Sales-edit-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Edit sale · dark",
+			"w": 1440,
+			"x": 1520,
+			"y": 25220
+		},
+		"Sales-edit-phone.dc.html": {
+			"expand": "fill",
+			"h": 2140,
+			"page": "sales",
+			"title": "Edit sale · 375",
+			"w": 375,
+			"x": 3040,
+			"y": 25220
+		},
+		"Sales-edit-states.dc.html": {
+			"expand": "fill",
+			"h": 7788,
+			"page": "sales",
+			"title": "Edit sale · validation, failed, locked, loading",
+			"w": 1440,
+			"x": 3495,
+			"y": 25220
+		},
+		"Sales-edit.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Edit sale · draft",
+			"w": 1440,
+			"x": 5015,
+			"y": 25220
+		},
+		"Sales-expected-guest-check-in-one-entity.dc.html": {
+			"expand": "fill",
+			"h": 700,
+			"page": "sales",
+			"title": "Expected guest check-in · one entity · paddle error",
+			"w": 1440,
+			"x": 4560,
+			"y": 10400
+		},
+		"Sales-expected-guest-check-in-two-entities.dc.html": {
+			"expand": "fill",
+			"h": 700,
+			"page": "sales",
+			"title": "Expected guest check-in · two entities · paddle error",
+			"w": 1440,
+			"x": 3040,
+			"y": 10400
+		},
+		"Sales-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Sales list · empty · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 4390
+		},
+		"Sales-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Sales list · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 4390
+		},
+		"Sales-list-no-results.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Sales list · filtered, no results",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"Sales-list-phone.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "sales",
+			"title": "Sales list · 375",
+			"w": 375,
+			"x": 6535,
+			"y": 25220
+		},
+		"Sales-list-states.dc.html": {
+			"expand": "fill",
+			"h": 3044,
+			"page": "sales",
+			"title": "Sales list · loading, read-only, bulk",
+			"w": 1440,
+			"x": 0,
+			"y": 33128
+		},
+		"Sales-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Sales list · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Sales-lot-editor-error.dc.html": {
+			"expand": "fill",
+			"h": 2450,
+			"page": "sales",
+			"title": "Lot editor · validation errors",
+			"w": 1440,
+			"x": 4560,
+			"y": 1820
+		},
+		"Sales-lot-editor-premium.dc.html": {
+			"expand": "fill",
+			"h": 2250,
+			"page": "sales",
+			"title": "Lot editor · lot has its own premium",
+			"w": 1440,
+			"x": 0,
+			"y": 4390
+		},
+		"Sales-lot-editor.dc.html": {
+			"expand": "fill",
+			"h": 2200,
+			"page": "sales",
+			"title": "Lot editor · auction setup · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 1820
+		},
+		"Sales-lots-emergency-add-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1800,
+			"page": "sales",
+			"title": "Add a lot to the live sale · errors",
+			"w": 1440,
+			"x": 1520,
+			"y": 10400
+		},
+		"Sales-lots-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Sale lots tab · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 6760
+		},
+		"Sales-lots-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Lots list · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 4390
+		},
+		"Sales-lots.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Lots in a sale · light",
+			"w": 1440,
+			"x": 0,
+			"y": 1820
+		},
+		"Sales-media.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Media tab",
+			"w": 1440,
+			"x": 1520,
+			"y": 33128
+		},
+		"Sales-new-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "New sale · dark",
+			"w": 1440,
+			"x": 3040,
+			"y": 33128
+		},
+		"Sales-new-phone.dc.html": {
+			"expand": "fill",
+			"h": 3000,
+			"page": "sales",
+			"title": "New sale · 375",
+			"w": 375,
+			"x": 4560,
+			"y": 33128
+		},
+		"Sales-new-states.dc.html": {
+			"expand": "fill",
+			"h": 5192,
+			"page": "sales",
+			"title": "New sale · validation, failed, loading",
+			"w": 1440,
+			"x": 5015,
+			"y": 33128
+		},
+		"Sales-new.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "New sale · Identity step",
+			"w": 1440,
+			"x": 6535,
+			"y": 33128
+		},
+		"Sales-operations.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Operations tab · live",
+			"w": 1440,
+			"x": 0,
+			"y": 38440
+		},
+		"Sales-press.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Press tab",
+			"w": 1440,
+			"x": 1520,
+			"y": 38440
+		},
+		"Sales-qr-code-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1500,
+			"page": "sales",
+			"title": "Marketing QR code dialog",
+			"w": 1440,
+			"x": 6080,
+			"y": 10400
+		},
+		"Sales-qr-code-print.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "sales",
+			"title": "Marketing QR code · print window",
+			"w": 1440,
+			"x": 0,
+			"y": 12320
+		},
+		"Sales-qr-lots-print.dc.html": {
+			"expand": "fill",
+			"h": 1400,
+			"page": "sales",
+			"title": "Sale lot QR labels · print window",
+			"w": 1440,
+			"x": 7600,
+			"y": 10400
+		},
+		"Sales-record-cancel-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "sales",
+			"title": "Cancel sale dialog",
+			"w": 1440,
+			"x": 3040,
+			"y": 38440
+		},
+		"Sales-record-delete-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "sales",
+			"title": "Delete sale dialog",
+			"w": 1440,
+			"x": 4560,
+			"y": 38440
+		},
+		"Sales-record-end-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "sales",
+			"title": "End sale dialog",
+			"w": 1440,
+			"x": 6080,
+			"y": 38440
+		},
+		"Sales-record-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Sale record · overview · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 6760
+		},
+		"Sales-record-publish-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "sales",
+			"title": "Publish sale dialog",
+			"w": 1440,
+			"x": 7600,
+			"y": 38440
+		},
+		"Sales-record-states.dc.html": {
+			"expand": "fill",
+			"h": 5848,
+			"page": "sales",
+			"title": "Sale record · loading, notices, ended, not found",
+			"w": 1440,
+			"x": 0,
+			"y": 40260
+		},
+		"Sales-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Sale record · overview · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 0
+		},
+		"Sales-registrations-check-in-form-states.dc.html": {
+			"expand": "fill",
+			"h": 4152,
+			"page": "saleroom",
+			"title": "Registrations · check-in form states",
+			"w": 1440,
+			"x": 0,
+			"y": 12652
+		},
+		"Sales-registrations-check-in-search-states.dc.html": {
+			"expand": "fill",
+			"h": 3680,
+			"page": "saleroom",
+			"title": "Registrations · check-in search states",
+			"w": 1440,
+			"x": 1520,
+			"y": 12652
+		},
+		"Sales-registrations-paddle-taken.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Assign paddle · paddle taken",
+			"w": 1440,
+			"x": 0,
+			"y": 10400
+		},
+		"Sales-registrations-paddle.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Registrations · assign a paddle · error",
+			"w": 1440,
+			"x": 1520,
+			"y": 1820
+		},
+		"Sales-schedule.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Schedule tab",
+			"w": 1440,
+			"x": 1520,
+			"y": 40260
+		},
+		"Sales-setup-states.dc.html": {
+			"expand": "fill",
+			"h": 4244,
+			"page": "sales",
+			"title": "Sale setup · validation, failed, restricted",
+			"w": 1440,
+			"x": 3040,
+			"y": 40260
+		},
+		"Sales-setup.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Sale setup · Schedule step",
+			"w": 1440,
+			"x": 4560,
+			"y": 40260
+		},
+		"Sales-tabs-empty-states.dc.html": {
+			"expand": "fill",
+			"h": 4440,
+			"page": "sales",
+			"title": "Sale tabs · empty states",
+			"w": 1440,
+			"x": 6080,
+			"y": 40260
+		},
+		"Sales-tabs-error-states.dc.html": {
+			"expand": "fill",
+			"h": 4668,
+			"page": "sales",
+			"title": "Sale tabs · error and loading states",
+			"w": 1440,
+			"x": 7600,
+			"y": 40260
+		},
+		"Sales-telephone-bookings.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "sales",
+			"title": "Telephone bookings tab",
+			"w": 1440,
+			"x": 0,
+			"y": 46228
+		},
+		"Settings-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Security settings · required (after saving) · dark",
+			"w": 1440,
+			"x": 3040,
+			"y": 0
+		},
+		"Settings-home-page-states.dc.html": {
+			"expand": "fill",
+			"h": 5048,
+			"page": "settings",
+			"title": "Home page settings · states",
+			"w": 1440,
+			"x": 5015,
+			"y": 29040
+		},
+		"Settings-home-page.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Home page settings",
+			"w": 1440,
+			"x": 6535,
+			"y": 29040
+		},
+		"Settings-security-confirm.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Security settings · confirm",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"Settings-security-save-failed.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Security settings · save failed · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 0
+		},
+		"Settings-security.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Security settings · optional · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Settlement-default.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Settlement run · default · desktop 1440 · light",
+			"w": 1440,
+			"x": 4560,
+			"y": 5460
+		},
+		"Settlement-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Settlement run · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 7280
+		},
+		"Settlement-partial-failure.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Settlement run · run refused, one sale held · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 7280
+		},
+		"SourceOfFunds-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "Source of funds · empty · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 5460
+		},
+		"SourceOfFunds-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "Source of funds · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 5460
+		},
+		"SourceOfFunds-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "Source of funds · pending · light",
+			"w": 1440,
+			"x": 0,
+			"y": 3640
+		},
+		"SourceOfFunds-record-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "Source of funds · case record · dark",
+			"w": 1440,
+			"x": 3040,
+			"y": 3640
+		},
+		"SourceOfFunds-record-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "Source of funds case · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 5460
+		},
+		"SourceOfFunds-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "compliance",
+			"title": "Source of funds · case record · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 3640
+		},
+		"Staff-access-review-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "staff",
+			"title": "Access review · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 3040,
+			"y": 1820
+		},
+		"Staff-access-review-states.dc.html": {
+			"expand": "fill",
+			"h": 6236,
+			"page": "staff",
+			"title": "Access review · states",
+			"w": 1440,
+			"x": 0,
+			"y": 4540
+		},
+		"Staff-access-review.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "staff",
+			"title": "Staff access review",
+			"w": 1440,
+			"x": 1520,
+			"y": 4540
+		},
+		"Staff-add-role-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "staff",
+			"title": "Staff record · add role · errors",
+			"w": 1440,
+			"x": 3040,
+			"y": 0
+		},
+		"Staff-bulk-suspend-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "staff",
+			"title": "Bulk suspend dialog",
+			"w": 1440,
+			"x": 3040,
+			"y": 4540
+		},
+		"Staff-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "staff",
+			"title": "Staff record · dark",
+			"w": 1440,
+			"x": 4560,
+			"y": 0
+		},
+		"Staff-email-change-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1000,
+			"page": "staff",
+			"title": "Change email dialog",
+			"w": 1440,
+			"x": 4560,
+			"y": 4540
+		},
+		"Staff-list-empty.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "staff",
+			"title": "Staff list · empty · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 1820
+		},
+		"Staff-list-error.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "staff",
+			"title": "Staff list · error · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 1820
+		},
+		"Staff-list-forbidden.dc.html": {
+			"expand": "fill",
+			"h": 700,
+			"page": "staff",
+			"title": "Staff list · You don’t have access to Staff",
+			"w": 1440,
+			"x": 0,
+			"y": 3640
+		},
+		"Staff-list-states.dc.html": {
+			"expand": "fill",
+			"h": 4640,
+			"page": "staff",
+			"title": "Staff list · loading, filtered, bulk, read-only",
+			"w": 1440,
+			"x": 6080,
+			"y": 4540
+		},
+		"Staff-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "staff",
+			"title": "Staff list · light",
+			"w": 1440,
+			"x": 0,
+			"y": 0
+		},
+		"Staff-record-states.dc.html": {
+			"expand": "fill",
+			"h": 3092,
+			"page": "staff",
+			"title": "Staff record · loading, not found, forbidden, error",
+			"w": 1440,
+			"x": 7600,
+			"y": 4540
+		},
+		"Staff-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "staff",
+			"title": "Staff record · roles · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 0
+		},
+		"Staff-remove-role-dialog.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "staff",
+			"title": "Remove role dialog",
+			"w": 1440,
+			"x": 0,
+			"y": 10896
+		},
+		"Staff-step-up.dc.html": {
+			"expand": "fill",
+			"h": 900,
+			"page": "staff",
+			"title": "Confirm it's you dialog",
+			"w": 1440,
+			"x": 1520,
+			"y": 10896
+		},
+		"UnlinkedOriginals-default.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Unlinked originals",
+			"w": 1440,
+			"x": 0,
+			"y": 34208
+		},
+		"UnlinkedOriginals-states.dc.html": {
+			"expand": "fill",
+			"h": 5748,
+			"page": "settings",
+			"title": "Unlinked originals · states",
+			"w": 1440,
+			"x": 1520,
+			"y": 34208
+		},
+		"Venues-archive-dialog.dc.html": {
+			"expand": "fill",
+			"h": 1270,
+			"page": "settings",
+			"title": "Archive venue dialog",
+			"w": 1440,
+			"x": 3040,
+			"y": 34208
+		},
+		"Venues-edit.dc.html": {
+			"expand": "fill",
+			"h": 1800,
+			"page": "settings",
+			"title": "Edit venue",
+			"w": 1440,
+			"x": 4560,
+			"y": 34208
+		},
+		"Venues-form-states.dc.html": {
+			"expand": "fill",
+			"h": 7388,
+			"page": "settings",
+			"title": "Venue new and edit · states",
+			"w": 1440,
+			"x": 6080,
+			"y": 34208
+		},
+		"Venues-list-states.dc.html": {
+			"expand": "fill",
+			"h": 4440,
+			"page": "settings",
+			"title": "Venues list · states",
+			"w": 1440,
+			"x": 7600,
+			"y": 34208
+		},
+		"Venues-list.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Venues list",
+			"w": 1440,
+			"x": 0,
+			"y": 41716
+		},
+		"Venues-new.dc.html": {
+			"expand": "fill",
+			"h": 1800,
+			"page": "settings",
+			"title": "New venue",
+			"w": 1440,
+			"x": 1520,
+			"y": 41716
+		},
+		"Venues-record-states.dc.html": {
+			"expand": "fill",
+			"h": 4540,
+			"page": "settings",
+			"title": "Venue record · states",
+			"w": 1440,
+			"x": 3040,
+			"y": 41716
+		},
+		"Venues-record.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "settings",
+			"title": "Venue record · Overview",
+			"w": 1440,
+			"x": 4560,
+			"y": 41716
+		},
+		"Xero-disconnect-confirm.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Xero integration · disconnect confirm · desktop 1440 · light",
+			"w": 1440,
+			"x": 0,
+			"y": 12740
+		},
+		"Xero-integration-dark.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Xero integration · dark",
+			"w": 1440,
+			"x": 1520,
+			"y": 21092
+		},
+		"Xero-integration-phone.dc.html": {
+			"expand": "fill",
+			"h": 1150,
+			"page": "money",
+			"title": "Xero integration · 375",
+			"w": 375,
+			"x": 3040,
+			"y": 21092
+		},
+		"Xero-integration-states.dc.html": {
+			"expand": "fill",
+			"h": 6184,
+			"page": "money",
+			"title": "Xero integration · states",
+			"w": 1440,
+			"x": 3495,
+			"y": 21092
+		},
+		"Xero-integration.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Xero integration · connected",
+			"w": 1440,
+			"x": 5015,
+			"y": 21092
+		},
+		"Xero-needs-reconnecting.dc.html": {
+			"expand": "fill",
+			"h": 1700,
+			"page": "money",
+			"title": "Xero integration · token expired · desktop 1440 · light",
+			"w": 1440,
+			"x": 1520,
+			"y": 12740
+		}
+	},
+	"createdOnFiles": {
+		"at": "2026-12-12T12:00:00Z",
+		"v": 1
+	},
+	"designSystems": [
+		{
+			"artifact": "https://claude.ai/artifact/1d44bdfb-6a8a-4d69-9498-eb9fc03d1d3d",
+			"copiedAt": "2026-12-20T21:00:00Z",
+			"namespace": "lax",
+			"title": "LAX Design System",
+			"version": "1797789461-6bd6"
+		}
+	],
+	"launch": {
+		"view": "canvas"
+	},
+	"notes": {},
+	"order": [
+		"Canvas-status.dc.html",
+		"Main.dc.html",
+		"Overview-phone.dc.html",
+		"Overview-dark.dc.html",
+		"Inbox-list.dc.html",
+		"Inbox-list-empty.dc.html",
+		"Inbox-list-error.dc.html",
+		"Inbox-list-phone.dc.html",
+		"Inbox-record.dc.html",
+		"Inbox-record-dark.dc.html",
+		"Inbox-saved-replies.dc.html",
+		"Inbox-saved-replies-dialog.dc.html",
+		"Sales-list.dc.html",
+		"Sales-list-no-results.dc.html",
+		"Sales-record.dc.html",
+		"Sales-dark.dc.html",
+		"Sales-lots.dc.html",
+		"Sales-registrations-paddle.dc.html",
+		"Sales-lot-editor.dc.html",
+		"Sales-lot-editor-error.dc.html",
+		"Sales-lot-editor-premium.dc.html",
+		"Sales-lots-list.dc.html",
+		"LotRecord-overview.dc.html",
+		"LotRecord-overview-dark.dc.html",
+		"LotRecord-bids.dc.html",
+		"LotRecord-bids-empty.dc.html",
+		"LotRecord-activity.dc.html",
+		"LotRecord-images.dc.html",
+		"LotRecord-documents.dc.html",
+		"LotRecord-documents-empty.dc.html",
+		"PrivateSales-list.dc.html",
+		"PrivateSales-list-dark.dc.html",
+		"PrivateSales-list-empty.dc.html",
+		"PrivateSales-list-error.dc.html",
+		"PrivateSales-record.dc.html",
+		"PrivateSales-record-dark.dc.html",
+		"Clients-list.dc.html",
+		"Clients-list-loading.dc.html",
+		"Clients-list-phone.dc.html",
+		"Clients-record.dc.html",
+		"Clients-dark.dc.html",
+		"Consignments-list.dc.html",
+		"Consignments-list-empty.dc.html",
+		"Consignments-dark.dc.html",
+		"Consignments-record.dc.html",
+		"Deliveries-list.dc.html",
+		"Deliveries-list-empty.dc.html",
+		"Deliveries-list-error.dc.html",
+		"Deliveries-panel.dc.html",
+		"Collections-day.dc.html",
+		"Collections-day-dark.dc.html",
+		"Collections-day-closed.dc.html",
+		"Collections-not-collected.dc.html",
+		"Collections-error.dc.html",
+		"Fulfilment-list.dc.html",
+		"Fulfilment-panel.dc.html",
+		"Fulfilment-list-empty.dc.html",
+		"AuditLog-list.dc.html",
+		"AuditLog-event.dc.html",
+		"AuditLog-list-empty.dc.html",
+		"FailedJobs-list.dc.html",
+		"FailedJobs-list-empty.dc.html",
+		"Money-finance.dc.html",
+		"Money-payments.dc.html",
+		"Money-payments-refund.dc.html",
+		"Money-dark.dc.html",
+		"Money-payouts.dc.html",
+		"Disputes-list.dc.html",
+		"Disputes-list-empty.dc.html",
+		"Disputes-record.dc.html",
+		"Disputes-dark.dc.html",
+		"Compliance-list.dc.html",
+		"Compliance-dark.dc.html",
+		"Compliance-record.dc.html",
+		"Compliance-extend.dc.html",
+		"Aml-list.dc.html",
+		"Aml-record.dc.html",
+		"Aml-record-dark.dc.html",
+		"Aml-list-empty.dc.html",
+		"SourceOfFunds-list.dc.html",
+		"SourceOfFunds-record.dc.html",
+		"SourceOfFunds-record-dark.dc.html",
+		"Staff-list.dc.html",
+		"Staff-record.dc.html",
+		"Staff-add-role-error.dc.html",
+		"Staff-dark.dc.html",
+		"Settings-security.dc.html",
+		"Settings-security-confirm.dc.html",
+		"Settings-dark.dc.html",
+		"Saleroom-hub.dc.html",
+		"Saleroom-console.dc.html",
+		"Saleroom-console-phone.dc.html",
+		"Saleroom-dark.dc.html",
+		"Payouts-list-empty.dc.html",
+		"Payouts-list-error.dc.html",
+		"Payouts-list-read-only.dc.html",
+		"Payouts-send-now-confirm.dc.html",
+		"Payouts-reverse.dc.html",
+		"Payouts-failed-retry.dc.html",
+		"NoAccess-default.dc.html",
+		"Settlement-default.dc.html",
+		"Settlement-error.dc.html",
+		"Settlement-partial-failure.dc.html",
+		"Payments-list-empty.dc.html",
+		"Payments-list-error.dc.html",
+		"Payments-refund-step-up.dc.html",
+		"Payments-manual-review-release.dc.html",
+		"Payments-manual-review-refund.dc.html",
+		"Accounting-queue.dc.html",
+		"Accounting-queue-empty.dc.html",
+		"Accounting-queue-error.dc.html",
+		"Accounting-queue-read-only.dc.html",
+		"Finance-overview-error.dc.html",
+		"Xero-disconnect-confirm.dc.html",
+		"Xero-needs-reconnecting.dc.html",
+		"Disputes-list-error.dc.html",
+		"Disputes-case-error.dc.html",
+		"Disputes-allocation-save.dc.html",
+		"Disputes-allocation-step-up.dc.html",
+		"Saleroom-hub-empty.dc.html",
+		"Saleroom-hub-error.dc.html",
+		"Saleroom-console-error.dc.html",
+		"Saleroom-console-connection-lost.dc.html",
+		"Sales-list-empty.dc.html",
+		"Sales-list-error.dc.html",
+		"Sales-record-error.dc.html",
+		"Sales-lots-error.dc.html",
+		"Lots-list-empty.dc.html",
+		"Lots-list-error.dc.html",
+		"Lots-list-read-only.dc.html",
+		"LotRecord-overview-error.dc.html",
+		"LotRecord-bids-error.dc.html",
+		"Consignments-list-error.dc.html",
+		"Consignments-record-error.dc.html",
+		"Inbox-list-read-only.dc.html",
+		"Inbox-thread-error.dc.html",
+		"Clients-list-empty.dc.html",
+		"Clients-list-error.dc.html",
+		"Clients-record-error.dc.html",
+		"Deliveries-list-read-only.dc.html",
+		"FailedJobs-list-read-only.dc.html",
+		"FailedJobs-list-error.dc.html",
+		"AuditLog-list-error.dc.html",
+		"Fulfilment-list-error.dc.html",
+		"Aml-list-error.dc.html",
+		"SourceOfFunds-list-empty.dc.html",
+		"SourceOfFunds-list-error.dc.html",
+		"SourceOfFunds-record-error.dc.html",
+		"Compliance-list-error.dc.html",
+		"Compliance-record-error.dc.html",
+		"Staff-list-empty.dc.html",
+		"Staff-list-error.dc.html",
+		"Staff-access-review-error.dc.html",
+		"Settings-security-save-failed.dc.html",
+		"Overview-error.dc.html",
+		"Overview-held-payment-dialog.dc.html",
+		"Enquiries-list.dc.html",
+		"Enquiries-record-private-sale.dc.html",
+		"Enquiries-record-lot.dc.html",
+		"Enquiries-record-closed.dc.html",
+		"Enquiries-record-converted.dc.html",
+		"Enquiries-record-view-only.dc.html",
+		"Enquiries-record-dark.dc.html",
+		"Enquiries-record-phone.dc.html",
+		"Enquiries-record-loading.dc.html",
+		"Enquiries-record-error.dc.html",
+		"Enquiries-record-assign-dialog.dc.html",
+		"Enquiries-record-close-dialog.dc.html",
+		"Enquiries-record-convert-dialog.dc.html",
+		"Enquiries-reply-composer-text.dc.html",
+		"Enquiries-reply-preview.dc.html",
+		"Enquiries-reply-confirm.dc.html",
+		"Enquiries-reply-sending.dc.html",
+		"Enquiries-reply-statuses.dc.html",
+		"Enquiries-reply-bounced.dc.html",
+		"Enquiries-reply-blocked.dc.html",
+		"Enquiries-reply-conflict.dc.html",
+		"Enquiries-reply-rate-limited.dc.html",
+		"Enquiries-reply-not-sent.dc.html",
+		"Enquiries-reply-erased.dc.html",
+		"Enquiries-reply-counter.dc.html",
+		"Enquiries-reply-already-sent.dc.html",
+		"Enquiries-reply-delivered-blocked.dc.html",
+		"Enquiries-list-assigned-empty.dc.html",
+		"Enquiries-list-no-results.dc.html",
+		"Enquiries-list-error.dc.html",
+		"Enquiries-list-dark.dc.html",
+		"Enquiries-list-phone.dc.html",
+		"Enquiries-list-routing-dialog.dc.html",
+		"Enquiries-list-loading.dc.html",
+		"Enquiries-held-list.dc.html",
+		"Enquiries-held-list-empty.dc.html",
+		"Enquiries-held-list-phone.dc.html",
+		"Enquiries-held-message.dc.html",
+		"Enquiries-held-attach-dialog.dc.html",
+		"Enquiries-held-discard-dialog.dc.html",
+		"Sales-registrations-paddle-taken.dc.html",
+		"Sales-lots-emergency-add-dialog.dc.html",
+		"Sales-expected-guest-check-in-two-entities.dc.html",
+		"Sales-expected-guest-check-in-one-entity.dc.html",
+		"Sales-qr-code-dialog.dc.html",
+		"Sales-qr-lots-print.dc.html",
+		"Sales-qr-code-print.dc.html",
+		"Sales-cover.dc.html",
+		"Sales-cover-picture-too-small.dc.html",
+		"Sales-cover-loading.dc.html",
+		"Sales-atg-sold-lots.dc.html",
+		"Clients-record-create-artist-dialog.dc.html",
+		"LegalEntities-buyer-agents-authorise-invalid-limit.dc.html",
+		"Clients-impersonation-bar-short.dc.html",
+		"Clients-impersonation-bar-long.dc.html",
+		"Clients-impersonation-bar-focus-end.dc.html",
+		"Clients-impersonation-bar-end-confirm.dc.html",
+		"Clients-impersonation-bar-phone.dc.html",
+		"Finance-hub-loading.dc.html",
+		"Overview-loading.dc.html",
+		"Platform-page-loading-neutral.dc.html",
+		"Collections-loading.dc.html",
+		"Staff-list-forbidden.dc.html",
+		"Display-pairing-idle.dc.html",
+		"Display-pairing-waiting.dc.html",
+		"Display-live-bidding.dc.html",
+		"Display-live-paused.dc.html",
+		"Display-between-lots.dc.html",
+		"Display-awaiting-session.dc.html",
+		"Display-fair-warning.dc.html",
+		"Display-sold.dc.html",
+		"Display-passed.dc.html",
+		"Sales-atg-push-confirm.dc.html",
+		"Sales-atg.dc.html",
+		"Sales-cover-featured-changed-elsewhere.dc.html",
+		"Sales-cover-featured-draft-dark.dc.html",
+		"Sales-cover-featured-draft-phone-dark.dc.html",
+		"Sales-cover-featured-draft-phone.dc.html",
+		"Sales-cover-featured-draft.dc.html",
+		"Sales-cover-featured-empty.dc.html",
+		"Sales-cover-featured-many-dark.dc.html",
+		"Sales-cover-featured-many-phone-dark.dc.html",
+		"Sales-cover-featured-many-phone.dc.html",
+		"Sales-cover-featured-many.dc.html",
+		"Sales-cover-featured-one-can-hang.dc.html",
+		"Sales-cover-featured-read-only.dc.html",
+		"Sales-cover-featured-stale-dark.dc.html",
+		"Sales-cover-featured-stale-phone-dark.dc.html",
+		"Sales-cover-featured-stale-phone.dc.html",
+		"Sales-cover-featured-stale.dc.html",
+		"Sales-documents.dc.html",
+		"Sales-edit-dark.dc.html",
+		"Sales-edit-phone.dc.html",
+		"Sales-edit-states.dc.html",
+		"Sales-edit.dc.html",
+		"Sales-list-phone.dc.html",
+		"Sales-list-states.dc.html",
+		"Sales-media.dc.html",
+		"Sales-new-dark.dc.html",
+		"Sales-new-phone.dc.html",
+		"Sales-new-states.dc.html",
+		"Sales-new.dc.html",
+		"Sales-operations.dc.html",
+		"Sales-press.dc.html",
+		"Sales-record-cancel-dialog.dc.html",
+		"Sales-record-delete-dialog.dc.html",
+		"Sales-record-end-dialog.dc.html",
+		"Sales-record-publish-dialog.dc.html",
+		"Sales-record-states.dc.html",
+		"Sales-schedule.dc.html",
+		"Sales-setup-states.dc.html",
+		"Sales-setup.dc.html",
+		"Sales-tabs-empty-states.dc.html",
+		"Sales-tabs-error-states.dc.html",
+		"Sales-telephone-bookings.dc.html",
+		"Lots-list-phone.dc.html",
+		"Lots-list-states.dc.html",
+		"Lots-record-approve-withdrawal-dialog.dc.html",
+		"Lots-record-delete-dialog.dc.html",
+		"Lots-record-publish-dialog.dc.html",
+		"Lots-record-states.dc.html",
+		"Lots-record-withdraw-dialog.dc.html",
+		"Clients-export-step-up.dc.html",
+		"Clients-list-states.dc.html",
+		"Clients-record-commerce-states.dc.html",
+		"Clients-record-compliance-states.dc.html",
+		"Clients-record-identity-check-detail.dc.html",
+		"Clients-record-identity-states.dc.html",
+		"Clients-record-standing-states.dc.html",
+		"Clients-record-states.dc.html",
+		"Impersonation-form.dc.html",
+		"Impersonation-start-dialog.dc.html",
+		"Impersonation-states.dc.html",
+		"Invitations-invite-dialog-errors.dc.html",
+		"Invitations-invite-dialog.dc.html",
+		"Invitations-list-states.dc.html",
+		"Invitations-list.dc.html",
+		"LegalEntities-activity.dc.html",
+		"LegalEntities-archive-dialog.dc.html",
+		"LegalEntities-buyer-agents.dc.html",
+		"LegalEntities-compliance.dc.html",
+		"LegalEntities-documents.dc.html",
+		"LegalEntities-lift-restriction-dialog.dc.html",
+		"LegalEntities-list-states.dc.html",
+		"LegalEntities-list.dc.html",
+		"LegalEntities-record-states.dc.html",
+		"LegalEntities-record.dc.html",
+		"LegalEntities-restrict-dialog.dc.html",
+		"LegalEntities-revoke-authorisation-dialog.dc.html",
+		"LegalEntities-sales.dc.html",
+		"LegalEntities-stripe-step-up.dc.html",
+		"LegalEntities-stripe.dc.html",
+		"LegalEntities-tabs-states.dc.html",
+		"Artists-delete-dialog.dc.html",
+		"Artists-duplicates-states.dc.html",
+		"Artists-duplicates.dc.html",
+		"Artists-edit-states.dc.html",
+		"Artists-edit.dc.html",
+		"Artists-list-states.dc.html",
+		"Artists-list.dc.html",
+		"Artists-merge-dialog.dc.html",
+		"Artists-new-states.dc.html",
+		"Artists-new.dc.html",
+		"Artists-record-states.dc.html",
+		"Artists-record.dc.html",
+		"Artists-review-states.dc.html",
+		"Artists-review.dc.html",
+		"Categories-delete-dialog.dc.html",
+		"Categories-edit.dc.html",
+		"Categories-form-states.dc.html",
+		"Categories-list-states.dc.html",
+		"Categories-list.dc.html",
+		"Categories-new.dc.html",
+		"Categories-record-states.dc.html",
+		"Categories-record.dc.html",
+		"PagePictures-editor-states.dc.html",
+		"PagePictures-editor.dc.html",
+		"PagePictures-list-dark.dc.html",
+		"PagePictures-list-phone.dc.html",
+		"PagePictures-list-states.dc.html",
+		"PagePictures-list.dc.html",
+		"Settings-home-page-states.dc.html",
+		"Settings-home-page.dc.html",
+		"UnlinkedOriginals-default.dc.html",
+		"UnlinkedOriginals-states.dc.html",
+		"Venues-archive-dialog.dc.html",
+		"Venues-edit.dc.html",
+		"Venues-form-states.dc.html",
+		"Venues-list-states.dc.html",
+		"Venues-list.dc.html",
+		"Venues-new.dc.html",
+		"Venues-record-states.dc.html",
+		"Venues-record.dc.html",
+		"Staff-access-review-states.dc.html",
+		"Staff-access-review.dc.html",
+		"Staff-bulk-suspend-dialog.dc.html",
+		"Staff-email-change-dialog.dc.html",
+		"Staff-list-states.dc.html",
+		"Staff-record-states.dc.html",
+		"Staff-remove-role-dialog.dc.html",
+		"Staff-step-up.dc.html",
+		"ConditionReports-list-dark.dc.html",
+		"ConditionReports-list-phone.dc.html",
+		"ConditionReports-list-states.dc.html",
+		"ConditionReports-list.dc.html",
+		"ConditionReports-panel.dc.html",
+		"EventRsvps-check-in-go-live-dialog.dc.html",
+		"EventRsvps-check-in-states.dc.html",
+		"EventRsvps-check-in.dc.html",
+		"EventRsvps-edit.dc.html",
+		"EventRsvps-form-states.dc.html",
+		"EventRsvps-list-dark.dc.html",
+		"EventRsvps-list-phone.dc.html",
+		"EventRsvps-list-states.dc.html",
+		"EventRsvps-list.dc.html",
+		"EventRsvps-new.dc.html",
+		"EventRsvps-record-states.dc.html",
+		"EventRsvps-record.dc.html",
+		"FailedJobs-record-dark.dc.html",
+		"FailedJobs-record-phone.dc.html",
+		"FailedJobs-record-states.dc.html",
+		"FailedJobs-record.dc.html",
+		"FailedJobs-retry-dialog.dc.html",
+		"Onboarding-issues-list-dark.dc.html",
+		"Onboarding-issues-list-phone.dc.html",
+		"Onboarding-issues-list-states.dc.html",
+		"Onboarding-issues-list.dc.html",
+		"Onboarding-issues-quick-view.dc.html",
+		"PurchaseProblems-assign-dialog.dc.html",
+		"PurchaseProblems-list-dark.dc.html",
+		"PurchaseProblems-list-phone.dc.html",
+		"PurchaseProblems-list-states.dc.html",
+		"PurchaseProblems-list.dc.html",
+		"PurchaseProblems-record-dark.dc.html",
+		"PurchaseProblems-record-phone.dc.html",
+		"PurchaseProblems-record-states.dc.html",
+		"PurchaseProblems-record-write-states.dc.html",
+		"PurchaseProblems-record.dc.html",
+		"PurchaseProblems-resolve-dialog.dc.html",
+		"Accounting-queue-details.dc.html",
+		"Accounting-queue-states.dc.html",
+		"Disputes-case-states.dc.html",
+		"Disputes-list-states.dc.html",
+		"Payments-list-states.dc.html",
+		"Payments-quick-view.dc.html",
+		"Payouts-list-states.dc.html",
+		"Xero-integration-dark.dc.html",
+		"Xero-integration-phone.dc.html",
+		"Xero-integration-states.dc.html",
+		"Xero-integration.dc.html",
+		"Aml-decide-dialog.dc.html",
+		"Compliance-erase-dialog.dc.html",
+		"Compliance-erase-failed.dc.html",
+		"Compliance-erase-step-up.dc.html",
+		"Compliance-record-states.dc.html",
+		"Compliance-states.dc.html",
+		"Admin-not-found.dc.html",
+		"Saleroom-console-bid-states.dc.html",
+		"Saleroom-console-close-session-confirm.dc.html",
+		"Saleroom-console-close-session-failed.dc.html",
+		"Saleroom-console-display-states.dc.html",
+		"Saleroom-console-load-states.dc.html",
+		"Saleroom-console-session-states.dc.html",
+		"Sales-registrations-check-in-form-states.dc.html",
+		"Sales-registrations-check-in-search-states.dc.html",
+		"Consignments-decision-dark.dc.html",
+		"Consignments-decision-phone.dc.html",
+		"Consignments-decision-reject-confirm.dc.html",
+		"Consignments-decision-states-2.dc.html",
+		"Consignments-decision-states-3.dc.html",
+		"Consignments-decision-states.dc.html",
+		"Consignments-decision.dc.html",
+		"Consignments-documents-states.dc.html",
+		"Consignments-list-states.dc.html",
+		"Consignments-messages-states.dc.html",
+		"Consignments-record-states.dc.html",
+		"Sales-cover-featured-full.dc.html",
+		"Sales-cover-featured-all.dc.html",
+		"Sales-cover-tab-states.dc.html",
+		"Enquiries-list-routing-dialog-no-fallback.dc.html"
+	],
+	"pages": [
+		{
+			"id": "overview",
+			"name": "Dashboard"
+		},
+		{
+			"id": "inbox",
+			"name": "Inbox"
+		},
+		{
+			"id": "sales",
+			"name": "Sales and lots"
+		},
+		{
+			"id": "lots",
+			"name": "Lot record"
+		},
+		{
+			"id": "private-sales",
+			"name": "Private sales"
+		},
+		{
+			"id": "clients",
+			"name": "Clients"
+		},
+		{
+			"id": "consignments",
+			"name": "Consignments"
+		},
+		{
+			"id": "operations",
+			"name": "Operations"
+		},
+		{
+			"id": "money",
+			"name": "Money"
+		},
+		{
+			"id": "compliance",
+			"name": "Compliance"
+		},
+		{
+			"id": "staff",
+			"name": "Staff and roles"
+		},
+		{
+			"id": "settings",
+			"name": "Settings"
+		},
+		{
+			"id": "saleroom",
+			"name": "Saleroom console"
+		},
+		{
+			"id": "enquiries",
+			"name": "Enquiries"
+		},
+		{
+			"id": "display",
+			"name": "Saleroom display"
+		}
+	],
+	"title": "Bid admin — screens"
 }
