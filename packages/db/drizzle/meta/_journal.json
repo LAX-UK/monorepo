@@ -3039,6 +3039,13 @@
       "when": 1816344000000,
       "tag": "0441_shop_refund_replaced_by",
       "breakpoints": true
+    },
+    {
+      "idx": 434,
+      "version": "7",
+      "when": 1816430400000,
+      "tag": "0442_home_metrics_indexes",
+      "breakpoints": true
     }
   ]
 }

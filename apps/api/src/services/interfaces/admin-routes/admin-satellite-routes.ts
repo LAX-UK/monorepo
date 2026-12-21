@@ -14,6 +14,7 @@ import type { AdminSavedViewService } from "../../admin/admin-saved-view.service
 import type { AdminStaffEmailChangeService } from "../../admin/admin-staff-email-change.service.js";
 import type { AdminTwoFactorResetService } from "../../admin/admin-two-factor-reset.service.js";
 import type { AdminDataRequestsService } from "../../admin/data-requests/admin-data-requests.service.js";
+import type { AdminHomeMetricsService } from "../../admin/home-metrics/admin-home-metrics.service.js";
 import type { StaffAccessAdminService } from "../../admin/staff-access-admin.service.js";
 import type { DeliveryOpsApplicationService } from "../../delivery-ops.application.service.js";
 import type { InventoryMoveServices } from "../../inventory/inventory-move-services.js";
@@ -104,6 +105,8 @@ export type AdminSatelliteRouteServices = {
   marketingEvents: IAdminMarketingEventsApplicationService;
   onsiteEvents: IAdminOnsiteEventsApplicationService;
   deliveryOps: DeliveryOpsApplicationService;
+  /** The numbers behind the Bid admin home. */
+  homeMetrics: Pick<AdminHomeMetricsService, "getMetrics">;
 };
 
 /**

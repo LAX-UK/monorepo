@@ -52,6 +52,13 @@ export const DATA_REQUESTS_MANAGE_ACCESS: CapabilityRequirement = {
 /** Admin dashboard widgets (attention feed, live metrics). */
 export const ADMIN_DASHBOARD_ACCESS: CapabilityRequirement = STAFF_OVERVIEW_ACCESS;
 
+/**
+ * The numbers behind the Bid admin home (`GET /admin/home/metrics`): the home page's own rule, so
+ * the page and its data can never disagree. What comes back narrows further by role, and amounts
+ * need `finance.read`.
+ */
+export const ADMIN_HOME_METRICS_ACCESS: CapabilityRequirement = ADMIN_DASHBOARD_ACCESS;
+
 export const SUBMISSIONS_ACCESS: CapabilityRequirement = {
   anyOf: ["specialist.appraise", "catalogue.write", "auction.manage"],
 };

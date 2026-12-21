@@ -12,9 +12,11 @@ import { AdminJobQueuesApplicationService } from "./admin-job-queues-application
 import { AdminMarketingEventsApplicationService } from "./admin-marketing-events-application.service.js";
 import type { AdminMarketingEventsService } from "./admin-marketing-events.service.js";
 import { AdminOnsiteEventsApplicationService } from "./admin-onsite-events-application.service.js";
+import type { AdminHomeMetricsService } from "./home-metrics/admin-home-metrics.service.js";
 
 export type AttachAdminSatelliteServicesInput = {
   db: Database;
+  homeMetrics: AdminHomeMetricsService;
   queueInspector: IQueueInspector;
   queueMutator: IQueueMutator;
   failedJobs: IAdminFailedJobsService;
@@ -37,5 +39,6 @@ export function attachAdminSatelliteServices(
       input.onsiteEventStaffCheckInService,
     ),
     deliveryOps: createDeliveryOpsService(input.db),
+    homeMetrics: input.homeMetrics,
   };
 }

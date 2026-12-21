@@ -69,6 +69,7 @@ export const bid = pgTable(
       table.lotId,
     ),
     index("bid_lot_id_created_at_idx").on(table.lotId, table.createdAt),
+    index("bid_created_at_idx").on(table.createdAt),
     index("bid_clerk_user_id_idx").on(table.clerkUserId),
     uniqueIndex("bid_one_winner_per_lot_uniq")
       .on(table.lotId)
