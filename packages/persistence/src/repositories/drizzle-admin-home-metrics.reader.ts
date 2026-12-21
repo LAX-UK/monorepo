@@ -188,6 +188,8 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
             AND i.created_at >= ${start} AND i.created_at < ${end}`;
       }
       case "consignments_decided": {
+        // A decision dated before the consignment arrived is bad data: it would pull the mean
+        // below zero, so such a row is left out of the count and the mean, never clamped.
         const filter = department
           ? sql`JOIN LATERAL ${departmentOf("submission_categories", "submission_id", sql`i.id`, this.departments)} AS id_(slug) ON id_.slug = ${department}`
           : sql``;
@@ -196,6 +198,7 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
             round(10 * extract(epoch FROM (i.reviewed_at - i.created_at)) / 86400)::bigint AS amount
           FROM item_submission i ${filter}
           WHERE i.status IN ${SUBMITTED} AND i.deleted_at IS NULL AND i.reviewed_at IS NOT NULL
+            AND i.reviewed_at >= i.created_at
             AND i.reviewed_at >= ${start} AND i.reviewed_at < ${end}`;
       }
       case "dispatched":

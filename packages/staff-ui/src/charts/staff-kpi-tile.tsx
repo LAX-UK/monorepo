@@ -57,7 +57,7 @@ function FittedSpark({
       width={width}
       height={SPARK_HEIGHT}
       viewBox={`0 0 ${width} ${SPARK_HEIGHT}`}
-      className={cn("block shrink-0 overflow-visible text-staff-ink", className)}
+      className={cn("block overflow-visible text-staff-ink", className)}
     >
       <path
         d={points.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x} ${y}`).join(" ")}
@@ -89,21 +89,21 @@ export function KpiSpark({
           values={values}
           width={SPARK_WIDTH_PHONE}
           height={SPARK_HEIGHT}
-          className="sm:hidden"
+          className="min-w-0 shrink sm:hidden"
         />
         <Sparkline
           values={values}
           width={SPARK_WIDTH}
           height={SPARK_HEIGHT}
-          className="max-sm:hidden"
+          className="min-w-0 shrink max-sm:hidden"
         />
       </>
     );
   }
   return (
     <>
-      <FittedSpark values={values} width={SPARK_WIDTH_PHONE} className="sm:hidden" />
-      <FittedSpark values={values} width={SPARK_WIDTH} className="max-sm:hidden" />
+      <FittedSpark values={values} width={SPARK_WIDTH_PHONE} className="min-w-0 shrink sm:hidden" />
+      <FittedSpark values={values} width={SPARK_WIDTH} className="min-w-0 shrink max-sm:hidden" />
     </>
   );
 }
@@ -246,9 +246,10 @@ export function StaffKpiTile({
         ) : null}
       </div>
       <div className="flex min-w-0 items-center justify-between gap-2">
+        {/* The value keeps its own width (never clipped); the sparkline shrinks into what is left. */}
         <span
           title={missing ? undefined : shown.exact}
-          className="min-w-0 font-staff-display text-staff-xl font-semibold tabular-nums lining-nums whitespace-nowrap text-staff-fg sm:text-lax-24"
+          className="shrink-0 font-staff-display text-staff-xl font-semibold tabular-nums lining-nums whitespace-nowrap text-staff-fg sm:text-lax-24"
         >
           {linked && href ? (
             <Link

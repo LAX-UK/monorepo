@@ -149,6 +149,30 @@ describe("StaffKpiTile", () => {
     ]);
   });
 
+  it("keeps the value whole and lets the sparkline shrink, for every tile variant", () => {
+    const rate: MetricDefinition = { ...hammer, unit: "rate", changeUnit: "points" };
+    for (const metric of [hammer, rate]) {
+      const { container, unmount } = render(
+        <StaffKpiTile
+          metric={metric}
+          value={metric === hammer ? pounds(412_380) : 62}
+          series={[1, 2, 3, 4]}
+        />,
+      );
+      const value = container.querySelector("span.font-staff-display") as HTMLElement;
+      expect(value.className).toContain("shrink-0");
+      expect(value.className).toContain("whitespace-nowrap");
+      const svgs = [...container.querySelectorAll("svg")];
+      expect(svgs.length).toBe(2);
+      for (const svg of svgs) {
+        const classes = svg.getAttribute("class") ?? "";
+        expect(classes).toContain("min-w-0");
+        expect(classes.split(" ")).not.toContain("shrink-0");
+      }
+      unmount();
+    }
+  });
+
   it("draws no line for fewer than two points", () => {
     const { container } = render(<StaffKpiTile metric={hammer} value={4} series={[4]} />);
     expect(container.querySelector("svg")).toBeNull();
