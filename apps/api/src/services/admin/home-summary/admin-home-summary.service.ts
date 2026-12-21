@@ -8,6 +8,7 @@ import {
   HOME_ASSIGNED_ROWS,
   type HomeAssignedDto,
   type HomeQueueDto,
+  type HomeQueueId,
   type HomeQueueTone,
   type HomeSummaryDto,
   type HomeSummarySection,
@@ -88,7 +89,8 @@ export class AdminHomeSummaryService {
       this.deps.departments.getDepartment(viewer.userId).catch(() => null),
     ]);
     const unavailable: HomeSummarySection[] = [];
-    if (queues.failed || queues.unavailableQueues.length > 0) unavailable.push("queues");
+    // Only the whole section failing replaces the block; a single failed counter shows a dash on its row.
+    if (queues.failed) unavailable.push("queues");
     if ("failed" in assigned && assigned.failed) unavailable.push("assigned");
     return {
       generatedAt: now.toISOString(),
@@ -114,7 +116,7 @@ export class AdminHomeSummaryService {
       loadHomeQueueCounts(this.deps.counters, sources, viewer),
       wantsAges ? this.readAges(now) : Promise.resolve<HomeQueueAges>({}),
     ]);
-    const unavailableQueues: string[] = [];
+    const unavailableQueues: HomeQueueId[] = [];
     const items: HomeQueueDto[] = [];
     for (const def of visible) {
       const counted = reader.read(def.source);

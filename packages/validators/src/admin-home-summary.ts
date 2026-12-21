@@ -313,7 +313,7 @@ export const homeSummarySchema = z.object({
   /** Sections that failed to read; their figures are absent, not zero. */
   unavailable: z.array(homeSummarySectionSchema),
   /** Queues the person may open whose count could not be read: the page shows "—", never 0. */
-  unavailableQueues: z.array(z.string()).default([]),
+  unavailableQueues: z.array(z.enum(HOME_QUEUE_IDS)).default([]),
 });
 export type HomeSummaryDto = z.infer<typeof homeSummarySchema>;
 

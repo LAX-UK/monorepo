@@ -174,7 +174,8 @@ describe("the same counters as the menu badges", () => {
     expect(summary.queues.map((q) => q.id)).not.toContain("deliveries");
     // The queue is named as unavailable rather than silently shown as nothing waiting.
     expect(summary.unavailableQueues).toEqual(["deliveries"]);
-    expect(summary.unavailable).toEqual(["queues"]);
+    // One failed counter is a dash on its row, not a reason to replace the whole block.
+    expect(summary.unavailable).toEqual([]);
   });
 });
 
@@ -442,7 +443,7 @@ describe("a counter that fails is unavailable, never 0 (H24)", () => {
     expect(summary.queues.map((q) => q.id)).toEqual(["manual_review"]);
     expect(summary.unavailableQueues).toContain("failed_payouts");
     expect(summary.unavailableQueues).not.toContain("manual_review");
-    expect(summary.unavailable).toEqual(["queues"]);
+    expect(summary.unavailable).toEqual([]);
   });
 
   it("names a failed per-person counter the same way", async () => {
@@ -455,7 +456,19 @@ describe("a counter that fails is unavailable, never 0 (H24)", () => {
     });
     const summary = await service.getSummary(admin);
     expect(summary.unavailableQueues).toEqual(["enquiries"]);
-    expect(summary.unavailable).toEqual(["queues"]);
+    expect(summary.unavailable).toEqual([]);
+  });
+
+  it("replaces the block only when the whole queue section failed to load", async () => {
+    const { service } = build({
+      counters: {
+        navCounts: async () => {
+          throw new Error("down");
+        },
+      },
+    });
+    const summary = await service.getSummary(admin);
+    expect(summary.unavailable).toContain("queues");
   });
 
   it("is quiet when every counter answered", async () => {

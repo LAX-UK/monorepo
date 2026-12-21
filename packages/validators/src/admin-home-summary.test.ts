@@ -141,6 +141,14 @@ describe("summary contract", () => {
     expect(
       homeSummarySchema.safeParse({ ...base, assigned: null, unavailable: ["x"] }).success,
     ).toBe(false);
+    expect(
+      homeSummarySchema.safeParse({ ...base, assigned: null, unavailableQueues: ["deliveries"] })
+        .success,
+    ).toBe(true);
+    expect(
+      homeSummarySchema.safeParse({ ...base, assigned: null, unavailableQueues: ["not_a_queue"] })
+        .success,
+    ).toBe(false);
   });
 });
 
