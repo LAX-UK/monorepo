@@ -18,16 +18,17 @@ describe.skipIf(!HAS_DB)("home metrics reader: payouts owed (integration)", () =
         const userId = `po-owed-${tag}`;
         await tx.execute(sql`INSERT INTO "user" (id, name, email, email_verified, created_at, updated_at)
           VALUES (${userId}, ${userId}, ${`${userId}@integration.test`}, true, now(), now())`);
-        const entityId = randomUUID();
-        await tx.execute(sql`INSERT INTO legal_entity (id, display_name, kind, subkind, created_by_user_id, status)
-          VALUES (${entityId}, ${`po-owed-${tag}`}, 'organisation', 'gallery', ${userId}, 'approved')`);
 
         const created = new Date("2032-03-10T10:00:00Z");
         const range = {
           start: new Date("2032-03-01T00:00:00Z"),
           end: new Date("2032-04-01T00:00:00Z"),
         };
+        // One seller per payout: a seller may hold only one open payout at a time.
         const payout = async (status: string, net: number) => {
+          const entityId = randomUUID();
+          await tx.execute(sql`INSERT INTO legal_entity (id, display_name, kind, subkind, created_by_user_id, status)
+            VALUES (${entityId}, ${`po-owed-${tag}-${entityId.slice(0, 4)}`}, 'organisation', 'gallery', ${userId}, 'approved')`);
           await tx.execute(sql`INSERT INTO payout (legal_entity_id, period_start, period_end, gross_amount, platform_fee, stripe_fee, net_amount, status, created_at)
             VALUES (${entityId}, ${new Date(created.getTime() - 86_400_000)}, ${created}, ${net}, 0, 0, ${net}, ${status}, ${created})`);
         };
