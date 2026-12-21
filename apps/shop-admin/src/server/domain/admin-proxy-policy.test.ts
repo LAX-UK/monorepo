@@ -53,6 +53,7 @@ describe("resolveAdminProxyTarget", () => {
     ["POST", "/api/admin/refunds"],
     ["POST", "/api/admin/refunds/retry"],
     ["POST", "/api/admin/refunds/settled-outside"],
+    ["POST", "/api/admin/refunds/replaced"],
     ["POST", "/api/admin/cancellations"],
   ])("requires recent auth for money change %s %s", (method, bffPath) => {
     const resolved = resolveAdminProxyTarget({

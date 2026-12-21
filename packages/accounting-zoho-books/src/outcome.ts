@@ -25,13 +25,17 @@ export function toLookupFailure(
 
 /**
  * Refusals that mean "not now" rather than "not this": Books did not act (rate limit, the day's
- * call budget is spent, or the send's lease ran too short to start a write), so the same request may succeed later. Every other refusal is about the
+ * call budget is spent, the send's lease ran too short to start a write, or the token store could not be
+ * read: a database blip), so the same request may succeed later. Every other refusal is about the
  * document itself and waits for a person. A refusal reason starts with one of these.
  */
 export const TRANSIENT_REJECTION_PREFIXES: readonly string[] = [
   "zoho_books_rate_limited_",
   "zoho_books_budget_exhausted_",
   "zoho_books_fenced_",
+  // Nothing was sent: the stored connection could not be read. Not a missing or revoked connection
+  // (`not_connected`, `reauth_required`), which are about the organisation and wait for a person.
+  "zoho_books_auth_token_store_unavailable",
 ];
 
 export function isTransientRejection(reason: string): boolean {

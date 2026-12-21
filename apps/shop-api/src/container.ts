@@ -224,6 +224,7 @@ import {
   createUnlinkArtistIdentityHandler,
 } from "./infrastructure/handlers/admin/link-artist-identity.handler.js";
 import { createMarkPayoutPaidHandler } from "./infrastructure/handlers/admin/mark-payout-paid.handler.js";
+import { createMarkRefundReplacedHandler } from "./infrastructure/handlers/admin/mark-refund-replaced.handler.js";
 import { createMarkRefundSettledOutsideHandler } from "./infrastructure/handlers/admin/mark-refund-settled-outside.handler.js";
 import { createRecordPossessionHandler } from "./infrastructure/handlers/admin/record-possession.handler.js";
 import { createRejectSaleAuthorityRequestHandler } from "./infrastructure/handlers/admin/reject-sale-authority-request.handler.js";
@@ -509,6 +510,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
   });
   const retryCheckoutCleanup = createRetryCheckoutCleanupHandler({ uow: shopUow });
   const markRefundSettledOutside = createMarkRefundSettledOutsideHandler({ uow: shopUow });
+  const markRefundReplaced = createMarkRefundReplacedHandler({ uow: shopUow });
   const advanceReturn = createAdvanceReturnHandler({ uow: shopUow });
   const markPayoutPaid = createMarkPayoutPaidHandler({ uow: shopUow });
   const updateFulfilment = createUpdateFulfilmentHandler({
@@ -956,6 +958,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         retryRefund,
         retryCheckoutCleanup,
         markRefundSettledOutside,
+        markRefundReplaced,
         advanceReturn,
         markPayoutPaid,
         saleFees,

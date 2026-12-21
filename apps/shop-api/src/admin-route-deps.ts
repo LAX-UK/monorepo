@@ -75,6 +75,7 @@ import type {
   createUnlinkArtistIdentityHandler,
 } from "./infrastructure/handlers/admin/link-artist-identity.handler.js";
 import type { createMarkPayoutPaidHandler } from "./infrastructure/handlers/admin/mark-payout-paid.handler.js";
+import type { createMarkRefundReplacedHandler } from "./infrastructure/handlers/admin/mark-refund-replaced.handler.js";
 import type { createMarkRefundSettledOutsideHandler } from "./infrastructure/handlers/admin/mark-refund-settled-outside.handler.js";
 import type { createRecordPossessionHandler } from "./infrastructure/handlers/admin/record-possession.handler.js";
 import type { createRejectSaleAuthorityRequestHandler } from "./infrastructure/handlers/admin/reject-sale-authority-request.handler.js";
@@ -162,6 +163,7 @@ export type AdminRoutesDeps = {
   retryRefund: ReturnType<typeof createRetryRefundHandler>;
   retryCheckoutCleanup: ReturnType<typeof createRetryCheckoutCleanupHandler>;
   markRefundSettledOutside: ReturnType<typeof createMarkRefundSettledOutsideHandler>;
+  markRefundReplaced: ReturnType<typeof createMarkRefundReplacedHandler>;
   advanceReturn: ReturnType<typeof createAdvanceReturnHandler>;
   markPayoutPaid: ReturnType<typeof createMarkPayoutPaidHandler>;
   saleFees: {

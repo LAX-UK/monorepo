@@ -1,8 +1,8 @@
 import {
+  type BooksSwitchConfig,
   type DestinationBinding,
   type IssueOutcome,
   type LookupOutcome,
-  type SwitchConfig,
   type TargetMode,
   WRITE_MARGIN_MS,
   type WriteFence,
@@ -137,7 +137,7 @@ export class AccountingSender {
    * (`booksTargetMode`), so the sender is active exactly when the projector queues for it. Work
    * left for a mode Books is no longer aimed at waits, untouched, until it is aimed there again.
    */
-  private aimsAtServedMode(config: SwitchConfig): boolean {
+  private aimsAtServedMode(config: BooksSwitchConfig): boolean {
     return Object.values(config).some((product) => {
       const mode = booksTargetMode(product);
       return mode !== null && this.modes.includes(mode);

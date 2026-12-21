@@ -55,13 +55,11 @@ describe.skipIf(!hasShopIntegrationDb)("a Shop order's Books invoice, read as sh
     const documentId = await seedIssued(orderId);
     const reader = createDrizzleOrderInvoiceBooksReader(createShopDb(shopPool));
     const read = await reader.read(orderId);
-    const setting = await ownerPool.query<{ xero_mode: string; books_mode: string }>(
-      "select xero_mode, books_mode from accounting_source_setting where product = 'shop'",
+    const setting = await ownerPool.query<{ books_mode: string }>(
+      "select books_mode from accounting_source_setting where product = 'shop'",
     );
     const row = setting.rows[0];
-    expect(read.booksMode).toBe(
-      row ? booksTargetMode({ xero: row.xero_mode, books: row.books_mode } as never) : null,
-    );
+    expect(read.booksMode).toBe(row ? booksTargetMode({ books: row.books_mode as never }) : null);
     expect(read.documents).toEqual([
       {
         documentId,
@@ -74,6 +72,57 @@ describe.skipIf(!hasShopIntegrationDb)("a Shop order's Books invoice, read as sh
     ]);
     // Another order's invoice is never read for this one.
     expect((await reader.read(randomUUID())).documents).toEqual([]);
+  });
+
+  it("decides the Books mode from books_mode alone, for every xero_mode", async () => {
+    const modes = ["off", "dry_run", "test_org", "live"] as const;
+    const before = await ownerPool.query<{
+      product: string;
+      xero_mode: string;
+      books_mode: string;
+    }>("select product, xero_mode, books_mode from accounting_source_setting");
+    try {
+      for (const books of modes) {
+        for (const xero of modes) {
+          if (xero === "live" && books === "live") continue;
+          await ownerPool.query(
+            `insert into accounting_source_setting (product, xero_mode, books_mode) values
+               ('bid', 'off', 'off'), ('shop', $1, $2), ('lax_art', 'off', 'off')
+             on conflict (product) do update
+               set xero_mode = excluded.xero_mode, books_mode = excluded.books_mode`,
+            [xero, books],
+          );
+          const read = await createDrizzleOrderInvoiceBooksReader(createShopDb(shopPool)).read(
+            randomUUID(),
+          );
+          expect(read.booksMode, `xero ${xero} / books ${books}`).toBe(
+            books === "off" ? null : books,
+          );
+        }
+      }
+      // Another product's Books mode never changes the Shop's answer.
+      await ownerPool.query(
+        "update accounting_source_setting set xero_mode = 'off', books_mode = 'dry_run' where product = 'shop'",
+      );
+      await ownerPool.query(
+        "update accounting_source_setting set books_mode = 'live' where product = 'bid'",
+      );
+      expect(
+        (await createDrizzleOrderInvoiceBooksReader(createShopDb(shopPool)).read(randomUUID()))
+          .booksMode,
+      ).toBe("dry_run");
+    } finally {
+      for (const r of before.rows) {
+        await ownerPool.query(
+          "update accounting_source_setting set xero_mode = 'off', books_mode = 'off' where product = $1",
+          [r.product],
+        );
+        await ownerPool.query(
+          "update accounting_source_setting set xero_mode = $2, books_mode = $3 where product = $1",
+          [r.product, r.xero_mode, r.books_mode],
+        );
+      }
+    }
   });
 
   it("cannot read a document's payload or totals, or change anything", async () => {

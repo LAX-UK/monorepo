@@ -1,5 +1,6 @@
 import { rawOrgSettings } from "@auction/accounting-zoho-books/testing";
 import type { createDb } from "@auction/db";
+import type { Redis } from "ioredis";
 import type { Logger } from "pino";
 import { describe, expect, it, vi } from "vitest";
 import { createAccountingRuntime } from "./create-accounting-runtime.js";
@@ -9,6 +10,7 @@ const log = { info: vi.fn(), warn: vi.fn() } as unknown as Logger;
 const WEB_ORIGIN = "http://localhost:3000";
 const SHOP_STOREFRONT_URL = "http://localhost:3020";
 const io = {
+  redis: { eval: vi.fn(), set: vi.fn() } as unknown as Redis,
   storage: { putObject: vi.fn() },
   email: { enqueue: vi.fn() },
   domainEventSink: { publish: vi.fn(), withTx: vi.fn() } as never,

@@ -33,4 +33,21 @@ describe("validateRefund", () => {
       "Choose why you are refunding.",
     );
   });
+
+  it("names the delivery charge when a delivery refund is too high", () => {
+    expect(
+      validateRefund({ ...base, target: "delivery", remainingPence: 1200, amountPence: 1300 })
+        .amount,
+    ).toBe("At most £12.00 of delivery can still be refunded.");
+  });
+
+  it("asks what part of the order is for, on the Refund field", () => {
+    const part = { ...base, reason: "damaged_in_transit" as const, amountPence: 500 };
+    expect(validateRefund(part).target).toBe(
+      "Choose an item, Delivery, or the reason Goodwill. Part of an order can't be refunded without saying what it's for.",
+    );
+    expect(validateRefund({ ...part, reason: "goodwill" }).target).toBeUndefined();
+    expect(validateRefund({ ...part, target: "line-1" }).target).toBeUndefined();
+    expect(validateRefund({ ...part, amountPence: 2000 }).target).toBeUndefined();
+  });
 });

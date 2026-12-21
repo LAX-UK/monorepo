@@ -110,6 +110,7 @@ describe.skipIf(!hasShopIntegrationDb)(
         requestRefund({
           orderId: sale.orderId,
           amountPence: 5_000,
+          reason: "goodwill",
           actorSubjectId: actor,
           idempotencyKey: `r0-${sale.suffix}`,
         }),
@@ -118,6 +119,7 @@ describe.skipIf(!hasShopIntegrationDb)(
         requestRefund({
           orderId: sale.orderId,
           amountPence: 5_000,
+          reason: "goodwill",
           actorSubjectId: actor,
           idempotencyKey: `r1-${sale.suffix}`,
           galleryRefund: { method: "card_terminal", reference: " " },
@@ -128,6 +130,7 @@ describe.skipIf(!hasShopIntegrationDb)(
       const partial = await requestRefund({
         orderId: sale.orderId,
         amountPence: 5_000,
+        reason: "goodwill",
         actorSubjectId: actor,
         idempotencyKey: `r2-${sale.suffix}`,
         galleryRefund: { method: "card_terminal", reference: " RF-0007 " },
