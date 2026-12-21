@@ -85,7 +85,7 @@
 			"x": 1520,
 			"y": 0,
 			"w": 1440,
-			"h": 1888,
+			"h": 1924,
 			"title": "Search · desktop 1440 · light · department filter (browse)",
 			"page": "discover",
 			"expand": "fill"
@@ -103,7 +103,7 @@
 			"x": 3040,
 			"y": 0,
 			"w": 1440,
-			"h": 1888,
+			"h": 1924,
 			"title": "Search · desktop 1440 · dark · department filter",
 			"page": "discover",
 			"expand": "fill"
@@ -130,7 +130,7 @@
 			"x": 0,
 			"y": 0,
 			"w": 1440,
-			"h": 2313,
+			"h": 2349,
 			"title": "Sale page · desktop 1440 · light · live, signed in",
 			"page": "sales",
 			"expand": "fill"
@@ -175,7 +175,7 @@
 			"x": 0,
 			"y": 0,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · timed, signed in, can bid",
 			"page": "lot",
 			"expand": "fill"
@@ -202,7 +202,7 @@
 			"x": 1520,
 			"y": 0,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · closed, sold, not won",
 			"page": "lot",
 			"expand": "fill"
@@ -211,7 +211,7 @@
 			"x": 3040,
 			"y": 0,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · dark · won, payment due",
 			"page": "lot",
 			"expand": "fill"
@@ -220,7 +220,7 @@
 			"x": 4560,
 			"y": 0,
 			"w": 1440,
-			"h": 2953,
+			"h": 2989,
 			"title": "Lot page · desktop 1440 · light · live, in the room (hybrid)",
 			"page": "lot",
 			"expand": "fill"
@@ -229,7 +229,7 @@
 			"x": 6080,
 			"y": 0,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · bid dialog, set a maximum",
 			"page": "lot",
 			"expand": "fill"
@@ -877,7 +877,7 @@
 			"x": 6080,
 			"y": 0,
 			"w": 1440,
-			"h": 1588,
+			"h": 1966,
 			"title": "Organisation · profile · desktop 1440 · light",
 			"page": "workspace",
 			"expand": "fill"
@@ -886,7 +886,7 @@
 			"x": 910,
 			"y": 1964,
 			"w": 375,
-			"h": 2325,
+			"h": 2879,
 			"title": "Organisation · profile · 375 · light · setup unfinished",
 			"page": "workspace",
 			"expand": "fill"
@@ -895,7 +895,7 @@
 			"x": 7600,
 			"y": 0,
 			"w": 1440,
-			"h": 1588,
+			"h": 1966,
 			"title": "Organisation · profile · desktop 1440 · dark",
 			"page": "workspace",
 			"expand": "fill"
@@ -967,7 +967,7 @@
 			"x": 2275,
 			"y": 1964,
 			"w": 375,
-			"h": 2486,
+			"h": 2782,
 			"title": "Purchase · 375 · light · choose delivery",
 			"page": "workspace",
 			"expand": "fill"
@@ -985,7 +985,7 @@
 			"x": 0,
 			"y": 7111,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · bid dialog, place a bid",
 			"page": "lot",
 			"expand": "fill"
@@ -994,7 +994,7 @@
 			"x": 1520,
 			"y": 7111,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · bid dialog, typed maximum below the next bid",
 			"page": "lot",
 			"expand": "fill"
@@ -1003,7 +1003,7 @@
 			"x": 3040,
 			"y": 7111,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · bid dialog, placing the bid",
 			"page": "lot",
 			"expand": "fill"
@@ -1012,7 +1012,7 @@
 			"x": 4560,
 			"y": 7111,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · bid dialog, someone bid first, confirm the new amount",
 			"page": "lot",
 			"expand": "fill"
@@ -1021,7 +1021,7 @@
 			"x": 6080,
 			"y": 7111,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · bid dialog, bidding closed on the lot",
 			"page": "lot",
 			"expand": "fill"
@@ -1030,7 +1030,7 @@
 			"x": 7600,
 			"y": 7111,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · bid dialog, over the organisation limit",
 			"page": "lot",
 			"expand": "fill"
@@ -1039,7 +1039,7 @@
 			"x": 9120,
 			"y": 7111,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · bid dialog, not registered for the sale",
 			"page": "lot",
 			"expand": "fill"
@@ -1048,7 +1048,7 @@
 			"x": 10640,
 			"y": 7111,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · bid dialog, connection dropped, try again",
 			"page": "lot",
 			"expand": "fill"
@@ -1057,7 +1057,7 @@
 			"x": 12160,
 			"y": 7111,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · bid dialog, very large maximum, confirm it",
 			"page": "lot",
 			"expand": "fill"
@@ -1066,7 +1066,7 @@
 			"x": 13680,
 			"y": 7111,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · dark · bid dialog, someone bid first, confirm the new amount",
 			"page": "lot",
 			"expand": "fill"
@@ -1300,7 +1300,7 @@
 			"x": 1520,
 			"y": 14112,
 			"w": 1440,
-			"h": 3126,
+			"h": 3162,
 			"title": "Lot page · desktop 1440 · light · signed in, identity not verified (blocker)",
 			"page": "lot",
 			"expand": "fill"
@@ -1309,7 +1309,7 @@
 			"x": 3040,
 			"y": 14112,
 			"w": 1440,
-			"h": 3126,
+			"h": 3162,
 			"title": "Lot page · desktop 1440 · light · signed in, not registered for the sale",
 			"page": "lot",
 			"expand": "fill"
@@ -1318,7 +1318,7 @@
 			"x": 4560,
 			"y": 14112,
 			"w": 1440,
-			"h": 3130,
+			"h": 3166,
 			"title": "Lot page · desktop 1440 · light · leading bid, you are the highest bidder",
 			"page": "lot",
 			"expand": "fill"
@@ -1327,7 +1327,7 @@
 			"x": 6080,
 			"y": 14112,
 			"w": 1440,
-			"h": 3130,
+			"h": 3166,
 			"title": "Lot page · desktop 1440 · dark · leading bid, you are the highest bidder",
 			"page": "lot",
 			"expand": "fill"
@@ -1336,7 +1336,7 @@
 			"x": 7600,
 			"y": 14112,
 			"w": 1440,
-			"h": 3126,
+			"h": 3162,
 			"title": "Lot page · desktop 1440 · light · extended by a late bid, countdown",
 			"page": "lot",
 			"expand": "fill"
@@ -1345,7 +1345,7 @@
 			"x": 0,
 			"y": 17362,
 			"w": 1440,
-			"h": 3126,
+			"h": 3162,
 			"title": "Lot page · desktop 1440 · light · closing, the result follows",
 			"page": "lot",
 			"expand": "fill"
@@ -1354,7 +1354,7 @@
 			"x": 1520,
 			"y": 17362,
 			"w": 1440,
-			"h": 3126,
+			"h": 3162,
 			"title": "Lot page · desktop 1440 · light · upcoming, visitor",
 			"page": "lot",
 			"expand": "fill"
@@ -1363,7 +1363,7 @@
 			"x": 3040,
 			"y": 17362,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · hybrid, other ways to bid, telephone line",
 			"page": "lot",
 			"expand": "fill"
@@ -1372,7 +1372,7 @@
 			"x": 4560,
 			"y": 17362,
 			"w": 1440,
-			"h": 2873,
+			"h": 2909,
 			"title": "Lot page · desktop 1440 · dark · hybrid, telephone line requested",
 			"page": "lot",
 			"expand": "fill"
@@ -1381,7 +1381,7 @@
 			"x": 6080,
 			"y": 17362,
 			"w": 1440,
-			"h": 2030,
+			"h": 2066,
 			"title": "Lot page · desktop 1440 · light · withdrawn lot",
 			"page": "lot",
 			"expand": "fill"
@@ -1390,7 +1390,7 @@
 			"x": 7600,
 			"y": 17362,
 			"w": 1440,
-			"h": 3126,
+			"h": 3162,
 			"title": "Lot page · desktop 1440 · light · live updates paused",
 			"page": "lot",
 			"expand": "fill"
@@ -1399,7 +1399,7 @@
 			"x": 0,
 			"y": 20608,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · telephone line request dialog",
 			"page": "lot",
 			"expand": "fill"
@@ -1408,7 +1408,7 @@
 			"x": 1520,
 			"y": 20608,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · telephone dialog, no mobile number on file",
 			"page": "lot",
 			"expand": "fill"
@@ -1417,7 +1417,7 @@
 			"x": 3040,
 			"y": 20608,
 			"w": 1440,
-			"h": 3126,
+			"h": 3162,
 			"title": "Lot page · desktop 1440 · light · in the room, absentee bid set",
 			"page": "lot",
 			"expand": "fill"
@@ -1426,7 +1426,7 @@
 			"x": 4560,
 			"y": 20608,
 			"w": 1440,
-			"h": 3126,
+			"h": 3162,
 			"title": "Lot page · desktop 1440 · light · in the room, leave an absentee bid dialog",
 			"page": "lot",
 			"expand": "fill"
@@ -1435,7 +1435,7 @@
 			"x": 6080,
 			"y": 20608,
 			"w": 1440,
-			"h": 3126,
+			"h": 3162,
 			"title": "Lot page · desktop 1440 · light · registration pending approval",
 			"page": "lot",
 			"expand": "fill"
@@ -1444,7 +1444,7 @@
 			"x": 7600,
 			"y": 20608,
 			"w": 1440,
-			"h": 3126,
+			"h": 3162,
 			"title": "Lot page · desktop 1440 · light · registration declined",
 			"page": "lot",
 			"expand": "fill"
@@ -1622,7 +1622,7 @@
 		},
 		"TeamDlg-remove-1440.dc.html": {
 			"x": 0,
-			"y": 4570,
+			"y": 4963,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · remove member dialog · desktop 1440 · light",
@@ -1631,7 +1631,7 @@
 		},
 		"TeamDlg-remove-dark.dc.html": {
 			"x": 1520,
-			"y": 4570,
+			"y": 4963,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · remove member dialog · desktop 1440 · dark",
@@ -1640,7 +1640,7 @@
 		},
 		"TeamDlg-transfer-1440.dc.html": {
 			"x": 3040,
-			"y": 4570,
+			"y": 4963,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · transfer ownership dialog · desktop 1440 · light · confirm phrase not typed",
@@ -1649,7 +1649,7 @@
 		},
 		"TeamDlg-remove-375.dc.html": {
 			"x": 0,
-			"y": 5988,
+			"y": 6381,
 			"w": 375,
 			"h": 1777,
 			"title": "Team · remove member dialog · 375 · light",
@@ -1658,7 +1658,7 @@
 		},
 		"TeamDlg-transfer-375.dc.html": {
 			"x": 455,
-			"y": 5988,
+			"y": 6381,
 			"w": 375,
 			"h": 1777,
 			"title": "Team · transfer ownership dialog · 375 · light · confirm phrase not typed",
@@ -1687,7 +1687,7 @@
 			"x": 3040,
 			"y": 5087,
 			"w": 1440,
-			"h": 2313,
+			"h": 2349,
 			"title": "Sale page · desktop 1440 · light · live, registered (paddle)",
 			"page": "sales",
 			"expand": "fill"
@@ -1696,14 +1696,14 @@
 			"x": 4560,
 			"y": 5087,
 			"w": 1440,
-			"h": 2505,
+			"h": 2541,
 			"title": "Sale page · desktop 1440 · light · ended, results",
 			"page": "sales",
 			"expand": "fill"
 		},
 		"PrivSale-offer-1440.dc.html": {
 			"x": 0,
-			"y": 7885,
+			"y": 8278,
 			"w": 1440,
 			"h": 1094,
 			"title": "Private sale · buyer · desktop 1440 · light · in discussion",
@@ -1712,7 +1712,7 @@
 		},
 		"PrivSale-paid-1440.dc.html": {
 			"x": 1520,
-			"y": 7885,
+			"y": 8278,
 			"w": 1440,
 			"h": 1135,
 			"title": "Private sale · buyer · desktop 1440 · light · paid",
@@ -1721,7 +1721,7 @@
 		},
 		"PrivSale-cancelled-1440.dc.html": {
 			"x": 3040,
-			"y": 7885,
+			"y": 8278,
 			"w": 1440,
 			"h": 1135,
 			"title": "Private sale · buyer · desktop 1440 · light · cancelled",
@@ -1730,7 +1730,7 @@
 		},
 		"PrivSale-paid-dark.dc.html": {
 			"x": 4560,
-			"y": 7885,
+			"y": 8278,
 			"w": 1440,
 			"h": 1135,
 			"title": "Private sale · buyer · desktop 1440 · dark · paid",
@@ -1739,7 +1739,7 @@
 		},
 		"PrivSale-offer-375.dc.html": {
 			"x": 0,
-			"y": 9140,
+			"y": 9533,
 			"w": 375,
 			"h": 1403,
 			"title": "Private sale · buyer · 375 · light · in discussion",
@@ -2245,7 +2245,7 @@
 			"x": 0,
 			"y": 31754,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · closed, not sold, enquire",
 			"page": "lot",
 			"expand": "fill"
@@ -2362,7 +2362,7 @@
 			"x": 1520,
 			"y": 31754,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · dark · timed, signed in, can bid",
 			"page": "lot",
 			"expand": "fill"
@@ -2407,7 +2407,7 @@
 			"x": 455,
 			"y": 34717,
 			"w": 1440,
-			"h": 3130,
+			"h": 3166,
 			"title": "Lot page · desktop 1440 · light · outbid, the next bid offered",
 			"page": "lot",
 			"expand": "fill"
@@ -2416,7 +2416,7 @@
 			"x": 0,
 			"y": 38658,
 			"w": 1440,
-			"h": 3130,
+			"h": 3166,
 			"title": "Lot page · desktop 1440 · dark · outbid, the next bid offered",
 			"page": "lot",
 			"expand": "fill"
@@ -2425,7 +2425,7 @@
 			"x": 1520,
 			"y": 38658,
 			"w": 1440,
-			"h": 1334,
+			"h": 1370,
 			"title": "Lot page · desktop 1440 · light · the lot's sale did not load",
 			"page": "lot",
 			"expand": "fill"
@@ -2434,7 +2434,7 @@
 			"x": 0,
 			"y": 41908,
 			"w": 1440,
-			"h": 1334,
+			"h": 1370,
 			"title": "404 · lot · desktop 1440 · light",
 			"page": "lot",
 			"expand": "fill"
@@ -2461,7 +2461,7 @@
 			"x": 0,
 			"y": 43614,
 			"w": 1440,
-			"h": 1572,
+			"h": 1608,
 			"title": "Lot page · desktop 1440 · light · loading",
 			"page": "lot",
 			"expand": "fill"
@@ -2479,7 +2479,7 @@
 			"x": 0,
 			"y": 45454,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · bid dialog, account deletion pending",
 			"page": "lot",
 			"expand": "fill"
@@ -2488,7 +2488,7 @@
 			"x": 1520,
 			"y": 45454,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · bid dialog, the bid was not placed",
 			"page": "lot",
 			"expand": "fill"
@@ -2515,7 +2515,7 @@
 			"x": 0,
 			"y": 52455,
 			"w": 1440,
-			"h": 3054,
+			"h": 3090,
 			"title": "Lot page · desktop 1440 · light · bid history open, all bids, room and phone",
 			"page": "lot",
 			"expand": "fill"
@@ -2533,7 +2533,7 @@
 			"x": 0,
 			"y": 56830,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · no bids yet",
 			"page": "lot",
 			"expand": "fill"
@@ -2542,7 +2542,7 @@
 			"x": 1520,
 			"y": 56830,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · ended lot, following the artist",
 			"page": "lot",
 			"expand": "fill"
@@ -2551,7 +2551,7 @@
 			"x": 0,
 			"y": 59793,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · ended lot, alert could not be saved",
 			"page": "lot",
 			"expand": "fill"
@@ -2569,7 +2569,7 @@
 			"x": 0,
 			"y": 62756,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · share, link copied",
 			"page": "lot",
 			"expand": "fill"
@@ -2578,7 +2578,7 @@
 			"x": 1520,
 			"y": 62756,
 			"w": 1440,
-			"h": 2843,
+			"h": 2879,
 			"title": "Lot page · desktop 1440 · light · share, copy failed",
 			"page": "lot",
 			"expand": "fill"
@@ -2587,7 +2587,7 @@
 			"x": 0,
 			"y": 65719,
 			"w": 1440,
-			"h": 3328,
+			"h": 3364,
 			"title": "Lot page · desktop 1440 · light · long catalogue note and many facts",
 			"page": "lot",
 			"expand": "fill"
@@ -2605,7 +2605,7 @@
 			"x": 0,
 			"y": 7712,
 			"w": 1440,
-			"h": 2263,
+			"h": 2299,
 			"title": "Sale page · desktop 1440 · light · upcoming, signed in",
 			"page": "sales",
 			"expand": "fill"
@@ -2614,7 +2614,7 @@
 			"x": 1520,
 			"y": 7712,
 			"w": 1440,
-			"h": 2263,
+			"h": 2299,
 			"title": "Sale page · desktop 1440 · dark · upcoming, signed in",
 			"page": "sales",
 			"expand": "fill"
@@ -2623,7 +2623,7 @@
 			"x": 0,
 			"y": 10095,
 			"w": 1440,
-			"h": 2050,
+			"h": 2086,
 			"title": "Sale page · desktop 1440 · light · no lots match the filter",
 			"page": "sales",
 			"expand": "fill"
@@ -2641,7 +2641,7 @@
 			"x": 0,
 			"y": 12749,
 			"w": 1440,
-			"h": 2099,
+			"h": 2135,
 			"title": "Sale page · desktop 1440 · light · overview tab, sale terms",
 			"page": "sales",
 			"expand": "fill"
@@ -2650,7 +2650,7 @@
 			"x": 1520,
 			"y": 12749,
 			"w": 1440,
-			"h": 2099,
+			"h": 2135,
 			"title": "Sale page · desktop 1440 · dark · overview tab, sale terms",
 			"page": "sales",
 			"expand": "fill"
@@ -2668,7 +2668,7 @@
 			"x": 455,
 			"y": 14968,
 			"w": 1440,
-			"h": 2515,
+			"h": 2551,
 			"title": "Sale page · desktop 1440 · light · loading",
 			"page": "sales",
 			"expand": "fill"
@@ -2686,7 +2686,7 @@
 			"x": 0,
 			"y": 18031,
 			"w": 1440,
-			"h": 2985,
+			"h": 3021,
 			"title": "Sale page · desktop 1440 · light · ended, auction day gallery",
 			"page": "sales",
 			"expand": "fill"
@@ -2713,7 +2713,7 @@
 			"x": 0,
 			"y": 21281,
 			"w": 1440,
-			"h": 2382,
+			"h": 2418,
 			"title": "Sale page · desktop 1440 · light · hybrid sale live, lot on the block",
 			"page": "sales",
 			"expand": "fill"
@@ -2722,7 +2722,7 @@
 			"x": 1520,
 			"y": 21281,
 			"w": 1440,
-			"h": 2168,
+			"h": 2204,
 			"title": "Sale page · desktop 1440 · light · hybrid sale, live stream on the overview tab",
 			"page": "sales",
 			"expand": "fill"
@@ -2837,7 +2837,7 @@
 		},
 		"Team-bidding-1440.dc.html": {
 			"x": 0,
-			"y": 10663,
+			"y": 11056,
 			"w": 1440,
 			"h": 1395,
 			"title": "Team · who can bid · desktop 1440 · light",
@@ -2846,7 +2846,7 @@
 		},
 		"Team-bidding-dark.dc.html": {
 			"x": 1520,
-			"y": 10663,
+			"y": 11056,
 			"w": 1440,
 			"h": 1395,
 			"title": "Team · who can bid · desktop 1440 · dark",
@@ -2855,7 +2855,7 @@
 		},
 		"Team-bidding-empty-1440.dc.html": {
 			"x": 0,
-			"y": 12178,
+			"y": 12571,
 			"w": 1440,
 			"h": 1292,
 			"title": "Team · who can bid · empty · desktop 1440 · light",
@@ -2864,7 +2864,7 @@
 		},
 		"Team-bidding-375.dc.html": {
 			"x": 1520,
-			"y": 12178,
+			"y": 12571,
 			"w": 375,
 			"h": 2094,
 			"title": "Team · who can bid · mobile 375 · light",
@@ -2873,7 +2873,7 @@
 		},
 		"Home-org-1440.dc.html": {
 			"x": 0,
-			"y": 14392,
+			"y": 14785,
 			"w": 1440,
 			"h": 2009,
 			"title": "Home · organisation · desktop 1440 · light",
@@ -2882,7 +2882,7 @@
 		},
 		"Home-org-dark.dc.html": {
 			"x": 1520,
-			"y": 14392,
+			"y": 14785,
 			"w": 1440,
 			"h": 2009,
 			"title": "Home · organisation · desktop 1440 · dark",
@@ -2891,7 +2891,7 @@
 		},
 		"Home-org-375.dc.html": {
 			"x": 0,
-			"y": 16521,
+			"y": 16914,
 			"w": 375,
 			"h": 3266,
 			"title": "Home · organisation · mobile 375 · light",
@@ -3341,7 +3341,7 @@
 		},
 		"Invite-accept-open-1440.dc.html": {
 			"x": 0,
-			"y": 19907,
+			"y": 20300,
 			"w": 1440,
 			"h": 1586,
 			"title": "Accept invitation · invitation open · desktop 1440 · light",
@@ -3350,7 +3350,7 @@
 		},
 		"Invite-accept-open-dark.dc.html": {
 			"x": 1520,
-			"y": 19907,
+			"y": 20300,
 			"w": 1440,
 			"h": 1586,
 			"title": "Accept invitation · invitation open · desktop 1440 · dark",
@@ -3359,7 +3359,7 @@
 		},
 		"Invite-accept-open-375.dc.html": {
 			"x": 0,
-			"y": 21613,
+			"y": 22006,
 			"w": 375,
 			"h": 1643,
 			"title": "Accept invitation · invitation open · mobile 375 · light",
@@ -3368,7 +3368,7 @@
 		},
 		"Invite-accept-retry-1440.dc.html": {
 			"x": 455,
-			"y": 21613,
+			"y": 22006,
 			"w": 1440,
 			"h": 1640,
 			"title": "Accept invitation · accept failed · desktop 1440 · light",
@@ -3377,7 +3377,7 @@
 		},
 		"Invite-accept-member-1440.dc.html": {
 			"x": 0,
-			"y": 23376,
+			"y": 23769,
 			"w": 1440,
 			"h": 1574,
 			"title": "Accept invitation · already a member · desktop 1440 · light",
@@ -3386,7 +3386,7 @@
 		},
 		"Invite-accept-expired-1440.dc.html": {
 			"x": 1520,
-			"y": 23376,
+			"y": 23769,
 			"w": 1440,
 			"h": 1538,
 			"title": "Accept invitation · invitation expired · desktop 1440 · light",
@@ -3395,7 +3395,7 @@
 		},
 		"Invite-accept-expired-375.dc.html": {
 			"x": 0,
-			"y": 25070,
+			"y": 25463,
 			"w": 375,
 			"h": 1595,
 			"title": "Accept invitation · invitation expired · mobile 375 · light",
@@ -3404,7 +3404,7 @@
 		},
 		"Invite-accept-closed-1440.dc.html": {
 			"x": 455,
-			"y": 25070,
+			"y": 25463,
 			"w": 1440,
 			"h": 1562,
 			"title": "Accept invitation · invitation closed · desktop 1440 · light",
@@ -3413,7 +3413,7 @@
 		},
 		"Invite-accept-otheremail-1440.dc.html": {
 			"x": 0,
-			"y": 26785,
+			"y": 27178,
 			"w": 1440,
 			"h": 1598,
 			"title": "Accept invitation · for another email · desktop 1440 · light",
@@ -3422,7 +3422,7 @@
 		},
 		"Invite-accept-otheremail-dark.dc.html": {
 			"x": 1520,
-			"y": 26785,
+			"y": 27178,
 			"w": 1440,
 			"h": 1598,
 			"title": "Accept invitation · for another email · desktop 1440 · dark",
@@ -3431,7 +3431,7 @@
 		},
 		"Invite-accept-unavailable-1440.dc.html": {
 			"x": 0,
-			"y": 28503,
+			"y": 28896,
 			"w": 1440,
 			"h": 1562,
 			"title": "Accept invitation · could not open · desktop 1440 · light",
@@ -4601,7 +4601,7 @@
 		},
 		"OrgOnb-details-1440.dc.html": {
 			"x": 0,
-			"y": 30185,
+			"y": 30578,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation details · desktop 1440 · light",
@@ -4610,7 +4610,7 @@
 		},
 		"OrgOnb-details-errors-1440.dc.html": {
 			"x": 1520,
-			"y": 30185,
+			"y": 30578,
 			"w": 1440,
 			"h": 1382,
 			"title": "Organisation details · validation errors · desktop 1440 · light",
@@ -4619,7 +4619,7 @@
 		},
 		"OrgOnb-details-taken-1440.dc.html": {
 			"x": 3040,
-			"y": 30185,
+			"y": 30578,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation details · name taken · desktop 1440 · light",
@@ -4628,7 +4628,7 @@
 		},
 		"OrgOnb-details-errors-375.dc.html": {
 			"x": 0,
-			"y": 31687,
+			"y": 32080,
 			"w": 375,
 			"h": 1516,
 			"title": "Organisation details · validation errors · phone 375 · light",
@@ -4637,7 +4637,7 @@
 		},
 		"OrgOnb-details-errors-dark.dc.html": {
 			"x": 455,
-			"y": 31687,
+			"y": 32080,
 			"w": 1440,
 			"h": 1382,
 			"title": "Organisation details · validation errors · desktop 1440 · dark",
@@ -4646,7 +4646,7 @@
 		},
 		"OrgOnb-loading-1440.dc.html": {
 			"x": 0,
-			"y": 33323,
+			"y": 33716,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation onboarding · step loading · desktop 1440 · light",
@@ -4655,7 +4655,7 @@
 		},
 		"OrgOnb-loading-375.dc.html": {
 			"x": 1520,
-			"y": 33323,
+			"y": 33716,
 			"w": 375,
 			"h": 786,
 			"title": "Organisation onboarding · step loading · phone 375 · light",
@@ -4664,7 +4664,7 @@
 		},
 		"OrgOnb-error-type-1440.dc.html": {
 			"x": 0,
-			"y": 34815,
+			"y": 35208,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation onboarding · type step load error · desktop 1440 · light",
@@ -4673,7 +4673,7 @@
 		},
 		"OrgOnb-error-details-1440.dc.html": {
 			"x": 1520,
-			"y": 34815,
+			"y": 35208,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation onboarding · details step load error · desktop 1440 · light",
@@ -4682,7 +4682,7 @@
 		},
 		"OrgOnb-error-documents-1440.dc.html": {
 			"x": 3040,
-			"y": 34815,
+			"y": 35208,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation onboarding · documents step load error · desktop 1440 · light",
@@ -4691,7 +4691,7 @@
 		},
 		"OrgOnb-error-connect-1440.dc.html": {
 			"x": 0,
-			"y": 36307,
+			"y": 36700,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation onboarding · connect step load error · desktop 1440 · light",
@@ -4700,7 +4700,7 @@
 		},
 		"OrgOnb-error-identity-1440.dc.html": {
 			"x": 1520,
-			"y": 36307,
+			"y": 36700,
 			"w": 1440,
 			"h": 1372,
 			"title": "Organisation onboarding · identity step load error · desktop 1440 · light",
@@ -4709,7 +4709,7 @@
 		},
 		"OrgOnb-error-details-375.dc.html": {
 			"x": 3040,
-			"y": 36307,
+			"y": 36700,
 			"w": 375,
 			"h": 1036,
 			"title": "Organisation onboarding · details step load error · phone 375 · light",
@@ -5035,7 +5035,7 @@
 			"x": 0,
 			"y": 27440,
 			"w": 1440,
-			"h": 2022,
+			"h": 2058,
 			"title": "Search · no match with past results · desktop 1440 · light",
 			"page": "discover",
 			"expand": "fill"
@@ -5044,7 +5044,7 @@
 			"x": 1520,
 			"y": 27440,
 			"w": 1440,
-			"h": 2022,
+			"h": 2058,
 			"title": "Search · no match with past results · desktop 1440 · dark",
 			"page": "discover",
 			"expand": "fill"
@@ -5053,7 +5053,7 @@
 			"x": 3040,
 			"y": 27440,
 			"w": 1440,
-			"h": 1333,
+			"h": 1369,
 			"title": "Search · no lots match filters · desktop 1440 · light",
 			"page": "discover",
 			"expand": "fill"
@@ -5062,7 +5062,7 @@
 			"x": 0,
 			"y": 29582,
 			"w": 1440,
-			"h": 1165,
+			"h": 1201,
 			"title": "Search · lots could not load · desktop 1440 · light",
 			"page": "discover",
 			"expand": "fill"
@@ -5080,7 +5080,7 @@
 			"x": 1975,
 			"y": 29582,
 			"w": 1440,
-			"h": 1277,
+			"h": 1313,
 			"title": "Search · nothing to show yet · desktop 1440 · light",
 			"page": "discover",
 			"expand": "fill"
@@ -5089,7 +5089,7 @@
 			"x": 0,
 			"y": 31322,
 			"w": 1440,
-			"h": 1755,
+			"h": 1791,
 			"title": "Search · loading · desktop 1440 · light",
 			"page": "discover",
 			"expand": "fill"
@@ -5438,7 +5438,7 @@
 		},
 		"TeamDlg-invite-1440.dc.html": {
 			"x": 0,
-			"y": 37799,
+			"y": 38192,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · invite members dialog · desktop 1440 · light",
@@ -5447,7 +5447,7 @@
 		},
 		"TeamDlg-invite-agent-1440.dc.html": {
 			"x": 1520,
-			"y": 37799,
+			"y": 38192,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · invite members dialog · buyer agent role · desktop 1440 · light",
@@ -5456,7 +5456,7 @@
 		},
 		"TeamDlg-invite-error-1440.dc.html": {
 			"x": 0,
-			"y": 39217,
+			"y": 39610,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · invite members dialog · address check · desktop 1440 · light",
@@ -5465,7 +5465,7 @@
 		},
 		"TeamDlg-invite-refused-1440.dc.html": {
 			"x": 1520,
-			"y": 39217,
+			"y": 39610,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · invite members dialog · some refused · desktop 1440 · light",
@@ -5474,7 +5474,7 @@
 		},
 		"Team-undo-toast-1440.dc.html": {
 			"x": 0,
-			"y": 40635,
+			"y": 41028,
 			"w": 1440,
 			"h": 1298,
 			"title": "Team · role changed, undo toast · desktop 1440 · light",
@@ -5483,7 +5483,7 @@
 		},
 		"Team-nomatch-1440.dc.html": {
 			"x": 1520,
-			"y": 40635,
+			"y": 41028,
 			"w": 1440,
 			"h": 1330,
 			"title": "Team · members search with no matches · desktop 1440 · light",
@@ -5683,7 +5683,7 @@
 			"x": 0,
 			"y": 37195,
 			"w": 1440,
-			"h": 6530,
+			"h": 6566,
 			"title": "Home · desktop 1440 · light · signed in, live sale, for you",
 			"page": "discover",
 			"expand": "fill"
@@ -5692,7 +5692,7 @@
 			"x": 1520,
 			"y": 37195,
 			"w": 1440,
-			"h": 2324,
+			"h": 2360,
 			"title": "Home · desktop 1440 · light · loading",
 			"page": "discover",
 			"expand": "fill"
