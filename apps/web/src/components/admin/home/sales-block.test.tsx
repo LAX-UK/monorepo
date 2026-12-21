@@ -1,32 +1,35 @@
 import { HOME_FORBIDDEN, HOME_UNAVAILABLE, homeReady } from "@/lib/admin/home/home-load";
+import { DEFAULT_HOME_URL_STATE, type HomeUrlState } from "@/lib/admin/home/home-url-state";
 import { StaffTooltipProvider } from "@auction/staff-ui";
+import { PlainLink } from "@auction/ui/lax/link";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { SalesBlock, salesDepartmentHref } from "./sales-block";
-import {
-  blockerReasons,
-  canCreateSales,
-  departmentSegments,
-  orderSales,
-  saleDates,
-} from "./sales-block-model";
-import { WORK_SECTIONS_NOW, liveAndUpcomingSales } from "./work-sections-fixtures";
-import { HarnessLink } from "./work-sections-harness";
+import { HOME_FIXTURE_NOW } from "./home-metrics-fixtures";
+import { homeSalesFixture, homeSalesRead } from "./home-summary-fixtures";
+import { SalesBlock } from "./sales-block";
+import { blockerReasons, departmentSegments, orderSales, saleDates } from "./sales-block-model";
 
-const rows = liveAndUpcomingSales("clerk", { twoLive: true });
+const all = homeSalesFixture({ live: "both", operator: true });
+const read = (department = "all") => homeSalesRead(all, 5, department);
+const STATE = DEFAULT_HOME_URL_STATE;
 
 const draw = (props: Partial<React.ComponentProps<typeof SalesBlock>> = {}) =>
   render(
     <StaffTooltipProvider>
       <SalesBlock
-        load={homeReady(rows)}
-        now={WORK_SECTIONS_NOW}
-        canCreateSale
-        Link={HarnessLink as never}
+        load={homeReady(read())}
+        state={STATE}
+        now={HOME_FIXTURE_NOW}
+        rows={5}
+        canCreate
+        Link={PlainLink}
+        StateLink={PlainLink}
         {...props}
       />
     </StaffTooltipProvider>,
   );
+
+const withState = (over: Partial<HomeUrlState>): HomeUrlState => ({ ...STATE, ...over });
 
 describe("Sales", () => {
   it("lists live sales first, with department, dates, publish progress and status", () => {
@@ -35,7 +38,9 @@ describe("Sales", () => {
     const items = within(list).getAllByRole("listitem");
     expect(items[0]).toHaveTextContent("Coins, Medals and Banknotes");
     expect(items[0]).toHaveTextContent("Live");
-    expect(items[0]).toHaveTextContent("Live · closes Mon 21 Dec");
+    // The badge says Live, so the dates do not say it again.
+    expect(items[0]).toHaveTextContent("Closes Mon 21 Dec");
+    expect(items[0]).not.toHaveTextContent("Live · closes");
     const art = items.find((item) => item.textContent?.includes("Modern and Contemporary Art"));
     expect(art).toHaveTextContent("Paintings · Opens Thu 24 Dec, 10:00 GMT · In 3 days");
     expect(art).toHaveTextContent("96 of 120 published");
@@ -45,10 +50,17 @@ describe("Sales", () => {
     ).toHaveAttribute("href", "/admin/sales/art-jan");
   });
 
+  it("draws at most the block's rows", () => {
+    draw({ rows: 3 });
+    expect(
+      within(screen.getByRole("region", { name: "Sales" })).getAllByRole("listitem"),
+    ).toHaveLength(3);
+  });
+
   it("words the blockers as the design does", () => {
-    const art = rows.find((row) => row.saleId === "art-jan");
+    const art = all.find((row) => row.saleId === "art-jan");
     if (!art) throw new Error("fixture");
-    expect(blockerReasons(art, WORK_SECTIONS_NOW)).toEqual([
+    expect(blockerReasons(art, HOME_FIXTURE_NOW)).toEqual([
       "12 lots missing photos",
       "12 draft lots",
     ]);
@@ -70,38 +82,95 @@ describe("Sales", () => {
   });
 
   it("keeps 'In 3 days' together so it stays on the date line on a phone", () => {
-    const art = rows.find((row) => row.saleId === "art-jan");
+    const art = all.find((row) => row.saleId === "art-jan");
     if (!art) throw new Error("fixture");
-    expect(saleDates(art, WORK_SECTIONS_NOW)).toContain("In\u00a03\u00a0days");
+    expect(saleDates(art, HOME_FIXTURE_NOW)).toContain("In\u00a03\u00a0days");
   });
 
-  it("filters by department with counts, and links keep the choice in the URL", () => {
-    draw({ department: "paintings" });
-    const filter = screen.getByRole("navigation", { name: "Department" });
-    expect(within(filter).getByRole("link", { name: /^All/ })).toHaveTextContent("All5");
-    expect(within(filter).getByRole("link", { name: /Paintings/ })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(within(filter).getByRole("link", { name: /Paintings/ })).toHaveAttribute(
-      "href",
-      "/admin?salesDept=paintings",
-    );
+  it("puts 'Live and coming up' under the title, and the footer is only All sales", () => {
+    draw();
     const list = screen.getByRole("region", { name: "Sales" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
-    expect(salesDepartmentHref("all")).toBe("/admin");
-    expect(departmentSegments(rows)[0]).toEqual({ slug: "all", label: "All", count: 6 });
+    const header = within(list).getByRole("heading", { name: "Sales" }).parentElement;
+    expect(header).toHaveTextContent("Live and coming up");
+    const link = within(list).getByRole("link", { name: "All sales" });
+    expect(link).toHaveAttribute("href", "/admin/sales");
+    expect(link.parentElement).not.toHaveTextContent("Live and coming up");
+  });
+});
+
+describe("Sales department filter", () => {
+  it("counts every live and coming-up sale, not the rows drawn, with the API's counts", () => {
+    draw();
+    const filter = screen.getByRole("navigation", { name: "Department" });
+    // Nine sales in all; only five rows are drawn.
+    expect(within(filter).getByRole("link", { name: /^All/ })).toHaveTextContent("All9");
+    expect(within(filter).getByRole("link", { name: /Watches/ })).toHaveTextContent("2");
+    expect(within(filter).getByRole("link", { name: /Paintings/ })).toHaveTextContent("2");
+    expect(departmentSegments(read())[0]).toEqual({ slug: "all", label: "All", count: 9 });
   });
 
-  it("falls back to All for an unknown department", () => {
-    draw({ department: "nope" });
+  it("offers a department that has sales beyond the first five", () => {
+    draw();
+    // Fine prints' only sale is the ninth; the filter still has it.
+    expect(
+      within(screen.getByRole("navigation", { name: "Department" })).getByRole("link", {
+        name: /Fine prints/,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("builds each link from the state, keeping the period and the band's department", () => {
+    draw({ state: withState({ period: "7d", dept: "paintings", salesDept: "watches-clocks" }) });
     const filter = screen.getByRole("navigation", { name: "Department" });
-    expect(within(filter).getByRole("link", { name: /^All/ })).toHaveAttribute(
+    expect(within(filter).getByRole("link", { name: /Watches/ })).toHaveAttribute(
       "aria-current",
       "page",
     );
+    expect(within(filter).getByRole("link", { name: /^All/ })).toHaveAttribute(
+      "href",
+      "/admin?period=7d&dept=paintings&salesDept=all",
+    );
+    expect(within(filter).getByRole("link", { name: /Motor/ })).toHaveAttribute(
+      "href",
+      "/admin?period=7d&dept=paintings&salesDept=motor-cars",
+    );
   });
 
+  it("shows the chosen department's rows, as the API returned them", () => {
+    draw({
+      load: homeReady(read("paintings")),
+      state: withState({ salesDept: "paintings" }),
+    });
+    const list = screen.getByRole("region", { name: "Sales" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      within(screen.getByRole("navigation", { name: "Department" })).getByRole("link", {
+        name: /Paintings/,
+      }),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("falls back to All for a department that has no sale", () => {
+    draw({ state: withState({ salesDept: "nope" }) });
+    expect(
+      within(screen.getByRole("navigation", { name: "Department" })).getByRole("link", {
+        name: /^All/,
+      }),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("is not drawn for a single department", () => {
+    const one = homeSalesRead(
+      all.filter((row) => row.department === "paintings" || row.department === null),
+      5,
+      "all",
+    );
+    draw({ load: homeReady(one) });
+    expect(screen.queryByRole("navigation", { name: "Department" })).toBeNull();
+  });
+});
+
+describe("Sales toolbar", () => {
   it("shows New sale only to people who may create sales", () => {
     const { unmount } = draw();
     expect(screen.getByRole("link", { name: "New sale" })).toHaveAttribute(
@@ -109,26 +178,41 @@ describe("Sales", () => {
       "/admin/sales/new",
     );
     unmount();
-    draw({ canCreateSale: false });
+    draw({ canCreate: false });
     expect(screen.queryByRole("link", { name: "New sale" })).toBeNull();
-    expect(canCreateSales(["sales_manager"])).toBe(true);
-    expect(canCreateSales(["saleroom_clerk"])).toBe(false);
-    expect(canCreateSales(["read_only"])).toBe(false);
-    expect(canCreateSales(["finance"])).toBe(false);
   });
 
-  it("ends in All sales with the live-and-coming-up line", () => {
-    draw();
-    const list = screen.getByRole("region", { name: "Sales" });
-    expect(list).toHaveTextContent("Live and coming up");
-    expect(within(list).getByRole("link", { name: "All sales" })).toHaveAttribute(
-      "href",
-      "/admin/sales",
-    );
+  it("leaves out New sale beside the empty state's own 'Create your first sale'", () => {
+    draw({ load: homeReady({ rows: [], total: 0, departments: [] }) });
+    expect(screen.queryByRole("link", { name: "New sale" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Create your first sale" })).toBeInTheDocument();
   });
 
+  it("reserves the toolbar while loading only for a viewer who will get New sale", () => {
+    const creator = draw({ load: "loading" });
+    expect(creator.container.querySelectorAll("[aria-hidden]").length).toBeGreaterThan(1);
+    const reserved = creator.container.querySelector(".justify-end [class*='h-8']");
+    expect(reserved).not.toBeNull();
+    creator.unmount();
+    const reader = draw({ load: "loading", canCreate: false });
+    expect(reader.container.querySelector(".justify-end [class*='h-8']")).toBeNull();
+  });
+
+  it("draws New sale for real when failed, and nothing at all for a viewer who cannot", () => {
+    const failed = draw({ load: HOME_UNAVAILABLE });
+    expect(screen.getByRole("link", { name: "New sale" })).toBeInTheDocument();
+    expect(failed.container.querySelector("[class*='h-8'][aria-hidden]")).toBeNull();
+    failed.unmount();
+    const reader = draw({ load: HOME_UNAVAILABLE, canCreate: false });
+    expect(screen.queryByRole("link", { name: "New sale" })).toBeNull();
+    // The card is the only thing there: no toolbar, no placeholder for one.
+    expect(reader.container.firstElementChild?.children).toHaveLength(1);
+  });
+});
+
+describe("Sales states", () => {
   it("orders live first, keeping the rest in the order they came", () => {
-    const shuffled = [...rows].reverse();
+    const shuffled = [...all].reverse();
     expect(
       orderSales(shuffled)
         .slice(0, 2)
@@ -137,7 +221,8 @@ describe("Sales", () => {
   });
 
   it("has empty copy per permission", () => {
-    const creator = draw({ load: homeReady([]) });
+    const empty = homeReady({ rows: [], total: 0, departments: [] });
+    const creator = draw({ load: empty });
     const card = screen.getByRole("region", { name: "Sales" });
     expect(card).toHaveTextContent("No sales yet");
     expect(card).toHaveTextContent(
@@ -148,7 +233,7 @@ describe("Sales", () => {
       "/admin/sales/new",
     );
     creator.unmount();
-    draw({ load: homeReady([]), canCreateSale: false });
+    draw({ load: empty, canCreate: false });
     const other = screen.getByRole("region", { name: "Sales" });
     expect(other).toHaveTextContent(
       "Live and upcoming sales appear here with what still needs doing.",
@@ -165,7 +250,7 @@ describe("Sales", () => {
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("Sales could not load");
     expect(alert).toHaveTextContent(
-      "The rest of Home is up to date. Try again, or open the sales list.",
+      "The rest of Home is up to date. Try again, or open the Sales list.",
     );
     expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
     failed.unmount();

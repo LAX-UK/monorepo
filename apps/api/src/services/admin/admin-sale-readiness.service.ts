@@ -13,7 +13,12 @@ import {
   canOpenAdminLink,
   userHasAccessTo,
 } from "@auction/types";
-import type { AdminSaleLiveProgressDto, AdminSaleReadinessRowDto } from "@auction/validators";
+import {
+  type AdminHomeSalesDto,
+  type AdminSaleLiveProgressDto,
+  type AdminSaleReadinessRowDto,
+  HOME_ALL_DEPARTMENTS,
+} from "@auction/validators";
 import type { IMediaUrlResolver } from "../interfaces/media-url-resolver.js";
 
 /**
@@ -115,7 +120,31 @@ export class AdminSaleReadinessService {
   }
 
   async listReadiness(limit: number): Promise<AdminSaleReadinessRowDto[]> {
-    const rows = await this.reader.listUpcomingAndLiveSales(limit);
+    return this.toRows(await this.reader.listUpcomingAndLiveSales(limit));
+  }
+
+  /**
+   * The Sales block of Home: the chosen department's sales (all of them under "all"), at most
+   * `limit`, with every department's count of live and coming-up sales, so the filter covers them
+   * all and not only the rows drawn.
+   */
+  async listHomeSales(limit: number, department: string): Promise<AdminHomeSalesDto> {
+    const filter = department === HOME_ALL_DEPARTMENTS ? undefined : department;
+    const [sources, counts] = await Promise.all([
+      this.reader.listUpcomingAndLiveSales(limit, filter),
+      this.reader.countUpcomingAndLiveByDepartment(),
+    ]);
+    const departments = counts
+      .flatMap(({ department: slug, count }) => (slug && count > 0 ? [{ slug, count }] : []))
+      .sort((a, b) => a.slug.localeCompare(b.slug, "en-GB"));
+    return {
+      items: await this.toRows(sources),
+      total: counts.reduce((sum, entry) => sum + entry.count, 0),
+      departments,
+    };
+  }
+
+  private async toRows(rows: AdminSaleReadinessSourceRow[]): Promise<AdminSaleReadinessRowDto[]> {
     const now = Date.now();
     // One grouped read for all the live sales, never one per sale.
     const liveIds = rows.filter((r) => r.staffBucket === "live").map((r) => r.saleId);

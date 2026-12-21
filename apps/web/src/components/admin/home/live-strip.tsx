@@ -1,19 +1,22 @@
 import type { HomeLoad } from "@/lib/admin/home/home-load";
 import type { HomeLiveStripBlock } from "@/lib/admin/home/home-model";
+import type { HomeLiveStripData } from "@/lib/admin/home/home-sales-data";
+import { buildHomeHref } from "@/lib/admin/home/home-url-state";
 import type { AdminSaleReadinessRow } from "@/lib/data/http/admin-sale-readiness.schema";
 import {
   type LiveSale,
   LiveSaleBanner,
-  type StaffLinkComponent,
   formatCompactMoney,
   formatStaffTime,
 } from "@auction/staff-ui";
-import NextLink from "next/link";
+import type { LinkComponent } from "@auction/ui/lax/link";
 import type * as React from "react";
-import { WorkSectionRetry } from "./work-sections-retry";
-import { WORK_SECTION_LIMITS, departmentLabel } from "./work-sections-shared";
+import { departmentLabel } from "./home-format";
+import { HomePageLink, HomeStateLink } from "./home-link";
+import { HomeRetry } from "./home-retry";
+import { ALL_SALES_HREF } from "./sales-block-model";
 
-/** Where "N more live sales" and the error's "saleroom" link go. */
+/** Where "N more live sales" goes for people with saleroom access. */
 const SALEROOM_HREF = "/admin/saleroom";
 
 /**
@@ -57,29 +60,34 @@ export function toLiveSales(
 }
 
 export type LiveStripProps = {
-  load: HomeLoad<readonly AdminSaleReadinessRow[]> | "loading";
+  load: HomeLoad<HomeLiveStripData> | "loading";
   /** The full strip with Open console, or the one quiet line for people without saleroom access. */
   variant: "full" | "quiet";
   showHammer: boolean;
   now: Date;
-  Link?: StaffLinkComponent;
+  Link?: LinkComponent;
   retry?: React.ReactNode;
 };
 
 /**
- * Live now (H7): drawn only while a sale is live, up to three rows, busiest first. People with
- * saleroom access get Open console; everyone else gets one quiet line. A failed read shows the
- * kit's error at the strip's own height with Try again; a refusal leaves the strip out.
+ * Live now (H7): drawn only while a sale is live, up to three rows, busiest first. Every live row
+ * is handed to the kit's banner, which sorts them and keeps the busiest three; "N more" counts
+ * from the summary's number of live sales. People with saleroom access get Open console and the
+ * saleroom link; everyone else gets one quiet line and the sales list, never a page they cannot
+ * open. A failed read shows the kit's error at the strip's own height with Try again; a refusal
+ * leaves the strip out.
  */
 export function LiveStrip({
   load,
   variant,
   showHammer,
   now,
-  Link = NextLink as unknown as StaffLinkComponent,
+  Link = HomePageLink,
   retry,
 }: LiveStripProps) {
-  const common = { now, Link, variant, canOpenConsole: variant === "full" } as const;
+  const full = variant === "full";
+  const common = { now, Link, variant, canOpenConsole: full } as const;
+  const links = { ...(full ? { saleroomHref: SALEROOM_HREF } : {}), salesHref: ALL_SALES_HREF };
   if (load === "loading") return <LiveSaleBanner sales={[]} state="loading" {...common} />;
   if (load.status === "forbidden") return null;
   if (load.status === "unavailable") {
@@ -87,7 +95,7 @@ export function LiveStrip({
       <LiveSaleBanner
         sales={[]}
         state="error"
-        saleroomHref={SALEROOM_HREF}
+        {...links}
         {...(retry ? { retry } : {})}
         {...common}
       />
@@ -95,15 +103,28 @@ export function LiveStrip({
   }
   return (
     <LiveSaleBanner
-      sales={toLiveSales(load.data, showHammer).slice(0, WORK_SECTION_LIMITS.live + 1)}
-      saleroomHref={SALEROOM_HREF}
+      sales={toLiveSales(load.data.rows, showHammer)}
+      {...(load.data.liveSales !== null ? { totalLive: load.data.liveSales } : {})}
+      {...links}
       {...common}
     />
   );
 }
 
-/** What the page shows while the strip's own read is on its way: the strip's final height. */
-export function LiveStripSkeleton({ variant }: { variant: "full" | "quiet" }) {
+/**
+ * What the page shows while the strip's own read is on its way: the strip's final height, but only
+ * when the summary already says a sale is live. With none, or without knowing, nothing is drawn,
+ * so a house with no live sale never sees a card appear and vanish.
+ */
+export function LiveStripSkeleton({
+  variant,
+  liveSales,
+}: {
+  variant: "full" | "quiet";
+  /** The summary's count of sales running now. */
+  liveSales: number | null | undefined;
+}) {
+  if (!liveSales || liveSales <= 0) return null;
   return <LiveStrip load="loading" variant={variant} showHammer={false} now={new Date()} />;
 }
 
@@ -111,9 +132,13 @@ export function LiveStripSkeleton({ variant }: { variant: "full" | "quiet" }) {
 export async function LiveStripSection({
   block,
   now = new Date(),
+  Link = HomePageLink,
+  StateLink = HomeStateLink,
 }: {
   block: HomeLiveStripBlock;
   now?: Date;
+  Link?: LinkComponent;
+  StateLink?: LinkComponent;
 }) {
   const load = await block.load();
   return (
@@ -122,7 +147,8 @@ export async function LiveStripSection({
       variant={block.variant}
       showHammer={block.showHammer}
       now={now}
-      retry={<WorkSectionRetry />}
+      Link={Link}
+      retry={<HomeRetry href={buildHomeHref(block.state)} StateLink={StateLink} />}
     />
   );
 }

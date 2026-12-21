@@ -1,10 +1,12 @@
 import type { HomeLoad } from "@/lib/admin/home/home-load";
 import type { HomeTodayBlock } from "@/lib/admin/home/home-model";
-import { type AgendaEvent, AgendaTimeline, type StaffLinkComponent } from "@auction/staff-ui";
+import { buildHomeHref } from "@/lib/admin/home/home-url-state";
+import { type AgendaEvent, AgendaTimeline } from "@auction/staff-ui";
+import type { LinkComponent } from "@auction/ui/lax/link";
 import type { HomeTodayDto, HomeTodayEventDto } from "@auction/validators";
-import NextLink from "next/link";
 import type * as React from "react";
-import { WorkSectionRetry } from "./work-sections-retry";
+import { HomePageLink, HomeStateLink } from "./home-link";
+import { HomeRetry } from "./home-retry";
 
 /**
  * One of today's events as the kit's timeline takes it. Legal due dates are the only red ones and
@@ -27,7 +29,7 @@ export function toAgendaEvent(event: HomeTodayEventDto): AgendaEvent {
 export type TodayProps = {
   load: HomeLoad<HomeTodayDto> | "loading";
   now: Date;
-  Link?: StaffLinkComponent;
+  Link?: LinkComponent;
   retry?: React.ReactNode;
 };
 
@@ -35,14 +37,9 @@ export type TodayProps = {
  * Today as one timeline (H19, H26): the kit's AgendaTimeline, left to right with a now marker from
  * 768px and top to bottom on a phone, up to five events then "N more today". When some kinds of
  * event could not be read, the ones that could are still drawn; an empty day is only claimed when
- * every source answered.
+ * every source answered, and a partial day says so, with Try again, under the events.
  */
-export function Today({
-  load,
-  now,
-  Link = NextLink as unknown as StaffLinkComponent,
-  retry,
-}: TodayProps) {
+export function Today({ load, now, Link = HomePageLink, retry }: TodayProps) {
   if (load === "loading")
     return <AgendaTimeline events={[]} now={now} Link={Link} state="loading" />;
   if (load.status === "forbidden") return null;
@@ -59,7 +56,15 @@ export function Today({
       />
     );
   }
-  return <AgendaTimeline events={load.data.events.map(toAgendaEvent)} now={now} Link={Link} />;
+  return (
+    <AgendaTimeline
+      events={load.data.events.map(toAgendaEvent)}
+      now={now}
+      Link={Link}
+      partial={load.data.unavailable.length > 0}
+      {...(retry ? { retry } : {})}
+    />
+  );
 }
 
 export function TodaySkeleton() {
@@ -70,10 +75,21 @@ export function TodaySkeleton() {
 export async function TodaySection({
   block,
   now = new Date(),
+  Link = HomePageLink,
+  StateLink = HomeStateLink,
 }: {
   block: HomeTodayBlock;
   now?: Date;
+  Link?: LinkComponent;
+  StateLink?: LinkComponent;
 }) {
   const load = await block.load();
-  return <Today load={load} now={now} retry={<WorkSectionRetry />} />;
+  return (
+    <Today
+      load={load}
+      now={now}
+      Link={Link}
+      retry={<HomeRetry href={buildHomeHref(block.state)} StateLink={StateLink} />}
+    />
+  );
 }

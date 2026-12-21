@@ -68,13 +68,33 @@ describe("Home loaders", () => {
     expect(result.status).toBe("ready");
   });
 
-  it("read sales, and fail the block when any row is unreadable", async () => {
-    authedServerFetch.mockResolvedValueOnce(ok({ items: [] }));
-    expect(await loadHomeSales(5)).toEqual({ status: "ready", data: [] });
-    expect(authedServerFetch.mock.calls[0]?.[0]).toBe("/admin/home/sales?limit=5");
-    authedServerFetch.mockResolvedValueOnce(ok({ items: [{ nope: 1 }] }));
+  it("read sales with their department counts, and fail the block when anything is unreadable", async () => {
+    authedServerFetch.mockResolvedValueOnce(ok({ items: [], total: 0, departments: [] }));
+    expect(await loadHomeSales(5)).toEqual({
+      status: "ready",
+      data: { rows: [], total: 0, departments: [] },
+    });
+    expect(authedServerFetch.mock.calls[0]?.[0]).toBe("/admin/home/sales?limit=5&dept=all");
+    authedServerFetch.mockResolvedValueOnce(
+      ok({ items: [{ nope: 1 }], total: 1, departments: [] }),
+    );
     expect(await loadHomeSales(5)).toEqual({ status: "unavailable" });
     authedServerFetch.mockResolvedValueOnce(ok({}));
     expect(await loadHomeSales(5)).toEqual({ status: "unavailable" });
+    // Rows without counts would draw a filter with wrong numbers: the block fails instead.
+    authedServerFetch.mockResolvedValueOnce(ok({ items: [] }));
+    expect(await loadHomeSales(5)).toEqual({ status: "unavailable" });
+  });
+
+  it("pass the Sales department to the API and read each department's count", async () => {
+    authedServerFetch.mockResolvedValueOnce(
+      ok({ items: [], total: 9, departments: [{ slug: "paintings", count: 9 }] }),
+    );
+    const result = await loadHomeSales(5, "paintings");
+    expect(authedServerFetch.mock.calls[0]?.[0]).toBe("/admin/home/sales?limit=5&dept=paintings");
+    expect(result).toMatchObject({
+      status: "ready",
+      data: { total: 9, departments: [{ slug: "paintings", count: 9 }] },
+    });
   });
 });

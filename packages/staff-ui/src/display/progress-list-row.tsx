@@ -10,6 +10,7 @@ import { ChevronRight, Tag } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/cn.js";
 import { StaffButtonLink } from "../primitives/button-link.js";
+import { ListHeader } from "./attention-list.js";
 import { HomePieceError, type HomePieceState } from "./home-piece-states.js";
 import { ProgressBar, type ProgressTone } from "./progress-bar.js";
 import { StaffPicture } from "./staff-picture.js";
@@ -163,6 +164,7 @@ const PLACEHOLDER_ROWS = 3;
  */
 export function ProgressList({
   title,
+  description,
   children,
   footer,
   state = "ready",
@@ -178,6 +180,8 @@ export function ProgressList({
   className,
 }: {
   title: string;
+  /** A line under the title in every state, so the header never changes size: "Live and coming up". */
+  description?: React.ReactNode;
   children?: React.ReactNode;
   footer?: React.ReactNode;
   state?: HomePieceState;
@@ -201,11 +205,7 @@ export function ProgressList({
   className?: string;
 }) {
   const frame = cn("rounded-staff-lg border border-staff-line bg-staff-surface", className);
-  const heading = (
-    <h2 className="border-b border-staff-line-subtle px-4 py-3 font-staff text-staff-md font-semibold text-staff-fg">
-      {title}
-    </h2>
-  );
+  const heading = <ListHeader title={title} description={description} />;
   if (state === "loading") {
     return (
       <section aria-label={title} aria-busy="true" className={frame}>

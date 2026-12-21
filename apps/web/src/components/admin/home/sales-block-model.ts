@@ -1,18 +1,9 @@
+import type { HomeSalesData } from "@/lib/admin/home/home-sales-data";
 import type { AdminSaleReadinessRow } from "@/lib/data/http/admin-sale-readiness.schema";
 import { formatStaffDate } from "@auction/staff-ui";
 import type { ProgressListRowProps } from "@auction/staff-ui";
-import {
-  SALES_ACCESS,
-  type StaffRoles,
-  normalizeStaffRoles,
-  userHasAccessTo,
-} from "@auction/types";
-import { departmentLabel, formatDateAndTime, formatDaysAway } from "./work-sections-shared";
-
-/** Whether the viewer may create sales: only then does the empty state tell them to, and offer it. */
-export function canCreateSales(staffRoles: StaffRoles): boolean {
-  return userHasAccessTo("staff", normalizeStaffRoles(staffRoles), SALES_ACCESS);
-}
+import { departmentLabel } from "./home-format";
+import { formatDateAndTime, formatDaysAway } from "./work-sections-shared";
 
 export const NEW_SALE_HREF = "/admin/sales/new";
 export const ALL_SALES_HREF = "/admin/sales";
@@ -31,12 +22,12 @@ const NBSP = "\u00a0";
 
 /**
  * Where the sale is in time, worded for the row: "Opens Thu 24 Dec, 10:00 GMT · In 3 days" before
- * it opens, "Live · closes Mon 21 Dec" while it runs. "In 3 days" does not break across lines, so
+ * it opens, "Closes Mon 21 Dec" while it runs (the row's badge already says Live). "In 3 days" does not break across lines, so
  * on a phone it stays whole on the date line.
  */
 export function saleDates(row: AdminSaleReadinessRow, now: Date): string {
   if (row.live) {
-    return row.closesAt ? `Live · closes ${formatStaffDate(row.closesAt, now)}` : "Live now";
+    return row.closesAt ? `Closes ${formatStaffDate(row.closesAt, now)}` : "Closing date to be set";
   }
   if (!row.startTime) return "Date to be set";
   const opens = `Opens ${formatDateAndTime(row.startTime, now)}`;
@@ -95,16 +86,15 @@ export function toSaleRow(
 
 export type DepartmentSegment = { slug: string; label: string; count: number };
 
-/** The filter's choices: All, then each department that has a sale here, with its count. */
-export function departmentSegments(rows: readonly AdminSaleReadinessRow[]): DepartmentSegment[] {
-  const counts = new Map<string, number>();
-  for (const row of rows) {
-    const slug = row.department ?? "";
-    counts.set(slug, (counts.get(slug) ?? 0) + 1);
-  }
-  const departments = [...counts]
-    .filter(([slug]) => slug !== "")
-    .map(([slug, count]) => ({ slug, label: departmentLabel(slug), count }))
+/**
+ * The filter's choices: All, then each department that has a sale, with its count. The counts are
+ * the API's, over every live and coming-up sale, not over the rows drawn (H20).
+ */
+export function departmentSegments(
+  data: Pick<HomeSalesData, "total" | "departments">,
+): DepartmentSegment[] {
+  const departments = data.departments
+    .map(({ slug, count }) => ({ slug, label: departmentLabel(slug), count }))
     .sort((a, b) => a.label.localeCompare(b.label, "en-GB"));
-  return [{ slug: ALL_DEPARTMENTS, label: "All", count: rows.length }, ...departments];
+  return [{ slug: ALL_DEPARTMENTS, label: "All", count: data.total }, ...departments];
 }

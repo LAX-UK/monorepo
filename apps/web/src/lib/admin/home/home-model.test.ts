@@ -221,7 +221,7 @@ describe("a person with no staff role", () => {
 
 describe("the period", () => {
   it("swaps the hammer line for the columns under By sale", () => {
-    const sale = model(["administrator"], { period: "sale", dept: "all" });
+    const sale = model(["administrator"], { period: "sale", dept: "all", salesDept: "all" });
     expect(charts(sale)).toContain("Hammer per sale, last 8 closed");
     expect(charts(sale)).not.toContain("Sales performance");
   });
@@ -284,7 +284,7 @@ describe("loaders", () => {
         return homeReady({} as never);
       },
     });
-    const state = { period: "7d", dept: "watches-clocks" } as const;
+    const state = { period: "7d", dept: "watches-clocks", salesDept: "all" } as const;
     const m = buildHomeModel(session("administrator"), state, loaders);
     await m.blocks.find((b) => b.id === "kpiBand")?.load();
     expect(seen).toEqual([state]);
@@ -296,5 +296,94 @@ describe("links", () => {
     expect(buildHomeHref({ period: "7d", dept: "watches-clocks" })).toBe(
       "/admin?period=7d&dept=watches-clocks",
     );
+  });
+});
+
+describe("the sales blocks' reads", () => {
+  const sale = (saleId: string, department: string, live = false) =>
+    ({ saleId, department, live: live ? { bids: 1, bidders: 1 } : null }) as never;
+  const salesRead = {
+    rows: [sale("a", "paintings", true), sale("b", "paintings"), sale("c", "motor-cars")],
+    total: 9,
+    departments: [
+      { slug: "motor-cars", count: 4 },
+      { slug: "paintings", count: 5 },
+    ],
+  };
+
+  it("asks the Sales block for the department the URL chose, and the strip for every one", async () => {
+    const asked: Array<[number, string]> = [];
+    const { loaders } = fakeLoaders({
+      sales: async (limit, department) => {
+        asked.push([limit, department]);
+        return homeReady(salesRead);
+      },
+    });
+    const m = buildHomeModel(
+      session("administrator"),
+      { ...STATE, salesDept: "paintings" },
+      loaders,
+    );
+    await Promise.all(m.blocks.map((b) => b.load()));
+    expect(asked.sort()).toEqual([
+      [5, "all"],
+      [5, "paintings"],
+    ]);
+  });
+
+  it("shares one read between the strip and Sales while no department is chosen", async () => {
+    const { loaders, calls } = fakeLoaders();
+    const m = buildHomeModel(session("administrator"), STATE, loaders);
+    await Promise.all(m.blocks.map((b) => b.load()));
+    expect(calls.sales).toBe(1);
+  });
+
+  it("falls back to every department's sales when the chosen one has none", async () => {
+    const { loaders } = fakeLoaders({
+      sales: async (_limit, department) =>
+        homeReady(
+          department === "all"
+            ? salesRead
+            : { rows: [], total: 9, departments: salesRead.departments },
+        ),
+    });
+    const m = buildHomeModel(
+      session("administrator"),
+      { ...STATE, salesDept: "jewellery" },
+      loaders,
+    );
+    const block = m.blocks.find((b) => b.id === "sales");
+    expect(await block?.load()).toEqual({ status: "ready", data: salesRead });
+  });
+
+  it("gives the strip only the live rows and the summary's count of live sales", async () => {
+    const { loaders } = fakeLoaders({
+      sales: async () => homeReady(salesRead),
+      summary: async () => homeReady({ liveSales: 5 } as never),
+    });
+    const m = buildHomeModel(session("administrator"), STATE, loaders);
+    const strip = await m.blocks.find((b) => b.id === "liveStrip")?.load();
+    expect(strip).toMatchObject({ status: "ready", data: { liveSales: 5 } });
+    expect(
+      strip?.status === "ready" && (strip.data as unknown as { rows: unknown[] }).rows,
+    ).toHaveLength(1);
+  });
+
+  it("keeps the strip when the summary fails: the count is then unknown", async () => {
+    const { loaders } = fakeLoaders({ sales: async () => homeReady(salesRead), summary: failing });
+    const m = buildHomeModel(session("administrator"), STATE, loaders);
+    const strip = await m.blocks.find((b) => b.id === "liveStrip")?.load();
+    expect(strip).toMatchObject({ status: "ready", data: { liveSales: null } });
+  });
+
+  it("says who may create sales, and carries the URL state to the Sales block", () => {
+    const state = { ...STATE, period: "7d", salesDept: "paintings" } as const;
+    const salesOf = (...roles: Parameters<typeof session>) =>
+      buildHomeModel(session(...roles), state, fakeLoaders().loaders).blocks.find(
+        (b) => b.id === "sales",
+      );
+    expect(salesOf("administrator")).toMatchObject({ canCreate: true, state, rows: 5 });
+    expect(salesOf("read_only")).toMatchObject({ canCreate: false });
+    expect(salesOf("finance")).toMatchObject({ canCreate: false });
   });
 });

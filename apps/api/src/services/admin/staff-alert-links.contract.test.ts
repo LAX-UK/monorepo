@@ -152,6 +152,7 @@ describe("attention feed viewers", () => {
 describe("sale readiness links", () => {
   it("every blocker and the sale itself resolve to a known admin page", async () => {
     const service = new AdminSaleReadinessService({
+      countUpcomingAndLiveByDepartment: async () => [],
       listUpcomingAndLiveSales: async () => [
         {
           saleId: "sale-1",

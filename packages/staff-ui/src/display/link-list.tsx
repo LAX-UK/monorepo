@@ -1,7 +1,15 @@
-import { Count, type LinkComponent } from "@auction/ui/lax";
+import { Count, type LinkComponent, Skeleton } from "@auction/ui/lax";
 import { ChevronRight } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
+import { type AttentionFooter, ListFooter, ListHeader } from "./attention-list.js";
+import { HomePieceError, type HomePieceState } from "./home-piece-states.js";
+
+/** A two-line row (a name and a line under it): 56px, which is what a skeleton row is. */
+const TWO_LINE_ROW_PX = 56;
+
+/** How many rows a skeleton, and a failure, are as tall as. */
+export const LINK_LIST_PLACEHOLDER_ROWS = 3;
 
 export type LinkListItem = {
   id: string;
@@ -23,25 +31,77 @@ export function LinkList({
   items,
   title,
   description,
+  footer,
+  state = "ready",
+  retry,
+  listName,
+  listHref,
+  placeholderRows = LINK_LIST_PLACEHOLDER_ROWS,
   Link,
   className,
 }: {
   items: readonly LinkListItem[];
   title: string;
   description?: React.ReactNode;
+  /** A closing line under the rows, in the style of `AttentionList`'s: "All 8" and where to see them. */
+  footer?: AttentionFooter;
+  /** Loading draws placeholder rows (and the closing line, with a footer); error says so at the same height. */
+  state?: HomePieceState;
+  /** The Try again control for the error state. */
+  retry?: React.ReactNode;
+  /** What the error says to open instead: "Works". */
+  listName?: string;
+  listHref?: string;
+  /** The rows the loading and error bodies are as tall as. */
+  placeholderRows?: number;
   Link: LinkComponent;
   className?: string;
 }) {
+  const frameClass = cn("rounded-staff-lg border border-staff-line bg-staff-surface", className);
+  const header = <ListHeader title={title} description={description} />;
+  if (state === "loading") {
+    return (
+      <section aria-label={title} aria-busy="true" className={frameClass}>
+        {header}
+        <ul aria-hidden className="divide-y divide-staff-line-subtle">
+          {Array.from({ length: placeholderRows }, (_, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
+            <li key={index} className="flex min-h-14 flex-col justify-center gap-1.5 px-4 py-2.5">
+              <Skeleton className="h-4 w-48 max-w-full" />
+              <Skeleton className="h-3 w-32" />
+            </li>
+          ))}
+          {footer ? (
+            <li className="flex min-h-11 items-center px-4 py-2">
+              <Skeleton className="h-4 w-24" />
+            </li>
+          ) : null}
+        </ul>
+      </section>
+    );
+  }
+  if (state === "error") {
+    const rules = placeholderRows + (footer ? 1 : 0) - 1;
+    return (
+      <section aria-label={title} className={frameClass}>
+        {header}
+        <HomePieceError
+          title={title}
+          {...(listName ? { listName } : {})}
+          {...(listHref ? { listHref } : {})}
+          {...(retry ? { retry } : {})}
+          Link={Link}
+          heightStyle={{
+            minHeight: placeholderRows * TWO_LINE_ROW_PX + (footer ? 44 : 0) + rules,
+          }}
+        />
+      </section>
+    );
+  }
   if (items.length === 0) return null;
   return (
-    <nav
-      aria-label={title}
-      className={cn("rounded-staff-lg border border-staff-line bg-staff-surface", className)}
-    >
-      <div className="border-b border-staff-line-subtle px-4 py-3">
-        <h2 className="font-staff text-staff-md font-semibold text-staff-fg">{title}</h2>
-        {description ? <p className="text-staff-xs text-staff-muted">{description}</p> : null}
-      </div>
+    <nav aria-label={title} className={frameClass}>
+      {header}
       <ul className="divide-y divide-staff-line-subtle">
         {items.map((item) => (
           <li key={item.id}>
@@ -61,6 +121,7 @@ export function LinkList({
           </li>
         ))}
       </ul>
+      {footer ? <ListFooter footer={footer} Link={Link} /> : null}
     </nav>
   );
 }

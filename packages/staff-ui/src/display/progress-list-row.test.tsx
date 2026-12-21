@@ -126,4 +126,17 @@ describe("ProgressList states", () => {
     );
     expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
+
+  it("puts the description under the title in every state, so the header never changes size", () => {
+    const header = () => document.querySelector("h2")?.parentElement?.outerHTML;
+    const { rerender } = render(
+      <ProgressList title="Sales" description="Live and coming up" state="loading" />,
+    );
+    const loading = header();
+    expect(loading).toContain("Live and coming up");
+    rerender(<ProgressList title="Sales" description="Live and coming up" state="error" />);
+    expect(header()).toBe(loading);
+    rerender(<ProgressList title="Sales" description="Live and coming up" />);
+    expect(header()).toBe(loading);
+  });
 });

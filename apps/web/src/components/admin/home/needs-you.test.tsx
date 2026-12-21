@@ -1,6 +1,7 @@
 import { HOME_FORBIDDEN, HOME_UNAVAILABLE, homeReady } from "@/lib/admin/home/home-load";
+import { PlainLink } from "@auction/ui/lax/link";
 import {
-  HOME_NAV_BADGES,
+  HOME_ATTENTION_ROWS,
   HOME_QUEUE_IDS,
   HOME_QUEUE_RULES,
   type HomeQueueDto,
@@ -9,24 +10,21 @@ import {
 } from "@auction/validators";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { HOME_KIT_ROLES } from "./home-kit-roles";
+import { homeEmptySummaryFixture, homeSummaryFixture } from "./home-summary-fixtures";
 import { NeedsYou, needsYouItems } from "./needs-you";
-import { NEEDS_YOU_QUEUE_FALLBACK } from "./needs-you-unavailable";
-import { workSectionLoaders } from "./work-sections-fixtures";
-import { HarnessLink } from "./work-sections-harness";
 
-type Viewer = Parameters<typeof workSectionLoaders>[0];
-
-async function summaryFor(viewer: Viewer): Promise<HomeSummaryDto> {
-  const load = await workSectionLoaders(viewer, "ready").summary();
-  if (load.status !== "ready") throw new Error("fixture");
-  return load.data;
-}
+const role = (id: string) => {
+  const found = HOME_KIT_ROLES.find((entry) => entry.id === id);
+  if (!found) throw new Error(id);
+  return found;
+};
 
 const draw = (
   load: Parameters<typeof NeedsYou>[0]["load"],
   scope: "yours" | "everyone" = "yours",
   retry?: React.ReactNode,
-) => render(<NeedsYou load={load} scope={scope} Link={HarnessLink as never} retry={retry} />);
+) => render(<NeedsYou load={load} scope={scope} Link={PlainLink} retry={retry} />);
 
 const queue = (id: string, count: number, over: Partial<HomeQueueDto> = {}): HomeQueueDto => ({
   id,
@@ -38,12 +36,26 @@ const queue = (id: string, count: number, over: Partial<HomeQueueDto> = {}): Hom
   ...over,
 });
 
+const summaryOf = (
+  queues: HomeQueueDto[],
+  unavailableQueues: HomeSummaryDto["unavailableQueues"] = [],
+): HomeSummaryDto => ({
+  generatedAt: "2026-12-21T14:32:00Z",
+  viewer: { viewOnly: false, department: null },
+  queues,
+  queueTotal: queues.reduce((sum, q) => sum + q.count, 0),
+  assigned: null,
+  liveSales: 0,
+  unavailable: [],
+  unavailableQueues,
+});
+
 describe("Needs you", () => {
-  it("lists the queues most urgent first, each opening exactly its list, with its oldest age", async () => {
-    draw(homeReady(await summaryFor("finance")));
+  it("lists the queues most urgent first, each opening exactly its list, with its oldest age", () => {
+    draw(homeReady(homeSummaryFixture(role("finance"))));
     const card = screen.getByRole("region", { name: "Needs you" });
     const rows = within(card).getAllByRole("link");
-    // Red first (the oldest of them first), then amber.
+    // Red first (the oldest of them first), then amber, then the queue that could not be counted.
     expect(rows[0]).toHaveTextContent("1disputes openoldest 5 days");
     expect(rows[1]).toHaveTextContent("2failed payoutsoldest 2 days");
     expect(rows[1]).toHaveAttribute("href", "/admin/payouts");
@@ -52,8 +64,8 @@ describe("Needs you", () => {
     expect(card).toHaveTextContent("Your areas");
   });
 
-  it("ends in 'All N in Works' with a link to Works", async () => {
-    draw(homeReady(await summaryFor("finance")));
+  it("ends in 'All N in Works' with a link to Works", () => {
+    draw(homeReady(homeSummaryFixture(role("finance"))));
     const card = screen.getByRole("region", { name: "Needs you" });
     expect(card).toHaveTextContent("All 34 in Works");
     expect(within(card).getByRole("link", { name: "Open Works" })).toHaveAttribute(
@@ -62,8 +74,8 @@ describe("Needs you", () => {
     );
   });
 
-  it("shows a dash, never a 0, for a queue whose count could not be read", async () => {
-    draw(homeReady(await summaryFor("finance")));
+  it("shows a dash, never a 0, for a queue whose count could not be read", () => {
+    draw(homeReady(homeSummaryFixture(role("finance"))));
     const card = screen.getByRole("region", { name: "Needs you" });
     const row = within(card).getByRole("link", { name: /purchase problems nobody has taken on/ });
     expect(row).toHaveTextContent("—purchase problems nobody has taken on");
@@ -74,87 +86,84 @@ describe("Needs you", () => {
     expect(card).toHaveTextContent("All 34 in Works");
   });
 
-  it("keeps every dash row and fills the rest of the seven places with counted queues", () => {
-    const summary: HomeSummaryDto = {
-      generatedAt: "2026-12-21T14:32:00Z",
-      viewer: { viewOnly: false, department: null },
-      queues: Array.from({ length: 9 }, (_, i) =>
-        queue(`q${i}`, 9 - i, { oldestAgeMinutes: 100 - i }),
+  it("orders red, then amber, then the rows with a dash, then neutral", () => {
+    const items = needsYouItems(
+      summaryOf(
+        [
+          queue("n1", 9, { oldestAgeMinutes: 900 }),
+          queue("w1", 3, { tone: "warning", oldestAgeMinutes: 100 }),
+          queue("d1", 1, { tone: "danger", oldestAgeMinutes: 10 }),
+          queue("n2", 4, { oldestAgeMinutes: 50 }),
+          queue("w2", 8, { tone: "warning", oldestAgeMinutes: 400 }),
+          queue("d2", 2, { tone: "danger", oldestAgeMinutes: 20 }),
+        ],
+        ["aml", "inbox"],
       ),
-      queueTotal: 45,
-      assigned: null,
-      liveSales: 0,
-      unavailable: [],
-      unavailableQueues: ["aml", "inbox"],
-    };
-    const items = needsYouItems(summary);
-    expect(items).toHaveLength(7);
-    expect(items.filter((item) => item.unavailable).map((item) => item.id)).toEqual([
-      "aml",
-      "inbox",
-    ]);
-    expect(items.slice(0, 5).map((item) => item.id)).toEqual(["q0", "q1", "q2", "q3", "q4"]);
+    );
+    expect(items.map((item) => item.id)).toEqual(["d2", "d1", "w2", "w1", "aml", "inbox", "n1"]);
   });
 
-  it("caps the list at seven rows", () => {
-    const summary: HomeSummaryDto = {
-      generatedAt: "2026-12-21T14:32:00Z",
-      viewer: { viewOnly: false, department: null },
-      queues: Array.from({ length: 12 }, (_, i) => queue(`q${i}`, 2)),
-      queueTotal: 24,
-      assigned: null,
-      liveSales: 0,
-      unavailable: [],
-      unavailableQueues: [],
-    };
-    expect(needsYouItems(summary)).toHaveLength(7);
+  it("caps the list at seven rows, which can leave out calm queues but never a red one", () => {
+    const queues = [
+      ...Array.from({ length: 9 }, (_, i) => queue(`q${i}`, 2)),
+      queue("late", 1, { tone: "danger" }),
+    ];
+    const items = needsYouItems(summaryOf(queues, ["aml"]));
+    expect(items).toHaveLength(HOME_ATTENTION_ROWS);
+    expect(items[0]?.id).toBe("late");
+    expect(items[1]?.id).toBe("aml");
   });
 
-  it("uses the tone the shared rule gives, so a row and its menu badge agree", async () => {
-    for (const viewer of ["clerk", "specialist", "finance", "readOnly"] as const) {
-      const summary = await summaryFor(viewer);
+  it("uses the tone the shared rule gives, so a row and its menu badge agree", () => {
+    for (const entry of HOME_KIT_ROLES) {
+      const summary = homeSummaryFixture(entry);
       const items = needsYouItems(summary);
       for (const queueDto of summary.queues) {
         // The list draws seven rows; the rest are behind "All N in Works".
         if (!items.some((item) => item.id === queueDto.id)) continue;
         const id = queueDto.id as keyof typeof HOME_QUEUE_RULES;
-        const rule = HOME_QUEUE_RULES[id];
-        const expected = homeQueueTone(rule, {
+        const expected = homeQueueTone(HOME_QUEUE_RULES[id], {
           count: queueDto.count,
           oldestAgeMinutes: queueDto.oldestAgeMinutes ?? null,
-          pastDeadline: queueDto.tone === "danger" && rule.kind === "deadline" ? 1 : 0,
+          pastDeadline: queueDto.legal || queueDto.tone === "danger" ? 1 : 0,
+          pastTarget: queueDto.tone === "warning" ? 1 : 0,
         });
-        expect(items.find((item) => item.id === queueDto.id)?.tone, `${viewer}/${id}`).toBe(
+        expect(items.find((item) => item.id === queueDto.id)?.tone, `${entry.id}/${id}`).toBe(
           expected,
         );
       }
     }
   });
 
-  it("marks a data request past its legal date with a warning icon", async () => {
-    draw(homeReady(await summaryFor("readOnly")), "everyone");
+  it("marks a data request past its legal date with a warning icon", () => {
+    draw(homeReady(homeSummaryFixture(role("read-only"))), "everyone");
     const row = screen.getByRole("link", { name: /data requests due or overdue/ });
     expect(within(row).getByRole("img", { name: "Past its legal date" })).toBeInTheDocument();
   });
 
-  it("reads 'Everyone's queues' with View only for Read-only", async () => {
-    draw(homeReady(await summaryFor("readOnly")), "everyone");
+  it("reads 'Everyone's queues' with View only for Read-only, with a gap between them", () => {
+    draw(homeReady(homeSummaryFixture(role("read-only"))), "everyone");
     const card = screen.getByRole("region", { name: "Needs you" });
     expect(card).toHaveTextContent("Everyone's queues");
     expect(card).toHaveTextContent("View only");
     expect(card).not.toHaveTextContent("Your areas");
+    const line = within(card).getByText("View only").closest("p");
+    expect(line?.className).toMatch(/gap-x-2/);
   });
 
-  it("says so when nothing needs anyone, and has no footer", async () => {
-    const summary = await summaryFor("clerk");
-    draw(homeReady({ ...summary, queues: [], queueTotal: 0, unavailableQueues: [] }));
+  it("says so when nothing needs anyone, and has no footer", () => {
+    draw(homeReady(homeEmptySummaryFixture(role("clerk"))));
     expect(screen.getByText("Nothing needs you right now.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Open Works" })).toBeNull();
   });
 
-  it("is an error, not 'nothing needs you', when the queues could not be read", async () => {
-    const summary = await summaryFor("clerk");
-    draw(homeReady({ ...summary, queues: [], queueTotal: 0, unavailable: ["queues"] }));
+  it("is an error, not 'nothing needs you', when the queues could not be read", () => {
+    draw(
+      homeReady({
+        ...homeEmptySummaryFixture(role("clerk")),
+        unavailable: ["queues"],
+      }),
+    );
     expect(screen.getByRole("alert")).toHaveTextContent("Needs you could not load");
     expect(screen.queryByText("Nothing needs you right now.")).toBeNull();
   });
@@ -171,21 +180,30 @@ describe("Needs you", () => {
     loading.unmount();
     expect(draw(HOME_FORBIDDEN).container).toBeEmptyDOMElement();
   });
+
+  it("keeps the same header in every state, so it never changes size", () => {
+    const header = (load: Parameters<typeof NeedsYou>[0]["load"]) => {
+      const { container, unmount } = draw(
+        load,
+        "everyone",
+        <button type="button">Try again</button>,
+      );
+      const html = container.querySelector("h2")?.parentElement?.outerHTML;
+      unmount();
+      return html;
+    };
+    const ready = header(homeReady(homeSummaryFixture(role("read-only"))));
+    expect(header("loading")).toBe(ready);
+    expect(header(HOME_UNAVAILABLE)).toBe(ready);
+  });
 });
 
-describe("the fallback for queues whose count could not be read", () => {
-  it("names and links every queue", () => {
+describe("the words and links of every queue", () => {
+  it("name and link every queue the dash row can need", () => {
     for (const id of HOME_QUEUE_IDS) {
-      const entry = NEEDS_YOU_QUEUE_FALLBACK[id];
-      expect(entry.label, id).not.toBe("");
-      expect(entry.href, id).toMatch(/^\/admin\//);
+      const items = needsYouItems(summaryOf([], [id]));
+      expect(items[0]?.label, id).not.toBe("");
+      expect(items[0]?.href, id).toMatch(/^\/admin\//);
     }
-  });
-
-  it("covers exactly the queues the menu counts", () => {
-    const menuQueues = new Set(
-      Object.values(HOME_NAV_BADGES).flatMap((badge) => ("queue" in badge ? [badge.queue] : [])),
-    );
-    expect([...menuQueues].sort()).toEqual([...HOME_QUEUE_IDS].sort());
   });
 });

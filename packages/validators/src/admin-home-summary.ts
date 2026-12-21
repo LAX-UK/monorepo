@@ -1,3 +1,4 @@
+import { adminRoutes } from "@auction/types";
 import { z } from "zod";
 import { HOME_METRICS_TIME_ZONE } from "./admin-home-metrics.js";
 
@@ -126,6 +127,53 @@ export const HOME_QUEUE_RULES: Record<HomeQueueId, HomeQueueToneRule> = {
   enquiries: { kind: "target", targetMinutes: null },
   // Settled deals whose artwork is not yet shown as sold: urgent ones are past an agreed date.
   private_sales: { kind: "deadline" },
+};
+
+/**
+ * What each queue is called and where it opens: one table the API's queue definitions and the web
+ * both read, so a queue whose count could not be read still has its words and its link. The count
+ * is the length of the list the `href` opens.
+ */
+export const HOME_QUEUE_COPY: Readonly<Record<HomeQueueId, { label: string; href: string }>> = {
+  failed_payouts: { label: "failed payouts", href: "/admin/payouts" },
+  data_requests: { label: "data requests due or overdue", href: "/admin/compliance/data-requests" },
+  disputes: { label: "disputes open", href: "/admin/disputes" },
+  manual_review: {
+    label: "payments waiting for manual review",
+    href: adminRoutes.payments.manualReview(),
+  },
+  aml: { label: "AML screenings waiting for review", href: adminRoutes.aml.list() },
+  source_of_funds: {
+    label: "source of funds cases waiting",
+    href: adminRoutes.sourceOfFunds.list(),
+  },
+  submissions: { label: "submissions under review", href: "/admin/submissions" },
+  condition_reports: {
+    label: "condition reports to do",
+    href: adminRoutes.conditionReports.list(),
+  },
+  telephone_bookings: { label: "telephone bookings to confirm", href: "/admin/saleroom" },
+  lot_fulfilment: { label: "lots to fulfil", href: adminRoutes.lotFulfilment.list() },
+  deliveries: { label: "buyers waiting for a delivery price", href: "/admin/deliveries" },
+  collections: { label: "collections today", href: "/admin/collections" },
+  withdrawals: { label: "lot withdrawals to review", href: adminRoutes.lots.list() },
+  onboarding_issues: { label: "onboarding issues", href: adminRoutes.onboardingIssues() },
+  purchase_problems: {
+    label: "purchase problems nobody has taken on",
+    href: adminRoutes.purchaseProblems.list(),
+  },
+  stripe_requirements: {
+    label: "accounts with Stripe requirements due",
+    href: "/admin/legal-entities",
+  },
+  failed_jobs: { label: "failed jobs waiting for review", href: "/admin/failed-jobs" },
+  artists: { label: "artists waiting for review", href: "/admin/artists" },
+  inbox: { label: "client messages waiting for you", href: "/admin/inbox" },
+  enquiries: { label: "new enquiries waiting", href: "/admin/enquiries" },
+  private_sales: {
+    label: "private sales waiting for the register",
+    href: adminRoutes.privateSales.needsAttention(),
+  },
 };
 
 /**

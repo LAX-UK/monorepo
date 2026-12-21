@@ -34,7 +34,7 @@ const NO_LOADERS: HomeLoaders = {
   metrics: async () => HOME_UNAVAILABLE,
   summary: async () => HOME_UNAVAILABLE,
   today: async () => HOME_UNAVAILABLE,
-  sales: async () => homeReady([]),
+  sales: async () => homeReady({ rows: [], total: 0, departments: [] }),
 };
 
 const blockOf = <T extends HomeBlock>(model: HomeModel, id: T["id"]): T | undefined =>
@@ -109,7 +109,11 @@ function RoleStates({
   const now = role.tonight ? HOME_FIXTURE_TONIGHT : HOME_FIXTURE_NOW;
   const model = (state: HomeUrlState) =>
     buildHomeModel({ staffRoles: [...role.roles] }, state, NO_LOADERS);
-  const at = (period: HomeUrlState["period"], dept = "all"): HomeUrlState => ({ period, dept });
+  const at = (period: HomeUrlState["period"], dept = "all"): HomeUrlState => ({
+    period,
+    dept,
+    salesDept: "all",
+  });
   const ready = (state: HomeUrlState) => homeReady(homeMetricsFixture(state, { now }));
   const base = model(at("30d"));
   const periods = base.periodSwitch;
@@ -245,7 +249,7 @@ export function HomeChartsKitSheet({
   roles?: readonly HomeKitRole[];
 }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div data-kit-sheet="charts" className="flex flex-col gap-6">
       {roles.map((role) => (
         <RoleStates key={role.id} role={role} Link={Link} StateLink={StateLink} />
       ))}

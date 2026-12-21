@@ -173,6 +173,7 @@ export function LiveSaleBanner({
   canOpenConsole = false,
   saleroomHref,
   salesHref,
+  totalLive,
   state = "ready",
   retry,
   className,
@@ -193,6 +194,11 @@ export function LiveSaleBanner({
   saleroomHref?: string;
   /** The sale list: where "N more live sales" goes when there is no saleroom link. */
   salesHref?: string;
+  /**
+   * How many sales are live in all, when the page knows it from somewhere other than `sales`
+   * (which may hold only some of them): "N more live sales" counts from this.
+   */
+  totalLive?: number;
   state?: HomePieceState;
   /** The Try again control for the error state. */
   retry?: React.ReactNode;
@@ -220,8 +226,8 @@ export function LiveSaleBanner({
       <section aria-label={title} className={frame}>
         <HomePieceError
           title={title}
-          listName="saleroom"
-          {...(saleroomHref ? { listHref: saleroomHref } : {})}
+          listName={saleroomHref ? "saleroom" : "sales list"}
+          {...(saleroomHref || salesHref ? { listHref: saleroomHref ?? salesHref } : {})}
           {...(retry ? { retry } : {})}
           Link={Link}
           heightClassName={quiet ? LINE_HEIGHT : ROW_HEIGHT}
@@ -234,7 +240,7 @@ export function LiveSaleBanner({
   if (ordered.length === 0) return null;
   if (quiet) {
     const [first] = ordered as [LiveSale, ...LiveSale[]];
-    const others = ordered.length - 1;
+    const others = Math.max(totalLive ?? 0, ordered.length) - 1;
     return (
       <section
         aria-label={title}
@@ -269,7 +275,7 @@ export function LiveSaleBanner({
     );
   }
   const shown = ordered.slice(0, LIVE_SALE_BANNER_MAX);
-  const hidden = ordered.length - shown.length;
+  const hidden = Math.max(totalLive ?? 0, ordered.length) - shown.length;
   const moreHref = saleroomHref ?? salesHref;
   const Heading = `h${headingLevel}` as const;
   return (

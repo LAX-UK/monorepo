@@ -160,7 +160,7 @@ export type {
 export { RelativeTime } from "./display/relative-time.js";
 export { TextLink } from "./display/text-link.js";
 export { InlineTextLink } from "@auction/ui/lax";
-export { AttentionList } from "./display/attention-list.js";
+export { AttentionList, ListFooter } from "./display/attention-list.js";
 export { LinkList } from "./display/link-list.js";
 export type { LinkListItem } from "./display/link-list.js";
 export { IssueList } from "./display/issue-list.js";

@@ -92,7 +92,7 @@ export function AgendaTimeline({
   empty = "Nothing is scheduled for today.",
   state = "ready",
   retry,
-  listHref,
+  partial = false,
   className,
 }: {
   events: readonly AgendaEvent[];
@@ -103,8 +103,11 @@ export function AgendaTimeline({
   state?: HomePieceState;
   /** The Try again control for the error state. */
   retry?: React.ReactNode;
-  /** The full agenda, which the error state names. */
-  listHref?: string;
+  /**
+   * Some kinds of event could not be read, so the ones that could are drawn: a muted line says so,
+   * with Try again. An empty day is only claimed when every source answered.
+   */
+  partial?: boolean;
   className?: string;
 }) {
   const frame = cn("rounded-staff-lg border border-staff-line bg-staff-surface", className);
@@ -141,8 +144,6 @@ export function AgendaTimeline({
         {heading}
         <HomePieceError
           title={title}
-          listName="agenda"
-          {...(listHref ? { listHref } : {})}
           {...(retry ? { retry } : {})}
           Link={Link}
           heightClassName={BODY_HEIGHT}
@@ -150,6 +151,12 @@ export function AgendaTimeline({
       </section>
     );
   }
+  const notice = partial ? (
+    <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-staff-xs text-staff-muted">
+      Some events could not load
+      {retry}
+    </p>
+  ) : null;
   const { shown, more, nextId } = agendaWindow(events, now);
   const nowMs = now.getTime();
   const pastCount = shown.filter((event) => Date.parse(event.at) < nowMs).length;
@@ -235,7 +242,10 @@ export function AgendaTimeline({
     <section aria-label={title} className={frame}>
       {heading}
       {shown.length === 0 ? (
-        <p className="px-4 py-4 text-staff-sm text-staff-muted">{empty}</p>
+        <div className="px-4 py-4">
+          <p className="text-staff-sm text-staff-muted">{empty}</p>
+          {notice}
+        </div>
       ) : (
         <div className="px-4 py-4">
           <ol
@@ -252,6 +262,7 @@ export function AgendaTimeline({
           {more > 0 ? (
             <p className="mt-3 text-staff-xs text-staff-muted">{more} more today</p>
           ) : null}
+          {notice}
         </div>
       )}
     </section>

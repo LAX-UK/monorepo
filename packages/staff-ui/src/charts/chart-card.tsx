@@ -1,3 +1,4 @@
+import { ScrollRow } from "@auction/ui/components/scroll-row";
 import { type LinkComponent, PlainLink, Skeleton } from "@auction/ui/lax";
 import { Table2 } from "lucide-react";
 import type * as React from "react";
@@ -79,9 +80,11 @@ function Filters({
   Link: LinkComponent;
 }) {
   return (
-    <nav
+    // The kit's scroll row: it fades the edge that hides more, so a filter that scrolls reads so.
+    <ScrollRow
+      as="nav"
       aria-label={label}
-      className="-mx-1 flex max-w-full min-w-0 items-center gap-0.5 overflow-x-auto px-1 [scrollbar-width:none] max-sm:order-3 max-sm:w-full"
+      className="-mx-1 flex max-w-full min-w-0 items-center gap-0.5 px-1 max-sm:order-3 max-sm:w-full"
     >
       {filters.map((filter) => (
         <Link
@@ -101,7 +104,7 @@ function Filters({
           ) : null}
         </Link>
       ))}
-    </nav>
+    </ScrollRow>
   );
 }
 

@@ -1,16 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { departmentLabel, formatDaysAway, formatDue, formatOldest } from "./work-sections-shared";
+import { formatDaysAway, formatDue, formatOldest } from "./work-sections-shared";
 
 const NOW = new Date("2026-12-21T14:32:00Z");
 
 describe("work section wording", () => {
-  it("names a department from the one registry, and spells out an unknown slug", () => {
-    expect(departmentLabel("watches-clocks")).toBe("Watches & clocks");
-    expect(departmentLabel("coins-medals")).toBe("Coins & medals");
-    expect(departmentLabel("wine-spirits")).toBe("Wine spirits");
-    expect(departmentLabel(null)).toBe("Sale");
-  });
-
   it("says how long the oldest item has waited", () => {
     expect(formatOldest(undefined)).toBeUndefined();
     expect(formatOldest(6 * 24 * 60)).toBe("oldest 6 days");
@@ -22,6 +15,8 @@ describe("work section wording", () => {
 
   it("says when a task is due, in London time", () => {
     expect(formatDue("2026-12-19T10:00:00Z", NOW, true)).toBe("Overdue since Sat");
+    // Due earlier today: the time, not today's weekday.
+    expect(formatDue("2026-12-21T09:00:00Z", NOW, true)).toBe("Overdue since 09:00");
     expect(formatDue("2026-12-21T17:00:00Z", NOW, false)).toBe("Due today, 17:00");
     expect(formatDue("2026-12-22T09:00:00Z", NOW, false)).toBe("Due tomorrow");
     expect(formatDue("2026-12-24T09:00:00Z", NOW, false)).toBe("Due Thu 24 Dec");

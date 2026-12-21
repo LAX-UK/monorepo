@@ -190,6 +190,53 @@ describe("LiveSaleBanner", () => {
     expect(screen.getByRole("link", { name: "2 more live sales" })).toBeInTheDocument();
   });
 
+  it("counts 'N more' from the total the page knows, when it was handed only some of the sales", () => {
+    const some = ["a", "b", "c"].map((id, i) => sale({ id, title: id, bids: 100 - i }));
+    render(
+      <LiveSaleBanner
+        sales={some}
+        totalLive={7}
+        now={NOW}
+        Link={PlainLink}
+        saleroomHref="/saleroom"
+      />,
+    );
+    expect(screen.getByRole("link", { name: "4 more live sales" })).toHaveAttribute(
+      "href",
+      "/saleroom",
+    );
+  });
+
+  it("names the saleroom in its error only when given one, and the sales list otherwise", () => {
+    const { rerender } = render(
+      <LiveSaleBanner
+        sales={[]}
+        now={NOW}
+        Link={PlainLink}
+        state="error"
+        saleroomHref="/saleroom"
+        salesHref="/sales"
+      />,
+    );
+    expect(screen.getByRole("link", { name: "saleroom" })).toHaveAttribute("href", "/saleroom");
+    rerender(
+      <LiveSaleBanner sales={[]} now={NOW} Link={PlainLink} state="error" salesHref="/sales" />,
+    );
+    expect(screen.queryByRole("link", { name: "saleroom" })).toBeNull();
+    expect(screen.getByRole("link", { name: "sales list" })).toHaveAttribute("href", "/sales");
+    rerender(
+      <LiveSaleBanner
+        sales={[]}
+        now={NOW}
+        Link={PlainLink}
+        state="error"
+        variant="quiet"
+        salesHref="/sales"
+      />,
+    );
+    expect(screen.getByRole("link", { name: "sales list" })).toHaveAttribute("href", "/sales");
+  });
+
   it("falls back to the sale list for the 'more' link, and hides it when there is neither link", () => {
     const four = ["a", "b", "c", "d"].map((id, i) => sale({ id, title: id, bids: 100 - i }));
     const { rerender } = render(

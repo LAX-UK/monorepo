@@ -17,20 +17,26 @@ export function HomePieceError({
   retry,
   Link = PlainLink,
   heightClassName,
+  heightStyle,
   compact = false,
   className,
 }: {
   /** The section's title: "Live now", "Today", "Sales". */
   title: string;
-  /** What "open the …" names: "saleroom", "agenda", "sales list". */
-  listName: string;
+  /**
+   * What "open the …" names: "saleroom", "sales list". Left out when the piece has no list to
+   * open (Today has none): the message then ends at "The rest of Home is up to date."
+   */
+  listName?: string;
   /** Where that list is; the name is plain text when it is left out. */
   listHref?: string;
   /** The Try again control, supplied by the page. */
   retry?: React.ReactNode;
   Link?: LinkComponent;
   /** The body height class shared with the piece's skeleton. */
-  heightClassName: string;
+  heightClassName?: string;
+  /** The same height as a style, for a height that follows a row count. */
+  heightStyle?: React.CSSProperties;
   /** One line: the title and Try again, for a piece that is one line tall. */
   compact?: boolean;
   className?: string;
@@ -44,8 +50,18 @@ export function HomePieceError({
           heightClassName,
           className,
         )}
+        style={heightStyle}
       >
         <p className="font-medium text-staff-fg">{title} could not load</p>
+        {listName && listHref ? (
+          <p className="text-staff-muted">
+            Open the{" "}
+            <Link href={listHref} className="staff-focus rounded-staff-xs text-staff-fg underline">
+              {listName}
+            </Link>
+            .
+          </p>
+        ) : null}
         {retry}
       </div>
     );
@@ -58,18 +74,28 @@ export function HomePieceError({
         heightClassName,
         className,
       )}
+      style={heightStyle}
     >
       <p className="font-medium text-staff-fg">{title} could not load</p>
       <p className="text-staff-muted">
-        The rest of Home is up to date. Try again, or open the{" "}
-        {listHref ? (
-          <Link href={listHref} className="staff-focus rounded-staff-xs text-staff-fg underline">
-            {listName}
-          </Link>
+        {listName ? (
+          <>
+            The rest of Home is up to date. Try again, or open the{" "}
+            {listHref ? (
+              <Link
+                href={listHref}
+                className="staff-focus rounded-staff-xs text-staff-fg underline"
+              >
+                {listName}
+              </Link>
+            ) : (
+              listName
+            )}
+            .
+          </>
         ) : (
-          listName
+          "The rest of Home is up to date."
         )}
-        .
       </p>
       {retry ? <div className="mt-1 flex">{retry}</div> : null}
     </div>
