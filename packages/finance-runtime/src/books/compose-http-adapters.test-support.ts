@@ -10,7 +10,6 @@ import {
   testOrgConfigs,
 } from "@auction/accounting-zoho-books/testing";
 import type { Redis } from "ioredis";
-import { vi } from "vitest";
 
 export { BID_ORG_ID, SHOP_ORG_ID };
 
@@ -31,10 +30,9 @@ export const SIGN_IN = {
 
 /** Redis that grants every call: the rate script answers 0 (a slot), the budget script allows. */
 export function allowingRedis(): Redis {
-  const evalScript = vi.fn((_script: string, _keys: number, key: string) =>
-    Promise.resolve(key.startsWith("zoho_books:rate:") ? 0 : [1, 1]),
-  );
-  return { eval: evalScript, set: vi.fn(() => Promise.resolve("OK")) } as unknown as Redis;
+  const evalScript = (_script: string, _keys: number, key: string) =>
+    Promise.resolve(key.startsWith("zoho_books:rate:") ? 0 : [1, 1]);
+  return { eval: evalScript, set: () => Promise.resolve("OK") } as unknown as Redis;
 }
 
 /** A token store holding a healthy connection for each organisation named. */
