@@ -33,6 +33,8 @@ describe.skipIf(!HAS_DB)("home metrics reader: payouts owed (integration)", () =
         };
         await payout("scheduled", 250);
         await payout("clawback_pending", -400);
+        // A refund line can sit as a scheduled payout with a negative net before the payout run.
+        await payout("scheduled", -120);
 
         const intervals = await reader.intervals({
           kind: "payouts_due",
