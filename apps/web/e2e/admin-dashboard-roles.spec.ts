@@ -104,6 +104,8 @@ test.describe("admin works inline action permissions @roles", () => {
   test.use({ storageState: roleAuthState.readonlyStaff });
 
   test.skip(!e2eEnabled, e2eSkipReason);
+  // The first render of Works in a dev server compiles the whole page.
+  test.setTimeout(120_000);
 
   test("read-only staff does not see capture or assign bulk actions on inbox", async ({ page }) => {
     await openWorks(page);
