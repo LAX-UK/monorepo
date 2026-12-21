@@ -25,8 +25,11 @@ test.describe("admin home @smoke", () => {
   test("changes the period in the URL without leaving Home", async ({ page }) => {
     await openHome(page, { name: "1440", width: 1440, height: 900 }, "light");
     const switcher = page.getByRole("navigation", { name: "Period" });
-    await switcher.getByRole("link", { name: "7 days" }).click();
-    await expect(page).toHaveURL(/\/admin\?.*period=7d/);
+    // A click that lands before the page has hydrated does nothing: retry it.
+    await expect(async () => {
+      await switcher.getByRole("link", { name: "7 days" }).click();
+      await expect(page).toHaveURL(/\/admin\?.*period=7d/, { timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(switcher.getByRole("link", { name: "7 days" })).toHaveAttribute(
       "aria-current",
       "page",
