@@ -31,8 +31,6 @@ export type HomeQueueCountReader = {
   read(source: HomeQueueSource): CountedQueue | null;
   /** The tone the menu was told for a nav-counted queue, so the row can match it. */
   navTone(id: HomeQueueId): HomeQueueTone | undefined;
-  /** Sales running now, from the same nav counts. */
-  liveSales: number | null;
   /** Did the shared nav counts fail to load at all? */
   navFailed: boolean;
 };
@@ -63,7 +61,6 @@ export async function loadHomeQueueCounts(
   ]);
   return {
     navFailed: wanted.has("nav") && nav === null,
-    liveSales: typeof nav?.saleroomLiveCount === "number" ? nav.saleroomLiveCount : null,
     navTone: (id) => nav?.tones?.[id],
     read(source) {
       switch (source.from) {

@@ -491,8 +491,6 @@ function assignedFor(role: HomeKitRole, now: Date): HomeSummaryDto["assigned"] {
 
 export type HomeSummaryFixtureOptions = {
   now?: Date;
-  /** Sales running now, which the strip's "N more" counts from. */
-  liveSales?: number;
   /** A counter that failed: its row stays with a dash, never a 0. */
   unavailableQueues?: readonly HomeQueueId[];
   /** Leave Assigned to you out, as when nothing is assigned. */
@@ -505,7 +503,7 @@ export function homeSummaryFixture(
   role: HomeKitRole,
   options: HomeSummaryFixtureOptions = {},
 ): HomeSummaryDto {
-  const { now = HOME_FIXTURE_NOW, liveSales = 2, noAssigned = false } = options;
+  const { now = HOME_FIXTURE_NOW, noAssigned = false } = options;
   const queues = queuesFor(role).map(queueOf);
   const viewOnly = role.roles.length === 1 && role.roles[0] === "read_only";
   return {
@@ -514,7 +512,6 @@ export function homeSummaryFixture(
     queues,
     queueTotal: queues.reduce((sum, queue) => sum + queue.count, 0),
     assigned: noAssigned ? null : assignedFor(role, now),
-    liveSales,
     unavailable: [],
     unavailableQueues:
       options.unavailableQueues !== undefined
@@ -528,7 +525,7 @@ export function homeSummaryFixture(
 /** A summary with nothing waiting: every queue clear and nothing assigned. */
 export function homeEmptySummaryFixture(role: HomeKitRole, now = HOME_FIXTURE_NOW): HomeSummaryDto {
   return {
-    ...homeSummaryFixture(role, { now, liveSales: 0, unavailableQueues: [] }),
+    ...homeSummaryFixture(role, { now, unavailableQueues: [] }),
     queues: [],
     queueTotal: 0,
     assigned: null,
@@ -660,11 +657,23 @@ export function homeWorkLoaders(
   const operator = userHasAccessTo("staff", [...role.roles], SALEROOM_ACCESS);
   const unavailable = async () => HOME_UNAVAILABLE;
   if (mode === "failed") {
-    return { metrics: unavailable, summary: unavailable, today: unavailable, sales: unavailable };
+    return {
+      metrics: unavailable,
+      summary: unavailable,
+      today: unavailable,
+      sales: unavailable,
+      liveCount: unavailable,
+    };
   }
   if (mode === "forbidden") {
     const forbidden = async () => HOME_FORBIDDEN;
-    return { metrics: forbidden, summary: forbidden, today: forbidden, sales: forbidden };
+    return {
+      metrics: forbidden,
+      summary: forbidden,
+      today: forbidden,
+      sales: forbidden,
+      liveCount: forbidden,
+    };
   }
   const empty = mode === "empty";
   const live = empty ? "none" : (scenario.live ?? defaultLive(role));
@@ -678,7 +687,6 @@ export function homeWorkLoaders(
           ? homeEmptySummaryFixture(role, now)
           : homeSummaryFixture(role, {
               now,
-              liveSales: scenario.liveCount ?? running,
               ...scenario.summary,
             }),
       ),
@@ -690,5 +698,6 @@ export function homeWorkLoaders(
       ),
     sales: async (limit, department) =>
       homeReady(homeSalesRead(sales, limit, department, scenario.liveCount)),
+    liveCount: async () => homeReady(scenario.liveCount ?? running),
   };
 }

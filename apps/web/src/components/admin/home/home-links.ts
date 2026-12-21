@@ -1,4 +1,3 @@
-import type { HomeUrlState } from "@/lib/admin/home/home-url-state";
 import type { HomeKpiId } from "@auction/validators";
 
 // ---------------------------------------------------------------------------------------------
@@ -46,11 +45,12 @@ export function homeKpiHref(id: HomeKpiId): string {
   return KPI_LIST[id];
 }
 
-/** Lots filtered to a department and the period the page is showing. */
-export function homeLotsHref(department: string, state: Pick<HomeUrlState, "period">): string {
-  const query = new URLSearchParams({ dept: department, period: state.period });
-  return `/admin/lots?${query}`;
-}
+/**
+ * Where a department row of the sell-through chart leads. The Lots list has no department or
+ * period filter yet, so the link carries neither: it opens the list, and the filtered link comes
+ * with the filter (a follow-up), never as a query the page would ignore.
+ */
+export const HOME_LOTS_LIST = "/admin/lots";
 
 /** The list behind a row of a chart that is not a department row. */
 export const HOME_CHART_LISTS = {

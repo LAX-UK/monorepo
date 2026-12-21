@@ -48,6 +48,7 @@ function appFor(user: { role: "staff" | "client"; staffRoles?: StaffRoles }) {
     live: 2,
     departments: [{ slug: "paintings", count: 7 }],
   });
+  const countLiveSales = vi.fn().mockResolvedValue(2);
   const container = {
     env: { LOG_LEVEL: "silent", NODE_ENV: "test" } as never,
     admin: {
@@ -57,7 +58,7 @@ function appFor(user: { role: "staff" | "client"; staffRoles?: StaffRoles }) {
       },
       homeSummary: { getSummary },
       homeToday: { getToday },
-      saleReadiness: { listReadiness, listHomeSales },
+      saleReadiness: { listReadiness, listHomeSales, countLiveSales },
     },
   } as unknown as Container;
   const authenticator: IAuthenticator = {
@@ -70,7 +71,7 @@ function appFor(user: { role: "staff" | "client"; staffRoles?: StaffRoles }) {
   };
   const app = new Hono();
   app.route("/admin", createAdminRoutes(container, authenticator));
-  return { app, getSummary, getToday, listReadiness, listHomeSales };
+  return { app, getSummary, getToday, listReadiness, listHomeSales, countLiveSales };
 }
 
 describe("GET /admin/home/summary and /admin/home/today", () => {
@@ -206,5 +207,29 @@ describe("GET /admin/home/sales (the Sales block)", () => {
       expect((await app.request("http://test/admin/home/sales")).status).toBe(403);
       expect(listHomeSales).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe("GET /admin/home/sales/live-count", () => {
+  it.each([["read_only"], ["finance"], ["administrator"], ["specialist"]])(
+    "answers the live count alone, with no rows, for %s",
+    async (role) => {
+      const { app, listHomeSales, countLiveSales } = appFor({
+        role: "staff",
+        staffRoles: [role] as never,
+      });
+      const res = await app.request("http://test/admin/home/sales/live-count");
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ data: { live: 2 } });
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+      expect(countLiveSales).toHaveBeenCalledTimes(1);
+      expect(listHomeSales).not.toHaveBeenCalled();
+    },
+  );
+
+  it("is refused for a client", async () => {
+    const { app } = appFor({ role: "client" });
+    const res = await app.request("http://test/admin/home/sales/live-count");
+    expect(res.status).toBeGreaterThanOrEqual(400);
   });
 });

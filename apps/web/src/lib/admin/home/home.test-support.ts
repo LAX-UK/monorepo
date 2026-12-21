@@ -7,7 +7,7 @@ export const STATE = DEFAULT_HOME_URL_STATE;
 
 /** Loaders that answer with empty-but-valid data, and count how often each was called. */
 export function fakeLoaders(overrides: Partial<HomeLoaders> = {}) {
-  const calls = { metrics: 0, summary: 0, today: 0, sales: 0 };
+  const calls = { metrics: 0, summary: 0, today: 0, sales: 0, liveCount: 0 };
   const loaders: HomeLoaders = {
     metrics: async () => {
       calls.metrics++;
@@ -24,6 +24,10 @@ export function fakeLoaders(overrides: Partial<HomeLoaders> = {}) {
     sales: async () => {
       calls.sales++;
       return homeReady({ rows: [], total: 0, live: 0, departments: [] });
+    },
+    liveCount: async () => {
+      calls.liveCount++;
+      return homeReady(0);
     },
     ...overrides,
   };

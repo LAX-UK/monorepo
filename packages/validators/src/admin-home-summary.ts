@@ -356,8 +356,6 @@ export const homeSummarySchema = z.object({
   queueTotal: z.number().int().nonnegative(),
   /** Null when nothing is assigned, and for view-only staff, so the page leaves the block out. */
   assigned: homeAssignedSchema.nullable(),
-  /** Sales running now. */
-  liveSales: z.number().int().nonnegative(),
   /** Sections that failed to read; their figures are absent, not zero. */
   unavailable: z.array(homeSummarySectionSchema),
   /** Queues the person may open whose count could not be read: the page shows "—", never 0. */

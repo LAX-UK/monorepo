@@ -36,6 +36,7 @@ const NO_LOADERS: HomeLoaders = {
   summary: async () => HOME_UNAVAILABLE,
   today: async () => HOME_UNAVAILABLE,
   sales: async () => homeReady({ rows: [], total: 0, live: 0, departments: [] }),
+  liveCount: async () => homeReady(0),
 };
 
 const at = (period: HomeUrlState["period"], dept = "all"): HomeUrlState => ({
@@ -283,9 +284,7 @@ describe("the charts", () => {
     expect(rows).toHaveLength(14);
     expect(rows[0]?.textContent).toContain("Paintings");
     expect(within(list).getAllByText("No lots closed").length).toBe(2);
-    expect(rows[0]?.querySelector("a")?.getAttribute("href")).toBe(
-      "/admin/lots?dept=paintings&period=30d",
-    );
+    expect(rows[0]?.querySelector("a")?.getAttribute("href")).toBe("/admin/lots");
     expect(screen.getByText("House average 74%")).toBeTruthy();
     // The legend is the house average alone: the bars need no key of their own.
     const card = screen.getByRole("region", { name: "Sell-through and bidding by department" });

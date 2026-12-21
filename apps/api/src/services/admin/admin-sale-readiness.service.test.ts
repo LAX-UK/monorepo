@@ -250,6 +250,19 @@ describe("AdminSaleReadinessService.listHomeSales", () => {
   });
 });
 
+describe("AdminSaleReadinessService.countLiveSales", () => {
+  it("counts the live sales from the counting read alone", async () => {
+    const rows = [
+      source({ saleId: "a", staffBucket: "live", status: "active" }),
+      source({ saleId: "b" }),
+    ];
+    const listUpcomingAndLiveSales = vi.fn();
+    const reader = { ...readerOf(rows), listUpcomingAndLiveSales };
+    expect(await new AdminSaleReadinessService(reader).countLiveSales()).toBe(1);
+    expect(listUpcomingAndLiveSales).not.toHaveBeenCalled();
+  });
+});
+
 describe("sale readiness: covers in one batch", () => {
   const reader = (rows: AdminSaleReadinessSourceRow[]): IAdminSaleReadinessReader => ({
     ...readerOf(rows),

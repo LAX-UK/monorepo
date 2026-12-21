@@ -89,6 +89,12 @@ export const adminHomeSalesResponseSchema = z.object({
 });
 export type AdminHomeSalesDto = z.infer<typeof adminHomeSalesResponseSchema>;
 
+/** `GET /admin/home/sales/live-count`: how many listed sales are live, and nothing else. */
+export const adminHomeLiveCountResponseSchema = z.object({
+  live: z.number().int().nonnegative(),
+});
+export type AdminHomeLiveCountDto = z.infer<typeof adminHomeLiveCountResponseSchema>;
+
 export const adminSaleReadinessResponseSchema = z.object({
   items: z.array(adminSaleReadinessRowSchema),
 });

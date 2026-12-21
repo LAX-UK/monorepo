@@ -85,7 +85,6 @@ describe("the same counters as the menu badges", () => {
       manual_review: 31,
     });
     expect(summary.queueTotal).toBe(33);
-    expect(summary.liveSales).toBe(1);
   });
 
   it("has a queue, or a documented exclusion, for every badge key the menu draws", () => {

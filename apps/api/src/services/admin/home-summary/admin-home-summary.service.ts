@@ -98,7 +98,6 @@ export class AdminHomeSummaryService {
       queues: queues.items,
       queueTotal: queues.items.reduce((sum, q) => sum + q.count, 0),
       assigned: assigned.value,
-      liveSales: queues.liveSales,
       unavailable,
       unavailableQueues: queues.unavailableQueues,
     };
@@ -109,8 +108,6 @@ export class AdminHomeSummaryService {
       userHasAccessTo(viewer.role, viewer.staffRoles, def.requires),
     );
     const sources = new Set(visible.map((d) => d.source.from));
-    // A person who sees no queue still learns how many sales are live, from the same counters.
-    sources.add("nav");
     const wantsAges = visible.some((d) => d.age !== undefined);
     const [reader, ages] = await Promise.all([
       loadHomeQueueCounts(this.deps.counters, sources, viewer),
@@ -131,7 +128,6 @@ export class AdminHomeSummaryService {
     items.sort(compareHomeQueues);
     return {
       items,
-      liveSales: reader.liveSales ?? 0,
       failed: reader.navFailed && visible.some((d) => d.source.from === "nav"),
       unavailableQueues,
     };

@@ -277,6 +277,8 @@ export interface IAdminSaleReadinessQueryService {
     limit: number,
     department: string,
   ): Promise<import("@auction/validators").AdminHomeSalesDto>;
+  /** How many listed sales are live, without reading any of them. */
+  countLiveSales(): Promise<number>;
 }
 
 export type AdminOperationsRouteServices = {

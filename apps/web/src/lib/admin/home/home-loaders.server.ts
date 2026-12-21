@@ -8,6 +8,7 @@ import {
   type HomeMetricsDto,
   type HomeSummaryDto,
   type HomeTodayDto,
+  adminHomeLiveCountResponseSchema,
   adminHomeSalesDepartmentCountSchema,
   homeMetricsSchema,
   homeSummarySchema,
@@ -94,5 +95,16 @@ export function loadHomeSales(
     return departments.success
       ? { rows, total: body.total, live: body.live, departments: departments.data }
       : null;
+  });
+}
+
+/**
+ * How many listed sales are live, and nothing else: one grouped count on the API, no rows. The
+ * live strip's skeleton waits for it so a house with nothing live never sees the strip flash.
+ */
+export function loadHomeLiveCount(): Promise<HomeLoad<number>> {
+  return readHome("/admin/home/sales/live-count", (data) => {
+    const parsed = adminHomeLiveCountResponseSchema.safeParse(data);
+    return parsed.success ? parsed.data.live : null;
   });
 }

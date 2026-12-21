@@ -9,6 +9,7 @@ vi.mock("@/lib/data/http/authed-server-fetch", () => ({
 }));
 
 import {
+  loadHomeLiveCount,
   loadHomeMetrics,
   loadHomeSales,
   loadHomeSummary,
@@ -52,6 +53,16 @@ describe("Home loaders", () => {
     expect(await loadHomeMetrics({ period: "30d", dept: "all" })).toEqual({
       status: "unavailable",
     });
+  });
+
+  it("read the live count alone, from its own count-only endpoint", async () => {
+    authedServerFetch.mockResolvedValueOnce(ok({ live: 2 }));
+    expect(await loadHomeLiveCount()).toEqual({ status: "ready", data: 2 });
+    expect(authedServerFetch.mock.calls[0]?.[0]).toBe("/admin/home/sales/live-count");
+    authedServerFetch.mockResolvedValueOnce(ok({ live: -1 }));
+    expect(await loadHomeLiveCount()).toEqual({ status: "unavailable" });
+    authedServerFetch.mockResolvedValueOnce({ ok: false, status: 403 });
+    expect(await loadHomeLiveCount()).toEqual({ status: "forbidden" });
   });
 
   it("read today's timeline", async () => {

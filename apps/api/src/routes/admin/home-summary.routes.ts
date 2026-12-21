@@ -46,6 +46,14 @@ export function attachAdminHomeSummaryRoutes(
     return c.json({ data });
   });
 
+  // Count only: how many listed sales are live, so the live strip's skeleton is drawn only for
+  // a house that has one. No rows, so it is cheap and the same for everyone who may open Home.
+  app.get("/home/sales/live-count", requireAdminHomeSummary, async (c) => {
+    const live = await container.admin.saleReadiness.countLiveSales();
+    c.header("Cache-Control", "private, no-store");
+    return c.json({ data: { live } });
+  });
+
   app.get(
     "/home/sales",
     requireAdminHomeSummary,

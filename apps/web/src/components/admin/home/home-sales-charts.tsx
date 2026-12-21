@@ -25,7 +25,7 @@ import {
   saleHeading,
 } from "./home-chart-shared";
 import { dayLabel, departmentLabel, periodDays, tickLabel } from "./home-format";
-import { HOME_CHART_LISTS, homeLotsHref } from "./home-links";
+import { HOME_CHART_LISTS, HOME_LOTS_LIST } from "./home-links";
 
 export function salesPerformance(
   data: NonNullable<HomeMetricsDto["charts"]["salesPerformance"]>,
@@ -130,7 +130,7 @@ export function sellThroughByDepartment(
     offered: row.closedLots,
     bidsPerLot: row.bidsPerLotHundredths === null ? null : row.bidsPerLotHundredths / 100,
     change: metricChange(SELL_THROUGH_METRIC, row.sellThroughBps, row.previousSellThroughBps),
-    href: homeLotsHref(row.department, ctx.state),
+    href: HOME_LOTS_LIST,
   }));
   const house = percent(data.houseSellThroughBps);
   const legend: LegendEntry[] = [];
