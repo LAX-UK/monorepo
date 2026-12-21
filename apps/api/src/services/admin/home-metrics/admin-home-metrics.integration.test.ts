@@ -456,6 +456,8 @@ async function withSeed<T>(
   body: (ctx: {
     fixture: Awaited<ReturnType<typeof seed>>;
     metrics: (r: StaffRoles, p: HomeMetricsPeriod, d?: string) => Promise<HomeMetricsDto>;
+    /** What other committed rows already show, read before the seed, for balances. */
+    base: { admin: HomeMetricsDto; finance: HomeMetricsDto; readOnly: HomeMetricsDto };
   }) => Promise<T>,
 ): Promise<void> {
   // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
@@ -463,7 +465,6 @@ async function withSeed<T>(
   const rollback = new Error("rollback_test_tx");
   try {
     await db.transaction(async (tx) => {
-      const fixture = await seed({ tx });
       const reader = new DrizzleAdminHomeMetricsReader(
         tx as unknown as Database,
         DEPARTMENTS.map((d) => d.slug),
@@ -473,7 +474,13 @@ async function withSeed<T>(
         const dto = await service.getMetrics({ staffRoles: roles, period, department: dept });
         return homeMetricsSchema.parse(dto);
       };
-      await body({ fixture, metrics });
+      const base = {
+        admin: await metrics(["administrator"], "30d"),
+        finance: await metrics(["finance"], "30d"),
+        readOnly: await metrics(["read_only"], "30d"),
+      };
+      const fixture = await seed({ tx });
+      await body({ fixture, metrics, base });
       throw rollback;
     });
   } catch (error) {
@@ -489,7 +496,7 @@ const kpi = (dto: HomeMetricsDto, id: string) => {
 
 describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
   it("administrator: hammer, sell-through, unpaid and payouts, with comparisons and running totals", async () => {
-    await withSeed(async ({ metrics }) => {
+    await withSeed(async ({ metrics, base }) => {
       const dto = await metrics(["administrator"], "30d");
       expect(dto.window).toEqual({ from: "2031-06-16", to: "2031-07-15" });
       expect(dto.kpis.map((k) => k.id)).toEqual([
@@ -517,9 +524,13 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
       expect(st.series.cumulative).toBe(false);
 
       const unpaid = kpi(dto, "unpaid_over_7_days");
-      expect(unpaid.value).toBe(340_000);
-      expect(unpaid.comparison).toEqual({ basis: "balance_30_days_ago", value: 90_000 });
-      expect(unpaid.series.points.at(-1)?.value).toBe(340_000);
+      const unpaid0 = kpi(base.admin, "unpaid_over_7_days");
+      expect(unpaid.value).toBe((unpaid0.value ?? 0) + 340_000);
+      expect(unpaid.comparison).toEqual({
+        basis: "balance_30_days_ago",
+        value: (unpaid0.comparison.value ?? 0) + 90_000,
+      });
+      expect(unpaid.series.points.at(-1)?.value).toBe((unpaid0.value ?? 0) + 340_000);
 
       const due = kpi(dto, "payouts_due");
       expect(due.value).toBe(150_000);
@@ -716,7 +727,7 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
   });
 
   it("finance: cash in and out, payouts, ageing of unpaid invoices", async () => {
-    await withSeed(async ({ metrics }) => {
+    await withSeed(async ({ metrics, base }) => {
       const dto = await metrics(["finance"], "30d");
       expect(dto.kpis.map((k) => k.id)).toEqual([
         "cash_in",
@@ -736,13 +747,21 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
       expect(flow?.cashIn.at(-1)?.runningPence).toBe(150_000);
       expect(flow?.cashOut.at(-1)?.runningPence).toBe(100_000);
       expect(flow?.cashIn.find((p) => p.at === "2031-07-05")?.runningPence).toBe(100_000);
-      expect(dto.charts.unpaidInvoicesByAge?.buckets).toEqual([
+      const seeded = [
         { id: "d0_7", count: 1, pence: 40_000 },
         { id: "d8_14", count: 1, pence: 250_000 },
         { id: "d15_30", count: 0, pence: 0 },
         { id: "d31_60", count: 1, pence: 90_000 },
         { id: "d61_plus", count: 0, pence: 0 },
-      ]);
+      ];
+      const before = base.finance.charts.unpaidInvoicesByAge?.buckets ?? [];
+      expect(dto.charts.unpaidInvoicesByAge?.buckets).toEqual(
+        seeded.map((b, i) => ({
+          id: b.id,
+          count: b.count + (before[i]?.count ?? 0),
+          pence: b.pence + (before[i]?.pence ?? 0),
+        })),
+      );
     });
   });
 
@@ -896,7 +915,7 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
   });
 
   it("without finance.read nothing money comes back, for any role set or period", async () => {
-    await withSeed(async ({ metrics }) => {
+    await withSeed(async ({ metrics, base }) => {
       const roleSets: StaffRoles[] = [
         ["read_only"],
         ["sales_manager"],
@@ -932,8 +951,12 @@ describe.skipIf(!HAS_DB)("home metrics (integration)", () => {
         ["unpaid_invoices_over_7_days", "count"],
         ["payouts_due_count", "count"],
       ]);
-      expect(kpi(readOnly, "unpaid_invoices_over_7_days").value).toBe(2);
-      expect(kpi(readOnly, "payouts_due_count").value).toBe(2);
+      expect(kpi(readOnly, "unpaid_invoices_over_7_days").value).toBe(
+        (kpi(base.readOnly, "unpaid_invoices_over_7_days").value ?? 0) + 2,
+      );
+      expect(kpi(readOnly, "payouts_due_count").value).toBe(
+        (kpi(base.readOnly, "payouts_due_count").value ?? 0) + 2,
+      );
     });
   });
 
