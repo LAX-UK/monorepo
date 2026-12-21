@@ -74,7 +74,7 @@ export function BarList({
                 href={row.href}
                 className={cn(
                   COLUMNS,
-                  "h-10 rounded-staff-sm px-2 py-1 pointer-coarse:min-h-11 max-[640px]:h-auto max-[640px]:min-h-17 text-staff-sm text-staff-fg transition-colors outline-none hover:bg-staff-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-staff-focus focus-visible:outline-solid",
+                  "h-10 rounded-staff-sm px-2 py-1 pointer-coarse:min-[641px]:min-h-11 max-[640px]:h-auto max-[640px]:min-h-17 text-staff-sm text-staff-fg transition-colors outline-none hover:bg-staff-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-staff-focus focus-visible:outline-solid",
                 )}
               >
                 <span className="flex min-w-0 flex-col max-[640px]:col-start-1 max-[640px]:row-start-1">

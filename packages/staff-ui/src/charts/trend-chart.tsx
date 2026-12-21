@@ -46,6 +46,8 @@ export type TrendChartProps = {
   name: string;
   /** What the ghost is: "Previous 30 days". */
   ghostName?: string | undefined;
+  /** The table view's caption, when it is not the series' name: the card's title. */
+  tableTitle?: string | undefined;
   format: ValueFormat;
   /** One sentence for the plot's accessible name: "Hammer, running total: £2.10m after 12 days, up 21%". */
   summary: string;
@@ -80,6 +82,7 @@ export function TrendChart({
   ghost,
   name,
   ghostName,
+  tableTitle,
   format,
   summary,
   compact = false,
@@ -259,7 +262,13 @@ export function TrendChart({
           </div>
         </div>
       </div>
-      <TrendTable points={points} name={name} ghostName={ghostName} format={format} />
+      <TrendTable
+        points={points}
+        name={name}
+        tableTitle={tableTitle}
+        ghostName={ghostName}
+        format={format}
+      />
     </div>
   );
 }
@@ -268,9 +277,10 @@ export function TrendChart({
 function TrendTable({
   points,
   name,
+  tableTitle,
   ghostName,
   format,
-}: Pick<TrendChartProps, "points" | "name" | "ghostName" | "format">) {
+}: Pick<TrendChartProps, "points" | "name" | "tableTitle" | "ghostName" | "format">) {
   const hasGhost = points.some(
     (point) => point.ghostValue !== null && point.ghostValue !== undefined,
   );
@@ -278,13 +288,13 @@ function TrendTable({
     <section
       data-chart-view="table"
       hidden
-      aria-label={`${name}, table`}
+      aria-label={`${tableTitle ?? name}, table`}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling table must be reachable by keyboard
       tabIndex={0}
       className="max-h-80 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-staff-focus focus-visible:outline-solid"
     >
       <table className="w-full border-collapse text-left text-staff-sm tabular-nums">
-        <caption className="sr-only">{name}</caption>
+        <caption className="sr-only">{tableTitle ?? name}</caption>
         <thead>
           <tr className="border-b border-staff-line text-staff-xs text-staff-muted">
             <th scope="col" className="py-2 pr-3 font-medium">

@@ -695,3 +695,39 @@ describe("charts and axe", () => {
     ).toEqual([]);
   });
 });
+
+describe("the table view's caption", () => {
+  it("is the card's title when one is given, and the series' name otherwise", () => {
+    const points = [1, 2].map((n) => ({ heading: `Day ${n}`, tick: `${n}`, value: n * 100 }));
+    const { container, rerender } = render(
+      <TrendChart points={points} name="Cash in" format={COUNT_FORMAT} summary="Cash in." />,
+    );
+    expect(container.querySelector("caption")?.textContent).toBe("Cash in");
+    rerender(
+      <TrendChart
+        points={points}
+        name="Cash in"
+        tableTitle="Cash in and out"
+        format={COUNT_FORMAT}
+        summary="Cash in."
+      />,
+    );
+    expect(container.querySelector("caption")?.textContent).toBe("Cash in and out");
+    expect(container.querySelector("[data-chart-view=table]")).toHaveAttribute(
+      "aria-label",
+      "Cash in and out, table",
+    );
+    // The series' name still heads its column.
+    expect(container.querySelector("th:nth-child(2)")?.textContent).toBe("Cash in");
+    rerender(
+      <ColumnChart
+        columns={[{ tick: "a", heading: "A", value: 3 }]}
+        name="Bids"
+        tableTitle="Where tonight's bidding is"
+        format={COUNT_FORMAT}
+        summary="Bids."
+      />,
+    );
+    expect(container.querySelector("caption")?.textContent).toBe("Where tonight's bidding is");
+  });
+});
