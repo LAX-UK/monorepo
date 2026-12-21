@@ -159,8 +159,8 @@ export function DetailPage({
         {header}
         <div className="rounded-staff-lg border border-staff-line bg-staff-surface">
           <AccessDeniedState
-            resource={resource ?? "this record"}
-            {...(requiredRole ? { requiredRole } : {})}
+            page={resource ?? "this record"}
+            {...(requiredRole ? { openedBy: requiredRole } : {})}
           />
         </div>
       </div>

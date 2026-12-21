@@ -92,37 +92,36 @@ export function NotFoundState({ illustration = "ticket", ...props }: StateProps)
  * 404 and not an empty list, so a shared link explains itself.
  */
 export function AccessDeniedState({
-  resource,
-  requiredRole,
-  requiredRoles,
+  page,
+  openedBy,
+  actions,
   contact = "an admin on your team",
-  action,
   className,
   headingLevel,
 }: {
-  /** What is locked: "Payments". */
-  resource: string;
-  /** Who can open it: "Finance". */
-  requiredRole?: string;
-  /** Several roles that can open it: ["Catalogue manager", "Operations"]. */
-  requiredRoles?: readonly string[];
+  /** What is locked: "Payments". The same prop as `LAX.AccessDeniedState`. */
+  page: string;
+  /** Who can open it: "Finance", or several roles: ["Catalogue manager", "Operations"]. */
+  openedBy?: string | readonly string[];
+  /** A way on, e.g. back to the person's own overview. The same prop as `LAX.AccessDeniedState`. */
+  actions?: React.ReactNode;
   contact?: string;
-  /** A way on, e.g. back to the person's own overview. */
-  action?: React.ReactNode;
   className?: string;
   headingLevel?: "h1" | "h2" | "h3";
 }) {
-  const roles = requiredRoles?.length ? requiredRoles : requiredRole ? [requiredRole] : [];
+  const name = page;
+  const roles = typeof openedBy === "string" ? [openedBy] : (openedBy ?? []);
+  const way = actions;
   const who =
     roles.length > 0
-      ? `${sentenceStart(resource)} is open to the ${ROLE_LIST.format(roles)} ${roles.length === 1 ? "role" : "roles"}. `
+      ? `${sentenceStart(name)} is open to the ${ROLE_LIST.format(roles)} ${roles.length === 1 ? "role" : "roles"}. `
       : "";
   return (
     <StateFrame
       illustration="lock"
-      title={`You don’t have access to ${resource}`}
+      title={`You don’t have access to ${name}`}
       description={`${who}Ask ${contact} if you need it.`}
-      {...(action ? { action } : {})}
+      {...(way ? { action: way } : {})}
       {...(className ? { className } : {})}
       {...(headingLevel ? { headingLevel } : {})}
     />

@@ -43,7 +43,7 @@ function LotProgressChip({
     return null;
   }
   return (
-    <span className="rounded-full border border-white/15 bg-white/5 dark:bg-white/5 px-4 py-1 text-sm font-medium text-white/70">
+    <span className="rounded-full border border-lax-display-line-15 bg-lax-display-fill-5 px-4 py-1 text-sm font-medium text-lax-display-fg-70">
       Lot {saleProgress.position} of {saleProgress.total}
     </span>
   );
@@ -90,10 +90,13 @@ export function SaleroomDisplayBoard({
   const estimateLabel = lot ? formatDisplayEstimate(lot.estimate) : null;
 
   return (
-    <div data-lax-scheme="dark" className="flex min-h-dvh flex-col bg-neutral-950 text-white">
+    <div
+      data-lax-scheme="display"
+      className="flex min-h-dvh flex-col bg-lax-display-bg text-lax-display-fg"
+    >
       <header className="flex items-start justify-between gap-6 px-8 py-6">
         <div>
-          <p className="text-sm text-white/50">Saleroom display</p>
+          <p className="text-sm text-lax-display-fg-50">Saleroom display</p>
           <h1 className="text-2xl font-medium md:text-3xl">{snapshot.saleTitle}</h1>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-3">
@@ -101,7 +104,7 @@ export function SaleroomDisplayBoard({
             <LotProgressChip saleProgress={snapshot.saleProgress} />
             <DisplaySessionStatusBadge status={snapshot.sessionStatus} />
             {connectionStatus !== "connected" ? (
-              <span className="text-xs text-amber-300">Reconnecting…</span>
+              <span className="text-xs text-lax-display-warn-note">Reconnecting…</span>
             ) : null}
           </div>
           <SaleroomDisplayClock
@@ -126,8 +129,8 @@ export function SaleroomDisplayBoard({
           />
         ) : lotTransitioning ? (
           <div className="text-center">
-            <p className="text-5xl font-light tracking-tight text-white/80">Next lot</p>
-            <p className="mt-4 text-xl text-white/50">Loading…</p>
+            <p className="text-5xl font-light tracking-tight text-lax-display-fg-80">Next lot</p>
+            <p className="mt-4 text-xl text-lax-display-fg-50">Loading…</p>
             {snapshot.nextLot ? (
               <div className="mx-auto mt-10 max-w-md">
                 <SaleroomDisplayNextLotCard nextLot={snapshot.nextLot} />
@@ -137,7 +140,7 @@ export function SaleroomDisplayBoard({
         ) : lot ? (
           <div className="grid w-full max-w-7xl grid-cols-1 items-start gap-10 lg:grid-cols-2">
             <div className="space-y-4">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-neutral-900 shadow-2xl ring-1 ring-white/10">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-lax-display-panel shadow-2xl ring-1 ring-lax-display-line-10">
                 <LotImage imageUrl={lot.imageUrl ?? null} title={lot.title} />
               </div>
               {showNextLot && snapshot.nextLot ? (
@@ -145,15 +148,15 @@ export function SaleroomDisplayBoard({
               ) : null}
             </div>
             <div className="space-y-6">
-              <p className="text-lg text-white/50">Lot {lot.lotNumber}</p>
+              <p className="text-lg text-lax-display-fg-50">Lot {lot.lotNumber}</p>
               <h2 className="line-clamp-3 text-4xl font-semibold leading-tight md:text-5xl">
                 {lot.title}
               </h2>
               {estimateLabel ? (
-                <p className="text-lg text-white/55">Estimate {estimateLabel}</p>
+                <p className="text-lg text-lax-display-fg-55">Estimate {estimateLabel}</p>
               ) : null}
               <div>
-                <p className="text-sm text-white/50">Current bid</p>
+                <p className="text-sm text-lax-display-fg-50">Current bid</p>
                 <p
                   aria-live="polite"
                   aria-atomic="true"
@@ -162,15 +165,15 @@ export function SaleroomDisplayBoard({
                   {formatMoney(lot.currentPrice, nextRequiredBidCurrency)}
                 </p>
                 {nextRequiredBid ? (
-                  <p className="mt-2 text-lg text-white/45">
+                  <p className="mt-2 text-lg text-lax-display-fg-45">
                     Next bid{" "}
-                    <span className="font-semibold tabular-nums text-white/70">
+                    <span className="font-semibold tabular-nums text-lax-display-fg-70">
                       {formatMoney(nextRequiredBid, nextRequiredBidCurrency)}
                     </span>
                   </p>
                 ) : null}
               </div>
-              <div className="flex flex-wrap gap-8 text-lg text-white/70">
+              <div className="flex flex-wrap gap-8 text-lg text-lax-display-fg-70">
                 <Stat label="Bids" value={String(lot.bidCount)} />
                 {leaderLabel ? <Stat label="Leading" value={leaderLabel} /> : null}
               </div>
@@ -201,7 +204,7 @@ export function SaleroomDisplayBoard({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs text-white/40">{label}</p>
+      <p className="text-xs text-lax-display-fg-40">{label}</p>
       <p className="text-2xl font-semibold tabular-nums">{value}</p>
     </div>
   );
@@ -221,19 +224,21 @@ const overlayRenderers: Record<OverlayKind, (props: OverlayProps) => ReactNode> 
   fair_warning: (props) =>
     props.overlay?.kind === "fair_warning" ? (
       <div
-        data-lax-scheme="dark"
-        className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-amber-500/20 backdrop-blur-sm"
+        data-lax-scheme="display"
+        className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-lax-display-warn-bg backdrop-blur-sm"
       >
-        <p className="animate-pulse text-6xl font-black text-amber-100 md:text-8xl">Fair warning</p>
+        <p className="animate-pulse text-6xl font-black text-lax-display-warn-fg md:text-8xl">
+          Fair warning
+        </p>
       </div>
     ) : null,
   announcement: (props) =>
     props.overlay?.kind === "announcement" ? (
       <div
-        data-lax-scheme="dark"
-        className="pointer-events-none fixed inset-x-0 top-0 z-40 bg-neutral-900/90 px-8 py-6 text-center"
+        data-lax-scheme="display"
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 bg-lax-display-panel-90 px-8 py-6 text-center"
       >
-        <p className="text-2xl font-medium text-white md:text-3xl">
+        <p className="text-2xl font-medium text-lax-display-fg md:text-3xl">
           {props.overlay.message ?? "Announcement"}
         </p>
       </div>
@@ -241,20 +246,20 @@ const overlayRenderers: Record<OverlayKind, (props: OverlayProps) => ReactNode> 
   sold: (props) =>
     props.flash === "sold" ? (
       <div
-        data-lax-scheme="dark"
-        className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-emerald-600/30 backdrop-blur-[2px]"
+        data-lax-scheme="display"
+        className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-lax-display-good-wash backdrop-blur-[2px]"
       >
-        <p className="text-7xl font-black text-white md:text-9xl">Sold</p>
+        <p className="text-7xl font-black text-lax-display-fg md:text-9xl">Sold</p>
         {props.lastHammer ? (
           <div className="mt-8 text-center">
-            <p className="text-4xl font-bold tabular-nums text-white md:text-5xl">
+            <p className="text-4xl font-bold tabular-nums text-lax-display-fg md:text-5xl">
               {formatMoney(
                 props.lastHammer.price,
                 props.priceCurrency ?? PLATFORM_DEFAULT_CURRENCY,
               )}
             </p>
             {props.lastHammer.paddleLabel ? (
-              <p className="mt-3 text-xl text-white/80">{props.lastHammer.paddleLabel}</p>
+              <p className="mt-3 text-xl text-lax-display-fg-80">{props.lastHammer.paddleLabel}</p>
             ) : null}
           </div>
         ) : null}
@@ -263,17 +268,17 @@ const overlayRenderers: Record<OverlayKind, (props: OverlayProps) => ReactNode> 
   passed: (props) =>
     props.flash === "passed" ? (
       <div
-        data-lax-scheme="dark"
-        className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-neutral-700/50"
+        data-lax-scheme="display"
+        className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-lax-display-dim-50"
       >
-        <p className="text-6xl font-black text-white/90 md:text-8xl">Passed</p>
+        <p className="text-6xl font-black text-lax-display-fg-90 md:text-8xl">Passed</p>
       </div>
     ) : null,
   idle: (props) =>
     props.betweenLots ? (
       <div
-        data-lax-scheme="dark"
-        className="pointer-events-none fixed bottom-8 left-1/2 z-30 -translate-x-1/2 rounded-full bg-neutral-100/10 px-6 py-2 text-sm text-white/60"
+        data-lax-scheme="display"
+        className="pointer-events-none fixed bottom-8 left-1/2 z-30 -translate-x-1/2 rounded-full bg-lax-display-chip-10 px-6 py-2 text-sm text-lax-display-fg-60"
       >
         Between lots
       </div>

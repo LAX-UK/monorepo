@@ -86,8 +86,8 @@ export function FormPage({
       {denied ? (
         <div className="rounded-staff-lg border border-staff-line bg-staff-surface">
           <AccessDeniedState
-            resource={resource ?? "this page"}
-            {...(requiredRole ? { requiredRole } : {})}
+            page={resource ?? "this page"}
+            {...(requiredRole ? { openedBy: requiredRole } : {})}
           />
         </div>
       ) : (
