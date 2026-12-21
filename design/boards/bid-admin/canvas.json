@@ -3934,16 +3934,26 @@
 	"designSystems": [
 		{
 			"artifact": "https://claude.ai/artifact/1d44bdfb-6a8a-4d69-9498-eb9fc03d1d3d",
-			"copiedAt": "2026-12-20T21:00:00Z",
+			"copiedAt": "2026-12-21T04:00:00Z",
 			"namespace": "lax",
 			"title": "LAX Design System",
-			"version": "1797789461-6bd6"
+			"version": "1797817416-1769"
 		}
 	],
 	"launch": {
 		"view": "canvas"
 	},
-	"notes": {},
+	"notes": {
+		"stamp": {
+			"x": 0,
+			"y": -1200,
+			"w": 800,
+			"text": "Matches main @4e08e8876 (LAX-UK/monorepo, 21 December 2026). Kit: LAX Design System version 1797817416-1769.\n\nThe client-facing lax bid screens are in the canvases lax bid — screens (https://claude.ai/artifact/51vzSTAUu8J4DpTuj3MLpG) and lax bid — client workspace (https://claude.ai/artifact/Y6kUu7cSHY5mpJMuqq33EQ).",
+			"size": "l",
+			"fill": "gray",
+			"page": "overview"
+		}
+	},
 	"order": [
 		"Canvas-status.dc.html",
 		"Main.dc.html",
