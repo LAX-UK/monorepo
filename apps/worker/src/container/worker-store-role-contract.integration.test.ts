@@ -9,6 +9,7 @@ import {
   DrizzleExportLegalEntityReader,
   DrizzleExportPayoutReader,
 } from "@auction/exports/infrastructure";
+import { DrizzleZohoTokenStore } from "@auction/finance-runtime";
 import {
   BidAlertAnnouncementStore,
   BidAlertDigestLedger,
@@ -179,6 +180,7 @@ const STORES: Record<string, Store> = {
   DrizzleFailedJobReviewRepository,
   DrizzleIntegrationDeadLetterRepository,
   DrizzleWebPublicCacheReader,
+  DrizzleZohoTokenStore,
 } as Record<string, Store>;
 
 /** Built by `DrizzleRepositoryFactory`, which a container file builds, not by a container file itself. */
