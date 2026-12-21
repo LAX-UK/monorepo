@@ -135,6 +135,8 @@ export type WorkerContainer = {
   env: WorkerEnv;
   db: WorkerDb;
   redis: Redis;
+  /** Books' own Redis connection (budget, rate window, refresh lock); set only when Books is configured. */
+  booksRedis: Redis | undefined;
   log: Logger;
   deps: WorkerBootstrapDeps;
   bootedAt: number;
@@ -914,6 +916,7 @@ export function createWorkerContainer(): WorkerContainer {
     env,
     db,
     redis,
+    booksRedis,
     log,
     deps,
     bootedAt,
@@ -956,12 +959,23 @@ export function createWorkerContainer(): WorkerContainer {
   };
 }
 
+/** Close Books' Redis connection; one that never connected (lazy) is dropped, not asked to quit. */
+export async function closeBooksRedis(booksRedis: Redis | undefined): Promise<void> {
+  if (!booksRedis) return;
+  try {
+    if (booksRedis.status === "wait") booksRedis.disconnect();
+    else await booksRedis.quit();
+  } catch {
+    booksRedis.disconnect();
+  }
+}
+
 export async function shutdownWorkerContainer(
   container: WorkerContainer,
   signal: NodeJS.Signals,
   closeServer: () => Promise<void>,
 ): Promise<void> {
-  const { log, marketingWorkers, redis, db } = container;
+  const { log, marketingWorkers, redis, booksRedis, db } = container;
   log.info({ signal }, "draining worker");
   const timeout = setTimeout(() => process.exit(1), 30_000);
   timeout.unref();
@@ -994,6 +1008,7 @@ export async function shutdownWorkerContainer(
         container.projectorRunner.stop(),
       ]),
     )
+    .then(() => closeBooksRedis(booksRedis))
     .then(() => redis.quit())
     .then(() => closeDb(db))
     .finally(async () => {

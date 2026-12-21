@@ -161,7 +161,7 @@ function httpApi(
   const { ZOHO_BOOKS_CLIENT_ID: clientId, ZOHO_BOOKS_CLIENT_SECRET: secret } = env;
   const dekKey = env.ZOHO_BOOKS_TOKEN_DEK_KEY;
   if (!clientId || !secret || !dekKey) {
-    return { api: booksClientNotConfigured(), budget: refusedBudget };
+    return { api: booksClientNotConfigured(), budget: unusedBudget };
   }
   const config = parseZohoBooksConfig({
     ZOHO_BOOKS_CLIENT_ID: clientId,
@@ -186,9 +186,14 @@ function httpApi(
   return { api: requireBooksConnection(client, http.tokenStore), budget };
 }
 
-/** Never lets a call through: the budget of an adapter whose api sends nothing anyway. */
-const refusedBudget: CallBudget = {
-  consume: () => Promise.resolve({ allowed: false, used: 0, limit: 0 }),
+/**
+ * The budget of an adapter whose api sends nothing, because the sign-in settings are missing. The
+ * api refuses every call with `zoho_books_auth_client_not_configured` before any budget is asked,
+ * and this one would not stop a call anyway: a call that is refused for its sign-in must never
+ * read as "the day's budget is spent" (that raises the budget alert). It counts nothing.
+ */
+const unusedBudget: CallBudget = {
+  consume: () => Promise.resolve({ allowed: true, used: 0, limit: Number.MAX_SAFE_INTEGER }),
 };
 
 function readJson(raw: string, name: string): unknown {

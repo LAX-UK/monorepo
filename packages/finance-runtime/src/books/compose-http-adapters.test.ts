@@ -224,6 +224,48 @@ describe("a bound mode that cannot sign in", () => {
     expect(books.requests).toHaveLength(0);
   });
 
+  it("answers with the sign-in refusal before the budget is touched: no budget alert", async () => {
+    const books = simulatedBooks();
+    const redis = allowingRedis();
+    const consumed = vi.spyOn(redis, "eval");
+    const events: string[] = [];
+    const built = createBooksAccountingAdapters(
+      { ZOHO_BOOKS_ORG_CONFIG: orgConfig("test") },
+      binding,
+      {
+        redis,
+        tokenStore: new InMemoryTokenStore(),
+        transport: books,
+        logger: { log: (_level, event) => events.push(event) },
+      },
+    );
+    const { contact } = invoiceFor("bid", "cfg-2");
+
+    const outcome = await built?.byMode.test_org?.contacts.upsertContact(contact);
+
+    expect(whyNotSent(outcome).why).toBe("zoho_books_auth_client_not_configured");
+    expect(whyNotSent(outcome).why).not.toContain("budget");
+    expect(events.filter((e) => e.includes("budget"))).toEqual([]);
+    expect(consumed).not.toHaveBeenCalled();
+  });
+
+  it("a token store that cannot be read is a transient refusal, sending nothing", async () => {
+    const { built, books, tokenStore } = await setup({
+      environment: "test",
+      binding,
+      connected: [BID_ORG_ID],
+    });
+    vi.spyOn(tokenStore, "load").mockRejectedValue(new Error("connection reset"));
+    const { contact } = invoiceFor("bid", "blip-1");
+
+    const outcome = await built?.byMode.test_org?.contacts.upsertContact(contact);
+
+    const { why } = whyNotSent(outcome);
+    expect(why).toBe("zoho_books_auth_token_store_unavailable");
+    expect(built?.transientErrorPrefixes.some((p) => why?.startsWith(p))).toBe(true);
+    expect(books.requests).toHaveLength(0);
+  });
+
   it("refuses to start on a Books host that is not the EU one", async () => {
     await expect(
       setup({

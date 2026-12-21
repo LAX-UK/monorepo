@@ -83,8 +83,7 @@ export function createAccountingRuntime(deps: {
     redis: deps.redis,
     tokenStore: new DrizzleZohoTokenStore(deps.db),
     logger: {
-      log: (level, event, fields) =>
-        deps.log[level === "debug" ? "info" : level]({ ...fields, event }, event),
+      log: (level, event, fields) => deps.log[level]({ ...fields, event }, event),
     },
   });
   if (!adapters) return undefined;

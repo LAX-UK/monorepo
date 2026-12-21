@@ -628,6 +628,49 @@ describe("accounting sender, writes tied to the lease", () => {
     expect(store.byReference(PAYMENT)?.record).toMatchObject({ status: "failed" });
   });
 
+  it("a token store that cannot be read is retried with back-off, and is not charged to the document", async () => {
+    const { store, fake, queue, sender: plain } = setUp();
+    await queue(bidDocuments().slice(0, 2));
+    await plain.tick();
+    await plain.tick();
+    const recordPayment = vi.fn(async (payment: Payment, fence?: WriteFence) =>
+      recordPayment.mock.calls.length === 1
+        ? ({
+            status: "rejected",
+            reason: "zoho_books_auth_token_store_unavailable",
+          } satisfies IssueOutcome)
+        : fake.payments.recordPayment(payment, fence),
+    );
+    let n = 0;
+    const sender = new AccountingSender({
+      workQueue: store,
+      dueWork: store,
+      transitions: store,
+      settings: store,
+      portsByMode: { dry_run: { ...rehearsing(fake), payments: { recordPayment } } },
+      destinations: BOUND,
+      transientErrorPrefixes: TRANSIENT_REJECTION_PREFIXES,
+      newLeaseToken: () => `blip-lease-${++n}`,
+      log,
+    });
+    await queue([PAYMENT_DOC]);
+    const first = await sender.tick();
+    // Not parked for a person: it is failed with the reason, waiting to be sent again.
+    expect(first.parked).toBe(0);
+    expect(store.byReference(PAYMENT)?.record).toMatchObject({
+      status: "failed",
+      reason: "zoho_books_auth_token_store_unavailable",
+    });
+    // Nothing is retried before its back-off has passed.
+    await sender.tick();
+    expect(recordPayment).toHaveBeenCalledTimes(1);
+    store.nowMs += retryDelayMs(1) + 1;
+    await sender.tick();
+    await sender.tick();
+    expect(store.byReference(PAYMENT)?.record.status).toBe("issued");
+    expect(recordPayment).toHaveBeenCalledTimes(2);
+  });
+
   it("a lease lost after the create went out is looked up, never created again", async () => {
     const { store, fake, sender, recordPayment } = await sendPayment(
       async () => {},
