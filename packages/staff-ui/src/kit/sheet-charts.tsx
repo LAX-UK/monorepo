@@ -60,6 +60,15 @@ const METRICS = defineMetrics({
     riseIsGood: false,
     capability: "fulfilment.read",
   },
+  bids_per_lot: {
+    id: "bids_per_lot",
+    label: "Bids per lot",
+    kind: "flow",
+    unit: "ratio",
+    changeUnit: "ratio",
+    riseIsGood: true,
+    capability: "admin.read",
+  },
   days_to_clear: {
     id: "days_to_clear",
     label: "Days to clear",
@@ -372,6 +381,17 @@ export function SheetCharts() {
               basis="vs 30 days ago"
               series={[20, 20, 24, 30, 32, 31, 34, 35]}
               context="Up is worse"
+            />
+          </Tiles>
+        </KitState>
+        <KitState label="A ratio, in hundredths (312 reads 3.12)">
+          <Tiles>
+            <StaffKpiTile
+              metric={METRICS.bids_per_lot}
+              value={312}
+              change={metricChange(METRICS.bids_per_lot, 312, 287)}
+              basis="vs previous 30 days"
+              context="Bids across lots sold"
             />
           </Tiles>
         </KitState>
