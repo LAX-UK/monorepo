@@ -471,28 +471,33 @@ async function withSeed<T>(
   const db = createDb(process.env.DATABASE_URL!);
   const rollback = new Error("rollback_test_tx");
   try {
-    await db.transaction(async (tx) => {
-      const reader = new DrizzleAdminHomeMetricsReader(
-        tx as unknown as Database,
-        DEPARTMENTS.map((d) => d.slug),
-      );
-      const service = new AdminHomeMetricsService(reader, null, () => NOW);
-      const metrics = async (roles: StaffRoles, period: HomeMetricsPeriod, dept = "all") => {
-        const dto = await service.getMetrics({ staffRoles: roles, period, department: dept });
-        return homeMetricsSchema.parse(dto);
-      };
-      const base = {
-        admin: await metrics(["administrator"], "30d"),
-        finance: await metrics(["finance"], "30d"),
-        readOnly: await metrics(["read_only"], "30d"),
-        specialist: await metrics(["specialist"], "30d", "paintings"),
-        fulfilment: await metrics(["fulfilment"], "30d"),
-        compliance: await metrics(["compliance"], "30d"),
-      };
-      const fixture = await seed({ tx });
-      await body({ fixture, metrics, base });
-      throw rollback;
-    });
+    await db.transaction(
+      async (tx) => {
+        const reader = new DrizzleAdminHomeMetricsReader(
+          tx as unknown as Database,
+          DEPARTMENTS.map((d) => d.slug),
+        );
+        const service = new AdminHomeMetricsService(reader, null, () => NOW);
+        const metrics = async (roles: StaffRoles, period: HomeMetricsPeriod, dept = "all") => {
+          const dto = await service.getMetrics({ staffRoles: roles, period, department: dept });
+          return homeMetricsSchema.parse(dto);
+        };
+        const base = {
+          admin: await metrics(["administrator"], "30d"),
+          finance: await metrics(["finance"], "30d"),
+          readOnly: await metrics(["read_only"], "30d"),
+          specialist: await metrics(["specialist"], "30d", "paintings"),
+          fulfilment: await metrics(["fulfilment"], "30d"),
+          compliance: await metrics(["compliance"], "30d"),
+        };
+        const fixture = await seed({ tx });
+        await body({ fixture, metrics, base });
+        throw rollback;
+      },
+      // One snapshot for the baseline and the answers: other tests commit and delete rows in this
+      // database, and a row that appears between the two reads would shift a balance.
+      { isolationLevel: "repeatable read" },
+    );
   } catch (error) {
     if (error !== rollback) throw error;
   }
