@@ -1789,10 +1789,11 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
 
     it("reads today's reality: Bid on Xero, Shop and lax.art on none, Books off", async () => {
       const config = must(await settings.settingReader.read());
+      // Books decisions read the Books mode alone: nothing of Xero's comes back.
       expect(config).toEqual({
-        bid: { xero: "live", books: "off" },
-        shop: { xero: "off", books: "off" },
-        lax_art: { xero: "off", books: "off" },
+        bid: { books: "off" },
+        shop: { books: "off" },
+        lax_art: { books: "off" },
       });
       // The worker reads the same switch with its read-only grant.
       const asWorker = must(await repos.settingReader.read());
@@ -1807,7 +1808,7 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
       });
       expect(refused.ok).toBe(false);
       if (!refused.ok) expect(refused.refusal.code).toBe("two_live_sources");
-      expect(must(await settings.settingReader.read()).bid).toEqual({ xero: "live", books: "off" });
+      expect(must(await settings.settingReader.read()).bid).toEqual({ books: "off" });
     });
 
     it("lets Books go live only once Xero is not, and records who changed it", async () => {

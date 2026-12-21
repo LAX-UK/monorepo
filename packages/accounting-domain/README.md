@@ -258,8 +258,9 @@ rehearsal. A rehearsal is therefore run like this:
    run, which holds no HTTP client, and the sender only claims `dry_run` documents.
 2. End the rehearsal with Bid `books_mode = off`. The projector then moves its cursor
    past everything that follows, so a later Books step never replays it.
-3. `test_org` and `live` are not reachable in this phase (no writing adapter is wired). When they are,
-   each is bound to an organisation id, not trusted as a label: `DestinationBinding` (`destination.ts`,
+3. `test_org` and `live` send only through the Books HTTP adapter, which the worker builds only when an
+   organisation is bound for the mode; with none bound the mode has no adapter and nothing is sent.
+   Each is bound to an organisation id, not trusted as a label: `DestinationBinding` (`destination.ts`,
    the Books adapter's `BOOKS_ORGANISATIONS`, the one place those ids are written, checked against the
    organisation settings at start-up) names the one organisation each writing mode may send each product's
    documents to, and the sender asks the adapter where it would call (`DestinationPort`) before every

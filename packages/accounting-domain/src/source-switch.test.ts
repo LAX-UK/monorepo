@@ -7,6 +7,7 @@ import {
   booksTargetMode,
   documentTarget,
   mayClaim,
+  parseBooksSwitchConfig,
   parseSwitchConfig,
   sendsForReal,
   validateProductSwitch,
@@ -92,6 +93,34 @@ describe("source switch policy", () => {
     expect(parseSwitchConfig({ ...all(sw("off", "off")), bid: { xero: "off" } })).toMatchObject({
       refusal: { code: "bad_mode" },
     });
+  });
+  it("parseBooksSwitchConfig reads the Books mode alone: a bad or absent Xero mode cannot stop it", () => {
+    const books = { bid: "off", shop: "dry_run", lax_art: "live" } as const;
+    const withXero = (xero: unknown) => ({
+      bid: { xero, books: books.bid },
+      shop: { xero, books: books.shop },
+      lax_art: { xero, books: books.lax_art },
+    });
+    const expected = {
+      ok: true,
+      value: { bid: { books: "off" }, shop: { books: "dry_run" }, lax_art: { books: "live" } },
+    };
+    for (const xero of ["garbage", undefined, null, "live"]) {
+      expect(parseBooksSwitchConfig(withXero(xero))).toEqual(expected);
+    }
+  });
+  it("parseBooksSwitchConfig refuses a bad Books mode or a missing product", () => {
+    const ok3 = { bid: { books: "off" }, shop: { books: "off" }, lax_art: { books: "off" } };
+    expect(parseBooksSwitchConfig({ ...ok3, shop: { books: "sometimes" } })).toMatchObject({
+      refusal: { code: "bad_mode" },
+    });
+    expect(parseBooksSwitchConfig({ ...ok3, shop: {} })).toMatchObject({
+      refusal: { code: "bad_mode" },
+    });
+    expect(parseBooksSwitchConfig({ bid: { books: "off" } })).toMatchObject({
+      refusal: { code: "missing_product" },
+    });
+    expect(parseBooksSwitchConfig(null)).toMatchObject({ refusal: { code: "missing_product" } });
   });
   it("only live sends for real", () => {
     for (const m of MODES) expect(sendsForReal(sw(m, "off"), "xero")).toBe(m === "live");

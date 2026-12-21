@@ -142,7 +142,7 @@ function setUp(facts = factsReader()) {
 describe("accounting projection", () => {
   it("with the switch on Xero it reads nothing and writes nothing", async () => {
     const { store, projection, facts } = setUp();
-    store.setBooks("off", "live");
+    store.setBooks("off");
     expect(await projection.isActive()).toBe(false);
     expect(await projection.project(raised)).toEqual({
       outcome: "skipped",

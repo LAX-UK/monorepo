@@ -1,10 +1,10 @@
 import {
   type AccountingDocument,
+  type BooksSwitchConfig,
   type DocumentRecord,
   type DocumentTarget,
   MAX_SEND_ATTEMPTS,
   type Result,
-  type SwitchConfig,
   type Totals,
   applyLookup,
   cancel,
@@ -49,10 +49,10 @@ interface Row {
   history: { action: string; detail: Record<string, unknown> }[];
 }
 
-const BOOKS_OFF: SwitchConfig = {
-  bid: { xero: "live", books: "off" },
-  shop: { xero: "off", books: "off" },
-  lax_art: { xero: "off", books: "off" },
+const BOOKS_OFF: BooksSwitchConfig = {
+  bid: { books: "off" },
+  shop: { books: "off" },
+  lax_art: { books: "off" },
 };
 
 /**
@@ -70,17 +70,13 @@ export class InMemoryAccountingStore
     IAccountingSourceSettingReader
 {
   nowMs = Date.parse("2031-03-01T10:00:00Z");
-  config: SwitchConfig = BOOKS_OFF;
+  config: BooksSwitchConfig = BOOKS_OFF;
   claims = 0;
   private readonly rows = new Map<string, Row>();
   private seq = 0;
 
-  setBooks(mode: SwitchConfig["bid"]["books"], xero: SwitchConfig["bid"]["xero"] = "off"): void {
-    this.config = {
-      bid: { xero, books: mode },
-      shop: { xero: "off", books: mode },
-      lax_art: { xero: "off", books: mode },
-    };
+  setBooks(mode: BooksSwitchConfig["bid"]["books"]): void {
+    this.config = { bid: { books: mode }, shop: { books: mode }, lax_art: { books: mode } };
   }
 
   documents(): StoredAccountingDocument[] {
@@ -112,7 +108,7 @@ export class InMemoryAccountingStore
       .at(-1);
   }
 
-  async read(): Promise<Result<SwitchConfig, never>> {
+  async read(): Promise<Result<BooksSwitchConfig, never>> {
     return ok(this.config);
   }
 
@@ -171,7 +167,8 @@ export class InMemoryAccountingStore
           target !== null &&
           target.provider === request.provider &&
           request.targetModes.includes(target.mode) &&
-          this.config[row.stored.product][request.provider] === target.mode &&
+          request.provider === "books" &&
+          this.config[row.stored.product].books === target.mode &&
           // As the work queue: a payment waits until its invoices are issued for its target.
           documentsAwaited(row.stored.document).every(
             (reference) => this.byReference(reference, target)?.record.status === "issued",

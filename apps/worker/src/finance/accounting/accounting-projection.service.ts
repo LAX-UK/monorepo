@@ -1,10 +1,10 @@
 import {
+  type BooksSwitchConfig,
   type DefaultedInvoiceInBooks,
   type DocumentRecord,
   type DocumentTarget,
   type HeldDocument,
   type Product,
-  type SwitchConfig,
   booksTargetMode,
   documentTarget,
   heldReasonCode,
@@ -175,7 +175,7 @@ const NO_SHOP_FACTS: IShopAccountingFactsReader = {
 };
 
 /** Is Books on for this product (any mode but off)? Same rule as the sender. */
-function aimsAtBooks(config: SwitchConfig, product: Product): boolean {
+function aimsAtBooks(config: BooksSwitchConfig, product: Product): boolean {
   return booksTargetMode(config[product]) !== null;
 }
 

@@ -1,9 +1,9 @@
 import {
+  type BooksSwitchConfig,
   type LegalEntity,
   type Product,
   type StripeAttribution,
   type StripeBalanceTransactionFacts,
-  type SwitchConfig,
   booksTargetMode,
   decideStripeBalanceTransaction,
   legalEntityFor,
@@ -150,7 +150,7 @@ export class StripeBooksSync {
   private async readKey(
     reader: StripeBalanceReader,
     accounts: ReadonlyMap<string, StripeAccountState>,
-    config: SwitchConfig,
+    config: BooksSwitchConfig,
     totals: { -readonly [K in keyof StripeBooksSyncSummary]: number },
     bookedByAccount: Map<LegalEntity, number>,
   ): Promise<void> {

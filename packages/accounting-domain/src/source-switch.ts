@@ -53,6 +53,27 @@ export function parseSwitchConfig(config: unknown): Result<SwitchConfig, SwitchC
   return ok(out as SwitchConfig);
 }
 
+/** What every Books decision reads: the Books mode of each product, and nothing of Xero's. */
+export type BooksSwitchConfig = Readonly<Record<Product, BooksSwitch>>;
+
+/**
+ * Read the Books modes of a configuration of unknown shape. Only `books` is looked at, and it is
+ * checked against `MODES`: a bad or missing Xero mode can never stop a Books decision. Every product
+ * must be present, so a product can never be skipped; a missing one or a bad Books mode is a refusal.
+ */
+export function parseBooksSwitchConfig(config: unknown): Result<BooksSwitchConfig, SwitchCode> {
+  const out: Partial<Record<Product, BooksSwitch>> = {};
+  for (const product of PRODUCTS) {
+    const entry = isRecord(config) ? config[product] : undefined;
+    if (!isRecord(entry)) return refuse("missing_product", `${product}: no switch configured`);
+    if (!MODES.includes(entry.books as Mode)) {
+      return refuse("bad_mode", `${product}: unknown mode for books`);
+    }
+    out[product] = { books: entry.books as Mode };
+  }
+  return ok(out as BooksSwitchConfig);
+}
+
 /** Validate every product and give the one live source of each. */
 export function validateSwitchConfig(
   config: unknown,
