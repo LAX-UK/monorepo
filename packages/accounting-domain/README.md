@@ -246,21 +246,21 @@ cannot be read, nothing moves.
 ### Rehearsing Books for Bid beside legacy Xero
 
 `booksTargetMode(product)` is the one rule for both the Books projector and the Books sender: Books takes a
-product's documents only when `documentTarget` names Books. With Bid `xero_mode = live` (the seed and the
-default) Books takes nothing, whatever `books_mode` says, so nothing is queued and nothing is sent.
+product's documents in its own `books_mode`, and nothing when `books_mode = off`. `xero_mode` is never
+read, so Xero being `live` does not take Books' documents away or add to them.
 
 Legacy Xero posting does **not** read this switch; it is governed by its own settings (the worker's
 `XERO_PROJECTOR_MODE`, `XERO_API_WRITES_DISABLED` and the Xero connection), and stays as it is during a
-rehearsal. A rehearsal is therefore run like this, and only like this:
+rehearsal. A rehearsal is therefore run like this:
 
-1. Bid: `xero_mode = off`, `books_mode = dry_run` (via the switch writer, which records who changed it).
-   Here `xero_mode` means "the new pipeline does not aim Bid at Xero"; legacy Xero keeps booking Bid as
-   before. Nothing is posted twice: the only Books adapter the worker builds is the dry run, which holds
-   no HTTP client, and the sender only claims `dry_run` documents.
-2. End the rehearsal with Bid `xero_mode = live`, `books_mode = off`. The projector then moves its cursor
+1. Bid: `books_mode = dry_run` (via the switch writer, which records who changed it). Legacy Xero keeps
+   booking Bid as before. Nothing is posted twice: the only Books adapter the worker builds is the dry
+   run, which holds no HTTP client, and the sender only claims `dry_run` documents.
+2. End the rehearsal with Bid `books_mode = off`. The projector then moves its cursor
    past everything that follows, so a later Books step never replays it.
-3. `test_org` and `live` are not reachable in this phase (no writing adapter is wired). When they are,
-   each is bound to an organisation id, not trusted as a label: `DestinationBinding` (`destination.ts`,
+3. `test_org` and `live` send only through the Books HTTP adapter, which the worker builds only when an
+   organisation is bound for the mode; with none bound the mode has no adapter and nothing is sent.
+   Each is bound to an organisation id, not trusted as a label: `DestinationBinding` (`destination.ts`,
    the Books adapter's `BOOKS_ORGANISATIONS`, the one place those ids are written, checked against the
    organisation settings at start-up) names the one organisation each writing mode may send each product's
    documents to, and the sender asks the adapter where it would call (`DestinationPort`) before every

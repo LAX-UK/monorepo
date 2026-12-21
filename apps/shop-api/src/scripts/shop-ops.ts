@@ -7,6 +7,7 @@ import type {
 import { checkSeparateApprover, rolesHaveCapability } from "@auction/shop-domain";
 import { createShopApiContainer } from "../container.js";
 import { loadShopApiEnv } from "../env.js";
+import { parseRefundRequestFlags } from "./shop-ops-refund-flags.js";
 
 function readArg(flag: string): string | undefined {
   const index = process.argv.indexOf(flag);
@@ -31,7 +32,7 @@ function usage(): never {
 
 Groups:
   production create-task --order-line-id <uuid> --edition-id <uuid> --idempotency-key <key>
-  refund request --order-id <uuid> --amount-pence <n> [--order-line-id <uuid>] --idempotency-key <key> --confirm
+  refund request --order-id <uuid> --amount-pence <n> [--order-line-id <uuid>] [--purpose delivery] [--refund-reason <reason>] --idempotency-key <key> --confirm
   payout mark-paid --payout-id <uuid> --paid-reference <ref> --idempotency-key <key> --confirm [--approved-by <ops:email>]
   backfill phase2 --dry-run
   staff grant --subject <id> --role <role>
@@ -148,6 +149,7 @@ try {
     const amountPence = amountRaw ? Number(amountRaw) : Number.NaN;
     const orderLineId = readArg("--order-line-id")?.trim();
     const idempotencyKey = requireIdempotencyKey("refund request");
+    const { purpose, reason: refundReason } = parseRefundRequestFlags(readArg);
     if (!orderId || !Number.isFinite(amountPence)) {
       usage();
     }
@@ -160,6 +162,8 @@ try {
       actorSubjectId: operator,
       operatorContext: cliOperatorContext(approvedBy),
       ...(orderLineId ? { orderLineId } : {}),
+      ...(purpose ? { purpose } : {}),
+      ...(refundReason ? { reason: refundReason } : {}),
     });
     await container.queueFinanceOpsAlert({
       idempotencyKey: `cli-alert:${idempotencyKey}`,

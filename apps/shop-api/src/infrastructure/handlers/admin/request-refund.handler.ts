@@ -1,11 +1,16 @@
 import { shopFramingTask, shopOrder, shopOrderLine, shopRefund } from "@auction/db/schema";
-import { type AdminRefundReason, SHOP_API_ERROR_CODES } from "@auction/shop-contracts";
+import {
+  type AdminRefundReason,
+  REFUND_PURPOSE_REQUIRED_MESSAGE,
+  SHOP_API_ERROR_CODES,
+  deliveryRefundCapMessage,
+} from "@auction/shop-contracts";
 import {
   framingRefundBlock,
   parseFramingTaskStatus,
   remainingRefundablePence,
 } from "@auction/shop-domain";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { operatorContextAuditFields } from "../../../application/admin/operator-context.js";
 import { withAdminIdempotency } from "../../../application/admin/with-admin-idempotency.js";
 import type { ShopUnitOfWorkFactory } from "../../../application/ports/shop-unit-of-work.js";
@@ -35,8 +40,9 @@ export type RequestRefundCommand = {
   reason?: AdminRefundReason;
   note?: string;
   /**
-   * What the refund is for. When the caller does not say, it follows from what was refunded: a
-   * frame, an item, everything that is left, or goodwill; anything else is `not_stated`.
+   * What the refund is for. Staff say `delivery` to refund the delivery charge. When the caller
+   * does not say, it follows from what was refunded: a frame, an item, everything that is left,
+   * or goodwill. A refund of part of the order that is none of these is refused.
    */
   purpose?: RefundPurpose;
   /** A gallery sale only: how the gallery paid the refund. Required for one, refused otherwise. */
@@ -51,6 +57,10 @@ export type RequestRefundResult = {
   /** What was refunded for the frame sold with the print, in pence; 0 when the refund took none. */
   framingRefundPence: number;
 };
+
+function pounds(pence: number): string {
+  return `£${(pence / 100).toFixed(2)}`;
+}
 
 /** What a refund is for, from what it refunds, when staff did not say. */
 function inferRefundPurpose(input: {
@@ -81,6 +91,7 @@ export function createRequestRefundHandler(deps: {
               id: shopOrder.id,
               status: shopOrder.status,
               totalPence: shopOrder.totalPence,
+              deliveryPence: shopOrder.fulfilmentSurchargePence,
             })
             .from(shopOrder)
             .where(eq(shopOrder.id, command.orderId))
@@ -158,6 +169,65 @@ export function createRequestRefundHandler(deps: {
               400,
             );
           }
+          if (command.purpose === "delivery") {
+            if (command.orderLineId) {
+              throw new ShopApiError(
+                SHOP_API_ERROR_CODES.VALIDATION,
+                "Delivery is refunded on its own, not with an item",
+                400,
+              );
+            }
+            if (order.deliveryPence <= 0) {
+              throw new ShopApiError(
+                SHOP_API_ERROR_CODES.VALIDATION,
+                "This order had no delivery charge",
+                400,
+              );
+            }
+            const deliveryRefunded = await shopPhaseDbSession(tx)
+              .select({ amountPence: shopRefund.amountPence })
+              .from(shopRefund)
+              .where(
+                and(
+                  eq(shopRefund.orderId, command.orderId),
+                  eq(shopRefund.purpose, "delivery"),
+                  inArray(shopRefund.status, ["pending", "succeeded"]),
+                  // Money the bank sent back is not refunded.
+                  isNull(shopRefund.reversedAt),
+                ),
+              );
+            const deliveryLeft = Math.max(
+              0,
+              order.deliveryPence - deliveryRefunded.reduce((sum, row) => sum + row.amountPence, 0),
+            );
+            if (deliveryLeft === 0) {
+              throw new ShopApiError(
+                SHOP_API_ERROR_CODES.CONFLICT,
+                "Delivery has been refunded in full",
+                409,
+              );
+            }
+            if (command.amountPence > deliveryLeft) {
+              throw new ShopApiError(
+                SHOP_API_ERROR_CODES.VALIDATION,
+                deliveryRefundCapMessage(pounds(deliveryLeft)),
+                400,
+              );
+            }
+          } else if (
+            !command.orderLineId &&
+            command.purpose === undefined &&
+            command.amountPence < remaining &&
+            command.reason !== "goodwill"
+          ) {
+            // Part of an order, with no item and no goodwill reason: nobody can say what it is for,
+            // so the artist's payout could not be reviewed fairly.
+            throw new ShopApiError(
+              SHOP_API_ERROR_CODES.VALIDATION,
+              REFUND_PURPOSE_REQUIRED_MESSAGE,
+              400,
+            );
+          }
           const [refund] = await shopPhaseDbSession(tx)
             .insert(shopRefund)
             .values({
@@ -219,6 +289,7 @@ export function createRequestRefundHandler(deps: {
               amountPence: command.amountPence,
               ...(command.orderLineId ? { orderLineId: command.orderLineId } : {}),
               ...(frameRefund ? { frameRefundId: frameRefund.refundId } : {}),
+              ...(command.purpose ? { purpose: command.purpose } : {}),
               ...(command.reason ? { reason: command.reason } : {}),
               ...(command.note ? { note: command.note } : {}),
               ...operatorContextAuditFields(command.operatorContext),

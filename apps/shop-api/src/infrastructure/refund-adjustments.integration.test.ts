@@ -386,7 +386,11 @@ describe.skipIf(!hasShopIntegrationDb)(
           .where(eq(shopPayoutLedger.id, world.payoutId));
         expect(await world.payout()).toMatchObject({ netPence: 2_000, refundedPence: 6_000 });
 
-        const deliveryRefund = await request(world, { amountPence: 1_200, purpose: "delivery" });
+        const deliveryRefund = await request(world, {
+          amountPence: 1_200,
+          purpose: "delivery",
+          onLine: false,
+        });
         await stripe(world, deliveryRefund, "succeeded");
 
         expect((await world.adjustmentFor(deliveryRefund))?.status).toBe("to_review");

@@ -7,6 +7,7 @@ import {
   booksTargetMode,
   documentTarget,
   mayClaim,
+  parseBooksSwitchConfig,
   parseSwitchConfig,
   sendsForReal,
   validateProductSwitch,
@@ -93,33 +94,55 @@ describe("source switch policy", () => {
       refusal: { code: "bad_mode" },
     });
   });
+  it("parseBooksSwitchConfig reads the Books mode alone: a bad or absent Xero mode cannot stop it", () => {
+    const books = { bid: "off", shop: "dry_run", lax_art: "live" } as const;
+    const withXero = (xero: unknown) => ({
+      bid: { xero, books: books.bid },
+      shop: { xero, books: books.shop },
+      lax_art: { xero, books: books.lax_art },
+    });
+    const expected = {
+      ok: true,
+      value: { bid: { books: "off" }, shop: { books: "dry_run" }, lax_art: { books: "live" } },
+    };
+    for (const xero of ["garbage", undefined, null, "live"]) {
+      expect(parseBooksSwitchConfig(withXero(xero))).toEqual(expected);
+    }
+  });
+  it("parseBooksSwitchConfig refuses a bad Books mode or a missing product", () => {
+    const ok3 = { bid: { books: "off" }, shop: { books: "off" }, lax_art: { books: "off" } };
+    expect(parseBooksSwitchConfig({ ...ok3, shop: { books: "sometimes" } })).toMatchObject({
+      refusal: { code: "bad_mode" },
+    });
+    expect(parseBooksSwitchConfig({ ...ok3, shop: {} })).toMatchObject({
+      refusal: { code: "bad_mode" },
+    });
+    expect(parseBooksSwitchConfig({ bid: { books: "off" } })).toMatchObject({
+      refusal: { code: "missing_product" },
+    });
+    expect(parseBooksSwitchConfig(null)).toMatchObject({ refusal: { code: "missing_product" } });
+  });
   it("only live sends for real", () => {
     for (const m of MODES) expect(sendsForReal(sw(m, "off"), "xero")).toBe(m === "live");
   });
 });
 
 describe("document target", () => {
-  it("aims a new document at the live source", () => {
-    expect(documentTarget(sw("live", "test_org"))).toEqual({ provider: "xero", mode: "live" });
-    expect(documentTarget(sw("dry_run", "live"))).toEqual({ provider: "books", mode: "live" });
-  });
-  it("aims at the only provider in rehearsal when none is live", () => {
-    expect(documentTarget(sw("off", "test_org"))).toEqual({ provider: "books", mode: "test_org" });
-    expect(documentTarget(sw("dry_run", "off"))).toEqual({ provider: "xero", mode: "dry_run" });
-  });
-  it("has no target when both are off or both are in rehearsal", () => {
-    expect(documentTarget(sw("off", "off"))).toBeNull();
-    expect(documentTarget(sw("dry_run", "test_org"))).toBeNull();
-    expect(documentTarget(sw("test_org", "test_org"))).toBeNull();
-  });
-  it("is never a rehearsal while a provider is live", () => {
+  it("is decided by the Books mode alone, whatever the Xero mode is", () => {
     for (const xero of MODES) {
       for (const books of MODES) {
-        if (xero === "live" && books === "live") continue;
-        const target = documentTarget(sw(xero, books));
-        if (xero === "live" || books === "live") expect(target?.mode).toBe("live");
+        const expected = books === "off" ? null : { provider: "books", mode: books };
+        expect(documentTarget(sw(xero, books))).toEqual(expected);
+        expect(documentTarget(sw(xero, books))).toEqual(documentTarget(sw("off", books)));
       }
     }
+  });
+  it("aims at Books in its own mode, and nowhere when Books is off", () => {
+    expect(documentTarget(sw("live", "test_org"))).toEqual({ provider: "books", mode: "test_org" });
+    expect(documentTarget(sw("dry_run", "live"))).toEqual({ provider: "books", mode: "live" });
+    expect(documentTarget(sw("off", "dry_run"))).toEqual({ provider: "books", mode: "dry_run" });
+    expect(documentTarget(sw("live", "off"))).toBeNull();
+    expect(documentTarget(sw("dry_run", "off"))).toBeNull();
   });
   it("is claimed only by the provider and mode it was created for", () => {
     for (const xero of MODES) {
@@ -142,41 +165,42 @@ describe("document target", () => {
     }
   });
   it("lets a test_org or dry_run claimer take nothing that was aimed live", () => {
-    const live = documentTarget(sw("live", "test_org"));
-    expect(mayClaim(live, sw("live", "test_org"), "books")).toBe(false);
-    expect(mayClaim(live, sw("live", "dry_run"), "books")).toBe(false);
-    expect(mayClaim(live, sw("test_org", "test_org"), "xero")).toBe(false);
-    expect(mayClaim(live, sw("live", "test_org"), "xero")).toBe(true);
+    const live = documentTarget(sw("off", "live"));
+    expect(mayClaim(live, sw("off", "test_org"), "books")).toBe(false);
+    expect(mayClaim(live, sw("off", "dry_run"), "books")).toBe(false);
+    expect(mayClaim(live, sw("off", "live"), "books")).toBe(true);
+    expect(mayClaim(live, sw("live", "off"), "xero")).toBe(false);
   });
   it("does not re-aim after a switch flip", () => {
-    const target = documentTarget(sw("live", "off"));
+    const target = documentTarget(sw("off", "test_org"));
     expect(mayClaim(target, sw("off", "live"), "books")).toBe(false);
-    expect(mayClaim(target, sw("off", "live"), "xero")).toBe(false);
+    expect(mayClaim(target, sw("off", "dry_run"), "books")).toBe(false);
+    expect(mayClaim(target, sw("off", "test_org"), "xero")).toBe(false);
     expect(mayClaim(null, sw("live", "live"), "xero")).toBe(false);
   });
 });
 
 describe("Books target mode", () => {
-  it("is Books' own mode only when the switch aims the product's documents at Books", () => {
+  it("is Books' own mode, or null when Books is off, for every Xero mode", () => {
     for (const xero of MODES) {
       for (const books of MODES) {
-        if (xero === "live" && books === "live") continue;
-        const target = documentTarget(sw(xero, books));
-        expect(booksTargetMode(sw(xero, books))).toBe(
-          target?.provider === "books" ? target.mode : null,
-        );
+        expect(booksTargetMode(sw(xero, books))).toBe(books === "off" ? null : books);
       }
     }
   });
-  it("takes nothing while Xero is live, whatever Books says", () => {
-    for (const books of ["off", "dry_run", "test_org"] as const) {
-      expect(booksTargetMode(sw("live", books))).toBeNull();
+  it("is not changed by the Xero mode: Xero live no longer takes Books' documents away", () => {
+    for (const books of MODES) {
+      const results = MODES.map((xero) => booksTargetMode(sw(xero, books)));
+      expect(new Set(results).size).toBe(1);
     }
+    expect(booksTargetMode(sw("live", "dry_run"))).toBe("dry_run");
+    expect(booksTargetMode(sw("live", "test_org"))).toBe("test_org");
+    expect(booksTargetMode(sw("dry_run", "dry_run"))).toBe("dry_run");
   });
-  it("rehearses only with Xero away from live and not rehearsing too", () => {
-    expect(booksTargetMode(sw("off", "dry_run"))).toBe("dry_run");
-    expect(booksTargetMode(sw("off", "test_org"))).toBe("test_org");
-    expect(booksTargetMode(sw("dry_run", "dry_run"))).toBeNull();
-    expect(booksTargetMode(sw("off", "off"))).toBeNull();
+  it("reads only the Books mode: a value with no Xero mode at all gives the same answer", () => {
+    for (const books of MODES) {
+      expect(booksTargetMode({ books })).toBe(booksTargetMode(sw("live", books)));
+      expect(documentTarget({ books })).toEqual(documentTarget(sw("live", books)));
+    }
   });
 });

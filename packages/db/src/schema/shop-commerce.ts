@@ -1684,6 +1684,13 @@ export const shopRefund = pgTable(
     reversedAt: timestamp("reversed_at", { mode: "date", withTimezone: true }),
     /** What the refund is for; `not_stated` until the refund dialog records it. Migration 0437. */
     purpose: shopRefundPurposeEnum("purpose").default("not_stated").notNull(),
+    /**
+     * On a failed refund staff closed as replaced: the later refund that took its place. One
+     * replacement closes one failed refund (a unique partial index). Migration 0441.
+     */
+    replacedByRefundId: uuid("replaced_by_refund_id").references((): AnyPgColumn => shopRefund.id, {
+      onDelete: "restrict",
+    }),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
   },
@@ -1704,6 +1711,9 @@ export const shopRefund = pgTable(
       .on(table.stripeRefundId)
       .where(sql`${table.stripeRefundId} IS NOT NULL`),
     index("shop_refund_order_idx").on(table.orderId),
+    uniqueIndex("shop_refund_replaced_by_uid")
+      .on(table.replacedByRefundId)
+      .where(sql`${table.replacedByRefundId} IS NOT NULL`),
     check("shop_refund_submit_generation_nonnegative", sql`${table.submitGeneration} >= 0`),
     check("shop_refund_amount_nonnegative", sql`${table.amountPence} >= 0`),
   ],

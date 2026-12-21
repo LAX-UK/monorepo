@@ -339,11 +339,23 @@ export const envSchema = z
     /**
      * Zoho Books organisation settings (JSON, checked when the worker starts). Unset: the accounting
      * projector and sender are not built. Set: they run for products whose accounting switch aims
-     * at Books, in rehearsal only (dry run). No setting here can make the worker write to Books.
+     * at Books, in rehearsal (dry run) and, for a mode with organisations bound in code, through the
+     * real adapter. No setting here binds a mode: it writes only to organisations named in code.
      * The organisation each writing mode may reach is named in code (`BOOKS_ORGANISATIONS`), not
      * here; an organisation configured here that disagrees with it stops the worker at start-up.
      */
     ZOHO_BOOKS_ORG_CONFIG: z.preprocess(emptyToUndefined, z.string().optional()),
+    /**
+     * The Books sign-in the worker sends and refreshes tokens with (the same client, key and base
+     * URLs the API's connect flow holds). Only read for a writing mode bound to an organisation in
+     * code; unset, that mode's documents are refused with `zoho_books_auth_client_not_configured`.
+     * The base URLs are checked strictly (EU hosts, https) when the adapters are built.
+     */
+    ZOHO_BOOKS_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().optional()),
+    ZOHO_BOOKS_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
+    ZOHO_BOOKS_TOKEN_DEK_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+    ZOHO_BOOKS_API_BASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
+    ZOHO_BOOKS_ACCOUNTS_BASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
     /** LAX Shop's API, for the inventory machine routes the listing reads lax.art through. */
     SHOP_API_INVENTORY_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
     /** The credential pair LAX Shop and LAX Bid hold for the inventory machine routes. */
