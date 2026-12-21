@@ -1,4 +1,4 @@
-import { addCalendarKeyDays, dayKey } from "@auction/datetime";
+import { dayKey } from "@auction/datetime";
 import { DEPARTMENTS } from "@auction/domain";
 import type {
   HomeFlowKind,
@@ -28,12 +28,12 @@ import {
   planHomeMetrics,
 } from "@auction/validators";
 import {
+  type FlowTiming,
   type HomeBucket,
   type HomePeriodWindow,
   buildPeriodWindows,
   buildTonightWindow,
   daysAgo,
-  londonDayStart,
   nextDays,
 } from "./home-metrics-window.js";
 
@@ -59,14 +59,23 @@ const mean = (a: Agg | undefined): number | null =>
 const perLotHundredths = (bids: number, lots: number): number | null =>
   lots > 0 ? Math.round((bids * 100) / lots) : null;
 
-type FlowSpec = { kinds: HomeFlowKind[]; measure: (a: Aggs) => number | null };
+/**
+ * `timing` says how the kind is dated, for the "tonight" KPIs (see `FlowTiming`). Leave it out for
+ * a flow that is not read as tonight.
+ */
+type FlowSpec = {
+  kinds: HomeFlowKind[];
+  measure: (a: Aggs) => number | null;
+  timing?: FlowTiming;
+};
 
 const hourKeys = (day: string) =>
   Array.from({ length: 24 }, (_, h) => `${day}T${String(h).padStart(2, "0")}`);
 
-const count = (kind: HomeFlowKind): FlowSpec => ({
+const count = (kind: HomeFlowKind, timing?: FlowTiming): FlowSpec => ({
   kinds: [kind],
   measure: (a) => (a[kind] ?? ZERO).n,
+  ...(timing ? { timing } : {}),
 });
 
 /** Every flow KPI that has data, by id: a KPI added to the registry without one fails typecheck. */
@@ -86,13 +95,16 @@ const FLOW_SPECS: Record<HomeFlowKpiId, FlowSpec> = {
   refunded: { kinds: ["refunds"], measure: (a) => (a.refunds ?? ZERO).total },
   bidders_approved: count("bidders_approved"),
   registrations_approved: count("registrations_approved"),
-  bidders_registered: count("registrations"),
-  telephone_lines: count("telephone_bookings"),
-  absentee_bids: count("absentee_bids"),
-  lots_tonight: count("lots_ending"),
+  bidders_registered: count("registrations", "happened"),
+  // Dated by the sale's closing time, so the day's schedule is known up front.
+  telephone_lines: count("telephone_bookings", "scheduled"),
+  // Dated by the lot's closing time, not when the bid was placed.
+  absentee_bids: count("absentee_bids", "scheduled"),
+  lots_tonight: count("lots_ending", "scheduled"),
   consignments_received: count("consignments_received"),
   days_to_decide: { kinds: ["consignments_decided"], measure: (a) => mean(a.consignments_decided) },
   messages_answered: count("enquiries_answered"),
+  // `delivered` and `sale_to_delivered` are dated by `collected_at`, the hand-over.
   delivered: count("delivered"),
   sale_to_delivered: { kinds: ["delivered"], measure: (a) => mean(a.delivered) },
   days_to_clear: { kinds: ["cases_closed"], measure: (a) => mean(a.cases_closed) },
@@ -366,7 +378,7 @@ class Computation {
   private async tonightFlow(def: HomeKpiDefinition): Promise<HomeKpiDto> {
     if (!isFlowKpiId(def.id)) throw new Error(`No flow spec for home KPI "${def.id}"`);
     const spec = FLOW_SPECS[def.id];
-    const t = buildTonightWindow(this.now);
+    const t = buildTonightWindow(this.now, spec.timing ?? "happened");
     const [today, before] = await Promise.all([
       this.aggsFor(spec.kinds, t.range, "hour", null),
       this.aggsFor(spec.kinds, t.previous, "day", null),
@@ -394,13 +406,10 @@ class Computation {
 
   /** Collections booked for today (not cancelled), against yesterday's, hour by hour. */
   private async collectionsToday(def: HomeKpiDefinition): Promise<HomeKpiDto> {
-    const t = buildTonightWindow(this.now);
-    const yesterday = londonDayStart(
-      addCalendarKeyDays(dayKey(this.now, HOME_METRICS_TIME_ZONE), -1),
-    );
+    const t = buildTonightWindow(this.now, "scheduled");
     const [today, before] = await Promise.all([
       this.flowChunks("collections", t.range, "hour", null),
-      this.flowChunks("collections", { start: yesterday, end: t.range.start }, "day", null),
+      this.flowChunks("collections", t.previous, "day", null),
     ]);
     const todayKey = dayKey(this.now, HOME_METRICS_TIME_ZONE);
     let running = 0;
@@ -695,7 +704,7 @@ class Computation {
         return;
       }
       case "tonightBidding": {
-        const t = buildTonightWindow(this.now);
+        const t = buildTonightWindow(this.now, "scheduled");
         const slots = await this.reader.closingSlots(t.range);
         charts.tonightBidding = {
           slots: slots.map((s) => ({
@@ -708,7 +717,7 @@ class Computation {
       }
       case "registrations": {
         if (this.plan.kpiIds.includes("bidders_registered")) {
-          const t = buildTonightWindow(this.now);
+          const t = buildTonightWindow(this.now, "happened");
           const rows = await this.flowChunks("registrations", t.range, "hour", null);
           let total = 0;
           charts.registrations = {

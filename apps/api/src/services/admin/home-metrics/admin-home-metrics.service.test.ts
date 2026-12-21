@@ -299,12 +299,40 @@ describe("London day windows", () => {
     expect(previous.range.end.getTime()).toBe(current.range.start.getTime());
   });
 
-  it("reads tonight as today's London hours so far, and compares the same hours yesterday", () => {
-    const t = buildTonightWindow(NOW);
+  it("compares a scheduled kind's whole day today with the whole of yesterday", () => {
+    const t = buildTonightWindow(NOW, "scheduled");
     expect(t.range.start.toISOString()).toBe("2031-07-14T23:00:00.000Z");
+    expect(t.range.end.toISOString()).toBe("2031-07-15T23:00:00.000Z");
+    expect(t.previous.start.toISOString()).toBe("2031-07-13T23:00:00.000Z");
+    expect(t.previous.end.toISOString()).toBe("2031-07-14T23:00:00.000Z");
+    expect(t.buckets).toHaveLength(24);
     expect(t.buckets[0]?.key).toBe("2031-07-15T00");
-    expect(t.buckets.at(-1)?.key).toBe("2031-07-15T13");
+    expect(t.buckets.at(-1)?.key).toBe("2031-07-15T23");
+  });
+
+  it("compares a happened kind so far today with yesterday up to the same time", () => {
+    const t = buildTonightWindow(NOW, "happened");
+    expect(t.range.start.toISOString()).toBe("2031-07-14T23:00:00.000Z");
+    expect(t.range.end.toISOString()).toBe(NOW.toISOString());
     expect(t.previous.start.toISOString()).toBe("2031-07-13T23:00:00.000Z");
     expect(t.previous.end.toISOString()).toBe("2031-07-14T12:00:00.000Z");
+    expect(t.buckets).toHaveLength(14);
+    expect(t.buckets.at(-1)?.key).toBe("2031-07-15T13");
+  });
+
+  it("reads 14:00 London as 15 buckets, and holds across the clocks going back", () => {
+    // 14:00 BST on 2031-07-15 is 13:00Z.
+    const now = new Date("2031-07-15T13:00:00Z");
+    expect(buildTonightWindow(now, "happened").buckets).toHaveLength(15);
+    expect(buildTonightWindow(now, "scheduled").buckets).toHaveLength(24);
+    // 14:00 GMT on Mon 27 Oct 2031 (clocks went back on Sun 26 Oct): yesterday was 25 hours long.
+    const after = new Date("2031-10-27T14:00:00Z");
+    const t = buildTonightWindow(after, "scheduled");
+    expect(t.previous.start.toISOString()).toBe("2031-10-25T23:00:00.000Z");
+    expect(t.previous.end.toISOString()).toBe("2031-10-27T00:00:00.000Z");
+    expect(t.range.start.toISOString()).toBe("2031-10-27T00:00:00.000Z");
+    const h = buildTonightWindow(after, "happened");
+    expect(h.previous.end.toISOString()).toBe("2031-10-26T14:00:00.000Z");
+    expect(h.buckets).toHaveLength(15);
   });
 });

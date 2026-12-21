@@ -87,29 +87,39 @@ export function buildPeriodWindows(
   };
 }
 
+/**
+ * How a flow is dated. A `scheduled` flow is dated by when the thing is due (a lot's closing time,
+ * a sale's telephone bookings, a collection booked for today), so today's whole day is already
+ * known and is compared with yesterday's whole day. A `happened` flow is dated by when the event
+ * occurred (a registration), so it is "today so far" against yesterday up to the same time.
+ */
+export type FlowTiming = "scheduled" | "happened";
+
 export type TonightWindow = {
-  /** Today in London, midnight to midnight. */
+  /** Today in London: midnight to midnight if scheduled, midnight to now if happened. */
   range: HomeRange;
-  /** The same hours yesterday, up to the same time of day. */
+  /** Yesterday, matching `range`: the whole day if scheduled, up to the same time if happened. */
   previous: HomeRange;
-  /** Hour buckets from midnight to the current hour. */
+  /** Hour buckets: 00-23 if scheduled, midnight to the current hour if happened. */
   buckets: HomeBucket[];
 };
 
-export function buildTonightWindow(now: Date): TonightWindow {
+export function buildTonightWindow(now: Date, timing: FlowTiming): TonightWindow {
   const today = dayKey(now, HOME_METRICS_TIME_ZONE);
   const start = londonDayStart(today);
-  const end = londonDayStart(addCalendarKeyDays(today, 1));
-  const hour = Number(instantToWallClock(now, HOME_METRICS_TIME_ZONE).time.slice(0, 2));
+  const scheduled = timing === "scheduled";
+  const hour = scheduled
+    ? 23
+    : Number(instantToWallClock(now, HOME_METRICS_TIME_ZONE).time.slice(0, 2));
   const buckets = Array.from({ length: hour + 1 }, (_, h) => {
     const key = `${today}T${String(h).padStart(2, "0")}`;
     return { key, sourceKeys: [key], readAt: now };
   });
   return {
-    range: { start, end },
+    range: { start, end: scheduled ? londonDayStart(addCalendarKeyDays(today, 1)) : now },
     previous: {
       start: londonDayStart(addCalendarKeyDays(today, -1)),
-      end: addCalendarDays(now, -1, HOME_METRICS_TIME_ZONE),
+      end: scheduled ? start : addCalendarDays(now, -1, HOME_METRICS_TIME_ZONE),
     },
     buckets,
   };
