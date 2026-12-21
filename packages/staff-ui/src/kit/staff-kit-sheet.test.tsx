@@ -95,7 +95,8 @@ describe("StaffKitSheet", () => {
     expect(screen.queryByRole("heading", { level: 1, name: "Staff kit" })).toBeNull();
   });
 
-  it("opens each closed-trigger demo and shows its own copy", async () => {
+  // It opens a dozen menus and dialogs one after another; with the sheet's sections it runs close to the 5 s default.
+  it("opens each closed-trigger demo and shows its own copy", { timeout: 20_000 }, async () => {
     renderSheet();
     const demo = (label: string) => {
       const row = screen.getByText(label).parentElement as HTMLElement;
