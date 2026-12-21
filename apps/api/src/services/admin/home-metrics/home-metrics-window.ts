@@ -148,3 +148,12 @@ export function nextDays(now: Date, count: number): { keys: string[]; range: Hom
 export function daysAgo(now: Date, days: number): Date {
   return addCalendarDays(now, -days, HOME_METRICS_TIME_ZONE);
 }
+
+/** The London day `now` falls in: its key ("YYYY-MM-DD") and the span from its midnight to the next. */
+export function londonDaySpan(now: Date): { key: string; range: HomeRange } {
+  const key = dayKey(now, HOME_METRICS_TIME_ZONE);
+  return {
+    key,
+    range: { start: londonDayStart(key), end: londonDayStart(addCalendarKeyDays(key, 1)) },
+  };
+}

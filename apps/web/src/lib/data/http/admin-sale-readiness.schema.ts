@@ -26,6 +26,30 @@ function parseBlockers(raw: unknown): AdminSaleReadinessRow["blockers"] {
     .filter((b): b is NonNullable<typeof b> => b != null);
 }
 
+const count = (value: unknown): number =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.trunc(value) : 0;
+
+function parseLive(raw: unknown): AdminSaleReadinessRow["live"] {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const lot =
+    o.lot && typeof o.lot === "object"
+      ? {
+          number: count((o.lot as Record<string, unknown>).number),
+          of: count((o.lot as Record<string, unknown>).of),
+        }
+      : null;
+  return {
+    firstLotClosesAt: parseString(o.firstLotClosesAt),
+    lot,
+    sold: typeof o.sold === "number" ? count(o.sold) : null,
+    bids: count(o.bids),
+    bidders: count(o.bidders),
+    // Money only arrives for people with finance access; absent stays absent.
+    ...(typeof o.hammerPence === "number" ? { hammerPence: count(o.hammerPence) } : {}),
+  };
+}
+
 export function parseAdminSaleReadinessRow(raw: unknown): AdminSaleReadinessRow | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
@@ -41,6 +65,10 @@ export function parseAdminSaleReadinessRow(raw: unknown): AdminSaleReadinessRow 
     deliveryMode: String(o.deliveryMode ?? ""),
     runsOn: o.runsOn === "atg" ? "atg" : "lax",
     startTime: parseString(o.startTime),
+    closesAt: parseString(o.closesAt),
+    department: parseString(o.department),
+    coverUrl: parseString(o.coverUrl),
+    live: parseLive(o.live),
     daysToStart: typeof o.daysToStart === "number" ? o.daysToStart : null,
     lotsTotal: typeof o.lotsTotal === "number" ? o.lotsTotal : 0,
     lotsPublished: typeof o.lotsPublished === "number" ? o.lotsPublished : 0,

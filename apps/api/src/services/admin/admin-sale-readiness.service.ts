@@ -1,9 +1,19 @@
 import type {
   AdminSaleReadinessSourceRow,
+  IAdminSaleLiveProgressReader,
   IAdminSaleReadinessReader,
+  SaleLiveProgressRow,
 } from "@auction/persistence/interfaces";
-import { type StaffRoles, type UserRole, adminRoutes, canOpenAdminLink } from "@auction/types";
-import type { AdminSaleReadinessRowDto } from "@auction/validators";
+import {
+  FINANCE_ACCESS,
+  type StaffRoles,
+  type UserRole,
+  adminRoutes,
+  canOpenAdminLink,
+  userHasAccessTo,
+} from "@auction/types";
+import type { AdminSaleLiveProgressDto, AdminSaleReadinessRowDto } from "@auction/validators";
+import type { IMediaUrlResolver } from "../interfaces/media-url-resolver.js";
 
 /**
  * The readiness rows with only the links this person can open: blockers they cannot act on are
@@ -14,13 +24,38 @@ export function saleReadinessForViewer(
   role: UserRole,
   staffRoles: StaffRoles | undefined,
 ): AdminSaleReadinessRowDto[] {
+  // Hammer so far is money: only `finance.read` gets it (the field is absent, never zero).
+  const mayReadMoney = userHasAccessTo(role, staffRoles, FINANCE_ACCESS);
   return rows.map((row) => ({
     ...row,
+    ...(row.live ? { live: withoutMoney(row.live, mayReadMoney) } : {}),
     blockers: row.blockers.filter((blocker) => canOpenAdminLink(role, staffRoles, blocker.href)),
     href: canOpenAdminLink(role, staffRoles, row.href)
       ? row.href
       : adminRoutes.saleroom.console(row.saleId),
   }));
+}
+
+function withoutMoney(live: AdminSaleLiveProgressDto, mayReadMoney: boolean) {
+  if (mayReadMoney) return live;
+  const { hammerPence: _hammer, ...rest } = live;
+  return rest;
+}
+
+/**
+ * How a live sale is going. `lot` is the lot closing now, so it only appears once lots have begun
+ * to close; until then the first closing time stands in for it. Hammer is left out until a lot sold.
+ */
+export function liveProgressOf(p: SaleLiveProgressRow | undefined): AdminSaleLiveProgressDto {
+  const started = p !== undefined && p.lotsClosed > 0;
+  return {
+    firstLotClosesAt: !started && p?.nextLotClosesAt ? p.nextLotClosesAt.toISOString() : null,
+    lot: started && p.nextLotNumber !== null ? { number: p.nextLotNumber, of: p.lotsTotal } : null,
+    sold: started ? p.lotsSold : null,
+    bids: p?.bids ?? 0,
+    bidders: p?.bidders ?? 0,
+    ...(started && p.lotsSold > 0 ? { hammerPence: p.hammerPence } : {}),
+  };
 }
 
 /**
@@ -39,13 +74,27 @@ function withoutLotSetupOnAtg(row: AdminSaleReadinessSourceRow): AdminSaleReadin
 }
 
 export class AdminSaleReadinessService {
-  constructor(private readonly reader: IAdminSaleReadinessReader) {}
+  constructor(
+    private readonly reader: IAdminSaleReadinessReader,
+    private readonly extras?: {
+      liveProgress: IAdminSaleLiveProgressReader;
+      media: Pick<IMediaUrlResolver, "resolve">;
+    },
+  ) {}
 
   async listReadiness(limit: number): Promise<AdminSaleReadinessRowDto[]> {
     const rows = await this.reader.listUpcomingAndLiveSales(limit);
     const now = Date.now();
+    // One grouped read for all the live sales, never one per sale.
+    const liveIds = rows.filter((r) => r.staffBucket === "live").map((r) => r.saleId);
+    const progress = this.extras
+      ? await this.extras.liveProgress.readProgress(liveIds)
+      : new Map<string, SaleLiveProgressRow>();
+    const covers = await Promise.all(
+      rows.map((r) => (this.extras ? this.extras.media.resolve(r.coverKey) : null)),
+    );
 
-    return rows.map((source) => {
+    return rows.map((source, index) => {
       const row = withoutLotSetupOnAtg(source);
       const daysToStart =
         row.startTime != null
@@ -105,6 +154,10 @@ export class AdminSaleReadinessService {
         deliveryMode: row.deliveryMode,
         runsOn: row.atgOwned ? ("atg" as const) : ("lax" as const),
         startTime: row.startTime?.toISOString() ?? null,
+        closesAt: row.endTime?.toISOString() ?? null,
+        department: row.department,
+        coverUrl: covers[index] ?? null,
+        live: isLive ? liveProgressOf(progress.get(row.saleId)) : null,
         daysToStart,
         lotsTotal: row.lotsTotal,
         lotsPublished: row.lotsPublished,

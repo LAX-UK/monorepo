@@ -11,7 +11,10 @@ import type { IAdminFinanceIssueSnapshotReader } from "@auction/persistence/inte
 import type { IAdminManualReviewPaymentEnrichmentReader } from "@auction/persistence/interfaces";
 import type { IAdminManualReviewPaymentReader } from "@auction/persistence/interfaces";
 import type { IAdminReviewTaskReader } from "@auction/persistence/interfaces";
-import type { IAdminSaleReadinessReader } from "@auction/persistence/interfaces";
+import type {
+  IAdminSaleLiveProgressReader,
+  IAdminSaleReadinessReader,
+} from "@auction/persistence/interfaces";
 import type { IAdminWorkItemsReader } from "@auction/persistence/interfaces";
 import type { IAttentionFeedReader } from "@auction/persistence/interfaces";
 import type {
@@ -32,6 +35,7 @@ import type { AdminOperationsRouteServices } from "../interfaces/admin-routes/ad
 import type { IDisplayOverlayService } from "../interfaces/display-overlay-service.js";
 import type { IDisplayPairingService } from "../interfaces/display-pairing-service.js";
 import type { IItemSubmissionAdminApi } from "../interfaces/item-submission-apis.js";
+import type { IMediaUrlResolver } from "../interfaces/media-url-resolver.js";
 import type { SaleroomServicePort } from "../interfaces/saleroom-service.js";
 import type {
   ITelephoneBidBookingBidPolicy,
@@ -93,6 +97,9 @@ export type CreateAdminOperationsServicesInput = {
   adminReviewTaskReader: IAdminReviewTaskReader;
   adminWorkItemsReader: IAdminWorkItemsReader;
   adminSaleReadinessReader: IAdminSaleReadinessReader;
+  adminSaleLiveProgressReader: IAdminSaleLiveProgressReader;
+  /** Turns a stored cover key into a URL a browser can load. */
+  mediaUrlResolver: Pick<IMediaUrlResolver, "resolve">;
   bidRepo: IBidRepository;
   /** The most one online payment takes, in pounds; manual-review rows above it say so. */
   onlineLimitMajor?: number;
@@ -155,7 +162,10 @@ export function createAdminOperationsServices(
       undefined,
       manualReviewPayments,
     ),
-    saleReadiness: new AdminSaleReadinessService(input.adminSaleReadinessReader),
+    saleReadiness: new AdminSaleReadinessService(input.adminSaleReadinessReader, {
+      liveProgress: input.adminSaleLiveProgressReader,
+      media: input.mediaUrlResolver,
+    }),
     email: new AdminEmailApplicationService(input.emailObservabilityRepository),
     emailDelivery: new PersonEmailDeliveryService(
       input.personEmailDeliveryReader,

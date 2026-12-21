@@ -47,6 +47,11 @@ export type AdminOpsMetricsRoutesContainer = AdminRoutePick<
 /** The numbers behind the Bid admin home. */
 export type AdminHomeMetricsRoutesContainer = AdminRoutePick<"homeMetrics">;
 
+/** The queues and today's timeline on the Bid admin home. */
+export type AdminHomeSummaryRoutesContainer = {
+  admin: Pick<AdminIntegrationRouteServices, "homeSummary" | "homeToday">;
+};
+
 export type AdminOpsDashboardRoutesContainer = AdminRoutePick<
   "financeIssueSnapshot" | "onboardingIssues" | "stripeConnectRequirements"
 >;

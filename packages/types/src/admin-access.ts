@@ -59,6 +59,13 @@ export const ADMIN_DASHBOARD_ACCESS: CapabilityRequirement = STAFF_OVERVIEW_ACCE
  */
 export const ADMIN_HOME_METRICS_ACCESS: CapabilityRequirement = ADMIN_DASHBOARD_ACCESS;
 
+/**
+ * What needs people on the Bid admin home (`GET /admin/home/summary` and `GET /admin/home/today`):
+ * the home page's own rule. Each queue and each kind of event narrows further by its own page's
+ * capability, so a person is only ever told about work they may open.
+ */
+export const ADMIN_HOME_SUMMARY_ACCESS: CapabilityRequirement = ADMIN_DASHBOARD_ACCESS;
+
 export const SUBMISSIONS_ACCESS: CapabilityRequirement = {
   anyOf: ["specialist.appraise", "catalogue.write", "auction.manage"],
 };

@@ -12,6 +12,8 @@ export const bidUserProfile = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     role: text("role").notNull().default("client"),
     staffRole: userStaffRoleEnum("staff_role"),
+    /** The department a staff member works in (a department slug); null when not set. Read-only for now. */
+    staffDepartment: text("staff_department"),
     emailStatus: text("email_status").notNull().default("ok"),
     emailStatusChangedAt: timestamp("email_status_changed_at", {
       mode: "date",

@@ -13,12 +13,15 @@ import type {
   AdminSaleReadinessSourceRow,
   IAdminSaleReadinessReader,
 } from "../interfaces/admin-sale-readiness.reader.js";
+import { departmentOf } from "./home-sql.js";
 import { saleIsAtgOwnedForStaffSql, saleStaffStateSql } from "./sale-staff-state.sql.js";
 
 export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReader {
   constructor(
     private readonly db: Database,
     private readonly now: () => Date = () => new Date(),
+    /** The department slugs from the one registry, passed in so this package stays below it. */
+    private readonly departments: readonly string[] = [],
   ) {}
 
   async listUpcomingAndLiveSales(limit: number): Promise<AdminSaleReadinessSourceRow[]> {
@@ -33,6 +36,11 @@ export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReade
         atgOwned: sql<boolean>`${saleIsAtgOwnedForStaffSql()}`,
         deliveryMode: sale.deliveryMode,
         startTime: sale.startTime,
+        endTime: sale.endTime,
+        coverKey: sql<string | null>`${sale.coverImages}[1]`,
+        department: sql<
+          string | null
+        >`${departmentOf("sale_categories", "sale_id", sql`${sale.id}`, this.departments)}`,
       })
       .from(sale)
       .where(
@@ -111,6 +119,9 @@ export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReade
         atgOwned: s.atgOwned,
         deliveryMode: s.deliveryMode,
         startTime: s.startTime,
+        endTime: s.endTime,
+        department: s.department ?? null,
+        coverKey: s.coverKey ?? null,
         lotsTotal: stats?.total ?? 0,
         lotsPublished: stats?.published ?? 0,
         lotsDraft: stats?.draft ?? 0,

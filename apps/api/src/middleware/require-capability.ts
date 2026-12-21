@@ -2,6 +2,7 @@ import {
   ACCOUNTING_QUEUE_WRITE_ACCESS,
   ADMIN_DASHBOARD_ACCESS,
   ADMIN_HOME_METRICS_ACCESS,
+  ADMIN_HOME_SUMMARY_ACCESS,
   AML_REVIEW_ACCESS,
   ARTISTS_ACCESS,
   ARTIST_REVIEW_ACCESS,
@@ -219,6 +220,8 @@ export const requireOnboardingQueues = createRequireAccess(ONBOARDING_QUEUES_ACC
 export const requireAdminDashboard = createRequireAccess(ADMIN_DASHBOARD_ACCESS);
 /** The numbers behind Home: the home page's own rule. */
 export const requireAdminHomeMetrics = createRequireAccess(ADMIN_HOME_METRICS_ACCESS);
+/** The queues and today's timeline on Home: the home page's own rule. */
+export const requireAdminHomeSummary = createRequireAccess(ADMIN_HOME_SUMMARY_ACCESS);
 export const requireInvitationsAccess = createRequireAccess(INVITATIONS_ACCESS);
 export const requireLegalEntityBrowse = createRequireAccess(LEGAL_ENTITY_BROWSE_ACCESS);
 export const requireSubmissionsAccess = createRequireAccess(SUBMISSIONS_ACCESS);
