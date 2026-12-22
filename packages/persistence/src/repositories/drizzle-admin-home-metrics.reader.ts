@@ -38,6 +38,16 @@ function lotFilter(d: Dept): { join: SQL; where: SQL } {
   };
 }
 
+/**
+ * Tenths of a day from `start` to `end`, or NULL when `end` is before `start`. A duration that
+ * runs backwards is bad data: it would pull a mean below zero, so it is left out of the mean
+ * (a NULL amount is not counted in `m`), never clamped to zero.
+ */
+function nonNegativeDuration(end: SQL, start: SQL): SQL {
+  return sql`CASE WHEN ${end} >= ${start}
+    THEN round(10 * extract(epoch FROM (${end} - ${start})) / 86400)::bigint END`;
+}
+
 function bucketKey(grain: HomeMetricsGrain): SQL {
   return grain === "hour"
     ? sql`to_char(date_trunc('hour', e.ts AT TIME ZONE ${LONDON}), 'YYYY-MM-DD"T"HH24')`
@@ -188,14 +198,17 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
             AND i.created_at >= ${start} AND i.created_at < ${end}`;
       }
       case "consignments_decided": {
+        // A decision dated before the consignment arrived is bad data: such a row is left out of
+        // the count and the mean, never clamped (see nonNegativeDuration).
         const filter = department
           ? sql`JOIN LATERAL ${departmentOf("submission_categories", "submission_id", sql`i.id`, this.departments)} AS id_(slug) ON id_.slug = ${department}`
           : sql``;
         return sql`
           SELECT i.reviewed_at AS ts,
-            round(10 * extract(epoch FROM (i.reviewed_at - i.created_at)) / 86400)::bigint AS amount
+            ${nonNegativeDuration(sql`i.reviewed_at`, sql`i.created_at`)} AS amount
           FROM item_submission i ${filter}
           WHERE i.status IN ${SUBMITTED} AND i.deleted_at IS NULL AND i.reviewed_at IS NOT NULL
+            AND i.reviewed_at >= i.created_at
             AND i.reviewed_at >= ${start} AND i.reviewed_at < ${end}`;
       }
       case "dispatched":
@@ -203,16 +216,14 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
         // fulfilment sent before it was recorded has none and is left out rather than guessed.
         return sql`
           SELECT lf.collected_at AS ts,
-            CASE WHEN lf.payment_cleared_at IS NULL THEN NULL
-              ELSE round(10 * extract(epoch FROM (lf.collected_at - lf.payment_cleared_at)) / 86400)::bigint
-            END AS amount
+            ${nonNegativeDuration(sql`lf.collected_at`, sql`lf.payment_cleared_at`)} AS amount
           FROM lot_fulfilment lf
           WHERE lf.status IN ('in_transit', 'delivered')
             AND lf.collected_at >= ${start} AND lf.collected_at < ${end}`;
       case "delivered":
         return sql`
           SELECT lf.collected_at AS ts,
-            round(10 * extract(epoch FROM (lf.collected_at - s.end_time)) / 86400)::bigint AS amount
+            ${nonNegativeDuration(sql`lf.collected_at`, sql`s.end_time`)} AS amount
           FROM lot_fulfilment lf
           JOIN lot l ON l.id = lf.lot_id
           JOIN sale s ON s.id = l.sale_id AND s.is_test = false AND s.deleted_at IS NULL
@@ -238,13 +249,13 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
       case "cases_closed":
         return sql`
           SELECT k.reviewed_at AS ts,
-            round(10 * extract(epoch FROM (k.reviewed_at - k.created_at)) / 86400)::bigint AS amount
+            ${nonNegativeDuration(sql`k.reviewed_at`, sql`k.created_at`)} AS amount
           FROM kyc_watchlist_screening k
           WHERE k.review_status IN ('cleared', 'blocked')
             AND k.reviewed_at >= ${start} AND k.reviewed_at < ${end}
           UNION ALL
           SELECT f.reviewed_at,
-            round(10 * extract(epoch FROM (f.reviewed_at - f.created_at)) / 86400)::bigint
+            ${nonNegativeDuration(sql`f.reviewed_at`, sql`f.created_at`)}
           FROM source_of_funds f
           WHERE f.status IN ('approved', 'rejected')
             AND f.reviewed_at >= ${start} AND f.reviewed_at < ${end}`;

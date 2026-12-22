@@ -149,6 +149,45 @@ describe("StaffKpiTile", () => {
     ]);
   });
 
+  it("never scales the sparkline: value first at its natural width, the spark wraps out of sight", () => {
+    const rate: MetricDefinition = { ...hammer, unit: "rate", changeUnit: "points" };
+    for (const metric of [hammer, rate]) {
+      const { container, unmount } = render(
+        <StaffKpiTile
+          metric={metric}
+          value={metric === hammer ? pounds(6_480_000_000_00) : 62}
+          series={[1, 2, 3, 4]}
+        />,
+      );
+      const value = container.querySelector("span.font-staff-display") as HTMLElement;
+      // The row is one clipped line; the value never shrinks and truncates only past the tile.
+      const row = value.parentElement as HTMLElement;
+      expect(row.className).toContain("flex-wrap");
+      expect(row.className).toContain("overflow-hidden");
+      expect(row.className).toContain("h-8");
+      expect(value.className).toContain("shrink-0");
+      expect(value.className).toContain("max-w-full");
+      expect(value.className).toContain("truncate");
+      expect(row.firstElementChild).toBe(value);
+      expect(value.getAttribute("title")).toBeTruthy();
+      const svgs = [...container.querySelectorAll("svg")];
+      expect(svgs.map((svg) => svg.getAttribute("width"))).toEqual(["56", "88"]);
+      expect(
+        svgs.map((svg) => svg.getAttribute("class")?.split(" ").includes("sm:hidden")),
+      ).toEqual([true, false]);
+      expect(
+        svgs.map((svg) => svg.getAttribute("class")?.split(" ").includes("max-sm:hidden")),
+      ).toEqual([false, true]);
+      for (const svg of svgs) {
+        const classes = (svg.getAttribute("class") ?? "").split(" ");
+        expect(classes).toContain("shrink-0");
+        expect(classes).not.toContain("min-w-0");
+        expect(classes.some((name) => name.includes("@["))).toBe(false);
+      }
+      unmount();
+    }
+  });
+
   it("draws no line for fewer than two points", () => {
     const { container } = render(<StaffKpiTile metric={hammer} value={4} series={[4]} />);
     expect(container.querySelector("svg")).toBeNull();
