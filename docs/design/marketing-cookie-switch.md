@@ -1,6 +1,6 @@
 # Marketing switch in Cookie settings (lax bid)
 
-Status: design, waiting for approval. Nothing here is built yet.
+Status: approved 22 Dec 2026 (D1–D4 and Q2 as recommended). Lawyer checks the wording before prod.
 
 ## Why
 
