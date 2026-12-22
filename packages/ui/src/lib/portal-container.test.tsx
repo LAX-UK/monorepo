@@ -1,16 +1,20 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import {
+  BottomSheet,
+  BottomSheetContent,
+  BottomSheetTitle,
+} from "../components/ui/bottom-sheet.js";
 import { Dialog, DialogContent, DialogTitle } from "../components/ui/dialog.js";
 import {
   Popover as UiPopover,
   PopoverContent as UiPopoverContent,
 } from "../components/ui/popover.js";
 import { Sheet, SheetContent, SheetTitle } from "../components/ui/sheet.js";
-import { BottomSheet, BottomSheetContent, BottomSheetTitle } from "../components/ui/bottom-sheet.js";
-import { Dialog as LaxDialog } from "../lax/dialog.js";
 import { DenseDialog } from "../lax/dialog-dense.js";
-import { Drawer } from "../lax/drawer.js";
+import { Dialog as LaxDialog } from "../lax/dialog.js";
 import { DrawerPanel } from "../lax/drawer-panel.js";
+import { Drawer } from "../lax/drawer.js";
 import { Popover, PopoverContent } from "../lax/popover.js";
 
 const popover = (
