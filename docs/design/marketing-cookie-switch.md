@@ -99,8 +99,9 @@ at the next release.
 - Load GTM when analytics **or** marketing is allowed. This covers `AnalyticsBootstrap`,
   `GtmNoscript`, `ConsentInit`, `AnalyticsPageView` and the client checks that read
   `snapshot.analytics` to decide whether GTM is present.
-- Event pushes: GA4 events need analytics; conversion events need either choice. GTM's
-  per-tag consent decides which tags fire.
+- Event pushes: GA4 events need analytics; conversion events (sign-up, login, wishlist, bid,
+  checkout, purchase) need marketing, because they are advertising conversions. GTM's
+  per-tag consent then decides which tags fire.
 - Turning **either** choice off after GTM loaded runs the existing teardown and reloads the
   page. Turning marketing off also clears `_fbp`, `_fbc` and `_gcl_*`.
 - New wording (D3); the ask-again banner (D2-A) with its launch date in one constant.
