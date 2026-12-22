@@ -1,10 +1,9 @@
-import { CONSENT_COOKIE_NAME, parseConsentCookie } from "./consent/cookie";
+import { readCookie } from "@auction/ui/lib/read-cookie";
+import { CONSENT_COOKIE_NAME, type ConsentSnapshot, parseConsentCookie } from "./consent/cookie";
+import { metaConsentHeaders } from "./meta-consent-headers";
 
-/** Read lax_consent from document.cookie (browser only). */
-export function readConsentFromDocument(): {
-  marketing: boolean;
-  analytics: boolean;
-} | null {
+/** Read the full lax_consent snapshot from document.cookie (browser only). */
+function readConsentSnapshotFromDocument(): ConsentSnapshot | null {
   if (typeof document === "undefined") return null;
   const raw = document.cookie
     .split("; ")
@@ -13,16 +12,29 @@ export function readConsentFromDocument(): {
     .slice(1)
     .join("=");
   if (!raw) return null;
-  const snapshot = parseConsentCookie(decodeURIComponent(raw));
+  return parseConsentCookie(decodeURIComponent(raw));
+}
+
+/** Read lax_consent from document.cookie (browser only). */
+export function readConsentFromDocument(): {
+  marketing: boolean;
+  analytics: boolean;
+} | null {
+  const snapshot = readConsentSnapshotFromDocument();
   if (!snapshot) return null;
   return { marketing: snapshot.marketing, analytics: snapshot.analytics };
 }
 
 export function marketingConsentHeaderValues(): Record<string, string> {
-  const c = readConsentFromDocument();
-  if (!c) return {};
+  const snapshot = readConsentSnapshotFromDocument();
+  if (!snapshot) return {};
+  const cookies = typeof document === "undefined" ? "" : document.cookie;
   return {
-    "x-lax-consent-marketing": c.marketing ? "1" : "0",
-    "x-lax-consent-analytics": c.analytics ? "1" : "0",
+    "x-lax-consent-marketing": snapshot.marketing ? "1" : "0",
+    "x-lax-consent-analytics": snapshot.analytics ? "1" : "0",
+    ...metaConsentHeaders(snapshot, {
+      fbp: readCookie(cookies, "_fbp"),
+      fbc: readCookie(cookies, "_fbc"),
+    }),
   };
 }

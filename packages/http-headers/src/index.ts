@@ -8,6 +8,12 @@ export const X_ENQUIRY_DRAFT_HEADER = "x-enquiry-draft";
 export const MARKETING_CONSENT_MARKETING_HEADER = "x-lax-consent-marketing";
 export const MARKETING_CONSENT_ANALYTICS_HEADER = "x-lax-consent-analytics";
 
+/** Cookie banner choice details (`v`, `ts`, offered flag) as JSON; sent only with marketing consent. */
+export const MARKETING_CONSENT_META_HEADER = "x-lax-consent-meta";
+
+/** Meta browser cookies (`_fbp`, `_fbc`) as JSON; sent only with marketing consent. */
+export const MARKETING_META_CLICK_IDS_HEADER = "x-lax-meta-click-ids";
+
 /** Sanitized page URL for marketing attribution (browser only). */
 export const MARKETING_PAGE_URL_HEADER = "x-lax-page-url";
 
@@ -27,6 +33,8 @@ export const BROWSER_API_CUSTOM_HEADERS = [
   "Idempotency-Key",
   MARKETING_CONSENT_MARKETING_HEADER,
   MARKETING_CONSENT_ANALYTICS_HEADER,
+  MARKETING_CONSENT_META_HEADER,
+  MARKETING_META_CLICK_IDS_HEADER,
   MARKETING_PAGE_URL_HEADER,
   MARKETING_ATTRIBUTION_HEADER,
   MARKETING_GA4_IDS_HEADER,
