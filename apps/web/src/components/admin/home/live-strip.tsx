@@ -7,7 +7,7 @@ import {
   type LiveSale,
   LiveSaleBanner,
   formatCompactMoney,
-  formatStaffTime,
+  formatStaffTimeOrDateTime,
 } from "@auction/staff-ui";
 import type { LinkComponent } from "@auction/ui/lax/link";
 import type * as React from "react";
@@ -20,15 +20,20 @@ import { ALL_SALES_HREF } from "./sales-block-model";
 const SALEROOM_HREF = "/admin/saleroom";
 
 /**
- * A sale that is live, as the kit's banner takes it. The hammer is passed on only when the viewer
+ * A sale that is live, as the kit's banner takes it. `closesFrom` is the bare time on the day of
+ * `now` and the dated style on any other day. The hammer is passed on only when the viewer
  * may see money (H10) and only once a lot has sold (H7); without either it is absent, never £0.
  */
-export function toLiveSale(row: AdminSaleReadinessRow, showHammer: boolean): LiveSale | null {
+export function toLiveSale(
+  row: AdminSaleReadinessRow,
+  showHammer: boolean,
+  now: Date,
+): LiveSale | null {
   const live = row.live;
   if (!live) return null;
   const sold = live.sold ?? undefined;
   const closesFrom = live.firstLotClosesAt
-    ? formatStaffTime(live.firstLotClosesAt, { zoneLabel: true })
+    ? formatStaffTimeOrDateTime(live.firstLotClosesAt, now)
     : undefined;
   return {
     id: row.saleId,
@@ -52,9 +57,10 @@ export function toLiveSale(row: AdminSaleReadinessRow, showHammer: boolean): Liv
 export function toLiveSales(
   rows: readonly AdminSaleReadinessRow[],
   showHammer: boolean,
+  now: Date,
 ): LiveSale[] {
   return rows.flatMap((row) => {
-    const sale = toLiveSale(row, showHammer);
+    const sale = toLiveSale(row, showHammer, now);
     return sale ? [sale] : [];
   });
 }
@@ -103,7 +109,7 @@ export function LiveStrip({
   }
   return (
     <LiveSaleBanner
-      sales={toLiveSales(load.data.rows, showHammer)}
+      sales={toLiveSales(load.data.rows, showHammer, now)}
       totalLive={load.data.liveSales}
       {...links}
       {...common}

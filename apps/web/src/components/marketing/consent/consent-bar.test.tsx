@@ -2,7 +2,7 @@ import { ConsentBar } from "@/components/marketing/consent/consent-bar";
 import { ConsentPreferencesDialog } from "@/components/marketing/consent/consent-dialog";
 import { CookieDock, CookieDockSlot } from "@/components/marketing/consent/cookie-dock";
 import { ConsentProvider } from "@/lib/analytics/consent/context";
-import { buildConsentSnapshot } from "@/lib/analytics/consent/cookie";
+import { type ConsentSnapshot, buildConsentSnapshot } from "@/lib/analytics/consent/cookie";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -57,6 +57,15 @@ describe("ConsentBar", () => {
     expect(new Set(classes).size).toBe(1);
     expect(buttons[0]?.className).toContain("border-lax-control-edge");
     expect(buttons[0]?.className).not.toContain("bg-lax-ink");
+  });
+
+  it("asks about analytics and advertising cookies in one sentence", () => {
+    tree(<ConsentBar />);
+    const text = screen.getByRole("region", { name: "Cookies" }).textContent ?? "";
+    expect(text).toContain(
+      "Essential cookies keep lax bid running. Analytics and advertising cookies need your permission.",
+    );
+    expect(text).not.toContain("We've added a choice for advertising cookies.");
   });
 
   it("is a labelled region", () => {
@@ -129,6 +138,93 @@ describe("ConsentBar", () => {
     fireEvent.focusIn(reject, { relatedTarget: control });
     fireEvent.click(reject);
     await waitFor(() => expect(control).toHaveFocus());
+  });
+});
+
+const earlier = (analytics: boolean, marketing: boolean): ConsentSnapshot => ({
+  v: 1,
+  ts: "2026-11-13T12:00:00.000Z",
+  necessary: true,
+  analytics,
+  marketing,
+});
+
+describe("ConsentBar asking again about advertising cookies", () => {
+  const ASK = "We've added a choice for advertising cookies.";
+
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
+    mockSetConsentAction.mockReset();
+    mockRefresh.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  function treeWith(initial: ConsentSnapshot | null) {
+    return render(
+      <ConsentProvider initialSnapshot={initial}>
+        <ConsentBar />
+      </ConsentProvider>,
+    );
+  }
+
+  it("shows once to someone who allowed analytics before the switch existed", () => {
+    treeWith(earlier(true, false));
+    expect(screen.getByRole("region", { name: "Cookies" })).toHaveTextContent(ASK);
+  });
+
+  it("does not show to someone who rejected everything", () => {
+    treeWith(earlier(false, false));
+    expect(screen.queryByRole("region", { name: "Cookies" })).not.toBeInTheDocument();
+  });
+
+  it("does not show to someone who already chose marketing", () => {
+    treeWith(earlier(true, true));
+    expect(screen.queryByRole("region", { name: "Cookies" })).not.toBeInTheDocument();
+    treeWith(earlier(false, true));
+    expect(screen.queryByRole("region", { name: "Cookies" })).not.toBeInTheDocument();
+  });
+
+  it("does not show while the switch is off", () => {
+    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "false");
+    treeWith(earlier(true, false));
+    expect(screen.queryByRole("region", { name: "Cookies" })).not.toBeInTheDocument();
+  });
+
+  it("shows no extra line on a first visit", () => {
+    treeWith(null);
+    expect(screen.getByRole("region", { name: "Cookies" })).not.toHaveTextContent(ASK);
+  });
+
+  it.each([
+    ["Accept all", { analytics: true, marketing: true }],
+    ["Reject all", { analytics: false, marketing: false }],
+  ])("ends after %s", async (name, saved) => {
+    mockSetConsentAction.mockResolvedValue({ ok: true, snapshot: buildConsentSnapshot(saved) });
+    treeWith(earlier(true, false));
+    fireEvent.click(screen.getByRole("button", { name }));
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Cookies" })).not.toBeInTheDocument();
+    });
+  });
+
+  it("ends once the same choice is saved again, because the new choice is dated after launch", async () => {
+    const same = buildConsentSnapshot({ analytics: true, marketing: false });
+    mockSetConsentAction.mockResolvedValue({ ok: true, snapshot: same });
+    const { rerender } = treeWith(earlier(true, false));
+    fireEvent.click(screen.getByRole("button", { name: "Reject all" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Cookies" })).not.toBeInTheDocument();
+    });
+    // The server then reads the new cookie: analytics only, but chosen after the launch date.
+    rerender(
+      <ConsentProvider initialSnapshot={{ ...same, ts: "2099-01-01T00:00:00.000Z" }}>
+        <ConsentBar />
+      </ConsentProvider>,
+    );
+    expect(screen.queryByRole("region", { name: "Cookies" })).not.toBeInTheDocument();
   });
 });
 

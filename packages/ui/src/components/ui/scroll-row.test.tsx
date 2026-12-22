@@ -57,4 +57,15 @@ describe("ScrollRow", () => {
     expect(container.querySelector("[data-testid=with]")).toHaveClass("-m-[4px]", "p-[4px]");
     expect(container.querySelector("[data-testid=without]")).not.toHaveClass("p-[4px]");
   });
+
+  it("with ring room, caps its width at the parent plus the room its negative margins give back", () => {
+    const { container } = render(
+      <ScrollRow as="nav" aria-label="Pages" ringRoom>
+        <a href="/a">A</a>
+      </ScrollRow>,
+    );
+    const row = container.querySelector("nav");
+    expect(row).toHaveClass("-m-[4px]", "p-[4px]", "max-w-[calc(100%+8px)]");
+    expect(row).not.toHaveClass("max-w-full");
+  });
 });

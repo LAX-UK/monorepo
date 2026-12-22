@@ -264,10 +264,10 @@ export type ContainerLotLifecycleSlice = Pick<
 export type ContainerComplianceMediaSlice = Pick<
   ContainerComplianceMedia,
   | "marketingEventService"
-  | "marketingEventPublisher"
   | "clickIdStore"
   | "attributionStore"
   | "marketingAttributionEnabled"
+  | "marketingConsentRecorder"
   | "kycService"
   | "amlService"
   | "sourceOfFundsService"
@@ -551,6 +551,7 @@ export type ContainerPaymentHttpRoutesSlice = ContainerFinanceSlice &
     | "legalEntityRepository"
     | "impersonationAuditService"
     | "impersonationSessionService"
+    | "marketingConsentRecorder"
   > & {
     /** Staff refunds need a recent sign-in. */
     admin: Pick<AdminStaffSecurityRouteServices, "stepUp">;
@@ -702,6 +703,7 @@ export type ContainerMarketingRoutesSlice = Pick<
   | "oauthAttributionStore"
   | "authOAuthAccountReader"
   | "marketingEventService"
+  | "marketingConsentRecorder"
 >;
 
 /** Super-admin BullMQ queue inspector/mutator. */
@@ -733,7 +735,7 @@ export type ContainerAuthRoutesSlice = Pick<
 
 /** Buyer KYC session/status. */
 export type ContainerKycRoutesSlice = ContainerComplianceSlice &
-  Pick<Container, "userSuspensionChecker">;
+  Pick<Container, "userSuspensionChecker" | "marketingConsentRecorder">;
 
 /** Organisation wizard + public subkind/requirements. */
 export type ContainerOrganizationRoutesSlice = Pick<
@@ -798,7 +800,10 @@ export type ContainerReofferRoutesSlice = Pick<
 /** Registrations, purchases, courier quotes and collection booking for the acting account. */
 export type ContainerOrganisationBuyingRoutesSlice = Pick<
   Container,
-  "userSuspensionChecker" | "requireLegalEntityContext" | "organisationBuying"
+  | "userSuspensionChecker"
+  | "requireLegalEntityContext"
+  | "organisationBuying"
+  | "marketingConsentRecorder"
 >;
 
 /** Record search (and other cross-module reads) for the acting account. */
@@ -852,7 +857,7 @@ export type ContainerArtistRoutesSlice = Pick<Container, "userSuspensionChecker"
 
 /** A buyer's and a seller's own private sale deals. */
 export type ContainerPrivateSaleDealRoutesSlice = ContainerFinanceSlice &
-  Pick<Container, "userSuspensionChecker">;
+  Pick<Container, "userSuspensionChecker" | "marketingConsentRecorder">;
 
 /** Seller payout list/preview (legal entity scoped). */
 export type ContainerPayoutRoutesSlice = ContainerFinanceSlice &

@@ -408,6 +408,7 @@ export function createWorkerContainer(): WorkerContainer {
     failedJobPayloadPurge: repositories.failedJobPayloadPurge,
     marketingClickIdPurgeRepo: repositories.marketingClickIdPurgeRepo,
     marketingAttributionPurgeRepo: repositories.marketingAttributionPurgeRepo,
+    marketingConsentRecordPurgeRepo: repositories.marketingConsentRecordPurgeRepo,
     notificationWriteRepo: repositories.notificationWriteRepo,
     transactionRunner: repositories.transactionRunner,
     adminReviewTaskProjectorRepo: repositories.adminReviewTaskProjectorRepo,

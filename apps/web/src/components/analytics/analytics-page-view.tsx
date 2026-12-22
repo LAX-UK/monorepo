@@ -1,5 +1,6 @@
 "use client";
 
+import { gtmAllowed } from "@/lib/analytics/consent/categories";
 import { useConsent } from "@/lib/analytics/consent/context";
 import { trackPageView } from "@/lib/analytics/events";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -10,19 +11,19 @@ export function AnalyticsPageView() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { snapshot } = useConsent();
-  const analytics = snapshot?.analytics === true;
+  const gtmPresent = gtmAllowed(snapshot);
   const lastKey = useRef<string | null>(null);
 
-  // Re-fire on consent transition false→true so the first page-view after the
+  // Re-fire when the tag container first becomes allowed, so the first page-view after the
   // banner is accepted lands in GA4 without requiring another navigation.
   useEffect(() => {
-    if (!analytics) return;
+    if (!gtmPresent) return;
     const qs = searchParams?.toString();
     const key = qs ? `${pathname}?${qs}` : pathname;
     if (lastKey.current === key) return;
     lastKey.current = key;
     trackPageView(key);
-  }, [pathname, searchParams, analytics]);
+  }, [pathname, searchParams, gtmPresent]);
 
   return null;
 }

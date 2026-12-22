@@ -9,7 +9,7 @@ import { mapAbsenteeBid, mapBid } from "./bids.category.js";
 import { mapCollection } from "./collections.category.js";
 import { mapConsignment, mapPayout } from "./consignments.category.js";
 import { mapInvoice } from "./invoices.category.js";
-import { mapAttribution, mapInterest } from "./marketing.category.js";
+import { mapAttribution, mapConsentRecord, mapInterest } from "./marketing.category.js";
 import { mapConditionReportMessage, mapConsignmentMessage } from "./messages.category.js";
 import { mapNotification, mapPreferences } from "./notifications.category.js";
 import { mapAction, mapInvitation, mapMembership } from "./organisations.category.js";
@@ -431,6 +431,19 @@ const cases: Case[] = [
   },
   {
     category: "marketing",
+    record: mapConsentRecord({
+      id: "c1",
+      actionKind: "payment",
+      consentChosenAt: AT,
+      capturedAt: AT,
+      revokedAt: null,
+      fbp: "fb.1.1.2",
+      fbc: null,
+      ...forbidden,
+    } as never),
+  },
+  {
+    category: "marketing",
     record: mapAttribution(
       "first",
       {
@@ -549,6 +562,38 @@ describe("Bid subject export: what each category may contain", () => {
       expect(subjectExportOriginSchema.safeParse(origin).success).toBe(true);
     },
   );
+
+  it("gives a carried marketing choice with its Meta browser identifiers, and nothing about why or how it was used", () => {
+    const record = mapConsentRecord({
+      id: "c1",
+      actionKind: "kyc_session",
+      consentChosenAt: AT,
+      capturedAt: new Date("2026-12-02T08:00:00.000Z"),
+      revokedAt: new Date("2026-12-03T09:00:00.000Z"),
+      fbp: "fb.1.1.2",
+      fbc: "fb.1.1.3",
+      revokedReason: "withdrawn",
+      usedAt: AT,
+      consentVersion: 1,
+      subjectId: SUBJECT,
+    } as never);
+    expect(record).toEqual({
+      id: "c1",
+      origin: "provided",
+      kind: "marketing_consent",
+      actionKind: "kyc_session",
+      granted: true,
+      chosenAt: AT.toISOString(),
+      recordedAt: "2026-12-02T08:00:00.000Z",
+      revokedAt: "2026-12-03T09:00:00.000Z",
+      fbp: "fb.1.1.2",
+      fbc: "fb.1.1.3",
+    });
+    expect(
+      mapConsentRecord({ ...record, consentChosenAt: AT, capturedAt: AT, revokedAt: null } as never)
+        .revokedAt,
+    ).toBeNull();
+  });
 
   it("describes a counterpart by role, never by name or id", () => {
     const record = mapBid(

@@ -1449,9 +1449,11 @@ export const WORKER_BID_PLACEMENT_TABLES = ["bid"] as const;
 /**
  * Purged-person anonymisation (apps/worker/src/anonymisation). Tables that only describe the
  * person are deleted from; the worker reads them to filter and to count what it removed.
- * marketing_click_ids is already covered by WORKER_FULL_TABLES.
+ * marketing_click_ids is already covered by WORKER_FULL_TABLES. marketing_consent_record (0444) is
+ * deleted by the retention purge and erasure; the API writes it.
  */
 export const WORKER_ANONYMISATION_DELETE_TABLES = [
+  "marketing_consent_record",
   "legal_entity_address",
   "legal_entity_invoice_details",
   "user_address",

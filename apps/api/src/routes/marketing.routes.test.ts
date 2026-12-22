@@ -30,7 +30,9 @@ function setup(input?: {
       .fn()
       .mockResolvedValue(input?.oauthSource === "credential" ? "login" : "signup"),
   };
+  const marketingConsentRecorder = { record: vi.fn(), revokeAllFor: vi.fn().mockResolvedValue(1) };
   const container = {
+    marketingConsentRecorder,
     env: {
       NODE_ENV: "production",
       SGTM_ENDPOINT_URL: "https://gtm.example",
@@ -58,6 +60,7 @@ function setup(input?: {
   return {
     routes: createMarketingRoutes(container, authenticator),
     attributionStore,
+    marketingConsentRecorder,
     marketingEventService,
     oauthAttributionStore,
   };
@@ -98,6 +101,79 @@ describe("marketing attribution routes", () => {
     const response = await routes.request("/attribution", { method: "DELETE" });
     expect(response.status).toBe(204);
     expect(attributionStore.delete).toHaveBeenCalledWith("user-1");
+  });
+
+  it("revokes the signed-in person's open consent records on DELETE /consent-records", async () => {
+    const { routes, marketingConsentRecorder } = setup();
+    const first = await routes.request("/consent-records", { method: "DELETE" });
+    const second = await routes.request("/consent-records", { method: "DELETE" });
+    expect(first.status).toBe(204);
+    expect(second.status).toBe(204);
+    expect(marketingConsentRecorder.revokeAllFor).toHaveBeenCalledTimes(2);
+    expect(marketingConsentRecorder.revokeAllFor).toHaveBeenCalledWith(
+      "user-1",
+      "withdrawn",
+      expect.any(Date),
+    );
+  });
+
+  it("revokes only records chosen before the cookie's chosenAt, from the query or the body", async () => {
+    const { routes, marketingConsentRecorder } = setup();
+    const chosenAt = "2026-12-10T09:00:00.000Z";
+    const viaQuery = await routes.request(`/consent-records?chosenAt=${chosenAt}`, {
+      method: "DELETE",
+    });
+    const viaBody = await routes.request("/consent-records", {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chosenAt }),
+    });
+    expect(viaQuery.status).toBe(204);
+    expect(viaBody.status).toBe(204);
+    expect(marketingConsentRecorder.revokeAllFor).toHaveBeenNthCalledWith(
+      1,
+      "user-1",
+      "withdrawn",
+      new Date(chosenAt),
+    );
+    expect(marketingConsentRecorder.revokeAllFor).toHaveBeenNthCalledWith(
+      2,
+      "user-1",
+      "withdrawn",
+      new Date(chosenAt),
+    );
+  });
+
+  it("rejects an invalid or far-future chosenAt on DELETE /consent-records", async () => {
+    const { routes, marketingConsentRecorder } = setup();
+    const future = new Date(Date.now() + 10 * 60_000).toISOString();
+    for (const value of ["yesterday", future]) {
+      const response = await routes.request(
+        `/consent-records?chosenAt=${encodeURIComponent(value)}`,
+        { method: "DELETE" },
+      );
+      expect(response.status).toBe(400);
+    }
+    const nearFuture = new Date(Date.now() + 60_000).toISOString();
+    const ok = await routes.request(`/consent-records?chosenAt=${nearFuture}`, {
+      method: "DELETE",
+    });
+    expect(ok.status).toBe(204);
+    expect(marketingConsentRecorder.revokeAllFor).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a revoke failure surface so the web retries", async () => {
+    const { routes, marketingConsentRecorder } = setup();
+    marketingConsentRecorder.revokeAllFor.mockRejectedValueOnce(new Error("db down"));
+    const response = await routes.request("/consent-records", { method: "DELETE" });
+    expect(response.status).toBeGreaterThanOrEqual(500);
+  });
+
+  it("answers DELETE /consent-records only for a signed-in person", async () => {
+    const { routes, marketingConsentRecorder } = setup({ authenticated: false });
+    const response = await routes.request("/consent-records", { method: "DELETE" });
+    expect(response.status).toBe(401);
+    expect(marketingConsentRecorder.revokeAllFor).not.toHaveBeenCalled();
   });
 
   it("emits an idempotent Lead only for a verified, recent OAuth signup", async () => {

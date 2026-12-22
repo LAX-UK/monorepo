@@ -57,6 +57,7 @@ import type { ILegalEntityArchiveCascadeReader } from "../interfaces/legal-entit
 import type { ILotNotifyReader } from "../interfaces/lot-notify.reader.js";
 import type { IMarketingAttributionPurgeRepository } from "../interfaces/marketing-attribution-purge.repository.js";
 import type { IMarketingClickIdPurgeRepository } from "../interfaces/marketing-click-id-purge.repository.js";
+import type { IMarketingConsentRecordPurgeRepository } from "../interfaces/marketing-consent-record-purge.repository.js";
 import type { IMarketingEventOutboxWorker } from "../interfaces/marketing-event-outbox.worker.js";
 import type { IMediaAssetCleanupRepository } from "../interfaces/media-asset-cleanup.repository.js";
 import type { IMediaAssetProcessorRepository } from "../interfaces/media-asset-processor.repository.js";
@@ -104,6 +105,7 @@ import { DrizzleLegalEntityArchiveCascadeReader } from "../repositories/drizzle-
 import { DrizzleLotNotifyReader } from "../repositories/drizzle-lot-notify.reader.js";
 import { DrizzleMarketingAttributionPurgeRepository } from "../repositories/drizzle-marketing-attribution-purge.repository.js";
 import { DrizzleMarketingClickIdPurgeRepository } from "../repositories/drizzle-marketing-click-id-purge.repository.js";
+import { DrizzleMarketingConsentRecordPurgeRepository } from "../repositories/drizzle-marketing-consent-record-purge.repository.js";
 import { DrizzleMarketingEventOutboxWorker } from "../repositories/drizzle-marketing-event-outbox.worker.js";
 import { DrizzleMediaAssetCleanupRepository } from "../repositories/drizzle-media-asset-cleanup.repository.js";
 import { DrizzleMediaAssetDominantColourStore } from "../repositories/drizzle-media-asset-dominant-colour.store.js";
@@ -159,6 +161,7 @@ export type WorkerRepositories = {
   failedJobPayloadPurge: IFailedJobPayloadPurge;
   marketingClickIdPurgeRepo: IMarketingClickIdPurgeRepository;
   marketingAttributionPurgeRepo: IMarketingAttributionPurgeRepository;
+  marketingConsentRecordPurgeRepo: IMarketingConsentRecordPurgeRepository;
   notificationWriteRepo: INotificationWriteRepository;
   transactionRunner: ITransactionRunner;
   adminReviewTaskProjectorRepo: IAdminReviewTaskProjectorRepository;
@@ -229,6 +232,7 @@ export function createWorkerRepositories(
     failedJobPayloadPurge: new DrizzleFailedJobReviewRepository(db),
     marketingClickIdPurgeRepo: new DrizzleMarketingClickIdPurgeRepository(db),
     marketingAttributionPurgeRepo: new DrizzleMarketingAttributionPurgeRepository(db),
+    marketingConsentRecordPurgeRepo: new DrizzleMarketingConsentRecordPurgeRepository(db),
     // Every in-app write skips notifications about an account the recipient has muted, and the
     // registration notices also follow the person's own app switch.
     notificationWriteRepo: new MuteAwareNotificationWriter(

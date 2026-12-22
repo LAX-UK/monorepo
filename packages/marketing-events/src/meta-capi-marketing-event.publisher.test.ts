@@ -8,7 +8,7 @@ const baseEvent: ResolvedMarketingEvent = {
   eventTime: 1_700_000_000,
   actionSource: "website",
   userIdOrAnon: { kind: "user", userId: "user-1" },
-  consent: { marketing: true, analytics: true, basis: "legitimate_interest" },
+  consent: { marketing: true, analytics: true, basis: "consent" },
   customData: { valueMinor: 10_000, currencyCode: "GBP", lotId: "lot-1" },
   eventSourceUrl: "https://lax.bid/lot/foo",
   userData: {

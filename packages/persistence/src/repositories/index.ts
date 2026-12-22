@@ -310,6 +310,7 @@ export {
   DrizzleAccountRegistrationsReader,
   DrizzleRecordPeopleReader,
 } from "./drizzle-workspace-buying.readers.js";
+export { DrizzleMarketingConsentRecordRepository } from "./drizzle-marketing-consent-record.repository.js";
 export { DrizzleMarketingEnquiryRepository } from "./drizzle-marketing-enquiry.repository.js";
 export { DrizzleEnquirableLotReader } from "./drizzle-enquirable-lot.reader.js";
 export {

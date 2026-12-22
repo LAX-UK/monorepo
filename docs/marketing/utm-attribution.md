@@ -19,7 +19,7 @@ Requires full marketing events config (`SGTM_ENDPOINT_URL`, `GA4_MEASUREMENT_ID`
 2. **Consent** — Before marketing consent, values stay in memory only. After marketing consent, a first-party `_lax_attr` cookie stores first-touch (write-once) and last-touch snapshots (90 days, `SameSite=Lax`, `Secure` on HTTPS). Safari ITP caps client-set cookies at 7 days; a same-origin `Set-Cookie` route handler preserves the intended 90-day window on `lax.bid`.
 3. **Logged-in sync** — Authenticated, marketing-consented `PUT /marketing/attribution` atomically merges into `marketing_attribution` (Postgres + Redis cache).
 4. **Conversions** — Consent-based website events (`Lead`, `InitiateCheckout`, wishlist) attach an immutable attribution snapshot to the marketing outbox payload. Publishers emit namespaced `attribution_first_*` / `attribution_last_*` params (not GA4 reserved `utm_*` on Measurement Protocol).
-5. **Legitimate interest** — `Purchase` / KYC webhook events do **not** attach stored attribution until DPIA approves reuse.
+5. **No consent signal** — Server-generated `Purchase` / KYC events are not sent to advertising platforms, so no stored attribution is attached to them.
 6. **OAuth** — A short-lived marker is created when Better Auth creates a user and completed only when its Google or Apple account row is committed. The callback consumes it once, so client query parameters cannot manufacture or replay signup Leads.
 
 ### Allowlisted query params

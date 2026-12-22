@@ -51,6 +51,19 @@ describe("Bid BFF proxy policy", () => {
     expect(headers.get("x-enquiry-draft")).toBe("body.signature");
   });
 
+  it("passes the consent details and Meta cookie headers on", () => {
+    const headers = sanitizedProxyRequestHeaders(
+      new Headers({
+        "x-lax-consent-meta": '{"v":1}',
+        "x-lax-meta-click-ids": '{"fbp":"fb.1.2.3"}',
+        "x-lax-unlisted": "dropped",
+      }),
+    );
+    expect(headers.get("x-lax-consent-meta")).toBe('{"v":1}');
+    expect(headers.get("x-lax-meta-click-ids")).toBe('{"fbp":"fb.1.2.3"}');
+    expect(headers.has("x-lax-unlisted")).toBe(false);
+  });
+
   it("preserves safe response metadata but strips cookies and hop-by-hop headers", () => {
     const headers = sanitizedProxyResponseHeaders(
       new Headers({

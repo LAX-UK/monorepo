@@ -273,6 +273,7 @@ describe("PrivateSaleDealPartyService", () => {
       const { service, start } = setup(makeDeal({ stage: "invoiced" }));
       expect(await service.pay("u-buyer", "PS-0001")).toEqual({
         ok: true,
+        paymentId: "pay-1",
         checkoutUrl: "https://pay.example/c/1",
         amountMinor: 4_800_000,
       });
