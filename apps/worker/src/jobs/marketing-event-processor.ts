@@ -1,5 +1,6 @@
 import {
   type IUserIdentityResolver,
+  MARKETING_CONSENT_NOT_GRANTED_REASON,
   type SgtmMarketingEventPublisher,
   isMarketingConsentGranted,
   mergeClientContextIntoUserData,
@@ -17,8 +18,6 @@ export const marketingEventsOutcomeTotal = new Counter({
   help: "Marketing event publish outcomes",
   labelNames: ["name", "vendor", "outcome"] as const,
 });
-
-export const MARKETING_CONSENT_NOT_GRANTED_REASON = "marketing_consent_not_granted";
 
 export type MarketingEventProcessorDeps = {
   marketingEventOutboxWorker: IMarketingEventOutboxWorker;

@@ -3,6 +3,7 @@ import {
   acceptAllPrefs,
   conversionAllowed,
   gtmAllowed,
+  marketingGranted,
   shouldAskAboutMarketing,
 } from "./categories";
 
@@ -14,6 +15,19 @@ const choice = (analytics: boolean, marketing: boolean, marketingOffered?: true)
 
 afterEach(() => {
   vi.unstubAllEnvs();
+});
+
+describe("marketingGranted", () => {
+  it("is false when the flag is off, even with marketing saved on", () => {
+    expect(marketingGranted(choice(true, true))).toBe(false);
+  });
+
+  it("is true only for a saved marketing choice while the flag is on", () => {
+    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
+    expect(marketingGranted(choice(true, true))).toBe(true);
+    expect(marketingGranted(choice(true, false))).toBe(false);
+    expect(marketingGranted(null)).toBe(false);
+  });
 });
 
 describe("gtmAllowed", () => {

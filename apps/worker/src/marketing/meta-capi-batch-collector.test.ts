@@ -1,3 +1,4 @@
+import { MARKETING_CONSENT_NOT_GRANTED_REASON } from "@auction/marketing-events";
 import type { ResolvedMarketingEvent } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { MetaCapiBatchCollector } from "./meta-capi-batch-collector.js";
@@ -23,7 +24,7 @@ describe("MetaCapiBatchCollector consent", () => {
 
     expect(onOutcome).toHaveBeenCalledWith(event, {
       status: "skipped",
-      reason: "marketing_consent_not_granted",
+      reason: MARKETING_CONSENT_NOT_GRANTED_REASON,
     });
     expect(publishBatch).not.toHaveBeenCalled();
   });

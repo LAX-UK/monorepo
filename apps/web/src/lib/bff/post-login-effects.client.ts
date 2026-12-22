@@ -9,6 +9,7 @@ import { expireSharedActingCookie } from "@/lib/legal-entity/client-acting-conte
 export function runHostedPostLoginEffects(input: {
   entryIntent: string | null;
   analyticsEnabled: boolean;
+  /** Result of the shared `marketingGranted()` check; the only gate for `sell_auth_handoff`. */
   marketingEnabled: boolean;
   /** Result of the shared `conversionAllowed()` check; the only gate for the login conversion. */
   conversionsEnabled: boolean;

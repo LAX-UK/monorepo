@@ -1,10 +1,6 @@
 import type { Database } from "@auction/db";
 import { InvoiceDueDateExtender } from "@auction/finance-runtime";
-import type {
-  IAttributionStore,
-  IClickIdStore,
-  IMarketingEventPublisher,
-} from "@auction/marketing-events";
+import type { IAttributionStore, IClickIdStore } from "@auction/marketing-events";
 import type { IWatchlistScreeningReader } from "@auction/persistence/interfaces";
 import type { Env } from "../env.js";
 import type { AdminSourceOfFundsQueryService } from "../services/admin/admin-source-of-funds-query.service.js";
@@ -31,7 +27,6 @@ import type { ContainerRepositories } from "./create-repositories.js";
 
 export type ContainerComplianceMedia = {
   marketingEventService: IMarketingEventService;
-  marketingEventPublisher: IMarketingEventPublisher;
   clickIdStore: IClickIdStore;
   attributionStore: IAttributionStore;
   marketingAttributionEnabled: boolean;
