@@ -1,6 +1,7 @@
 import {
   MARKETING_CONSENT_ANALYTICS_HEADER,
   MARKETING_CONSENT_MARKETING_HEADER,
+  META_CLICK_ID_MAX_LENGTH,
 } from "@auction/http-headers";
 import {
   marketingAttributionPutBodySchema,
@@ -21,8 +22,8 @@ import { createRequireAuth } from "../middleware/require-auth.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
 
 const clickIdsBodySchema = z.object({
-  fbp: z.string().max(256).optional(),
-  fbc: z.string().max(256).optional(),
+  fbp: z.string().max(META_CLICK_ID_MAX_LENGTH).optional(),
+  fbc: z.string().max(META_CLICK_ID_MAX_LENGTH).optional(),
 });
 
 const oauthOutcomeBodySchema = z.object({
