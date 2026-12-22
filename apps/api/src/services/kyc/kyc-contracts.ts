@@ -1,4 +1,3 @@
-import type { MarketingEvent } from "@auction/types";
 import type { KycVerification, UserKycStatus } from "@auction/types";
 import type { KycUserFeedback } from "./kyc-user-feedback.js";
 
@@ -16,8 +15,6 @@ export type KycWebhookHandleResult = {
   appliedUserKycUpdate: boolean;
   /** True when the *current* session was approved — run post-verification progression. */
   shouldProgressIndividuals: boolean;
-  /** Staged in the same transaction as KYC approval; enqueue after handleWebhook returns. */
-  marketingEventToEnqueue?: MarketingEvent;
 };
 
 /** The person to tell that their identity check passed or did not pass. */

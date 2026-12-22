@@ -75,7 +75,6 @@ describe.skipIf(!HAS_DB)("payment_intent.succeeded races and held invoices (inte
     null,
     null,
     null,
-    null,
     recorder,
   );
 

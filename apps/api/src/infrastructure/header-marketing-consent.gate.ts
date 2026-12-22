@@ -1,17 +1,12 @@
 import type { MarketingEvent } from "@auction/types";
 import type { IMarketingConsentGate } from "../services/interfaces/marketing-consent-gate.js";
 
-const LEGITIMATE_INTEREST_EVENTS = new Set<MarketingEvent["name"]>([
-  "Purchase",
-  "CompleteRegistration",
-]);
-
-/** Evaluates consent carried on the event payload (set by routes from cookies/headers). */
+/**
+ * Evaluates consent carried on the event payload (set by routes from cookies/headers).
+ * Every marketing event, Purchase and CompleteRegistration included, needs marketing consent.
+ */
 export class EventMarketingConsentGate implements IMarketingConsentGate {
   isAllowed(event: MarketingEvent): boolean {
-    if (event.consent.basis === "legitimate_interest") {
-      return LEGITIMATE_INTEREST_EVENTS.has(event.name);
-    }
     return event.consent.marketing;
   }
 }

@@ -16,7 +16,7 @@ export type MarketingEventName = (typeof MARKETING_EVENT_NAMES)[number];
 
 export type MarketingActionSource = "website" | "system_generated" | "physical_store";
 
-export type MarketingConsentBasis = "consent" | "legitimate_interest";
+export type MarketingConsentBasis = "consent";
 
 export type MarketingEventConsent = {
   marketing: boolean;

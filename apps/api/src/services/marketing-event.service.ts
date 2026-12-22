@@ -52,6 +52,8 @@ export class MarketingEventService implements IMarketingEventService {
   }
 
   async enqueue(event: MarketingEvent): Promise<void> {
+    // Staged events were gated already; this keeps a caller that skipped stage() from bypassing it.
+    if (!this.consentGate.isAllowed(event)) return;
     try {
       await this.queue.enqueue(event);
     } catch (err) {

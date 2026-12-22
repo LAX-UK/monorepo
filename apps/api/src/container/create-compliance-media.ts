@@ -72,7 +72,6 @@ export function createComplianceMedia(input: CreateComplianceMediaInput): Contai
     infra,
     repos,
     platform,
-    marketing,
     invoiceTerms,
   });
   const uploadExportMedia = createComplianceUploadExportMedia({

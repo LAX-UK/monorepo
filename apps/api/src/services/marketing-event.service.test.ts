@@ -94,6 +94,23 @@ describe("MarketingEventService", () => {
     expect(queue.enqueue).not.toHaveBeenCalled();
   });
 
+  it("enqueue does not push a denied event to the queue", async () => {
+    const outbox = {
+      append: vi.fn(),
+      claim: vi.fn(),
+      ack: vi.fn(),
+      fail: vi.fn(),
+      markSkipped: vi.fn(),
+    };
+    const queue = { enqueue: vi.fn() };
+    const svc = new MarketingEventService(outbox, queue, new EventMarketingConsentGate());
+    await svc.enqueue({
+      ...baseEvent,
+      consent: { marketing: false, analytics: false, basis: "consent" },
+    });
+    expect(queue.enqueue).not.toHaveBeenCalled();
+  });
+
   it("enqueue only pushes to queue", async () => {
     const outbox = {
       append: vi.fn(),
