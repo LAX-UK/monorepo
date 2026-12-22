@@ -93,7 +93,7 @@ export function KpiSpark({
           values={values}
           width={SPARK_WIDTH_PHONE}
           height={SPARK_HEIGHT}
-          className="hidden shrink-0 @[9rem]:block sm:hidden"
+          className="hidden shrink-0 max-sm:@[9rem]:block"
         />
         <Sparkline
           values={values}
@@ -109,7 +109,7 @@ export function KpiSpark({
       <FittedSpark
         values={values}
         width={SPARK_WIDTH_PHONE}
-        className="hidden shrink-0 @[9rem]:block sm:hidden"
+        className="hidden shrink-0 max-sm:@[9rem]:block"
       />
       <FittedSpark
         values={values}
