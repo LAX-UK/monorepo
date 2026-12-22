@@ -427,7 +427,7 @@ export type PayDealError =
   | "unavailable";
 
 export type PayDealResult =
-  | { ok: true; checkoutUrl: string; amountMinor: number }
+  | { ok: true; paymentId: string; checkoutUrl: string; amountMinor: number }
   | { ok: false; error: PayDealError };
 
 /** What a buyer or seller sees of their own deals. The other side is never revealed here. */

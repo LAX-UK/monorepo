@@ -202,6 +202,7 @@ const recipients = [
   "fraud-prevention and sanctions-screening providers",
   "shipping, logistics, storage, and insurance providers",
   "IT hosting, cloud, security, analytics, and platform-service providers",
+  "Meta Platforms Ireland Limited, for advertising and ad measurement, when you give marketing cookie consent",
   "professional advisers, including lawyers, accountants, auditors, insurers, and tax advisers",
   "auction technology providers",
   "buyers, sellers, agents, or representatives where necessary to complete a transaction",
@@ -438,18 +439,18 @@ export default function PrivacyPage() {
         <p>
           On the public marketing site and buyer dashboard, optional analytics may be loaded via{" "}
           <strong>Google Tag Manager</strong> (container <code>GTM-W6K4N67Z</code>) when you choose
-          to allow analytics cookies. Browser data is sent through our first-party tagging server at{" "}
-          <code>https://gtm.lax.bid</code> (server-side GTM container <code>GTM-575HV8LQ</code>).
-          Measurement (for example <strong>Google Analytics 4</strong> property{" "}
-          <code>G-GDG4D2YELR</code>) is configured inside that stack. When you allow{" "}
+          to allow analytics or marketing cookies. Browser data is sent through our first-party
+          tagging server at <code>https://gtm.lax.bid</code> (server-side GTM container{" "}
+          <code>GTM-575HV8LQ</code>). Measurement (for example <strong>Google Analytics 4</strong>{" "}
+          property <code>G-GDG4D2YELR</code>) is configured inside that stack. When you allow{" "}
           <strong>marketing</strong> cookies, we may also use <strong>Meta Pixel</strong> and the{" "}
           <strong>Meta Conversions API</strong> (hashed email/name and identifiers such as{" "}
-          <code>_fbp</code> / <code>_fbc</code>) for ad measurement and deduplication. Server-side
-          conversion events (for example payment confirmation) may be sent under documented
-          legitimate interest when no new marketing cookies are read for that event. We use{" "}
-          <strong>Google Consent Mode</strong> so tags respect your choices. Authentication uses
-          first-party session cookies; error monitoring may use Sentry in accordance with our
-          subprocessors list.
+          <code>_fbp</code> / <code>_fbc</code>) for ad measurement and deduplication; Meta
+          Platforms Ireland Limited receives this data for advertising when marketing consent is
+          given. Server-side conversion events are sent only when you have allowed marketing
+          cookies. We use <strong>Google Consent Mode</strong> so tags respect your choices.
+          Authentication uses first-party session cookies; error monitoring may use Sentry in
+          accordance with our subprocessors list.
         </p>
         <p>
           You can manage cookie settings through the in-site banner and{" "}

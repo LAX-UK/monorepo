@@ -20,6 +20,7 @@ vi.mock("@/lib/analytics/consent/context", () => ({
 describe("HostedLoginSync", () => {
   afterEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllEnvs();
     window.history.replaceState(null, "", "/auth/post-login");
   });
 
@@ -35,7 +36,11 @@ describe("HostedLoginSync", () => {
 
     await waitFor(() => {
       expect(runHostedPostLoginEffects).toHaveBeenCalledWith(
-        expect.objectContaining({ broadcastOnly: true, analyticsEnabled: false }),
+        expect.objectContaining({
+          broadcastOnly: true,
+          analyticsEnabled: false,
+          conversionsEnabled: false,
+        }),
       );
     });
 
@@ -43,9 +48,35 @@ describe("HostedLoginSync", () => {
 
     await waitFor(() => {
       expect(runHostedPostLoginEffects).toHaveBeenCalledWith(
-        expect.objectContaining({ analyticsOnly: true, analyticsEnabled: true }),
+        expect.objectContaining({
+          analyticsOnly: true,
+          analyticsEnabled: true,
+          conversionsEnabled: false,
+        }),
       );
     });
     expect(clearHostedReauthLoopGuard).toHaveBeenCalled();
   });
+
+  it.each([
+    ["false", false],
+    ["true", true],
+  ])(
+    "with the marketing flag %s, saved marketing consent gives marketingEnabled %s",
+    async (flag, expected) => {
+      vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", flag);
+      window.history.replaceState(null, "", "/auth/post-login?auth_fresh=1&entry_intent=sell");
+      vi.mocked(useConsent).mockReturnValue({
+        snapshot: { analytics: true, marketing: true, version: 1 },
+      } as unknown as ReturnType<typeof useConsent>);
+
+      render(<HostedLoginSync />);
+
+      await waitFor(() => {
+        expect(runHostedPostLoginEffects).toHaveBeenCalledWith(
+          expect.objectContaining({ analyticsOnly: true, marketingEnabled: expected }),
+        );
+      });
+    },
+  );
 });

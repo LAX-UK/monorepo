@@ -2,6 +2,7 @@
 
 import type { MarketingEventName } from "@auction/types";
 import { readConsentFromDocument } from "./consent-headers";
+import { conversionAllowed, gtmAllowed } from "./consent/categories";
 import { isAnalyticsEnabled } from "./is-enabled";
 import { attributionForDataLayer, readAttributionCookie } from "./marketing-attribution-cookie";
 
@@ -58,9 +59,16 @@ function consentAllowsAnalytics(): boolean {
   return c?.analytics === true;
 }
 
+/** Conversion events are advertising events: they need the Marketing choice. */
 function guardConversion(): boolean {
   if (!isAnalyticsEnabled()) return false;
-  return consentAllowsMarketing() && consentAllowsAnalytics();
+  return conversionAllowed(readConsentFromDocument());
+}
+
+/** The page view: either choice puts the container on the page, and each tag gates itself. */
+function guardPageView(): boolean {
+  if (!isAnalyticsEnabled()) return false;
+  return gtmAllowed(readConsentFromDocument());
 }
 
 function guardAnalytics(): boolean {
@@ -76,7 +84,7 @@ export type TrackViewItemInput = {
 };
 
 export function trackPageView(path: string): string | null {
-  if (!guardAnalytics()) return null;
+  if (!guardPageView()) return null;
   const eventId = newEventId();
   const attr = consentAllowsMarketing() ? readAttributionCookie() : null;
   pushDataLayer({

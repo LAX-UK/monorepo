@@ -1,10 +1,6 @@
 import type { Database } from "@auction/db";
 import { InvoiceDueDateExtender } from "@auction/finance-runtime";
-import type {
-  IAttributionStore,
-  IClickIdStore,
-  IMarketingEventPublisher,
-} from "@auction/marketing-events";
+import type { IAttributionStore, IClickIdStore } from "@auction/marketing-events";
 import type { IWatchlistScreeningReader } from "@auction/persistence/interfaces";
 import type { Env } from "../env.js";
 import type { AdminSourceOfFundsQueryService } from "../services/admin/admin-source-of-funds-query.service.js";
@@ -14,6 +10,7 @@ import type { EntityDocumentService } from "../services/entity-document.service.
 import type { ExportService } from "../services/export/export.service.js";
 import type { ImageCleanupService } from "../services/image-cleanup.service.js";
 import type { IKycService } from "../services/interfaces/kyc-service.js";
+import type { IMarketingConsentRecorder } from "../services/interfaces/marketing-consent-recorder.js";
 import type { IMarketingEventService } from "../services/interfaces/marketing-event-service.js";
 import type { IUploadService } from "../services/interfaces/upload-service.js";
 import type { MediaAssetEnricher } from "../services/media-asset-enricher.js";
@@ -31,10 +28,10 @@ import type { ContainerRepositories } from "./create-repositories.js";
 
 export type ContainerComplianceMedia = {
   marketingEventService: IMarketingEventService;
-  marketingEventPublisher: IMarketingEventPublisher;
   clickIdStore: IClickIdStore;
   attributionStore: IAttributionStore;
   marketingAttributionEnabled: boolean;
+  marketingConsentRecorder: IMarketingConsentRecorder;
   kycService: IKycService;
   amlService: AmlService;
   amlScreeningReader: IWatchlistScreeningReader;
@@ -72,7 +69,6 @@ export function createComplianceMedia(input: CreateComplianceMediaInput): Contai
     infra,
     repos,
     platform,
-    marketing,
     invoiceTerms,
   });
   const uploadExportMedia = createComplianceUploadExportMedia({

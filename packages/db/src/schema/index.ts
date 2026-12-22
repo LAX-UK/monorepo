@@ -78,6 +78,7 @@ export * from "./oauth.js";
 export * from "./webhook-events.js";
 export * from "./marketing-event-outbox.js";
 export * from "./marketing-click-ids.js";
+export * from "./marketing-consent-record.js";
 export * from "./marketing-attribution.js";
 export * from "./qr-code.js";
 export * from "./processed-stripe-events.js";

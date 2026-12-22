@@ -4,7 +4,8 @@ const postAuthBroadcast = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/auth-broadcast", () => ({ postAuthBroadcast }));
 const expireSharedActingCookie = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/legal-entity/client-acting-context", () => ({ expireSharedActingCookie }));
-vi.mock("@/lib/analytics/events", () => ({ trackLogin: vi.fn() }));
+const trackLogin = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/analytics/events", () => ({ trackLogin }));
 vi.mock("@/lib/analytics/sell-funnel", () => ({ trackSellAuthHandoff: vi.fn() }));
 
 import { runHostedPostLoginEffects } from "./post-login-effects.client";
@@ -20,9 +21,27 @@ describe("runHostedPostLoginEffects", () => {
       entryIntent: null,
       analyticsEnabled: false,
       marketingEnabled: false,
+      conversionsEnabled: false,
     });
     expect(document.cookie).toContain("lax_acting_legal_entity_id=11111111");
     expect(expireSharedActingCookie).toHaveBeenCalledTimes(1);
     expect(postAuthBroadcast).toHaveBeenCalledWith({ type: "signed-in" });
+  });
+
+  it.each([
+    [
+      "marketing only",
+      { analyticsEnabled: false, marketingEnabled: true, conversionsEnabled: true },
+      1,
+    ],
+    [
+      "analytics only",
+      { analyticsEnabled: true, marketingEnabled: false, conversionsEnabled: false },
+      0,
+    ],
+    ["none", { analyticsEnabled: false, marketingEnabled: false, conversionsEnabled: false }, 0],
+  ])("tracks login on the analytics pass: %s", (_name, consent, calls) => {
+    runHostedPostLoginEffects({ entryIntent: null, analyticsOnly: true, ...consent });
+    expect(trackLogin).toHaveBeenCalledTimes(calls);
   });
 });
