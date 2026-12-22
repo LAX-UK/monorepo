@@ -170,6 +170,9 @@ const PROBES: Probes = {
   }),
   marketingClickIdPurgeRepo: (r) => ({ purgeStale: () => r.purgeStale(earlier) }),
   marketingAttributionPurgeRepo: (r) => ({ purgeStale: () => r.purgeStale(earlier) }),
+  marketingConsentRecordPurgeRepo: (r) => ({
+    purgeCapturedBefore: () => r.purgeCapturedBefore(earlier),
+  }),
   notificationWriteRepo: (r) => ({
     createMany: () =>
       r.createMany([

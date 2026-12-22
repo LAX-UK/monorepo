@@ -545,7 +545,10 @@ const BID_CATEGORIES = [
     ["provided", "observed"],
     "Your marketing consent and its history, category interests, and the campaign attribution LAX recorded about your visits.",
     [
-      f("kind", "Consent, interest or attribution."),
+      f(
+        "kind",
+        "Consent, interest, attribution or a marketing choice recorded for a payment or identity check.",
+      ),
       f("granted", "Whether consent was given."),
       f("changedAt", "When the consent changed."),
       f("source", "Where the consent was given."),
@@ -553,6 +556,15 @@ const BID_CATEGORIES = [
       f("campaign", "The campaign or source recorded for a visit."),
       f("medium", "The marketing medium recorded for a visit, such as email."),
       f("landingPath", "The page you first arrived on, for a recorded visit."),
+      f(
+        "actionKind",
+        "What a recorded marketing choice was made for: a payment, a payment group, a private sale payment or an identity check.",
+      ),
+      f("chosenAt", "When you chose to allow Marketing, as your browser recorded it."),
+      f("recordedAt", "When LAX recorded that choice against the payment or identity check."),
+      f("revokedAt", "When the recorded choice was cancelled, or null while it still stands."),
+      f("fbp", "The Meta browser identifier (_fbp) from the browser where you allowed Marketing."),
+      f("fbc", "The Meta click identifier (_fbc) from that browser, if there was one."),
     ],
   ),
   category(

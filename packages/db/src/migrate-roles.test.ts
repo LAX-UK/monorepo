@@ -653,6 +653,10 @@ describe("migrate-roles invariants", () => {
     expect([...WORKER_FULL_TABLES]).toContain("marketing_click_ids");
   });
 
+  it("WORKER_FULL_TABLES includes marketing_consent_record (retention purge + erasure)", () => {
+    expect([...WORKER_FULL_TABLES]).toContain("marketing_consent_record");
+  });
+
   it("WORKER_FULL_TABLES includes marketing_attribution (retention purge)", () => {
     expect([...WORKER_FULL_TABLES]).toContain("marketing_attribution");
   });
