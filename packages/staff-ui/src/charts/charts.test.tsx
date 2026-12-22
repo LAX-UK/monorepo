@@ -149,7 +149,7 @@ describe("StaffKpiTile", () => {
     ]);
   });
 
-  it("never scales the sparkline: full size or hidden by a container query, and the value truncates", () => {
+  it("never scales the sparkline: value first at its natural width, the spark wraps out of sight", () => {
     const rate: MetricDefinition = { ...hammer, unit: "rate", changeUnit: "points" };
     for (const metric of [hammer, rate]) {
       const { container, unmount } = render(
@@ -159,21 +159,30 @@ describe("StaffKpiTile", () => {
           series={[1, 2, 3, 4]}
         />,
       );
-      // The frame is the query container.
-      expect(container.querySelector("[data-kpi-tile]")?.className).toContain("@container");
       const value = container.querySelector("span.font-staff-display") as HTMLElement;
-      expect(value.className).toContain("min-w-0");
+      // The row is one clipped line; the value never shrinks and truncates only past the tile.
+      const row = value.parentElement as HTMLElement;
+      expect(row.className).toContain("flex-wrap");
+      expect(row.className).toContain("overflow-hidden");
+      expect(row.className).toContain("h-8");
+      expect(value.className).toContain("shrink-0");
+      expect(value.className).toContain("max-w-full");
       expect(value.className).toContain("truncate");
-      expect(value.className).not.toContain("shrink-0");
+      expect(row.firstElementChild).toBe(value);
       expect(value.getAttribute("title")).toBeTruthy();
       const svgs = [...container.querySelectorAll("svg")];
       expect(svgs.map((svg) => svg.getAttribute("width"))).toEqual(["56", "88"]);
+      expect(
+        svgs.map((svg) => svg.getAttribute("class")?.split(" ").includes("sm:hidden")),
+      ).toEqual([true, false]);
+      expect(
+        svgs.map((svg) => svg.getAttribute("class")?.split(" ").includes("max-sm:hidden")),
+      ).toEqual([false, true]);
       for (const svg of svgs) {
         const classes = (svg.getAttribute("class") ?? "").split(" ");
         expect(classes).toContain("shrink-0");
-        expect(classes).toContain("hidden");
         expect(classes).not.toContain("min-w-0");
-        expect(classes.some((name) => name.startsWith("@[") || name.includes(":@["))).toBe(true);
+        expect(classes.some((name) => name.includes("@["))).toBe(false);
       }
       unmount();
     }
