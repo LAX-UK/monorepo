@@ -1,4 +1,4 @@
-import type { HashedUserData, MarketingUserRef } from "@auction/types";
+import type { ClickIds, HashedUserData, MarketingUserRef } from "@auction/types";
 import type { IClickIdStore } from "./interfaces/click-id-store.js";
 import type { IMarketingProfileReader } from "./interfaces/marketing-profile-reader.js";
 import type { IPiiHasher } from "./interfaces/pii-hasher.js";
@@ -14,14 +14,23 @@ export class ProfileUserIdentityResolver implements IUserIdentityResolver {
     private readonly hasher: IPiiHasher,
   ) {}
 
-  async resolve(userRef: MarketingUserRef): Promise<ResolvedUserIdentity> {
+  async resolve(
+    userRef: MarketingUserRef,
+    eventClickIds?: ClickIds,
+  ): Promise<ResolvedUserIdentity> {
     if (userRef.kind === "anon") {
-      return { external_id: [this.hasher.hashExternalId(userRef.anonId)] };
+      const anonData: HashedUserData = {
+        external_id: [this.hasher.hashExternalId(userRef.anonId)],
+      };
+      if (eventClickIds?.fbp) anonData.fbp = eventClickIds.fbp;
+      if (eventClickIds?.fbc) anonData.fbc = eventClickIds.fbc;
+      return anonData;
     }
 
+    // Click ids on the event come from the consenting browser; never mix them with the stored row.
     const [profile, clickIds] = await Promise.all([
       this.profileReader.getProfile(userRef.userId),
-      this.clickIdStore.get(userRef.userId),
+      eventClickIds ? Promise.resolve(eventClickIds) : this.clickIdStore.get(userRef.userId),
     ]);
 
     const userData: HashedUserData = {

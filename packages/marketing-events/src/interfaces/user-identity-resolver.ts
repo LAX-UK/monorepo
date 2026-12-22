@@ -1,7 +1,8 @@
-import type { HashedUserData, MarketingUserRef } from "@auction/types";
+import type { ClickIds, HashedUserData, MarketingUserRef } from "@auction/types";
 
 export type ResolvedUserIdentity = HashedUserData;
 
 export interface IUserIdentityResolver {
-  resolve(userRef: MarketingUserRef): Promise<ResolvedUserIdentity>;
+  /** `clickIds` from the event, when present, are used instead of the per-user stored ones. */
+  resolve(userRef: MarketingUserRef, clickIds?: ClickIds): Promise<ResolvedUserIdentity>;
 }

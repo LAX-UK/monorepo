@@ -22,11 +22,22 @@ export type MarketingActionSource = "website" | "system_generated" | "physical_s
  */
 export type MarketingConsentBasis = "consent";
 
+/**
+ * `request`: consent given on the request that produced the event (the default when absent).
+ * `carried`: consent captured earlier on the same journey and replayed by the server; it must
+ * say when it was captured so the rule can refuse it once it is too old.
+ */
+export type MarketingConsentSource = "request" | "carried";
+
 export type MarketingEventConsent = {
   marketing: boolean;
   analytics: boolean;
   basis: MarketingConsentBasis;
-};
+} & (
+  | { source?: "request"; capturedAt?: number }
+  /** `capturedAt` is unix seconds. */
+  | { source: "carried"; capturedAt: number }
+);
 
 export type MarketingUserRef = { kind: "user"; userId: string } | { kind: "anon"; anonId: string };
 
@@ -52,6 +63,11 @@ export type MarketingEventBase = {
   clientContext?: MarketingClientContext;
   /** Immutable campaign snapshot at event time (consent-based events only). */
   attribution?: MarketingAttributionSnapshot;
+  /**
+   * Browser click ids captured with the consent behind this event. When present they are used
+   * instead of the per-user stored click ids.
+   */
+  clickIds?: ClickIds;
 };
 
 export type BidPlacedCustomData = {
