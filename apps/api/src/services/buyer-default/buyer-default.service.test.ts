@@ -35,6 +35,7 @@ function facts(over: Partial<BuyerDefaultLotFacts> = {}): BuyerDefaultLotFacts {
     payment: {
       id: "pay-1",
       status: "pending",
+      moneyReceived: false,
       amount: "1200.00",
       raisedAt: new Date("2026-11-01T10:00:00Z"),
       dueAt: null,
@@ -100,10 +101,19 @@ describe("BuyerDefaultService permissions and guards", () => {
     expect(deps.repository.record).not.toHaveBeenCalled();
   });
 
-  it("refuses a lot that is paid, held for checks or not found", async () => {
+  it("refuses a lot that is paid, held for checks with money received, or not found", async () => {
     for (const status of ["captured", "requires_manual_review"] as const) {
       const { service, deps } = setup(
-        facts({ payment: { id: "p", status, amount: "1", raisedAt: new Date(), dueAt: null } }),
+        facts({
+          payment: {
+            id: "p",
+            status,
+            moneyReceived: true,
+            amount: "1",
+            raisedAt: new Date(),
+            dueAt: null,
+          },
+        }),
       );
       const result = await service.record(salesManager, "lot-1", input);
       expect(result.isErr() && result.error.status).toBe(409);
@@ -111,6 +121,53 @@ describe("BuyerDefaultService permissions and guards", () => {
     }
     const missing = await setup(null).service.record(salesManager, "lot-1", input);
     expect(missing.isErr() && missing.error.status).toBe(404);
+  });
+
+  it("records a default on a payment held for checks when no money has been received", async () => {
+    const { service, deps } = setup(
+      facts({
+        payment: {
+          id: "pay-held",
+          status: "requires_manual_review",
+          moneyReceived: false,
+          amount: "1200.00",
+          raisedAt: new Date(),
+          dueAt: null,
+        },
+      }),
+    );
+    const result = await service.record(salesManager, "lot-1", input);
+    expect(result.isOk()).toBe(true);
+    expect(deps.repository.record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ paymentId: "pay-held" }),
+    );
+    expect(deps.recorder.recordBuyerDefaulted).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ paymentId: "pay-held" }),
+      salesManager.userId,
+    );
+    expect(deps.closeCheckout).toHaveBeenCalledWith("pay-held");
+  });
+
+  it("reports a conflict when money lands on a held payment before the default is written", async () => {
+    const { service, deps } = setup(
+      facts({
+        payment: {
+          id: "pay-held",
+          status: "requires_manual_review",
+          moneyReceived: false,
+          amount: "1200.00",
+          raisedAt: new Date(),
+          dueAt: null,
+        },
+      }),
+    );
+    deps.repository.record.mockRejectedValueOnce(new BuyerDefaultConflictError());
+    const result = await service.record(salesManager, "lot-1", input);
+    expect(result.isErr() && result.error.status).toBe(409);
+    expect(deps.recorder.recordBuyerDefaulted).not.toHaveBeenCalled();
   });
 
   it("reports a conflict when the lot or invoice changed in the meantime", async () => {

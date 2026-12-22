@@ -61,6 +61,7 @@ const NEXT_BIDDER = {
   noneReason: null,
   skippedBidders: [],
   offersMade: 0,
+  paymentHeldNoMoney: false,
 };
 
 const FULL: LotActionAccess = {
@@ -292,6 +293,29 @@ describe("useLotActions", () => {
       expect(notifySuccess).toHaveBeenCalledWith("Re-offer started: the seller has been asked"),
     );
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it("tells staff when the payment is held for checks and no money has been received", async () => {
+    const ended = { ...lot, status: "ended" as const, hasWinner: true };
+    const note =
+      "The payment is held for checks and no money has been received. Recording a default cancels it.";
+    previewAction.mockResolvedValueOnce({
+      ok: true,
+      data: { ...NEXT_BIDDER, paymentHeldNoMoney: true },
+    });
+    const { unmount } = render(<Harness target={ended} />);
+    fireEvent.click(screen.getByRole("button", { name: "Buyer default…" }));
+    expect(await screen.findByText(note)).toBeInTheDocument();
+    unmount();
+
+    previewAction.mockResolvedValueOnce({
+      ok: true,
+      data: { ...NEXT_BIDDER, paymentHeldNoMoney: false },
+    });
+    render(<Harness target={ended} />);
+    fireEvent.click(screen.getByRole("button", { name: "Buyer default…" }));
+    await screen.findByRole("radio", { name: /Offer to the next bidder/ });
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
   });
 
   describe("offering to the next bidder", () => {

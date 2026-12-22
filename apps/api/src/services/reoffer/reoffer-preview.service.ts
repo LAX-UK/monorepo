@@ -6,6 +6,7 @@ import {
   type PlacedBid,
   type PriorOffer,
   offersCountedTowardCap,
+  paymentIsPaidOrBeingPaid,
   selectNextBidder,
 } from "@auction/domain";
 import type { IReofferStaffReader, IReofferWorkflowReader } from "@auction/persistence/interfaces";
@@ -21,7 +22,10 @@ import type { IReofferAtgGuard } from "./reoffer-ports.js";
 export type ReofferPreviewServiceDeps = {
   db: Database;
   staff: IReofferStaffReader;
-  workflow: Pick<IReofferWorkflowReader, "placedBids" | "latestDefault" | "priorOffers">;
+  workflow: Pick<
+    IReofferWorkflowReader,
+    "placedBids" | "latestDefault" | "priorOffers" | "paymentStatuses"
+  >;
   atg: IReofferAtgGuard;
 };
 
@@ -54,6 +58,11 @@ export class ReofferPreviewService {
         : null;
     if (!buyer) return this.empty({ soldOnAtg, noneReason: "no_buyer" });
 
+    const payments = await workflow.paymentStatuses(db, lotId);
+    const paymentHeldNoMoney =
+      payments.some((p) => p.status === "requires_manual_review" && !p.moneyReceived) &&
+      !payments.some((p) => paymentIsPaidOrBeingPaid(p.status, p.moneyReceived));
+
     const bids = await workflow.placedBids(db, lotId);
     const prior = latest ? await workflow.priorOffers(db, latest.id) : [];
     const picked = selectNextBidder({ bids, defaultingBuyer: buyer, alreadyOffered: prior });
@@ -64,6 +73,7 @@ export class ReofferPreviewService {
         noneReason: picked.reason,
         offersMade,
         skipped: picked.skipped,
+        paymentHeldNoMoney,
       });
     }
 
@@ -84,6 +94,7 @@ export class ReofferPreviewService {
       noneReason: null,
       skippedBidders: picked.skipped,
       offersMade,
+      paymentHeldNoMoney,
     });
   }
 
@@ -146,6 +157,7 @@ export class ReofferPreviewService {
     noneReason: ReofferPreview["noneReason"];
     offersMade?: number;
     skipped?: ReofferPreview["skippedBidders"];
+    paymentHeldNoMoney?: boolean;
   }): ReofferPreview {
     return reofferPreviewSchema.parse({
       soldOnAtg: input.soldOnAtg,
@@ -153,6 +165,7 @@ export class ReofferPreviewService {
       noneReason: input.noneReason,
       skippedBidders: input.skipped ?? [],
       offersMade: input.offersMade ?? 0,
+      paymentHeldNoMoney: input.paymentHeldNoMoney ?? false,
     });
   }
 }

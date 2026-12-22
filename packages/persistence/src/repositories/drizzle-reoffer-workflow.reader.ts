@@ -9,6 +9,7 @@ import {
   lotReoffer,
   payment,
 } from "@auction/db/schema";
+import { invoiceHoldsMoney } from "@auction/domain";
 import type { BidderAccountState, PriorOffer, ReofferRecord } from "@auction/domain";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import type { LotReofferView } from "../interfaces/lot-reoffer.js";
@@ -144,7 +145,18 @@ export class DrizzleReofferWorkflowReader implements IReofferWorkflowReader {
   }
 
   async paymentStatuses(db: Database, lotId: string) {
-    return db.select({ status: payment.status }).from(payment).where(eq(payment.lotId, lotId));
+    const rows = await db
+      .select({
+        status: payment.status,
+        stripeChargeId: payment.stripeChargeId,
+        transferReceivedPence: payment.transferReceivedPence,
+      })
+      .from(payment)
+      .where(eq(payment.lotId, lotId));
+    return rows.map(({ status, ...money }) => ({
+      status,
+      moneyReceived: invoiceHoldsMoney(money),
+    }));
   }
 
   async placedBids(db: Database, lotId: string): Promise<PlacedBidWithId[]> {

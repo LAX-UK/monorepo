@@ -1,6 +1,7 @@
 import type { Database } from "@auction/db";
 import { bid, bidInvoice, buyerDefault, lot, lotFulfilment, payment } from "@auction/db/schema";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { invoiceHoldsMoney } from "@auction/domain";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import {
   BuyerDefaultConflictError,
   type BuyerDefaultLotFacts,
@@ -12,6 +13,8 @@ import { DrizzleLotTransitionGuardReader } from "./drizzle-lot-transition-guard.
 
 /** Payments that can still be voided: nothing has been paid or is being paid. */
 const VOIDABLE = ["pending", "cancelled"] as const;
+/** A payment held for checks is voidable only while no money has been received on it. */
+const HELD = "requires_manual_review";
 const OPEN_FIRST = ["pending", "authorized", "captured", "requires_manual_review", "refunded"];
 
 export class DrizzleBuyerDefaultReader implements IBuyerDefaultReader {
@@ -47,6 +50,8 @@ export class DrizzleBuyerDefaultReader implements IBuyerDefaultReader {
             .select({
               id: payment.id,
               status: payment.status,
+              stripeChargeId: payment.stripeChargeId,
+              transferReceivedPence: payment.transferReceivedPence,
               amount: payment.amount,
               raisedAt: payment.createdAt,
               dueAt: bidInvoice.dueAt,
@@ -99,6 +104,7 @@ export class DrizzleBuyerDefaultReader implements IBuyerDefaultReader {
         ? {
             id: p.id,
             status: p.status,
+            moneyReceived: invoiceHoldsMoney(p),
             amount: String(p.amount),
             raisedAt: p.raisedAt,
             dueAt: p.dueAt,
@@ -131,10 +137,27 @@ export class DrizzleBuyerDefaultRepository implements IBuyerDefaultRepository {
     }
 
     if (input.paymentId) {
+      // The payment row is locked and read again here: the earlier read may be stale, and a
+      // charge or a bank transfer can land at any moment before this lock is taken.
+      const [row] = await tx
+        .select({
+          status: payment.status,
+          stripeChargeId: payment.stripeChargeId,
+          transferReceivedPence: payment.transferReceivedPence,
+        })
+        .from(payment)
+        .where(eq(payment.id, input.paymentId))
+        .for("update")
+        .limit(1);
+      const voidable =
+        row !== undefined &&
+        ((VOIDABLE as readonly string[]).includes(row.status) ||
+          (row.status === HELD && !invoiceHoldsMoney(row)));
+      if (!voidable) throw new BuyerDefaultConflictError();
       const voided = await tx
         .update(payment)
         .set({ status: "cancelled" })
-        .where(and(eq(payment.id, input.paymentId), inArray(payment.status, [...VOIDABLE])))
+        .where(and(eq(payment.id, input.paymentId), eq(payment.status, row.status)))
         .returning({ id: payment.id });
       if (voided.length === 0) throw new BuyerDefaultConflictError();
     }

@@ -85,6 +85,7 @@ export const PREVIEW: ReofferPreview = {
   noneReason: null,
   skippedBidders: [],
   offersMade: 1,
+  paymentHeldNoMoney: false,
 };
 
 export const NO_PREVIEW: ReofferPreview = {
@@ -93,4 +94,5 @@ export const NO_PREVIEW: ReofferPreview = {
   noneReason: "no_other_bidder",
   skippedBidders: [],
   offersMade: 0,
+  paymentHeldNoMoney: false,
 };

@@ -123,6 +123,12 @@ export function BuyerDefaultDialog(props: BuyerDefaultDialogViewProps) {
         placeholder: "For example: no payment after two reminders and no reply from the buyer.",
       }}
     >
+      {props.nextBidder.status === "ready" && props.nextBidder.preview.paymentHeldNoMoney ? (
+        <Notice tone="info" title="Payment held">
+          The payment is held for checks and no money has been received. Recording a default cancels
+          it.
+        </Notice>
+      ) : null}
       {props.failure ? (
         <Notice tone="danger" alert title="That did not go through">
           {props.failure}

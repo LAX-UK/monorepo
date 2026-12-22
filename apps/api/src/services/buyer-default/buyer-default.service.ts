@@ -97,7 +97,9 @@ export class BuyerDefaultService {
       {
         lotStatus: lot.status,
         winnerId: lot.winnerId,
-        payment: facts.payment ? { status: facts.payment.status } : null,
+        payment: facts.payment
+          ? { status: facts.payment.status, moneyReceived: facts.payment.moneyReceived }
+          : null,
         fulfilmentStatus: facts.fulfilmentStatus,
         hasOpenDispute: facts.hasOpenDispute,
         underbidder,
