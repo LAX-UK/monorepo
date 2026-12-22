@@ -447,11 +447,10 @@ export default function PrivacyPage() {
           <strong>Meta Conversions API</strong> (hashed email/name and identifiers such as{" "}
           <code>_fbp</code> / <code>_fbc</code>) for ad measurement and deduplication; Meta
           Platforms Ireland Limited receives this data for advertising when marketing consent is
-          given. Server-side conversion events (for example payment confirmation) may be sent under
-          documented legitimate interest when no new marketing cookies are read for that event. We
-          use <strong>Google Consent Mode</strong> so tags respect your choices. Authentication uses
-          first-party session cookies; error monitoring may use Sentry in accordance with our
-          subprocessors list.
+          given. Server-side conversion events are sent only when you have allowed marketing
+          cookies. We use <strong>Google Consent Mode</strong> so tags respect your choices.
+          Authentication uses first-party session cookies; error monitoring may use Sentry in
+          accordance with our subprocessors list.
         </p>
         <p>
           You can manage cookie settings through the in-site banner and{" "}

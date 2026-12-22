@@ -16,7 +16,11 @@ export type MarketingEventName = (typeof MARKETING_EVENT_NAMES)[number];
 
 export type MarketingActionSource = "website" | "system_generated" | "physical_store";
 
-export type MarketingConsentBasis = "consent" | "legitimate_interest";
+/**
+ * Older stored rows may still carry the removed `legitimate_interest` value. They are treated
+ * as not consented: only `consent.marketing === true` allows sending.
+ */
+export type MarketingConsentBasis = "consent";
 
 export type MarketingEventConsent = {
   marketing: boolean;

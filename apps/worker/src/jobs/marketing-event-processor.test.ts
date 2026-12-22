@@ -1,0 +1,81 @@
+import type { MarketingEvent } from "@auction/types";
+import { describe, expect, it, vi } from "vitest";
+import type { WorkerEnv } from "../env.js";
+import {
+  MARKETING_CONSENT_NOT_GRANTED_REASON,
+  type MarketingEventProcessorDeps,
+  processMarketingEventJob,
+} from "./marketing-event-processor.js";
+
+vi.mock("../lib/marketing-events-enabled.js", () => ({ isMarketingEventsEnabled: () => true }));
+
+function makeEvent(consent: unknown): MarketingEvent {
+  return {
+    eventId: "evt-1",
+    name: "Purchase",
+    eventTime: 1_700_000_000,
+    actionSource: "website",
+    userIdOrAnon: { kind: "user", userId: "u1" },
+    consent,
+    customData: {},
+  } as unknown as MarketingEvent;
+}
+
+function setup() {
+  const outbox = {
+    claimSingle: vi.fn().mockResolvedValue(true),
+    claimStuckBatch: vi.fn(),
+    applyPublishOutcome: vi.fn().mockResolvedValue(null),
+    purgeStaleTerminal: vi.fn(),
+  };
+  const identityResolver = { resolve: vi.fn().mockResolvedValue({}) };
+  const sgtmPublisher = { publish: vi.fn().mockResolvedValue({ status: "sent", vendor: "sgtm" }) };
+  const enqueueCapiBatch = vi.fn().mockResolvedValue(undefined);
+  const deps = {
+    marketingEventOutboxWorker: outbox,
+    env: {} as WorkerEnv,
+    log: { info: vi.fn(), debug: vi.fn(), warn: vi.fn() },
+    identityResolver,
+    sgtmPublisher,
+    enqueueCapiBatch,
+  } as unknown as MarketingEventProcessorDeps;
+  return { deps, outbox, identityResolver, sgtmPublisher, enqueueCapiBatch };
+}
+
+describe("processMarketingEventJob consent", () => {
+  it.each([
+    [
+      "legacy legitimate_interest basis",
+      { marketing: false, analytics: false, basis: "legitimate_interest" },
+    ],
+    ["marketing denied", { marketing: false, analytics: true, basis: "consent" }],
+    ["missing consent", undefined],
+  ])("skips and never publishes (%s)", async (_label, consent) => {
+    const { deps, outbox, identityResolver, sgtmPublisher, enqueueCapiBatch } = setup();
+    const event = makeEvent(consent);
+
+    await processMarketingEventJob(deps, event);
+
+    expect(outbox.applyPublishOutcome).toHaveBeenCalledWith(event, {
+      status: "skipped",
+      reason: MARKETING_CONSENT_NOT_GRANTED_REASON,
+    });
+    expect(identityResolver.resolve).not.toHaveBeenCalled();
+    expect(sgtmPublisher.publish).not.toHaveBeenCalled();
+    expect(enqueueCapiBatch).not.toHaveBeenCalled();
+  });
+
+  it("publishes a consented event", async () => {
+    const { deps, outbox, identityResolver, sgtmPublisher } = setup();
+    const event = makeEvent({ marketing: true, analytics: true, basis: "consent" });
+
+    await processMarketingEventJob(deps, event);
+
+    expect(identityResolver.resolve).toHaveBeenCalledOnce();
+    expect(sgtmPublisher.publish).toHaveBeenCalledOnce();
+    expect(outbox.applyPublishOutcome).toHaveBeenCalledWith(event, {
+      status: "sent",
+      vendor: "sgtm",
+    });
+  });
+});
