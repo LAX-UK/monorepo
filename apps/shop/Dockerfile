@@ -27,7 +27,8 @@ ENV NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN=$NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN
 ENV NEXT_PUBLIC_COOKIE_NAME_PREFIX=$NEXT_PUBLIC_COOKIE_NAME_PREFIX
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY apps/shop ./apps/shop
-RUN pnpm turbo run build --filter=@auction/shop
+RUN pnpm turbo run build --filter=@auction/shop \
+    && find apps/shop/.next/static -name "*.map" -delete
 # sharp's native addon loads libvips through its library path, not through `require`, so the
 # standalone trace keeps the addon and leaves libvips out. Copy libvips to where the addon looks
 # for it (beside it in pnpm's store), and stop the build if it is still missing.

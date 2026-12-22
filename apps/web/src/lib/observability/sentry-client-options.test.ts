@@ -258,15 +258,41 @@ describe("browser tracing turned on by navigation (session started on a public p
 
 type Frame = { filename?: string; abs_path?: string };
 
-function errorEvent(frames?: Frame[]) {
+function errorEvent(frames?: Frame[], mechanism?: { handled: boolean }) {
   return {
-    exception: { values: [{ type: "RangeError", ...(frames ? { stacktrace: { frames } } : {}) }] },
+    exception: {
+      values: [
+        {
+          type: "RangeError",
+          ...(mechanism ? { mechanism: { type: "generic", ...mechanism } } : {}),
+          ...(frames ? { stacktrace: { frames } } : {}),
+        },
+      ],
+    },
   };
 }
 
+type ProcessEvent = (event: object, hint: object, client: object) => object | null;
+
+/** The SDK's own frame normalization, which runs on every browser event before our filter. */
+function sdkFrameNormalization(): ProcessEvent {
+  const require = createRequire(import.meta.url);
+  const sdkDir = path.dirname(require.resolve("@sentry/nextjs/package.json"));
+  const { nextjsClientStackFrameNormalizationIntegration } = require(
+    path.join(sdkDir, "build/cjs/client/clientNormalizationIntegration.js"),
+  ) as {
+    nextjsClientStackFrameNormalizationIntegration: (options: object) => {
+      processEvent: ProcessEvent;
+    };
+  };
+  return nextjsClientStackFrameNormalizationIntegration({
+    rewriteFramesAssetPrefixPath: "",
+    experimentalThirdPartyOriginStackFrames: false,
+  }).processEvent;
+}
+
 describe("first-party error filter", () => {
-  const filter = () =>
-    firstPartyErrorFilter()[0] as NonNullable<ReturnType<typeof firstPartyErrorFilter>[0]>;
+  const filter = firstPartyErrorFilter();
   const ours = `${window.location.origin}/_next/static/chunks/main-app.js`;
 
   it("is installed on public and account pages alike, and keeps the existing integrations", () => {
@@ -283,28 +309,85 @@ describe("first-party error filter", () => {
       { filename: "chrome-extension://abc/content.js", abs_path: "undefined" },
       { filename: "https://other.example.test/_next/static/chunks/x.js" },
     ]);
-    expect(filter().processEvent(event)).toBeNull();
+    expect(filter.processEvent(event)).toBeNull();
   });
 
   it.each([
     ["a same-origin /_next/static/ filename", { filename: ours }],
     ["a relative /_next/static/ filename", { filename: "/_next/static/chunks/a.js" }],
-    ["an app:/// rewritten filename", { filename: "app:///_next/static/chunks/a.js" }],
+    ["an app:///_next/static/ rewritten filename", { filename: "app:///_next/static/chunks/a.js" }],
     ["a first-party abs_path", { filename: "undefined", abs_path: ours }],
   ])("keeps an error with any frame that is %s", (_name, firstParty) => {
     const event = errorEvent([
       { filename: "https://translate.example.test/inject.js" },
       firstParty,
     ]);
-    expect(filter().processEvent(event)).toBe(event);
+    expect(filter.processEvent(event)).toBe(event);
+  });
+
+  it("drops page and injected-script frames that the SDK rewrote to app:///", () => {
+    expect(filter.processEvent(errorEvent([{ filename: "app:///about" }]))).toBeNull();
+    expect(filter.processEvent(errorEvent([{ filename: "app:///inject.js" }]))).toBeNull();
+    expect(filter.processEvent(errorEvent([{ filename: "<anonymous>" }]))).toBeNull();
+  });
+
+  it("keeps an event with one first-party frame among rewritten ones", () => {
+    const event = errorEvent([
+      { filename: "app:///about" },
+      { filename: "app:///_next/static/chunks/x.js" },
+    ]);
+    expect(filter.processEvent(event)).toBe(event);
+  });
+
+  it("keeps a chained exception when only one value has a first-party frame", () => {
+    const event = {
+      exception: {
+        values: [
+          { stacktrace: { frames: [{ filename: "app:///inject.js" }] } },
+          { stacktrace: { frames: [{ filename: "app:///_next/static/chunks/x.js" }] } },
+        ],
+      },
+    };
+    expect(filter.processEvent(event)).toBe(event);
+  });
+
+  it("keeps an explicitly captured exception even without a first-party frame", () => {
+    // Our inline scripts (chunk-load recovery, theme, viewer-zone and consent init) have page-URL frames.
+    const inline = errorEvent([{ filename: "app:///about" }], { handled: true });
+    expect(filter.processEvent(inline)).toBe(inline);
+    const unhandled = errorEvent([{ filename: "app:///about" }], { handled: false });
+    expect(filter.processEvent(unhandled)).toBeNull();
   });
 
   it("keeps an event with no stack frames", () => {
     const noStack = errorEvent();
-    expect(filter().processEvent(noStack)).toBe(noStack);
+    expect(filter.processEvent(noStack)).toBe(noStack);
     const emptyFrames = errorEvent([]);
-    expect(filter().processEvent(emptyFrames)).toBe(emptyFrames);
+    expect(filter.processEvent(emptyFrames)).toBe(emptyFrames);
     const messageOnly = { message: "Ma" };
-    expect(filter().processEvent(messageOnly)).toBe(messageOnly);
+    expect(filter.processEvent(messageOnly)).toBe(messageOnly);
+  });
+
+  describe("after the SDK's frame normalization (production order)", () => {
+    const normalize = (frames: Frame[]) =>
+      sdkFrameNormalization()(errorEvent(frames), {}, {}) as ReturnType<typeof errorEvent>;
+    const origin = window.location.origin;
+
+    it("drops a page URL and an injected script, which normalization rewrites to app:///", () => {
+      const event = normalize([
+        { filename: `${origin}/about` },
+        { filename: "https://translate.example.test/inject.js" },
+      ]);
+      expect(event.exception.values[0]?.stacktrace?.frames?.map((f) => f.filename)).toEqual([
+        "app:///about",
+        "app:///inject.js",
+      ]);
+      expect(filter.processEvent(event)).toBeNull();
+    });
+
+    it("keeps an event with one of our bundles", () => {
+      const event = normalize([{ filename: `${origin}/about` }, { filename: ours }]);
+      expect(filter.processEvent(event)).toBe(event);
+    });
   });
 });

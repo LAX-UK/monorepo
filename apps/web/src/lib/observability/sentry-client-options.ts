@@ -55,17 +55,29 @@ type NamedIntegration = { name: string };
 
 type StackFrame = { filename?: string; abs_path?: string };
 type FilterableEvent = {
-  exception?: { values?: { stacktrace?: { frames?: StackFrame[] } }[] };
+  exception?: {
+    values?: { mechanism?: { handled?: boolean }; stacktrace?: { frames?: StackFrame[] } }[];
+  };
 };
 
-/** True when a frame's file is one of our own bundles: `app:///` or same-origin `/_next/static/`. */
+const FIRST_PARTY_PREFIXES = ["app:///_next/static/", "/_next/static/"];
+
+/**
+ * True when a frame's file is one of our own bundles: `app:///_next/static/`, `/_next/static/` or
+ * `${location.origin}/_next/static/`. A bare `app:///` is not enough: the SDK's Next.js frame
+ * normalization rewrites the origin of every URL frame (page URLs and third-party scripts too) to
+ * `app:///` before this filter runs, so only the `_next/static` path tells our bundles apart.
+ *
+ * Trade-off: our own inline scripts (chunk-load recovery, theme, viewer-zone and consent init)
+ * produce page-URL frames, not `_next/static` ones, so their unhandled errors are dropped here.
+ * Explicit captures (`mechanism.handled === true`) are kept by `dropInjectedScriptErrors`.
+ */
 function isFirstPartyFrame(frame: StackFrame): boolean {
   const origin = typeof location === "undefined" ? "" : location.origin;
   return [frame.filename, frame.abs_path].some(
     (file) =>
       typeof file === "string" &&
-      (file.startsWith("app:///") ||
-        file.startsWith("/_next/static/") ||
+      (FIRST_PARTY_PREFIXES.some((prefix) => file.startsWith(prefix)) ||
         (origin !== "" && file.startsWith(`${origin}/_next/static/`))),
   );
 }
@@ -73,21 +85,22 @@ function isFirstPartyFrame(frame: StackFrame): boolean {
 /**
  * Drops an error event that has stack frames when none of them is ours: errors raised only by
  * scripts the browser or an extension injects (translation, in-app browsers). Events with no
- * frames, or with at least one frame from our bundles, are kept.
+ * frames, with at least one frame from our bundles, or with an explicitly captured
+ * (`handled: true`) exception are kept.
  */
 export function dropInjectedScriptErrors<T extends object>(event: T): T | null {
-  const frames = ((event as FilterableEvent).exception?.values ?? []).flatMap(
-    (value) => value.stacktrace?.frames ?? [],
-  );
+  const values = (event as FilterableEvent).exception?.values ?? [];
+  if (values.some((value) => value.mechanism?.handled === true)) return event;
+  const frames = values.flatMap((value) => value.stacktrace?.frames ?? []);
   if (frames.length === 0) return event;
   return frames.some(isFirstPartyFrame) ? event : null;
 }
 
 /** The first-party filter as an integration: no SDK helper, no build-time module metadata. */
-export function firstPartyErrorFilter(): (NamedIntegration & {
+export function firstPartyErrorFilter(): NamedIntegration & {
   processEvent: typeof dropInjectedScriptErrors;
-})[] {
-  return [{ name: "FirstPartyErrorFilter", processEvent: dropInjectedScriptErrors }];
+} {
+  return { name: "FirstPartyErrorFilter", processEvent: dropInjectedScriptErrors };
 }
 
 /** The SDK's default integrations plus the first-party filter, minus tracing where unwanted. */
@@ -98,7 +111,7 @@ function withFirstPartyFilter<T extends NamedIntegration>(
   const kept = options.tracing
     ? defaults
     : defaults.filter((integration) => integration.name !== BROWSER_TRACING_INTEGRATION);
-  return [...kept, ...(firstPartyErrorFilter() as unknown as T[])];
+  return [...kept, firstPartyErrorFilter() as T];
 }
 
 type NextSentryOptions = ReturnType<typeof createNextSentryOptions>;
@@ -143,7 +156,8 @@ function tracingSampling(dsn: string, currentPathname: () => string) {
  * staff page of the session: a session that loads one keeps the tracing integration and the sample
  * rates from the start; a session that loads a public page gets neither, so it sends no
  * transactions, until it client-navigates into the account or staff area
- * (`enableBrowserTracingOnNavigation`). Once on, the sampler drops spans of public pages.
+ * (`enableBrowserTracingOnNavigation`). Once on, the sampler drops spans of public pages. On every
+ * page the first-party filter (`firstPartyErrorFilter`) drops events raised only by injected scripts.
  */
 export function createWebClientSentryOptions(
   dsn: string,
