@@ -68,3 +68,30 @@ describe("ProfileUserIdentityResolver click ids", () => {
     expect(data.fbp).toBe("event-fbp");
   });
 });
+
+describe("ProfileUserIdentityResolver edge cases", () => {
+  it("sets event click ids for a signed-in user with no profile row", async () => {
+    const { resolver } = setup();
+
+    const data = await resolver.resolve(
+      { kind: "user", userId: "u1" },
+      { fbp: "event-fbp", fbc: "event-fbc" },
+    );
+
+    expect(data.external_id).toEqual(["h(u1)"]);
+    expect(data.fbp).toBe("event-fbp");
+    expect(data.fbc).toBe("event-fbc");
+    expect(data.em).toBeUndefined();
+  });
+
+  it("falls back to the stored row when clickIds is an empty object", async () => {
+    const { resolver, profileReader, clickIdStore } = setup();
+    (profileReader.getProfile as ReturnType<typeof vi.fn>).mockResolvedValue(profile);
+
+    const data = await resolver.resolve({ kind: "user", userId: "u1" }, {});
+
+    expect(clickIdStore.get).toHaveBeenCalledWith("u1");
+    expect(data.fbp).toBe("stored-fbp");
+    expect(data.fbc).toBe("stored-fbc");
+  });
+});

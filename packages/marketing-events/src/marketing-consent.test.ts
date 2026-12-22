@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { CARRIED_CONSENT_MAX_AGE, isMarketingConsentGranted } from "./marketing-consent.js";
+import {
+  CARRIED_CONSENT_MAX_AGE,
+  CLOCK_SKEW_SECONDS,
+  isMarketingConsentGranted,
+} from "./marketing-consent.js";
 
 describe("isMarketingConsentGranted", () => {
   it("is true only when marketing is true", () => {
@@ -91,6 +95,24 @@ describe("isMarketingConsentGranted", () => {
         },
       } as never;
       expect(isMarketingConsentGranted(legacy, nowAt(0))).toBe(false);
+    });
+
+    it("refuses a capturedAt given in milliseconds", () => {
+      expect(isMarketingConsentGranted(carried(capturedAt * 1000), nowAt(0))).toBe(false);
+    });
+
+    it("refuses a capturedAt 1 hour in the future", () => {
+      expect(isMarketingConsentGranted(carried(capturedAt + 3600), nowAt(0))).toBe(false);
+    });
+
+    it("allows a capturedAt 4 minutes in the future", () => {
+      expect(isMarketingConsentGranted(carried(capturedAt + 240), nowAt(0))).toBe(true);
+    });
+
+    it("allows exactly the clock skew and refuses one second beyond", () => {
+      expect(CLOCK_SKEW_SECONDS).toBe(300);
+      expect(isMarketingConsentGranted(carried(capturedAt + 300), nowAt(0))).toBe(true);
+      expect(isMarketingConsentGranted(carried(capturedAt + 301), nowAt(0))).toBe(false);
     });
 
     it("defaults now to the current time", () => {

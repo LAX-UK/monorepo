@@ -35,8 +35,11 @@ export type MarketingEventConsent = {
   basis: MarketingConsentBasis;
 } & (
   | { source?: "request"; capturedAt?: number }
-  /** `capturedAt` is unix seconds. */
-  | { source: "carried"; capturedAt: number }
+  | {
+      source: "carried";
+      /** Unix seconds (not milliseconds) at which the consent was captured. */
+      capturedAt: number;
+    }
 );
 
 export type MarketingUserRef = { kind: "user"; userId: string } | { kind: "anon"; anonId: string };
@@ -65,7 +68,8 @@ export type MarketingEventBase = {
   attribution?: MarketingAttributionSnapshot;
   /**
    * Browser click ids captured with the consent behind this event. When present they are used
-   * instead of the per-user stored click ids.
+   * instead of the per-user stored click ids. Producers omit this when both `fbp` and `fbc`
+   * are absent; an empty object is treated as not present.
    */
   clickIds?: ClickIds;
 };
