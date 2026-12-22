@@ -9,7 +9,9 @@ import {
   lot,
   lotFulfilment,
   payment,
+  paymentGroup,
   paymentReminder,
+  sourceOfFunds as sourceOfFundsCase,
   user,
 } from "@auction/db/schema";
 import { invoiceDueAt } from "@auction/domain";
@@ -24,6 +26,7 @@ import {
 } from "./drizzle-buyer-default.repository.js";
 import { DrizzleLotTransitionRepository } from "./drizzle-lot-transition.repository.js";
 import { DrizzlePaymentReminderStore } from "./drizzle-payment-reminder.store.js";
+import { DrizzlePaymentRepository } from "./drizzle-payment.repository.js";
 import { DrizzlePayoutRepository } from "./drizzle-payout.repository.js";
 import { DrizzleSourceOfFundsSettlementReader } from "./drizzle-source-of-funds-settlement.reader.js";
 import { DrizzleAccountPurchaseFactsReader } from "./drizzle-workspace-buying.readers.js";
@@ -40,6 +43,7 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
   const purchases = new DrizzleAccountPurchaseFactsReader(db);
   const payouts = new DrizzlePayoutRepository(db);
 
+  let groupId: string | null = null;
   const day = 86_400_000;
   const nowMs = Date.now();
   const buyerId = `bd-buyer-${randomUUID()}`;
@@ -59,6 +63,12 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
     heldCharge: randomUUID(),
     /** Held for checks with part of a bank transfer received. */
     heldTransfer: randomUUID(),
+    /** Held for checks: the succeeded intent was moved to review with no charge id. */
+    heldMarker: randomUUID(),
+    /** Held for checks with nothing received, but a member of a payment group whose other member is paid. */
+    heldGroup: randomUUID(),
+    /** Held for checks; a part bank transfer arrives on it later. */
+    heldPartTransfer: randomUUID(),
     paid: randomUUID(),
     cancelledSale: randomUUID(),
     /** Raised just now: due days away, so no reminder step is open yet. */
@@ -87,7 +97,12 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
     lotId: string,
     status: "pending" | "captured" | "requires_manual_review" | "cancelled",
     raisedDaysAgo: number,
-    money: { stripeChargeId?: string; transferReceivedPence?: number } = {},
+    money: {
+      stripeChargeId?: string;
+      transferReceivedPence?: number;
+      stripePaymentIntentId?: string;
+      heldMoneyReceivedAt?: Date;
+    } = {},
   ) => ({
     lotId,
     buyerId,
@@ -175,6 +190,14 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
       invoice(lots.heldUnpaid, "requires_manual_review", 9),
       invoice(lots.heldCharge, "requires_manual_review", 9, { stripeChargeId: "ch_held_charge" }),
       invoice(lots.heldTransfer, "requires_manual_review", 9, { transferReceivedPence: 50_000 }),
+      invoice(lots.heldMarker, "requires_manual_review", 9, {
+        stripePaymentIntentId: "pi_held_marker",
+        heldMoneyReceivedAt: new Date(nowMs - day),
+      }),
+      invoice(lots.heldGroup, "requires_manual_review", 9),
+      invoice(lots.heldPartTransfer, "requires_manual_review", 9, {
+        stripePaymentIntentId: "pi_held_part",
+      }),
       invoice(lots.paid, "captured", 9),
       invoice(lots.cancelledSale, "cancelled", 9),
       invoice(lots.notYetOpen, "pending", 0),
@@ -193,6 +216,21 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
         .returning({ id: bidInvoice.id });
       await db.insert(payment).values({ ...row, invoiceId: stored?.id });
     }
+    // "Pay several": the paid invoice and the held one were checked out together.
+    const [group] = await db
+      .insert(paymentGroup)
+      .values({
+        buyerLegalEntityId: buyerEntity,
+        totalAmount: "2400.00",
+        checkoutRail: "card",
+        status: "paid",
+      })
+      .returning({ id: paymentGroup.id });
+    groupId = group?.id ?? null;
+    await db
+      .update(payment)
+      .set({ paymentGroupId: groupId })
+      .where(inArray(payment.lotId, [lots.paid, lots.heldGroup]));
     await db.insert(lotFulfilment).values([
       { lotId: lots.defaulted, status: "awaiting_payment" },
       { lotId: lots.cancelledSale, status: "cancelled" },
@@ -205,6 +243,8 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
     await db.delete(lotFulfilment).where(inArray(lotFulfilment.lotId, lotIds));
     await db.delete(payment).where(inArray(payment.lotId, lotIds));
     await db.delete(bidInvoice).where(inArray(bidInvoice.lotId, lotIds));
+    if (groupId) await db.delete(paymentGroup).where(eq(paymentGroup.id, groupId));
+    await db.delete(sourceOfFundsCase).where(eq(sourceOfFundsCase.userId, buyerId));
     await db.delete(bid).where(inArray(bid.lotId, lotIds));
     await db.delete(lot).where(inArray(lot.id, lotIds));
     await db
@@ -419,10 +459,30 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
         expect(
           (await sourceOfFunds.fetchBlockedPaymentsForBuyer(buyerId)).map((r) => r.lotId),
         ).toContain(lots.heldUnpaid);
-        await db.transaction(async (tx) => {
-          await repository.record(tx as never, defaultInput(held?.id ?? null, lots.heldUnpaid));
+        // The buyer's open source-of-funds case: it gets a note and stays pending.
+        await db.insert(sourceOfFundsCase).values({
+          userId: buyerId,
+          trigger: "threshold",
+          thresholdAmount: "10000.00",
+          exposureAmount: "12000.00",
         });
+        let result: Awaited<ReturnType<typeof repository.record>> | undefined;
+        await db.transaction(async (tx) => {
+          result = await repository.record(
+            tx as never,
+            defaultInput(held?.id ?? null, lots.heldUnpaid),
+          );
+        });
+        expect(result?.paymentStatusBefore).toBe("requires_manual_review");
         expect((await paymentOf(lots.heldUnpaid))?.status).toBe("cancelled");
+        const [sofCase] = await db
+          .select()
+          .from(sourceOfFundsCase)
+          .where(eq(sourceOfFundsCase.userId, buyerId));
+        expect(sofCase?.status).toBe("pending");
+        expect(sofCase?.reviewedAt).toBeNull();
+        expect(sofCase?.triageNotes).toContain(held?.id ?? "missing");
+        expect(sofCase?.triageNotes).toContain("close it deliberately");
         expect(
           (await manualReview.listManualReviewPaymentRows()).map((r) => r.paymentId),
         ).not.toContain(held?.id);
@@ -433,7 +493,68 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
         expect(active.map((r) => r.paymentId)).not.toContain(held?.id);
       });
 
-      it.each([["heldCharge"], ["heldTransfer"]] as const)(
+      it("reads money as received when the held row carries the marker but no charge id", async () => {
+        const row = await paymentOf(lots.heldMarker);
+        expect(row?.stripePaymentIntentId).toBe("pi_held_marker");
+        expect(row?.stripeChargeId).toBeNull();
+        expect((await reader.readFacts(lots.heldMarker))?.payment?.moneyReceived).toBe(true);
+      });
+
+      it("reads money as received when the payment group's other members are paid", async () => {
+        expect((await reader.readFacts(lots.heldGroup))?.payment?.moneyReceived).toBe(true);
+      });
+
+      it("records the marker when money is applied to a held row, with or without a charge id", async () => {
+        const repo = new DrizzlePaymentRepository(db);
+        const row = await paymentOf(lots.heldPartTransfer);
+        expect(row?.heldMoneyReceivedAt).toBeNull();
+        expect(
+          await repo.applyHeldMoneyInTransaction(db, row?.id ?? "", {
+            stripePaymentIntentId: "pi_held_part",
+            stripeChargeId: null,
+          }),
+        ).toBe(true);
+        const after = await paymentOf(lots.heldPartTransfer);
+        expect(after?.stripeChargeId).toBeNull();
+        expect(after?.heldMoneyReceivedAt).toBeInstanceOf(Date);
+        expect((await reader.readFacts(lots.heldPartTransfer))?.payment?.moneyReceived).toBe(true);
+        // Reset for the transfer test below.
+        await db
+          .update(payment)
+          .set({ heldMoneyReceivedAt: null })
+          .where(eq(payment.id, row?.id ?? ""));
+      });
+
+      it("records a part bank transfer on a held invoice, and the default is then refused", async () => {
+        const repo = new DrizzlePaymentRepository(db);
+        const held = await paymentOf(lots.heldPartTransfer);
+        expect((await reader.readFacts(lots.heldPartTransfer))?.payment?.moneyReceived).toBe(false);
+        expect(
+          await repo.recordTransferReceivedInTransaction(
+            db,
+            held?.id ?? "",
+            40_000,
+            "pi_held_part",
+          ),
+        ).toBe(true);
+        // A notice for another intent is not recorded against the held invoice.
+        expect(
+          await repo.recordTransferReceivedInTransaction(db, held?.id ?? "", 90_000, "pi_other"),
+        ).toBe(false);
+        const after = await paymentOf(lots.heldPartTransfer);
+        expect(after?.status).toBe("requires_manual_review");
+        expect(after?.transferReceivedPence).toBe(40_000);
+        expect(after?.heldMoneyReceivedAt).toBeInstanceOf(Date);
+        expect((await reader.readFacts(lots.heldPartTransfer))?.payment?.moneyReceived).toBe(true);
+        await expect(
+          db.transaction((tx) =>
+            repository.record(tx as never, defaultInput(held?.id ?? null, lots.heldPartTransfer)),
+          ),
+        ).rejects.toBeInstanceOf(BuyerDefaultConflictError);
+        expect((await paymentOf(lots.heldPartTransfer))?.status).toBe("requires_manual_review");
+      });
+
+      it.each([["heldCharge"], ["heldTransfer"], ["heldMarker"], ["heldGroup"]] as const)(
         "refuses when money was received (%s) and leaves it held",
         async (key) => {
           const held = await paymentOf(lots[key]);

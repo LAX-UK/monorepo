@@ -193,6 +193,7 @@ function paymentRow(
     status: "pending",
     transferReceivedPence: 0,
     transferReceivedPaymentIntentId: null,
+    heldMoneyReceivedAt: null,
     paymentGroupId: null,
     invoiceId: null,
     createdAt: now,

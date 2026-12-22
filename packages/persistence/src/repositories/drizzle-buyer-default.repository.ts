@@ -1,7 +1,16 @@
 import type { Database } from "@auction/db";
-import { bid, bidInvoice, buyerDefault, lot, lotFulfilment, payment } from "@auction/db/schema";
+import {
+  bid,
+  bidInvoice,
+  buyerDefault,
+  lot,
+  lotFulfilment,
+  payment,
+  sourceOfFunds,
+} from "@auction/db/schema";
 import { invoiceHoldsMoney } from "@auction/domain";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import type { PaymentStatus } from "@auction/types";
+import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import {
   BuyerDefaultConflictError,
   type BuyerDefaultLotFacts,
@@ -16,6 +25,29 @@ const VOIDABLE = ["pending", "cancelled"] as const;
 /** A payment held for checks is voidable only while no money has been received on it. */
 const HELD = "requires_manual_review";
 const OPEN_FIRST = ["pending", "authorized", "captured", "requires_manual_review", "refunded"];
+
+/**
+ * Whether another invoice of the same "Pay several" payment is paid. The group's money arrived as
+ * one payment, so a held member of it is not known to be unpaid.
+ */
+async function groupHasPaidMember(
+  db: Database,
+  paymentId: string,
+  paymentGroupId: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: payment.id })
+    .from(payment)
+    .where(
+      and(
+        eq(payment.paymentGroupId, paymentGroupId),
+        ne(payment.id, paymentId),
+        inArray(payment.status, ["authorized", "captured", "refunded"]),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
 
 export class DrizzleBuyerDefaultReader implements IBuyerDefaultReader {
   private readonly guards: DrizzleLotTransitionGuardReader;
@@ -50,8 +82,11 @@ export class DrizzleBuyerDefaultReader implements IBuyerDefaultReader {
             .select({
               id: payment.id,
               status: payment.status,
+              stripePaymentIntentId: payment.stripePaymentIntentId,
               stripeChargeId: payment.stripeChargeId,
               transferReceivedPence: payment.transferReceivedPence,
+              heldMoneyReceivedAt: payment.heldMoneyReceivedAt,
+              paymentGroupId: payment.paymentGroupId,
               amount: payment.amount,
               raisedAt: payment.createdAt,
               dueAt: bidInvoice.dueAt,
@@ -104,7 +139,11 @@ export class DrizzleBuyerDefaultReader implements IBuyerDefaultReader {
         ? {
             id: p.id,
             status: p.status,
-            moneyReceived: invoiceHoldsMoney(p),
+            stripePaymentIntentId: p.stripePaymentIntentId,
+            moneyReceived:
+              invoiceHoldsMoney(p) ||
+              (p.paymentGroupId !== null &&
+                (await groupHasPaidMember(this.db, p.id, p.paymentGroupId))),
             amount: String(p.amount),
             raisedAt: p.raisedAt,
             dueAt: p.dueAt,
@@ -120,7 +159,15 @@ export class DrizzleBuyerDefaultReader implements IBuyerDefaultReader {
 export class DrizzleBuyerDefaultRepository implements IBuyerDefaultRepository {
   constructor(private readonly db: Database) {}
 
-  async record(tx: Database, input: RecordBuyerDefaultInput): Promise<{ id: string }> {
+  /**
+   * Lock order: the lot row, then the payment row. The succeeded-intent webhook, the late-capture
+   * gate and the capture service lock only the payment row inside their transactions (their lot
+   * and fulfilment work runs after commit), so no path takes the payment row and then the lot row.
+   */
+  async record(
+    tx: Database,
+    input: RecordBuyerDefaultInput,
+  ): Promise<{ id: string; paymentStatusBefore: PaymentStatus | null }> {
     const [locked] = await tx
       .select({ status: lot.status, winnerId: lot.winnerId, entityId: lot.buyerLegalEntityId })
       .from(lot)
@@ -136,6 +183,7 @@ export class DrizzleBuyerDefaultRepository implements IBuyerDefaultRepository {
       throw new BuyerDefaultConflictError();
     }
 
+    let paymentStatusBefore: PaymentStatus | null = null;
     if (input.paymentId) {
       // The payment row is locked and read again here: the earlier read may be stale, and a
       // charge or a bank transfer can land at any moment before this lock is taken.
@@ -144,6 +192,8 @@ export class DrizzleBuyerDefaultRepository implements IBuyerDefaultRepository {
           status: payment.status,
           stripeChargeId: payment.stripeChargeId,
           transferReceivedPence: payment.transferReceivedPence,
+          heldMoneyReceivedAt: payment.heldMoneyReceivedAt,
+          paymentGroupId: payment.paymentGroupId,
         })
         .from(payment)
         .where(eq(payment.id, input.paymentId))
@@ -152,7 +202,12 @@ export class DrizzleBuyerDefaultRepository implements IBuyerDefaultRepository {
       const voidable =
         row !== undefined &&
         ((VOIDABLE as readonly string[]).includes(row.status) ||
-          (row.status === HELD && !invoiceHoldsMoney(row)));
+          (row.status === HELD &&
+            !invoiceHoldsMoney(row) &&
+            !(
+              row.paymentGroupId !== null &&
+              (await groupHasPaidMember(tx, input.paymentId, row.paymentGroupId))
+            )));
       if (!voidable) throw new BuyerDefaultConflictError();
       const voided = await tx
         .update(payment)
@@ -160,6 +215,8 @@ export class DrizzleBuyerDefaultRepository implements IBuyerDefaultRepository {
         .where(and(eq(payment.id, input.paymentId), eq(payment.status, row.status)))
         .returning({ id: payment.id });
       if (voided.length === 0) throw new BuyerDefaultConflictError();
+      paymentStatusBefore = row.status;
+      if (row.status === HELD) await this.noteHeldPaymentCancelled(tx, input);
     }
 
     // The invoice is voided with its payment, so the lot can be invoiced afresh if it is won again.
@@ -207,7 +264,25 @@ export class DrizzleBuyerDefaultRepository implements IBuyerDefaultRepository {
       })
       .returning({ id: buyerDefault.id });
     if (!row) throw new BuyerDefaultConflictError();
-    return row;
+    return { id: row.id, paymentStatusBefore };
+  }
+
+  /**
+   * A held payment was cancelled: the buyer's open source-of-funds case, which may be what held it,
+   * gets a note so compliance can close it on purpose. The case stays pending; nothing is approved.
+   */
+  private async noteHeldPaymentCancelled(
+    tx: Database,
+    input: RecordBuyerDefaultInput,
+  ): Promise<void> {
+    const note = `Held payment ${input.paymentId} for lot ${input.lotId} was cancelled by a buyer default (no money had been received). This case is still pending: close it deliberately.`;
+    await tx
+      .update(sourceOfFunds)
+      .set({
+        triageNotes: sql`CASE WHEN ${sourceOfFunds.triageNotes} IS NULL OR ${sourceOfFunds.triageNotes} = '' THEN ${note} ELSE ${sourceOfFunds.triageNotes} || E'\n' || ${note} END`,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(sourceOfFunds.userId, input.buyerId), eq(sourceOfFunds.status, "pending")));
   }
 
   async isVoided(paymentId: string): Promise<boolean> {

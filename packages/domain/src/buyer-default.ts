@@ -54,17 +54,23 @@ export function paymentIsSettling(status: PaymentStatus): boolean {
 
 /**
  * Whether the payment is paid, being paid, or held by LAX for checks with the money taken. A
- * lot with such a payment is never re-awarded to someone else. A held payment counts as paid
- * unless it is known that no money was received on it; where that is not known the money is
- * assumed to be there.
+ * lot with such a payment is never re-awarded to someone else.
  */
-export function paymentIsPaidOrBeingPaid(
-  status: PaymentStatus,
-  moneyReceived: boolean | undefined = undefined,
-): boolean {
-  if (status === "requires_manual_review") return moneyReceived !== false;
-  return paymentIsSettling(status);
+export function paymentIsPaidOrBeingPaid(status: PaymentStatus): boolean {
+  return paymentIsSettling(status) || status === "requires_manual_review";
 }
+
+/**
+ * Whether a default would cancel a payment LAX is holding for checks that has taken no money. The
+ * one rule behind both the refusal in `buyerDefaultBlock` and the note staff see before they
+ * record a default, so the two cannot disagree.
+ */
+export function buyerDefaultCancelsHeldPayment(
+  payment: BuyerDefaultFacts["payment"] | undefined,
+): boolean {
+  return payment?.status === "requires_manual_review" && !payment.moneyReceived;
+}
+
 const DELIVERY_NOT_STARTED: readonly (string | null)[] = [null, "awaiting_payment"];
 
 /**
@@ -92,7 +98,7 @@ export function buyerDefaultBlock(
   if (
     facts.payment &&
     facts.payment.status === "requires_manual_review" &&
-    facts.payment.moneyReceived
+    !buyerDefaultCancelsHeldPayment(facts.payment)
   ) {
     return {
       code: "held_for_checks",

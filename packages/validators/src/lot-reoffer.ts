@@ -287,11 +287,6 @@ export const reofferPreviewSchema = z.object({
   skippedBidders: z.array(skippedBidderSchema),
   /** Offers already made for this default, out of the cap. */
   offersMade: z.number().int().nonnegative(),
-  /**
-   * The buyer's payment is held for checks and no money has been received on it, so a default
-   * cancels it. False when there is no such payment.
-   */
-  paymentHeldNoMoney: z.boolean().default(false),
 });
 export type ReofferPreview = z.infer<typeof reofferPreviewSchema>;
 

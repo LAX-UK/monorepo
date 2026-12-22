@@ -8,6 +8,12 @@
 export type HeldMoneyInvoice = {
   stripeChargeId: string | null;
   transferReceivedPence: number;
+  /**
+   * When money was first applied to the payment held for checks. A succeeded PaymentIntent moved to
+   * review may carry no charge id, so this marker says money arrived even then. Left out by a
+   * caller that does not read it.
+   */
+  heldMoneyReceivedAt?: Date | null;
 };
 
 /** The charge recorded on the invoice, or null: an empty string is no charge. */
@@ -17,11 +23,34 @@ export function invoiceChargeId(invoice: { stripeChargeId: string | null }): str
 
 /**
  * Whether money is held on an invoice that was never applied (in review): a charge was recorded,
- * or a bank transfer has delivered some of it. A PaymentIntent alone is not money: a checkout
- * writes one before the buyer has paid anything.
+ * a bank transfer has delivered some of it, or money was marked as applied to the held row (a
+ * succeeded intent moved to review without a charge id). A PaymentIntent alone is not money: a
+ * checkout writes one before the buyer has paid anything.
  */
 export function invoiceHoldsMoney(invoice: HeldMoneyInvoice): boolean {
-  return invoiceChargeId(invoice) !== null || invoice.transferReceivedPence > 0;
+  return (
+    invoiceChargeId(invoice) !== null ||
+    invoice.transferReceivedPence > 0 ||
+    (invoice.heldMoneyReceivedAt ?? null) !== null
+  );
+}
+
+/** What Stripe reports on a PaymentIntent, as far as "was any money taken" goes. */
+export type IntentMoneyFacts = { status: string; amountReceived: number };
+
+const INTENT_MONEY_MOVING_STATUSES: readonly string[] = [
+  "succeeded",
+  "processing",
+  "requires_capture",
+];
+
+/**
+ * Whether a PaymentIntent is known to have taken no money: nothing received, and not in a status
+ * where money has been or is being taken. Anything else, or anything that cannot be read, counts
+ * as money (fail closed).
+ */
+export function intentShowsNoMoneyReceived(intent: IntentMoneyFacts): boolean {
+  return intent.amountReceived === 0 && !INTENT_MONEY_MOVING_STATUSES.includes(intent.status);
 }
 
 /** What a refund may still return: what was captured less what was given back, never below zero. */

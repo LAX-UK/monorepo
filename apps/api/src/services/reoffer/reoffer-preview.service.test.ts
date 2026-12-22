@@ -28,10 +28,6 @@ type Setup = {
   reservePence?: number | null;
   deleted?: boolean;
   noLot?: boolean;
-  payments?: {
-    status: "requires_manual_review" | "captured" | "cancelled";
-    moneyReceived: boolean;
-  }[];
 };
 
 function service(setup: Setup = {}) {
@@ -69,7 +65,6 @@ function service(setup: Setup = {}) {
           setup.bids ?? [bid("buyer", 8_800_000), bid("hollis", 7_500_000), bid("ada", 6_000_000)],
         ),
       priorOffers: vi.fn().mockResolvedValue(setup.prior ?? []),
-      paymentStatuses: vi.fn().mockResolvedValue(setup.payments ?? []),
     },
     atg: { soldOnAtg: vi.fn().mockResolvedValue(setup.atg ?? false) },
   });
@@ -88,18 +83,6 @@ describe("the next bidder preview", () => {
       othersAfter: 1,
     });
     expect(result.noneReason).toBeNull();
-  });
-
-  it("says when the buyer's payment is held for checks with no money received", async () => {
-    const held = { status: "requires_manual_review" as const, moneyReceived: false };
-    expect(
-      (await service({ payments: [held] }).preview.previewForLot("lot")).paymentHeldNoMoney,
-    ).toBe(true);
-    expect((await service().preview.previewForLot("lot")).paymentHeldNoMoney).toBe(false);
-    const withMoney = { ...held, moneyReceived: true };
-    expect(
-      (await service({ payments: [withMoney] }).preview.previewForLot("lot")).paymentHeldNoMoney,
-    ).toBe(false);
   });
 
   it("flags a bid below the reserve", async () => {

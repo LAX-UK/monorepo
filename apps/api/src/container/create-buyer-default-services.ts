@@ -60,6 +60,11 @@ export function createBuyerDefaultServices(input: {
         { payments: repos.paymentRepo, stripePayments: payments.stripePaymentGateway },
         paymentId,
       ),
+    // Throws when Stripe is not configured or cannot be reached: the default is then refused.
+    readIntent: async (paymentIntentId) => {
+      const intent = await payments.stripePaymentGateway.retrievePaymentIntent(paymentIntentId);
+      return { status: intent.status, amountReceived: intent.amount_received };
+    },
     events: platform.domainEventSink,
     jobScheduler: catalog.lotJobScheduler,
   });

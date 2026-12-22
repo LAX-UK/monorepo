@@ -58,11 +58,7 @@ export interface IReofferWorkflowReader {
   latestDefault(db: Database, lotId: string): Promise<ReofferDefaultFacts | null>;
   defaultById(db: Database, buyerDefaultId: string): Promise<ReofferDefaultFacts | null>;
   /** Every payment on the lot, whatever its state. */
-  /** Every payment on the lot; `moneyReceived` is whether a charge or bank transfer was received. */
-  paymentStatuses(
-    db: Database,
-    lotId: string,
-  ): Promise<{ status: PaymentStatus; moneyReceived: boolean }[]>;
+  paymentStatuses(db: Database, lotId: string): Promise<{ status: PaymentStatus }[]>;
   /** Every bid placed on the lot, with the standing of the account behind it. */
   placedBids(db: Database, lotId: string): Promise<PlacedBidWithId[]>;
   /** The default's other offers (not this one), as the rules read them. */

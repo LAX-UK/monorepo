@@ -1,7 +1,10 @@
 import {
   type BuyerDefaultBlock,
   type BuyerDefaultOutcome,
+  type IntentMoneyFacts,
   buyerDefaultBlock,
+  buyerDefaultCancelsHeldPayment,
+  intentShowsNoMoneyReceived,
   pickUnderbidder,
 } from "@auction/domain";
 import type {
@@ -50,6 +53,12 @@ export type BuyerDefaultServiceDeps = {
   recipients: ILegalEntityNotificationRecipientReader | null;
   /** Closes the buyer's open checkout, so they cannot pay for a sale that was cancelled. */
   closeCheckout: ((paymentId: string) => Promise<void>) | null;
+  /**
+   * Reads a PaymentIntent from Stripe. Before a held payment with an intent is cancelled the
+   * intent is read, and the default is refused unless it took no money; `null` (Stripe not
+   * configured) refuses too.
+   */
+  readIntent: ((paymentIntentId: string) => Promise<IntentMoneyFacts>) | null;
   events: IDomainEventSink | null;
   jobScheduler: Pick<ILotJobScheduler, "cancelLotJobs"> | null;
 };
@@ -73,6 +82,22 @@ const BLOCK_STATUS: Record<BuyerDefaultBlock["code"], number> = {
  */
 export class BuyerDefaultService {
   constructor(private readonly deps: BuyerDefaultServiceDeps) {}
+
+  /**
+   * What the Buyer default dialog says before staff confirm, from the same facts `record` decides
+   * on (the payment's status and whether money was received), not from the re-offer preview.
+   */
+  async factsForLot(
+    actor: { role: UserRole; staffRoles: StaffRoles | undefined },
+    lotId: string,
+  ): Promise<Result<{ cancelsHeldPayment: boolean }, LotError | AuthzError>> {
+    if (!userHasAccessTo(actor.role, actor.staffRoles, BUYER_DEFAULT_ACCESS)) {
+      return err(new AuthzError("You do not have permission to record a buyer default", 403));
+    }
+    const facts = await this.deps.reader.readFacts(lotId);
+    if (!facts) return err(new LotError("Lot not found", 404));
+    return ok({ cancelsHeldPayment: buyerDefaultCancelsHeldPayment(facts.payment) });
+  }
 
   async record(
     actor: { userId: string; role: UserRole; staffRoles: StaffRoles | undefined },
@@ -107,6 +132,8 @@ export class BuyerDefaultService {
       input.outcome,
     );
     if (block) return err(new LotError(block.message, BLOCK_STATUS[block.code], block.code));
+    const unverified = await this.heldPaymentRefusal(facts.payment);
+    if (unverified) return err(unverified);
     if (!lot.winnerId || !lot.buyerLegalEntityId || !lot.sellerLegalEntityId) {
       return err(new LotError("This lot has no buyer to mark as defaulted.", 409, "no_winner"));
     }
@@ -135,6 +162,7 @@ export class BuyerDefaultService {
           recording,
           {
             paymentId: facts.payment?.id ?? null,
+            paymentStatusBefore: row.paymentStatusBefore ?? facts.payment?.status ?? null,
             buyerId,
             outcome: input.outcome,
             reason,
@@ -173,6 +201,38 @@ export class BuyerDefaultService {
       reason,
     });
     return ok({ id: recorded.id, outcome: input.outcome });
+  }
+
+  /**
+   * A held payment that looks unpaid is cancelled only once Stripe confirms its PaymentIntent took
+   * no money: a succeeded intent moved to review may carry no charge id. If Stripe cannot be
+   * reached, or is not configured, the default is refused: money is never assumed absent.
+   */
+  private async heldPaymentRefusal(
+    payment: NonNullable<Awaited<ReturnType<IBuyerDefaultReader["readFacts"]>>>["payment"],
+  ): Promise<LotError | null> {
+    if (!payment || !buyerDefaultCancelsHeldPayment(payment)) return null;
+    const intentId = payment.stripePaymentIntentId;
+    if (!intentId) return null;
+    const unreachable = new LotError(
+      "We could not check with Stripe whether any money was received on this held payment, so the default was not recorded. Try again, or finish the review.",
+      503,
+      "held_payment_unverified",
+    );
+    if (!this.deps.readIntent) return unreachable;
+    let intent: IntentMoneyFacts;
+    try {
+      intent = await this.deps.readIntent(intentId);
+    } catch (error) {
+      console.error("[BuyerDefaultService] reading the held payment's intent failed", error);
+      return unreachable;
+    }
+    if (intentShowsNoMoneyReceived(intent)) return null;
+    return new LotError(
+      "Stripe shows money received on this held payment. Finish the review before marking a default.",
+      409,
+      "held_for_checks",
+    );
   }
 
   /** Everything that can fail without undoing the default: checkout, restriction, notices. */

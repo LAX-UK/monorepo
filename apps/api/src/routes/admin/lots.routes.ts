@@ -105,6 +105,27 @@ export function attachAdminLotsRoutes(
     },
   );
 
+  /** GET /admin/lots/:lotId/buyer-default-facts: what the Buyer default dialog notes up front. */
+  platform.get(
+    "/lots/:lotId/buyer-default-facts",
+    requireBuyerDefault,
+    zValidator("param", lotIdOnlyParamSchema),
+    async (c) => {
+      const result = await container.admin.lots.buyerDefaultFacts(
+        {
+          role: normalizeUserRoleOrClient(c.get("userRole")) as UserRole,
+          staffRoles: c.get("userStaffRoles"),
+        },
+        c.req.valid("param").lotId,
+      );
+      return result.match(
+        (data) => c.json({ data }),
+        (e) =>
+          c.json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, asHttpStatus(e.status)),
+      );
+    },
+  );
+
   /** POST /admin/lots/:lotId/buyer-default: void an unpaid sale, then release or offer the lot. */
   platform.post(
     "/lots/:lotId/buyer-default",

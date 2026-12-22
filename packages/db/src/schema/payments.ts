@@ -64,6 +64,13 @@ export const payment = pgTable(
      */
     transferReceivedPaymentIntentId: text("transfer_received_payment_intent_id"),
     /**
+     * When money was first applied to this payment while it is held for checks (migration 0445). A
+     * moved-to-review PaymentIntent may carry no charge id, so the charge id alone cannot say that
+     * money arrived; this marker, the charge id and the transfer figure together do. Null when no
+     * money was applied. Never cleared except when the payment is released to be paid again.
+     */
+    heldMoneyReceivedAt: timestamp("held_money_received_at", { withTimezone: true }),
+    /**
      * The "Pay several" payment this invoice is settled through, if any. Set while the group's
      * checkout is open and kept once it is paid; cleared when the group is cancelled.
      */

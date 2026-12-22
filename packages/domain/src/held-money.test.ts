@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   heldMoneyRefundablePence,
+  intentShowsNoMoneyReceived,
   invoiceHoldsMoney,
   paymentRefundLeftPence,
   refundableAfterRefunds,
@@ -17,6 +18,12 @@ describe("invoiceHoldsMoney", () => {
     expect(invoiceHoldsMoney(money(null, 1))).toBe(true);
     expect(invoiceHoldsMoney(money(null))).toBe(false);
     expect(invoiceHoldsMoney(money(""))).toBe(false);
+  });
+
+  it("is money when money was marked as applied to the held row, with no charge id", () => {
+    const marked = { ...money(null), heldMoneyReceivedAt: new Date("2026-12-01T10:00:00Z") };
+    expect(invoiceHoldsMoney(marked)).toBe(true);
+    expect(invoiceHoldsMoney({ ...money(null), heldMoneyReceivedAt: null })).toBe(false);
   });
 });
 
@@ -67,5 +74,20 @@ describe("paymentRefundLeftPence", () => {
     expect(paymentRefundLeftPence(review, 10_000, 0)).toBe(4_000);
     expect(paymentRefundLeftPence(review, 10_000, 1_500)).toBe(2_500);
     expect(paymentRefundLeftPence(review, 10_000, 4_000)).toBe(0);
+  });
+});
+
+describe("intentShowsNoMoneyReceived", () => {
+  it("is no money only with nothing received and a status where none is moving", () => {
+    expect(
+      intentShowsNoMoneyReceived({ status: "requires_payment_method", amountReceived: 0 }),
+    ).toBe(true);
+    expect(intentShowsNoMoneyReceived({ status: "canceled", amountReceived: 0 })).toBe(true);
+    for (const status of ["succeeded", "processing", "requires_capture"]) {
+      expect(intentShowsNoMoneyReceived({ status, amountReceived: 0 })).toBe(false);
+    }
+    expect(intentShowsNoMoneyReceived({ status: "requires_action", amountReceived: 1 })).toBe(
+      false,
+    );
   });
 });

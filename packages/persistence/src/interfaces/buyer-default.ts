@@ -20,6 +20,8 @@ export type BuyerDefaultLotFacts = {
   payment: {
     id: string;
     status: PaymentStatus;
+    /** The PaymentIntent on the row, if any: a held payment's intent is checked with Stripe. */
+    stripePaymentIntentId: string | null;
     /** A charge is recorded, or a bank transfer has delivered some of it. */
     moneyReceived: boolean;
     amount: string;
@@ -68,7 +70,10 @@ export interface IBuyerDefaultRepository {
    * longer unpaid. A payment held for checks is voided only while no money has been received on it,
    * checked again under the row lock.
    */
-  record(tx: Database, input: RecordBuyerDefaultInput): Promise<{ id: string }>;
+  record(
+    tx: Database,
+    input: RecordBuyerDefaultInput,
+  ): Promise<{ id: string; paymentStatusBefore: PaymentStatus | null }>;
   /** Whether an invoice was voided by a buyer default (it must never be reinstated). */
   isVoided(paymentId: string): Promise<boolean>;
 }

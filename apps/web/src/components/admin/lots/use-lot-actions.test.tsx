@@ -12,6 +12,7 @@ const returnAction = vi.fn();
 const buyerDefaultAction = vi.fn();
 const returnToLaxArtAction = vi.fn();
 const previewAction = vi.fn();
+const factsAction = vi.fn();
 const startAction = vi.fn();
 const notifyError = vi.fn();
 const notifySuccess = vi.fn();
@@ -29,6 +30,7 @@ vi.mock("@/lib/actions/admin", () => ({
   adminRecordBuyerDefaultResultAction: (...args: unknown[]) => buyerDefaultAction(...args),
 }));
 vi.mock("@/lib/actions/admin/admin-reoffers", () => ({
+  adminLoadBuyerDefaultFactsAction: (...args: unknown[]) => factsAction(...args),
   adminLoadReofferPreviewAction: (...args: unknown[]) => previewAction(...args),
   adminStartReofferResultAction: (...args: unknown[]) => startAction(...args),
 }));
@@ -61,7 +63,6 @@ const NEXT_BIDDER = {
   noneReason: null,
   skippedBidders: [],
   offersMade: 0,
-  paymentHeldNoMoney: false,
 };
 
 const FULL: LotActionAccess = {
@@ -138,11 +139,13 @@ describe("useLotActions", () => {
       notifySuccess,
       notifyError,
       previewAction,
+      factsAction,
       startAction,
     ]) {
       fn.mockReset();
     }
     previewAction.mockResolvedValue({ ok: true, data: NEXT_BIDDER });
+    factsAction.mockResolvedValue({ ok: true, data: { cancelsHeldPayment: false } });
     startAction.mockResolvedValue({ ok: true, data: { status: "awaiting_seller" } });
   });
 
@@ -295,23 +298,19 @@ describe("useLotActions", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("tells staff when the payment is held for checks and no money has been received", async () => {
+  it("tells staff a default cancels a payment held with no money, whatever the next bidder says", async () => {
     const ended = { ...lot, status: "ended" as const, hasWinner: true };
     const note =
       "The payment is held for checks and no money has been received. Recording a default cancels it.";
-    previewAction.mockResolvedValueOnce({
-      ok: true,
-      data: { ...NEXT_BIDDER, paymentHeldNoMoney: true },
-    });
+    factsAction.mockResolvedValueOnce({ ok: true, data: { cancelsHeldPayment: true } });
+    // The next bidder cannot be read: the note does not depend on it.
+    previewAction.mockResolvedValueOnce({ ok: false, error: "no" });
     const { unmount } = render(<Harness target={ended} />);
     fireEvent.click(screen.getByRole("button", { name: "Buyer default…" }));
     expect(await screen.findByText(note)).toBeInTheDocument();
+    expect(factsAction).toHaveBeenCalledWith("lot_1");
     unmount();
 
-    previewAction.mockResolvedValueOnce({
-      ok: true,
-      data: { ...NEXT_BIDDER, paymentHeldNoMoney: false },
-    });
     render(<Harness target={ended} />);
     fireEvent.click(screen.getByRole("button", { name: "Buyer default…" }));
     await screen.findByRole("radio", { name: /Offer to the next bidder/ });

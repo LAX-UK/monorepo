@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { type BuyerDefaultFacts, buyerDefaultBlock, pickUnderbidder } from "./buyer-default.js";
+import {
+  type BuyerDefaultFacts,
+  buyerDefaultBlock,
+  buyerDefaultCancelsHeldPayment,
+  pickUnderbidder,
+} from "./buyer-default.js";
 
 const owed: BuyerDefaultFacts = {
   lotStatus: "ended",
@@ -169,5 +174,18 @@ describe("pickUnderbidder", () => {
         "e1",
       ),
     ).toBeNull();
+  });
+});
+
+describe("buyerDefaultCancelsHeldPayment", () => {
+  it("is true only for a held payment with no money received", () => {
+    expect(
+      buyerDefaultCancelsHeldPayment({ status: "requires_manual_review", moneyReceived: false }),
+    ).toBe(true);
+    expect(
+      buyerDefaultCancelsHeldPayment({ status: "requires_manual_review", moneyReceived: true }),
+    ).toBe(false);
+    expect(buyerDefaultCancelsHeldPayment({ status: "pending", moneyReceived: false })).toBe(false);
+    expect(buyerDefaultCancelsHeldPayment(null)).toBe(false);
   });
 });

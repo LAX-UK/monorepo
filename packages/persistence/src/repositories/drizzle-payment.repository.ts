@@ -295,11 +295,14 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
       .set({
         transferReceivedPence: sql`CASE WHEN ${sameIntent} THEN least(greatest(${payment.transferReceivedPence}, ${receivedPence}), ${cap}) ELSE least(${receivedPence}, ${cap}) END`,
         transferReceivedPaymentIntentId: paymentIntentId,
+        heldMoneyReceivedAt: sql`CASE WHEN ${payment.status} = 'requires_manual_review' THEN coalesce(${payment.heldMoneyReceivedAt}, now()) ELSE ${payment.heldMoneyReceivedAt} END`,
       })
       .where(
         and(
           eq(payment.id, id),
-          inArray(payment.status, ["pending", "authorized"]),
+          // A held invoice is included: a part transfer on it is money received, and the buyer
+          // default must see it. The same-intent guard below still applies.
+          inArray(payment.status, ["pending", "authorized", "requires_manual_review"]),
           sql`coalesce(nullif(${payment.stripePaymentIntentId}, ''), ${paymentIntentId}) = ${paymentIntentId}`,
           sql`(NOT ${sameIntent} OR ${payment.transferReceivedPence} < least(${receivedPence}, ${cap}))`,
         ),
@@ -340,6 +343,8 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
         status: "requires_manual_review",
         stripePaymentIntentId: money.stripePaymentIntentId,
         ...(money.stripeChargeId ? { stripeChargeId: money.stripeChargeId } : {}),
+        // Money was applied, charge id or not: the marker keeps it from being read as unpaid.
+        heldMoneyReceivedAt: sql`coalesce(${payment.heldMoneyReceivedAt}, now())`,
       })
       .where(
         and(
@@ -392,7 +397,12 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
     const rows = await tx
       .update(payment)
       // Released to be paid again: what an earlier transfer delivered is not shown against it.
-      .set({ status: "pending", transferReceivedPence: 0, transferReceivedPaymentIntentId: null })
+      .set({
+        status: "pending",
+        transferReceivedPence: 0,
+        transferReceivedPaymentIntentId: null,
+        heldMoneyReceivedAt: null,
+      })
       .where(and(eq(payment.id, id), eq(payment.status, "requires_manual_review")))
       .returning({ id: payment.id });
     return rows.length > 0;

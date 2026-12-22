@@ -7,9 +7,6 @@ import {
   reofferProgress,
 } from "./reoffer-state.js";
 
-/** A payment on the lot; `moneyReceived` is left out when not known, which counts as received. */
-export type ReofferPayment = { status: PaymentStatus; moneyReceived?: boolean };
-
 export type ReofferBlockCode =
   | "sold_on_atg"
   | "buyer_default_not_recorded"
@@ -27,7 +24,7 @@ export type ReofferStartFacts = {
   /** A buyer default is recorded and the lot is waiting for what comes next. */
   buyerDefaultRecorded: boolean;
   /** Every payment on the lot, whatever its state. */
-  payments: readonly ReofferPayment[];
+  payments: readonly { status: PaymentStatus }[];
   /** The offers made so far in this default, in the order they were made. */
   offers: readonly ReofferRecord[];
 };
@@ -49,10 +46,8 @@ function block(code: ReofferBlockCode): ReofferBlock {
 }
 
 /** Whether any payment on the lot is paid, being paid or held with the money taken. */
-function hasPaidPayment(payments: readonly ReofferPayment[]): boolean {
-  return payments.some((payment) =>
-    paymentIsPaidOrBeingPaid(payment.status, payment.moneyReceived),
-  );
+function hasPaidPayment(payments: readonly { status: PaymentStatus }[]): boolean {
+  return payments.some((payment) => paymentIsPaidOrBeingPaid(payment.status));
 }
 
 /** Why a re-offer cannot be started for this lot, or `null` when it can. */
@@ -78,7 +73,7 @@ export function reofferStartBlock(facts: ReofferStartFacts): ReofferBlock | null
  * default has already been accepted for. `otherOffers` are the default's other offers.
  */
 export function reawardBlock(input: {
-  payments: readonly ReofferPayment[];
+  payments: readonly { status: PaymentStatus }[];
   otherOffers: readonly ReofferRecord[];
 }): ReofferBlock | null {
   if (hasPaidPayment(input.payments)) return block("payment_in_progress");

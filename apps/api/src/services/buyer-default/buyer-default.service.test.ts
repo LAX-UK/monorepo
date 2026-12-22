@@ -35,6 +35,7 @@ function facts(over: Partial<BuyerDefaultLotFacts> = {}): BuyerDefaultLotFacts {
     payment: {
       id: "pay-1",
       status: "pending",
+      stripePaymentIntentId: null,
       moneyReceived: false,
       amount: "1200.00",
       raisedAt: new Date("2026-11-01T10:00:00Z"),
@@ -58,7 +59,7 @@ function setup(lotFacts: BuyerDefaultLotFacts | null = facts()) {
     repository: {
       record: vi.fn(async () => {
         order.push("void");
-        return { id: "def-1" };
+        return { id: "def-1", paymentStatusBefore: "pending" };
       }),
       isVoided: vi.fn(),
     },
@@ -73,6 +74,7 @@ function setup(lotFacts: BuyerDefaultLotFacts | null = facts()) {
     factory: new NotificationFactory(),
     recipients: { listUserIdsForAudience: vi.fn().mockResolvedValue(["seller-user"]) },
     closeCheckout: vi.fn().mockResolvedValue(undefined),
+    readIntent: vi.fn().mockResolvedValue({ status: "requires_payment_method", amountReceived: 0 }),
     events: { publish: vi.fn().mockResolvedValue(undefined) },
     jobScheduler: { cancelLotJobs: vi.fn().mockResolvedValue(undefined) },
   };
@@ -108,6 +110,7 @@ describe("BuyerDefaultService permissions and guards", () => {
           payment: {
             id: "p",
             status,
+            stripePaymentIntentId: null,
             moneyReceived: true,
             amount: "1",
             raisedAt: new Date(),
@@ -129,6 +132,7 @@ describe("BuyerDefaultService permissions and guards", () => {
         payment: {
           id: "pay-held",
           status: "requires_manual_review",
+          stripePaymentIntentId: null,
           moneyReceived: false,
           amount: "1200.00",
           raisedAt: new Date(),
@@ -157,6 +161,7 @@ describe("BuyerDefaultService permissions and guards", () => {
         payment: {
           id: "pay-held",
           status: "requires_manual_review",
+          stripePaymentIntentId: null,
           moneyReceived: false,
           amount: "1200.00",
           raisedAt: new Date(),
@@ -168,6 +173,109 @@ describe("BuyerDefaultService permissions and guards", () => {
     const result = await service.record(salesManager, "lot-1", input);
     expect(result.isErr() && result.error.status).toBe(409);
     expect(deps.recorder.recordBuyerDefaulted).not.toHaveBeenCalled();
+  });
+
+  describe("a payment held for checks that has a PaymentIntent", () => {
+    const held = () =>
+      facts({
+        payment: {
+          id: "pay-held",
+          status: "requires_manual_review",
+          stripePaymentIntentId: "pi_1",
+          moneyReceived: false,
+          amount: "1200.00",
+          raisedAt: new Date(),
+          dueAt: null,
+        },
+      });
+
+    it("cancels it only after Stripe shows no money received", async () => {
+      const { service, deps } = setup(held());
+      const result = await service.record(salesManager, "lot-1", input);
+      expect(result.isOk()).toBe(true);
+      expect(deps.readIntent).toHaveBeenCalledWith("pi_1");
+    });
+
+    it.each([
+      [{ status: "succeeded", amountReceived: 120000 }],
+      [{ status: "succeeded", amountReceived: 0 }],
+      [{ status: "processing", amountReceived: 0 }],
+      [{ status: "requires_capture", amountReceived: 0 }],
+      [{ status: "requires_action", amountReceived: 5000 }],
+    ])("refuses when Stripe shows %o", async (intent) => {
+      const { service, deps } = setup(held());
+      deps.readIntent.mockResolvedValueOnce(intent);
+      const result = await service.record(salesManager, "lot-1", input);
+      expect(result.isErr() && result.error.status).toBe(409);
+      expect(deps.repository.record).not.toHaveBeenCalled();
+    });
+
+    it("refuses with a clear message when Stripe cannot be reached", async () => {
+      const { service, deps } = setup(held());
+      deps.readIntent.mockRejectedValueOnce(new Error("network"));
+      const result = await service.record(salesManager, "lot-1", input);
+      expect(result.isErr() && result.error.message).toContain("could not check with Stripe");
+      expect(result.isErr() && result.error.status).toBe(503);
+      expect(deps.repository.record).not.toHaveBeenCalled();
+    });
+
+    it("refuses when Stripe is not configured", async () => {
+      const { service, deps } = setup(held());
+      (deps as { readIntent: unknown }).readIntent = null;
+      const unconfigured = new BuyerDefaultService(deps as unknown as BuyerDefaultServiceDeps);
+      const result = await unconfigured.record(salesManager, "lot-1", input);
+      expect(result.isErr() && result.error.status).toBe(503);
+      expect(service).toBeDefined();
+      expect(deps.repository.record).not.toHaveBeenCalled();
+    });
+
+    it("does not ask Stripe about a payment that is not held", async () => {
+      const { service, deps } = setup();
+      await service.record(salesManager, "lot-1", input);
+      expect(deps.readIntent).not.toHaveBeenCalled();
+    });
+
+    it("puts the invoice's status before the default in the audit event", async () => {
+      const { service, deps } = setup(held());
+      deps.repository.record.mockResolvedValueOnce({
+        id: "def-1",
+        paymentStatusBefore: "requires_manual_review",
+      } as never);
+      await service.record(salesManager, "lot-1", input);
+      expect(deps.recorder.recordBuyerDefaulted).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ paymentStatusBefore: "requires_manual_review" }),
+        salesManager.userId,
+      );
+    });
+  });
+
+  describe("the dialog's facts", () => {
+    it("says a held payment with no money would be cancelled, from the same facts as the default", async () => {
+      const heldPayment = (moneyReceived: boolean) =>
+        facts({
+          payment: {
+            id: "p",
+            status: "requires_manual_review",
+            stripePaymentIntentId: null,
+            moneyReceived,
+            amount: "1",
+            raisedAt: new Date(),
+            dueAt: null,
+          },
+        });
+      const ask = async (f: BuyerDefaultLotFacts) =>
+        (await setup(f).service.factsForLot(salesManager, "lot-1")).match(
+          (v) => v.cancelsHeldPayment,
+          () => null,
+        );
+      expect(await ask(heldPayment(false))).toBe(true);
+      expect(await ask(heldPayment(true))).toBe(false);
+      expect(await ask(facts())).toBe(false);
+      const denied = await setup().service.factsForLot(clientServices, "lot-1");
+      expect(denied.isErr() && denied.error.status).toBe(403);
+    });
   });
 
   it("reports a conflict when the lot or invoice changed in the meantime", async () => {

@@ -30,24 +30,6 @@ describe("paymentIsPaidOrBeingPaid", () => {
   });
 });
 
-describe("paymentIsPaidOrBeingPaid for a held payment", () => {
-  it("counts the money as there unless it is known that none was received", () => {
-    expect(paymentIsPaidOrBeingPaid("requires_manual_review")).toBe(true);
-    expect(paymentIsPaidOrBeingPaid("requires_manual_review", true)).toBe(true);
-    expect(paymentIsPaidOrBeingPaid("requires_manual_review", false)).toBe(false);
-    expect(paymentIsPaidOrBeingPaid("captured", false)).toBe(true);
-  });
-
-  it("does not stop a re-offer for a held payment with no money, but does with money", () => {
-    const held = (moneyReceived: boolean) => ({
-      ...startable,
-      payments: [{ status: "requires_manual_review" as const, moneyReceived }],
-    });
-    expect(reofferStartBlock(held(false))).toBeNull();
-    expect(reofferStartBlock(held(true))?.code).toBe("payment_in_progress");
-  });
-});
-
 describe("reofferStartBlock", () => {
   it("allows a re-offer after a recorded default with a cancelled invoice", () => {
     expect(reofferStartBlock(startable)).toBeNull();
