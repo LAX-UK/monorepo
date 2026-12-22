@@ -152,6 +152,7 @@ describe("attention feed viewers", () => {
 describe("sale readiness links", () => {
   it("every blocker and the sale itself resolve to a known admin page", async () => {
     const service = new AdminSaleReadinessService({
+      countListedSales: async () => ({ departments: [], live: 0 }),
       listUpcomingAndLiveSales: async () => [
         {
           saleId: "sale-1",
@@ -161,6 +162,9 @@ describe("sale readiness links", () => {
           atgOwned: false,
           deliveryMode: "online",
           startTime: new Date("2026-06-01T00:00:00.000Z"),
+          endTime: new Date("2026-06-02T00:00:00.000Z"),
+          department: null,
+          coverKey: null,
           lotsTotal: 3,
           lotsPublished: 0,
           lotsDraft: 1,

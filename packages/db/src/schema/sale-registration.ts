@@ -64,6 +64,7 @@ export const saleRegistration = pgTable(
       .on(table.saleId, table.status)
       .where(sql`${table.status} = 'approved'`),
     index("sale_registration_user_id_idx").on(table.userId),
+    index("sale_registration_requested_at_idx").on(table.requestedAt),
     unique("sale_registration_sale_paddle_uid").on(table.saleId, table.paddleNumber),
     check(
       "sale_registration_paddle_number_range_check",

@@ -17,6 +17,7 @@ import type {
   AdminWorkItemDomain,
   AdminWorkItemSeverity,
 } from "@/lib/data/http/admin-work-items.schema";
+import { ADMIN_WORKS_PATH } from "@/lib/navigation/admin-path";
 import type { StatusPresentation } from "@auction/staff-ui";
 
 export type WorkAssignment = "mine" | "unassigned" | "all";
@@ -261,7 +262,7 @@ export function filterWorkByArea(items: readonly AdminWorkItem[], area: WorkArea
   return area === "all" ? [...items] : items.filter((item) => item.domain === area);
 }
 
-/** The Overview URL for an area and assignment, keeping the metrics period. */
+/** The Works URL for an area and assignment, keeping the metrics period. */
 export function workInboxHref(
   base: { area: WorkArea; assignment: WorkAssignment; period?: string | undefined },
   change: Partial<{ area: WorkArea; assignment: WorkAssignment; item: string | null }> = {},
@@ -274,7 +275,7 @@ export function workInboxHref(
   if (base.period) params.set("period", base.period);
   if (change.item) params.set("item", change.item);
   const query = params.toString();
-  return query ? `/admin?${query}` : "/admin";
+  return query ? `${ADMIN_WORKS_PATH}?${query}` : ADMIN_WORKS_PATH;
 }
 
 /** One tab per area this person works in, each with its count, after "All". */

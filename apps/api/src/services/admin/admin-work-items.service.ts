@@ -29,6 +29,7 @@ import type {
   AdminWorkItemHeldPaymentDto,
   AdminWorkItemsQuery,
 } from "@auction/validators";
+import { queueDomainsForStaffRoles, workDomainAllowed } from "@auction/validators";
 import {
   type WorkItemSeverity,
   applyWorkItemSla,
@@ -43,7 +44,19 @@ export type AdminWorkItemsListResult = {
     total: number;
     urgent: number;
     byDomain: Record<AdminWorkItemDto["domain"], number>;
+    /** Items past their due time, by domain, over the whole list. */
+    overdueByDomain: Record<AdminWorkItemDto["domain"], number>;
   };
+};
+
+/** Open work assigned to one person, in the areas their roles work in. */
+export type AssignedWorkSummary = {
+  /** Every open task assigned to the person, whatever the page size. */
+  total: number;
+  /** How many of them are past their due time, over the whole set. */
+  overdue: number;
+  /** The most pressing, earliest due first, undated last. */
+  items: AdminWorkItemDto[];
 };
 
 /**
@@ -434,9 +447,12 @@ export class AdminWorkItemsService {
     );
 
     const byDomain = { ...EMPTY_DOMAIN_COUNTS };
+    const overdueByDomain = { ...EMPTY_DOMAIN_COUNTS };
+    const nowMs = this.now().getTime();
     let urgent = 0;
     for (const item of filtered) {
       byDomain[item.domain] += 1;
+      if (item.dueAt !== null && Date.parse(item.dueAt) < nowMs) overdueByDomain[item.domain] += 1;
       if (isUrgentWorkItem(item)) urgent += 1;
     }
 
@@ -455,8 +471,41 @@ export class AdminWorkItemsService {
         total: filtered.length,
         urgent,
         byDomain,
+        overdueByDomain,
       },
     };
+  }
+
+  /**
+   * The one count of work assigned to a person: the menu's Works badge and Home's "All N in
+   * Works" both come from here. Totals and overdue are counted over the whole set, in the areas the
+   * person's roles work in; only the rows are limited.
+   */
+  async assignedTo(
+    viewer: { userId: string; role: UserRole; staffRoles: StaffRoles | undefined },
+    rows: number,
+  ): Promise<AssignedWorkSummary> {
+    const page = await this.listWorkItems({
+      actorUserId: viewer.userId,
+      actorRole: viewer.role,
+      actorStaffRoles: viewer.staffRoles,
+      query: { assignment: "mine", urgentOnly: false, limit: 100 },
+    });
+    const areas = queueDomainsForStaffRoles(viewer.staffRoles);
+    let total = 0;
+    let overdue = 0;
+    for (const domain of Object.keys(page.counts.byDomain) as AdminWorkItemDto["domain"][]) {
+      if (!workDomainAllowed(domain, areas)) continue;
+      total += page.counts.byDomain[domain];
+      overdue += page.counts.overdueByDomain[domain];
+    }
+    const dueOf = (item: AdminWorkItemDto) =>
+      item.dueAt ? Date.parse(item.dueAt) : Number.POSITIVE_INFINITY;
+    const items = page.items
+      .filter((item) => workDomainAllowed(item.domain, areas))
+      .sort((a, b) => dueOf(a) - dueOf(b))
+      .slice(0, rows);
+    return { total, overdue, items };
   }
 
   /** Held-payment facts by payment id; empty when no row needs them or no source is wired. */

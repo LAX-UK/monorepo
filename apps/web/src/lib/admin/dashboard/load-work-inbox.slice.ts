@@ -7,6 +7,7 @@ import type {
   AdminWorkItem,
   AdminWorkItemsResponse,
 } from "@/lib/data/http/admin-work-items.schema";
+import { workDomainAllowed } from "@auction/validators";
 
 export type WorkInboxData = AdminWorkItemsResponse;
 
@@ -17,18 +18,9 @@ export type WorkInboxLoadResult = {
   loadWarning: string | null;
 };
 
-function domainAllowed(domain: string, queueDomains: readonly AttentionDomain[]): boolean {
-  const map: Record<string, AttentionDomain> = {
-    finance: "Finance",
-    compliance: "Compliance",
-    catalogue: "Catalog",
-    saleroom: "Operations",
-    fulfilment: "Operations",
-    clients: "People",
-  };
-  const attentionDomain = map[domain];
-  if (!attentionDomain) return true;
-  return queueDomains.includes(attentionDomain);
+/** Is a work item of this domain in the person's areas? One rule, shared with the API's counts. */
+export function domainAllowed(domain: string, queueDomains: readonly AttentionDomain[]): boolean {
+  return workDomainAllowed(domain, queueDomains);
 }
 
 export async function loadWorkInboxSlice(

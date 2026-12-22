@@ -48,12 +48,12 @@ describe("staff nav: Data requests", () => {
     expect(item(compliance("staff", "compliance"))?.badge).toBeUndefined();
   });
 
-  it("shows a warning count for requests due soon", () => {
+  it("shows a neutral count for requests due soon: urgency is earned", () => {
     const entry = item(compliance("staff", "compliance", { dataRequestsDueSoon: 2 }));
-    expect(entry).toMatchObject({ badge: 2, badgeTone: "warning" });
+    expect(entry).toMatchObject({ badge: 2, badgeTone: "default" });
   });
 
-  it("shows a danger count once one is overdue, adding both", () => {
+  it("shows a danger count once one is past its legal date, adding both", () => {
     const entry = item(
       compliance("staff", "compliance", { dataRequestsDueSoon: 1, dataRequestsOverdue: 1 }),
     );

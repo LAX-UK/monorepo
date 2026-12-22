@@ -16,6 +16,7 @@ async function toResult(res: Response, fallback: string): Promise<ActionResult<v
   if (res.ok) {
     revalidatePath("/admin/payments");
     revalidatePath("/admin");
+    revalidatePath("/admin/works");
     return actionSuccess();
   }
   if (await isStaffStepUpResponse(res)) {

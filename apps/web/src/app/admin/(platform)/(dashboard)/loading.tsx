@@ -1,44 +1,40 @@
 "use client";
 
-import { DataTable, MetricStrip, PageHeader, Section, Skeleton } from "@auction/staff-ui";
+import { PageHeader, Skeleton } from "@auction/staff-ui";
 import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
 
-const COLUMNS = ["Item", "Priority", "Area", "Owner", "Due"].map((header) => ({
-  id: header.toLowerCase(),
-  header,
-  cell: () => null,
-}));
-
-/** Overview while it loads: the same blocks, in the same order, at their final size. */
-export default function PersonalDashboardLoading() {
+/**
+ * Home while the page itself resolves: the header, then the band and the first row of cards at
+ * the size they become. Which blocks a person gets is only known once the page runs, so this is
+ * the common shape; each block then streams in with its own, exact skeleton.
+ */
+export default function HomeLoading() {
   return (
-    <PageSkeleton label="Loading your overview">
+    <PageSkeleton label="Loading Home">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-1">
           {/* The masthead date's height, so the page does not shift when the date arrives. */}
           <Skeleton className="h-4 w-36" />
           <PageHeader
-            title="Overview"
-            description="The work waiting on you, then the numbers and what changed."
+            title="Home"
+            description="The house at a glance, then the work waiting on you."
           />
         </div>
-        <Section title="Your work" bodyClassName="p-0">
-          <DataTable
-            label="Your work, loading"
-            columns={COLUMNS}
-            data={[]}
-            getRowId={() => ""}
-            loading
-            embedded
-          />
-        </Section>
-        <MetricStrip
-          label="Your numbers, loading"
-          period={<Skeleton className="h-3 w-40" />}
-          items={[]}
-          loading
-          figureSize="display"
-        />
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <Skeleton className="h-5 w-28" />
+            <Skeleton className="h-4 w-64 max-w-full" />
+          </div>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((tile) => (
+              <Skeleton key={tile} className="h-28 w-full rounded-staff-md max-sm:h-[104px]" />
+            ))}
+          </div>
+        </section>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Skeleton className="h-60 w-full rounded-staff-md" />
+          <Skeleton className="h-60 w-full rounded-staff-md" />
+        </div>
       </div>
     </PageSkeleton>
   );

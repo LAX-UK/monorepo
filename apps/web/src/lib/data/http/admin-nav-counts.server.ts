@@ -3,6 +3,7 @@ import "server-only";
 import {
   type AdminNavCounts,
   EMPTY_ADMIN_NAV_COUNTS,
+  readNavCounts,
 } from "@/lib/data/http/admin-nav-counts.types";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import { cache } from "react";
@@ -12,8 +13,8 @@ export const getAdminNavCounts = cache(async (): Promise<AdminNavCounts> => {
   try {
     const res = await authedServerFetch("/admin/nav-counts");
     if (!res.ok) return EMPTY_ADMIN_NAV_COUNTS;
-    const json = (await res.json()) as { data?: AdminNavCounts };
-    return json.data ?? EMPTY_ADMIN_NAV_COUNTS;
+    const json = (await res.json()) as { data?: unknown };
+    return readNavCounts(json.data);
   } catch {
     return EMPTY_ADMIN_NAV_COUNTS;
   }
@@ -27,6 +28,7 @@ export const getFinanceAdminNavCounts = cache(async (): Promise<AdminNavCounts> 
     manualReviewCount: counts.manualReviewCount,
     disputesOpen: counts.disputesOpen,
     payoutsFailed: counts.payoutsFailed,
+    ...(counts.tones ? { tones: counts.tones } : {}),
   };
 });
 

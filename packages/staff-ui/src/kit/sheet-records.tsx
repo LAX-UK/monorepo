@@ -4,8 +4,10 @@ import * as React from "react";
 import { AttentionList } from "../display/attention-list.js";
 import { CopyButton, CopyableId } from "../display/copy-button.js";
 import { KeyValueList } from "../display/key-value-list.js";
+import { LinkList } from "../display/link-list.js";
 import { StaffStatusBadge } from "../display/staff-status-badge.js";
 import { StatGrid } from "../display/stat-grid.js";
+import { ViewOnlyBadge } from "../display/states.js";
 import { Timeline } from "../display/timeline.js";
 import { DetailPanel } from "../panels/detail-panel.js";
 import { StaffButton } from "../primitives/button.js";
@@ -112,6 +114,32 @@ export function SheetTimeline() {
   );
 }
 
+const RETRY = (
+  <button type="button" className="staff-focus font-medium underline">
+    Try again
+  </button>
+);
+
+const WORKS_QUEUES = [
+  {
+    id: "p",
+    label: "failed payouts",
+    count: 2,
+    href: "#p",
+    oldest: "oldest 2 days",
+    tone: "danger",
+  },
+  {
+    id: "m",
+    label: "payments waiting for manual review",
+    count: 31,
+    href: "#m",
+    oldest: "oldest 6 days",
+    tone: "warning",
+  },
+  { id: "s", label: "submissions under review", count: 6, href: "#s", oldest: "oldest 4 days" },
+] as const;
+
 export function SheetAttention() {
   return (
     <KitSection
@@ -137,8 +165,140 @@ export function SheetAttention() {
           ]}
         />
       </KitState>
+      <KitState label="With a closing action">
+        <AttentionList
+          Link={Link}
+          footer={{ summary: "All 50 in Works", actionLabel: "Open Works", href: "#works" }}
+          items={[
+            {
+              id: "a",
+              label: "data requests past their legal date",
+              count: 2,
+              href: "#a",
+              oldest: "oldest 3 days",
+              tone: "danger",
+            },
+            { id: "b", label: "lots awaiting photography", count: 12, href: "#b" },
+          ]}
+        />
+      </KitState>
       <KitState label="All clear">
         <AttentionList Link={Link} items={[{ id: "d", label: "holds", count: 0, href: "#d" }]} />
+      </KitState>
+      <KitState label="A count that could not be read: a dash, never 0">
+        <AttentionList
+          Link={Link}
+          items={[
+            ...WORKS_QUEUES,
+            {
+              id: "u",
+              label: "purchase problems nobody has taken on",
+              count: 0,
+              href: "#u",
+              unavailable: true,
+            },
+          ]}
+        />
+      </KitState>
+      <KitState label="Past a legal date: the warning icon">
+        <AttentionList
+          Link={Link}
+          items={[
+            {
+              id: "l",
+              label: "data requests due or overdue",
+              count: 2,
+              href: "#l",
+              oldest: "oldest 9 days",
+              tone: "danger",
+              legal: true,
+            },
+            { id: "b", label: "lots awaiting photography", count: 12, href: "#b" },
+          ]}
+        />
+      </KitState>
+      <KitState label="With a description, and View only beside it">
+        <AttentionList
+          Link={Link}
+          title="Needs you"
+          description={
+            <>
+              Everyone's queues
+              <ViewOnlyBadge />
+            </>
+          }
+          footer={{ summary: "All 50 in Works", actionLabel: "Open Works", href: "#works" }}
+          items={WORKS_QUEUES}
+        />
+      </KitState>
+      <KitState label="Loading: placeholder rows and a closing line, at the list's size">
+        <AttentionList
+          Link={Link}
+          title="Needs you"
+          description="Your areas"
+          items={[]}
+          state="loading"
+        />
+      </KitState>
+      <KitState label="Failed: the same size, with Try again">
+        <AttentionList
+          Link={Link}
+          title="Needs you"
+          description="Your areas"
+          items={[]}
+          state="error"
+          listName="Works"
+          listHref="#works"
+          retry={RETRY}
+        />
+      </KitState>
+      <KitState label="LinkList: rows with a line under them, and the same closing line">
+        <LinkList
+          Link={Link}
+          title="Assigned to you"
+          footer={{ summary: "All 8 assigned to you", actionLabel: "Open Works", href: "#works" }}
+          items={[
+            {
+              id: "a",
+              label: "Write the catalogue note for lot 112",
+              description: "Watches and Fine Jewellery · Overdue since Sat",
+              href: "#a",
+            },
+            {
+              id: "b",
+              label: "Review submission from M. Okafor",
+              description: "Due today, 17:00",
+              href: "#b",
+            },
+            {
+              id: "c",
+              label: "Photograph the Vacheron pieces",
+              description: "Due tomorrow",
+              href: "#c",
+            },
+          ]}
+        />
+      </KitState>
+      <KitState label="LinkList loading">
+        <LinkList
+          Link={Link}
+          title="Assigned to you"
+          footer={{ summary: "All 8 assigned to you", actionLabel: "Open Works", href: "#works" }}
+          items={[]}
+          state="loading"
+        />
+      </KitState>
+      <KitState label="LinkList failed">
+        <LinkList
+          Link={Link}
+          title="Assigned to you"
+          footer={{ summary: "All 8 assigned to you", actionLabel: "Open Works", href: "#works" }}
+          items={[]}
+          state="error"
+          listName="Works"
+          listHref="#works"
+          retry={RETRY}
+        />
       </KitState>
     </KitSection>
   );

@@ -161,6 +161,7 @@ export { RelativeTime } from "./display/relative-time.js";
 export { TextLink } from "./display/text-link.js";
 export { InlineTextLink } from "@auction/ui/lax";
 export { AttentionList } from "./display/attention-list.js";
+export { ListFooter } from "./display/list-chrome.js";
 export { LinkList } from "./display/link-list.js";
 export type { LinkListItem } from "./display/link-list.js";
 export { IssueList } from "./display/issue-list.js";
@@ -169,7 +170,23 @@ export { StepList } from "./display/step-list.js";
 export type { StepItem, StepState } from "./display/step-list.js";
 export type { ChecklistItem } from "./display/checklist.js";
 export type { IssueItem } from "./display/issue-list.js";
-export type { AttentionItem } from "./display/attention-list.js";
+export type { AttentionFooter, AttentionItem } from "./display/attention-list.js";
+export {
+  LIVE_SALE_BANNER_MAX,
+  LiveDot,
+  LiveSaleBanner,
+  busiestFirst,
+  formatLiveCountdown,
+  liveSaleFigures,
+  liveSaleStatus,
+} from "./display/live-sale-banner.js";
+export { HomePieceError } from "./display/home-piece-states.js";
+export type { HomePieceState } from "./display/home-piece-states.js";
+export type { LiveSale } from "./display/live-sale-banner.js";
+export { AGENDA_TIMELINE_MAX, AgendaTimeline } from "./display/agenda-timeline.js";
+export type { AgendaEvent } from "./display/agenda-timeline.js";
+export { ProgressList, ProgressListRow } from "./display/progress-list-row.js";
+export type { ProgressListRowProps } from "./display/progress-list-row.js";
 export type { TimelineEvent, UndatedTimelineEvent } from "./display/timeline.js";
 export {
   AccessDeniedState,
@@ -188,6 +205,9 @@ export type { RouteErrorStateProps } from "./display/route-error-state.js";
 export { DashboardEyebrow } from "@auction/ui/lax/dashboard-eyebrow";
 export type { DashboardEyebrowProps } from "@auction/ui/lax/dashboard-eyebrow";
 export { METRIC_STRIP_MAX, MetricStrip } from "./display/metric-strip.js";
+
+// Charts and KPI tiles
+export * from "./charts/index.js";
 export {
   MetricCell,
   MetricDelta,

@@ -171,6 +171,7 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
           const res = await getWriteContainer().adminConditionReports.markInProgress(id);
           if (!res.ok) return actionFailure(res.message, undefined, res.status);
           revalidatePath("/admin");
+          revalidatePath("/admin/works");
           return actionSuccess();
         });
       }
@@ -184,6 +185,7 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
           const res = await getWriteContainer().adminConditionReports.decline(id, notes?.trim());
           if (!res.ok) return actionFailure(res.message, undefined, res.status);
           revalidatePath("/admin");
+          revalidatePath("/admin/works");
           return actionSuccess();
         });
       }
@@ -198,6 +200,7 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
           );
           if (!res.ok) return actionFailure(res.message, undefined, res.status);
           revalidatePath("/admin");
+          revalidatePath("/admin/works");
           return actionSuccess();
         });
       }
@@ -215,6 +218,7 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
           );
           if (!res.ok) return actionFailure(res.message, undefined, res.status);
           revalidatePath("/admin");
+          revalidatePath("/admin/works");
           return actionSuccess();
         });
       }
@@ -230,6 +234,7 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
           );
           if (!res.ok) return actionFailure(res.message, undefined, res.status);
           revalidatePath("/admin");
+          revalidatePath("/admin/works");
           return actionSuccess();
         });
       }
@@ -245,6 +250,7 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
           );
           if (!res.ok) return actionFailure(res.message, undefined, res.status);
           revalidatePath("/admin");
+          revalidatePath("/admin/works");
           return actionSuccess();
         });
       }
@@ -255,6 +261,7 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
           const res = await getWriteContainer().adminLotFulfilment.release(id, {});
           if (!res.ok) return actionFailure(res.message, undefined, res.status);
           revalidatePath("/admin");
+          revalidatePath("/admin/works");
           return actionSuccess();
         });
       }
@@ -265,6 +272,7 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
           const res = await getWriteContainer().adminLotFulfilment.readyForCollection(id);
           if (!res.ok) return actionFailure(res.message, undefined, res.status);
           revalidatePath("/admin");
+          revalidatePath("/admin/works");
           return actionSuccess();
         });
       }
@@ -275,6 +283,7 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
           const res = await getWriteContainer().adminLotFulfilment.delivered(id);
           if (!res.ok) return actionFailure(res.message, undefined, res.status);
           revalidatePath("/admin");
+          revalidatePath("/admin/works");
           return actionSuccess();
         });
       }

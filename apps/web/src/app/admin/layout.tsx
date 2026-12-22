@@ -12,6 +12,7 @@ import { ToasterPresence } from "@/components/ui/toaster-presence";
 import { resolveAdminReturnPath } from "@/lib/admin/admin-return-path.server";
 import { buildStaffHeaderAttentionItems } from "@/lib/admin/build-staff-header-attention-items";
 import { withInboxNavCount } from "@/lib/admin/consignment-inbox/inbox-nav-count.server";
+import { withWorksNavCount } from "@/lib/admin/dashboard/works-nav-count.server";
 import { withDataRequestsNavCount } from "@/lib/admin/data-requests/data-requests-nav-count.server";
 import { withDeliveriesNavCount } from "@/lib/admin/deliveries/deliveries-nav-count.server";
 import { withEnquiriesNavCount } from "@/lib/admin/enquiries/enquiries-nav-count.server";
@@ -60,7 +61,7 @@ export async function generateMetadata(): Promise<Metadata> {
   ) {
     return {
       ...base,
-      title: { default: "Admin", template: "%s · Admin · LAX" },
+      title: { default: "Admin", template: "%s · Bid admin" },
     };
   }
   const prefix = `[IMPERSONATING ${impersonation.displayName}] `;
@@ -68,7 +69,7 @@ export async function generateMetadata(): Promise<Metadata> {
     ...base,
     title: {
       default: `${prefix}Admin`,
-      template: `${prefix}%s · Admin · LAX`,
+      template: `${prefix}%s · Bid admin`,
     },
   };
 }
@@ -112,6 +113,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   }
 
   navCounts = await withInboxNavCount(navCounts, userRole, staffRoles);
+  navCounts = await withWorksNavCount(navCounts, userRole, staffRoles);
   navCounts = await withEnquiriesNavCount(navCounts, userRole, staffRoles);
   navCounts = await withPurchaseProblemsNavCount(navCounts, userRole, staffRoles);
   navCounts = await withDeliveriesNavCount(navCounts, userRole, staffRoles);

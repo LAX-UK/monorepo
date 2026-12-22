@@ -56,6 +56,7 @@ export const bidInvoice = pgTable(
       .where(sql`${table.voidedAt} is null`),
     index("bid_invoice_buyer_legal_entity_id_idx").on(table.buyerLegalEntityId),
     index("bid_invoice_due_at_idx").on(table.dueAt).where(sql`${table.voidedAt} is null`),
+    index("bid_invoice_raised_at_idx").on(table.raisedAt).where(sql`${table.voidedAt} is null`),
     uniqueIndex("bid_invoice_number_uidx").on(table.number).where(sql`${table.number} is not null`),
     check("bid_invoice_currency_check", sql`${table.currency} = 'GBP'`),
     check("bid_invoice_total_check", sql`${table.totalPence} > 0`),

@@ -53,6 +53,27 @@ export function parseSwitchConfig(config: unknown): Result<SwitchConfig, SwitchC
   return ok(out as SwitchConfig);
 }
 
+/** What every Books decision reads: the Books mode of each product, and nothing of Xero's. */
+export type BooksSwitchConfig = Readonly<Record<Product, BooksSwitch>>;
+
+/**
+ * Read the Books modes of a configuration of unknown shape. Only `books` is looked at, and it is
+ * checked against `MODES`: a bad or missing Xero mode can never stop a Books decision. Every product
+ * must be present, so a product can never be skipped; a missing one or a bad Books mode is a refusal.
+ */
+export function parseBooksSwitchConfig(config: unknown): Result<BooksSwitchConfig, SwitchCode> {
+  const out: Partial<Record<Product, BooksSwitch>> = {};
+  for (const product of PRODUCTS) {
+    const entry = isRecord(config) ? config[product] : undefined;
+    if (!isRecord(entry)) return refuse("missing_product", `${product}: no switch configured`);
+    if (!MODES.includes(entry.books as Mode)) {
+      return refuse("bad_mode", `${product}: unknown mode for books`);
+    }
+    out[product] = { books: entry.books as Mode };
+  }
+  return ok(out as BooksSwitchConfig);
+}
+
 /** Validate every product and give the one live source of each. */
 export function validateSwitchConfig(
   config: unknown,
@@ -85,31 +106,26 @@ export interface DocumentTarget {
   readonly mode: TargetMode;
 }
 
+/** What the Books target depends on: the Books mode alone. */
+export type BooksSwitch = Pick<ProductSwitch, "books">;
+
 /**
- * Where a new document for a product is aimed, from the switch as it stands at creation: the live
- * source if there is one, otherwise the only provider that is not `off`. With nothing to aim at
- * (both `off`) or no way to choose (both in rehearsal) the document has no target, and is never
- * handed to anyone. A live document is therefore never aimed at a rehearsal.
+ * Where a new document for a product is aimed, from the Books mode as it stands at creation:
+ * Books in `dry_run`, `test_org` or `live`, or no target when Books is `off` (the document is
+ * never handed to anyone). The Xero mode is not read: it never changes where a Books document goes.
  */
-export function documentTarget(product: ProductSwitch): DocumentTarget | null {
-  const live = SOURCES.find((s) => product[s] === "live");
-  if (live) return { provider: live, mode: "live" };
-  const active = SOURCES.filter((s) => product[s] !== "off");
-  const only = active.length === 1 ? active[0] : undefined;
-  if (only === undefined) return null;
-  return { provider: only, mode: product[only] as TargetMode };
+export function documentTarget(product: BooksSwitch): DocumentTarget | null {
+  if (product.books === "off") return null;
+  return { provider: "books", mode: product.books };
 }
 
 /**
- * The mode in which Books takes a product's new documents, or null when the switch aims them
- * elsewhere (Xero live, both off, or both rehearsing). This is the one rule that says whether the
- * Books projector projects a product and whether the Books sender works for it, so the two never
- * disagree. With Xero `live`, Books takes nothing, whatever its own mode says: a Bid rehearsal
- * needs Xero away from `live` in the switch (see the README, "Rehearsing Books").
+ * The mode in which Books takes a product's new documents, or null when Books is `off`. This is
+ * the one rule that says whether the Books projector projects a product and whether the Books
+ * sender works for it, so the two never disagree. It is decided by the Books mode alone.
  */
-export function booksTargetMode(product: ProductSwitch): TargetMode | null {
-  const target = documentTarget(product);
-  return target?.provider === "books" ? target.mode : null;
+export function booksTargetMode(product: BooksSwitch): TargetMode | null {
+  return documentTarget(product)?.mode ?? null;
 }
 
 /**

@@ -51,7 +51,7 @@ describe("staff nav: Purchase problems", () => {
   it("counts the reports nobody has taken on", () => {
     expect(item(people("staff", "client_services", { purchaseProblemsOpen: 3 }))).toMatchObject({
       badge: 3,
-      badgeTone: "warning",
+      badgeTone: "default",
     });
   });
 

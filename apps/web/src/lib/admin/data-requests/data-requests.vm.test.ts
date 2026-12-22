@@ -235,8 +235,8 @@ describe("nav count", () => {
     expect(dataRequestsNavCount(null)).toBeNull();
   });
 
-  it("is a warning for requests due soon", () => {
-    expect(dataRequestsNavCount({ dueSoon: 2, overdue: 0 })).toEqual({ count: 2, tone: "warning" });
+  it("is neutral for requests due soon: red is for a passed legal date", () => {
+    expect(dataRequestsNavCount({ dueSoon: 2, overdue: 0 })).toEqual({ count: 2, tone: "neutral" });
   });
 
   it("is danger as soon as one is overdue, counting both", () => {

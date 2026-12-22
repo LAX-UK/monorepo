@@ -7,6 +7,7 @@ import {
   checkGalleryRefund,
 } from "@/components/orders/refund-dialog.client";
 import { RefundedOutsideDialog } from "@/components/orders/refund-outside-dialog.client";
+import { RefundReplacedDialog } from "@/components/orders/refund-replaced-dialog.client";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import {
   cancelOrderAfterPossession,
@@ -34,6 +35,7 @@ import {
 } from "@auction/shop-domain";
 import {
   ConfirmActionDialog,
+  type EntityOption,
   FormErrorSummary,
   OverflowMenu,
   StaffButton,
@@ -48,6 +50,7 @@ import {
   Eraser,
   Factory,
   HandCoins,
+  Replace,
   RotateCw,
   Undo2,
   XCircle,
@@ -353,21 +356,26 @@ export function RetryRefundButton({ refundId, label }: { refundId: string; label
 }
 
 /**
- * What staff can do with a refund that failed for good: send it again, or, when the customer was
- * refunded another way, record that. The second asks for the reference and a reason.
+ * What staff can do with a refund that failed for good: send it again; when the customer was
+ * refunded another way, record that (it asks for the reference and a reason); or, when a later
+ * refund here took its place, close it as replaced by that one.
  */
 export function FailedRefundActions({
   refundId,
   amountPence,
   itemLabel,
   failureReason,
+  replacements,
 }: {
   refundId: string;
   amountPence: number;
   itemLabel: string;
   failureReason: string | null;
+  /** The order's later refunds that are pending or paid; none means nothing can replace it yet. */
+  replacements: readonly EntityOption[];
 }) {
   const [settling, setSettling] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   return (
     <>
       <RetryRefundButton refundId={refundId} label={formatGbp(amountPence)} />
@@ -381,6 +389,27 @@ export function FailedRefundActions({
       >
         Mark as refunded outside LAX
       </StaffButton>
+      <StaffButton
+        size="sm"
+        variant="secondary"
+        requires="refund.write"
+        icon={<Replace aria-hidden />}
+        aria-label={`Close refund of ${formatGbp(amountPence)} as replaced by another refund`}
+        onClick={() => setReplacing(true)}
+      >
+        Replaced by another refund
+      </StaffButton>
+      {replacing ? (
+        <RefundReplacedDialog
+          refundId={refundId}
+          amountPence={amountPence}
+          itemLabel={itemLabel}
+          failureReason={failureReason}
+          replacements={replacements}
+          open={replacing}
+          onOpenChange={setReplacing}
+        />
+      ) : null}
       {settling ? (
         <RefundedOutsideDialog
           refundId={refundId}

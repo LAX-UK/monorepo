@@ -23,6 +23,7 @@ import {
 } from "@auction/identity-contracts/data-requests";
 import { formatStaffNumber, staffShortDateFormat } from "@auction/staff-ui";
 import type { AttentionStripItem, Metric, StatusPresentation } from "@auction/staff-ui";
+import { HOME_QUEUE_RULES, type HomeQueueTone, homeQueueTone } from "@auction/validators";
 
 // Vocabulary: one table per set, so a new value is one more row. ---------------------------------
 
@@ -397,11 +398,12 @@ export function dataRequestsMetrics(summary: DataRequestSummary | null): Metric[
 
 // Nav and Dashboard ---------------------------------------------------------------------------
 
-export type DataRequestsNavCount = { count: number; tone: "danger" | "warning" } | null;
+export type DataRequestsNavCount = { count: number; tone: HomeQueueTone } | null;
 
 /**
- * The sidebar count: open requests that are overdue or due within 7 days. Danger once any is
- * overdue, warning otherwise, and nothing when none is close.
+ * The sidebar count: open requests that are overdue or due within 7 days. Red once any is past its
+ * legal date and neutral otherwise (urgency is earned), by the same rule as its Needs you row;
+ * nothing when none is close.
  */
 export function dataRequestsNavCount(
   summary: Pick<DataRequestSummary, "dueSoon" | "overdue"> | null,
@@ -409,7 +411,14 @@ export function dataRequestsNavCount(
   if (!summary) return null;
   const count = summary.dueSoon + summary.overdue;
   if (count === 0) return null;
-  return { count, tone: summary.overdue > 0 ? "danger" : "warning" };
+  return {
+    count,
+    tone: homeQueueTone(HOME_QUEUE_RULES.data_requests, {
+      count,
+      oldestAgeMinutes: null,
+      pastDeadline: summary.overdue,
+    }),
+  };
 }
 
 // Empty states ---------------------------------------------------------------------------------

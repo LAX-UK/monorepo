@@ -47,7 +47,7 @@ describe("staff nav: Enquiries", () => {
     expect(item(people("staff", "specialist"))?.badge).toBeUndefined();
   });
 
-  it("counts what is waiting, and warns once one is past its reply time", () => {
+  it("counts what is waiting, and turns amber once one is past its reply time", () => {
     expect(item(people("staff", "specialist", { enquiriesWaiting: 3 }))).toMatchObject({
       badge: 3,
       badgeTone: "default",

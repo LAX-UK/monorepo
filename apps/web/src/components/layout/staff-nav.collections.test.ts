@@ -15,7 +15,7 @@ describe("staff nav: Collections", () => {
   it.each(["fulfilment", "administrator", "read_only"] as const)(
     "shows %s the works waiting to be handed over",
     (role) => {
-      expect(collections(role)).toMatchObject({ badge: 3, badgeTone: "warning" });
+      expect(collections(role)).toMatchObject({ badge: 3, badgeTone: "default" });
     },
   );
 

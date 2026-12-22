@@ -260,10 +260,25 @@ export interface IAdminWorkItemsQueryService {
     actorStaffRoles: StaffRoles | undefined;
     query: import("@auction/validators").AdminWorkItemsQuery;
   }): Promise<import("@auction/validators").AdminWorkItemsResponseDto>;
+  /** Work assigned to one person: the total and overdue over the whole set, and the top rows. */
+  assignedTo(
+    viewer: {
+      userId: string;
+      role: import("@auction/types").UserRole;
+      staffRoles: StaffRoles | undefined;
+    },
+    rows: number,
+  ): Promise<import("../../admin/admin-work-items.service.js").AssignedWorkSummary>;
 }
 
 export interface IAdminSaleReadinessQueryService {
   listReadiness(limit: number): Promise<import("@auction/validators").AdminSaleReadinessRowDto[]>;
+  listHomeSales(
+    limit: number,
+    department: string,
+  ): Promise<import("@auction/validators").AdminHomeSalesDto>;
+  /** How many listed sales are live, without reading any of them. */
+  countLiveSales(): Promise<number>;
 }
 
 export type AdminOperationsRouteServices = {

@@ -88,6 +88,7 @@ export async function amlTriageAction(input: unknown): Promise<ActionResult<void
 
     revalidatePath("/admin/compliance/aml");
     revalidatePath("/admin");
+    revalidatePath("/admin/works");
     return actionSuccess();
   });
 }
@@ -118,6 +119,7 @@ export async function amlDecideAction(input: unknown): Promise<ActionResult<void
     revalidatePath("/admin/compliance/aml");
     revalidatePath("/admin/payments");
     revalidatePath("/admin");
+    revalidatePath("/admin/works");
     return actionSuccess();
   });
 }
@@ -145,6 +147,7 @@ export async function sofTriageAction(input: unknown): Promise<ActionResult<void
     revalidatePath("/admin/compliance/source-of-funds");
     revalidatePath(`/admin/compliance/source-of-funds/${caseId}`);
     revalidatePath("/admin");
+    revalidatePath("/admin/works");
     return actionSuccess();
   });
 }
@@ -176,6 +179,7 @@ export async function sofDecideAction(input: unknown): Promise<ActionResult<void
     revalidatePath(`/admin/compliance/source-of-funds/${caseId}`);
     revalidatePath("/admin/payments");
     revalidatePath("/admin");
+    revalidatePath("/admin/works");
     return actionSuccess();
   });
 }
@@ -203,6 +207,7 @@ export async function sofReopenAction(input: unknown): Promise<ActionResult<void
     revalidatePath(`/admin/compliance/source-of-funds/${caseId}`);
     revalidatePath("/admin/payments");
     revalidatePath("/admin");
+    revalidatePath("/admin/works");
     return actionSuccess();
   });
 }

@@ -25,6 +25,18 @@ describe("RouteErrorState", () => {
     expect(screen.getByText(ROUTE_ERROR_COPY.description)).toBeInTheDocument();
   });
 
+  it("names the back link differently when the tool's first page has another name", () => {
+    render(
+      <RouteErrorState
+        error={failure}
+        reset={vi.fn()}
+        backHref="/admin"
+        backLabel="Back to Home"
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/admin");
+  });
+
   it("falls back to “This page could not load” without a label", () => {
     render(<RouteErrorState error={failure} reset={vi.fn()} backHref="/overview" />);
     expect(screen.getByRole("heading", { name: "This page could not load" })).toBeInTheDocument();

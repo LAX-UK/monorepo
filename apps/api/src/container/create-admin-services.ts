@@ -1,5 +1,8 @@
 import type { Database } from "@auction/db";
+import { DEPARTMENTS } from "@auction/domain";
 import {
+  DrizzleAdminHomeMetricsReader,
+  DrizzleAdminHomeQueueAgesReader,
   DrizzleAdminSubmissionsSummaryReader,
   DrizzleAtgHammerReader,
   DrizzleCollectionBookingRepository,
@@ -46,6 +49,7 @@ import { DomainEventFailedJobAuditTrail } from "../services/admin/failed-jobs/fa
 import { AccountingDocumentsSource } from "../services/admin/failed-jobs/sources/accounting-documents.source.js";
 import { BackgroundJobsSource } from "../services/admin/failed-jobs/sources/background-jobs.source.js";
 import { IntegrationDeliveriesSource } from "../services/admin/failed-jobs/sources/integration-deliveries.source.js";
+import { AdminHomeMetricsService } from "../services/admin/home-metrics/admin-home-metrics.service.js";
 import type { BuyerDefaultService } from "../services/buyer-default/buyer-default.service.js";
 import type { AdminRouteServices } from "../services/interfaces/admin-routes.js";
 import type { IPayoutStatementApplicationService } from "../services/interfaces/finance-routes/finance-payout-statement.js";
@@ -109,6 +113,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     adminReviewTaskRepository,
     adminWorkItemsReader,
     adminSaleReadinessReader,
+    adminSaleLiveProgressReader,
     adminLegalEntityBrowseReader,
     adminDisputeCaseEnrichmentReader,
     disputeAllocationQueueReader,
@@ -267,6 +272,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     adminReviewTaskReader,
     adminWorkItemsReader,
     adminSaleReadinessReader,
+    adminSaleLiveProgressReader,
     adminLegalEntityBrowseReader,
     adminDisputeCaseEnrichmentReader,
     disputeAllocationQueueReader,
@@ -352,6 +358,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
       telephoneBidBookingService,
       collectionBookings: new DrizzleCollectionBookingRepository(db),
       failedJobs: failedJobReviewRepository,
+      queueAges: new DrizzleAdminHomeQueueAgesReader(db),
       now: () => new Date(),
     }),
     cache,
@@ -385,6 +392,13 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     ),
     {
       db,
+      homeMetrics: new AdminHomeMetricsService(
+        new DrizzleAdminHomeMetricsReader(
+          db,
+          DEPARTMENTS.map((d) => d.slug),
+        ),
+        cache,
+      ),
       queueInspector: userMisc.queueAdmin.inspector,
       queueMutator: userMisc.queueAdmin.mutator,
       failedJobs: new AdminFailedJobsService({

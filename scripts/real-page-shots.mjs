@@ -260,6 +260,7 @@ const ROUTES = [
   // Bid admin view models: the dashboard's metric tiles, a submission's header badges, the audit
   // log (event amounts) and the private sales list. The private sale needs `db:seed:demo-full`.
   { id: "admin-dashboard", app: "web", path: "/admin", auth: "staff" },
+  { id: "admin-works", app: "web", path: "/admin/works", auth: "staff" },
   {
     id: "admin-submission-header",
     app: "web",

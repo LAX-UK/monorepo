@@ -7,6 +7,10 @@
       "reason": "Overview: work inbox"
     },
     {
+      "page": "bid-admin:(platform)/works/page.tsx",
+      "reason": "Works: work inbox"
+    },
+    {
       "page": "bid-admin:(finance)/finance/page.tsx",
       "reason": "Finance hub"
     },
@@ -21,6 +25,10 @@
     {
       "page": "bid-admin:(shared)/kit/staff/page.kit.tsx",
       "reason": "Component sheet: the staff kit in every state"
+    },
+    {
+      "page": "bid-admin:(shared)/kit/home/page.kit.tsx",
+      "reason": "Component sheet: the Home KPI band and charts in every state"
     },
     {
       "page": "lax-admin:kit/page.kit.tsx",

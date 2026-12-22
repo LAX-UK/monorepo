@@ -16,7 +16,7 @@ type Props = {
 
 /**
  * A Bid admin route that failed to load: the staff kit's route error, with the nav label as the
- * title, "Back to overview" to /admin, Try again, and the error reported once.
+ * title, "Back to Home" to /admin, Try again, and the error reported once.
  */
 export function AdminErrorPage({ error, reset, label }: Props) {
   return (
@@ -24,6 +24,7 @@ export function AdminErrorPage({ error, reset, label }: Props) {
       error={error}
       reset={reset}
       backHref="/admin"
+      backLabel="Back to Home"
       Link={NextLink}
       report={reportRouteError}
       {...(label ? { label } : {})}

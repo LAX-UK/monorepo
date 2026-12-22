@@ -889,6 +889,7 @@ export type { OpenUnappliedMoneyFilter } from "./unapplied-money.reader.js";
 export type { IUnappliedMoneyReader, OpenUnappliedMoney } from "./unapplied-money.reader.js";
 
 export type {
+  AdminSaleDepartmentCount,
   AdminSaleReadinessSourceRow,
   IAdminSaleReadinessReader,
 } from "./admin-sale-readiness.reader.js";
@@ -1828,3 +1829,38 @@ export type {
   PageCoverCreditLot,
   StoredPageCover,
 } from "./page-cover.repository.js";
+
+export type {
+  HomeClosingSlot,
+  HomeConsignmentFunnel,
+  HomeDepartmentResult,
+  HomeFlowKind,
+  HomeFlowRow,
+  HomeInterval,
+  HomeIntervalKind,
+  HomeMetricsGrain,
+  HomeMetricsRange,
+  HomePipeline,
+  HomeSaleResult,
+  HomeSaleRow,
+  IAdminHomeMetricsReader,
+} from "./admin-home-metrics.reader.js";
+export type {
+  HomeQueueAge,
+  HomeQueueAgeKey,
+  HomeQueueAges,
+  IAdminHomeQueueAgesReader,
+} from "./admin-home-queue-ages.reader.js";
+export { HOME_QUEUE_AGE_KEYS } from "./admin-home-queue-ages.reader.js";
+export type {
+  HomeTodayCollectionRow,
+  HomeTodayDisputeRow,
+  HomeTodaySaleRow,
+  HomeTodaySpan,
+  IAdminHomeTodayReader,
+} from "./admin-home-today.reader.js";
+export type {
+  IAdminSaleLiveProgressReader,
+  SaleLiveProgressRow,
+} from "./admin-sale-live-progress.reader.js";
+export type { IStaffDepartmentReader } from "./staff-department.reader.js";

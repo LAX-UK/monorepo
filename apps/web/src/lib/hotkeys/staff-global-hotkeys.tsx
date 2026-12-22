@@ -118,10 +118,10 @@ export function StaffGlobalHotkeys() {
     id: "nav-queue",
     keys: "g q",
     label: "Needs attention",
-    description: "Go to staff home / needs attention",
+    description: "Go to Works, the work waiting on you",
     group: "Go to",
     scope: "global",
-    handler: go("/admin"),
+    handler: go("/admin/works"),
   });
 
   useHotkey({

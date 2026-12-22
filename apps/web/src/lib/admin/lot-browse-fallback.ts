@@ -74,6 +74,7 @@ export async function getAdminLotBrowseFallback(params: {
     ...(params.q?.trim() ? { q: params.q.trim() } : {}),
     limit: FALLBACK_FETCH_LIMIT,
     offset: 0,
+    resolveImages: false,
   });
   return filterAndPaginateAttachableLots(lots, {
     ...(params.state ? { state: params.state } : {}),

@@ -9,6 +9,7 @@ import {
   DrizzleExportLegalEntityReader,
   DrizzleExportPayoutReader,
 } from "@auction/exports/infrastructure";
+import { DrizzleZohoTokenStore } from "@auction/finance-runtime";
 import {
   BidAlertAnnouncementStore,
   BidAlertDigestLedger,
@@ -179,6 +180,7 @@ const STORES: Record<string, Store> = {
   DrizzleFailedJobReviewRepository,
   DrizzleIntegrationDeadLetterRepository,
   DrizzleWebPublicCacheReader,
+  DrizzleZohoTokenStore,
 } as Record<string, Store>;
 
 /** Built by `DrizzleRepositoryFactory`, which a container file builds, not by a container file itself. */
@@ -566,6 +568,14 @@ const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
     },
   ],
   "DrizzleSaleRepository.findWithStatuses": () => [["draft", "active"]],
+  // The version is a number kept as text: a guessed id is not one, so the call would end before
+  // the statement. No connection has this organisation id, so no row is touched.
+  "DrizzleZohoTokenStore.saveRefreshed": () => [
+    "role-contract-org",
+    "1",
+    { accessTokenSealed: "sealed", accessTokenExpiresAtMs: 1_000 },
+  ],
+  "DrizzleZohoTokenStore.markNeedsReauth": () => ["role-contract-org", "1", "role_contract"],
   "DrizzleUnappliedMoneyReader.existsForShopPayment": () => [
     { paymentIntentId: "pi_role_contract", sessionId: "cs_role_contract" },
   ],

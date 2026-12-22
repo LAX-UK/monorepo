@@ -17,7 +17,10 @@ export const DASHBOARD_WIDGET_COPY: Record<
   DashboardWidgetId,
   { label: string; description: string }
 > = {
-  greeting: { label: "Greeting", description: "Your name in the title and your usual next link." },
+  greeting: {
+    label: "Next link",
+    description: "Your usual next link, beside the page title.",
+  },
   "my-queue": { label: "Your work", description: "Items waiting on you, with their actions." },
   "kpi-band": {
     label: "Numbers",

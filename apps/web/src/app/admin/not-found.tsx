@@ -8,10 +8,10 @@ export default function AdminNotFound() {
       headingLevel="h1"
       className="min-h-[60vh]"
       title="This page doesn’t exist"
-      description="The link may be out of date, or the record was deleted. Search for it, or go back to the overview."
+      description="The link may be out of date, or the record was deleted. Search for it, or go back to Home."
       action={
         <StaffButtonLink variant="secondary" href="/admin" Link={Link}>
-          Back to overview
+          Back to Home
         </StaffButtonLink>
       }
     />

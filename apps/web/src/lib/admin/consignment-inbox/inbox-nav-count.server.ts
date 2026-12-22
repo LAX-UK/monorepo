@@ -19,8 +19,14 @@ export async function withInboxNavCount(
   staffRoles: StaffRoles | undefined,
 ): Promise<AdminNavCounts> {
   if (!userHasAccessTo(role, staffRoles, CONSIGNMENT_INBOX_READ_ACCESS)) {
-    return { ...counts, inboxWaitingForYou: 0 };
+    return { ...counts, inboxWaitingForYou: 0, inboxOverdueForYou: 0 };
   }
   const summary = await fetchConsignmentInboxSummary().catch(() => null);
-  return { ...counts, inboxWaitingForYou: summary?.ok ? summary.data.mine.waiting : 0 };
+  // A summary that did not load leaves the badge out.
+  if (!summary?.ok) return { ...counts, inboxWaitingForYou: 0, inboxOverdueForYou: 0 };
+  return {
+    ...counts,
+    inboxWaitingForYou: summary.data.mine.waiting,
+    inboxOverdueForYou: summary.data.mine.overdue,
+  };
 }

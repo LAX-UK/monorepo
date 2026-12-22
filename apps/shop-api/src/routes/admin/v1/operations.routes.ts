@@ -1,13 +1,16 @@
 import {
   ADMIN_REFUND_NOTE_MAX_LENGTH,
+  ADMIN_REFUND_PURPOSES,
   ADMIN_REFUND_REASONS,
   type AdminGalleryRefund,
   AdminGalleryRefundSchema,
+  type AdminRefundPurpose,
   type AdminRefundReason,
   FULFILMENT_CARRIER_MAX_LENGTH,
   FULFILMENT_TRACKING_NUMBER_MAX_LENGTH,
   FULFILMENT_TRACKING_NUMBER_PATTERN,
   PAYOUT_PAID_REFERENCE_MAX_LENGTH,
+  REFUND_REPLACED_NOTE_MAX_LENGTH,
   SETTLED_OUTSIDE_REASON_MAX_LENGTH,
   SETTLED_OUTSIDE_REFERENCE_MAX_LENGTH,
   ShopApiErrorBodySchema,
@@ -59,6 +62,8 @@ const RequestRefundBodySchema = Type.Object({
   amountPence: Type.Integer({ minimum: 1 }),
   reason: Type.Optional(Type.Union(ADMIN_REFUND_REASONS.map((reason) => Type.Literal(reason)))),
   note: Type.Optional(Type.String({ maxLength: ADMIN_REFUND_NOTE_MAX_LENGTH })),
+  /** `delivery` refunds the delivery charge; without it the refund is for an item or the order. */
+  purpose: Type.Optional(Type.Union(ADMIN_REFUND_PURPOSES.map((purpose) => Type.Literal(purpose)))),
   /** A gallery sale only: how the gallery paid the refund (it never goes through Stripe). */
   galleryRefund: Type.Optional(AdminGalleryRefundSchema),
 });
@@ -74,6 +79,12 @@ const SettleRefundOutsideBodySchema = Type.Object({
     minLength: 1,
     maxLength: SETTLED_OUTSIDE_REFERENCE_MAX_LENGTH,
   }),
+});
+
+const ReplaceRefundBodySchema = Type.Object({
+  refundId: Type.String({ format: "uuid" }),
+  replacedByRefundId: Type.String({ format: "uuid" }),
+  note: Type.String({ minLength: 1, maxLength: REFUND_REPLACED_NOTE_MAX_LENGTH }),
 });
 
 const ReturnParamsSchema = Type.Object({ returnId: Type.String({ format: "uuid" }) });
@@ -239,6 +250,7 @@ export async function registerAdminOperationsRoutes(app: FastifyInstance, deps: 
         body: RequestRefundBodySchema,
         response: {
           200: IdResponseSchema,
+          400: ShopApiErrorBodySchema,
           403: ShopApiErrorBodySchema,
           501: ShopApiErrorBodySchema,
         },
@@ -254,6 +266,7 @@ export async function registerAdminOperationsRoutes(app: FastifyInstance, deps: 
         amountPence: number;
         reason?: AdminRefundReason;
         note?: string;
+        purpose?: AdminRefundPurpose;
         galleryRefund?: AdminGalleryRefund;
       };
       const idempotencyKey = requireIdempotencyKey(request);
@@ -264,6 +277,7 @@ export async function registerAdminOperationsRoutes(app: FastifyInstance, deps: 
         actorSubjectId: subject,
         ...(body.orderLineId !== undefined ? { orderLineId: body.orderLineId } : {}),
         ...(body.reason !== undefined ? { reason: body.reason } : {}),
+        ...(body.purpose !== undefined ? { purpose: body.purpose } : {}),
         ...(body.note?.trim() ? { note: body.note.trim() } : {}),
         ...(body.galleryRefund ? { galleryRefund: body.galleryRefund } : {}),
       });
@@ -358,6 +372,38 @@ export async function registerAdminOperationsRoutes(app: FastifyInstance, deps: 
         refundId: body.refundId,
         reason: body.reason,
         externalReference: body.externalReference,
+        actorSubjectId: subject,
+        idempotencyKey,
+      });
+      return { id: result.refundId, status: result.status };
+    },
+  );
+
+  app.post(
+    "/refunds/replaced",
+    {
+      schema: {
+        tags: ["shop-admin"],
+        body: ReplaceRefundBodySchema,
+        response: {
+          200: IdResponseSchema,
+          400: ShopApiErrorBodySchema,
+          403: ShopApiErrorBodySchema,
+          404: ShopApiErrorBodySchema,
+          409: ShopApiErrorBodySchema,
+        },
+      },
+    },
+    async (request) => {
+      requireShopStaffCapability(request, "refund.write");
+      requireRecentAuthentication(request, deps.stepUpMaxAuthAgeSeconds);
+      const subject = requireShopAdminSubject(request);
+      const body = request.body as { refundId: string; replacedByRefundId: string; note: string };
+      const idempotencyKey = requireIdempotencyKey(request);
+      const result = await deps.markRefundReplaced({
+        refundId: body.refundId,
+        replacedByRefundId: body.replacedByRefundId,
+        note: body.note,
         actorSubjectId: subject,
         idempotencyKey,
       });

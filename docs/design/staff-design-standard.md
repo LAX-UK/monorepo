@@ -76,7 +76,8 @@ with the rest left to each page, counts as `MET`.
 **NAV-1. The sidebar has at most two levels: groups, then items. Items never nest.**
 
 - **Rule:** use 4–7 groups, each with 2–7 items, and sentence-case group titles. An ungrouped top
-  block may hold only Overview and Inbox.
+  block may hold only Home, Works and Inbox, in that order. Works is every open task in your
+  areas.
 - **Why:** anything deeper turns the nav into a tree that people scan instead of recall. Primer
   caps NavList at four levels and asks designers to rethink before going deeper. Spectrum keeps
   icons on the first level only. Two levels is plenty for our object count.
@@ -1497,7 +1498,11 @@ badge text.**
   - Use at most 4 tiles. Each has a label, a value in tabular figures, and a comparison with its
     period ("vs last 7 days").
   - A tile may carry a compact sparkline of real recent data (one value a day), with its window
-    stated in the strip's period line. No other charts on operational pages.
+    stated in the strip's period line. No other charts on operational pages, with one exception:
+    Home may carry charts in the kit's one chart style (an ink line with a dashed ghost,
+    horizontal HTML bars, columns, 12px axis text, tooltips on hover and keyboard focus, and a
+    table view on every chart), because people there act on the trend. A chart that no one acts
+    on is removed, as a tile is.
   - Tiles link to the list behind the number.
   - Finance pages may show more tiles. Fulfilment does not need any.
 - **Why:** tiles without a decision attached are decoration and slow the page.
@@ -1509,6 +1514,13 @@ badge text.**
   and a sparkline in ink; tone on the change chip, icon and top bar (neutral, positive, attention, critical). A
   metric with `href` makes the whole cell the link to the list behind it. `StatGrid` uses the same
   cell on record pages.
+  `StaffKpiTile` is the Home tile: four fixed rows (label, value with sparkline, change, context),
+  112px tall, with the metric declared once in a registry (`defineMetrics`: kind, unit, change unit,
+  whether a rise is good, capability), `metricChange` for the comparison and compact money for
+  headlines (£4.86m, £412k, £86.4k; exact in the tooltip, table and screen-reader label). Charts
+  are `ChartCard` around `TrendChart`, `SaleColumns`, `ColumnChart`, `BarList` or `StageBars`,
+  drawn on the server, with one small client island (`StaffChartIsland`, 3 kB gzipped at most)
+  for the crosshair, arrow keys, phone readout and table toggle. No chart library.
 - **Sources:** [polaris-details] [wcag-use-of-color]
 
 **DSH-3. Counts in the nav, on Overview and on view tabs agree, and each is labelled as yours or

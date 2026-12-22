@@ -1,4 +1,5 @@
 import type { Database } from "@auction/db";
+import { DEPARTMENTS } from "@auction/domain";
 import type {
   IAdminDisputeCaseEnrichmentReader,
   IAdminDomainEventReader,
@@ -11,6 +12,7 @@ import type {
   IAdminOnboardingIssuesReader,
   IAdminReviewTaskReader,
   IAdminReviewTaskRepository,
+  IAdminSaleLiveProgressReader,
   IAdminSaleOperationsSnapshotReader,
   IAdminSaleReadinessReader,
   IAdminUserActivityReader,
@@ -36,6 +38,7 @@ import {
   DrizzleAdminOnboardingIssuesReader,
   DrizzleAdminReviewTaskReader,
   DrizzleAdminReviewTaskRepository,
+  DrizzleAdminSaleLiveProgressReader,
   DrizzleAdminSaleOperationsSnapshotReader,
   DrizzleAdminSaleReadinessReader,
   DrizzleAdminUserBidsReader,
@@ -59,6 +62,7 @@ export type AdminRepositories = {
   adminUserBidsReader: IAdminUserBidsReader;
   adminSaleOperationsSnapshotReader: IAdminSaleOperationsSnapshotReader;
   adminSaleReadinessReader: IAdminSaleReadinessReader;
+  adminSaleLiveProgressReader: IAdminSaleLiveProgressReader;
   adminWorkItemsReader: IAdminWorkItemsReader;
   adminLotBrowseReader: IAdminLotBrowseReader;
   adminFinanceIssueSnapshotReader: IAdminFinanceIssueSnapshotReader;
@@ -88,7 +92,12 @@ export function createAdminRepositories(
   const staffRoster = new DrizzleStaffRoster(db);
   const adminUserBidsReader = new DrizzleAdminUserBidsReader(db);
   const adminSaleOperationsSnapshotReader = new DrizzleAdminSaleOperationsSnapshotReader(db);
-  const adminSaleReadinessReader = new DrizzleAdminSaleReadinessReader(db);
+  const adminSaleLiveProgressReader = new DrizzleAdminSaleLiveProgressReader(db);
+  const adminSaleReadinessReader = new DrizzleAdminSaleReadinessReader(
+    db,
+    () => new Date(),
+    DEPARTMENTS.map((d) => d.slug),
+  );
   const adminWorkItemsReader = new DrizzleAdminWorkItemsReader(db);
   const adminLotBrowseReader = new DrizzleAdminLotBrowseReader(db);
   const adminFinanceIssueSnapshotReader = new DrizzleAdminFinanceIssueSnapshotReader(db);
@@ -117,6 +126,7 @@ export function createAdminRepositories(
     adminUserBidsReader,
     adminSaleOperationsSnapshotReader,
     adminSaleReadinessReader,
+    adminSaleLiveProgressReader,
     adminWorkItemsReader,
     adminLotBrowseReader,
     adminFinanceIssueSnapshotReader,

@@ -654,3 +654,59 @@ describe("AdminWorkItemsService", () => {
     expect(listHeld).not.toHaveBeenCalled();
   });
 });
+
+describe("work assigned to a person: the one shared count", () => {
+  const OLD = new Date("2026-01-05T10:00:00.000Z");
+  const FUTURE = new Date("2099-01-05T10:00:00.000Z");
+  const mine = (id: string, sourceUpdatedAt: Date) =>
+    row({
+      sourceId: id,
+      kind: "submission_review",
+      domain: "catalogue",
+      title: `Task ${id}`,
+      assignedToUserId: "u1",
+      sourceUpdatedAt,
+    });
+  const viewer = { userId: "u1", role: "staff" as const, staffRoles: ["cataloguer"] as never };
+
+  it("counts the total and the overdue over the whole set, whatever the rows asked for", async () => {
+    const reader = createReader({
+      listSubmissionReviews: vi
+        .fn()
+        .mockResolvedValue([
+          mine("a", OLD),
+          mine("b", OLD),
+          mine("c", FUTURE),
+          mine("d", FUTURE),
+          mine("e", FUTURE),
+        ]),
+    });
+    const summary = await new AdminWorkItemsService(reader).assignedTo(viewer, 1);
+    expect(summary.total).toBe(5);
+    expect(summary.overdue).toBe(2);
+    // Only the rows are limited, and the most pressing (earliest due) comes first.
+    expect(summary.items).toHaveLength(1);
+    expect(summary.items[0]?.title).toMatch(/Task [ab]/);
+  });
+
+  it("agrees with the list's own counts, so Works, the menu and Home cannot differ", async () => {
+    const reader = createReader({
+      listSubmissionReviews: vi.fn().mockResolvedValue([mine("a", OLD), mine("c", FUTURE)]),
+    });
+    const service = new AdminWorkItemsService(reader);
+    const list = await service.listWorkItems({
+      actorUserId: "u1",
+      actorRole: "staff",
+      actorStaffRoles: ["cataloguer"],
+      query: { limit: 25, assignment: "mine", urgentOnly: false },
+    });
+    const summary = await service.assignedTo(viewer, 3);
+    expect(list.counts.byDomain.catalogue).toBe(summary.total);
+    expect(list.counts.overdueByDomain.catalogue).toBe(summary.overdue);
+  });
+
+  it("is zero when nothing is assigned", async () => {
+    const summary = await new AdminWorkItemsService(createReader()).assignedTo(viewer, 3);
+    expect(summary).toEqual({ total: 0, overdue: 0, items: [] });
+  });
+});

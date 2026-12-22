@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { type SwitchConfig, ok } from "@auction/accounting-domain";
+import { type BooksSwitchConfig, ok } from "@auction/accounting-domain";
 import type {
   ClearingMovements,
   DayKindTotals,
@@ -45,10 +45,10 @@ describe("KNOWN_UNBOOKED_TYPES", () => {
 const NOW = new Date("2031-11-14T05:30:00Z");
 /** Where this morning's read stopped: now less the settle time. */
 const READ_THROUGH = new Date("2031-11-14T05:20:00Z");
-const config: SwitchConfig = {
-  bid: { xero: "live", books: "off" },
-  shop: { xero: "off", books: "dry_run" },
-  lax_art: { xero: "off", books: "off" },
+const config: BooksSwitchConfig = {
+  bid: { books: "off" },
+  shop: { books: "dry_run" },
+  lax_art: { books: "off" },
 };
 
 const agreeing: DayKindTotals[] = [
