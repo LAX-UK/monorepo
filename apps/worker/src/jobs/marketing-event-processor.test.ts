@@ -78,4 +78,25 @@ describe("processMarketingEventJob consent", () => {
       vendor: "sgtm",
     });
   });
+
+  it("passes the event click ids to the identity resolver", async () => {
+    const { deps, identityResolver } = setup();
+    const event = {
+      ...makeEvent({ marketing: true, analytics: false, basis: "consent" }),
+      clickIds: { fbp: "fb.1.1.a", fbc: "fb.1.1.b" },
+    } as MarketingEvent;
+
+    await processMarketingEventJob(deps, event);
+
+    expect(identityResolver.resolve).toHaveBeenCalledWith(event.userIdOrAnon, event.clickIds);
+  });
+
+  it("passes no click ids when the event has none", async () => {
+    const { deps, identityResolver } = setup();
+    const event = makeEvent({ marketing: true, analytics: false, basis: "consent" });
+
+    await processMarketingEventJob(deps, event);
+
+    expect(identityResolver.resolve).toHaveBeenCalledWith(event.userIdOrAnon, undefined);
+  });
 });

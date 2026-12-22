@@ -23,6 +23,7 @@ export {
   formatStaffRoles,
   formatStaffRelative,
   formatStaffTime,
+  formatStaffTimeOrDateTime,
   formatStaffNumber,
   staffShortDateFormat,
 } from "./lib/format.js";

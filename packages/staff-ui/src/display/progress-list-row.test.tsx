@@ -140,3 +140,30 @@ describe("ProgressList states", () => {
     expect(header()).toBe(loading);
   });
 });
+
+describe("ProgressList toolbar", () => {
+  const toolbar = <button type="button">Filter</button>;
+
+  it.each(["ready", "loading", "error"] as const)(
+    "draws the toolbar inside the card in the %s state",
+    (state) => {
+      render(
+        <ProgressList title="Sales" state={state} toolbar={toolbar} Link={PlainLink}>
+          {state === "ready" ? <li>Row</li> : null}
+        </ProgressList>,
+      );
+      const card = screen.getByRole("region", { name: "Sales" });
+      expect(within(card).getByRole("button", { name: "Filter" })).toBeInTheDocument();
+    },
+  );
+
+  it("draws it above the empty copy, and nothing when it is not given", () => {
+    const { unmount } = render(<ProgressList title="Sales" toolbar={toolbar} Link={PlainLink} />);
+    const card = screen.getByRole("region", { name: "Sales" });
+    expect(within(card).getByRole("button", { name: "Filter" })).toBeInTheDocument();
+    expect(card).toHaveTextContent("No sales yet");
+    unmount();
+    render(<ProgressList title="Sales" Link={PlainLink} />);
+    expect(screen.queryByRole("button", { name: "Filter" })).toBeNull();
+  });
+});

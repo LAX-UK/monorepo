@@ -52,6 +52,9 @@ export function scrollLeftToReveal(
  */
 export const FOCUS_RING_ROOM = "-m-[4px] p-[4px]";
 
+/** `max-w-full` plus the ring room the row's negative margins give back (2 x 4px). */
+const RING_ROOM_MAX_WIDTH = "max-w-[calc(100%+8px)]";
+
 export type ScrollRowProps<T extends ElementType> = {
   /** The element that scrolls: `div` (default) or `nav` for a navigation row. */
   as?: T;
@@ -106,7 +109,9 @@ export function ScrollRow<T extends ElementType = "div">({
       className={cn(
         "min-w-0 max-w-full overflow-x-auto overscroll-x-contain scroll-px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         scrollRowFade(edges),
-        ringRoom && FOCUS_RING_ROOM,
+        // The negative margin widens the row past its parent by the ring room, so the width cap
+        // widens with it; at `max-w-full` a row sized by its content clips the last 8px of items.
+        ringRoom && [FOCUS_RING_ROOM, RING_ROOM_MAX_WIDTH],
         className,
       )}
       {...rest}

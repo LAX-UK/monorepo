@@ -20,6 +20,7 @@ export { MetaCapiMarketingEventPublisher } from "./meta-capi-marketing-event.pub
 export { ProfileUserIdentityResolver } from "./profile-user-identity.resolver.js";
 export { Sha256PiiHasher } from "./sha256-pii.hasher.js";
 export {
+  CARRIED_CONSENT_MAX_AGE,
   MARKETING_CONSENT_NOT_GRANTED_REASON,
   isMarketingConsentGranted,
 } from "./marketing-consent.js";

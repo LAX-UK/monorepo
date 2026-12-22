@@ -194,25 +194,60 @@ describe("Sales toolbar", () => {
     expect(screen.getByRole("link", { name: "Create your first sale" })).toBeInTheDocument();
   });
 
-  it("reserves the toolbar while loading only for a viewer who will get New sale", () => {
+  it("reserves the toolbar inside the card while loading, only for a viewer who will get New sale", () => {
     const creator = draw({ load: "loading" });
-    expect(creator.container.querySelectorAll("[aria-hidden]").length).toBeGreaterThan(1);
-    const reserved = creator.container.querySelector(".justify-end [class*='h-8']");
-    expect(reserved).not.toBeNull();
+    const card = screen.getByRole("region", { name: "Sales" });
+    expect(card).toHaveAttribute("aria-busy", "true");
+    expect(card.querySelector("[aria-hidden] [class*='h-8']")).not.toBeNull();
+    // Nothing sits outside the card.
+    expect(creator.container.firstElementChild).toBe(card);
     creator.unmount();
     const reader = draw({ load: "loading", canCreate: false });
-    expect(reader.container.querySelector(".justify-end [class*='h-8']")).toBeNull();
+    expect(reader.container.querySelector("[class*='h-8']")).toBeNull();
   });
 
-  it("draws New sale for real when failed, and nothing at all for a viewer who cannot", () => {
+  it("draws New sale for real inside the failed card, and nothing extra for a viewer who cannot", () => {
     const failed = draw({ load: HOME_UNAVAILABLE });
-    expect(screen.getByRole("link", { name: "New sale" })).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: "Sales" });
+    expect(within(card).getByRole("link", { name: "New sale" })).toBeInTheDocument();
     expect(failed.container.querySelector("[class*='h-8'][aria-hidden]")).toBeNull();
     failed.unmount();
     const reader = draw({ load: HOME_UNAVAILABLE, canCreate: false });
     expect(screen.queryByRole("link", { name: "New sale" })).toBeNull();
     // The card is the only thing there: no toolbar, no placeholder for one.
-    expect(reader.container.firstElementChild?.children).toHaveLength(1);
+    expect(reader.container.firstElementChild?.tagName).toBe("SECTION");
+  });
+
+  it("puts the filter and New sale inside the Sales card", () => {
+    draw();
+    const card = screen.getByRole("region", { name: "Sales" });
+    expect(within(card).getByRole("navigation", { name: "Department" })).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "New sale" })).toBeInTheDocument();
+  });
+});
+
+describe("Sales footer", () => {
+  it("says 'Showing 5 of 9' beside All sales when the list is cut short", () => {
+    draw();
+    const link = screen.getByRole("link", { name: "All sales" });
+    expect(link.parentElement).toHaveTextContent("Showing 5 of 9");
+  });
+
+  it("counts the department in view", () => {
+    draw({
+      load: homeReady(homeSalesRead(all, 1, "paintings")),
+      state: withState({ salesDept: "paintings" }),
+      rows: 1,
+    });
+    expect(screen.getByRole("link", { name: "All sales" }).parentElement).toHaveTextContent(
+      "Showing 1 of 2",
+    );
+  });
+
+  it("says nothing about counts when every sale is drawn", () => {
+    draw({ load: homeReady(homeSalesRead(all, 20, "all")), rows: 20 });
+    expect(screen.queryByText(/Showing/)).toBeNull();
+    expect(screen.getByRole("link", { name: "All sales" })).toBeInTheDocument();
   });
 });
 

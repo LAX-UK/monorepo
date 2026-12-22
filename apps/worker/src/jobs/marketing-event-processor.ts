@@ -137,7 +137,7 @@ export async function processMarketingEventJob(
   }
 
   const userData = mergeClientContextIntoUserData(
-    await identityResolver.resolve(event.userIdOrAnon),
+    await identityResolver.resolve(event.userIdOrAnon, event.clickIds),
     event.clientContext,
   );
   const resolved: ResolvedMarketingEvent = { ...event, userData };
