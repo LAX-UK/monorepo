@@ -44,9 +44,26 @@ function NewSaleButton({ Link }: { Link: LinkComponent }) {
   );
 }
 
-function AllSalesFooter({ Link }: { Link: LinkComponent }) {
+function AllSalesFooter({
+  Link,
+  shown,
+  total,
+}: {
+  Link: LinkComponent;
+  shown: number;
+  total: number;
+}) {
+  // Only when the list is cut short: the filter's count and the rows drawn must reconcile.
+  const truncated = total > shown;
   return (
-    <div className="flex min-h-11 items-center justify-end gap-3 border-t border-staff-line-subtle px-4 py-2 text-staff-sm">
+    <div
+      className={`flex min-h-11 items-center gap-3 border-t border-staff-line-subtle px-4 py-2 text-staff-sm ${truncated ? "justify-between" : "justify-end"}`}
+    >
+      {truncated ? (
+        <span className="min-w-0 text-staff-muted">
+          Showing {shown} of {total}
+        </span>
+      ) : null}
       <Link
         href={ALL_SALES_HREF}
         className="staff-focus -mx-2 inline-flex min-h-11 shrink-0 items-center rounded-staff-xs px-2 font-medium text-staff-fg hover:underline"
@@ -61,9 +78,10 @@ function AllSalesFooter({ Link }: { Link: LinkComponent }) {
  * Sales: live and coming up, by department (H20). The kit's ProgressList of ProgressListRows, up to
  * `rows`, live first, each with its department, publish progress and blockers, opening the sale.
  * The department filter is the kit's segmented control, with the API's counts over every sale and
- * the choice in the URL; "New sale" is for people who may create sales. The empty copy follows the
- * permission, a loading card reserves the toolbar only for a viewer who will get it, and a failed
- * read keeps the list's height.
+ * the choice in the URL; "New sale" is for people who may create sales. Both sit in the card's own
+ * toolbar. When the list is cut at `rows`, the footer says "Showing 5 of 9" for the department in
+ * view. The empty copy follows the permission, a loading card reserves the toolbar only for a
+ * viewer who will get it, and a failed read keeps the list's height.
  */
 export function SalesBlock({
   load,
@@ -77,35 +95,45 @@ export function SalesBlock({
 }: SalesBlockProps) {
   if (load === "loading") {
     return (
-      <div aria-busy="true" className="flex flex-col gap-3">
-        {canCreate ? (
-          <div aria-hidden className="flex justify-end">
-            <Skeleton className="h-8 w-24" />
-          </div>
-        ) : null}
-        <ProgressList title={TITLE} description={DESCRIPTION} state="loading" />
-      </div>
+      <ProgressList
+        title={TITLE}
+        description={DESCRIPTION}
+        state="loading"
+        toolbar={
+          canCreate ? (
+            <>
+              <span />
+              <div aria-hidden>
+                <Skeleton className="h-8 w-24" />
+              </div>
+            </>
+          ) : undefined
+        }
+      />
     );
   }
   if (load.status === "forbidden") return null;
   if (load.status === "unavailable") {
     return (
-      <div className="flex flex-col gap-3">
-        {canCreate ? (
-          <div className="flex justify-end">
-            <NewSaleButton Link={Link} />
-          </div>
-        ) : null}
-        <ProgressList
-          title={TITLE}
-          description={DESCRIPTION}
-          state="error"
-          listName="sales list"
-          listHref={ALL_SALES_HREF}
-          Link={Link}
-          {...(retry ? { retry } : {})}
-        />
-      </div>
+      <ProgressList
+        title={TITLE}
+        description={DESCRIPTION}
+        state="error"
+        listName="sales list"
+        listHref={ALL_SALES_HREF}
+        Link={Link}
+        {...(canCreate
+          ? {
+              toolbar: (
+                <>
+                  <span />
+                  <NewSaleButton Link={Link} />
+                </>
+              ),
+            }
+          : {})}
+        {...(retry ? { retry } : {})}
+      />
     );
   }
   const { data } = load;
@@ -118,46 +146,50 @@ export function SalesBlock({
   // The empty state already offers "Create your first sale": a second New sale beside it is noise.
   const empty = ordered.length === 0;
   const showNewSale = canCreate && !empty;
+  // The filter's count for the department in view: what "Showing N of M" is measured against.
+  const total = segments.find((segment) => segment.slug === active)?.count ?? data.total;
+  const toolbar =
+    showFilter || showNewSale ? (
+      <>
+        {showFilter ? (
+          <div className="w-full min-w-0 sm:w-auto sm:max-w-full">
+            <SegmentedLinks
+              label="Department"
+              Link={StateLink}
+              activeId={active}
+              size="sm"
+              className="relative w-full min-w-0"
+              items={segments.map((segment) => ({
+                id: segment.slug,
+                label: segment.label,
+                href: buildHomeHref({ ...state, salesDept: segment.slug }),
+                count: segment.count,
+                countLabel: "sales",
+              }))}
+            />
+          </div>
+        ) : (
+          <span />
+        )}
+        {showNewSale ? <NewSaleButton Link={Link} /> : null}
+      </>
+    ) : undefined;
   return (
-    <div className="flex flex-col gap-3">
-      {showFilter || showNewSale ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {showFilter ? (
-            <div className="w-full min-w-0 sm:w-auto sm:max-w-full">
-              <SegmentedLinks
-                label="Department"
-                Link={StateLink}
-                activeId={active}
-                size="sm"
-                className="relative w-full min-w-0"
-                items={segments.map((segment) => ({
-                  id: segment.slug,
-                  label: segment.label,
-                  href: buildHomeHref({ ...state, salesDept: segment.slug }),
-                  count: segment.count,
-                  countLabel: "sales",
-                }))}
-              />
-            </div>
-          ) : (
-            <span />
-          )}
-          {showNewSale ? <NewSaleButton Link={Link} /> : null}
-        </div>
-      ) : null}
-      <ProgressList
-        title={TITLE}
-        description={DESCRIPTION}
-        Link={Link}
-        canCreate={canCreate}
-        createHref={NEW_SALE_HREF}
-        footer={empty ? undefined : <AllSalesFooter Link={Link} />}
-      >
-        {ordered.map((row) => (
-          <ProgressListRow key={row.saleId} Link={Link} {...toSaleRow(row, now)} />
-        ))}
-      </ProgressList>
-    </div>
+    <ProgressList
+      title={TITLE}
+      description={DESCRIPTION}
+      Link={Link}
+      canCreate={canCreate}
+      createHref={NEW_SALE_HREF}
+      {...(toolbar ? { toolbar } : {})}
+      footer={
+        empty ? undefined : <AllSalesFooter Link={Link} shown={ordered.length} total={total} />
+      }
+    >
+      {ordered.map((row) => (
+        <ProgressListRow key={row.saleId} Link={Link} {...toSaleRow(row, now)} />
+      ))}
+    </ProgressList>
   );
 }
 
