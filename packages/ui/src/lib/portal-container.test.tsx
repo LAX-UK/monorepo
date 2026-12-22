@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import { describe, expect, it } from "vitest";
 import {
   BottomSheet,
@@ -15,6 +16,7 @@ import { DenseDialog } from "../lax/dialog-dense.js";
 import { Dialog as LaxDialog } from "../lax/dialog.js";
 import { DrawerPanel } from "../lax/drawer-panel.js";
 import { Drawer } from "../lax/drawer.js";
+import { FullScreenDialog } from "../lax/full-screen-dialog.js";
 import { Popover, PopoverContent } from "../lax/popover.js";
 
 const popover = (
@@ -105,6 +107,94 @@ describe("popover portal container", () => {
       </BottomSheet>,
     );
     expectOnBody("ui list");
+  });
+
+  // A popover in a centred dialog opens as a Radix modal popover: the dialog is hidden and inert
+  // (aria-hidden, and inert for the ui popover) while it is open, so it sits on the body, outside every other piece of content.
+  const expectModalOutside = async (text: string, surface: string, inert = true) => {
+    const content = screen.getByText(text).closest("[data-slot=popover-content]");
+    expect(content?.parentElement?.parentElement).toBe(document.body);
+    const dialog = document.querySelector(surface);
+    expect(dialog, `${surface} is rendered`).not.toBeNull();
+    expect(dialog?.contains(content ?? null)).toBe(false);
+    await waitFor(() => {
+      expect(dialog?.closest("[aria-hidden=true]") ?? dialog).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      if (inert) expect(dialog?.closest("[inert]")).not.toBeNull();
+    });
+  };
+
+  it("opens a popover in the ui Dialog as a modal popover", async () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>t</DialogTitle>
+          {popover}
+        </DialogContent>
+      </Dialog>,
+    );
+    await expectModalOutside("ui list", "[role=dialog]");
+  });
+
+  it("opens a popover in the lax Dialog as a modal popover", async () => {
+    render(
+      <LaxDialog open onOpenChange={() => {}} title="t">
+        {laxPopover}
+      </LaxDialog>,
+    );
+    await expectModalOutside("lax list", "[role=dialog]", false);
+  });
+
+  it("opens a popover in a BottomSheet as a modal popover", async () => {
+    render(
+      <BottomSheet open>
+        <BottomSheetContent>
+          <BottomSheetTitle>t</BottomSheetTitle>
+          {popover}
+        </BottomSheetContent>
+      </BottomSheet>,
+    );
+    await expectModalOutside("ui list", "[role=dialog]");
+  });
+
+  it("portals into the FullScreenDialog content", () => {
+    render(
+      <FullScreenDialog open onOpenChange={() => {}} title="t">
+        {popover}
+        {laxPopover}
+      </FullScreenDialog>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "t" });
+    expect(dialog).toContainElement(screen.getByText("ui list"));
+    expect(dialog).toContainElement(screen.getByText("lax list"));
+  });
+
+  it("holds the popover until the sheet has mounted, then mounts its child once", () => {
+    let mounts = 0;
+    function Counted() {
+      useEffect(() => {
+        mounts += 1;
+      }, []);
+      return <span>counted</span>;
+    }
+    render(
+      <Sheet open>
+        <SheetContent>
+          <SheetTitle>t</SheetTitle>
+          <UiPopover open>
+            <UiPopoverContent>
+              <Counted />
+            </UiPopoverContent>
+          </UiPopover>
+        </SheetContent>
+      </Sheet>,
+    );
+    expect(document.querySelector("[data-lax-motion=sheet]")).toContainElement(
+      screen.getByText("counted"),
+    );
+    expect(mounts).toBe(1);
   });
 
   it("opens a popover outside any modal non-modally", () => {
