@@ -62,7 +62,6 @@ describe.skipIf(!HAS_DB)("refunds of unapplied money (integration)", () => {
     null,
     null,
     null,
-    null,
     recorder,
   );
   const payoutAdjustments = new PayoutAdjustmentService(

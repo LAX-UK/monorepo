@@ -126,7 +126,6 @@ describe.skipIf(!HAS_DB)("pay several: one payment for several invoices (integra
     {} as never,
     null,
     null,
-    null,
   );
   const payoutAdjustments = new PayoutAdjustmentService(
     runner,

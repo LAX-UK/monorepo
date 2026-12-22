@@ -1,4 +1,9 @@
-import type { ICircuitBreaker, MetaCapiMarketingEventPublisher } from "@auction/marketing-events";
+import {
+  type ICircuitBreaker,
+  MARKETING_CONSENT_NOT_GRANTED_REASON,
+  type MetaCapiMarketingEventPublisher,
+  isMarketingConsentGranted,
+} from "@auction/marketing-events";
 import type { PublishOutcome, ResolvedMarketingEvent } from "@auction/types";
 import { Counter, Histogram } from "prom-client";
 
@@ -35,6 +40,15 @@ export class MetaCapiBatchCollector {
   ) {}
 
   async add(event: ResolvedMarketingEvent): Promise<void> {
+    // Jobs queued before the consent rule changed may carry events without marketing consent.
+    if (!isMarketingConsentGranted(event)) {
+      await this.onOutcome(event, {
+        status: "skipped",
+        reason: MARKETING_CONSENT_NOT_GRANTED_REASON,
+      });
+      return;
+    }
+
     if (this.buffer.length >= this.maxBuffer) {
       marketingEventsCapiBufferDropped.inc();
       await this.onOutcome(event, {

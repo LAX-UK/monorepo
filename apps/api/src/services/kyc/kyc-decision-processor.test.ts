@@ -66,7 +66,7 @@ function processor(
     setUserKycStatus: vi.fn().mockResolvedValue(undefined),
     incrementUserKycRetryCount: vi.fn().mockResolvedValue(undefined),
   };
-  return new KycDecisionProcessor(repo as never, null, (opts.invoiceTerms as never) ?? null);
+  return new KycDecisionProcessor(repo as never, (opts.invoiceTerms as never) ?? null);
 }
 
 const DECLINED = input({

@@ -95,6 +95,16 @@ describe("ConsentPreferencesDialog", () => {
     expect(screen.queryByRole("switch", { name: /marketing/i })).not.toBeInTheDocument();
   });
 
+  it("words the Marketing row as agreed and links to the cookie list", async () => {
+    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
+    openPreferencesFromBanner();
+    const row = (await screen.findByRole("switch", { name: /marketing/i })).closest("div.flex");
+    expect(row).toHaveTextContent(
+      "Show our adverts on other sites and see which ones work. Meta (Facebook, Instagram) and Google Ads; cookies last up to 90 days.",
+    );
+    expect(row?.querySelector('a[href="/cookies"]')).toHaveTextContent("See the cookies");
+  });
+
   it("keeps analytics and marketing independent", async () => {
     vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
     mockSetConsentAction.mockResolvedValueOnce({

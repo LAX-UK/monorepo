@@ -28,6 +28,7 @@ import type { IKycRetentionSubjectStore } from "../interfaces/kyc-retention-subj
 import type { ILegalEntityArchiveCascadeReader } from "../interfaces/legal-entity-archive-cascade.reader.js";
 import type { IMarketingAttributionPurgeRepository } from "../interfaces/marketing-attribution-purge.repository.js";
 import type { IMarketingClickIdPurgeRepository } from "../interfaces/marketing-click-id-purge.repository.js";
+import type { IMarketingConsentRecordPurgeRepository } from "../interfaces/marketing-consent-record-purge.repository.js";
 import type { IMarketingEventOutboxWorker } from "../interfaces/marketing-event-outbox.worker.js";
 import type { IMediaAssetCleanupRepository } from "../interfaces/media-asset-cleanup.repository.js";
 import type { IMediaAssetProcessorRepository } from "../interfaces/media-asset-processor.repository.js";
@@ -86,6 +87,7 @@ export type WorkerBootstrapDeps = {
   failedJobPayloadPurge: IFailedJobPayloadPurge;
   marketingClickIdPurgeRepo: IMarketingClickIdPurgeRepository;
   marketingAttributionPurgeRepo: IMarketingAttributionPurgeRepository;
+  marketingConsentRecordPurgeRepo: IMarketingConsentRecordPurgeRepository;
   notificationWriteRepo: INotificationWriteRepository;
   transactionRunner: ITransactionRunner;
   adminReviewTaskProjectorRepo: IAdminReviewTaskProjectorRepository;

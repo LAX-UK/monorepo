@@ -1,10 +1,12 @@
 import "server-only";
 
+import { marketingGranted } from "@/lib/analytics/consent/categories";
 import {
   CONSENT_COOKIE_NAME,
   type ConsentSnapshot,
   parseConsentCookie,
 } from "@/lib/analytics/consent/cookie";
+import { type MetaClickIds, metaConsentHeaders } from "@/lib/analytics/meta-consent-headers";
 import { BID_API_AUDIENCE } from "@/lib/bff/config.server";
 import { readBidSessionIdFromStore } from "@/lib/bff/session-cookie.server";
 import { BidBffTokenService } from "@/lib/bff/token-service.server";
@@ -144,11 +146,17 @@ export function withViewSessionCookie(): HeaderDecorator {
   };
 }
 
-export function withConsent(snapshot: ConsentSnapshot | null): HeaderDecorator {
+export function withConsent(
+  snapshot: ConsentSnapshot | null,
+  clickIds: MetaClickIds = {},
+): HeaderDecorator {
   return (headers) => {
     if (!snapshot) return;
-    headers.set("x-lax-consent-marketing", snapshot.marketing ? "1" : "0");
+    headers.set("x-lax-consent-marketing", marketingGranted(snapshot) ? "1" : "0");
     headers.set("x-lax-consent-analytics", snapshot.analytics ? "1" : "0");
+    for (const [name, value] of Object.entries(metaConsentHeaders(snapshot, clickIds))) {
+      headers.set(name, value);
+    }
   };
 }
 
@@ -157,7 +165,10 @@ export function withConsentFromCookie(): HeaderDecorator {
     const jar = await cookies();
     const raw = jar.get(CONSENT_COOKIE_NAME)?.value;
     const snapshot = raw ? parseConsentCookie(raw) : null;
-    withConsent(snapshot)(headers);
+    withConsent(snapshot, {
+      fbp: jar.get("_fbp")?.value,
+      fbc: jar.get("_fbc")?.value,
+    })(headers);
   };
 }
 

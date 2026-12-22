@@ -1,3 +1,5 @@
+import { isMarketingOffered } from "./categories";
+
 export const CONSENT_COOKIE_NAME =
   // biome-ignore lint/style/useTemplate: a plain `+` folds to the bare cookie name in the browser bundle when no prefix is set; a template literal does not.
   (process.env.NEXT_PUBLIC_COOKIE_NAME_PREFIX ?? "") + "lax_consent";
@@ -13,6 +15,8 @@ export type ConsentSnapshotV1 = {
   necessary: true;
   analytics: boolean;
   marketing: boolean;
+  /** Present (true) only when the Marketing choice was offered as this choice was saved. */
+  marketingOffered?: true;
 };
 
 export type ConsentSnapshot = ConsentSnapshotV1;
@@ -32,6 +36,7 @@ export function buildConsentSnapshot(prefs: {
     necessary: true,
     analytics: prefs.analytics,
     marketing: prefs.marketing,
+    ...(isMarketingOffered() ? { marketingOffered: true as const } : {}),
   };
 }
 
@@ -48,12 +53,16 @@ export function parseConsentCookie(raw: string | undefined): ConsentSnapshot | n
       if (typeof parsed.analytics !== "boolean") return null;
       if (typeof parsed.marketing !== "boolean") return null;
       if (typeof parsed.ts !== "string" || !parsed.ts) return null;
+      if (parsed.marketingOffered !== undefined && typeof parsed.marketingOffered !== "boolean") {
+        return null;
+      }
       return {
         v: 1,
         ts: parsed.ts,
         necessary: true,
         analytics: parsed.analytics,
         marketing: parsed.marketing,
+        ...(parsed.marketingOffered === true ? { marketingOffered: true as const } : {}),
       };
     }
     return null;

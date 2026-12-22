@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
+import { ModalBodyPortalScope } from "../../lib/portal-container.js";
 import { cn } from "../../lib/utils.js";
 
 /** Above fixed site chrome (`z-50`). Matches `--z-overlay` in apps/web globals. */
@@ -80,45 +81,48 @@ const BottomSheetContent = React.forwardRef<
           )}
           {...props}
         >
-          <div
-            className={cn(
-              "sticky top-0 z-10 flex shrink-0 flex-col items-center bg-surface-container-lowest/95 backdrop-blur supports-[backdrop-filter]:bg-surface-container-lowest/80",
-              chromeClassName,
-            )}
-          >
-            {reduceMotion ? (
-              <div
-                className="mb-2 mt-3 h-1.5 w-9 shrink-0 rounded-full bg-outline-variant/60"
-                aria-hidden
-              />
-            ) : (
-              <DrawerPrimitive.Handle className="mb-2 mt-3 h-1.5 w-9 shrink-0 rounded-full bg-outline-variant/60" />
-            )}
-            {hideClose ? null : (
-              <div className="flex w-full items-center justify-end px-3 pb-2">
-                <DrawerPrimitive.Close
-                  className="inline-flex size-11 items-center justify-center rounded-full border border-outline-variant/40 bg-surface-container-high/90 text-on-surface shadow-sm transition-colors hover:bg-surface-container-highest focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                  aria-label="Close"
-                >
-                  <X className="size-5" aria-hidden />
-                  <span className="sr-only">Close</span>
-                </DrawerPrimitive.Close>
-              </div>
-            )}
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-lenis-prevent>
-            {children}
-          </div>
-          {footer ? (
+          {/* Vaul positions the content with an inline transform, so popovers stay on the body. */}
+          <ModalBodyPortalScope>
             <div
               className={cn(
-                "shrink-0 border-t border-outline-variant/20 bg-surface-container-lowest",
-                footerClassName,
+                "sticky top-0 z-10 flex shrink-0 flex-col items-center bg-surface-container-lowest/95 backdrop-blur supports-[backdrop-filter]:bg-surface-container-lowest/80",
+                chromeClassName,
               )}
             >
-              {footer}
+              {reduceMotion ? (
+                <div
+                  className="mb-2 mt-3 h-1.5 w-9 shrink-0 rounded-full bg-outline-variant/60"
+                  aria-hidden
+                />
+              ) : (
+                <DrawerPrimitive.Handle className="mb-2 mt-3 h-1.5 w-9 shrink-0 rounded-full bg-outline-variant/60" />
+              )}
+              {hideClose ? null : (
+                <div className="flex w-full items-center justify-end px-3 pb-2">
+                  <DrawerPrimitive.Close
+                    className="inline-flex size-11 items-center justify-center rounded-full border border-outline-variant/40 bg-surface-container-high/90 text-on-surface shadow-sm transition-colors hover:bg-surface-container-highest focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    aria-label="Close"
+                  >
+                    <X className="size-5" aria-hidden />
+                    <span className="sr-only">Close</span>
+                  </DrawerPrimitive.Close>
+                </div>
+              )}
             </div>
-          ) : null}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-lenis-prevent>
+              {children}
+            </div>
+            {footer ? (
+              <div
+                className={cn(
+                  "shrink-0 border-t border-outline-variant/20 bg-surface-container-lowest",
+                  footerClassName,
+                )}
+              >
+                {footer}
+              </div>
+            ) : null}
+          </ModalBodyPortalScope>
         </DrawerPrimitive.Content>
       </BottomSheetPortal>
     );

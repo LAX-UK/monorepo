@@ -601,6 +601,15 @@ const envSchema = z
     GA4_MEASUREMENT_ID: z.preprocess(trimEmptyToUndefined, z.string().optional()),
     /** When true (with full marketing events config), persist UTM snapshots and enrich CAPI events. */
     MARKETING_ATTRIBUTION_ENABLED: z.preprocess(trimEmptyToUndefined, z.string().optional()),
+    /**
+     * Carry the marketing choice made when a payment or identity check starts: `off` does
+     * nothing, `record` writes and revokes the records, `send` is reserved for building the
+     * conversions from them.
+     */
+    MARKETING_CONSENT_CARRY: z.preprocess(
+      trimEmptyToUndefined,
+      z.enum(["off", "record", "send"]).default("off"),
+    ),
     /** Meta Graph API version for CAPI (default v21.0). */
     META_GRAPH_API_VERSION: z.preprocess(trimEmptyToUndefined, z.string().optional()),
   })

@@ -167,6 +167,7 @@ export function ProgressList({
   description,
   children,
   footer,
+  toolbar,
   state = "ready",
   retry,
   listName = "sales list",
@@ -184,6 +185,12 @@ export function ProgressList({
   description?: React.ReactNode;
   children?: React.ReactNode;
   footer?: React.ReactNode;
+  /**
+   * A row of controls inside the card, under the header and above the list: a filter, an action.
+   * Drawn in every state (loading, error, empty and ready), so pass the same-height placeholder
+   * while loading and the card keeps its size. Omit it for no row.
+   */
+  toolbar?: React.ReactNode;
   state?: HomePieceState;
   /** The Try again control for the error state. */
   retry?: React.ReactNode;
@@ -205,7 +212,16 @@ export function ProgressList({
   className?: string;
 }) {
   const frame = cn("rounded-staff-lg border border-staff-line bg-staff-surface", className);
-  const heading = <ListHeader title={title} description={description} />;
+  const heading = (
+    <>
+      <ListHeader title={title} description={description} />
+      {toolbar ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-staff-line-subtle px-4 py-2">
+          {toolbar}
+        </div>
+      ) : null}
+    </>
+  );
   if (state === "loading") {
     return (
       <section aria-label={title} aria-busy="true" className={frame}>

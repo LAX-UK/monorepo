@@ -1,6 +1,7 @@
 "use client";
 
 import { readConsentFromDocument } from "@/lib/analytics/consent-headers";
+import { gtmAllowed } from "@/lib/analytics/consent/categories";
 import { useConsent } from "@/lib/analytics/consent/context";
 import { trackPageView } from "@/lib/analytics/events";
 import { pingGtmHealth } from "@/lib/analytics/gtm-health.client";
@@ -10,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 
 type Row = { label: string; value: string; ok: boolean | null };
 
-function readRows(gtmId: string, analytics: boolean): Row[] {
+function readRows(gtmId: string, gtmPresent: boolean): Row[] {
   const gtmScript = document.getElementById("gtm-loader");
   const gtmLoaded =
     typeof (window as Window & { google_tag_manager?: unknown }).google_tag_manager !== "undefined";
@@ -29,9 +30,9 @@ function readRows(gtmId: string, analytics: boolean): Row[] {
       ok: gtmId.length > 0,
     },
     {
-      label: "Consent analytics",
-      value: analytics ? "granted" : "denied / no choice",
-      ok: analytics,
+      label: "GTM consent (analytics or marketing)",
+      value: gtmPresent ? "granted" : "denied / no choice",
+      ok: gtmPresent,
     },
     {
       label: "gtm.js script tag (#gtm-loader)",
@@ -54,7 +55,7 @@ function readRows(gtmId: string, analytics: boolean): Row[] {
 /** On-screen checklist when `?lax_analytics_debug=1` is in the URL. */
 export function AnalyticsDebugPanel() {
   const { snapshot } = useConsent();
-  const analytics = snapshot?.analytics === true;
+  const gtmPresent = gtmAllowed(snapshot);
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() ?? "";
   const [enabled, setEnabled] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
@@ -67,11 +68,11 @@ export function AnalyticsDebugPanel() {
 
   useEffect(() => {
     if (!enabled) return;
-    const refresh = () => setRows(readRows(gtmId, analytics));
+    const refresh = () => setRows(readRows(gtmId, gtmPresent));
     refresh();
     const id = window.setInterval(refresh, 1500);
     return () => window.clearInterval(id);
-  }, [enabled, gtmId, analytics]);
+  }, [enabled, gtmId, gtmPresent]);
 
   const cookieRaw = useMemo(() => {
     if (!enabled) return "";

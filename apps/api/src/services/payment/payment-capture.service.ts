@@ -6,13 +6,11 @@ import type { IPaymentWriteRepository, PaymentRecord } from "@auction/persistenc
 import type { ILotRepository, IUserRepository } from "@auction/persistence/interfaces";
 import { gbpAmountToPence } from "../../lib/decimal-money.js";
 import { PaymentCaptureNotAppliedError } from "../../lib/errors.js";
-import { buildMarketingEventConsent, nowUnixSeconds } from "../../lib/marketing-event-factory.js";
 import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import type { IXeroPaymentRecorder } from "../accounting/xero-payment-recorder.js";
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { ICheckoutCleanupAfterCapture } from "../interfaces/checkout-cleanup.js";
 import type { IErrorReporter } from "../interfaces/error-handling.js";
-import type { IMarketingEventService } from "../interfaces/marketing-event-service.js";
 import type {
   CaptureInTransactionInput,
   CaptureInTransactionResult,
@@ -48,7 +46,6 @@ export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCa
     private readonly notificationFactory: NotificationFactory,
     private readonly legalEntityNotificationRecipients: ILegalEntityNotificationRecipientReader | null,
     private readonly lotFulfilmentHooks: ILotFulfilmentPaymentHook | null,
-    private readonly marketingEvents: IMarketingEventService | null,
     private readonly xeroPaymentRecorder: IXeroPaymentRecorder | null = null,
     private readonly stripePayments: IStripePaymentGateway | null = null,
     /** Closes a "paid, not recorded" finance task once this capture records that money. */
@@ -119,24 +116,6 @@ export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCa
     const buyer = buyerId ? await this.users.findById(buyerId) : null;
     const captureFromManualReview = p.status === "requires_manual_review";
 
-    const purchaseEvent =
-      buyerId && this.marketingEvents
-        ? {
-            name: "Purchase" as const,
-            eventId: `payment_captured_${input.paymentId}`,
-            eventTime: nowUnixSeconds(),
-            actionSource: "system_generated" as const,
-            userIdOrAnon: { kind: "user" as const, userId: buyerId },
-            consent: buildMarketingEventConsent(false, false, "legitimate_interest"),
-            customData: {
-              lotId: p.lotId,
-              paymentId: p.id,
-              valueMinor: gbpAmountToPence(p.amount),
-              currencyCode: "GBP",
-            },
-          }
-        : null;
-
     const captureOpts: { stripeChargeId?: string | null; stripePaymentIntentId?: string | null } =
       {};
     if (resolvedChargeId) {
@@ -176,9 +155,6 @@ export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCa
       actorUserId: input.actorUserId ?? null,
       actingLegalEntityId: p.sellerLegalEntityId ?? null,
     });
-    if (purchaseEvent && this.marketingEvents) {
-      await this.marketingEvents.stage(purchaseEvent, tx);
-    }
 
     const afterCommit = async () => {
       try {
@@ -192,10 +168,6 @@ export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCa
           legalEntityNotificationRecipients: this.legalEntityNotificationRecipients,
           notifyBuyer: buyerReceipt === "each",
         });
-
-        if (purchaseEvent && this.marketingEvents) {
-          await this.marketingEvents.enqueue(purchaseEvent);
-        }
 
         recordMoneyPathEvent(`payment_capture_via_${input.via}`);
         if (captureFromManualReview) {

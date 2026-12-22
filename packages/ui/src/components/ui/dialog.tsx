@@ -3,6 +3,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import * as React from "react";
+import { ModalBodyPortalScope } from "../../lib/portal-container.js";
 import { cn } from "../../lib/utils.js";
 
 const Dialog = DialogPrimitive.Root;
@@ -46,7 +47,7 @@ const DialogContent = React.forwardRef<
       )}
       {...props}
     >
-      {children}
+      <ModalBodyPortalScope>{children}</ModalBodyPortalScope>
       {/*
         A 44px target (CSW-70) centred where the 16px icon always sat, 24px in from the corner.
         The ring is focus-visible only: Radix focuses this button when a dialog opens, and a

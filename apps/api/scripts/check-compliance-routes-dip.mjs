@@ -16,7 +16,11 @@ const files = [
   "src/routes/sale-documents.ts",
 ];
 
-const ALLOWED_CONTAINER_KEYS = new Set(["compliance", "userSuspensionChecker"]);
+const ALLOWED_CONTAINER_KEYS = new Set([
+  "compliance",
+  "userSuspensionChecker",
+  "marketingConsentRecorder",
+]);
 
 const re = /(?<![\w./])container\.(\w+)\b/g;
 
