@@ -111,7 +111,8 @@ function withFirstPartyFilter<T extends NamedIntegration>(
   const kept = options.tracing
     ? defaults
     : defaults.filter((integration) => integration.name !== BROWSER_TRACING_INTEGRATION);
-  return [...kept, firstPartyErrorFilter() as T];
+  const filter: NamedIntegration = firstPartyErrorFilter();
+  return [...kept, filter as T];
 }
 
 type NextSentryOptions = ReturnType<typeof createNextSentryOptions>;
