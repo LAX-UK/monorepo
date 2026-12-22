@@ -113,7 +113,7 @@ describe.skipIf(!HAS_DB)("marketing consent record repository (integration)", ()
     const subjectId = await newSubject();
     const action = payment();
     await repository.upsert(input(subjectId, action));
-    await repository.revokeAllFor(subjectId, "withdrawn");
+    await repository.revokeAllFor(subjectId, "withdrawn", new Date());
 
     const older = await repository.upsert({
       ...input(subjectId, action, "fb.1.5.5"),
@@ -160,13 +160,38 @@ describe.skipIf(!HAS_DB)("marketing consent record repository (integration)", ()
     await repository.revokeForAction(alreadyRevoked, "denied_on_restart");
     await repository.upsert(input(other, othersAction));
 
-    expect(await repository.revokeAllFor(subjectId, "withdrawn")).toBe(1);
-    expect(await repository.revokeAllFor(subjectId, "withdrawn")).toBe(0);
+    expect(await repository.revokeAllFor(subjectId, "withdrawn", new Date())).toBe(1);
+    expect(await repository.revokeAllFor(subjectId, "withdrawn", new Date())).toBe(0);
     expect(await repository.findByAction(open)).toMatchObject({ revokedReason: "withdrawn" });
     expect(await repository.findByAction(alreadyRevoked)).toMatchObject({
       revokedReason: "denied_on_restart",
     });
     expect(await repository.findByAction(othersAction)).toMatchObject({ revokedAt: null });
+  });
+
+  it("revokes only choices made before the given time and stamps the revocation with it", async () => {
+    const subjectId = await newSubject();
+    const older = payment();
+    const newer = payment();
+    const before = new Date(CHOSEN.getTime() + 60_000);
+    await repository.upsert(input(subjectId, older));
+    await repository.upsert({
+      ...input(subjectId, newer),
+      consentChosenAt: new Date(CHOSEN.getTime() + 120_000),
+    });
+
+    expect(await repository.revokeAllFor(subjectId, "withdrawn", before)).toBe(1);
+    const revoked = await repository.findByAction(older);
+    expect(revoked).toMatchObject({ revokedReason: "withdrawn" });
+    expect(revoked?.revokedAt?.getTime()).toBe(before.getTime());
+    expect(await repository.findByAction(newer)).toMatchObject({ revokedAt: null });
+
+    // A restart whose choice is later than the revocation time is accepted again.
+    const again = await repository.upsert({
+      ...input(subjectId, older, "fb.1.8.8"),
+      consentChosenAt: new Date(before.getTime() + 1_000),
+    });
+    expect(again).toMatchObject({ revokedAt: null, revokedReason: null, fbp: "fb.1.8.8" });
   });
 
   it("marks a record used once, and not after it is revoked", async () => {

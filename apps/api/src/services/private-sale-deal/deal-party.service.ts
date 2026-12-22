@@ -135,6 +135,7 @@ export class PrivateSaleDealPartyService implements IPrivateSaleDealParties {
     if (result.ok) {
       return {
         ok: true,
+        paymentId: result.started.paymentId,
         checkoutUrl: result.started.checkoutUrl,
         amountMinor: result.started.amountMinor,
       };

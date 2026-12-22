@@ -34,6 +34,8 @@ const files = [
 const ALLOWED_CONTAINER_KEYS = new Set([
   "identityRoutes",
   "userSuspensionChecker",
+  // Records the marketing choice when a payment or identity check starts: an application port.
+  "marketingConsentRecorder",
   "authenticator",
   "env",
   "redis",

@@ -19,6 +19,7 @@ import {
   respondFinanceRouteOutcome,
 } from "../lib/finance-route-response.js";
 import { asHttpStatus } from "../lib/http-status.js";
+import { marketingConsentRequestFromHono } from "../lib/marketing-consent-request.js";
 import { marketingWebsiteContextFromHono } from "../lib/marketing-website-context.js";
 import { paymentCommandErrorToHttp } from "../lib/payment-http-error.js";
 import { zValidator } from "../lib/z-validator.js";
@@ -250,6 +251,11 @@ export function createPaymentRoutes(
         if (result.code) errBody.code = result.code;
         return c.json(errBody, asHttpStatus(result.status));
       }
+      await container.marketingConsentRecorder.record(
+        { kind: "payment", id: result.data.paymentId },
+        userId,
+        marketingConsentRequestFromHono(c),
+      );
       return respondFinanceOkBody(c, { data: result.data }, result.status);
     },
   );

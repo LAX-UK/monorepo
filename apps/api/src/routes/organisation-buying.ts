@@ -11,6 +11,7 @@ import {
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import type { Result } from "neverthrow";
 import type { ContainerOrganisationBuyingRoutesSlice } from "../container.js";
+import { marketingConsentRequestFromHono } from "../lib/marketing-consent-request.js";
 import { zValidator } from "../lib/z-validator.js";
 import { createRequireAuth } from "../middleware/require-auth.js";
 import { requireBuyerRole } from "../middleware/require-buyer-role.js";
@@ -169,7 +170,20 @@ export function createOrganisationBuyingRoutes(
     requireBuyerRole,
     requireContext,
     zValidator("json", paySeveralStartBodySchema),
-    async (c) => respond(c, await paySeveral.pay(memberActor(c), c.req.valid("json"))),
+    async (c) => {
+      const actor = memberActor(c);
+      const result = await paySeveral.pay(actor, c.req.valid("json"));
+      if (result.isOk()) {
+        // The member who pressed Pay is the person whose choice counts, never an admin acting for them.
+        const consent = marketingConsentRequestFromHono(c);
+        await container.marketingConsentRecorder.record(
+          { kind: "payment_group", id: result.value.paymentGroupId },
+          actor.userId,
+          { ...consent, ownRequest: consent.ownRequest && !actor.isImpersonation },
+        );
+      }
+      return respond(c, result);
+    },
   );
 
   // The invoice of a won lot as a PDF, for the member who pays it. Never cached: it carries the
