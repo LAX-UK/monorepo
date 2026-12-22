@@ -313,6 +313,7 @@ describe("GET /payments/me", () => {
       stripeRefundId: null,
       status: "captured",
       createdAt: new Date("2026-04-01T10:00:00.000Z"),
+      heldMoneyReceivedAt: null,
       ...overrides,
     };
   }

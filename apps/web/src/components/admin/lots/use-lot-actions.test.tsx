@@ -316,6 +316,22 @@ describe("useLotActions", () => {
     expect(screen.queryByText(note)).not.toBeInTheDocument();
   });
 
+  it("shows the refusal and disables Confirm when the default's facts are refused for access", async () => {
+    const ended = { ...lot, status: "ended" as const, hasWinner: true };
+    factsAction.mockResolvedValueOnce({
+      ok: false,
+      error: "You do not have permission to record a buyer default",
+      status: 403,
+    });
+    render(<Harness target={ended} />);
+    fireEvent.click(screen.getByRole("button", { name: "Buyer default…" }));
+    expect(
+      await screen.findByText("You do not have permission to record a buyer default"),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "No payment" } });
+    expect(screen.getByRole("button", { name: "Record buyer default" })).toBeDisabled();
+  });
+
   describe("offering to the next bidder", () => {
     const ended = { ...lot, status: "ended" as const, hasWinner: true };
     const record = async (reason = "No payment") => {

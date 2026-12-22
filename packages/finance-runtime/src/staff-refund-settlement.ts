@@ -76,7 +76,7 @@ function refundLeftPence(payment: RefundMeasuredPayment, refundedPence: number):
       status: payment.status,
       stripeChargeId: payment.stripeChargeId,
       transferReceivedPence: payment.transferReceivedPence ?? 0,
-      heldMoneyReceivedAt: payment.heldMoneyReceivedAt ?? null,
+      heldMoneyReceivedAt: payment.heldMoneyReceivedAt,
     },
     gbpAmountToPence(payment.amount),
     refundedPence,

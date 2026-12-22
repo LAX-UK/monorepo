@@ -93,6 +93,8 @@ export type BuyerDefaultDialogViewProps = {
   busy: boolean;
   /** The API's refusal, kept in the dialog with what was typed. */
   failure: string | null;
+  /** The facts call was refused for lack of access: nothing can be confirmed from here. */
+  confirmBlocked: boolean;
   outcome: BuyerDefaultOutcomeChoice;
   restrict: boolean;
   nextBidder: NextBidderState;
@@ -118,6 +120,7 @@ export function BuyerDefaultDialog(props: BuyerDefaultDialogViewProps) {
       confirmLabel="Record buyer default"
       tone="danger"
       loading={busy}
+      confirmDisabled={props.confirmBlocked}
       onConfirm={props.onConfirm}
       reason={{
         label: "Reason",
@@ -201,6 +204,8 @@ export function useBuyerDefaultDialog() {
   const [outcome, setOutcome] = useState<BuyerDefaultOutcomeChoice>("returned_to_inventory");
   const [restrict, setRestrict] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // Set when the facts call is refused with 403: the default cannot be recorded by this person.
+  const [accessDenied, setAccessDenied] = useState(false);
   // The next bidder is kept with the lot it was read for, and shown only for that lot: a slow
   // answer for a lot the dialog has since moved on from can never show under another lot.
   const [preview, setPreview] = useState<{ lotId: string; state: NextBidderState } | null>(null);
@@ -219,6 +224,7 @@ export function useBuyerDefaultDialog() {
     setOutcome("returned_to_inventory");
     setRestrict(false);
     setFailure(null);
+    setAccessDenied(false);
     setPreview(null);
     setHeldFor(null);
     setTarget(next);
@@ -228,8 +234,12 @@ export function useBuyerDefaultDialog() {
     };
     adminLoadBuyerDefaultFactsAction(next.id).then(
       (result) => {
-        if (openFor.current === next.id && result.ok && result.data) {
+        if (openFor.current !== next.id) return;
+        if (result.ok && result.data) {
           setHeldFor({ lotId: next.id, cancels: result.data.cancelsHeldPayment });
+        } else if (!result.ok && result.status === 403) {
+          setFailure(result.error);
+          setAccessDenied(true);
         }
       },
       () => undefined,
@@ -248,6 +258,7 @@ export function useBuyerDefaultDialog() {
   const close = () => {
     openFor.current = null;
     setFailure(null);
+    setAccessDenied(false);
     setTarget(null);
   };
 
@@ -316,6 +327,7 @@ export function useBuyerDefaultDialog() {
         lotTitle={target?.title ?? "this lot"}
         busy={busy}
         failure={failure}
+        confirmBlocked={accessDenied}
         outcome={outcome}
         restrict={restrict}
         nextBidder={nextBidder}

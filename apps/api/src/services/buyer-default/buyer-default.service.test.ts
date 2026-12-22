@@ -124,9 +124,54 @@ describe("BuyerDefaultService permissions and guards", () => {
       const result = await service.record(finance, "lot-1", input);
       expect(result.isErr() && result.error.status).toBe(409);
       expect(deps.repository.record).not.toHaveBeenCalled();
+      expect(deps.provider.closeAndRead).not.toHaveBeenCalled();
     }
     const missing = await setup(null).service.record(salesManager, "lot-1", input);
     expect(missing.isErr() && missing.error.status).toBe(404);
+  });
+
+  it("refuses a payment in an open payment group before the provider is asked", async () => {
+    // The reader reports money as received for an invoice whose group is not cancelled.
+    const { service, deps } = setup(
+      facts({
+        payment: {
+          id: "pay-grouped",
+          status: "requires_manual_review",
+          stripePaymentIntentId: "pi_group",
+          moneyReceived: true,
+          amount: "1200.00",
+          raisedAt: new Date(),
+          dueAt: null,
+        },
+      }),
+    );
+    const result = await service.record(finance, "lot-1", input);
+    expect(result.isErr() && result.error.status).toBe(409);
+    expect(deps.provider.closeAndRead).not.toHaveBeenCalled();
+    expect(deps.closeCheckout).not.toHaveBeenCalled();
+    expect(deps.repository.record).not.toHaveBeenCalled();
+  });
+
+  it("refuses a lot with no legal entity before the provider is asked", async () => {
+    const base = facts();
+    const { service, deps } = setup(
+      facts({
+        lot: { ...base.lot, buyerLegalEntityId: null },
+        payment: {
+          id: "pay-held",
+          status: "requires_manual_review",
+          stripePaymentIntentId: null,
+          moneyReceived: false,
+          amount: "1200.00",
+          raisedAt: new Date(),
+          dueAt: null,
+        },
+      }),
+    );
+    const result = await service.record(finance, "lot-1", input);
+    expect(result.isErr() && result.error.status).toBe(409);
+    expect(deps.provider.closeAndRead).not.toHaveBeenCalled();
+    expect(deps.repository.record).not.toHaveBeenCalled();
   });
 
   it("records a default on a payment held for checks when no money has been received", async () => {

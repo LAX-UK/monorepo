@@ -25,6 +25,7 @@ function payment(over: Partial<PaymentRecord> = {}): PaymentRecord {
     status: "cancelled",
     createdAt: new Date("2026-10-20T10:00:00Z"),
     sellerLegalEntityId: "seller-1",
+    heldMoneyReceivedAt: null,
     ...over,
   };
 }

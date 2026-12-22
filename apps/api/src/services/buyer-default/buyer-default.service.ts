@@ -156,11 +156,11 @@ export class BuyerDefaultService {
       input.outcome,
     );
     if (block) return err(new LotError(block.message, BLOCK_STATUS[block.code], block.code));
-    const unverified = await this.heldPaymentRefusal(facts.payment);
-    if (unverified) return err(unverified);
     if (!lot.winnerId || !lot.buyerLegalEntityId || !lot.sellerLegalEntityId) {
       return err(new LotError("This lot has no buyer to mark as defaulted.", 409, "no_winner"));
     }
+    const unverified = await this.heldPaymentRefusal(facts.payment);
+    if (unverified) return err(unverified);
     const { winnerId: buyerId, buyerLegalEntityId, sellerLegalEntityId } = lot;
     const offered = input.outcome === "offered_to_underbidder" ? underbidder : null;
 
@@ -243,6 +243,7 @@ export class BuyerDefaultService {
    * was received: its open checkouts are closed, then the PaymentIntent and the checkout sessions
    * are read. Money received or on its way is refused (409); a check that cannot be made, or a
    * provider that is not configured, is refused too (503). Money is never assumed absent.
+   * A refusal after the provider call leaves the checkouts closed (same as the held-invoice sweep).
    */
   private async heldPaymentRefusal(
     payment: BuyerDefaultLotFacts["payment"],
