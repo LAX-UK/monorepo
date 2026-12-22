@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { NavScrollArea, scrollEdges } from "./nav-scroll-area.js";
+import { NavScrollArea, navFadeMask, scrollEdges } from "./nav-scroll-area.js";
 
 describe("scrollEdges", () => {
   it("shows nothing when everything fits", () => {
@@ -29,19 +29,30 @@ describe("scrollEdges", () => {
   });
 });
 
+describe("navFadeMask", () => {
+  it("draws no mask while everything fits", () => {
+    expect(navFadeMask({ top: false, bottom: false })).toBeUndefined();
+  });
+
+  it("makes the outer 0.75rem of a faded edge fully transparent, so a barely clipped row is not drawn", () => {
+    expect(navFadeMask({ top: false, bottom: true })).toContain("transparent_calc(100%-0.75rem)");
+    expect(navFadeMask({ top: true, bottom: false })).toContain("transparent_0.75rem");
+    const both = navFadeMask({ top: true, bottom: true });
+    expect(both).toContain("transparent_0.75rem");
+    expect(both).toContain("transparent_calc(100%-0.75rem)");
+  });
+});
+
 describe("NavScrollArea", () => {
-  it("renders its children with decorative fades hidden from assistive tech", () => {
+  it("renders its children in a scroll box with no fade while it fits", () => {
     const { container, getByText } = render(
       <NavScrollArea>
         <a href="/x">Orders</a>
       </NavScrollArea>,
     );
     expect(getByText("Orders")).toBeInTheDocument();
-    const fades = container.querySelectorAll("[data-fade]");
-    expect(fades).toHaveLength(2);
-    for (const fade of fades) {
-      expect(fade).toHaveAttribute("aria-hidden", "true");
-      expect(fade.className).toContain("pointer-events-none");
-    }
+    // Nothing is painted over the nav: the fade is a mask on the scroll box.
+    expect(container.querySelectorAll("[aria-hidden]")).toHaveLength(0);
+    expect(container.querySelector("[data-fade]")).toBeNull();
   });
 });

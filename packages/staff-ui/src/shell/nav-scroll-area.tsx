@@ -18,15 +18,32 @@ export function scrollEdges(el: {
   };
 }
 
-const FADE =
-  "pointer-events-none absolute inset-x-0 z-10 h-8 transition-opacity duration-150 motion-reduce:transition-none";
+/**
+ * The fade at each edge that has more pages past it, drawn as a mask on the scroll box itself.
+ * The outer 0.75rem is fully transparent and the next 1.75rem ramps to opaque, so a row that
+ * overhangs the edge by only a few pixels is not drawn at all (it can never show as a stray
+ * line above the collapse button) and nothing is painted on top of the nav, so there is no
+ * colour to match and no layer to order against the footer's border.
+ */
+const FADE_MASK: Record<"top" | "bottom" | "both", string> = {
+  top: "[mask-image:linear-gradient(to_bottom,transparent_0.75rem,black_2.5rem)]",
+  bottom:
+    "[mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent_calc(100%-0.75rem))]",
+  both: "[mask-image:linear-gradient(to_bottom,transparent_0.75rem,black_2.5rem,black_calc(100%-2.5rem),transparent_calc(100%-0.75rem))]",
+};
+
+/** The mask for the edges that hide more, or undefined while the whole nav is in view. */
+export function navFadeMask({ top, bottom }: ScrollEdges): string | undefined {
+  if (top && bottom) return FADE_MASK.both;
+  if (top) return FADE_MASK.top;
+  if (bottom) return FADE_MASK.bottom;
+  return undefined;
+}
 
 /**
  * The navigation's scroll container. When pages run past the viewport (short laptop screens, many
  * groups) the edge with more pages fades out, so a cut-off group reads as "scroll for more"
- * rather than as the end of the list. Each fade is solid for its outer half: a row that overhangs
- * the edge by only a few pixels is covered entirely, instead of showing through a half-faded
- * gradient as a faint stray line above the collapse button.
+ * rather than as the end of the list.
  */
 export function NavScrollArea({
   children,
@@ -56,33 +73,23 @@ export function NavScrollArea({
     return () => observer.disconnect();
   }, [update]);
 
+  const fade = navFadeMask(edges);
   return (
-    <div className="relative min-h-0 flex-1">
+    <div className="min-h-0 flex-1">
       <div
         ref={ref}
         onScroll={update}
-        className={cn("h-full overflow-y-auto overflow-x-hidden [scrollbar-width:thin]", className)}
+        {...(fade
+          ? { "data-fade": edges.top && edges.bottom ? "both" : edges.top ? "top" : "bottom" }
+          : {})}
+        className={cn(
+          "h-full overflow-y-auto overflow-x-hidden [scrollbar-width:thin]",
+          fade,
+          className,
+        )}
       >
         <div>{children}</div>
       </div>
-      <span
-        aria-hidden
-        data-fade="top"
-        className={cn(
-          FADE,
-          "top-0 bg-[linear-gradient(to_bottom,var(--color-staff-sunken)_50%,transparent)]",
-          edges.top ? "opacity-100" : "opacity-0",
-        )}
-      />
-      <span
-        aria-hidden
-        data-fade="bottom"
-        className={cn(
-          FADE,
-          "bottom-0 bg-[linear-gradient(to_top,var(--color-staff-sunken)_50%,transparent)]",
-          edges.bottom ? "opacity-100" : "opacity-0",
-        )}
-      />
     </div>
   );
 }
