@@ -31,7 +31,9 @@ afterEach(() => vi.unstubAllEnvs());
 describe("withConsent", () => {
   it("adds the consent details and Meta cookies with Marketing on", () => {
     const headers = new Headers();
-    withConsent(snapshot(true), { fbp: "fb.1.2.3", fbc: "fb.1.2.4" })(headers);
+    withConsent(snapshot(true), { fbp: "fb.1.1700000000000.123", fbc: "fb.1.1700000000000.456" })(
+      headers,
+    );
     expect(headers.get("x-lax-consent-marketing")).toBe("1");
     expect(JSON.parse(headers.get("x-lax-consent-meta") ?? "")).toEqual({
       v: 1,
@@ -39,14 +41,14 @@ describe("withConsent", () => {
       offered: true,
     });
     expect(JSON.parse(headers.get("x-lax-meta-click-ids") ?? "")).toEqual({
-      fbp: "fb.1.2.3",
-      fbc: "fb.1.2.4",
+      fbp: "fb.1.1700000000000.123",
+      fbc: "fb.1.1700000000000.456",
     });
   });
 
   it("adds neither header with Marketing off", () => {
     const headers = new Headers();
-    withConsent(snapshot(false), { fbp: "fb.1.2.3" })(headers);
+    withConsent(snapshot(false), { fbp: "fb.1.1700000000000.123" })(headers);
     expect(headers.get("x-lax-consent-marketing")).toBe("0");
     expect(headers.has("x-lax-consent-meta")).toBe(false);
     expect(headers.has("x-lax-meta-click-ids")).toBe(false);
@@ -55,7 +57,8 @@ describe("withConsent", () => {
   it("adds neither header while Marketing is not offered", () => {
     vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "false");
     const headers = new Headers();
-    withConsent(snapshot(true), { fbp: "fb.1.2.3" })(headers);
+    withConsent(snapshot(true), { fbp: "fb.1.1700000000000.123" })(headers);
+    expect(headers.get("x-lax-consent-marketing")).toBe("0");
     expect(headers.has("x-lax-consent-meta")).toBe(false);
     expect(headers.has("x-lax-meta-click-ids")).toBe(false);
   });
@@ -69,7 +72,7 @@ describe("withConsent", () => {
 
   it("adds nothing without a cookie", () => {
     const headers = new Headers();
-    withConsent(null, { fbp: "fb.1.2.3" })(headers);
+    withConsent(null, { fbp: "fb.1.1700000000000.123" })(headers);
     expect([...headers]).toEqual([]);
   });
 });

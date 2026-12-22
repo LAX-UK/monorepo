@@ -1,6 +1,7 @@
+import { META_CLICK_ID_MAX_LENGTH } from "@auction/http-headers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ConsentSnapshot } from "./consent/cookie";
-import { META_CLICK_ID_MAX_LENGTH, metaConsentHeaders } from "./meta-consent-headers";
+import { metaConsentHeaders } from "./meta-consent-headers";
 
 const TS = "2026-12-01T10:00:00.000Z";
 
@@ -32,17 +33,19 @@ describe("metaConsentHeaders", () => {
 
   it("sends nothing when Marketing is declined", () => {
     vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
-    expect(metaConsentHeaders(snapshot({ marketing: false }), { fbp: "fb.1.2.3" })).toEqual({});
+    expect(
+      metaConsentHeaders(snapshot({ marketing: false }), { fbp: "fb.1.1700000000000.123" }),
+    ).toEqual({});
   });
 
   it("sends nothing when Marketing is not offered, even for a cookie that grants it", () => {
     vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "false");
-    expect(metaConsentHeaders(snapshot(), { fbp: "fb.1.2.3" })).toEqual({});
+    expect(metaConsentHeaders(snapshot(), { fbp: "fb.1.1700000000000.123" })).toEqual({});
   });
 
   it("sends nothing without a cookie", () => {
     vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
-    expect(metaConsentHeaders(null, { fbp: "fb.1.2.3" })).toEqual({});
+    expect(metaConsentHeaders(null, { fbp: "fb.1.1700000000000.123" })).toEqual({});
     expect(metaConsentHeaders(undefined)).toEqual({});
   });
 
@@ -55,14 +58,17 @@ describe("metaConsentHeaders", () => {
 
   it("sends only the cookie that is present", () => {
     vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
-    const out = metaConsentHeaders(snapshot(), { fbc: "fb.1.2.3" });
-    expect(JSON.parse(out["x-lax-meta-click-ids"] ?? "")).toEqual({ fbc: "fb.1.2.3" });
+    const out = metaConsentHeaders(snapshot(), { fbc: "fb.1.1700000000000.123" });
+    expect(JSON.parse(out["x-lax-meta-click-ids"] ?? "")).toEqual({
+      fbc: "fb.1.1700000000000.123",
+    });
   });
 
   it("keeps a value at the cap and drops one over it", () => {
     vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
-    const atCap = "a".repeat(META_CLICK_ID_MAX_LENGTH);
-    const over = "b".repeat(META_CLICK_ID_MAX_LENGTH + 1);
+    const prefix = "fb.1.1700000000000.";
+    const atCap = prefix + "a".repeat(META_CLICK_ID_MAX_LENGTH - prefix.length);
+    const over = prefix + "b".repeat(META_CLICK_ID_MAX_LENGTH + 1 - prefix.length);
     const out = metaConsentHeaders(snapshot(), { fbp: over, fbc: atCap });
     expect(JSON.parse(out["x-lax-meta-click-ids"] ?? "")).toEqual({ fbc: atCap });
     expect(metaConsentHeaders(snapshot(), { fbp: over })["x-lax-meta-click-ids"]).toBeUndefined();
@@ -74,10 +80,30 @@ describe("metaConsentHeaders", () => {
     expect(out["x-lax-meta-click-ids"]).toBeUndefined();
   });
 
-  it("omits the consent details when the timestamp is not a plain timestamp", () => {
+  it("sends neither header when the timestamp is not a plain timestamp", () => {
     vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
-    const out = metaConsentHeaders(snapshot({ ts: "x".repeat(60) }), { fbp: "fb.1.2.3" });
-    expect(out["x-lax-consent-meta"]).toBeUndefined();
-    expect(out["x-lax-meta-click-ids"]).toBeDefined();
+    const out = metaConsentHeaders(snapshot({ ts: "x".repeat(60) }), {
+      fbp: "fb.1.1700000000000.123",
+    });
+    expect(out).toEqual({});
+  });
+
+  it.each([
+    ["a value not starting with fb.", "xx.1.1700000000000.123"],
+    ["a missing part", "fb.1.1700000000000"],
+    ["a short creation time", "fb.1.12345.123"],
+  ])("drops %s", (_label, value) => {
+    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
+    expect(metaConsentHeaders(snapshot(), { fbp: value })["x-lax-meta-click-ids"]).toBeUndefined();
+  });
+
+  it("keeps a valid fbp, a valid fbc and an fbc with a Parameter Builder suffix", () => {
+    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
+    const fbc = "fb.1.1700000000000.AbC-_d.AQYBAQIA";
+    const out = metaConsentHeaders(snapshot(), { fbp: "fb.1.1700000000000.123456789", fbc });
+    expect(JSON.parse(out["x-lax-meta-click-ids"] ?? "")).toEqual({
+      fbp: "fb.1.1700000000000.123456789",
+      fbc,
+    });
   });
 });

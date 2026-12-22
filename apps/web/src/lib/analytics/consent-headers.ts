@@ -1,4 +1,5 @@
 import { readCookie } from "@auction/ui/lib/read-cookie";
+import { marketingGranted } from "./consent/categories";
 import { CONSENT_COOKIE_NAME, type ConsentSnapshot, parseConsentCookie } from "./consent/cookie";
 import { metaConsentHeaders } from "./meta-consent-headers";
 
@@ -30,7 +31,7 @@ export function marketingConsentHeaderValues(): Record<string, string> {
   if (!snapshot) return {};
   const cookies = typeof document === "undefined" ? "" : document.cookie;
   return {
-    "x-lax-consent-marketing": snapshot.marketing ? "1" : "0",
+    "x-lax-consent-marketing": marketingGranted(snapshot) ? "1" : "0",
     "x-lax-consent-analytics": snapshot.analytics ? "1" : "0",
     ...metaConsentHeaders(snapshot, {
       fbp: readCookie(cookies, "_fbp"),

@@ -5,9 +5,9 @@ import {
   createMarketingConsentMiddleware,
 } from "./marketing-consent.js";
 
-async function read(headers: Record<string, string>) {
+async function read(headers: Record<string, string>, now = new Date("2026-12-01T10:00:00.000Z")) {
   const app = new Hono<{ Variables: MarketingConsentVars }>();
-  app.use("*", createMarketingConsentMiddleware());
+  app.use("*", createMarketingConsentMiddleware({ now: () => now }));
   app.get("/", (c) =>
     c.json({
       marketing: c.get("marketingConsentMarketing") ?? null,
@@ -20,7 +20,7 @@ async function read(headers: Record<string, string>) {
   return (await res.json()) as {
     marketing: boolean | null;
     analytics: boolean | null;
-    meta: { version: number; chosenAt: string; marketingOffered: boolean } | null;
+    meta: { version: number; chosenAt?: string; marketingOffered: boolean } | null;
     clickIds: { fbp?: string; fbc?: string } | null;
   };
 }
@@ -44,11 +44,6 @@ describe("marketing consent middleware: consent details", () => {
       fbp: "fb.1.1700000000000.123456789",
       fbc: "fb.1.1700000000000.AbC-_d",
     });
-  });
-
-  it("accepts a single click id", async () => {
-    const r = await read({ ...on, "x-lax-meta-click-ids": JSON.stringify({ fbp: "fb.1.2.3" }) });
-    expect(r.clickIds).toEqual({ fbp: "fb.1.2.3" });
   });
 
   it.each(["0", "", "true"])("ignores both headers when marketing is %j", async (m) => {
@@ -75,47 +70,49 @@ describe("marketing consent middleware: consent details", () => {
     expect(r.clickIds).toBeNull();
   });
 
-  it.each([
-    ["not json", "nope"],
-    ["an array", "[1]"],
-    ["a string", '"x"'],
-    ["a missing field", JSON.stringify({ v: 1, ts: "2026-12-01T10:00:00Z" })],
-    ["a wrong type", JSON.stringify({ v: "1", ts: "2026-12-01T10:00:00Z", offered: true })],
-    ["version zero", JSON.stringify({ v: 0, ts: "2026-12-01T10:00:00Z", offered: true })],
-    ["a fractional version", JSON.stringify({ v: 1.5, ts: "2026-12-01T10:00:00Z", offered: true })],
-    ["a non-ISO timestamp", JSON.stringify({ v: 1, ts: "yesterday", offered: true })],
-    ["an impossible date", JSON.stringify({ v: 1, ts: "2026-13-45T10:00:00Z", offered: true })],
-    ["an extra key", JSON.stringify({ v: 1, ts: "2026-12-01T10:00:00Z", offered: true, x: 1 })],
-    [
-      "an oversized value",
-      JSON.stringify({ v: 1, ts: "2026-12-01T10:00:00Z", offered: true, pad: "a".repeat(600) }),
-    ],
-  ])("drops consent details with %s", async (_label, value) => {
-    const r = await read({ ...on, "x-lax-consent-meta": value, "x-lax-meta-click-ids": IDS });
-    expect(r.meta).toBeNull();
-    // The other header is parsed on its own.
+  it("sets chosenAt from the cookie timestamp", async () => {
+    const r = await read({ ...on, "x-lax-consent-meta": META });
+    expect(r.meta?.chosenAt).toBe("2026-12-01T10:00:00.000Z");
+  });
+
+  it("drops chosenAt but keeps the rest when the timestamp is more than 5 minutes ahead", async () => {
+    const r = await read(
+      { ...on, "x-lax-consent-meta": META, "x-lax-meta-click-ids": IDS },
+      new Date("2026-12-01T09:50:00.000Z"),
+    );
+    expect(r.meta).toEqual({ version: 1, marketingOffered: true });
     expect(r.clickIds).not.toBeNull();
+  });
+
+  it("drops malformed consent details, and with them the click ids", async () => {
+    const r = await read({ ...on, "x-lax-consent-meta": "nope", "x-lax-meta-click-ids": IDS });
+    expect(r.meta).toBeNull();
+    expect(r.clickIds).toBeNull();
     expect(r.marketing).toBe(true);
   });
 
-  it.each([
-    ["not json", "{fbp"],
-    ["an empty object", "{}"],
-    ["an empty value", JSON.stringify({ fbp: "" })],
-    ["a non-string", JSON.stringify({ fbp: 5 })],
-    ["unexpected characters", JSON.stringify({ fbp: "fb.1.2 3;x" })],
-    ["an over-long value", JSON.stringify({ fbc: "a".repeat(257) })],
-    ["an extra key", JSON.stringify({ fbp: "fb.1.2.3", email: "a@b.c" })],
-    ["a null value", JSON.stringify({ fbp: null })],
-  ])("drops Meta cookies with %s", async (_label, value) => {
-    const r = await read({ ...on, "x-lax-consent-meta": META, "x-lax-meta-click-ids": value });
+  it("sets no click ids when the consent details are absent", async () => {
+    const r = await read({ ...on, "x-lax-meta-click-ids": IDS });
+    expect(r.meta).toBeNull();
+    expect(r.clickIds).toBeNull();
+  });
+
+  it("drops malformed click ids but keeps the consent details", async () => {
+    const r = await read({
+      ...on,
+      "x-lax-consent-meta": META,
+      "x-lax-meta-click-ids": JSON.stringify({ fbp: "nope" }),
+    });
     expect(r.clickIds).toBeNull();
     expect(r.meta).not.toBeNull();
   });
 
-  it("keeps a click id at the length cap", async () => {
-    const fbc = "a".repeat(256);
-    const r = await read({ ...on, "x-lax-meta-click-ids": JSON.stringify({ fbc }) });
-    expect(r.clickIds).toEqual({ fbc });
+  it("accepts a single click id next to the consent details", async () => {
+    const r = await read({
+      ...on,
+      "x-lax-consent-meta": META,
+      "x-lax-meta-click-ids": JSON.stringify({ fbp: "fb.1.1700000000000.123" }),
+    });
+    expect(r.clickIds).toEqual({ fbp: "fb.1.1700000000000.123" });
   });
 });

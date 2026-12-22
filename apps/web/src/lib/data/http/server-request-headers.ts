@@ -1,5 +1,6 @@
 import "server-only";
 
+import { marketingGranted } from "@/lib/analytics/consent/categories";
 import {
   CONSENT_COOKIE_NAME,
   type ConsentSnapshot,
@@ -151,7 +152,7 @@ export function withConsent(
 ): HeaderDecorator {
   return (headers) => {
     if (!snapshot) return;
-    headers.set("x-lax-consent-marketing", snapshot.marketing ? "1" : "0");
+    headers.set("x-lax-consent-marketing", marketingGranted(snapshot) ? "1" : "0");
     headers.set("x-lax-consent-analytics", snapshot.analytics ? "1" : "0");
     for (const [name, value] of Object.entries(metaConsentHeaders(snapshot, clickIds))) {
       headers.set(name, value);

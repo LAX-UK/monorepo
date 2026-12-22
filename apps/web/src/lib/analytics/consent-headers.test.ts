@@ -27,13 +27,16 @@ afterEach(() => {
 
 describe("marketingConsentHeaderValues", () => {
   it("adds the consent details and Meta cookies with Marketing on", () => {
-    setCookies({ marketing: true, marketingOffered: true }, "_fbp=fb.1.2.3; _fbc=fb.1.2.4");
+    setCookies(
+      { marketing: true, marketingOffered: true },
+      "_fbp=fb.1.1700000000000.123; _fbc=fb.1.1700000000000.456",
+    );
     const h = marketingConsentHeaderValues();
     expect(h["x-lax-consent-marketing"]).toBe("1");
     expect(JSON.parse(h["x-lax-consent-meta"] ?? "")).toEqual({ v: 1, ts: TS, offered: true });
     expect(JSON.parse(h["x-lax-meta-click-ids"] ?? "")).toEqual({
-      fbp: "fb.1.2.3",
-      fbc: "fb.1.2.4",
+      fbp: "fb.1.1700000000000.123",
+      fbc: "fb.1.1700000000000.456",
     });
   });
 
@@ -45,7 +48,7 @@ describe("marketingConsentHeaderValues", () => {
   });
 
   it("adds neither header with Marketing off", () => {
-    setCookies({ marketing: false }, "_fbp=fb.1.2.3");
+    setCookies({ marketing: false }, "_fbp=fb.1.1700000000000.123");
     const h = marketingConsentHeaderValues();
     expect(h["x-lax-consent-marketing"]).toBe("0");
     expect(h["x-lax-consent-meta"]).toBeUndefined();
@@ -54,14 +57,15 @@ describe("marketingConsentHeaderValues", () => {
 
   it("adds neither header while Marketing is not offered", () => {
     vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "false");
-    setCookies({ marketing: true }, "_fbp=fb.1.2.3");
+    setCookies({ marketing: true }, "_fbp=fb.1.1700000000000.123");
     const h = marketingConsentHeaderValues();
+    expect(h["x-lax-consent-marketing"]).toBe("0");
     expect(h["x-lax-consent-meta"]).toBeUndefined();
     expect(h["x-lax-meta-click-ids"]).toBeUndefined();
   });
 
   it("sends nothing without a consent cookie", () => {
-    setCookies(null, "_fbp=fb.1.2.3");
+    setCookies(null, "_fbp=fb.1.1700000000000.123");
     expect(marketingConsentHeaderValues()).toEqual({});
   });
 });
