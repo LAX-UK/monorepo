@@ -1,6 +1,6 @@
 # Carry marketing consent to server purchase and sign-up events
 
-Status: Draft for owner approval. Design only: no production code in this PR.
+Status: Approved 22 Dec 2026, all decisions D1–D9 and open-question defaults as recommended. Wording in D8 needs legal sign-off before `send` is switched on.
 
 ## The problem in one paragraph
 
