@@ -1,6 +1,7 @@
 import { privateSaleRefParamSchema } from "@auction/validators";
 import { Hono } from "hono";
 import type { ContainerPrivateSaleDealRoutesSlice } from "../container.js";
+import { marketingConsentRequestFromHono } from "../lib/marketing-consent-request.js";
 import { zValidator } from "../lib/z-validator.js";
 import { createRequireAuth } from "../middleware/require-auth.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
@@ -69,11 +70,17 @@ export function createPrivateSaleDealRoutes(
 
   /** POST /private-sales/:ref/payment — open the checkout that pays the invoice. */
   r.post("/:ref/payment", zValidator("param", privateSaleRefParamSchema), async (c) => {
+    const userId = c.get("userId") as string;
     const result = await container.finance.privateSaleDealParties.pay(
-      c.get("userId") as string,
+      userId,
       c.req.valid("param").ref,
     );
     if (result.ok) {
+      await container.marketingConsentRecorder.record(
+        { kind: "private_sale_payment", id: result.paymentId },
+        userId,
+        marketingConsentRequestFromHono(c),
+      );
       return c.json({ data: { checkoutUrl: result.checkoutUrl, amountMinor: result.amountMinor } });
     }
     return c.json({ error: result.error }, PAY_ERROR_STATUS[result.error]);

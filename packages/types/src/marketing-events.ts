@@ -16,13 +16,31 @@ export type MarketingEventName = (typeof MARKETING_EVENT_NAMES)[number];
 
 export type MarketingActionSource = "website" | "system_generated" | "physical_store";
 
-export type MarketingConsentBasis = "consent" | "legitimate_interest";
+/**
+ * Older stored rows may still carry the removed `legitimate_interest` value. They are treated
+ * as not consented: only `consent.marketing === true` allows sending.
+ */
+export type MarketingConsentBasis = "consent";
+
+/**
+ * `request`: consent given on the request that produced the event (the default when absent).
+ * `carried`: consent captured earlier on the same journey and replayed by the server; it must
+ * say when it was captured so the rule can refuse it once it is too old.
+ */
+export type MarketingConsentSource = "request" | "carried";
 
 export type MarketingEventConsent = {
   marketing: boolean;
   analytics: boolean;
   basis: MarketingConsentBasis;
-};
+} & (
+  | { source?: "request"; capturedAt?: number }
+  | {
+      source: "carried";
+      /** Unix seconds (not milliseconds) at which the consent was captured. */
+      capturedAt: number;
+    }
+);
 
 export type MarketingUserRef = { kind: "user"; userId: string } | { kind: "anon"; anonId: string };
 
@@ -48,6 +66,12 @@ export type MarketingEventBase = {
   clientContext?: MarketingClientContext;
   /** Immutable campaign snapshot at event time (consent-based events only). */
   attribution?: MarketingAttributionSnapshot;
+  /**
+   * Browser click ids captured with the consent behind this event. When present they are used
+   * instead of the per-user stored click ids. Producers omit this when both `fbp` and `fbc`
+   * are absent; an empty object is treated as not present.
+   */
+  clickIds?: ClickIds;
 };
 
 export type BidPlacedCustomData = {

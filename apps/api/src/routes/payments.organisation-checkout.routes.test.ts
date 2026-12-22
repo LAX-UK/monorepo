@@ -9,6 +9,7 @@ import { createPendingForWinner } from "../services/payment/create-pending-for-w
 import { LegalEntityBuyerPaymentAuthority } from "../services/payment/legal-entity-buyer-payment-authority.js";
 import { PaymentEligibilityGate } from "../services/payment/payment-eligibility.gate.js";
 import type { PaymentServiceDeps } from "../services/payment/payment-service-types.js";
+import { noopMarketingConsentRecorder } from "../testing/noop-marketing-consent-recorder.js";
 import { passThroughAccountOnboarding } from "../testing/pass-through-account-onboarding.middleware.js";
 import { createPaymentRoutes } from "./payments.js";
 
@@ -93,6 +94,7 @@ function mount(
   );
   const container = {
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+    marketingConsentRecorder: noopMarketingConsentRecorder(),
     finance: { buyerPaymentHttp, entityStaffPayment: {} },
     legalEntityRepository: accounts,
     impersonationAuditService: { recordSessionTimedOut: vi.fn() },

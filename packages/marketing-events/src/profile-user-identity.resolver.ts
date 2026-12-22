@@ -1,4 +1,4 @@
-import type { HashedUserData, MarketingUserRef } from "@auction/types";
+import type { ClickIds, HashedUserData, MarketingUserRef } from "@auction/types";
 import type { IClickIdStore } from "./interfaces/click-id-store.js";
 import type { IMarketingProfileReader } from "./interfaces/marketing-profile-reader.js";
 import type { IPiiHasher } from "./interfaces/pii-hasher.js";
@@ -7,6 +7,11 @@ import type {
   ResolvedUserIdentity,
 } from "./interfaces/user-identity-resolver.js";
 
+/** Click ids count as present only when at least one of fbp / fbc is set. */
+function hasClickIds(clickIds: ClickIds | undefined): clickIds is ClickIds {
+  return Boolean(clickIds?.fbp || clickIds?.fbc);
+}
+
 export class ProfileUserIdentityResolver implements IUserIdentityResolver {
   constructor(
     private readonly profileReader: IMarketingProfileReader,
@@ -14,19 +19,30 @@ export class ProfileUserIdentityResolver implements IUserIdentityResolver {
     private readonly hasher: IPiiHasher,
   ) {}
 
-  async resolve(userRef: MarketingUserRef): Promise<ResolvedUserIdentity> {
+  async resolve(
+    userRef: MarketingUserRef,
+    eventClickIds?: ClickIds,
+  ): Promise<ResolvedUserIdentity> {
     if (userRef.kind === "anon") {
-      return { external_id: [this.hasher.hashExternalId(userRef.anonId)] };
+      const anonData: HashedUserData = {
+        external_id: [this.hasher.hashExternalId(userRef.anonId)],
+      };
+      this.applyClickIds(anonData, hasClickIds(eventClickIds) ? eventClickIds : undefined);
+      return anonData;
     }
 
+    // Click ids on the event come from the consenting browser; never mix them with the stored row.
     const [profile, clickIds] = await Promise.all([
       this.profileReader.getProfile(userRef.userId),
-      this.clickIdStore.get(userRef.userId),
+      hasClickIds(eventClickIds)
+        ? Promise.resolve(eventClickIds)
+        : this.clickIdStore.get(userRef.userId),
     ]);
 
     const userData: HashedUserData = {
       external_id: [this.hasher.hashExternalId(userRef.userId)],
     };
+    this.applyClickIds(userData, clickIds);
 
     if (!profile) return userData;
 
@@ -38,9 +54,12 @@ export class ProfileUserIdentityResolver implements IUserIdentityResolver {
     if (nameParts.length >= 2) {
       userData.ln = [this.hasher.hashName(nameParts.slice(1).join(" "))];
     }
-    if (clickIds?.fbp) userData.fbp = clickIds.fbp;
-    if (clickIds?.fbc) userData.fbc = clickIds.fbc;
 
     return userData;
+  }
+
+  private applyClickIds(target: HashedUserData, clickIds: ClickIds | null | undefined): void {
+    if (clickIds?.fbp) target.fbp = clickIds.fbp;
+    if (clickIds?.fbc) target.fbc = clickIds.fbc;
   }
 }

@@ -9,26 +9,27 @@ import { expireSharedActingCookie } from "@/lib/legal-entity/client-acting-conte
 export function runHostedPostLoginEffects(input: {
   entryIntent: string | null;
   analyticsEnabled: boolean;
+  /** Result of the shared `marketingGranted()` check; the only gate for `sell_auth_handoff`. */
   marketingEnabled: boolean;
+  /** Result of the shared `conversionAllowed()` check; the only gate for the login conversion. */
+  conversionsEnabled: boolean;
   broadcastOnly?: boolean;
   analyticsOnly?: boolean;
 }): void {
   if (input.analyticsOnly) {
-    if (input.analyticsEnabled) {
-      if (input.entryIntent === "silent") {
-        // `signed_in` fires when the post-silent notice modal is shown (see SilentSignInNotice).
-      } else {
-        trackLogin();
-      }
-      if (input.entryIntent === "sell" && input.marketingEnabled) {
-        trackSellAuthHandoff();
-      }
+    // `signed_in` for a silent sign-in fires when the post-silent notice modal is shown
+    // (see SilentSignInNotice).
+    if (input.conversionsEnabled && input.entryIntent !== "silent") {
+      trackLogin();
+    }
+    if (input.analyticsEnabled && input.entryIntent === "sell" && input.marketingEnabled) {
+      trackSellAuthHandoff();
     }
     return;
   }
-  if (!input.broadcastOnly && input.analyticsEnabled) {
-    trackLogin();
-    if (input.entryIntent === "sell" && input.marketingEnabled) {
+  if (!input.broadcastOnly) {
+    if (input.conversionsEnabled) trackLogin();
+    if (input.analyticsEnabled && input.entryIntent === "sell" && input.marketingEnabled) {
       trackSellAuthHandoff();
     }
   }

@@ -95,6 +95,23 @@ describe("readScrollEdges", () => {
       { scrollWidth: 420, clientWidth: 343, scrollLeft: 77 },
       { start: true, end: false },
     ],
+    // The row's own padding (focus-ring room) is empty: scrolling over it reveals nothing.
+    [
+      { scrollWidth: 304, clientWidth: 300, scrollLeft: 0, padStart: 4, padEnd: 4 },
+      { start: false, end: false },
+    ],
+    [
+      { scrollWidth: 304, clientWidth: 300, scrollLeft: 4, padStart: 4, padEnd: 4 },
+      { start: false, end: false },
+    ],
+    [
+      { scrollWidth: 330, clientWidth: 300, scrollLeft: 0, padStart: 4, padEnd: 4 },
+      { start: false, end: true },
+    ],
+    [
+      { scrollWidth: 330, clientWidth: 300, scrollLeft: 30, padStart: 4, padEnd: 4 },
+      { start: true, end: false },
+    ],
   ])("%o hides %o", (sizes, edges) => {
     expect(readScrollEdges(sizes)).toEqual(edges);
   });

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ContainerPrivateSaleDealRoutesSlice } from "../container.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
+import { noopMarketingConsentRecorder } from "../testing/noop-marketing-consent-recorder.js";
 import { createPrivateSaleDealRoutes } from "./private-sale-deals.js";
 
 function setup(signedIn = true) {
@@ -8,13 +9,17 @@ function setup(signedIn = true) {
     list: vi.fn().mockResolvedValue([{ reference: "PS-0012" }]),
     detail: vi.fn().mockResolvedValue({ work: { title: "Harbour" } }),
     acceptTerms: vi.fn().mockResolvedValue({ ok: true, detail: { work: { title: "Harbour" } } }),
-    pay: vi
-      .fn()
-      .mockResolvedValue({ ok: true, checkoutUrl: "https://pay.example/c", amountMinor: 5 }),
+    pay: vi.fn().mockResolvedValue({
+      ok: true,
+      paymentId: "pay-1",
+      checkoutUrl: "https://pay.example/c",
+      amountMinor: 5,
+    }),
   };
   const container = {
     finance: { privateSaleDealParties: parties },
     userSuspensionChecker: { isSuspended: async () => false },
+    marketingConsentRecorder: noopMarketingConsentRecorder(),
   } as unknown as ContainerPrivateSaleDealRoutesSlice;
   const authenticator: IAuthenticator = {
     getSessionUser: async () =>

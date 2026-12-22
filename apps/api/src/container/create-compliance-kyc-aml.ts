@@ -9,7 +9,6 @@ import { AmlService } from "../services/aml/aml.service.js";
 import type { IKycService } from "../services/interfaces/kyc-service.js";
 import { KycNoticeQueue } from "../services/kyc/kyc-notice-queue.js";
 import { VeriffKycService } from "../services/kyc/veriff-kyc.service.js";
-import type { ComplianceMarketingSlice } from "./create-compliance-marketing.js";
 import type { ContainerInfra } from "./create-infra.js";
 import type { ContainerPlatformServices } from "./create-platform-services.js";
 import type { ContainerRepositories } from "./create-repositories.js";
@@ -26,7 +25,6 @@ export type CreateComplianceKycAmlInput = {
   infra: ContainerInfra;
   repos: ContainerRepositories;
   platform: ContainerPlatformServices;
-  marketing: Pick<ComplianceMarketingSlice, "marketingEventService">;
   /** Moves invoice due dates when a held buyer is verified. */
   invoiceTerms: Pick<InvoiceDueDateExtender, "extendOpenInvoices">;
 };
@@ -34,7 +32,7 @@ export type CreateComplianceKycAmlInput = {
 export function createComplianceKycAml(
   input: CreateComplianceKycAmlInput,
 ): ContainerComplianceKycAml {
-  const { env, infra, repos, platform, marketing, invoiceTerms } = input;
+  const { env, infra, repos, platform, invoiceTerms } = input;
   const { emailOutbox } = infra;
   const { kycRepository, amlScreeningRepository, amlHoldStore } = repos;
   const { domainEventSink } = platform;
@@ -53,7 +51,6 @@ export function createComplianceKycAml(
     env,
     kycRepository,
     platform.transactionRunner,
-    marketing.marketingEventService,
     { invoiceTerms, notices },
   );
   const amlService = new AmlService(

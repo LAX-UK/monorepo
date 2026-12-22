@@ -32,6 +32,7 @@ import {
   NOW,
   seedPurchases,
 } from "../testing/in-memory-workspace-buying.js";
+import { noopMarketingConsentRecorder } from "../testing/noop-marketing-consent-recorder.js";
 import { createOrganisationBuyingRoutes } from "./organisation-buying.js";
 
 /** The stored copy of the invoice Books issued (live) for every purchase in these tests. */
@@ -137,6 +138,7 @@ function mount(
   });
   const container = {
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(opts.suspended ?? false) },
+    marketingConsentRecorder: noopMarketingConsentRecorder(),
     requireLegalEntityContext: async (
       c: { set: (key: string, value: LegalEntityContext) => void },
       next: () => Promise<void>,

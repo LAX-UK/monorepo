@@ -6,6 +6,7 @@ import { ConsentInit } from "@/components/analytics/consent-init";
 import { GtmNoscript } from "@/components/analytics/gtm-noscript";
 import { MarketingAttributionSync } from "@/components/analytics/marketing-attribution-sync";
 import { MarketingClickIdsSync } from "@/components/analytics/marketing-click-ids-sync";
+import { MarketingConsentRecordsSyncLazy } from "@/components/analytics/marketing-consent-records-sync-lazy";
 import { SilentSignInNotice } from "@/components/auth/silent-sign-in-notice.client";
 import { AccountZonePreference } from "@/components/layout/account-zone-preference";
 import { BottomChromeSync } from "@/components/layout/bottom-chrome-sync";
@@ -22,6 +23,7 @@ import { WebVitalsReporter } from "@/components/layout/web-vitals-reporter";
 import { ConsentShell } from "@/components/marketing/consent/consent-shell";
 import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
 import { Toaster } from "@/components/ui/toaster";
+import { gtmAllowed } from "@/lib/analytics/consent/categories";
 import { ConsentProvider } from "@/lib/analytics/consent/context";
 import { readConsentFromCookies } from "@/lib/analytics/consent/server";
 import { isAnalyticsEnabled } from "@/lib/analytics/is-enabled";
@@ -125,7 +127,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body>
         <ConsentProvider initialSnapshot={consentSnapshot}>
-          <GtmNoscript analyticsGranted={consentSnapshot?.analytics === true} />
+          <GtmNoscript gtmAllowed={gtmAllowed(consentSnapshot)} />
           <BottomChromeSync />
           <SessionThemeSync
             theme={resolveSessionThemeSyncProp({
@@ -147,16 +149,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <a href="#main-content" className="skip-link">
             Skip to main content
           </a>
-          <AnalyticsBootstrap
-            nonce={nonce}
-            analyticsGranted={consentSnapshot?.analytics === true}
-          />
+          <AnalyticsBootstrap nonce={nonce} gtmAllowed={gtmAllowed(consentSnapshot)} />
           <Suspense fallback={null}>
             <AnalyticsPageView />
             <AuthAnalyticsSync />
           </Suspense>
           <MarketingClickIdsSync />
           <MarketingAttributionSync />
+          {user ? <MarketingConsentRecordsSyncLazy userId={user.id} /> : null}
           <MarketingOfflineBanner probePath={BID_CONNECTIVITY_PROBE_PATH} />
           <AuthSessionProvider serverUser={user} authCookiePresent={authCookiePresent}>
             <Suspense fallback={null}>

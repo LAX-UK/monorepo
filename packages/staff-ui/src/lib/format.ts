@@ -7,6 +7,7 @@
 
 import {
   LONDON_TIME_ZONE,
+  dayOffset,
   formatDate,
   formatTime,
   shortMonthFormat,
@@ -90,6 +91,20 @@ export function formatStaffDateTime(value: DateLike, now: DateLike = new Date())
   const date = toDate(value);
   if (!date) return String(value);
   return formatLaxWhen(date, toDate(now) ?? new Date());
+}
+
+/**
+ * When something happens, for a line where "today" is understood: just the London time and zone
+ * ("13:00 BST") when `value` falls on `now`'s London day, otherwise the one date style with the
+ * date first ("Tue 8 Sep, 13:00 BST"). An hour alone would mislead for any other day.
+ */
+export function formatStaffTimeOrDateTime(value: DateLike, now: DateLike = new Date()): string {
+  const date = toDate(value);
+  if (!date) return String(value);
+  const reference = toDate(now) ?? new Date();
+  return dayOffset(date, reference, STAFF_TIME_ZONE) === 0
+    ? formatStaffTime(date, { zoneLabel: true })
+    : formatStaffDateTime(date, reference);
 }
 
 const RELATIVE = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });
