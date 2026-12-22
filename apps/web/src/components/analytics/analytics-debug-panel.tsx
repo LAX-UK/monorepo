@@ -30,7 +30,7 @@ function readRows(gtmId: string, gtmPresent: boolean): Row[] {
       ok: gtmId.length > 0,
     },
     {
-      label: "Consent analytics",
+      label: "GTM consent (analytics or marketing)",
       value: gtmPresent ? "granted" : "denied / no choice",
       ok: gtmPresent,
     },

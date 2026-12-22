@@ -32,6 +32,7 @@ describe("withdrawing analytics consent", () => {
   beforeEach(() => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("NEXT_PUBLIC_GTM_ID", "GTM-TEST123");
+    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
     vi.stubEnv("NEXT_PUBLIC_GA4_MEASUREMENT_ID", "G-TEST123");
     __resetAnalyticsRegistryForTests();
     refresh.mockClear();

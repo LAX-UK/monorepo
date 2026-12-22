@@ -58,7 +58,7 @@ export function clearMarketingCookies(): void {
  */
 export function stopAnalytics(
   sendDeniedUpdate: () => void,
-  withdrawn: { analytics: boolean; marketing: boolean } = { analytics: true, marketing: false },
+  withdrawn: { analytics: boolean; marketing: boolean },
 ): void {
   const w = window as unknown as StoppableWindow;
   for (const id of gaIds()) w[`ga-disable-${id}`] = true;

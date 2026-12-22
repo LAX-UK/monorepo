@@ -1,5 +1,5 @@
 import { render, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MagicLinkLoginSync } from "./magic-link-login-sync";
 
 const mocks = vi.hoisted(() => ({
@@ -14,7 +14,12 @@ vi.mock("@/lib/analytics/events", () => ({
   trackLogin: mocks.trackLogin,
 }));
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
   mocks.trackLogin.mockReset();
   window.history.replaceState(
     {},

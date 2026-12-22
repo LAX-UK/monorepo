@@ -27,13 +27,14 @@ export function acceptAllPrefs(): { analytics: boolean; marketing: boolean } {
 
 /**
  * Whether the tag container may be on the page. The two choices are independent, and each tag in
- * the container is gated by its own consent type, so the container loads when either is on.
+ * the container is gated by its own consent type, so the container loads when either is on. Marketing counts only while it is offered, so turning the
+ * build flag off restores analytics-only behaviour even for cookies saved with marketing on.
  * Every place that decides whether GTM is present goes through this one check.
  */
 export function gtmAllowed(
   choice: { analytics: boolean; marketing: boolean } | null | undefined,
 ): boolean {
-  return choice?.analytics === true || choice?.marketing === true;
+  return choice?.analytics === true || (isMarketingOffered() && choice?.marketing === true);
 }
 
 /**
@@ -44,7 +45,7 @@ export function gtmAllowed(
 export function conversionAllowed(
   choice: { analytics: boolean; marketing: boolean } | null | undefined,
 ): boolean {
-  return gtmAllowed(choice) && choice?.marketing === true;
+  return gtmAllowed(choice) && isMarketingOffered() && choice?.marketing === true;
 }
 
 /**

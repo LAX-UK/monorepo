@@ -22,6 +22,7 @@ describe("AnalyticsBootstrap", () => {
   beforeEach(() => {
     consent.enabled = true;
     vi.stubEnv("NEXT_PUBLIC_GTM_ID", "GTM-TEST123");
+    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
   });
   afterEach(() => {
     vi.unstubAllEnvs();

@@ -23,8 +23,15 @@ describe("gtmAllowed", () => {
     ["analytics only", choice(true, false), true],
     ["marketing only", choice(false, true), true],
     ["both", choice(true, true), true],
-  ])("%s", (_name, value, expected) => {
+  ])("flag on: %s", (_name, value, expected) => {
+    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
     expect(gtmAllowed(value)).toBe(expected);
+  });
+
+  it("flag off: a cookie saved with marketing on is read as analytics only", () => {
+    expect(gtmAllowed(choice(false, true))).toBe(false);
+    expect(gtmAllowed(choice(true, true))).toBe(true);
+    expect(gtmAllowed(choice(true, false))).toBe(true);
   });
 });
 
@@ -55,6 +62,11 @@ describe("conversionAllowed", () => {
     expect(conversionAllowed(choice(true, false))).toBe(false);
     expect(conversionAllowed(choice(false, false))).toBe(false);
     expect(conversionAllowed(acceptAllPrefs())).toBe(false);
+  });
+
+  it("flag off: a cookie saved with marketing on allows no conversion", () => {
+    expect(conversionAllowed(choice(false, true))).toBe(false);
+    expect(conversionAllowed(choice(true, true))).toBe(false);
   });
 });
 

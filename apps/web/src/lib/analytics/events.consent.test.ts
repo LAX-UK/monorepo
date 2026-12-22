@@ -17,9 +17,11 @@ const STATES = [
 
 describe("event pushes by consent state", () => {
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
     window.dataLayer = [];
   });
   afterEach(() => {
+    vi.unstubAllEnvs();
     window.dataLayer = [];
     consent.current = null;
   });
