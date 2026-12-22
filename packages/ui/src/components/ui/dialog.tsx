@@ -3,7 +3,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import * as React from "react";
-import { usePortalContainerScope } from "../../lib/portal-container.js";
+import { ModalBodyPortalScope } from "../../lib/portal-container.js";
 import { cn } from "../../lib/utils.js";
 
 const Dialog = DialogPrimitive.Root;
@@ -34,40 +34,37 @@ const DialogContent = React.forwardRef<
     /** Optional class names for the default close button. */
     closeClassName?: string;
   }
->(({ className, overlayClassName, overlayProps, closeClassName, children, ...props }, ref) => {
-  const scope = usePortalContainerScope<React.ElementRef<typeof DialogPrimitive.Content>>(ref);
-  return (
-    <DialogPortal>
-      <DialogOverlay className={overlayClassName} {...overlayProps} />
-      <DialogPrimitive.Content
-        ref={scope.ref}
-        data-lenis-prevent
-        data-lax-motion="dialog"
-        className={cn(
-          "fixed top-[50%] left-[50%] z-[var(--z-overlay,60)] grid w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-outline-variant/20 bg-surface-container-lowest p-6 shadow-lg rounded-lg",
-          className,
-        )}
-        {...props}
-      >
-        {scope.provide(children)}
-        {/*
+>(({ className, overlayClassName, overlayProps, closeClassName, children, ...props }, ref) => (
+  <DialogPortal>
+    <DialogOverlay className={overlayClassName} {...overlayProps} />
+    <DialogPrimitive.Content
+      ref={ref}
+      data-lenis-prevent
+      data-lax-motion="dialog"
+      className={cn(
+        "fixed top-[50%] left-[50%] z-[var(--z-overlay,60)] grid w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-outline-variant/20 bg-surface-container-lowest p-6 shadow-lg rounded-lg",
+        className,
+      )}
+      {...props}
+    >
+      <ModalBodyPortalScope>{children}</ModalBodyPortalScope>
+      {/*
         A 44px target (CSW-70) centred where the 16px icon always sat, 24px in from the corner.
         The ring is focus-visible only: Radix focuses this button when a dialog opens, and a
         pointer user should not see a ringed box appear in the corner.
       */}
-        <DialogPrimitive.Close
-          className={cn(
-            "absolute top-0.5 right-0.5 flex size-11 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none",
-            closeClassName,
-          )}
-        >
-          <X className="size-4" />
-          <span className="sr-only">Close</span>
-        </DialogPrimitive.Close>
-      </DialogPrimitive.Content>
-    </DialogPortal>
-  );
-});
+      <DialogPrimitive.Close
+        className={cn(
+          "absolute top-0.5 right-0.5 flex size-11 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none",
+          closeClassName,
+        )}
+      >
+        <X className="size-4" />
+        <span className="sr-only">Close</span>
+      </DialogPrimitive.Close>
+    </DialogPrimitive.Content>
+  </DialogPortal>
+));
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 /**

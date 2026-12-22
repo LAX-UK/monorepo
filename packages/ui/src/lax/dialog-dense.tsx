@@ -2,7 +2,7 @@
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type * as React from "react";
-import { usePortalContainerScope } from "../lib/portal-container.js";
+import { ModalBodyPortalScope } from "../lib/portal-container.js";
 import { cn } from "../lib/utils.js";
 import { useLayerAttributes } from "./density.js";
 import { openAutoFocusProps } from "./dialog-focus.js";
@@ -50,14 +50,12 @@ export function DenseDialog({
   returnFocusFallback,
 }: DenseDialogProps) {
   const layer = useLayerAttributes();
-  const scope = usePortalContainerScope<HTMLDivElement>();
   const returnFocus = useReturnFocus(open, returnFocusFallback);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <Scrim />
         <DialogPrimitive.Content
-          ref={scope.ref}
           {...layer}
           data-lenis-prevent
           data-lax-motion="dialog"
@@ -71,29 +69,27 @@ export function DenseDialog({
             DENSE_WIDTH[size],
           )}
         >
-          {scope.provide(
-            <>
-              <div className="flex shrink-0 flex-col gap-1.5 px-5 pt-5 pb-4">
-                <DialogPrimitive.Title className="font-lax text-lax-16 font-semibold text-lax-fg">
-                  {title}
-                </DialogPrimitive.Title>
-                {description ? (
-                  <DialogPrimitive.Description className="text-lax-13 text-lax-muted">
-                    {description}
-                  </DialogPrimitive.Description>
-                ) : null}
+          <ModalBodyPortalScope>
+            <div className="flex shrink-0 flex-col gap-1.5 px-5 pt-5 pb-4">
+              <DialogPrimitive.Title className="font-lax text-lax-16 font-semibold text-lax-fg">
+                {title}
+              </DialogPrimitive.Title>
+              {description ? (
+                <DialogPrimitive.Description className="text-lax-13 text-lax-muted">
+                  {description}
+                </DialogPrimitive.Description>
+              ) : null}
+            </div>
+            {children ? (
+              // Not a tab stop, as in the staff dialog: focus opens on the first field, not on the body.
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">{children}</div>
+            ) : null}
+            {footer ? (
+              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-lax-line bg-lax-sunken px-5 py-3 sm:flex-row sm:justify-end">
+                {footer}
               </div>
-              {children ? (
-                // Not a tab stop, as in the staff dialog: focus opens on the first field, not on the body.
-                <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">{children}</div>
-              ) : null}
-              {footer ? (
-                <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-lax-line bg-lax-sunken px-5 py-3 sm:flex-row sm:justify-end">
-                  {footer}
-                </div>
-              ) : null}
-            </>,
-          )}
+            ) : null}
+          </ModalBodyPortalScope>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

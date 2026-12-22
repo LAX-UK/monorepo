@@ -2,7 +2,7 @@
 
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
-import { usePortalContainer } from "../lib/portal-container.js";
+import { usePopoverPortal } from "../lib/portal-container.js";
 import { cn } from "../lib/utils.js";
 import { useLayerAttributes } from "./density.js";
 
@@ -13,7 +13,14 @@ import { useLayerAttributes } from "./density.js";
  * panel on opening, Escape or a click outside closes it, and focus returns to the trigger.
  */
 
-export const Popover = PopoverPrimitive.Root;
+/**
+ * Inside a centred dialog or other transformed modal the popover opens modally (it owns its scroll
+ * lock); elsewhere it is non-modal. Pass `modal` to override.
+ */
+export function Popover({ modal, ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+  const portal = usePopoverPortal();
+  return <PopoverPrimitive.Root modal={modal ?? portal.modal} {...props} />;
+}
 export const PopoverTrigger = PopoverPrimitive.Trigger;
 /** Anchors the panel to another element than the trigger: a field, or a label that opens it. */
 export const PopoverAnchor = PopoverPrimitive.Anchor;
@@ -32,7 +39,8 @@ export const PopoverContent = React.forwardRef<
   PopoverContentProps
 >(({ className, align = "center", sideOffset = 6, collisionPadding = 16, ...props }, ref) => {
   const layer = useLayerAttributes();
-  const container = usePortalContainer();
+  const { container, ready } = usePopoverPortal();
+  if (!ready) return null;
   return (
     <PopoverPrimitive.Portal {...(container ? { container } : {})}>
       <PopoverPrimitive.Content

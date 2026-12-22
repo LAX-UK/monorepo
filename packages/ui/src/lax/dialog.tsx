@@ -3,7 +3,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type * as React from "react";
-import { usePortalContainerScope } from "../lib/portal-container.js";
+import { ModalBodyPortalScope } from "../lib/portal-container.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 import { useLayerAttributes } from "./density.js";
@@ -96,14 +96,12 @@ export function Dialog({
   returnFocusFallback,
 }: DialogProps) {
   const layer = useLayerAttributes();
-  const scope = usePortalContainerScope<HTMLDivElement>();
   const returnFocus = useReturnFocus(open, returnFocusFallback);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <Scrim />
         <DialogPrimitive.Content
-          ref={scope.ref}
           {...layer}
           data-lax-motion="dialog"
           onCloseAutoFocus={returnFocus}
@@ -124,83 +122,81 @@ export function Dialog({
             placement === "center" && WIDTH[size ?? (wide ? "wide" : "default")],
           )}
         >
-          {scope.provide(
-            <>
-              <div aria-hidden className="flex justify-center pt-2 md:hidden" data-grab-handle="">
-                <span className="h-1 w-9 rounded-full bg-lax-line-strong" />
-              </div>
-              {bleed ? (
-                <>
-                  <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
-                  <DialogPrimitive.Description className="sr-only">
-                    {description ?? title}
-                  </DialogPrimitive.Description>
-                  <DialogPrimitive.Close asChild>
-                    <Button
-                      variant="secondary"
-                      size="icon-md"
-                      aria-label="Close"
-                      className="absolute top-3 right-3 z-10 size-lax-control-lg rounded-full"
-                    >
-                      <X aria-hidden />
-                    </Button>
-                  </DialogPrimitive.Close>
-                </>
-              ) : (
-                <div className="flex shrink-0 items-start gap-3 px-4 pt-1 pb-3 md:px-6 md:pt-5">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <DialogPrimitive.Title className="font-lax-display text-lax-20 font-semibold text-balance text-lax-fg">
+          <ModalBodyPortalScope>
+            <div aria-hidden className="flex justify-center pt-2 md:hidden" data-grab-handle="">
+              <span className="h-1 w-9 rounded-full bg-lax-line-strong" />
+            </div>
+            {bleed ? (
+              <>
+                <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+                <DialogPrimitive.Description className="sr-only">
+                  {description ?? title}
+                </DialogPrimitive.Description>
+                <DialogPrimitive.Close asChild>
+                  <Button
+                    variant="secondary"
+                    size="icon-md"
+                    aria-label="Close"
+                    className="absolute top-3 right-3 z-10 size-lax-control-lg rounded-full"
+                  >
+                    <X aria-hidden />
+                  </Button>
+                </DialogPrimitive.Close>
+              </>
+            ) : (
+              <div className="flex shrink-0 items-start gap-3 px-4 pt-1 pb-3 md:px-6 md:pt-5">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <DialogPrimitive.Title className="font-lax-display text-lax-20 font-semibold text-balance text-lax-fg">
+                    {title}
+                  </DialogPrimitive.Title>
+                  {description ? (
+                    <DialogPrimitive.Description className="text-lax-ui text-lax-muted">
+                      {description}
+                    </DialogPrimitive.Description>
+                  ) : (
+                    <DialogPrimitive.Description className="sr-only">
                       {title}
-                    </DialogPrimitive.Title>
-                    {description ? (
-                      <DialogPrimitive.Description className="text-lax-ui text-lax-muted">
-                        {description}
-                      </DialogPrimitive.Description>
-                    ) : (
-                      <DialogPrimitive.Description className="sr-only">
-                        {title}
-                      </DialogPrimitive.Description>
-                    )}
-                  </div>
-                  <DialogPrimitive.Close asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Close"
-                      className="-mr-1.5 shrink-0"
-                    >
-                      <X aria-hidden />
-                    </Button>
-                  </DialogPrimitive.Close>
-                </div>
-              )}
-              {children ? (
-                // A scrolling body must be reachable from the keyboard (WCAG 2.1.1, axe scrollable-region-focusable).
-                <div
-                  // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region has to take focus to scroll by keyboard.
-                  tabIndex={0}
-                  className={cn(
-                    "min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus",
-                    !bleed && "px-4 pb-5 md:px-6",
+                    </DialogPrimitive.Description>
                   )}
-                >
-                  {children}
                 </div>
-              ) : null}
-              {footer ? (
-                <div
-                  className={cn(
-                    "flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-lax-line px-4 py-3 md:px-6 md:py-4",
-                    footerLayout === "stacked"
-                      ? "max-md:flex-col-reverse max-md:items-stretch [&>*]:max-md:w-full"
-                      : "[&>*]:max-md:flex-1",
-                  )}
-                >
-                  {footer}
-                </div>
-              ) : null}
-            </>,
-          )}
+                <DialogPrimitive.Close asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Close"
+                    className="-mr-1.5 shrink-0"
+                  >
+                    <X aria-hidden />
+                  </Button>
+                </DialogPrimitive.Close>
+              </div>
+            )}
+            {children ? (
+              // A scrolling body must be reachable from the keyboard (WCAG 2.1.1, axe scrollable-region-focusable).
+              <div
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region has to take focus to scroll by keyboard.
+                tabIndex={0}
+                className={cn(
+                  "min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus",
+                  !bleed && "px-4 pb-5 md:px-6",
+                )}
+              >
+                {children}
+              </div>
+            ) : null}
+            {footer ? (
+              <div
+                className={cn(
+                  "flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-lax-line px-4 py-3 md:px-6 md:py-4",
+                  footerLayout === "stacked"
+                    ? "max-md:flex-col-reverse max-md:items-stretch [&>*]:max-md:w-full"
+                    : "[&>*]:max-md:flex-1",
+                )}
+              >
+                {footer}
+              </div>
+            ) : null}
+          </ModalBodyPortalScope>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

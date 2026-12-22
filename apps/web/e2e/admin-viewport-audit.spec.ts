@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { e2eEnabled, e2eSkipReason, hasStaffCredentials, seededStaffRoutes } from "./helpers/auth";
+import { extraSalesSkipReason, withExtraSales } from "./helpers/extra-sales";
 import { staffViewportDetailRoutes, staffViewportListRoutes } from "./helpers/staff-routes";
 
 const VIEWPORTS = [
@@ -99,19 +100,23 @@ test.describe("admin viewport audit @a11y", () => {
   });
 
   // The filter sheet is a modal dialog that locks page scroll; a picker list opened inside it must
-  // still take the wheel.
+  // still take the wheel. The seed may hold few sales, so the test adds enough to overflow the list
+  // and always runs (it fails, rather than skips, when the list does not scroll).
   test("sale list in the lots filter sheet scrolls with the wheel", async ({ page }) => {
-    await page.goto("/admin/lots");
-    await page.getByRole("button", { name: /^filter\b/i }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.getByRole("combobox", { name: "Sale" }).click();
-    const list = page.getByRole("listbox");
-    await expect(list).toBeVisible();
-    const scrollable = await list.evaluate((el) => el.scrollHeight - el.clientHeight);
-    test.skip(scrollable <= 0, "The seeded sales fit without scrolling");
-    await list.hover();
-    await page.mouse.wheel(0, 200);
-    await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    test.skip(extraSalesSkipReason !== null, extraSalesSkipReason ?? "");
+    await withExtraSales(12, async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/admin/lots");
+      await page.getByRole("button", { name: /^filter\b/i }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.getByRole("combobox", { name: "Sale" }).click();
+      const list = page.getByRole("listbox");
+      await expect(list).toBeVisible();
+      expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+      await list.hover();
+      await page.mouse.wheel(0, 200);
+      await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    });
   });
 
   // A long, unbreakable value (email, reference) in a panel header must not widen the phone.

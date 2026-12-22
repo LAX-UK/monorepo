@@ -6,7 +6,11 @@ import {
   PopoverContent as UiPopoverContent,
 } from "../components/ui/popover.js";
 import { Sheet, SheetContent, SheetTitle } from "../components/ui/sheet.js";
+import { BottomSheet, BottomSheetContent, BottomSheetTitle } from "../components/ui/bottom-sheet.js";
+import { Dialog as LaxDialog } from "../lax/dialog.js";
 import { DenseDialog } from "../lax/dialog-dense.js";
+import { Drawer } from "../lax/drawer.js";
+import { DrawerPanel } from "../lax/drawer-panel.js";
 import { Popover, PopoverContent } from "../lax/popover.js";
 
 const popover = (
@@ -51,28 +55,76 @@ describe("popover portal container", () => {
     expect(sheet).toContainElement(screen.getByText("lax list"));
   });
 
-  it("portals into the dialog content inside a Dialog", () => {
+  const expectOnBody = (text: string) => {
+    const content = screen.getByText(text).closest("[data-slot=popover-content]");
+    expect(content?.parentElement?.parentElement).toBe(document.body);
+  };
+
+  // Transformed modal content would become the containing block of the fixed popper and clip it,
+  // so these keep portalling to the body and open the popover modally.
+  it("keeps popovers on the body inside a transformed Dialog", () => {
     render(
       <Dialog open>
         <DialogContent>
           <DialogTitle>t</DialogTitle>
           {popover}
+          {laxPopover}
         </DialogContent>
       </Dialog>,
     );
-    expect(document.querySelector("[data-lax-motion=dialog]")).toContainElement(
-      screen.getByText("ui list"),
-    );
+    expectOnBody("ui list");
+    expectOnBody("lax list");
   });
 
-  it("portals into the lax dialog content inside a DenseDialog", () => {
+  it("keeps popovers on the body inside DenseDialog and the lax Dialog", () => {
     render(
-      <DenseDialog open onOpenChange={() => {}} title="t">
-        {laxPopover}
-      </DenseDialog>,
+      <>
+        <DenseDialog open onOpenChange={() => {}} title="t">
+          {laxPopover}
+        </DenseDialog>
+        <LaxDialog open onOpenChange={() => {}} title="t">
+          {popover}
+        </LaxDialog>
+      </>,
     );
-    expect(document.querySelector("[data-lax-motion=dialog]")).toContainElement(
-      screen.getByText("lax list"),
+    expectOnBody("lax list");
+    expectOnBody("ui list");
+  });
+
+  it("keeps popovers on the body inside a vaul BottomSheet", () => {
+    render(
+      <BottomSheet open>
+        <BottomSheetContent>
+          <BottomSheetTitle>t</BottomSheetTitle>
+          {popover}
+        </BottomSheetContent>
+      </BottomSheet>,
     );
+    expectOnBody("ui list");
+  });
+
+  it("opens a popover outside any modal non-modally", () => {
+    render(
+      <UiPopover open>
+        <UiPopoverContent>outside</UiPopoverContent>
+      </UiPopover>,
+    );
+    expect(document.body.style.pointerEvents).not.toBe("none");
+  });
+
+  it("portals into the untransformed lax Drawer and DrawerPanel", () => {
+    render(
+      <>
+        <Drawer open onOpenChange={() => {}} header={<span>h</span>}>
+          {laxPopover}
+        </Drawer>
+        <DrawerPanel open onOpenChange={() => {}} title="p">
+          {popover}
+        </DrawerPanel>
+      </>,
+    );
+    for (const text of ["lax list", "ui list"]) {
+      expect(screen.getByText(text).closest("[data-lax-motion=sheet]")).not.toBeNull();
+    }
   });
 });

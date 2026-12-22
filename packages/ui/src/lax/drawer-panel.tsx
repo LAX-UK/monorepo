@@ -3,6 +3,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import * as React from "react";
+import { usePortalContainerScope } from "../lib/portal-container.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 import { useLayerAttributes } from "./density.js";
@@ -94,6 +95,7 @@ export function DrawerPanel({
 }: DrawerPanelProps) {
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   const layer = useLayerAttributes();
+  const scope = usePortalContainerScope<HTMLDivElement>();
   const returnFocus = useReturnFocus(open);
   const { onCloseAutoFocus: hostCloseAutoFocus, ...hostContentProps } = contentProps ?? {};
   // The host's handler runs first; the kit returns focus unless the host prevented the default.
@@ -107,6 +109,7 @@ export function DrawerPanel({
       <DialogPrimitive.Portal>
         <Scrim />
         <DialogPrimitive.Content
+          ref={scope.ref}
           {...layer}
           data-lax-motion="sheet"
           data-side="right"
@@ -120,69 +123,73 @@ export function DrawerPanel({
           )}
           {...hostContentProps}
         >
-          <header className="flex shrink-0 flex-wrap items-start gap-x-3 gap-y-2 border-b border-lax-line px-5 py-4">
-            <div className="order-1 min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <DialogPrimitive.Title
-                  ref={titleRef}
-                  tabIndex={-1}
-                  className="font-lax text-lax-16 font-semibold text-lax-fg outline-none"
-                >
-                  {title}
-                </DialogPrimitive.Title>
-                {status}
-              </div>
-              {description ? (
-                <DialogPrimitive.Description className="mt-1 text-lax-13 text-lax-muted">
-                  {description}
-                </DialogPrimitive.Description>
-              ) : null}
-              {detail}
-            </div>
-            {/* On a phone the actions take their own row under the title, so the title keeps the
+          {scope.provide(
+            <>
+              <header className="flex shrink-0 flex-wrap items-start gap-x-3 gap-y-2 border-b border-lax-line px-5 py-4">
+                <div className="order-1 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <DialogPrimitive.Title
+                      ref={titleRef}
+                      tabIndex={-1}
+                      className="font-lax text-lax-16 font-semibold text-lax-fg outline-none"
+                    >
+                      {title}
+                    </DialogPrimitive.Title>
+                    {status}
+                  </div>
+                  {description ? (
+                    <DialogPrimitive.Description className="mt-1 text-lax-13 text-lax-muted">
+                      {description}
+                    </DialogPrimitive.Description>
+                  ) : null}
+                  {detail}
+                </div>
+                {/* On a phone the actions take their own row under the title, so the title keeps the
                 width; from 640px they sit beside Close. `actionsFirst` keeps that row above the
                 title at every width, for a panel too narrow to share the line. */}
-            {actions ? (
-              <div
-                {...actionsProps}
+                {actions ? (
+                  <div
+                    {...actionsProps}
+                    className={cn(
+                      "-ml-2 flex basis-full items-center gap-1",
+                      actionsFirst
+                        ? "order-first -mt-1"
+                        : "order-3 sm:order-2 sm:-mt-1 sm:ml-0 sm:basis-auto",
+                    )}
+                  >
+                    {actions}
+                  </div>
+                ) : null}
+                <div className="order-2 -mt-1 -mr-2 flex shrink-0 items-center sm:order-3">
+                  <DialogPrimitive.Close asChild>
+                    <Button variant="ghost" size="icon-sm" aria-label={closeLabel}>
+                      <X aria-hidden />
+                    </Button>
+                  </DialogPrimitive.Close>
+                </div>
+              </header>
+              <section
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take focus to scroll by keyboard.
+                tabIndex={0}
+                aria-label={bodyLabel}
+                data-lenis-prevent
                 className={cn(
-                  "-ml-2 flex basis-full items-center gap-1",
-                  actionsFirst
-                    ? "order-first -mt-1"
-                    : "order-3 sm:order-2 sm:-mt-1 sm:ml-0 sm:basis-auto",
+                  "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5",
+                  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus",
                 )}
               >
-                {actions}
-              </div>
-            ) : null}
-            <div className="order-2 -mt-1 -mr-2 flex shrink-0 items-center sm:order-3">
-              <DialogPrimitive.Close asChild>
-                <Button variant="ghost" size="icon-sm" aria-label={closeLabel}>
-                  <X aria-hidden />
-                </Button>
-              </DialogPrimitive.Close>
-            </div>
-          </header>
-          <section
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take focus to scroll by keyboard.
-            tabIndex={0}
-            aria-label={bodyLabel}
-            data-lenis-prevent
-            className={cn(
-              "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5",
-              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus",
-            )}
-          >
-            {children}
-          </section>
-          {footer ? (
-            <footer
-              {...footerProps}
-              className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-lax-line bg-lax-surface px-5 pt-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))]"
-            >
-              {footer}
-            </footer>
-          ) : null}
+                {children}
+              </section>
+              {footer ? (
+                <footer
+                  {...footerProps}
+                  className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-lax-line bg-lax-surface px-5 pt-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))]"
+                >
+                  {footer}
+                </footer>
+              ) : null}
+            </>,
+          )}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
