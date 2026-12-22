@@ -35,7 +35,11 @@ describe("HostedLoginSync", () => {
 
     await waitFor(() => {
       expect(runHostedPostLoginEffects).toHaveBeenCalledWith(
-        expect.objectContaining({ broadcastOnly: true, analyticsEnabled: false }),
+        expect.objectContaining({
+          broadcastOnly: true,
+          analyticsEnabled: false,
+          conversionsEnabled: false,
+        }),
       );
     });
 
@@ -43,7 +47,11 @@ describe("HostedLoginSync", () => {
 
     await waitFor(() => {
       expect(runHostedPostLoginEffects).toHaveBeenCalledWith(
-        expect.objectContaining({ analyticsOnly: true, analyticsEnabled: true }),
+        expect.objectContaining({
+          analyticsOnly: true,
+          analyticsEnabled: true,
+          conversionsEnabled: false,
+        }),
       );
     });
     expect(clearHostedReauthLoopGuard).toHaveBeenCalled();

@@ -41,6 +41,7 @@ function consentValue(marketing: boolean, analytics: boolean): ReturnType<typeof
       marketing,
     },
     showBanner: false,
+    askingAboutMarketing: false,
     preferencesOpen: false,
     openPreferences: vi.fn(),
     closePreferences: vi.fn(),

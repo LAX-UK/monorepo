@@ -24,3 +24,40 @@ export function isMarketingOffered(): boolean {
 export function acceptAllPrefs(): { analytics: boolean; marketing: boolean } {
   return { analytics: true, marketing: isMarketingOffered() };
 }
+
+/**
+ * Whether the tag container may be on the page. The two choices are independent, and each tag in
+ * the container is gated by its own consent type, so the container loads when either is on. Marketing counts only while it is offered, so turning the
+ * build flag off restores analytics-only behaviour even for cookies saved with marketing on.
+ * Every place that decides whether GTM is present goes through this one check.
+ */
+export function gtmAllowed(
+  choice: { analytics: boolean; marketing: boolean } | null | undefined,
+): boolean {
+  return choice?.analytics === true || (isMarketingOffered() && choice?.marketing === true);
+}
+
+/**
+ * Whether advertising conversions (sign-up, login, wishlist, bid, checkout, purchase) may be
+ * pushed. They are advertising events, so they need the container on the page and an explicit
+ * Marketing choice. With the build flag off, Marketing is never granted, so none are pushed.
+ */
+export function conversionAllowed(
+  choice: { analytics: boolean; marketing: boolean } | null | undefined,
+): boolean {
+  return gtmAllowed(choice) && isMarketingOffered() && choice?.marketing === true;
+}
+
+/**
+ * Whether to show the banner again to someone who has already chosen: they allowed analytics,
+ * declined Marketing, and made that choice when Marketing was not offered (the cookie has no
+ * `marketingOffered` flag). Visitors who rejected everything are not asked again. Any choice
+ * saved while Marketing is offered carries the flag and ends this, whenever the flag went live.
+ */
+export function shouldAskAboutMarketing(
+  snapshot: { analytics: boolean; marketing: boolean; marketingOffered?: boolean } | null,
+): boolean {
+  if (!snapshot || !isMarketingOffered()) return false;
+  if (!snapshot.analytics || snapshot.marketing) return false;
+  return snapshot.marketingOffered !== true;
+}
