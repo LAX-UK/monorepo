@@ -1,6 +1,7 @@
 import {
   type IUserIdentityResolver,
   type SgtmMarketingEventPublisher,
+  isMarketingConsentGranted,
   mergeClientContextIntoUserData,
 } from "@auction/marketing-events";
 import { Sentry } from "@auction/observability";
@@ -16,6 +17,8 @@ export const marketingEventsOutcomeTotal = new Counter({
   help: "Marketing event publish outcomes",
   labelNames: ["name", "vendor", "outcome"] as const,
 });
+
+export const MARKETING_CONSENT_NOT_GRANTED_REASON = "marketing_consent_not_granted";
 
 export type MarketingEventProcessorDeps = {
   marketingEventOutboxWorker: IMarketingEventOutboxWorker;
@@ -118,6 +121,19 @@ export async function processMarketingEventJob(
       { eventId: event.eventId },
       "marketing event row already claimed or terminal — skipping",
     );
+    return;
+  }
+
+  // Rows stored before consent was required for every event may lack marketing consent.
+  // Finish them as skipped before any identity lookup or publish.
+  if (!isMarketingConsentGranted(event)) {
+    await applyMarketingPublishOutcome({
+      marketingEventOutboxWorker,
+      env,
+      log,
+      event,
+      outcome: { status: "skipped", reason: MARKETING_CONSENT_NOT_GRANTED_REASON },
+    });
     return;
   }
 

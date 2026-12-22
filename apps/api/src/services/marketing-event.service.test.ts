@@ -109,6 +109,8 @@ describe("MarketingEventService", () => {
       consent: { marketing: false, analytics: false, basis: "consent" },
     });
     expect(queue.enqueue).not.toHaveBeenCalled();
+    expect(outbox.append).not.toHaveBeenCalled();
+    expect(outbox.markSkipped).not.toHaveBeenCalled();
   });
 
   it("enqueue only pushes to queue", async () => {

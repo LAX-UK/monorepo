@@ -1,3 +1,4 @@
+import { isMarketingConsentGranted } from "@auction/marketing-events";
 import type { MarketingEvent } from "@auction/types";
 import type { IMarketingConsentGate } from "../services/interfaces/marketing-consent-gate.js";
 
@@ -7,7 +8,7 @@ import type { IMarketingConsentGate } from "../services/interfaces/marketing-con
  */
 export class EventMarketingConsentGate implements IMarketingConsentGate {
   isAllowed(event: MarketingEvent): boolean {
-    return event.consent.marketing;
+    return isMarketingConsentGranted(event);
   }
 }
 
