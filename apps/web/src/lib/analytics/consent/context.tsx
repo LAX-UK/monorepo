@@ -1,7 +1,12 @@
 "use client";
 
 import { setConsentAction } from "@/lib/analytics/consent/actions";
-import { acceptAllPrefs, isMarketingOffered } from "@/lib/analytics/consent/categories";
+import {
+  acceptAllPrefs,
+  gtmAllowed,
+  isMarketingOffered,
+  shouldAskAboutMarketing,
+} from "@/lib/analytics/consent/categories";
 import type { ConsentSnapshot } from "@/lib/analytics/consent/cookie";
 import { isAnalyticsEnabled } from "@/lib/analytics/is-enabled";
 import type { TrackPayload } from "@/lib/analytics/provider";
@@ -20,8 +25,10 @@ import {
 type ConsentContextValue = {
   /** Persisted choice from cookie; `null` means visitor has not chosen yet. */
   snapshot: ConsentSnapshot | null;
-  /** First-visit banner until a choice is saved (accept, reject or settings). */
+  /** Banner until a choice is saved (accept, reject or settings); once more for the marketing ask. */
   showBanner: boolean;
+  /** The banner is the one-time question about advertising cookies, not a first visit. */
+  askingAboutMarketing: boolean;
   preferencesOpen: boolean;
   openPreferences: () => void;
   closePreferences: () => void;
@@ -52,7 +59,9 @@ type ConsentProviderProps = {
 export function ConsentProvider({ children, initialSnapshot }: ConsentProviderProps) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState<ConsentSnapshot | null>(initialSnapshot);
-  const [showBanner, setShowBanner] = useState(initialSnapshot === null);
+  const [showBanner, setShowBanner] = useState(
+    initialSnapshot === null || shouldAskAboutMarketing(initialSnapshot),
+  );
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   // A new choice read from the cookie on the server (after a refresh, or a change made in another
   // tab) replaces the one held here. It is adopted in place: remounting the provider would remount
@@ -62,7 +71,7 @@ export function ConsentProvider({ children, initialSnapshot }: ConsentProviderPr
   if (adoptedKey !== initialKey) {
     setAdoptedKey(initialKey);
     setSnapshot(initialSnapshot);
-    setShowBanner(initialSnapshot === null);
+    setShowBanner(initialSnapshot === null || shouldAskAboutMarketing(initialSnapshot));
     setPreferencesOpen(false);
   }
 
@@ -83,14 +92,22 @@ export function ConsentProvider({ children, initialSnapshot }: ConsentProviderPr
         marketing: prefs.marketing && isMarketingOffered(),
       });
       if (!res.ok) return;
-      if (snapshot?.analytics && !res.snapshot.analytics && isAnalyticsEnabled()) {
+      const withdrawn = {
+        analytics: snapshot?.analytics === true && !res.snapshot.analytics,
+        marketing: snapshot?.marketing === true && !res.snapshot.marketing,
+      };
+      if (
+        (withdrawn.analytics || withdrawn.marketing) &&
+        gtmAllowed(snapshot) &&
+        isAnalyticsEnabled()
+      ) {
         // gtm.js is already running and cannot be unloaded, so stop what we can (GA disabled,
-        // consent denied, GA cookies cleared, no more pushes) and then reload: the fresh page
-        // has no GTM script because the cookie now denies analytics. router.refresh() would
+        // consent denied, the withdrawn cookies cleared, no more pushes) and then reload: the
+        // fresh page loads GTM only if the other choice still allows it. router.refresh() would
         // only unmount the <Script> and leave the tag live until the next full load. The
         // teardown is imported on demand: only a visitor who withdraws ever loads it.
         const { stopAnalytics } = await import("@/lib/analytics/withdraw");
-        stopAnalytics(() => syncProvidersConsent(res.snapshot));
+        stopAnalytics(() => syncProvidersConsent(res.snapshot), withdrawn);
         window.location.reload();
         return;
       }
@@ -122,6 +139,7 @@ export function ConsentProvider({ children, initialSnapshot }: ConsentProviderPr
     () => ({
       snapshot,
       showBanner,
+      askingAboutMarketing: showBanner && shouldAskAboutMarketing(snapshot),
       preferencesOpen,
       openPreferences: () => setPreferencesOpen(true),
       closePreferences: () => setPreferencesOpen(false),
