@@ -1,5 +1,6 @@
 "use client";
 
+import { gtmAllowed } from "@/lib/analytics/consent/categories";
 import { useConsent } from "@/lib/analytics/consent/context";
 import { trackLogin, trackSignUp } from "@/lib/analytics/events";
 import { type OAuthProvider, parseOAuthProvider } from "@/lib/auth/oauth-provider";
@@ -36,7 +37,7 @@ export function AuthAnalyticsSync() {
     }
     const provider = providerRef.current;
     if (!provider || completed.current || inFlight.current) return;
-    if (snapshot?.analytics !== true || snapshot.marketing !== true) return;
+    if (!gtmAllowed(snapshot)) return;
 
     let cancelled = false;
     const timers = new Set<number>();
@@ -70,7 +71,7 @@ export function AuthAnalyticsSync() {
       for (const timer of timers) window.clearTimeout(timer);
       inFlight.current = false;
     };
-  }, [searchParams, snapshot?.analytics, snapshot?.marketing]);
+  }, [searchParams, snapshot]);
 
   return null;
 }

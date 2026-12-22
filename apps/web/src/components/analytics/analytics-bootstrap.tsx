@@ -5,20 +5,20 @@ import Script from "next/script";
 type Props = {
   /** CSP nonce from middleware (`x-nonce`) for the external GTM script. */
   nonce: string;
-  /** The stored consent cookie allows analytics (read on the server, as for `GtmNoscript`). */
-  analyticsGranted: boolean;
+  /** The stored consent cookie allows GTM: analytics or marketing (see `gtmAllowed`). */
+  gtmAllowed: boolean;
 };
 
 /**
- * Loads `gtm.js` in production, and only once the visitor has allowed analytics cookies. The
+ * Loads `gtm.js` in production, and only once the visitor has allowed analytics or marketing cookies. The
  * Consent Mode defaults (all denied) are set earlier by `ConsentInit`, so they precede the tag.
  * Saving a choice refreshes the route (see `ConsentProvider`), so Accept renders the script
  * without a reload; a returning visitor's choice is already in the cookie on the first request.
  * Withdrawing is the opposite: unmounting this Script does not stop a running gtm.js, so
- * `ConsentProvider` stops analytics and reloads the page instead (see `stopAnalytics`).
+ * `ConsentProvider` stops the tags and reloads the page instead (see `stopAnalytics`).
  */
-export function AnalyticsBootstrap({ nonce, analyticsGranted }: Props) {
-  if (!analyticsGranted || !isAnalyticsEnabled()) return null;
+export function AnalyticsBootstrap({ nonce, gtmAllowed }: Props) {
+  if (!gtmAllowed || !isAnalyticsEnabled()) return null;
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() ?? "";
 
   return (

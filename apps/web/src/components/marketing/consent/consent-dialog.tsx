@@ -99,7 +99,16 @@ export function ConsentPreferencesDialog() {
         <ConsentCategoryRow
           id={MARKETING_ID}
           title="Marketing"
-          description="Measure our adverts on other sites."
+          description="Show our adverts on other sites and see which ones work. Meta (Facebook, Instagram) and Google Ads; cookies last up to 90 days."
+          detail={
+            <TextLink
+              href="/cookies"
+              Link={Link}
+              className="inline-flex min-h-6 w-fit items-center text-lax-13"
+            >
+              See the cookies
+            </TextLink>
+          }
           control={
             <Switch
               id={MARKETING_ID}

@@ -22,6 +22,7 @@ import { WebVitalsReporter } from "@/components/layout/web-vitals-reporter";
 import { ConsentShell } from "@/components/marketing/consent/consent-shell";
 import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
 import { Toaster } from "@/components/ui/toaster";
+import { gtmAllowed } from "@/lib/analytics/consent/categories";
 import { ConsentProvider } from "@/lib/analytics/consent/context";
 import { readConsentFromCookies } from "@/lib/analytics/consent/server";
 import { isAnalyticsEnabled } from "@/lib/analytics/is-enabled";
@@ -125,7 +126,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body>
         <ConsentProvider initialSnapshot={consentSnapshot}>
-          <GtmNoscript analyticsGranted={consentSnapshot?.analytics === true} />
+          <GtmNoscript gtmAllowed={gtmAllowed(consentSnapshot)} />
           <BottomChromeSync />
           <SessionThemeSync
             theme={resolveSessionThemeSyncProp({
@@ -147,10 +148,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <a href="#main-content" className="skip-link">
             Skip to main content
           </a>
-          <AnalyticsBootstrap
-            nonce={nonce}
-            analyticsGranted={consentSnapshot?.analytics === true}
-          />
+          <AnalyticsBootstrap nonce={nonce} gtmAllowed={gtmAllowed(consentSnapshot)} />
           <Suspense fallback={null}>
             <AnalyticsPageView />
             <AuthAnalyticsSync />
