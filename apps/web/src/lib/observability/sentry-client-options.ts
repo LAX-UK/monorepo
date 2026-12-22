@@ -1,4 +1,6 @@
 import { createNextSentryOptions } from "@auction/observability/next-sentry-options";
+import { thirdPartyErrorFilterIntegration } from "@sentry/nextjs";
+import { SENTRY_APPLICATION_KEY } from "./sentry-application-key";
 
 /** Name of the browser performance tracing integration in the Sentry SDK. */
 export const BROWSER_TRACING_INTEGRATION = "BrowserTracing";
@@ -52,6 +54,34 @@ export function isBrowserTracedPath(pathname: string): boolean {
 }
 
 type NamedIntegration = { name: string };
+
+/**
+ * Drops an error whose stack frames all come from scripts that are not ours: the browser's
+ * translation, an extension, an in-app browser. Our scripts carry `SENTRY_APPLICATION_KEY`
+ * (stamped at build time); an error with no stack, or with one of our frames, is kept. Production
+ * builds only: `next dev` stamps nothing, so there every frame would count as foreign.
+ */
+export function firstPartyErrorFilter(): NamedIntegration[] {
+  if (process.env.NODE_ENV !== "production") return [];
+  return [
+    thirdPartyErrorFilterIntegration({
+      filterKeys: [SENTRY_APPLICATION_KEY],
+      behaviour: "drop-error-if-exclusively-contains-third-party-frames",
+    }),
+  ];
+}
+
+/** The SDK's default integrations plus the first-party filter, minus tracing where unwanted. */
+function withFirstPartyFilter<T extends NamedIntegration>(
+  defaults: T[],
+  options: { tracing: boolean },
+): T[] {
+  const kept = options.tracing
+    ? defaults
+    : defaults.filter((integration) => integration.name !== BROWSER_TRACING_INTEGRATION);
+  return [...kept, ...(firstPartyErrorFilter() as T[])];
+}
+
 type NextSentryOptions = ReturnType<typeof createNextSentryOptions>;
 
 /** Browser init options: error reporting always, tracing fields only on traced pages. */
@@ -108,11 +138,16 @@ export function createWebClientSentryOptions(
     return {
       ...errorReporting,
       integrations: <T extends NamedIntegration>(defaults: T[]): T[] =>
-        defaults.filter((integration) => integration.name !== BROWSER_TRACING_INTEGRATION),
+        withFirstPartyFilter(defaults, { tracing: false }),
     };
   }
 
-  return { ...errorReporting, ...tracingSampling(dsn, currentPathname) };
+  return {
+    ...errorReporting,
+    ...tracingSampling(dsn, currentPathname),
+    integrations: <T extends NamedIntegration>(defaults: T[]): T[] =>
+      withFirstPartyFilter(defaults, { tracing: true }),
+  };
 }
 
 /** The part of the Sentry browser client that turning tracing on mid-session needs. */

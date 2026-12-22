@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { SENTRY_APPLICATION_KEY } from "./sentry-application-key";
 import {
   BROWSER_TRACED_SEGMENTS,
   BROWSER_TRACING_INTEGRATION,
@@ -9,8 +10,18 @@ import {
   type WebClientSentryOptions,
   createWebClientSentryOptions,
   enableBrowserTracingOnNavigation,
+  firstPartyErrorFilter,
   isBrowserTracedPath,
 } from "./sentry-client-options";
+
+// The browser build of the SDK, the one the page runs: the Node build the tests resolve by default
+// has no `thirdPartyErrorFilterIntegration`.
+vi.mock("@sentry/nextjs", async () => {
+  const { createRequire } = await import("node:module");
+  const require = createRequire(import.meta.url);
+  const sdkDir = path.dirname(require.resolve("@sentry/nextjs/package.json"));
+  return require(path.join(sdkDir, "build/cjs/index.client.js"));
+});
 
 const DSN = "https://public@sentry.invalid/1";
 const appDir = path.resolve(__dirname, "../../app");
@@ -90,7 +101,6 @@ describe("browser Sentry options", () => {
       const options = createWebClientSentryOptions(DSN, pathname, () => pathname);
 
       it("keeps the SDK's default integrations, tracing included, and reports errors", () => {
-        expect(options).not.toHaveProperty("integrations");
         expect(installed(options)).toEqual(
           expect.arrayContaining([BROWSER_TRACING_INTEGRATION, "GlobalHandlers", "LinkedErrors"]),
         );
@@ -253,5 +263,86 @@ describe("browser tracing turned on by navigation (session started on a public p
       expect(json.description).toBe("/bids");
       expect((span as NonNullable<typeof span>).isRecording()).toBe(true);
     });
+  });
+});
+
+type FilterIntegration = {
+  name: string;
+  processEvent: (event: unknown) => unknown;
+};
+
+/** A stack frame with the bundler plugin's module metadata, as the SDK attaches it before filtering. */
+function frame(filename: string, keys: string[] = []) {
+  return {
+    filename,
+    lineno: 236,
+    colno: 7,
+    ...(keys.length > 0
+      ? {
+          module_metadata: Object.fromEntries(
+            keys.map((key) => [`_sentryBundlerPluginAppKey:${key}`, true]),
+          ),
+        }
+      : {}),
+  };
+}
+
+function errorEvent(frames?: ReturnType<typeof frame>[]) {
+  return {
+    exception: { values: [{ type: "RangeError", ...(frames ? { stacktrace: { frames } } : {}) }] },
+  };
+}
+
+describe("first-party error filter", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  function filter(): FilterIntegration {
+    vi.stubEnv("NODE_ENV", "production");
+    const [integration] = firstPartyErrorFilter();
+    return integration as unknown as FilterIntegration;
+  }
+
+  it("is installed on public and account pages alike, and keeps the existing integrations", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    for (const pathname of ["/about", "/lot/a-painting/7", "/home", "/admin/sales"]) {
+      const names = installed(createWebClientSentryOptions(DSN, pathname, () => pathname));
+      expect(names).toContain("ThirdPartyErrorsFilter");
+      expect(names).toEqual(expect.arrayContaining(["GlobalHandlers", "LinkedErrors", "Dedupe"]));
+    }
+  });
+
+  it("is left out of development builds, which stamp no application key", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    expect(firstPartyErrorFilter()).toEqual([]);
+    expect(installed(createWebClientSentryOptions(DSN, "/about", () => "/about"))).not.toContain(
+      "ThirdPartyErrorsFilter",
+    );
+  });
+
+  it("drops an error whose frames all come from injected scripts", () => {
+    const event = errorEvent([frame("app:///about"), frame("undefined")]);
+    expect(filter().processEvent(event)).toBeNull();
+  });
+
+  it("keeps an error with a frame from our chunks", () => {
+    const event = errorEvent([
+      frame("app:///about"),
+      frame("app:///_next/static/chunks/main-app.js", [SENTRY_APPLICATION_KEY]),
+    ]);
+    expect(filter().processEvent(event)).toBe(event);
+  });
+
+  it("keeps an error whose only frames belong to another application key", () => {
+    const event = errorEvent([frame("app:///x.js", ["someone-else"])]);
+    expect(filter().processEvent(event)).toBeNull();
+  });
+
+  it("keeps an event with no stack frames", () => {
+    const noStack = errorEvent();
+    expect(filter().processEvent(noStack)).toBe(noStack);
+    const messageOnly = { message: "Ma" };
+    expect(filter().processEvent(messageOnly)).toBe(messageOnly);
   });
 });

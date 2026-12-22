@@ -15,6 +15,7 @@ import {
   identitySettingsRedirects,
 } from "./src/lib/navigation/legacy-dashboard-redirects";
 import { PRIVATE_SALES_REDIRECTS } from "./src/lib/navigation/private-sales-redirects";
+import { SENTRY_APPLICATION_KEY } from "./src/lib/observability/sentry-application-key";
 
 const workspaceRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -269,11 +270,19 @@ const hasSentry = Boolean(process.env.SENTRY_DSN_WEB || process.env.NEXT_PUBLIC_
 const sentryBuildOptions = {
   org: resolveSentryOrg(),
   project: process.env.SENTRY_PROJECT ?? "lax-dev-web",
-  silent: !process.env.CI,
+  // Show the plugin's upload log whenever a token is present (the image build sets no CI flag), so
+  // a skipped or failed source map upload is visible in the build log instead of silent.
+  silent: !process.env.CI && !process.env.SENTRY_AUTH_TOKEN,
   widenClientFileUpload: true,
   tunnelRoute: "/sentry-tunnel",
   automaticVercelMonitors: false,
+  // Upload the browser source maps, then delete them: they must never reach `.next/static`, which
+  // the image serves.
+  sourcemaps: { deleteSourcemapsAfterUpload: true },
   webpack: {
+    // Tags every script of this build with the application key, which the browser
+    // `thirdPartyErrorFilterIntegration` uses to drop errors that come only from injected scripts.
+    unstable_sentryWebpackPluginOptions: { applicationKey: SENTRY_APPLICATION_KEY },
     // Strip the SDK's debug logging from every bundle (`__SENTRY_DEBUG__ = false`); it only
     // prints with `debug: true`, which no build sets. Tracing code stays: the account and staff
     // areas keep browser tracing (see `src/lib/observability/sentry-client-options.ts`).
