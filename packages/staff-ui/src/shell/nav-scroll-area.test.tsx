@@ -1,6 +1,12 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { NavScrollArea, navFadeMask, scrollEdges } from "./nav-scroll-area.js";
+import {
+  NAV_SCROLL_PADDING,
+  NavScrollArea,
+  navFadeEdge,
+  navFadeMask,
+  scrollEdges,
+} from "./nav-scroll-area.js";
 
 describe("scrollEdges", () => {
   it("shows nothing when everything fits", () => {
@@ -43,7 +49,26 @@ describe("navFadeMask", () => {
   });
 });
 
+describe("navFadeEdge", () => {
+  it("names the faded edge", () => {
+    expect(navFadeEdge({ top: false, bottom: false })).toBeUndefined();
+    expect(navFadeEdge({ top: true, bottom: false })).toBe("top");
+    expect(navFadeEdge({ top: false, bottom: true })).toBe("bottom");
+    expect(navFadeEdge({ top: true, bottom: true })).toBe("both");
+  });
+});
+
 describe("NavScrollArea", () => {
+  it("keeps scrolled-to items clear of the fade with scroll padding", () => {
+    expect(NAV_SCROLL_PADDING).toBe("scroll-py-10");
+    const { getByText } = render(
+      <NavScrollArea>
+        <a href="/x">Orders</a>
+      </NavScrollArea>,
+    );
+    expect(getByText("Orders").closest(".overflow-y-auto")).toHaveClass("scroll-py-10");
+  });
+
   it("renders its children in a scroll box with no fade while it fits", () => {
     const { container, getByText } = render(
       <NavScrollArea>
