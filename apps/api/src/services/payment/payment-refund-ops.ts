@@ -156,6 +156,7 @@ export async function refundManualReviewPayment(
   const refundSource = !invoiceHoldsMoney({
     stripeChargeId: p.stripeChargeId,
     transferReceivedPence: p.transferReceivedPence ?? 0,
+    heldMoneyReceivedAt: p.heldMoneyReceivedAt ?? null,
   })
     ? null
     : p.stripeChargeId

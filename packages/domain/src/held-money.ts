@@ -10,10 +10,10 @@ export type HeldMoneyInvoice = {
   transferReceivedPence: number;
   /**
    * When money was first applied to the payment held for checks. A succeeded PaymentIntent moved to
-   * review may carry no charge id, so this marker says money arrived even then. Left out by a
-   * caller that does not read it.
+   * review may carry no charge id, so this marker says money arrived even then. Required: a caller
+   * that leaves it out would read "no marker" as "no money", so every caller passes the column.
    */
-  heldMoneyReceivedAt?: Date | null;
+  heldMoneyReceivedAt: Date | null;
 };
 
 /** The charge recorded on the invoice, or null: an empty string is no charge. */
@@ -31,26 +31,8 @@ export function invoiceHoldsMoney(invoice: HeldMoneyInvoice): boolean {
   return (
     invoiceChargeId(invoice) !== null ||
     invoice.transferReceivedPence > 0 ||
-    (invoice.heldMoneyReceivedAt ?? null) !== null
+    invoice.heldMoneyReceivedAt !== null
   );
-}
-
-/** What Stripe reports on a PaymentIntent, as far as "was any money taken" goes. */
-export type IntentMoneyFacts = { status: string; amountReceived: number };
-
-const INTENT_MONEY_MOVING_STATUSES: readonly string[] = [
-  "succeeded",
-  "processing",
-  "requires_capture",
-];
-
-/**
- * Whether a PaymentIntent is known to have taken no money: nothing received, and not in a status
- * where money has been or is being taken. Anything else, or anything that cannot be read, counts
- * as money (fail closed).
- */
-export function intentShowsNoMoneyReceived(intent: IntentMoneyFacts): boolean {
-  return intent.amountReceived === 0 && !INTENT_MONEY_MOVING_STATUSES.includes(intent.status);
 }
 
 /** What a refund may still return: what was captured less what was given back, never below zero. */

@@ -300,8 +300,7 @@ describe("useLotActions", () => {
 
   it("tells staff a default cancels a payment held with no money, whatever the next bidder says", async () => {
     const ended = { ...lot, status: "ended" as const, hasWinner: true };
-    const note =
-      "The payment is held for checks and no money has been received. Recording a default cancels it.";
+    const note = /The payment is held for checks and no money is recorded on it\./;
     factsAction.mockResolvedValueOnce({ ok: true, data: { cancelsHeldPayment: true } });
     // The next bidder cannot be read: the note does not depend on it.
     previewAction.mockResolvedValueOnce({ ok: false, error: "no" });

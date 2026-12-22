@@ -851,9 +851,7 @@ export {
 } from "./dispute-case.js";
 export {
   type HeldMoneyInvoice,
-  type IntentMoneyFacts,
   heldMoneyRefundablePence,
-  intentShowsNoMoneyReceived,
   invoiceHoldsMoney,
   paymentRefundLeftPence,
   refundableAfterRefunds,

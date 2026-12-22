@@ -500,8 +500,56 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
         expect((await reader.readFacts(lots.heldMarker))?.payment?.moneyReceived).toBe(true);
       });
 
-      it("reads money as received when the payment group's other members are paid", async () => {
+      it("reads money as received while the payment group is not cancelled", async () => {
         expect((await reader.readFacts(lots.heldGroup))?.payment?.moneyReceived).toBe(true);
+      });
+
+      it("refuses a held group member unless its group is cancelled, even when every invoice is in review", async () => {
+        const held = await paymentOf(lots.heldGroup);
+        const other = await paymentOf(lots.paid);
+        const originalOther = other?.status;
+        // Every invoice of the group is held for review: none is "paid", yet the group's money
+        // arrived (or is arriving) as one payment.
+        await db
+          .update(payment)
+          .set({ status: "requires_manual_review" })
+          .where(eq(payment.id, other?.id ?? ""));
+        try {
+          for (const status of ["processing", "paid", "open"]) {
+            await db
+              .update(paymentGroup)
+              .set({ status })
+              .where(eq(paymentGroup.id, groupId ?? ""));
+            expect((await reader.readFacts(lots.heldGroup))?.payment?.moneyReceived).toBe(true);
+            await expect(
+              db.transaction((tx) =>
+                repository.record(tx as never, defaultInput(held?.id ?? null, lots.heldGroup)),
+              ),
+            ).rejects.toBeInstanceOf(BuyerDefaultConflictError);
+            expect((await paymentOf(lots.heldGroup))?.status).toBe("requires_manual_review");
+          }
+          // Only a cancelled group lets the member be cancelled on its own.
+          await db
+            .update(paymentGroup)
+            .set({ status: "cancelled" })
+            .where(eq(paymentGroup.id, groupId ?? ""));
+          expect((await reader.readFacts(lots.heldGroup))?.payment?.moneyReceived).toBe(false);
+          await expect(
+            db.transaction(async (tx) => {
+              await repository.record(tx as never, defaultInput(held?.id ?? null, lots.heldGroup));
+              throw rollback;
+            }, REPEATABLE),
+          ).rejects.toBe(rollback);
+        } finally {
+          await db
+            .update(payment)
+            .set({ status: originalOther ?? "captured" })
+            .where(eq(payment.id, other?.id ?? ""));
+          await db
+            .update(paymentGroup)
+            .set({ status: "paid" })
+            .where(eq(paymentGroup.id, groupId ?? ""));
+        }
       });
 
       it("records the marker when money is applied to a held row, with or without a charge id", async () => {

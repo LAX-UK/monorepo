@@ -29,6 +29,8 @@ export type PaymentRecord = {
   stripeRefundId: string | null;
   /** What the invoice's own bank transfer has delivered so far, in pence. */
   transferReceivedPence?: number;
+  /** When money was first applied to the payment held for checks; null if none was. */
+  heldMoneyReceivedAt?: Date | null;
   status:
     | "pending"
     | "authorized"

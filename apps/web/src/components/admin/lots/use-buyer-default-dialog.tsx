@@ -128,8 +128,9 @@ export function BuyerDefaultDialog(props: BuyerDefaultDialogViewProps) {
     >
       {props.cancelsHeldPayment ? (
         <Notice tone="info" title="Payment held">
-          The payment is held for checks and no money has been received. Recording a default cancels
-          it.
+          The payment is held for checks and no money is recorded on it. Before it is cancelled we
+          check with Stripe that none was received; if that check fails or money is found, the
+          default is not recorded.
         </Notice>
       ) : null}
       {props.failure ? (

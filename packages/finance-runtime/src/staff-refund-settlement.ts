@@ -41,7 +41,7 @@ export type StaffRefundSettlement =
 /** The payment fields the refund measure reads. */
 export type RefundMeasuredPayment = Pick<
   PaymentRecord,
-  "id" | "amount" | "status" | "stripeChargeId" | "transferReceivedPence"
+  "id" | "amount" | "status" | "stripeChargeId" | "transferReceivedPence" | "heldMoneyReceivedAt"
 >;
 
 /**
@@ -76,6 +76,7 @@ function refundLeftPence(payment: RefundMeasuredPayment, refundedPence: number):
       status: payment.status,
       stripeChargeId: payment.stripeChargeId,
       transferReceivedPence: payment.transferReceivedPence ?? 0,
+      heldMoneyReceivedAt: payment.heldMoneyReceivedAt ?? null,
     },
     gbpAmountToPence(payment.amount),
     refundedPence,

@@ -52,6 +52,8 @@ export type DisputeInvoice = DisputeCandidate & {
   stripeChargeId: string | null;
   /** What the invoice's bank transfer has delivered so far, in pence. */
   transferReceivedPence: number;
+  /** When money was first applied to the payment held for checks; null if none was. */
+  heldMoneyReceivedAt: Date | null;
   /** The account the invoice was billed to; null when none is recorded. */
   buyerLegalEntityId: string | null;
 };
@@ -65,7 +67,10 @@ const MONEY_TAKEN_STATUSES: ReadonlySet<string> = new Set(["captured", "refunded
  * dispute or be refunded).
  */
 export function invoiceMoneyWasTaken(
-  invoice: Pick<DisputeInvoice, "status" | "stripeChargeId" | "transferReceivedPence">,
+  invoice: Pick<
+    DisputeInvoice,
+    "status" | "stripeChargeId" | "transferReceivedPence" | "heldMoneyReceivedAt"
+  >,
 ): boolean {
   if (MONEY_TAKEN_STATUSES.has(invoice.status)) return true;
   return invoice.status === "requires_manual_review" && invoiceHoldsMoney(invoice);
