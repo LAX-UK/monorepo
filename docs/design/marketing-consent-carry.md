@@ -152,8 +152,9 @@ past consent to carry). Rows are upserted on `(action_kind, action_id)`.
 - Erasure: add `deleteBySubject(marketingConsentRecord, "marketing_consent_record", …subjectId)` to
   `bid-personal-data-policy.ts`. The `subject_id` foreign key also cascades on user delete.
 - Export: add the records to `marketing.category.ts` as `marketing_consent` entries (action kind,
-  choice, chosen at, recorded at, revoked at). Leave `_fbp`/`_fbc` out, matching how the category
-  already treats click identifiers (see open question 7).
+  choice, chosen at, recorded at, revoked at, and the `_fbp`/`_fbc` values). A right-of-access
+  request covers all personal data we hold, and these identifiers are tied to the person here, so
+  they are included (see open question 7).
 - The DPIA retention list gains one line.
 
 ### D4. Staleness and withdrawal
@@ -322,7 +323,7 @@ Recording first lets us check counts and withdrawal handling with nothing leavin
 - Erasure policy and export contract tests include the new table.
 - One integration test: start payment with marketing on → Stripe webhook capture → outbox row with
   carried consent; same with withdrawal before capture → no row.
-- Staging: send with `META_CAPI_TEST_EVENT_CODE` and check events in Meta's test tool.
+- Test environment (test.lax.bid): send with `META_CAPI_TEST_EVENT_CODE` and check events in Meta's test tool.
 
 **Observability (no personal data).**
 
@@ -349,8 +350,8 @@ Recording first lets us check counts and withdrawal handling with nothing leavin
 6. `CarriedConsentConversions`, wiring into payment capture and identity check approval, worker
    click-id precedence. Behind `send`.
 
-**Rollout.** Deploy 1–4 → `record` in staging, then production → watch record and revoke counts
-for a week → merge 5 → `send` in staging with the test event code → `send` in production.
+**Rollout.** Deploy 1–4 → `record` on test, then production → watch record and revoke counts
+for a week → merge 5 → `send` on test with the test event code (production must not have a test event code set) → `send` in production.
 Rollback is setting the flag to `off`; records then age out by the purge job.
 
 ## Open questions for the owner
@@ -363,7 +364,7 @@ Rollback is setting the flag to `off`; records then age out by the purge job.
 | 4 | Send Purchase when the buyer started a bank transfer and staff recorded the money? | Yes |
 | 5 | Should any withdrawal by a signed-in person revoke all their open records? | Yes |
 | 6 | Revoke on next sign-in after a signed-out withdrawal? | Yes |
-| 7 | Include `_fbp`/`_fbc` in the data export? | No, consistent with the current export; revisit with the lawyer |
+| 7 | Include `_fbp`/`_fbc` in the data export? | Yes for these records (right of access covers them); lawyer to confirm, and to say whether the existing click-id store should follow |
 | 8 | `action_source` for these events | `system_generated` |
 | 9 | Add an account-level marketing-cookie setting? | No |
 | 10 | Who signs off the copy before `send` is turned on? | Owner plus legal counsel |
