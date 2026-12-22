@@ -384,6 +384,34 @@ export function SheetCharts() {
             />
           </Tiles>
         </KitState>
+        <KitState label="Long values (value first, sparkline wraps out of sight)">
+          <Tiles>
+            <StaffKpiTile
+              metric={METRICS.days_to_clear}
+              value={1284}
+              change={metricChange(METRICS.days_to_clear, 1284, 1100)}
+              basis="vs 30 days ago"
+              series={[1100, 1120, 1180, 1210, 1240, 1260, 1280, 1284]}
+              context="128.4 days, sparkline hidden"
+            />
+            <StaffKpiTile
+              metric={METRICS.hammer_total}
+              value={pounds(128_456_789)}
+              change={metricChange(METRICS.hammer_total, pounds(128_456_789), pounds(98_000_000))}
+              basis="vs previous 30 days"
+              series={[1, 2, 3, 4, 4.5, 4.864].map((v) => pounds(v * 1_000_000))}
+              context="Long money, sparkline hidden"
+            />
+            <StaffKpiTile
+              metric={METRICS.to_dispatch}
+              value={64}
+              change={metricChange(METRICS.to_dispatch, 64, 51)}
+              basis="vs 30 days ago"
+              series={[50, 55, 51, 49, 47, 44, 43, 64]}
+              context="Short value keeps its sparkline"
+            />
+          </Tiles>
+        </KitState>
         <KitState label="A ratio, in hundredths (312 reads 3.12)">
           <Tiles>
             <StaffKpiTile
