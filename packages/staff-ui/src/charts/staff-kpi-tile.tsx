@@ -73,7 +73,11 @@ function FittedSpark({
   );
 }
 
-/** The tile's sparkline at both sizes: 88 wide, 56 on a phone. */
+/**
+ * The tile's sparkline at its spec size: 88 wide, 56 on a phone. It never scales down. When the
+ * tile is too narrow for value plus spark it is hidden (container query on the tile frame); the
+ * change row still states the trend in words.
+ */
 export function KpiSpark({
   metric,
   values,
@@ -89,21 +93,29 @@ export function KpiSpark({
           values={values}
           width={SPARK_WIDTH_PHONE}
           height={SPARK_HEIGHT}
-          className="min-w-0 shrink sm:hidden"
+          className="hidden shrink-0 @[9rem]:block sm:hidden"
         />
         <Sparkline
           values={values}
           width={SPARK_WIDTH}
           height={SPARK_HEIGHT}
-          className="min-w-0 shrink max-sm:hidden"
+          className="hidden shrink-0 sm:@[12.25rem]:block"
         />
       </>
     );
   }
   return (
     <>
-      <FittedSpark values={values} width={SPARK_WIDTH_PHONE} className="min-w-0 shrink sm:hidden" />
-      <FittedSpark values={values} width={SPARK_WIDTH} className="min-w-0 shrink max-sm:hidden" />
+      <FittedSpark
+        values={values}
+        width={SPARK_WIDTH_PHONE}
+        className="hidden shrink-0 @[9rem]:block sm:hidden"
+      />
+      <FittedSpark
+        values={values}
+        width={SPARK_WIDTH}
+        className="hidden shrink-0 sm:@[12.25rem]:block"
+      />
     </>
   );
 }
@@ -180,7 +192,7 @@ export type StaffKpiTileProps = {
 
 /** The tile's frame: 112px tall (104 on a phone) in every state, so a block never changes height. */
 const FRAME =
-  "relative flex h-28 min-w-0 flex-col justify-between rounded-staff-lg border border-staff-line bg-staff-surface px-3 py-3 max-sm:h-26 sm:px-4";
+  "@container relative flex h-28 min-w-0 flex-col justify-between rounded-staff-lg border border-staff-line bg-staff-surface px-3 py-3 max-sm:h-26 sm:px-4";
 
 /**
  * One KPI: four fixed rows (label, value with sparkline, change, context), 112px tall. The value
@@ -246,10 +258,10 @@ export function StaffKpiTile({
         ) : null}
       </div>
       <div className="flex min-w-0 items-center justify-between gap-2">
-        {/* The value keeps its own width (never clipped); the sparkline shrinks into what is left. */}
+        {/* The value truncates (its exact amount in the title) rather than overflow the card; the sparkline is full size or hidden. */}
         <span
           title={missing ? undefined : shown.exact}
-          className="shrink-0 font-staff-display text-staff-xl font-semibold tabular-nums lining-nums whitespace-nowrap text-staff-fg sm:text-lax-24"
+          className="min-w-0 truncate font-staff-display text-staff-xl font-semibold tabular-nums lining-nums text-staff-fg sm:text-lax-24"
         >
           {linked && href ? (
             <Link

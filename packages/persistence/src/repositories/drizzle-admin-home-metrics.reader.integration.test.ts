@@ -87,10 +87,7 @@ describe.skipIf(!HAS_DB)("home metrics reader: days to decide (integration)", ()
         // Decided after 2 days and after 4 days, plus one decided 3 days before it was received.
         await submission(received, new Date(received.getTime() + 2 * day));
         await submission(received, new Date(received.getTime() + 4 * day));
-        await submission(
-          new Date(received.getTime() + 10 * day),
-          new Date(received.getTime() + 11 * day - 4 * day),
-        );
+        await submission(received, new Date(received.getTime() - 3 * day));
 
         const rows = await reader.flow({
           kind: "consignments_decided",
@@ -104,6 +101,22 @@ describe.skipIf(!HAS_DB)("home metrics reader: days to decide (integration)", ()
         expect(decided).toBe(2);
         expect(total).toBe(60);
         expect(rows.every((r) => r.total >= 0)).toBe(true);
+
+        // A sibling with the same pattern: a source-of-funds case reviewed before it was opened.
+        const sof = (createdAt: Date, reviewedAt: Date, buyer: string) =>
+          tx.execute(sql`INSERT INTO source_of_funds (user_id, status, trigger, threshold_amount, exposure_amount, reviewed_at, created_at)
+            VALUES (${buyer}, 'approved', 'manual', 1, 1, ${reviewedAt}, ${createdAt})`);
+        await sof(received, new Date(received.getTime() + 2 * day), userId);
+        await sof(received, new Date(received.getTime() - 3 * day), userId);
+        const closed = await reader.flow({
+          kind: "cases_closed",
+          range,
+          grain: "day",
+          department: null,
+        });
+        // Both cases were closed (n = 2) but only the forward one has a duration (m = 1, 20).
+        expect(closed.reduce((sum, r) => sum + r.m, 0)).toBe(1);
+        expect(closed.reduce((sum, r) => sum + r.total, 0)).toBe(20);
         throw rollback;
       });
     } catch (error) {

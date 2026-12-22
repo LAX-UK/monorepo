@@ -149,25 +149,31 @@ describe("StaffKpiTile", () => {
     ]);
   });
 
-  it("keeps the value whole and lets the sparkline shrink, for every tile variant", () => {
+  it("never scales the sparkline: full size or hidden by a container query, and the value truncates", () => {
     const rate: MetricDefinition = { ...hammer, unit: "rate", changeUnit: "points" };
     for (const metric of [hammer, rate]) {
       const { container, unmount } = render(
         <StaffKpiTile
           metric={metric}
-          value={metric === hammer ? pounds(412_380) : 62}
+          value={metric === hammer ? pounds(6_480_000_000_00) : 62}
           series={[1, 2, 3, 4]}
         />,
       );
+      // The frame is the query container.
+      expect(container.querySelector("[data-kpi-tile]")?.className).toContain("@container");
       const value = container.querySelector("span.font-staff-display") as HTMLElement;
-      expect(value.className).toContain("shrink-0");
-      expect(value.className).toContain("whitespace-nowrap");
+      expect(value.className).toContain("min-w-0");
+      expect(value.className).toContain("truncate");
+      expect(value.className).not.toContain("shrink-0");
+      expect(value.getAttribute("title")).toBeTruthy();
       const svgs = [...container.querySelectorAll("svg")];
-      expect(svgs.length).toBe(2);
+      expect(svgs.map((svg) => svg.getAttribute("width"))).toEqual(["56", "88"]);
       for (const svg of svgs) {
-        const classes = svg.getAttribute("class") ?? "";
-        expect(classes).toContain("min-w-0");
-        expect(classes.split(" ")).not.toContain("shrink-0");
+        const classes = (svg.getAttribute("class") ?? "").split(" ");
+        expect(classes).toContain("shrink-0");
+        expect(classes).toContain("hidden");
+        expect(classes).not.toContain("min-w-0");
+        expect(classes.some((name) => name.startsWith("@[") || name.includes(":@["))).toBe(true);
       }
       unmount();
     }
