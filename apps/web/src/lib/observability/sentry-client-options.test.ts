@@ -2,7 +2,6 @@ import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { SENTRY_APPLICATION_KEY } from "./sentry-application-key";
 import {
   BROWSER_TRACED_SEGMENTS,
   BROWSER_TRACING_INTEGRATION,
@@ -13,15 +12,6 @@ import {
   firstPartyErrorFilter,
   isBrowserTracedPath,
 } from "./sentry-client-options";
-
-// The browser build of the SDK, the one the page runs: the Node build the tests resolve by default
-// has no `thirdPartyErrorFilterIntegration`.
-vi.mock("@sentry/nextjs", async () => {
-  const { createRequire } = await import("node:module");
-  const require = createRequire(import.meta.url);
-  const sdkDir = path.dirname(require.resolve("@sentry/nextjs/package.json"));
-  return require(path.join(sdkDir, "build/cjs/index.client.js"));
-});
 
 const DSN = "https://public@sentry.invalid/1";
 const appDir = path.resolve(__dirname, "../../app");
@@ -266,82 +256,54 @@ describe("browser tracing turned on by navigation (session started on a public p
   });
 });
 
-type FilterIntegration = {
-  name: string;
-  processEvent: (event: unknown) => unknown;
-};
+type Frame = { filename?: string; abs_path?: string };
 
-/** A stack frame with the bundler plugin's module metadata, as the SDK attaches it before filtering. */
-function frame(filename: string, keys: string[] = []) {
-  return {
-    filename,
-    lineno: 236,
-    colno: 7,
-    ...(keys.length > 0
-      ? {
-          module_metadata: Object.fromEntries(
-            keys.map((key) => [`_sentryBundlerPluginAppKey:${key}`, true]),
-          ),
-        }
-      : {}),
-  };
-}
-
-function errorEvent(frames?: ReturnType<typeof frame>[]) {
+function errorEvent(frames?: Frame[]) {
   return {
     exception: { values: [{ type: "RangeError", ...(frames ? { stacktrace: { frames } } : {}) }] },
   };
 }
 
 describe("first-party error filter", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  function filter(): FilterIntegration {
-    vi.stubEnv("NODE_ENV", "production");
-    const [integration] = firstPartyErrorFilter();
-    return integration as unknown as FilterIntegration;
-  }
+  const filter = () =>
+    firstPartyErrorFilter()[0] as NonNullable<ReturnType<typeof firstPartyErrorFilter>[0]>;
+  const ours = `${window.location.origin}/_next/static/chunks/main-app.js`;
 
   it("is installed on public and account pages alike, and keeps the existing integrations", () => {
-    vi.stubEnv("NODE_ENV", "production");
     for (const pathname of ["/about", "/lot/a-painting/7", "/home", "/admin/sales"]) {
       const names = installed(createWebClientSentryOptions(DSN, pathname, () => pathname));
-      expect(names).toContain("ThirdPartyErrorsFilter");
+      expect(names).toContain("FirstPartyErrorFilter");
       expect(names).toEqual(expect.arrayContaining(["GlobalHandlers", "LinkedErrors", "Dedupe"]));
     }
   });
 
-  it("is left out of development builds, which stamp no application key", () => {
-    vi.stubEnv("NODE_ENV", "development");
-    expect(firstPartyErrorFilter()).toEqual([]);
-    expect(installed(createWebClientSentryOptions(DSN, "/about", () => "/about"))).not.toContain(
-      "ThirdPartyErrorsFilter",
-    );
-  });
-
   it("drops an error whose frames all come from injected scripts", () => {
-    const event = errorEvent([frame("app:///about"), frame("undefined")]);
+    const event = errorEvent([
+      { filename: "https://translate.example.test/inject.js" },
+      { filename: "chrome-extension://abc/content.js", abs_path: "undefined" },
+      { filename: "https://other.example.test/_next/static/chunks/x.js" },
+    ]);
     expect(filter().processEvent(event)).toBeNull();
   });
 
-  it("keeps an error with a frame from our chunks", () => {
+  it.each([
+    ["a same-origin /_next/static/ filename", { filename: ours }],
+    ["a relative /_next/static/ filename", { filename: "/_next/static/chunks/a.js" }],
+    ["an app:/// rewritten filename", { filename: "app:///_next/static/chunks/a.js" }],
+    ["a first-party abs_path", { filename: "undefined", abs_path: ours }],
+  ])("keeps an error with any frame that is %s", (_name, firstParty) => {
     const event = errorEvent([
-      frame("app:///about"),
-      frame("app:///_next/static/chunks/main-app.js", [SENTRY_APPLICATION_KEY]),
+      { filename: "https://translate.example.test/inject.js" },
+      firstParty,
     ]);
     expect(filter().processEvent(event)).toBe(event);
-  });
-
-  it("keeps an error whose only frames belong to another application key", () => {
-    const event = errorEvent([frame("app:///x.js", ["someone-else"])]);
-    expect(filter().processEvent(event)).toBeNull();
   });
 
   it("keeps an event with no stack frames", () => {
     const noStack = errorEvent();
     expect(filter().processEvent(noStack)).toBe(noStack);
+    const emptyFrames = errorEvent([]);
+    expect(filter().processEvent(emptyFrames)).toBe(emptyFrames);
     const messageOnly = { message: "Ma" };
     expect(filter().processEvent(messageOnly)).toBe(messageOnly);
   });

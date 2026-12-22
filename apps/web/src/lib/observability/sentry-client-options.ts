@@ -1,6 +1,4 @@
 import { createNextSentryOptions } from "@auction/observability/next-sentry-options";
-import { thirdPartyErrorFilterIntegration } from "@sentry/nextjs";
-import { SENTRY_APPLICATION_KEY } from "./sentry-application-key";
 
 /** Name of the browser performance tracing integration in the Sentry SDK. */
 export const BROWSER_TRACING_INTEGRATION = "BrowserTracing";
@@ -55,20 +53,41 @@ export function isBrowserTracedPath(pathname: string): boolean {
 
 type NamedIntegration = { name: string };
 
+type StackFrame = { filename?: string; abs_path?: string };
+type FilterableEvent = {
+  exception?: { values?: { stacktrace?: { frames?: StackFrame[] } }[] };
+};
+
+/** True when a frame's file is one of our own bundles: `app:///` or same-origin `/_next/static/`. */
+function isFirstPartyFrame(frame: StackFrame): boolean {
+  const origin = typeof location === "undefined" ? "" : location.origin;
+  return [frame.filename, frame.abs_path].some(
+    (file) =>
+      typeof file === "string" &&
+      (file.startsWith("app:///") ||
+        file.startsWith("/_next/static/") ||
+        (origin !== "" && file.startsWith(`${origin}/_next/static/`))),
+  );
+}
+
 /**
- * Drops an error whose stack frames all come from scripts that are not ours: the browser's
- * translation, an extension, an in-app browser. Our scripts carry `SENTRY_APPLICATION_KEY`
- * (stamped at build time); an error with no stack, or with one of our frames, is kept. Production
- * builds only: `next dev` stamps nothing, so there every frame would count as foreign.
+ * Drops an error event that has stack frames when none of them is ours: errors raised only by
+ * scripts the browser or an extension injects (translation, in-app browsers). Events with no
+ * frames, or with at least one frame from our bundles, are kept.
  */
-export function firstPartyErrorFilter(): NamedIntegration[] {
-  if (process.env.NODE_ENV !== "production") return [];
-  return [
-    thirdPartyErrorFilterIntegration({
-      filterKeys: [SENTRY_APPLICATION_KEY],
-      behaviour: "drop-error-if-exclusively-contains-third-party-frames",
-    }),
-  ];
+export function dropInjectedScriptErrors<T extends object>(event: T): T | null {
+  const frames = ((event as FilterableEvent).exception?.values ?? []).flatMap(
+    (value) => value.stacktrace?.frames ?? [],
+  );
+  if (frames.length === 0) return event;
+  return frames.some(isFirstPartyFrame) ? event : null;
+}
+
+/** The first-party filter as an integration: no SDK helper, no build-time module metadata. */
+export function firstPartyErrorFilter(): (NamedIntegration & {
+  processEvent: typeof dropInjectedScriptErrors;
+})[] {
+  return [{ name: "FirstPartyErrorFilter", processEvent: dropInjectedScriptErrors }];
 }
 
 /** The SDK's default integrations plus the first-party filter, minus tracing where unwanted. */
@@ -79,7 +98,7 @@ function withFirstPartyFilter<T extends NamedIntegration>(
   const kept = options.tracing
     ? defaults
     : defaults.filter((integration) => integration.name !== BROWSER_TRACING_INTEGRATION);
-  return [...kept, ...(firstPartyErrorFilter() as T[])];
+  return [...kept, ...(firstPartyErrorFilter() as unknown as T[])];
 }
 
 type NextSentryOptions = ReturnType<typeof createNextSentryOptions>;
