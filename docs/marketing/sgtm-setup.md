@@ -42,8 +42,8 @@ curl -sS -o /dev/null -w "%{http_code}" https://gtm.lax.bid/healthy
 | `page_view`, `view_item`, `search` | Web dataLayer (`apps/web/src/lib/analytics/events.ts`) |
 | `bid_placed` | Web dataLayer only (`apps/web/src/lib/analytics/events.ts`) |
 | `InitiateCheckout` | API on `POST /payments` |
-| `Purchase` | API on payment capture (legitimate interest) |
-| `CompleteRegistration` | Veriff decision webhook when KYC approved |
+| `Purchase` | Not sent: payment capture has no marketing consent signal |
+| `CompleteRegistration` | Not sent: the Veriff decision webhook has no marketing consent signal |
 | `Lead` | `POST /users/me/onboarding` |
 | `AddToWishlist` / `RemoveFromWishlist` | Watchlist API |
 | `_fbp` / `_fbc` sync | Authenticated `POST /marketing/click-ids` (marketing consent) |

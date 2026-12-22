@@ -19,10 +19,13 @@ export class KycHttpApplicationService implements IKycHttpApplicationService {
     return { status: 200, body: { data: latest } };
   }
 
-  async createSession(userId: string, returnUrl: string): Promise<ComplianceHttpJson> {
+  async createSession(
+    userId: string,
+    returnUrl: string,
+  ): Promise<ComplianceHttpJson & { kycSessionId?: string }> {
     try {
       const result = await this.kycService.createSession(userId, returnUrl);
-      return { status: 201, body: { data: result } };
+      return { status: 201, body: { data: result }, kycSessionId: result.verification.id };
     } catch (err) {
       if (err instanceof KycNotConfiguredError) {
         return { status: 503, body: { error: "kyc_not_configured" } };

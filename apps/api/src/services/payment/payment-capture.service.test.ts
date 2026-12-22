@@ -30,7 +30,6 @@ function makeCaptureService(deps: {
     { createPaymentReceived: vi.fn(), createSellerPaymentReceived: vi.fn() } as never,
     null,
     null,
-    null,
     deps.xeroPaymentRecorder ?? null,
     (deps.stripePayments ?? null) as never,
     null,
@@ -261,7 +260,6 @@ describe("PaymentCaptureService", () => {
       { onPaymentCaptured, ensureAwaitingPayment: vi.fn() } as never,
       null,
       null,
-      null,
     );
 
     await svc.capture({
@@ -344,7 +342,6 @@ describe("PaymentCaptureService", () => {
       mockDomainEventSink(publish) as never,
       null,
       { createPaymentReceived: vi.fn(), createSellerPaymentReceived: vi.fn() } as never,
-      null,
       null,
       null,
       null,
@@ -433,7 +430,6 @@ describe("PaymentCaptureService", () => {
       mockDomainEventSink(vi.fn()) as never,
       null,
       { createPaymentReceived: vi.fn(), createSellerPaymentReceived: vi.fn() } as never,
-      null,
       null,
       null,
       { recordStripeCapture, recordRefundCreditNote: vi.fn() },

@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { ContainerPaymentHttpRoutesSlice } from "../container.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
+import { noopMarketingConsentRecorder } from "../testing/noop-marketing-consent-recorder.js";
 import { passThroughAccountOnboarding } from "../testing/pass-through-account-onboarding.middleware.js";
 import { createPaymentRoutes } from "./payments.js";
 
@@ -30,6 +31,7 @@ function mountPaymentRoutes(
   };
   const container = {
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+    marketingConsentRecorder: noopMarketingConsentRecorder(),
     finance: {
       entityStaffPayment,
       buyerPaymentHttp,

@@ -5,7 +5,6 @@ import type { Env } from "../../env.js";
 import type { VeriffClient } from "../../lib/veriff/veriff-client.js";
 import { VeriffWebhookSignatureError } from "../../lib/veriff/veriff-webhook-verifier.js";
 import type { IKycService } from "../interfaces/kyc-service.js";
-import type { IMarketingEventService } from "../interfaces/marketing-event-service.js";
 import { createKycServiceDeps } from "./kyc-context.js";
 import { KycGateService } from "./kyc-gate.service.js";
 import type { IKycNoticeQueue } from "./kyc-notice-queue.js";
@@ -25,7 +24,6 @@ export class VeriffKycService implements IKycService {
     env: Env,
     repo: IKycRepository,
     transactionRunner: ITransactionRunner,
-    marketingEvents: IMarketingEventService | null = null,
     options: {
       veriffClient?: VeriffClient;
       /** Moves the due dates of a verified buyer's invoices, which were owed while held. */
@@ -39,7 +37,6 @@ export class VeriffKycService implements IKycService {
       env,
       repo,
       transactionRunner,
-      marketingEvents,
       invoiceTerms,
       ...(notices ? { notices } : {}),
       ...(veriffClient !== undefined ? { veriffClient } : {}),

@@ -86,13 +86,13 @@ describe("Live now strip", () => {
     const wine = finance[0];
     const watches = finance[1];
     if (!wine || !watches) throw new Error("fixture");
-    expect(toLiveSale(wine, true)?.hammer).toBe("£213k");
-    expect(toLiveSale(wine, false)?.hammer).toBeUndefined();
+    expect(toLiveSale(wine, true, HOME_FIXTURE_NOW)?.hammer).toBe("£213k");
+    expect(toLiveSale(wine, false, HOME_FIXTURE_NOW)?.hammer).toBeUndefined();
     // Before any lot has closed there is no hammer to show, even with finance access.
-    expect(toLiveSale(watches, true)?.hammer).toBeUndefined();
+    expect(toLiveSale(watches, true, HOME_FIXTURE_NOW)?.hammer).toBeUndefined();
     // A live sale with nothing sold yet has no hammer, never £0.
     const unsold = { ...wine, live: { ...(wine.live as NonNullable<typeof wine.live>), sold: 0 } };
-    expect(toLiveSale(unsold, true)?.hammer).toBeUndefined();
+    expect(toLiveSale(unsold, true, HOME_FIXTURE_NOW)?.hammer).toBeUndefined();
     strip({ load: homeReady(live(finance)), showHammer: true });
     expect(screen.getByRole("region", { name: "Live now" })).toHaveTextContent(
       "Hammer so far £213k",
@@ -104,10 +104,49 @@ describe("Live now strip", () => {
     expect(screen.getByRole("region", { name: "Live now" })).not.toHaveTextContent("Hammer");
   });
 
+  describe("closing-from date", () => {
+    const base = operator.find((row) => row.live);
+    const baseLive = base?.live;
+    if (!base || !baseLive) throw new Error("fixture");
+    const closingAt = (iso: string): typeof base => ({
+      ...base,
+      live: { ...baseLive, firstLotClosesAt: iso },
+    });
+
+    it("shows the time alone when the close is today in London", () => {
+      expect(
+        toLiveSale(closingAt("2026-12-21T18:00:00Z"), false, HOME_FIXTURE_NOW)?.closesFrom,
+      ).toBe("18:00 GMT");
+    });
+
+    it("adds the weekday and date when the close is on another day", () => {
+      expect(
+        toLiveSale(closingAt("2026-12-22T13:00:00Z"), false, HOME_FIXTURE_NOW)?.closesFrom,
+      ).toBe("Tue 22 Dec, 13:00 GMT");
+    });
+
+    it("names BST in summer and GMT in winter", () => {
+      const summer = new Date("2026-09-07T09:00:00Z");
+      expect(toLiveSale(closingAt("2026-09-08T12:00:00Z"), false, summer)?.closesFrom).toBe(
+        "Tue 8 Sep, 13:00 BST",
+      );
+      expect(toLiveSale(closingAt("2026-09-07T12:00:00Z"), false, summer)?.closesFrom).toBe(
+        "13:00 BST",
+      );
+    });
+
+    it("reads the day in London: 23:30 UTC in summer is already tomorrow", () => {
+      const summer = new Date("2026-07-14T12:00:00Z");
+      expect(toLiveSale(closingAt("2026-07-14T23:30:00Z"), false, summer)?.closesFrom).toBe(
+        "Wed 15 Jul, 00:30 BST",
+      );
+    });
+  });
+
   it("skips a sale that is not live", () => {
     const upcoming = operator.find((row) => !row.live);
     if (!upcoming) throw new Error("fixture");
-    expect(toLiveSale(upcoming, true)).toBeNull();
+    expect(toLiveSale(upcoming, true, HOME_FIXTURE_NOW)).toBeNull();
   });
 
   it("fails on its own, keeping the strip's height, with Try again and the saleroom for those who have it", () => {

@@ -132,9 +132,6 @@ export class VeriffWebhookIngressApplicationService
         await this.reconcileWatchlistAfterApproval(updated?.providerSessionId);
         await provisionConnectForIndividuals(this.deps.stripeConnectService, advancedEntityIds);
       }
-      if (result.marketingEventToEnqueue) {
-        await this.deps.marketingEventService.enqueue(result.marketingEventToEnqueue);
-      }
       return { ok: true, status: 200, body: { ok: true, processed: Boolean(updated) } };
     } catch (err) {
       const mapped = webhookErrorResponse("decision", err);

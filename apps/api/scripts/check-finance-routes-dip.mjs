@@ -26,6 +26,8 @@ const ALLOWED_CONTAINER_KEYS = new Set([
   "platformCron",
   "absenteeBidService",
   "userSuspensionChecker",
+  // Records the marketing choice when a payment or identity check starts: an application port.
+  "marketingConsentRecorder",
   "legalEntityRepository",
   "impersonationAuditService",
   "impersonationSessionService",

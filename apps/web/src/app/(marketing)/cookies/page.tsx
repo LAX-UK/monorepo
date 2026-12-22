@@ -9,7 +9,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = metadataForStatic({
   title: "Cookie policy",
-  description: `How ${SITE_NAME} uses cookies, Google Tag Manager, and Google Analytics with consent controls.`,
+  description: `How ${SITE_NAME} uses cookies, Google Tag Manager, Google Analytics, Meta and Google Ads with consent controls.`,
   path: "/cookies",
 });
 
@@ -35,7 +35,7 @@ export default function CookiesPage() {
       <LegalPage
         title="Cookie policy"
         toc={[...toc]}
-        lastUpdated="10 November 2026"
+        lastUpdated="22 December 2026"
         kicker={null}
         dividerUnderDate
         embedded
@@ -71,9 +71,10 @@ export default function CookiesPage() {
             own cookies or storage on your device.
           </li>
           <li>
-            <strong>Marketing</strong> — used for advertising, remarketing, or similar tags you
-            configure inside GTM. This category is only available when analytics is enabled, and is
-            off unless you choose to allow it.
+            <strong>Marketing</strong> — lets us show our adverts on other sites and see which ones
+            work, using <strong>Meta</strong> (Facebook and Instagram) and{" "}
+            <strong>Google Ads</strong> tags in the same container. You can allow Marketing without
+            allowing Analytics, and the other way round. It is off unless you choose to allow it.
           </li>
         </LegalUL>
         <p>
@@ -171,15 +172,60 @@ export default function CookiesPage() {
           </table>
         </div>
 
+        <p>When you allow Marketing, Meta and Google Ads may set these cookies on your device:</p>
+        <div className="my-6 overflow-x-auto">
+          <table className="w-full min-w-[36rem] border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-border text-left">
+                <th className="py-2 pr-4 font-semibold">Name</th>
+                <th className="py-2 pr-4 font-semibold">Set by and purpose</th>
+                <th className="py-2 font-semibold">Duration</th>
+              </tr>
+            </thead>
+            <tbody className="align-top text-secondary">
+              <tr className="border-b border-border/60">
+                <td className="py-2 pr-4 font-mono text-xs text-primary">_fbp</td>
+                <td className="py-2 pr-4">
+                  Meta. Identifies the browser so Meta can measure our adverts.
+                </td>
+                <td className="py-2">90 days</td>
+              </tr>
+              <tr className="border-b border-border/60">
+                <td className="py-2 pr-4 font-mono text-xs text-primary">_fbc</td>
+                <td className="py-2 pr-4">
+                  Meta. Records that you arrived from a Meta advert, so we can see which adverts
+                  work.
+                </td>
+                <td className="py-2">90 days</td>
+              </tr>
+              <tr>
+                <td className="py-2 pr-4 font-mono text-xs text-primary">_gcl_au</td>
+                <td className="py-2 pr-4">
+                  Google Ads. Records that you arrived from a Google advert, so we can measure
+                  results.
+                </td>
+                <td className="py-2">90 days</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Turning Marketing off removes these cookies and the <code>_lax_attr</code> cookie, and
+          reloads the page.
+        </p>
+
         <LegalH2 id="third-parties" className="scroll-mt-28">
           Third-party technologies
         </LegalH2>
         <p>
-          When you consent to analytics, your browser may connect to Google domains (including{" "}
-          <code>googletagmanager.com</code> and Google Analytics endpoints) and our first-party
-          tagging server at <code>https://gtm.lax.bid</code>, subject to Google&apos;s terms and
-          privacy policy. We use <strong>Google Consent Mode</strong> so that optional tags respect
-          your choices before they run.
+          When you consent to analytics or marketing, your browser may connect to Google domains
+          (including <code>googletagmanager.com</code> and Google Analytics endpoints) and our
+          first-party tagging server at <code>https://gtm.lax.bid</code>, subject to Google&apos;s
+          terms and privacy policy. When you consent to marketing, your browser also connects to
+          Meta (<code>connect.facebook.net</code> and <code>www.facebook.com</code>) and to Google
+          Ads, subject to Meta&apos;s and Google&apos;s terms and privacy policies. We use{" "}
+          <strong>Google Consent Mode</strong> so that optional tags respect your choices before
+          they run.
         </p>
 
         <LegalH2 id="manage" className="scroll-mt-28">
