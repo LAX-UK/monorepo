@@ -158,7 +158,7 @@ export function SalesBlock({
               Link={StateLink}
               activeId={active}
               size="sm"
-              className="relative w-full min-w-0"
+              className="relative min-w-0"
               items={segments.map((segment) => ({
                 id: segment.slug,
                 label: segment.label,
