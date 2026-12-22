@@ -30,7 +30,9 @@ function setup(input?: {
       .fn()
       .mockResolvedValue(input?.oauthSource === "credential" ? "login" : "signup"),
   };
+  const marketingConsentRecorder = { record: vi.fn(), revokeAllFor: vi.fn().mockResolvedValue(1) };
   const container = {
+    marketingConsentRecorder,
     env: {
       NODE_ENV: "production",
       SGTM_ENDPOINT_URL: "https://gtm.example",
@@ -58,6 +60,7 @@ function setup(input?: {
   return {
     routes: createMarketingRoutes(container, authenticator),
     attributionStore,
+    marketingConsentRecorder,
     marketingEventService,
     oauthAttributionStore,
   };
@@ -98,6 +101,23 @@ describe("marketing attribution routes", () => {
     const response = await routes.request("/attribution", { method: "DELETE" });
     expect(response.status).toBe(204);
     expect(attributionStore.delete).toHaveBeenCalledWith("user-1");
+  });
+
+  it("revokes the signed-in person's open consent records on DELETE /consent-records", async () => {
+    const { routes, marketingConsentRecorder } = setup();
+    const first = await routes.request("/consent-records", { method: "DELETE" });
+    const second = await routes.request("/consent-records", { method: "DELETE" });
+    expect(first.status).toBe(204);
+    expect(second.status).toBe(204);
+    expect(marketingConsentRecorder.revokeAllFor).toHaveBeenCalledTimes(2);
+    expect(marketingConsentRecorder.revokeAllFor).toHaveBeenCalledWith("user-1", "withdrawn");
+  });
+
+  it("answers DELETE /consent-records only for a signed-in person", async () => {
+    const { routes, marketingConsentRecorder } = setup({ authenticated: false });
+    const response = await routes.request("/consent-records", { method: "DELETE" });
+    expect(response.status).toBe(401);
+    expect(marketingConsentRecorder.revokeAllFor).not.toHaveBeenCalled();
   });
 
   it("emits an idempotent Lead only for a verified, recent OAuth signup", async () => {

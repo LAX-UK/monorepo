@@ -96,6 +96,12 @@ export function createMarketingRoutes(
     return c.body(null, 204);
   });
 
+  // Withdrawal while signed in: every open record of the person stops covering a later conversion.
+  r.delete("/consent-records", requireAuth, async (c) => {
+    await container.marketingConsentRecorder.revokeAllFor(c.get("userId") as string, "withdrawn");
+    return c.body(null, 204);
+  });
+
   r.post("/oauth-outcome", requireAuth, zValidator("json", oauthOutcomeBodySchema), async (c) => {
     const userId = c.get("userId") as string;
     const { provider } = c.req.valid("json");

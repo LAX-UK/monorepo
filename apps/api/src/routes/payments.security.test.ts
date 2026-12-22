@@ -8,6 +8,7 @@ import type { IAuthenticator } from "../services/interfaces/authenticator.js";
 import { LotFulfilmentBuyerService } from "../services/lot-fulfilment/lot-fulfilment-buyer.service.js";
 import type { LotFulfilmentContext } from "../services/lot-fulfilment/lot-fulfilment-context.js";
 import type { MyPaymentRowDTO } from "../services/payment-me-presenter.js";
+import { noopMarketingConsentRecorder } from "../testing/noop-marketing-consent-recorder.js";
 import { passThroughAccountOnboarding } from "../testing/pass-through-account-onboarding.middleware.js";
 import { stubStepUpGuard } from "../testing/staff-mutation-guards.js";
 import { createPaymentRoutes } from "./payments.js";
@@ -85,6 +86,7 @@ function mount(role: string, opts: MountOptions = {}) {
   };
   const container = {
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+    marketingConsentRecorder: noopMarketingConsentRecorder(),
     finance: {
       entityStaffPayment,
       buyerPaymentHttp,

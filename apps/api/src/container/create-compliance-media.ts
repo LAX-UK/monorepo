@@ -10,6 +10,7 @@ import type { EntityDocumentService } from "../services/entity-document.service.
 import type { ExportService } from "../services/export/export.service.js";
 import type { ImageCleanupService } from "../services/image-cleanup.service.js";
 import type { IKycService } from "../services/interfaces/kyc-service.js";
+import type { IMarketingConsentRecorder } from "../services/interfaces/marketing-consent-recorder.js";
 import type { IMarketingEventService } from "../services/interfaces/marketing-event-service.js";
 import type { IUploadService } from "../services/interfaces/upload-service.js";
 import type { MediaAssetEnricher } from "../services/media-asset-enricher.js";
@@ -30,6 +31,7 @@ export type ContainerComplianceMedia = {
   clickIdStore: IClickIdStore;
   attributionStore: IAttributionStore;
   marketingAttributionEnabled: boolean;
+  marketingConsentRecorder: IMarketingConsentRecorder;
   kycService: IKycService;
   amlService: AmlService;
   amlScreeningReader: IWatchlistScreeningReader;

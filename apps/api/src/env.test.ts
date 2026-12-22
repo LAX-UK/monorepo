@@ -560,3 +560,21 @@ describe("api Books settings and the Art organisation", () => {
     ).toEqual([]);
   });
 });
+
+describe("envSchema MARKETING_CONSENT_CARRY", () => {
+  const carry = (value?: string) =>
+    envSchema.safeParse(
+      productionEnvBase(value === undefined ? {} : { MARKETING_CONSENT_CARRY: value }),
+    );
+
+  it("defaults to off, also when set but empty", () => {
+    expect(carry().success && carry().data?.MARKETING_CONSENT_CARRY).toBe("off");
+    expect(carry("  ").success && carry("  ").data?.MARKETING_CONSENT_CARRY).toBe("off");
+  });
+
+  it("accepts record and send, and refuses anything else", () => {
+    expect(carry("record").success && carry("record").data?.MARKETING_CONSENT_CARRY).toBe("record");
+    expect(carry("send").success && carry("send").data?.MARKETING_CONSENT_CARRY).toBe("send");
+    expect(carry("on").success).toBe(false);
+  });
+});

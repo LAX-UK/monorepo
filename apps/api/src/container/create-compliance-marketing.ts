@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import type { IAttributionStore, IClickIdStore } from "@auction/marketing-events";
+import { DrizzleMarketingConsentRecordRepository } from "@auction/persistence/repositories";
 import type { Env } from "../env.js";
 import { BullmqMarketingEventQueue } from "../infrastructure/bullmq-marketing-event.queue.js";
 import { CachedAttributionStore } from "../infrastructure/cached-attribution.store.js";
@@ -17,8 +18,10 @@ import {
   getMarketingEventsConfig,
   isMarketingAttributionEnabled,
 } from "../lib/marketing-events-enabled.js";
+import type { IMarketingConsentRecorder } from "../services/interfaces/marketing-consent-recorder.js";
 import type { IMarketingEventService } from "../services/interfaces/marketing-event-service.js";
 import { MarketingEventService } from "../services/marketing-event.service.js";
+import { MarketingConsentRecorder } from "../services/marketing/marketing-consent-recorder.service.js";
 import type { ContainerInfra } from "./create-infra.js";
 
 export type ComplianceMarketingSlice = {
@@ -26,6 +29,7 @@ export type ComplianceMarketingSlice = {
   clickIdStore: IClickIdStore;
   attributionStore: IAttributionStore;
   marketingAttributionEnabled: boolean;
+  marketingConsentRecorder: IMarketingConsentRecorder;
 };
 
 export function createComplianceMarketing(input: {
@@ -59,10 +63,16 @@ export function createComplianceMarketing(input: {
     marketingConsentGate,
     createBaseLogger(env).child({ module: "marketing-event" }),
   );
+  const marketingConsentRecorder = new MarketingConsentRecorder(
+    new DrizzleMarketingConsentRecordRepository(db),
+    env.MARKETING_CONSENT_CARRY,
+    createBaseLogger(env).child({ module: "marketing-consent-record" }),
+  );
   return {
     marketingEventService,
     clickIdStore,
     attributionStore,
     marketingAttributionEnabled,
+    marketingConsentRecorder,
   };
 }

@@ -5,5 +5,9 @@ export interface IKycHttpApplicationService {
 
   getLatestSession(userId: string): Promise<ComplianceHttpJson>;
 
-  createSession(userId: string, returnUrl: string): Promise<ComplianceHttpJson>;
+  /** `kycSessionId` is set when a session was created or reused (not on a refusal). */
+  createSession(
+    userId: string,
+    returnUrl: string,
+  ): Promise<ComplianceHttpJson & { kycSessionId?: string }>;
 }

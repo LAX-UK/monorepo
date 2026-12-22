@@ -896,6 +896,7 @@ export function createContainer(env: Env): Container {
     clickIdStore: complianceMedia.clickIdStore,
     attributionStore: complianceMedia.attributionStore,
     marketingAttributionEnabled: complianceMedia.marketingAttributionEnabled,
+    marketingConsentRecorder: complianceMedia.marketingConsentRecorder,
     postmarkWebhookService: userMisc.postmarkWebhookService,
     zohoArtworkNoticeService: cron.zohoArtworkNoticeService,
     zohoQcNoticeService: cron.zohoQcNoticeService,
