@@ -276,6 +276,39 @@ export function SheetProgressRows() {
           />
         </ProgressList>
       </KitState>
+      <KitState label="With a toolbar: a filter and an action">
+        <ProgressList
+          title="Sales"
+          toolbar={
+            <>
+              <select
+                aria-label="Department"
+                defaultValue="all"
+                className="h-8 rounded-md border px-2 text-sm"
+              >
+                <option value="all">All departments</option>
+                <option value="wine">Wine</option>
+              </select>
+              <a href="#new-sale" className="text-sm font-medium underline">
+                New sale
+              </a>
+            </>
+          }
+        >
+          <ProgressListRow
+            Link={Link}
+            href="#a"
+            title="Fine Wine and Spirits"
+            department="Wine"
+            cover={null}
+            dates="Live · closes Mon 21 Dec"
+            progressLabel="180 of 180 published"
+            value={180}
+            max={180}
+            status={{ tone: "live", label: "Live", live: true }}
+          />
+        </ProgressList>
+      </KitState>
       <KitState label="Empty, for someone who can create sales">
         <ProgressList title="Sales" canCreate createHref="#new-sale" Link={Link} />
       </KitState>

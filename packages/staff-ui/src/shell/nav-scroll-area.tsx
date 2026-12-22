@@ -32,13 +32,25 @@ const FADE_MASK: Record<"top" | "bottom" | "both", string> = {
   both: "[mask-image:linear-gradient(to_bottom,transparent_0.75rem,black_2.5rem,black_calc(100%-2.5rem),transparent_calc(100%-0.75rem))]",
 };
 
-/** The mask for the edges that hide more, or undefined while the whole nav is in view. */
-export function navFadeMask({ top, bottom }: ScrollEdges): string | undefined {
-  if (top && bottom) return FADE_MASK.both;
-  if (top) return FADE_MASK.top;
-  if (bottom) return FADE_MASK.bottom;
+/** Which fade the edges call for, or undefined while the whole nav is in view. */
+export function navFadeEdge({ top, bottom }: ScrollEdges): "top" | "bottom" | "both" | undefined {
+  if (top && bottom) return "both";
+  if (top) return "top";
+  if (bottom) return "bottom";
   return undefined;
 }
+
+/** The mask for the edges that hide more, or undefined while the whole nav is in view. */
+export function navFadeMask(edges: ScrollEdges): string | undefined {
+  const edge = navFadeEdge(edges);
+  return edge ? FADE_MASK[edge] : undefined;
+}
+
+/**
+ * Scroll padding matching the fade (2.5rem each side), so a row brought into view by Tab stops
+ * clear of the faded band instead of flush with the edge.
+ */
+export const NAV_SCROLL_PADDING = "scroll-py-10";
 
 /**
  * The navigation's scroll container. When pages run past the viewport (short laptop screens, many
@@ -73,17 +85,17 @@ export function NavScrollArea({
     return () => observer.disconnect();
   }, [update]);
 
-  const fade = navFadeMask(edges);
+  const edge = navFadeEdge(edges);
+  const fade = edge ? FADE_MASK[edge] : undefined;
   return (
     <div className="min-h-0 flex-1">
       <div
         ref={ref}
         onScroll={update}
-        {...(fade
-          ? { "data-fade": edges.top && edges.bottom ? "both" : edges.top ? "top" : "bottom" }
-          : {})}
+        {...(edge ? { "data-fade": edge } : {})}
         className={cn(
           "h-full overflow-y-auto overflow-x-hidden [scrollbar-width:thin]",
+          NAV_SCROLL_PADDING,
           fade,
           className,
         )}
