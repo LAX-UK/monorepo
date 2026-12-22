@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { e2eEnabled, e2eSkipReason } from "./helpers/auth";
 import { roleAuthState } from "./helpers/auth-state";
+import { extraSalesSkipReason, withExtraSales } from "./helpers/extra-sales";
 import { ORGANISATION_JOURNEY_NAMES, openAs } from "./helpers/organisation-journeys";
 
 /**
@@ -79,4 +80,32 @@ test.describe("popovers inside a centred dialog @roles", () => {
       await admin.close();
     });
   }
+});
+
+// The filter sheet is a modal dialog that locks page scroll; a picker list opened inside it must
+// still take the wheel. The seed may hold few sales, so the test adds enough to overflow the list.
+// Without DATABASE_URL it skips locally but fails in CI, so the gate cannot pass without running it.
+test.describe("pickers inside the lots filter sheet @roles", () => {
+  test.skip(!e2eEnabled, e2eSkipReason);
+  test.use({ storageState: roleAuthState.staff });
+
+  test("sale list in the lots filter sheet scrolls with the wheel", async ({ page }) => {
+    if (process.env.CI === "true" && extraSalesSkipReason !== null) {
+      throw new Error(extraSalesSkipReason);
+    }
+    test.skip(extraSalesSkipReason !== null, extraSalesSkipReason ?? "");
+    await withExtraSales(12, async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/admin/lots");
+      await page.getByRole("button", { name: /^filter\b/i }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.getByRole("combobox", { name: "Sale" }).click();
+      const list = page.getByRole("listbox");
+      await expect(list).toBeVisible();
+      expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+      await list.hover();
+      await page.mouse.wheel(0, 200);
+      await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    });
+  });
 });
