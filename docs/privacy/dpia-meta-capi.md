@@ -22,7 +22,7 @@
 - Outbox rows: terminal states (`sent` / `skipped` / `failed`) purged after 30 days; payloads may contain IP/UA/URLs until purge.
 - Postgres click IDs: purged after 90 days (daily worker job); Redis cache 90-day TTL.
 - Postgres marketing attribution snapshots: purged after 90 days (same worker job); Redis cache 90-day TTL when enabled.
-- Postgres marketing consent records (`marketing_consent_record`: the marketing choice, with `_fbp` / `_fbc`, recorded against one payment or identity check; not yet written by any release): purged 90 days after capture, used or not (daily worker job); deleted with the account on erasure and included in the data export.
+- Postgres marketing consent records (`marketing_consent_record`: the marketing choice, with `_fbp` / `_fbc`, recorded against one payment or identity check; written when a purchase or sign-up starts with marketing consent, from the release that turns recording on): purged 90 days after capture, used or not (daily worker job); deleted with the account on erasure and included in the data export.
 - Meta: per Meta Business Tools terms.
 
 ## International transfers

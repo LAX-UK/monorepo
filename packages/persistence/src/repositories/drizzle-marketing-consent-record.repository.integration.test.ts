@@ -76,7 +76,7 @@ describe.skipIf(!HAS_DB)("marketing consent record repository (integration)", ()
     });
   });
 
-  it("keeps one row per action: a restart replaces the record and clears revoked and used", async () => {
+  it("keeps one row per action: a restart replaces the record and clears revoked, keeping used", async () => {
     const subjectId = await newSubject();
     const action = payment();
     const first = await repository.upsert(input(subjectId, action));
@@ -88,8 +88,8 @@ describe.skipIf(!HAS_DB)("marketing consent record repository (integration)", ()
       fbp: "fb.1.9.9",
       revokedAt: null,
       revokedReason: null,
-      usedAt: null,
     });
+    expect(second.usedAt).toBeInstanceOf(Date);
     expect(second.capturedAt.getTime()).toBeGreaterThanOrEqual(first.capturedAt.getTime());
     const rows = await db
       .select()
@@ -107,6 +107,35 @@ describe.skipIf(!HAS_DB)("marketing consent record repository (integration)", ()
       .from(marketingConsentRecord)
       .where(eq(marketingConsentRecord.actionId, action.id));
     expect(rows).toHaveLength(1);
+  });
+
+  it("keeps a withdrawal when the same action restarts with an older choice, and reopens it for a newer one", async () => {
+    const subjectId = await newSubject();
+    const action = payment();
+    await repository.upsert(input(subjectId, action));
+    await repository.revokeAllFor(subjectId, "withdrawn");
+
+    const older = await repository.upsert({
+      ...input(subjectId, action, "fb.1.5.5"),
+      consentChosenAt: new Date(CHOSEN.getTime() - 60_000),
+    });
+    expect(older).toMatchObject({ revokedReason: "withdrawn", fbp: "fb.1.1.2" });
+    expect(older.revokedAt).toBeInstanceOf(Date);
+
+    const newer = await repository.upsert({
+      ...input(subjectId, action, "fb.1.6.6"),
+      consentChosenAt: new Date(Date.now() + 60_000),
+    });
+    expect(newer).toMatchObject({ revokedAt: null, revokedReason: null, fbp: "fb.1.6.6" });
+  });
+
+  it("replaces a denied_on_restart record with a later yes", async () => {
+    const subjectId = await newSubject();
+    const action = payment();
+    await repository.upsert(input(subjectId, action));
+    await repository.revokeForAction(action, "denied_on_restart");
+    const again = await repository.upsert(input(subjectId, action, "fb.1.7.7"));
+    expect(again).toMatchObject({ revokedAt: null, revokedReason: null, fbp: "fb.1.7.7" });
   });
 
   it("revokes one action's record once, with the reason", async () => {

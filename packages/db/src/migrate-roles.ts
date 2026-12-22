@@ -1072,8 +1072,6 @@ export const WORKER_FULL_TABLES = [
   "cover_analysis",
   "marketing_click_ids",
   "marketing_attribution",
-  /** Carried marketing choices (0444): the retention purge and erasure delete; the API writes. */
-  "marketing_consent_record",
   /** Zoho CRM sync links platform ids to Zoho record ids. */
   "crm_record_link",
   /** ATG sync jobs upsert links on push and delete lot links after DeleteLot. */
@@ -1451,9 +1449,11 @@ export const WORKER_BID_PLACEMENT_TABLES = ["bid"] as const;
 /**
  * Purged-person anonymisation (apps/worker/src/anonymisation). Tables that only describe the
  * person are deleted from; the worker reads them to filter and to count what it removed.
- * marketing_click_ids and marketing_consent_record are already covered by WORKER_FULL_TABLES.
+ * marketing_click_ids is already covered by WORKER_FULL_TABLES. marketing_consent_record (0444) is
+ * deleted by the retention purge and erasure; the API writes it.
  */
 export const WORKER_ANONYMISATION_DELETE_TABLES = [
+  "marketing_consent_record",
   "legal_entity_address",
   "legal_entity_invoice_details",
   "user_address",

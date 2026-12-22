@@ -60,12 +60,18 @@ export class DrizzleMarketingConsentRecordRepository implements IMarketingConsen
           capturedAt: sql`now()`,
           revokedAt: null,
           revokedReason: null,
-          usedAt: null,
         },
+        // A withdrawal stays in force unless the new choice was made after it.
+        setWhere: sql`${marketingConsentRecord.revokedAt} is null
+          or ${marketingConsentRecord.revokedReason} <> 'withdrawn'
+          or excluded.consent_chosen_at > ${marketingConsentRecord.revokedAt}`,
       })
       .returning();
-    if (!row) throw new Error("marketing consent record upsert returned no row");
-    return toRecord(row);
+    if (row) return toRecord(row);
+    // The conflict update did not apply: the action's record was withdrawn after this choice.
+    const existing = await this.findByAction(record.action);
+    if (!existing) throw new Error("marketing consent record upsert returned no row");
+    return existing;
   }
 
   async findByAction(action: MarketingConsentAction): Promise<MarketingConsentRecord | null> {

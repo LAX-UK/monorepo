@@ -49,8 +49,10 @@ export type MarketingConsentRecord = NewMarketingConsentRecord & {
 export interface IMarketingConsentRecordRepository {
   /**
    * Records the choice for the action. Starting the same action again replaces the earlier record
-   * (the latest start wins): the choice, the identifiers and the time are overwritten, and the
-   * revoked and used marks are cleared. Safe to repeat and to run concurrently.
+   * (the latest start wins): the choice, the identifiers and the time are overwritten and the
+   * revoked marks are cleared; the used mark is kept. A record revoked as "withdrawn" stays revoked
+   * unless the new choice (consentChosenAt) is newer than the withdrawal; then the existing record
+   * is returned unchanged. Safe to repeat and to run concurrently.
    */
   upsert(record: NewMarketingConsentRecord): Promise<MarketingConsentRecord>;
   /** The action's record, revoked or not, or null when there is none. */

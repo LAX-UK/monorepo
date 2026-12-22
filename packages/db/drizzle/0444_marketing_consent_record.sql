@@ -7,8 +7,8 @@
 -- Rows are purged 90 days after captured_at by a daily worker job, deleted with the person on
 -- erasure, and removed by the foreign key if the user row goes.
 --
--- Roles (db:roles): worker_app has full access (retention purge and erasure); the API role reads
--- and writes it through its default table grants. Additive: a new table nothing reads or writes
+-- Roles (db:roles): worker_app has SELECT and DELETE only (retention purge and erasure); the API
+-- role reads and writes it through its default table grants. Additive: a new table nothing reads or writes
 -- until the release that uses it is running. There is no backfill: there is no past choice to carry.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint

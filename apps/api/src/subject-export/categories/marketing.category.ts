@@ -48,6 +48,8 @@ export function mapAttribution(which: "first" | "last", touch: Touch, subjectId:
  * The marketing choice carried against one payment or identity check. The advertising identifiers
  * (_fbp, _fbc) are included because these records tie them to the person. Why the choice was
  * cancelled, the cookie version and whether the record was used are internal and not read.
+ * The category model gives one origin per record, not per field: the record is the person's own
+ * choice ("provided"); the browser identifiers it carries came from their browser with that choice.
  */
 export function mapConsentRecord(row: {
   id: string;
