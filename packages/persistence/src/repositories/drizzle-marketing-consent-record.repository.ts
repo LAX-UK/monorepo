@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
 import { marketingConsentRecord } from "@auction/db/schema";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import type { DbTransaction } from "../interfaces/artist-delete.repository.js";
 import type {
   IMarketingConsentRecordRepository,
@@ -83,14 +83,19 @@ export class DrizzleMarketingConsentRecordRepository implements IMarketingConsen
     return row ? toRecord(row) : null;
   }
 
-  async revokeAllFor(subjectId: string, reason: MarketingConsentRevokedReason): Promise<number> {
+  async revokeAllFor(
+    subjectId: string,
+    reason: MarketingConsentRevokedReason,
+    chosenBefore: Date,
+  ): Promise<number> {
     const revoked = await this.db
       .update(marketingConsentRecord)
-      .set({ revokedAt: sql`now()`, revokedReason: reason })
+      .set({ revokedAt: chosenBefore, revokedReason: reason })
       .where(
         and(
           eq(marketingConsentRecord.subjectId, subjectId),
           isNull(marketingConsentRecord.revokedAt),
+          lt(marketingConsentRecord.consentChosenAt, chosenBefore),
         ),
       )
       .returning({ id: marketingConsentRecord.id });

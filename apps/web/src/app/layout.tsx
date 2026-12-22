@@ -6,7 +6,7 @@ import { ConsentInit } from "@/components/analytics/consent-init";
 import { GtmNoscript } from "@/components/analytics/gtm-noscript";
 import { MarketingAttributionSync } from "@/components/analytics/marketing-attribution-sync";
 import { MarketingClickIdsSync } from "@/components/analytics/marketing-click-ids-sync";
-import { MarketingConsentRecordsSync } from "@/components/analytics/marketing-consent-records-sync";
+import { MarketingConsentRecordsSyncLazy } from "@/components/analytics/marketing-consent-records-sync-lazy";
 import { SilentSignInNotice } from "@/components/auth/silent-sign-in-notice.client";
 import { AccountZonePreference } from "@/components/layout/account-zone-preference";
 import { BottomChromeSync } from "@/components/layout/bottom-chrome-sync";
@@ -156,7 +156,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </Suspense>
           <MarketingClickIdsSync />
           <MarketingAttributionSync />
-          <MarketingConsentRecordsSync signedIn={hasSession} />
+          {user ? <MarketingConsentRecordsSyncLazy userId={user.id} /> : null}
           <MarketingOfflineBanner probePath={BID_CONNECTIVITY_PROBE_PATH} />
           <AuthSessionProvider serverUser={user} authCookiePresent={authCookiePresent}>
             <Suspense fallback={null}>

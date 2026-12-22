@@ -35,6 +35,14 @@ export interface IMarketingConsentRecorder {
     subjectId: string,
     requestConsent: MarketingConsentRequest,
   ): Promise<void>;
-  /** Revokes every open record of the person. Returns how many were revoked. Safe to repeat. */
-  revokeAllFor(subjectId: string, reason: MarketingConsentRevokeReason): Promise<number>;
+  /**
+   * Revokes the person's open records whose choice predates `chosenBefore` (the time of the "no"
+   * that caused this), so a later "yes" made elsewhere stays in force. Returns how many were
+   * revoked. Safe to repeat. Throws on a failure so the caller can retry.
+   */
+  revokeAllFor(
+    subjectId: string,
+    reason: MarketingConsentRevokeReason,
+    chosenBefore: Date,
+  ): Promise<number>;
 }

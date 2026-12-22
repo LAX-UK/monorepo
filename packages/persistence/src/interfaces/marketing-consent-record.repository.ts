@@ -58,10 +58,15 @@ export interface IMarketingConsentRecordRepository {
   /** The action's record, revoked or not, or null when there is none. */
   findByAction(action: MarketingConsentAction): Promise<MarketingConsentRecord | null>;
   /**
-   * Revokes every record of the person that is still open. Returns how many were revoked. Safe to
-   * repeat: a second call finds nothing open.
+   * Revokes the person's open records whose choice was made before `chosenBefore`, and stamps the
+   * revocation with that time (not the wall clock), so a choice made after it is still accepted.
+   * Returns how many were revoked. Safe to repeat: a second call finds nothing open.
    */
-  revokeAllFor(subjectId: string, reason: MarketingConsentRevokedReason): Promise<number>;
+  revokeAllFor(
+    subjectId: string,
+    reason: MarketingConsentRevokedReason,
+    chosenBefore: Date,
+  ): Promise<number>;
   /** Revokes the action's record if it is open. Returns whether one was revoked. */
   revokeForAction(
     action: MarketingConsentAction,

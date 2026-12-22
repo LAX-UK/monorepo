@@ -53,9 +53,19 @@ export class MarketingConsentRecorder implements IMarketingConsentRecorder {
     }
   }
 
-  async revokeAllFor(subjectId: string, reason: MarketingConsentRevokeReason): Promise<number> {
+  async revokeAllFor(
+    subjectId: string,
+    reason: MarketingConsentRevokeReason,
+    chosenBefore: Date,
+  ): Promise<number> {
     if (this.mode === "off") return 0;
-    const revoked = await this.records.revokeAllFor(subjectId, reason);
+    let revoked: number;
+    try {
+      revoked = await this.records.revokeAllFor(subjectId, reason, chosenBefore);
+    } catch (error) {
+      recordMarketingConsentRecordOutcome("all", "failed");
+      throw error;
+    }
     recordMarketingConsentRecordOutcome(
       "all",
       reason === "withdrawn" ? "revoked_withdrawn" : "revoked_restart",

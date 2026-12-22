@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 
 import { useConsent } from "@/lib/analytics/consent/context";
-import { deleteMarketingConsentRecords } from "@/lib/data/http/marketing-consent-records.client";
+import {
+  MarketingConsentRecordsError,
+  deleteMarketingConsentRecords,
+} from "@/lib/data/http/marketing-consent-records.client";
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarketingConsentRecordsSync } from "./marketing-consent-records-sync";
@@ -9,6 +12,11 @@ import { MarketingConsentRecordsSync } from "./marketing-consent-records-sync";
 vi.mock("@/lib/analytics/consent/context", () => ({ useConsent: vi.fn() }));
 vi.mock("@/lib/data/http/marketing-consent-records.client", () => ({
   deleteMarketingConsentRecords: vi.fn().mockResolvedValue(undefined),
+  MarketingConsentRecordsError: class extends Error {
+    constructor(readonly status: number) {
+      super(`http_${status}`);
+    }
+  },
 }));
 
 function consent(
@@ -41,54 +49,63 @@ describe("MarketingConsentRecordsSync", () => {
 
   it("revokes once when a signed-in person withdraws Marketing", async () => {
     vi.mocked(useConsent).mockReturnValue(consent(true));
-    const view = render(<MarketingConsentRecordsSync signedIn />);
+    const view = render(<MarketingConsentRecordsSync userId="user-1" />);
     await flush();
     expect(deleteMarketingConsentRecords).not.toHaveBeenCalled();
 
     vi.mocked(useConsent).mockReturnValue(consent(false, "2026-12-11T09:00:00.000Z"));
-    view.rerender(<MarketingConsentRecordsSync signedIn />);
+    view.rerender(<MarketingConsentRecordsSync userId="user-1" />);
     await flush();
-    view.rerender(<MarketingConsentRecordsSync signedIn />);
+    view.rerender(<MarketingConsentRecordsSync userId="user-1" />);
     await flush();
     expect(deleteMarketingConsentRecords).toHaveBeenCalledTimes(1);
   });
 
-  it("revokes on sign-in after a withdrawal made while signed out, once per sign-in", async () => {
+  it("sends the cookie's choice time and makes one call per account in a browser", async () => {
     vi.mocked(useConsent).mockReturnValue(consent(false));
-    const view = render(<MarketingConsentRecordsSync signedIn={false} />);
+    const first = render(<MarketingConsentRecordsSync userId="user-1" />);
     await flush();
-    expect(deleteMarketingConsentRecords).not.toHaveBeenCalled();
+    expect(deleteMarketingConsentRecords).toHaveBeenCalledWith("2026-12-10T09:00:00.000Z");
+    first.unmount();
 
-    view.rerender(<MarketingConsentRecordsSync signedIn />);
+    render(<MarketingConsentRecordsSync userId="user-1" />);
     await flush();
     expect(deleteMarketingConsentRecords).toHaveBeenCalledTimes(1);
 
-    // Later pages and a second sign-in with the same choice make no further call.
-    view.rerender(<MarketingConsentRecordsSync signedIn={false} />);
-    view.rerender(<MarketingConsentRecordsSync signedIn />);
+    // A second account on the same browser still gets its own call.
+    render(<MarketingConsentRecordsSync userId="user-2" />);
+    await flush();
+    expect(deleteMarketingConsentRecords).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops retrying after a 401 from a stale session", async () => {
+    vi.mocked(deleteMarketingConsentRecords).mockRejectedValueOnce(
+      new MarketingConsentRecordsError(401),
+    );
+    vi.mocked(useConsent).mockReturnValue(consent(false));
+    const view = render(<MarketingConsentRecordsSync userId="user-1" />);
+    await flush();
     view.unmount();
-    render(<MarketingConsentRecordsSync signedIn />);
+    render(<MarketingConsentRecordsSync userId="user-1" />);
     await flush();
     expect(deleteMarketingConsentRecords).toHaveBeenCalledTimes(1);
   });
 
   it("revokes again after a newer Marketing-off choice", async () => {
     vi.mocked(useConsent).mockReturnValue(consent(false));
-    const view = render(<MarketingConsentRecordsSync signedIn />);
+    const view = render(<MarketingConsentRecordsSync userId="user-1" />);
     await flush();
     vi.mocked(useConsent).mockReturnValue(consent(false, "2026-12-20T09:00:00.000Z"));
-    view.rerender(<MarketingConsentRecordsSync signedIn />);
+    view.rerender(<MarketingConsentRecordsSync userId="user-1" />);
     await flush();
     expect(deleteMarketingConsentRecords).toHaveBeenCalledTimes(2);
   });
 
-  it("never calls while signed out, while Marketing is granted, or before any choice", async () => {
-    vi.mocked(useConsent).mockReturnValue(consent(false));
-    render(<MarketingConsentRecordsSync signedIn={false} />);
+  it("never calls while Marketing is granted or before any choice", async () => {
     vi.mocked(useConsent).mockReturnValue(consent(true));
-    render(<MarketingConsentRecordsSync signedIn />);
+    render(<MarketingConsentRecordsSync userId="user-1" />);
     vi.mocked(useConsent).mockReturnValue({ ...consent(false), snapshot: null });
-    render(<MarketingConsentRecordsSync signedIn />);
+    render(<MarketingConsentRecordsSync userId="user-1" />);
     await flush();
     expect(deleteMarketingConsentRecords).not.toHaveBeenCalled();
   });
@@ -96,7 +113,7 @@ describe("MarketingConsentRecordsSync", () => {
   it("treats a saved yes as not granted when the build does not offer Marketing", async () => {
     vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "false");
     vi.mocked(useConsent).mockReturnValue(consent(true));
-    render(<MarketingConsentRecordsSync signedIn />);
+    render(<MarketingConsentRecordsSync userId="user-1" />);
     await flush();
     expect(deleteMarketingConsentRecords).toHaveBeenCalledTimes(1);
   });
@@ -104,10 +121,10 @@ describe("MarketingConsentRecordsSync", () => {
   it("tries again later when the call fails", async () => {
     vi.mocked(deleteMarketingConsentRecords).mockRejectedValueOnce(new Error("down"));
     vi.mocked(useConsent).mockReturnValue(consent(false));
-    const view = render(<MarketingConsentRecordsSync signedIn />);
+    const view = render(<MarketingConsentRecordsSync userId="user-1" />);
     await flush();
     view.unmount();
-    render(<MarketingConsentRecordsSync signedIn />);
+    render(<MarketingConsentRecordsSync userId="user-1" />);
     await flush();
     expect(deleteMarketingConsentRecords).toHaveBeenCalledTimes(2);
   });

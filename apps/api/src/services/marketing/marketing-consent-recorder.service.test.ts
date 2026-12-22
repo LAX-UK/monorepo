@@ -1,11 +1,16 @@
 import type { IMarketingConsentRecordRepository } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { createBaseLogger } from "../../lib/logger.js";
+import { recordMarketingConsentRecordOutcome } from "../../lib/marketing-consent-record-metrics.js";
 import type { MarketingConsentRequest } from "../interfaces/marketing-consent-recorder.js";
 import {
   type MarketingConsentCarryMode,
   MarketingConsentRecorder,
 } from "./marketing-consent-recorder.service.js";
+
+vi.mock("../../lib/marketing-consent-record-metrics.js", () => ({
+  recordMarketingConsentRecordOutcome: vi.fn(),
+}));
 
 const action = { kind: "payment", id: "pay-1" } as const;
 const chosenAt = new Date("2026-12-01T10:00:00Z");
@@ -111,15 +116,94 @@ describe("MarketingConsentRecorder.record", () => {
 });
 
 describe("MarketingConsentRecorder.revokeAllFor", () => {
-  it("revokes every open record of the person", async () => {
+  const chosenBefore = new Date("2026-12-10T09:00:00.000Z");
+
+  it("revokes the open records chosen before the given time", async () => {
     const { recorder, records } = setup();
-    await expect(recorder.revokeAllFor("user-1", "withdrawn")).resolves.toBe(2);
-    expect(records.revokeAllFor).toHaveBeenCalledWith("user-1", "withdrawn");
+    await expect(recorder.revokeAllFor("user-1", "withdrawn", chosenBefore)).resolves.toBe(2);
+    expect(records.revokeAllFor).toHaveBeenCalledWith("user-1", "withdrawn", chosenBefore);
+  });
+
+  it("counts a failure with action kind all and rethrows", async () => {
+    const { recorder, records } = setup();
+    records.revokeAllFor.mockRejectedValue(new Error("db down"));
+    await expect(recorder.revokeAllFor("user-1", "withdrawn", chosenBefore)).rejects.toThrow(
+      "db down",
+    );
+    expect(recordMarketingConsentRecordOutcome).toHaveBeenCalledWith("all", "failed");
   });
 
   it("does nothing when the flag is off", async () => {
     const { recorder, records } = setup("off");
-    await expect(recorder.revokeAllFor("user-1", "withdrawn")).resolves.toBe(0);
+    await expect(recorder.revokeAllFor("user-1", "withdrawn", new Date())).resolves.toBe(0);
     expect(records.revokeAllFor).not.toHaveBeenCalled();
+  });
+});
+
+describe("two browsers with different choices", () => {
+  type Row = { chosenAt: Date; revokedAt: Date | null };
+
+  /** Mirrors the repository rules: revoke older choices only; a withdrawal yields to a later choice. */
+  function inMemory() {
+    const rows = new Map<string, Row>();
+    const records = {
+      upsert: vi.fn(async (input: { action: { id: string }; consentChosenAt: Date }) => {
+        const row = rows.get(input.action.id);
+        if (!row || row.revokedAt === null || input.consentChosenAt > row.revokedAt) {
+          rows.set(input.action.id, { chosenAt: input.consentChosenAt, revokedAt: null });
+        }
+        return { revokedAt: rows.get(input.action.id)?.revokedAt ?? null } as never;
+      }),
+      findByAction: vi.fn(),
+      revokeAllFor: vi.fn(async (_s: string, _r: string, before: Date) => {
+        let count = 0;
+        for (const row of rows.values()) {
+          if (row.revokedAt === null && row.chosenAt < before) {
+            row.revokedAt = before;
+            count += 1;
+          }
+        }
+        return count;
+      }),
+      revokeForAction: vi.fn(),
+      markUsed: vi.fn(),
+    } satisfies IMarketingConsentRecordRepository;
+    const log = createBaseLogger({ LOG_LEVEL: "fatal", NODE_ENV: "test" });
+    return { rows, recorder: new MarketingConsentRecorder(records, "record", log) };
+  }
+
+  const request = (at: Date): MarketingConsentRequest => ({
+    ownRequest: true,
+    marketingGranted: true,
+    meta: { version: 1, chosenAt: at, marketingOffered: true },
+  });
+  const oldNo = new Date("2026-12-01T10:00:00Z");
+  const newYes = new Date("2026-12-10T10:00:00Z");
+
+  it("an old no at sign-in leaves a newer yes open, and its restart still records", async () => {
+    const { rows, recorder } = inMemory();
+    await recorder.record({ kind: "payment", id: "pay-new" }, "user-1", request(newYes));
+    await recorder.revokeAllFor("user-1", "withdrawn", oldNo);
+    expect(rows.get("pay-new")?.revokedAt).toBeNull();
+
+    await recorder.record({ kind: "payment", id: "pay-new" }, "user-1", request(newYes));
+    expect(rows.get("pay-new")?.revokedAt).toBeNull();
+  });
+
+  it("an explicit withdrawal revokes every older record and a later yes records again", async () => {
+    const { rows, recorder } = inMemory();
+    await recorder.record({ kind: "payment", id: "pay-a" }, "user-1", request(oldNo));
+    const withdrawnAt = new Date("2026-12-11T10:00:00Z");
+    await recorder.revokeAllFor("user-1", "withdrawn", withdrawnAt);
+    expect(rows.get("pay-a")?.revokedAt).toEqual(withdrawnAt);
+
+    await recorder.record({ kind: "payment", id: "pay-a" }, "user-1", request(oldNo));
+    expect(rows.get("pay-a")?.revokedAt).toEqual(withdrawnAt);
+    await recorder.record(
+      { kind: "payment", id: "pay-a" },
+      "user-1",
+      request(new Date("2026-12-12T10:00:00Z")),
+    );
+    expect(rows.get("pay-a")?.revokedAt).toBeNull();
   });
 });

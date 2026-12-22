@@ -127,14 +127,15 @@ describe("DrizzleMarketingConsentRecordRepository", () => {
 
   it("revokes only the open records of the person and counts them", async () => {
     const { repo, seen } = fakeDb([{ id: "a" }, { id: "b" }]);
-    expect(await repo.revokeAllFor("subject-1", "withdrawn")).toBe(2);
-    expect(seen.set).toMatchObject({ revokedReason: "withdrawn" });
-    expect(text(seen.set?.revokedAt as Sql).sql).toBe("now()");
+    const chosenBefore = new Date("2026-12-10T09:00:00.000Z");
+    expect(await repo.revokeAllFor("subject-1", "withdrawn", chosenBefore)).toBe(2);
+    expect(seen.set).toMatchObject({ revokedReason: "withdrawn", revokedAt: chosenBefore });
     const query = text(seen.where as Sql);
     expect(query.sql).toContain('"subject_id" = $1');
     expect(query.sql).toContain('"revoked_at" is null');
-    expect(query.params).toEqual(["subject-1"]);
-    expect(await fakeDb([]).repo.revokeAllFor("subject-1", "erased")).toBe(0);
+    expect(query.sql).toContain('"consent_chosen_at" < $2');
+    expect(query.params).toEqual(["subject-1", chosenBefore.toISOString()]);
+    expect(await fakeDb([]).repo.revokeAllFor("subject-1", "erased", chosenBefore)).toBe(0);
   });
 
   it("revokes one action's record if it is open", async () => {
