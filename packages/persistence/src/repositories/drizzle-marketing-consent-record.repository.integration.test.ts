@@ -81,7 +81,7 @@ describe.skipIf(!HAS_DB)("marketing consent record repository (integration)", ()
     const action = payment();
     const first = await repository.upsert(input(subjectId, action));
     await repository.markUsed(action);
-    await repository.revokeForAction(action, "withdrawn");
+    await repository.revokeForAction(action, "denied_on_restart");
     const second = await repository.upsert(input(subjectId, action, "fb.1.9.9"));
     expect(second.id).toBe(first.id);
     expect(second).toMatchObject({

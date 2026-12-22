@@ -105,7 +105,7 @@ describe("DrizzleMarketingConsentRecordRepository", () => {
       expect(text(set.capturedAt as Sql).sql).toBe("now()");
       expect(set.revokedAt).toBeNull();
       expect(set.revokedReason).toBeNull();
-      expect(set.usedAt).toBeNull();
+      expect(set).not.toHaveProperty("usedAt");
       expect(set).not.toHaveProperty("actionKind");
       expect(set).not.toHaveProperty("actionId");
     });
