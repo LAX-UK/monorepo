@@ -264,7 +264,6 @@ export type ContainerLotLifecycleSlice = Pick<
 export type ContainerComplianceMediaSlice = Pick<
   ContainerComplianceMedia,
   | "marketingEventService"
-  | "marketingEventPublisher"
   | "clickIdStore"
   | "attributionStore"
   | "marketingAttributionEnabled"

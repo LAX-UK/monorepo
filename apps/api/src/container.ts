@@ -893,7 +893,6 @@ export function createContainer(env: Env): Container {
     stripeClientFactory: infra.stripeClientFactory,
     stripeWebhookVerifier: infra.stripeWebhookVerifier,
     marketingEventService: complianceMedia.marketingEventService,
-    marketingEventPublisher: complianceMedia.marketingEventPublisher,
     clickIdStore: complianceMedia.clickIdStore,
     attributionStore: complianceMedia.attributionStore,
     marketingAttributionEnabled: complianceMedia.marketingAttributionEnabled,

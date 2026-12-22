@@ -1,6 +1,7 @@
 import type { MarketingEvent } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { EventMarketingConsentGate } from "../infrastructure/header-marketing-consent.gate.js";
+import type { AppLogger } from "../lib/logger.js";
 import { MarketingEventService } from "./marketing-event.service.js";
 
 const baseEvent: MarketingEvent = {
@@ -111,6 +112,27 @@ describe("MarketingEventService", () => {
     expect(queue.enqueue).not.toHaveBeenCalled();
     expect(outbox.append).not.toHaveBeenCalled();
     expect(outbox.markSkipped).not.toHaveBeenCalled();
+  });
+
+  it("enqueue logs a denied event at debug level with the event name only", async () => {
+    const outbox = {
+      append: vi.fn(),
+      claim: vi.fn(),
+      ack: vi.fn(),
+      fail: vi.fn(),
+      markSkipped: vi.fn(),
+    };
+    const queue = { enqueue: vi.fn() };
+    const log = { debug: vi.fn() };
+    const svc = new MarketingEventService(
+      outbox,
+      queue,
+      { isAllowed: () => false },
+      log as unknown as AppLogger,
+    );
+    await svc.enqueue(baseEvent);
+    expect(log.debug).toHaveBeenCalledTimes(1);
+    expect(log.debug.mock.calls[0]?.[0]).toEqual({ name: "AddToWishlist" });
   });
 
   it("enqueue only pushes to queue", async () => {

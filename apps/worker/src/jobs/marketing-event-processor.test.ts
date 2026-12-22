@@ -1,8 +1,8 @@
+import { MARKETING_CONSENT_NOT_GRANTED_REASON } from "@auction/marketing-events";
 import type { MarketingEvent } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import type { WorkerEnv } from "../env.js";
 import {
-  MARKETING_CONSENT_NOT_GRANTED_REASON,
   type MarketingEventProcessorDeps,
   processMarketingEventJob,
 } from "./marketing-event-processor.js";

@@ -19,7 +19,10 @@ export { InMemoryCircuitBreaker } from "./inmemory-circuit-breaker.js";
 export { MetaCapiMarketingEventPublisher } from "./meta-capi-marketing-event.publisher.js";
 export { ProfileUserIdentityResolver } from "./profile-user-identity.resolver.js";
 export { Sha256PiiHasher } from "./sha256-pii.hasher.js";
-export { isMarketingConsentGranted } from "./marketing-consent.js";
+export {
+  MARKETING_CONSENT_NOT_GRANTED_REASON,
+  isMarketingConsentGranted,
+} from "./marketing-consent.js";
 export { mergeClientContextIntoUserData } from "./merge-client-context.js";
 export { SgtmMarketingEventPublisher } from "./sgtm-marketing-event.publisher.js";
 export { metaEventNameFor } from "./meta-event-name-map.js";

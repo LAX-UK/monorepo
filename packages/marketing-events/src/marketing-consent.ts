@@ -1,5 +1,8 @@
 import type { MarketingEvent } from "@auction/types";
 
+/** Outcome reason recorded when an event is skipped because marketing consent was not granted. */
+export const MARKETING_CONSENT_NOT_GRANTED_REASON = "marketing_consent_not_granted";
+
 /**
  * A marketing event may reach Meta / server GTM only when marketing consent was granted.
  * Keyed on `consent.marketing` alone; the consent basis never grants permission.
