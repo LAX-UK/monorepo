@@ -39,8 +39,8 @@ describe("event pushes by consent state", () => {
         consent.current = { analytics: state.analytics, marketing: state.marketing };
       });
 
-      it(`${either ? "pushes" : "does not push"} conversion events`, () => {
-        expect(trackSignUp() !== null).toBe(either);
+      it(`${state.marketing ? "pushes" : "does not push"} conversion events`, () => {
+        expect(trackSignUp() !== null).toBe(state.marketing);
       });
 
       it(`${either ? "pushes" : "does not push"} the page view`, () => {

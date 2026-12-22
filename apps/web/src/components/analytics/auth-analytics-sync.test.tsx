@@ -64,4 +64,14 @@ describe("AuthAnalyticsSync", () => {
     rerender(<AuthAnalyticsSync />);
     await waitFor(() => expect(mocks.trackLogin).toHaveBeenCalledWith("google"));
   });
+
+  it("does not resolve the outcome without a marketing choice", async () => {
+    mocks.consent.snapshot.analytics = true;
+    mocks.consent.snapshot.marketing = false;
+    mocks.resolveOAuthOutcome.mockResolvedValue({ event: "login", method: "google" });
+    render(<AuthAnalyticsSync />);
+    await Promise.resolve();
+    expect(mocks.resolveOAuthOutcome).not.toHaveBeenCalled();
+    expect(mocks.trackLogin).not.toHaveBeenCalled();
+  });
 });

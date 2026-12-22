@@ -37,22 +37,26 @@ export function gtmAllowed(
 }
 
 /**
- * When the Marketing choice first shipped. A visitor who allowed analytics before this moment
- * was never offered advertising cookies, so they are asked once more. Set it to the release date
- * of the change that turns the switch on.
+ * Whether advertising conversions (sign-up, login, wishlist, bid, checkout, purchase) may be
+ * pushed. They are advertising events, so they need the container on the page and an explicit
+ * Marketing choice. With the build flag off, Marketing is never granted, so none are pushed.
  */
-export const MARKETING_CHOICE_LAUNCH = "2026-12-23T00:00:00.000Z";
+export function conversionAllowed(
+  choice: { analytics: boolean; marketing: boolean } | null | undefined,
+): boolean {
+  return gtmAllowed(choice) && choice?.marketing === true;
+}
 
 /**
- * Whether to show the banner again to someone who has already chosen: they allowed analytics
- * but have no advertising choice (saved before the switch existed). Visitors who rejected
- * everything are not asked again. Any new choice carries a later timestamp and ends this.
+ * Whether to show the banner again to someone who has already chosen: they allowed analytics,
+ * declined Marketing, and made that choice when Marketing was not offered (the cookie has no
+ * `marketingOffered` flag). Visitors who rejected everything are not asked again. Any choice
+ * saved while Marketing is offered carries the flag and ends this, whenever the flag went live.
  */
 export function shouldAskAboutMarketing(
-  snapshot: { analytics: boolean; marketing: boolean; ts: string } | null,
+  snapshot: { analytics: boolean; marketing: boolean; marketingOffered?: boolean } | null,
 ): boolean {
   if (!snapshot || !isMarketingOffered()) return false;
   if (!snapshot.analytics || snapshot.marketing) return false;
-  const chosenAt = Date.parse(snapshot.ts);
-  return Number.isFinite(chosenAt) && chosenAt < Date.parse(MARKETING_CHOICE_LAUNCH);
+  return snapshot.marketingOffered !== true;
 }

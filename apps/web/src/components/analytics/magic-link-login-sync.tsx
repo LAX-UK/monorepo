@@ -1,6 +1,6 @@
 "use client";
 
-import { gtmAllowed } from "@/lib/analytics/consent/categories";
+import { conversionAllowed } from "@/lib/analytics/consent/categories";
 import { useConsent } from "@/lib/analytics/consent/context";
 import { trackLogin } from "@/lib/analytics/events";
 import { useEffect, useRef } from "react";
@@ -30,7 +30,7 @@ export function MagicLinkLoginSync() {
       if (markerCaptured.current) stripMagicLinkMarker();
     }
     if (!markerCaptured.current || completed.current) return;
-    if (!gtmAllowed(snapshot)) return;
+    if (!conversionAllowed(snapshot)) return;
     completed.current = true;
     trackLogin("magic_link");
   }, [snapshot]);

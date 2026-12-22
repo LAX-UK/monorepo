@@ -1,6 +1,6 @@
 "use client";
 
-import { gtmAllowed } from "@/lib/analytics/consent/categories";
+import { conversionAllowed } from "@/lib/analytics/consent/categories";
 import { useConsent } from "@/lib/analytics/consent/context";
 import { trackLogin, trackSignUp } from "@/lib/analytics/events";
 import { type OAuthProvider, parseOAuthProvider } from "@/lib/auth/oauth-provider";
@@ -37,7 +37,7 @@ export function AuthAnalyticsSync() {
     }
     const provider = providerRef.current;
     if (!provider || completed.current || inFlight.current) return;
-    if (!gtmAllowed(snapshot)) return;
+    if (!conversionAllowed(snapshot)) return;
 
     let cancelled = false;
     const timers = new Set<number>();

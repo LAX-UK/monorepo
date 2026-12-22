@@ -38,4 +38,12 @@ describe("MagicLinkLoginSync", () => {
     await Promise.resolve();
     expect(mocks.trackLogin).not.toHaveBeenCalled();
   });
+
+  it("does not track without a marketing choice", async () => {
+    mocks.consent.snapshot = { analytics: true, marketing: false };
+    render(<MagicLinkLoginSync />);
+    await Promise.resolve();
+    expect(mocks.trackLogin).not.toHaveBeenCalled();
+    mocks.consent.snapshot = { analytics: true, marketing: true };
+  });
 });

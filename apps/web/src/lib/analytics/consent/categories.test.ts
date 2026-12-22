@@ -1,18 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  MARKETING_CHOICE_LAUNCH,
   acceptAllPrefs,
+  conversionAllowed,
   gtmAllowed,
   shouldAskAboutMarketing,
 } from "./categories";
 
-const BEFORE = "2026-11-13T12:00:00.000Z";
-const AFTER = "2027-01-05T09:00:00.000Z";
-
-const choice = (analytics: boolean, marketing: boolean, ts = BEFORE) => ({
+const choice = (analytics: boolean, marketing: boolean, marketingOffered?: true) => ({
   analytics,
   marketing,
-  ts,
+  ...(marketingOffered ? { marketingOffered } : {}),
 });
 
 afterEach(() => {
@@ -42,8 +39,27 @@ describe("acceptAllPrefs", () => {
   });
 });
 
+describe("conversionAllowed", () => {
+  it.each([
+    ["no choice yet", null, false],
+    ["neither", choice(false, false), false],
+    ["analytics only", choice(true, false), false],
+    ["marketing only", choice(false, true), true],
+    ["both", choice(true, true), true],
+  ])("flag on: %s", (_name, value, expected) => {
+    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
+    expect(conversionAllowed(value)).toBe(expected);
+  });
+
+  it("flag off: marketing is never granted, so nothing is allowed", () => {
+    expect(conversionAllowed(choice(true, false))).toBe(false);
+    expect(conversionAllowed(choice(false, false))).toBe(false);
+    expect(conversionAllowed(acceptAllPrefs())).toBe(false);
+  });
+});
+
 describe("shouldAskAboutMarketing", () => {
-  it("asks once someone who allowed analytics before the switch existed", () => {
+  it("asks once someone who allowed analytics when Marketing was not offered", () => {
     vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
     expect(shouldAskAboutMarketing(choice(true, false))).toBe(true);
   });
@@ -52,26 +68,18 @@ describe("shouldAskAboutMarketing", () => {
     expect(shouldAskAboutMarketing(choice(true, false))).toBe(false);
   });
 
+  it("a new choice made with the flag on ends it", () => {
+    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
+    expect(shouldAskAboutMarketing(choice(true, false, true))).toBe(false);
+  });
+
   it.each([
     ["no choice", null],
     ["rejected everything", choice(false, false)],
     ["marketing only", choice(false, true)],
     ["both", choice(true, true)],
-    ["analytics only, chosen after launch", choice(true, false, AFTER)],
-    ["a timestamp that cannot be read", choice(true, false, "not a date")],
   ])("does not ask: %s", (_name, value) => {
     vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
     expect(shouldAskAboutMarketing(value)).toBe(false);
-  });
-
-  it("separates earlier choices from later ones at the launch date", () => {
-    vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
-    const launch = Date.parse(MARKETING_CHOICE_LAUNCH);
-    expect(shouldAskAboutMarketing(choice(true, false, new Date(launch - 1).toISOString()))).toBe(
-      true,
-    );
-    expect(shouldAskAboutMarketing(choice(true, false, new Date(launch).toISOString()))).toBe(
-      false,
-    );
   });
 });
