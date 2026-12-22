@@ -297,7 +297,6 @@ export function createPaymentsServices(
       onPaymentCaptured: (lotId, paymentId) =>
         lotFulfilmentService.onPaymentCaptured(lotId, paymentId),
     },
-    marketingEventService,
     xeroPaymentRecorder,
     stripePaymentGateway,
     unappliedMoney,

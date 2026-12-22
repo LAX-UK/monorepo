@@ -2,9 +2,7 @@ import type { Database } from "@auction/db";
 import { holdStartAt } from "@auction/domain";
 import type { InvoiceDueDateExtender } from "@auction/finance-runtime";
 import type { IKycSessionRepository } from "@auction/persistence/interfaces";
-import type { KycVerification, MarketingEvent, UserKycStatus } from "@auction/types";
-import { buildMarketingEventConsent, nowUnixSeconds } from "../../lib/marketing-event-factory.js";
-import type { IMarketingEventService } from "../interfaces/marketing-event-service.js";
+import type { KycVerification, UserKycStatus } from "@auction/types";
 import type {
   KycDecisionApplyResult,
   KycOutcomeNotice,
@@ -53,7 +51,6 @@ const TERMINAL_VERIFICATION_STATUSES = new Set<KycVerification["status"]>(["veri
 export class KycDecisionProcessor {
   constructor(
     private readonly repo: IKycSessionRepository,
-    private readonly marketingEvents: IMarketingEventService | null = null,
     /** Moves the due dates of a verified buyer's invoices, which were owed while held. */
     private readonly invoiceTerms: Pick<InvoiceDueDateExtender, "extendOpenInvoices"> | null = null,
   ) {}
@@ -110,25 +107,12 @@ export class KycDecisionProcessor {
 
     let appliedUserKycUpdate = false;
     let shouldProgressIndividuals = false;
-    let marketingEventToEnqueue: MarketingEvent | undefined;
     let resubmissionNotify: KycResubmissionNotice | undefined;
     let outcomeNotify: KycOutcomeNotice | undefined;
 
     if (isCurrentSession) {
       if (setStatus !== null && !skipUserDowngrade) {
-        if (input.isApproved && this.marketingEvents && !userAlreadyApproved) {
-          marketingEventToEnqueue = {
-            name: "CompleteRegistration",
-            eventId: `kyc_approved_${existing.userId}`,
-            eventTime: nowUnixSeconds(),
-            actionSource: "system_generated",
-            userIdOrAnon: { kind: "user", userId: existing.userId },
-            consent: buildMarketingEventConsent(false, false, "legitimate_interest"),
-            customData: { kycStatus: "approved" },
-          };
-          await this.repo.setUserKycStatus(existing.userId, setStatus, verifiedAt, tx);
-          await this.marketingEvents.stage(marketingEventToEnqueue, tx);
-        } else if (!userAlreadyApproved) {
+        if (!userAlreadyApproved) {
           await this.repo.setUserKycStatus(existing.userId, setStatus, verifiedAt, tx);
         }
         if (setStatus === "approved" && !userAlreadyApproved) {
@@ -211,7 +195,6 @@ export class KycDecisionProcessor {
       verification: updated,
       appliedUserKycUpdate,
       shouldProgressIndividuals,
-      ...(marketingEventToEnqueue ? { marketingEventToEnqueue } : {}),
       ...(resubmissionNotify ? { resubmissionNotify } : {}),
       ...(outcomeNotify ? { outcomeNotify } : {}),
     };

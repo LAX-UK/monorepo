@@ -246,6 +246,18 @@ export type {
 } from "./lot-viewer-facts.reader.js";
 
 export type { ILaxAuctionsUseRepository } from "./lax-auctions-use.repository.js";
+export {
+  MARKETING_CONSENT_ACTION_KINDS,
+  MARKETING_CONSENT_REVOKED_REASONS,
+} from "./marketing-consent-record.repository.js";
+export type {
+  IMarketingConsentRecordRepository,
+  MarketingConsentAction,
+  MarketingConsentActionKind,
+  MarketingConsentRecord,
+  MarketingConsentRevokedReason,
+  NewMarketingConsentRecord,
+} from "./marketing-consent-record.repository.js";
 export type { ILaxAuctionsSubjectReader } from "./lax-auctions-subject.reader.js";
 export type { IGuestPaddleReader } from "./guest-paddle.reader.js";
 

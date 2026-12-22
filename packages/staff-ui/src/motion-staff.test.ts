@@ -31,7 +31,6 @@ const KNOWN_LITERALS = [
   "data/data-table.tsx",
   "display/image-gallery.tsx",
   "forms/file-dropzone.tsx",
-  "shell/nav-scroll-area.tsx",
   "shell/sidebar-nav.tsx",
   "theme.css",
 ];

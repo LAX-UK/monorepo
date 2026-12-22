@@ -1,3 +1,7 @@
+import {
+  MARKETING_CONSENT_META_HEADER,
+  MARKETING_META_CLICK_IDS_HEADER,
+} from "@auction/http-headers";
 import { viewSessionCookieHeader } from "./view-session-cookie";
 
 const APPROVED_ROOTS = new Set([
@@ -83,6 +87,8 @@ const REQUEST_HEADERS = new Set([
   "x-lax-consent-analytics",
   "x-lax-consent-marketing",
   "x-lax-ga4-browser-ids",
+  MARKETING_CONSENT_META_HEADER,
+  MARKETING_META_CLICK_IDS_HEADER,
   "x-lax-marketing-page-url",
   "x-turnstile-token",
   "x-enquiry-draft",

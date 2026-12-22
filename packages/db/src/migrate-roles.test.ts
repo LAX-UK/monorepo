@@ -653,6 +653,11 @@ describe("migrate-roles invariants", () => {
     expect([...WORKER_FULL_TABLES]).toContain("marketing_click_ids");
   });
 
+  it("marketing_consent_record is select + delete for the worker (retention purge + erasure), not full", () => {
+    expect([...WORKER_ANONYMISATION_DELETE_TABLES]).toContain("marketing_consent_record");
+    expect([...WORKER_FULL_TABLES]).not.toContain("marketing_consent_record");
+  });
+
   it("WORKER_FULL_TABLES includes marketing_attribution (retention purge)", () => {
     expect([...WORKER_FULL_TABLES]).toContain("marketing_attribution");
   });
@@ -1359,6 +1364,7 @@ describe("worker purge repositories hold a DELETE grant", () => {
   const workerRepositories = join(repoRoot, "apps/worker/src/repositories");
   const workerDeleteTables = new Set<string>([
     ...WORKER_FULL_TABLES,
+    ...WORKER_ANONYMISATION_DELETE_TABLES,
     ...WORKER_QR_CODE_SCAN_PURGE_DELETE_TABLES,
     ...WORKER_KYC_RETENTION_PURGE_TABLES,
     ...WORKER_ENQUIRY_INBOUND_QUARANTINE_PURGE_TABLES,

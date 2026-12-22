@@ -6,9 +6,8 @@ import { parseGa4BrowserIdsHeader } from "./marketing-ga4-ids-header.js";
 export function buildMarketingEventConsent(
   marketing: boolean,
   analytics: boolean,
-  basis: MarketingEventConsent["basis"] = "consent",
 ): MarketingEventConsent {
-  return { marketing, analytics, basis };
+  return { marketing, analytics, basis: "consent" };
 }
 
 export function nowUnixSeconds(): number {
@@ -95,14 +94,11 @@ export function websiteEventFieldsFromContext(c: WebsiteEventContext): {
 }
 
 /** Missing consent headers default to denied (never grant-by-default). */
-export function consentFromContextOrDeny(
-  c: WebsiteEventContext,
-  basis: MarketingEventConsent["basis"] = "consent",
-): MarketingEventConsent {
+export function consentFromContextOrDeny(c: WebsiteEventContext): MarketingEventConsent {
   const marketingHeader = c.get("marketingConsentMarketing");
   const analyticsHeader = c.get("marketingConsentAnalytics");
   if (marketingHeader === undefined && analyticsHeader === undefined) {
-    return buildMarketingEventConsent(false, false, basis);
+    return buildMarketingEventConsent(false, false);
   }
   return marketingConsentFromHeaders(marketingHeader ? "1" : "0", analyticsHeader ? "1" : "0");
 }

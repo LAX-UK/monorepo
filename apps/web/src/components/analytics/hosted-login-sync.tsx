@@ -1,5 +1,6 @@
 "use client";
 
+import { conversionAllowed, marketingGranted } from "@/lib/analytics/consent/categories";
 import { useConsent } from "@/lib/analytics/consent/context";
 import { clearHostedReauthLoopGuard } from "@/lib/auth/step-up/use-step-up-coordinator";
 import { runHostedPostLoginEffects } from "@/lib/bff/post-login-effects.client";
@@ -45,6 +46,7 @@ export function HostedLoginSync({
       entryIntent: intentRef.current,
       analyticsEnabled: false,
       marketingEnabled: false,
+      conversionsEnabled: false,
       broadcastOnly: true,
     });
     onEffectsReady?.();
@@ -57,7 +59,8 @@ export function HostedLoginSync({
     runHostedPostLoginEffects({
       entryIntent: intentRef.current,
       analyticsEnabled: snapshot.analytics === true,
-      marketingEnabled: snapshot.marketing === true,
+      marketingEnabled: marketingGranted(snapshot),
+      conversionsEnabled: conversionAllowed(snapshot),
       analyticsOnly: true,
     });
   }, [snapshot]);
@@ -70,7 +73,8 @@ export function HostedLoginSync({
       runHostedPostLoginEffects({
         entryIntent: intentRef.current,
         analyticsEnabled: snapshot?.analytics === true,
-        marketingEnabled: snapshot?.marketing === true,
+        marketingEnabled: marketingGranted(snapshot),
+        conversionsEnabled: conversionAllowed(snapshot),
         analyticsOnly: true,
       });
     }, 400);

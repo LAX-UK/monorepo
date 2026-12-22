@@ -82,7 +82,6 @@ describe.skipIf(!HAS_DB)(
       null,
       null,
       null,
-      null,
       recorder,
     );
     const payoutAdjustments = new PayoutAdjustmentService(

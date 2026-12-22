@@ -5,7 +5,6 @@ import type { IKycRepository } from "@auction/persistence/interfaces";
 import type { Env } from "../../env.js";
 import { VeriffClient } from "../../lib/veriff/veriff-client.js";
 import { VeriffWebhookVerifier } from "../../lib/veriff/veriff-webhook-verifier.js";
-import type { IMarketingEventService } from "../interfaces/marketing-event-service.js";
 import { KycDecisionProcessor } from "./kyc-decision-processor.js";
 import type { IKycNoticeQueue } from "./kyc-notice-queue.js";
 
@@ -29,12 +28,11 @@ export function createKycServiceDeps(input: {
   env: Env;
   repo: IKycRepository;
   transactionRunner: ITransactionRunner;
-  marketingEvents: IMarketingEventService | null;
   invoiceTerms: Pick<InvoiceDueDateExtender, "extendOpenInvoices"> | null;
   veriffClient?: VeriffClient;
   notices?: IKycNoticeQueue | null;
 }): KycServiceDeps {
-  const { env, repo, transactionRunner, marketingEvents, invoiceTerms, veriffClient } = input;
+  const { env, repo, transactionRunner, invoiceTerms, veriffClient } = input;
   const notices = input.notices ?? null;
   return {
     sessionRepo: repo,
@@ -42,7 +40,7 @@ export function createKycServiceDeps(input: {
     transactionRunner,
     veriffClient: veriffClient ?? VeriffClient.fromEnv(env),
     webhookVerifier: new VeriffWebhookVerifier(env.VERIFF_API_KEY, env.VERIFF_SHARED_SECRET),
-    decisionProcessor: new KycDecisionProcessor(repo, marketingEvents, invoiceTerms),
+    decisionProcessor: new KycDecisionProcessor(repo, invoiceTerms),
     notices,
     thresholdAmount: env.KYC_THRESHOLD_AMOUNT,
     thresholdCurrency: env.KYC_THRESHOLD_CURRENCY,

@@ -8,6 +8,7 @@ import { createOptionalAuth } from "../middleware/optional-auth.js";
 import { createRequireAccountOnboarding } from "../middleware/require-account-onboarding.js";
 import { createRequireAuth } from "../middleware/require-auth.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
+import { noopMarketingConsentRecorder } from "../testing/noop-marketing-consent-recorder.js";
 import { stubSubmissionRouteServices } from "../testing/stub-submission-route-services.js";
 import { createOrganizationRoutes } from "./organizations.js";
 import { createPaymentRoutes } from "./payments.js";
@@ -43,6 +44,7 @@ describe("account onboarding gate on product routes", () => {
     const authenticator = clientAuthenticator();
     const container = {
       userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+      marketingConsentRecorder: noopMarketingConsentRecorder(),
       bidding: {
         saleRegistrationHttp: { requestRegistration },
       },
@@ -81,6 +83,7 @@ describe("account onboarding gate on product routes", () => {
     const createDraft = vi.fn();
     const container = {
       userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+      marketingConsentRecorder: noopMarketingConsentRecorder(),
       requireSubmissionsLegalEntityContext: createMiddleware(async (c, next) => {
         c.set("legalEntityContext", { legalEntityId: buyerEntityId });
         await next();
@@ -108,6 +111,7 @@ describe("account onboarding gate on product routes", () => {
     const initiateBuyerCheckout = vi.fn();
     const container = {
       userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+      marketingConsentRecorder: noopMarketingConsentRecorder(),
       finance: {
         buyerPaymentHttp: { initiateBuyerCheckout },
         entityStaffPayment: {},
@@ -132,6 +136,7 @@ describe("account onboarding gate on product routes", () => {
     const createOrganization = vi.fn();
     const container = {
       userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+      marketingConsentRecorder: noopMarketingConsentRecorder(),
       identityRoutes: {
         organizationHttp: { createOrganization },
       },

@@ -9,6 +9,7 @@ import {
   formatStaffRelative,
   formatStaffRoles,
   formatStaffTime,
+  formatStaffTimeOrDateTime,
   formatStaffWholeMoney,
   londonZoneLabel,
   staffShortDateFormat,
@@ -56,6 +57,19 @@ describe("staff date and time formatters", () => {
   it("writes the one date style: weekday, day and month, 24-hour time and zone", () => {
     expect(formatStaffDateTime("2026-11-12T04:49:00Z", NOW)).toBe("Thu 12 Nov, 04:49 GMT");
     expect(formatStaffDateTime("2026-07-14T13:05:00Z", NOW)).toBe("Tue 14 Jul, 14:05 BST");
+  });
+
+  it("shows only the time for today in London, and the date style for any other day", () => {
+    const now = "2026-07-14T09:00:00Z";
+    expect(formatStaffTimeOrDateTime("2026-07-14T12:00:00Z", now)).toBe("13:00 BST");
+    expect(formatStaffTimeOrDateTime("2026-12-08T13:00:00Z", "2026-12-07T09:00:00Z")).toBe(
+      "Tue 8 Dec, 13:00 GMT",
+    );
+    expect(formatStaffTimeOrDateTime("2026-12-07T13:00:00Z", "2026-12-07T09:00:00Z")).toBe(
+      "13:00 GMT",
+    );
+    // 23:30 UTC in summer is already tomorrow in London.
+    expect(formatStaffTimeOrDateTime("2026-07-14T23:30:00Z", now)).toBe("Wed 15 Jul, 00:30 BST");
   });
 
   it("adds the year only when it is not this year's", () => {

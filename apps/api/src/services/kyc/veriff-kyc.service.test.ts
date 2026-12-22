@@ -426,7 +426,7 @@ describe("VeriffKycService.createSession", () => {
         },
       }),
     });
-    const svc = new VeriffKycService(envWithOrigin(), repo, inMemoryRunner(), null, {
+    const svc = new VeriffKycService(envWithOrigin(), repo, inMemoryRunner(), {
       veriffClient: veriffClient as never,
     });
     const result = await svc.createSession("user-1", `${webOrigin}/verify-identity`);
@@ -454,7 +454,7 @@ describe("VeriffKycService.createSession", () => {
       createWithCurrentSession: vi.fn().mockResolvedValue(created),
       update: vi.fn().mockResolvedValue(created),
     });
-    const svc = new VeriffKycService(envWithOrigin(), repo, inMemoryRunner(), null, {
+    const svc = new VeriffKycService(envWithOrigin(), repo, inMemoryRunner(), {
       veriffClient: veriffClient as never,
     });
     const result = await svc.createSession("user-1", `${webOrigin}/verify-identity`);
@@ -486,7 +486,7 @@ describe("VeriffKycService.createSession", () => {
         },
       }),
     });
-    const svc = new VeriffKycService(envWithOrigin(), repo, inMemoryRunner(), null, {
+    const svc = new VeriffKycService(envWithOrigin(), repo, inMemoryRunner(), {
       veriffClient: veriffClient as never,
     });
     const result = await svc.createSession("user-1", `${webOrigin}/verify-identity`);
@@ -517,7 +517,7 @@ describe("VeriffKycService.createSession", () => {
         decisionPayload: mergedPayload,
       }),
     });
-    const svc = new VeriffKycService(envWithOrigin(), repo, inMemoryRunner(), null, {
+    const svc = new VeriffKycService(envWithOrigin(), repo, inMemoryRunner(), {
       veriffClient: veriffClient as never,
     });
     const result = await svc.createSession("user-1", `${webOrigin}/verify-identity`);

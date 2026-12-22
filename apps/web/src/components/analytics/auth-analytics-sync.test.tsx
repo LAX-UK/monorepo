@@ -1,5 +1,5 @@
 import { render, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthAnalyticsSync } from "./auth-analytics-sync";
 
 const mocks = vi.hoisted(() => ({
@@ -23,7 +23,12 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_MARKETING_TAGS", "true");
   mocks.trackLogin.mockReset();
   mocks.trackSignUp.mockReset();
   mocks.resolveOAuthOutcome.mockReset();
@@ -63,5 +68,15 @@ describe("AuthAnalyticsSync", () => {
     mocks.consent.snapshot.marketing = true;
     rerender(<AuthAnalyticsSync />);
     await waitFor(() => expect(mocks.trackLogin).toHaveBeenCalledWith("google"));
+  });
+
+  it("does not resolve the outcome without a marketing choice", async () => {
+    mocks.consent.snapshot.analytics = true;
+    mocks.consent.snapshot.marketing = false;
+    mocks.resolveOAuthOutcome.mockResolvedValue({ event: "login", method: "google" });
+    render(<AuthAnalyticsSync />);
+    await Promise.resolve();
+    expect(mocks.resolveOAuthOutcome).not.toHaveBeenCalled();
+    expect(mocks.trackLogin).not.toHaveBeenCalled();
   });
 });
