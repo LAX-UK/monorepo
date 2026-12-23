@@ -220,6 +220,35 @@ describe("HomePagePreviewSection", () => {
     expect(link.getAttribute("href")).toBe("/admin/sales/s5/cover#featured-lots");
   });
 
+  it("titles a note by its sale when the block has several sales but only one has a note", () => {
+    renderSection({
+      ok: true,
+      preview: preview({
+        blocks: [
+          block({
+            id: "bidNow",
+            heading: "Bid now",
+            sales: [
+              { saleId: "s1", title: "Winter Evening", turn: 1 },
+              { saleId: "s2", title: "Motor Cars", turn: 2 },
+            ],
+            warnings: [
+              {
+                saleId: "s2",
+                title: "Motor Cars",
+                lines: ["Lot 5 · Work 5: No photo. Add one so it can show."],
+              },
+            ],
+          }),
+        ],
+      }),
+    });
+    const note = screen.getByText("Lot 5 · Work 5: No photo. Add one so it can show.");
+    const group = note.closest("div") as HTMLElement;
+    expect(within(group).getByText("Motor Cars")).toBeInTheDocument();
+    expect(screen.queryAllByText("Winter Evening")).toHaveLength(0);
+  });
+
   it("links each sale to its featured lots, and says Edit or View by permission", () => {
     const { unmount } = renderSection({ ok: true, preview: preview() });
     const edit = screen.getAllByRole("link", { name: /Edit featured lots/ });

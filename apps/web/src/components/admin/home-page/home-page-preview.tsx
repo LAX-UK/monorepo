@@ -181,12 +181,14 @@ function SaleNotes({ block }: { block: PreviewBlock }) {
     ([, entry]) => entry.missing.length > 0 || entry.warnings.length > 0,
   );
   if (noted.length === 0) return null;
-  const titled = noted.length > 1;
+  const titled = block.sales.length > 1;
   return (
     <div className="flex flex-col gap-2">
       {noted.map(([saleId, entry]) => (
         <div key={saleId} className="flex flex-col gap-0.5 text-staff-xs text-staff-muted">
-          {titled ? <span className="font-medium text-staff-fg">{entry.title}</span> : null}
+          {titled && !namesSale(entry) ? (
+            <span className="font-medium text-staff-fg">{entry.title}</span>
+          ) : null}
           <ul className="flex flex-col gap-0.5">
             {entry.missing.map((missing) => (
               <li key={`${missing.lotId}-${missing.reason.kind}`}>{missingLine(missing)}</li>
@@ -198,6 +200,22 @@ function SaleNotes({ block }: { block: PreviewBlock }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** True when the group's only line is a "not reached" line that already starts with the sale name. */
+function namesSale(entry: {
+  title: string;
+  missing: MissingFeatured[];
+  warnings: string[];
+}): boolean {
+  const [only] = entry.missing;
+  return (
+    entry.missing.length === 1 &&
+    entry.warnings.length === 0 &&
+    only !== undefined &&
+    only.reason.kind === "saleNotReached" &&
+    missingLine(only).startsWith(entry.title)
   );
 }
 
