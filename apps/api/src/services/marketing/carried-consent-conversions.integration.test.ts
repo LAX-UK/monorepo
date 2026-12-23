@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type Database, createDb } from "@auction/db";
-import { marketingEventOutbox, user } from "@auction/db/schema";
+import { marketingEventOutbox } from "@auction/db/schema";
 import {
   DrizzleMarketingConsentRecordRepository,
   DrizzleTransactionRunner,
@@ -11,6 +11,10 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { DrizzleMarketingEventOutboxRepository } from "../../infrastructure/drizzle-marketing-event-outbox.repository.js";
 import { EventMarketingConsentGate } from "../../infrastructure/header-marketing-consent.gate.js";
 import { createBaseLogger } from "../../lib/logger.js";
+import {
+  deleteIdentityUserFixtures,
+  seedIdentityUserFixtures,
+} from "../../testing/identity-user-fixtures.js";
 import type { MarketingConsentRequest } from "../interfaces/marketing-consent-recorder.js";
 import { MarketingEventService } from "../marketing-event.service.js";
 import { CarriedConsentConversions } from "./carried-consent-conversions.service.js";
@@ -44,14 +48,15 @@ describe.skipIf(!HAS_DB)("carried consent: start, capture and withdraw (integrat
   };
   const newSubject = async () => {
     const id = `carried-${randomUUID()}`;
-    await db.insert(user).values({
-      id,
-      name: "Carried Consent Test",
-      email: `${id}@example.test`,
-      emailVerified: true,
-      createdAt: CHOSEN,
-      updatedAt: CHOSEN,
-    });
+    await seedIdentityUserFixtures(db, [
+      {
+        id,
+        name: "Carried Consent Test",
+        email: `${id}@example.test`,
+        createdAt: CHOSEN,
+        updatedAt: CHOSEN,
+      },
+    ]);
     subjects.push(id);
     return id;
   };
@@ -77,7 +82,7 @@ describe.skipIf(!HAS_DB)("carried consent: start, capture and withdraw (integrat
     if (eventIds.length > 0) {
       await db.delete(marketingEventOutbox).where(inArray(marketingEventOutbox.eventId, eventIds));
     }
-    if (subjects.length > 0) await db.delete(user).where(inArray(user.id, subjects));
+    if (subjects.length > 0) await deleteIdentityUserFixtures(db, subjects);
   });
 
   it("start payment with marketing on, then capture: an outbox row with carried consent, enqueued after the commit", async () => {
