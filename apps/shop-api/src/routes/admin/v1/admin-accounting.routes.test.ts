@@ -212,12 +212,12 @@ describe("LAX Admin Accounting routes", () => {
       expect(queue[method]).not.toHaveBeenCalled();
     });
 
-    it("needs an Idempotency-Key", async () => {
+    it("runs without an Idempotency-Key: asking twice is the service's own no-op", async () => {
       const { app, queue } = await buildApp("finance");
       const res = await app.inject({ method: "POST", url, headers });
       await app.close();
-      expect(res.statusCode).toBe(400);
-      expect(queue[method]).not.toHaveBeenCalled();
+      expect(res.statusCode).toBe(200);
+      expect(queue[method]).toHaveBeenCalledTimes(1);
     });
 
     it("answers the service's refusals with their statuses, and the person who asked", async () => {

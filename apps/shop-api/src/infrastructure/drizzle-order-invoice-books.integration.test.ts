@@ -125,7 +125,7 @@ describe.skipIf(!hasShopIntegrationDb)("a Shop order's Books invoice, read as sh
     }
   });
 
-  it("cannot read a document's payload or totals, or change anything", async () => {
+  it("reads a document for the LAX Admin queue, but cannot move one to an arbitrary state or delete a copy", async () => {
     const orderId = randomUUID();
     const documentId = await seedIssued(orderId);
     const db = createShopDb(shopPool);
@@ -133,14 +133,14 @@ describe.skipIf(!hasShopIntegrationDb)("a Shop order's Books invoice, read as sh
       p
         .then(() => "allowed")
         .catch((e: { cause?: { code?: string }; code?: string }) => e.cause?.code ?? e.code);
-    expect(
-      await code(db.execute(sql`select payload from accounting_document where id = ${documentId}`)),
-    ).toBe("42501");
+    // The queue reads the whole document (migration 0448 and db:roles).
     expect(
       await code(
-        db.execute(sql`select gross_pence from accounting_document where id = ${documentId}`),
+        db.execute(
+          sql`select payload, gross_pence from accounting_document where id = ${documentId}`,
+        ),
       ),
-    ).toBe("42501");
+    ).toBe("allowed");
     expect(
       await code(
         db.execute(

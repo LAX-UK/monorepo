@@ -10,7 +10,8 @@ import { type Static, Type } from "@sinclair/typebox";
  * - `GET  /finance/accounting`                      a tab's page of documents with the counts
  * - `GET  /finance/accounting/books/status`         the company's Books connection, read only
  * - `POST /finance/accounting/:documentId/try-again`  and `/release`: `accounting.write`, a recent
- *   sign-in and an `Idempotency-Key`; another company's document answers 404.
+ *   sign-in; asking twice is safe (an already queued document is answered as such). Another
+ *   company's document answers 404.
  */
 
 export const ADMIN_ACCOUNTING_TABS = ["needs_person", "failed", "waiting", "issued"] as const;

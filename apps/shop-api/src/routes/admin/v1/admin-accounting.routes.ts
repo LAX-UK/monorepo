@@ -13,7 +13,6 @@ import type { FastifyInstance } from "fastify";
 import type { AdminRoutesDeps } from "../../../admin-route-deps.js";
 import { LAX_ADMIN_LEGAL_ENTITY } from "../../../application/accounting/lax-admin-accounting.js";
 import { ShopApiError } from "../../../errors/shop-api-error.js";
-import { requireIdempotencyKey } from "../../../plugins/require-idempotency-key.js";
 import {
   requireRecentAuthentication,
   requireShopAdminSubject,
@@ -73,8 +72,10 @@ type AccountingDeps = Pick<
  * Finance › Accounting for LAX Admin: the documents London Art Exchange Ltd sends to Zoho Books.
  *
  * - Reading the list, its counts and the Books connection: `accounting.read`.
- * - Trying a refused document again and releasing a parked one: `accounting.write`, a recent
- *   sign-in (`SHOP_ADMIN_STEP_UP_PATHS` lists both) and an `Idempotency-Key`.
+ * - Trying a refused document again and releasing a parked one: `accounting.write` and a recent
+ *   sign-in (`SHOP_ADMIN_STEP_UP_PATHS` lists both). Neither needs an `Idempotency-Key`: the
+ *   service answers a document that is already queued as such and changes nothing, so a retry is
+ *   safe by construction.
  *
  * The queue service is built on the `lax_admin` surface, so the company is fixed there: a
  * document of another company answers 404, not 403. Every response is `no-store` (it names
@@ -140,7 +141,6 @@ export async function registerAdminAccountingRoutes(
       async (request, reply) => {
         requireShopStaffCapability(request, "accounting.write");
         requireRecentAuthentication(request, deps.stepUpMaxAuthAgeSeconds);
-        requireIdempotencyKey(request);
         const { documentId } = request.params as { documentId: string };
         const answer = await deps.accountingQueue.tryAgain({
           documentId,
@@ -167,7 +167,6 @@ export async function registerAdminAccountingRoutes(
       async (request, reply) => {
         requireShopStaffCapability(request, "accounting.write");
         requireRecentAuthentication(request, deps.stepUpMaxAuthAgeSeconds);
-        requireIdempotencyKey(request);
         const { documentId } = request.params as { documentId: string };
         const answer = await deps.accountingQueue.release({
           documentId,
