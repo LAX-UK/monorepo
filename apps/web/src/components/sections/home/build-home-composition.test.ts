@@ -9,10 +9,10 @@ vi.mock("server-only", () => ({}));
 
 type SalesQuery = { status?: string; pinned?: boolean };
 const fetchHomeSales = vi.fn<(q: SalesQuery) => Promise<SaleListRow[]>>();
-const fetchHomeLots = vi.fn<(q: { saleId?: string }) => Promise<Lot[]>>();
+const fetchHomeLots = vi.fn<(q: { saleId?: string; ids?: string[] }) => Promise<Lot[]>>();
 vi.mock("@/components/sections/home/home-fetchers", () => ({
   fetchHomeSales: (q: SalesQuery) => fetchHomeSales(q),
-  fetchHomeLots: (q: { saleId?: string }) => fetchHomeLots(q),
+  fetchHomeLots: (q: { saleId?: string; ids?: string[] }) => fetchHomeLots(q),
   fetchHomeSellingStaffImage: async () => null,
 }));
 let categories: Category[] = [];

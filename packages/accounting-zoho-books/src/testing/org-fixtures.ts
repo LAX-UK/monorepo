@@ -1,5 +1,6 @@
 import type { ZohoOrgConfigs } from "../adapter/org-config.js";
 import { parseOrgConfigs } from "../adapter/org-config.js";
+import { TEST_SHARED_ORGANISATION_ID } from "../adapter/organisations.js";
 
 /** Synthetic ids only: none of these exists in any real Books organisation. */
 export const SHOP_ORG_ID = "9000000000001";
@@ -80,9 +81,9 @@ export interface OrgFixtureOptions {
  * The raw settings the organisations are read from, as the start-up code would receive them.
  *
  * London Art Exchange (Shop, lax.art) is NOT VAT registered, matching the live Books organisation.
- * The Bid organisation does not exist yet and its VAT status is an open question for the owners
- * and accountant: this fixture models it as registered only so the VAT paths have an organisation
- * to run against. It is not a statement about the real company.
+ * The Bid organisation's VAT status is an open question for the owners and accountant: this
+ * fixture models it as registered only so the VAT paths have an organisation to run against. It is
+ * not a statement about the real company.
  */
 export function rawOrgSettings(options: OrgFixtureOptions = {}): Record<string, unknown> {
   return {
@@ -103,6 +104,44 @@ export function rawOrgSettings(options: OrgFixtureOptions = {}): Record<string, 
           ),
         }),
   };
+}
+
+/** The settings that belong to the organisation, not the entity: one set per Books organisation. */
+const ORGANISATION_LEVEL = [
+  "laxReferenceField",
+  "duplicateValueZohoCodes",
+  "stripe",
+  "testData",
+] as const;
+
+/**
+ * The fixture settings with both entities on one organisation, as the test deployment sets them:
+ * the Bid block's organisation-level settings are copied onto the Shop block, since an
+ * organisation has one reference field, one clearing account, one Stripe setup and one tag.
+ */
+export function sharedTestOrgSettings(
+  organizationId: string = TEST_SHARED_ORGANISATION_ID,
+  environment: "test" | "live" = "test",
+): Record<string, Record<string, unknown>> {
+  const raw = structuredClone(rawOrgSettings()) as Record<string, Record<string, unknown>>;
+  const bid = raw.london_auction_xchange as Record<string, unknown>;
+  for (const entity of ["london_art_exchange", "london_auction_xchange"]) {
+    const own = raw[entity] as Record<string, unknown>;
+    const shared = Object.fromEntries(
+      ORGANISATION_LEVEL.map((key) => [key, structuredClone(bid[key])]),
+    );
+    raw[entity] = {
+      ...own,
+      ...shared,
+      payments: {
+        ...(own.payments as object),
+        depositAccountId: (bid.payments as Record<string, unknown>).depositAccountId,
+      },
+      organizationId,
+      environment,
+    };
+  }
+  return raw;
 }
 
 export function testOrgConfigs(options: OrgFixtureOptions = {}): ZohoOrgConfigs {

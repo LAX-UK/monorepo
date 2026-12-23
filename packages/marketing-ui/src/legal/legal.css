@@ -52,7 +52,8 @@
     color: var(--color-on-surface-variant);
     text-decoration: none;
     white-space: nowrap;
-    transition: color 150ms ease, background-color 150ms ease;
+    transition: color var(--lax-motion-hover) var(--lax-ease-out), background-color
+      var(--lax-motion-hover) var(--lax-ease-out);
   }
 
   .lax-legal-hub__link:hover {
@@ -301,7 +302,8 @@
     font-weight: 500;
     color: var(--color-on-surface-variant);
     text-decoration: none;
-    transition: opacity 150ms ease, color 150ms ease;
+    transition: opacity var(--lax-motion-hover) var(--lax-ease-out), color var(--lax-motion-hover)
+      var(--lax-ease-out);
   }
 
   .lax-legal__anchor:hover {
@@ -367,7 +369,7 @@
     border-radius: var(--legal-radius);
     color: inherit;
     text-decoration: none;
-    transition: border-color 150ms ease;
+    transition: border-color var(--lax-motion-hover) var(--lax-ease-out);
   }
 
   .lax-legal__index-link:hover {
@@ -531,7 +533,7 @@
     line-height: 1.4;
     color: var(--color-on-surface-variant);
     text-decoration: none;
-    transition: color 150ms ease;
+    transition: color var(--lax-motion-hover) var(--lax-ease-out);
   }
 
   .lax-legal-toc--rail .lax-legal-toc__link {

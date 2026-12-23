@@ -63,7 +63,7 @@ Each number matches the section of the same number below.
 - `resolveHomeState` (`packages/domain/src/home-state.ts`) returns `liveSaleIds` by soonest close and `comingUpSaleIds` by soonest start, with sale id as the tie-break.
 - `lotPoolSaleIds` (`get-home-data.lot-pool.ts`) feeds "Bid now" `liveSaleIds.slice(0, 4)` and "Highlights" `comingUpSaleIds.slice(0, 4)`. `pickLotPool` then takes one lot from each sale in turn, in that order, with at most 3 per department while other departments still have lots, in whole rows of 4, at most 8.
 - **Pins play no part in either order.** They do only three things:
-  - They choose the lead among live sales (`pickLive`). When several live sales are pinned, the lead is the pinned sale that **closes soonest**, not pin 1.
+  - They choose the lead among live sales (`pickLive`). Since PR H, when several live sales are pinned, **pin 1 leads** (the first pinned live sale in pin order); with no pinned live sale, the sale that closes soonest leads.
   - They add slides to the cover (`coverSaleIds`: the lead, then pinned live sales, then pinned scheduled sales in pin order, up to 3).
   - Through the cover, they reach the pool only indirectly: lots the cover and wall claim are left out of it.
 - A pinned sale that is 5th or later by close or start time gives no lots to the pool at all. A pinned sale outside the 12 sales read is not seen by any section (before PR I).
@@ -593,14 +593,14 @@ Small PRs, each with the screenshots and tests above and an independent review a
 | E | **Feature from lists and the lot page.** `useFeatureOnHome`, the lots list and sale Lots tab menus and badge, the lot page item and header badge, the `featuredRank` list field. | A | F |
 | F | **Preview.** `explainHomePage`, `getHomePagePreview`, the settings section, its states and the `#featured-lots` anchor. | B, C, D | E |
 | G (after Q3) | **Featured lots always read.** The home reads a sale's featured ids alongside its first 100 lots; the `notRead` line is removed. | C | E, F |
-| H (after Q1) | **Lead among pinned live sales by pin order** in `pickLive`. | none | any |
-| I (after Q6) | **Built.** **Pinned sales always read.** `GET /sales?pinned=1` (public, at most 3, pin order) and one extra server read merged into the home sales read. | B | any |
+| H (after Q1) | **Lead among pinned live sales by pin order** in `pickLive`. **Built.** | none | any |
+| I (after Q6) | **Pinned sales always read.** `GET /sales?pinned=1` (public, at most 3, pin order) and one extra server read merged into the home sales read. **Built.** | B | any |
 
 Order: A, B and D start together. C starts once B has merged. Then E (after A) and F (after B, C and D). G and H follow if the questions go that way. No migrations: `featured_lot_ids` and `home_pin_order` exist, and the check constraint stays.
 
 ## Open questions (recommended defaults)
 
-1. **When two live sales are pinned, which leads the hero?** Today it is the pinned sale closing soonest, not pin 1. **Default:** pin 1, so pin order means the same thing in the hero and the lot mix (PR H).
+1. **When two live sales are pinned, which leads the hero?** Before PR H it was the pinned sale closing soonest, not pin 1. **Decided:** pin 1, so pin order means the same thing in the hero and the lot mix (PR H, built).
 2. **Public subtitles.** Change "closing soonest first" and "opening soonest first" as in decision 11? **Default:** yes, always. Keep no conditional wording.
 3. **Featured lots past the first 100 lots read.** The home reads 100 lots per sale, newest catalogued first, so in a large sale an older featured lot is never considered. The sale page already reads every lot when staff have featured some (`saleroom-page-data.service.ts`). **Default:** do the same kind of thing on the home page, but cheaper: read the featured ids by id, at most 12 more rows per sale (PR G). Until then, show the `notRead` line in the preview.
 4. **Featuring a lot in a draft sale from the lists.** **Default:** allowed, as in the Cover tab. It lets staff prepare before the sale is published. The badge shows.

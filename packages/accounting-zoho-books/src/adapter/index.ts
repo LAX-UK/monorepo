@@ -45,7 +45,12 @@ export { orgFor, type OrgChoice, type ZohoApi } from "./api.js";
 export type { VendorPort } from "@auction/accounting-domain";
 export { DRY_RUN, type ZohoWriteMode } from "./write-gate.js";
 export { parseBooksDestinationBinding } from "./destination-binding.js";
-export { BOOKS_ORGANISATIONS } from "./organisations.js";
+export {
+  BOOKS_ORGANISATIONS,
+  BOOKS_TEST_DEPLOYMENT_ORGANISATIONS,
+  TEST_SHARED_ORGANISATION_ID,
+  booksOrganisationsFor,
+} from "./organisations.js";
 export { TEST_NAME_PREFIX, TEST_REFERENCE_PREFIX } from "./test-stamp.js";
 
 /**

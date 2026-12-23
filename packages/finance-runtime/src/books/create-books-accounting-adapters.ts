@@ -6,7 +6,6 @@ import {
 } from "@auction/accounting-domain";
 import {
   type AccountingPorts,
-  BOOKS_ORGANISATIONS,
   type CallBudget,
   TRANSIENT_REJECTION_PREFIXES,
   type ZohoApi,
@@ -17,6 +16,7 @@ import {
   type ZohoTokenStore,
   type ZohoTransport,
   assertNoArtOrganisationOutsideProduction,
+  booksOrganisationsFor,
   createFetchTransport,
   createZohoBooksAdapter,
   createZohoBooksDryRunAdapter,
@@ -95,7 +95,7 @@ export interface BooksAccountingAdapters {
  */
 export function createBooksAccountingAdapters(
   env: BooksAccountingEnv,
-  organisations: DestinationBinding = BOOKS_ORGANISATIONS,
+  organisations: DestinationBinding = booksOrganisationsFor(env.APP_ENV),
   http?: BooksHttpDeps,
 ): BooksAccountingAdapters | null {
   const raw = env.ZOHO_BOOKS_ORG_CONFIG?.trim();
@@ -104,8 +104,9 @@ export function createBooksAccountingAdapters(
   assertNoArtOrganisationOutsideProduction(env.APP_ENV, "ZOHO_BOOKS_ORG_CONFIG", raw);
   const protection = { appEnv: env.APP_ENV };
   const orgs = parseOrgConfigs(readJson(raw, "ZOHO_BOOKS_ORG_CONFIG"), protection);
-  // The organisation ids per mode live in one place (`BOOKS_ORGANISATIONS`), checked against
-  // the organisation settings here; tests pass their own.
+  // The organisation ids per mode live in one place per deployment (`booksOrganisationsFor`: the
+  // test table only on `APP_ENV=test`), checked against the organisation settings here; tests
+  // pass their own.
   const destinations = parseBooksDestinationBinding(organisations, orgs, protection);
   return {
     byMode: {

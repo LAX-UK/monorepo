@@ -84,7 +84,7 @@ export function FileDropzone({
         compact
           ? "flex-row flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2.5 text-left"
           : "flex-col items-center justify-center gap-1.5 px-4 py-6 text-center",
-        "border-staff-line-strong bg-staff-surface transition-[border-color,background-color] duration-150 ease-out",
+        "border-staff-line-strong bg-staff-surface transition-[border-color,background-color]",
         "hover:border-staff-line-hover hover:bg-staff-hover",
         "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-staff-focus",
         // Held over: a solid ink edge and a tint, so it reads as ready to take the file. Ink, not
