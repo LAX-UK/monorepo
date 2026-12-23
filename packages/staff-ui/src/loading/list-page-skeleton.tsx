@@ -42,7 +42,7 @@ const metricColumns: Record<number, string> = {
  */
 function MetricsLoading({ label, count }: { label: string; count: number }) {
   return (
-    <section aria-label={label} aria-busy="true" className="flex flex-col gap-2">
+    <section aria-label={label} className="flex flex-col gap-2">
       <div className="flex min-h-5 items-center justify-between gap-3 px-0.5">
         <p className="text-staff-xs text-staff-muted">
           <Skeleton className="h-3 w-24" />
@@ -106,10 +106,9 @@ export function ListPageSkeleton({
   description,
   columns,
   action = false,
-  footnote = false,
+  exportAction = false,
   metrics = 0,
   views = true,
-  toolbar = true,
   density = "comfortable",
   selectable = false,
 }: {
@@ -123,19 +122,14 @@ export function ListPageSkeleton({
   /** Whether the page has a primary action beside its title: a placeholder button of that size. */
   action?: boolean;
   /**
-   * A line of explanation under the table. `true` draws a bar; the page's own sentence, passed as
-   * a string, is drawn as text so it wraps as the real one does.
+   * Whether the page passes `exportAction` (a secondary button such as "Export page", which sits
+   * left of the primary action and wraps under the title on a phone): a placeholder of its size.
    */
-  footnote?: boolean | string;
+  exportAction?: boolean;
   /** How many metrics the page's summary shows; 0 for none. */
   metrics?: number;
   /** Whether the list has view tabs. */
   views?: boolean;
-  /**
-   * Whether the table has a search and filter toolbar. Off for a plain table such as a short
-   * catalogue, which has none; `views` then has nothing to sit in and is ignored.
-   */
-  toolbar?: boolean;
   /** The table's row density, as `DataTable` takes it, so the rows are already the final height. */
   density?: TableDensity;
   /** Whether the real table has a checkbox column, so the first column starts where it does. */
@@ -154,37 +148,37 @@ export function ListPageSkeleton({
         {...(action
           ? { primaryAction: <Skeleton className="h-control-md w-44 rounded-staff-sm" /> }
           : {})}
+        {...(exportAction
+          ? { secondaryActions: <Skeleton className="h-control-sm w-30 rounded-staff-sm" /> }
+          : {})}
       />
       {metrics > 0 ? (
         <MetricsLoading label={`${title} summary, loading`} count={Math.min(metrics, 4)} />
       ) : null}
       <div className="relative">
         <div className="overflow-clip bg-staff-surface rounded-staff-lg border border-staff-line">
-          {toolbar ? (
-            <div
-              data-staff-sticky-toolbar=""
-              className="border-b border-staff-line bg-staff-surface md:sticky md:top-[var(--staff-sticky-top,0px)] md:z-20"
-            >
-              <div className="flex flex-col">
-                {views ? (
-                  <div className="flex h-[41px] items-center gap-4 border-b border-staff-line-subtle px-4">
-                    <Skeleton className="h-3 w-12" />
-                    <Skeleton className="h-3 w-16" />
-                    <Skeleton className="h-3 w-14" />
-                  </div>
-                ) : null}
-                <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 md:flex-nowrap">
-                  <Skeleton className="h-control-sm w-full rounded-staff-sm md:w-auto md:min-w-0 md:flex-1" />
-                  <Skeleton className="h-control-sm w-20 rounded-staff-sm" />
-                  <Skeleton className="hidden h-control-sm w-24 rounded-staff-sm md:block" />
+          <div
+            data-staff-sticky-toolbar=""
+            className="border-b border-staff-line bg-staff-surface md:sticky md:top-[var(--staff-sticky-top,0px)] md:z-20"
+          >
+            <div className="flex flex-col">
+              {views ? (
+                <div className="flex h-[41px] items-center gap-4 border-b border-staff-line-subtle px-4">
+                  <Skeleton className="h-3 w-12" />
+                  <Skeleton className="h-3 w-16" />
+                  <Skeleton className="h-3 w-14" />
                 </div>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 md:flex-nowrap">
+                <Skeleton className="h-control-sm w-full rounded-staff-sm md:w-auto md:min-w-0 md:flex-1" />
+                <Skeleton className="h-control-sm w-20 rounded-staff-sm" />
+                <Skeleton className="hidden h-control-sm w-24 rounded-staff-sm md:block" />
               </div>
             </div>
-          ) : null}
+          </div>
           <div data-staff-sticky-header="" className="hidden md:block overflow-x-clip">
             <table
               aria-label={label}
-              aria-busy="true"
               aria-rowcount={1}
               className="w-full table-fixed border-collapse text-staff-sm"
             >
@@ -259,11 +253,7 @@ export function ListPageSkeleton({
               </tbody>
             </table>
           </div>
-          <ul
-            aria-label={label}
-            aria-busy="true"
-            className="divide-y divide-staff-line-subtle md:hidden"
-          >
+          <ul aria-label={label} className="divide-y divide-staff-line-subtle md:hidden">
             {Array.from({ length: 6 }, (_, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
               <li key={index} aria-hidden className="flex flex-col gap-2 px-4 py-3">
@@ -274,38 +264,6 @@ export function ListPageSkeleton({
           </ul>
         </div>
         <p aria-live="polite" className="sr-only" />
-      </div>
-      {footnote ? (
-        typeof footnote === "string" ? (
-          <p className="flex items-center gap-2 text-staff-xs text-staff-muted">
-            <Skeleton className="size-3.5 shrink-0" />
-            {footnote}
-          </p>
-        ) : (
-          <Skeleton className="h-3 w-3/4" />
-        )
-      ) : null}
-    </div>
-  );
-}
-
-/**
- * A page while it loads, when nothing is known about it: no title and no column names, only
- * quiet blocks where a heading and a table will be. For the loading file that stands in for any
- * page that has none of its own, so it can never show another page's name, or a fake one.
- */
-export function NeutralPageSkeleton() {
-  return (
-    <div className="flex flex-col gap-6" aria-busy="true">
-      <output className="sr-only">Loading</output>
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="h-4 w-72 max-w-full" />
-      </div>
-      <div className="flex flex-col gap-3 rounded-staff-lg border border-staff-line bg-staff-surface p-4">
-        {[0, 1, 2, 3, 4].map((row) => (
-          <Skeleton key={row} className="h-9 w-full" />
-        ))}
       </div>
     </div>
   );

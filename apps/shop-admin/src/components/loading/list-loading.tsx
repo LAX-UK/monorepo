@@ -22,6 +22,8 @@ export function ListLoading({ screen }: { screen: ListScreenId }) {
         description={spec.description}
         columns={spec.columns}
         action={spec.action === true}
+        exportAction={spec.exportAction === true}
+        views={spec.views !== false}
         metrics={spec.metrics ?? 0}
         selectable={spec.selectable === true}
         density={spec.density ?? "comfortable"}

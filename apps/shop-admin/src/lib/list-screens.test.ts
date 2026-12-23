@@ -82,6 +82,10 @@ describe("LAX Admin list loading screens", () => {
         real.text.includes("metrics: {") || real.text.includes("releaseAlertMetricStrip("),
       );
       expect("action" in screen).toBe(real.text.includes("primaryAction"));
+      // A list that passes `exportAction` draws its placeholder, and one that does not draws none.
+      expect("exportAction" in screen).toBe(real.text.includes("exportAction="));
+      // Only a list that passes no `views` says so: the tab row is not there to draw.
+      expect("views" in screen).toBe(!real.text.includes("views={"));
       // ListPage's rows are compact unless the list sets comfortable.
       expect("density" in screen).toBe(!real.text.includes('defaultDensity: "comfortable"'));
     });

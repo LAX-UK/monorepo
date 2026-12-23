@@ -18,10 +18,17 @@ export type ListScreen = {
   columns: readonly ListPageSkeletonColumn[];
   /** A primary action beside the title. */
   action?: true;
+  /**
+   * An export button beside the title, passed to the page as `exportAction` (not `primaryAction`);
+   * it sits left of the primary action and wraps under the title on a phone.
+   */
+  exportAction?: true;
   /** How many metrics the summary strip shows. */
   metrics?: number;
   /** A checkbox column for bulk actions. */
   selectable?: true;
+  /** No view tabs: the list does not pass `views`, so there is no tab row above its search. */
+  views?: false;
   /** Compact rows, for a list that does not set `defaultDensity: "comfortable"` as most do. */
   density?: "compact";
 };
@@ -92,6 +99,7 @@ export const LIST_SCREENS = {
       { header: "Created", width: "176px", hideBelow: "lg" },
       ROW_ACTIONS,
     ],
+    exportAction: true,
     metrics: 3,
     selectable: true,
   },
@@ -137,6 +145,7 @@ export const LIST_SCREENS = {
       { header: "Last seen", width: "120px" },
       ROW_ACTIONS,
     ],
+    exportAction: true,
     metrics: 2,
     selectable: true,
   },
@@ -250,6 +259,7 @@ export const LIST_SCREENS = {
       { header: "When", width: "184px" },
       ROW_ACTIONS,
     ],
+    views: false,
   },
   helpArticles: {
     source: "help/help-articles-list.client.tsx",
