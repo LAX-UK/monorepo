@@ -51,6 +51,12 @@ import type { IStripeConnectService } from "../interfaces/stripe-connect.js";
 import type { LotLifecycleQueryService } from "../lot-lifecycle-query.service.js";
 import type { ILotStaffReadService } from "../lot-staff-read.service.js";
 
+/** The lot's place in its sale's featured list, counted from 1; null when it is not in it. */
+function featuredRankOf(featuredLotIds: readonly string[] | undefined, lotId: string) {
+  const index = featuredLotIds?.indexOf(lotId) ?? -1;
+  return index < 0 ? null : index + 1;
+}
+
 export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttpApplicationService {
   constructor(
     private readonly lotService: ILotService,
@@ -167,7 +173,15 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
             lotRow.saleId ? (saleById.get(lotRow.saleId) ?? null) : null,
           );
           const read = atgReads?.get(lotRow.id);
-          return read ? { ...zoned, staff: read } : zoned;
+          const sale = lotRow.saleId ? (saleById.get(lotRow.saleId) ?? null) : null;
+          const featured = sale
+            ? {
+                saleStatus: sale.status,
+                saleFeaturedCount: (sale.featuredLotIds ?? []).length,
+                featuredRank: featuredRankOf(sale.featuredLotIds, lotRow.id),
+              }
+            : {};
+          return { ...zoned, ...featured, ...(read ? { staff: read } : {}) };
         });
         return { data: withZone.map(mapLotToStaffListRow) };
       }
