@@ -41,7 +41,11 @@ import { type HomeSaleFacts, liveCardSaleIds, resolveHomeState } from "@auction/
 import { HANG_MAX_WORKS } from "@auction/marketing-ui/hang/hang-layout";
 import type { Lot } from "@auction/types";
 
-import { HOME_UPCOMING_LIMIT } from "@/components/sections/home/get-home-data.constants";
+import {
+  HOME_PINNED_SALES_LIMIT,
+  HOME_UPCOMING_LIMIT,
+} from "@/components/sections/home/get-home-data.constants";
+import { withPinnedSales } from "@/components/sections/home/with-pinned-sales";
 
 /** Lots a home section may show: on sale, coming up or sold. Withdrawn and draft lots never. */
 const HOME_LOT_STATUSES: ReadonlySet<Lot["status"]> = new Set(["active", "scheduled", "ended"]);
@@ -71,6 +75,7 @@ function showable(lots: readonly Lot[] | undefined): Lot[] {
  */
 export async function buildHomeComposition(now: Date): Promise<HomeComposition> {
   let salesRows: SaleListRow[] = [];
+  let pinnedRows: SaleListRow[] = [];
   let endedRows: SaleListRow[] = [];
   let salesLoaded = true;
   try {
@@ -84,6 +89,16 @@ export async function buildHomeComposition(now: Date): Promise<HomeComposition> 
     console.error("[buildHomeComposition] data load failed", err);
   }
   try {
+    // A pinned sale past the 12 above is still read, so pins hold on a long calendar.
+    pinnedRows = await fetchHomeSales({
+      statuses: ["scheduled", "active"],
+      pinned: true,
+      limit: HOME_PINNED_SALES_LIMIT,
+    });
+  } catch (err) {
+    console.error("[buildHomeComposition] pinned sales load failed", err);
+  }
+  try {
     // "The last 12 months" is the newest 12 ended sales within the results window: a cap on the
     // reads (one lot read per sale), generous at today's cadence of a sale or two a month.
     endedRows = await fetchHomeSales({ status: "ended", sort: "endDesc", limit: 12 });
@@ -93,7 +108,7 @@ export async function buildHomeComposition(now: Date): Promise<HomeComposition> 
 
   // A sale run on ATG is a LAX draft: read as upcoming, live or ended, so the home state and cover
   // lead with it like any other sale (bidding itself stays on ATG).
-  const rows = [...salesRows, ...endedRows].map((row) => ({
+  const rows = [...withPinnedSales(salesRows, pinnedRows), ...endedRows].map((row) => ({
     ...row,
     sale: atgDisplaySale(row.sale, now),
     atgPhase: atgSalePhase(row.sale, now),

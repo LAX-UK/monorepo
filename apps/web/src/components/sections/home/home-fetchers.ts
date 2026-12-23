@@ -19,6 +19,8 @@ export type HomeSaleListQuery = {
   limit?: number;
   offset?: number;
   sort?: "createdDesc" | "startAsc" | "endDesc";
+  /** Only the sales pinned to the home page, in pin order. */
+  pinned?: boolean;
 };
 
 function buildHomeSalesQuery(params: HomeSaleListQuery): Record<string, string> {
@@ -30,6 +32,7 @@ function buildHomeSalesQuery(params: HomeSaleListQuery): Record<string, string> 
   else if (params.status) q.status = params.status;
   if (params.categoryId) q.categoryId = params.categoryId;
   if (params.sort) q.sort = params.sort;
+  if (params.pinned) q.pinned = "1";
   return q;
 }
 

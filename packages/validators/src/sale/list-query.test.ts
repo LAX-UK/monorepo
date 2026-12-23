@@ -42,4 +42,10 @@ describe("listSalesQuerySchema ids", () => {
     );
     expect(listSalesQuerySchema.safeParse({ ids: many.join(",") }).success).toBe(false);
   });
+
+  it("reads pinned=1 as the pinned filter, and refuses any other value", () => {
+    expect(listSalesQuerySchema.parse({ pinned: "1" }).pinned).toBe("1");
+    expect(listSalesQuerySchema.parse({}).pinned).toBeUndefined();
+    expect(listSalesQuerySchema.safeParse({ pinned: "0" }).success).toBe(false);
+  });
 });

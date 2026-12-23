@@ -128,6 +128,35 @@ describe("GET /sales cache for anonymous callers", () => {
   });
 });
 
+describe("GET /sales?pinned=1", () => {
+  const base = { sort: "createdDesc" as const, limit: 20, offset: 0 };
+
+  it("asks for the pinned sales only, and never more than 3", async () => {
+    const { http, listForPublicApi } = build({ rows: [] });
+    await http.listSales({ query: { ...base, pinned: "1", limit: 100 }, viewer: {} });
+    expect(listForPublicApi).toHaveBeenCalledWith(
+      expect.objectContaining({ pinnedOnly: true, limit: 3 }),
+      expect.anything(),
+    );
+  });
+
+  it("leaves the list alone without the filter", async () => {
+    const { http, listForPublicApi } = build({ rows: [] });
+    await http.listSales({ query: base, viewer: {} });
+    expect(listForPublicApi).toHaveBeenCalledWith(
+      expect.objectContaining({ pinnedOnly: false, limit: 20 }),
+      expect.anything(),
+    );
+  });
+
+  it("keeps the pinned list apart from the plain list in the public cache", async () => {
+    const { http, listForPublicApi } = build({ rows: [] });
+    await http.listSales({ query: base, viewer: {} });
+    await http.listSales({ query: { ...base, pinned: "1" }, viewer: {} });
+    expect(listForPublicApi).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("GET /sales/:id", () => {
   const detail = {
     data: { sale: endedSale, lots: [], viewer: { isFollowing: false } },

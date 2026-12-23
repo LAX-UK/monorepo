@@ -25,6 +25,9 @@ import type { SaleBiddersService } from "../sale-bidders.service.js";
 import type { SaleListReadService } from "../sale-list-read.service.js";
 import type { ISaleResultsSummaryService } from "../sale-results-summary.service.js";
 
+/** The home page pins at most 3 sales (a database check), so a pinned list never needs more. */
+const MAX_PINNED_SALES = 3;
+
 export class CatalogSaleReadHttpApplicationService
   implements ICatalogSaleReadHttpApplicationService
 {
@@ -58,7 +61,8 @@ export class CatalogSaleReadHttpApplicationService
       needsSetup: query.needsSetup === "1",
       staffState: query.staffState ? { bucket: query.staffState, now: new Date() } : undefined,
       saleIds: query.ids,
-      limit: query.limit,
+      pinnedOnly: query.pinned === "1",
+      limit: query.pinned === "1" ? Math.min(query.limit, MAX_PINNED_SALES) : query.limit,
       offset: query.offset,
       sort: query.sort,
     };
