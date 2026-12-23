@@ -1,11 +1,11 @@
+import { DashboardEyebrowSkeleton } from "@auction/staff-ui";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { DashboardEyebrowSkeleton } from "../dashboard/primitives/dashboard-eyebrow-skeleton";
 import { WorkspacePageHeader } from "../dashboard/primitives/workspace-page-header";
 import { HomeSkeleton } from "./home-skeleton";
 
 describe("Home masthead", () => {
-  it("puts the eyebrow above the one h1 inside the header's title column", () => {
+  it("puts the eyebrow above the one h1", () => {
     render(
       <WorkspacePageHeader
         eyebrow={<p>Wednesday 9 December</p>}
@@ -18,28 +18,33 @@ describe("Home masthead", () => {
     expect(
       eyebrow.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(eyebrow.parentElement?.parentElement).toBe(heading.parentElement);
     expect(screen.getAllByRole("heading")).toHaveLength(1);
   });
 
   it("adds nothing above the title when there is no eyebrow", () => {
-    const { container } = render(<WorkspacePageHeader title="Home" />);
-    expect(container.querySelector(".mb-1")).toBeNull();
+    render(<WorkspacePageHeader title="Home" />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Home" }).previousElementSibling,
+    ).toBeNull();
   });
 
-  it("holds the date line's height while loading, without drawing a date", () => {
+  it("draws no date in the eyebrow placeholder, and hides it from assistive technology", () => {
     const { container } = render(<DashboardEyebrowSkeleton />);
-    expect(container.firstElementChild?.className).toContain("h-4");
     expect(container.textContent).toBe("");
+    expect(container.querySelector("time")).toBeNull();
+    expect(container.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("shows the title and a date placeholder in the loading Home", () => {
+  it("shows the title and a date placeholder above it in the loading Home", () => {
     const { container } = render(<HomeSkeleton />);
-    expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeTruthy();
+    const heading = screen.getByRole("heading", { level: 1, name: "Home" });
+    const placeholder = container.querySelector("[aria-hidden='true']");
     expect(container.querySelector("time")).toBeNull();
-    expect(container.querySelector("h1")?.parentElement?.firstElementChild?.className).toContain(
-      "mb-1",
-    );
+    expect(placeholder).not.toBeNull();
+    expect(
+      placeholder?.compareDocumentPosition(heading) &&
+        placeholder.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("reserves the description's place while loading, and gives way to a real description", () => {

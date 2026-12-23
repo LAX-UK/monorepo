@@ -1,9 +1,5 @@
 import { LONDON_TIME_ZONE, formatTime } from "@auction/datetime";
-
-/** The first word of a name, or null when there is none to greet. */
-function firstName(name: string | null | undefined): string | null {
-  return name?.trim().split(/\s+/)[0] || null;
-}
+import { staffFirstName } from "@auction/staff-ui";
 
 /**
  * The title of Home: "Good morning, Alex", "Good afternoon, Alex" or "Good evening, Alex" by the
@@ -11,7 +7,7 @@ function firstName(name: string | null | undefined): string | null {
  * unknown.
  */
 export function homeGreeting(now: Date, name: string | null | undefined): string {
-  const first = firstName(name);
+  const first = staffFirstName(name);
   if (!first) return "Home";
   const hour = Number(formatTime(now, LONDON_TIME_ZONE).slice(0, 2));
   const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";

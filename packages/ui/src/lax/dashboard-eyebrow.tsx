@@ -2,6 +2,12 @@ import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
 import { formatMastheadDate } from "@auction/datetime/masthead";
 import { cn } from "../lib/utils.js";
 
+/** The masthead line's type, shared with its loading skeleton so both are one line tall. */
+export const DASHBOARD_EYEBROW_CLASS = cn(
+  "font-lax text-lax-12 leading-4 font-medium tracking-[0.02em] text-lax-muted",
+  "in-data-[lax-density=client]:text-lax-13 in-data-[lax-density=client]:leading-4",
+);
+
 export type DashboardEyebrowProps = {
   /**
    * The moment whose London calendar day is shown. Compute `now` once per request in the server
@@ -20,13 +26,7 @@ export type DashboardEyebrowProps = {
  */
 export function DashboardEyebrow({ date, className }: DashboardEyebrowProps) {
   return (
-    <p
-      className={cn(
-        "font-lax text-lax-12 leading-4 font-medium tracking-[0.02em] text-lax-muted",
-        "in-data-[lax-density=client]:text-lax-13 in-data-[lax-density=client]:leading-4",
-        className,
-      )}
-    >
+    <p className={cn(DASHBOARD_EYEBROW_CLASS, className)}>
       <time dateTime={dayKey(date, LONDON_TIME_ZONE)}>{formatMastheadDate(date)}</time>
     </p>
   );

@@ -21,6 +21,11 @@ export type PageHeaderProps = {
    * pages (PRD-4). It sits between the title and the status badges.
    */
   reference?: React.ReactNode;
+  /**
+   * A quiet line above the title and its actions: the masthead date on a dashboard
+   * (`DashboardEyebrow`, or `DashboardEyebrowSkeleton` while it loads). Not a heading.
+   */
+  eyebrow?: React.ReactNode;
   /** Status badge(s) beside the title, on record pages. */
   status?: React.ReactNode;
   /** A line of key facts under the title on record pages: amount, owner, dates. */
@@ -45,6 +50,7 @@ export function PageHeader({
   renderHeading = false,
   description,
   breadcrumbs,
+  eyebrow,
   reference,
   status,
   meta,
@@ -55,33 +61,43 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   const hasActions = Boolean(primaryAction || secondaryActions || overflow);
-  return (
-    <header className={cn("flex flex-col gap-4", className)}>
-      {breadcrumbs}
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-            {renderHeading ? title : <h1 className={STAFF_PAGE_TITLE_CLASS}>{title}</h1>}
-            {reference}
-            {status}
-          </div>
-          {description ? (
-            <p className="max-w-[72ch] text-staff-sm text-staff-muted">{description}</p>
-          ) : null}
-          {meta ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-staff-sm text-staff-muted">
-              {meta}
-            </div>
-          ) : null}
+  const titleRow = (
+    <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          {renderHeading ? title : <h1 className={STAFF_PAGE_TITLE_CLASS}>{title}</h1>}
+          {reference}
+          {status}
         </div>
-        {hasActions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {overflow}
-            {secondaryActions}
-            {primaryAction}
+        {description ? (
+          <p className="max-w-[72ch] text-staff-sm text-staff-muted">{description}</p>
+        ) : null}
+        {meta ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-staff-sm text-staff-muted">
+            {meta}
           </div>
         ) : null}
       </div>
+      {hasActions ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {overflow}
+          {secondaryActions}
+          {primaryAction}
+        </div>
+      ) : null}
+    </div>
+  );
+  return (
+    <header className={cn("flex flex-col gap-4", className)}>
+      {breadcrumbs}
+      {eyebrow ? (
+        <div className="flex flex-col gap-1">
+          {eyebrow}
+          {titleRow}
+        </div>
+      ) : (
+        titleRow
+      )}
       {tabs}
     </header>
   );

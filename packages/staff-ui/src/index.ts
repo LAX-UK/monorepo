@@ -205,6 +205,8 @@ export { RouteErrorState } from "./display/route-error-state.js";
 export type { RouteErrorStateProps } from "./display/route-error-state.js";
 export { DashboardEyebrow } from "@auction/ui/lax/dashboard-eyebrow";
 export type { DashboardEyebrowProps } from "@auction/ui/lax/dashboard-eyebrow";
+export { staffFirstName } from "./lib/first-name.js";
+export { DashboardEyebrowSkeleton } from "./display/dashboard-eyebrow-skeleton.js";
 export { METRIC_STRIP_MAX, MetricStrip } from "./display/metric-strip.js";
 
 // Charts and KPI tiles

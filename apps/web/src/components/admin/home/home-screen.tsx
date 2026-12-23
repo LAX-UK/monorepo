@@ -29,24 +29,20 @@ export async function HomeScreen({ searchParams }: { searchParams: HomeSearchPar
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <DashboardEyebrow date={now} />
-        <PageHeader
-          title={homeGreeting(now, user.name)}
-          {...(model.viewOnly
-            ? { status: <StatusBadge tone="neutral">View only</StatusBadge> }
-            : {})}
-          {...(action
-            ? {
-                primaryAction: (
-                  <StaffButtonLink variant="primary" href={action.href} Link={Link}>
-                    {action.label}
-                  </StaffButtonLink>
-                ),
-              }
-            : {})}
-        />
-      </div>
+      <PageHeader
+        eyebrow={<DashboardEyebrow date={now} />}
+        title={homeGreeting(now, user.name)}
+        {...(model.viewOnly ? { status: <StatusBadge tone="neutral">View only</StatusBadge> } : {})}
+        {...(action
+          ? {
+              primaryAction: (
+                <StaffButtonLink variant="primary" href={action.href} Link={Link}>
+                  {action.label}
+                </StaffButtonLink>
+              ),
+            }
+          : {})}
+      />
       <HomeBlocks model={model} now={now} />
     </div>
   );
