@@ -12,6 +12,7 @@ import {
 } from "@/server/application/admin-accounting-actions.server";
 import type { AdminMutationResult } from "@/server/application/admin-mutation-result";
 import { accountingHref } from "@/server/domain/accounting.vm";
+import { legalEntityFor } from "@auction/branding";
 import { STAFF_STEP_UP_REQUIRED } from "@auction/identity-contracts/staff-step-up";
 import { toast, useStaffStepUp } from "@auction/staff-ui";
 import {
@@ -80,7 +81,7 @@ export function AccountingQueueScreen(props: Props) {
       {...props}
       listKey="lax-admin.accounting"
       sourceName="Shop and Art"
-      companyName="London Art Exchange Ltd"
+      companyName={legalEntityFor("shop").name}
       ports={{
         href: accountingHref,
         navigation,
