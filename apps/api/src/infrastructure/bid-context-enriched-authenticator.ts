@@ -48,7 +48,11 @@ export class BidContextEnrichedAuthenticator implements IAuthenticator {
     return (await this.identity.diagnoseRejection?.(headers)) ?? null;
   }
 
-  /** Why this request was refused, keyed by its own `Headers`, for the log only. */
+  /**
+   * Why this request was refused, keyed by its own `Headers`. The auth log reads the
+   * reason, and the profileless portfolio read uses it to decide access. A reason is
+   * recorded only after the token was verified, so an unverified request never has one.
+   */
   private readonly refusals = new WeakMap<
     Headers,
     { branch: AuthRefusalBranch; hasSessionId: boolean }
