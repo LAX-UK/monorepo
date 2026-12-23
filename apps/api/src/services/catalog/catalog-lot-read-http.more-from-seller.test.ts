@@ -58,6 +58,7 @@ function setup(options: {
   sale?: unknown;
   open?: ReturnType<typeof row>[];
   upcoming?: ReturnType<typeof row>[];
+  sales?: Array<{ id: string; title: string }>;
 }) {
   const lot = options.lot === undefined ? current : options.lot;
   const listLotsForPublicApi = vi.fn(async (filter: { status?: string }) => ({
@@ -67,7 +68,7 @@ function setup(options: {
     lotService: { getById: vi.fn(async () => lot), listLotsForPublicApi } as never,
     saleService: {
       getByIdForPublicCatalog: vi.fn(async () => options.sale ?? null),
-      findByIds: vi.fn(async () => []),
+      findByIds: vi.fn(async () => options.sales ?? []),
     } as never,
     cachedCatalogueListService: new CachedCatalogueListService(memoryCache(), 60),
   });
@@ -116,11 +117,34 @@ describe("more from the same seller (public read)", () => {
   it("asks the list as an anonymous reader, for the seller the lot names", async () => {
     const { http, listLotsForPublicApi } = setup({ open: [row("open-1", "active")] });
     await http.listMoreFromSeller({ lotId: "current" });
-    const [filter, role, staffRoles, members] = listLotsForPublicApi.mock.calls[0] as unknown[];
-    expect(filter).toMatchObject({ status: "active", sellerLegalEntityId: SELLER_ID });
+    const [filter, role, staffRoles, members, serverPartyFilter] = listLotsForPublicApi.mock
+      .calls[0] as unknown[];
+    expect(filter).toMatchObject({ status: "active" });
+    // The seller is the server's own filter; the reader's filter and member accounts carry none.
+    expect(filter).not.toHaveProperty("sellerLegalEntityId");
     expect(role).toBeUndefined();
     expect(staffRoles).toBeUndefined();
-    expect([...(members as Set<string>)]).toEqual([SELLER_ID]);
+    expect(members).toBeUndefined();
+    expect(serverPartyFilter).toEqual({ sellerLegalEntityId: SELLER_ID });
+  });
+
+  it("names each lot's sale, since the lots come from different sales", async () => {
+    const { http } = setup({
+      open: [
+        row("open-1", "active", { saleId: "sale-a" }),
+        row("open-2", "active", { saleId: "sale-b" }),
+        row("open-3", "active"),
+      ],
+      sales: [
+        { id: "sale-a", title: "Autumn Sale" },
+        { id: "sale-b", title: "Winter Sale" },
+      ],
+    });
+    const { body } = await http.listMoreFromSeller({ lotId: "current" });
+    const titles = (body as { data: Array<{ saleTitle: string | null }> }).data.map(
+      (l) => l.saleTitle,
+    );
+    expect(titles).toEqual(["Autumn Sale", "Winter Sale", null]);
   });
 
   it("names no seller, in any field, whatever the rows carry", async () => {

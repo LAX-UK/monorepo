@@ -30,4 +30,14 @@ export const watchCountSchema = z.object({ count: z.coerce.number().optional() }
 /** Row schema for parse* envelope helpers (bid, lot, etc.). Uses zTransformParse. */
 export const bidEnvelopeSchema = zTransformParse(parseBid);
 export const lotEnvelopeSchema = zTransformParse(parseLot);
+/** A lot of the same seller's rail, with the name of the sale it is in (the lots differ in sale). */
+export type LotWithSaleTitle = ReturnType<typeof parseLot> & { saleTitle?: string };
+
+export const moreFromSellerRowSchema = zTransformParse((raw): LotWithSaleTitle => {
+  const saleTitle = toObjectRecord(raw).saleTitle;
+  return {
+    ...parseLot(raw),
+    ...(typeof saleTitle === "string" && saleTitle ? { saleTitle } : {}),
+  };
+});
 export const publicLotViewEnvelopeSchema = zTransformParse(parseLotDetail);

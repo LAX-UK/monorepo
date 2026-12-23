@@ -13,8 +13,10 @@ import { categoryRowSchema } from "@/lib/data/http/categories.schema";
 import { readDataEnvelope, readJsonBody, readListEnvelope } from "@/lib/data/http/envelope";
 import { buildLotListQuery } from "@/lib/data/http/lot-list-query";
 import {
+  type LotWithSaleTitle,
   lotDocumentPublicRowSchema,
   lotEnvelopeSchema,
+  moreFromSellerRowSchema,
   publicLotViewEnvelopeSchema,
   watchCountSchema,
 } from "@/lib/data/http/lots.schema";
@@ -226,7 +228,7 @@ export async function getPublicLotList(params: ListLotsParams): Promise<Lot[]> {
  */
 export const getPublicMoreFromSeller = cache(async function getPublicMoreFromSeller(
   lotId: string,
-): Promise<Lot[]> {
+): Promise<LotWithSaleTitle[]> {
   try {
     const res = await publicFetch(`/lots/${encodeURIComponent(lotId)}/more-from-seller`, [
       publicLotTag(lotId),
@@ -236,7 +238,7 @@ export const getPublicMoreFromSeller = cache(async function getPublicMoreFromSel
     const body = await readJsonBody(res);
     const { rows } = readListEnvelope(
       body,
-      lotEnvelopeSchema,
+      moreFromSellerRowSchema,
       `GET /lots/${lotId}/more-from-seller`,
     );
     return rows.map((lot) => atgDisplayListLot(lot));

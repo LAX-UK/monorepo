@@ -1,6 +1,11 @@
 import { createDb } from "@auction/db";
 import { legalEntity, lot, sale } from "@auction/db/schema";
-import { DrizzleLotRepository, DrizzleSaleRepository } from "@auction/persistence/repositories";
+import type { IPublicLotResultReader } from "@auction/persistence/interfaces";
+import {
+  DrizzleLotRepository,
+  DrizzlePublicLotResultReader,
+  DrizzleSaleRepository,
+} from "@auction/persistence/repositories";
 import { inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createCatalogLotReadHttpFixture } from "../../testing/catalog-lot-read-http-fixture.js";
@@ -144,20 +149,20 @@ describe.skipIf(!HAS_DB)("more from the same seller (integration)", () => {
 
   afterAll(cleanup);
 
-  function http() {
+  function http(publicLotResults: IPublicLotResultReader | null = null) {
     const deps = {
       lotRepo,
       saleRepo,
       saleChannelReader: null,
-      publicLotResults: null,
+      publicLotResults,
       catalogueMediaUrlResolver: undefined,
       mediaAssetEnricher: undefined,
     } as unknown as LotServiceDeps;
     return createCatalogLotReadHttpFixture({
       lotService: {
         getById: (lotId: string) => lotRepo.findById(lotId),
-        listLotsForPublicApi: (filter, role, staff, members) =>
-          listLotsForPublicApi(deps, filter, role, staff, members),
+        listLotsForPublicApi: (filter, role, staff, members, serverPartyFilter) =>
+          listLotsForPublicApi(deps, filter, role, staff, members, serverPartyFilter),
       },
       saleService: {
         getByIdForPublicCatalog: (saleId: string) => saleRepo.findById(saleId),
@@ -210,6 +215,30 @@ describe.skipIf(!HAS_DB)("more from the same seller (integration)", () => {
 
   it("names no seller anywhere in the response: no id, account, user or name", async () => {
     const { json } = await read(ids.current);
+    for (const secret of [ids.seller, userId, SELLER_NAME, "Seller person"]) {
+      expect(json).not.toContain(secret);
+    }
+    for (const key of ["seller", "Seller", "legalEntity", "consignor"]) {
+      expect(json).not.toContain(key);
+    }
+  });
+
+  it("names the sale each lot belongs to", async () => {
+    const { body } = await http().listMoreFromSeller({ lotId: ids.current });
+    const rows = (body as { data: Array<{ id: string; saleTitle: string | null }> }).data;
+    expect(rows.find((l) => l.id === ids.endsSoonest)?.saleTitle).toBe(
+      `Sale ${ids.openSale.slice(-3)}`,
+    );
+    expect(rows.find((l) => l.id === ids.standaloneOpen)?.saleTitle).toBeNull();
+  });
+
+  it("names no seller either when production's result presenter strips the rows", async () => {
+    const response = await http(new DrizzlePublicLotResultReader(db)).listMoreFromSeller({
+      lotId: ids.current,
+    });
+    const json = JSON.stringify(response.body);
+    expect(response.status).toBe(200);
+    expect(json).toContain(ids.endsSoonest);
     for (const secret of [ids.seller, userId, SELLER_NAME, "Seller person"]) {
       expect(json).not.toContain(secret);
     }

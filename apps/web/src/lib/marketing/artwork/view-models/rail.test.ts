@@ -121,6 +121,17 @@ describe("the seller rail", () => {
     expect(rail.cards.map((card) => card.id)).toEqual(["peer"]);
   });
 
+  it("names the sale of each card, since the seller's lots are in different sales", () => {
+    const rail = mapSiblingsToRailVM(
+      current,
+      null,
+      null,
+      [{ ...lot("a"), saleTitle: "Autumn Sale" }, lot("b")],
+      () => null,
+    );
+    expect(rail.cards.map((card) => card.saleTitle)).toEqual(["Autumn Sale", undefined]);
+  });
+
   it("carries no seller identifier on a card, since the server sends none", () => {
     // What the public read returns: no seller on the row, so none on the card.
     const rail = mapSiblingsToRailVM(current, null, null, many(2), () => null);

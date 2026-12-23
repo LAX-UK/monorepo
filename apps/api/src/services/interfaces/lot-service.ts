@@ -7,6 +7,7 @@ import type { LotCancelledPayload } from "../../domain/lot-events.js";
 import type { AuthzError, LotError } from "../../lib/errors.js";
 import type { LotForViewer, LotViewer, ReadableAnyLot } from "../../lib/public-lot-parties.js";
 import type { ReturnToInventoryInput } from "../lot-transition-orchestrator.js";
+import type { ServerPartyFilter } from "../lot/lot-public-api.js";
 import type { ListBidsForPublicApiResult } from "../lot/lot-types.js";
 
 export interface ILotReadService {
@@ -19,6 +20,7 @@ export interface ILotReadService {
     viewerRole: string | undefined,
     viewerStaffRoles?: StaffRoles | undefined,
     memberAccountIds?: ReadonlySet<string>,
+    serverPartyFilter?: ServerPartyFilter,
   ): Promise<{ data: ReadableAnyLot[] }>;
 
   /**

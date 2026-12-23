@@ -405,14 +405,13 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
 
     const key = this.cachedCatalogueListService.buildKey("lots", { moreFromSeller: lot.id });
     const data = await this.cachedCatalogueListService.getOrLoad(key, async () => {
-      // The seller filter is the server's, not the reader's, so it is kept for this anonymous
-      // read (`memberAccountIds` is how the list lets a filter on an account through).
+      // The seller is the server's choice, not the reader's: it goes in `serverPartyFilter`, and
+      // `memberAccountIds` (the reader's own accounts) is left out, as for any anonymous read.
       const read = async (status: "active" | "scheduled", limit: number) =>
         (
           await this.lotService.listLotsForPublicApi(
             {
               status,
-              sellerLegalEntityId: sellerId,
               sort: "endingAsc",
               limit: limit + 1,
               offset: 0,
@@ -420,7 +419,8 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
             },
             undefined,
             undefined,
-            new Set([sellerId]),
+            undefined,
+            { sellerLegalEntityId: sellerId },
           )
         ).data
           .filter((other) => other.id !== lot.id)
@@ -436,8 +436,17 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
         { saleService: this.saleService, invoicedSalePrices: this.invoicedSalePrices },
         rows,
       );
+      // The rail's lots come from different sales, so each card says which. The lots are of public
+      // sales, whose names are public.
+      const sales = await this.saleService.findByIds([
+        ...new Set(rows.flatMap((row) => (row.saleId ? [row.saleId] : []))),
+      ]);
+      const saleTitleById = new Map(sales.map((s) => [s.id, s.title]));
       // `mapLotToSummary` lists the fields it carries, and none names a seller.
-      return withPricing.map(mapLotToSummary);
+      return withPricing.map((row) => ({
+        ...mapLotToSummary(row),
+        saleTitle: (row.saleId && saleTitleById.get(row.saleId)) || null,
+      }));
     });
     return { status: 200, body: { data } };
   }

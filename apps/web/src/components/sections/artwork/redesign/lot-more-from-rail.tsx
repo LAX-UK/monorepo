@@ -69,6 +69,16 @@ function railCardOffersBid(card: LotRailCardVM, cardLive: LiveCardFields | null)
   return action?.kind === "bid";
 }
 
+/** The sale a card's lot is in, short and cut to one line; only a seller rail's cards carry one. */
+function RailSaleName({ saleTitle }: { saleTitle: string | undefined }) {
+  if (!saleTitle) return null;
+  return (
+    <p className="m-0 truncate text-xs text-on-surface-variant" title={saleTitle}>
+      {saleTitle}
+    </p>
+  );
+}
+
 /** Figma: “More from …” with up to four 320px cards and Bid / Follow CTAs.
  */
 export function LotMoreFromRail({
@@ -95,7 +105,7 @@ export function LotMoreFromRail({
     <section className="mt-20 w-full border-t border-border-hairline pt-16">
       <div className="mb-10 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          {rail.heading.startsWith("More from ") ? (
+          {rail.mode === "sale" && rail.heading.startsWith("More from ") ? (
             <>
               <p className="text-base leading-4 text-on-surface-variant">More from</p>
               <h2 className="mt-1 text-2xl font-semibold leading-6 text-on-surface">
@@ -175,6 +185,7 @@ export function LotMoreFromRail({
                         }}
                       />
                     }
+                    meta={<RailSaleName saleTitle={c.saleTitle} />}
                     subtitle={
                       <p className="m-0 text-xs text-on-surface-variant">
                         {c.artistName ? `${c.artistName} \u00B7 ` : null}
@@ -231,6 +242,7 @@ export function LotMoreFromRail({
                     <p className="text-sm font-bold leading-4 text-warning-on-surface">
                       {c.lotNumber != null ? `Lot ${c.lotNumber}` : "Lot"}
                     </p>
+                    <RailSaleName saleTitle={c.saleTitle} />
                     <div>
                       <p className="text-sm font-semibold leading-5 text-on-surface underline-offset-2 group-hover:underline">
                         {c.title}

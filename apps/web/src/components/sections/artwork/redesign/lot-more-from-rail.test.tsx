@@ -220,7 +220,41 @@ describe("LotMoreFromRail", () => {
     expect(screen.queryByText("More from")).not.toBeInTheDocument();
   });
 
-  it("heads the seller rail 'More from' this seller", () => {
+  it("heads the sale rail 'More from' over the sale's name", () => {
+    render(
+      <LotMoreFromRail
+        rail={{ ...rail, heading: "More from Autumn Sale" }}
+        isAuthenticated
+        watchedLotIds={[]}
+        density="compact"
+      />,
+    );
+
+    expect(screen.getByText("More from")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Autumn Sale" })).toBeInTheDocument();
+  });
+
+  it("names each lot's sale on a seller rail's cards", () => {
+    const card = { ...(rail.cards[0] as LotRailCardVM), saleTitle: "Winter Sale" };
+    render(
+      <LotMoreFromRail
+        rail={{ ...rail, mode: "seller", heading: "More from this seller", cards: [card] }}
+        isAuthenticated
+        watchedLotIds={[]}
+        density="compact"
+      />,
+    );
+
+    expect(screen.getByText("Winter Sale")).toBeInTheDocument();
+  });
+
+  it("names no sale on the cards of a sale rail", () => {
+    render(<LotMoreFromRail rail={rail} isAuthenticated watchedLotIds={[]} density="compact" />);
+
+    expect(screen.queryByTestId("lot-card")?.textContent).not.toContain("Sale");
+  });
+
+  it("heads the seller rail with one heading, 'More from this seller'", () => {
     render(
       <LotMoreFromRail
         rail={{ ...rail, mode: "seller", heading: "More from this seller", viewAuctionHref: null }}
@@ -230,7 +264,9 @@ describe("LotMoreFromRail", () => {
       />,
     );
 
-    expect(screen.getByText("More from")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "this seller" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "More from this seller" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("More from")).not.toBeInTheDocument();
   });
 });

@@ -43,6 +43,9 @@ export async function loadPublicLotShell(
   // No bids are read here: the page carries no live bid state (CO-7); the browser reads it live.
   // A public lot names no seller, so the seller's other lots are read by this lot's id: the API
   // finds the seller and sends back the lots only, never who they are.
+  // The seller read runs in parallel with the others on purpose, and it is cached even when the
+  // lot's sale rail wins and its result goes unused: the cache makes that read cheap, while waiting
+  // for the sale first would put one more round trip in front of every seller rail.
   const [catalogArtist, saleBundle, lotDocuments, watcherCount, moreFromSeller] = await Promise.all(
     [
       auction.artistId

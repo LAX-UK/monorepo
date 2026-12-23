@@ -29,6 +29,8 @@ export type LotRailCardVM = {
    * fills these from a no-store read of the same sale catalogue (`useLotRailLive`).
    */
   saleId: string | null;
+  /** The lot's sale by name, on a seller rail only: its lots come from different sales. */
+  saleTitle?: string;
   sellerId: string;
   deliveryMode?: Sale["deliveryMode"] | null;
   /**
@@ -123,7 +125,7 @@ export function mapSiblingsToRailVM(
     buyerPremiumTiers?: Sale["buyerPremiumTiers"];
   } | null,
   saleLots: WithSaleZone<Lot>[] | null,
-  sellerRelated: WithSaleZone<Lot>[],
+  sellerRelated: (WithSaleZone<Lot> & { saleTitle?: string })[],
   resolveArtistName: (l: Lot) => string | null,
   catalogLinkParams?: CatalogLinkParams,
   endingSoon: WithSaleZone<Lot>[] = [],
@@ -147,23 +149,33 @@ export function mapSiblingsToRailVM(
     };
   }
 
-  const source = useSale
-    ? sortSaleLotsForNav(saleSiblings).slice(0, SALE_RAIL_CARDS)
-    : sellerSiblings.slice(0, OTHER_RAIL_CARDS);
+  if (useSale && parentSale) {
+    return {
+      mode: "sale",
+      heading: `More from ${parentSale.title}`,
+      viewAuctionHref: salePath(parentSale),
+      premiumSale:
+        parentSale.buyerPremiumRate !== undefined
+          ? {
+              buyerPremiumRate: parentSale.buyerPremiumRate,
+              buyerPremiumTiers: parentSale.buyerPremiumTiers ?? null,
+            }
+          : null,
+      cards: sortSaleLotsForNav(saleSiblings)
+        .slice(0, SALE_RAIL_CARDS)
+        .map((l) => lotToRailCard(l, resolveArtistName(l), catalogLinkParams, parentSale)),
+    };
+  }
 
   return {
-    mode: useSale ? "sale" : "seller",
-    heading: useSale && parentSale ? `More from ${parentSale.title}` : "More from this seller",
-    viewAuctionHref: useSale && parentSale ? salePath(parentSale) : null,
-    premiumSale:
-      useSale && parentSale?.buyerPremiumRate !== undefined
-        ? {
-            buyerPremiumRate: parentSale.buyerPremiumRate,
-            buyerPremiumTiers: parentSale.buyerPremiumTiers ?? null,
-          }
-        : null,
-    cards: source.map((l) =>
-      lotToRailCard(l, resolveArtistName(l), catalogLinkParams, useSale ? parentSale : null),
-    ),
+    mode: "seller",
+    heading: "More from this seller",
+    viewAuctionHref: null,
+    premiumSale: null,
+    // The seller's lots are in different sales, so each card names its own.
+    cards: sellerSiblings.slice(0, OTHER_RAIL_CARDS).map((l) => ({
+      ...lotToRailCard(l, resolveArtistName(l), catalogLinkParams),
+      ...(l.saleTitle ? { saleTitle: l.saleTitle } : {}),
+    })),
   };
 }

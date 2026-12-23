@@ -93,6 +93,24 @@ describe("public lot list filtered by who is party to the lots", () => {
     expect(staff).toMatchObject({ winnerId: "someone", buyerLegalEntityId: BUYER });
   });
 
+  it("keeps the server's own seller filter for any reader, without making them a member", async () => {
+    const d = deps();
+    const read = (staffRole?: string) =>
+      listLotsForPublicApi(
+        d,
+        { limit: 10, offset: 0, resolveImages: false },
+        staffRole,
+        staffRole ? (["cataloguer"] as never) : undefined,
+        new Set(),
+        { sellerLegalEntityId: SELLER },
+      );
+    await read();
+    await read("staff");
+    for (const [used] of (d.lotRepo.list as ReturnType<typeof vi.fn>).mock.calls) {
+      expect(used).toMatchObject({ sellerLegalEntityId: SELLER });
+    }
+  });
+
   it("keeps the other filters", async () => {
     const used = await run({ sellerLegalEntityId: SELLER, saleId: "s1" });
     expect(used).toMatchObject({ saleId: "s1" });
