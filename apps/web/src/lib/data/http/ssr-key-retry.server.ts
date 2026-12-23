@@ -1,6 +1,6 @@
 import "server-only";
 
-import { sendWithKeyRetry } from "@/lib/bff/token-key-retry.server";
+import { sendWithKeyRetry } from "@auction/identity-rp";
 
 /** Whether a request body can be sent a second time (a stream is consumed by the first send). */
 export function isReplayableBody(body: BodyInit | null | undefined): boolean {

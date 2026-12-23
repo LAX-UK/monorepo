@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isReplaceableTokenRejection, sendWithKeyRetry } from "./token-key-retry.server";
+import { isReplaceableTokenRejection, sendWithKeyRetry } from "./token-key-retry.js";
 
 const rejected = (code: string) => Response.json({ error: "Unauthorized", code }, { status: 401 });
 const keyUnknown = () => rejected("token_key_unknown");

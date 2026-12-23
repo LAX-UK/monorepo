@@ -72,12 +72,12 @@ export function createExchangeResourceTokenProvider(deps: {
   }
 
   return {
-    async tokenFor({ sessionId, record }, resource, requestedScope, options) {
-      const scope = requestedScope ?? PORTFOLIO_READ_SCOPE;
+    async tokenFor({ sessionId, record }, resource, options) {
+      const scope = options?.scope ?? PORTFOLIO_READ_SCOPE;
       const key = cacheKey(resource, scope);
       const cached = record.resourceTokens?.[key];
-      if (!options?.fresh && cached && cached.expiresAtMs - EXPIRY_SKEW_MS > now())
-        return cached.token;
+      const cachedTokenIsUsable = cached && cached.expiresAtMs - EXPIRY_SKEW_MS > now();
+      if (!options?.fresh && cachedTokenIsUsable) return cached.token;
 
       const issued = await deps.tokenEndpoint.requestToken(
         new URLSearchParams({

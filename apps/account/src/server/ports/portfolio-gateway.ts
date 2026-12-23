@@ -20,16 +20,15 @@ export type AccountProductScope =
 
 export type ResourceTokenProvider = {
   /**
-   * An access token whose audience is `resource` and whose only scope is `scope` (the portfolio
-   * read scope when omitted). Throws when none can be issued. With `fresh`, the cached token is
+   * An access token whose audience is `resource` and whose only scope is `options.scope` (the
+   * portfolio read scope when omitted). Throws when none can be issued. With `options.fresh`, the cached token is
    * ignored and a new one is exchanged and cached in its place: a product that rejected the
    * cached one (its signing key was rotated out, or it expired) has to be sent a replacement.
    */
   tokenFor(
     handle: SessionHandle,
     resource: LaxResourceId,
-    scope?: AccountProductScope,
-    options?: { fresh?: boolean },
+    options?: { scope?: AccountProductScope; fresh?: boolean },
   ): Promise<string>;
 };
 

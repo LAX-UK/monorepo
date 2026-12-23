@@ -29,6 +29,14 @@ export function createRequireAuth(authenticator: IAuthenticator, opts?: RequireA
     if (!user) {
       // Only a replaceable token gets its own code; every other failure stays `session_required`.
       const reason = await replaceableRejection(authenticator, c.req.raw.headers);
+      // Which check refused the request, for the log alone: a closed-set reason and whether the
+      // token carried a `sid`. Never the token, a user id, or an email.
+      const refusal = authenticator.refusalBranch?.(c.req.raw.headers) ?? null;
+      console.warn("auth_rejected", {
+        reason: reason ?? refusal?.branch ?? SESSION_REQUIRED_CODE,
+        ...(refusal ? { hasSessionId: refusal.hasSessionId } : {}),
+        method: c.req.method,
+      });
       return c.json({ error: "Unauthorized", code: reason ?? SESSION_REQUIRED_CODE }, 401);
     }
     const granted = user.scopes ?? [];

@@ -1,4 +1,5 @@
-import { isTokenReplaceableCode } from "@auction/identity-contracts";
+import { SESSION_REQUIRED_CODE, TOKEN_REPLACEABLE_CODES } from "@auction/identity-contracts";
+import { readRejectionCode, sendWithKeyRetry } from "@auction/identity-rp";
 import {
   type LaxMoneyEntryV1,
   type LaxPortfolioItemV1,
@@ -22,15 +23,18 @@ import { withDeadline } from "./with-deadline";
 /** A product that does not answer in this time is reported unavailable; the page must not hang on it. */
 export const PRODUCT_READ_TIMEOUT_MS = 4_000;
 
-/** True for a 401 whose body names a token a fresh one replaces (key rotated out, or expired). */
-async function isReplaceableRejection(response: Response): Promise<boolean> {
-  if (response.status !== 401) return false;
-  try {
-    const body = (await response.clone().json()) as { code?: unknown } | null;
-    return isTokenReplaceableCode(body?.code);
-  } catch {
-    return false;
-  }
+/** The 401 codes an API sends, the only values a log line may carry from a response body. */
+const LOGGABLE_REJECTION_CODES: readonly string[] = [
+  ...TOKEN_REPLACEABLE_CODES,
+  SESSION_REQUIRED_CODE,
+];
+
+/** The 401 body's `code` when it is one of the API's known codes; otherwise `other` or `none`. */
+async function loggableRejectionCode(response: Response): Promise<string | undefined> {
+  if (response.status !== 401) return undefined;
+  const code = await readRejectionCode(response);
+  if (code === null) return "none";
+  return LOGGABLE_REJECTION_CODES.includes(code) ? code : "other";
 }
 
 type ParsedBody<Row> = { rows: readonly Row[]; partial?: boolean | undefined } | null;
@@ -69,23 +73,33 @@ export function createProductPortfolioGateway(deps: {
     }
     try {
       return await withDeadline(timeoutMs, async (signal) => {
-        const send = (token: string) =>
-          fetchImpl(`${baseUrl}${pathOf(descriptor)}`, {
-            headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-            cache: "no-store",
-            signal,
-          });
-        let response = await send(await deps.tokens.tokenFor(handle, descriptor.resource));
+        let replayed = false;
         // The cached token can outlive its signing key or expiry. The product says so with a
         // dedicated 401 code, and that rejection comes before any handler runs, so one read with
         // a freshly exchanged token is safe. Every other failure is not retried.
-        if (await isReplaceableRejection(response)) {
-          response = await send(
-            await deps.tokens.tokenFor(handle, descriptor.resource, undefined, { fresh: true }),
-          );
-        }
+        const { response } = await sendWithKeyRetry({
+          resource: { token: await deps.tokens.tokenFor(handle, descriptor.resource) },
+          refresh: async () => {
+            replayed = true;
+            return {
+              token: await deps.tokens.tokenFor(handle, descriptor.resource, { fresh: true }),
+            };
+          },
+          send: (resource) =>
+            fetchImpl(`${baseUrl}${pathOf(descriptor)}`, {
+              headers: { Authorization: `Bearer ${resource?.token}`, Accept: "application/json" },
+              cache: "no-store",
+              signal,
+            }),
+        });
         if (!response.ok) {
-          console.warn("account_portfolio_source_failed", { source, status: response.status });
+          const code = await loggableRejectionCode(response);
+          console.warn("account_portfolio_source_failed", {
+            source,
+            status: response.status,
+            ...(code ? { code } : {}),
+            replayed,
+          });
           return { status: "unavailable" } as const;
         }
         const parsed = parse(await response.json());

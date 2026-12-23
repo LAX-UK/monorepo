@@ -113,9 +113,7 @@ describe("createExchangeResourceTokenProvider", () => {
     });
     const { provider, sessions, handle } = await setup(live, tokenEndpoint);
 
-    expect(await provider.tokenFor(handle, "lax-bid-api", undefined, { fresh: true })).toBe(
-      "replacement",
-    );
+    expect(await provider.tokenFor(handle, "lax-bid-api", { fresh: true })).toBe("replacement");
     expect(tokenEndpoint.calls).toHaveLength(1);
     expect((await sessions.get("sess"))?.resourceTokens?.["lax-bid-api"]?.token).toBe(
       "replacement",
@@ -180,10 +178,10 @@ describe("createExchangeResourceTokenProvider", () => {
     const { provider, sessions, handle } = await setup(record(), tokenEndpoint);
 
     expect(await provider.tokenFor(handle, "lax-shop-api")).toBe("shop-lax.portfolio.read");
-    expect(await provider.tokenFor(handle, "lax-shop-api", "lax.selling.read")).toBe(
+    expect(await provider.tokenFor(handle, "lax-shop-api", { scope: "lax.selling.read" })).toBe(
       "shop-lax.selling.read",
     );
-    expect(await provider.tokenFor(handle, "lax-shop-api", "lax.selling.write")).toBe(
+    expect(await provider.tokenFor(handle, "lax-shop-api", { scope: "lax.selling.write" })).toBe(
       "shop-lax.selling.write",
     );
     expect(tokenEndpoint.calls.map((body) => body.get("scope"))).toEqual([
@@ -199,7 +197,7 @@ describe("createExchangeResourceTokenProvider", () => {
       "lax-shop-api lax.selling.write",
     ]);
     const cached = { sessionId: "sess", record: saved ?? record() };
-    expect(await provider.tokenFor(cached, "lax-shop-api", "lax.selling.read")).toBe(
+    expect(await provider.tokenFor(cached, "lax-shop-api", { scope: "lax.selling.read" })).toBe(
       "shop-lax.selling.read",
     );
     expect(tokenEndpoint.calls).toHaveLength(3);

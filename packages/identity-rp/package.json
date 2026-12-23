@@ -27,6 +27,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@auction/identity-contracts": "workspace:*"
+  },
   "devDependencies": {
     "@auction/config-ts": "workspace:*",
     "@types/node": "^22.10.5",

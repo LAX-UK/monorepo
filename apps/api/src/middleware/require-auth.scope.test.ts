@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
 import { createRequireAuth } from "./require-auth.js";
 
@@ -108,6 +108,49 @@ describe("require-auth 401 codes", () => {
         error: "Unauthorized",
         code: "session_required",
       });
+    },
+  );
+});
+
+describe("require-auth rejection log", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  async function rejected(authenticator: IAuthenticator) {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const app = new Hono();
+    app.use("/protected", createRequireAuth(authenticator));
+    app.get("/protected", (c) => c.json({ ok: true }));
+    const res = await app.request("/protected", {
+      headers: { authorization: "Bearer secret.jwt.value", cookie: "a=b" },
+    });
+    expect(res.status).toBe(401);
+    return warn.mock.calls.filter(([name]) => name === "auth_rejected");
+  }
+
+  it("logs session_required for a credential that did not verify", async () => {
+    const calls = await rejected({ getSessionUser: async () => null });
+    expect(calls).toEqual([["auth_rejected", { reason: "session_required", method: "GET" }]]);
+  });
+
+  it("logs the replaceable token code", async () => {
+    const calls = await rejected({
+      getSessionUser: async () => null,
+      diagnoseRejection: async () => "token_expired",
+    });
+    expect(calls[0]?.[1]).toMatchObject({ reason: "token_expired" });
+  });
+
+  it.each(["no_bid_profile", "identity_disabled", "merged"] as const)(
+    "logs %s with the sid flag only, and nothing that identifies the token or person",
+    async (branch) => {
+      const calls = await rejected({
+        getSessionUser: async () => null,
+        refusalBranch: () => ({ branch, hasSessionId: true }),
+      });
+      expect(calls).toEqual([
+        ["auth_rejected", { reason: branch, hasSessionId: true, method: "GET" }],
+      ]);
+      expect(JSON.stringify(calls)).not.toMatch(/secret|user-1|@/);
     },
   );
 });
